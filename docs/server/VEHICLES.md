@@ -216,8 +216,9 @@ replenish moves core into stamina; full → forced `CLIENT_HorseUpdate`), and th
 throttle after 1 s, standing on a double tap with `CLIENT_Stand`). `MaxMounted` (Reserved11) is
 the saddle's capacity (double 2, single 1). The body (forces, ground rays, normal variation,
 obstacle casts, `IsStandCollisionClear`, velocity) is the engine's (`Env::horse_body`); the world
-check pins it from vanilla's ` p=` dumps, else a resting body. Saved horses stay dormant records;
-a window replay's fresh horse takes the draws and the saddle but runs no model (its body is a
+check pins it from vanilla's ` p=` dumps, else a resting body. Saved horses (and balloons) are
+restored, in windows too (`entity::saved` defer_reason): their pinned tracks move them, storage
+capacity is the saved `numStorageSlots`, health is clamped to the breed's max; a window replay's fresh horse takes the draws and the saddle but runs no model (its body is a
 pinned track, its `CLIENT_HorseUpdate`s are pinned).
 Not ported: leading, hitching/troughs, equipment and the double saddle, `ReplenishStaminaCore`
 (eating), towing, collision damage, swimming forces, the ragdoll.
@@ -229,8 +230,8 @@ ground or a slope ragdolls the horse (flags 0x200000): keep the circle on flat f
 
 ### Horse decay (`clocks/horse.rs`)
 
-Saved horses are dormant records, but `RidableHorse.HorseDecay` (60 ± 6 s invoke, from
-10 min of uptime) lands on the record: `MaxHealth / ridablehorse.decayminutes`, halved outside
+`RidableHorse.HorseDecay` (60 ± 6 s invoke, from 10 min of uptime) lands on the restored horse
+(a `Hurt`) or a dormant record (`clocks::horse::Target`): `MaxHealth / ridablehorse.decayminutes`, halved outside
 (`IsOutside` from the bounds centre; a dormant record has no colliders, any hit is a roof). A replay
 runs it on vanilla's recorded runs (ClockTap `horse_decay`: `MaxHealth` — breed data is not in the
 truth — and the unsaved lastRiddenTime / lastEatTime / nextDecayTime). A capture older than
@@ -257,8 +258,8 @@ vanilla `simpleUID` can be 0).
 `ModularCar.DecayTick` and `HotAirBalloon.DecayTick` (60 ± 6 s invokes from a random 30–60 s
 phase) run on vanilla's recorded runs: each `IsOutside()` call they make past their gates, from
 the probe records (tools/replay `decay_ticks.rs`). A car's modules each take the largest module's
-`MaxHealth` (item condition) / `modularcar.outsidedecayminutes`, × 0.1 inside; a balloon (dormant
-record) `MaxHealth / hotairballoon.outsidedecayminutes` outside or fully inflated, no protection.
+`MaxHealth` (item condition) / `modularcar.outsidedecayminutes`, × 0.1 inside; a balloon (restored or
+dormant) `MaxHealth / hotairballoon.outsidedecayminutes` outside or fully inflated, no protection.
 Not modelled: a dead car's decay (no `IsOutside` call), the inflated balloon's push.
 `Bike.BikeDecay` (`MaxHealth / 1440` outside, none inside), `PlayerHelicopter.DecayTick` (`/480`
 outside, `/2880` inside) and `BaseBoat.WaterVehicleDecay` (rowboat, RHIB, submarine: `/180`

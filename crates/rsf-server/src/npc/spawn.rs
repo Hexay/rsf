@@ -8,11 +8,9 @@ use rsf_proto::generated::protobuf::{BasePlayer, Entity as ProtoEntity};
 use super::{Npc, decode};
 use crate::children::SpawnedBy;
 use crate::combat::hurt::Combat;
-use crate::entity::groups::Groups;
 use crate::entity::saved::Restored;
-use crate::entity::{NetId, NetIds, NetIndex, Networkable, Transform};
+use crate::entity::{NetId, NetIds, NetIndex, Networkable};
 use crate::gather::pins::SpawnPins;
-use crate::math::Vec3;
 
 /// Startup, after the pinned world reserved its uids: every pinned NPC, then its children.
 pub fn init(world: &mut World) {
@@ -125,30 +123,15 @@ pub fn network_player(e: &mut ProtoEntity) {
 }
 
 /// One NPC (`parent` None) or child: networked as `msg`, in its group (a child in its NPC's).
-pub fn spawn(world: &mut World, uid: u64, prefab: u32, mut msg: ProtoEntity, parent: Option<Entity>) {
-    let id = NetId(uid);
-    {
-        let mut ids = world.resource_mut::<NetIds>();
-        ids.register(id);
-        crate::persist::load::register_uids(&mut ids, &msg);
-    }
-    let b = msg.base_entity.as_deref().cloned().unwrap_or_default();
-    let tf = Transform { position: Vec3::from_proto(&b.pos), rotation: Vec3::from_proto(&b.rot) };
-    let group = match parent {
-        Some(p) => world.get::<Networkable>(p).and_then(|n| n.group),
-        None => msg.base_networkable.as_deref().map(|n| n.group),
-    };
+pub fn spawn(world: &mut World, uid: u64, prefab: u32, msg: ProtoEntity, parent: Option<Entity>) {
     let health = msg.base_combat.as_deref().map(|c| (c.health, c.state != 0));
-    msg.created_this_frame = false;
-    let net = Networkable { id, prefab_id: prefab, group, creation_frame: 0 };
     // Item.SetParent into an NPC's inventory forbids its held entities' saving (NPCs never save).
     let forbidden = parent.is_some_and(|p| !crate::persist::held_saving::saves(world, p));
-    let mut ent = if forbidden {
-        use crate::persist::{held_saving::SaveForbidden, save_list::Unsaved};
-        world.spawn((net, tf, Restored(msg), Unsaved, SaveForbidden))
-    } else {
-        world.spawn((net, tf, Restored(msg)))
-    };
+    let e = crate::entity::snapshot_spawn::spawn(world, uid, prefab, msg, parent, forbidden);
+    let mut ent = world.entity_mut(e);
+    if forbidden {
+        ent.insert(crate::persist::held_saving::SaveForbidden);
+    }
     match parent {
         Some(p) => {
             ent.insert(SpawnedBy(p));
@@ -157,11 +140,6 @@ pub fn spawn(world: &mut World, uid: u64, prefab: u32, mut msg: ProtoEntity, par
             let (health, dead) = health.unwrap_or((0.0, false));
             ent.insert((Npc, Combat { health, dead, last_notify_frame: 0 }));
         }
-    }
-    let e = ent.id();
-    world.resource_mut::<NetIndex>().0.insert(id, e);
-    if let Some(g) = group {
-        world.resource_mut::<Groups>().join(g, id);
     }
     if parent.is_none() {
         crate::entity::colliders::add_colliders(world, e);

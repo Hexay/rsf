@@ -37,6 +37,45 @@ gatherfarm30 (fix-gatherfarm30 = fix-gatherfarm29 + master 9fd77b04). No vanilla
   - 4 deepsea_portal (g0, global), crate_underwater ×6 + oceanwreckbuoy (parent 25578), simpleshark,
     door_barricade_a, scientist-held flashlight/lasersight: not in window.sav (unsaved live
     entities), ours never has them in a window replay. Window save = live snapshot gap.
+- Goal 2 (be648a07), family 3 seeded from the window's own records:
+  - `tools/replay/src/world.rs`: an unsaved `world` pin keeps its first snapshot (`snapshot`) and
+    its parented children at any depth (`children`, `ChildPin`); saved pins drop both.
+    `npcs.rs`: children at any depth (flashlight under gun under NPC), sorted by depth.
+  - `entity/snapshot_spawn.rs`: spawn-as-snapshot (`Restored(msg)`); `Unsaved` must be in the
+    spawn bundle (save_list `on_add`). npc::spawn uses it.
+  - `populate/pin_live.rs`: unsaved DeepSeaPortal/Barricade/SimpleShark pins (ROOTS) that no
+    prefab placement covers spawn from the snapshot; children placed under a root or a DiveSite
+    (HOSTS). Wired in `pin_spawn.rs` (after placement) and `pinned.rs` (uid reserve).
+    Not in ROOTS (open): SnakeHazard, shreddable_pickuptruck, ItemPickup, NPCDwelling,
+    MagnetCrane, workcart; map markers excluded (ours spawns its own, new uids).
+  - Pin-Add DeepSeaManager.SpawnEntrancePortals; shark/barricade/buoy/crates come via
+    SpawnGroup.Spawn* (prefab refs, JunkPile.SpawnInitialCoroutine), already listed.
+  - frames-siege-r2 user 2 vanilla-only now = family 1 + markers only; 17/65 unchanged. Better:
+    inv3-pickupeat 23→22, netvis 72→71, dropmove-holster 75→71; 7 guards equal.
+- Wave 67 (a5a16175 +1 on build2-portal, deaths2-npchits-s9, hackcrate-loot, proj2-pitchsetter):
+  - ours' boot spawned its own 4 entrance portals in windows too (`children/restored.rs`
+    boot_only, aside ids, cell groups) next to the seeded ones: now skipped when
+    `pin_live::seeds(world, "DeepSeaPortal")`; `deep_sea_portals::adopt` gives seeded ones `Portal`.
+  - the +1s are the npcs depth-2 children (gun mods). Split A/B (env toggles, removed): roots
+    off/on equal, mods off = old ceilings. Mechanism: `network.rs` update_subscriptions_of spends
+    members(g).len() (= vanilla `networkables.Count`) per group, so one budgeted group step moves
+    (proj2 conn 2: stag 26294 sent +31.23, destroyed +33.35; players/animals equal every frame by
+    watch A/B, draws identical). Accepted 8c9269f8. Ours' budget steps already differ from
+    vanilla's group sets (other membership gaps): open lead.
+- Goal 3 (0c0f0bba), restoring balloons/horses in windows (`entity/saved.rs` defer_reason) was
+  worse only by save fields, not motion (tracks already pin it):
+  - decay skipped on a restored one (clocks/horse.rs `Target`: dormant record or live entity;
+    decay.rs balloon_decay → hurt_target).
+  - horse storage capacity 48 vs vanilla numStorageSlots (horse_inventory.rs; 0 without bags).
+  - balloon velocity: start save's kept; now track velocity, zero at rest (balloon_ground.rs
+    save_velocity, called from entity/save.rs).
+  - restored horse health clamped to startHealth; vanilla max = StartHealth × breed.maxHealth
+    (truth/horse.rs record_max_health in combat/hurt.rs server_init).
+  - flipped (saved.rs defer_reason: balloons/horses always restored; `lockstep` param gone).
+    24 vehicle/parent/frames/siege/mount entries off/on: none worse; frames-siege-r2 state
+    65→56, siege-wire-s2 26→25, vehicles-gunpairing 144→143, vehicles4-helispawn unmapped 2→1.
+  - still open: vehicles2 trash-pile rows (loot/spoil clock shift), vehicles3 balloon 4× health
+    (a decay tick missing on the dormant path too).
 
 gatherfarm29 (fix-gatherfarm29 off master 9a577c76). No vanilla run (captures + decompile
 answered). Scratch gf29/.
