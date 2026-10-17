@@ -1,0 +1,78 @@
+//! The terrain heightmap and vanilla's bilinear height query.
+
+/// `terrainData.size.y` (TerrainGenerator.cs:39).
+pub const TERRAIN_HEIGHT: f32 = 1000.0;
+/// `TerrainMeta.Position.y` [inferred: vanilla 1000/12345 heights decode to -50..+51 m, the same
+/// range as its prefabs' y].
+pub const TERRAIN_Y: f32 = -500.0;
+/// `BitUtility.Short2Float` scale (Facepunch.System).
+const SHORT_TO_FLOAT: f32 = 3.051944e-5;
+
+#[derive(Debug, Clone)]
+pub struct HeightMap {
+    size: f32,
+    res: usize,
+    /// Row-major, `z * res + x`, as `TerrainHeightMap.src`.
+    data: Vec<i16>,
+}
+
+impl HeightMap {
+    /// `None` unless `data` is a non-empty square.
+    pub fn new(size: u32, res: usize, data: Vec<i16>) -> Option<Self> {
+        (res >= 2 && data.len() == res * res).then_some(Self {
+            size: size as f32,
+            res,
+            data,
+        })
+    }
+
+    /// The `.map` "height" layer: little-endian shorts, resolution recovered from the length.
+    pub fn from_layer(size: u32, bytes: &[u8]) -> Option<Self> {
+        let grid = rustmap_format::Grid::new(bytes, 1, 2)?;
+        let data = bytes
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|b| i16::from_le_bytes(*b))
+            .collect();
+        Self::new(size, grid.res, data)
+    }
+
+    pub fn res(&self) -> usize {
+        self.res
+    }
+
+    pub fn size(&self) -> f32 {
+        self.size
+    }
+
+    /// port: TerrainMeta.NormalizeX
+    pub fn normalize(&self, v: f32) -> f32 {
+        (v + self.size * 0.5) / self.size
+    }
+
+    /// port: TerrainHeightMapJobs.HeightMapData.GetHeight01
+    pub fn height01(&self, u: f32, v: f32) -> f32 {
+        let last = self.res - 1;
+        let fx = u * last as f32;
+        let fz = v * last as f32;
+        let tx = (fx - (fx as i32) as f32).clamp(0.0, 1.0);
+        let tz = (fz - (fz as i32) as f32).clamp(0.0, 1.0);
+        let x = (fx as i32).clamp(0, last as i32) as usize;
+        let z = (fz as i32).clamp(0, last as i32) as usize;
+        let dx = usize::from(fx < last as f32);
+        let dz = if fz < last as f32 { self.res } else { 0 };
+        let i = z * self.res + x;
+        let h = |i: usize| f32::from(self.data[i]) * SHORT_TO_FLOAT;
+        let top = (h(i + dx) - h(i)) * tx + h(i);
+        let bottom = (h(i + dz + dx) - h(i + dz)) * tx + h(i + dz);
+        (bottom - top) * tz + top
+    }
+
+    /// port: TerrainHeightMap.GetHeight(Vector3) — world x/z in, world y out.
+    pub fn height(&self, x: f32, z: f32) -> f32 {
+        let u = self.normalize(x).clamp(0.0, 1.0);
+        let v = self.normalize(z).clamp(0.0, 1.0);
+        TERRAIN_Y + self.height01(u, v) * TERRAIN_HEIGHT
+    }
+}

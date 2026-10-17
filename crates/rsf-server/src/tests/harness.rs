@@ -1,0 +1,161 @@
+//! Drives a [`Sim`] with explicit time and decoded packets; decodes what it sends back.
+
+use std::net::SocketAddr;
+use std::time::Duration;
+
+use bytes::Bytes;
+use rsf_net::{Direction, GiveUserInformation, PROTOCOL, Packet, Payload, Ready, TickStream};
+use rsf_proto::generated::global::{InputMessage, ModelState, PlayerTick};
+use rsf_proto::generated::protobuf::ClientReady;
+
+use crate::Sim;
+use crate::config::ServerConfig;
+use crate::conn::auth::DevAuth;
+use crate::math::Vec3;
+use crate::net::{ConnId, NetCommand, NetEvent};
+use crate::testing::synthetic_map;
+use crate::world::map::from_bytes;
+
+pub const SEED: u32 = 4242;
+pub const SIZE: u32 = 1000;
+/// 10 Hz.
+pub const NET: Duration = Duration::from_millis(100);
+
+pub struct Harness {
+    pub sim: Sim,
+    pub now: Duration,
+}
+
+impl Harness {
+    pub fn new() -> Self {
+        Self::with(|_| {})
+    }
+
+    pub fn with(f: impl FnOnce(&mut ServerConfig)) -> Self {
+        let mut cfg = ServerConfig::new("synthetic.map");
+        f(&mut cfg);
+        let map = from_bytes(&synthetic_map(SIZE, -20.0, 30.0), SEED).unwrap();
+        let mut sim = Sim::new(cfg, map, Box::new(DevAuth::default()));
+        // The first Network/Housekeeping runs are due at 0: get them out of the way.
+        sim.step(Duration::ZERO, Vec::new());
+        Self {
+            sim,
+            now: Duration::from_millis(1),
+        }
+    }
+
+    /// One loop at the current time.
+    pub fn step(&mut self, events: Vec<NetEvent>) -> Vec<NetCommand> {
+        self.sim.step(self.now, events)
+    }
+
+    /// Advance the clock, then one loop with no input.
+    pub fn advance(&mut self, dt: Duration) -> Vec<NetCommand> {
+        self.now += dt;
+        self.step(Vec::new())
+    }
+
+    pub fn connect(&mut self, conn: u64) -> Vec<NetCommand> {
+        let addr: SocketAddr = format!("127.0.0.{}:{}", 1 + conn % 200, 40000 + conn)
+            .parse()
+            .unwrap();
+        self.step(vec![NetEvent::Connected {
+            conn: ConnId(conn),
+            addr,
+        }])
+    }
+
+    pub fn send(&mut self, conn: u64, packet: Vec<u8>) -> Vec<NetCommand> {
+        self.step(vec![NetEvent::Message {
+            conn: ConnId(conn),
+            data: Bytes::from(packet),
+        }])
+    }
+
+    pub fn disconnect(&mut self, conn: u64) -> Vec<NetCommand> {
+        self.step(vec![NetEvent::Disconnected {
+            conn: ConnId(conn),
+            reason: "ClientClosed".into(),
+        }])
+    }
+
+    /// Connect → GiveUserInformation → Ready → the next Network run: everything sent.
+    pub fn join(&mut self, conn: u64, userid: u64) -> Vec<NetCommand> {
+        let mut out = self.connect(conn);
+        out.extend(self.send(conn, user_info(userid).encode().unwrap()));
+        out.extend(self.send(conn, ready()));
+        out.extend(self.advance(NET));
+        out
+    }
+}
+
+pub fn user_info(userid: u64) -> GiveUserInformation {
+    GiveUserInformation {
+        userid,
+        protocol: PROTOCOL,
+        os: "windows".into(),
+        username: format!("player{userid}"),
+        token: vec![7; 4],
+        language: "en".into(),
+        ..Default::default()
+    }
+}
+
+pub fn ready() -> Vec<u8> {
+    Ready(ClientReady::default()).encode().unwrap()
+}
+
+/// A tick that carries `pos` and view angles (and so moves the player).
+pub fn tick(stream: &mut TickStream, pos: Vec3, aim: Vec3) -> Vec<u8> {
+    let t = PlayerTick {
+        input_state: Some(Box::new(InputMessage {
+            aim_angles: aim.proto(),
+            ..Default::default()
+        })),
+        position: pos.proto(),
+        model_state: Some(Box::new(ModelState::default())),
+        eye_pos: pos.proto(),
+        delta_ms: 100,
+        ..Default::default()
+    };
+    stream.encode(&t).unwrap()
+}
+
+/// Server→client packets for `conn`, decoded, in send order.
+pub fn packets(cmds: &[NetCommand], conn: u64) -> Vec<Packet> {
+    cmds.iter()
+        .filter_map(|c| match c {
+            NetCommand::Send { conn: c, data, .. } if *c == ConnId(conn) => {
+                Some(Packet::decode(Direction::ServerToClient, data).unwrap())
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+pub fn closed(cmds: &[NetCommand], conn: u64) -> bool {
+    cmds.iter()
+        .any(|c| matches!(c, NetCommand::Close { conn: c } if *c == ConnId(conn)))
+}
+
+/// The DisconnectReason sent to `conn`, if any.
+pub fn kicked(cmds: &[NetCommand], conn: u64) -> Option<String> {
+    packets(cmds, conn).into_iter().find_map(|p| match p {
+        Packet::DisconnectReason(r) => Some(r.0),
+        _ => None,
+    })
+}
+
+/// Short names for order assertions: `GroupEnter`, `Entities:<uid>`, `RPC:<name id>` ….
+pub fn names(ps: &[Packet]) -> Vec<String> {
+    ps.iter()
+        .map(|p| match p {
+            Packet::Entities(e) => format!(
+                "Entities:{}",
+                e.entity.base_networkable.as_ref().map_or(0, |b| b.uid.0)
+            ),
+            Packet::RpcMessage(r) => format!("RPC:{}", r.name_id),
+            p => p.message_type().name().to_owned(),
+        })
+        .collect()
+}

@@ -1,0 +1,46 @@
+//! `Ready`: research/08 §3 step 7.
+
+use bevy_ecs::prelude::*;
+use rsf_net::ConsoleReplicatedVars;
+use rsf_proto::generated::protobuf::ClientReady;
+
+use super::replicated::ReplicatedVars;
+use super::{ConnState, connection, connection_mut, kick};
+use crate::entity::player::{PlayerIdentity, spawn_new_player};
+use crate::net::{ConnId, Outbox, SendInfo};
+
+/// port: ServerMgr.ClientReady — only in Welcoming; client info, Connected, spawn (no sleepers in
+/// M1, so always `SpawnNewPlayer`), then the replicated convars.
+pub fn client_ready(world: &mut World, conn: ConnId, ready: ClientReady) {
+    let Some(c) = connection(world, conn) else {
+        return;
+    };
+    if c.state != ConnState::Welcoming {
+        return kick(world, conn, "Invalid connection state");
+    }
+    let Some(mut c) = connection_mut(world, conn) else {
+        return;
+    };
+    for i in ready.client_info {
+        if let Some(name) = i.name {
+            c.info.insert(name, i.value.unwrap_or_default());
+        }
+    }
+    c.global_networking = ready.global_networking;
+    c.state = ConnState::Connected;
+    let who = PlayerIdentity {
+        userid: c.user.userid,
+        name: c.user.username.clone(),
+        auth_level: c.auth_level,
+    };
+    spawn_new_player(world, conn, who);
+    send_replicated_vars(world, conn);
+}
+
+/// port: ServerMgr.SendReplicatedVars(Connection)
+pub fn send_replicated_vars(world: &mut World, conn: ConnId) {
+    let vars = ConsoleReplicatedVars(world.resource::<ReplicatedVars>().0.clone());
+    world
+        .resource_mut::<Outbox>()
+        .send_payload(conn, &vars, SendInfo::RELIABLE);
+}

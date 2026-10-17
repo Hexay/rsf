@@ -1,0 +1,194 @@
+# rsf-server — M1 step 2: server skeleton
+
+`crates/rsf-server`: library + `rsf-server` binary. Decisions: docs/design/M1.md. Lifecycle spec:
+research/08-protocol-handshake.md. Vanilla citations are build 25902425
+(`out/decomp/25902425/src/`, same layouts as staging 25675327); never copy C# into this repo.
+
+```
+cargo run -p rsf-server -- +rsf.map out/maps/proceduralmap.1000.12345.289.map +server.port 28015
+```
+
+Settings are vanilla-style `+name value`: `server.ip`, `server.port` (28015), `server.tickrate`
+(10), `server.hostname`, `server.level` ("Procedural Map"), `server.levelurl`,
+`server.leveltransfer` (**false** in M1; vanilla true), `server.seed` (only when the file name has
+none), `server.playertimeout` (60), `rsf.map` (required), `rsf.maxconnectionsperip` (5),
+`rsf.spawn x,z` (0,0). Ctrl+C kicks everyone ("Server Shutting Down") and closes the transport.
+
+## Port ledger convention
+
+Every function that ports a vanilla method carries a doc line
+
+```rust
+/// port: BasePlayer.PlayerInit — <what differs, if anything>
+```
+
+`Type.Method` is the C# type and method (nested types dotted, e.g.
+`TerrainHeightMapJobs.HeightMapData.GetHeight01`). One tag per function, first line of its doc.
+A ledger is `rg -o "/// port: [A-Za-z0-9_.]+" crates/` — no macro, nothing to compile.
+
+## Architecture
+
+| Thread | Owns | Talks via |
+|---|---|---|
+| `rsf-net` | tokio current-thread runtime, rsf-raknet `ServerHandle` (Profile::RUST), addr↔`ConnId` map | std `mpsc` → sim (`NetEvent`); tokio unbounded ← sim (`NetCommand`) |
+| `rsf-sim` | `Sim`: the bevy_ecs `World` and the schedule clock | blocks on the std channel until the next deadline or a packet |
+
+The sim never sees a socket, a RakNet type or the wall clock: the loop hands `Sim::step(now,
+events)` the time and returns commands, so unit tests are deterministic replays.
+
+Schedules (`schedule/mod.rs`), every system chained in written order, single-threaded executor:
+
+| Schedule | Rate | Systems |
+|---|---|---|
+| `Inbound` | every loop | `dispatch::on_network_message` (all events, arrival order) → `auth::auth_poll` |
+| `Network` | `server.tickrate` | `update_network_groups` → `update_subscriptions` → `send_snapshot_queue` → `enter_game` → `send_network_updates` → `send_network_positions` |
+| `Housekeeping` | 1 Hz | `kick_unresponsive` → `log_status` |
+
+Same instant ⇒ Inbound → Network → Housekeeping. A late fixed-rate run does not queue a backlog
+(`FixedRate::due`). Iteration over players is sorted (by `ConnId` / `NetId`) wherever output order
+depends on it.
+
+Layers: `net` (transport bridge) → `conn` (connection entity, handshake, auth, Ready, World
+request, housekeeping) → `entity` (net ids, groups, visibility grid, player, snapshots, ticks) →
+`world` (map, heightmap, checksum, spawn). `entity` never imports `conn`; connections and
+players are separate entities linked by `ConnId` (`Connections`, `SubscriberIndex`).
+
+## Connection lifecycle (research/08 §3)
+
+1. Transport connect → `Network.Server.OnNewConnection`: per-IP limit ("Too many connections from
+   this IP"), `RequestUserInformation`.
+2. `GiveUserInformation` → `ServerMgr.OnGiveUserInformation`: state must be Unconnected ("Invalid
+   connection state"); decode (magic, empty username/token kicks as vanilla; empty OS and any read
+   failure → "Invalid Packet: User Information"); protocol 2634 check with vanilla's two
+   "Wrong Connection Protocol: … update required!" reasons; sanitize os/username/branch.
+3. `ConnectionAuth.OnNewConnection`: "Invalid SteamID", "Incompatible Version", then the
+   `Auth` provider. `Auth` is `begin / cancel / poll` so a Steam provider can answer seconds later;
+   `DevAuth` approves on the next `auth_poll`. The 32-byte token minimum is left to the Steam
+   provider (it is a ticket property).
+4. `ConnectionAuth.Approve`: "You are already connected as a player!", then (no queue in M1)
+   `ServerMgr.JoinGame`: `Approved` {level, hostname, seed, size, checksum, encryption 0,
+   levelUrl, levelTransfer, version `rsf#<ver>`}; `connected = true`.
+5. `World` request (only with `server.leveltransfer`) → `WorldNetworking.SendWorldData`: prefabs
+   100 per packet, then paths 10 per packet continuing the same message, last one Done; once.
+6. `Ready` → `ServerMgr.ClientReady` (must be Welcoming) → `SpawnNewPlayer` →
+   `ConsoleReplicatedVars` (249 vanilla defaults, `data/replicated.tsv`).
+7. `DisconnectReason` from the client, a transport disconnect, or a kick →
+   `ServerMgr.OnDisconnected` → `BasePlayer.OnDisconnected` (M1: kill, no sleeper).
+
+Unimplemented inbound types that vanilla handles (RPC, console, voice, EAC) are ignored; anything
+vanilla does not handle kicks "Sent Unhandled Message". No flood limits yet.
+
+## Join order (what a client receives)
+
+```
+RequestUserInformation, Approved,
+GroupEnter(own group)                      PlayerInit: net.StartSubscriber enters its group first
+Entities(own, ReceivingSnapshot|Connected|Sleeping)
+RPC StartLoading
+ConsoleReplicatedVars                      end of ClientReady
+--- next Network run ---
+GroupEnter × (visible-from-far set)        UpdateSubscriptions, unlimited while receiving
+Entities × (members of those groups)       SnapshotQueue (1024/run while loading, 512 after)
+RPC FinishLoading, RPC ForceViewAnglesTo(0,0,1)   EnterGame once the queue is empty
+Entities(own, ReceivingSnapshot cleared)   SetPlayerFlag → SendNetworkUpdate
+```
+
+This is vanilla's order, which differs from the brief's sketch in one place: vanilla sends
+`ConsoleReplicatedVars` at the end of `ClientReady`, before the subscription pass, not after
+FinishLoading. M1 also collapses vanilla's spawn-dead → Limbo group → `PlayerInit` → `Respawn`
+into one alive-and-sleeping spawn, so there is no `GroupEnter(1)`/`GroupChange` to Limbo and only
+one StartLoading.
+
+## World
+
+`world::map::load`: `rustmap-format` parses the `.map`; the seed comes from the vanilla file name
+`proceduralmap.<size>.<seed>.<save protocol>.map` (a disagreeing `server.seed` or a file name size
+that differs from `WorldData.size` is an error). `World.Checksum` is ported
+(`WorldSerialization.Hash` + `Checksum`: id LE + top three bytes of each transform float, MD5).
+Heights: `HeightMapData.GetHeight01` bilinear over the shorts × `3.051944e-5`, × 1000 − 500.
+The −500 is inferred: vanilla 1000/12345's height layer spans −50..+51 m, the same range as its
+prefabs' y, and the median |decor y − terrain| over its 685 Decor prefabs is 0.49 m (ignored
+test). Our checksum for that map is `7e32b7168bfb0b5e447f87c0ca126e7d` (unverified, see below).
+
+`FindSpawnPoint` (M1 subset): square rings of 8 m out from `rsf.spawn` to the first terrain above
+1 m, standing on the ground (vanilla's final down-raycast). No SpawnHandler/tags yet.
+
+Test map: `out/maps/proceduralmap.1000.12345.289.map` is vanilla's own, copied from
+`C:\rust-builds\staging-25675327\server\mapx-1000-12345-20261002150817\` (no server boot needed).
+Unit and integration tests use `testing::synthetic_map` (vanilla container, one stored LZ4Stream
+chunk, a 65² sloped heightmap, two prefabs, one path).
+
+## Entities and visibility
+
+- Ids: `Network.Server.TakeUID`, first id 1025; the player's three inventory container uids are the
+  next three ids, as in vanilla captures (player 3468 → containers 3469..3471).
+- `NetworkVisibilityGrid` port: layers 0–5 at 16/32/64/32/32/64 m, dungeon layers 10–14 at
+  100 m, `startID` 1024, far radius 2, switch tolerance 20; ids `start + layer<<28 | x<<14 | y`.
+  `gridSize` is **16384**, inferred from vanilla group ids (layer-1 cells around 256 for a 1000 m
+  map; the C# field default 100 is overridden by the prefab). Checked: both Tunnel Dwellers in the
+  capture resolve to their recorded group 1077871875 (layer 4, cell 252,259). Not ported yet: deep
+  sea, cave-layer overrides, tutorial islands, room groups, override convars.
+- Subscriptions: `GetVisibleFromFar(own group)` (global 0, main island 2, radius-2 discs on layers
+  0–2, radius 1 on caves), diffed against the current set; GroupLeave+GroupDestroy for removed,
+  GroupEnter + member snapshots for added; after loading, once per `entitybatchtime` with
+  vanilla's batch limits.
+- Group moves: a moved player schedules `UpdateNetworkGroup` 5 s later
+  (`BaseEntity.TryScheduleUpdateNetworkGroup`); `SwitchGroup` queues it for gaining viewers,
+  `EntityDestroy` for losing ones, `GroupChange` to the new group's subscribers.
+- Ticks: `TickStream` per player; a tick moves the player only when it carries a position (delta
+  encoding), view angles become the network rotation (wrapped to [0,360)); no antihack.
+- Positions: `BasePlayer.SendNetworkPositions` each Network run for moved players, to every
+  subscriber of the group including the owner (as vanilla), ReliableUnordered + Immediate.
+
+## Player snapshot (`entity/save.rs`)
+
+`BaseNetworkable.Save` {uid, group, prefabID 4108440852}; `BaseEntity.Save` {pos, rot = view
+angles, time}; `BaseCombatEntity.Save` {state Alive, health}; `BasePlayer.Save` {userid, name,
+playerFlags, skinCol/Tex/Mesh −1, modelState, inventory, mortarCooldown = −time} plus for the
+owner {metabolism, empty modifiers, main container}; non-owners get IsAdmin/IsDeveloper cleared,
+health 100 and no main container. Containers: main 24 slots/flags 1, belt 6/5, wear 8/3/volume 2,
+temperature 15, allowedContents 1 — vanilla's values.
+
+Checked against vanilla by the ignored test `tests::vanilla::owner_snapshot_fields_match_vanilla`
+(the RustRelay fake player's own `Entities` in out/tap/25675327 is an owner `BasePlayer.Save`):
+top-level fields equal; every basePlayer field vanilla sends is sent; container shapes equal.
+
+| | top level | basePlayer |
+|---|---|---|
+| vanilla (2026-10-17 capture) | baseNetworkable, baseEntity, basePlayer, baseCombat | name, userid, inventory, metabolism, modelState, skinCol/Tex/Mesh, modifiers, mortarCooldown |
+| ours | same | same + playerFlags (the capture's dead fake player has flags 0) |
+
+Values are not compared: the reference player is dead and fake (no persistantData, no missions).
+
+## Tests
+
+`cargo test -p rsf-server` — unit tests through a headless harness (`src/tests/harness.rs`: feed
+`NetEvent`s at explicit times, decode the `NetCommand`s) per system: handshake, join order and
+owner snapshot, visibility, movement/broadcast rate/group switch, disconnect/kick/shutdown/timeout,
+world (load, height, checksum, spawn, World batching), schedule. Plus `tests/loopback.rs`: the
+real `RunningServer` on 127.0.0.1:0 and a raw rsf-raknet client doing the handshake.
+`cargo test -p rsf-server -- --ignored` adds the vanilla map and vanilla snapshot checks (need
+`out/`).
+
+Proposed Taskfile entries (not added; Taskfile is owned elsewhere):
+
+```yaml
+  server:
+    desc: run rsf-server on the vanilla 1000/12345 map (dev auth; Ctrl+C to stop)
+    cmds: [cargo run -p rsf-server -- +rsf.map out/maps/proceduralmap.1000.12345.289.map {{.CLI_ARGS}}]
+  server:test:
+    desc: rsf-server unit + loopback tests
+    cmds: [cargo test -q -p rsf-server]
+  server:vanilla:
+    desc: rsf-server checks against out/maps and out/tap (vanilla map heights, owner snapshot)
+    cmds: [cargo test -q -p rsf-server -- --ignored --nocapture]
+```
+
+## Open questions
+
+- Client-side acceptance is unverified until a real client joins (M1 step 4): whether it needs
+  the Limbo/Respawn sequence, `levelConfig`, the vanilla `version` string, or a matching checksum.
+- `World.Checksum` port has no vanilla value to compare against yet (Approved was never captured).
+- `ConsoleSystem.Index.Server.Replicated` order is unknown; the dump's alphabetical order is used.
+- The owner snapshot reference is a dead fake player; an alive player's owner snapshot (from a
+  real client on the tap server) would confirm flags, health and metabolism.

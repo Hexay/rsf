@@ -1,0 +1,71 @@
+//! Networked entities: ids, network groups, the player, snapshots, and the Network-schedule
+//! systems. Vanilla splits this across `BaseNetworkable`, `BaseEntity`, `BasePlayer` and
+//! Facepunch.Network's `Networkable`/`Visibility`.
+
+pub mod groups;
+pub mod kill;
+pub mod network;
+pub mod player;
+pub mod rpc;
+pub mod save;
+pub mod tick;
+pub mod tiles;
+pub mod visibility;
+
+use std::collections::HashMap;
+
+use bevy_ecs::prelude::*;
+
+use crate::math::Vec3;
+
+/// `NetworkableId`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct NetId(pub u64);
+
+/// `Network.Server.TakeUID`: ids start after 1024 (Facepunch.Network/Network/Server.cs:59, 118-139).
+#[derive(Resource, Debug)]
+pub struct NetIds {
+    last: u64,
+}
+
+impl Default for NetIds {
+    fn default() -> Self {
+        Self { last: 1024 }
+    }
+}
+
+impl NetIds {
+    /// port: Network.Server.TakeUID
+    pub fn take(&mut self) -> NetId {
+        self.last += 1;
+        NetId(self.last)
+    }
+}
+
+/// Every spawned networkable by id.
+#[derive(Resource, Debug, Default)]
+pub struct NetIndex(pub HashMap<NetId, Entity>);
+
+/// `BaseNetworkable` + its `Networkable`.
+#[derive(Component, Debug, Clone)]
+pub struct Networkable {
+    pub id: NetId,
+    pub prefab_id: u32,
+    /// `net.group.ID`; `None` until spawned into a group.
+    pub group: Option<u32>,
+}
+
+/// `transform.position` and `GetNetworkRotation().eulerAngles` (degrees).
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct Transform {
+    pub position: Vec3,
+    pub rotation: Vec3,
+}
+
+/// `SendNetworkUpdate()` was called: re-send the snapshot to subscribers on the next Network run.
+#[derive(Component, Debug, Default)]
+pub struct NetworkDirty;
+
+/// `transform.hasChanged`: broadcast the position on the next Network run.
+#[derive(Component, Debug, Default)]
+pub struct PositionDirty;

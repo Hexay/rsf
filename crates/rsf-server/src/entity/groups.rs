@@ -1,0 +1,213 @@
+//! Group membership and subscriptions: Facepunch.Network's `Group`, `Subscriber` and the
+//! `Networkable` group transitions, plus the `BasePlayer` visibility callbacks.
+
+use std::collections::{BTreeMap, HashMap};
+
+use bevy_ecs::prelude::*;
+use bytes::Bytes;
+use rsf_net::{DestroyMode, EntityDestroy, GroupDestroy, GroupEnter, GroupLeave};
+
+use super::tiles::push_unique;
+use super::{NetId, Networkable};
+use crate::net::{ConnId, Outbox, SendInfo, encode};
+
+/// Who is in, and who watches, each group. Vecs keep vanilla's `ListHashSet` insertion order.
+#[derive(Resource, Debug, Default)]
+pub struct Groups {
+    members: BTreeMap<u32, Vec<NetId>>,
+    subscribers: BTreeMap<u32, Vec<ConnId>>,
+}
+
+impl Groups {
+    pub fn members(&self, group: u32) -> &[NetId] {
+        self.members.get(&group).map_or(&[], Vec::as_slice)
+    }
+
+    pub fn subscribers(&self, group: u32) -> &[ConnId] {
+        self.subscribers.get(&group).map_or(&[], Vec::as_slice)
+    }
+
+    /// Every group `conn` is subscribed to, by id.
+    pub fn groups_of(&self, conn: ConnId) -> Vec<u32> {
+        self.subscribers
+            .iter()
+            .filter(|(_, s)| s.contains(&conn))
+            .map(|(&g, _)| g)
+            .collect()
+    }
+
+    /// port: Network.Visibility.Group.Join
+    pub fn join(&mut self, group: u32, id: NetId) {
+        push_unique(self.members.entry(group).or_default(), id);
+    }
+
+    /// port: Network.Visibility.Group.Leave
+    pub fn leave(&mut self, group: u32, id: NetId) {
+        remove(&mut self.members, group, id);
+    }
+
+    /// port: Network.Visibility.Subscriber.Subscribe
+    pub fn subscribe(&mut self, group: u32, conn: ConnId) {
+        push_unique(self.subscribers.entry(group).or_default(), conn);
+    }
+
+    /// port: Network.Visibility.Subscriber.Unsubscribe
+    pub fn unsubscribe(&mut self, group: u32, conn: ConnId) {
+        remove(&mut self.subscribers, group, conn);
+    }
+}
+
+fn remove<T: PartialEq>(map: &mut BTreeMap<u32, Vec<T>>, group: u32, x: T) {
+    if let Some(v) = map.get_mut(&group) {
+        v.retain(|y| *y != x);
+        if v.is_empty() {
+            map.remove(&group);
+        }
+    }
+}
+
+/// `Networkable.subscriber` of a connected player, plus the per-connection snapshot state.
+#[derive(Component, Debug)]
+pub struct Subscriber {
+    pub conn: ConnId,
+    /// `subscriber.subscribed`, in subscription order.
+    pub subscribed: Vec<u32>,
+    /// `Networkable.updateSubscriptions`.
+    pub update: bool,
+    /// `BasePlayer.SnapshotQueue`: entities still to send, no duplicates.
+    pub snapshot_queue: Vec<NetId>,
+    /// `connection.validate.entityUpdates`: the `Entities` ordering counter.
+    pub entity_updates: u32,
+    /// `BasePlayer.lastSubscriptionTick`, seconds.
+    pub last_subscription_tick: f32,
+}
+
+impl Subscriber {
+    pub fn new(conn: ConnId) -> Self {
+        Self {
+            conn,
+            subscribed: Vec::new(),
+            update: true,
+            snapshot_queue: Vec::new(),
+            entity_updates: 0,
+            last_subscription_tick: f32::NEG_INFINITY,
+        }
+    }
+
+    /// port: BasePlayer.SendSnapshots (one entity)
+    pub fn queue(&mut self, id: NetId) {
+        push_unique(&mut self.snapshot_queue, id);
+    }
+}
+
+/// The subscribing player of each connection.
+#[derive(Resource, Debug, Default)]
+pub struct SubscriberIndex(pub HashMap<ConnId, Entity>);
+
+/// port: Networkable.SwitchGroup (+ OnGroupTransition) — moves `e` to `new`; viewers that gain
+/// sight get it queued, viewers that lose sight get `EntityDestroy`. A first group (spawn) only
+/// joins: the spawn's own network update reaches the group's subscribers.
+pub fn switch_group(world: &mut World, e: Entity, new: u32) -> bool {
+    let Some(net) = world.get::<Networkable>(e) else {
+        return false;
+    };
+    let (id, old) = (net.id, net.group);
+    if old == Some(new) {
+        return false;
+    }
+    let (entered, left) = {
+        let mut g = world.resource_mut::<Groups>();
+        if let Some(o) = old {
+            g.leave(o, id);
+        }
+        g.join(new, id);
+        match old {
+            None => (Vec::new(), Vec::new()),
+            Some(o) => diff(g.subscribers(o), g.subscribers(new)),
+        }
+    };
+    if let Some(mut net) = world.get_mut::<Networkable>(e) {
+        net.group = Some(new);
+    }
+    on_subscription_change(world, e);
+    for conn in entered {
+        queue_for(world, conn, id);
+    }
+    if !left.is_empty() {
+        destroy_on(world, &left, id);
+    }
+    true
+}
+
+/// `(in b not a, in a not b)`, in `b`'s then `a`'s order (`ListHashSet.Compare`).
+pub fn diff<T: PartialEq + Copy>(a: &[T], b: &[T]) -> (Vec<T>, Vec<T>) {
+    let added = b.iter().filter(|x| !a.contains(x)).copied().collect();
+    let removed = a.iter().filter(|x| !b.contains(x)).copied().collect();
+    (added, removed)
+}
+
+/// port: Networkable.OnSubscriptionChange — a subscriber always watches its own group.
+pub fn on_subscription_change(world: &mut World, e: Entity) {
+    let Some(group) = world.get::<Networkable>(e).and_then(|n| n.group) else {
+        return;
+    };
+    let Some(mut sub) = world.get_mut::<Subscriber>(e) else {
+        return;
+    };
+    sub.update = true;
+    if !sub.subscribed.contains(&group) {
+        sub.subscribed.push(group);
+        let conn = sub.conn;
+        world.resource_mut::<Groups>().subscribe(group, conn);
+        enter_visibility(world, e, group);
+    }
+}
+
+/// port: BasePlayer.EnterVisibility — `GroupEnter` (ServerMgr.OnEnterVisibility), then every
+/// member of the group queued for a snapshot.
+pub fn enter_visibility(world: &mut World, e: Entity, group: u32) {
+    let members = world.resource::<Groups>().members(group).to_vec();
+    let Some(mut sub) = world.get_mut::<Subscriber>(e) else {
+        return;
+    };
+    let conn = sub.conn;
+    for id in members {
+        sub.queue(id);
+    }
+    world
+        .resource_mut::<Outbox>()
+        .send_payload(conn, &GroupEnter(group), SendInfo::RELIABLE);
+}
+
+/// port: ServerMgr.OnLeaveVisibility — `GroupLeave` then `GroupDestroy`.
+pub fn leave_visibility(outbox: &mut Outbox, conn: ConnId, group: u32) {
+    outbox.send_payload(conn, &GroupLeave(group), SendInfo::RELIABLE);
+    outbox.send_payload(conn, &GroupDestroy(group), SendInfo::RELIABLE);
+}
+
+/// port: BaseNetworkable.OnNetworkSubscribersEnter (QueueUpdate for one viewer)
+pub fn queue_for(world: &mut World, conn: ConnId, id: NetId) {
+    let Some(&viewer) = world.resource::<SubscriberIndex>().0.get(&conn) else {
+        return;
+    };
+    if let Some(mut sub) = world.get_mut::<Subscriber>(viewer) {
+        sub.queue(id);
+    }
+}
+
+/// port: BaseNetworkable.OnNetworkSubscribersLeave
+pub fn destroy_on(world: &mut World, conns: &[ConnId], id: NetId) {
+    let msg = EntityDestroy {
+        id: id.0,
+        mode: DestroyMode::NONE,
+    };
+    if let Some(data) = encode(&msg) {
+        broadcast(world, conns, &data);
+    }
+}
+
+fn broadcast(world: &mut World, conns: &[ConnId], data: &Bytes) {
+    world
+        .resource_mut::<Outbox>()
+        .broadcast(conns.iter().copied(), data, SendInfo::RELIABLE);
+}

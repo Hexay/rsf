@@ -1,0 +1,26 @@
+//! The loaded map: what `Approved` advertises and what the World request streams, plus the
+//! terrain height used to place players. Vanilla's equivalents are the `World` statics and
+//! `TerrainMeta.HeightMap`.
+
+pub mod checksum;
+pub mod height;
+pub mod map;
+pub mod spawn;
+
+use bevy_ecs::prelude::Resource;
+use rsf_proto::generated::protobuf::{PathData, PrefabData};
+
+pub use height::HeightMap;
+
+#[derive(Resource, Debug, Clone)]
+pub struct WorldInfo {
+    /// `World.Size`, from the map's `WorldData.size`.
+    pub size: u32,
+    /// `World.Seed`, from the map file name (or `server.seed`).
+    pub seed: u32,
+    /// `World.Checksum` (`WorldSerialization.Hash`).
+    pub checksum: String,
+    pub prefabs: Vec<PrefabData>,
+    pub paths: Vec<PathData>,
+    pub height: HeightMap,
+}

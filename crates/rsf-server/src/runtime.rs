@@ -1,0 +1,140 @@
+//! Threads and channels: a net thread (tokio current-thread runtime running the RakNet driver)
+//! and a sim thread (the synchronous loop around [`Sim`]). Net → sim is a std channel the sim
+//! blocks on until its next deadline; sim → net is a tokio channel, sent without blocking.
+
+use std::io;
+use std::net::SocketAddr;
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::thread::{self, JoinHandle};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
+
+use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
+use tokio::sync::oneshot;
+
+use crate::conn::auth::Auth;
+use crate::net::{NetCommand, NetEvent, driver};
+use crate::{Error, ServerConfig, Sim, world};
+
+enum SimInput {
+    Net(NetEvent),
+    Shutdown,
+}
+
+/// A started server; [`RunningServer::shutdown`] stops it gracefully.
+pub struct RunningServer {
+    local_addr: SocketAddr,
+    input: Sender<SimInput>,
+    sim: JoinHandle<()>,
+    net: JoinHandle<io::Result<()>>,
+}
+
+impl RunningServer {
+    /// Loads the map, binds, and starts both threads.
+    pub fn spawn(cfg: ServerConfig, auth: Box<dyn Auth>) -> Result<Self, Error> {
+        let map = world::map::load(&cfg.map, cfg.seed)?;
+        tracing::info!(
+            "map {}: size {} seed {} checksum {} ({} prefabs, {} paths)",
+            cfg.map.display(),
+            map.size,
+            map.seed,
+            map.checksum,
+            map.prefabs.len(),
+            map.paths.len()
+        );
+        let (input, input_rx) = mpsc::channel::<SimInput>();
+        let (cmd_tx, cmd_rx) = unbounded_channel::<NetCommand>();
+        let (ready_tx, ready_rx) = oneshot::channel();
+        let deliver = input.clone();
+        let bind = cfg.bind;
+        let net = thread::Builder::new()
+            .name("rsf-net".into())
+            .spawn(move || {
+                let rt = tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build()?;
+                let deliver = move |ev| deliver.send(SimInput::Net(ev)).is_ok();
+                rt.block_on(driver::run(bind, guid(), deliver, cmd_rx, ready_tx))
+            })?;
+        let local_addr = ready_rx
+            .blocking_recv()
+            .map_err(|_| "net thread died before binding")??;
+        let mut sim = Sim::new(cfg, map, auth);
+        let sim = thread::Builder::new()
+            .name("rsf-sim".into())
+            .spawn(move || sim_loop(&mut sim, &input_rx, &cmd_tx))?;
+        Ok(Self {
+            local_addr,
+            input,
+            sim,
+            net,
+        })
+    }
+
+    pub fn local_addr(&self) -> SocketAddr {
+        self.local_addr
+    }
+
+    /// Kicks everyone, stops the sim, then closes the transport.
+    pub fn shutdown(self) -> Result<(), Error> {
+        _ = self.input.send(SimInput::Shutdown);
+        self.sim.join().map_err(|_| "sim thread panicked")?;
+        self.net.join().map_err(|_| "net thread panicked")??;
+        Ok(())
+    }
+
+    /// Blocks until Ctrl+C, then [`RunningServer::shutdown`].
+    pub fn run_until_ctrl_c(self) -> Result<(), Error> {
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()?;
+        rt.block_on(tokio::signal::ctrl_c())?;
+        tracing::info!("Ctrl+C: shutting down");
+        self.shutdown()
+    }
+}
+
+/// Sleep until the next deadline or input, step, forward commands. Ends on Shutdown or when the
+/// net side is gone.
+fn sim_loop(sim: &mut Sim, input: &Receiver<SimInput>, cmds: &UnboundedSender<NetCommand>) {
+    let start = Instant::now();
+    loop {
+        let wait = sim.next_deadline().saturating_sub(start.elapsed());
+        let mut events = Vec::new();
+        let mut stop = match input.recv_timeout(wait) {
+            Ok(SimInput::Net(ev)) => {
+                events.push(ev);
+                false
+            }
+            Ok(SimInput::Shutdown) | Err(RecvTimeoutError::Disconnected) => true,
+            Err(RecvTimeoutError::Timeout) => false,
+        };
+        while let Ok(i) = input.try_recv() {
+            match i {
+                SimInput::Net(ev) => events.push(ev),
+                SimInput::Shutdown => stop = true,
+            }
+        }
+        let now = start.elapsed();
+        let out = if stop {
+            sim.shutdown(now, events)
+        } else {
+            sim.step(now, events)
+        };
+        for c in out {
+            if cmds.send(c).is_err() {
+                return;
+            }
+        }
+        if stop {
+            return;
+        }
+    }
+}
+
+/// The RakNet GUID: stable for the process (clients pin it), different per run.
+fn guid() -> u64 {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos() as u64);
+    nanos ^ u64::from(std::process::id()).rotate_left(32)
+}

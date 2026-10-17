@@ -1,0 +1,90 @@
+//! Named schedules and their rates. Every loop runs [`Inbound`]; [`Network`] and [`Housekeeping`]
+//! run when their [`FixedRate`] is due, in that order, so one instant always runs
+//! Inbound → Network → Housekeeping. Each schedule's systems are chained: execution order is
+//! the order written here, not left to the executor.
+
+use std::time::Duration;
+
+use bevy_ecs::prelude::*;
+use bevy_ecs::schedule::ScheduleLabel;
+
+use crate::conn::{auth, dispatch, housekeeping};
+use crate::entity::network;
+
+/// Drain the inbox: lifecycle messages, ticks, auth results. Every loop.
+#[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Inbound;
+
+/// Subscriptions, snapshots and positions, at `server.tickrate`.
+#[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Network;
+
+/// Timeouts and status, at 1 Hz.
+#[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Housekeeping;
+
+pub const HOUSEKEEPING_PERIOD: Duration = Duration::from_secs(1);
+
+/// A fixed-rate deadline. A late run does not queue the runs it missed: the next deadline is
+/// one period after the missed one, or after `now` if that is already past.
+#[derive(Debug, Clone)]
+pub struct FixedRate {
+    period: Duration,
+    next: Duration,
+}
+
+impl FixedRate {
+    /// First due at `start`.
+    pub fn new(period: Duration, start: Duration) -> Self {
+        Self {
+            period,
+            next: start,
+        }
+    }
+
+    pub fn period(&self) -> Duration {
+        self.period
+    }
+
+    pub fn next(&self) -> Duration {
+        self.next
+    }
+
+    /// True (and advances) when `now` has reached the deadline.
+    pub fn due(&mut self, now: Duration) -> bool {
+        if now < self.next {
+            return false;
+        }
+        self.next += self.period;
+        if self.next <= now {
+            self.next = now + self.period;
+        }
+        true
+    }
+}
+
+pub fn add_schedules(world: &mut World) {
+    let mut inbound = Schedule::new(Inbound);
+    inbound.add_systems((dispatch::on_network_message, auth::auth_poll).chain());
+
+    let mut net = Schedule::new(Network);
+    net.add_systems(
+        (
+            network::update_network_groups,
+            network::update_subscriptions,
+            network::send_snapshot_queue,
+            network::enter_game,
+            network::send_network_updates,
+            network::send_network_positions,
+        )
+            .chain(),
+    );
+
+    let mut hk = Schedule::new(Housekeeping);
+    hk.add_systems((housekeeping::kick_unresponsive, housekeeping::log_status).chain());
+
+    let mut schedules = world.get_resource_or_init::<Schedules>();
+    schedules.insert(inbound);
+    schedules.insert(net);
+    schedules.insert(hk);
+}
