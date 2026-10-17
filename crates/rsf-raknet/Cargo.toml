@@ -1,0 +1,21 @@
+[package]
+name = "rsf-raknet"
+description = "Sans-IO RakNet (stock 4.x wire) with Rust and Bedrock profiles, plus a tokio driver"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[features]
+default = ["tokio"]
+tokio = ["dep:tokio"]
+
+[dependencies]
+bytes = "1"
+tokio = { version = "1.53", features = ["net", "rt", "sync", "time", "macros"], optional = true }
+
+[dev-dependencies]
+libloading = "0.8"
+tokio = { version = "1.53", features = ["net", "rt", "sync", "time", "macros"] }
+
+[lints]
+workspace = true
