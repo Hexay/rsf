@@ -1,0 +1,87 @@
+<#
+.SYNOPSIS
+Builds tools/tap against the target install, deploys it, boots the server, records every game
+packet for -CaptureSeconds after startup, copies the capture to out/tap/<build>/ and undeploys.
+With -Relay (default) the vanilla RustRelay fake spectator is enabled, so the capture holds real
+Entities/GroupEnter/RPC traffic with no client connected. See docs/net/TAP.md.
+#>
+param(
+    [string]$ServerDir = 'C:\rust-builds\staging-25675327',
+    [int]$CaptureSeconds = 120,
+    [int]$MaxMB = 256,
+    [bool]$Relay = $true,
+    [int]$TimeoutSeconds = 1500
+)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot -Parent
+$identity = 'rsf-tap'
+
+$exePath = (Resolve-Path (Join-Path $ServerDir 'RustDedicated.exe')).Path
+if (Get-Process RustDedicated -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exePath }) {
+    throw "a RustDedicated from $ServerDir is running; deploying under it would swap its HarmonyMods"
+}
+
+# The library acf (steamapps\common\<app>\..\..) is live; a copy inside the install dir can be stale.
+$acf = @((Join-Path $ServerDir '..\..\appmanifest_258550.acf'), (Join-Path $ServerDir 'steamapps\appmanifest_258550.acf')) |
+    Where-Object { Test-Path $_ } | Select-Object -First 1
+$build = if ($acf) { (Select-String -Path $acf -Pattern '"buildid"\s+"(\d+)"').Matches[0].Groups[1].Value } else { (Split-Path $ServerDir -Leaf) -replace '^\D*', '' }
+if (-not $build) { $build = 'unknown' }
+$dest = Join-Path $root "out\tap\$build"
+New-Item -ItemType Directory -Force $dest | Out-Null
+# A stale done.json would pass the success check below.
+Get-ChildItem $dest -File | Remove-Item -Force
+
+# Built per install: the mod binds to the game's network members directly.
+$env:RUST_SERVER_DIR = $ServerDir
+dotnet build (Join-Path $root 'tools\tap\RsfTap.csproj') -c Release -nologo -v q -o (Join-Path $root "out\tap-bin\$build")
+if ($LASTEXITCODE) { throw 'dotnet build failed' }
+
+$mods = Join-Path $ServerDir 'HarmonyMods'
+$dll = Join-Path $mods 'RsfTap.dll'
+$tapDir = Join-Path $mods 'rsf-tap'
+$identityDir = Join-Path $ServerDir "server\$identity"
+Remove-Item $tapDir, $identityDir -Recurse -Force -ErrorAction SilentlyContinue
+Copy-Item (Join-Path $root "out\tap-bin\$build\RsfTap.dll") $dll -Force
+$done = Join-Path $tapDir 'done.json'
+
+if ($Relay) {
+    # Read by `relay.cfg_reload` at Bootstrap.cs:212. No URL/token: AttemptRestart never runs, the
+    # fake player is created from Enabled+FakePlayer alone; the mod suppresses the relay queue.
+    New-Item -ItemType Directory -Force (Join-Path $identityDir 'cfg') | Out-Null
+    @{ Enabled = $true; ServerUrl = ''; AuthToken = $null; EncryptPackets = $false; FakePlayer = $true
+       RPCFilterMode = 1; RPCWhitelist = @(); EnableVoiceData = $false; EnableConsoleData = $false
+       AutoReconnect = $false; MaxReconnectsInWindow = 5; ReconnectWindowMinutes = 30; ReconnectDelaySeconds = 5 } |
+        ConvertTo-Json | Set-Content -Encoding utf8NoBOM (Join-Path $identityDir 'cfg\relay_cfg.json')
+}
+
+$log = Join-Path $dest 'server.log'
+$arguments = @('-batchmode', '-nographics', '-logfile', "`"$log`"",
+    '+server.identity', $identity, '+server.seed', '1', '+server.worldsize', '1000', '+server.encryption', '0',
+    # Off the default 28015 so the run never collides with another server on this machine.
+    '+server.port', '28945', '+server.queryport', '28947', '+rcon.port', '28946')
+$env:RSF_TAP = '1'
+$env:RSF_TAP_SECONDS = "$CaptureSeconds"
+$env:RSF_TAP_MAX_MB = "$MaxMB"
+$env:RSF_TAP_RELAY = if ($Relay) { '1' } else { '0' }
+$server = Start-Process -FilePath $exePath -ArgumentList $arguments -WorkingDirectory $ServerDir -PassThru
+Remove-Item Env:RSF_TAP, Env:RSF_TAP_SECONDS, Env:RSF_TAP_MAX_MB, Env:RSF_TAP_RELAY
+try {
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    while (-not (Test-Path $done) -and -not $server.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
+}
+finally {
+    if (-not $server.HasExited) { Stop-Process -Id $server.Id -Force }
+    $server.WaitForExit()
+    if (Test-Path $tapDir) { Get-ChildItem $tapDir -File | Copy-Item -Destination $dest -Force }
+    # The install is shared with other captures; leave nothing of ours behind.
+    Remove-Item $identityDir -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item $dll -Force -ErrorAction SilentlyContinue
+    Remove-Item $tapDir -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+Write-Host '--- [rsf-tap] / [RustRelay] log lines'
+Select-String -Path $log -Pattern '\[rsf-tap\]|\[RustRelay\]' | Select-Object -First 12 | ForEach-Object { $_.Line }
+if (-not (Test-Path (Join-Path $dest 'done.json'))) { throw "capture did not finish within ${TimeoutSeconds}s; see $log" }
+Write-Host "--- $dest"
+Get-ChildItem $dest -File | ForEach-Object { '{0,-18} {1,14:N0} bytes' -f $_.Name, $_.Length }
+Get-Content (Join-Path $dest 'done.json') -Raw | ConvertFrom-Json | ConvertTo-Json -Depth 3

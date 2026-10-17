@@ -1,0 +1,11 @@
+[package]
+name = "rsf-net"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+rsf-proto = { path = "../rsf-proto" }
+
+[lints]
+workspace = true
