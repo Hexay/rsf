@@ -1,0 +1,66 @@
+using System;
+using System.IO;
+using HarmonyLib;
+using UnityEngine;
+
+namespace Rsf.Truth
+{
+    /// <summary>
+    /// Entry point; inert unless RSF_TRUTH=1. Postfixes ServerMgr.Update and dumps once
+    /// Bootstrap.DedicatedServerStartup has finished (Rust.Application.isServerStarted set at the
+    /// end of Bootstrap.StartServer, isLoading cleared after it). See docs/truth/TRUTH-EXTRACTOR.md.
+    /// </summary>
+    public sealed class TruthMod : IHarmonyModHooks
+    {
+        private const string HarmonyId = "dev.rsf.truth";
+        private static Harmony _harmony;
+        private static bool _done;
+
+        public void OnLoaded(OnHarmonyModLoadedArgs args)
+        {
+            if (Environment.GetEnvironmentVariable("RSF_TRUTH") != "1") return;
+            try
+            {
+                _harmony = new Harmony(HarmonyId);
+                _harmony.Patch(AccessTools.Method(typeof(ServerMgr), "Update"), postfix: new HarmonyMethod(typeof(TruthMod), nameof(UpdatePostfix)));
+                Debug.Log("[rsf-truth] armed");
+            }
+            catch (Exception ex) { Debug.LogError("[rsf-truth] load failed: " + ex); }
+        }
+
+        public void OnUnloaded(OnHarmonyModUnloadedArgs args)
+        {
+            try { _harmony?.UnpatchAll(HarmonyId); }
+            catch (Exception ex) { Debug.LogError("[rsf-truth] unload failed: " + ex); }
+        }
+
+        private static void UpdatePostfix()
+        {
+            if (_done || !Rust.Application.isServerStarted || Rust.Application.isLoading) return;
+            _done = true;
+            try { Dump(); }
+            catch (Exception ex) { Debug.LogError("[rsf-truth] dump failed: " + ex); }
+        }
+
+        private static void Dump()
+        {
+            var started = DateTime.UtcNow;
+            // HarmonyLoader loads from a byte array, so Assembly.Location is empty; cwd is the server root.
+            var o = new Out(Path.Combine(Directory.GetCurrentDirectory(), "HarmonyMods", "rsf-truth"));
+            o.Run("items", ItemDump.Items);
+            o.Run("blueprints", ItemDump.Blueprints);
+            o.Run("building", BuildingDump.Building);
+            o.Run("decay", BuildingDump.Decay);
+            o.Run("stringpool", PrefabDump.StringPoolTable);
+            o.Run("prefabs", PrefabDump.Manifest);
+            o.Run("entities", PrefabDump.Entities);
+            o.Run("convars", ConvarDump.Convars);
+            o.Run("damagetypes", WorldDataDump.DamageTypes);
+            o.Run("protection", WorldDataDump.Protection);
+            o.Run("loot", WorldDataDump.Loot);
+            o.Run("spawns", WorldDataDump.Spawns);
+            ManifestDump.Write(o, started);
+            Debug.Log($"[rsf-truth] dumped {o.Counts.Count} files, {o.Errors.Count} errors in {(DateTime.UtcNow - started).TotalSeconds:0.0}s");
+        }
+    }
+}

@@ -1,0 +1,94 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Rust;
+using UnityEngine;
+
+namespace Rsf.Truth
+{
+    /// <summary>protection.json, damagetypes.json, loot.json and spawns.json.</summary>
+    internal static class WorldDataDump
+    {
+        public static void DamageTypes(Out o)
+        {
+            var list = Enum.GetValues(typeof(DamageType)).Cast<DamageType>()
+                .Select(t => (object)new SortedDictionary<string, object> { ["name"] = t.ToString(), ["value"] = (int)t })
+                .ToList();
+            o.Write("damagetypes.json", list, list.Count);
+        }
+
+        /// <summary>Every loaded ProtectionProperties; amounts are indexed by DamageType.</summary>
+        public static void Protection(Out o)
+        {
+            var list = new List<object>();
+            foreach (var p in Resources.FindObjectsOfTypeAll<ProtectionProperties>()
+                         .OrderBy(p => p.name, StringComparer.Ordinal).ThenBy(p => p.density).ThenBy(p => string.Join(",", p.amounts ?? new float[0])))
+            {
+                var amounts = new SortedDictionary<string, object>(StringComparer.Ordinal);
+                for (var i = 0; p.amounts != null && i < p.amounts.Length; i++)
+                    amounts[Enum.IsDefined(typeof(DamageType), i) ? ((DamageType)i).ToString() : "#" + i] = p.amounts[i];
+                list.Add(new SortedDictionary<string, object> { ["name"] = p.name, ["density"] = p.density, ["amounts"] = amounts, ["comments"] = p.comments });
+            }
+            o.Write("protection.json", list, list.Count);
+        }
+
+        /// <summary>
+        /// Loot per entity prefab: any field of type LootSpawn or LootSpawnSlot[] (LootContainer, NPC
+        /// corpses), with LootSpawn trees inlined — asset names alone are ambiguous.
+        /// </summary>
+        public static void Loot(Out o)
+        {
+            var ser = new Ser(maxDepth: 40, maxList: 1024, typeof(LootSpawn));
+            var list = new List<object>();
+            foreach (var e in Game.Entities())
+            {
+                var go = Game.Prefab(e.Key);
+                var ent = go != null ? go.GetComponent<BaseEntity>() : null;
+                if (ent == null) continue;
+                var loot = Out.Obj();
+                for (var t = ent.GetType(); t != null && t != typeof(MonoBehaviour); t = t.BaseType)
+                foreach (var f in t.GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.DeclaredOnly))
+                    if (f.FieldType == typeof(LootSpawn) || f.FieldType == typeof(LootContainer.LootSpawnSlot[]))
+                    {
+                        var v = f.GetValue(ent);
+                        if (v != null && !(v is LootSpawn ls && ls == null) && !(v is Array a && a.Length == 0)) loot[f.Name] = ser.Value(v);
+                    }
+                if (loot.Count == 0) continue;
+                var d = Out.Obj();
+                d["prefab"] = e.Key;
+                d["type"] = ent.GetType().Name;
+                d["loot"] = loot;
+                if (ent is LootContainer lc)
+                {
+                    d["maxDefinitionsToSpawn"] = lc.maxDefinitionsToSpawn;
+                    d["minSecondsBetweenRefresh"] = lc.minSecondsBetweenRefresh;
+                    d["maxSecondsBetweenRefresh"] = lc.maxSecondsBetweenRefresh;
+                    d["initialLootSpawn"] = lc.initialLootSpawn;
+                    d["destroyOnEmpty"] = lc.destroyOnEmpty;
+                    d["scrapAmount"] = lc.scrapAmount;
+                    d["spawnType"] = lc.SpawnType.ToString();
+                }
+                list.Add(d);
+            }
+            o.Write("loot.json", list, list.Count);
+        }
+
+        /// <summary>SpawnHandler's world populations (SpawnPopulations + ConvarSpawnPopulations).</summary>
+        public static void Spawns(Out o)
+        {
+            var handler = SingletonComponent<SpawnHandler>.Instance;
+            var ser = new Ser(maxDepth: 4);
+            var tree = Out.Obj();
+            tree["populations"] = Populations(ser, handler != null ? handler.SpawnPopulations : null);
+            tree["convarPopulations"] = Populations(ser, handler != null ? handler.ConvarSpawnPopulations : null);
+            tree["handler"] = handler != null ? ser.Expand(handler) : null;
+            var count = ((List<object>)tree["populations"]).Count + ((List<object>)tree["convarPopulations"]).Count;
+            o.Write("spawns.json", tree, count);
+        }
+
+        private static List<object> Populations(Ser ser, SpawnPopulationBase[] pops) =>
+            (pops ?? new SpawnPopulationBase[0]).Where(p => p != null)
+                .Select(p => (object)ser.Expand(p))
+                .ToList();
+    }
+}

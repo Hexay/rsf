@@ -1,0 +1,109 @@
+# truth — in-server data extractor
+
+The java-truth pattern from research/11-parity-tooling.md §4. A Harmony mod (`tools/truth/`) runs
+inside a vanilla RustDedicated after the world loads and dumps the game's own runtime data to
+JSON. Run it with `pwsh -File tools/truth-run.ps1 [-ServerDir <install>]`. Output goes to
+`out/truth/<steam buildid>/`, which is gitignored because it is game data.
+
+## Runner (`tools/truth-run.ps1`)
+
+1. Refuses to start if a RustDedicated from the same exe path is already running.
+2. Reads the build id from the Steam library acf (`<install>\..\..\appmanifest_258550.acf`), and
+   falls back to `<install>\steamapps\…`. On the steamcmd install, the copy inside the install
+   dir is stale (24613624).
+3. Builds `RsfTruth.csproj` against that install's Managed DLLs, into `out/truth-bin/<build>/`.
+   The mod binds to game members directly, so it is built separately for each install.
+4. Deploys `HarmonyMods/RsfTruth.dll` and boots the server with:
+   - identity `rsf-truth`
+   - ports 28935 (game), 28936 (rcon), 28937 (query)
+   - `+server.worldsize 1000 +server.seed 1 +server.encryption 0`
+   - environment `RSF_TRUTH=1` and `RSF_TRUTH_BUILD=<build>`
+5. Waits for `HarmonyMods/rsf-truth/manifest.json`, kills the server and copies the dump plus
+   `server.log`.
+6. Always runs a `finally` that removes the DLL, the dump dir and `server/rsf-truth`.
+
+Without `RSF_TRUTH=1` the mod does nothing, so a DLL left behind by accident is harmless.
+
+## Trigger
+
+There is a postfix on `ServerMgr.Update`, the same hook the bridge uses. It fires once, on the
+first frame where both of these hold:
+
+- `Rust.Application.isServerStarted` is true. It is set at the end of `Bootstrap.StartServer`
+  (`Assembly-CSharp/Bootstrap.cs:589`, after `serverMgr.OpenConnection()` and the
+  "Server startup complete" line).
+- `Rust.Application.isLoading` is false. It is cleared at the end of
+  `Bootstrap.DedicatedServerStartup` (`Bootstrap.cs:382`).
+
+The dump runs on the main thread and takes about 3 s. Each dumper is wrapped separately: a
+failure is recorded under `manifest.errors` and the other dumpers still run. Nothing throws into
+game code.
+
+## Files
+
+| file | source (decompile `out/decomp/25902425/src/`) | records |
+|---|---|---|
+| `items.json` | `ItemManager.itemList` (`Assembly-CSharp/ItemManager.cs:43`), sorted by itemid. All serializable `ItemDefinition` fields (displayName → English). `components` holds every MonoBehaviour on the item (ItemMods, `ItemModProjectile`, `ItemModDeployable`, …). `heldEntity` is the `HeldEntity` on `ItemModEntity.entityPrefab`, i.e. weapon stats (BaseProjectile: magazine, recoil, aimCone, repeatDelay…). `projectile` is the `Projectile` on `ItemModProjectile.projectileObject`. `researchCost` comes from `ResearchTable.ScrapForResearch(ItemDefinition)` (`ResearchTable.cs:137`). | 1307 |
+| `blueprints.json` | `ItemManager.bpList`: the raw `ItemBlueprint` fields (ingredients, time, workbenchLevelRequired, scrap, overrides) plus `effectiveCraftTime` = `GetCraftTime()`, `effectiveWorkbenchLevel` and `researchCost`. Also `ItemManager.defaultBlueprints`. | 662 |
+| `building.json` | `grades`: every loaded `BuildingGrade` asset. `constructions`: `PrefabAttribute.server.Find<Construction>(prefabID)` for each manifest entity. Each grade carries `maxHealth`, `CostToBuild()`, the protection ref and the skin. `sockets` holds every `Socket_Base` with its local/world transform. `isBuildingBlock` marks the 33 building blocks; the rest are deployables. | 585 |
+| `decay.json` | `Decay` subclasses and the `Upkeep` PrefabAttribute for each entity prefab. Decay times and upkeep brackets are convars (`decay.*`, `ConVar.Decay`). | 383 |
+| `stringpool.json` | The live `StringPool.toString` table (private; `StringPool.cs:7`). `byId` is a list of `[id, string]` pairs sorted by id; `byName` maps string → id. Also includes `GameManifest.CRC`. | 42107 |
+| `prefabs.json` | `GameManifest.Current`: `prefabProperties` (name/guid/hash/pool), `guidPaths`, `entities`, `effectCategories`. | 17318 |
+| `entities.json` | One entry per manifest entity: path, prefabID, root `BaseEntity` type, type chain, and the fields declared below `BaseEntity` (depth 3, lists capped at 64). | 2408 |
+| `convars.json` | `ConsoleSystem.Index.All` (`Facepunch.Console/ConsoleSystem.cs:752`, filled from `ConsoleGen.All` in `Bootstrap.Init_Tier0`). Each entry has flags, help, `defaultValue` (static initializer captured in `Index.Initialize`), `defaultOverride` (the attribute `Default` that `Index.Reset` applies), `current` (this run, so it includes the command line) and `type`/`source`. `type` and `source` are joined by reflection to the `[ServerVar]` member, keyed by factory name, or by the lowercased class name when a class has no `[Factory]`. | 2424 |
+| `damagetypes.json` | `Rust.DamageType` enum. | 29 |
+| `protection.json` | Every loaded `ProtectionProperties`, with `amounts` keyed by DamageType. | 145 |
+| `loot.json` | Every entity prefab field of type `LootSpawn` or `LootSpawnSlot[]` (LootContainer, NPC corpses, crates), with the LootSpawn tree inlined, plus the LootContainer refresh/scrap settings. | 142 |
+| `spawns.json` | `SpawnHandler.SpawnPopulations` and `ConvarSpawnPopulations` (`SpawnHandler.cs:67,81`). | 114 |
+| `manifest.json` | The build id, `Rust.Protocol` read by reflection (these are consts, so compiled values would come from the build the mod was compiled against), `BuildInfo.Current`, Unity version, manifest CRC, worldsize/seed, per-file counts, errors, and UTC timestamps. | — |
+
+## Serializer (`src/Ser.cs`)
+
+- Follows Unity's serialization rule: fields that are public or `[SerializeField]` and not
+  `[NonSerialized]`, walked up to the nearest `BaseEntity`, `MonoBehaviour` or
+  `ScriptableObject`.
+- Object keys are sorted in ordinal order. Lists keep their source order, and each top-level
+  record list is sorted by id or path.
+- Unity Object references become `item:<shortname>` or `<Type>:<name>`. Only the inline set
+  (`LootSpawn` in loot.json) is expanded, because asset names are ambiguous.
+- `ResourceRef`/`GameObjectRef` → manifest path. `Translate.Phrase` → English. `LayerMask` →
+  int. `Bounds` → center/extents. `AnimationCurve` → `[time, value, in, out]` keys.
+- Markers for things not expanded: `<cycle>`, `<depth>`, `<truncated>`, `<error: T>`. Floats are
+  written round-trip; NaN/Infinity become strings.
+- **Gotcha:** `PrefabAttribute.PreProcess` removes the component (`PrefabAttribute.cs:207`).
+  Unity's `==` then reports every attribute as destroyed, and `.name` throws, but the managed
+  fields stay valid. `Ser.Alive` and `NameOf` handle this. Use `hierachyName` and the cached
+  transform fields; never use `.name`.
+
+## Results (2026-10-17)
+
+| | 25675327 (staging) | 25902425 (current) |
+|---|---|---|
+| protocol | 2634.289.1 | 2634.289.1 |
+| changeset | 166613 | 167781 |
+| manifest CRC | 1547834457 | 597272633 |
+| items / blueprints / building / entities / loot / spawns | 1307 / 662 / 585 / 2408 / 142 / 114 | identical |
+| convars | 2423 | 2424 |
+| stringpool | 42102 | 42107 |
+
+Between the two builds:
+
+- **Byte-identical files:** items, building, decay, entities, loot, spawns, damagetypes.
+- **Blueprints:** only `wall.animal.fence` and `wall.animal.fence.gate` changed
+  (`isResearchable` false → true).
+- **Protection:** `DeployableWaterwheel` Blunt/Slash/Stab changed from 0.5 to 0.9.
+- **Convars:** `livestock.*` was reworked (+7/−5, and the `pricewildpenalty` default changed
+  from 0.2 to 0.85). `server.branch` was removed.
+- **StringPool:** 5 new `reflectionprobe-0.exr` scene strings.
+
+## Not dumped / limits
+
+- **Tech-tree research cost** (`Workbench.ScrapForResearch(def, level, out tax)`) needs a
+  workbench instance. Only the research-table cost is dumped.
+- **World-dependent data** (monument spawn groups, placed loot, current population density)
+  comes from the bundle side (rustmap-assets `spawngroup`/`lootmap`) or from a world-specific
+  run.
+- **Name collisions:** `ProtectionProperties` and `BuildingGrade` refs use the asset name, and
+  one protection asset has an empty name.
+- **Non-serialized runtime state** is not dumped, except where a dumper calls the game's own
+  getter (`GetCraftTime`, `CostToBuild`, `maxHealth`).
