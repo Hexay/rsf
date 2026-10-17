@@ -1,0 +1,83 @@
+version: '3'
+
+vars:
+  RUST_SERVER_DIR: '{{.RUST_SERVER_DIR | default "C:\\rust-builds\\staging-25675327"}}'
+  PROTO_BUILD: '{{.PROTO_BUILD | default "25675327"}}'
+
+tasks:
+  rsre:build:
+    desc: build the rsre decompile/index tool
+    cmds: [dotnet build tools/rsre/Rsre.csproj -c Release -nologo -v q]
+
+  rsre:test:
+    desc: rsre unit tests
+    cmds: [dotnet test tools/rsre.Tests/Rsre.Tests.csproj -nologo -v q]
+
+  rsre:
+    desc: 'run rsre, e.g. task rsre -- diff 25675327 25902425 (see tools/rsre/README.md)'
+    deps: [rsre:build]
+    cmds: [tools/rsre/bin/Release/net9.0/rsre.exe {{.CLI_ARGS}}]
+
+  proto:schema:
+    desc: extract the ProtoBuf schema of a build into data/schema/<build>/
+    cmds: ['dotnet run --project tools/protoschema -c Release -- extract "{{.RUST_SERVER_DIR}}"']
+
+  proto:diff:
+    desc: 'protocol changelog between two schemas, e.g. task proto:diff A=25675327 B=25902425'
+    cmds: ['dotnet run --project tools/protoschema -c Release -- diff data/schema/{{.A}}/schema.json data/schema/{{.B}}/schema.json']
+
+  proto:gen:
+    desc: regenerate crates/rsf-proto/src/generated from a schema
+    cmds: ['cargo run -q -p protogen -- data/schema/{{.PROTO_BUILD}}/schema.json']
+
+  proto:test:
+    desc: protoschema + rsf-proto + protogen tests
+    cmds:
+      - dotnet test tools/protoschema.Tests/ProtoSchema.Tests.csproj -nologo -v q
+      - cargo test -q -p rsf-proto -p protogen
+
+  proto:sav:
+    desc: boot staging to capture a .sav for the gate (slow; background it)
+    cmds: [pwsh -NoProfile -File tools/proto-sav.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"]
+
+  proto:gate:
+    desc: byte-exact round trip of every entity in a real .sav
+    env: { RSF_PROTO_SAV: 'out/proto-sav/{{.PROTO_BUILD}}.sav' }
+    cmds: [cargo test -q -p rsf-proto --test sav_gate -- --ignored --nocapture]
+
+  proto:demos:
+    desc: decode smoke test over client demos (unknown build; not a gate)
+    env: { RSF_PROTO_DEMOS: 'C:\Users\Hexay\rust-map-explorer\server-profiling\demos' }
+    cmds: [cargo test -q -p rsf-proto --test demo_decode -- --ignored --nocapture]
+
+  truth:
+    desc: dump the game's runtime data to out/truth/<build>/ (slow; background it; no server from that install may run)
+    cmds: [pwsh -NoProfile -File tools/truth-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"]
+
+  mods:
+    desc: build wasm mods (wasm32-wasip2)
+    cmds: [cargo build --release -q -p rsf-mod-hello --target wasm32-wasip2]
+
+  test:
+    desc: Rust unit + mod runtime tests
+    deps: [mods]
+    cmds: [cargo test -q]
+
+  lint:
+    desc: clippy, warnings as errors
+    cmds: [cargo clippy --all-targets -q -- -D warnings]
+
+  build:
+    desc: release host + bridge
+    env: { RUST_SERVER_DIR: '{{.RUST_SERVER_DIR}}' }
+    cmds:
+      - cargo build --release -q
+      - dotnet build bridge/RsfBridge.csproj -c Release -nologo -v q
+
+  spike:
+    desc: boot the server with the interop spike and print results (slow; no server may be running)
+    cmds: [pwsh -NoProfile -File tools/spike-run.ps1 -Mode spike -ServerDir "{{.RUST_SERVER_DIR}}"]
+
+  selftest:
+    desc: boot the server, load the world, run the hook-layer self-test (slow; background it)
+    cmds: [pwsh -NoProfile -File tools/spike-run.ps1 -Mode selftest -ServerDir "{{.RUST_SERVER_DIR}}"]
