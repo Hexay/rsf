@@ -1,0 +1,33 @@
+# rust_server_framework
+
+From-scratch server + headless client for Facepunch's Rust, in Rust. Private non-EAC servers;
+parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.md`. Tooling plan:
+`research/11-parity-tooling.md`.
+
+## Layout
+
+- `tools/rsre/` — per-build decompile + method index + differ (C#). See its README.
+- `crates/rsf-proto` — ProtoBuf codecs; `src/generated/` is protogen output, never edit.
+  `tools/protoschema` (C#) → `data/schema/<build>/schema.json` (checked in) → `tools/protogen`.
+  See `docs/proto/PROTO-PIPELINE.md`.
+- `tools/truth/` — in-server data extractor (Harmony mod); output `out/truth/<build>/`, never
+  tracked — see `docs/truth/TRUTH-EXTRACTOR.md`.
+- `crates/rsf-host`, `bridge/`, `mods/`, `wit/` — **stopped** Harmony-bridge MVP. Kept for reference;
+  the wasm mod host (`crates/rsf-host/src/mods/`, `wit/`) is to move into the server's plugin system.
+- `docs/` — results and specs. `research/` — research reports. `out/` — gitignored outputs,
+  including `out/decomp/` (Facepunch's code: never commit, never copy into tracked files).
+
+## Commands
+
+`task rsre -- <args>` · `task rsre:test` · `task truth` (background) · `task test` · `task lint` · `task spike` / `task selftest`
+(bridge; boot a staging server on ports 28915-28917 — run in background).
+
+## Rules
+
+- Network protocol is 2634 (289 = save protocol); confirm per build from the decompile.
+- New game build: `rsre snapshot`, `task proto:schema proto:gen proto:sav proto:gate`, `task truth`.
+- Build ids come from `<library>/steamapps/appmanifest_258550.acf` — see `tools/rsre/README.md`.
+- .NET-metadata tools are C# (.NET 9 + Cecil); everything consuming their output is Rust.
+- Pinned `ilspycmd` 9.0.0.7889 and ICSharpCode.Decompiler 9.0.0.7889 move together.
+- `C:\steamcmd` is the newest install (shared with other sessions); `C:\rust-builds\` holds archives.
+  Never deploy into an install while a server from it runs.
