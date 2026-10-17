@@ -1,4 +1,6 @@
 /target/
-bin/
+# .NET build output only — a bare `bin/` would also hide Rust's src/bin/.
+**/bin/Debug/
+**/bin/Release/
 obj/
 /out/

@@ -1,8 +1,8 @@
 [workspace]
 resolver = "3"
-members = ["crates/rsf-host", "crates/rsf-proto", "mods/hello", "tools/protogen"]
+members = ["crates/rsf-host", "crates/rsf-proto", "crates/rsf-net", "crates/rsf-raknet", "mods/hello", "tools/protogen"]
 # Mods only build for wasm32-wasip2 (`task mods`).
-default-members = ["crates/rsf-host", "crates/rsf-proto", "tools/protogen"]
+default-members = ["crates/rsf-host", "crates/rsf-proto", "crates/rsf-net", "crates/rsf-raknet", "tools/protogen"]
 
 [workspace.package]
 edition = "2024"

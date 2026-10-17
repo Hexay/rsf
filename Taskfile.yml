@@ -50,6 +50,23 @@ tasks:
     env: { RSF_PROTO_DEMOS: 'C:\Users\Hexay\rust-map-explorer\server-profiling\demos' }
     cmds: [cargo test -q -p rsf-proto --test demo_decode -- --ignored --nocapture]
 
+  raknet:test:
+    desc: rsf-raknet unit + driver tests
+    cmds: [cargo test -q -p rsf-raknet]
+
+  raknet:interop:
+    desc: interop against Facepunch's native RakNet.dll, both directions (headless, ~45 s; background it)
+    env: { RSF_RAKNET_DLL: '{{.RUST_SERVER_DIR}}\RustDedicated_Data\Plugins\x86_64\RakNet.dll' }
+    cmds: [cargo test -q -p rsf-raknet --test interop -- --ignored --nocapture]
+
+  tap:
+    desc: capture vanilla traffic (RustRelay fake spectator, no client needed) to out/tap/<build>/ (slow; background it)
+    cmds: [pwsh -NoProfile -File tools/tap-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"]
+
+  capcheck:
+    desc: decode + re-encode every captured message; fails on any non-exact
+    cmds: ['cargo run -q -p rsf-net --bin capcheck -- out/tap/{{.PROTO_BUILD}}/tap.jsonl']
+
   truth:
     desc: dump the game's runtime data to out/truth/<build>/ (slow; background it; no server from that install may run)
     cmds: [pwsh -NoProfile -File tools/truth-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"]
