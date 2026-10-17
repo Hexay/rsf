@@ -258,6 +258,20 @@ fn repeated_messages_are_delta_encoded_against_themselves() -> Result<(), Encode
     Ok(())
 }
 
+/// Captured from a vanilla Entities packet (out/tap, 2026-10-17): the C# writer emits username (3)
+/// before reason (1) and amount (2); the schema's `emit` order reproduces it.
+#[test]
+fn writes_follow_the_game_serializer_order_not_field_numbers()
+-> Result<(), Box<dyn std::error::Error>> {
+    let game = b"\x1a\x04yaxe\x0a\x0eownership.born\x10\x01";
+    let v = ItemOwnershipAmount::decode(game, Limits::NONE)?;
+    assert_eq!(v.username.as_deref(), Some("yaxe"));
+    assert_eq!((v.reason.as_deref(), v.amount), (Some("ownership.born"), 1));
+    assert_eq!(v.to_bytes()?, game);
+    assert_eq!(v.to_bytes_delta(&ItemOwnershipAmount::default())?, game);
+    Ok(())
+}
+
 #[test]
 fn proto2_defaults_apply_on_full_decode_and_gate_serialize()
 -> Result<(), Box<dyn std::error::Error>> {

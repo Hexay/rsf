@@ -108,7 +108,10 @@ fn read_body(f: &Field<'_>) -> (String, bool) {
 pub fn encode(fields: &[Field<'_>], delta: bool) -> Result<(String, bool), String> {
     let mut out = String::new();
     let mut uses_prev = false;
-    for f in fields {
+    // Gotcha: a few C# serializers write in declaration order, not by field number (`emit`).
+    let mut ordered: Vec<&Field<'_>> = fields.iter().collect();
+    ordered.sort_by_key(|f| f.def.emit.unwrap_or(f.def.no));
+    for f in ordered {
         let mode = if delta {
             f.def.delta.as_str()
         } else {

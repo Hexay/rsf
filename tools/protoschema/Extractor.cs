@@ -40,8 +40,13 @@ internal sealed class Extractor
     private MessageDef Message(TypeDefinition t, string owner, string kind, string? codec)
     {
         var decode = DecodeScanner.Scan(Method(t, "Deserialize", 3, owner), owner);
-        var ser = EncodeScanner.Scan(Method(t, "Serialize", 2, owner), owner).ToDictionary(b => b.Field);
-        var delta = EncodeScanner.Scan(Method(t, "SerializeDelta", 3, owner), owner).ToDictionary(b => b.Field);
+        var serBlocks = EncodeScanner.Scan(Method(t, "Serialize", 2, owner), owner);
+        var deltaBlocks = EncodeScanner.Scan(Method(t, "SerializeDelta", 3, owner), owner);
+        if (!serBlocks.Select(b => b.Field).SequenceEqual(deltaBlocks.Select(b => b.Field)))
+            throw new ShapeException($"{owner}: Serialize and SerializeDelta write fields in different orders");
+        var writeOrder = serBlocks.Select((b, i) => (b.Field, i)).ToDictionary(p => p.Field, p => p.i);
+        var ser = serBlocks.ToDictionary(b => b.Field);
+        var delta = deltaBlocks.ToDictionary(b => b.Field);
         var defaults = decode.Arms.Where(a => a.FieldNo == null).ToList();
         if (defaults.Count != 1 || !defaults[0].Skips || !defaults[0].Repeated)
             throw new ShapeException($"{owner}: expected exactly one repeated default skip arm, got {defaults.Count}");
@@ -69,6 +74,9 @@ internal sealed class Extractor
         }
         if (ser.Count + delta.Count + decode.Resets.Count > 0)
             throw new ShapeException($"{owner}: written or reset but never decoded: {string.Join(", ", ser.Keys.Concat(delta.Keys).Concat(decode.Resets.Keys).Distinct())}");
+        var byWrite = fields.OrderBy(f => writeOrder[f.Name]).Select(f => f.No);
+        if (!byWrite.SequenceEqual(fields.Select(f => f.No).Order()))
+            fields = fields.Select(f => f with { Emit = writeOrder[f.Name] }).ToList();
         return new MessageDef(owner, kind, codec, fields);
     }
 

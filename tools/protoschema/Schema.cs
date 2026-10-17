@@ -39,9 +39,11 @@ internal sealed record MessageDef(string Name, string Kind, string? Codec, List<
 /// <param name="DeltaPrev">field | self — what a nested SerializeDelta is diffed against</param>
 /// <param name="Default">set when a non-delta decode resets the field first: the literal it resets to
 /// (number, null, or zero for a struct); Serialize's nonDefault guard compares against it</param>
+/// <param name="Emit">write position in Serialize/SerializeDelta; set on every field of a message whose
+/// writers do not go in field-number order (e.g. ItemOwnershipAmount writes 3, 1, 2), else null</param>
 internal sealed record FieldDef(
     int No, string Name, string Type, string? Ref, string? Wrapper, int Wire, bool Repeated, bool Required,
-    string Ser, string Delta, int? Reserve, string? DeltaPrev, string? Default);
+    string Ser, string Delta, int? Reserve, string? DeltaPrev, string? Default, int? Emit = null);
 
 internal sealed record EnumDef(string Name, string Underlying, List<EnumValue> Values);
 

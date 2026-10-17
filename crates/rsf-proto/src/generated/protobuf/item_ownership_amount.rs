@@ -43,6 +43,10 @@ impl crate::Message for ItemOwnershipAmount {
     }
 
     fn encode(&self, w: &mut crate::Writer) -> ::core::result::Result<(), crate::EncodeError> {
+        if let Some(v) = &self.username {
+            w.tag(&[26]);
+            w.string(v)?;
+        }
         if let Some(v) = &self.reason {
             w.tag(&[10]);
             w.string(v)?;
@@ -50,10 +54,6 @@ impl crate::Message for ItemOwnershipAmount {
         if self.amount != 0 {
             w.tag(&[16]);
             w.u64(self.amount as u64);
-        }
-        if let Some(v) = &self.username {
-            w.tag(&[26]);
-            w.string(v)?;
         }
         Ok(())
     }
@@ -63,6 +63,12 @@ impl crate::Message for ItemOwnershipAmount {
         w: &mut crate::Writer,
         prev: &Self,
     ) -> ::core::result::Result<(), crate::EncodeError> {
+        if let Some(v) = &self.username
+            && prev.username.as_ref() != Some(v)
+        {
+            w.tag(&[26]);
+            w.string(v)?;
+        }
         if let Some(v) = &self.reason
             && prev.reason.as_ref() != Some(v)
         {
@@ -72,12 +78,6 @@ impl crate::Message for ItemOwnershipAmount {
         if self.amount != prev.amount {
             w.tag(&[16]);
             w.u64(self.amount as u64);
-        }
-        if let Some(v) = &self.username
-            && prev.username.as_ref() != Some(v)
-        {
-            w.tag(&[26]);
-            w.string(v)?;
         }
         Ok(())
     }

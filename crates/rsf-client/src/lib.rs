@@ -1,2 +1,25 @@
-//! Headless client: joins a Rust server (ours or a local vanilla one), keeps an entity cache and
-//! drives a player. See docs/design/M1.md.
+//! Headless client: joins a Rust server (ours, or a local vanilla one the user runs), keeps an
+//! entity cache and drives a player with `Tick`s. See docs/client/HEADLESS-CLIENT.md.
+//!
+//! Split like azalea's client: transport ([`conn`]), handshake ([`join`]), world state
+//! ([`world`]), movement ([`movement`]), identity ([`auth`]), glued by [`Client`]. Only loopback
+//! targets are accepted ([`target`]).
+#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
+
+pub mod auth;
+mod client;
+pub mod conn;
+mod dispatch;
+pub mod error;
+pub mod join;
+pub mod movement;
+pub mod rpc;
+pub mod target;
+pub mod world;
+
+pub use auth::{Auth, Credentials, DevAuth};
+pub use client::{Client, ClientOptions, Report};
+pub use error::{ClientError, Result};
+pub use join::{JoinOptions, Phase};
+pub use target::{check_target, resolve_target};
+pub use world::{CachedEntity, EntityCache};

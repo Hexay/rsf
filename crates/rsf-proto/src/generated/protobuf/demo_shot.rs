@@ -131,10 +131,6 @@ impl crate::Message for DemoShot {
             .as_deref()
             .ok_or(crate::EncodeError::RequiredMissing("camFov"))?;
         crate::encode_nested(w, &[58], 3, v, "camFov")?;
-        if let Some(v) = &self.folder_name {
-            w.tag(&[66]);
-            w.string(v)?;
-        }
         if let Some(v) = self.cam_dof_dist.as_deref() {
             crate::encode_nested(w, &[74], 3, v, "camDofDist")?;
         }
@@ -146,6 +142,10 @@ impl crate::Message for DemoShot {
         }
         if let Some(v) = self.cam_parent.as_deref() {
             crate::encode_nested(w, &[98], 5, v, "camParent")?;
+        }
+        if let Some(v) = &self.folder_name {
+            w.tag(&[66]);
+            w.string(v)?;
         }
         Ok(())
     }
@@ -202,12 +202,6 @@ impl crate::Message for DemoShot {
             .as_deref()
             .ok_or(crate::EncodeError::DeltaPreviousMissing("camFov"))?;
         crate::encode_nested_delta(w, &[58], 3, v, p, "camFov")?;
-        if let Some(v) = &self.folder_name
-            && prev.folder_name.as_ref() != Some(v)
-        {
-            w.tag(&[66]);
-            w.string(v)?;
-        }
         if let Some(v) = self.cam_dof_dist.as_deref() {
             let p = prev
                 .cam_dof_dist
@@ -235,6 +229,12 @@ impl crate::Message for DemoShot {
                 .as_deref()
                 .ok_or(crate::EncodeError::DeltaPreviousMissing("camParent"))?;
             crate::encode_nested_delta(w, &[98], 5, v, p, "camParent")?;
+        }
+        if let Some(v) = &self.folder_name
+            && prev.folder_name.as_ref() != Some(v)
+        {
+            w.tag(&[66]);
+            w.string(v)?;
         }
         Ok(())
     }

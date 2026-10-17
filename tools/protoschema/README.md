@@ -63,3 +63,4 @@ number. Per field:
 | `reserve` | length-prefix width for a nested message (1, 2, 3 or 5) |
 | `deltaPrev` | `field` or `self`, for nested messages |
 | `default` | present when a non-delta decode resets the field: the literal (`0`, `1`, `null`, `zero`) |
+| `emit` | write position in Serialize/SerializeDelta (asserted equal); set on every field of a message whose writers are not in field-number order, else absent. 25675327: `ItemOwnershipAmount` (3, 1, 2), `DemoShot` (8 last) |

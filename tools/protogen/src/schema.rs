@@ -40,6 +40,8 @@ pub struct FieldDef {
     pub reserve: Option<usize>,
     pub delta_prev: Option<String>,
     pub default: Option<String>,
+    /// Write position in Serialize/SerializeDelta, set only when it is not field-number order.
+    pub emit: Option<u32>,
 }
 
 #[derive(Deserialize)]

@@ -1,13 +1,24 @@
 [package]
 name = "rsf-client"
+description = "Headless Rust client: handshake, entity cache, scripted movement over rsf-raknet"
 edition.workspace = true
 version.workspace = true
 publish.workspace = true
 
+[features]
+default = ["steam"]
+# Steam session tickets for vanilla servers; steam_api64.dll is delay-loaded (build.rs).
+steam = ["dep:steamworks"]
+
 [dependencies]
+bytes = "1.12.1"
 rsf-net = { path = "../rsf-net" }
 rsf-proto = { path = "../rsf-proto" }
 rsf-raknet = { path = "../rsf-raknet" }
+steamworks = { version = "0.13.1", optional = true }
+tokio = { version = "1.53.3", features = ["rt", "time", "macros", "sync"] }
+tracing = "0.1.44"
+tracing-subscriber = "0.3.23"
 
 [lints]
 workspace = true

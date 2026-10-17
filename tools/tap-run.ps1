@@ -4,13 +4,16 @@ Builds tools/tap against the target install, deploys it, boots the server, recor
 packet for -CaptureSeconds after startup, copies the capture to out/tap/<build>/ and undeploys.
 With -Relay (default) the vanilla RustRelay fake spectator is enabled, so the capture holds real
 Entities/GroupEnter/RPC traffic with no client connected. See docs/net/TAP.md.
+-StopFile ends the run early once that file exists (e.g. after a headless-client session): the
+capture is kept as flushed (the mod flushes every second) and done.json is not required.
 #>
 param(
     [string]$ServerDir = 'C:\rust-builds\staging-25675327',
     [int]$CaptureSeconds = 120,
     [int]$MaxMB = 256,
     [bool]$Relay = $true,
-    [int]$TimeoutSeconds = 1500
+    [int]$TimeoutSeconds = 1500,
+    [string]$StopFile = ''
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -43,6 +46,8 @@ $identityDir = Join-Path $ServerDir "server\$identity"
 Remove-Item $tapDir, $identityDir -Recurse -Force -ErrorAction SilentlyContinue
 Copy-Item (Join-Path $root "out\tap-bin\$build\RsfTap.dll") $dll -Force
 $done = Join-Path $tapDir 'done.json'
+if ($StopFile) { Remove-Item $StopFile -Force -ErrorAction SilentlyContinue }
+$stopped = $false
 
 if ($Relay) {
     # Read by `relay.cfg_reload` at Bootstrap.cs:212. No URL/token: AttemptRestart never runs, the
@@ -67,7 +72,10 @@ $server = Start-Process -FilePath $exePath -ArgumentList $arguments -WorkingDire
 Remove-Item Env:RSF_TAP, Env:RSF_TAP_SECONDS, Env:RSF_TAP_MAX_MB, Env:RSF_TAP_RELAY
 try {
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
-    while (-not (Test-Path $done) -and -not $server.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
+    while (-not (Test-Path $done) -and -not $server.HasExited -and (Get-Date) -lt $deadline) {
+        if ($StopFile -and (Test-Path $StopFile)) { $stopped = $true; Start-Sleep -Seconds 2; break }
+        Start-Sleep -Milliseconds 500
+    }
 }
 finally {
     if (-not $server.HasExited) { Stop-Process -Id $server.Id -Force }
@@ -81,7 +89,8 @@ finally {
 
 Write-Host '--- [rsf-tap] / [RustRelay] log lines'
 Select-String -Path $log -Pattern '\[rsf-tap\]|\[RustRelay\]' | Select-Object -First 12 | ForEach-Object { $_.Line }
-if (-not (Test-Path (Join-Path $dest 'done.json'))) { throw "capture did not finish within ${TimeoutSeconds}s; see $log" }
+if ($stopped) { Write-Host "--- stopped early by $StopFile" }
+elseif (-not (Test-Path (Join-Path $dest 'done.json'))) { throw "capture did not finish within ${TimeoutSeconds}s; see $log" }
 Write-Host "--- $dest"
 Get-ChildItem $dest -File | ForEach-Object { '{0,-18} {1,14:N0} bytes' -f $_.Name, $_.Length }
-Get-Content (Join-Path $dest 'done.json') -Raw | ConvertFrom-Json | ConvertTo-Json -Depth 3
+if (Test-Path (Join-Path $dest 'done.json')) { Get-Content (Join-Path $dest 'done.json') -Raw | ConvertFrom-Json | ConvertTo-Json -Depth 3 }
