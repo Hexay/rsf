@@ -59,6 +59,26 @@ tasks:
     env: { RSF_RAKNET_DLL: '{{.RUST_SERVER_DIR}}\RustDedicated_Data\Plugins\x86_64\RakNet.dll' }
     cmds: [cargo test -q -p rsf-raknet --test interop -- --ignored --nocapture]
 
+  server:
+    desc: run our server on the test map (args after --)
+    cmds: [cargo run -q -p rsf-server -- +rsf.map out/maps/proceduralmap.1000.12345.289.map {{.CLI_ARGS}}]
+
+  server:test:
+    desc: rsf-server unit + loopback tests
+    cmds: [cargo test -q -p rsf-server]
+
+  server:vanilla:
+    desc: rsf-server tests that compare against vanilla captures/data in out/
+    cmds: [cargo test -q -p rsf-server -- --ignored --nocapture]
+
+  client:join:
+    desc: headless client joins the local tap server and walks (vanilla needs Steam running + logged in)
+    cmds: [cargo run -q -p rsf-client -- join 127.0.0.1:28945 --walk 5]
+
+  tap:session:
+    desc: long tap capture for interactive sessions; create out/tap/stop.flag to end it (background it)
+    cmds: [pwsh -NoProfile -File tools/tap-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}" -CaptureSeconds 1500 -StopFile out/tap/stop.flag]
+
   tap:
     desc: capture vanilla traffic (RustRelay fake spectator, no client needed) to out/tap/<build>/ (slow; background it)
     cmds: [pwsh -NoProfile -File tools/tap-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"]

@@ -15,6 +15,10 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
 - `crates/rsf-raknet` — sans-IO RakNet (Rust + Bedrock profiles), forked from acacia-raknet.
   Facepunch's wire is all-LE + u32 datagram timestamps (`Profile::RUST`); verify layout changes
   with `task raknet:interop` — see `docs/net/RAKNET.md`.
+- `crates/rsf-server` — from-scratch server (bevy_ecs sim thread + tokio/RakNet net thread).
+  Ported functions carry `/// port: Type.Method` — see `docs/server/SERVER.md`.
+- `crates/rsf-client` — headless client. Joins only 127.0.0.1 (enforced in the library); against
+  vanilla it needs Steam running and logged in — see `docs/client/HEADLESS-CLIENT.md`.
 - `tools/truth/` — in-server data extractor (Harmony mod); output `out/truth/<build>/`, never
   tracked — see `docs/truth/TRUTH-EXTRACTOR.md`.
 - `crates/rsf-host`, `bridge/`, `mods/`, `wit/` — **stopped** Harmony-bridge MVP. Kept for reference;
