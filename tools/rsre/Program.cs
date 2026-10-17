@@ -1,0 +1,76 @@
+namespace Rsre;
+
+/// <summary>CLI entry. Usage: README.md.</summary>
+internal static class Program
+{
+    private const string Usage = """
+        rsre snapshot <server-or-archive-dir> [--build <id>] [--no-source] [--out <dir>] [--ilspycmd <path>]
+        rsre diff <old-build> <new-build> [--type <prefix>] [--generated] [--list] [--out <dir>]
+        rsre show <build> <key-substring> [--il] [--out <dir>]
+        """;
+
+    public static int Main(string[] args)
+    {
+        if (args.Length < 2) { Console.Error.WriteLine(Usage); return 2; }
+        var opts = Options.Parse(args.Skip(1).ToArray());
+        var outRoot = opts.Value("--out") ?? DefaultOutRoot();
+        try
+        {
+            return args[0] switch
+            {
+                "snapshot" => Snapshot.Run(opts.Positional(0), opts.Value("--build"), outRoot, !opts.Flag("--no-source"),
+                    opts.Value("--ilspycmd") ?? "ilspycmd"),
+                "diff" => IndexDiff.Print(
+                    IndexDiff.Compute(Load(outRoot, opts.Positional(0)), Load(outRoot, opts.Positional(1)), opts.Value("--type"), opts.Flag("--generated")),
+                    opts.Positional(0), opts.Positional(1), opts.Flag("--list")),
+                "show" => Show.Run(Load(outRoot, opts.Positional(0)), opts.Positional(1), opts.Flag("--il")),
+                _ => Fail(Usage),
+            };
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or ArgumentException or UnauthorizedAccessException)
+        {
+            return Fail(ex.Message);
+        }
+    }
+
+    private static BuildIndex Load(string outRoot, string build) => BuildIndex.Load(Path.Combine(outRoot, build));
+
+    /// <summary>The repo's gitignored out/decomp, found by walking up from the binary.</summary>
+    private static string DefaultOutRoot()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+            if (File.Exists(Path.Combine(dir.FullName, "Cargo.toml")) && Directory.Exists(Path.Combine(dir.FullName, "tools", "rsre")))
+                return Path.Combine(dir.FullName, "out", "decomp");
+        return Path.Combine(Directory.GetCurrentDirectory(), "out", "decomp");
+    }
+
+    private static int Fail(string message)
+    {
+        Console.Error.WriteLine(message);
+        return 1;
+    }
+}
+
+internal sealed class Options
+{
+    private readonly List<string> _positional = new();
+    private readonly Dictionary<string, string?> _named = new();
+
+    public static Options Parse(string[] args)
+    {
+        var o = new Options();
+        for (var i = 0; i < args.Length; i++)
+        {
+            if (!args[i].StartsWith("--", StringComparison.Ordinal)) { o._positional.Add(args[i]); continue; }
+            var takesValue = i + 1 < args.Length && !args[i + 1].StartsWith("--", StringComparison.Ordinal) && IsValued(args[i]);
+            o._named[args[i]] = takesValue ? args[++i] : null;
+        }
+        return o;
+    }
+
+    private static bool IsValued(string name) => name is "--build" or "--out" or "--ilspycmd" or "--type";
+
+    public string Positional(int i) => i < _positional.Count ? _positional[i] : throw new ArgumentException("missing argument " + (i + 1));
+    public string? Value(string name) => _named.GetValueOrDefault(name);
+    public bool Flag(string name) => _named.ContainsKey(name);
+}

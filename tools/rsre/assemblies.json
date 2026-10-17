@@ -1,0 +1,17 @@
+{
+  "comment": "Managed assemblies snapshotted per build. Order is cosmetic. See tools/rsre/README.md.",
+  "assemblies": [
+    "Assembly-CSharp",
+    "Rust.Data",
+    "Rust.Global",
+    "Rust.World",
+    "Rust.Harmony",
+    "Facepunch.Network",
+    "Facepunch.Raknet",
+    "Facepunch.SteamNetworking",
+    "Facepunch.Console",
+    "Facepunch.System",
+    "Facepunch.UnityEngine",
+    "Facepunch.Rcon"
+  ]
+}
