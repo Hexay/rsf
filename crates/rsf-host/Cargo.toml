@@ -1,0 +1,16 @@
+[package]
+name = "rsf-host"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "rsf_host"
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+wasmtime = "49"
+wasmtime-wasi = "49"

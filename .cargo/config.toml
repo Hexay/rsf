@@ -1,0 +1,3 @@
+[build]
+# Parallel rustc on this machine OOMs (STATUS_STACK_BUFFER_OVERRUN in winapi/wasmtime builds).
+jobs = 2
