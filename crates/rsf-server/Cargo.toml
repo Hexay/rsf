@@ -1,0 +1,13 @@
+[package]
+name = "rsf-server"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+rsf-net = { path = "../rsf-net" }
+rsf-proto = { path = "../rsf-proto" }
+rsf-raknet = { path = "../rsf-raknet" }
+
+[lints]
+workspace = true

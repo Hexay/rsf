@@ -1174,6 +1174,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rsf-client"
+version = "0.1.0"
+dependencies = [
+ "rsf-net",
+ "rsf-proto",
+ "rsf-raknet",
+]
+
+[[package]]
 name = "rsf-host"
 version = "0.1.0"
 dependencies = [
@@ -1206,6 +1215,15 @@ dependencies = [
  "bytes",
  "libloading",
  "tokio",
+]
+
+[[package]]
+name = "rsf-server"
+version = "0.1.0"
+dependencies = [
+ "rsf-net",
+ "rsf-proto",
+ "rsf-raknet",
 ]
 
 [[package]]

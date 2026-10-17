@@ -121,6 +121,8 @@ Gameplay parity is the long tail and drifts monthly — the same lesson Pumpkin 
 - **Build Track C (server) and Track B (headless client) together;** swarms of headless clients
   are the server's test and load harness.
 
+Milestone 1 scope and architecture decisions: `docs/design/M1.md`.
+
 ### Phase 0 desk findings (reports 08–11)
 
 - Network protocol **2634** (289 is the save protocol); insecure via `+server.encryption 0`
