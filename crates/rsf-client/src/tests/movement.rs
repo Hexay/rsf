@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use rsf_net::Tick;
 use rsf_proto::generated::global::{InputMessage, ModelState};
 
 use super::*;
@@ -23,9 +24,7 @@ fn first_tick_overrides_a_stale_server_baseline() {
         delta_ms: 50,
         ..PlayerTick::default()
     };
-    let mut server = TickStream {
-        baseline: stale.clone(),
-    };
+    let mut server = TickStream::with_baseline(stale);
     let got = server.decode(&first).unwrap();
     assert_eq!(got.position, m.pos);
     assert_eq!(got.eye_pos, v(10.0, 5.0 + EYE_HEIGHT, -3.0));
@@ -35,7 +34,7 @@ fn first_tick_overrides_a_stale_server_baseline() {
     // re-encode against that baseline reproduces the same bytes.
     let fresh = Tick::decode(&first, &PlayerTick::default()).unwrap();
     assert_eq!(fresh, m.build(0, dt));
-    assert_eq!(Tick::encode(&fresh, &PlayerTick::default()).unwrap(), first);
+    assert_eq!(Tick::encode(&fresh, None).unwrap(), first);
 
     m.step(0.125);
     let second = m.tick(buttons::FORWARD, dt).unwrap();

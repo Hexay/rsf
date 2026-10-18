@@ -36,8 +36,10 @@ same layouts in staging 25675327).
   `StringRaw(100000)` / S→C `String`), `VoiceData` (C→S blob / S→C `u64` + blob). A type with no
   layout in a direction is `Unhandled` (the server kicks "Sent Unhandled Message").
 - `Tick` is stateful: `TickStream` keeps the per-connection baseline, starting at `new PlayerTick()`.
-  Encoding against a baseline with null `inputState`/`modelState` diffs them as empty [inferred: the
-  client writer is not in the server build].
+  A session's first tick has no previous one: `WriteToStreamDelta(null)` is a full `Serialize`
+  (PlayerTick.cs:170-180; no guideValid/activeItem/parentID), which capcheck re-encodes so. Gotcha:
+  ticks recorded from rsf-client before 2026-10-18 delta-encoded the first one against a NaN
+  baseline, so out/tap/25675327 has 2 non-exact first ticks (165/167).
 - RPC arguments and sync-var values stay opaque bytes after the header.
 
 ## Tap (`tools/tap/`)
@@ -112,12 +114,13 @@ when unencrypted, `RustRelay.cs:1020-1028`) plus GroupEnter/GroupChange/PackedSy
 44628 of the packets are addressed to the fake connection; the rest are broadcasts with no recipients.
 10.3 MB of JSONL. An earlier run without the re-creation had no GroupEnter at all (48437/48437 exact).
 
+Real client (2026-10-18): out/tap/25675327-realclient (RustClient.exe 25902425 on staging) —
+capcheck 79428/79428 byte-exact, incl. 2193 Ticks and 75 client RPCs; the same client on
+rsf-server (out/capdiff/realclient.jsonl) 11703/11703.
+
 ## Not covered yet
 
-- Client→server traffic (GiveUserInformation, Ready, Tick, RPC args, World request) and the handshake
-  S→C messages (RequestUserInformation, Approved, WorldData, QueueUpdate): the tap records them as soon
-  as a real client joins the tap server (`client.connect 127.0.0.1:28945`, encryption 0); they are
-  covered only by unit tests until then.
+- QueueUpdate and S→C WorldData from vanilla (the real client used the map-cache URL).
 - Only one GroupEnter is sent to the fake spectator although it subscribes to every group
   [unexplained; the subscriber's other groups may be entered without the callback].
 - RPC argument layouts and sync-var value types are not decoded (opaque bytes).

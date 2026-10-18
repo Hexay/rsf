@@ -62,9 +62,12 @@ impl NetWriter {
         self.finish_with(|w| m.encode(w))
     }
 
-    /// `NetWrite.ProtoDelta(p, previous)`.
-    pub fn finish_proto_delta<M: Message>(self, m: &M, prev: &M) -> NetResult<Vec<u8>> {
-        self.finish_with(|w| m.encode_delta(w, prev))
+    /// `NetWrite.ProtoDelta(p, previous)` → `WriteToStreamDelta`: a null `previous` is `Serialize`.
+    pub fn finish_proto_delta<M: Message>(self, m: &M, prev: Option<&M>) -> NetResult<Vec<u8>> {
+        self.finish_with(|w| match prev {
+            Some(prev) => m.encode_delta(w, prev),
+            None => m.encode(w),
+        })
     }
 
     fn finish_with(

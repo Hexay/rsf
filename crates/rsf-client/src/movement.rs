@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use rsf_net::{NetResult, Tick, TickStream, Vector3};
+use rsf_net::{NetResult, TickStream, Vector3};
 use rsf_proto::generated::global::{InputMessage, ModelState, PlayerTick};
 
 /// `BUTTON` (BUTTON.cs).
@@ -18,8 +18,8 @@ pub const ON_GROUND: i32 = 4;
 pub const EYE_HEIGHT: f32 = 1.5;
 /// Walking pace well under vanilla's walk speed, so antihack never flags it.
 pub const WALK_SPEED: f32 = 2.5;
-/// Client tick rate; the server allows 300/s (`maxpacketspersecond_tick`).
-pub const TICK_INTERVAL: Duration = Duration::from_millis(50);
+/// `player.tickrate_cl` 32 (replicated); the server allows 300/s (`maxpacketspersecond_tick`).
+pub const TICK_INTERVAL: Duration = Duration::from_micros(31_250);
 
 pub struct Mover {
     pub pos: Vector3,
@@ -94,35 +94,12 @@ impl Mover {
         }
     }
 
-    /// Encodes the next tick against the stream baseline. The first tick also forces position,
-    /// eyePos and deltaMs: a reused sleeper keeps the server's old baseline (research/08 §5).
+    /// Encodes the next tick against the previous one; the first is a full `Serialize`, as the
+    /// real client's, so it lands on a stale sleeper baseline too (research/08 §5).
     pub fn tick(&mut self, buttons: i32, dt: Duration) -> NetResult<Vec<u8>> {
-        let t = self.build(buttons, dt);
-        let packet = if self.sent == 0 {
-            let b = Tick::encode(&t, &forced_baseline(&t))?;
-            self.stream.baseline = t;
-            b
-        } else {
-            self.stream.encode(&t)?
-        };
+        let packet = self.stream.encode(&self.build(buttons, dt))?;
         self.sent += 1;
         Ok(packet)
-    }
-}
-
-/// The empty baseline with position, eyePos and deltaMs made to differ from `t`, so the delta
-/// writes them (NaN never compares equal).
-fn forced_baseline(t: &PlayerTick) -> PlayerTick {
-    let nan = Vector3 {
-        x: f32::NAN,
-        y: f32::NAN,
-        z: f32::NAN,
-    };
-    PlayerTick {
-        position: nan.clone(),
-        eye_pos: nan,
-        delta_ms: !t.delta_ms,
-        ..PlayerTick::default()
     }
 }
 

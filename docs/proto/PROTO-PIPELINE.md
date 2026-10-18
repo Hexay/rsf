@@ -108,8 +108,9 @@ it ("Deserialize has no ValidateFieldOrder"), as designed.
 
 ## Not verified
 
-- Delta encoding against game bytes: no captured `PlayerTick`/RPC stream yet (needs `tap`, report 11 §6,
-  or the bridge calling the real `SerializeDelta`). The unit test pins bytes derived from the decompile.
+- Delta encoding beyond `PlayerTick`: a real client's 2193 + 9170 ticks re-encode byte-exact
+  (docs/net/TAP.md, 2026-10-18; the first tick of a session is a full `Serialize`, a null-previous
+  `WriteToStreamDelta`). No other delta-encoded message has been captured.
 - Messages that never reach a save: only 54 of 218 Entity sub-messages (and their children) were
   round-tripped on real data; the rest rely on the IL-derived schema plus the shared codegen paths.
 - Unity's `==` assumes f32 arithmetic in Mono; borderline vectors (|v|² ≈ 1e-10) could differ if Mono

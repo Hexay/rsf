@@ -36,7 +36,7 @@ fn main() -> ExitCode {
 fn run(path: &str) -> Result<bool, String> {
     let file = File::open(path).map_err(|e| format!("{path}: {e}"))?;
     let mut stats: BTreeMap<(String, String), Stats> = BTreeMap::new();
-    let mut ticks: HashMap<u64, TickStream> = HashMap::new();
+    let mut ticks: HashMap<u64, (TickStream, bool)> = HashMap::new();
     let mut lines = 0u64;
     for (i, line) in BufReader::new(file).lines().enumerate() {
         let line = line.map_err(|e| format!("line {}: {e}", i + 1))?;
@@ -75,11 +75,13 @@ fn run(path: &str) -> Result<bool, String> {
     Ok(report(path, lines, &stats))
 }
 
-/// Decode against this connection's baseline, then re-encode against the same baseline.
-fn reencode_tick(stream: &mut TickStream, raw: &[u8]) -> NetResult<Vec<u8>> {
-    let prev = stream.baseline.clone();
-    let t = stream.decode(raw)?;
-    Tick::encode(&t, &prev)
+/// Decode against this connection's baseline, then re-encode against the same baseline; the
+/// connection's first tick has none (`Tick::encode`).
+fn reencode_tick(stream: &mut (TickStream, bool), raw: &[u8]) -> NetResult<Vec<u8>> {
+    let (ticks, seen) = stream;
+    let prev = std::mem::replace(seen, true).then(|| ticks.baseline.clone());
+    let t = ticks.decode(raw)?;
+    Tick::encode(&t, prev.as_ref())
 }
 
 fn report(path: &str, lines: u64, stats: &BTreeMap<(String, String), Stats>) -> bool {
