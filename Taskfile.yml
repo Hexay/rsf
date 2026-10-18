@@ -126,8 +126,12 @@ tasks:
     cmds: [pwsh -NoProfile -File tools/truth-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"]
 
   physics:bake:
-    desc: bake prefab colliders for the test map from the install's bundles (slow first time; ~9 GB cache)
-    cmds: ['cargo run -q -p rsf-physics --release -- bake --install "{{.RUST_SERVER_DIR}}" --map out/maps/proceduralmap.1000.12345.289.map --stringpool out/truth/25675327/stringpool.json --out out/physics/25675327/colliders.bin']
+    desc: bake prefab + server-entity colliders for the test map from the install's bundles (slow first time; ~9 GB cache)
+    cmds: ['cargo run -q -p rsf-physics --release -- bake --install "{{.RUST_SERVER_DIR}}" --map out/maps/proceduralmap.1000.12345.289.map --stringpool out/truth/25675327/stringpool.json --out out/physics/25675327/colliders.bin --entity-prefixes "assets/bundled/prefabs/autospawn/,assets/bundled/prefabs/radtown/,assets/prefabs/player/player.prefab,assets/prefabs/misc/burlap sack/,assets/prefabs/misc/orebonus/"']
+
+  capdiff:gather:
+    desc: headless gather script on ours vs the same on vanilla (out/tap/w5-vanilla); note.inv amounts must match (background)
+    cmds: ['pwsh -NoProfile -File tools/capdiff-run.ps1 -Out out/capdiff-w5 -Vanilla out/tap/w5-vanilla/tap.jsonl -Map out/m2/proceduralmap.1000.12345.289.map -Spawn -115.97,158.68 -ServerArgs +rsf.moderators,76561199362959075 -ClientArgs --gather,--map,out/m2/proceduralmap.1000.12345.289.map,--start,-43.5,0,-31.0,--tree,2230,--ore,1635,--swings,4']
 
   physics:test:
     desc: rsf-physics unit + golden tests
