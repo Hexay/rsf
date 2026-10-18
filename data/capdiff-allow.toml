@@ -37,6 +37,12 @@ reason = "account name"
 key = "owner*.base_player.userid"
 reason = "account SteamID"
 [[ignore]]
+key = "owner*.base_player.inventory.inv_*.contents.*.held_entity"
+reason = "held entity net ids follow the player's net id"
+[[ignore]]
+key = "owner*.base_player.inventory.inv_*.contents.*.ownership.*.username"
+reason = "account name"
+[[ignore]]
 key = "owner*.base_combat.health"
 reason = "StartHealth is Random.Range(50,60); M1 uses 55"
 [[ignore]]
@@ -62,6 +68,9 @@ reason = "WorldNetworking.SendWorldData answering that request (server.leveltran
 
 # --- M1 gaps, each a TODO in the code ---
 [[allow]]
+key = "seq missing out Entities(other)"
+reason = "first queue flush order follows the spawn cell's contents; on 1000/12345 vanilla sends own first, as we do (out/tap/m2-vanilla)"
+[[allow]]
 key = "count out Entities(other)"
 reason = "other map (seed 1) and spawn cell; restored world entities match vanilla per uid on 1000/12345 (tests::vanilla_world)"
 [[allow]]
@@ -76,6 +85,3 @@ reason = "vanilla re-sends the owner ~every 1-2 s after UpdateMetabolism/modifie
 [[allow]]
 key = "seq missing out RPCMessage receivecargopatrolpath(own)"
 reason = "PlayerInit sends it only with TerrainMeta.Path.OceanPatrolFar; BaseBoat.GenerateOceanPatrolPath not ported"
-[[allow]]
-key = "field owner*.base_player.inventory.inv_belt.contents.*"
-reason = "no items in M1: PlayerInventory.GiveDefaultItems (rock, torch and their held entities) not ported"

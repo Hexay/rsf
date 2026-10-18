@@ -62,11 +62,13 @@ pub fn write_synthetic_map(dir: &Path, size: u32, seed: u32) -> std::io::Result<
 }
 
 /// A truth dump in the extractor's JSON shapes with what the default loadout and gathering
-/// touch: rock and torch with their held entities, wood, stones, cloth (vanilla ids).
-pub fn synthetic_truth_json() -> (String, String) {
+/// touch: rock and torch with their held entities, wood, stones, cloth (vanilla ids), as
+/// (items.json, entities.json, stringpool.json).
+pub fn synthetic_truth_json() -> (String, String, String) {
     let entities = r#"[
- {"prefabID":3940068399,"path":"assets/prefabs/weapons/rock/rock.entity.prefab","type":"BaseMelee","typeChain":["BaseMelee","AttackEntity","HeldEntity","BaseEntity"],"fields":{}},
- {"prefabID":1543342082,"path":"assets/prefabs/weapons/torch/torch.entity.prefab","type":"TorchWeapon","typeChain":["TorchWeapon","ToggleableLightWeapon","BaseMelee","AttackEntity","HeldEntity","BaseEntity"],"fields":{}},
+ {"prefabID":3940068399,"path":"assets/prefabs/weapons/rock/rock.entity.prefab","type":"BaseMelee","typeChain":["BaseMelee","AttackEntity","HeldEntity","BaseEntity"],"fields":{"handBone":"r_prop","canThrowAsProjectile":true}},
+ {"prefabID":1543342082,"path":"assets/prefabs/weapons/torch/torch.entity.prefab","type":"TorchWeapon","typeChain":["TorchWeapon","ToggleableLightWeapon","BaseMelee","AttackEntity","HeldEntity","BaseEntity"],"fields":{"handBone":"r_prop"}},
+ {"prefabID":3255145925,"path":"assets/prefabs/misc/burlap sack/generic_world.prefab","type":"DroppedItem","typeChain":["DroppedItem","WorldItem","BaseEntity"],"fields":{}},
  {"prefabID":1308421945,"path":"assets/bundled/prefabs/system/tree_manager.prefab","type":"TreeManager","typeChain":["TreeManager","BaseEntity"],"fields":{}}
 ]"#;
     let item = |id: i32, name: &str, stack: i32, cond: Option<f32>, held: &str| {
@@ -101,23 +103,30 @@ pub fn synthetic_truth_json() -> (String, String) {
         item(-2_099_697_608, "stones", 1000, None, ""),
         item(-858_312_878, "cloth", 1000, None, ""),
     ];
-    (format!("[{}]", items.join(",")), entities.to_owned())
+    let pool = r#"{"byName":{"r_prop":3079023150}}"#;
+    (
+        format!("[{}]", items.join(",")),
+        entities.to_owned(),
+        pool.to_owned(),
+    )
 }
 
 /// [`synthetic_truth_json`], parsed.
 pub fn synthetic_truth() -> crate::truth::Truth {
-    let (items, entities) = synthetic_truth_json();
-    let prefabs = crate::truth::Prefabs::from_json(&entities).unwrap_or_default();
+    let (items, entities, pool) = synthetic_truth_json();
+    let pool = crate::truth::string_pool(&pool).unwrap_or_default();
+    let prefabs = crate::truth::Prefabs::from_json(&entities, &pool).unwrap_or_default();
     let items = crate::truth::ItemDefinitions::from_json(&items, &prefabs).unwrap_or_default();
     crate::truth::Truth { items, prefabs }
 }
 
-/// Writes [`synthetic_truth_json`] as `items.json` + `entities.json` under `dir` (`rsf.truth`).
+/// Writes [`synthetic_truth_json`] under `dir` (`rsf.truth`).
 pub fn write_synthetic_truth(dir: &Path) -> std::io::Result<PathBuf> {
     std::fs::create_dir_all(dir)?;
-    let (items, entities) = synthetic_truth_json();
+    let (items, entities, pool) = synthetic_truth_json();
     std::fs::write(dir.join("items.json"), items)?;
     std::fs::write(dir.join("entities.json"), entities)?;
+    std::fs::write(dir.join("stringpool.json"), pool)?;
     Ok(dir.to_path_buf())
 }
 

@@ -23,6 +23,8 @@ pub const SIZE: u32 = 1000;
 pub const NET: Duration = Duration::from_millis(100);
 /// The first player's net id: `net_global` (GlobalNetworkHandler) takes 1025 at startup.
 pub const A_ID: u64 = 1026;
+/// The second player: after A, its three containers, then rock and torch (item, held entity).
+pub const B_ID: u64 = A_ID + 8;
 
 pub struct Harness {
     pub sim: Sim,
@@ -136,7 +138,19 @@ pub fn tick(stream: &mut TickStream, pos: Vec3, aim: Vec3) -> Vec<u8> {
 
 /// [`tick`] with input buttons.
 pub fn tick_with(stream: &mut TickStream, pos: Vec3, aim: Vec3, buttons: i32) -> Vec<u8> {
+    tick_holding(stream, pos, aim, buttons, 0)
+}
+
+/// [`tick_with`] whose `activeItem` is `item`.
+pub fn tick_holding(
+    stream: &mut TickStream,
+    pos: Vec3,
+    aim: Vec3,
+    buttons: i32,
+    item: u64,
+) -> Vec<u8> {
     let t = PlayerTick {
+        active_item: rsf_proto::generated::global::ItemId(item),
         input_state: Some(Box::new(InputMessage {
             aim_angles: aim.proto(),
             buttons,

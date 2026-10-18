@@ -90,11 +90,16 @@ fn join_sends_vanilla_order() {
     let change = all("GroupChange")[0];
     assert!(change > loads[0] && n[loads[0] + 1..change].iter().all(|x| x == "GroupEnter"));
     assert_eq!(
+        n[change + 1..change + 3],
+        ["GroupChange", "GroupChange"],
+        "GiveDefaultItems: rock and torch parented into the player's cell (vanilla: GroupChange x3)"
+    );
+    assert_eq!(
         snaps[1],
-        change + 1,
+        change + 3,
         "RespawnAt's SendNetworkUpdateImmediate"
     );
-    assert_eq!(loads[1], change + 2, "RespawnAt's StartLoading");
+    assert_eq!(loads[1], change + 4, "RespawnAt's StartLoading");
     assert_eq!(n[loads[1] + 1], rpc(ON_RESPAWN_INFORMATION));
     assert_eq!(n[loads[1] + 2], "ConsoleReplicatedVars");
     assert_eq!(

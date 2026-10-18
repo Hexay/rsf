@@ -5,7 +5,7 @@ use rsf_net::{DisconnectReason, MessageType, Payload, Ready, WorldRequest, packe
 
 use super::{connection, handshake, kick, on_disconnected, ready, world_transfer};
 use crate::config::ServerConfig;
-use crate::entity::rpc_server::on_rpc_message;
+use crate::entity::rpc_server::{RpcError, on_rpc_message};
 use crate::entity::tick::on_player_tick;
 use crate::net::{ConnId, Inbox, NetEvent};
 
@@ -58,11 +58,11 @@ fn route(world: &mut World, conn: ConnId, data: &[u8]) {
             }
             Err(_) => kick(world, conn, "Invalid Packet: Disconnect Reason"),
         },
-        MessageType::RPCMessage if connected => {
-            if on_rpc_message(world, conn, data).is_err() {
-                kick(world, conn, "Invalid Packet: RPC Message");
-            }
-        }
+        MessageType::RPCMessage if connected => match on_rpc_message(world, conn, data) {
+            Ok(()) => {}
+            Err(RpcError::Invalid) => kick(world, conn, "Invalid Packet: RPC Message"),
+            Err(RpcError::InHandler(name)) => kick(world, conn, &format!("RPC Error in {name}")),
+        },
         // Handled by vanilla, not yet here (TODO console, voice); EAC is never exchanged on an
         // insecure server.
         MessageType::ConsoleCommand | MessageType::VoiceData | MessageType::EAC => {}

@@ -220,6 +220,34 @@ advance, DoorManipulator IO flags (no power sim).
 cells x-1..x+2 × y-1..y+2, then SendPendingTrees each frame in rings; vanilla's 0.01 ms budget is
 modelled as one non-empty cell per player per frame [inferred].
 
+## Items and inventory (`item/`, `entity/inventory.rs`, `held.rs`, `rpc_inventory.rs`)
+
+`ItemDefinitions` come from `<rsf.truth>/items.json` (held-entity prefabs resolved through
+entities.json, bones through stringpool.json). `item/` is plain data: `ItemContainer` (Insert/
+FindPosition, CanAcceptItem with the player callbacks: belt rejects NotAllowedInBelt, wear takes
+wearables and the backpack only in slot 7), `Containers` (Item.MoveToContainer: stack search,
+ideal slot, first free slot, stacking up to MaxStackable with ownership migration, swap, same-
+container reposition; SplitItem; CanStack; GiveItem with GetIdealPickupContainer). Unit tests:
+`tests::items`.
+
+Player side: `PlayerInventory.ServerInit` (main 24, belt 6, wear 8/volume 2; uids right after the
+player's), `GiveDefaultItems` in RespawnAt before its snapshot (rock then torch: item uid, held
+entity uid, ownership.born, belt slots 0/1). Held entities spawn `limitNetworking` into Limbo,
+then `SetOwnerPlayer` parents them to `r_prop` in the player's cell (GroupChange; children follow
+the player's group moves; killed with it). `ShouldNetworkTo`: limited entities only to the parent
+player. Tick `activeItem` → `UpdateActiveItem` (old `SetHeld(false)`: Disabled, limited, destroyed
+on others; new `SetHeld(true)`: Reserved4, visible, queued for the group; `basePlayer.heldEntity`).
+`InventoryUpdate` runs 1 s after EndSleeping then every 0.1 s and after each item RPC:
+dirty containers as RPC UpdatedItemContainer (main → owner, belt → group, wear → owner + others).
+
+RPCs (vanilla: FromOwner only, no CallsPerSecond): `MoveItem` with every vanilla check that has a
+subject in M2 (slot ≥ -1, item in our containers, item/container locks, amount clamp, holster the
+moved active item, target ours/unlocked/accepting input, swap rules, split + merge-back),
+`ItemCmd` (locks; "drop" splits and spawns a DroppedItem — no physics, no LOS check until W3;
+other commands only flush), `SwapHotbar` (admin gate only). A handler that cannot read its args
+kicks "RPC Error in <name>" as vanilla. Not yet: loot panels, backpacks, clothing conflicts,
+crafting, temperature/condition decay, birthday/XMas extras, client skins.
+
 ## Player snapshot (`entity/save.rs`)
 
 `BaseNetworkable.Save` {uid, group, prefabID 4108440852}; `BaseEntity.Save` {pos, rot = view
@@ -259,5 +287,7 @@ each sees the other's player and B sees A's EntityPositions move.
 - Client-side acceptance is unverified until a real client joins (docs/server/REAL-CLIENT-JOIN.md):
   whether it needs the Limbo/Respawn path, the vanilla `version` string, a matching checksum, or
   an answered A2S query.
-- `World.Checksum` port has no vanilla value for 1000/12345 (the capture ran seed 1).
+- `World.Checksum`: vanilla's Approved for 1000/12345 (out/tap/m2-vanilla) carries
+  `7e32b7168bfb0b5e447f87c0ca126e7d`, ours — verified, although every vanilla generation of the
+  map writes a different `.map` file hash.
 - Gametag compression (`ServerTagCompressor`) is not in the decompile; A2S sends the tags plain.

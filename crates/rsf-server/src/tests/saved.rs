@@ -37,7 +37,7 @@ fn prefabs() -> Prefabs {
         type_name: t.into(),
         chain: chain.iter().map(|s| (*s).to_owned()).collect(),
         start_health: hp,
-        smelt_speed: None,
+        ..Default::default()
     };
     let mut infos = vec![
         p(

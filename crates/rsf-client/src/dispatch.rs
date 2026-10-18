@@ -6,6 +6,7 @@ use tracing::{debug, info, warn};
 
 use crate::client::Client;
 use crate::error::{ClientError, Result};
+use crate::inventory::ids as inv_ids;
 use crate::rpc::ServerRpc;
 use crate::world::player_flags;
 
@@ -32,11 +33,28 @@ impl Client {
             self.conn
                 .send_raw(out, RELIABLE, rsf_raknet::Priority::Normal)?;
         }
+        if let Packet::Entities(e) = &packet
+            && let Some(p) = e.entity.base_player.as_deref()
+            && p.userid == self.cache.own_userid()
+            && let Some(inv) = p.inventory.as_deref()
+        {
+            self.inventory.apply_snapshot(inv);
+        }
         if self.cache.apply(&packet) {
             self.note_own_player();
+            self.request_trees_once()?;
             return Ok(());
         }
         match &packet {
+            // Belt and wear updates go to the whole group: only our player's are ours.
+            Packet::RpcMessage(m) if m.name_id == inv_ids::UPDATED_ITEM_CONTAINER => {
+                if self.cache.own_player().is_some_and(|o| o.id == m.entity) {
+                    self.inventory.apply_update(&m.args);
+                }
+            }
+            Packet::RpcMessage(m) if m.name_id == inv_ids::CLIENT_RECEIVE_TREES => {
+                self.inventory.tree_cells += 1;
+            }
             Packet::RpcMessage(m) => match ServerRpc::parse(m) {
                 Ok(rpc) => self.on_rpc(rpc, m.entity),
                 Err(e) => warn!(id = m.name_id, "bad RPC arguments: {e}"),

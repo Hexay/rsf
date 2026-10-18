@@ -71,8 +71,7 @@ fn rpcs_to_unknown_or_foreign_entities_are_dropped_and_bad_args_kick() {
     h.join(2, 8);
     let out = h.send(1, rpc(99_999, ids::REQUEST_RESPAWN_INFORMATION, Vec::new()));
     assert!(rpcs_to(&out, 1).is_empty() && kicked(&out, 1).is_none());
-    let b = A_ID + 4;
-    let out = h.send(1, rpc(b, ids::REQUEST_RESPAWN_INFORMATION, Vec::new()));
+    let out = h.send(1, rpc(B_ID, ids::REQUEST_RESPAWN_INFORMATION, Vec::new()));
     assert!(
         rpcs_to(&out, 1).is_empty() && rpcs_to(&out, 2).is_empty(),
         "FromOwner"

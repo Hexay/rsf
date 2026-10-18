@@ -4,6 +4,8 @@
 
 pub mod global;
 pub mod groups;
+pub mod held;
+pub mod inventory;
 pub mod kill;
 pub mod life_story;
 pub mod loading;
@@ -11,6 +13,7 @@ pub mod network;
 pub mod player;
 pub mod respawn;
 pub mod rpc;
+pub mod rpc_inventory;
 pub mod rpc_server;
 pub mod save;
 pub mod saved;
@@ -18,6 +21,7 @@ pub mod tick;
 pub mod tiles;
 pub mod trees;
 pub mod visibility;
+pub mod world_item;
 
 use std::collections::HashMap;
 

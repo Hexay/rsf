@@ -1,0 +1,53 @@
+//! `Item.Save` / `ItemContainer.Save` into their protos.
+
+use rsf_proto::generated::global::{ItemContainerId, ItemId, NetworkableId};
+use rsf_proto::generated::protobuf::{
+    Item as ProtoItem, ItemConditionData, ItemContainer as ProtoContainer, ItemOwnershipAmount,
+};
+
+use super::{Item, ItemContainer};
+
+/// port: Item.Save — no instance data, names, contents or ammo for M2's items.
+pub fn save_item(item: &Item) -> ProtoItem {
+    ProtoItem {
+        uid: ItemId(item.uid),
+        itemid: item.itemid,
+        slot: item.position,
+        amount: item.amount,
+        flags: item.flags,
+        held_entity: NetworkableId(item.held_entity),
+        condition_data: item.condition.map(|(condition, max_condition)| {
+            Box::new(ItemConditionData {
+                condition,
+                max_condition,
+            })
+        }),
+        skinid: item.skin,
+        ownership: item
+            .ownership
+            .iter()
+            .flatten()
+            .map(|o| ItemOwnershipAmount {
+                reason: Some(o.reason.clone()),
+                amount: o.amount,
+                username: Some(o.username.clone()),
+            })
+            .collect(),
+        ..Default::default()
+    }
+}
+
+/// port: ItemContainer.Save (no belt stripping: `antihack.hotbar_network_mode` is 0)
+pub fn save_container(c: &ItemContainer) -> ProtoContainer {
+    ProtoContainer {
+        uid: ItemContainerId(c.uid),
+        slots: c.capacity,
+        temperature: c.temperature,
+        flags: c.flags,
+        allowed_contents: c.allowed_contents,
+        max_stack_size: c.max_stack_size,
+        volume: c.volume,
+        contents: c.items.iter().map(save_item).collect(),
+        ..Default::default()
+    }
+}

@@ -1,0 +1,152 @@
+//! `ItemContainer`: slots, accept rules, insert/remove.
+
+use super::Item;
+use super::container_flags::{IS_LOCKED, NO_ITEM_INPUT};
+use crate::truth::ItemDefinitions;
+use crate::truth::items::{contents, def_flags};
+
+/// `ItemContainer.BackpackSlotIndex`.
+pub const BACKPACK_SLOT: i32 = 7;
+
+/// The `canAcceptItem` callback PlayerInventory.ServerInit installs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Accept {
+    /// `CanStoreInInventory`: always.
+    Any,
+    /// `CanEquipItem`: not `NotAllowedInBelt`.
+    Belt,
+    /// `CanWearItem`.
+    Wear,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ItemContainer {
+    pub uid: u64,
+    pub capacity: i32,
+    pub flags: i32,
+    pub allowed_contents: i32,
+    /// 0: no container limit (`ContainerMaxStackSize`).
+    pub max_stack_size: i32,
+    /// `containerVolume`.
+    pub volume: i32,
+    pub temperature: f32,
+    /// `itemList`, in insertion order (it is the save order).
+    pub items: Vec<Item>,
+    pub dirty: bool,
+    pub accept: Accept,
+}
+
+impl ItemContainer {
+    /// port: ItemContainer.ServerInitialize (+ GiveUID) — generic contents, marked dirty.
+    pub fn server_initialize(
+        uid: u64,
+        capacity: i32,
+        flags: i32,
+        volume: i32,
+        accept: Accept,
+    ) -> Self {
+        Self {
+            uid,
+            capacity,
+            flags,
+            allowed_contents: contents::GENERIC,
+            max_stack_size: 0,
+            volume,
+            temperature: 15.0,
+            items: Vec::new(),
+            dirty: true,
+            accept,
+        }
+    }
+
+    /// port: ItemContainer.IsLocked (no parent item: player containers are top level)
+    pub fn is_locked(&self) -> bool {
+        self.flags & IS_LOCKED != 0
+    }
+
+    /// port: ItemContainer.PlayerItemInputBlocked
+    pub fn input_blocked(&self) -> bool {
+        self.flags & NO_ITEM_INPUT != 0
+    }
+
+    /// port: ItemContainer.IsFull(bool) (no partial-stack check)
+    pub fn is_full(&self) -> bool {
+        self.items.len() as i32 >= self.capacity
+    }
+
+    pub fn find(&self, uid: u64) -> Option<usize> {
+        self.items.iter().position(|i| i.uid == uid)
+    }
+
+    /// port: ItemContainer.GetSlot — the index into `items`.
+    pub fn slot(&self, slot: i32) -> Option<usize> {
+        if slot == -1 {
+            return None;
+        }
+        self.items.iter().position(|i| i.position == slot)
+    }
+
+    /// port: ItemContainer.SlotTaken (no reserved slots on player containers)
+    pub fn slot_taken(&self, slot: i32) -> bool {
+        self.slot(slot).is_some()
+    }
+
+    /// port: Item.MaxStackable — capped by a container limit.
+    pub fn max_stackable(&self, item: &Item) -> i32 {
+        if self.max_stack_size > 0 {
+            self.max_stack_size.min(item.stackable)
+        } else {
+            item.stackable
+        }
+    }
+
+    /// port: ItemContainer.CanAcceptItem — the callback and contents type. No player container
+    /// has availableSlots, onlyAllowedItems or blockedItems, and every item's volume is 0
+    /// (items.json), never above a container's.
+    pub fn can_accept_item(&self, defs: &ItemDefinitions, item: &Item, target: i32) -> bool {
+        let Some(def) = defs.get(item.itemid) else {
+            return false;
+        };
+        let callback = match self.accept {
+            Accept::Any => true,
+            Accept::Belt => !def.has_flag(def_flags::NOT_ALLOWED_IN_BELT),
+            // port: PlayerInventory.CanWearItem — wearables only; a backpack only in its slot.
+            // TODO WearItemCheck's clothing-conflict and parachute/mount rules.
+            Accept::Wear => {
+                let backpack = def.has_flag(def_flags::BACKPACK);
+                def.wearable && (target < 0 || (target == BACKPACK_SLOT) == backpack)
+            }
+        };
+        callback && self.allowed_contents & def.item_type == def.item_type
+    }
+
+    /// port: ItemContainer.Insert + FindPosition — keeps a free requested slot, else the first
+    /// free one.
+    pub fn insert(&mut self, mut item: Item) -> Result<(), Item> {
+        if self.is_full() || self.find(item.uid).is_some() {
+            return Err(item);
+        }
+        let wanted = item.position;
+        let pos = if wanted >= 0 && !self.slot_taken(wanted) {
+            Some(wanted)
+        } else {
+            (0..self.capacity).find(|&i| !self.slot_taken(i))
+        };
+        let Some(pos) = pos else {
+            return Err(item);
+        };
+        item.position = pos;
+        self.items.push(item);
+        self.dirty = true;
+        Ok(())
+    }
+
+    /// port: ItemContainer.Remove — marks dirty; `position` resets (Item.SetParent(null)).
+    pub fn remove(&mut self, uid: u64) -> Option<Item> {
+        let i = self.find(uid)?;
+        let mut item = self.items.remove(i);
+        item.position = 0;
+        self.dirty = true;
+        Some(item)
+    }
+}

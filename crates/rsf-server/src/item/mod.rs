@@ -1,0 +1,133 @@
+//! Items and containers: `Item`, `ItemContainer` and the move/split/stack rules of
+//! Assembly-CSharp/Item.cs + ItemContainer.cs, over plain data so every operation is a unit test.
+//! The player-side wiring (uids, held entities, RPCs, network updates) is `entity::inventory`.
+
+pub mod container;
+mod give;
+pub mod moves;
+pub mod save;
+
+pub use container::ItemContainer;
+
+/// `ItemContainer.Flag`.
+pub mod container_flags {
+    pub const IS_PLAYER: i32 = 1;
+    pub const CLOTHING: i32 = 2;
+    pub const BELT: i32 = 4;
+    pub const IS_LOCKED: i32 = 0x10;
+    pub const NO_ITEM_INPUT: i32 = 0x80;
+}
+
+/// `Item.Flag`, the ones the item code reads.
+pub mod item_flags {
+    pub const IS_LOCKED: i32 = 8;
+}
+
+/// `ItemOwnershipShare`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Ownership {
+    pub username: String,
+    pub reason: String,
+    pub amount: i32,
+}
+
+/// `ItemOwnershipPhrases.BornPhrase.token`.
+pub const OWNERSHIP_BORN: &str = "ownership.born";
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Item {
+    /// `Item.uid` (`Net.sv.TakeUID`).
+    pub uid: u64,
+    pub itemid: i32,
+    pub amount: i32,
+    /// `position`: the slot in its container.
+    pub position: i32,
+    pub flags: i32,
+    /// `(condition, maxCondition)` when the definition has a condition.
+    pub condition: Option<(f32, f32)>,
+    pub skin: u64,
+    /// `heldEntity` net id, 0 for none.
+    pub held_entity: u64,
+    /// `ownershipShares`; `None` when the definition does not support ownership.
+    pub ownership: Option<Vec<Ownership>>,
+    /// The definition's `stackable` (cached: every stack rule reads it).
+    pub stackable: i32,
+}
+
+impl Item {
+    /// port: ItemManager.Create — amount, skin, full condition (`foundCondition` 1..1 for
+    /// what the server creates here) and ownership tracking (`SupportsItemOwnership`: stack 1,
+    /// `stackable_item_ownership` is off by default).
+    pub fn new(uid: u64, def: &crate::truth::ItemDefinition, amount: i32, skin: u64) -> Self {
+        Self {
+            uid,
+            itemid: def.itemid,
+            amount,
+            position: 0,
+            flags: 0,
+            condition: def.max_condition.map(|m| (m, m)),
+            skin,
+            held_entity: 0,
+            ownership: (def.stackable == 1).then(Vec::new),
+            stackable: def.stackable,
+        }
+    }
+
+    pub fn has_flag(&self, f: i32) -> bool {
+        self.flags & f != 0
+    }
+
+    /// port: Item.SetItemOwnership(string,string)
+    pub fn set_ownership(&mut self, username: &str, reason: &str) {
+        if let Some(shares) = self.ownership.as_mut() {
+            shares.clear();
+        }
+        self.add_ownership(username, reason, self.amount);
+    }
+
+    /// port: Item.AddItemOwnership(string,string,int)
+    pub fn add_ownership(&mut self, username: &str, reason: &str, mut amount: i32) {
+        let Some(shares) = self.ownership.as_mut() else {
+            return;
+        };
+        if let Some(s) = shares
+            .iter_mut()
+            .find(|s| s.username == username && s.reason == reason)
+        {
+            s.amount += amount;
+            amount = 0;
+        }
+        if amount > 0 {
+            shares.push(Ownership {
+                username: username.into(),
+                reason: reason.into(),
+                amount,
+            });
+        }
+    }
+
+    /// port: Item.MigrateItemOwnership → TransferOwnership — newest shares move first.
+    pub fn migrate_ownership(&mut self, target: &mut Item, mut amount: i32) {
+        if self.ownership.is_none() || target.ownership.is_none() {
+            return;
+        }
+        let shares = self
+            .ownership
+            .as_mut()
+            .map(std::mem::take)
+            .unwrap_or_default();
+        let mut kept = shares;
+        let mut i = kept.len();
+        while i > 0 && amount > 0 {
+            i -= 1;
+            let n = kept[i].amount.min(amount);
+            target.add_ownership(&kept[i].username.clone(), &kept[i].reason.clone(), n);
+            amount -= n;
+            kept[i].amount -= n;
+            if kept[i].amount == 0 {
+                kept.remove(i);
+            }
+        }
+        self.ownership = Some(kept);
+    }
+}

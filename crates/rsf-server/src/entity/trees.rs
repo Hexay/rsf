@@ -221,7 +221,7 @@ fn ring(tm: &TreeManager, rec: &mut ToProcess, cx: i32, cy: i32, num: i32) -> Op
     order.into_iter().find_map(|i| send_to_player(tm, rec, i))
 }
 
-/// port: TreeManager.SendPendingTrees.SendToPlayer
+/// `SendPendingTrees`' local `SendToPlayer`.
 fn send_to_player(tm: &TreeManager, rec: &mut ToProcess, index: i32) -> Option<Vec<u8>> {
     if rec.last_processed >= index || rec.sent[index as usize] {
         return None;

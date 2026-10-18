@@ -14,6 +14,7 @@ use crate::auth::Auth;
 use crate::conn::{Connection, Inbound};
 use crate::dispatch::RELIABLE;
 use crate::error::{ClientError, Result};
+use crate::inventory::Inventory;
 use crate::join::{Handshake, JoinOptions, Phase};
 use crate::movement::{Mover, TICK_INTERVAL, WALK_SPEED, buttons};
 use crate::world::{EntityCache, player_flags};
@@ -63,6 +64,8 @@ pub struct Client {
     pub(crate) facing: Option<Vector3>,
     pub(crate) own_flags: Option<i32>,
     pub(crate) report: Report,
+    pub(crate) inventory: Inventory,
+    pub(crate) trees_requested: bool,
 }
 
 impl Client {
@@ -84,6 +87,8 @@ impl Client {
             facing: None,
             own_flags: None,
             report: Report::default(),
+            inventory: Inventory::default(),
+            trees_requested: false,
         };
         let started = Instant::now();
         let deadline = started + opts.join_timeout;

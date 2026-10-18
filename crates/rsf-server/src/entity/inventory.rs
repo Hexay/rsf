@@ -1,0 +1,231 @@
+//! `PlayerInventory` on the player entity: container setup, the default loadout with its held
+//! entities, the active item, and `UpdatedItemContainer` network updates.
+
+use bevy_ecs::prelude::*;
+use rsf_proto::Message;
+use rsf_proto::generated::protobuf::{PlayerInventory as ProtoInventory, UpdateItemContainer};
+
+use super::groups::Groups;
+use super::held::{self, Held};
+use super::player::Player;
+use super::{NetIds, NetIndex, NetworkDirty, Networkable, rpc};
+use crate::item::container::Accept;
+use crate::item::container_flags::{BELT, CLOTHING, IS_PLAYER};
+use crate::item::moves::{self, Containers};
+use crate::item::save::save_container;
+use crate::item::{Item, ItemContainer, OWNERSHIP_BORN};
+use crate::net::Outbox;
+use crate::sim::SimTime;
+use crate::truth::ItemDefinitions;
+
+pub const UPDATED_ITEM_CONTAINER: u32 = 1_571_447_769;
+/// `InvokeRepeating(InventoryUpdate, 1f, 0.1f * Random.Range(0.99f, 1.01f))`: the jitter is
+/// dropped for determinism.
+const INVENTORY_UPDATE_DELAY: f32 = 1.0;
+const INVENTORY_UPDATE_PERIOD: f32 = 0.1;
+
+#[derive(Component, Debug, Clone)]
+pub struct PlayerInventory {
+    pub containers: Containers,
+    /// `svActiveItemID`, 0 for none.
+    pub active_item: u64,
+    /// The next `InventoryUpdate` invoke, sim seconds; `None` while asleep.
+    pub next_update: Option<f32>,
+}
+
+impl PlayerInventory {
+    /// port: PlayerInventory.Initialize + ServerInit — main 24, belt 6, wear 8 (volume 2), uids
+    /// taken in that order right after the player's own id.
+    pub fn server_init(ids: &mut NetIds) -> Self {
+        let mut c = |cap, flags, volume, accept| {
+            ItemContainer::server_initialize(ids.take().0, cap, flags, volume, accept)
+        };
+        let main = c(24, IS_PLAYER, 0, Accept::Any);
+        let belt = c(6, IS_PLAYER | BELT, 0, Accept::Belt);
+        let wear = c(8, IS_PLAYER | CLOTHING, 2, Accept::Wear);
+        Self {
+            containers: Containers([main, belt, wear]),
+            active_item: 0,
+            next_update: None,
+        }
+    }
+
+    /// port: BasePlayer.GetActiveItem — the active uid looked up in the belt only.
+    pub fn active(&self) -> Option<&Item> {
+        let belt = &self.containers.0[moves::BELT];
+        belt.find(self.active_item).map(|i| &belt.items[i])
+    }
+
+    /// port: PlayerInventory.Save — main only for the owner (or disk); wear and belt always.
+    pub fn save(&self, owner: bool) -> ProtoInventory {
+        let [main, belt, wear] = &self.containers.0;
+        ProtoInventory {
+            inv_main: owner.then(|| Box::new(save_container(main))),
+            inv_belt: Some(Box::new(save_container(belt))),
+            inv_wear: Some(Box::new(save_container(wear))),
+        }
+    }
+}
+
+/// port: PlayerInventory.GiveDefaultItems — `Strip`, then rock and torch into the belt, each
+/// created with its held entity and `SetItemOwnership(player, BornPhrase)`; no game-mode
+/// loadouts, client skins (`client.rockskin`), birthday cake or XMas snowballs.
+pub fn give_default_items(world: &mut World, player: Entity) {
+    let held: Vec<Entity> = world
+        .get::<Networkable>(player)
+        .map(|n| n.id)
+        .map(|id| held::children_of(world, id))
+        .unwrap_or_default();
+    for e in held {
+        super::kill::kill(world, e);
+    }
+    let Some(name) = world.get::<Player>(player).map(|p| p.name.clone()) else {
+        return;
+    };
+    if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
+        for c in &mut inv.containers.0 {
+            if !c.items.is_empty() {
+                c.items.clear();
+                c.dirty = true;
+            }
+        }
+        inv.active_item = 0;
+    }
+    for short in ["rock", "torch"] {
+        let Some(item) = create_item(world, short) else {
+            tracing::error!("GiveDefaultItems: no item definition {short}");
+            continue;
+        };
+        let mut item = item;
+        item.set_ownership(&name, OWNERSHIP_BORN);
+        let held = item.held_entity;
+        let given = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
+            world
+                .get_mut::<PlayerInventory>(player)
+                .is_some_and(|mut inv| inv.containers.give(&defs, item, Some(moves::BELT)).is_ok())
+        });
+        if given && held != 0 {
+            held::set_owner_player(world, super::NetId(held), player);
+        }
+    }
+}
+
+/// port: ItemManager.CreateByName — the item uid, then its held entity (`OnItemCreated`).
+pub fn create_item(world: &mut World, shortname: &str) -> Option<Item> {
+    let def = world
+        .resource::<ItemDefinitions>()
+        .by_name(shortname)?
+        .clone();
+    let uid = world.resource_mut::<NetIds>().take().0;
+    let mut item = Item::new(uid, &def, 1, 0);
+    if let Some(prefab) = def.held_entity {
+        item.held_entity = held::spawn(world, prefab, uid).0;
+    }
+    Some(item)
+}
+
+/// port: BasePlayer.UpdateActiveItem — the old item's held entity holstered, the new one held,
+/// `SendNetworkUpdate` (`antihack.hotbar_network_mode` 0). The id is kept even when the belt
+/// has no such item (vanilla does: GetActiveItem then returns null).
+pub fn update_active_item(world: &mut World, player: Entity, item_uid: u64) {
+    let Some(inv) = world.get::<PlayerInventory>(player) else {
+        return;
+    };
+    if inv.active_item == item_uid {
+        return;
+    }
+    let old = inv.active().map(|i| i.held_entity);
+    if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
+        inv.active_item = item_uid;
+    }
+    if let Some(e) = old.and_then(|id| held_entity(world, id)) {
+        held::set_held(world, e, false);
+    }
+    world.entity_mut(player).insert(NetworkDirty);
+    let new = world
+        .get::<PlayerInventory>(player)
+        .and_then(|inv| inv.active().map(|i| i.held_entity));
+    if let Some(e) = new.and_then(|id| held_entity(world, id)) {
+        held::set_held(world, e, true);
+    }
+}
+
+fn held_entity(world: &World, id: u64) -> Option<Entity> {
+    let e = *world.resource::<NetIndex>().0.get(&super::NetId(id))?;
+    world.get::<Held>(e).is_some().then_some(e)
+}
+
+/// port: BasePlayer.EndSleeping's `InvokeRepeating(InventoryUpdate, 1f, …)`.
+pub fn start_inventory_updates(world: &mut World, player: Entity) {
+    let now = world.resource::<SimTime>().seconds();
+    if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
+        inv.next_update = Some(now + INVENTORY_UPDATE_DELAY);
+    }
+}
+
+/// port: BasePlayer.InventoryUpdate (the invoke) → PlayerInventory.ServerUpdate(0.1).
+pub fn inventory_update(world: &mut World) {
+    let now = world.resource::<SimTime>().seconds();
+    for e in super::network::subscribers_in_order(world) {
+        let due = world
+            .get::<PlayerInventory>(e)
+            .and_then(|i| i.next_update)
+            .is_some_and(|t| t <= now);
+        let alive = world
+            .get::<Player>(e)
+            .is_some_and(|p| p.lifestate == super::player::life::ALIVE);
+        if !due {
+            continue;
+        }
+        if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
+            inv.next_update = inv.next_update.map(|t| t + INVENTORY_UPDATE_PERIOD);
+        }
+        if alive {
+            server_update(world, e);
+        }
+    }
+}
+
+/// port: PlayerInventory.ServerUpdate → UpdateContainer → SendUpdatedInventory — each dirty
+/// container as RPC UpdatedItemContainer: main to the owner, belt to the group, wear to the
+/// owner and (without nested contents, none in M2) to everyone else in the group. No crafting
+/// queue or temperature model yet.
+pub fn server_update(world: &mut World, player: Entity) {
+    let (Some(owner), Some(net)) = (
+        world.get::<Player>(player).and_then(|p| p.owner),
+        world.get::<Networkable>(player).cloned(),
+    ) else {
+        return;
+    };
+    let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
+        return;
+    };
+    let mut sends = Vec::new();
+    for (ty, c) in inv.containers.0.iter_mut().enumerate() {
+        if c.dirty {
+            c.dirty = false;
+            let msg = UpdateItemContainer {
+                r#type: ty as i32,
+                container: vec![save_container(c)],
+            };
+            sends.push((ty, msg.to_bytes().unwrap_or_default()));
+        }
+    }
+    let subs = net
+        .group
+        .map(|g| world.resource::<Groups>().subscribers(g).to_vec())
+        .unwrap_or_default();
+    let mut out = world.resource_mut::<Outbox>();
+    for (ty, args) in sends {
+        let to: Vec<_> = match ty {
+            moves::MAIN => vec![owner],
+            moves::BELT => subs.clone(),
+            _ => std::iter::once(owner)
+                .chain(subs.iter().copied().filter(|&c| c != owner))
+                .collect(),
+        };
+        for c in to {
+            rpc::client_rpc(&mut out, c, net.id, UPDATED_ITEM_CONTAINER, args.clone());
+        }
+    }
+}

@@ -8,7 +8,7 @@ use rsf_client::{Auth, Client, ClientOptions, DevAuth, resolve_target};
 use tracing::{error, info};
 
 const USAGE: &str = "usage: rsf-client join <127.0.0.1:port> [--walk METRES] [--idle SECS] \
-[--auth steam|dev] [--userid N] [--name NAME] [--no-world] [--changeset N] [--build-time N] [-v]";
+[--auth steam|dev] [--userid N] [--name NAME] [--no-world] [--items] [--changeset N] [--build-time N] [-v]";
 
 struct Args {
     target: String,
@@ -19,6 +19,8 @@ struct Args {
     name: String,
     opts: ClientOptions,
     verbose: bool,
+    /// After waking: hold the rock, move the torch to main, holster (`Client::exercise_items`).
+    items: bool,
 }
 
 fn parse() -> Result<Args, String> {
@@ -40,6 +42,7 @@ fn parse() -> Result<Args, String> {
         name: "rsf-dev".into(),
         opts: ClientOptions::default(),
         verbose: false,
+        items: false,
     };
     while let Some(flag) = it.next() {
         let mut val = || it.next().ok_or_else(|| format!("{flag} needs a value"));
@@ -52,6 +55,7 @@ fn parse() -> Result<Args, String> {
             "--changeset" => a.opts.join.client_changeset = num(&val()?)?,
             "--build-time" => a.opts.join.client_build_time = num(&val()?)?,
             "--no-world" => a.opts.join.request_world = false,
+            "--items" => a.items = true,
             "-v" => a.verbose = true,
             other => return Err(format!("unknown flag {other}\n{USAGE}")),
         }
@@ -83,6 +87,9 @@ async fn run(a: Args) -> rsf_client::Result<()> {
     let auth = make_auth(&a)?;
     let mut client = Client::join(server, auth, a.opts.clone()).await?;
     client.wake(Duration::from_secs(5)).await?;
+    if a.items {
+        client.exercise_items().await?;
+    }
     client.walk(a.walk).await?;
     client.idle(Duration::from_secs_f32(a.idle)).await?;
     let r = client.disconnect().await?;

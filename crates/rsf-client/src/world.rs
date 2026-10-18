@@ -142,6 +142,19 @@ impl EntityCache {
         self.own.and_then(|id| self.entities.get(&id))
     }
 
+    pub fn own_userid(&self) -> u64 {
+        self.own_userid
+    }
+
+    /// The lowest id of a cached entity of `prefab`.
+    pub fn find_prefab(&self, prefab: u32) -> Option<u64> {
+        self.entities
+            .values()
+            .filter(|e| e.prefab_id == prefab)
+            .map(|e| e.id)
+            .min()
+    }
+
     pub fn get(&self, id: u64) -> Option<&CachedEntity> {
         self.entities.get(&id)
     }

@@ -9,6 +9,8 @@ param(
     [int]$Seed = 12345,
     [string]$Out = 'out/tap/m2-vanilla',
     [double]$Walk = 15,
+    # rsf-client's item script (hold the rock, move the torch to main) before walking.
+    [switch]$NoItems,
     [int]$BootTimeoutSeconds = 900
 )
 $ErrorActionPreference = 'Stop'
@@ -34,7 +36,10 @@ try {
     }
     # The RakNet listener can lag the log line; a refused first attempt leaves no session behind.
     foreach ($attempt in 1..3) {
-        & (Join-Path $root 'target/debug/rsf-client.exe') join 127.0.0.1:28945 --auth steam --walk $Walk *> (Join-Path $out 'client.log')
+        # Gotcha: `$x = if (...) { @('--items') }` unrolls to a string, which @-splats per character.
+        [string[]]$extra = @()
+        if (-not $NoItems) { $extra += '--items' }
+        & (Join-Path $root 'target/debug/rsf-client.exe') join 127.0.0.1:28945 --auth steam --walk $Walk @extra *> (Join-Path $out 'client.log')
         $client = $LASTEXITCODE
         if (-not $client -or -not (Select-String -Path (Join-Path $out 'client.log') -Pattern 'RakNet connect' -Quiet)) { break }
         Start-Sleep -Seconds 10

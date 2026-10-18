@@ -9,7 +9,7 @@ use bevy_ecs::prelude::*;
 use bevy_ecs::schedule::ScheduleLabel;
 
 use crate::conn::{auth, dispatch, housekeeping};
-use crate::entity::{life_story, loading, network, respawn, trees};
+use crate::entity::{inventory, life_story, loading, network, respawn, trees};
 
 /// Drain the inbox: lifecycle messages, ticks, auth results, then the moved players' positions
 /// (vanilla finalizes ticks every frame). Every loop.
@@ -83,6 +83,7 @@ pub fn add_schedules(world: &mut World) {
             network::update_subscriptions,
             network::send_snapshot_queue,
             network::send_network_updates,
+            inventory::inventory_update,
             loading::enter_game,
             life_story::update_time_category,
             respawn::server_fall,

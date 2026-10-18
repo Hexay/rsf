@@ -3,6 +3,8 @@
 mod disconnect;
 mod handshake;
 mod harness;
+mod inventory;
+mod items;
 mod join;
 mod movement;
 mod query;

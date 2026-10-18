@@ -5,13 +5,14 @@
 use std::collections::{HashMap, HashSet};
 
 use bevy_ecs::prelude::*;
-use rsf_net::{NetReader, NetResult, Payload, RpcMessage};
+use rsf_net::{NetReader, Payload, RpcMessage};
 use rsf_proto::Message;
 use rsf_proto::generated::protobuf::MapNoteList;
 
 use super::groups::SubscriberIndex;
 use super::loading::send_respawn_options;
 use super::player::Player;
+use super::rpc_inventory;
 use super::trees::{self, TreeManager};
 use super::{NetId, NetIndex, Networkable, rpc};
 use crate::net::{ConnId, Outbox};
@@ -80,9 +81,23 @@ impl TimeAverage {
 #[derive(Component, Debug, Default)]
 pub struct RpcHistory(HashMap<u32, TimeAverage>);
 
+/// Why an RPC kicks: a bad message ("Invalid Packet: RPC Message"), or a handler that threw on
+/// its arguments (the generated `OnRpcMessage`'s "RPC Error in <name>").
+#[derive(Debug)]
+pub enum RpcError {
+    Invalid,
+    InHandler(&'static str),
+}
+
+impl From<rsf_net::NetError> for RpcError {
+    fn from(_: rsf_net::NetError) -> Self {
+        Self::Invalid
+    }
+}
+
 /// port: ServerMgr.OnRPCMessage — an unknown target or a connection without a player is
-/// dropped; a read failure is the caller's "Invalid Packet: RPC Message" kick.
-pub fn on_rpc_message(world: &mut World, conn: ConnId, data: &[u8]) -> NetResult<()> {
+/// dropped; failures are the caller's kick.
+pub fn on_rpc_message(world: &mut World, conn: ConnId, data: &[u8]) -> Result<(), RpcError> {
     let msg = RpcMessage::decode(data)?;
     let Some(&target) = world.resource::<NetIndex>().0.get(&NetId(msg.entity)) else {
         return Ok(());
@@ -118,8 +133,13 @@ fn on_entity_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMes
 
 /// port: BasePlayer.OnRpcMessage — the handlers a join needs, each `FromOwner` (the target is
 /// the sender's player). `false` when M1 has no handler.
-fn on_player_rpc(world: &mut World, e: Entity, msg: &RpcMessage) -> NetResult<bool> {
+fn on_player_rpc(world: &mut World, e: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
     match msg.name_id {
+        rpc_inventory::MOVE_ITEM => rpc_inventory::move_item(world, e, &msg.args)
+            .map_err(|_| RpcError::InHandler("MoveItem"))?,
+        rpc_inventory::ITEM_CMD => rpc_inventory::item_cmd(world, e, &msg.args)
+            .map_err(|_| RpcError::InHandler("ItemCmd"))?,
+        rpc_inventory::SWAP_HOTBAR => rpc_inventory::swap_hotbar(world, e),
         ids::REQUEST_RESPAWN_INFORMATION => {
             if calls_per_second(world, e, msg.name_id, 1) {
                 send_respawn_options(world, e);

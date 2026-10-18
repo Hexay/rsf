@@ -25,6 +25,8 @@ pub struct Mover {
     pub pos: Vector3,
     /// Degrees around +Y; 0 faces +Z (Unity).
     pub yaw: f32,
+    /// `PlayerTick.activeItem`: the belt item uid we hold, 0 for none.
+    pub active_item: u64,
     stream: TickStream,
     sent: u64,
 }
@@ -34,6 +36,7 @@ impl Mover {
         Self {
             pos,
             yaw,
+            active_item: 0,
             stream: TickStream::default(),
             sent: 0,
         }
@@ -83,7 +86,7 @@ impl Mover {
                 flags: ON_GROUND,
                 ..ModelState::default()
             })),
-            active_item: Default::default(),
+            active_item: rsf_proto::generated::global::ItemId(self.active_item),
             eye_pos: Vector3 {
                 x: self.pos.x,
                 y: self.pos.y + EYE_HEIGHT,

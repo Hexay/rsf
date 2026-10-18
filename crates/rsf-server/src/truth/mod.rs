@@ -5,6 +5,7 @@
 pub mod items;
 pub mod prefabs;
 
+use std::collections::HashMap;
 use std::path::Path;
 
 pub use items::{ItemDefinition, ItemDefinitions};
@@ -18,7 +19,7 @@ pub struct Truth {
     pub prefabs: Prefabs,
 }
 
-/// Reads `entities.json` and `items.json` from `dir`.
+/// Reads `stringpool.json`, `entities.json` and `items.json` from `dir`.
 pub fn load(dir: &Path) -> Result<Truth, Error> {
     let read = |name: &str| -> Result<String, Error> {
         let p = dir.join(name);
@@ -30,7 +31,19 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
             .into()
         })
     };
-    let prefabs = Prefabs::from_json(&read("entities.json")?)?;
+    let pool = string_pool(&read("stringpool.json")?)?;
+    let prefabs = Prefabs::from_json(&read("entities.json")?, &pool)?;
     let items = ItemDefinitions::from_json(&read("items.json")?, &prefabs)?;
     Ok(Truth { items, prefabs })
+}
+
+/// stringpool.json's `byName`: lowercase name → `StringPool.Get` hash.
+pub fn string_pool(json: &str) -> Result<HashMap<String, u32>, Error> {
+    #[derive(serde::Deserialize)]
+    struct Raw {
+        #[serde(rename = "byName")]
+        by_name: HashMap<String, u32>,
+    }
+    let raw: Raw = serde_json::from_str(json).map_err(|e| format!("stringpool.json: {e}"))?;
+    Ok(raw.by_name)
 }

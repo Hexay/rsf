@@ -5,6 +5,7 @@ use rsf_net::NetResult;
 use rsf_proto::generated::global::PlayerTick;
 
 use super::groups::SubscriberIndex;
+use super::inventory::update_active_item;
 use super::network::{GROUP_UPDATE_DELAY, PendingGroupUpdate, send_network_update_immediate};
 use super::player::{Player, buttons, end_sleeping, flags, life};
 use super::{PositionDirty, Transform};
@@ -31,7 +32,8 @@ pub fn on_player_tick(world: &mut World, conn: ConnId, packet: &[u8]) -> NetResu
 
 /// port: BasePlayer.OnReceiveTick — input flips first; nothing moves while receiving the
 /// snapshot or dead; a sleeper only wakes (just-pressed fire/jump/duck → EndSleeping + immediate
-/// update). Awake: model state, then position and view angles. No antihack in M1.
+/// update) and holsters (`UpdateActiveItem(0)`). Awake: the tick's active item, model state,
+/// then position and view angles. No antihack in M1.
 fn on_receive_tick(
     world: &mut World,
     e: Entity,
@@ -55,8 +57,14 @@ fn on_receive_tick(
             end_sleeping(world, e);
             send_network_update_immediate(world, e);
         }
+        update_active_item(world, e, 0);
         return;
     }
+    // No restraints or mounts yet: Belt.CanHoldItem holds.
+    update_active_item(world, e, tick.active_item.0);
+    let Some(mut p) = world.get_mut::<Player>(e) else {
+        return;
+    };
     if let Some(ms) = &tick.model_state {
         p.model_state = (**ms).clone();
     }

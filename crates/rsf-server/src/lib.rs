@@ -10,6 +10,7 @@
 pub mod config;
 pub mod conn;
 pub mod entity;
+pub mod item;
 pub mod math;
 pub mod net;
 pub mod runtime;

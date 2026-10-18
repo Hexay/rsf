@@ -6,6 +6,7 @@ use rsf_net::TickStream;
 use rsf_proto::generated::global::ModelState;
 
 use super::groups::switch_group;
+use super::inventory::{PlayerInventory, give_default_items};
 use super::life_story::LifeStory;
 use super::network::{
     send_network_update_immediate, send_network_update_position, subscribers_in_order,
@@ -49,9 +50,10 @@ pub fn find_spawn(world: &mut World) -> SpawnPoint {
 /// straight into Limbo, so other players never see the dead body.
 pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) -> Entity {
     let point = find_spawn(world);
-    let (id, containers) = {
+    let (id, inventory) = {
         let mut ids = world.resource_mut::<NetIds>();
-        (ids.take(), [ids.take(), ids.take(), ids.take()])
+        let id = ids.take();
+        (id, PlayerInventory::server_init(&mut ids))
     };
     let player = Player {
         userid: who.userid,
@@ -69,7 +71,6 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
         owner: None,
         ticks: TickStream::default(),
         last_tick_time: None,
-        containers,
         buttons: (0, 0),
         missions: false,
         life_story: None,
@@ -84,7 +85,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
         position: point.pos,
         rotation: Vec3::ZERO,
     };
-    let e = world.spawn((net, tf, player)).id();
+    let e = world.spawn((net, tf, player, inventory)).id();
     world.resource_mut::<NetIndex>().0.insert(id, e);
     switch_group(world, e, LIMBO_GROUP);
     player_init(world, e, conn, &who);
@@ -109,9 +110,9 @@ pub fn respawn(world: &mut World, e: Entity) {
 }
 
 /// port: BasePlayer.RespawnAt — flags, transform, `UpdateNetworkGroup` (out of Limbo: GroupEnter
-/// of the new near ring, GroupChange), StartSleeping, LifeStoryStart, health, then the snapshot
-/// to the group and RPC StartLoading. No metabolism, modifiers or default items yet (TODO
-/// `inventory.GiveDefaultItems`); `respawnId` is disk-only.
+/// of the new near ring, GroupChange), StartSleeping, LifeStoryStart, health, GiveDefaultItems,
+/// then the snapshot to the group and RPC StartLoading. No metabolism or modifiers yet (TODO);
+/// `respawnId` is disk-only.
 pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
@@ -129,6 +130,7 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
         p.health = START_HEALTH;
         p.lifestate = life::ALIVE;
     }
+    give_default_items(world, e);
     send_network_update_immediate(world, e);
     loading::start_loading(world, e);
 }

@@ -20,6 +20,11 @@ pub struct PrefabInfo {
     pub start_health: Option<f32>,
     /// `BaseOven.smeltSpeed`.
     pub smelt_speed: Option<f32>,
+    /// `HeldEntity.handBone`, as `StringPool.Get(bone)`.
+    pub hand_bone: Option<u32>,
+    /// `BaseMelee.canThrowAsProjectile` / `onlyThrowAsProjectile`.
+    pub can_throw_as_projectile: bool,
+    pub only_throw_as_projectile: bool,
 }
 
 impl PrefabInfo {
@@ -55,6 +60,12 @@ struct RawFields {
     start_health: Option<serde_json::Value>,
     #[serde(rename = "smeltSpeed")]
     smelt_speed: Option<serde_json::Value>,
+    #[serde(rename = "handBone")]
+    hand_bone: Option<String>,
+    #[serde(rename = "canThrowAsProjectile", default)]
+    can_throw_as_projectile: bool,
+    #[serde(rename = "onlyThrowAsProjectile", default)]
+    only_throw_as_projectile: bool,
 }
 
 fn float(v: &serde_json::Value) -> Option<f32> {
@@ -66,16 +77,26 @@ fn float(v: &serde_json::Value) -> Option<f32> {
 }
 
 impl Prefabs {
-    pub fn from_json(json: &str) -> Result<Self, Error> {
+    /// `pool` is `StringPool.Get` (stringpool.json `byName`, lowercase) for bone names.
+    pub fn from_json(json: &str, pool: &HashMap<String, u32>) -> Result<Self, Error> {
         let raw: Vec<Raw> =
             serde_json::from_str(json).map_err(|e| format!("entities.json: {e}"))?;
-        Ok(Self::new(raw.into_iter().map(|r| PrefabInfo {
-            id: r.prefab_id,
-            path: r.path,
-            type_name: r.type_name,
-            chain: r.chain,
-            start_health: r.fields.start_health.as_ref().and_then(float),
-            smelt_speed: r.fields.smelt_speed.as_ref().and_then(float),
+        Ok(Self::new(raw.into_iter().map(|r| {
+            PrefabInfo {
+                hand_bone: r
+                    .fields
+                    .hand_bone
+                    .as_deref()
+                    .and_then(|b| pool.get(&b.to_ascii_lowercase()).copied()),
+                can_throw_as_projectile: r.fields.can_throw_as_projectile,
+                only_throw_as_projectile: r.fields.only_throw_as_projectile,
+                id: r.prefab_id,
+                path: r.path,
+                type_name: r.type_name,
+                chain: r.chain,
+                start_health: r.fields.start_health.as_ref().and_then(float),
+                smelt_speed: r.fields.smelt_speed.as_ref().and_then(float),
+            }
         })))
     }
 

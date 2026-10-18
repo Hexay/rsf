@@ -5,6 +5,7 @@
 
 use std::time::Duration;
 
+use rsf_client::inventory::{BELT, MAIN};
 use rsf_client::{CachedEntity, Client, ClientOptions, DevAuth};
 use rsf_server::conn::auth::DevAuth as ServerDevAuth;
 use rsf_server::testing::{write_synthetic_map, write_synthetic_truth};
@@ -12,6 +13,9 @@ use rsf_server::{RunningServer, ServerConfig};
 
 const A: u64 = 76_561_198_000_000_101;
 const B: u64 = 76_561_198_000_000_202;
+const ROCK_ITEM: i32 = 963_906_841;
+const TORCH_ITEM: i32 = 795_236_088;
+const ROCK_ENTITY: u32 = 3_940_068_399;
 
 fn player(c: &Client, userid: u64) -> Option<CachedEntity> {
     c.cache
@@ -73,6 +77,32 @@ fn two_clients_see_each_other_move() {
             );
             let own_a = a.cache.own_player().expect("A's own player").clone();
             assert_eq!(own_a.id, a_now.id);
+
+            // M2: A holds its rock (B then sees the held entity) and moves the torch to main.
+            let belt = a.inventory().items(BELT);
+            assert_eq!(
+                belt.iter().map(|i| i.1).collect::<Vec<_>>(),
+                [ROCK_ITEM, TORCH_ITEM]
+            );
+            let (held, idled) = tokio::join!(
+                a.hold(belt[0].0, Duration::from_secs(1)),
+                b.idle(Duration::from_secs(1))
+            );
+            held.unwrap();
+            idled.unwrap();
+            assert!(
+                b.cache.find_prefab(ROCK_ENTITY).is_some(),
+                "B sees A's held rock"
+            );
+            let main = a.inventory().container_uid(MAIN).unwrap();
+            a.move_item(belt[1].0, main, 0, 0).unwrap();
+            a.idle(Duration::from_millis(500)).await.unwrap();
+            assert_eq!(
+                a.inventory().items(MAIN),
+                [(belt[1].0, TORCH_ITEM, 0)],
+                "{:?}",
+                a.inventory()
+            );
             let (ra, rb) = tokio::join!(a.disconnect(), b.disconnect());
             assert!(ra.unwrap().ticks > 0 && rb.unwrap().ticks > 0);
         };

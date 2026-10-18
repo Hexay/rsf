@@ -1,0 +1,188 @@
+//! Held entities: the world entity of a belt item (`ItemModEntity` → `HeldEntity`), parented to
+//! its owner's hand and networked to the owner only until held.
+
+use bevy_ecs::prelude::*;
+use rsf_proto::generated::global::{ItemId, NetworkableId};
+use rsf_proto::generated::protobuf::{
+    BaseMelee, Entity as ProtoEntity, HeldEntity as ProtoHeld, ParentInfo,
+};
+
+use super::groups::{Groups, SubscriberIndex, destroy_on, queue_for, switch_group};
+use super::network::send_network_group_change;
+use super::save::should_network_to;
+use super::saved::LimitNetworking;
+use super::visibility::LIMBO_GROUP;
+use super::{NetId, NetIds, NetIndex, NetworkDirty, Networkable, Transform};
+use crate::sim::SimTime;
+use crate::truth::Prefabs;
+
+/// `BaseEntity.Flags`.
+pub mod entity_flags {
+    pub const DISABLED: i32 = 0x40;
+    /// `Reserved4`: HeldEntity's "deployed".
+    pub const HELD: i32 = 0x400;
+}
+
+#[derive(Component, Debug, Clone)]
+pub struct Held {
+    /// `ownerItemUID`.
+    pub item_uid: u64,
+    /// The parent player (`SetOwnerPlayer`), and the bone.
+    pub owner: Option<NetId>,
+    pub bone: u32,
+    /// `BaseEntity.flags`.
+    pub flags: i32,
+    /// `BaseMelee.canThrowAsProjectile` / `onlyThrowAsProjectile`, for melee prefabs.
+    pub melee: Option<(bool, bool)>,
+}
+
+/// port: ItemModEntity.OnItemCreated → CreateEntity + Spawn — `limitNetworking` from the start,
+/// so it spawns into Limbo; `SetupHeldEntity` without a parent: `SetHeld(false)`.
+pub fn spawn(world: &mut World, prefab: u32, item_uid: u64) -> NetId {
+    let id = world.resource_mut::<NetIds>().take();
+    let info = world
+        .resource::<Prefabs>()
+        .get(prefab)
+        .cloned()
+        .unwrap_or_default();
+    let held = Held {
+        item_uid,
+        owner: None,
+        bone: info.hand_bone.unwrap_or(0),
+        flags: entity_flags::DISABLED,
+        melee: info
+            .is("BaseMelee")
+            .then_some((info.can_throw_as_projectile, info.only_throw_as_projectile)),
+    };
+    let net = Networkable {
+        id,
+        prefab_id: prefab,
+        group: None,
+        creation_frame: world.resource::<SimTime>().frame,
+    };
+    let e = world
+        .spawn((net, Transform::default(), held, LimitNetworking))
+        .id();
+    world.resource_mut::<NetIndex>().0.insert(id, e);
+    switch_group(world, e, LIMBO_GROUP);
+    id
+}
+
+/// port: HeldEntity.SetOwnerPlayer — parent to the player's hand bone (the child inherits the
+/// parent's group: `UpdateNetworkGroup` + GroupChange), then `SetHeld(false)`.
+pub fn set_owner_player(world: &mut World, held: NetId, player: Entity) {
+    let Some(&e) = world.resource::<NetIndex>().0.get(&held) else {
+        return;
+    };
+    let Some(owner) = world.get::<Networkable>(player).map(|n| (n.id, n.group)) else {
+        return;
+    };
+    if let Some(mut h) = world.get_mut::<Held>(e) {
+        h.owner = Some(owner.0);
+    }
+    if let Some(g) = owner.1
+        && switch_group(world, e, g)
+    {
+        send_network_group_change(world, e);
+    }
+    set_held(world, e, false);
+}
+
+/// port: HeldEntity.ClearOwnerPlayer — `SetHeld(false)`, unparented: limitNetworking puts it
+/// back in Limbo (BaseEntity.UpdateNetworkGroup).
+pub fn clear_owner_player(world: &mut World, held: NetId) {
+    let Some(&e) = world.resource::<NetIndex>().0.get(&held) else {
+        return;
+    };
+    set_held(world, e, false);
+    if let Some(mut h) = world.get_mut::<Held>(e) {
+        h.owner = None;
+    }
+    if switch_group(world, e, LIMBO_GROUP) {
+        send_network_group_change(world, e);
+    }
+}
+
+/// port: HeldEntity.SetHeld —Reserved4 = held; not held is invisible (`UpdateVisiblity_Invis`:
+/// limitNetworking, Disabled); `SendNetworkUpdate`.
+pub fn set_held(world: &mut World, e: Entity, held: bool) {
+    let Some(mut h) = world.get_mut::<Held>(e) else {
+        return;
+    };
+    h.flags = if held {
+        (h.flags | entity_flags::HELD) & !entity_flags::DISABLED
+    } else {
+        (h.flags & !entity_flags::HELD) | entity_flags::DISABLED
+    };
+    set_limit_networking(world, e, !held);
+    world.entity_mut(e).insert(NetworkDirty);
+}
+
+/// port: BaseNetworkable.limitNetworking (setter) — OnNetworkLimitStart destroys it on the
+/// subscribers that may no longer see it; OnNetworkLimitEnd queues it for all of them.
+fn set_limit_networking(world: &mut World, e: Entity, on: bool) {
+    if world.get::<LimitNetworking>(e).is_some() == on {
+        return;
+    }
+    let Some(net) = world.get::<Networkable>(e).cloned() else {
+        return;
+    };
+    let subs = net
+        .group
+        .map(|g| world.resource::<Groups>().subscribers(g).to_vec())
+        .unwrap_or_default();
+    if on {
+        world.entity_mut(e).insert(LimitNetworking);
+        let index = world.resource::<SubscriberIndex>().0.clone();
+        let gone: Vec<_> = subs
+            .into_iter()
+            .filter(|c| {
+                index
+                    .get(c)
+                    .is_some_and(|&v| !should_network_to(world, e, v))
+            })
+            .collect();
+        if !gone.is_empty() {
+            destroy_on(world, &gone, net.id);
+        }
+    } else {
+        world.entity_mut(e).remove::<LimitNetworking>();
+        for c in subs {
+            queue_for(world, c, net.id);
+        }
+    }
+}
+
+/// port: HeldEntity.Save + BaseEntity.Save's flags/parent + BaseMelee.Save (network branch).
+pub fn save_held(h: &Held, msg: &mut ProtoEntity) {
+    if let Some(b) = msg.base_entity.as_mut() {
+        b.flags = h.flags;
+    }
+    msg.parent = h.owner.map(|o| {
+        Box::new(ParentInfo {
+            uid: NetworkableId(o.0),
+            bone: h.bone,
+        })
+    });
+    msg.held_entity = Some(Box::new(ProtoHeld {
+        item_uid: ItemId(h.item_uid),
+    }));
+    msg.base_melee = h.melee.map(|(can, only)| {
+        Box::new(BaseMelee {
+            can_throw_as_projectile: can,
+            only_throw_as_projectile: only,
+        })
+    });
+}
+
+/// The held entities parented to `player`, by id.
+pub fn children_of(world: &mut World, player: NetId) -> Vec<Entity> {
+    let mut v: Vec<_> = world
+        .query::<(Entity, &Networkable, &Held)>()
+        .iter(world)
+        .filter(|(_, _, h)| h.owner == Some(player))
+        .map(|(e, n, _)| (n.id, e))
+        .collect();
+    v.sort_by_key(|(id, _)| *id);
+    v.into_iter().map(|(_, e)| e).collect()
+}

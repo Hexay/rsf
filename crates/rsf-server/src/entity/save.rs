@@ -3,13 +3,15 @@
 
 use bevy_ecs::prelude::*;
 use rsf_net::Entities;
-use rsf_proto::generated::global::{ItemContainerId, ModelState, NetworkableId};
+use rsf_proto::generated::global::{ItemId, ModelState, NetworkableId};
 use rsf_proto::generated::protobuf::{
-    BaseCombat, BaseEntity, BaseNetworkable, BasePlayer, Entity as ProtoEntity, ItemContainer,
-    Missions, PlayerInventory, PlayerMetabolism, PlayerModifiers,
+    BaseCombat, BaseEntity, BaseNetworkable, BasePlayer, Entity as ProtoEntity, Missions,
+    PlayerMetabolism, PlayerModifiers,
 };
 
 use super::groups::Subscriber;
+use super::held::{Held, save_held};
+use super::inventory::PlayerInventory;
 use super::player::{Player, flags, model_flags};
 use super::saved::{LimitNetworking, Restored};
 use super::{Networkable, Transform};
@@ -36,9 +38,15 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     if let Some(tf) = world.get::<Transform>(e) {
         save_base_entity(tf, info, &mut msg);
     }
+    if let Some(h) = world.get::<Held>(e) {
+        save_held(h, &mut msg);
+    }
+    if let Some(w) = world.get::<super::world_item::WorldItem>(e) {
+        super::world_item::save_world_item(w, &mut msg);
+    }
     if let Some(p) = world.get::<Player>(e) {
         save_base_combat(p, &mut msg);
-        save_base_player(p, info, &mut msg);
+        save_base_player(p, world.get::<PlayerInventory>(e), info, &mut msg);
     }
     Some(msg)
 }
@@ -81,8 +89,13 @@ pub fn should_network_to(world: &World, target: Entity, viewer: Entity) -> bool 
         return true;
     }
     let parent = world
-        .get::<Restored>(target)
-        .and_then(|r| r.0.parent.as_deref().map(|p| p.uid.0));
+        .get::<Held>(target)
+        .and_then(|h| h.owner.map(|o| o.0))
+        .or_else(|| {
+            world
+                .get::<Restored>(target)
+                .and_then(|r| r.0.parent.as_deref().map(|p| p.uid.0))
+        });
     let viewer_id = world.get::<Networkable>(viewer).map(|n| n.id.0);
     parent.is_some() && parent == viewer_id
 }
@@ -98,8 +111,13 @@ fn save_base_combat(p: &Player, msg: &mut ProtoEntity) {
 
 /// port: BasePlayer.Save — owner (`net.connection == info.forConnection`) gets metabolism,
 /// modifiers, the main container and the cached missions; everyone else gets the flag/health
-/// redactions.
-fn save_base_player(p: &Player, info: SaveInfo, msg: &mut ProtoEntity) {
+/// redactions. `heldEntity` is `svActiveItemID`.
+fn save_base_player(
+    p: &Player,
+    inv: Option<&PlayerInventory>,
+    info: SaveInfo,
+    msg: &mut ProtoEntity,
+) {
     let owner = p.owner == Some(info.for_connection);
     let mut bp = BasePlayer {
         userid: p.userid,
@@ -110,7 +128,8 @@ fn save_base_player(p: &Player, info: SaveInfo, msg: &mut ProtoEntity) {
         skin_tex: -1.0,
         skin_mesh: -1.0,
         model_state: Some(Box::new(update_model_state(p))),
-        inventory: Some(Box::new(save_inventory(p, owner))),
+        inventory: inv.map(|i| Box::new(i.save(owner))),
+        held_entity: ItemId(inv.map_or(0, |i| i.active_item)),
         // `mortarCooldown.LeftFrom(time)` of a never-set cooldown: minus the snapshot time.
         mortar_cooldown: -info.time,
         // Gotcha: set only for disk, but pooled protos reset strings to "" (ResetToPool), so the
@@ -148,26 +167,6 @@ fn update_model_state(p: &Player) -> ModelState {
         ms.flags &= !model_flags::SLEEPING;
     }
     ms
-}
-
-/// port: PlayerInventory.Save — empty containers with the capacities and flags of a vanilla
-/// player (out/tap/25675327 owner snapshot): main 24, belt 6, wear 8.
-fn save_inventory(p: &Player, owner: bool) -> PlayerInventory {
-    let container = |uid: super::NetId, slots, flags, volume| ItemContainer {
-        uid: ItemContainerId(uid.0),
-        slots,
-        temperature: 15.0,
-        flags,
-        allowed_contents: 1,
-        volume,
-        ..Default::default()
-    };
-    let [main, belt, wear] = p.containers;
-    PlayerInventory {
-        inv_main: owner.then(|| Box::new(container(main, 24, 1, 0))),
-        inv_belt: Some(Box::new(container(belt, 6, 5, 0))),
-        inv_wear: Some(Box::new(container(wear, 8, 3, 2))),
-    }
 }
 
 /// port: PlayerMetabolism.Save — M1 has no metabolism sim: fixed start values.

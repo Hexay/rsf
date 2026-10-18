@@ -8,7 +8,7 @@ use super::groups::{Subscriber, SubscriberIndex, on_subscription_change, switch_
 use super::life_story::LifeStory;
 use super::save::send_snapshot;
 use super::visibility::{LIMBO_GROUP, NetworkRange, VisibilityGrid};
-use super::{NetId, NetworkDirty, Networkable, Transform, global, kill, loading};
+use super::{NetworkDirty, Networkable, Transform, global, kill, loading};
 use crate::math::Vec3;
 use crate::net::ConnId;
 use crate::world::WorldInfo;
@@ -74,8 +74,6 @@ pub struct Player {
     pub ticks: TickStream,
     /// `lastTickTime` in sim seconds; `None` until the first Tick.
     pub last_tick_time: Option<f32>,
-    /// `PlayerInventory` container uids (main, belt, wear), from the same allocator as net ids.
-    pub containers: [NetId; 3],
     /// `serverInput` current and previous buttons (`InputState.Flip`).
     pub buttons: (i32, i32),
     /// `PlayerState.missions` exists (created by EnterGame's wipe; saved for the owner).
@@ -103,7 +101,8 @@ impl Player {
 pub const PLAYER_RANGE: NetworkRange = NetworkRange::Medium;
 
 /// port: BaseNetworkable.UpdateNetworkGroup — `net.UpdateGroups(position, networkRange)`, then
-/// `GroupChange` to the new group's subscribers when it moved.
+/// `GroupChange` to the new group's subscribers when it moved; parented held entities follow
+/// (BaseEntity.OnNetworkGroupChange → children's UpdateNetworkGroup, group inherited).
 pub fn update_network_group(world: &mut World, e: Entity) {
     let Some(pos) = world.get::<Transform>(e).map(|t| t.position) else {
         return;
@@ -117,6 +116,14 @@ pub fn update_network_group(world: &mut World, e: Entity) {
         .is_some_and(|n| n.group.is_some());
     if switch_group(world, e, group) && was_spawned {
         super::network::send_network_group_change(world, e);
+        let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
+            return;
+        };
+        for child in super::held::children_of(world, id) {
+            if switch_group(world, child, group) {
+                super::network::send_network_group_change(world, child);
+            }
+        }
     }
 }
 
@@ -179,6 +186,7 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
     p.set(flags::SLEEPING, false);
     p.set(flags::SERVER_FALL, false);
     world.entity_mut(e).insert(NetworkDirty);
+    super::inventory::start_inventory_updates(world, e);
     if let Some(conn) = world.get::<Player>(e).and_then(|p| p.owner) {
         tracing::info!("{conn:?} join: woke up (EndSleeping)");
     }
