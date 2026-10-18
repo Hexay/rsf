@@ -62,6 +62,7 @@ namespace Rsf.Truth
             o.Run("stringpool", PrefabDump.StringPoolTable);
             o.Run("prefabs", PrefabDump.Manifest);
             o.Run("entities", PrefabDump.Entities);
+            o.Run("components", ComponentDump.Components);
             o.Run("convars", ConvarDump.Convars);
             o.Run("damagetypes", WorldDataDump.DamageTypes);
             o.Run("protection", WorldDataDump.Protection);

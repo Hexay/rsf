@@ -1,0 +1,76 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Rsf.Truth
+{
+    /// <summary>
+    /// components.json: the gameplay components an entity prefab carries besides its BaseEntity —
+    /// ResourceDispenser (gather contents), Spawnable (spawn population membership) and the
+    /// DecorComponent PrefabAttributes (spawn-time scale/rotation/offset).
+    /// </summary>
+    internal static class ComponentDump
+    {
+        private static readonly Type[] Wanted = { typeof(ResourceDispenser), typeof(Spawnable) };
+
+        public static void Components(Out o)
+        {
+            var ser = new Ser(maxDepth: 4, maxList: 128);
+            var list = new List<object>();
+            foreach (var e in Game.Entities())
+            {
+                var go = Game.Prefab(e.Key);
+                if (go == null) continue;
+                var comps = new List<object>();
+                foreach (var t in Wanted)
+                foreach (var c in go.GetComponentsInChildren(t, true))
+                {
+                    var d = ser.Expand(c);
+                    d["$path"] = PathOf(c.transform, go.transform);
+                    comps.Add(d);
+                }
+                Attributes<DecorComponent>(ser, e.Value, comps);
+                Attributes<TreeMarkerData>(ser, e.Value, comps);
+                Attributes<StagedDestructionEntityInfo>(ser, e.Value, comps);
+                var ent = go.GetComponent<BaseEntity>();
+                // OreResourceEntity's hotspot test reads the bonus prefab's SphereCollider radius.
+                if (ent is OreHotSpot)
+                    foreach (var s in go.GetComponentsInChildren<SphereCollider>(true))
+                        comps.Add(new SortedDictionary<string, object>(StringComparer.Ordinal)
+                        {
+                            ["$type"] = "SphereCollider", ["radius"] = s.radius, ["isTrigger"] = s.isTrigger,
+                            ["center"] = ser.Value(s.center), ["$path"] = PathOf(s.transform, go.transform),
+                        });
+                var rec = Out.Obj();
+                rec["path"] = e.Key;
+                rec["prefabID"] = e.Value;
+                // BaseEntity.bounds is declared on BaseEntity, so entities.json leaves it out.
+                rec["bounds"] = ent != null ? ser.Value(ent.bounds) : null;
+                // BaseEntity.GetImpactEffect's default: the entity's own impact particle (trees).
+                rec["impactEffect"] = ent != null && ent.impactEffect != null && ent.impactEffect.isValid ? ent.impactEffect.resourcePath : null;
+                // Reflection: EntityNetworkRange lives in Facepunch.Network, which the mod does not reference.
+                rec["networkRange"] = ent != null ? HarmonyLib.AccessTools.Field(typeof(BaseNetworkable), "networkRange")?.GetValue(ent)?.ToString() : null;
+                rec["components"] = comps;
+                list.Add(rec);
+            }
+            var config = ResourceGatherItemConfig.instance;
+            var tree = Out.Obj();
+            tree["prefabs"] = list;
+            tree["resourceGatherItemConfig"] = config != null ? ser.Fields(config) : null;
+            o.Write("components.json", tree, list.Count);
+        }
+
+        private static void Attributes<T>(Ser ser, uint prefabID, List<object> into) where T : PrefabAttribute
+        {
+            foreach (var a in PrefabAttribute.server.FindAll<T>(prefabID) ?? new T[0]) into.Add(ser.Expand(a));
+        }
+
+        private static string PathOf(Transform t, Transform root)
+        {
+            var parts = new List<string>();
+            for (; t != null && t != root; t = t.parent) parts.Add(t.name);
+            parts.Reverse();
+            return string.Join("/", parts);
+        }
+    }
+}
