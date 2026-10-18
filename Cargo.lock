@@ -343,6 +343,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "capdiff"
+version = "0.1.0"
+dependencies = [
+ "rsf-net",
+ "rsf-proto",
+ "serde",
+ "serde_json",
+ "toml",
+]
+
+[[package]]
 name = "cc"
 version = "1.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1745,6 +1756,7 @@ dependencies = [
  "bevy_ecs",
  "bytes",
  "md-5",
+ "rsf-client",
  "rsf-net",
  "rsf-proto",
  "rsf-raknet",

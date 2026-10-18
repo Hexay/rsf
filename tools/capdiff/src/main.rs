@@ -1,0 +1,133 @@
+//! capdiff: one player session of a vanilla tap capture against one of ours. See
+//! docs/net/CAPDIFF.md.
+//!
+//! ```text
+//! capdiff <vanilla.jsonl> <ours.jsonl> [--vanilla first|last|#N|<conn>] [--ours ...] [--allow FILE] [--names FILE]
+//! capdiff dump <capture.jsonl> [--session first|last|#N|<conn>] [--limit N] [--names FILE]
+//! capdiff sessions <capture.jsonl>
+//! ```
+//! Exit 0 when every difference is allow-listed, 1 otherwise, 2 on usage or input errors.
+
+mod allow;
+mod cadence;
+mod dump;
+mod fields;
+mod flatten;
+mod names;
+mod report;
+mod seq;
+mod session;
+
+use std::process::ExitCode;
+
+use allow::AllowList;
+use names::Names;
+use session::Select;
+
+const DEFAULT_NAMES: &str = "out/truth/25675327/stringpool.json";
+const DEFAULT_ALLOW: &str = "data/capdiff-allow.toml";
+
+/// One difference; `key` is what the allow-list matches.
+pub struct Diff {
+    pub key: String,
+    pub detail: String,
+}
+
+impl Diff {
+    pub fn new(key: impl Into<String>, detail: String) -> Self {
+        Self {
+            key: key.into(),
+            detail,
+        }
+    }
+}
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match run(&args) {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::FAILURE,
+        Err(e) => {
+            eprintln!("capdiff: {e}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+struct Opts {
+    positional: Vec<String>,
+    flags: Vec<(String, String)>,
+}
+
+impl Opts {
+    fn parse(args: &[String]) -> Result<Self, String> {
+        let mut o = Opts {
+            positional: Vec::new(),
+            flags: Vec::new(),
+        };
+        let mut it = args.iter();
+        while let Some(a) = it.next() {
+            if let Some(name) = a.strip_prefix("--") {
+                let v = it.next().ok_or_else(|| format!("--{name} needs a value"))?;
+                o.flags.push((name.to_owned(), v.clone()));
+            } else {
+                o.positional.push(a.clone());
+            }
+        }
+        Ok(o)
+    }
+
+    fn flag(&self, name: &str) -> Option<&str> {
+        self.flags
+            .iter()
+            .rev()
+            .find(|(n, _)| n == name)
+            .map(|(_, v)| v.as_str())
+    }
+
+    fn select(&self, name: &str) -> Result<Select, String> {
+        Select::parse(self.flag(name).unwrap_or("first"))
+    }
+
+    fn names(&self) -> Result<Names, String> {
+        match self.flag("names") {
+            Some(p) => Names::load(p),
+            None if std::path::Path::new(DEFAULT_NAMES).exists() => Names::load(DEFAULT_NAMES),
+            None => Ok(Names::default()),
+        }
+    }
+}
+
+fn run(args: &[String]) -> Result<bool, String> {
+    let o = Opts::parse(args)?;
+    match o.positional.as_slice() {
+        [cmd, path] if cmd == "sessions" => {
+            let recs = session::load(path)?;
+            for (conn, a, b) in session::player_sessions(&recs) {
+                println!("{conn} {:.3}s", b - a);
+            }
+            Ok(true)
+        }
+        [cmd, path] if cmd == "dump" => {
+            let recs = session::load(path)?;
+            let s = session::select(&recs, o.select("session")?, &o.names()?)?;
+            let limit = o.flag("limit").map_or(Ok(400), str::parse);
+            dump::print(&s, limit.map_err(|e| format!("--limit: {e}"))?);
+            Ok(true)
+        }
+        [vanilla, ours] => {
+            let names = o.names()?;
+            let allow = match o.flag("allow") {
+                Some(p) => AllowList::load(p)?,
+                None if std::path::Path::new(DEFAULT_ALLOW).exists() => {
+                    AllowList::load(DEFAULT_ALLOW)?
+                }
+                None => AllowList::default(),
+            };
+            let v = session::select(&session::load(vanilla)?, o.select("vanilla")?, &names)?;
+            let s = session::select(&session::load(ours)?, o.select("ours")?, &names)?;
+            Ok(report::diff(&v, &s, &allow))
+        }
+        _ => Err("usage: see tools/capdiff/src/main.rs".into()),
+    }
+}

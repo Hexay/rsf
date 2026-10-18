@@ -1,0 +1,200 @@
+//! Loads a tap capture and cuts one player session out of it, every packet decoded and labelled.
+//!
+//! A player session is a connection (not the RustRelay fake) that got `Approved`. The vanilla tap
+//! writes a multi-recipient packet once under its first recipient, and the fake spectator
+//! subscribes first, so packets the player shared with it appear as `fake` lines with `to >= 2`;
+//! those inside the session's time window are attributed to it (`shared`) when no other player
+//! session overlaps that window.
+
+use std::fs::File;
+use std::io::{BufRead, BufReader};
+
+use rsf_net::tap::{self, Record};
+use rsf_net::{Direction, Packet};
+
+use crate::names::Names;
+
+pub struct Pkt {
+    /// Seconds since the session's first packet.
+    pub t: f64,
+    pub dir: Direction,
+    pub ty: String,
+    pub len: usize,
+    pub packet: Option<Packet>,
+    pub shared: bool,
+    pub label: String,
+}
+
+pub struct Session {
+    pub conn: u64,
+    pub userid: u64,
+    pub own_id: Option<u64>,
+    pub packets: Vec<Pkt>,
+    pub notes: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum Select {
+    Index(usize),
+    Last,
+    Conn(u64),
+}
+
+impl Select {
+    pub fn parse(s: &str) -> Result<Self, String> {
+        match s {
+            "first" => Ok(Self::Index(0)),
+            "last" => Ok(Self::Last),
+            _ if s.starts_with('#') => s[1..]
+                .parse::<usize>()
+                .map(|i| Self::Index(i.saturating_sub(1)))
+                .map_err(|e| format!("session {s}: {e}")),
+            _ => s
+                .parse()
+                .map(Self::Conn)
+                .map_err(|e| format!("session {s}: {e}")),
+        }
+    }
+}
+
+pub fn load(path: &str) -> Result<Vec<Record>, String> {
+    let file = File::open(path).map_err(|e| format!("{path}: {e}"))?;
+    let mut out = Vec::new();
+    for (i, line) in BufReader::new(file).lines().enumerate() {
+        let line = line.map_err(|e| format!("{path}:{}: {e}", i + 1))?;
+        if !line.trim().is_empty() {
+            out.push(tap::parse(&line).map_err(|e| format!("{path}:{}: {e}", i + 1))?);
+        }
+    }
+    Ok(out)
+}
+
+/// `(conn, first t, last t)` of every player session, in start order.
+pub fn player_sessions(recs: &[Record]) -> Vec<(u64, f64, f64)> {
+    let mut v: Vec<(u64, f64, f64)> = Vec::new();
+    for r in recs.iter().filter(|r| !r.fake && r.conn != 0) {
+        match v.iter_mut().find(|s| s.0 == r.conn) {
+            Some(s) => s.2 = r.t,
+            None => v.push((r.conn, r.t, r.t)),
+        }
+    }
+    v.retain(|s| {
+        recs.iter()
+            .any(|r| r.conn == s.0 && r.dir == "out" && r.ty == "Approved")
+    });
+    v
+}
+
+pub fn select(recs: &[Record], which: Select, names: &Names) -> Result<Session, String> {
+    let sessions = player_sessions(recs);
+    let found = match which {
+        Select::Index(i) => sessions.get(i),
+        Select::Last => sessions.last(),
+        Select::Conn(c) => sessions.iter().find(|s| s.0 == c),
+    };
+    let &(conn, start, end) = found.ok_or_else(|| {
+        format!(
+            "no player session {which:?}; have {:?}",
+            sessions.iter().map(|s| s.0).collect::<Vec<_>>()
+        )
+    })?;
+    let overlap = sessions
+        .iter()
+        .any(|s| s.0 != conn && s.1 <= end && s.2 >= start);
+    let mut notes = Vec::new();
+    if overlap {
+        notes.push("another player session overlaps: shared broadcasts not attributed".into());
+    }
+    let mut packets = Vec::new();
+    for r in recs {
+        let mine = r.conn == conn && !r.fake;
+        let shared = !overlap && r.fake && r.to >= 2 && r.t >= start && r.t <= end;
+        if !(mine || shared) {
+            continue;
+        }
+        let dir = if r.dir == "in" {
+            Direction::ClientToServer
+        } else {
+            Direction::ServerToClient
+        };
+        packets.push(Pkt {
+            t: r.t - start,
+            dir,
+            ty: r.ty.clone(),
+            len: r.raw.len(),
+            packet: Packet::decode(dir, &r.raw).ok(),
+            shared,
+            label: String::new(),
+        });
+    }
+    let userid = packets
+        .iter()
+        .find_map(|p| match &p.packet {
+            Some(Packet::GiveUserInformation(g)) => Some(g.userid),
+            _ => None,
+        })
+        .unwrap_or(0);
+    let mut s = Session {
+        conn,
+        userid,
+        own_id: None,
+        packets,
+        notes,
+    };
+    s.own_id = s.packets.iter().find_map(|p| own_entity_id(p, userid));
+    let own = s.own_id;
+    for p in &mut s.packets {
+        p.label = label(p, own, names);
+    }
+    Ok(s)
+}
+
+fn own_entity_id(p: &Pkt, userid: u64) -> Option<u64> {
+    match &p.packet {
+        Some(Packet::Entities(e)) => {
+            let bp = e.entity.base_player.as_ref()?;
+            (bp.userid == userid).then(|| e.entity.base_networkable.as_ref().map(|n| n.uid.0))?
+        }
+        _ => None,
+    }
+}
+
+/// `dir Type`, with own/other for entity traffic and the RPC name.
+fn label(p: &Pkt, own: Option<u64>, names: &Names) -> String {
+    let dir = match p.dir {
+        Direction::ServerToClient => "out",
+        Direction::ClientToServer => "in",
+    };
+    let whose = |id: u64| if Some(id) == own { "own" } else { "other" };
+    let detail = match &p.packet {
+        Some(Packet::Entities(e)) => {
+            let id = e.entity.base_networkable.as_ref().map_or(0, |n| n.uid.0);
+            format!("({})", whose(id))
+        }
+        Some(Packet::EntityPosition(e)) => format!("({})", whose(e.id)),
+        Some(Packet::RpcMessage(r)) => format!(" {}({})", names.get(r.name_id), whose(r.entity)),
+        _ => String::new(),
+    };
+    format!("{dir} {}{detail}", p.ty)
+}
+
+impl Session {
+    /// Index of the first packet matching `label`.
+    pub fn find(&self, label: &str) -> Option<usize> {
+        self.packets.iter().position(|p| p.label == label)
+    }
+
+    /// Packets through the own player's FinishLoading RPC plus the EnterGame packets right after
+    /// it (the rest of that network frame), or all of them if it never came.
+    pub fn through_spawn(&self) -> &[Pkt] {
+        let Some(i) = self.find("out RPCMessage finishloading(own)") else {
+            return &self.packets;
+        };
+        let t = self.packets[i].t;
+        let end = self.packets[i..]
+            .iter()
+            .position(|p| p.dir == Direction::ClientToServer || p.t > t + 0.05)
+            .map_or(self.packets.len(), |n| i + n);
+        &self.packets[..end]
+    }
+}

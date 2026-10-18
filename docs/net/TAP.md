@@ -121,4 +121,5 @@ when unencrypted, `RustRelay.cs:1020-1028`) plus GroupEnter/GroupChange/PackedSy
 - Only one GroupEnter is sent to the fake spectator although it subscribes to every group
   [unexplained; the subscriber's other groups may be entered without the callback].
 - RPC argument layouts and sync-var value types are not decoded (opaque bytes).
-- `capdiff` (vanilla vs ours for the same script) needs our server and the headless client.
+- capdiff (vanilla vs ours) and rsf-server's `+rsf.capture`: docs/net/CAPDIFF.md. The record
+  format lives in `rsf_net::tap` (shared by capcheck, capdiff and the server).

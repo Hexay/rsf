@@ -1,0 +1,92 @@
+//! `capdiff dump`: one session's packets, runs collapsed, with the fields of the messages capdiff
+//! compares. For reading a capture, not for gating.
+
+use rsf_net::Packet;
+
+use crate::flatten::flatten;
+use crate::session::{Pkt, Session};
+
+pub fn print(s: &Session, limit: usize) {
+    println!(
+        "session conn {} userid {} own entity {:?}, {} packets",
+        s.conn,
+        s.userid,
+        s.own_id,
+        s.packets.len()
+    );
+    for n in &s.notes {
+        println!("note: {n}");
+    }
+    let mut shown = 0;
+    let mut i = 0;
+    while i < s.packets.len() && shown < limit {
+        let p = &s.packets[i];
+        let run = s.packets[i..]
+            .iter()
+            .take_while(|q| q.label == p.label && !detailed(q))
+            .count()
+            .max(1);
+        let shared = if p.shared { " [shared]" } else { "" };
+        println!("{:8.3} {} x{run} len{}{shared}", p.t, p.label, p.len);
+        if detailed(p) {
+            for line in details(p) {
+                println!("           {line}");
+            }
+        }
+        i += run;
+        shown += 1;
+    }
+}
+
+fn detailed(p: &Pkt) -> bool {
+    matches!(
+        p.packet,
+        Some(
+            Packet::Approved(_)
+                | Packet::GiveUserInformation(_)
+                | Packet::Ready(_)
+                | Packet::WorldData(_)
+        )
+    ) || p.label.starts_with("out Entities(own)")
+        || (p.label == "out Entities(other)" && p.len < 40)
+        || p.label.starts_with("out RPCMessage")
+}
+
+fn details(p: &Pkt) -> Vec<String> {
+    let fields = match &p.packet {
+        Some(Packet::Approved(a)) => flatten(&a.0),
+        Some(Packet::Ready(r)) => flatten(&r.0),
+        Some(Packet::Entities(e)) => {
+            let mut f = flatten(&e.entity);
+            f.insert("num".into(), e.num.to_string());
+            f
+        }
+        Some(Packet::GiveUserInformation(g)) => {
+            let mut g = (**g).clone();
+            g.token = Vec::new();
+            g.anticheat_token = String::new();
+            flatten(&g)
+        }
+        Some(Packet::WorldData(w)) => {
+            let mut cats = std::collections::BTreeMap::<&str, usize>::new();
+            for p in &w.0.prefabs {
+                *cats.entry(p.category.as_deref().unwrap_or("")).or_default() += 1;
+            }
+            let paths: Vec<_> = w.0.paths.iter().map(|p| p.name.clone()).collect();
+            return vec![format!(
+                "status {:?} prefabs {} {cats:?} paths {paths:?}",
+                w.0.status,
+                w.0.prefabs.len()
+            )];
+        }
+        Some(Packet::RpcMessage(r)) => {
+            let hex: String = r.args.iter().map(|b| format!("{b:02x}")).collect();
+            return vec![format!("entity {} args {hex}", r.entity)];
+        }
+        _ => return Vec::new(),
+    };
+    fields
+        .into_iter()
+        .map(|(k, v)| format!("{k} = {v}"))
+        .collect()
+}
