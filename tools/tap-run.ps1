@@ -19,11 +19,18 @@ param(
     # A vanilla .sav (with its .map beside it) to load instead of a fresh world: tools/map-sav.ps1.
     [string]$Save = '',
     # Capture directory; default out/tap/<build> (the codec corpus — don't overwrite it by accident).
-    [string]$Out = ''
+    [string]$Out = '',
+    # Server identity and ports; give concurrent sessions their own.
+    [string]$Identity = 'rsf-tap',
+    [int]$Port = 28945,
+    [int]$RconPort = 28946,
+    [int]$QueryPort = 28947,
+    # SteamIDs written to the identity's users.cfg as moderators (auth level 1: admin console).
+    [string[]]$Moderators = @()
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$identity = 'rsf-tap'
+$identity = $Identity
 
 $exePath = (Resolve-Path (Join-Path $ServerDir 'RustDedicated.exe')).Path
 if (Get-Process RustDedicated -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exePath }) {
@@ -65,6 +72,12 @@ if ($Relay) {
         ConvertTo-Json | Set-Content -Encoding utf8NoBOM (Join-Path $identityDir 'cfg\relay_cfg.json')
 }
 
+if ($Moderators.Count) {
+    New-Item -ItemType Directory -Force (Join-Path $identityDir 'cfg') | Out-Null
+    $Moderators | ForEach-Object { "moderatorid $_ `"rsf`" `"tap session`"" } |
+        Set-Content -Encoding utf8NoBOM (Join-Path $identityDir 'cfg\users.cfg')
+}
+
 if ($Save) {
     # SaveRestore.Load reads World.SaveFileName from the identity; the .map beside it is reused, not regenerated.
     New-Item -ItemType Directory -Force $identityDir | Out-Null
@@ -77,7 +90,7 @@ $log = Join-Path $dest 'server.log'
 $arguments = @('-batchmode', '-nographics', '-logfile', "`"$log`"",
     '+server.identity', $identity, '+server.seed', "$Seed", '+server.worldsize', "$Size", '+server.encryption', '0',
     # Off the default 28015 so the run never collides with another server on this machine.
-    '+server.port', '28945', '+server.queryport', '28947', '+rcon.port', '28946')
+    '+server.port', "$Port", '+server.queryport', "$QueryPort", '+rcon.port', "$RconPort")
 $env:RSF_TAP = '1'
 $env:RSF_TAP_SECONDS = "$CaptureSeconds"
 $env:RSF_TAP_MAX_MB = "$MaxMB"

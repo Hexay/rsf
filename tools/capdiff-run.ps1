@@ -2,6 +2,8 @@
 # (join, wake, walk, idle, disconnect), then capdiff against the vanilla reference: a real
 # RustClient.exe joining vanilla staging (docs/net/CAPDIFF.md).
 # Usage: pwsh -File tools/capdiff-run.ps1 [-Port 28115] [-Walk 15] [-Out out/capdiff]
+# -ClientArgs replaces the client's script flags; -ServerArgs adds server settings (e.g. the gather
+# session: +rsf.moderators <dev userid> +rsf.spawn x,z).
 param(
     [int]$Port = 28115,
     # Long enough to be moving most of the session, as the reference player is (cadence), the
@@ -14,7 +16,9 @@ param(
     [string]$Save = "out/m2/proceduralmap.1000.12345.289.sav",
     [string]$Allow = "data/capdiff-allow.toml",
     # +rsf.spawn x,z: start the land search where the reference player spawned; "" for 0,0.
-    [string]$Spawn = ""
+    [string]$Spawn = "",
+    [string[]]$ClientArgs = @(),
+    [string[]]$ServerArgs = @()
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
@@ -24,15 +28,19 @@ try {
     cargo build -q -p rsf-server -p rsf-client -p capdiff
     if ($LASTEXITCODE -ne 0) { throw "build failed" }
     $capture = Join-Path $Out "ours.jsonl"
-    $serverArgs = @("+rsf.map", $Map, "+server.ip", "127.0.0.1", "+server.port", $Port, "+rsf.capture", $capture)
-    if ($Save) { $serverArgs += @("+rsf.save", $Save) }
-    if ($Spawn) { $serverArgs += @("+rsf.spawn", $Spawn) }
+    # Gotcha: PowerShell names are case-insensitive — a local `$serverArgs` would be `$ServerArgs`.
+    $cmdline = @("+rsf.map", $Map, "+server.ip", "127.0.0.1", "+server.port", $Port, "+rsf.capture", $capture)
+    if ($Save) { $cmdline += @("+rsf.save", $Save) }
+    if ($Spawn) { $cmdline += @("+rsf.spawn", $Spawn) }
+    $cmdline += $ServerArgs
     $server = Start-Process -PassThru -NoNewWindow -FilePath "target/debug/rsf-server.exe" `
-        -ArgumentList $serverArgs `
+        -ArgumentList $cmdline `
         -RedirectStandardOutput (Join-Path $Out "server.log") -RedirectStandardError (Join-Path $Out "server.err")
     try {
-        Start-Sleep -Seconds 3 # the map load; the client retries nothing
-        & "target/debug/rsf-client.exe" join "127.0.0.1:$Port" --auth dev --items --walk $Walk *> (Join-Path $Out "client.log")
+        Start-Sleep -Seconds 8 # map, colliders and save load; the client retries nothing
+        [string[]]$extra = @()
+        if ($ClientArgs.Count) { $extra = $ClientArgs } else { $extra = @("--items", "--walk", "$Walk") }
+        & "target/debug/rsf-client.exe" join "127.0.0.1:$Port" --auth dev @extra *> (Join-Path $Out "client.log")
         if ($LASTEXITCODE -ne 0) { throw "client failed, see $Out/client.log" }
     } finally {
         # The capture is flushed whenever the net thread idles, so a hard stop loses nothing.
