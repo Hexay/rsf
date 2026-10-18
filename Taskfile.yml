@@ -113,6 +113,11 @@ tasks:
     desc: dump the game's runtime data to out/truth/<build>/ (slow; background it; no server from that install may run)
     cmds: [pwsh -NoProfile -File tools/truth-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"]
 
+  ledger:
+    desc: 'port ledger, e.g. task ledger -- 25902425 --since 25675327 (exits 1 on unresolved tags)'
+    deps: [rsre:build]
+    cmds: [tools/rsre/bin/Release/net9.0/rsre.exe ledger {{.CLI_ARGS}}]
+
   mods:
     desc: build wasm mods (wasm32-wasip2)
     cmds: [cargo build --release -q -p rsf-mod-hello --target wasm32-wasip2]
