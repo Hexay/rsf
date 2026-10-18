@@ -1,0 +1,11 @@
+[package]
+name = "rsf-antihack"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+rsf-physics = { path = "../rsf-physics" }
+
+[lints]
+workspace = true
