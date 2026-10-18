@@ -52,12 +52,8 @@ internal static partial class IlHasher
         var index = new Dictionary<Instruction, int>();
         for (var i = 0; i < body.Instructions.Count; i++) index[body.Instructions[i]] = i;
 
-        var folds = new List<MethodDefinition>();
         foreach (var ins in body.Instructions)
-        {
             sb.Append(ins.OpCode.Name).Append(' ').Append(Operand(ins.Operand, index)).Append('\n');
-            if (ins.Operand is MethodReference callee && Foldable(callee) is { } def) folds.Add(def);
-        }
 
         foreach (var h in body.ExceptionHandlers)
         {
@@ -68,13 +64,21 @@ internal static partial class IlHasher
               .Append(h.CatchType is null ? "-" : Normalize(h.CatchType.FullName)).Append('\n');
         }
 
-        if (StateMachineMoveNext(method) is { } moveNext) folds.Add(moveNext);
-        foreach (var fold in folds)
+        foreach (var fold in FoldedInto(method))
         {
             sb.Append("fold {\n");
             Append(fold, sb, visited);
             sb.Append("}\n");
         }
+    }
+
+    /// <summary>Generated methods whose bodies count as this one's (one level): referenced lambdas, then the state machine.</summary>
+    internal static IEnumerable<MethodDefinition> FoldedInto(MethodDefinition method)
+    {
+        if (!method.HasBody) yield break;
+        foreach (var ins in method.Body.Instructions)
+            if (ins.Operand is MethodReference callee && Foldable(callee) is { } def) yield return def;
+        if (StateMachineMoveNext(method) is { } moveNext) yield return moveNext;
     }
 
     /// <summary>Lambdas and local functions live in generated methods; their bodies count as the caller's.</summary>

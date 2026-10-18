@@ -7,13 +7,16 @@ internal static class Program
         rsre snapshot <server-or-archive-dir> [--build <id>] [--no-source] [--out <dir>] [--ilspycmd <path>]
         rsre diff <old-build> <new-build> [--type <prefix>] [--generated] [--list] [--out <dir>]
         rsre show <build> <key-substring> [--il] [--out <dir>]
+        rsre xref <build> <query> [arg] [--json] [--out <dir>]
+        rsre ledger <build> [--since <old-build>] [--repo <path>] [--types] [--out <dir>]
         """;
 
     public static int Main(string[] args)
     {
         if (args.Length < 2) { Console.Error.WriteLine(Usage); return 2; }
         var opts = Options.Parse(args.Skip(1).ToArray());
-        var outRoot = opts.Value("--out") ?? DefaultOutRoot();
+        var outRoot = opts.Value("--out") ?? Path.Combine(RepoRoot(), "out", "decomp");
+        var repo = opts.Value("--repo") ?? RepoRoot();
         try
         {
             return args[0] switch
@@ -24,6 +27,9 @@ internal static class Program
                     IndexDiff.Compute(Load(outRoot, opts.Positional(0)), Load(outRoot, opts.Positional(1)), opts.Value("--type"), opts.Flag("--generated")),
                     opts.Positional(0), opts.Positional(1), opts.Flag("--list")),
                 "show" => Show.Run(Load(outRoot, opts.Positional(0)), opts.Positional(1), opts.Flag("--il")),
+                "xref" => XrefCommand.Run(Load(outRoot, opts.Positional(0)), opts),
+                "ledger" => Ledger.Run(Load(outRoot, opts.Positional(0)),
+                    opts.Value("--since") is { } old ? Load(outRoot, old) : null, repo, opts.Flag("--types")),
                 _ => Fail(Usage),
             };
         }
@@ -35,13 +41,13 @@ internal static class Program
 
     private static BuildIndex Load(string outRoot, string build) => BuildIndex.Load(Path.Combine(outRoot, build));
 
-    /// <summary>The repo's gitignored out/decomp, found by walking up from the binary.</summary>
-    private static string DefaultOutRoot()
+    /// <summary>The repo root, found by walking up from the binary.</summary>
+    private static string RepoRoot()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
             if (File.Exists(Path.Combine(dir.FullName, "Cargo.toml")) && Directory.Exists(Path.Combine(dir.FullName, "tools", "rsre")))
-                return Path.Combine(dir.FullName, "out", "decomp");
-        return Path.Combine(Directory.GetCurrentDirectory(), "out", "decomp");
+                return dir.FullName;
+        return Directory.GetCurrentDirectory();
     }
 
     private static int Fail(string message)
@@ -68,7 +74,7 @@ internal sealed class Options
         return o;
     }
 
-    private static bool IsValued(string name) => name is "--build" or "--out" or "--ilspycmd" or "--type";
+    private static bool IsValued(string name) => name is "--build" or "--out" or "--ilspycmd" or "--type" or "--since" or "--repo";
 
     public string Positional(int i) => i < _positional.Count ? _positional[i] : throw new ArgumentException("missing argument " + (i + 1));
     public string? Value(string name) => _named.GetValueOrDefault(name);

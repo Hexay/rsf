@@ -8,6 +8,8 @@ differ between builds. Step 1 of `research/11-parity-tooling.md`. Output goes to
 rsre snapshot <server-or-archive-dir> [--build <id>] [--no-source] [--ilspycmd <path>]
 rsre diff <old-build> <new-build> [--type <prefix>] [--generated] [--list]
 rsre show <build> <key-substring> [--il]
+rsre xref <build> <query> [arg] [--json]
+rsre ledger <build> [--since <old-build>] [--repo <path>] [--types]
 ```
 
 - `snapshot` writes `index.json` (Cecil, ~3 s for ~60k methods) and, unless `--no-source`, a full
@@ -42,3 +44,44 @@ SHA-256 (first 16 bytes) over a canonical text of the method (`IlHasher.Canonica
 Equal hash ⇒ same IL. A different hash can still be invisible in decompiled C#: when a callee gains
 an optional parameter, callers start passing the default explicitly and the decompiler elides it.
 Use `show --il` to see the real difference.
+
+## xref
+
+Cecil queries over the build's own DLLs (`index.json`'s `ManagedDir`). A sample of indexed hashes is
+re-checked first: a live install that has updated since the snapshot is refused, not misreported.
+
+| query | arg | rows |
+|---|---|---|
+| `callers` / `callees` | `Type::Method` or `Type::Method(P1,P2)` | call, callvirt, newobj, ldftn sites |
+| `reads` / `writes` | `Type::field` | ldfld/stfld (static too); `ldflda` counts as both |
+| `subclasses` | `Type` | transitive subclasses and interface implementers, with depth |
+| `strings` | .NET regex | every `ldstr` literal matching, with its method |
+| `convars` | — | members with a `ConsoleVar`-derived attribute (`ServerVar`, `ClientVar`, `ServerUserVar`, `ServerAllVar`, `ReplicatedVar`, `RconVar`) |
+| `rpcs` | — | methods with `[BaseEntity.RPC_Server]`: the client→server RPC surface |
+
+- Keys are `index.json` keys. A type matches by full name (nested `/` or `.`) or any trailing part
+  of it; parameter types by full name, short name or C# alias (`int`, `float`, …), and a name
+  without `<…>` matches any generic arguments. No parameter list matches every overload.
+- Sites inside lambdas, local functions and state machines are reported as their owner's, the same
+  folding as hashing. `callees` includes the folded bodies.
+- `convars`: name is `<Factory>.<Name ?? member>` lowercased (as `ConsoleGen` registers it); help
+  and `Default` from the attribute, else the constant the static `.cctor` stores (or the field a
+  trivial static getter returns). `!gen` marks a name absent from `ConsoleGen`'s strings.
+- `rpcs`: guards are the method's `RPC_Server.Conditional` attributes with their arguments. The wire
+  id is `StringPool.Get(name)` = `StringEx.ManifestHash` (Rust.Global): MD5 of the lowercased UTF-8
+  name, first 4 bytes LE. `!not-dispatched` marks a hash missing from the type's `OnRpcMessage`.
+
+## Port ledger
+
+`ledger` scans `<repo>/crates/**/*.rs` for `/// port: Type.Method` (docs/server/SERVER.md), resolves
+each tag against the build's index, and writes `<repo>/out/ledger/<build>.json`. Exit 1 if any tag is
+unresolved, so it can gate CI.
+
+- The tag is the first dotted token; `(P1,P2)` touching it is an overload hint (same matching as
+  xref). Anything after a space is prose. `A.B.C` is method `C` of type `A.B` (full dotted name or a
+  trailing part); a property name matches its accessors; a tag that names a type ports all of its
+  methods.
+- Errors: no such method/type, more than one type, or several overloads and no hint.
+- Coverage counts non-generated methods (generated ones are folded into their owners' hashes).
+- `--since <old>`: ported methods whose hash changed (re-check these ports), and tags that resolve in
+  the old build but not this one (removed).
