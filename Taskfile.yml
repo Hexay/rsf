@@ -79,6 +79,16 @@ tasks:
     desc: 'one session of a capture, e.g. task capdiff:dump -- out/capdiff/ours.jsonl'
     cmds: ['cargo run -q -p capdiff -- dump {{.CLI_ARGS}}']
 
+  capcheck:real:
+    desc: capcheck both real-client captures (vanilla and ours)
+    cmds:
+      - cargo run -q -p rsf-net --bin capcheck -- out/tap/25675327-realclient/tap.jsonl
+      - cargo run -q -p rsf-net --bin capcheck -- out/capdiff/realclient.jsonl
+
+  capdiff:real:
+    desc: real client on vanilla vs real client on ours
+    cmds: [cargo run -q -p capdiff -- out/tap/25675327-realclient/tap.jsonl out/capdiff/realclient.jsonl --vanilla last]
+
   m1:
     desc: M1 CI test — in-process server + two DevAuth clients see each other walk
     cmds: [cargo test -q -p rsf-server --test two_clients]
