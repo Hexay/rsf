@@ -8,6 +8,7 @@ mod entities;
 mod handshake;
 mod message_type;
 mod packet;
+pub mod tap;
 mod tick;
 mod writer;
 

@@ -2,6 +2,7 @@ mod codec;
 mod console;
 mod entities;
 mod handshake;
+mod tap;
 
 use std::fmt::Debug;
 

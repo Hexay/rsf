@@ -2,8 +2,6 @@
 //! (direction, type) how many are byte-exact, mismatched or undecodable. Exit 1 on any non-exact.
 //! Usage: `capcheck <tap.jsonl>`. See docs/net/TAP.md.
 
-mod jsonl;
-
 use std::collections::{BTreeMap, HashMap};
 use std::fs::File;
 use std::io::{BufRead, BufReader};
@@ -46,7 +44,7 @@ fn run(path: &str) -> Result<bool, String> {
             continue;
         }
         lines += 1;
-        let rec = jsonl::parse(&line).map_err(|e| format!("line {}: {e}", i + 1))?;
+        let rec = rsf_net::tap::parse(&line).map_err(|e| format!("line {}: {e}", i + 1))?;
         let dir = match rec.dir.as_str() {
             "out" => Direction::ServerToClient,
             "in" => Direction::ClientToServer,

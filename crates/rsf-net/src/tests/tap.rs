@@ -1,0 +1,29 @@
+use crate::tap::{format_line, parse};
+
+#[test]
+fn parses_a_vanilla_tap_line() -> Result<(), String> {
+    let r = parse(
+        r#"{"t":1.5,"conn":18446744072328424364,"dir":"out","type":"GroupEnter","len":5,"to":1,"fake":true,"raw":"9f01000000"}"#,
+    )?;
+    assert_eq!(r.conn, 18446744072328424364);
+    assert_eq!((r.dir.as_str(), r.ty.as_str()), ("out", "GroupEnter"));
+    assert_eq!((r.t, r.to, r.fake), (1.5, 1, true));
+    assert_eq!(r.raw, [0x9f, 1, 0, 0, 0]);
+    Ok(())
+}
+
+#[test]
+fn formats_what_the_tap_writes() -> Result<(), String> {
+    let line = format_line(1.25, 7, "in", 1, &[0xa8, 0x01]).ok_or("skipped")?;
+    assert_eq!(
+        line,
+        r#"{"t":1.250000,"conn":7,"dir":"in","type":"PackedSyncVar","len":2,"to":1,"raw":"a801"}"#
+    );
+    assert_eq!(parse(&line)?.raw, [0xa8, 0x01]);
+    assert_eq!(
+        format_line(0.0, 1, "out", 1, &[0x13]),
+        None,
+        "raknet ids are skipped"
+    );
+    Ok(())
+}
