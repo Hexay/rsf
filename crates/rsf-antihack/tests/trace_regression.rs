@@ -9,8 +9,15 @@ use rsf_antihack::oracle::replay::{Options, config_for, replay};
 use rsf_antihack::oracle::trace::load;
 use rsf_antihack::oracle::{default_world_paths, load_world};
 
-/// (trace, mismatches it is known to keep).
-const TRACES: &[(&str, usize)] = &[];
+/// (trace, mismatches it is known to keep). fuzz-23's are noclip into a stone ore node, a server
+/// entity the `.map` collider bake does not hold (docs/antihack/ANTIHACK.md, open issues).
+/// fuzz-14/15 predate the tap's `vs` field and exercise replay's re-cache fallback.
+const TRACES: &[(&str, usize)] = &[
+    ("fuzz-14.jsonl.gz", 0),
+    ("fuzz-15.jsonl.gz", 0),
+    ("fuzz-21.jsonl.gz", 0),
+    ("fuzz-23.jsonl.gz", 12),
+];
 
 fn dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/traces")

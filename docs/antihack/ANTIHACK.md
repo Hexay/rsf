@@ -1,0 +1,148 @@
+# rsf-antihack — vanilla movement AntiHack
+
+M2 workstream W4 (docs/design/M2.md): vanilla's movement checks ported over `rsf-physics` as a pure
+library, verified against vanilla with a fuzz/replay oracle (acacia's physics loop:
+`C:\Users\Hexay\acacia\acacia\docs\testing.md` §"Movement physics").
+
+## Ported checks (build 25902425 = staging 25675327 for every ported method; `rsre diff` is empty)
+
+| Check | Vanilla | Port | Convars (defaults, verified live) |
+|---|---|---|---|
+| Tick distance | `BasePlayer.UpdatePositionFromTick` :15601 | `receive.rs` | `tick_max_distance 1.1`, `_falling 4` (in air / 1 s after), `_parented 3`, `tick_distance_forgiveness 5` |
+| Noclip | `AntiHack.AreNoClipping` :1232, `GatherNoClipBatchesJob`, `TestAreNoClipping` :332, `IsColliderBlocking` :280, `TestNoClipping` :233 | `noclip.rs` | `noclip_protection 3` (curve), `noclip_margin 0.16` (r 0.34 at feet+0.6), `noclip_backtracking 0.01`, `noclip_stepsize 0.1`, `noclip_maxsteps 15`, `noclip_reject true`, `noclip_penalty 0` |
+| Speed | `AntiHack.AreSpeeding` :1310 + `CalculateRDCs`/`CalcSpeedHackSpeed`/`CalcDistAndBudget`/`TestAreSpeeding` jobs | `speed.rs` | `speedhack_protection 3`, `_forgiveness 2`, `_forgiveness_inertia 10`, `_slopespeed 10` (dead, below), `_water_threshold 0.4`, `_reject true`, `_penalty 0`; walk 2.8 / sprint 5.5 / duck 1.7 / crawl 0.72 m/s |
+| Fly | `AntiHack.AreFlying` :1446, `TestAreFlying` :1496, `GatherFlyingBatches`/`DetermineInAir`/`CacheInAirState`/`TestAreFlying` jobs; rejection + rewind `ValidateMoves` :872-911 | `fly.rs`, `validate.rs` | `flyhack_protection 3`, `_extrusion 2`, `_margin 0.1`, `_forgiveness_vertical 1` (+jump 1.5), `_vertical_inertia 7`, `_horizontal 1.5` (+5), `_horizontal_inertia 10`, `_stepsize 0.1`, `_maxsteps 15`, `_reject true`, `_penalty 100` × path length |
+| Tick overflow | `ValidateMoves` :919 | `validate.rs` | `tick_buffer_preventions true`, `_reject_threshold 3`, `_noclip_threshold 2` (× `tickrate_cl 32`), `_server_lag_threshold 0.3`, `maxdeltatime 1` |
+| Inside terrain | `ValidateAgainstTerrain` :954, `TestInsideTerrain` :1019 | `terrain.rs` | `terrain_protection 1`, `terrain_timeslice 64`, `terrain_padding 0.3`, `terrain_penalty 100`, `terrain_kill true`, `terrain_check_geometry false` |
+| Violations | `AddViolation` :1780, `FadeViolations` :1701, `EnforceViolations` :1710, `ServerFinalizePlayers` :15964 | `state.rs`, `validate.rs` | `maxviolation 100`, `relaxationrate 0.1`, `relaxationpause 10`, `enforcementlevel 1` (kick), `forceposition true` |
+
+Every ported fn carries `/// port: Type.Method`. `Config` holds the movement convars;
+`ah-replay convars <trace>` diffs a live server's values (the oracle tap dumps them) against it.
+
+Vanilla behaviour worth knowing (all reproduced):
+
+- A finalize runs noclip → speed → fly → tick overflow; the first failing check takes the player out
+  of the pipeline. With `*_reject false` the result is `Same` (no move, no force), not `Valid`.
+- An Invalid finalize forces the client back with `ForcePositionToParentOffset(PlayerLocalPos)`,
+  the frame-start position. That cache is only refreshed when some player moved validly, so after a
+  flyhack rewind (`ForcePositionTo(lastGrounded)`, violation level → 0) a lone player is forced back
+  to the pre-rewind position anyway and its tick path restarts there.
+- **The speedhack slope allowance is dead in vanilla.** `AdjustDistBasedOnNormalsJob` is scheduled
+  over `indicesForNormalSample.AsDeferredJobArray().AsReadOnly()` (AntiHack.cs:1422), which captures
+  the deferred list's length (0) at schedule time. Oracle evidence: every finalize with
+  `dist > budget` moved vanilla's speed distance by exactly `dist − budget`; porting it that way
+  took the speed-distance drift of the first trace from 124 frames to 5 (those 5: a rewind frame). `HYP_SLOPE_ALLOWANCE` turns the as-written rule back on.
+- `Vector3 ==` is approximate (squared distance < 1e-10): a batch whose end is 1 ulp from its start
+  is `Same` and skips every check (GatherPosToValidateJob).
+- The checks read `IsSwimming` / `IsOnLadder` / `WaterFactor` cached at the frame-start position;
+  `ServerFinalizePlayers` sees them re-cached at the new one.
+- Flyhack's rewind noclip test (`TestNoClipping(pos, lastGrounded)`) runs from the feet, so on
+  terrain its capsule overlaps the ground, rechecks with a ray, and usually blocks the rewind.
+
+## API for rsf-server (integration after W2)
+
+```rust
+use rsf_antihack::{AntiHackState, Config, MoveContext, OceanOnly, Receipt, TickInput, terrain_due};
+use rsf_physics::game::GamePhysics;
+
+let cfg = Config::default();                      // or cfg.apply(|name| convar_text(name))
+let mut ah = AntiHackState::new(spawn_pos);        // spawn; ah.teleport(pos) on teleports, ah.reset() on respawn
+
+// each PlayerTick from an awake, alive, loaded player:
+match ah.receive_tick(&cfg, &TickInput { position, eye_pos, parent_matches, mounted, stalled, has_parent, ignore }, now) {
+    Receipt::Rejected { force_to, .. } => send_rpc("ForcePositionToParentOffset", force_to, parent_uid),
+    Receipt::Kick(reason) => kick(reason),
+    Receipt::Added | Receipt::Dropped => {}
+}
+
+// every server frame, per player:
+ah.advance(frame_dt);
+if ah.pending {
+    let out = ah.finalize(&cfg, &GamePhysics::new(&world), &OceanOnly, &ctx /* MoveContext */, player_pos, now);
+    player_pos = out.position;
+    for f in &out.forces { send_rpc(f.rpc, f.pos) }  // ForcePositionTo / ForcePositionToParentOffset, in order
+}
+if terrain_due(&cfg, frame, net_id) && let Some(t) = ah.terrain_check(&cfg, &game, &OceanOnly, player_pos, now) {
+    if t.kill { hurt(1000.0, Suicide) }
+}
+if let Some(reason) = ah.enforce(&cfg) { kick(reason) }
+```
+
+`MoveContext` is the latest tick's model state (flags, ducking) plus `CachedState` (swimming,
+ladder, water factor, clothing/weapon/modifier speed scales, `rawTickCount`, mounted, `ShouldIgnore`).
+`Env` supplies what the physics world lacks (water level, elevators, terrain ignore volumes,
+entity `ShouldUseCastNoClipChecks`, other players under a flyhack probe); `OceanOnly` is the default.
+`now` is `Time.realtimeSinceStartup`-like seconds.
+
+## Oracle
+
+```
+cargo build -p rsf-antihack --features fuzz --bins
+pwsh tools/antihack-oracle.ps1 -Seeds '11,12,13' -Seconds 60 -Out out/antihack/<run>   # background
+ah-replay out/antihack/<run>/run-1.jsonl.gz [--resync] [--verbose]
+tools/antihack/hyp.sh "" "HYP_SLOPE_ALLOWANCE=1" "AH_CONVAR_noclip_margin=0.2"
+```
+
+1. **Record.** `tools/antihack-oracle.ps1` deploys `tools/ahtap` (Harmony mod) into
+   `C:\rust-builds\staging-25675327`, boots identity `rsf-antihack` (ports 28985-28987,
+   `+server.encryption 0 +server.seed 12345 +server.worldsize 1000 +antihack.debuglevel 4`, our .map
+   pre-placed), refuses if any RustDedicated runs, and afterwards kills it, deletes the identity and
+   undeploys. One `ah-fuzz` connection per seed (127.0.0.1, Steam login via rsf-client's pieces).
+   Server-side recording is needed because the batch a finalize validates (which ticks landed in
+   which server frame) is invisible to the client.
+2. **Fuzz.** `ah-fuzz` (xorshift64*, acacia's) picks legs of 0.4–3 s: walk, sprint, duck, jump
+   (ballistic), overspeed (5.6–14 m/s), fly-up, hover (+2.5 m), teleport hop (1.2–8 m), wall
+   (straight through the nearest static collider), dig (below terrain), fall, idle. Legal legs
+   follow our physics' ground. It obeys every ForcePosition, like the real client. Tick numbers ride
+   in `inputState.mouseDelta.z` (unused on foot) so labels join the server's records.
+3. **Trace** (`*.jsonl.gz`, `oracle::trace`): gzipped JSON lines, floats as IEEE bits. `hdr`
+   (live convars), `recv` (tick, receipt, tick-path end, `TickDeltaTime`), `fin` (batch points,
+   `dt`, verdict, frame-start and post positions, model/cached state, AntiHack state before and
+   after), `vio`, `ter`, `kick`, plus ah-fuzz's `own`/`mark`/`force`. Only our inputs and
+   vanilla's verdicts — the collider names in `vio` are the only game data.
+4. **Replay** (`oracle::replay`): receipts against `recv`; each `fin` batch through `finalize`
+   (vanilla's batch is the input, so receipt and finalize disagreements stay separate); terrain
+   checks at vanilla's positions; kicks. A finalize agrees when the verdict, the violation type and
+   the rewind all match. `--resync` loads vanilla's state before each finalize. Mismatches are
+   categorised `physics:` (noclip missed/extra, flyhack ground probe, rewind clearance, terrain)
+   or `logic:`; state drift (in-air, speed distance, level) is reported separately.
+5. **Regression.** `tests/trace_regression.rs` pins each committed trace's mismatch total (fails only
+   when it grows; lower pins by hand) and asserts the traces' live convars equal `Config::default()`.
+   Needs `out/maps/proceduralmap.1000.12345.289.map` + `out/physics/25675327/colliders.bin`
+   (`RSF_MAP`/`RSF_COLLIDERS`); skips with a message without them.
+6. **A/B.** `HYP_<NAME>` env toggles in the port (`oracle::hyp`, temporary) and `AH_CONVAR_<name>`
+   threshold overrides in replay; `tools/antihack/hyp.sh` prints base vs each setting per trace.
+
+## Results (2026-10-18, staging 25675327, map 1000/12345)
+
+- 11 fuzz runs × 60 s (seeds 11-15, 21-26; `out/antihack/r3`, `r4`): 16,149 finalizes,
+  ~16.2k ticks, 2,755 terrain checks. Vanilla verdicts covered: Valid, Same, Invalid by NoClip,
+  SpeedHack and FlyHack (incl. rewinds), tick-distance rejections. No kicks or inside-terrain hits
+  occurred (rejection keeps a player above ground; a rewind resets the level).
+- Receipts: 100 % agree (`--resync`; free-running, 4 follow a fly-state cascade). Terrain: 100 %.
+- Finalizes: 13,738 / 16,149 agree (85.1 %); 13,147 / 13,175 (99.79 %) without the two runs that
+  wedged the player in a sulfur ore node. **Every** remaining mismatch is `physics: noclip missed`
+  on `autospawn/resource/ores/{stone,sulfur}-ore.prefab` — server-spawned entities the `.map` bake
+  does not hold. No logic mismatches; post-state drift 0 apart from those frames.
+- Fixes the oracle found: Unity's approximate `Vector3 ==` decides Same (a 1-ulp tick is not a
+  move); the dead slope allowance (above); vanilla reads the swim/ladder/water state cached before
+  the move.
+- A/B (`hyp.sh`): `HYP_SLOPE_ALLOWANCE=1` → 62 / 13 mismatches on fuzz-14/15 (base 0);
+  `AH_CONVAR_speedhack_forgiveness=1.5` → 8 / 20. The replay is threshold-sensitive.
+- Regression: `tests/traces/fuzz-{14,15,21,23}.jsonl.gz` (440 KB), pins 0/0/0/12.
+  `cargo test -p rsf-antihack` (9 unit tests + the 2 trace tests, ~5 s).
+
+## Open issues
+
+- Entity colliders: ore nodes (and every other server entity) are absent from replay's world.
+  Needs the ore/tree/entity prefabs in the collider bake plus entity placement (W1's `.sav`, or the
+  fuzzer logging snapshot entities into the trace) as `PhysicsWorld::add_dynamic`.
+- Not modelled: water waves and the `.map` water layer (`Env::water_valid` is ocean-at-rest),
+  elevators, terrain ignore volumes, `Collider.excludeLayers`, `ShouldUseCastNoClipChecks`
+  entities, parented/mounted paths (parent matrices), `IsInsideMesh` (`terrain_check_geometry`,
+  off by default), `SampleTerrainMeshHeight` (a ray on the heightfield stands in).
+- Eye checks are attack-time, not per tick: `AttackEntity.ValidateEyePos` (eye_protection 4) and
+  `AntiHack.ValidateEyeHistory` (only fed at eye_protection ≥ 5) belong with W5's melee path.
+- Not exercised by the oracle: kicks (`EnforceViolations`), inside-terrain kills, the tick buffer
+  overflow and the stall path; unit-tested only.
+- Multi-player: one player per fuzz run; `PlayerLocalPos` staleness is ported for a lone player.
