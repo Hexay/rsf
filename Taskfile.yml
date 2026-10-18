@@ -133,6 +133,20 @@ tasks:
     desc: rsf-physics unit + golden tests
     cmds: [cargo test -q -p rsf-physics]
 
+  antihack:test:
+    desc: rsf-antihack unit tests + pinned vanilla trace regression
+    cmds: [cargo test -q -p rsf-antihack]
+
+  antihack:oracle:
+    desc: 'fuzz local vanilla and record its AntiHack verdicts, e.g. task antihack:oracle SEEDS=1,2,3 (background; needs Steam)'
+    cmds:
+      - cargo build -q -p rsf-antihack --features fuzz --bins
+      - pwsh -NoProfile -File tools/antihack-oracle.ps1 -Seeds '{{.SEEDS}}' -Seconds 60
+
+  antihack:replay:
+    desc: replay oracle traces against our port (args after --)
+    cmds: [cargo run -q --release -p rsf-antihack --bin ah-replay -- {{.CLI_ARGS}}]
+
   ledger:
     desc: 'port ledger, e.g. task ledger -- 25902425 --since 25675327 (exits 1 on unresolved tags)'
     deps: [rsre:build]
