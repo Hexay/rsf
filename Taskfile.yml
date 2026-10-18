@@ -71,6 +71,18 @@ tasks:
     desc: rsf-server tests that compare against vanilla captures/data in out/
     cmds: [cargo test -q -p rsf-server -- --ignored --nocapture]
 
+  capdiff:
+    desc: our server + one headless client vs the vanilla join; fails on non-allow-listed diffs (background it)
+    cmds: [pwsh -NoProfile -File tools/capdiff-run.ps1]
+
+  capdiff:dump:
+    desc: 'one session of a capture, e.g. task capdiff:dump -- out/capdiff/ours.jsonl'
+    cmds: ['cargo run -q -p capdiff -- dump {{.CLI_ARGS}}']
+
+  m1:
+    desc: M1 CI test — in-process server + two DevAuth clients see each other walk
+    cmds: [cargo test -q -p rsf-server --test two_clients]
+
   client:join:
     desc: headless client joins the local tap server and walks (vanilla needs Steam running + logged in)
     cmds: [cargo run -q -p rsf-client -- join 127.0.0.1:28945 --walk 5]
