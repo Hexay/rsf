@@ -44,12 +44,12 @@ Schedules (`schedule/mod.rs`), every system chained in written order, single-thr
 
 | Schedule | Rate | Systems |
 |---|---|---|
-| `Inbound` | every loop | `dispatch::on_network_message` (all events, arrival order) → `auth::auth_poll` |
-| `Network` | `player.tickrate_sv` (16 Hz) | `update_network_groups` → `update_subscriptions` → `send_network_positions` → `send_snapshot_queue` → `send_network_updates` → `loading::enter_game` |
+| `Inbound` | every loop (= one frame, `SimTime::frame`) | `dispatch::on_network_message` (all events, arrival order) → `auth::auth_poll` → `send_network_positions` |
+| `Network` | `player.tickrate_sv` (16 Hz) | `update_network_groups` → `update_subscriptions` → `send_snapshot_queue` → `send_network_updates` → `loading::enter_game` → `life_story::update_time_category` → `respawn::server_fall` |
 
 The Network rate and order follow vanilla's per-player update (BasePlayer.ServerUpdateParallel,
 BasePlayer.cs:10916-10945, 11070-11119: players due every `Player.serverTickInterval`, then
-UpdateSubscriptions, NetworkPositionTick, SendEntityUpdates, EnterGame). This replaces M1.md's
+UpdateSubscriptions, SendEntityUpdates, EnterGame; positions are per frame). This replaces M1.md's
 "network send at server.tickrate": vanilla's own EntityPosition cadence is ~16/s and the
 replicated `player.tickrate_sv` is 16. EnterGame's flag change goes out one run later, as vanilla.
 | `Housekeeping` | 1 Hz | `kick_unresponsive` → `log_status` |
@@ -82,41 +82,65 @@ players are separate entities linked by `ConnId` (`Connections`, `SubscriberInde
    to "" (Approval.cs:71-93), and the capture has them.
 5. `World` request (only with `server.leveltransfer`) → `WorldNetworking.SendWorldData`: prefabs
    100 per packet, then paths 10 per packet continuing the same message, last one Done; once.
-6. `Ready` → `ServerMgr.ClientReady` (must be Welcoming) → `SpawnNewPlayer` →
-   `SendRespawnOptions` (RPC OnRespawnInformation, empty) → `ConsoleReplicatedVars`
+6. `Ready` → `ServerMgr.ClientReady` (must be Welcoming) → `SpawnPlayerSleeping` or
+   `SpawnNewPlayer` → `SendRespawnOptions` (RPC OnRespawnInformation, empty) → `ConsoleReplicatedVars`
    (`data/replicated.tsv`: vanilla's 249 in wire order with live values, from the capture).
 7. `DisconnectReason` from the client, a transport disconnect, or a kick →
    `ServerMgr.OnDisconnected` → `BasePlayer.OnDisconnected` (M1: kill, no sleeper).
 
-Unimplemented inbound types that vanilla handles (RPC, console, voice, EAC) are ignored; anything
+Unimplemented inbound types that vanilla handles (console, voice, EAC) are ignored; anything
 vanilla does not handle kicks "Sent Unhandled Message". No flood limits yet.
 
 ## Join order (what a client receives)
 
+ClientReady tries `SpawnPlayerSleeping` (a disconnected sleeper of that user; none exist until
+persistence, since M1 kills on disconnect), else `SpawnNewPlayer` (`entity/respawn.rs`), as
+vanilla's real-client join in out/tap/25675327-realclient:
+
 ```
 RequestUserInformation, Approved, [World × n]
-GroupEnter × 230                           StartSubscriber: own group, then the near ring (r 4)
-Entities(own, ReceivingSnapshot|Connected|Sleeping, modelState OnGround|Sleeping)
-Entities(net_global)                       GlobalNetworkHandler.StartSendingSnapshot
+GroupEnter 1, GroupEnter 0                 PlayerInit of a dead player: Limbo + its near ring
+Entities(own, dead, Connected|ReceivingSnapshot 264, modelState 4, createdThisFrame)
+[Entities(net_global)]                     only if ClientReady.globalNetworking (real client: no)
 RPC StartLoading                           end of PlayerInit
+GroupEnter × 229, GroupChange(own)         Respawn → RespawnAt → UpdateNetworkGroup out of Limbo
+Entities(own, alive, |Sleeping|ServerFall 262424, modelState 12)   RespawnAt's immediate update
+RPC StartLoading                           end of RespawnAt
 RPC OnRespawnInformation                   ClientReady: SendRespawnOptions
 ConsoleReplicatedVars                      end of ClientReady
 --- next Network run ---
-GroupEnter × 564                           UpdateSubscriptions (far ring r 8), unlimited while receiving
+GroupLeave 1, GroupDestroy 1, GroupEnter × 564   UpdateSubscriptions (far ring r 8)
 Entities × (members of those groups)       SnapshotQueue (1024/run while loading, 512 after)
 RPC FinishLoading, ReceiveFogOfWarImages(32 × 0), CLIENT_SetPetPrefabID(0, 0),
-RPC ForceViewAnglesTo(0,0,1)               EnterGame once the queue is empty
+RPC ForceViewAnglesTo(transform.forward)   EnterGame once the queue is empty; spawn yaw is random
+RPC UpdateRichPresenceState(1)             first UpdateTimeCategory of the life (`life_story.rs`)
+EntityPosition(own)                        ServerFall lands → MovePosition → SendNetworkUpdate_Position
 --- next Network run ---
-Entities(own, ReceivingSnapshot cleared)   SetPlayerFlag → SendNetworkUpdate (queued)
+Entities(own, Connected|Sleeping 272)      EnterGame's and ServerFall's flag changes (queued)
 ```
 
-capdiff checks this against vanilla's sleeper-reconnect join (docs/net/CAPDIFF.md); the
-remaining differences are allow-listed with reasons in `data/capdiff-allow.toml`. M1 collapses
-vanilla's new-player path (spawn dead → Limbo → PlayerInit → Respawn) into one alive, sleeping
-spawn, which is what vanilla's reconnect-to-sleeper path sends. A spawn tells the group's existing
-viewers at once (RespawnAt's `SendNetworkUpdateImmediate`); the owner only gets PlayerInit's
-snapshot. Ticks: nothing moves while ReceivingSnapshot; a sleeper only wakes, on a just-pressed
-fire/jump/duck (`EndSleeping` + immediate update, BasePlayer.OnReceiveTick).
+The new player spawns asleep, as vanilla's does (RespawnAt → StartSleeping); a just-pressed
+fire/jump/duck wakes it (`EndSleeping` + immediate update, BasePlayer.OnReceiveTick). Gotcha:
+vanilla's dead body briefly sits in the spawn cell (Spawn, OnNetworkLimitEnd) before PlayerInit
+moves it to Limbo; M1 spawns it straight into Limbo, so no other player ever sees it.
+Ticks: nothing moves while ReceivingSnapshot or dead. A client's first tick is a full
+`Serialize` (null `lastSentTick`, PlayerTick.WriteToStreamDelta), later ones deltas.
+
+## Client→server RPCs (`entity/rpc_server.rs`)
+
+ServerMgr.OnRPCMessage: unknown target entity → dropped; read failure → kick "Invalid Packet:
+RPC Message"; on the sender's own player (`FromOwner`):
+
+| RPC (real client, both captures) | M1 |
+|---|---|
+| RequestRespawnInformation | CallsPerSecond(1) → SendRespawnOptions (OnRespawnInformation, empty) |
+| Server_RequestMarkers | CallsPerSecond(1) → Client_ReceiveMarkers(empty MapNoteList) |
+| ClientLoadingComplete | no-op (never transfer-protected) |
+| ClientKeepConnectionAlive | refreshes `lastTickTime` |
+| OnPlayerLanded(f32) | read (bad args kick, as vanilla); fall damage TODO |
+| RequestServerEmoji | CallsPerSecond(1); no server emoji → no reply |
+| UpdateSteamInventory, Server_RequestValidMissionsUpdate, BroadcastSignalFromClient, PlayerAttack, DoPlace, Pickup, RPC_RequestQualityUpdate, SERVER_RequestTrees, Ignite | ignored, logged once (no items, held entities, deployables, trees, missions; most target entities M1 never spawns) |
+| anything else | ignored, logged once by id |
 
 ## World
 
@@ -158,8 +182,11 @@ chunk, a 65² sloped heightmap, two prefabs, one path).
   `EntityDestroy` for losing ones, `GroupChange` to the new group's subscribers.
 - Ticks: `TickStream` per player; a tick moves the player only when it carries a position (delta
   encoding), view angles become the network rotation (wrapped to [0,360)); no antihack.
-- Positions: `BasePlayer.SendNetworkPositions` each Network run (16 Hz) for moved players, to every
-  subscriber of the group including the owner (as vanilla), ReliableUnordered + Immediate.
+- Positions: `BasePlayer.SendNetworkPositions` every frame (end of Inbound) for players a tick
+  moved or turned — vanilla finalizes ticks per frame (FinalizeTickParallel → NetworkPositionTick,
+  BasePlayer.cs:15737-15790, 16022-16050), not at `serverTickInterval`, so the owner gets about
+  one per moving tick — to every subscriber of the group including the owner, ReliableUnordered
+  + Immediate.
 
 ## Player snapshot (`entity/save.rs`)
 
@@ -187,7 +214,7 @@ Values are not compared: the reference player is dead and fake (no persistantDat
 
 `cargo test -p rsf-server` — unit tests through a headless harness (`src/tests/harness.rs`: feed
 `NetEvent`s at explicit times, decode the `NetCommand`s) per system: handshake, join order and
-owner snapshot, visibility, movement/broadcast rate/group switch, disconnect/kick/shutdown/timeout,
+owner snapshot, client RPCs, visibility, movement/broadcast rate/group switch, disconnect/kick/shutdown/timeout,
 world (load, height, checksum, spawn, World batching), schedule. Plus `tests/loopback.rs`: the
 real `RunningServer` on 127.0.0.1:0 and a raw rsf-raknet client doing the handshake, and
 `tests/two_clients.rs` (the M1 CI test, ~4 s): two DevAuth rsf-clients join, wake, A walks 5 m,

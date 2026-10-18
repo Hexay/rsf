@@ -23,12 +23,40 @@ use crate::world::WorldInfo;
 #[derive(Resource, Debug, Default, Clone, Copy)]
 pub struct SimTime {
     pub now: Duration,
+    /// `Time.frameCount`: one frame per [`Sim::step`].
+    pub frame: u64,
 }
 
 impl SimTime {
     /// `Time.time`-like seconds, what network times and timeouts use.
     pub fn seconds(&self) -> f32 {
         self.now.as_secs_f32()
+    }
+}
+
+/// `UnityEngine.Random` stand-in: splitmix64 with a fixed seed, so runs replay exactly.
+#[derive(Resource, Debug, Clone)]
+pub struct SimRng(u64);
+
+impl Default for SimRng {
+    fn default() -> Self {
+        Self(0x5EED_5EED_5EED_5EED)
+    }
+}
+
+impl SimRng {
+    fn next_u64(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+
+    /// `Random.Range(min, max)` for floats: `[min, max)`.
+    pub fn range(&mut self, min: f32, max: f32) -> f32 {
+        let unit = (self.next_u64() >> 40) as f32 / (1u64 << 24) as f32;
+        min + (max - min) * unit
     }
 }
 
@@ -42,6 +70,7 @@ impl Sim {
     pub fn new(cfg: ServerConfig, map: WorldInfo, auth: Box<dyn Auth>) -> Self {
         let mut world = World::new();
         world.insert_resource(SimTime::default());
+        world.insert_resource(SimRng::default());
         world.insert_resource(Inbox::default());
         world.insert_resource(Outbox::default());
         world.insert_resource(Connections::default());
@@ -66,7 +95,9 @@ impl Sim {
 
     /// One loop: Inbound always, then Network and Housekeeping if due. Returns the commands.
     pub fn step(&mut self, now: Duration, events: Vec<NetEvent>) -> Vec<NetCommand> {
-        self.world.resource_mut::<SimTime>().now = now;
+        let mut time = self.world.resource_mut::<SimTime>();
+        time.now = now;
+        time.frame += 1;
         self.world.resource_mut::<Inbox>().0.extend(events);
         self.world.run_schedule(Inbound);
         if self.network.due(now) {

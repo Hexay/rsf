@@ -9,13 +9,14 @@ use bevy_ecs::prelude::*;
 use bevy_ecs::schedule::ScheduleLabel;
 
 use crate::conn::{auth, dispatch, housekeeping};
-use crate::entity::{loading, network};
+use crate::entity::{life_story, loading, network, respawn};
 
-/// Drain the inbox: lifecycle messages, ticks, auth results. Every loop.
+/// Drain the inbox: lifecycle messages, ticks, auth results, then the moved players' positions
+/// (vanilla finalizes ticks every frame). Every loop.
 #[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Inbound;
 
-/// Subscriptions, positions, snapshots, EnterGame, at `player.tickrate_sv`.
+/// Subscriptions, snapshots, EnterGame, presence, server fall, at `player.tickrate_sv`.
 #[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Network;
 
@@ -65,17 +66,25 @@ impl FixedRate {
 
 pub fn add_schedules(world: &mut World) {
     let mut inbound = Schedule::new(Inbound);
-    inbound.add_systems((dispatch::on_network_message, auth::auth_poll).chain());
+    inbound.add_systems(
+        (
+            dispatch::on_network_message,
+            auth::auth_poll,
+            network::send_network_positions,
+        )
+            .chain(),
+    );
 
     let mut net = Schedule::new(Network);
     net.add_systems(
         (
             network::update_network_groups,
             network::update_subscriptions,
-            network::send_network_positions,
             network::send_snapshot_queue,
             network::send_network_updates,
             loading::enter_game,
+            life_story::update_time_category,
+            respawn::server_fall,
         )
             .chain(),
     );

@@ -1,0 +1,85 @@
+//! Client→server RPCs of a real client's join (out/capdiff/realclient.jsonl).
+
+use std::time::Duration;
+
+use rsf_net::{Packet, Payload, RpcMessage};
+
+use super::harness::*;
+use crate::entity::rpc::{CLIENT_RECEIVE_MARKERS, ON_RESPAWN_INFORMATION};
+use crate::entity::rpc_server::ids;
+
+fn rpc(entity: u64, name_id: u32, args: Vec<u8>) -> Vec<u8> {
+    RpcMessage {
+        entity,
+        name_id,
+        args,
+    }
+    .encode()
+    .unwrap()
+}
+
+fn rpcs_to(out: &[crate::net::NetCommand], conn: u64) -> Vec<(u32, Vec<u8>)> {
+    packets(out, conn)
+        .into_iter()
+        .filter_map(|p| match p {
+            Packet::RpcMessage(r) => Some((r.name_id, r.args)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn join_requests_are_answered_like_vanilla() {
+    let mut h = Harness::new();
+    h.join(1, 7);
+    let out = h.send(1, rpc(A_ID, ids::SERVER_REQUEST_MARKERS, Vec::new()));
+    assert_eq!(rpcs_to(&out, 1), [(CLIENT_RECEIVE_MARKERS, Vec::new())]);
+    let out = h.send(1, rpc(A_ID, ids::REQUEST_RESPAWN_INFORMATION, Vec::new()));
+    assert_eq!(rpcs_to(&out, 1), [(ON_RESPAWN_INFORMATION, Vec::new())]);
+    for (id, args) in [
+        (ids::CLIENT_LOADING_COMPLETE, Vec::new()),
+        (ids::ON_PLAYER_LANDED, (-3.5f32).to_le_bytes().to_vec()),
+        (643_458_331, vec![1, 2, 3]),
+        (4_088_326_849, Vec::new()),
+    ] {
+        let out = h.send(1, rpc(A_ID, id, args));
+        assert!(
+            kicked(&out, 1).is_none() && rpcs_to(&out, 1).is_empty(),
+            "{id}"
+        );
+    }
+}
+
+#[test]
+fn calls_per_second_drops_the_excess() {
+    let mut h = Harness::new();
+    h.join(1, 7);
+    let ask = || rpc(A_ID, ids::REQUEST_RESPAWN_INFORMATION, Vec::new());
+    assert_eq!(rpcs_to(&h.send(1, ask()), 1).len(), 1);
+    assert!(
+        rpcs_to(&h.send(1, ask()), 1).is_empty(),
+        "CallsPerSecond(1)"
+    );
+    h.now += Duration::from_secs(3);
+    assert_eq!(rpcs_to(&h.send(1, ask()), 1).len(), 1);
+}
+
+#[test]
+fn rpcs_to_unknown_or_foreign_entities_are_dropped_and_bad_args_kick() {
+    let mut h = Harness::new();
+    h.join(1, 7);
+    h.join(2, 8);
+    let out = h.send(1, rpc(99_999, ids::REQUEST_RESPAWN_INFORMATION, Vec::new()));
+    assert!(rpcs_to(&out, 1).is_empty() && kicked(&out, 1).is_none());
+    let b = A_ID + 4;
+    let out = h.send(1, rpc(b, ids::REQUEST_RESPAWN_INFORMATION, Vec::new()));
+    assert!(
+        rpcs_to(&out, 1).is_empty() && rpcs_to(&out, 2).is_empty(),
+        "FromOwner"
+    );
+    let out = h.send(1, rpc(A_ID, ids::ON_PLAYER_LANDED, vec![1]));
+    assert_eq!(
+        kicked(&out, 1).as_deref(),
+        Some("Invalid Packet: RPC Message")
+    );
+}

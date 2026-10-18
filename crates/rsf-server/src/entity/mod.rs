@@ -5,10 +5,13 @@
 pub mod global;
 pub mod groups;
 pub mod kill;
+pub mod life_story;
 pub mod loading;
 pub mod network;
 pub mod player;
+pub mod respawn;
 pub mod rpc;
+pub mod rpc_server;
 pub mod save;
 pub mod tick;
 pub mod tiles;
@@ -55,6 +58,8 @@ pub struct Networkable {
     pub prefab_id: u32,
     /// `net.group.ID`; `None` until spawned into a group.
     pub group: Option<u32>,
+    /// `creationFrame` (`SimTime::frame` at spawn).
+    pub creation_frame: u64,
 }
 
 /// `transform.position` and `GetNetworkRotation().eulerAngles` (degrees).

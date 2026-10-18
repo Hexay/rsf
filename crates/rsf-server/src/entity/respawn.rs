@@ -1,0 +1,167 @@
+//! A new player's life: `ServerMgr.SpawnNewPlayer` (spawn dead → PlayerInit in Limbo →
+//! `Respawn`), `RespawnAt`, `StartSleeping` and the `ServerFall` invoke.
+
+use bevy_ecs::prelude::*;
+use rsf_net::TickStream;
+use rsf_proto::generated::global::ModelState;
+
+use super::groups::switch_group;
+use super::life_story::LifeStory;
+use super::network::{
+    send_network_update_immediate, send_network_update_position, subscribers_in_order,
+};
+use super::player::{
+    PLAYER_PREFAB, Player, PlayerIdentity, flags, life, model_flags, player_init,
+    update_network_group,
+};
+use super::visibility::LIMBO_GROUP;
+use super::{NetIds, NetIndex, NetworkDirty, Networkable, Transform, loading};
+use crate::config::ServerConfig;
+use crate::math::Vec3;
+use crate::net::ConnId;
+use crate::sim::{SimRng, SimTime};
+use crate::world::WorldInfo;
+use crate::world::spawn::find_spawn_point;
+
+/// `BasePlayer.StartHealth` is `Random.Range(50, 60)`; M1 uses the midpoint for determinism.
+const START_HEALTH: f32 = 55.0;
+
+/// `BasePlayer.SpawnPoint`: position and yaw (degrees).
+#[derive(Debug, Clone, Copy)]
+pub struct SpawnPoint {
+    pub pos: Vec3,
+    pub yaw: f32,
+}
+
+/// port: ServerMgr.FindSpawnPoint — position from `world::spawn`, yaw
+/// `Random.Range(0, 360)` as SpawnDistribution.Sample's.
+pub fn find_spawn(world: &mut World) -> SpawnPoint {
+    let hint = world.resource::<ServerConfig>().spawn_hint;
+    let pos = find_spawn_point(&world.resource::<WorldInfo>().height, hint);
+    let yaw = world.resource_mut::<SimRng>().range(0.0, 360.0);
+    SpawnPoint { pos, yaw }
+}
+
+/// port: ServerMgr.SpawnNewPlayer — created dead at a spawn point, PlayerInit (Limbo), then
+/// `Respawn` (no respawn options or previous life without persistence; no game mode). Gotcha:
+/// vanilla's `Spawn` first puts it in the spawn point's cell and `OnNetworkLimitEnd` queues it
+/// for that cell's viewers before PlayerInit's switch to Limbo destroys it on them; M1 spawns
+/// straight into Limbo, so other players never see the dead body.
+pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) -> Entity {
+    let point = find_spawn(world);
+    let (id, containers) = {
+        let mut ids = world.resource_mut::<NetIds>();
+        (ids.take(), [ids.take(), ids.take(), ids.take()])
+    };
+    let player = Player {
+        userid: who.userid,
+        name: who.name.clone(),
+        flags: 0,
+        lifestate: life::DEAD,
+        health: 0.0,
+        view_angles: Vec3::ZERO,
+        transform_yaw: point.yaw,
+        // The player prefab's modelState is on the ground: vanilla's dead first snapshot has 4.
+        model_state: ModelState {
+            flags: model_flags::ON_GROUND,
+            ..Default::default()
+        },
+        owner: None,
+        ticks: TickStream::default(),
+        last_tick_time: None,
+        containers,
+        buttons: (0, 0),
+        missions: false,
+        life_story: None,
+    };
+    let net = Networkable {
+        id,
+        prefab_id: PLAYER_PREFAB,
+        group: None,
+        creation_frame: world.resource::<SimTime>().frame,
+    };
+    let tf = Transform {
+        position: point.pos,
+        rotation: Vec3::ZERO,
+    };
+    let e = world.spawn((net, tf, player)).id();
+    world.resource_mut::<NetIndex>().0.insert(id, e);
+    switch_group(world, e, LIMBO_GROUP);
+    player_init(world, e, conn, &who);
+    respawn(world, e);
+    let at = world
+        .get::<Transform>(e)
+        .map(|t| t.position)
+        .unwrap_or_default();
+    tracing::info!(
+        "{conn:?} join: Ready — {} with steamid {} spawned as NetworkId {} at {at:?}, StartLoading sent",
+        who.name,
+        who.userid,
+        id.0,
+    );
+    e
+}
+
+/// port: BasePlayer.Respawn
+pub fn respawn(world: &mut World, e: Entity) {
+    let point = find_spawn(world);
+    respawn_at(world, e, point);
+}
+
+/// port: BasePlayer.RespawnAt — flags, transform, `UpdateNetworkGroup` (out of Limbo: GroupEnter
+/// of the new near ring, GroupChange), StartSleeping, LifeStoryStart, health, then the snapshot
+/// to the group and RPC StartLoading. No metabolism, modifiers or default items yet (TODO
+/// `inventory.GiveDefaultItems`); `respawnId` is disk-only.
+pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
+    let Some(mut p) = world.get_mut::<Player>(e) else {
+        return;
+    };
+    p.set(flags::RECEIVING_SNAPSHOT, true);
+    p.transform_yaw = point.yaw;
+    p.last_tick_time = None;
+    if let Some(mut tf) = world.get_mut::<Transform>(e) {
+        tf.position = point.pos;
+    }
+    update_network_group(world, e);
+    start_sleeping(world, e);
+    if let Some(mut p) = world.get_mut::<Player>(e) {
+        p.life_story = Some(LifeStory::default());
+        p.health = START_HEALTH;
+        p.lifestate = life::ALIVE;
+    }
+    send_network_update_immediate(world, e);
+    loading::start_loading(world, e);
+}
+
+/// port: BasePlayer.StartSleeping (flags; `SetServerFall(true)` arms the fall invoke).
+pub fn start_sleeping(world: &mut World, e: Entity) {
+    let Some(mut p) = world.get_mut::<Player>(e) else {
+        return;
+    };
+    if p.has(flags::SLEEPING) {
+        return;
+    }
+    p.set(flags::SLEEPING, true);
+    p.set(flags::SERVER_FALL, true);
+}
+
+/// port: BasePlayer.ServerFall — invoked from the frame after `SetServerFall(true)`: a dead,
+/// awake or grounded player stops falling. Spawns stand on the terrain, so the first run lands:
+/// flag off (a queued network update) and `MovePosition` in place, whose `TransformChanged`
+/// sends one EntityPosition (vanilla's right after EnterGame). No physics yet (TODO).
+pub fn server_fall(world: &mut World) {
+    for e in subscribers_in_order(world) {
+        let Some(mut p) = world
+            .get_mut::<Player>(e)
+            .filter(|p| p.has(flags::SERVER_FALL))
+        else {
+            continue;
+        };
+        p.set(flags::SERVER_FALL, false);
+        let grounded = p.lifestate == life::ALIVE && p.has(flags::SLEEPING);
+        world.entity_mut(e).insert(NetworkDirty);
+        if grounded {
+            send_network_update_position(world, e);
+        }
+    }
+}

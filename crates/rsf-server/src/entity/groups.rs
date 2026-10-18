@@ -105,9 +105,9 @@ impl Subscriber {
 #[derive(Resource, Debug, Default)]
 pub struct SubscriberIndex(pub HashMap<ConnId, Entity>);
 
-/// port: Networkable.SwitchGroup (+ OnGroupTransition) — moves `e` to `new`; viewers that gain
-/// sight get it queued, viewers that lose sight get `EntityDestroy`. A first group (spawn) only
-/// joins: the spawn's own network update reaches the group's subscribers.
+/// port: Networkable.SwitchGroup (+ OnGroupTransition) — moves `e` to `new`, re-subscribes a
+/// moving subscriber first (so it never loses sight of itself), then viewers that gain sight
+/// get it queued and viewers that lose sight get `EntityDestroy`.
 pub fn switch_group(world: &mut World, e: Entity, new: u32) -> bool {
     let Some(net) = world.get::<Networkable>(e) else {
         return false;
@@ -116,21 +116,24 @@ pub fn switch_group(world: &mut World, e: Entity, new: u32) -> bool {
     if old == Some(new) {
         return false;
     }
-    let (entered, left) = {
+    {
         let mut g = world.resource_mut::<Groups>();
         if let Some(o) = old {
             g.leave(o, id);
         }
         g.join(new, id);
-        match old {
-            None => (Vec::new(), Vec::new()),
-            Some(o) => diff(g.subscribers(o), g.subscribers(new)),
-        }
-    };
+    }
     if let Some(mut net) = world.get_mut::<Networkable>(e) {
         net.group = Some(new);
     }
     on_subscription_change(world, e);
+    let (entered, left) = {
+        let g = world.resource::<Groups>();
+        match old {
+            None => (g.subscribers(new).to_vec(), Vec::new()),
+            Some(o) => diff(g.subscribers(o), g.subscribers(new)),
+        }
+    };
     for conn in entered {
         queue_for(world, conn, id);
     }

@@ -15,18 +15,19 @@ use super::{Networkable, Transform};
 use crate::net::{ConnId, Outbox, SendInfo};
 use crate::sim::SimTime;
 
-/// The part of `SaveInfo` M1 needs: who receives it, and the snapshot time.
+/// The part of `SaveInfo` M1 needs: who receives it, the snapshot time and frame.
 #[derive(Debug, Clone, Copy)]
 pub struct SaveInfo {
     pub for_connection: ConnId,
     pub time: f32,
+    pub frame: u64,
 }
 
 /// The whole `Save` chain for one networkable as `info.for_connection` sees it.
 pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     let net = world.get::<Networkable>(e)?;
     let mut msg = ProtoEntity::default();
-    save_base_networkable(net, &mut msg);
+    save_base_networkable(net, info, &mut msg);
     if let Some(tf) = world.get::<Transform>(e) {
         save_base_entity(tf, info, &mut msg);
     }
@@ -37,14 +38,14 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     Some(msg)
 }
 
-/// port: BaseNetworkable.Save (`createdThisFrame` stays false: snapshots never share a frame
-/// with the spawn in M1)
-fn save_base_networkable(net: &Networkable, msg: &mut ProtoEntity) {
+/// port: BaseNetworkable.Save
+fn save_base_networkable(net: &Networkable, info: SaveInfo, msg: &mut ProtoEntity) {
     msg.base_networkable = Some(Box::new(BaseNetworkable {
         uid: NetworkableId(net.id.0),
         group: net.group.unwrap_or(0),
         prefab_id: net.prefab_id,
     }));
+    msg.created_this_frame = net.creation_frame == info.frame;
 }
 
 /// port: BaseEntity.Save (network branch: no parent, slots, sync vars or owner info yet)
@@ -155,13 +156,14 @@ fn save_metabolism(p: &Player) -> PlayerMetabolism {
 
 /// port: BaseNetworkable.SendAsSnapshot — `Entities` with the viewer's next ordered counter.
 pub fn send_snapshot(world: &mut World, viewer: Entity, target: Entity) {
-    let time = world.resource::<SimTime>().seconds();
+    let clock = *world.resource::<SimTime>();
     let Some(conn) = world.get::<Subscriber>(viewer).map(|s| s.conn) else {
         return;
     };
     let info = SaveInfo {
         for_connection: conn,
-        time,
+        time: clock.seconds(),
+        frame: clock.frame,
     };
     let Some(entity) = save(world, target, info) else {
         return;

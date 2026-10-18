@@ -58,10 +58,12 @@ pub fn enter_game(world: &mut World) {
         let Some((conn, id)) = owner(world, e).filter(|_| ready) else {
             continue;
         };
-        if let Some(mut p) = world.get_mut::<Player>(e) {
-            p.set(flags::RECEIVING_SNAPSHOT, false);
-            p.missions = true;
-        }
+        let Some(mut p) = world.get_mut::<Player>(e) else {
+            continue;
+        };
+        p.set(flags::RECEIVING_SNAPSHOT, false);
+        p.missions = true;
+        let yaw = p.transform_yaw.to_radians();
         world.entity_mut(e).insert(super::NetworkDirty);
         let mut out = world.resource_mut::<Outbox>();
         rpc::client_rpc(&mut out, conn, id, rpc::FINISH_LOADING, Vec::new());
@@ -69,8 +71,8 @@ pub fn enter_game(world: &mut World) {
         rpc::client_rpc(&mut out, conn, id, rpc::RECEIVE_FOG_OF_WAR_IMAGES, fog);
         let pet = [0u8; 12].to_vec();
         rpc::client_rpc(&mut out, conn, id, rpc::CLIENT_SET_PET_PREFAB_ID, pet);
-        // Player transforms keep an identity rotation (BasePlayer.cs:15994): forward is +z.
-        let forward = rpc::vector_arg(Vec3::new(0.0, 0.0, 1.0));
+        // `transform.forward` of a yaw-only rotation; y stays +0.0 as on the wire.
+        let forward = rpc::vector_arg(Vec3::new(yaw.sin(), 0.0, yaw.cos()));
         rpc::client_rpc(&mut out, conn, id, rpc::FORCE_VIEW_ANGLES_TO, forward);
         tracing::info!(
             "{conn:?} join: EnterGame — FinishLoading sent, player {} has spawned",

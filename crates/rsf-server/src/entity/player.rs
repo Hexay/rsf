@@ -1,18 +1,17 @@
-//! The player entity: `ServerMgr.SpawnNewPlayer`, `BasePlayer.PlayerInit` and disconnect.
+//! The player entity: `BasePlayer.PlayerInit`, sleeping and disconnect. Spawning is in `respawn`.
 
 use bevy_ecs::prelude::*;
 use rsf_net::TickStream;
 use rsf_proto::generated::global::ModelState;
 
 use super::groups::{Subscriber, SubscriberIndex, on_subscription_change, switch_group};
+use super::life_story::LifeStory;
 use super::save::send_snapshot;
-use super::visibility::{NetworkRange, VisibilityGrid};
-use super::{NetId, NetIds, NetIndex, NetworkDirty, Networkable, Transform, global, kill, loading};
-use crate::config::ServerConfig;
+use super::visibility::{LIMBO_GROUP, NetworkRange, VisibilityGrid};
+use super::{NetId, NetworkDirty, Networkable, Transform, global, kill, loading};
 use crate::math::Vec3;
 use crate::net::ConnId;
 use crate::world::WorldInfo;
-use crate::world::spawn::find_spawn_point;
 
 /// `StringPool.Get("assets/prefabs/player/player.prefab")`.
 pub const PLAYER_PREFAB: u32 = 4_108_440_852;
@@ -25,11 +24,13 @@ pub mod flags {
     pub const SPECTATING: i32 = 0x20;
     pub const IS_DEVELOPER: i32 = 0x80;
     pub const CONNECTED: i32 = 0x100;
+    pub const SERVER_FALL: i32 = 0x40000;
 }
 
 /// `BaseCombatEntity.LifeState`.
 pub mod life {
     pub const ALIVE: i32 = 0;
+    pub const DEAD: i32 = 1;
 }
 
 /// `ModelState.Flag.OnGround` / `Sleeping` (Rust.Data/ModelState.cs:13-14).
@@ -64,6 +65,9 @@ pub struct Player {
     pub health: f32,
     /// `viewAngles`, degrees.
     pub view_angles: Vec3,
+    /// `transform.rotation` yaw, degrees: the spawn point's, identity once ticks set view
+    /// angles (BasePlayer.cs:15989-15995).
+    pub transform_yaw: f32,
     pub model_state: ModelState,
     pub owner: Option<ConnId>,
     /// `lastReceivedTick` and its decoder.
@@ -76,6 +80,8 @@ pub struct Player {
     pub buttons: (i32, i32),
     /// `PlayerState.missions` exists (created by EnterGame's wipe; saved for the owner).
     pub missions: bool,
+    /// `lifeStory`: set by RespawnAt, `None` while dead.
+    pub life_story: Option<LifeStory>,
 }
 
 impl Player {
@@ -95,69 +101,6 @@ impl Player {
 
 /// `BaseNetworkable.networkRange` for players.
 pub const PLAYER_RANGE: NetworkRange = NetworkRange::Medium;
-/// `BasePlayer.StartHealth` is `Random.Range(50, 60)`; M1 uses the midpoint for determinism.
-const START_HEALTH: f32 = 55.0;
-
-/// port: ServerMgr.SpawnNewPlayer — M1 collapses vanilla's spawn-dead → PlayerInit → Respawn into
-/// one spawn, alive and sleeping, at `FindSpawnPoint` (see docs/server/SERVER.md).
-pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) -> Entity {
-    let hint = world.resource::<ServerConfig>().spawn_hint;
-    let position = find_spawn_point(&world.resource::<WorldInfo>().height, hint);
-    let (id, containers) = {
-        let mut ids = world.resource_mut::<NetIds>();
-        (ids.take(), [ids.take(), ids.take(), ids.take()])
-    };
-    let player = Player {
-        userid: who.userid,
-        name: who.name.clone(),
-        flags: flags::SLEEPING,
-        lifestate: life::ALIVE,
-        health: START_HEALTH,
-        view_angles: Vec3::ZERO,
-        // The player prefab's modelState is on the ground: a never-ticked vanilla player's first
-        // snapshot has flags 4 (out/tap/25675327, session 2).
-        model_state: ModelState {
-            flags: model_flags::ON_GROUND,
-            ..Default::default()
-        },
-        owner: None,
-        ticks: TickStream::default(),
-        last_tick_time: None,
-        containers,
-        buttons: (0, 0),
-        missions: false,
-    };
-    let net = Networkable {
-        id,
-        prefab_id: PLAYER_PREFAB,
-        group: None,
-    };
-    let tf = Transform {
-        position,
-        rotation: Vec3::ZERO,
-    };
-    let e = world.spawn((net, tf, player)).id();
-    world.resource_mut::<NetIndex>().0.insert(id, e);
-    spawn(world, e);
-    player_init(world, e, conn, &who);
-    tracing::info!(
-        "{conn:?} join: Ready — {} with steamid {} spawned as NetworkId {} at {:?}, StartLoading sent",
-        who.name,
-        who.userid,
-        id.0,
-        position
-    );
-    e
-}
-
-/// port: BaseNetworkable.Spawn (subset: group assignment) — vanilla spawns a new player with
-/// `limitNetworking` and tells the group's existing viewers in RespawnAt's
-/// `SendNetworkUpdateImmediate` (ServerMgr.SpawnNewPlayer); M1's collapsed spawn does that here,
-/// before PlayerInit, so the owner only gets PlayerInit's own snapshot.
-pub fn spawn(world: &mut World, e: Entity) {
-    update_network_group(world, e);
-    super::network::send_network_update_immediate(world, e);
-}
 
 /// port: BaseNetworkable.UpdateNetworkGroup — `net.UpdateGroups(position, networkRange)`, then
 /// `GroupChange` to the new group's subscribers when it moved.
@@ -177,9 +120,10 @@ pub fn update_network_group(world: &mut World, e: Entity) {
     }
 }
 
-/// port: BasePlayer.PlayerInit — owner, flags, subscriber (`net.StartSubscriber`: own group, then
-/// the near ring), own snapshot, `net_global`'s snapshot, then RPC StartLoading. No ocean patrol
-/// path yet, so no ReceiveCargoPatrolPath (TODO BaseBoat.GenerateOceanPatrolPath).
+/// port: BasePlayer.PlayerInit — owner, flags, a dead player to Limbo, subscriber
+/// (`net.StartSubscriber`: own group, then the near ring), own snapshot, `net_global`'s
+/// snapshot, then RPC StartLoading. No ocean patrol path yet, so no ReceiveCargoPatrolPath
+/// (TODO BaseBoat.GenerateOceanPatrolPath).
 pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdentity) {
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
@@ -191,6 +135,10 @@ pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdent
     p.last_tick_time = None;
     p.set(flags::RECEIVING_SNAPSHOT, true);
     p.set(flags::IS_ADMIN, who.auth_level != 0);
+    let dead = p.lifestate == life::DEAD;
+    if dead && switch_group(world, e, LIMBO_GROUP) {
+        super::network::send_network_group_change(world, e);
+    }
     world.entity_mut(e).insert(Subscriber::new(conn));
     world.resource_mut::<SubscriberIndex>().0.insert(conn, e);
     on_subscription_change(world, e);
@@ -199,7 +147,28 @@ pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdent
     loading::start_loading(world, e);
 }
 
-/// port: BasePlayer.EndSleeping (flag and network update; no colliders, triggers or invokes).
+/// port: ServerMgr.SpawnPlayerSleeping — PlayerInit into this user's sleeper. M1 kills players
+/// on disconnect, so there is none until persistence lands (TODO `inventory.SendSnapshot`).
+pub fn spawn_player_sleeping(
+    world: &mut World,
+    conn: ConnId,
+    who: &PlayerIdentity,
+) -> Option<Entity> {
+    let (e, sleeping) = world
+        .query::<(Entity, &Player)>()
+        .iter(world)
+        .find(|(_, p)| p.userid == who.userid && p.owner.is_none())
+        .map(|(e, p)| (e, p.has(flags::SLEEPING)))?;
+    if !sleeping {
+        tracing::warn!("Player spawning into sleeper that isn't sleeping!");
+        kill::kill(world, e);
+        return None;
+    }
+    player_init(world, e, conn, who);
+    Some(e)
+}
+
+/// port: BasePlayer.EndSleeping (flags and network update; no colliders, triggers or invokes).
 pub fn end_sleeping(world: &mut World, e: Entity) {
     let Some(mut p) = world
         .get_mut::<Player>(e)
@@ -208,6 +177,7 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
         return;
     };
     p.set(flags::SLEEPING, false);
+    p.set(flags::SERVER_FALL, false);
     world.entity_mut(e).insert(NetworkDirty);
     if let Some(conn) = world.get::<Player>(e).and_then(|p| p.owner) {
         tracing::info!("{conn:?} join: woke up (EndSleeping)");

@@ -38,7 +38,8 @@ impl Default for JoinOptions {
             client_changeset: i32::MAX,
             client_build_time: i64::from(i32::MAX),
             request_world: true,
-            global_networking: true,
+            // The real client's ClientReady leaves it false (out/tap/25675327-realclient).
+            global_networking: false,
         }
     }
 }

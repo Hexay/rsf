@@ -67,17 +67,12 @@ fn a_sleeper_ignores_movement_until_jump_wakes_it() {
 }
 
 #[test]
-fn tick_moves_the_player_and_positions_go_out_on_the_network_tick() {
+fn tick_moves_the_player_and_its_position_goes_out_that_frame() {
     let mut h = Harness::new();
     let (spawn, mut a) = two_players(&mut h);
     let to = Vec3::new(spawn.x + 1.0, spawn.y, spawn.z);
     let out = h.send(1, tick(&mut a, to, Vec3::new(0.0, 90.0, 0.0)));
     assert_eq!(position_of(&h, 1), to);
-    assert!(
-        positions(&packets(&out, 2), A_ID).is_empty(),
-        "Inbound does not broadcast"
-    );
-    let out = h.advance(NET);
     assert_eq!(positions(&packets(&out, 2), A_ID), vec![to]);
     assert_eq!(
         positions(&packets(&out, 1), A_ID),
@@ -110,17 +105,20 @@ fn a_tick_without_position_keeps_the_player_in_place() {
 }
 
 #[test]
-fn positions_are_sent_at_the_player_tickrate() {
+fn every_moving_tick_is_broadcast_not_the_player_tickrate() {
     let mut h = Harness::new();
     let (spawn, mut a) = two_players(&mut h);
     let mut sent = 0;
-    for i in 0..100 {
+    for i in 1..=100 {
         h.now += Duration::from_millis(10);
         let to = Vec3::new(spawn.x + 0.01 * i as f32, spawn.y, spawn.z);
         let out = h.send(1, tick(&mut a, to, Vec3::ZERO));
         sent += positions(&packets(&out, 2), A_ID).len();
     }
-    assert_eq!(sent, 16, "100 ticks over 1 s at player.tickrate_sv 16");
+    assert_eq!(
+        sent, 100,
+        "one per frame with a moving tick (FinalizeTickParallel)"
+    );
 }
 
 #[test]

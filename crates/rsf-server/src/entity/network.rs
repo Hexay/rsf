@@ -1,7 +1,7 @@
 //! The Network schedule (`player.tickrate_sv`), in run order: group moves, subscriptions,
-//! positions, the snapshot queue, network updates, then EnterGame (`loading`). Vanilla runs the
-//! same steps per player every `Player.serverTickInterval` (BasePlayer.ServerUpdateParallel:
-//! FinalizeTick → UpdateSubscriptions → NetworkPositionTick → ConnectedPlayersUpdate).
+//! the snapshot queue, network updates, then EnterGame (`loading`). Vanilla runs these per
+//! player every `Player.serverTickInterval` (BasePlayer.ServerUpdateParallel: UpdateSubscriptions
+//! → ConnectedPlayersUpdate); positions go out every frame (Inbound schedule).
 
 use bevy_ecs::prelude::*;
 use rsf_net::{EntityPosition, GroupChange};
@@ -161,8 +161,10 @@ pub fn send_network_update_immediate(world: &mut World, e: Entity) {
     }
 }
 
-/// port: BasePlayer.SendNetworkPositions — EntityPosition to the group's subscribers (the
-/// owner included, as vanilla), ReliableUnordered + Immediate.
+/// port: BasePlayer.NetworkPositionTick → SendNetworkPositions — every frame (Inbound), for
+/// players whose tick moved or turned them (FinalizeTickParallel's `toBroadcastIndices`, not
+/// gated on `serverTickInterval`), EntityPosition to the group's subscribers, the owner
+/// included, ReliableUnordered + Immediate.
 pub fn send_network_positions(
     mut commands: Commands,
     moved: Query<MovedPlayer, (With<Player>, With<PositionDirty>)>,
@@ -174,21 +176,45 @@ pub fn send_network_positions(
     moved.sort_by_key(|(_, n, _)| n.id);
     for (e, net, tf) in moved {
         commands.entity(e).remove::<PositionDirty>();
-        let Some(g) = net.group else { continue };
-        let msg = EntityPosition {
-            id: net.id.0,
-            position: tf.position.proto(),
-            rotation: tf.rotation.proto(),
-            time: time.seconds(),
-            parent: None,
-        };
-        if let Some(data) = encode(&msg) {
-            outbox.broadcast(
-                groups.subscribers(g).iter().copied(),
-                &data,
-                SendInfo::IMMEDIATE_UNORDERED,
-            );
-        }
+        send_position(&groups, &mut outbox, net, tf, time.seconds());
+    }
+}
+
+/// port: BaseNetworkable.SendNetworkUpdate_Position — one EntityPosition to the group, now.
+pub fn send_network_update_position(world: &mut World, e: Entity) {
+    let (Some(net), Some(tf)) = (
+        world.get::<Networkable>(e).cloned(),
+        world.get::<Transform>(e).copied(),
+    ) else {
+        return;
+    };
+    let now = world.resource::<SimTime>().seconds();
+    world.resource_scope(|world, mut outbox: Mut<Outbox>| {
+        send_position(world.resource::<Groups>(), &mut outbox, &net, &tf, now);
+    });
+}
+
+fn send_position(
+    groups: &Groups,
+    outbox: &mut Outbox,
+    net: &Networkable,
+    tf: &Transform,
+    time: f32,
+) {
+    let Some(g) = net.group else { return };
+    let msg = EntityPosition {
+        id: net.id.0,
+        position: tf.position.proto(),
+        rotation: tf.rotation.proto(),
+        time,
+        parent: None,
+    };
+    if let Some(data) = encode(&msg) {
+        outbox.broadcast(
+            groups.subscribers(g).iter().copied(),
+            &data,
+            SendInfo::IMMEDIATE_UNORDERED,
+        );
     }
 }
 

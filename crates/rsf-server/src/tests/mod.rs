@@ -6,6 +6,7 @@ mod harness;
 mod join;
 mod movement;
 mod query;
+mod rpc;
 mod schedule;
 mod vanilla;
 mod visibility;

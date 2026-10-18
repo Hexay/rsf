@@ -93,7 +93,7 @@ fn full_join_with_world_transfer() {
     assert_eq!(h.world_prefabs, 107);
     assert_eq!(h.phase, Phase::Spawning);
     let ready = Ready::decode(&out[0]).unwrap();
-    assert!(ready.0.global_networking);
+    assert!(!ready.0.global_networking);
 
     h.finished_loading();
     assert_eq!(h.phase, Phase::InGame);

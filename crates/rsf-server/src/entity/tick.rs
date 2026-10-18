@@ -6,7 +6,7 @@ use rsf_proto::generated::global::PlayerTick;
 
 use super::groups::SubscriberIndex;
 use super::network::{GROUP_UPDATE_DELAY, PendingGroupUpdate, send_network_update_immediate};
-use super::player::{Player, buttons, end_sleeping, flags};
+use super::player::{Player, buttons, end_sleeping, flags, life};
 use super::{PositionDirty, Transform};
 use crate::math::Vec3;
 use crate::net::ConnId;
@@ -30,7 +30,7 @@ pub fn on_player_tick(world: &mut World, conn: ConnId, packet: &[u8]) -> NetResu
 }
 
 /// port: BasePlayer.OnReceiveTick — input flips first; nothing moves while receiving the
-/// snapshot; a sleeper only wakes (just-pressed fire/jump/duck → EndSleeping + immediate
+/// snapshot or dead; a sleeper only wakes (just-pressed fire/jump/duck → EndSleeping + immediate
 /// update). Awake: model state, then position and view angles. No antihack in M1.
 fn on_receive_tick(
     world: &mut World,
@@ -45,7 +45,7 @@ fn on_receive_tick(
     if let Some(input) = &tick.input_state {
         p.buttons = (input.buttons, p.buttons.0);
     }
-    if p.has(flags::RECEIVING_SNAPSHOT) {
+    if p.has(flags::RECEIVING_SNAPSHOT) || p.lifestate == life::DEAD {
         return;
     }
     if p.has(flags::SLEEPING) {
@@ -64,8 +64,9 @@ fn on_receive_tick(
         .input_state
         .as_ref()
         .map(|i| euler(Vec3::from_proto(&i.aim_angles)));
-    if let Some(a) = angles {
+    if let Some(a) = angles.filter(|a| *a != p.view_angles) {
         p.view_angles = a;
+        p.transform_yaw = 0.0;
     }
     // Position is delta-encoded: only a tick that carries it moves the player.
     let moved_to = (tick.position != *previous).then(|| Vec3::from_proto(&tick.position));

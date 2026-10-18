@@ -21,6 +21,7 @@ pub fn spawn(world: &mut World) {
         id,
         prefab_id: NET_GLOBAL_PREFAB,
         group: Some(GLOBAL_GROUP),
+        creation_frame: 0,
     };
     let e = world.spawn((net, Transform::default())).id();
     world.resource_mut::<NetIndex>().0.insert(id, e);
