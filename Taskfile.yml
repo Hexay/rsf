@@ -89,6 +89,18 @@ tasks:
     desc: real client on vanilla vs real client on ours
     cmds: [cargo run -q -p capdiff -- out/tap/25675327-realclient/tap.jsonl out/capdiff/realclient.jsonl --vanilla last]
 
+  m2:sav:
+    desc: boot staging on map 1000/12345, save over web RCON, copy .sav/.map to out/m2/ (slow; background it)
+    cmds: [pwsh -NoProfile -File tools/map-sav.ps1]
+
+  m2:ref:
+    desc: headless-client vanilla reference capture on the M2 save (background; needs Steam)
+    cmds: [pwsh -NoProfile -File tools/tap-client-run.ps1]
+
+  m2:vanilla-test:
+    desc: restored world entities vs vanilla snapshots (needs out/m2 and out/tap/m2-*)
+    cmds: [cargo test -q -p rsf-server --lib vanilla_world -- --ignored]
+
   m1:
     desc: M1 CI test — in-process server + two DevAuth clients see each other walk
     cmds: [cargo test -q -p rsf-server --test two_clients]
