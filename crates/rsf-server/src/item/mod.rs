@@ -77,6 +77,23 @@ impl Item {
         self.flags & f != 0
     }
 
+    /// port: Item.isBroken — a conditioned item at zero condition.
+    pub fn is_broken(&self) -> bool {
+        self.condition.is_some_and(|(c, _)| c <= 0.0)
+    }
+
+    /// port: Item.LoseCondition — `(dirty, broke)`: the setter clamps to `[0, max]` and marks the
+    /// item dirty only when the unclamped value's ceiling changes; it breaks on reaching zero.
+    pub fn lose_condition(&mut self, amount: f32) -> (bool, bool) {
+        let Some((cond, max)) = self.condition.as_mut() else {
+            return (false, false);
+        };
+        let old = *cond;
+        let value = old - amount;
+        *cond = value.clamp(0.0, *max);
+        (value.ceil() != old.ceil(), *cond <= 0.0 && *cond < old)
+    }
+
     /// port: Item.SetItemOwnership(string,string)
     pub fn set_ownership(&mut self, username: &str, reason: &str) {
         if let Some(shares) = self.ownership.as_mut() {

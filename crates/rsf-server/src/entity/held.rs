@@ -116,6 +116,11 @@ pub fn set_held(world: &mut World, e: Entity, held: bool) {
     };
     set_limit_networking(world, e, !held);
     world.entity_mut(e).insert(NetworkDirty);
+    let owner = world
+        .get::<Held>(e)
+        .and_then(|h| h.owner)
+        .and_then(|o| world.resource::<NetIndex>().0.get(&o).copied());
+    super::attack::on_held_changed(world, e, owner);
 }
 
 /// port: BaseNetworkable.limitNetworking (setter) — OnNetworkLimitStart destroys it on the
@@ -173,6 +178,57 @@ pub fn save_held(h: &Held, msg: &mut ProtoEntity) {
             only_throw_as_projectile: only,
         })
     });
+}
+
+/// The owning player of a held entity.
+pub fn owner_player(world: &World, held: Entity) -> Option<Entity> {
+    let owner = world.get::<Held>(held)?.owner?;
+    world.resource::<NetIndex>().0.get(&owner).copied()
+}
+
+/// port: HeldEntity.SendPunch — ClientRPC `CL_Punch(Vector3 amount, float duration)` to the owner.
+pub fn send_punch(world: &mut World, held: Entity, amount: rsf_physics::Vec3, duration: f32) {
+    let (Some(id), Some(conn)) = (
+        world.get::<Networkable>(held).map(|n| n.id),
+        owner_player(world, held)
+            .and_then(|p| world.get::<super::player::Player>(p))
+            .and_then(|p| p.owner),
+    ) else {
+        return;
+    };
+    let name = world.resource::<crate::truth::StringPool>().get("CL_Punch");
+    let mut args = super::rpc::vector_arg(amount.into());
+    args.extend(duration.to_le_bytes());
+    super::rpc::client_rpc(
+        &mut world.resource_mut::<crate::net::Outbox>(),
+        conn,
+        id,
+        name,
+        args,
+    );
+}
+
+/// port: AttackEntity.LoseCondition → Item.LoseCondition on the owner item; `true` when the
+/// weapon is now unusable (no item, or broken). A changed condition ceiling dirties the container.
+pub fn owner_item_lose_condition(world: &mut World, held: Entity, amount: f32) -> bool {
+    let (Some(player), Some(uid)) = (
+        owner_player(world, held),
+        world.get::<Held>(held).map(|h| h.item_uid),
+    ) else {
+        return true;
+    };
+    let Some(mut inv) = world.get_mut::<super::inventory::PlayerInventory>(player) else {
+        return true;
+    };
+    let Some((c, i)) = inv.containers.find(uid) else {
+        return true;
+    };
+    let (dirty, _) = inv.containers.0[c].items[i].lose_condition(amount);
+    let broken = inv.containers.0[c].items[i].is_broken();
+    if dirty {
+        inv.containers.0[c].dirty = true;
+    }
+    broken
 }
 
 /// The held entities parented to `player`, by id.

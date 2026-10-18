@@ -1,0 +1,165 @@
+//! components.json (the extractor's `ComponentDump`): per entity prefab, `BaseEntity.bounds` and
+//! the gameplay components besides the entity — `ResourceDispenser`, `Spawnable`, and the
+//! `DecorComponent` / `TreeMarkerData` / `StagedDestructionEntityInfo` prefab attributes.
+
+use serde_json::Value;
+
+use super::Prefabs;
+use super::fields::ref_name;
+use crate::Error;
+use rsf_physics::vanilla::Bounds;
+
+/// `ResourceDispenser.GatherType`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GatherType {
+    Tree = 0,
+    Ore = 1,
+    Flesh = 2,
+}
+
+/// `ResourceDispenser`'s serialized fields; amounts are the prefab's (`startAmount`).
+#[derive(Debug, Clone, Default)]
+pub struct DispenserInfo {
+    pub gather_type: Option<GatherType>,
+    /// `containedItems`: (item shortname, amount).
+    pub contained: Vec<(String, f32)>,
+    pub finish_bonus: Vec<(String, f32)>,
+    pub max_destroy_fraction_for_finish_bonus: f32,
+    pub force_full_finish_bonus: bool,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Components {
+    pub dispenser: Option<DispenserInfo>,
+    /// `Spawnable.Population`'s asset name.
+    pub population: Option<String>,
+    /// `StagedDestructionEntityInfo.Stages[].Health`, in stage order.
+    pub stages: Vec<f32>,
+    /// An `OreHotSpot` prefab's `SphereCollider.radius`.
+    pub hotspot_radius: Option<f32>,
+    /// `DecorComponent`s and `TreeMarkerData`, as dumped (`$type` tagged).
+    pub decor: Vec<Value>,
+    pub tree_markers: Option<Value>,
+}
+
+fn vec3(v: &Value) -> Option<rsf_physics::Vec3> {
+    let c = |k: &str| v.get(k).and_then(Value::as_f64).map(|x| x as f32);
+    Some(rsf_physics::v3(c("x")?, c("y")?, c("z")?))
+}
+
+fn num(v: &Value, key: &str) -> Option<f32> {
+    match v.get(key)? {
+        Value::Number(n) => n.as_f64().map(|x| x as f32),
+        Value::String(s) => s.parse().ok(),
+        _ => None,
+    }
+}
+
+fn amounts(v: &Value, key: &str) -> Vec<(String, f32)> {
+    v.get(key)
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(|i| {
+                    Some((
+                        ref_name(i.get("itemDef")?.as_str()?).to_owned(),
+                        num(i, "amount")?,
+                    ))
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn gather_type(v: &Value) -> Option<GatherType> {
+    match v.get("gatherType")? {
+        Value::String(s) => match s.as_str() {
+            "Tree" => Some(GatherType::Tree),
+            "Ore" => Some(GatherType::Ore),
+            "Flesh" => Some(GatherType::Flesh),
+            _ => None,
+        },
+        Value::Number(n) => match n.as_i64()? {
+            0 => Some(GatherType::Tree),
+            1 => Some(GatherType::Ore),
+            2 => Some(GatherType::Flesh),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+fn parse_components(list: &[Value]) -> Components {
+    let mut out = Components::default();
+    for c in list {
+        match c.get("$type").and_then(Value::as_str).unwrap_or_default() {
+            "ResourceDispenser" if out.dispenser.is_none() => {
+                out.dispenser = Some(DispenserInfo {
+                    gather_type: gather_type(c),
+                    contained: amounts(c, "containedItems"),
+                    finish_bonus: amounts(c, "finishBonus"),
+                    max_destroy_fraction_for_finish_bonus: num(
+                        c,
+                        "maxDestroyFractionForFinishBonus",
+                    )
+                    .unwrap_or(0.2),
+                    force_full_finish_bonus: c
+                        .get("forceFullFinishBonus")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false),
+                });
+            }
+            "Spawnable" => {
+                out.population = c
+                    .get("Population")
+                    .and_then(Value::as_str)
+                    .map(|p| ref_name(p).to_owned());
+            }
+            "StagedDestructionEntityInfo" => {
+                out.stages = c
+                    .get("Stages")
+                    .and_then(Value::as_array)
+                    .map(|a| a.iter().filter_map(|s| num(s, "Health")).collect())
+                    .unwrap_or_default();
+            }
+            // The root's (`GetComponent<SphereCollider>`), not the child "Collision" one.
+            "SphereCollider" if c.get("$path").and_then(Value::as_str) == Some("") => {
+                out.hotspot_radius = num(c, "radius");
+            }
+            "TreeMarkerData" => out.tree_markers = Some(c.clone()),
+            t if t.starts_with("Decor") => out.decor.push(c.clone()),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Merges components.json into `prefabs`: bounds and components per prefab id.
+pub fn apply(json: &str, prefabs: &mut Prefabs) -> Result<(), Error> {
+    let root: Value = serde_json::from_str(json).map_err(|e| format!("components.json: {e}"))?;
+    let list = root
+        .get("prefabs")
+        .and_then(Value::as_array)
+        .ok_or("components.json: no prefabs list")?;
+    for rec in list {
+        let Some(id) = rec.get("prefabID").and_then(Value::as_u64) else {
+            continue;
+        };
+        let Some(info) = prefabs.get_mut(id as u32) else {
+            continue;
+        };
+        let text = |k: &str| rec.get(k).and_then(Value::as_str).map(str::to_owned);
+        info.network_range = text("networkRange");
+        info.impact_effect = text("impactEffect");
+        info.bounds = rec.get("bounds").and_then(|b| {
+            Some(Bounds {
+                center: vec3(b.get("center")?)?,
+                extents: vec3(b.get("extents")?)?,
+            })
+        });
+        if let Some(c) = rec.get("components").and_then(Value::as_array) {
+            info.components = parse_components(c);
+        }
+    }
+    Ok(())
+}

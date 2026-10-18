@@ -2,8 +2,13 @@
 //! systems. Vanilla splits this across `BaseNetworkable`, `BaseEntity`, `BasePlayer` and
 //! Facepunch.Network's `Networkable`/`Visibility`.
 
+pub mod antihack;
+pub mod attack;
+pub mod bounds;
+pub mod colliders;
 pub mod global;
 pub mod groups;
+pub mod guards;
 pub mod held;
 pub mod inventory;
 pub mod kill;
@@ -17,8 +22,11 @@ pub mod rpc_inventory;
 pub mod rpc_server;
 pub mod save;
 pub mod saved;
+pub mod spawn;
 pub mod tick;
+pub mod tick_history;
 pub mod tiles;
+pub mod time_average;
 pub mod trees;
 pub mod visibility;
 pub mod world_item;

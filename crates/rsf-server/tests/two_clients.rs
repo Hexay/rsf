@@ -40,6 +40,7 @@ fn two_clients_see_each_other_move() {
     let map = write_synthetic_map(&dir, 1000, 777).unwrap();
     let mut cfg = ServerConfig::new(map);
     cfg.truth = write_synthetic_truth(&dir.join("truth")).unwrap();
+    cfg.colliders = None;
     cfg.bind = "127.0.0.1:0".parse().unwrap();
     cfg.query = false;
     let server = RunningServer::spawn(cfg, Box::new(ServerDevAuth::default())).unwrap();

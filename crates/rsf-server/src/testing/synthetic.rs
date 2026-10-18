@@ -1,0 +1,67 @@
+//! The synthetic dump's gather-loop part: a stone ore, a pine, hemp, a loot barrel and the ore
+//! hotspot (entities.json records), their components.json and protection.json entries, and the
+//! pooled names the gather code sends. Values are the 25675327 dump's for those prefabs.
+
+pub const ORE: u32 = 4_124_824_587;
+pub const PINE: u32 = 1_254_420_552;
+pub const HEMP: u32 = 3_006_540_952;
+pub const BARREL: u32 = 966_676_416;
+
+/// entities.json records (comma-joined, no brackets).
+pub fn gather_entities() -> &'static str {
+    r#"
+ {"prefabID":4124824587,"path":"assets/bundled/prefabs/autospawn/resource/ores/stone-ore.prefab","type":"OreResourceEntity","typeChain":["OreResourceEntity","StagedResourceEntity","ResourceEntity","BaseEntity"],"fields":{"startHealth":500.0,"baseProtection":"ProtectionProperties:ore_protection","useHotspotMinigame":true,"heightOffset":0.0,"bonusPrefab":"assets/prefabs/misc/orebonus/orebonus_generic.prefab","finishEffect":"assets/prefabs/misc/orebonus/effects/ore_finish.prefab","bonusFailEffect":"assets/prefabs/misc/orebonus/effects/bonus_fail.prefab"}},
+ {"prefabID":1254420552,"path":"assets/bundled/prefabs/autospawn/resource/v3_temp_forest_pine/pine_c.prefab","type":"TreeEntity","typeChain":["TreeEntity","ResourceEntity","BaseEntity"],"fields":{"startHealth":750.0,"baseProtection":"ProtectionProperties:Tree Protection","hasBonusGame":true,"fallOnDied":true,"fallDuration":1.5}},
+ {"prefabID":3006540952,"path":"assets/bundled/prefabs/autospawn/collectable/hemp/hemp-collectable.prefab","type":"CollectibleEntity","typeChain":["CollectibleEntity","BaseEntity"],"fields":{"itemList":[{"amount":10.0,"ignoreInTutorial":false,"isBP":false,"itemDef":"item:cloth"},{"amount":1.0,"ignoreInTutorial":true,"isBP":false,"itemDef":"item:seed.hemp"}],"pickupEffect":"assets/bundled/prefabs/fx/collect/collect plant.prefab"}},
+ {"prefabID":966676416,"path":"assets/bundled/prefabs/autospawn/resource/loot/loot-barrel-1.prefab","type":"LootContainer","typeChain":["LootContainer","StorageContainer","DecayEntity","BaseCombatEntity","BaseEntity"],"fields":{"startHealth":35.0,"baseProtection":"ProtectionProperties:GenericLootContainer","isLootable":false,"inventorySlots":6,"scrapAmount":2,"maxDefinitionsToSpawn":1,"destroyOnEmpty":false,"dropsLoot":true,"BlockPlayerItemInput":true,"sendsHitNotification":true,"sendsMeleeHitNotification":false}},
+ {"prefabID":1618627814,"path":"assets/prefabs/misc/orebonus/orebonus_generic.prefab","type":"OreHotSpot","typeChain":["OreHotSpot","BaseCombatEntity","BaseEntity"],"fields":{"startHealth":1.0,"finishEffect":"assets/prefabs/misc/orebonus/effects/bonus_hit.prefab"}},
+ {"prefabID":1966986960,"path":"assets/content/nature/treesprefabs/trees/effects/tree_marking_nospherecast.prefab","type":"TreeMarker","typeChain":["TreeMarker","BaseEntity"],"fields":{}}"#
+}
+
+/// The rock's BaseMelee fields (entities.json `fields`).
+pub fn rock_fields() -> &'static str {
+    r#"{"handBone":"r_prop","canThrowAsProjectile":true,"maxDistance":1.25,"repeatDelay":1.3,"deployDelay":1.0,"heartStress":0.5,"damageTypes":[{"amount":10.0,"type":"Blunt"}],"gathering":{"Flesh":{"conditionLost":0.0,"destroyFraction":0.5,"gatherDamage":10.0},"Ore":{"conditionLost":0.334,"destroyFraction":0.5,"gatherDamage":5.0},"Tree":{"conditionLost":0.334,"destroyFraction":0.5,"gatherDamage":10.0}},"strikeFX":"assets/prefabs/weapons/rock/effects/strike.prefab"}"#
+}
+
+/// (components.json, protection.json).
+pub fn components_and_protection() -> (String, String) {
+    let components = r#"{"prefabs":[
+ {"prefabID":4108440852,"bounds":{"center":{"x":0.0,"y":0.9,"z":0.0},"extents":{"x":0.5,"y":0.9,"z":0.5}},"components":[]},
+ {"prefabID":4124824587,"bounds":{"center":{"x":-0.008615971,"y":0.973053753,"z":-0.0182824135},"extents":{"x":2.2416544,"y":1.86918235,"z":2.38034678}},"components":[
+  {"$type":"ResourceDispenser","$path":"","gatherType":"Ore","containedItems":[{"amount":750.0,"itemDef":"item:stones"}],"finishBonus":[{"amount":250.0,"itemDef":"item:stones"}],"maxDestroyFractionForFinishBonus":0.2,"forceFullFinishBonus":false},
+  {"$type":"StagedDestructionEntityInfo","Stages":[{"Health":0.75},{"Health":0.5},{"Health":0.25},{"Health":0.0}]}]},
+ {"prefabID":1254420552,"bounds":{"center":{"x":0.0,"y":26.0,"z":0.0},"extents":{"x":4.0,"y":26.0,"z":4.0}},"components":[
+  {"$type":"ResourceDispenser","$path":"","gatherType":"Tree","containedItems":[{"amount":375.0,"itemDef":"item:wood"}],"finishBonus":[{"amount":375.0,"itemDef":"item:wood"}],"maxDestroyFractionForFinishBonus":1.0,"forceFullFinishBonus":false},
+  {"$type":"TreeMarkerData","MinY":0.2,"Markers":[{"LocalPosition":{"x":0.3,"y":1.2,"z":0.0},"LocalNormal":{"x":1.0,"y":0.0,"z":0.0}},{"LocalPosition":{"x":-0.3,"y":1.4,"z":0.0},"LocalNormal":{"x":-1.0,"y":0.0,"z":0.0}}]}]},
+ {"prefabID":3006540952,"bounds":{"center":{"x":0.01554662,"y":0.83,"z":0.0101339817},"extents":{"x":0.6278334,"y":0.92,"z":0.660168648}},"components":[]},
+ {"prefabID":966676416,"bounds":{"center":{"x":0.0,"y":0.575346231,"z":0.0},"extents":{"x":0.3834449,"y":0.575347662,"z":0.38344425}},"components":[]},
+ {"prefabID":1618627814,"bounds":{"center":{"x":0.0,"y":0.0,"z":0.0},"extents":{"x":1.0,"y":1.0,"z":1.0}},"components":[{"$type":"SphereCollider","$path":"","radius":0.15}]}
+],"resourceGatherItemConfig":null}"#;
+    let prot = |name: &str, blunt: f32| {
+        format!(
+            r#"{{"name":"{name}","density":1.0,"comments":"","amounts":{{"Blunt":{blunt:?},"Generic":0.0}}}}"#
+        )
+    };
+    let protection = format!(
+        "[{},{},{}]",
+        prot("ore_protection", 0.0),
+        prot("Tree Protection", 0.8),
+        prot("GenericLootContainer", 0.1)
+    );
+    (components.to_owned(), protection)
+}
+
+/// stringpool.json `byName` entries the gather code looks up (vanilla ids).
+pub fn pool_entries() -> &'static str {
+    r#""cl_punch":471191426,"hotspothit":3363416995,"cracksound":1414662401,"treefall":2817179413,"playbonuslevelsound":3437749222,"hitnotify":3063539021,"client_setjustattacked":438642430,"pickupsound":1868777234,"signalfromserverex":2406343387,"rpc_openlootpanel":3394540410,"updateloot":1748134015,"wood":3642589474,"rock":2486181786,"assets/prefabs/weapons/rock/effects/strike.prefab":3788663834,"assets/bundled/prefabs/fx/collect/collect plant.prefab":3708768593"#
+}
+
+/// spawns.json: vanilla's handler settings, no populations.
+pub fn spawns() -> String {
+    r#"{"handler":{"PlacementMask":8388608,"PlacementCheckMask":-962362623,"PlacementCheckHeight":50.0,"RadiusCheckMask":2228224,"RadiusCheckDistance":5.0,"BoundsCheckMask":1277395713,"MinSpawnsPerTick":100,"MaxSpawnsPerTick":100,"TickInterval":60.0},"populations":[],"convarPopulations":[]}"#.to_owned()
+}
+
+/// prefabs.json: the effect categories only.
+pub fn manifest() -> String {
+    r#"{"effectCategories":[]}"#.to_owned()
+}

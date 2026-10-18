@@ -2,14 +2,20 @@
 //! it is read from `out/truth/<build>/` at startup (`rsf.truth`) and never checked in; a missing
 //! file is a startup error.
 
+pub mod components;
+pub mod fields;
 pub mod items;
+pub mod loot;
 pub mod prefabs;
+pub mod protection;
+pub mod spawns;
 
 use std::collections::HashMap;
 use std::path::Path;
 
 pub use items::{ItemDefinition, ItemDefinitions};
 pub use prefabs::{PrefabInfo, Prefabs};
+pub use protection::Protections;
 
 use crate::Error;
 
@@ -17,24 +23,110 @@ use crate::Error;
 pub struct Truth {
     pub items: ItemDefinitions,
     pub prefabs: Prefabs,
+    pub protection: Protections,
+    pub effects: EffectDictionary,
+    pub pool: StringPool,
+    pub loot: loot::LootTables,
 }
 
-/// Reads `stringpool.json`, `entities.json` and `items.json` from `dir`.
+/// `StringPool.Get`, both ways: lowercase name ↔ pooled id (effects and materials travel by it).
+#[derive(bevy_ecs::prelude::Resource, Debug, Clone, Default)]
+pub struct StringPool {
+    by_name: HashMap<String, u32>,
+    by_id: HashMap<u32, String>,
+}
+
+impl StringPool {
+    pub fn new(by_name: HashMap<String, u32>) -> Self {
+        let by_id = by_name.iter().map(|(k, &v)| (v, k.clone())).collect();
+        Self { by_name, by_id }
+    }
+
+    /// port: StringPool.Get(string) — 0 for an unpooled name.
+    pub fn get(&self, name: &str) -> u32 {
+        self.by_name
+            .get(&name.to_ascii_lowercase())
+            .copied()
+            .unwrap_or(0)
+    }
+
+    /// port: StringPool.Get(uint) — "" for an unknown id.
+    pub fn name(&self, id: u32) -> &str {
+        self.by_id.get(&id).map_or("", String::as_str)
+    }
+}
+
+/// The dump files the server reads, by name, as text.
+pub const FILES: [&str; 7] = [
+    "stringpool.json",
+    "entities.json",
+    "components.json",
+    "items.json",
+    "protection.json",
+    "prefabs.json",
+    "loot.json",
+];
+
+/// Reads [`FILES`] from `dir`.
 pub fn load(dir: &Path) -> Result<Truth, Error> {
-    let read = |name: &str| -> Result<String, Error> {
+    let mut texts = Vec::new();
+    for name in FILES {
         let p = dir.join(name);
-        std::fs::read_to_string(&p).map_err(|e| {
+        texts.push(std::fs::read_to_string(&p).map_err(|e| {
             format!(
                 "{}: {e} (run `task truth`, or pass +rsf.truth <dir>)",
                 p.display()
             )
-            .into()
-        })
+        })?);
+    }
+    parse(&texts)
+}
+
+/// [`FILES`]' contents, in that order.
+pub fn parse(texts: &[String]) -> Result<Truth, Error> {
+    let [pool, entities, comps, items, protection, manifest, loot] = texts else {
+        return Err("truth: wrong number of files".into());
     };
-    let pool = string_pool(&read("stringpool.json")?)?;
-    let prefabs = Prefabs::from_json(&read("entities.json")?, &pool)?;
-    let items = ItemDefinitions::from_json(&read("items.json")?, &prefabs)?;
-    Ok(Truth { items, prefabs })
+    let pool = string_pool(pool)?;
+    let mut prefabs = Prefabs::from_json(entities, &pool)?;
+    components::apply(comps, &mut prefabs)?;
+    let items = ItemDefinitions::from_json(items, &prefabs)?;
+    let protection = Protections::from_json(protection)?;
+    Ok(Truth {
+        items,
+        loot: loot::LootTables::from_json(loot, &prefabs)?,
+        prefabs,
+        protection,
+        effects: EffectDictionary::from_manifest(manifest)?,
+        pool: StringPool::new(pool),
+    })
+}
+
+/// `GameManifest.LoadEffectDictionary`: effect folder → its prefabs (prefabs.json
+/// `effectCategories`).
+#[derive(bevy_ecs::prelude::Resource, Debug, Clone, Default)]
+pub struct EffectDictionary(pub HashMap<String, Vec<String>>);
+
+impl EffectDictionary {
+    pub fn from_manifest(json: &str) -> Result<Self, Error> {
+        #[derive(serde::Deserialize)]
+        struct Category {
+            folder: String,
+            prefabs: Vec<String>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Raw {
+            #[serde(rename = "effectCategories", default)]
+            categories: Vec<Category>,
+        }
+        let raw: Raw = serde_json::from_str(json).map_err(|e| format!("prefabs.json: {e}"))?;
+        Ok(Self(
+            raw.categories
+                .into_iter()
+                .map(|c| (c.folder, c.prefabs))
+                .collect(),
+        ))
+    }
 }
 
 /// stringpool.json's `byName`: lowercase name → `StringPool.Get` hash.

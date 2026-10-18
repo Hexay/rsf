@@ -129,8 +129,8 @@ pub fn update_network_group(world: &mut World, e: Entity) {
 
 /// port: BasePlayer.PlayerInit — owner, flags, a dead player to Limbo, subscriber
 /// (`net.StartSubscriber`: own group, then the near ring), own snapshot, `net_global`'s
-/// snapshot, then RPC StartLoading. No ocean patrol path yet, so no ReceiveCargoPatrolPath
-/// (TODO BaseBoat.GenerateOceanPatrolPath).
+/// snapshot, RPC StartLoading, the admin UI commands. No ocean patrol path yet, so no
+/// ReceiveCargoPatrolPath (TODO BaseBoat.GenerateOceanPatrolPath).
 pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdentity) {
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
@@ -152,6 +152,13 @@ pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdent
     send_snapshot(world, e, e);
     global::start_sending_snapshot(world, e, who.global_networking);
     loading::start_loading(world, e);
+    // Admins hear which UI toggles are on (no creative mode or invisibility here, every
+    // antihack protection on: no warnings).
+    if who.auth_level != 0 {
+        let off = ["False".to_owned()];
+        super::rpc::command(world, e, "debug.setcreative_ui", &off);
+        super::rpc::command(world, e, "debug.setinvis_ui", &off);
+    }
 }
 
 /// port: ServerMgr.SpawnPlayerSleeping — PlayerInit into this user's sleeper. M1 kills players

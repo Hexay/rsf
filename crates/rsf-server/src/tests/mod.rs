@@ -1,6 +1,7 @@
 //! Headless in-process tests: decoded packets in, outgoing packets asserted. See `harness`.
 
 mod disconnect;
+mod gather;
 mod handshake;
 mod harness;
 mod inventory;
@@ -11,6 +12,9 @@ mod query;
 mod rpc;
 mod saved;
 mod schedule;
+mod spawn;
+mod spawn_data;
+mod spawn_vanilla;
 mod vanilla;
 mod vanilla_world;
 mod visibility;

@@ -61,6 +61,7 @@ fn sim() -> Sim {
     let content = Content {
         truth,
         save: Some(save),
+        ..Default::default()
     };
     Sim::new(
         ServerConfig::new("m2.map"),

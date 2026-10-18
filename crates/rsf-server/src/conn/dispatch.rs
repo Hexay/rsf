@@ -5,9 +5,10 @@ use rsf_net::{DisconnectReason, MessageType, Payload, Ready, WorldRequest, packe
 
 use super::{connection, handshake, kick, on_disconnected, ready, world_transfer};
 use crate::config::ServerConfig;
-use crate::entity::rpc_server::{RpcError, on_rpc_message};
+use crate::entity::rpc_server::RpcError;
 use crate::entity::tick::on_player_tick;
 use crate::net::{ConnId, Inbox, NetEvent};
+use crate::rpc_router::on_rpc_message;
 
 /// Drains the inbox serially, like vanilla's single network-read callback: one connection's
 /// packets keep their order across message types.
@@ -63,8 +64,11 @@ fn route(world: &mut World, conn: ConnId, data: &[u8]) {
             Err(RpcError::Invalid) => kick(world, conn, "Invalid Packet: RPC Message"),
             Err(RpcError::InHandler(name)) => kick(world, conn, &format!("RPC Error in {name}")),
         },
-        // Handled by vanilla, not yet here (TODO console, voice); EAC is never exchanged on an
-        // insecure server.
+        MessageType::ConsoleCommand if connected => {
+            super::console::on_client_command(world, conn, data)
+        }
+        // Handled by vanilla, not yet here (TODO voice); EAC is never exchanged on an insecure
+        // server.
         MessageType::ConsoleCommand | MessageType::VoiceData | MessageType::EAC => {}
         MessageType::Ready
         | MessageType::Tick

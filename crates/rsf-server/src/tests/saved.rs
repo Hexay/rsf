@@ -158,7 +158,12 @@ fn harness() -> Harness {
     let mut truth = synthetic_truth();
     truth.prefabs = prefabs();
     let save = Some(sav_from_bytes(&sav_bytes(&ents)).unwrap());
-    Harness::with_content(|_| {}, Content { truth, save })
+    let content = Content {
+        truth,
+        save,
+        ..Default::default()
+    };
+    Harness::with_content(|_| {}, content)
 }
 
 fn entities(ps: &[Packet]) -> Vec<ProtoEntity> {
@@ -217,8 +222,9 @@ fn restored_entities_are_snapshotted_on_subscribe_in_network_form() {
     assert!(by_uid(5005).is_none(), "limitNetworking: no parent player");
     assert!(by_uid(1025).is_some(), "the restored net_global");
     let own = sent.iter().find(|e| e.base_player.is_some()).map(uid);
-    // The unknown-prefab record (5006) is never created, so its uid is not registered.
-    assert_eq!(own, Some(5006), "the player takes the next id");
+    // The unknown-prefab record (5006) is never created, so its uid is not registered; the
+    // barrel saved without contents takes 5006 for its inventory (CreateInventory(giveUID)).
+    assert_eq!(own, Some(5007), "the player takes the next id");
 }
 
 #[test]

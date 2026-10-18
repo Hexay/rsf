@@ -1,0 +1,233 @@
+//! The `.map` splat, biome and topology layers with `TerrainMeta`'s queries. Every layer is
+//! plane-major `(plane * res + z) * res + x` (`TerrainMap.FromByteArray` is a raw copy), and the
+//! resolution (`alphamapResolution`) is recovered from the byte length.
+
+use rustmap_format::layers::biome_planes;
+
+use crate::Error;
+
+/// `TerrainBiomeMap.num`: `TerrainBiome.COUNT`. A pre-jungle 4-plane layer leaves plane 4 zero.
+pub const BIOME_PLANES: usize = 5;
+/// `TerrainSplatMap.num`: `TerrainSplat.COUNT` (the procgen config's eight splats).
+pub const SPLAT_PLANES: usize = 8;
+
+/// port: TerrainMap.Index
+pub fn index(res: usize, normalized: f32) -> usize {
+    ((normalized * res as f32) as i32).clamp(0, res as i32 - 1) as usize
+}
+
+/// port: BitUtility.Byte2Float
+fn byte_to_float(b: i32) -> f32 {
+    b as f32 * 0.003_921_569
+}
+
+/// `Mathf.IsPowerOfTwo`, restricted to masks `TypeToIndex` can resolve.
+fn single_bit(mask: i32) -> Option<usize> {
+    (mask > 0 && mask & (mask - 1) == 0).then(|| mask.trailing_zeros() as usize)
+}
+
+#[derive(Debug, Clone)]
+pub struct TopologyMap {
+    res: usize,
+    data: Vec<i32>,
+}
+
+impl TopologyMap {
+    pub fn new(res: usize, data: Vec<i32>) -> Option<Self> {
+        (res > 0 && data.len() == res * res).then_some(Self { res, data })
+    }
+
+    /// The "topology" layer: one little-endian `int` per texel.
+    pub fn from_layer(bytes: &[u8]) -> Option<Self> {
+        let grid = rustmap_format::Grid::new(bytes, 1, 4)?;
+        let data = bytes
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|b| i32::from_le_bytes(*b))
+            .collect();
+        Self::new(grid.res, data)
+    }
+
+    pub fn res(&self) -> usize {
+        self.res
+    }
+
+    /// port: TerrainTopologyMap.GetTopology(int,int)
+    pub fn topology_at(&self, x: usize, z: usize) -> i32 {
+        self.data[z * self.res + x]
+    }
+
+    /// port: TerrainTopologyMap.GetTopology(float,float)
+    pub fn topology(&self, norm_x: f32, norm_z: f32) -> i32 {
+        self.topology_at(index(self.res, norm_x), index(self.res, norm_z))
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct BiomeMap {
+    res: usize,
+    data: Vec<u8>,
+}
+
+impl BiomeMap {
+    /// `data` holds up to [`BIOME_PLANES`] planes of `res * res`; missing planes are zero.
+    pub fn new(res: usize, mut data: Vec<u8>) -> Option<Self> {
+        let plane = res * res;
+        if res == 0 || !data.len().is_multiple_of(plane) || data.len() > BIOME_PLANES * plane {
+            return None;
+        }
+        data.resize(BIOME_PLANES * plane, 0);
+        Some(Self { res, data })
+    }
+
+    pub fn from_layer(bytes: &[u8]) -> Option<Self> {
+        let (_, res) = biome_planes(bytes.len())?;
+        Self::new(res, bytes.to_vec())
+    }
+
+    fn texel(&self, plane: usize, x: usize, z: usize) -> u8 {
+        self.data[(plane * self.res + z) * self.res + x]
+    }
+
+    /// port: TerrainBiomeMap.GetBiomeMaxIndex(int,int,int) — ties go to the later plane, so an
+    /// all-zero texel reports the last plane in `mask`.
+    pub fn max_index_at(&self, x: usize, z: usize, mask: i32) -> usize {
+        let mut best = 0u8;
+        let mut result = 0;
+        for i in 0..BIOME_PLANES {
+            if (1 << i) & mask != 0 && self.texel(i, x, z) >= best {
+                best = self.texel(i, x, z);
+                result = i;
+            }
+        }
+        result
+    }
+
+    /// port: TerrainBiomeMap.GetBiomeMaxType(float,float,int)
+    pub fn max_type(&self, norm_x: f32, norm_z: f32, mask: i32) -> i32 {
+        let (x, z) = (index(self.res, norm_x), index(self.res, norm_z));
+        1 << self.max_index_at(x, z, mask)
+    }
+
+    /// port: TerrainBiomeMap.GetBiome(int,int,int)
+    pub fn biome_at(&self, x: usize, z: usize, mask: i32) -> f32 {
+        if let Some(i) = single_bit(mask) {
+            return if i < BIOME_PLANES {
+                byte_to_float(i32::from(self.texel(i, x, z)))
+            } else {
+                0.0
+            };
+        }
+        let sum: i32 = (0..BIOME_PLANES)
+            .filter(|i| (1 << i) & mask != 0)
+            .map(|i| i32::from(self.texel(i, x, z)))
+            .sum();
+        byte_to_float(sum).clamp(0.0, 1.0)
+    }
+
+    /// port: TerrainBiomeMap.GetBiome(float,float,int)
+    pub fn biome(&self, norm_x: f32, norm_z: f32, mask: i32) -> f32 {
+        self.biome_at(index(self.res, norm_x), index(self.res, norm_z), mask)
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct SplatMap {
+    res: usize,
+    data: Vec<u8>,
+}
+
+impl SplatMap {
+    pub fn new(res: usize, data: Vec<u8>) -> Option<Self> {
+        (res > 0 && data.len() == SPLAT_PLANES * res * res).then_some(Self { res, data })
+    }
+
+    pub fn from_layer(bytes: &[u8]) -> Option<Self> {
+        let grid = rustmap_format::Grid::new(bytes, SPLAT_PLANES, 1)?;
+        Self::new(grid.res, bytes.to_vec())
+    }
+
+    fn texel(&self, plane: usize, x: usize, z: usize) -> u8 {
+        self.data[(plane * self.res + z) * self.res + x]
+    }
+
+    /// port: TerrainSplatMap.GetSplat(int,int,int) — a single unknown bit (vanilla throws) is 0.
+    pub fn splat_at(&self, x: usize, z: usize, mask: i32) -> f32 {
+        if let Some(i) = single_bit(mask) {
+            return if i < SPLAT_PLANES {
+                byte_to_float(i32::from(self.texel(i, x, z)))
+            } else {
+                0.0
+            };
+        }
+        let sum: i32 = (0..SPLAT_PLANES)
+            .filter(|i| (1 << i) & mask != 0)
+            .map(|i| i32::from(self.texel(i, x, z)))
+            .sum();
+        byte_to_float(sum).clamp(0.0, 1.0)
+    }
+
+    /// port: TerrainSplatMap.GetSplat(float,float,int) — bilinear over texel corners (`res - 1`).
+    pub fn splat(&self, norm_x: f32, norm_z: f32, mask: i32) -> f32 {
+        let last = self.res - 1;
+        let fx = norm_x * last as f32;
+        let fz = norm_z * last as f32;
+        let x0 = (fx as i32).clamp(0, last as i32) as usize;
+        let z0 = (fz as i32).clamp(0, last as i32) as usize;
+        let (x1, z1) = ((x0 + 1).min(last), (z0 + 1).min(last));
+        let lerp = |a: f32, b: f32, t: f32| a + (b - a) * t.clamp(0.0, 1.0);
+        let tx = fx - x0 as f32;
+        let a = lerp(self.splat_at(x0, z0, mask), self.splat_at(x1, z0, mask), tx);
+        let b = lerp(self.splat_at(x0, z1, mask), self.splat_at(x1, z1, mask), tx);
+        lerp(a, b, fz - z0 as f32)
+    }
+
+    /// port: TerrainSplatMap.GetSplatMaxIndex(int,int,int)
+    pub fn max_index_at(&self, x: usize, z: usize, mask: i32) -> usize {
+        let mut best = 0u8;
+        let mut result = 0;
+        for i in 0..SPLAT_PLANES {
+            if (1 << i) & mask != 0 && self.texel(i, x, z) >= best {
+                best = self.texel(i, x, z);
+                result = i;
+            }
+        }
+        result
+    }
+
+    /// port: TerrainSplatMap.GetSplatMaxType(float,float,int)
+    pub fn max_type(&self, norm_x: f32, norm_z: f32, mask: i32) -> i32 {
+        let (x, z) = (index(self.res, norm_x), index(self.res, norm_z));
+        1 << self.max_index_at(x, z, mask)
+    }
+}
+
+/// `TerrainMeta`'s topology/biome/splat maps plus the world size they normalise against.
+#[derive(Debug, Clone)]
+pub struct TerrainLayers {
+    pub size: f32,
+    pub topology: TopologyMap,
+    pub biome: BiomeMap,
+    pub splat: SplatMap,
+}
+
+impl TerrainLayers {
+    pub fn from_map(map: &rustmap_format::Map) -> Result<Self, Error> {
+        let layer = |name: &str| {
+            map.layer(name)
+                .ok_or_else(|| format!("map has no {name} layer"))
+        };
+        Ok(Self {
+            size: map.world.size as f32,
+            topology: TopologyMap::from_layer(layer("topology")?).ok_or("bad topology layer")?,
+            biome: BiomeMap::from_layer(layer("biome")?).ok_or("bad biome layer")?,
+            splat: SplatMap::from_layer(layer("splat")?).ok_or("bad splat layer")?,
+        })
+    }
+
+    /// port: TerrainMeta.NormalizeX
+    pub fn normalize(&self, v: f32) -> f32 {
+        (v + self.size * 0.5) / self.size
+    }
+}

@@ -49,6 +49,11 @@ pub struct ServerConfig {
     pub save: Option<PathBuf>,
     /// `rsf.truth <dir>` (`out/truth/25675327`): the truth dump's items.json and entities.json.
     pub truth: PathBuf,
+    /// `rsf.colliders <path>` (`out/physics/25675327/colliders.bin`, `task physics:bake`): prefab
+    /// colliders; `none` runs on the terrain alone.
+    pub colliders: Option<PathBuf>,
+    /// `rsf.moderators id,id,…`: SteamIDs with auth level 1 (vanilla's users.cfg `moderatorid`).
+    pub moderators: Vec<u64>,
 }
 
 impl ServerConfig {
@@ -74,6 +79,8 @@ impl ServerConfig {
             query_port: 0,
             save: None,
             truth: PathBuf::from("out/truth/25675327"),
+            colliders: Some(PathBuf::from("out/physics/25675327/colliders.bin")),
+            moderators: Vec::new(),
         }
     }
 
@@ -118,6 +125,16 @@ impl ServerConfig {
                 "rsf.query" => cfg.query = flag()?,
                 "rsf.save" => cfg.save = Some(value.into()),
                 "rsf.truth" => cfg.truth = value.into(),
+                "rsf.moderators" => {
+                    cfg.moderators = value
+                        .split(',')
+                        .map(|s| s.trim().parse())
+                        .collect::<Result<_, _>>()
+                        .map_err(|e| bad(&e))?
+                }
+                "rsf.colliders" => {
+                    cfg.colliders = (!value.eq_ignore_ascii_case("none")).then(|| value.into())
+                }
                 _ => return Err(format!("unknown setting {name}")),
             }
         }

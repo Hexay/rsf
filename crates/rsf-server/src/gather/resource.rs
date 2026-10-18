@@ -1,0 +1,195 @@
+//! `ResourceEntity` (trees, ore nodes): health tracking the dispenser, `DoGather`, death.
+
+use bevy_ecs::prelude::*;
+
+use super::dispenser::Dispenser;
+use super::give::{GiveReason, create, give_split};
+use super::{ore, tree};
+use crate::combat::damage;
+use crate::combat::hit::HitInfo;
+use crate::entity::bounds::position;
+use crate::entity::held::{owner_item_lose_condition, send_punch};
+use crate::entity::{Networkable, kill};
+use crate::sim::SimRng;
+use crate::truth::{ItemDefinitions, PrefabInfo, Prefabs, Protections};
+
+/// `ResourceEntity.health` / `isKilled`.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct Resource {
+    pub health: f32,
+    pub killed: bool,
+}
+
+fn info(world: &World, e: Entity) -> Option<PrefabInfo> {
+    let id = world.get::<Networkable>(e)?.prefab_id;
+    world.resource::<Prefabs>().get(id).cloned()
+}
+
+/// `ResourceEntity.MaxHealth` (`startHealth`).
+pub fn max_health(world: &World, e: Entity) -> f32 {
+    info(world, e).and_then(|p| p.start_health).unwrap_or(0.0)
+}
+
+/// port: ResourceEntity.ServerInit — full health (a staged resource from disk restarts there,
+/// StagedResourceEntity.Load), the dispenser initialised; trees and ores get their minigame state.
+pub fn server_init(world: &mut World, e: Entity) {
+    let Some(p) = info(world, e).filter(|p| p.is("ResourceEntity")) else {
+        return;
+    };
+    let health = p.start_health.unwrap_or(0.0);
+    let mut ent = world.entity_mut(e);
+    ent.insert(Resource {
+        health,
+        killed: false,
+    });
+    let dispenser = p
+        .components
+        .dispenser
+        .as_ref()
+        .and_then(|d| Dispenser::new(d, world.resource::<ItemDefinitions>()));
+    if let Some(d) = dispenser {
+        world.entity_mut(e).insert(d);
+    }
+    if p.is("TreeEntity") {
+        tree::server_init(world, e);
+    } else if p.is("OreResourceEntity") {
+        world.entity_mut(e).insert(ore::OreState::default());
+    }
+}
+
+/// `BaseEntity.OnAttacked` for a resource: the tree and ore overrides, else ResourceEntity's.
+pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
+    let Some(p) = self::info(world, e) else {
+        return;
+    };
+    if p.is("TreeEntity") {
+        tree::on_attacked(world, e, info);
+    } else if p.is("OreResourceEntity") {
+        ore::on_attacked(world, e, info);
+    } else {
+        base_on_attacked(world, e, info);
+    }
+}
+
+/// port: ResourceEntity.OnAttacked — the dispenser gathers (a gathering tool's hit then does no
+/// damage of its own); otherwise protection-scaled damage. No `server.meleedamage`, no network
+/// update: a tree's health is disk-only, an ore networks its stage (`ore`).
+pub fn base_on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
+    if world.get::<Resource>(e).is_none_or(|r| r.killed) {
+        return;
+    }
+    if world.get::<Dispenser>(e).is_some() {
+        do_gather(world, e, info);
+    }
+    if info.did_gather {
+        return;
+    }
+    let protection = self::info(world, e)
+        .and_then(|p| p.fields.resource.and_then(|r| r.base_protection))
+        .and_then(|n| world.resource::<Protections>().get(&n).copied());
+    if let Some(p) = protection {
+        p.scale(&mut info.damage_types.0);
+    }
+    let total = info.damage_types.total();
+    let Some(mut r) = world.get_mut::<Resource>(e) else {
+        return;
+    };
+    r.health -= total;
+    if r.health <= 0.0 {
+        on_died(world, e, info);
+    } else {
+        super::stage::on_health_changed(world, e);
+    }
+}
+
+/// port: ResourceEntity.OnDied — trees fall first (`tree::on_died`); the rest is `Kill()`.
+fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
+    if self::info(world, e).is_some_and(|p| p.is("TreeEntity")) {
+        return tree::on_died(world, e, info);
+    }
+    if self::info(world, e).is_some_and(|p| p.is("OreResourceEntity")) {
+        ore::cleanup_bonus(world, e);
+    }
+    if let Some(mut r) = world.get_mut::<Resource>(e) {
+        r.killed = true;
+    }
+    kill::kill(world, e);
+}
+
+/// port: ResourceDispenser.DoGather — the tool's `GatherPropertyEntry` for this resource type
+/// (gather damage × `gatherScale`), its punch and condition loss, the resources given, then
+/// the fraction taken applied back as one Generic hit (the finish bonus when emptied).
+fn do_gather(world: &mut World, e: Entity, info: &mut HitInfo) {
+    if !info.can_gather || info.did_gather {
+        return;
+    }
+    let Some(d) = world.get::<Dispenser>(e).cloned() else {
+        return;
+    };
+    let melee = info
+        .weapon
+        .and_then(|w| world.get::<Networkable>(w))
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .and_then(|p| p.fields.melee.clone());
+    let (gather_damage, destroy_fraction) = match (&melee, info.weapon) {
+        (Some(m), Some(weapon)) => {
+            let entry = m.gathering[d.gather_type as usize];
+            let dmg = entry.gather_damage * info.gather_scale;
+            if dmg == 0.0 {
+                return;
+            }
+            let (x, y) = {
+                let mut rng = world.resource_mut::<SimRng>();
+                (rng.range(0.5, 1.0), rng.range(-0.25, -0.5))
+            };
+            let punch = rsf_physics::v3(x, y, 0.0) * -30.0 * (entry.condition_lost / 6.0);
+            send_punch(world, weapon, punch, 0.05);
+            if owner_item_lose_condition(world, weapon, entry.condition_lost) {
+                return;
+            }
+            info.did_gather = true;
+            (dmg, entry.destroy_fraction)
+        }
+        _ => (info.damage_types.total(), 0.5),
+    };
+    let health = world.get::<Resource>(e).map_or(0.0, |r| r.health);
+    let max = max_health(world, e);
+    let before = d.fraction_remaining;
+    let mut d = d;
+    let given = world.resource_scope(|_, mut rng: Mut<SimRng>| {
+        d.give_resources(&mut rng, gather_damage, destroy_fraction, health, max)
+    });
+    let player = info.initiator;
+    if let (Some(player), Some((itemid, n))) = (player, given)
+        && let Some(item) = create(world, itemid, n)
+    {
+        give_split(world, player, item, GiveReason::ResourceHarvested);
+    }
+    let damage = if d.fraction_remaining <= 0.0 {
+        if info.did_gather && destroy_fraction < d.max_destroy_fraction_for_finish_bonus {
+            ore::finish_bonus_assigned(world, e);
+            for (itemid, n) in d.finish_bonus(1.0 - destroy_fraction) {
+                if let (Some(p), Some(item)) = (player, create(world, itemid, n)) {
+                    give_split(world, p, item, GiveReason::ResourceHarvested);
+                }
+            }
+        }
+        max
+    } else {
+        ((f64::from(before) - f64::from(d.fraction_remaining)) * f64::from(max)) as f32
+    };
+    world.entity_mut(e).insert(d);
+    let at = position(world, e).unwrap_or_default();
+    let mut hit = HitInfo::new_damage(
+        info.initiator,
+        e,
+        damage::GENERIC,
+        damage,
+        at,
+        info.point_start,
+    );
+    hit.gather_scale = 0.0;
+    hit.point_end = info.point_end;
+    hit.weapon = info.weapon;
+    on_attacked(world, e, &mut hit);
+}

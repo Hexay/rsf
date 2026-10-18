@@ -5,17 +5,17 @@
 use std::collections::{HashMap, HashSet};
 
 use bevy_ecs::prelude::*;
-use rsf_net::{NetReader, Payload, RpcMessage};
+use rsf_net::{NetReader, RpcMessage};
 use rsf_proto::Message;
 use rsf_proto::generated::protobuf::MapNoteList;
 
-use super::groups::SubscriberIndex;
 use super::loading::send_respawn_options;
 use super::player::Player;
 use super::rpc_inventory;
+use super::time_average::TimeAverage;
 use super::trees::{self, TreeManager};
-use super::{NetId, NetIndex, Networkable, rpc};
-use crate::net::{ConnId, Outbox};
+use super::{Networkable, rpc};
+use crate::net::Outbox;
 use crate::sim::SimTime;
 
 pub mod ids {
@@ -42,9 +42,7 @@ const IGNORED: &[(u32, &str)] = &[
         1_552_640_099,
         "BroadcastSignalFromClient (held entity signal)",
     ),
-    (4_088_326_849, "PlayerAttack (melee hit)"),
     (1_872_774_636, "DoPlace (planner/deployable)"),
-    (2_778_075_470, "Pickup (world item)"),
     (
         232_075_937,
         "RPC_RequestQualityUpdate (GrowableEntity quality)",
@@ -55,27 +53,6 @@ const IGNORED: &[(u32, &str)] = &[
 /// RPC ids already noted in the log.
 #[derive(Resource, Debug, Default)]
 pub struct RpcNotes(HashSet<u32>);
-
-/// port: Network.TimeAverageValueData — a per-second rate that blends the previous second in.
-#[derive(Debug, Clone, Copy, Default)]
-struct TimeAverage {
-    refresh: f64,
-    prev: u64,
-    next: u64,
-}
-
-impl TimeAverage {
-    fn calculate(&mut self, now: f64) -> u64 {
-        let mut dt = now - self.refresh;
-        if dt >= 1.0 {
-            self.prev = (self.next as f64 / dt + 0.5) as u64;
-            self.next = 0;
-            self.refresh = now;
-            dt = 0.0;
-        }
-        (self.prev as f64 * (1.0 - dt)) as u64 + self.next
-    }
-}
 
 /// `BasePlayer.rpcHistory`.
 #[derive(Component, Debug, Default)]
@@ -95,28 +72,8 @@ impl From<rsf_net::NetError> for RpcError {
     }
 }
 
-/// port: ServerMgr.OnRPCMessage — an unknown target or a connection without a player is
-/// dropped; failures are the caller's kick.
-pub fn on_rpc_message(world: &mut World, conn: ConnId, data: &[u8]) -> Result<(), RpcError> {
-    let msg = RpcMessage::decode(data)?;
-    let Some(&target) = world.resource::<NetIndex>().0.get(&NetId(msg.entity)) else {
-        return Ok(());
-    };
-    let Some(&player) = world.resource::<SubscriberIndex>().0.get(&conn) else {
-        return Ok(());
-    };
-    if target == player && on_player_rpc(world, player, &msg)? {
-        return Ok(());
-    }
-    if target != player && on_entity_rpc(world, player, target, &msg) {
-        return Ok(());
-    }
-    note_once(world, msg.name_id);
-    Ok(())
-}
-
-/// The `OnRpcMessage` of entities other than the sender's player. `false` when unhandled.
-fn on_entity_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> bool {
+/// The world-entity RPCs of the entity layer (the tree manager's). `false` when unhandled.
+pub fn on_entity_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> bool {
     let target_id = world.get::<Networkable>(target).map(|n| n.id);
     let tree_manager = world.get_resource::<TreeManager>().and_then(|t| t.entity);
     match msg.name_id {
@@ -133,7 +90,7 @@ fn on_entity_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMes
 
 /// port: BasePlayer.OnRpcMessage — the handlers a join needs, each `FromOwner` (the target is
 /// the sender's player). `false` when M1 has no handler.
-fn on_player_rpc(world: &mut World, e: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
+pub fn on_player_rpc(world: &mut World, e: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
     match msg.name_id {
         rpc_inventory::MOVE_ITEM => rpc_inventory::move_item(world, e, &msg.args)
             .map_err(|_| RpcError::InHandler("MoveItem"))?,
@@ -173,7 +130,7 @@ fn on_player_rpc(world: &mut World, e: Entity, msg: &RpcMessage) -> Result<bool,
 }
 
 /// port: BaseEntity.RPC_Server.CallsPerSecond.Test → TimeAverageValueLookup.TryIncrement
-fn calls_per_second(world: &mut World, e: Entity, id: u32, limit: u64) -> bool {
+pub fn calls_per_second(world: &mut World, e: Entity, id: u32, limit: u64) -> bool {
     let now = f64::from(world.resource::<SimTime>().seconds());
     if world.get::<RpcHistory>(e).is_none() {
         world.entity_mut(e).insert(RpcHistory::default());
@@ -183,20 +140,14 @@ fn calls_per_second(world: &mut World, e: Entity, id: u32, limit: u64) -> bool {
     };
     match history.0.get_mut(&id) {
         None => {
-            history.0.insert(
-                id,
-                TimeAverage {
-                    next: 1,
-                    ..Default::default()
-                },
-            );
+            history.0.insert(id, TimeAverage::once());
             true
         }
         Some(v) => {
             if v.calculate(now) >= limit {
                 return false;
             }
-            v.next += 1;
+            v.increment();
             true
         }
     }
@@ -219,7 +170,7 @@ fn send_markers_to_client(world: &mut World, e: Entity) {
     rpc::client_rpc(&mut out, conn, id, rpc::CLIENT_RECEIVE_MARKERS, args);
 }
 
-fn note_once(world: &mut World, id: u32) {
+pub fn note_once(world: &mut World, id: u32) {
     if !world.get_resource_or_init::<RpcNotes>().0.insert(id) {
         return;
     }

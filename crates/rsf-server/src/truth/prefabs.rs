@@ -27,6 +27,16 @@ pub struct PrefabInfo {
     pub only_throw_as_projectile: bool,
     /// `BushEntity.globalBillboard` (field default true).
     pub global_billboard: bool,
+    /// `BaseEntity.bounds` (components.json).
+    pub bounds: Option<rsf_physics::vanilla::Bounds>,
+    /// `BaseNetworkable.networkRange` ("Small"/"Medium"/"Large"; components.json).
+    pub network_range: Option<String>,
+    /// `BaseEntity.impactEffect` (components.json): the entity's own impact particle.
+    pub impact_effect: Option<String>,
+    /// The serialized fields gameplay code reads (`truth::fields`).
+    pub fields: super::fields::Fields,
+    /// Components besides the entity (components.json).
+    pub components: super::components::Components,
 }
 
 impl PrefabInfo {
@@ -52,7 +62,7 @@ struct Raw {
     #[serde(rename = "typeChain", default)]
     chain: Vec<String>,
     #[serde(default)]
-    fields: RawFields,
+    fields: serde_json::Value,
 }
 
 #[derive(Deserialize, Default)]
@@ -86,21 +96,26 @@ impl Prefabs {
         let raw: Vec<Raw> =
             serde_json::from_str(json).map_err(|e| format!("entities.json: {e}"))?;
         Ok(Self::new(raw.into_iter().map(|r| {
+            let fields: RawFields = serde_json::from_value(r.fields.clone()).unwrap_or_default();
             PrefabInfo {
-                hand_bone: r
-                    .fields
+                hand_bone: fields
                     .hand_bone
                     .as_deref()
                     .and_then(|b| pool.get(&b.to_ascii_lowercase()).copied()),
-                can_throw_as_projectile: r.fields.can_throw_as_projectile,
-                only_throw_as_projectile: r.fields.only_throw_as_projectile,
-                global_billboard: r.fields.global_billboard.unwrap_or(true),
+                can_throw_as_projectile: fields.can_throw_as_projectile,
+                only_throw_as_projectile: fields.only_throw_as_projectile,
+                global_billboard: fields.global_billboard.unwrap_or(true),
                 id: r.prefab_id,
                 path: r.path,
+                bounds: None,
+                network_range: None,
+                impact_effect: None,
+                fields: super::fields::Fields::parse(&r.fields, &r.chain),
+                components: Default::default(),
                 type_name: r.type_name,
                 chain: r.chain,
-                start_health: r.fields.start_health.as_ref().and_then(float),
-                smelt_speed: r.fields.smelt_speed.as_ref().and_then(float),
+                start_health: fields.start_health.as_ref().and_then(float),
+                smelt_speed: fields.smelt_speed.as_ref().and_then(float),
             }
         })))
     }
@@ -116,6 +131,14 @@ impl Prefabs {
 
     pub fn get(&self, id: u32) -> Option<&PrefabInfo> {
         self.by_id.get(&id)
+    }
+
+    pub fn get_mut(&mut self, id: u32) -> Option<&mut PrefabInfo> {
+        self.by_id.get_mut(&id)
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = &PrefabInfo> {
+        self.by_id.values()
     }
 
     pub fn id_of(&self, path: &str) -> Option<u32> {

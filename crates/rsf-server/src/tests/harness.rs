@@ -39,7 +39,7 @@ impl Harness {
     pub fn with(f: impl FnOnce(&mut ServerConfig)) -> Self {
         let content = Content {
             truth: synthetic_truth(),
-            save: None,
+            ..Default::default()
         };
         Self::with_content(f, content)
     }

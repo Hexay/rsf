@@ -1,0 +1,222 @@
+//! The serialized prefab fields the gather loop reads, typed out of entities.json `fields`
+//! (melee weapons, resources, collectibles, storage/loot containers). Absent fields take the C#
+//! field initializer's value.
+
+use serde_json::Value;
+
+/// `Rust.DamageType` count (`LAST`, damagetypes.json).
+pub const DAMAGE_TYPES: usize = 28;
+
+/// `Rust.DamageType` by name.
+pub fn damage_type(name: &str) -> Option<usize> {
+    const NAMES: [&str; DAMAGE_TYPES] = [
+        "Generic",
+        "Hunger",
+        "Thirst",
+        "Cold",
+        "Drowned",
+        "Heat",
+        "Bleeding",
+        "Poison",
+        "Suicide",
+        "Bullet",
+        "Slash",
+        "Blunt",
+        "Fall",
+        "Radiation",
+        "Bite",
+        "Stab",
+        "Explosion",
+        "RadiationExposure",
+        "ColdExposure",
+        "Decay",
+        "ElectricShock",
+        "Arrow",
+        "AntiVehicle",
+        "Collision",
+        "Fun_Water",
+        "BeeSting",
+        "Paintball",
+        "Cannon",
+    ];
+    NAMES.iter().position(|n| *n == name)
+}
+
+/// `ResourceDispenser.GatherPropertyEntry`.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct GatherEntry {
+    pub gather_damage: f32,
+    pub destroy_fraction: f32,
+    pub condition_lost: f32,
+}
+
+/// `BaseMelee` + `AttackEntity` fields.
+#[derive(Debug, Clone, Default)]
+pub struct MeleeFields {
+    pub max_distance: f32,
+    pub repeat_delay: f32,
+    pub deploy_delay: f32,
+    pub heart_stress: f32,
+    /// `damageTypes`: (DamageType, amount).
+    pub damage_types: Vec<(usize, f32)>,
+    /// `gathering`: Tree, Ore, Flesh (`ResourceDispenser.GatherType` order).
+    pub gathering: [GatherEntry; 3],
+    pub strike_fx: Option<String>,
+}
+
+/// `ResourceEntity` / `TreeEntity` / `OreResourceEntity` fields.
+#[derive(Debug, Clone, Default)]
+pub struct ResourceFields {
+    pub base_protection: Option<String>,
+    pub has_bonus_game: bool,
+    pub fall_on_died: bool,
+    pub fall_duration: f32,
+    pub use_hotspot_minigame: bool,
+    pub height_offset: f32,
+    pub bonus_prefab: Option<String>,
+    pub finish_effect: Option<String>,
+    pub bonus_fail_effect: Option<String>,
+}
+
+/// `CollectibleEntity` fields: `itemList` as (shortname, amount, ignoreInTutorial).
+#[derive(Debug, Clone, Default)]
+pub struct CollectibleFields {
+    pub items: Vec<(String, f32, bool)>,
+    pub pickup_effect: Option<String>,
+}
+
+/// `StorageContainer` / `LootContainer` / `BaseCombatEntity` fields.
+#[derive(Debug, Clone, Default)]
+pub struct StorageFields {
+    pub is_lootable: bool,
+    pub inventory_slots: i32,
+    pub panel_name: String,
+    pub loot_definition: Option<String>,
+    pub max_definitions_to_spawn: i32,
+    pub scrap_amount: i32,
+    pub destroy_on_empty: bool,
+    pub drops_loot: bool,
+    pub block_player_item_input: bool,
+    pub base_protection: Option<String>,
+    pub sends_hit_notification: bool,
+    pub sends_melee_hit_notification: bool,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Fields {
+    pub melee: Option<MeleeFields>,
+    pub resource: Option<ResourceFields>,
+    pub collectible: Option<CollectibleFields>,
+    pub storage: Option<StorageFields>,
+    /// `OreHotSpot.finishEffect` (and the resources' own, see `ResourceFields`).
+    pub finish_effect: Option<String>,
+}
+
+fn f(v: &Value, key: &str, default: f32) -> f32 {
+    match v.get(key) {
+        Some(Value::Number(n)) => n.as_f64().map_or(default, |x| x as f32),
+        Some(Value::String(s)) => s.parse().unwrap_or(default),
+        _ => default,
+    }
+}
+
+fn b(v: &Value, key: &str, default: bool) -> bool {
+    v.get(key).and_then(Value::as_bool).unwrap_or(default)
+}
+
+fn s(v: &Value, key: &str) -> Option<String> {
+    v.get(key)
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+}
+
+/// `"LootSpawn:LootSpawn.Barrel"` → `LootSpawn.Barrel`; `"item:wood"` → `wood`.
+pub fn ref_name(r: &str) -> &str {
+    r.split_once(':').map_or(r, |(_, n)| n)
+}
+
+fn gather(v: &Value, key: &str) -> GatherEntry {
+    v.get("gathering")
+        .and_then(|g| g.get(key))
+        .map(|e| GatherEntry {
+            gather_damage: f(e, "gatherDamage", 0.0),
+            destroy_fraction: f(e, "destroyFraction", 0.0),
+            condition_lost: f(e, "conditionLost", 0.0),
+        })
+        .unwrap_or_default()
+}
+
+impl Fields {
+    /// `chain` is the prefab's type chain; each block parses only for types that declare it.
+    pub fn parse(v: &Value, chain: &[String]) -> Self {
+        let is = |t: &str| chain.iter().any(|c| c == t);
+        let melee = is("BaseMelee").then(|| MeleeFields {
+            max_distance: f(v, "maxDistance", 1.5),
+            repeat_delay: f(v, "repeatDelay", 0.5),
+            deploy_delay: f(v, "deployDelay", 1.0),
+            heart_stress: f(v, "heartStress", 0.5),
+            damage_types: v
+                .get("damageTypes")
+                .and_then(Value::as_array)
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|d| {
+                            let t = damage_type(d.get("type")?.as_str()?)?;
+                            Some((t, f(d, "amount", 0.0)))
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
+            gathering: [gather(v, "Tree"), gather(v, "Ore"), gather(v, "Flesh")],
+            strike_fx: s(v, "strikeFX"),
+        });
+        let resource = is("ResourceEntity").then(|| ResourceFields {
+            base_protection: s(v, "baseProtection").map(|p| ref_name(&p).to_owned()),
+            has_bonus_game: b(v, "hasBonusGame", true),
+            fall_on_died: b(v, "fallOnDied", true),
+            fall_duration: f(v, "fallDuration", 1.5),
+            use_hotspot_minigame: b(v, "useHotspotMinigame", true),
+            height_offset: f(v, "heightOffset", 0.0),
+            bonus_prefab: s(v, "bonusPrefab"),
+            finish_effect: s(v, "finishEffect"),
+            bonus_fail_effect: s(v, "bonusFailEffect"),
+        });
+        let collectible = is("CollectibleEntity").then(|| CollectibleFields {
+            items: v
+                .get("itemList")
+                .and_then(Value::as_array)
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|i| {
+                            let def = ref_name(i.get("itemDef")?.as_str()?).to_owned();
+                            Some((def, f(i, "amount", 0.0), b(i, "ignoreInTutorial", false)))
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
+            pickup_effect: s(v, "pickupEffect"),
+        });
+        let storage = is("StorageContainer").then(|| StorageFields {
+            is_lootable: b(v, "isLootable", true),
+            inventory_slots: f(v, "inventorySlots", 6.0) as i32,
+            panel_name: s(v, "panelName").unwrap_or_else(|| "generic".into()),
+            loot_definition: s(v, "lootDefinition").map(|p| ref_name(&p).to_owned()),
+            max_definitions_to_spawn: f(v, "maxDefinitionsToSpawn", 0.0) as i32,
+            scrap_amount: f(v, "scrapAmount", 0.0) as i32,
+            destroy_on_empty: b(v, "destroyOnEmpty", true),
+            drops_loot: b(v, "dropsLoot", true),
+            block_player_item_input: b(v, "BlockPlayerItemInput", false),
+            base_protection: s(v, "baseProtection").map(|p| ref_name(&p).to_owned()),
+            sends_hit_notification: b(v, "sendsHitNotification", false),
+            sends_melee_hit_notification: b(v, "sendsMeleeHitNotification", false),
+        });
+        Self {
+            melee,
+            resource,
+            collectible,
+            storage,
+            finish_effect: s(v, "finishEffect"),
+        }
+    }
+}

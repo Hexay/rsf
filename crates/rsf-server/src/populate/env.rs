@@ -1,0 +1,49 @@
+//! The physics world and heightmap as the spawn populations see them (`spawn::SpawnWorld`).
+
+use crate::math::Vec3;
+use crate::physics::Physics;
+use crate::spawn::SpawnWorld;
+use crate::world::layers::TerrainLayers;
+
+pub struct Env<'a> {
+    pub phys: &'a Physics,
+    pub layers: &'a TerrainLayers,
+}
+
+impl SpawnWorld for Env<'_> {
+    fn layers(&self) -> &TerrainLayers {
+        self.layers
+    }
+
+    fn height(&self, x: f32, z: f32) -> f32 {
+        self.phys.world.terrain_height(x, z)
+    }
+
+    fn normal(&self, x: f32, z: f32) -> Vec3 {
+        self.phys.world.terrain_normal(x, z).into()
+    }
+
+    /// port: TerrainHeightMap.GetSlope01 — the normal's angle from up over 90°.
+    fn slope01(&self, x: f32, z: f32) -> f32 {
+        let n = self.phys.world.terrain_normal(x, z);
+        n.y.clamp(-1.0, 1.0).acos().to_degrees() / 90.0
+    }
+
+    fn placement_cast(&self, origin: Vec3, dist: f32, radius: f32, mask: u32) -> Option<(f32, u8)> {
+        let filter = rsf_physics::QueryFilter::mask(mask as i32);
+        let down = rsf_physics::v3(0.0, -1.0, 0.0);
+        let hit = if radius == 0.0 {
+            self.phys.world.raycast(origin.into(), down, dist, &filter)
+        } else {
+            self.phys
+                .world
+                .spherecast(origin.into(), down, radius, dist, &filter)
+        }?;
+        Some((hit.point.y, hit.layer))
+    }
+
+    fn check_sphere(&self, pos: Vec3, radius: f32, mask: u32) -> bool {
+        let filter = rsf_physics::QueryFilter::mask(mask as i32);
+        self.phys.world.check_sphere(pos.into(), radius, &filter)
+    }
+}

@@ -70,6 +70,10 @@ pub fn add_schedules(world: &mut World) {
         (
             dispatch::on_network_message,
             auth::auth_poll,
+            crate::entity::antihack::antihack_frame,
+            housekeeping::apply_pending_kicks,
+            crate::gather::invoke::run_invokes,
+            crate::loot::panel::loot_tick,
             network::send_network_positions,
             trees::send_pending_trees,
         )
@@ -92,7 +96,14 @@ pub fn add_schedules(world: &mut World) {
     );
 
     let mut hk = Schedule::new(Housekeeping);
-    hk.add_systems((housekeeping::kick_unresponsive, housekeeping::log_status).chain());
+    hk.add_systems(
+        (
+            housekeeping::kick_unresponsive,
+            housekeeping::log_status,
+            crate::populate::spawn_tick,
+        )
+            .chain(),
+    );
 
     let mut schedules = world.get_resource_or_init::<Schedules>();
     schedules.insert(inbound);

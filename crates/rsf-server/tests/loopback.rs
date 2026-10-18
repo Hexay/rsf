@@ -56,6 +56,7 @@ fn raw_client_joins_over_loopback() {
     let map = write_synthetic_map(&dir, 1000, SEED).unwrap();
     let mut cfg = ServerConfig::new(map);
     cfg.truth = rsf_server::testing::write_synthetic_truth(&dir.join("truth")).unwrap();
+    cfg.colliders = None;
     cfg.bind = "127.0.0.1:0".parse().unwrap();
     let server = RunningServer::spawn(cfg, Box::new(DevAuth::default())).unwrap();
     let addr = server.local_addr();
@@ -95,6 +96,7 @@ fn raw_client_joins_over_loopback() {
 
         c.send(Ready(ClientReady::default()).encode().unwrap());
         let (mut own, mut start, mut finish) = (None, None, None);
+        let mut spawn = rsf_proto::generated::unityengine::Vector3::default();
         let mut i = 0usize;
         while finish.is_none() {
             match c.next(deadline).await {
@@ -107,6 +109,9 @@ fn raw_client_joins_over_loopback() {
                     assert_eq!(bp.userid, USERID);
                     assert!(bp.metabolism.is_some(), "owner snapshot");
                     own = Some((i, e.entity.base_networkable.as_ref().unwrap().uid.0));
+                }
+                Packet::Entities(e) if e.entity.base_player.is_some() => {
+                    spawn = e.entity.base_entity.as_ref().unwrap().pos.clone();
                 }
                 Packet::RpcMessage(r) if r.name_id == START_LOADING => start = Some(i),
                 Packet::RpcMessage(r) if r.name_id == FINISH_LOADING => finish = Some(i),
@@ -131,21 +136,34 @@ fn raw_client_joins_over_loopback() {
             ..Default::default()
         };
         c.send(ticks.encode(&jump).unwrap());
+        // Half a metre: within AntiHack's tick distance and walking speed.
+        let to = rsf_proto::generated::unityengine::Vector3 {
+            x: spawn.x + 0.5,
+            ..spawn.clone()
+        };
         let t = PlayerTick {
             input_state: Some(Box::new(InputMessage::default())),
-            position: rsf_proto::generated::unityengine::Vector3 {
-                x: 1.0,
-                y: 6.0,
-                z: 2.0,
+            position: to.clone(),
+            eye_pos: rsf_proto::generated::unityengine::Vector3 {
+                y: to.y + 1.5,
+                ..to.clone()
             },
-            model_state: Some(Box::new(ModelState::default())),
+            model_state: Some(Box::new(ModelState {
+                flags: 4,
+                ..Default::default()
+            })),
+            delta_ms: 250,
             ..Default::default()
         };
+        tokio::time::sleep(Duration::from_millis(250)).await;
         c.send(ticks.encode(&t).unwrap());
         // The owner subscribes to its own group, so the move comes back as EntityPosition.
         loop {
-            if let Packet::EntityPosition(p) = c.next(deadline).await {
-                assert_eq!((p.id, p.position.x, p.position.z), (id, 1.0, 2.0));
+            // ServerFall's landing position may come first.
+            if let Packet::EntityPosition(p) = c.next(deadline).await
+                && p.position.x == to.x
+            {
+                assert_eq!((p.id, p.position.z), (id, to.z));
                 break;
             }
         }

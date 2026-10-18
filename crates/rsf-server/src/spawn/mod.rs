@@ -1,0 +1,183 @@
+//! Spawn populations: ports of `SpawnHandler`, `DensitySpawnPopulation`, `SpawnDistribution`,
+//! `SpawnFilter` and `ByteQuadtree`. Pure logic; the environment (RNG, terrain, physics) comes in
+//! through [`SpawnRng`] and [`SpawnWorld`], and the caller performs each spawn
+//! ([`population::SpawnDecision`]).
+
+pub mod decor;
+pub mod def;
+pub mod distribution;
+pub mod filter;
+pub mod handler;
+pub mod population;
+pub mod prefabs;
+pub mod quadtree;
+pub mod quat;
+
+pub use def::PopulationDef;
+pub use distribution::SpawnDistribution;
+pub use filter::SpawnFilter;
+pub use handler::SpawnHandler;
+pub use population::{Population, SpawnDecision};
+pub use quat::Quat;
+
+use crate::math::Vec3;
+use crate::world::layers::TerrainLayers;
+
+/// `UnityEngine.Random`.
+pub trait SpawnRng {
+    /// `Random.value`: `[0, 1]`, both ends inclusive.
+    fn value(&mut self) -> f32;
+    /// `Random.Range(float, float)`: both ends inclusive.
+    fn range_f(&mut self, min: f32, max: f32) -> f32;
+    /// `Random.Range(int, int)`: `max` exclusive; `min` when `max <= min`.
+    fn range_i(&mut self, min: i32, max: i32) -> i32;
+}
+
+/// `TerrainMeta` and `UnityEngine.Physics` as spawning sees them.
+pub trait SpawnWorld {
+    fn layers(&self) -> &TerrainLayers;
+    /// `TerrainHeightMap.GetHeight(Vector3)`: world x/z in, world y out.
+    fn height(&self, x: f32, z: f32) -> f32;
+    /// `TerrainHeightMap.GetNormal(Vector3)`.
+    fn normal(&self, x: f32, z: f32) -> Vec3;
+    /// `TerrainHeightMap.GetSlope01(Vector3)` (DecorAlign only).
+    fn slope01(&self, x: f32, z: f32) -> f32;
+    /// `Physics.Raycast` (radius 0) or `Physics.SphereCast` straight down from `origin` over
+    /// `dist`: the hit point's y and the hit collider's GameObject layer.
+    fn placement_cast(&self, origin: Vec3, dist: f32, radius: f32, mask: u32) -> Option<(f32, u8)>;
+    /// `Physics.CheckSphere`.
+    fn check_sphere(&self, pos: Vec3, radius: f32, mask: u32) -> bool;
+}
+
+/// `ConVar.Spawn` values the populations read, plus `server.maxplayers`. Defaults are vanilla's
+/// (out/truth/<build>/convars.json).
+#[derive(Debug, Clone)]
+pub struct SpawnConvars {
+    pub min_density: f32,
+    pub max_density: f32,
+    pub min_rate: f32,
+    pub max_rate: f32,
+    pub player_base: f32,
+    pub population_cap_rate: i32,
+    pub tick_populations: f32,
+    pub max_players: i32,
+}
+
+impl Default for SpawnConvars {
+    fn default() -> Self {
+        Self {
+            min_density: 0.5,
+            max_density: 1.0,
+            min_rate: 0.5,
+            max_rate: 1.0,
+            player_base: 100.0,
+            population_cap_rate: 300,
+            tick_populations: 60.0,
+            max_players: 500,
+        }
+    }
+}
+
+impl SpawnConvars {
+    /// port: SpawnHandler.PlayerFraction
+    pub fn player_fraction(&self, players: u32) -> f32 {
+        let mut cap = self.max_players.max(1) as f32;
+        if self.population_cap_rate > 0 && self.max_players > self.population_cap_rate {
+            cap = self.population_cap_rate as f32;
+        }
+        (players as f32 / cap).clamp(0.0, 1.0)
+    }
+
+    /// port: SpawnHandler.PlayerLerp
+    pub fn player_lerp(&self, min: f32, max: f32, players: u32) -> f32 {
+        min + (max - min) * self.player_fraction(players)
+    }
+
+    /// port: SpawnHandler.PlayerExcess
+    pub fn player_excess(&self, players: u32) -> f32 {
+        let base = self.player_base.max(1.0);
+        let mut n = players as f32;
+        if self.population_cap_rate > 0 && n > self.population_cap_rate as f32 {
+            n = self.population_cap_rate as f32;
+        }
+        if n <= base { 0.0 } else { (n - base) / base }
+    }
+}
+
+/// The `SpawnHandler` component's serialized fields (spawns.json `handler`). Masks are
+/// `LayerMask` bits.
+#[derive(Debug, Clone)]
+pub struct HandlerSettings {
+    pub placement_mask: u32,
+    pub placement_check_mask: u32,
+    pub placement_check_height: f32,
+    pub radius_check_mask: u32,
+    pub radius_check_distance: f32,
+    pub bounds_check_mask: u32,
+    pub min_spawns_per_tick: i32,
+    pub max_spawns_per_tick: i32,
+    pub tick_interval: f32,
+}
+
+impl Default for HandlerSettings {
+    fn default() -> Self {
+        Self {
+            placement_mask: 0,
+            placement_check_mask: 0,
+            placement_check_height: 25.0,
+            radius_check_mask: 0,
+            radius_check_distance: 5.0,
+            bounds_check_mask: 0,
+            min_spawns_per_tick: 100,
+            max_spawns_per_tick: 100,
+            tick_interval: 60.0,
+        }
+    }
+}
+
+/// Everything one fill reads besides the population itself.
+pub struct SpawnContext<'a> {
+    pub world: &'a dyn SpawnWorld,
+    pub rng: &'a mut dyn SpawnRng,
+    pub handler: &'a HandlerSettings,
+    pub convars: &'a SpawnConvars,
+    /// `BasePlayer.activePlayerList.Count` (or `spawn.loot_population_test`).
+    pub players: u32,
+}
+
+/// `Mathf.RoundToInt`: banker's rounding.
+pub(crate) fn round_to_int(v: f32) -> i32 {
+    v.round_ties_even() as i32
+}
+
+/// A [`SpawnRng`] over `SeedRandom.Xorshift`; not Unity's generator, so streams differ.
+#[derive(Debug, Clone)]
+pub struct XorshiftRng(pub u32);
+
+impl XorshiftRng {
+    fn next(&mut self) -> u32 {
+        let mut x = self.0;
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        self.0 = x;
+        x
+    }
+}
+
+impl SpawnRng for XorshiftRng {
+    fn value(&mut self) -> f32 {
+        self.next() as f32 * 2.328_306_4e-10
+    }
+
+    fn range_f(&mut self, min: f32, max: f32) -> f32 {
+        min + self.value() * (max - min)
+    }
+
+    fn range_i(&mut self, min: i32, max: i32) -> i32 {
+        if max <= min {
+            return min;
+        }
+        min + (self.next() % (max - min) as u32) as i32
+    }
+}

@@ -123,6 +123,10 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
         tf.position = point.pos;
     }
+    super::colliders::remove_colliders(world, e);
+    super::colliders::add_colliders(world, e);
+    super::tick_history::reset(world, e);
+    super::antihack::reset(world, e);
     update_network_group(world, e);
     start_sleeping(world, e);
     if let Some(mut p) = world.get_mut::<Player>(e) {

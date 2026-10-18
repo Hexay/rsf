@@ -133,7 +133,20 @@ fn moving_far_switches_group_after_the_delay() {
         .height
         .height(x, spawn.z);
     let far = Vec3::new(x, ground + 0.5, spawn.z);
-    h.send(1, tick(&mut a, far, Vec3::ZERO));
+    // A 300 m tick is AntiHack's: beyond `tick_max_distance`, rejected and forced back.
+    let out = h.send(1, tick(&mut a, far, Vec3::ZERO));
+    assert_eq!(position_of(&h, 1), spawn);
+    let forced = packets(&out, 1).into_iter().any(|p| {
+        matches!(p, Packet::RpcMessage(r)
+            if r.name_id == crate::entity::antihack::FORCE_POSITION_TO_PARENT_OFFSET)
+    });
+    assert!(forced, "ForcePositionToParentOffset");
+    // A server teleport moves it (BasePlayer.Teleport); the group follows 5 s later.
+    {
+        let w = h.sim.world_mut();
+        let e = w.resource::<SubscriberIndex>().0[&ConnId(1)];
+        crate::entity::antihack::teleport(w, e, far);
+    }
     let mut before = Vec::new();
     for _ in 0..45 {
         before.extend(h.advance(NET));

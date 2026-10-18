@@ -19,6 +19,10 @@ use crate::world::sav::SavFile;
 #[derive(Component, Debug, Clone)]
 pub struct Restored(pub ProtoEntity);
 
+/// A storage container's disk record, for its contents (`StorageContainer.Load`, fromDisk).
+#[derive(Component, Debug, Clone)]
+pub struct Disk(pub Box<ProtoEntity>);
+
 /// `BaseEntity.limitNetworking`: networked only to its parent player (`ShouldNetworkTo`).
 #[derive(Component, Debug, Default)]
 pub struct LimitNetworking;
@@ -170,9 +174,23 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo) -> Entity {
     if bn.group == LIMBO_GROUP || info.is("HeldEntity") {
         ent.insert(LimitNetworking);
     }
+    if info.is("StorageContainer") {
+        ent.insert(Disk(Box::new(disk.clone())));
+    }
+    if let Some(s) = disk.spawnable.as_deref().filter(|s| s.population != 0) {
+        ent.insert(super::spawn::Spawnable {
+            population: s.population,
+            prefab: bn.prefab_id,
+            position,
+        });
+    }
     let e = ent.id();
     world.resource_mut::<NetIndex>().0.insert(id, e);
     world.resource_mut::<Groups>().join(bn.group, id);
+    // A child's transform is parent-local; no child type W5 queries has colliders of its own.
+    if disk.parent.as_deref().is_none_or(|p| p.uid.0 == 0) {
+        super::colliders::add_colliders(world, e);
+    }
     e
 }
 

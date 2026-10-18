@@ -1,0 +1,200 @@
+//! `BaseMelee.PlayerAttack`: the client's claim of a melee hit, its guard and checks (`check`),
+//! then `DoAttackShared` — what the hit entity does with it (gathering, damage, death), the
+//! impact effects, tool condition and the attack cooldown.
+
+pub mod check;
+
+use bevy_ecs::prelude::*;
+use rsf_net::{DestroyMode, NetError, NetReader};
+use rsf_proto::Limits;
+use rsf_proto::generated::protobuf::PlayerAttack;
+
+use crate::combat::effects::impact_effect;
+use crate::combat::hit::HitInfo;
+use crate::combat::hurt::{self, Outcome};
+use crate::entity::attack::{has_attack_cooldown, start_attack_cooldown};
+use crate::entity::held::{Held, owner_item_lose_condition, owner_player};
+use crate::entity::inventory::PlayerInventory;
+use crate::entity::player::{Player, flags, life};
+use crate::entity::{NetworkDirty, Networkable, kill};
+use crate::gather::ore::{self, HotspotOwner};
+use crate::gather::resource;
+use crate::truth::Prefabs;
+use crate::truth::fields::MeleeFields;
+
+pub const PLAYER_ATTACK: u32 = 4_088_326_849;
+
+/// port: BaseEntity.RPC_Server.IsActiveItem.Test — the target is the sender's player, or the
+/// held entity of the item it holds.
+pub fn is_active_item(world: &World, player: Entity, ent: Entity) -> bool {
+    if ent == player {
+        return true;
+    }
+    let pid = world.get::<Networkable>(player).map(|n| n.id);
+    let Some(h) = world.get::<Held>(ent) else {
+        return false;
+    };
+    if h.owner != pid || pid.is_none() {
+        return false;
+    }
+    let held_id = world.get::<Networkable>(ent).map_or(0, |n| n.id.0);
+    world
+        .get::<PlayerInventory>(player)
+        .and_then(|i| i.active())
+        .is_some_and(|item| item.held_entity == held_id)
+}
+
+fn melee_fields(world: &World, weapon: Entity) -> Option<MeleeFields> {
+    let id = world.get::<Networkable>(weapon)?.prefab_id;
+    world.resource::<Prefabs>().get(id)?.fields.melee.clone()
+}
+
+/// port: AttackEntity.VerifyClientRPC + VerifyClientAttack — owner, alive, awake, not stalled,
+/// the item present and unbroken, no attack cooldown.
+fn verify_client_attack(world: &World, player: Entity, weapon: Entity) -> bool {
+    let fail = |why: &str| {
+        tracing::debug!("AntiHack AttackHack: {why}");
+        false
+    };
+    match owner_player(world, weapon) {
+        None => return fail("Owner not found"),
+        Some(o) if o != player => return fail("Player mismatch"),
+        _ => {}
+    }
+    let Some(p) = world.get::<Player>(player) else {
+        return false;
+    };
+    if p.lifestate == life::DEAD {
+        return fail("Player dead");
+    }
+    if p.has(flags::SLEEPING) {
+        return fail("Player sleeping");
+    }
+    if crate::entity::attack::desync_raw(world, player)
+        .is_some_and(|d| d > crate::entity::attack::MAX_DESYNC)
+    {
+        return fail("Player stalled");
+    }
+    let uid = world.get::<Held>(weapon).map_or(0, |h| h.item_uid);
+    let item = world
+        .get::<PlayerInventory>(player)
+        .and_then(|i| i.containers.item(uid));
+    match item {
+        None => return fail("Item not found"),
+        Some(i) if i.is_broken() => return fail("Item broken"),
+        _ => {}
+    }
+    if has_attack_cooldown(world, weapon) {
+        return fail("attack_cooldown");
+    }
+    true
+}
+
+/// port: BaseMelee.PlayerAttack (guard `IsActiveItem`) — a decode failure is the handler
+/// throwing (kick "RPC Error in PlayerAttack"); a failed check drops the attack.
+pub fn player_attack(
+    world: &mut World,
+    player: Entity,
+    weapon: Entity,
+    args: &[u8],
+) -> Result<(), NetError> {
+    if !is_active_item(world, player, weapon) {
+        return Ok(());
+    }
+    if !verify_client_attack(world, player, weapon) {
+        world.entity_mut(weapon).insert(NetworkDirty);
+        return Ok(());
+    }
+    let msg: PlayerAttack = NetReader::new(args).proto(Limits::rpc())?;
+    let attack = msg
+        .attack
+        .ok_or(NetError::Rejected("PlayerAttack without attack"))?;
+    let Some(melee) = melee_fields(world, weapon) else {
+        return Ok(());
+    };
+    let mut info = HitInfo::load_from_attack(world, &attack);
+    info.initiator = Some(player);
+    info.weapon = Some(weapon);
+    info.source = world.get::<Player>(player).map_or(0, |p| p.userid);
+    if info.is_nan_or_infinity() {
+        tracing::debug!("AntiHack MeleeHack: Contains NaN");
+        return Ok(());
+    }
+    if !check::validate(world, player, &info, melee.max_distance) {
+        return Ok(());
+    }
+    // TODO metabolism: UseHeart(heartStress × 0.2).
+    do_attack_shared(world, weapon, &melee, &mut info);
+    Ok(())
+}
+
+/// port: BaseMelee.DoAttackShared — `GetAttackStats`, the hit entity's `OnAttacked`, the impact
+/// effects, `UpdateItemCondition` and `StartAttackCooldown(repeatDelay)`.
+fn do_attack_shared(world: &mut World, weapon: Entity, melee: &MeleeFields, info: &mut HitInfo) {
+    info.damage_types.add(&melee.damage_types);
+    info.can_gather = melee
+        .gathering
+        .iter()
+        .any(|g| g.gather_damage > 0.0 || g.condition_lost > 0.0);
+    if let Some(t) = info.hit_entity {
+        on_attacked(world, t, info);
+    }
+    if info.do_hit_effects {
+        impact_effect(world, info, melee.strike_fx.as_deref());
+    }
+    if world.get_entity(weapon).is_err() {
+        return;
+    }
+    update_item_condition(world, weapon, melee, info);
+    let owner = owner_player(world, weapon);
+    start_attack_cooldown(world, weapon, owner, melee.repeat_delay);
+}
+
+/// port: BaseMelee.UpdateItemCondition — a non-gathering hit costs 1 plus a fifth of the damage
+/// the target's protection absorbed.
+fn update_item_condition(world: &mut World, weapon: Entity, melee: &MeleeFields, info: &HitInfo) {
+    if !info.did_hit || info.did_gather {
+        return;
+    }
+    let absorbed: f32 = melee
+        .damage_types
+        .iter()
+        .filter(|(_, a)| *a > 0.0)
+        .map(|&(t, a)| (a - info.damage_types.get(t)).clamp(0.0, a))
+        .sum();
+    owner_item_lose_condition(world, weapon, 1.0 + absorbed * 0.2);
+}
+
+/// `HitEntity.OnAttacked`, by type: resources gather; an ore hotspot takes the hit then passes
+/// it to its node; other combat entities are hurt and may die.
+pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
+    let is = |t: &str| {
+        world
+            .get::<Networkable>(target)
+            .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+            .is_some_and(|p| p.is(t))
+    };
+    if is("ResourceEntity") {
+        return resource::on_attacked(world, target, info);
+    }
+    if world.get::<hurt::Combat>(target).is_none() {
+        return;
+    }
+    let node = world.get::<HotspotOwner>(target).map(|h| h.0);
+    if hurt::on_attacked(world, target, info) == Outcome::Died {
+        on_died(world, target, info);
+    }
+    if let Some(n) = node.filter(|&n| world.get_entity(n).is_ok()) {
+        ore::on_attacked(world, n, info);
+    }
+}
+
+/// `BaseCombatEntity.OnDied` by type: a hotspot fires its finish effect, a loot container drops
+/// its contents; then `Kill(Gib)`.
+fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
+    if world.get::<HotspotOwner>(e).is_some() {
+        ore::hotspot_died(world, e);
+    }
+    crate::loot::on_died(world, e, info.initiator);
+    kill::kill_mode(world, e, DestroyMode::GIB);
+}

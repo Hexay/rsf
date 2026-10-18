@@ -6,7 +6,7 @@ use rsf_proto::generated::global::PlayerTick;
 
 use super::groups::SubscriberIndex;
 use super::inventory::update_active_item;
-use super::network::{GROUP_UPDATE_DELAY, PendingGroupUpdate, send_network_update_immediate};
+use super::network::send_network_update_immediate;
 use super::player::{Player, buttons, end_sleeping, flags, life};
 use super::{PositionDirty, Transform};
 use crate::math::Vec3;
@@ -76,30 +76,19 @@ fn on_receive_tick(
         p.view_angles = a;
         p.transform_yaw = 0.0;
     }
-    // Position is delta-encoded: only a tick that carries it moves the player.
-    let moved_to = (tick.position != *previous).then(|| Vec3::from_proto(&tick.position));
+    // Position is delta-encoded: only a tick that carries it moves the player — through the
+    // AntiHack tick path, finalized this frame (`antihack::antihack_frame`).
+    if tick.position != *previous {
+        super::antihack::receive_tick(world, e, tick, now);
+    }
     let Some(mut tf) = world.get_mut::<Transform>(e) else {
         return;
     };
-    let mut changed = false;
-    if let Some(pos) = moved_to {
-        tf.position = pos;
-        changed = true;
-    }
     if let Some(a) = angles
         && tf.rotation != a
     {
         tf.rotation = a;
-        changed = true;
-    }
-    if changed {
-        let mut ent = world.entity_mut(e);
-        ent.insert(PositionDirty);
-        if moved_to.is_some() && !ent.contains::<PendingGroupUpdate>() {
-            ent.insert(PendingGroupUpdate {
-                at: now + GROUP_UPDATE_DELAY,
-            });
-        }
+        world.entity_mut(e).insert(PositionDirty);
     }
 }
 

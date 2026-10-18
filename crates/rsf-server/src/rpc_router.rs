@@ -1,0 +1,63 @@
+//! Client→server RPCs: ServerMgr.OnRPCMessage → BaseEntity.SV_RPCMessage → the entity's
+//! `[RPC_Server]` handler. The player's own and the tree manager's live in
+//! `entity::rpc_server`; the gameplay ones (melee, pickups, loot) are routed here.
+
+use bevy_ecs::prelude::*;
+use rsf_net::{Payload, RpcMessage};
+
+use crate::entity::groups::SubscriberIndex;
+use crate::entity::rpc_inventory::MOVE_ITEM;
+use crate::entity::rpc_server::{RpcError, note_once, on_entity_rpc, on_player_rpc};
+use crate::entity::{NetId, NetIndex};
+use crate::loot::{panel, pickup};
+use crate::melee;
+use crate::net::ConnId;
+
+/// port: ServerMgr.OnRPCMessage — an unknown target or a connection without a player is
+/// dropped; failures are the caller's kick.
+pub fn on_rpc_message(world: &mut World, conn: ConnId, data: &[u8]) -> Result<(), RpcError> {
+    let msg = RpcMessage::decode(data)?;
+    let Some(&target) = world.resource::<NetIndex>().0.get(&NetId(msg.entity)) else {
+        return Ok(());
+    };
+    let Some(&player) = world.resource::<SubscriberIndex>().0.get(&conn) else {
+        return Ok(());
+    };
+    if target == player {
+        // An item from the open loot panel: PlayerInventory.FindItemByUID's loot branch.
+        if msg.name_id == MOVE_ITEM
+            && panel::move_from_loot(world, player, &msg.args)
+                .map_err(|_| RpcError::InHandler("MoveItem"))?
+        {
+            return Ok(());
+        }
+        if on_player_rpc(world, player, &msg)? {
+            return Ok(());
+        }
+    } else if on_gameplay_rpc(world, player, target, &msg)?
+        || on_entity_rpc(world, player, target, &msg)
+    {
+        return Ok(());
+    }
+    note_once(world, msg.name_id);
+    Ok(())
+}
+
+/// `OnRpcMessage` of the simulated world entities; `false` when unhandled.
+fn on_gameplay_rpc(
+    world: &mut World,
+    player: Entity,
+    target: Entity,
+    msg: &RpcMessage,
+) -> Result<bool, RpcError> {
+    match msg.name_id {
+        melee::PLAYER_ATTACK if world.get::<crate::entity::held::Held>(target).is_some() => {
+            melee::player_attack(world, player, target, &msg.args)
+                .map_err(|_| RpcError::InHandler("PlayerAttack"))?;
+            Ok(true)
+        }
+        pickup::PICKUP => Ok(pickup::on_pickup(world, player, target)),
+        panel::RPC_OPEN_LOOT => Ok(panel::rpc_open_loot(world, player, target)),
+        _ => Ok(false),
+    }
+}

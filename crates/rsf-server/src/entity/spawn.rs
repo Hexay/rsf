@@ -1,0 +1,101 @@
+//! `GameManager.CreateEntity` + `BaseEntity.Spawn` for prefab entities the server creates at
+//! runtime (spawn populations, tree markers, ore hotspots): a fresh net id, the network group of
+//! its position and `networkRange`, the network form a new entity of its type saves, colliders.
+
+use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::{BaseCombat, BaseEntity, BaseResource, Entity as ProtoEntity};
+
+use super::groups::switch_group;
+use super::saved::Restored;
+use super::visibility::{NetworkRange, VisibilityGrid};
+use super::{NetIds, NetIndex, Networkable, Transform};
+use crate::math::Vec3;
+use crate::sim::SimTime;
+use crate::truth::{PrefabInfo, Prefabs};
+use crate::world::WorldInfo;
+
+/// `Spawnable`: the entity counts toward a spawn population (`FilenameStringId`), at the
+/// position it spawned at (the distribution's cell).
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct Spawnable {
+    pub population: u32,
+    pub prefab: u32,
+    pub position: Vec3,
+}
+
+/// Spawnables killed since the spawner last looked (`Spawnable.OnDisable` → `RemoveInstance`).
+#[derive(Resource, Debug, Default)]
+pub struct Despawned(pub Vec<Spawnable>);
+
+/// `BaseNetworkable.networkRange`; Medium (the field initializer) when the dump lacks it.
+pub fn network_range(info: &PrefabInfo) -> NetworkRange {
+    match info.network_range.as_deref() {
+        Some("Small") => NetworkRange::Small,
+        Some("Large") => NetworkRange::Large,
+        _ => NetworkRange::Medium,
+    }
+}
+
+/// The save chain of a freshly spawned entity of this type: `baseEntity` (scale when not one),
+/// `baseCombat` {Alive, startHealth} for combat entities, `resource` {startHealth, stage 0} for
+/// staged resources (StagedResourceEntity.Save).
+fn network_template(info: &PrefabInfo, scale: Vec3) -> ProtoEntity {
+    let mut e = ProtoEntity {
+        base_entity: Some(Box::new(BaseEntity::default())),
+        ..Default::default()
+    };
+    if scale != Vec3::new(1.0, 1.0, 1.0)
+        && let Some(b) = e.base_entity.as_mut()
+    {
+        b.scale = scale.proto();
+    }
+    if info.is("BaseCombatEntity") {
+        e.base_combat = Some(Box::new(BaseCombat {
+            state: 0,
+            health: info.start_health.unwrap_or_default(),
+            ..Default::default()
+        }));
+    }
+    if info.is("StagedResourceEntity") {
+        e.resource = Some(Box::new(BaseResource {
+            health: info.start_health.unwrap_or_default(),
+            stage: 0,
+        }));
+    }
+    e
+}
+
+/// port: GameManager.CreateEntity + BaseNetworkable.Spawn — `rotation` is Euler degrees.
+/// `None` for a prefab the truth dump does not know.
+pub fn spawn_prefab(
+    world: &mut World,
+    prefab: u32,
+    position: Vec3,
+    rotation: Vec3,
+    scale: Vec3,
+) -> Option<Entity> {
+    let info = world.resource::<Prefabs>().get(prefab)?.clone();
+    let id = world.resource_mut::<NetIds>().take();
+    let net = Networkable {
+        id,
+        prefab_id: prefab,
+        group: None,
+        creation_frame: world.resource::<SimTime>().frame,
+    };
+    let tf = Transform { position, rotation };
+    let e = world
+        .spawn((net, tf, Restored(network_template(&info, scale))))
+        .id();
+    world.resource_mut::<NetIndex>().0.insert(id, e);
+    let terrain = world
+        .resource::<WorldInfo>()
+        .height
+        .height(position.x, position.z);
+    let group =
+        world
+            .resource::<VisibilityGrid>()
+            .group_id(position, terrain, network_range(&info));
+    switch_group(world, e, group);
+    super::colliders::add_colliders(world, e);
+    Some(e)
+}

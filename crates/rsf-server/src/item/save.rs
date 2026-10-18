@@ -37,6 +37,19 @@ pub fn save_item(item: &Item) -> ProtoItem {
     }
 }
 
+/// port: Item.Load (fromDisk) — `None` for an item definition the dump lacks.
+pub fn load_item(p: &ProtoItem, defs: &crate::truth::ItemDefinitions) -> Option<Item> {
+    let def = defs.get(p.itemid)?;
+    let mut item = Item::new(p.uid.0, def, p.amount, p.skinid);
+    item.position = p.slot;
+    item.flags = p.flags;
+    item.held_entity = p.held_entity.0;
+    if let (Some(c), Some(_)) = (p.condition_data.as_deref(), item.condition) {
+        item.condition = Some((c.condition, c.max_condition));
+    }
+    Some(item)
+}
+
 /// port: ItemContainer.Save (no belt stripping: `antihack.hotbar_network_mode` is 0)
 pub fn save_container(c: &ItemContainer) -> ProtoContainer {
     ProtoContainer {

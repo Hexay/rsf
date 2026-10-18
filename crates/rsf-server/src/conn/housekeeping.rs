@@ -29,6 +29,17 @@ pub fn kick_unresponsive(world: &mut World) {
     }
 }
 
+/// The entity layer's kicks (AntiHack), carried out the frame they were asked for.
+pub fn apply_pending_kicks(world: &mut World) {
+    let Some(mut k) = world.get_resource_mut::<crate::entity::antihack::PendingKicks>() else {
+        return;
+    };
+    let list = std::mem::take(&mut k.0);
+    for (conn, reason) in list {
+        kick(world, conn, &reason);
+    }
+}
+
 pub fn log_status(connections: Res<Connections>, players: Query<&Player>, time: Res<SimTime>) {
     let t = time.seconds();
     // Every 60 s is enough for a log line; the schedule is 1 Hz.

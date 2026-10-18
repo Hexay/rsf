@@ -85,8 +85,14 @@ pub fn on_give_user_information(world: &mut World, conn: ConnId, raw: &[u8]) {
             "Wrong Connection Protocol: Client update required!",
         );
     }
+    // ConnectionAuth.OnNewConnection: `ServerUsers` groups — moderators are auth level 1.
+    let moderator = world
+        .resource::<crate::config::ServerConfig>()
+        .moderators
+        .contains(&user.userid);
     if let Some(mut c) = connection_mut(world, conn) {
         c.user = user;
+        c.auth_level = u32::from(moderator);
     }
     connection_auth_on_new_connection(world, conn);
 }

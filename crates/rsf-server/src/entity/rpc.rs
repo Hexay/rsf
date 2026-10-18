@@ -26,6 +26,64 @@ pub fn client_rpc(outbox: &mut Outbox, conn: ConnId, entity: NetId, name_id: u32
     outbox.send_payload(conn, &msg, SendInfo::RELIABLE);
 }
 
+/// port: BaseEntity.ClientRPC(RpcTarget,…) (RpcTarget.NetworkGroup) — every subscriber of the
+/// entity's group.
+pub fn rpc_to_group(
+    world: &mut bevy_ecs::world::World,
+    e: bevy_ecs::entity::Entity,
+    name_id: u32,
+    args: Vec<u8>,
+) {
+    let Some(net) = world.get::<super::Networkable>(e).cloned() else {
+        return;
+    };
+    let Some(g) = net.group else { return };
+    let subs = world
+        .resource::<super::groups::Groups>()
+        .subscribers(g)
+        .to_vec();
+    let msg = RpcMessage {
+        entity: net.id.0,
+        name_id,
+        args,
+    };
+    if let Some(data) = crate::net::encode(&msg) {
+        world
+            .resource_mut::<Outbox>()
+            .broadcast(subs, &data, SendInfo::RELIABLE);
+    }
+}
+
+/// port: ConsoleSystem.BuildCommand — each argument quoted (`QuoteSafe`).
+pub fn build_command(cmd: &str, args: &[String]) -> String {
+    let mut s = cmd.to_owned();
+    for a in args {
+        s.push_str(" \"");
+        s.push_str(&a.replace('"', "\\\""));
+        s.push('"');
+    }
+    s
+}
+
+/// port: BasePlayer.Command → ConsoleNetwork.SendClientCommand (the player's connection).
+pub fn command(
+    world: &mut bevy_ecs::world::World,
+    player: bevy_ecs::entity::Entity,
+    cmd: &str,
+    args: &[String],
+) {
+    let Some(conn) = world
+        .get::<super::player::Player>(player)
+        .and_then(|p| p.owner)
+    else {
+        return;
+    };
+    let line = rsf_net::ConsoleCommandS2C(build_command(cmd, args));
+    world
+        .resource_mut::<Outbox>()
+        .send_payload(conn, &line, SendInfo::RELIABLE);
+}
+
 /// `NetworkWriteEx.WriteObject(Vector3)`: three raw f32.
 pub fn vector_arg(v: Vec3) -> Vec<u8> {
     [v.x, v.y, v.z]

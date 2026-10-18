@@ -1,0 +1,64 @@
+//! Entity colliders: a networked entity's prefab colliders, instantiated at its transform into the
+//! physics world's dynamic set, owned by its net id (`GamePhysics.Verify`'s `ignoreEntity`).
+//! Added on spawn, rebuilt on move, removed on kill.
+
+use bevy_ecs::prelude::*;
+use rsf_physics::{DynamicHandle, Owner};
+
+use super::bounds::{rotation_of, scale_of};
+use super::{NetId, Networkable, Transform};
+use crate::physics::Physics;
+
+#[derive(Component, Debug, Default)]
+pub struct EntityColliders(pub Vec<DynamicHandle>);
+
+/// The physics owner of an entity's colliders.
+pub fn owner(id: NetId) -> Owner {
+    id.0
+}
+
+/// Instantiates `e`'s prefab colliders where it stands; nothing for a prefab without any.
+pub fn add_colliders(world: &mut World, e: Entity) {
+    let Some(phys) = world.get_resource::<Physics>().cloned() else {
+        return;
+    };
+    let (Some(net), Some(tf)) = (world.get::<Networkable>(e), world.get::<Transform>(e)) else {
+        return;
+    };
+    let mut parts = Vec::new();
+    phys.library.instantiate(
+        net.prefab_id,
+        tf.position.into(),
+        rotation_of(world, e),
+        scale_of(world, e),
+        owner(net.id),
+        &mut parts,
+    );
+    if parts.is_empty() {
+        return;
+    }
+    let handles = parts
+        .into_iter()
+        .map(|c| phys.world.add_dynamic(c))
+        .collect();
+    world.entity_mut(e).insert(EntityColliders(handles));
+}
+
+pub fn remove_colliders(world: &mut World, e: Entity) {
+    let Some(EntityColliders(handles)) = world.entity_mut(e).take::<EntityColliders>() else {
+        return;
+    };
+    if let Some(phys) = world.get_resource::<Physics>() {
+        for h in handles {
+            phys.world.remove_dynamic(h);
+        }
+    }
+}
+
+/// After a transform change: the colliders follow (rebuilt; entities have few parts).
+pub fn move_colliders(world: &mut World, e: Entity) {
+    if world.get::<EntityColliders>(e).is_some() {
+        remove_colliders(world, e);
+        add_colliders(world, e);
+    }
+}

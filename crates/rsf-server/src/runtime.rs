@@ -59,7 +59,18 @@ impl RunningServer {
             }
             None => None,
         };
-        let content = Content { truth, save };
+        let parsed = crate::physics::parse_map(&cfg.map)?;
+        let physics = crate::physics::load(&parsed, cfg.colliders.as_deref())?;
+        let layers = crate::world::layers::TerrainLayers::from_map(&parsed).ok();
+        let spawns = std::fs::read_to_string(cfg.truth.join("spawns.json"))
+            .map_err(|e| format!("{}: {e}", cfg.truth.join("spawns.json").display()))?;
+        let content = Content {
+            truth,
+            save,
+            physics: Some(physics),
+            layers,
+            spawns: Some(crate::truth::spawns::SpawnPopulations::from_json(&spawns)?),
+        };
         let (input, input_rx) = mpsc::channel::<SimInput>();
         let (cmd_tx, cmd_rx) = unbounded_channel::<NetCommand>();
         let (ready_tx, ready_rx) = oneshot::channel();

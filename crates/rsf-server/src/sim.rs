@@ -15,6 +15,7 @@ use crate::entity::saved::{self, LoadReport};
 use crate::entity::visibility::VisibilityGrid;
 use crate::entity::{NetIds, NetIndex, global, trees};
 use crate::net::{Inbox, NetCommand, NetEvent, Outbox};
+use crate::physics::Physics;
 use crate::schedule::{
     FixedRate, HOUSEKEEPING_PERIOD, Housekeeping, Inbound, Network, add_schedules,
 };
@@ -28,6 +29,8 @@ pub struct SimTime {
     pub now: Duration,
     /// `Time.frameCount`: one frame per [`Sim::step`].
     pub frame: u64,
+    /// `Time.deltaTime`: seconds since the previous step.
+    pub delta: f32,
 }
 
 impl SimTime {
@@ -58,16 +61,35 @@ impl SimRng {
 
     /// `Random.Range(min, max)` for floats: `[min, max)`.
     pub fn range(&mut self, min: f32, max: f32) -> f32 {
-        let unit = (self.next_u64() >> 40) as f32 / (1u64 << 24) as f32;
-        min + (max - min) * unit
+        min + (max - min) * self.value()
+    }
+
+    /// `Random.value`: `[0, 1)`.
+    pub fn value(&mut self) -> f32 {
+        (self.next_u64() >> 40) as f32 / (1u64 << 24) as f32
+    }
+
+    /// `Random.Range(int, int)`: `[min, max)`, `min` when the range is empty.
+    pub fn range_int(&mut self, min: i32, max: i32) -> i32 {
+        if max <= min {
+            return min;
+        }
+        let span = (max - min) as u64;
+        min + (self.next_u64() % span) as i32
     }
 }
 
 /// What the world starts with besides the map: the game data and an optional vanilla save.
-#[derive(Debug, Clone, Default)]
+#[derive(Clone, Default)]
 pub struct Content {
     pub truth: Truth,
     pub save: Option<SavFile>,
+    /// `None`: an empty physics world (tests that never query it).
+    pub physics: Option<Physics>,
+    /// The map's topology/biome/splat (spawn filters); `None` disables spawn populations.
+    pub layers: Option<crate::world::layers::TerrainLayers>,
+    /// spawns.json; `None` disables spawn populations.
+    pub spawns: Option<crate::truth::spawns::SpawnPopulations>,
 }
 
 pub struct Sim {
@@ -94,6 +116,7 @@ impl Sim {
         let network = FixedRate::new(cfg.network_period(), Duration::ZERO);
         world.insert_resource(cfg);
         world.insert_resource(map);
+        world.insert_resource(content.physics.clone().unwrap_or_else(Physics::empty));
         if let Some(sav) = &content.save {
             let report = saved::load(&mut world, sav, &content.truth.prefabs);
             log_load(&report);
@@ -101,6 +124,14 @@ impl Sim {
         }
         world.insert_resource(content.truth.items);
         world.insert_resource(content.truth.prefabs);
+        world.insert_resource(content.truth.protection);
+        world.insert_resource(content.truth.pool);
+        world.insert_resource(content.truth.effects);
+        world.insert_resource(content.truth.loot);
+        crate::lifecycle::init_restored(&mut world);
+        if let (Some(spawns), Some(layers)) = (content.spawns, content.layers) {
+            crate::populate::init(&mut world, spawns, layers, content.save.is_some());
+        }
         global::create_if_missing(&mut world);
         trees::init_tree_grid(&mut world);
         add_schedules(&mut world);
@@ -114,6 +145,7 @@ impl Sim {
     /// One loop: Inbound always, then Network and Housekeeping if due. Returns the commands.
     pub fn step(&mut self, now: Duration, events: Vec<NetEvent>) -> Vec<NetCommand> {
         let mut time = self.world.resource_mut::<SimTime>();
+        time.delta = now.saturating_sub(time.now).as_secs_f32();
         time.now = now;
         time.frame += 1;
         self.world.resource_mut::<Inbox>().0.extend(events);

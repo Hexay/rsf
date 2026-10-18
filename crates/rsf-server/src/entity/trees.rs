@@ -84,6 +84,11 @@ pub fn init_tree_grid(world: &mut World) {
     };
     let mut lists = vec![TreeList::default(); (grid * grid) as usize];
     let vis = world.resource::<VisibilityGrid>().clone();
+    let world_scale: std::collections::HashMap<NetId, f32> = world
+        .query::<(&Networkable, &super::bounds::EntityScale)>()
+        .iter(world)
+        .map(|(n, s)| (n.id, s.0.y))
+        .collect();
     let mut q = world.query::<(&Billboard, &Networkable, &Transform, Option<&Restored>)>();
     let mut trees: Vec<_> = q.iter(world).collect();
     trees.sort_by_key(|(b, ..)| b.0);
@@ -92,11 +97,13 @@ pub fn init_tree_grid(world: &mut World) {
             continue;
         }
         let (x, y) = tm.cell_of(tf.position);
-        let scale = restored
-            .and_then(|r| r.0.base_entity.as_deref())
-            .map(|b| b.scale.y)
-            .filter(|s| *s != 0.0)
-            .unwrap_or(1.0);
+        let scale = world_scale.get(&net.id).copied().unwrap_or_else(|| {
+            restored
+                .and_then(|r| r.0.base_entity.as_deref())
+                .map(|b| b.scale.y)
+                .filter(|s| *s != 0.0)
+                .unwrap_or(1.0)
+        });
         let (hx, hy, hz) = tf.position.half3();
         lists[(y * grid + x) as usize].trees.push(Tree {
             net_id: NetworkableId(net.id.0),
