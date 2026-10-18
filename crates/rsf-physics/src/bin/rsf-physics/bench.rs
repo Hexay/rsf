@@ -1,0 +1,175 @@
+//! `bench`: build a full map's world and time it; `sample`: write the oracle's probe set.
+
+use std::time::Instant;
+
+use rayon::prelude::*;
+use rsf_physics::layers::mask;
+use rsf_physics::{PhysicsWorld, QueryFilter, Vec3, v3};
+
+use crate::{flag, load_library, load_map, required};
+
+/// A probe: a ray (or sphere sweep when `radius > 0`) under a layer mask.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Probe {
+    pub origin: Vec3,
+    pub dir: Vec3,
+    pub max: f32,
+    pub radius: f32,
+    pub mask: i32,
+}
+
+pub(crate) const PROBE_BYTES: usize = 36;
+
+/// xorshift64*: deterministic, dependency-free.
+struct Rng(u64);
+
+impl Rng {
+    fn next(&mut self) -> f32 {
+        self.0 ^= self.0 >> 12;
+        self.0 ^= self.0 << 25;
+        self.0 ^= self.0 >> 27;
+        ((self.0.wrapping_mul(0x2545_f491_4f6c_dd1d) >> 40) as f32) / (1u64 << 24) as f32
+    }
+    fn range(&mut self, lo: f32, hi: f32) -> f32 {
+        lo + (hi - lo) * self.next()
+    }
+}
+
+/// Player-like probes: eye height above the ground anywhere on the island, mostly level or
+/// downward, the masks validation traces with.
+pub(crate) fn probes(world: &PhysicsWorld, n: usize, seed: u64, max: f32) -> Vec<Probe> {
+    let half = world.terrain().map_or(500.0, |t| t.size() * 0.45);
+    let mut rng = Rng(seed.max(1));
+    let masks = [
+        mask::STATIC_SOLID,
+        mask::MELEE_LINE_OF_SIGHT_CHECK,
+        mask::SERVER_PLAYER_MOVEMENT,
+        mask::WORLD | mask::TERRAIN,
+    ];
+    (0..n)
+        .map(|i| {
+            let (x, z) = (rng.range(-half, half), rng.range(-half, half));
+            let y = world.terrain_height(x, z) + rng.range(0.2, 3.0);
+            let (yaw, pitch) = (rng.range(0.0, std::f32::consts::TAU), rng.range(-1.2, 0.3));
+            let dir = v3(
+                yaw.cos() * pitch.cos(),
+                pitch.sin(),
+                yaw.sin() * pitch.cos(),
+            );
+            let radius = if i % 4 == 3 { 0.2 } else { 0.0 };
+            Probe {
+                origin: v3(x, y, z),
+                dir,
+                max,
+                radius,
+                mask: masks[i % masks.len()],
+            }
+        })
+        .collect()
+}
+
+fn cast(world: &PhysicsWorld, p: &Probe) -> bool {
+    let filter = QueryFilter::mask(p.mask);
+    if p.radius > 0.0 {
+        world
+            .spherecast(p.origin, p.dir, p.radius, p.max, &filter)
+            .is_some()
+    } else {
+        world.raycast(p.origin, p.dir, p.max, &filter).is_some()
+    }
+}
+
+pub(crate) fn run(argv: &[String]) -> Result<(), String> {
+    let n: usize = flag(argv, "--rays")
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(200_000);
+    let seed: u64 = flag(argv, "--seed")
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(12345);
+    let t = Instant::now();
+    let map = load_map(&required(argv, "--map")?)?;
+    let t_map = t.elapsed();
+    let t = Instant::now();
+    let library = load_library(&required(argv, "--library")?)?;
+    let t_lib = t.elapsed();
+    let t = Instant::now();
+    let (world, report) = PhysicsWorld::from_map(&map, &library)?;
+    let t_world = t.elapsed();
+    drop(map);
+    let stats = world.stats();
+    println!("map parse     {:>8.1} ms", t_map.as_secs_f64() * 1e3);
+    println!(
+        "library load  {:>8.1} ms ({} prefabs, {} meshes, build {})",
+        t_lib.as_secs_f64() * 1e3,
+        library.prefab_count(),
+        library.meshes().len(),
+        library.build
+    );
+    println!("world build   {:>8.1} ms", t_world.as_secs_f64() * 1e3);
+    println!(
+        "placements    {} ({} with colliders) -> {} static colliders, {} distinct meshes",
+        report.placements, report.with_colliders, stats.statics, stats.static_meshes
+    );
+    println!(
+        "world memory  {:>8.1} MB (estimate: colliders, BVHs, meshes, terrain)",
+        stats.bytes as f64 / 1048576.0
+    );
+    for max in [50.0f32, 500.0] {
+        let set = probes(&world, n, seed, max);
+        let rays: Vec<&Probe> = set.iter().filter(|p| p.radius == 0.0).collect();
+        let sweeps: Vec<&Probe> = set.iter().filter(|p| p.radius > 0.0).collect();
+        for (name, list) in [("raycast", &rays), ("spherecast r0.2", &sweeps)] {
+            let t = Instant::now();
+            let hits = list.iter().filter(|p| cast(&world, p)).count();
+            let single = list.len() as f64 / t.elapsed().as_secs_f64();
+            let t = Instant::now();
+            let par_hits = list.par_iter().filter(|p| cast(&world, p)).count();
+            let multi = list.len() as f64 / t.elapsed().as_secs_f64();
+            assert_eq!(hits, par_hits);
+            println!(
+                "{name:<16} max {max:>4} m  {:>7} probes  {:>5.1}% hit  {:>10.0}/s 1 thread  {:>10.0}/s {} threads",
+                list.len(),
+                100.0 * hits as f64 / list.len().max(1) as f64,
+                single,
+                multi,
+                rayon::current_num_threads()
+            );
+        }
+    }
+    let t = Instant::now();
+    let checks = 100_000;
+    let set = probes(&world, checks, seed ^ 7, 1.0);
+    let touching = set
+        .iter()
+        .filter(|p| world.check_sphere(p.origin, 0.5, &QueryFilter::mask(p.mask)))
+        .count();
+    println!(
+        "check_sphere r0.5 {checks} probes  {:>5.1}% touch  {:>10.0}/s 1 thread",
+        100.0 * touching as f64 / checks as f64,
+        checks as f64 / t.elapsed().as_secs_f64()
+    );
+    Ok(())
+}
+
+/// Writes the oracle's input: `PROBE_BYTES` per probe, little-endian.
+pub(crate) fn sample(argv: &[String]) -> Result<(), String> {
+    let n: usize = flag(argv, "--rays")
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(20_000);
+    let out = required(argv, "--out")?;
+    let map = load_map(&required(argv, "--map")?)?;
+    let library = load_library(&required(argv, "--library")?)?;
+    let (world, _) = PhysicsWorld::from_map(&map, &library)?;
+    let mut bytes = Vec::with_capacity(n * PROBE_BYTES);
+    for p in probes(&world, n, 4242, 100.0) {
+        for f in [
+            p.origin.x, p.origin.y, p.origin.z, p.dir.x, p.dir.y, p.dir.z, p.max, p.radius,
+        ] {
+            bytes.extend_from_slice(&f.to_le_bytes());
+        }
+        bytes.extend_from_slice(&p.mask.to_le_bytes());
+    }
+    std::fs::write(&out, bytes).map_err(|e| format!("{out}: {e}"))?;
+    println!("wrote {n} probes to {out}");
+    Ok(())
+}
