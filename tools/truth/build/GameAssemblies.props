@@ -25,6 +25,8 @@
     <Reference Include="Rust.Data"><HintPath>$(RustManagedDir)\Rust.Data.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Newtonsoft.Json"><HintPath>$(RustManagedDir)\Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(RustManagedDir)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <!-- Physics.Raycast for the physics oracle. -->
+    <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(RustManagedDir)\UnityEngine.PhysicsModule.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
 </Project>

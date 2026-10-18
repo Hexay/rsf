@@ -18,7 +18,7 @@ namespace Rsf.Truth
 
         public void OnLoaded(OnHarmonyModLoadedArgs args)
         {
-            if (Environment.GetEnvironmentVariable("RSF_TRUTH") != "1") return;
+            if (Environment.GetEnvironmentVariable("RSF_TRUTH") != "1" && !PhysicsOracle.Armed) return;
             try
             {
                 _harmony = new Harmony(HarmonyId);
@@ -38,8 +38,16 @@ namespace Rsf.Truth
         {
             if (_done || !Rust.Application.isServerStarted || Rust.Application.isLoading) return;
             _done = true;
-            try { Dump(); }
-            catch (Exception ex) { Debug.LogError("[rsf-truth] dump failed: " + ex); }
+            if (Environment.GetEnvironmentVariable("RSF_TRUTH") == "1")
+            {
+                try { Dump(); }
+                catch (Exception ex) { Debug.LogError("[rsf-truth] dump failed: " + ex); }
+            }
+            if (PhysicsOracle.Armed)
+            {
+                try { PhysicsOracle.Run(); }
+                catch (Exception ex) { Debug.LogError("[rsf-truth] physics oracle failed: " + ex); }
+            }
         }
 
         private static void Dump()
