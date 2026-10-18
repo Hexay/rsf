@@ -96,7 +96,7 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
         let uid = e.base_networkable.as_deref().map_or(0, |b| b.uid.0);
         if kept.contains(&uid) {
             let ent = spawn(world, e, info);
-            if info.is("TreeEntity") || info.is("BushEntity") {
+            if info.is("TreeEntity") || (info.is("BushEntity") && info.global_billboard) {
                 world.entity_mut(ent).insert(Billboard(billboards));
                 billboards += 1;
             }
@@ -181,7 +181,8 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo) -> Entity {
 /// `resource` (ResourceEntity.Save), `decayEntity` timers (DecayEntity.Save), `storageBox`
 /// (StorageContainer.Save) and `lootContainer` (LootContainer.Save). A staged resource (ores)
 /// networks `{health, stage}` and restarts at full health, stage 0 (StagedResourceEntity.Load,
-/// fromDisk). `electricGenerator`/`puzzleReset` are disk-only (ElectricGenerator.Save);
+/// fromDisk). `electricGenerator`/`puzzleReset` (ElectricGenerator.Save) and
+/// `vendingDynamicPricing` (NPCVendingMachine.Save) are disk-only;
 /// `baseOven.cookSpeed` is network-only (BaseOven.Save). Checked per uid against vanilla:
 /// tests/vanilla_world.rs.
 pub fn network_form(disk: &ProtoEntity, info: &PrefabInfo) -> ProtoEntity {
@@ -190,6 +191,9 @@ pub fn network_form(disk: &ProtoEntity, info: &PrefabInfo) -> ProtoEntity {
     e.owner_info = None;
     e.storage_box = None;
     e.loot_container = None;
+    if info.is("NPCVendingMachine") {
+        e.vending_dynamic_pricing = None;
+    }
     if info.is("ElectricGenerator") {
         e.electric_generator = None;
         e.puzzle_reset = None;

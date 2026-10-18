@@ -25,6 +25,8 @@ pub struct PrefabInfo {
     /// `BaseMelee.canThrowAsProjectile` / `onlyThrowAsProjectile`.
     pub can_throw_as_projectile: bool,
     pub only_throw_as_projectile: bool,
+    /// `BushEntity.globalBillboard` (field default true).
+    pub global_billboard: bool,
 }
 
 impl PrefabInfo {
@@ -66,6 +68,8 @@ struct RawFields {
     can_throw_as_projectile: bool,
     #[serde(rename = "onlyThrowAsProjectile", default)]
     only_throw_as_projectile: bool,
+    #[serde(rename = "globalBillboard")]
+    global_billboard: Option<bool>,
 }
 
 fn float(v: &serde_json::Value) -> Option<f32> {
@@ -90,6 +94,7 @@ impl Prefabs {
                     .and_then(|b| pool.get(&b.to_ascii_lowercase()).copied()),
                 can_throw_as_projectile: r.fields.can_throw_as_projectile,
                 only_throw_as_projectile: r.fields.only_throw_as_projectile,
+                global_billboard: r.fields.global_billboard.unwrap_or(true),
                 id: r.prefab_id,
                 path: r.path,
                 type_name: r.type_name,

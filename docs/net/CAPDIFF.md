@@ -48,6 +48,22 @@ patrol path, metabolism-driven owner re-sends, the World transfer (vanilla's cli
 map-cache `levelUrl`; we have none), that URL, the build version. Own EntityPosition 16.9/s vs
 vanilla 22.5/s, ticks 22.6/s vs 30.2/s: the headless client idles part of its 11.5 s window.
 
+M2 (2026-10-18, `tools/capdiff-run.ps1` now restores `out/m2/…12345.289.sav`): world entities
+(W1) and the default loadout with held entities (W2) leave **10 differences, all allowed**:
+seq 4 (cargo patrol path, World × 2, the first flush order of Entities(other)), count 1
+(Entities(other): other map and spawn), cadence 3 (moving/re-sent world entities are deferred
+types; owner metabolism re-sends), field 2 (level URL, version). The 17 rock/torch field entries
+and the "no world entities" ones are gone. Against a headless vanilla session on 1000/12345 with
+the same save and `-Spawn -126.4,157.6`, 451 entity uids are sent by both servers, none only by
+ours; vanilla-only ones are runtime-spawned (map markers, deep-sea portals, spawn-population
+crates), deferred types, or cells at the edge of the slightly different spawn cell.
+`tools/capdiff-run.ps1` now runs the client's `--items` script (hold the rock, move the torch to
+main) and walks 30 m so the session is still mostly moving. Against that headless reference
+(`-Vanilla out/tap/m2-vanilla/tap.jsonl -Spawn -148.8,156.1`, same script) two sequence runs
+differ, both unexplained and not allow-listed: vanilla's RespawnAt moves the player through two
+neighbouring cells (GroupChange to x 252, then GroupEnter x41 + GroupChange x3 to x 251 with
+rock and torch); ours lands in the final cell directly.
+
 ## Comparisons
 
 | Category | What | Difference when |

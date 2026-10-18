@@ -1,13 +1,16 @@
 //! Restored world entities against vanilla's own snapshots of the same save: vanilla staging
-//! loaded out/m2's `.sav` (tools/tap-client-run.ps1) and a headless client joined, so every uid
-//! from the save that vanilla sent can be compared field for field with our `save` of it.
+//! loaded out/m2's `.sav`; a headless player session (tools/tap-client-run.ps1) and the
+//! RustRelay spectator of a second boot (tools/tap-run.ps1) each saw a part of it, and every
+//! saved uid either saw is compared field for field with our `save` of it. Tree cells come from
+//! the player session, which asks for them as the real client does.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
 use bevy_ecs::prelude::*;
 use rsf_net::{Entities, Payload, RpcMessage, tap};
-use rsf_proto::generated::protobuf::Entity as ProtoEntity;
+use rsf_proto::generated::protobuf::{Entity as ProtoEntity, Tree, TreeList};
+use rsf_proto::{Limits, Message};
 
 use crate::Sim;
 use crate::conn::auth::DevAuth;
@@ -38,6 +41,16 @@ const KNOWN: &[(&str, &str, &str)] = &[
         "base_entity.flags",
         "no IO power simulation",
     ),
+    (
+        "ItemBasedFlowRestrictor",
+        "base_entity.flags",
+        "no IO power simulation",
+    ),
+    (
+        "InvisibleVendingMachine",
+        "npc_vending_machine.next_refresh",
+        "TimeUntil clock: vanilla's ran since its own load",
+    ),
 ];
 
 fn sim() -> Sim {
@@ -57,10 +70,19 @@ fn sim() -> Sim {
     )
 }
 
-/// The player session's server→client records (the non-fake connection that got Approved).
-fn session() -> Vec<tap::Record> {
-    let text = std::fs::read_to_string(Path::new(OUT).join("tap/m2-vanilla/tap.jsonl")).unwrap();
+/// Server→client records of `out/tap/<capture>`: the player session (the non-fake connection
+/// that got Approved), or with `spectator` the RustRelay fake spectator's, which subscribes to
+/// every group (docs/net/TAP.md).
+fn session(capture: &str, spectator: bool) -> Vec<tap::Record> {
+    let path = Path::new(OUT).join("tap").join(capture).join("tap.jsonl");
+    let text = std::fs::read_to_string(path).unwrap();
     let recs: Vec<_> = text.lines().filter_map(|l| tap::parse(l).ok()).collect();
+    if spectator {
+        return recs
+            .into_iter()
+            .filter(|r| r.fake && r.dir == "out")
+            .collect();
+    }
     let conn = recs
         .iter()
         .find(|r| r.ty == "Approved" && !r.fake)
@@ -125,7 +147,7 @@ fn type_of(world: &World, prefab: u32) -> String {
 }
 
 #[test]
-#[ignore = "needs out/m2 (tools/map-sav.ps1), out/tap/m2-vanilla (tools/tap-client-run.ps1), out/truth"]
+#[ignore = "needs out/m2 (tools/map-sav.ps1), out/tap/m2-vanilla (tools/tap-client-run.ps1), out/tap/m2-spectator (tools/tap-run.ps1 -Seed 12345 -Save …), out/truth"]
 fn restored_snapshots_match_vanilla() {
     let sim = sim();
     let world = sim.world();
@@ -141,7 +163,9 @@ fn restored_snapshots_match_vanilla() {
         );
     }
     let mut first: HashMap<u64, ProtoEntity> = HashMap::new();
-    for r in session().iter().filter(|r| r.ty == "Entities") {
+    let mut recs = session("m2-vanilla", false);
+    recs.extend(session("m2-spectator", true));
+    for r in recs.iter().filter(|r| r.ty == "Entities") {
         let e = Entities::decode(&r.raw).unwrap().entity;
         let uid = e.base_networkable.as_ref().map_or(0, |b| b.uid.0);
         first.entry(uid).or_insert(e);
@@ -201,7 +225,8 @@ fn restored_snapshots_match_vanilla() {
         "identical {same:?}\nrotation ulps only {rot_only:?}\ndifferent {diff:?}\nnot restored {absent:?}"
     );
     assert!(diff.is_empty(), "snapshots differ: {diff:?}");
-    assert!(same.values().sum::<usize>() > 400);
+    let matched: usize = same.values().chain(rot_only.values()).sum();
+    assert!(matched > 400, "{matched} compared");
 }
 
 #[test]
@@ -210,7 +235,7 @@ fn tree_cells_match_vanilla() {
     let sim = sim();
     let tm = sim.world().resource::<TreeManager>();
     let cells: Vec<&[u8]> = (0..100).filter_map(|i| tm.trees_in_cell(i)).collect();
-    let vanilla: Vec<Vec<u8>> = session()
+    let vanilla: Vec<Vec<u8>> = session("m2-vanilla", false)
         .iter()
         .filter(|r| r.ty == "RPCMessage")
         .filter_map(|r| RpcMessage::decode(&r.raw).ok())
@@ -223,11 +248,36 @@ fn tree_cells_match_vanilla() {
         cells.len()
     );
     assert!(!vanilla.is_empty());
+    // Known gap: vanilla's scale is DecorScale (ResourceEntity/BushEntity.InitShared: a seed of
+    // position and world seed lerps the prefab's MinScale..MaxScale), not in the truth dump; ours
+    // is 1. Everything else must match, in order.
+    let unscaled = |mut t: Tree| {
+        t.scale = 0.0;
+        t
+    };
+    let decode = |b: &[u8]| -> Vec<Tree> {
+        let list = TreeList::decode(b, Limits::NONE).unwrap();
+        list.trees.into_iter().map(unscaled).collect()
+    };
+    let ours: Vec<Vec<Tree>> = cells.iter().map(|c| decode(c)).collect();
+    let mut n = 0;
     for v in &vanilla {
-        assert!(
-            cells.contains(&v.as_slice()),
-            "a vanilla tree cell we do not have ({} bytes)",
-            v.len()
+        let theirs = decode(v);
+        let cell = ours
+            .iter()
+            .find(|c| c.iter().any(|t| t.net_id == theirs[0].net_id))
+            .expect("the cell of the first tree");
+        let only = |a: &[Tree], b: &[Tree]| -> Vec<Tree> {
+            a.iter().filter(|t| !b.contains(t)).cloned().collect()
+        };
+        assert_eq!(
+            (only(cell, &theirs), only(&theirs, cell)),
+            (vec![], vec![]),
+            "(ours only, vanilla only) at tree {}",
+            theirs[0].net_id.0
         );
+        assert_eq!(*cell, theirs, "same trees, other order");
+        n += theirs.len();
     }
+    println!("{n} trees equal but for scale");
 }

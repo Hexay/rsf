@@ -4,8 +4,9 @@
 # Usage: pwsh -File tools/capdiff-run.ps1 [-Port 28115] [-Walk 15] [-Out out/capdiff]
 param(
     [int]$Port = 28115,
-    # Long enough to be moving most of the session, as the reference player is (cadence).
-    [double]$Walk = 15,
+    # Long enough to be moving most of the session, as the reference player is (cadence), the
+    # client's 2 s item script (--items) included.
+    [double]$Walk = 30,
     [string]$Out = "out/capdiff",
     [string]$Vanilla = "out/tap/25675327-realclient/tap.jsonl",
     [string]$Map = "out/maps/proceduralmap.1000.12345.289.map",
@@ -31,7 +32,7 @@ try {
         -RedirectStandardOutput (Join-Path $Out "server.log") -RedirectStandardError (Join-Path $Out "server.err")
     try {
         Start-Sleep -Seconds 3 # the map load; the client retries nothing
-        & "target/debug/rsf-client.exe" join "127.0.0.1:$Port" --auth dev --walk $Walk *> (Join-Path $Out "client.log")
+        & "target/debug/rsf-client.exe" join "127.0.0.1:$Port" --auth dev --items --walk $Walk *> (Join-Path $Out "client.log")
         if ($LASTEXITCODE -ne 0) { throw "client failed, see $Out/client.log" }
     } finally {
         # The capture is flushed whenever the net thread idles, so a hard stop loses nothing.

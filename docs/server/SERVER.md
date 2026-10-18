@@ -209,14 +209,16 @@ Deferred (uid reserved, not spawned), from the 1000/12345 save (`tools/map-sav.p
 records, 916 restored): BasePlayer NPCs 4, animals (BaseNPC2) 8, vehicles + modules 18, hot air
 balloon 1, HackableLockedCrate 2 (rigidbody), and 40 children of those (seats, saddles, engine
 storage, chairs). Vanilla collectibles (hemp etc.) are not in a save: SpawnHandler respawns them
-(not ported). Check: `tests::vanilla_world::restored_snapshots_match_vanilla` (ignored, needs
-out/m2 + out/tap/m2-vanilla from `tools/tap-client-run.ps1`): of 511 saved uids vanilla sent the
-headless client, 448 equal ours field for field, 63 differ only in rotation float ulps (Unity's
-Euler→quaternion→Euler round trip), 0 otherwise; known gaps there: EnvSync's TOD date does not
-advance, DoorManipulator IO flags (no power sim).
+(not ported). Check: `tests::vanilla_world` (ignored; out/m2, out/tap/m2-vanilla from
+`tools/tap-client-run.ps1`, out/tap/m2-spectator from `tools/tap-run.ps1 -Seed 12345 -Save …`):
+of the saved uids vanilla sent, 391 equal ours field for field and 67 differ only in rotation
+float ulps (Unity's Euler→quaternion→Euler round trip), 0 otherwise; known gaps: EnvSync's TOD
+date does not advance, IO power flags (DoorManipulator, ItemBasedFlowRestrictor), the vending
+order-refresh clock. 349 trees in the 14 tree cells vanilla streamed equal ours but for scale.
 
-`TreeManager` (the saved `tree_manager`): InitTreeGrid over TreeEntity/BushEntity billboards
-(100 m cells), `SERVER_RequestTrees` (CallsPerSecond(0): a player's first only) → StartTreesBatch
+`TreeManager` (the saved `tree_manager`): InitTreeGrid over TreeEntity and `globalBillboard`
+BushEntity billboards (100 m cells; positions as Unity halfs, ties away from zero; scale is 1
+where vanilla applies DecorScale — its MinScale/MaxScale are not in the truth dump, TODO), `SERVER_RequestTrees` (CallsPerSecond(0): a player's first only) → StartTreesBatch
 cells x-1..x+2 × y-1..y+2, then SendPendingTrees each frame in rings; vanilla's 0.01 ms budget is
 modelled as one non-empty cell per player per frame [inferred].
 

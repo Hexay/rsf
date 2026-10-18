@@ -48,7 +48,8 @@ impl Vec3 {
     }
 }
 
-/// IEEE 754 binary16, round to nearest even (checked against vanilla's tree lists, tests/vanilla).
+/// IEEE 754 binary16, ties away from zero as Unity's `Mathf.FloatToHalf` (not ties-to-even:
+/// tree 2216 of out/tap/m2-vanilla, tests::vanilla_world).
 pub fn float_to_half(f: f32) -> u16 {
     let bits = f.to_bits();
     let sign = ((bits >> 16) & 0x8000) as u16;
@@ -70,11 +71,11 @@ pub fn float_to_half(f: f32) -> u16 {
         let half = m >> shift;
         let rem = m & ((1 << shift) - 1);
         let mid = 1 << (shift - 1);
-        let round = u32::from(rem > mid || (rem == mid && half & 1 == 1));
+        let round = u32::from(rem >= mid);
         return sign | (half + round) as u16;
     }
     let half = ((e as u32) << 10) | (mant >> 13);
     let rem = mant & 0x1fff;
-    let round = u32::from(rem > 0x1000 || (rem == 0x1000 && half & 1 == 1));
+    let round = u32::from(rem >= 0x1000);
     sign | (half + round) as u16
 }
