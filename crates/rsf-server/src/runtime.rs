@@ -12,6 +12,8 @@ use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 use tokio::sync::oneshot;
 
 use crate::conn::auth::Auth;
+use crate::net::capture::Capture;
+use crate::net::query::{QueryInfo, Responder};
 use crate::net::{NetCommand, NetEvent, driver};
 use crate::{Error, ServerConfig, Sim, world};
 
@@ -46,6 +48,27 @@ impl RunningServer {
         let (ready_tx, ready_rx) = oneshot::channel();
         let deliver = input.clone();
         let bind = cfg.bind;
+        let capture = match &cfg.capture {
+            Some(p) => {
+                tracing::info!("capturing packets to {}", p.display());
+                Some(Capture::create(p).map_err(|e| format!("{}: {e}", p.display()))?)
+            }
+            None => None,
+        };
+        let query = cfg.query.then(|| {
+            Responder::new(QueryInfo {
+                name: cfg.hostname.clone(),
+                map: cfg.level.clone(),
+                game_port: cfg.bind.port(),
+                max_players: cfg.max_players,
+                born: unix_now(),
+            })
+        });
+        let extras = driver::Extras {
+            capture,
+            query,
+            query_port: cfg.query_port,
+        };
         let net = thread::Builder::new()
             .name("rsf-net".into())
             .spawn(move || {
@@ -53,7 +76,7 @@ impl RunningServer {
                     .enable_all()
                     .build()?;
                 let deliver = move |ev| deliver.send(SimInput::Net(ev)).is_ok();
-                rt.block_on(driver::run(bind, guid(), deliver, cmd_rx, ready_tx))
+                rt.block_on(driver::run(bind, guid(), deliver, cmd_rx, ready_tx, extras))
             })?;
         let local_addr = ready_rx
             .blocking_recv()
@@ -137,4 +160,10 @@ fn guid() -> u64 {
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos() as u64);
     nanos ^ u64::from(std::process::id()).rotate_left(32)
+}
+
+fn unix_now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
 }

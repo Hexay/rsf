@@ -30,6 +30,10 @@ pub fn send_world_data(world: &mut World, conn: ConnId) {
     }
     c.has_requested_world = true;
     let messages = world_messages(world.resource::<WorldInfo>());
+    tracing::info!(
+        "{conn:?} join: World requested — {} packets",
+        messages.len()
+    );
     let mut out = world.resource_mut::<Outbox>();
     for m in messages {
         out.send_payload(conn, &WorldData(m), SendInfo::RELIABLE);

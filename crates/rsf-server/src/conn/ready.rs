@@ -6,11 +6,12 @@ use rsf_proto::generated::protobuf::ClientReady;
 
 use super::replicated::ReplicatedVars;
 use super::{ConnState, connection, connection_mut, kick};
+use crate::entity::loading::send_respawn_options;
 use crate::entity::player::{PlayerIdentity, spawn_new_player};
 use crate::net::{ConnId, Outbox, SendInfo};
 
 /// port: ServerMgr.ClientReady — only in Welcoming; client info, Connected, spawn (no sleepers in
-/// M1, so always `SpawnNewPlayer`), then the replicated convars.
+/// M1, so always `SpawnNewPlayer`), `SendRespawnOptions`, then the replicated convars.
 pub fn client_ready(world: &mut World, conn: ConnId, ready: ClientReady) {
     let Some(c) = connection(world, conn) else {
         return;
@@ -32,8 +33,10 @@ pub fn client_ready(world: &mut World, conn: ConnId, ready: ClientReady) {
         userid: c.user.userid,
         name: c.user.username.clone(),
         auth_level: c.auth_level,
+        global_networking: c.global_networking,
     };
-    spawn_new_player(world, conn, who);
+    let player = spawn_new_player(world, conn, who);
+    send_respawn_options(world, player);
     send_replicated_vars(world, conn);
 }
 

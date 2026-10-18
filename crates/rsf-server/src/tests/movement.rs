@@ -1,4 +1,4 @@
-//! Tick ingestion, position broadcast at the network rate, and group moves.
+//! Tick ingestion, waking, position broadcast at the network rate, and group moves.
 
 use std::time::Duration;
 
@@ -7,6 +7,7 @@ use rsf_net::{Packet, TickStream};
 use super::harness::*;
 use crate::entity::Transform;
 use crate::entity::groups::SubscriberIndex;
+use crate::entity::player::{Player, flags};
 use crate::math::Vec3;
 use crate::net::ConnId;
 
@@ -14,6 +15,12 @@ fn position_of(h: &Harness, conn: u64) -> Vec3 {
     let w = h.sim.world();
     let e = w.resource::<SubscriberIndex>().0[&ConnId(conn)];
     w.get::<Transform>(e).unwrap().position
+}
+
+fn sleeping(h: &Harness, conn: u64) -> bool {
+    let w = h.sim.world();
+    let e = w.resource::<SubscriberIndex>().0[&ConnId(conn)];
+    w.get::<Player>(e).unwrap().has(flags::SLEEPING)
 }
 
 fn positions(ps: &[Packet], id: u64) -> Vec<Vec3> {
@@ -25,30 +32,55 @@ fn positions(ps: &[Packet], id: u64) -> Vec<Vec3> {
         .collect()
 }
 
-/// A and B joined at the same spawn; returns A's spawn position.
-fn two_players(h: &mut Harness) -> Vec3 {
+/// A and B joined at the same spawn, entered and woke; returns A's spawn and tick stream.
+fn two_players(h: &mut Harness) -> (Vec3, TickStream) {
     h.join(1, 11);
     h.join(2, 22);
     h.advance(NET);
-    position_of(h, 1)
+    let spawn = position_of(h, 1);
+    let (a, _) = h.wake(1, spawn);
+    h.wake(2, spawn);
+    h.advance(NET);
+    (spawn, a)
+}
+
+#[test]
+fn a_sleeper_ignores_movement_until_jump_wakes_it() {
+    let mut h = Harness::new();
+    h.join(1, 11);
+    h.join(2, 22);
+    h.advance(NET);
+    let spawn = position_of(&h, 1);
+    let mut s = TickStream::default();
+    let to = Vec3::new(spawn.x + 1.0, spawn.y, spawn.z);
+    h.send(1, tick(&mut s, to, Vec3::ZERO));
+    assert_eq!(position_of(&h, 1), spawn, "sleeping: position ignored");
+    let out = h.send(1, tick_with(&mut s, to, Vec3::ZERO, 0x20));
+    assert!(!sleeping(&h, 1), "a just-pressed JUMP ends sleeping");
+    let to_b = packets(&out, 2);
+    assert!(
+        to_b.iter().any(|p| matches!(p, Packet::Entities(e)
+            if e.entity.base_player.as_ref().is_some_and(|b| b.userid == 11 && b.player_flags & flags::SLEEPING == 0))),
+        "SendNetworkUpdateImmediate reaches B at once"
+    );
+    assert_eq!(position_of(&h, 1), spawn, "the waking tick does not move");
 }
 
 #[test]
 fn tick_moves_the_player_and_positions_go_out_on_the_network_tick() {
     let mut h = Harness::new();
-    let spawn = two_players(&mut h);
-    let mut a = TickStream::default();
+    let (spawn, mut a) = two_players(&mut h);
     let to = Vec3::new(spawn.x + 1.0, spawn.y, spawn.z);
     let out = h.send(1, tick(&mut a, to, Vec3::new(0.0, 90.0, 0.0)));
     assert_eq!(position_of(&h, 1), to);
     assert!(
-        positions(&packets(&out, 2), 1025).is_empty(),
+        positions(&packets(&out, 2), A_ID).is_empty(),
         "Inbound does not broadcast"
     );
     let out = h.advance(NET);
-    assert_eq!(positions(&packets(&out, 2), 1025), vec![to]);
+    assert_eq!(positions(&packets(&out, 2), A_ID), vec![to]);
     assert_eq!(
-        positions(&packets(&out, 1), 1025),
+        positions(&packets(&out, 1), A_ID),
         vec![to],
         "vanilla includes the owner"
     );
@@ -62,7 +94,7 @@ fn tick_moves_the_player_and_positions_go_out_on_the_network_tick() {
         "rotation is the view angles"
     );
     assert!(
-        positions(&packets(&h.advance(NET), 2), 1025).is_empty(),
+        positions(&packets(&h.advance(NET), 2), A_ID).is_empty(),
         "only when moved"
     );
 }
@@ -70,8 +102,7 @@ fn tick_moves_the_player_and_positions_go_out_on_the_network_tick() {
 #[test]
 fn a_tick_without_position_keeps_the_player_in_place() {
     let mut h = Harness::new();
-    let spawn = two_players(&mut h);
-    let mut a = TickStream::default();
+    let (spawn, mut a) = two_players(&mut h);
     h.send(1, tick(&mut a, spawn, Vec3::ZERO));
     // Same position again: the delta omits it.
     h.send(1, tick(&mut a, spawn, Vec3::new(0.0, 10.0, 0.0)));
@@ -79,25 +110,23 @@ fn a_tick_without_position_keeps_the_player_in_place() {
 }
 
 #[test]
-fn positions_are_sent_at_the_tickrate() {
+fn positions_are_sent_at_the_player_tickrate() {
     let mut h = Harness::new();
-    let spawn = two_players(&mut h);
-    let mut a = TickStream::default();
+    let (spawn, mut a) = two_players(&mut h);
     let mut sent = 0;
     for i in 0..100 {
         h.now += Duration::from_millis(10);
         let to = Vec3::new(spawn.x + 0.01 * i as f32, spawn.y, spawn.z);
         let out = h.send(1, tick(&mut a, to, Vec3::ZERO));
-        sent += positions(&packets(&out, 2), 1025).len();
+        sent += positions(&packets(&out, 2), A_ID).len();
     }
-    assert_eq!(sent, 10, "100 ticks over 1 s at server.tickrate 10");
+    assert_eq!(sent, 16, "100 ticks over 1 s at player.tickrate_sv 16");
 }
 
 #[test]
 fn moving_far_switches_group_after_the_delay() {
     let mut h = Harness::new();
-    let spawn = two_players(&mut h);
-    let mut a = TickStream::default();
+    let (spawn, mut a) = two_players(&mut h);
     let x = spawn.x + 300.0;
     let ground = h
         .sim
@@ -124,7 +153,7 @@ fn moving_far_switches_group_after_the_delay() {
     let to_b = packets(&after, 2);
     assert!(
         to_b.iter()
-            .any(|p| matches!(p, Packet::EntityDestroy(d) if d.id == 1025)),
+            .any(|p| matches!(p, Packet::EntityDestroy(d) if d.id == A_ID)),
         "B lost sight of A: {}",
         names(&to_b).join(",")
     );

@@ -1,19 +1,16 @@
-//! The Network schedule (`server.tickrate`), in run order: group moves, subscriptions, the
-//! snapshot queue, EnterGame, network updates, positions. Vanilla runs these per frame from
-//! `BasePlayer.ServerUpdate`/`ConnectedPlayersUpdate`; batching them per network tick keeps
-//! their order.
+//! The Network schedule (`player.tickrate_sv`), in run order: group moves, subscriptions,
+//! positions, the snapshot queue, network updates, then EnterGame (`loading`). Vanilla runs the
+//! same steps per player every `Player.serverTickInterval` (BasePlayer.ServerUpdateParallel:
+//! FinalizeTick → UpdateSubscriptions → NetworkPositionTick → ConnectedPlayersUpdate).
 
 use bevy_ecs::prelude::*;
 use rsf_net::{EntityPosition, GroupChange};
 
-use super::groups::{
-    Groups, Subscriber, SubscriberIndex, diff, enter_visibility, leave_visibility,
-};
+use super::groups::{Groups, Subscriber, SubscriberIndex, diff, leave_visibility, subscribe};
 use super::player::{Player, flags, update_network_group};
 use super::save::send_snapshot;
 use super::visibility::VisibilityGrid;
-use super::{NetIndex, NetworkDirty, Networkable, PositionDirty, Transform, rpc};
-use crate::math::Vec3;
+use super::{NetIndex, NetworkDirty, Networkable, PositionDirty, Transform};
 use crate::net::{Outbox, SendInfo, encode};
 use crate::sim::SimTime;
 
@@ -96,11 +93,7 @@ pub fn update_subscriptions(world: &mut World) {
                 continue;
             }
             add_limit = add_limit.saturating_sub(world.resource::<Groups>().members(g).len());
-            world.resource_mut::<Groups>().subscribe(g, conn);
-            if let Some(mut s) = world.get_mut::<Subscriber>(e) {
-                s.subscribed.push(g);
-            }
-            enter_visibility(world, e, g);
+            subscribe(world, e, g);
         }
         if let Some(mut s) = world.get_mut::<Subscriber>(e) {
             s.update = again;
@@ -132,59 +125,39 @@ pub fn send_snapshot_queue(world: &mut World) {
     }
 }
 
-/// port: BasePlayer.EnterGame — once the snapshot queue is empty (EAC is always authenticated
-/// on an insecure server): clear ReceivingSnapshot, RPC FinishLoading, RPC ForceViewAnglesTo.
-pub fn enter_game(world: &mut World) {
-    for e in subscribers_in_order(world) {
-        let ready = matches!(
-            (world.get::<Player>(e), world.get::<Subscriber>(e)),
-            (Some(p), Some(s)) if p.has(flags::RECEIVING_SNAPSHOT) && s.snapshot_queue.is_empty()
-        );
-        let (Some(conn), Some(id)) = (
-            world.get::<Subscriber>(e).map(|s| s.conn),
-            world.get::<Networkable>(e).map(|n| n.id),
-        ) else {
-            continue;
-        };
-        if !ready {
-            continue;
-        }
-        if let Some(mut p) = world.get_mut::<Player>(e) {
-            p.set(flags::RECEIVING_SNAPSHOT, false);
-        }
-        world.entity_mut(e).insert(NetworkDirty);
-        let mut out = world.resource_mut::<Outbox>();
-        rpc::client_rpc(&mut out, conn, id, rpc::FINISH_LOADING, Vec::new());
-        // Player transforms keep an identity rotation (BasePlayer.cs:15994): forward is +z.
-        let forward = rpc::vector_arg(Vec3::new(0.0, 0.0, 1.0));
-        rpc::client_rpc(&mut out, conn, id, rpc::FORCE_VIEW_ANGLES_TO, forward);
-        tracing::info!("{conn:?} has spawned");
+/// port: BasePlayer.SendEntityUpdate (networkQueue Update) — every `SendNetworkUpdate` since the
+/// last run goes out now, so a flag change in EnterGame reaches clients one run later (vanilla:
+/// ConnectedPlayersUpdate sends entity updates before EnterGame, BasePlayer.cs:11108-11119).
+pub fn send_network_updates(world: &mut World) {
+    let mut dirty: Vec<(Entity, u64)> = world
+        .query_filtered::<(Entity, &Networkable), With<NetworkDirty>>()
+        .iter(world)
+        .map(|(e, n)| (e, n.id.0))
+        .collect();
+    dirty.sort_by_key(|&(_, id)| id);
+    for (e, _) in dirty {
+        world.entity_mut(e).remove::<NetworkDirty>();
+        send_network_update_immediate(world, e);
     }
 }
 
-/// port: BaseNetworkable.SendNetworkUpdate — the snapshot to every subscriber of its group.
-pub fn send_network_updates(world: &mut World) {
-    let mut dirty: Vec<(Entity, u64, Option<u32>)> = world
-        .query_filtered::<(Entity, &Networkable), With<NetworkDirty>>()
-        .iter(world)
-        .map(|(e, n)| (e, n.id.0, n.group))
-        .collect();
-    dirty.sort_by_key(|&(_, id, _)| id);
-    for (e, _, group) in dirty {
-        world.entity_mut(e).remove::<NetworkDirty>();
-        let Some(g) = group else { continue };
-        let viewers: Vec<Entity> = {
-            let index = &world.resource::<SubscriberIndex>().0;
-            world
-                .resource::<Groups>()
-                .subscribers(g)
-                .iter()
-                .filter_map(|c| index.get(c).copied())
-                .collect()
-        };
-        for viewer in viewers {
-            send_snapshot(world, viewer, e);
-        }
+/// port: BaseNetworkable.SendNetworkUpdateImmediate — the snapshot to every subscriber of its
+/// group, now.
+pub fn send_network_update_immediate(world: &mut World, e: Entity) {
+    let Some(g) = world.get::<Networkable>(e).and_then(|n| n.group) else {
+        return;
+    };
+    let viewers: Vec<Entity> = {
+        let index = &world.resource::<SubscriberIndex>().0;
+        world
+            .resource::<Groups>()
+            .subscribers(g)
+            .iter()
+            .filter_map(|c| index.get(c).copied())
+            .collect()
+    };
+    for viewer in viewers {
+        send_snapshot(world, viewer, e);
     }
 }
 
@@ -237,7 +210,7 @@ pub fn send_network_group_change(world: &mut World, e: Entity) {
 }
 
 /// Subscribing players ordered by connection: the deterministic iteration order for all passes.
-fn subscribers_in_order(world: &World) -> Vec<Entity> {
+pub(crate) fn subscribers_in_order(world: &World) -> Vec<Entity> {
     let mut v: Vec<_> = world
         .resource::<SubscriberIndex>()
         .0

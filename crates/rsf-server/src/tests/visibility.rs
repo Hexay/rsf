@@ -70,11 +70,18 @@ fn far_visibility_spans_surface_layers_and_caves() {
             .filter(|&&id| id >= 1024 && g.deconstruct(id).2 == l)
             .count()
     };
-    // Radius 2 on layers 0..2, radius 1 (a single cell) on the cave layer.
+    // Radius 8 on layers 0..2, 4 on the cave layer: vanilla's 230 + 564 GroupEnters per join.
     assert_eq!(
         (per_layer(0), per_layer(1), per_layer(2), per_layer(3)),
-        (21, 21, 21, 1)
+        (241, 241, 241, 69)
     );
+    let near = g.visible_from_near(own);
+    assert_eq!(
+        near.len(),
+        2 + 3 * 69 + 21,
+        "vanilla's 230 high-priority groups"
+    );
+    assert_eq!(v.len(), 2 + 3 * 241 + 69, "and 794 in all");
     assert!(v.contains(&own));
     let mut dedup = v.clone();
     dedup.sort_unstable();

@@ -1,5 +1,15 @@
-# Replicated server convars and their vanilla defaults, build 25675327.
-# Generated from out/truth/25675327/convars.json (flag Replicated, defaultValue).
+# ConsoleReplicatedVars as vanilla sends them, wire order and live values: staging 25675327,
+# out/tap/25675327 (both player sessions identical). The truth dump's defaults differ for the
+# weather chances, drone.maxcontrolrange and ioentity.allow_on_boats (set at runtime).
+basesculpture.useconvexcolliders	False
+boatbuildingblock.alwayrotatable	True
+boatbuildingblock.alwaysdemolishable	True
+boatbuildingstation.editfinishuseinterval	5
+boatbuildingstation.max_bbs	1
+boombox.serverurllist	
+cassette.maxcassettefilesizemb	5
+construction.alternativeloschecks_enabled	True
+global.allowadminui	True
 ai.designingenabled	False
 ai.npcbarksenabled	False
 antihack.noclip_backtracking	0.01
@@ -11,18 +21,10 @@ apartment.apartmentinvisibleblocker	True
 apartment.breakinseconds	30
 apartment.masterkeyprice	1000
 app.serverid	
-basesculpture.useconvexcolliders	False
-boatbuildingblock.alwayrotatable	True
-boatbuildingblock.alwaysdemolishable	True
-boatbuildingstation.editfinishuseinterval	5
-boatbuildingstation.max_bbs	1
-boombox.serverurllist	
-cassette.maxcassettefilesizemb	5
 chat.globalchat	True
 chat.hidechatintutorial	True
 chat.localchat	False
 clan.editsrequireclantable	True
-construction.alternativeloschecks_enabled	True
 creative.allusers	False
 creative.bypassholdtoplaceduration	False
 creative.freebuild	False
@@ -62,17 +64,12 @@ deepsea.block_building	True
 deepsea.enabled	True
 deepsea.terrain_everywhere	False
 deepsea.wipeendphaseduration	1800
-drone.maxcontrolrange	750
 env.nightlight_brightness	0.008
 env.nightlight_distance	5
 env.nightlight_fadefraction	0.65
 env.oceanlevel	0
 env.redmoon	False
-global.allowadminui	True
 inventory.disableattirelimitations	False
-ioentity.allow_on_boats	False
-ioentity.infiniteiopower	False
-legacyshelter.max_shelters	1
 livestock.allowmounting	True
 livestock.breedpausecondition	0.6
 livestock.breedresumecondition	0.7
@@ -84,9 +81,6 @@ livestock.panelgender	False
 livestock.panelgenes	False
 livestock.paneltrust	False
 livestock.panelyield	False
-megaphone.megaphonevoicerange	100
-mountedweapon.debug	False
-mountedweapon.enable_client_authority	True
 nexus.endpoint	https://gw.facepunch.com/nexus/
 npc.vendor_attack_heli_enabled	True
 npc.vendor_hab_enabled	True
@@ -96,32 +90,12 @@ npc.vendor_rowboat_enabled	True
 npc.vendor_scrap_heli_enabled	True
 npc.vendor_sub_duo_enabled	True
 npc.vendor_sub_solo_enabled	True
-npcautoturret.sleeperhostiledelay	1200
-petbrain.controldistance	100
 physics.gravity	1
 physics.serversideragdolls	False
 physics.treecollision	True
 player.tickrate_cl	32
 player.tickrate_sv	16
-playerboat.deployandeditanywhere	False
-playerboat.destructiblewrecksenabled	True
-playerboat.editenabled	True
-playerboat.finisheditingenabled	True
-playerboat.hammerrepairenabled	True
-playerboat.maxblockcount	180
-playerboat.maxdeployablecount	120
-playerboat.usedestructiblewreckstability	True
-playerboat.velocitymax	15
-pooltable.debug_pool	False
-pooltable.physics_update_rate	64
-powergrid.enabled	True
-powergrid.greenrecyclerfullefficiencystage	-1
-relationshipmanager.contacts	True
 render.show_building_blocked_server	True
-rentableshop.initialscrapfee	100
-rentableshop.protectionfromtakeoverhours	6
-rentableshop.scrapperhourrent	10
-sail.maxthrustmultiplier	1
 satellite.crashing_fx_at_distance	True
 satellite.final_descent_seconds	300
 satellite.phase1_grow_scale	4
@@ -168,10 +142,6 @@ server.uselegacyworkbenchinteraction	False
 server.workbenchtaxrate1	0
 server.workbenchtaxrate2	0
 server.workbenchtaxrate3	0
-shield.infiniteshieldblock	False
-signage.adminscanalwaysupdatesigns	True
-sleepingbag.useteamlabels	True
-smallengine.maxthrustmultiplier	1
 softcore.raidwindow_enabled	True
 softcore.raidwindow_end_hour	21
 softcore.raidwindow_hours_offset	0
@@ -183,10 +153,8 @@ steam.server_allow_steam_nicknames	True
 time.cl_maxstepsperframe	2
 time.cl_steps	32
 time.missiontimerscale	1
-travellingvendor.max_speed	5
 vehicle.padrepairsrequired	True
 voice.voicerangeboostamount	50
-watertreatmentwatertank.maximumpressure	360
 weather.ambient_light_multiplier	-1
 weather.arctic_fog_ambient_intensity_mult	-1
 weather.arctic_fog_light_boost_mult	-1
@@ -206,7 +174,7 @@ weather.atmosphere_mie	-1
 weather.atmosphere_rayleigh	-1
 weather.biome_fog_ambient_saturation_mult	-1
 weather.biome_fog_distance_curve	-1
-weather.clear_chance	1
+weather.clear_chance	0.9
 weather.cloud_attenuation	-1
 weather.cloud_brightness	-1
 weather.cloud_coloring	-1
@@ -220,7 +188,7 @@ weather.cloud_size	-1
 weather.directional_light_multiplier	-1
 weather.dust_chance	0
 weather.fog	-1
-weather.fog_chance	0
+weather.fog_chance	0.03
 weather.fog_multiplier	-1
 weather.jungle_fog_ambient_intensity_mult	-1
 weather.jungle_fog_light_boost_mult	-1
@@ -229,13 +197,13 @@ weather.jungle_fog_ramp_start	-1
 weather.moon_mesh_brightness_multiplier	-1
 weather.ocean_scale	-1
 weather.ocean_time	-1
-weather.overcast_chance	0
+weather.overcast_chance	0.03
 weather.rain	-1
-weather.rain_chance	0
-weather.rain_grace_active	False
+weather.rain_chance	0.08
+weather.rain_grace_active	True
 weather.rainbow	-1
 weather.reflection_multiplier	-1
-weather.storm_chance	0
+weather.storm_chance	0.02
 weather.sun_mesh_brightness_multiplier	-1
 weather.temperate_fog_ambient_intensity_mult	-1
 weather.temperate_fog_light_boost_mult	-1
@@ -249,3 +217,36 @@ weather.tundra_fog_ramp_start	-1
 weather.vclouds_moon_color_scale	-1
 weather.vclouds_sun_color_scale	-1
 weather.wind	-1
+drone.maxcontrolrange	600
+ioentity.allow_on_boats	True
+ioentity.infiniteiopower	False
+legacyshelter.max_shelters	1
+megaphone.megaphonevoicerange	100
+mountedweapon.debug	False
+mountedweapon.enable_client_authority	True
+npcautoturret.sleeperhostiledelay	1200
+petbrain.controldistance	100
+playerboat.deployandeditanywhere	False
+playerboat.destructiblewrecksenabled	True
+playerboat.editenabled	True
+playerboat.finisheditingenabled	True
+playerboat.hammerrepairenabled	True
+playerboat.maxblockcount	180
+playerboat.maxdeployablecount	120
+playerboat.usedestructiblewreckstability	True
+playerboat.velocitymax	15
+pooltable.debug_pool	False
+pooltable.physics_update_rate	64
+powergrid.enabled	True
+powergrid.greenrecyclerfullefficiencystage	-1
+relationshipmanager.contacts	True
+rentableshop.initialscrapfee	100
+rentableshop.protectionfromtakeoverhours	6
+rentableshop.scrapperhourrent	10
+sail.maxthrustmultiplier	1
+shield.infiniteshieldblock	False
+signage.adminscanalwaysupdatesigns	True
+sleepingbag.useteamlabels	True
+smallengine.maxthrustmultiplier	1
+travellingvendor.max_speed	5
+watertreatmentwatertank.maximumpressure	360

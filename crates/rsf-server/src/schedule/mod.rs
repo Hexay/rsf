@@ -9,13 +9,13 @@ use bevy_ecs::prelude::*;
 use bevy_ecs::schedule::ScheduleLabel;
 
 use crate::conn::{auth, dispatch, housekeeping};
-use crate::entity::network;
+use crate::entity::{loading, network};
 
 /// Drain the inbox: lifecycle messages, ticks, auth results. Every loop.
 #[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Inbound;
 
-/// Subscriptions, snapshots and positions, at `server.tickrate`.
+/// Subscriptions, positions, snapshots, EnterGame, at `player.tickrate_sv`.
 #[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Network;
 
@@ -72,10 +72,10 @@ pub fn add_schedules(world: &mut World) {
         (
             network::update_network_groups,
             network::update_subscriptions,
-            network::send_snapshot_queue,
-            network::enter_game,
-            network::send_network_updates,
             network::send_network_positions,
+            network::send_snapshot_queue,
+            network::send_network_updates,
+            loading::enter_game,
         )
             .chain(),
     );

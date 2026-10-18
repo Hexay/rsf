@@ -2,18 +2,18 @@
 
 use bevy_ecs::prelude::*;
 use rsf_net::NetResult;
+use rsf_proto::generated::global::PlayerTick;
 
 use super::groups::SubscriberIndex;
-use super::network::{GROUP_UPDATE_DELAY, PendingGroupUpdate};
-use super::player::Player;
+use super::network::{GROUP_UPDATE_DELAY, PendingGroupUpdate, send_network_update_immediate};
+use super::player::{Player, buttons, end_sleeping, flags};
 use super::{PositionDirty, Transform};
 use crate::math::Vec3;
 use crate::net::ConnId;
 use crate::sim::SimTime;
 
-/// port: ServerMgr.OnPlayerTick → BasePlayer.OnReceivedTick → OnReceiveTick. M1 has no antihack:
-/// the client's position and view angles are taken as they come. A connection without a player
-/// is ignored (`packet.Player() == null`).
+/// port: ServerMgr.OnPlayerTick → BasePlayer.OnReceivedTick — decode against the baseline and
+/// refresh `lastTickTime`; a connection without a player is ignored (`packet.Player() == null`).
 pub fn on_player_tick(world: &mut World, conn: ConnId, packet: &[u8]) -> NetResult<()> {
     let Some(&e) = world.resource::<SubscriberIndex>().0.get(&conn) else {
         return Ok(());
@@ -25,6 +25,38 @@ pub fn on_player_tick(world: &mut World, conn: ConnId, packet: &[u8]) -> NetResu
     let previous = p.ticks.baseline.position.clone();
     let tick = p.ticks.decode(packet)?;
     p.last_tick_time = Some(now);
+    on_receive_tick(world, e, &tick, &previous, now);
+    Ok(())
+}
+
+/// port: BasePlayer.OnReceiveTick — input flips first; nothing moves while receiving the
+/// snapshot; a sleeper only wakes (just-pressed fire/jump/duck → EndSleeping + immediate
+/// update). Awake: model state, then position and view angles. No antihack in M1.
+fn on_receive_tick(
+    world: &mut World,
+    e: Entity,
+    tick: &PlayerTick,
+    previous: &rsf_proto::generated::unityengine::Vector3,
+    now: f32,
+) {
+    let Some(mut p) = world.get_mut::<Player>(e) else {
+        return;
+    };
+    if let Some(input) = &tick.input_state {
+        p.buttons = (input.buttons, p.buttons.0);
+    }
+    if p.has(flags::RECEIVING_SNAPSHOT) {
+        return;
+    }
+    if p.has(flags::SLEEPING) {
+        let (now_b, was) = p.buttons;
+        let wake = buttons::FIRE_PRIMARY | buttons::FIRE_SECONDARY | buttons::JUMP | buttons::DUCK;
+        if now_b & !was & wake != 0 {
+            end_sleeping(world, e);
+            send_network_update_immediate(world, e);
+        }
+        return;
+    }
     if let Some(ms) = &tick.model_state {
         p.model_state = (**ms).clone();
     }
@@ -36,9 +68,9 @@ pub fn on_player_tick(world: &mut World, conn: ConnId, packet: &[u8]) -> NetResu
         p.view_angles = a;
     }
     // Position is delta-encoded: only a tick that carries it moves the player.
-    let moved_to = (tick.position != previous).then(|| Vec3::from_proto(&tick.position));
+    let moved_to = (tick.position != *previous).then(|| Vec3::from_proto(&tick.position));
     let Some(mut tf) = world.get_mut::<Transform>(e) else {
-        return Ok(());
+        return;
     };
     let mut changed = false;
     if let Some(pos) = moved_to {
@@ -60,7 +92,6 @@ pub fn on_player_tick(world: &mut World, conn: ConnId, packet: &[u8]) -> NetResu
             });
         }
     }
-    Ok(())
 }
 
 /// `Quaternion.Euler(v).eulerAngles` keeps each angle in [0, 360) [inferred: pitch beyond ±90

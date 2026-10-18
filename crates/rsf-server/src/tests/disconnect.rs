@@ -11,7 +11,8 @@ use crate::entity::{NetId, NetIndex};
 use crate::math::Vec3;
 use crate::net::ConnId;
 
-const B_ID: u64 = 1029;
+/// A's player and its three containers come first.
+const B_ID: u64 = A_ID + 4;
 
 #[test]
 fn disconnect_despawns_and_tells_the_viewers() {

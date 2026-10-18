@@ -29,7 +29,14 @@ fn approved_describes_the_loaded_map() {
     assert_eq!(a.level.as_deref(), Some("Procedural Map"));
     assert_eq!((a.level_seed, a.level_size), (SEED, SIZE));
     assert_eq!(a.encryption, 0);
-    assert!(!a.level_transfer);
+    assert!(a.level_transfer, "vanilla's server.leveltransfer default");
+    // Present even when empty, as vanilla's pooled Approval (out/tap/25675327).
+    assert_eq!(a.level_config.as_deref(), Some(""));
+    assert_eq!(a.dns_endpoint.as_deref(), Some(""));
+    assert_eq!(
+        a.nexus_endpoint.as_deref(),
+        Some("https://gw.facepunch.com/nexus/")
+    );
     let w = h.sim.world().resource::<crate::world::WorldInfo>();
     assert_eq!(a.checksum.as_deref(), Some(w.checksum.as_str()));
 }

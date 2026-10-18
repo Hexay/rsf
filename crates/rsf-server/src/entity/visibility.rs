@@ -56,6 +56,7 @@ impl Layer {
 #[derive(Resource, Debug, Clone)]
 pub struct VisibilityGrid {
     start_id: u32,
+    radius_near: i32,
     radius_far: i32,
     switch_tolerance: f32,
     caves_threshold: f32,
@@ -68,9 +69,10 @@ pub struct VisibilityGrid {
 }
 
 impl VisibilityGrid {
-    /// Field defaults of the class, except `gridSize`: the prefab overrides the field's 100, and
-    /// vanilla group ids put layer-1 (32 m) cells at x 240..282 around 256 for a 1000 m map, so the
-    /// grid spans 16384 m [inferred from out/tap/25675327 Entities groups].
+    /// Field defaults of the class, except what the prefab overrides [inferred from
+    /// out/tap/25675327]: `gridSize` 16384 (layer-1 cells around 256 for a 1000 m map), and the
+    /// radii near 4 / far 8 (fields 1 / 2): a joining player's high-priority GroupEnters span 9
+    /// cells (69, a radius-4 disc) per surface layer, the full set 17 cells (241).
     pub fn vanilla() -> Self {
         let (grid, base) = (16384.0, 32.0);
         let mut layers = vec![None; LAYERS];
@@ -87,9 +89,10 @@ impl VisibilityGrid {
         for (i, slot) in layers.iter_mut().enumerate().skip(DUNGEON_LAYER) {
             *slot = Some(Layer::new(grid, i, 100.0));
         }
-        let radius_far = 2;
+        let radius_far = 8;
         Self {
             start_id: 1024,
+            radius_near: 4,
             radius_far,
             switch_tolerance: 20.0,
             caves_threshold: -0.5,
@@ -211,6 +214,11 @@ impl VisibilityGrid {
     /// port: NetworkVisibilityGrid.GetVisibleFromFar (no override convars, no deep sea radius)
     pub fn visible_from_far(&self, id: u32) -> Vec<u32> {
         self.visible_from(id, self.radius_far)
+    }
+
+    /// port: NetworkVisibilityGrid.GetVisibleFromNear (no override convar)
+    pub fn visible_from_near(&self, id: u32) -> Vec<u32> {
+        self.visible_from(id, self.radius_near)
     }
 
     /// port: NetworkVisibilityGrid.GetVisibleFrom, with GetGlobalNetworkGroups first. Order is

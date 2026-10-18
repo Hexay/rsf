@@ -18,8 +18,10 @@ use crate::world::map::from_bytes;
 
 pub const SEED: u32 = 4242;
 pub const SIZE: u32 = 1000;
-/// 10 Hz.
+/// At least one Network run (its period is 62.5 ms at `player.tickrate_sv` 16).
 pub const NET: Duration = Duration::from_millis(100);
+/// The first player's net id: `net_global` (GlobalNetworkHandler) takes 1025 at startup.
+pub const A_ID: u64 = 1026;
 
 pub struct Harness {
     pub sim: Sim,
@@ -79,6 +81,15 @@ impl Harness {
         }])
     }
 
+    /// A just-pressed JUMP wakes an entered sleeper (BasePlayer.OnReceiveTick); returns the
+    /// connection's tick stream for further ticks.
+    pub fn wake(&mut self, conn: u64, at: Vec3) -> (TickStream, Vec<NetCommand>) {
+        let mut s = TickStream::default();
+        let jump = crate::entity::player::buttons::JUMP;
+        let out = self.send(conn, tick_with(&mut s, at, Vec3::ZERO, jump));
+        (s, out)
+    }
+
     /// Connect → GiveUserInformation → Ready → the next Network run: everything sent.
     pub fn join(&mut self, conn: u64, userid: u64) -> Vec<NetCommand> {
         let mut out = self.connect(conn);
@@ -102,14 +113,24 @@ pub fn user_info(userid: u64) -> GiveUserInformation {
 }
 
 pub fn ready() -> Vec<u8> {
-    Ready(ClientReady::default()).encode().unwrap()
+    let ready = ClientReady {
+        global_networking: true,
+        ..Default::default()
+    };
+    Ready(ready).encode().unwrap()
 }
 
-/// A tick that carries `pos` and view angles (and so moves the player).
+/// A tick that carries `pos` and view angles (and so moves an awake player).
 pub fn tick(stream: &mut TickStream, pos: Vec3, aim: Vec3) -> Vec<u8> {
+    tick_with(stream, pos, aim, 0)
+}
+
+/// [`tick`] with input buttons.
+pub fn tick_with(stream: &mut TickStream, pos: Vec3, aim: Vec3, buttons: i32) -> Vec<u8> {
     let t = PlayerTick {
         input_state: Some(Box::new(InputMessage {
             aim_angles: aim.proto(),
+            buttons,
             ..Default::default()
         })),
         position: pos.proto(),

@@ -23,6 +23,7 @@ pub fn on_new_connection(world: &mut World, conn: ConnId, addr: SocketAddr) {
         .iter(world)
         .filter(|c| c.addr.ip() == addr.ip())
         .count();
+    tracing::info!("{conn:?} join: transport connected from {addr} — RequestUserInformation");
     if same_ip > world.resource::<ServerConfig>().max_connections_per_ip {
         kick(world, conn, "Too many connections from this IP");
         return;
@@ -61,6 +62,14 @@ pub fn on_give_user_information(world: &mut World, conn: ConnId, raw: &[u8]) {
         client_build_time: info.client_build_time,
         language: sanitize(&info.language, 256, false),
     };
+    tracing::info!(
+        "{conn:?} join: GiveUserInformation — {:?} steamid {} protocol {} os {:?} changeset {}",
+        user.username,
+        user.userid,
+        user.protocol,
+        user.os,
+        user.client_changeset
+    );
     // Server branch is empty (BuildInfo.Scm.Branch of a local build): every client branch passes.
     if user.protocol > PROTOCOL {
         return kick(
@@ -131,6 +140,14 @@ pub fn join_game(world: &mut World, conn: ConnId) {
         world.resource::<ServerConfig>(),
         world.resource::<WorldInfo>(),
     );
+    tracing::info!(
+        "{conn:?} join: auth ok — Approved sent (level {:?}, seed {}, size {}, checksum {}, transfer {})",
+        approval.level.as_deref().unwrap_or(""),
+        approval.level_seed,
+        approval.level_size,
+        approval.checksum.as_deref().unwrap_or(""),
+        approval.level_transfer
+    );
     world
         .resource_mut::<Outbox>()
         .send_payload(conn, &Approved(approval), SendInfo::RELIABLE);
@@ -140,11 +157,15 @@ pub fn join_game(world: &mut World, conn: ConnId) {
     }
 }
 
-/// The `Approval` fields `JoinGame` sets, from config and the loaded map.
+/// The `Approval` fields `JoinGame` sets (ServerMgr.cs:2037-2072), from config and the loaded
+/// map. Unset strings are still on the wire as "" (pooled protos reset them, Approval.cs:71-93):
+/// `levelConfig` is `World.Config.JsonString`, empty without a world config. `version` keeps
+/// vanilla's `<branch>#<changeset>` shape. No Nexus: `nexus` false, `nexusId` 0.
 pub fn approval(cfg: &ServerConfig, w: &WorldInfo) -> Approval {
     Approval {
         level: Some(cfg.level.clone()),
         hostname: Some(cfg.hostname.clone()),
+        official: false,
         level_seed: w.seed,
         level_size: w.size,
         checksum: Some(w.checksum.clone()),
@@ -152,6 +173,9 @@ pub fn approval(cfg: &ServerConfig, w: &WorldInfo) -> Approval {
         level_url: Some(cfg.level_url.clone()),
         level_transfer: cfg.level_transfer,
         version: Some(format!("rsf#{}", env!("CARGO_PKG_VERSION"))),
+        level_config: Some(String::new()),
+        nexus_endpoint: Some(cfg.nexus_endpoint.clone()),
+        dns_endpoint: Some(cfg.favorites_endpoint.clone()),
         ..Default::default()
     }
 }

@@ -15,21 +15,36 @@ pub struct ServerConfig {
     pub map: PathBuf,
     /// `server.seed`, only used when the map file name carries none.
     pub seed: Option<u32>,
-    /// `server.tickrate`: the network send schedule's rate.
+    /// `server.tickrate`: accepted for vanilla command lines; no M1 system runs at it.
     pub tickrate: u32,
+    /// `player.tickrate_sv` (16, clamped to 16..=128 as vanilla): the Network schedule's rate.
+    /// Vanilla's per-player update (entity updates, EnterGame, positions) runs at
+    /// `Player.serverTickInterval` (BasePlayer.cs:10937, 11070-11097; ConVar/Player.cs:14-22).
+    pub player_tickrate: u32,
     pub hostname: String,
     /// `Application.loadedLevelName` for a procedural map.
     pub level: String,
     pub level_url: String,
-    /// `server.leveltransfer`. Vanilla defaults to true; M1 defaults to false (client generates
-    /// from seed/size), see docs/design/M1.md.
+    /// `server.leveltransfer` (vanilla true): the client asks for the map's prefabs and paths.
     pub level_transfer: bool,
+    /// `nexus.endpoint`, sent in Approved and replicated.
+    pub nexus_endpoint: String,
+    /// `server.favoritesendpoint`, Approved's `dnsEndpoint`.
+    pub favorites_endpoint: String,
+    /// `server.maxplayers`, advertised to queries.
+    pub max_players: u32,
     /// `server.playertimeout`: an entered player with no Tick for this long is kicked.
     pub player_timeout: Duration,
     /// `Network.Server.MaxConnectionsPerIP`; raise it for local swarms.
     pub max_connections_per_ip: usize,
     /// `rsf.spawn x,z`: where `FindSpawnPoint` starts its land search.
     pub spawn_hint: (f32, f32),
+    /// `rsf.capture <path>`: record every packet in the tap's JSONL format (`net::capture`).
+    pub capture: Option<PathBuf>,
+    /// `rsf.query` (true): answer Steam A2S_INFO queries (`net::query`).
+    pub query: bool,
+    /// `server.queryport`; 0 (vanilla's default) answers on the game port.
+    pub query_port: u16,
 }
 
 impl ServerConfig {
@@ -39,13 +54,20 @@ impl ServerConfig {
             map: map.into(),
             seed: None,
             tickrate: 10,
+            player_tickrate: 16,
             hostname: "My Untitled Rust Server".into(),
             level: "Procedural Map".into(),
             level_url: String::new(),
-            level_transfer: false,
+            level_transfer: true,
+            nexus_endpoint: "https://gw.facepunch.com/nexus/".into(),
+            favorites_endpoint: String::new(),
+            max_players: 500,
             player_timeout: Duration::from_secs(60),
             max_connections_per_ip: 5,
             spawn_hint: (0.0, 0.0),
+            capture: None,
+            query: true,
+            query_port: 0,
         }
     }
 
@@ -61,17 +83,23 @@ impl ServerConfig {
                 .ok_or_else(|| format!("expected +name, got {name}"))?;
             let value = args.next().ok_or_else(|| format!("{name} needs a value"))?;
             let bad = |e: &dyn std::fmt::Display| format!("{name} {value}: {e}");
+            let flag = || parse_bool(&value).ok_or_else(|| bad(&"not a bool"));
             match key {
                 "server.ip" => ip = value.parse().map_err(|e| bad(&e))?,
                 "server.port" => port = value.parse().map_err(|e| bad(&e))?,
+                "server.queryport" => cfg.query_port = value.parse().map_err(|e| bad(&e))?,
                 "server.seed" => cfg.seed = Some(value.parse().map_err(|e| bad(&e))?),
                 "server.tickrate" => cfg.tickrate = value.parse().map_err(|e| bad(&e))?,
+                "player.tickrate_sv" => {
+                    cfg.player_tickrate = value.parse::<u32>().map_err(|e| bad(&e))?.clamp(16, 128)
+                }
                 "server.hostname" => cfg.hostname = value,
                 "server.level" => cfg.level = value,
                 "server.levelurl" => cfg.level_url = value,
-                "server.leveltransfer" => {
-                    cfg.level_transfer = parse_bool(&value).ok_or_else(|| bad(&"not a bool"))?
-                }
+                "server.leveltransfer" => cfg.level_transfer = flag()?,
+                "server.favoritesendpoint" => cfg.favorites_endpoint = value,
+                "server.maxplayers" => cfg.max_players = value.parse().map_err(|e| bad(&e))?,
+                "nexus.endpoint" => cfg.nexus_endpoint = value,
                 "server.playertimeout" => {
                     cfg.player_timeout = Duration::from_secs(value.parse().map_err(|e| bad(&e))?)
                 }
@@ -80,21 +108,20 @@ impl ServerConfig {
                     cfg.max_connections_per_ip = value.parse().map_err(|e| bad(&e))?
                 }
                 "rsf.spawn" => cfg.spawn_hint = parse_xz(&value).ok_or_else(|| bad(&"want x,z"))?,
+                "rsf.capture" => cfg.capture = Some(value.into()),
+                "rsf.query" => cfg.query = flag()?,
                 _ => return Err(format!("unknown setting {name}")),
             }
         }
         if cfg.map.as_os_str().is_empty() {
             return Err("+rsf.map <path to .map> is required".into());
         }
-        if cfg.tickrate == 0 {
-            return Err("server.tickrate must be > 0".into());
-        }
         cfg.bind = SocketAddr::new(ip, port);
         Ok(cfg)
     }
 
     pub fn network_period(&self) -> Duration {
-        Duration::from_secs(1) / self.tickrate.max(1)
+        Duration::from_secs(1) / self.player_tickrate.max(1)
     }
 }
 

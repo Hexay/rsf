@@ -10,6 +10,9 @@ use super::NetId;
 pub const START_LOADING: u32 = 2_808_526_587;
 pub const FINISH_LOADING: u32 = 2_811_987_493;
 pub const FORCE_VIEW_ANGLES_TO: u32 = 2_929_370_717;
+pub const ON_RESPAWN_INFORMATION: u32 = 1_760_224_946;
+pub const RECEIVE_FOG_OF_WAR_IMAGES: u32 = 1_125_079_051;
+pub const CLIENT_SET_PET_PREFAB_ID: u32 = 416_930_135;
 
 /// port: BaseEntity.ClientRPC (RpcTarget.Player) — `u64 entity, u32 name`, then raw args.
 pub fn client_rpc(outbox: &mut Outbox, conn: ConnId, entity: NetId, name_id: u32, args: Vec<u8>) {
@@ -27,4 +30,13 @@ pub fn vector_arg(v: Vec3) -> Vec<u8> {
         .iter()
         .flat_map(|f| f.to_le_bytes())
         .collect()
+}
+
+/// `BaseEntity.ClientRPCList<uint>`: `i32 count`, then each value raw.
+pub fn u32_list_arg(values: &[u32]) -> Vec<u8> {
+    let mut out = (values.len() as i32).to_le_bytes().to_vec();
+    for v in values {
+        out.extend_from_slice(&v.to_le_bytes());
+    }
+    out
 }

@@ -3,14 +3,14 @@
 
 use bevy_ecs::prelude::*;
 use rsf_net::Entities;
-use rsf_proto::generated::global::{ItemContainerId, NetworkableId};
+use rsf_proto::generated::global::{ItemContainerId, ModelState, NetworkableId};
 use rsf_proto::generated::protobuf::{
     BaseCombat, BaseEntity, BaseNetworkable, BasePlayer, Entity as ProtoEntity, ItemContainer,
-    PlayerInventory, PlayerMetabolism, PlayerModifiers,
+    Missions, PlayerInventory, PlayerMetabolism, PlayerModifiers,
 };
 
 use super::groups::Subscriber;
-use super::player::{Player, flags};
+use super::player::{Player, flags, model_flags};
 use super::{Networkable, Transform};
 use crate::net::{ConnId, Outbox, SendInfo};
 use crate::sim::SimTime;
@@ -67,7 +67,8 @@ fn save_base_combat(p: &Player, msg: &mut ProtoEntity) {
 }
 
 /// port: BasePlayer.Save — owner (`net.connection == info.forConnection`) gets metabolism,
-/// modifiers and the main container; everyone else gets the flag/health redactions.
+/// modifiers, the main container and the cached missions; everyone else gets the flag/health
+/// redactions.
 fn save_base_player(p: &Player, info: SaveInfo, msg: &mut ProtoEntity) {
     let owner = p.owner == Some(info.for_connection);
     let mut bp = BasePlayer {
@@ -78,15 +79,25 @@ fn save_base_player(p: &Player, info: SaveInfo, msg: &mut ProtoEntity) {
         skin_col: -1.0,
         skin_tex: -1.0,
         skin_mesh: -1.0,
-        model_state: Some(Box::new(p.model_state.clone())),
+        model_state: Some(Box::new(update_model_state(p))),
         inventory: Some(Box::new(save_inventory(p, owner))),
         // `mortarCooldown.LeftFrom(time)` of a never-set cooldown: minus the snapshot time.
         mortar_cooldown: -info.time,
+        // Gotcha: set only for disk, but pooled protos reset strings to "" (ResetToPool), so the
+        // wire always carries an empty respawnId (out/tap/25675327, every player snapshot).
+        respawn_id: Some(String::new()),
         ..Default::default()
     };
     if owner {
         bp.metabolism = Some(Box::new(save_metabolism(p)));
         bp.modifiers = Some(Box::new(PlayerModifiers::default()));
+        // A wiped `PlayerState.missions` (EnterGame): no active mission.
+        bp.missions = p.missions.then(|| {
+            Box::new(Missions {
+                active_mission: -1,
+                ..Default::default()
+            })
+        });
     } else {
         bp.player_flags &= !(flags::IS_ADMIN | flags::IS_DEVELOPER);
         if let Some(c) = msg.base_combat.as_mut() {
@@ -95,6 +106,18 @@ fn save_base_player(p: &Player, info: SaveInfo, msg: &mut ProtoEntity) {
         }
     }
     msg.base_player = Some(Box::new(bp));
+}
+
+/// port: BasePlayer.UpdateModelState — alive and visible: the sleeping bit follows the flag
+/// (mounted, ragdoll, relaxed, crawling and loading are always off in M1).
+fn update_model_state(p: &Player) -> ModelState {
+    let mut ms = p.model_state.clone();
+    if p.has(flags::SLEEPING) {
+        ms.flags |= model_flags::SLEEPING;
+    } else {
+        ms.flags &= !model_flags::SLEEPING;
+    }
+    ms
 }
 
 /// port: PlayerInventory.Save — empty containers with the capacities and flags of a vanilla

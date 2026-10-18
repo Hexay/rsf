@@ -18,7 +18,8 @@ tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 
 [dev-dependencies]
-tokio = { version = "1.53.3", features = ["rt", "net", "sync", "time", "macros"] }
+rsf-client = { path = "../rsf-client", default-features = false }
+tokio ={ version = "1.53.3", features = ["rt", "net", "sync", "time", "macros"] }
 
 [lints]
 workspace = true

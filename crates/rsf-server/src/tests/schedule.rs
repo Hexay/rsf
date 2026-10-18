@@ -28,20 +28,28 @@ fn settings_parse_vanilla_style() {
     let args = [
         "+server.port",
         "28955",
-        "+server.tickrate",
+        "+player.tickrate_sv",
         "30",
         "+rsf.map",
         "x/proceduralmap.1000.1.289.map",
         "+server.leveltransfer",
-        "1",
+        "0",
         "+rsf.spawn",
         "10,-20",
+        "+rsf.query",
+        "false",
     ];
     let c = ServerConfig::from_args(args.iter().map(|s| s.to_string())).unwrap();
     assert_eq!(c.bind.port(), 28955);
     assert_eq!(c.network_period(), Duration::from_secs(1) / 30);
-    assert!(c.level_transfer);
+    assert!(!c.level_transfer && !c.query);
     assert_eq!(c.spawn_hint, (10.0, -20.0));
+    let low = ["+player.tickrate_sv", "4", "+rsf.map", "x.map"].map(String::from);
+    assert_eq!(
+        ServerConfig::from_args(low).unwrap().player_tickrate,
+        16,
+        "vanilla clamps to 16..=128"
+    );
     assert!(
         ServerConfig::from_args(["+server.port".to_string(), "1".into()]).is_err(),
         "map required"

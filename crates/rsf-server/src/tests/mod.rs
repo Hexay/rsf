@@ -5,6 +5,7 @@ mod handshake;
 mod harness;
 mod join;
 mod movement;
+mod query;
 mod schedule;
 mod vanilla;
 mod visibility;

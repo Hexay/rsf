@@ -7,10 +7,10 @@ use rsf_proto::generated::global::ModelState;
 use super::groups::{Subscriber, SubscriberIndex, on_subscription_change, switch_group};
 use super::save::send_snapshot;
 use super::visibility::{NetworkRange, VisibilityGrid};
-use super::{NetId, NetIds, NetIndex, NetworkDirty, Networkable, Transform, kill, rpc};
+use super::{NetId, NetIds, NetIndex, NetworkDirty, Networkable, Transform, global, kill, loading};
 use crate::config::ServerConfig;
 use crate::math::Vec3;
-use crate::net::{ConnId, Outbox};
+use crate::net::ConnId;
 use crate::world::WorldInfo;
 use crate::world::spawn::find_spawn_point;
 
@@ -32,12 +32,27 @@ pub mod life {
     pub const ALIVE: i32 = 0;
 }
 
-/// Who the connection says it is, after auth.
+/// `ModelState.Flag.OnGround` / `Sleeping` (Rust.Data/ModelState.cs:13-14).
+pub mod model_flags {
+    pub const ON_GROUND: i32 = 4;
+    pub const SLEEPING: i32 = 8;
+}
+
+/// `BUTTON` (Assembly-CSharp/BUTTON.cs), the ones that end sleeping.
+pub mod buttons {
+    pub const JUMP: i32 = 0x20;
+    pub const DUCK: i32 = 0x40;
+    pub const FIRE_PRIMARY: i32 = 0x400;
+    pub const FIRE_SECONDARY: i32 = 0x800;
+}
+
+/// Who the connection says it is, after auth, and what its ClientReady asked for.
 #[derive(Debug, Clone)]
 pub struct PlayerIdentity {
     pub userid: u64,
     pub name: String,
     pub auth_level: u32,
+    pub global_networking: bool,
 }
 
 #[derive(Component, Debug)]
@@ -57,6 +72,10 @@ pub struct Player {
     pub last_tick_time: Option<f32>,
     /// `PlayerInventory` container uids (main, belt, wear), from the same allocator as net ids.
     pub containers: [NetId; 3],
+    /// `serverInput` current and previous buttons (`InputState.Flip`).
+    pub buttons: (i32, i32),
+    /// `PlayerState.missions` exists (created by EnterGame's wipe; saved for the owner).
+    pub missions: bool,
 }
 
 impl Player {
@@ -95,11 +114,18 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
         lifestate: life::ALIVE,
         health: START_HEALTH,
         view_angles: Vec3::ZERO,
-        model_state: ModelState::default(),
+        // The player prefab's modelState is on the ground: a never-ticked vanilla player's first
+        // snapshot has flags 4 (out/tap/25675327, session 2).
+        model_state: ModelState {
+            flags: model_flags::ON_GROUND,
+            ..Default::default()
+        },
         owner: None,
         ticks: TickStream::default(),
         last_tick_time: None,
         containers,
+        buttons: (0, 0),
+        missions: false,
     };
     let net = Networkable {
         id,
@@ -115,7 +141,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
     spawn(world, e);
     player_init(world, e, conn, &who);
     tracing::info!(
-        "{} with steamid {} joined; NetworkId {} at {:?}",
+        "{conn:?} join: Ready — {} with steamid {} spawned as NetworkId {} at {:?}, StartLoading sent",
         who.name,
         who.userid,
         id.0,
@@ -124,10 +150,13 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
     e
 }
 
-/// port: BaseNetworkable.Spawn (subset: group assignment, then the spawn's network update)
+/// port: BaseNetworkable.Spawn (subset: group assignment) — vanilla spawns a new player with
+/// `limitNetworking` and tells the group's existing viewers in RespawnAt's
+/// `SendNetworkUpdateImmediate` (ServerMgr.SpawnNewPlayer); M1's collapsed spawn does that here,
+/// before PlayerInit, so the owner only gets PlayerInit's own snapshot.
 pub fn spawn(world: &mut World, e: Entity) {
     update_network_group(world, e);
-    world.entity_mut(e).insert(NetworkDirty);
+    super::network::send_network_update_immediate(world, e);
 }
 
 /// port: BaseNetworkable.UpdateNetworkGroup — `net.UpdateGroups(position, networkRange)`, then
@@ -148,8 +177,9 @@ pub fn update_network_group(world: &mut World, e: Entity) {
     }
 }
 
-/// port: BasePlayer.PlayerInit — owner, flags, subscriber (`net.StartSubscriber`, which enters
-/// the player's own group first), own snapshot, then RPC StartLoading.
+/// port: BasePlayer.PlayerInit — owner, flags, subscriber (`net.StartSubscriber`: own group, then
+/// the near ring), own snapshot, `net_global`'s snapshot, then RPC StartLoading. No ocean patrol
+/// path yet, so no ReceiveCargoPatrolPath (TODO BaseBoat.GenerateOceanPatrolPath).
 pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdentity) {
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
@@ -165,16 +195,23 @@ pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdent
     world.resource_mut::<SubscriberIndex>().0.insert(conn, e);
     on_subscription_change(world, e);
     send_snapshot(world, e, e);
-    let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
+    global::start_sending_snapshot(world, e, who.global_networking);
+    loading::start_loading(world, e);
+}
+
+/// port: BasePlayer.EndSleeping (flag and network update; no colliders, triggers or invokes).
+pub fn end_sleeping(world: &mut World, e: Entity) {
+    let Some(mut p) = world
+        .get_mut::<Player>(e)
+        .filter(|p| p.has(flags::SLEEPING))
+    else {
         return;
     };
-    rpc::client_rpc(
-        &mut world.resource_mut::<Outbox>(),
-        conn,
-        id,
-        rpc::START_LOADING,
-        Vec::new(),
-    );
+    p.set(flags::SLEEPING, false);
+    world.entity_mut(e).insert(NetworkDirty);
+    if let Some(conn) = world.get::<Player>(e).and_then(|p| p.owner) {
+        tracing::info!("{conn:?} join: woke up (EndSleeping)");
+    }
 }
 
 /// port: BasePlayer.OnDisconnected — M1 has no sleepers: the player is killed (despawned) and its

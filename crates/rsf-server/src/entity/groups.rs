@@ -8,6 +8,7 @@ use bytes::Bytes;
 use rsf_net::{DestroyMode, EntityDestroy, GroupDestroy, GroupEnter, GroupLeave};
 
 use super::tiles::push_unique;
+use super::visibility::VisibilityGrid;
 use super::{NetId, Networkable};
 use crate::net::{ConnId, Outbox, SendInfo, encode};
 
@@ -146,7 +147,8 @@ pub fn diff<T: PartialEq + Copy>(a: &[T], b: &[T]) -> (Vec<T>, Vec<T>) {
     (added, removed)
 }
 
-/// port: Networkable.OnSubscriptionChange — a subscriber always watches its own group.
+/// port: Networkable.OnSubscriptionChange — a subscriber always watches its own group, then the
+/// near ring at once (`UpdateHighPrioritySubscriptions`); the far ring waits for the next pass.
 pub fn on_subscription_change(world: &mut World, e: Entity) {
     let Some(group) = world.get::<Networkable>(e).and_then(|n| n.group) else {
         return;
@@ -156,11 +158,32 @@ pub fn on_subscription_change(world: &mut World, e: Entity) {
     };
     sub.update = true;
     if !sub.subscribed.contains(&group) {
-        sub.subscribed.push(group);
-        let conn = sub.conn;
-        world.resource_mut::<Groups>().subscribe(group, conn);
-        enter_visibility(world, e, group);
+        subscribe(world, e, group);
     }
+    update_high_priority_subscriptions(world, e, group);
+}
+
+/// port: Networkable.UpdateHighPrioritySubscriptions — only adds (no room groups in M1).
+fn update_high_priority_subscriptions(world: &mut World, e: Entity, group: u32) {
+    let near = world.resource::<VisibilityGrid>().visible_from_near(group);
+    let Some(sub) = world.get::<Subscriber>(e) else {
+        return;
+    };
+    let (added, _) = diff(&sub.subscribed, &near);
+    for g in added {
+        subscribe(world, e, g);
+    }
+}
+
+/// `subscriber.Subscribe` + `OnNetworkGroupEnter`.
+pub fn subscribe(world: &mut World, e: Entity, group: u32) {
+    let Some(mut sub) = world.get_mut::<Subscriber>(e) else {
+        return;
+    };
+    sub.subscribed.push(group);
+    let conn = sub.conn;
+    world.resource_mut::<Groups>().subscribe(group, conn);
+    enter_visibility(world, e, group);
 }
 
 /// port: BasePlayer.EnterVisibility — `GroupEnter` (ServerMgr.OnEnterVisibility), then every

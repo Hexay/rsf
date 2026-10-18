@@ -5,7 +5,10 @@ use rsf_proto::generated::protobuf::Entity;
 
 use super::harness::*;
 use crate::entity::player::{PLAYER_PREFAB, flags};
-use crate::entity::rpc::{FINISH_LOADING, FORCE_VIEW_ANGLES_TO, START_LOADING};
+use crate::entity::rpc::{
+    CLIENT_SET_PET_PREFAB_ID, FINISH_LOADING, FORCE_VIEW_ANGLES_TO, ON_RESPAWN_INFORMATION,
+    RECEIVE_FOG_OF_WAR_IMAGES, START_LOADING,
+};
 use crate::entity::visibility::{GLOBAL_GROUP, MAIN_ISLAND_GROUP, VisibilityGrid};
 use crate::math::Vec3;
 use crate::world::WorldInfo;
@@ -26,26 +29,46 @@ fn pos(e: &Entity) -> Vec3 {
 #[test]
 fn join_sends_vanilla_order() {
     let mut h = Harness::new();
-    let ps = packets(&h.join(1, 76561198000000001), 1);
+    let mut out = h.join(1, 76561198000000001);
+    out.extend(h.advance(NET));
+    let ps = packets(&out, 1);
     let n = names(&ps);
     let at = |s: &str| {
         n.iter()
             .position(|x| x == s)
             .unwrap_or_else(|| panic!("{s} missing: {n:?}"))
     };
-    let own = "Entities:1025";
+    let own = format!("Entities:{A_ID}");
+    let own = own.as_str();
     let first_enter = at("GroupEnter");
     assert_eq!(n[..3], ["RequestUserInformation", "Approved", "GroupEnter"]);
     assert!(first_enter < at(own));
-    assert!(at(own) < at(&format!("RPC:{START_LOADING}")));
-    assert!(at(&format!("RPC:{START_LOADING}")) < at("ConsoleReplicatedVars"));
+    assert_eq!(
+        n[at(own) + 1],
+        "Entities:1025",
+        "net_global after the own snapshot"
+    );
+    assert_eq!(n[at(own) + 2], format!("RPC:{START_LOADING}"));
+    assert_eq!(
+        n[at(own) + 3],
+        format!("RPC:{ON_RESPAWN_INFORMATION}"),
+        "ClientReady: SendRespawnOptions"
+    );
+    assert_eq!(n[at(own) + 4], "ConsoleReplicatedVars");
     let finish = at(&format!("RPC:{FINISH_LOADING}"));
-    assert!(at("ConsoleReplicatedVars") < finish);
-    assert_eq!(n[finish + 1], format!("RPC:{FORCE_VIEW_ANGLES_TO}"));
+    let enter: Vec<String> = [
+        RECEIVE_FOG_OF_WAR_IMAGES,
+        CLIENT_SET_PET_PREFAB_ID,
+        FORCE_VIEW_ANGLES_TO,
+    ]
+    .iter()
+    .map(|id| format!("RPC:{id}"))
+    .collect();
+    assert_eq!(n[finish + 1..finish + 4], enter, "EnterGame order");
     assert_eq!(
         n.last().map(String::as_str),
         Some(own),
-        "flag update after EnterGame"
+        "flag update after EnterGame, next run"
     );
 
     let ents = entities(&ps);
@@ -75,7 +98,7 @@ fn owner_snapshot_has_owner_fields() {
     let ps = packets(&h.join(1, 76561198000000001), 1);
     let (_, e) = &entities(&ps)[0];
     let bn = e.base_networkable.as_ref().unwrap();
-    assert_eq!((bn.uid.0, bn.prefab_id), (1025, PLAYER_PREFAB));
+    assert_eq!((bn.uid.0, bn.prefab_id), (A_ID, PLAYER_PREFAB));
     let bp = e.base_player.as_ref().unwrap();
     assert_eq!(bp.userid, 76561198000000001);
     assert_eq!(bp.name.as_deref(), Some("player76561198000000001"));
@@ -84,7 +107,7 @@ fn owner_snapshot_has_owner_fields() {
     assert!(inv.inv_main.is_some() && inv.inv_belt.is_some() && inv.inv_wear.is_some());
     assert_eq!(
         inv.inv_main.as_ref().unwrap().uid.0,
-        1026,
+        A_ID + 1,
         "containers follow the player id"
     );
     assert_eq!(e.base_combat.as_ref().unwrap().state, 0);

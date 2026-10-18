@@ -2,8 +2,10 @@
 //! systems. Vanilla splits this across `BaseNetworkable`, `BaseEntity`, `BasePlayer` and
 //! Facepunch.Network's `Networkable`/`Visibility`.
 
+pub mod global;
 pub mod groups;
 pub mod kill;
+pub mod loading;
 pub mod network;
 pub mod player;
 pub mod rpc;

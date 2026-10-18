@@ -2,7 +2,9 @@
 //! what the sim asks of it ([`NetCommand`]), and the per-loop queues the sim keeps them in.
 //! The sim never sees a socket or a RakNet type; [`driver`] does the mapping.
 
+pub mod capture;
 pub mod driver;
+pub mod query;
 
 use std::net::SocketAddr;
 

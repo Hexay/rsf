@@ -1,0 +1,80 @@
+//! The loading RPCs around a join: StartLoading (PlayerInit), OnRespawnInformation (ClientReady)
+//! and EnterGame's FinishLoading → fog of war → pet link → ForceViewAnglesTo, in vanilla order
+//! (BasePlayer.EnterGame).
+
+use bevy_ecs::prelude::*;
+use rsf_proto::Message;
+use rsf_proto::generated::protobuf::RespawnInformation;
+
+use super::groups::Subscriber;
+use super::network::subscribers_in_order;
+use super::player::{Player, flags};
+use super::{NetId, Networkable, rpc};
+use crate::math::Vec3;
+use crate::net::{ConnId, Outbox};
+
+/// `BasePlayer.FogImagesCount`: per fog mode (mainland, deep sea).
+const FOG_IMAGES: usize = 16;
+
+fn owner(world: &World, e: Entity) -> Option<(ConnId, NetId)> {
+    Some((
+        world.get::<Subscriber>(e)?.conn,
+        world.get::<Networkable>(e)?.id,
+    ))
+}
+
+pub fn start_loading(world: &mut World, e: Entity) {
+    if let Some((conn, id)) = owner(world, e) {
+        let mut out = world.resource_mut::<Outbox>();
+        rpc::client_rpc(&mut out, conn, id, rpc::START_LOADING, Vec::new());
+    }
+}
+
+/// port: BasePlayer.SendRespawnOptions — no bags, shelters or Nexus: an empty
+/// `RespawnInformation` (alive, so no previous life), which encodes to no bytes.
+pub fn send_respawn_options(world: &mut World, e: Entity) {
+    let Some((conn, id)) = owner(world, e) else {
+        return;
+    };
+    let args = match RespawnInformation::default().to_bytes() {
+        Ok(b) => b,
+        Err(err) => return tracing::error!("encoding RespawnInformation: {err}"),
+    };
+    let mut out = world.resource_mut::<Outbox>();
+    rpc::client_rpc(&mut out, conn, id, rpc::ON_RESPAWN_INFORMATION, args);
+}
+
+/// port: BasePlayer.EnterGame — once the snapshot queue is empty (EAC is always authenticated on
+/// an insecure server). Player state is always stale in M1 (no saved PlayerState), so missions
+/// are wiped (`active_mission` -1 from now on) and the fog lists reset to zeros
+/// (`OnFogOfWarStale`); `server.deepseafogofwar` is on by default, so they are sent. No pet:
+/// `CLIENT_SetPetPrefabID(0, 0)`. The flag change goes out with the next run's updates.
+pub fn enter_game(world: &mut World) {
+    for e in subscribers_in_order(world) {
+        let ready = matches!(
+            (world.get::<Player>(e), world.get::<Subscriber>(e)),
+            (Some(p), Some(s)) if p.has(flags::RECEIVING_SNAPSHOT) && s.snapshot_queue.is_empty()
+        );
+        let Some((conn, id)) = owner(world, e).filter(|_| ready) else {
+            continue;
+        };
+        if let Some(mut p) = world.get_mut::<Player>(e) {
+            p.set(flags::RECEIVING_SNAPSHOT, false);
+            p.missions = true;
+        }
+        world.entity_mut(e).insert(super::NetworkDirty);
+        let mut out = world.resource_mut::<Outbox>();
+        rpc::client_rpc(&mut out, conn, id, rpc::FINISH_LOADING, Vec::new());
+        let fog = rpc::u32_list_arg(&[0; FOG_IMAGES * 2]);
+        rpc::client_rpc(&mut out, conn, id, rpc::RECEIVE_FOG_OF_WAR_IMAGES, fog);
+        let pet = [0u8; 12].to_vec();
+        rpc::client_rpc(&mut out, conn, id, rpc::CLIENT_SET_PET_PREFAB_ID, pet);
+        // Player transforms keep an identity rotation (BasePlayer.cs:15994): forward is +z.
+        let forward = rpc::vector_arg(Vec3::new(0.0, 0.0, 1.0));
+        rpc::client_rpc(&mut out, conn, id, rpc::FORCE_VIEW_ANGLES_TO, forward);
+        tracing::info!(
+            "{conn:?} join: EnterGame — FinishLoading sent, player {} has spawned",
+            id.0
+        );
+    }
+}

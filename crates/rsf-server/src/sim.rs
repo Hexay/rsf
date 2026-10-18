@@ -46,7 +46,7 @@ impl Sim {
         world.insert_resource(Outbox::default());
         world.insert_resource(Connections::default());
         world.insert_resource(AuthProvider(auth));
-        world.insert_resource(ReplicatedVars::vanilla());
+        world.insert_resource(ReplicatedVars::new(&cfg));
         world.insert_resource(NetIds::default());
         world.insert_resource(NetIndex::default());
         world.insert_resource(Groups::default());
@@ -55,6 +55,7 @@ impl Sim {
         let network = FixedRate::new(cfg.network_period(), Duration::ZERO);
         world.insert_resource(cfg);
         world.insert_resource(map);
+        crate::entity::global::spawn(&mut world);
         add_schedules(&mut world);
         Self {
             world,

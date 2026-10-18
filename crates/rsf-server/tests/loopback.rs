@@ -120,6 +120,16 @@ fn raw_client_joins_over_loopback() {
         );
 
         let mut ticks = TickStream::default();
+        // A spawn sleeps until a just-pressed JUMP (BasePlayer.OnReceiveTick).
+        let jump = PlayerTick {
+            input_state: Some(Box::new(InputMessage {
+                buttons: 0x20,
+                ..Default::default()
+            })),
+            model_state: Some(Box::new(ModelState::default())),
+            ..Default::default()
+        };
+        c.send(ticks.encode(&jump).unwrap());
         let t = PlayerTick {
             input_state: Some(Box::new(InputMessage::default())),
             position: rsf_proto::generated::unityengine::Vector3 {
