@@ -171,6 +171,10 @@ impl EntityCache {
         self.groups.len()
     }
 
+    pub fn iter(&self) -> impl Iterator<Item = &CachedEntity> {
+        self.entities.values()
+    }
+
     pub fn players(&self) -> impl Iterator<Item = &CachedEntity> {
         self.entities.values().filter(|e| e.player.is_some())
     }

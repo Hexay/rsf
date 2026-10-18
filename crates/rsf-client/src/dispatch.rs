@@ -62,7 +62,13 @@ impl Client {
             Packet::ConsoleReplicatedVars(v) => {
                 info!(count = v.0.len(), "ConsoleReplicatedVars")
             }
-            Packet::ConsoleCommandS2C(c) => debug!(cmd = %c.0, "server console command"),
+            Packet::ConsoleCommandS2C(c) => {
+                debug!(cmd = %c.0, "server console command");
+                if let Some(n) = crate::gather::parse_note(&c.0) {
+                    info!(itemid = n.0, amount = n.1, "note.inv");
+                    self.report.notes.push(n);
+                }
+            }
             Packet::ConsoleMessage(c) => debug!(msg = %c.0, "console message"),
             _ => {}
         }

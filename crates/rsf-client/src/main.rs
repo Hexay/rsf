@@ -4,11 +4,14 @@
 use std::process::ExitCode;
 use std::time::Duration;
 
+use rsf_client::gather::GatherPlan;
 use rsf_client::{Auth, Client, ClientOptions, DevAuth, resolve_target};
+use rsf_net::Vector3;
 use tracing::{error, info};
 
 const USAGE: &str = "usage: rsf-client join <127.0.0.1:port> [--walk METRES] [--idle SECS] \
-[--auth steam|dev] [--userid N] [--name NAME] [--no-world] [--items] [--changeset N] [--build-time N] [-v]";
+[--auth steam|dev] [--userid N] [--name NAME] [--no-world] [--items] [--changeset N] [--build-time N] \
+[--gather] [--map F.map] [--start x,y,z] [--tree UID] [--ore UID] [--swings N] [--hemp-wait SECS] [-v]";
 
 struct Args {
     target: String,
@@ -21,6 +24,22 @@ struct Args {
     verbose: bool,
     /// After waking: hold the rock, move the torch to main, holster (`Client::exercise_items`).
     items: bool,
+    /// After waking: the hemp → tree → ore session (`Client::gather_session`).
+    gather: Option<GatherPlan>,
+    /// A `.map` for terrain heights at teleport destinations.
+    map: Option<String>,
+}
+
+fn vec3(s: &str) -> Result<Vector3, String> {
+    let v: Vec<f32> = s.split(',').map(num).collect::<Result<_, _>>()?;
+    match v.as_slice() {
+        [x, y, z] => Ok(Vector3 {
+            x: *x,
+            y: *y,
+            z: *z,
+        }),
+        _ => Err(format!("want x,y,z: {s}")),
+    }
 }
 
 fn parse() -> Result<Args, String> {
@@ -43,10 +62,26 @@ fn parse() -> Result<Args, String> {
         opts: ClientOptions::default(),
         verbose: false,
         items: false,
+        gather: None,
+        map: None,
     };
+    fn plan(a: &mut Args) -> &mut GatherPlan {
+        a.gather.get_or_insert_with(|| GatherPlan {
+            swings: 3,
+            hemp_wait: Duration::from_secs(90),
+            ..GatherPlan::default()
+        })
+    }
     while let Some(flag) = it.next() {
         let mut val = || it.next().ok_or_else(|| format!("{flag} needs a value"));
         match flag.as_str() {
+            "--gather" => _ = plan(&mut a),
+            "--map" => a.map = Some(val()?),
+            "--start" => plan(&mut a).start = Some(vec3(&val()?)?),
+            "--tree" => plan(&mut a).tree = Some(num(&val()?)?),
+            "--ore" => plan(&mut a).ore = Some(num(&val()?)?),
+            "--swings" => plan(&mut a).swings = num(&val()?)?,
+            "--hemp-wait" => plan(&mut a).hemp_wait = Duration::from_secs_f32(num(&val()?)?),
             "--walk" => a.walk = num(&val()?)?,
             "--idle" => a.idle = num(&val()?)?,
             "--auth" => a.auth = val()?,
@@ -90,6 +125,14 @@ async fn run(a: Args) -> rsf_client::Result<()> {
     if a.items {
         client.exercise_items().await?;
     }
+    if let Some(plan) = &a.gather {
+        let terrain = match &a.map {
+            Some(p) => Some(load_terrain(p)?),
+            None => None,
+        };
+        let height = |x: f32, z: f32| terrain.as_ref().map(|t| t.height(x, z));
+        client.gather_session(plan, &height).await?;
+    }
     client.walk(a.walk).await?;
     client.idle(Duration::from_secs_f32(a.idle)).await?;
     let r = client.disconnect().await?;
@@ -104,7 +147,16 @@ async fn run(a: Args) -> rsf_client::Result<()> {
         "session report"
     );
     info!(received = ?r.received, undecodable = ?r.undecodable, "packets");
+    info!(notes = ?r.notes, "note.inv (itemid, amount)");
     Ok(())
+}
+
+/// The `.map`'s `TerrainMeta.HeightMap` (rsf-physics' bit-exact port).
+fn load_terrain(path: &str) -> rsf_client::Result<rsf_physics::Terrain> {
+    let err = |e: String| rsf_client::ClientError::Protocol(format!("{path}: {e}"));
+    let bytes = std::fs::read(path).map_err(|e| err(e.to_string()))?;
+    let map = rustmap_format::parse(&bytes).map_err(|e| err(format!("{e:?}")))?;
+    rsf_physics::Terrain::from_map(&map).map_err(err)
 }
 
 fn main() -> ExitCode {

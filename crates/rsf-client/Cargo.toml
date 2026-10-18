@@ -13,7 +13,9 @@ steam = ["dep:steamworks"]
 [dependencies]
 bytes = "1.12.1"
 rsf-net = { path = "../rsf-net" }
+rsf-physics = { path = "../rsf-physics" }
 rsf-proto = { path = "../rsf-proto" }
+rustmap-format = { path = "../../../rust-map-explorer/viewer/crates/rustmap-format" }
 rsf-raknet = { path = "../rsf-raknet" }
 steamworks = { version = "0.13.1", optional = true }
 tokio = { version = "1.53.3", features = ["rt", "time", "macros", "sync"] }

@@ -11,6 +11,7 @@ mod client;
 pub mod conn;
 mod dispatch;
 pub mod error;
+pub mod gather;
 pub mod inventory;
 pub mod join;
 pub mod movement;

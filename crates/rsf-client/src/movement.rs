@@ -10,6 +10,7 @@ use rsf_proto::generated::global::{InputMessage, ModelState, PlayerTick};
 pub mod buttons {
     pub const FORWARD: i32 = 2;
     pub const JUMP: i32 = 0x20;
+    pub const FIRE_PRIMARY: i32 = 0x400;
 }
 
 /// `ModelState.Flag.OnGround`, the default flag set (ModelState.cs:32).
@@ -25,6 +26,8 @@ pub struct Mover {
     pub pos: Vector3,
     /// Degrees around +Y; 0 faces +Z (Unity).
     pub yaw: f32,
+    /// Degrees around +X; positive looks down (Unity).
+    pub pitch: f32,
     /// `PlayerTick.activeItem`: the belt item uid we hold, 0 for none.
     pub active_item: u64,
     stream: TickStream,
@@ -36,6 +39,7 @@ impl Mover {
         Self {
             pos,
             yaw,
+            pitch: 0.0,
             active_item: 0,
             stream: TickStream::default(),
             sent: 0,
@@ -53,6 +57,27 @@ impl Mover {
             y: 0.0,
             z: r.cos(),
         }
+    }
+
+    /// The view direction with pitch (`Quaternion.Euler(pitch, yaw, 0) * forward`).
+    pub fn look(&self) -> Vector3 {
+        let (p, y) = (self.pitch.to_radians(), self.yaw.to_radians());
+        Vector3 {
+            x: y.sin() * p.cos(),
+            y: -p.sin(),
+            z: y.cos() * p.cos(),
+        }
+    }
+
+    /// Looks from the eyes at `target`.
+    pub fn look_at(&mut self, target: &Vector3) {
+        let (dx, dy, dz) = (
+            target.x - self.pos.x,
+            target.y - (self.pos.y + EYE_HEIGHT),
+            target.z - self.pos.z,
+        );
+        self.yaw = dx.atan2(dz).to_degrees();
+        self.pitch = (-dy).atan2(dx.hypot(dz)).to_degrees();
     }
 
     /// Faces along `dir` (e.g. RPC ForceViewAnglesTo's forward vector).
@@ -74,7 +99,7 @@ impl Mover {
             input_state: Some(Box::new(InputMessage {
                 buttons,
                 aim_angles: Vector3 {
-                    x: 0.0,
+                    x: self.pitch,
                     y: self.yaw,
                     z: 0.0,
                 },
@@ -82,7 +107,7 @@ impl Mover {
             })),
             position: self.pos.clone(),
             model_state: Some(Box::new(ModelState {
-                look_dir: self.forward(),
+                look_dir: self.look(),
                 flags: ON_GROUND,
                 ..ModelState::default()
             })),

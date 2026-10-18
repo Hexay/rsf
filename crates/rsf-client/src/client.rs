@@ -53,6 +53,8 @@ pub struct Report {
     pub entities: usize,
     pub received: BTreeMap<String, u64>,
     pub undecodable: BTreeMap<u8, u64>,
+    /// `note.inv` toasts received: (itemid, amount), in order.
+    pub notes: Vec<(i32, i32)>,
 }
 
 pub struct Client {
@@ -142,7 +144,7 @@ impl Client {
 
     /// Sends ticks every [`TICK_INTERVAL`] while handling inbound traffic; `input` picks each
     /// tick's buttons and movement and returns `None` to stop.
-    async fn drive(
+    pub(crate) async fn drive(
         &mut self,
         mut input: impl FnMut(&mut Self, u64) -> Option<(i32, f32)>,
     ) -> Result<()> {
