@@ -103,6 +103,10 @@ pub struct Fin {
     pub nc: [B; 2],
     pub sp: [B; 4],
     pub fl: [B; 9],
+    /// `[IsSwimming, IsOnLadder, WaterFactor]` as ValidateMoves read them; `swim`/`lad`/`cs[0]`
+    /// are re-cached at the new position. Older traces lack it (see `replay`).
+    #[serde(default)]
+    pub vs: Option<[B; 3]>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

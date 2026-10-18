@@ -84,6 +84,9 @@ async fn run(a: Args) -> Result<(), String> {
     while Instant::now() < until && s.kicked.is_none() {
         if let Some(f) = s.forced.take() {
             pos = f;
+            planner.stuck += 1;
+        } else {
+            planner.stuck = planner.stuck.saturating_sub(1);
         }
         let (input, label) = planner.next(pos);
         if let Some(l) = label {

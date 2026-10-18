@@ -58,14 +58,24 @@ fn restore(
     };
 }
 
-fn context(f: &Fin) -> MoveContext {
+/// `[swim, ladder, water factor]` the checks saw. Without `vs` (older taps): the previous
+/// finalize's re-cache, which is where this frame's ServerCachePlayerInfo evaluated them.
+fn validated_state(f: &Fin, prev: Option<[f32; 3]>) -> [f32; 3] {
+    match (&f.vs, prev) {
+        (Some(v), _) => [v[0].0, v[1].0, v[2].0],
+        (None, Some(p)) => p,
+        (None, None) => [f32::from(f.swim), f32::from(f.lad), f.cs[0].0],
+    }
+}
+
+fn context(f: &Fin, vs: [f32; 3]) -> MoveContext {
     MoveContext {
         model_flags: f.ms,
         ducking: f.duck.0,
-        swimming: f.swim != 0,
-        on_ladder: f.lad != 0,
+        swimming: vs[0] != 0.0,
+        on_ladder: vs[1] != 0.0,
         crawling: f.pf & WOUNDED != 0,
-        water_factor: f.cs[0].0,
+        water_factor: vs[2],
         clothing_move_speed_reduction: f.cs[1].0,
         clothing_water_speed_bonus: f.cs[2].0,
         weapon_move_speed_scale: f.cs[3].0,
@@ -87,6 +97,8 @@ struct Run<'a> {
     label: String,
     seq: i64,
     vios: Vec<Vio>,
+    /// The last finalize's re-cached `[swim, ladder, water factor]`.
+    recached: Option<[f32; 3]>,
     report: Report,
 }
 
@@ -153,7 +165,8 @@ impl Run<'_> {
         }
         st.path = TickPath::from_points(&pts);
         st.dt = f.dt.0;
-        let ctx = context(f);
+        let ctx = context(f, validated_state(f, self.recached));
+        self.recached = Some([f32::from(f.swim), f32::from(f.lad), f.cs[0].0]);
         let out = st.finalize(&self.cfg, &self.game, &OceanOnly, &ctx, vec(&f.lp), f.t.0);
         let ours_kind = out.violations.first().map(|v| v.kind);
         let theirs = vios.iter().find(|v| {
@@ -171,6 +184,11 @@ impl Run<'_> {
         if pts.len() > 1 {
             self.report.moved += 1;
         }
+        let key = match theirs_kind {
+            Some(k) => format!("{chg:?}/{k:?}"),
+            None => format!("{chg:?}"),
+        };
+        *self.report.verdicts.entry(key).or_default() += 1;
         self.report.frames += 1;
         let rewound = out
             .forces
@@ -229,6 +247,7 @@ pub fn replay(events: &[Event], world: &PhysicsWorld, cfg: Config, opts: Options
         label: String::new(),
         seq: -1,
         vios: Vec::new(),
+        recached: None,
         report: Report::default(),
     };
     for e in events {

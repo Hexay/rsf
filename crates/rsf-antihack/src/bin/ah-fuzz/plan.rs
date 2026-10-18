@@ -41,6 +41,8 @@ enum Kind {
     Dig,
     Fall,
     Idle,
+    /// Backing out slowly after repeated corrections (drains the speedhack carry-over, leaves rocks).
+    Creep,
 }
 
 const WEIGHTS: &[(Kind, f32)] = &[
@@ -73,6 +75,8 @@ pub struct Planner<'w> {
     world: &'w PhysicsWorld,
     leg: Option<Leg>,
     legs: u32,
+    /// Consecutive ticks answered with a ForcePosition.
+    pub stuck: u32,
 }
 
 const DT: f32 = TICK.as_micros() as f32 / 1e6;
@@ -84,6 +88,7 @@ impl<'w> Planner<'w> {
             world,
             leg: None,
             legs: 0,
+            stuck: 0,
         }
     }
 
@@ -183,9 +188,16 @@ impl<'w> Planner<'w> {
         let mut label = None;
         let world = self.world;
         let ground_here = Self::ground(world, pos.x, pos.z, pos.y);
-        let done = self.leg.as_ref().is_none_or(|l| l.ticks == 0);
+        let stuck = self.stuck >= 12 && self.leg.as_ref().is_some_and(|l| l.kind != Kind::Creep);
+        let done = stuck || self.leg.as_ref().is_none_or(|l| l.ticks == 0);
         if done {
-            let leg = self.pick(pos, pos.y - ground_here > 0.6);
+            let mut leg = self.pick(pos, pos.y - ground_here > 0.6);
+            if stuck {
+                self.stuck = 0;
+                let back = self.leg.as_ref().map_or(0.0, |l| l.yaw + 180.0);
+                (leg.kind, leg.yaw, leg.speed, leg.flags) = (Kind::Creep, back, 0.6, ON_GROUND);
+                leg.ticks = (2.0 / DT) as u32;
+            }
             self.legs += 1;
             label = Some(format!("s{} {:?}", self.legs, leg.kind).to_lowercase());
             self.leg = Some(leg);
@@ -200,7 +212,7 @@ impl<'w> Planner<'w> {
         let (mut flags, mut ducking) = (leg.flags, 0.0);
         let kind = leg.kind;
         match kind {
-            Kind::Walk | Kind::Sprint | Kind::Duck | Kind::Overspeed => {
+            Kind::Walk | Kind::Sprint | Kind::Duck | Kind::Overspeed | Kind::Creep => {
                 p.y = Self::ground(world, p.x, p.z, pos.y);
                 if kind == Kind::Duck {
                     ducking = 1.0;

@@ -100,6 +100,12 @@ fn run_replay(argv: &[String]) -> Result<(), String> {
         for n in notes {
             println!("  note {n}");
         }
+        let verdicts: Vec<String> = report
+            .verdicts
+            .iter()
+            .map(|(k, n)| format!("{k} {n}"))
+            .collect();
+        println!("  vanilla verdicts: {}", verdicts.join(", "));
         for (c, n) in report.by_category() {
             println!("  {n:6}  {c}");
         }

@@ -91,6 +91,8 @@ pub struct Report {
     pub drift_speed: usize,
     pub drift_level: usize,
     pub drift_examples: Vec<String>,
+    /// Vanilla's finalize verdicts by `change/violation`, for coverage.
+    pub verdicts: BTreeMap<String, usize>,
 }
 
 impl Report {

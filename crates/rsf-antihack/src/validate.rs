@@ -13,6 +13,11 @@ use crate::state::{AntiHackState, AntiHackType, PositionChange, Violation};
 /// The flyhack rewind's standing-room mask (AntiHack.cs:904).
 const REWIND_CLEARANCE_MASK: i32 = 1_537_286_401;
 
+/// `Vector3 ==`: approximate, squared distance under 1e-10 — a 1-ulp tick is `Same` (oracle).
+fn unity_eq(a: Vec3, b: Vec3) -> bool {
+    (a - b).length_squared() < 9.999_999_4e-11
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ForceRpc {
     /// `ForcePositionTo(pos)`.
@@ -78,7 +83,7 @@ impl AntiHackState {
             tick_overflow: false,
         };
         // port: BasePlayerJobs.GatherPosToValidateJob.Execute (GatherPosToValidateJob.cs:23)
-        if self.path.start() != self.path.end() {
+        if !unity_eq(self.path.start(), self.path.end()) {
             self.validate_moves(cfg, game, env, ctx, now, &mut out);
         }
         // port: BasePlayer.GatherPlayersPosChanged (BasePlayer.cs:15863)
@@ -191,7 +196,7 @@ impl AntiHackState {
         out: &mut Outcome,
     ) -> bool {
         let grounded = self.fly.last_grounded_position;
-        if grounded == Vec3::ZERO && ctx.connected {
+        if unity_eq(grounded, Vec3::ZERO) && ctx.connected {
             return true;
         }
         if distance(grounded, out.position) > 10.0 {
