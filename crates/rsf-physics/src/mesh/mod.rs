@@ -1,0 +1,94 @@
+//! Triangle meshes as a `MeshCollider` holds them: mesh-local (unscaled vertex space) vertices,
+//! a triangle BVH in that space, and the cooking-time `geomEpsilon`.
+
+mod raycast;
+mod triangle;
+
+pub use raycast::{MeshHit, raycast_physx};
+pub(crate) use triangle::intersect_ray_triangle;
+
+use crate::bvh::Bvh;
+use crate::math::{Aabb, Vec3};
+
+#[derive(Debug)]
+pub struct TriMesh {
+    vertices: Vec<Vec3>,
+    triangles: Vec<[u32; 3]>,
+    bvh: Bvh,
+    local_bounds: Aabb,
+    geom_epsilon: f32,
+}
+
+impl TriMesh {
+    /// `None` for an empty mesh or one whose indices run past its vertices.
+    pub fn new(vertices: Vec<Vec3>, indices: &[u32]) -> Option<TriMesh> {
+        let triangles: Vec<[u32; 3]> = indices.as_chunks::<3>().0.to_vec();
+        if triangles.is_empty()
+            || triangles
+                .iter()
+                .flatten()
+                .any(|&i| i as usize >= vertices.len())
+        {
+            return None;
+        }
+        let local_bounds = Aabb::of_points(vertices.iter().copied());
+        let geom_epsilon = geom_epsilon(&local_bounds);
+        let boxes: Vec<Aabb> = triangles
+            .iter()
+            .map(|t| Aabb::of_points(t.iter().map(|&i| vertices[i as usize])))
+            .collect();
+        // The enlarged triangle test accepts up to `geomEpsilon * edge` outside a triangle; the
+        // `1e-5` relative term covers the slab test's own rounding.
+        let longest = boxes
+            .iter()
+            .map(|b| b.extent().max_element())
+            .fold(0.0f32, f32::max);
+        let max_abs = geom_epsilon * (2.0f32).powi(22);
+        let bvh = Bvh::build(&boxes, geom_epsilon * 2.0 * longest + max_abs * 1e-5 + 1e-6);
+        Some(TriMesh {
+            vertices,
+            triangles,
+            bvh,
+            local_bounds,
+            geom_epsilon,
+        })
+    }
+
+    pub fn vertices(&self) -> &[Vec3] {
+        &self.vertices
+    }
+
+    pub fn triangle_count(&self) -> usize {
+        self.triangles.len()
+    }
+
+    pub fn triangle_indices(&self, i: u32) -> [u32; 3] {
+        self.triangles[i as usize]
+    }
+
+    pub fn triangle(&self, i: u32) -> [Vec3; 3] {
+        self.triangles[i as usize].map(|v| self.vertices[v as usize])
+    }
+
+    pub fn local_bounds(&self) -> Aabb {
+        self.local_bounds
+    }
+
+    pub(crate) fn bvh(&self) -> &Bvh {
+        &self.bvh
+    }
+
+    pub fn memory_bytes(&self) -> usize {
+        self.vertices.capacity() * 12 + self.triangles.capacity() * 12 + self.bvh.memory_bytes()
+    }
+}
+
+/// `MeshBuilder::computeLocalBounds`: the largest absolute local-bound coordinate times 2^-22,
+/// serialised into the cooked mesh and handed to `intersectRayTriangle` as `enlarge`.
+fn geom_epsilon(bounds: &Aabb) -> f32 {
+    let mut e = 0.0f32;
+    for c in [bounds.min, bounds.max] {
+        e = e.max(c.x.abs()).max(c.y.abs()).max(c.z.abs());
+    }
+    e * (2.0f32).powi(-22)
+}

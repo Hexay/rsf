@@ -1,0 +1,9 @@
+//! Vector math in the three float regimes the game uses: plain f32 (`vec`), Unity native
+//! (`unity`, `slerp`) and PhysX (`physx`). Mono's widened managed regime lives in `vanilla`.
+
+pub mod physx;
+pub mod slerp;
+pub mod unity;
+mod vec;
+
+pub use vec::{Aabb, Quat, Vec3, inverse_dir, quat, v3};

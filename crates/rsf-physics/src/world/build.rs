@@ -1,0 +1,44 @@
+//! A world from a `.map`: its terrain, and every placed prefab's colliders as `World.Spawn` places
+//! them (World.cs:529 `SpawnPrefabData` → `Prefab.Spawn(position, rotation, scale)`).
+
+use super::PhysicsWorld;
+use crate::library::ColliderLibrary;
+use crate::math::unity::euler;
+use crate::math::v3;
+use crate::terrain::Terrain;
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct MapBuild {
+    pub placements: usize,
+    /// Placements whose prefab has at least one collider in the library.
+    pub with_colliders: usize,
+    pub colliders: usize,
+}
+
+impl PhysicsWorld {
+    pub fn from_map(
+        map: &rustmap_format::Map,
+        library: &ColliderLibrary,
+    ) -> Result<(PhysicsWorld, MapBuild), String> {
+        let terrain = Terrain::from_map(map)?;
+        let mut statics = Vec::new();
+        let mut report = MapBuild {
+            placements: map.world.prefabs.len(),
+            ..MapBuild::default()
+        };
+        for p in &map.world.prefabs {
+            let before = statics.len();
+            // `PrefabData.rotation` is a `VectorData` of Euler degrees; its implicit conversion is
+            // `Quaternion.Euler`.
+            let rotation = euler(p.rotation.x, p.rotation.y, p.rotation.z);
+            let (pos, scale) = (
+                v3(p.position.x, p.position.y, p.position.z),
+                v3(p.scale.x, p.scale.y, p.scale.z),
+            );
+            library.instantiate(p.id, pos, rotation, scale, 0, &mut statics);
+            report.with_colliders += usize::from(statics.len() > before);
+        }
+        report.colliders = statics.len();
+        Ok((PhysicsWorld::new(Some(terrain), statics), report))
+    }
+}

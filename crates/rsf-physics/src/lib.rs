@@ -1,2 +1,21 @@
-//! Server physics queries (raycast, spherecast, overlap) over terrain and prefab colliders, with
-//! Unity layer masks. Queries only — no rigid bodies yet. See docs/design/M2.md.
+//! Server physics queries (raycast, spherecast, overlap) over terrain, prefab colliders and
+//! entity colliders, with Unity layer masks. Queries only — no rigid bodies yet. See
+//! docs/physics/PHYSICS.md and docs/design/M2.md.
+
+mod bvh;
+pub mod game;
+pub mod layers;
+pub mod library;
+pub mod math;
+pub mod mesh;
+mod narrow;
+pub mod shape;
+pub mod terrain;
+pub mod vanilla;
+mod world;
+
+pub use math::{Aabb, Quat, Vec3, quat, v3};
+pub use narrow::gjk::Obb;
+pub use shape::{Collider, Geom, Owner, Volume};
+pub use terrain::Terrain;
+pub use world::{ColliderRef, DynamicHandle, Hit, MapBuild, PhysicsWorld, QueryFilter, WorldStats};

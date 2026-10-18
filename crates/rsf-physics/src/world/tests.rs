@@ -1,0 +1,217 @@
+use std::sync::Arc;
+
+use super::*;
+use crate::layers::{bit, layer};
+use crate::math::{Quat, v3};
+use crate::mesh::TriMesh;
+use crate::narrow::gjk::Obb;
+use crate::shape::Volume;
+
+const DOWN: Vec3 = v3(0.0, -1.0, 0.0);
+
+fn flat_terrain() -> Terrain {
+    let data = vec![16383i16; 65 * 65];
+    Terrain::new(256, data.clone(), &data).unwrap_or_else(|| panic!("terrain"))
+}
+
+fn ground_y() -> f32 {
+    POSITION_Y + 16383.0 * crate::terrain::SHORT_2_FLOAT * crate::terrain::SIZE_Y
+}
+
+use crate::terrain::POSITION_Y;
+
+fn world() -> PhysicsWorld {
+    let quad = Arc::new(
+        TriMesh::new(
+            vec![
+                v3(-1.0, 0.0, -1.0),
+                v3(-1.0, 0.0, 1.0),
+                v3(1.0, 0.0, -1.0),
+                v3(1.0, 0.0, 1.0),
+            ],
+            &[0, 1, 2, 2, 1, 3],
+        )
+        .unwrap_or_else(|| panic!("mesh")),
+    );
+    let statics = vec![
+        Collider {
+            geom: Geom::Box(Obb {
+                center: v3(10.0, 2.0, 0.0),
+                rotation: Quat::IDENTITY,
+                half: Vec3::ONE,
+            }),
+            layer: layer::WORLD,
+            owner: 0,
+        },
+        Collider {
+            geom: Geom::Sphere {
+                center: v3(-10.0, 2.0, 0.0),
+                radius: 1.0,
+            },
+            layer: layer::DEFAULT,
+            owner: 0,
+        },
+        Collider {
+            geom: Geom::Mesh {
+                mesh: quad,
+                position: v3(0.0, 5.0, 20.0),
+                rotation: Quat::IDENTITY,
+                scale: v3(3.0, 1.0, 3.0),
+                convex: false,
+            },
+            layer: layer::CONSTRUCTION,
+            owner: 0,
+        },
+    ];
+    PhysicsWorld::new(Some(flat_terrain()), statics)
+}
+
+#[test]
+fn a_down_ray_hits_the_nearest_of_mesh_and_terrain() {
+    let w = world();
+    let all = QueryFilter::default();
+    let hit = w
+        .raycast(v3(0.5, 50.0, 20.5), DOWN, 1000.0, &all)
+        .unwrap_or_else(|| panic!("no hit"));
+    assert_eq!(hit.collider, ColliderRef::Static(2));
+    assert!(
+        (hit.distance - 45.0).abs() < 1e-4 && hit.triangle.is_some(),
+        "{hit:?}"
+    );
+    let terrain_only = QueryFilter::mask(bit(layer::TERRAIN));
+    let hit = w
+        .raycast(v3(0.5, 50.0, 20.5), DOWN, 1000.0, &terrain_only)
+        .unwrap_or_else(|| panic!("no hit"));
+    assert_eq!(hit.collider, ColliderRef::Terrain);
+    assert!((hit.point.y - ground_y()).abs() < 1e-3, "{hit:?}");
+}
+
+#[test]
+fn masks_and_max_distance_filter_hits() {
+    let w = world();
+    let origin = v3(0.0, 2.0, 0.0);
+    let x = v3(1.0, 0.0, 0.0);
+    assert!(
+        w.raycast(origin, x, 100.0, &QueryFilter::mask(bit(layer::WORLD)))
+            .is_some()
+    );
+    assert!(
+        w.raycast(origin, x, 100.0, &QueryFilter::mask(bit(layer::DEFAULT)))
+            .is_none()
+    );
+    assert!(w.raycast(origin, x, 8.5, &QueryFilter::default()).is_none());
+    let mut all = Vec::new();
+    w.raycast_all(
+        v3(-20.0, 2.0, 0.0),
+        x,
+        100.0,
+        &QueryFilter::default(),
+        &mut all,
+    );
+    assert_eq!(all.len(), 2, "{all:?}");
+}
+
+#[test]
+fn spherecast_and_overlaps() {
+    let w = world();
+    let hit = w.spherecast(
+        v3(0.0, 2.0, 0.0),
+        v3(1.0, 0.0, 0.0),
+        0.5,
+        100.0,
+        &QueryFilter::default(),
+    );
+    let hit = hit.unwrap_or_else(|| panic!("no hit"));
+    assert!(
+        (hit.distance - 8.5).abs() < 1e-3 && (hit.point.x - 9.0).abs() < 1e-3,
+        "{hit:?}"
+    );
+    assert!(w.check_sphere(v3(10.0, 3.4, 0.0), 0.5, &QueryFilter::default()));
+    assert!(!w.check_sphere(v3(10.0, 3.6, 0.0), 0.5, &QueryFilter::default()));
+    assert!(w.check_sphere(v3(0.0, ground_y() + 0.3, 0.0), 0.5, &QueryFilter::default()));
+    assert!(!w.check_sphere(
+        v3(0.0, ground_y() + 0.3, 0.0),
+        0.5,
+        &QueryFilter::mask(bit(layer::WORLD))
+    ));
+    assert!(w.check_box(
+        v3(0.0, 5.2, 20.0),
+        v3(0.5, 0.5, 0.5),
+        Quat::IDENTITY,
+        &QueryFilter::mask(bit(layer::CONSTRUCTION))
+    ));
+    let mut found = Vec::new();
+    w.overlap(
+        &Volume::Capsule {
+            a: v3(-12.0, 2.0, 0.0),
+            b: v3(12.0, 2.0, 0.0),
+            radius: 0.2,
+        },
+        &QueryFilter::default(),
+        &mut found,
+    );
+    found.sort_by_key(|r| format!("{r:?}"));
+    assert_eq!(found, vec![ColliderRef::Static(0), ColliderRef::Static(1)]);
+}
+
+#[test]
+fn dynamic_colliders_move_and_vanish_and_respect_ignore() {
+    let w = world();
+    let capsule = |x: f32| Geom::Capsule {
+        a: v3(x, ground_y() + 0.5, 50.0),
+        b: v3(x, ground_y() + 1.3, 50.0),
+        radius: 0.5,
+    };
+    let h = w.add_dynamic(Collider {
+        geom: capsule(0.0),
+        layer: layer::PLAYER_SERVER,
+        owner: 7,
+    });
+    let players = QueryFilter::mask(bit(layer::PLAYER_SERVER));
+    let ray = |w: &PhysicsWorld, f: &QueryFilter| {
+        w.raycast(
+            v3(-100.0, ground_y() + 1.0, 50.0),
+            v3(1.0, 0.0, 0.0),
+            1000.0,
+            f,
+        )
+    };
+    let hit = ray(&w, &players).unwrap_or_else(|| panic!("no hit"));
+    assert_eq!((hit.collider, hit.owner), (ColliderRef::Dynamic(h), 7));
+    assert!((hit.distance - 99.5).abs() < 1e-3);
+    assert!(ray(&w, &players.ignoring(7)).is_none());
+    assert!(w.set_dynamic_geom(h, capsule(40.0)));
+    assert!((ray(&w, &players).map_or(0.0, |h| h.distance) - 139.5).abs() < 1e-3);
+    assert!(w.remove_dynamic(h).is_some());
+    assert!(ray(&w, &players).is_none());
+    assert!(
+        !w.set_dynamic_geom(h, capsule(0.0)),
+        "a stale handle stays stale"
+    );
+    let h2 = w.add_dynamic(Collider {
+        geom: capsule(0.0),
+        layer: layer::PLAYER_SERVER,
+        owner: 8,
+    });
+    assert_ne!(h, h2);
+    assert_eq!(w.describe(ColliderRef::Dynamic(h)), None);
+}
+
+#[test]
+fn the_world_is_send_and_sync_for_parallel_queries() {
+    fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<PhysicsWorld>();
+    let w = world();
+    std::thread::scope(|s| {
+        for i in 0..4 {
+            let w = &w;
+            s.spawn(move || {
+                let origin = v3(0.5 + i as f32 * 0.01, 50.0, 20.5);
+                assert!(
+                    w.raycast(origin, DOWN, 1000.0, &QueryFilter::default())
+                        .is_some()
+                );
+            });
+        }
+    });
+}

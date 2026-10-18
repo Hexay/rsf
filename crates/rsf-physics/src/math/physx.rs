@@ -1,0 +1,54 @@
+//! PhysX 4.1's own quaternion and matrix spellings, which the mesh raycast must use to stay
+//! bit-exact. Equal to the `vec` ones algebraically, not in f32.
+//!
+//! Provenance: copied from rust-seed-reversal `worldgen/src/unity/physx/raycast/transform.rs`.
+
+use super::vec::{Quat, Vec3, quat, v3};
+
+/// `PxMat33(const PxQuat&)` — the three columns.
+pub fn mat33_from_quat(q: Quat) -> [Vec3; 3] {
+    let (x, y, z, w) = (q.x, q.y, q.z, q.w);
+    let (x2, y2, z2) = (x + x, y + y, z + z);
+    let (xx, yy, zz) = (x2 * x, y2 * y, z2 * z);
+    let (xy, xz, xw) = (x2 * y, x2 * z, x2 * w);
+    let (yz, yw, zw) = (y2 * z, y2 * w, z2 * w);
+    [
+        v3(1.0 - yy - zz, xy + zw, xz - yw),
+        v3(xy - zw, 1.0 - xx - zz, yz + xw),
+        v3(xz + yw, yz - xw, 1.0 - xx - yy),
+    ]
+}
+
+/// `PxQuat::getNormalized`: reciprocal-then-multiply, with the magnitude summed pairwise
+/// `(x²+y²)+(z²+w²)`. `NpRigidStatic::setGlobalPose` stores the pose through this, so every
+/// consumer of a static actor's rotation must use it.
+pub fn quat_normalized(q: Quat) -> Quat {
+    let mag_sq = (q.x * q.x + q.y * q.y) + (q.z * q.z + q.w * q.w);
+    let s = 1.0f32 / mag_sq.sqrt();
+    quat(q.x * s, q.y * s, q.z * s, q.w * s)
+}
+
+/// `PxQuat::rotate`, transcribed: `w*w - 0.5` and doubled components round differently from the
+/// textbook form.
+pub fn rotate(q: Quat, v: Vec3) -> Vec3 {
+    let (vx, vy, vz) = (2.0 * v.x, 2.0 * v.y, 2.0 * v.z);
+    let w2 = q.w * q.w - 0.5;
+    let dot2 = q.x * vx + q.y * vy + q.z * vz;
+    v3(
+        vx * w2 + (q.y * vz - q.z * vy) * q.w + q.x * dot2,
+        vy * w2 + (q.z * vx - q.x * vz) * q.w + q.y * dot2,
+        vz * w2 + (q.x * vy - q.y * vx) * q.w + q.z * dot2,
+    )
+}
+
+/// `PxQuat::rotateInv` — the same expression with the cross term negated.
+pub fn rotate_inv(q: Quat, v: Vec3) -> Vec3 {
+    let (vx, vy, vz) = (2.0 * v.x, 2.0 * v.y, 2.0 * v.z);
+    let w2 = q.w * q.w - 0.5;
+    let dot2 = q.x * vx + q.y * vy + q.z * vz;
+    v3(
+        vx * w2 - (q.y * vz - q.z * vy) * q.w + q.x * dot2,
+        vy * w2 - (q.z * vx - q.x * vz) * q.w + q.y * dot2,
+        vz * w2 - (q.x * vy - q.y * vx) * q.w + q.z * dot2,
+    )
+}

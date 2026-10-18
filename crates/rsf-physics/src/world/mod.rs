@@ -1,0 +1,186 @@
+//! `PhysicsWorld`: terrain + static prefab colliders (BVH) + dynamic entity colliders (grid).
+//! `Send + Sync`; queries take `&self` and run in parallel, dynamic edits take a short write lock.
+
+mod build;
+mod dynamic;
+mod query;
+
+pub use build::MapBuild;
+pub use dynamic::DynamicHandle;
+
+use std::sync::{PoisonError, RwLock, RwLockReadGuard};
+
+use crate::bvh::Bvh;
+use crate::layers::{self, Layer};
+use crate::math::{Aabb, Vec3};
+use crate::shape::{Collider, Geom, Owner};
+use crate::terrain::Terrain;
+use dynamic::DynamicSet;
+
+/// Which collider a hit or overlap found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ColliderRef {
+    Terrain,
+    Static(u32),
+    Dynamic(DynamicHandle),
+}
+
+/// `RaycastHit` as the server reads it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Hit {
+    pub distance: f32,
+    pub point: Vec3,
+    pub normal: Vec3,
+    pub collider: ColliderRef,
+    pub layer: Layer,
+    pub owner: Owner,
+    /// `RaycastHit.triangleIndex` for mesh colliders and the terrain.
+    pub triangle: Option<u32>,
+}
+
+/// Which colliders a query sees: a Unity layer mask, and optionally one owner to skip
+/// (`GamePhysics.Verify`'s `ignoreEntity`). Triggers are never part of the world.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct QueryFilter {
+    pub mask: i32,
+    pub ignore_owner: Option<Owner>,
+}
+
+impl QueryFilter {
+    pub const fn mask(mask: i32) -> QueryFilter {
+        QueryFilter {
+            mask,
+            ignore_owner: None,
+        }
+    }
+
+    pub const fn ignoring(self, owner: Owner) -> QueryFilter {
+        QueryFilter {
+            ignore_owner: Some(owner),
+            ..self
+        }
+    }
+
+    fn accepts(&self, layer: Layer, owner: Owner) -> bool {
+        layers::in_mask(self.mask, layer) && !(owner != 0 && self.ignore_owner == Some(owner))
+    }
+
+    fn sees_terrain(&self) -> bool {
+        layers::in_mask(self.mask, layers::layer::TERRAIN)
+    }
+}
+
+impl Default for QueryFilter {
+    fn default() -> Self {
+        QueryFilter::mask(layers::DEFAULT_RAYCAST)
+    }
+}
+
+pub struct PhysicsWorld {
+    terrain: Option<Terrain>,
+    statics: Vec<Collider>,
+    static_bvh: Bvh,
+    dynamic: RwLock<DynamicSet>,
+}
+
+/// Sizes of the world's parts, for the load report.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WorldStats {
+    pub statics: usize,
+    pub static_meshes: usize,
+    pub dynamics: usize,
+    pub bytes: usize,
+}
+
+impl PhysicsWorld {
+    pub fn new(terrain: Option<Terrain>, statics: Vec<Collider>) -> PhysicsWorld {
+        let boxes: Vec<Aabb> = statics.iter().map(|c| c.geom.aabb()).collect();
+        let static_bvh = Bvh::build(&boxes, 0.0);
+        PhysicsWorld {
+            terrain,
+            statics,
+            static_bvh,
+            dynamic: RwLock::default(),
+        }
+    }
+
+    pub fn terrain(&self) -> Option<&Terrain> {
+        self.terrain.as_ref()
+    }
+
+    /// `TerrainMeta.HeightMap.GetHeight`, or 0 without a terrain.
+    pub fn terrain_height(&self, x: f32, z: f32) -> f32 {
+        self.terrain.as_ref().map_or(0.0, |t| t.height(x, z))
+    }
+
+    pub fn terrain_normal(&self, x: f32, z: f32) -> Vec3 {
+        self.terrain.as_ref().map_or(Vec3::UP, |t| t.normal(x, z))
+    }
+
+    pub fn static_collider(&self, index: u32) -> Option<&Collider> {
+        self.statics.get(index as usize)
+    }
+
+    pub fn statics(&self) -> &[Collider] {
+        &self.statics
+    }
+
+    /// The layer and owner behind a reference, if it still exists.
+    pub fn describe(&self, collider: ColliderRef) -> Option<(Layer, Owner)> {
+        match collider {
+            ColliderRef::Terrain => self.terrain.as_ref().map(|_| (layers::layer::TERRAIN, 0)),
+            ColliderRef::Static(i) => self.statics.get(i as usize).map(|c| (c.layer, c.owner)),
+            ColliderRef::Dynamic(h) => self.read_dynamic().get(h).map(|c| (c.layer, c.owner)),
+        }
+    }
+
+    pub fn add_dynamic(&self, collider: Collider) -> DynamicHandle {
+        self.write_dynamic(|set| set.insert(collider))
+    }
+
+    /// Moves (or reshapes) a dynamic collider. `false` if the handle is stale.
+    pub fn set_dynamic_geom(&self, handle: DynamicHandle, geom: Geom) -> bool {
+        self.write_dynamic(|set| set.set_geom(handle, geom))
+    }
+
+    pub fn remove_dynamic(&self, handle: DynamicHandle) -> Option<Collider> {
+        self.write_dynamic(|set| set.remove(handle))
+    }
+
+    pub fn dynamic(&self, handle: DynamicHandle) -> Option<Collider> {
+        self.read_dynamic().get(handle).cloned()
+    }
+
+    pub fn stats(&self) -> WorldStats {
+        let mut meshes = std::collections::HashSet::new();
+        let mut bytes =
+            self.statics.capacity() * size_of::<Collider>() + self.static_bvh.memory_bytes();
+        for c in &self.statics {
+            if let Geom::Mesh { mesh, .. } = &c.geom
+                && meshes.insert(std::sync::Arc::as_ptr(mesh))
+            {
+                bytes += mesh.memory_bytes();
+            }
+        }
+        let dynamic = self.read_dynamic();
+        bytes += dynamic.memory_bytes() + self.terrain.as_ref().map_or(0, Terrain::memory_bytes);
+        WorldStats {
+            statics: self.statics.len(),
+            static_meshes: meshes.len(),
+            dynamics: dynamic.len(),
+            bytes,
+        }
+    }
+
+    // A poisoned lock means a panic mid-edit; the grid is still structurally valid, so keep serving.
+    fn read_dynamic(&self) -> RwLockReadGuard<'_, DynamicSet> {
+        self.dynamic.read().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn write_dynamic<R>(&self, f: impl FnOnce(&mut DynamicSet) -> R) -> R {
+        f(&mut self.dynamic.write().unwrap_or_else(PoisonError::into_inner))
+    }
+}
+
+#[cfg(test)]
+mod tests;
