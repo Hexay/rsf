@@ -21,6 +21,9 @@ use crate::types::{DisconnectReason, Priority};
 use crate::wire::datagram::{FLAG_VALID, Reliability};
 use crate::wire::{WireError, connected as c, offline as o};
 
+/// The Source-engine connectionless packet header.
+const CONNECTIONLESS: [u8; 4] = [0xFF; 4];
+
 struct Peer {
     conn: Conn,
     guid: u64,
@@ -149,6 +152,12 @@ impl Server {
         }
     }
 
+    /// Queues one raw datagram outside any connection (the reply to an
+    /// [`ServerEvent::Unconnected`]).
+    pub fn send_unconnected(&mut self, to: SocketAddr, data: Bytes) {
+        self.outbox.push_back((to, data));
+    }
+
     /// Sends `peer` a disconnection notification and forgets it; no event follows.
     pub fn close(&mut self, peer: SocketAddr, now: Instant) {
         if let Some(mut p) = self.peers.remove(&peer) {
@@ -205,6 +214,11 @@ impl Server {
     }
 
     pub fn handle_datagram(&mut self, now: Instant, from: SocketAddr, data: Bytes) {
+        // Checked before the peer lookup: 0xFF would otherwise pass as a connected datagram.
+        if self.cfg.pass_connectionless && data.starts_with(&CONNECTIONLESS) {
+            self.events.push_back(ServerEvent::Unconnected(from, data));
+            return;
+        }
         let Some(&id) = data.first() else { return };
         let Some(p) = self.peers.get_mut(&from).filter(|_| id & FLAG_VALID != 0) else {
             // Offline datagrams prove nothing about their sender, so a bad one never costs a peer.

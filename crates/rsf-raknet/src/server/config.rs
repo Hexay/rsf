@@ -29,6 +29,9 @@ pub struct ServerConfig {
     pub max_peers: usize,
     /// Time a peer gets from reply 2 to its NewIncomingConnection, however busily it keeps talking.
     pub handshake_timeout: Duration,
+    /// Hand datagrams with the Source-engine connectionless header (`FF FF FF FF`, e.g. Steam A2S
+    /// queries sharing the game port) to the caller as [`ServerEvent::Unconnected`].
+    pub pass_connectionless: bool,
 }
 
 impl ServerConfig {
@@ -46,6 +49,7 @@ impl ServerConfig {
             cookie_secret: random_secret(),
             max_peers: 1024,
             handshake_timeout: Duration::from_secs(5),
+            pass_connectionless: false,
         }
     }
 }
@@ -78,4 +82,6 @@ pub enum ServerEvent {
     /// A message from a connected peer; its first byte is the message ID.
     Message(SocketAddr, Bytes),
     Disconnected(SocketAddr, DisconnectReason),
+    /// A connectionless (non-RakNet) datagram, whole; only with `pass_connectionless`.
+    Unconnected(SocketAddr, Bytes),
 }

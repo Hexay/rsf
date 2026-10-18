@@ -75,6 +75,11 @@ impl ServerHandle {
         _ = self.cmds.send(ServerCommand::Close(peer));
     }
 
+    /// See [`Server::send_unconnected`].
+    pub fn send_unconnected(&self, to: SocketAddr, data: Bytes) {
+        _ = self.cmds.send(ServerCommand::SendUnconnected(to, data));
+    }
+
     /// Closes every connection and waits for the task, returning its socket error if it had one.
     pub async fn shutdown(self) -> io::Result<()> {
         drop(self.cmds);

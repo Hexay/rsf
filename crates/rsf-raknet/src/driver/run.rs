@@ -37,6 +37,7 @@ pub enum ServerCommand {
         priority: Priority,
     },
     Close(SocketAddr),
+    SendUnconnected(SocketAddr, Bytes),
 }
 
 pub enum ClientCommand {
@@ -84,6 +85,7 @@ impl Endpoint for ServerEndpoint {
                 self.server.send(peer, data, reliability, channel, priority);
             }
             ServerCommand::Close(peer) => self.server.close(peer, now),
+            ServerCommand::SendUnconnected(to, data) => self.server.send_unconnected(to, data),
         }
     }
     fn shutdown(&mut self, now: Instant) {
