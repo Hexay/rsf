@@ -12,7 +12,8 @@ namespace Rsf.AhTap
     /// verdicts to HarmonyMods/rsf-ahtap/ahtap.jsonl for the rsf-antihack oracle
     /// (docs/antihack/ANTIHACK.md). Patch points (build 25902425, BasePlayer.cs / AntiHack.cs):
     /// OnReceiveTick :15286 + UpdatePositionFromTick :15601 (per tick), ServerPreFinalize :15948
-    /// (state before ValidateMoves), ServerFinalizePlayers :15964 (batch + verdict),
+    /// (state and tick path before validation), AntiHack.ValidateMoves :743 (the cached state it
+    /// reads), ServerFinalizePlayers :15964 (verdict, state after),
     /// AntiHack.AddViolation :1780, AntiHack.IsInsideTerrain :1005, BasePlayer.Kick :13100.
     /// Stops when the file named by RSF_AHTAP_STOP appears (then writes ahtap.done).
     /// </summary>
@@ -51,6 +52,7 @@ namespace Rsf.AhTap
                 Patch(AccessTools.Method(bp, "UpdatePositionFromTick"), nameof(UpdatePosPrefix), null);
                 Patch(AccessTools.Method(bp, "ServerPreFinalize"), nameof(PreFinalizePrefix), null);
                 Patch(AccessTools.Method(bp, "ServerFinalizePlayers"), nameof(FinalizePrefix), null);
+                Patch(AccessTools.Method(typeof(AntiHack), "ValidateMoves"), nameof(ValidatePrefix), null);
                 Patch(AccessTools.Method(typeof(AntiHack), nameof(AntiHack.AddViolation)), null, nameof(ViolationPostfix));
                 Patch(AccessTools.Method(typeof(AntiHack), nameof(AntiHack.IsInsideTerrain)), null, nameof(TerrainPostfix));
                 Patch(AccessTools.Method(bp, nameof(BasePlayer.Kick)), nameof(KickPrefix), null);
@@ -151,6 +153,22 @@ namespace Rsf.AhTap
             catch (Exception ex) { Debug.LogError("[rsf-ahtap] prefinalize failed: " + ex); }
         }
 
+        /// The position-dependent cached state the checks read; ServerFinalizePlayers sees it
+        /// re-cached at the new position (BasePlayer.cs:15763).
+        private static void ValidatePrefix(NativeArray<int>.ReadOnly indices)
+        {
+            try
+            {
+                foreach (var i in indices)
+                {
+                    if (!Pre.TryGetValue(i, out var s)) continue;
+                    var c = BasePlayer.PlayerStates.CachedStates[i];
+                    s.Vs = new[] { c.IsSwimming ? 1f : 0f, c.IsOnLadder ? 1f : 0f, c.WaterFactor };
+                }
+            }
+            catch (Exception ex) { Debug.LogError("[rsf-ahtap] validate failed: " + ex); }
+        }
+
         private static void FinalizePrefix(NativeArray<BasePlayer.PositionChange>.ReadOnly posChanges, NativeArray<int>.ReadOnly finalizeIndices)
         {
             try
@@ -173,6 +191,7 @@ namespace Rsf.AhTap
                         .Floats("cs", c.WaterFactor, c.ClothingMoveSpeedReduction, c.ClothingWaterSpeedBonus, c.WeaponMoveSpeedScale, c.ModifiersMovementMultiplier, c.MovementModify.drag)
                         .Int("rtc", (long)p.rawTickCount).Int("mnt", p.isMounted ? 1 : 0).Int("parent", p.HasParent() ? 1 : 0);
                     if (pre != null) AhStates.Write(_w, "pre_", pre);
+                    if (pre?.Vs != null) _w.Floats("vs", pre.Vs);
                     AhStates.Write(_w, "", AhStates.Take(i));
                     _w.End();
                 }

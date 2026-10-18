@@ -16,6 +16,8 @@ namespace Rsf.AhTap
             public float[] Fl;
             /// The tick path before ValidateMoves: a flyhack rewind's MovePosition resets it.
             public Vector3[] Pts;
+            /// `[IsSwimming, IsOnLadder, WaterFactor]` as ValidateMoves read them.
+            public float[] Vs;
         }
 
         public static Vector3[] Path(int i)
