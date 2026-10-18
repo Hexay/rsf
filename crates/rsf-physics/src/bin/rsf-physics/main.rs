@@ -1,7 +1,7 @@
 //! rsf-physics — bake a prefab collider library from a game install, and load-test a world.
 //!
 //!   rsf-physics bake --install <dir> --map <f.map> --stringpool <stringpool.json> --out <colliders.bin>
-//!                    [--cache <dir>] [--build <id>]
+//!                    [--cache <dir>] [--build <id>] [--entity-prefixes <path prefix,…>]
 //!   rsf-physics bench --map <f.map> --library <colliders.bin> [--rays N] [--seed S]
 //!   rsf-physics sample --map <f.map> --library <colliders.bin> --out <probes.bin> [--rays N]
 //!   rsf-physics compare --map <f.map> --library <colliders.bin> --probes <probes.bin> --answers <answers.bin>
@@ -93,7 +93,16 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
         read_stringpool(&std::fs::read_to_string(&pool).map_err(|e| format!("{pool}: {e}"))?)
             .map_err(|e| e.to_string())?;
     let bundles = prefab_bundles(&install)?;
-    let ids = map.world.prefabs.iter().map(|p| p.id).collect();
+    let mut ids: Vec<u32> = map.world.prefabs.iter().map(|p| p.id).collect();
+    // Entity prefabs the server spawns at runtime (resource nodes, collectibles, loot): their
+    // colliders become dynamic colliders, so they are baked by path prefix, not from the map.
+    if let Some(prefixes) = flag(argv, "--entity-prefixes") {
+        let prefixes: Vec<String> = prefixes.split(',').map(str::to_lowercase).collect();
+        ids.extend(paths.iter().filter_map(|(id, p)| {
+            let p = p.to_lowercase();
+            (p.ends_with(".prefab") && prefixes.iter().any(|x| p.starts_with(x))).then_some(*id)
+        }));
+    }
     for b in &bundles {
         println!("bundle        {}", b.display());
     }
