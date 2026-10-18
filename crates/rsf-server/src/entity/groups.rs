@@ -47,7 +47,7 @@ impl Groups {
         remove(&mut self.members, group, id);
     }
 
-    /// port: Network.Visibility.Subscriber.Subscribe
+    /// port: Network.Visibility.Subscriber.Subscribe(Group)
     pub fn subscribe(&mut self, group: u32, conn: ConnId) {
         push_unique(self.subscribers.entry(group).or_default(), conn);
     }

@@ -154,7 +154,7 @@ fn save_metabolism(p: &Player) -> PlayerMetabolism {
     }
 }
 
-/// port: BaseNetworkable.SendAsSnapshot — `Entities` with the viewer's next ordered counter.
+/// port: BaseNetworkable.SendAsSnapshot(Connection,bool) —`Entities` with the viewer's next ordered counter.
 pub fn send_snapshot(world: &mut World, viewer: Entity, target: Entity) {
     let clock = *world.resource::<SimTime>();
     let Some(conn) = world.get::<Subscriber>(viewer).map(|s| s.conn) else {

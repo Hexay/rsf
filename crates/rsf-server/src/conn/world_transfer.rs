@@ -18,7 +18,7 @@ pub fn on_server_message_received(world: &mut World, conn: ConnId, request: i32)
     }
 }
 
-/// port: WorldNetworking.SendWorldData — once per connection. Prefabs fill packets of 100, then
+/// port: WorldNetworking.SendWorldData(Connection) —once per connection. Prefabs fill packets of 100, then
 /// paths of 10 continue in the same message; the last one is Done.
 pub fn send_world_data(world: &mut World, conn: ConnId) {
     let Some(mut c) = connection_mut(world, conn) else {

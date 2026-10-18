@@ -51,7 +51,7 @@ impl HeightMap {
         (v + self.size * 0.5) / self.size
     }
 
-    /// port: TerrainHeightMapJobs.HeightMapData.GetHeight01
+    /// port: TerrainHeightMapJobs.HeightMapData.GetHeight01(Vector2,ReadOnly,int)
     pub fn height01(&self, u: f32, v: f32) -> f32 {
         let last = self.res - 1;
         let fx = u * last as f32;

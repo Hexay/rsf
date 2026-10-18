@@ -14,7 +14,7 @@ use crate::config::ServerConfig;
 use crate::net::{ConnId, Outbox, SendInfo};
 use crate::world::WorldInfo;
 
-/// port: Network.Server.OnNewConnection — per-IP limit, then RequestUserInformation.
+/// port: Network.Server.OnNewConnection(Connection) —per-IP limit, then RequestUserInformation.
 pub fn on_new_connection(world: &mut World, conn: ConnId, addr: SocketAddr) {
     let e = world.spawn(Connection::new(conn, addr)).id();
     world.resource_mut::<Connections>().0.insert(conn, e);
