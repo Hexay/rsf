@@ -44,12 +44,24 @@ Every line carries the connection id (`ConnId(n)`) and `join:`.
 | world transfer | `join: World requested — <n> packets` | (only with leveltransfer) |
 | Ready + spawn | `join: Ready — <name> with steamid <id> spawned as NetworkId <id> at Vec3 …, StartLoading sent` | client stuck in world generation / loading screen |
 | EnterGame | `join: EnterGame — FinishLoading sent, player <id> has spawned` | snapshot queue never drained |
-| awake | `join: woke up (EndSleeping)` | the client spawns asleep: click or press Space |
+| client RPCs | `RPC UpdateSteamInventory … ignored in M1 (noted once)` and similar, once each | none expected to kick; a kick says "Invalid Packet: RPC Message" |
+| awake | `join: woke up (EndSleeping)` | see below |
 | leave | `ConnId(n) disconnecting: Disconnected` then `disconnected: Disconnected` | |
 
+Since 2026-10-18 the join is vanilla's **new-player** path (docs/server/SERVER.md "Join order"):
+the client briefly gets a dead player in Limbo, then the respawned one, a second loading pass,
+and faces the spawn's random direction (ForceViewAnglesTo) instead of +z. It then spawns
+**asleep, exactly as vanilla's fresh respawn does** (vanilla 25675327: player flags 272 =
+Connected|Sleeping until a JUMP tick). In the vanilla real-client capture that JUMP came 0.94 s
+after the first tick. If you did not press anything on vanilla, the client wakes itself and
+should do the same here (log `woke up` without a key press — please report which); if you did,
+press Space or click, as on vanilla. While moving, your own position echo now arrives per
+moving tick (~22/s on vanilla) rather than at most 16/s.
+
 `RUST_LOG=debug` adds more; the capture file records every packet both ways, and
-`cargo run -p capdiff -- out/tap/25675327/tap.jsonl out/capdiff/realclient.jsonl --vanilla last`
-diffs it against the vanilla join (docs/net/CAPDIFF.md).
+`cargo run -p capdiff -- out/tap/25675327-realclient/tap.jsonl out/capdiff/realclient.jsonl --vanilla last`
+diffs it against the real client's vanilla join (docs/net/CAPDIFF.md); capcheck it with
+`cargo run -p rsf-net --bin capcheck -- out/capdiff/realclient.jsonl` (expect 100 % exact).
 
 ## 4. Known risks and what to try
 
@@ -65,7 +77,8 @@ diffs it against the vanilla join (docs/net/CAPDIFF.md).
   map; the client does not overwrite a server-sent checksum (WorldSetup.cs:241-244, 410-413), so a
   mismatch is not expected to reject the join.
 - **Not sent yet** (allow-listed in data/capdiff-allow.toml): default items (rock/torch),
-  ReceiveCargoPatrolPath, metabolism/modifier updates, OnModelState broadcasts, world entities.
+  ReceiveCargoPatrolPath, metabolism/modifier updates, OnModelState broadcasts, world entities,
+  Client_ReceiveTrees.
   The client may show an empty belt and no monuments' NPCs; that is expected.
 
 Report the last `join:` line reached and, if the client disconnected, its F1 console message.

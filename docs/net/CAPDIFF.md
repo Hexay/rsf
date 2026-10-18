@@ -9,6 +9,7 @@ recipient). capcheck reads both.
 pwsh -File tools/capdiff-run.ps1                    # our server + one headless client + capdiff
 cargo run -p capdiff -- <vanilla.jsonl> <ours.jsonl> [--vanilla first|last|#N|<conn>] [--ours …]
                         [--allow data/capdiff-allow.toml] [--names out/truth/25675327/stringpool.json]
+cargo run -p capdiff -- out/tap/25675327-realclient/tap.jsonl out/capdiff/realclient.jsonl --vanilla last
 cargo run -p capdiff -- dump <capture.jsonl> [--session …] [--limit N]   # read one session
 cargo run -p capdiff -- sessions <capture.jsonl>
 ```
@@ -25,27 +26,27 @@ overlaps the window. Labels: `dir Type`, `Entities(own|other)` and `EntityPositi
 the own player's net id (found by `basePlayer.userid` from GiveUserInformation), RPCs by
 StringPool name.
 
-**Reference session: `--vanilla last`** (session 3 of out/tap/25675327): a reconnect to the
-sleeper, so vanilla's PlayerInit sends an alive, sleeping player straight away — the model M1
-spawns with. Session 2 (`first`) is a brand-new player: spawn dead in Limbo, PlayerInit,
-Respawn (two StartLoadings, GroupLeave/Destroy of group 1); M1 does not port that path.
+**Reference: out/tap/25675327-realclient/tap.jsonl** (`--vanilla last`, its only player
+session): an unmodified RustClient.exe joining staging as a brand-new player — spawn dead in
+Limbo, PlayerInit, Respawn (two StartLoadings, GroupLeave/Destroy of group 1), the path M1
+ports. The older out/tap/25675327 (our headless client on vanilla; session 3 a sleeper
+reconnect) stays for the codec and snapshot tests.
 
-## Results (2026-10-18, our 1000/12345 vs vanilla session 3)
+## Results (2026-10-18, our 1000/12345 + headless client vs the real-client reference)
 
-| category | before fixes | after fixes | allowed after |
+| category | before (M1 server, real client on ours) | after (`tools/capdiff-run.ps1`) | allowed after |
 |---|---|---|---|
-| seq | 12 | 4 | 4 |
-| count | 1 | 2 | 2 |
-| cadence | 4 | 3 | 3 |
-| field | 108 | 37 | 37 (14 ignore entries applied too) |
-| **total** | **125 (0 allowed)** | **46** | **46 → CLEAN** |
+| seq | 12 (2 allowed) | 4 | 4 |
+| count | 1 (1) | 1 | 1 |
+| cadence | 4 (3) | 3 | 3 |
+| field | 24 (19) | 19 | 19 |
+| **total** | **41, 16 unallowed** | **27** | **27 → CLEAN** |
 
-The remaining 46 are listed with reasons in `data/capdiff-allow.toml`: no world entities, no
-items (32 of the field paths are the vanilla rock+torch), no ocean patrol path, sleeper-only
-`updateditemcontainer`, metabolism-driven re-sends, Facepunch map-cache URL, build version, World
-packet count of a bigger map. capcheck on our capture: 941/942 byte-exact; the one is the
-client's first Tick, encoded against its NaN baseline with x = 0, which a default-baseline
-re-encode omits.
+Remaining, with reasons in `data/capdiff-allow.toml`: no world entities (Entities/EntityPosition
+of others, their re-send cadence), no items (17 field paths: the vanilla rock+torch), no ocean
+patrol path, metabolism-driven owner re-sends, the World transfer (vanilla's client used the
+map-cache `levelUrl`; we have none), that URL, the build version. Own EntityPosition 16.9/s vs
+vanilla 22.5/s, ticks 22.6/s vs 30.2/s: the headless client idles part of its 11.5 s window.
 
 ## Comparisons
 

@@ -1,11 +1,13 @@
 # Our side of capdiff: rsf-server on loopback with +rsf.capture, one headless DevAuth client
-# (join, wake, walk, idle, disconnect), then capdiff against the vanilla tap capture.
-# Usage: pwsh -File tools/capdiff-run.ps1 [-Port 28115] [-Walk 5] [-Out out/capdiff]
+# (join, wake, walk, idle, disconnect), then capdiff against the vanilla reference: a real
+# RustClient.exe joining vanilla staging (docs/net/CAPDIFF.md).
+# Usage: pwsh -File tools/capdiff-run.ps1 [-Port 28115] [-Walk 15] [-Out out/capdiff]
 param(
     [int]$Port = 28115,
-    [double]$Walk = 5,
+    # Long enough to be moving most of the session, as the reference player is (cadence).
+    [double]$Walk = 15,
     [string]$Out = "out/capdiff",
-    [string]$Vanilla = "out/tap/25675327/tap.jsonl",
+    [string]$Vanilla = "out/tap/25675327-realclient/tap.jsonl",
     [string]$Map = "out/maps/proceduralmap.1000.12345.289.map"
 )
 $ErrorActionPreference = "Stop"
