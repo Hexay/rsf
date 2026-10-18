@@ -113,6 +113,14 @@ tasks:
     desc: dump the game's runtime data to out/truth/<build>/ (slow; background it; no server from that install may run)
     cmds: [pwsh -NoProfile -File tools/truth-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"]
 
+  physics:bake:
+    desc: bake prefab colliders for the test map from the install's bundles (slow first time; ~9 GB cache)
+    cmds: ['cargo run -q -p rsf-physics --release -- bake --install "{{.RUST_SERVER_DIR}}" --map out/maps/proceduralmap.1000.12345.289.map --stringpool out/truth/25675327/stringpool.json --out out/physics/25675327/colliders.bin']
+
+  physics:test:
+    desc: rsf-physics unit + golden tests
+    cmds: [cargo test -q -p rsf-physics]
+
   ledger:
     desc: 'port ledger, e.g. task ledger -- 25902425 --since 25675327 (exits 1 on unresolved tags)'
     deps: [rsre:build]
