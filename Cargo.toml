@@ -2,12 +2,14 @@
 resolver = "3"
 members = [
     "crates/rsf-host", "crates/rsf-proto", "crates/rsf-net", "crates/rsf-raknet",
-    "crates/rsf-client", "crates/rsf-server", "mods/hello", "tools/protogen", "tools/capdiff",
+    "crates/rsf-client", "crates/rsf-server", "crates/rsf-physics", "mods/hello", "tools/protogen",
+    "tools/capdiff",
 ]
 # Mods only build for wasm32-wasip2 (`task mods`).
 default-members = [
     "crates/rsf-host", "crates/rsf-proto", "crates/rsf-net", "crates/rsf-raknet",
-    "crates/rsf-client", "crates/rsf-server", "tools/protogen", "tools/capdiff",
+    "crates/rsf-client", "crates/rsf-server", "crates/rsf-physics", "tools/protogen",
+    "tools/capdiff",
 ]
 
 [workspace.package]
