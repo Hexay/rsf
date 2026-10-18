@@ -13,8 +13,10 @@ pub mod respawn;
 pub mod rpc;
 pub mod rpc_server;
 pub mod save;
+pub mod saved;
 pub mod tick;
 pub mod tiles;
+pub mod trees;
 pub mod visibility;
 
 use std::collections::HashMap;
@@ -44,6 +46,11 @@ impl NetIds {
     pub fn take(&mut self) -> NetId {
         self.last += 1;
         NetId(self.last)
+    }
+
+    /// port: Network.Server.RegisterUID
+    pub fn register(&mut self, id: NetId) {
+        self.last = self.last.max(id.0);
     }
 }
 

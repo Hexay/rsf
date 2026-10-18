@@ -13,7 +13,8 @@ use crate::config::ServerConfig;
 use crate::conn::auth::DevAuth;
 use crate::math::Vec3;
 use crate::net::{ConnId, NetCommand, NetEvent};
-use crate::testing::synthetic_map;
+use crate::sim::Content;
+use crate::testing::{synthetic_map, synthetic_truth};
 use crate::world::map::from_bytes;
 
 pub const SEED: u32 = 4242;
@@ -34,10 +35,18 @@ impl Harness {
     }
 
     pub fn with(f: impl FnOnce(&mut ServerConfig)) -> Self {
+        let content = Content {
+            truth: synthetic_truth(),
+            save: None,
+        };
+        Self::with_content(f, content)
+    }
+
+    pub fn with_content(f: impl FnOnce(&mut ServerConfig), content: Content) -> Self {
         let mut cfg = ServerConfig::new("synthetic.map");
         f(&mut cfg);
         let map = from_bytes(&synthetic_map(SIZE, -20.0, 30.0), SEED).unwrap();
-        let mut sim = Sim::new(cfg, map, Box::new(DevAuth::default()));
+        let mut sim = Sim::new(cfg, map, Box::new(DevAuth::default()), content);
         // The first Network/Housekeeping runs are due at 0: get them out of the way.
         sim.step(Duration::ZERO, Vec::new());
         Self {

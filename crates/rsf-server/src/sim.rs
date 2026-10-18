@@ -11,13 +11,16 @@ use crate::conn::auth::{Auth, AuthProvider};
 use crate::conn::replicated::ReplicatedVars;
 use crate::conn::{Connections, kick};
 use crate::entity::groups::{Groups, SubscriberIndex};
+use crate::entity::saved::{self, LoadReport};
 use crate::entity::visibility::VisibilityGrid;
-use crate::entity::{NetIds, NetIndex};
+use crate::entity::{NetIds, NetIndex, global, trees};
 use crate::net::{Inbox, NetCommand, NetEvent, Outbox};
 use crate::schedule::{
     FixedRate, HOUSEKEEPING_PERIOD, Housekeeping, Inbound, Network, add_schedules,
 };
+use crate::truth::Truth;
 use crate::world::WorldInfo;
+use crate::world::sav::SavFile;
 
 /// Time since the sim started, as of the current step.
 #[derive(Resource, Debug, Default, Clone, Copy)]
@@ -60,6 +63,13 @@ impl SimRng {
     }
 }
 
+/// What the world starts with besides the map: the game data and an optional vanilla save.
+#[derive(Debug, Clone, Default)]
+pub struct Content {
+    pub truth: Truth,
+    pub save: Option<SavFile>,
+}
+
 pub struct Sim {
     world: World,
     network: FixedRate,
@@ -67,7 +77,7 @@ pub struct Sim {
 }
 
 impl Sim {
-    pub fn new(cfg: ServerConfig, map: WorldInfo, auth: Box<dyn Auth>) -> Self {
+    pub fn new(cfg: ServerConfig, map: WorldInfo, auth: Box<dyn Auth>, content: Content) -> Self {
         let mut world = World::new();
         world.insert_resource(SimTime::default());
         world.insert_resource(SimRng::default());
@@ -84,7 +94,15 @@ impl Sim {
         let network = FixedRate::new(cfg.network_period(), Duration::ZERO);
         world.insert_resource(cfg);
         world.insert_resource(map);
-        crate::entity::global::spawn(&mut world);
+        if let Some(sav) = &content.save {
+            let report = saved::load(&mut world, sav, &content.truth.prefabs);
+            log_load(&report);
+            world.insert_resource(report);
+        }
+        world.insert_resource(content.truth.items);
+        world.insert_resource(content.truth.prefabs);
+        global::create_if_missing(&mut world);
+        trees::init_tree_grid(&mut world);
         add_schedules(&mut world);
         Self {
             world,
@@ -139,5 +157,18 @@ impl Sim {
 
     pub fn world_mut(&mut self) -> &mut World {
         &mut self.world
+    }
+}
+
+fn log_load(r: &LoadReport) {
+    tracing::info!(
+        "save: {} entities restored, {} deferred, {} unknown prefabs, {} duplicate uids",
+        r.total_spawned(),
+        r.total_deferred(),
+        r.unknown_prefab,
+        r.duplicate_uid
+    );
+    for (t, (n, why)) in &r.deferred {
+        tracing::info!("save: deferred {n} × {t} ({why})");
     }
 }

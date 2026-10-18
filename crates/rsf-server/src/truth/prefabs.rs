@@ -1,0 +1,106 @@
+//! Entity prefabs (`entities.json`): each networkable prefab's C# type, its base-class chain and
+//! the serialized fields the server needs.
+
+use std::collections::HashMap;
+
+use bevy_ecs::prelude::Resource;
+use serde::Deserialize;
+
+use crate::Error;
+
+#[derive(Debug, Clone, Default)]
+pub struct PrefabInfo {
+    pub id: u32,
+    pub path: String,
+    /// `GetType().Name` of the prefab's entity component.
+    pub type_name: String,
+    /// The type and its bases down to `BaseEntity`.
+    pub chain: Vec<String>,
+    /// `BaseCombatEntity.startHealth` / `ResourceEntity.startHealth`.
+    pub start_health: Option<f32>,
+    /// `BaseOven.smeltSpeed`.
+    pub smelt_speed: Option<f32>,
+}
+
+impl PrefabInfo {
+    pub fn is(&self, type_name: &str) -> bool {
+        self.chain.iter().any(|t| t == type_name)
+    }
+}
+
+#[derive(Resource, Debug, Clone, Default)]
+pub struct Prefabs {
+    by_id: HashMap<u32, PrefabInfo>,
+    /// Lowercase path → id (`StringPool.Get(path)`: paths are pooled lowercase).
+    by_path: HashMap<String, u32>,
+}
+
+#[derive(Deserialize)]
+struct Raw {
+    #[serde(rename = "prefabID")]
+    prefab_id: u32,
+    path: String,
+    #[serde(rename = "type")]
+    type_name: String,
+    #[serde(rename = "typeChain", default)]
+    chain: Vec<String>,
+    #[serde(default)]
+    fields: RawFields,
+}
+
+#[derive(Deserialize, Default)]
+struct RawFields {
+    /// A number, or a string for non-finite values ("Infinity").
+    #[serde(rename = "startHealth")]
+    start_health: Option<serde_json::Value>,
+    #[serde(rename = "smeltSpeed")]
+    smelt_speed: Option<serde_json::Value>,
+}
+
+fn float(v: &serde_json::Value) -> Option<f32> {
+    match v {
+        serde_json::Value::Number(n) => n.as_f64().map(|f| f as f32),
+        serde_json::Value::String(s) => s.parse().ok(),
+        _ => None,
+    }
+}
+
+impl Prefabs {
+    pub fn from_json(json: &str) -> Result<Self, Error> {
+        let raw: Vec<Raw> =
+            serde_json::from_str(json).map_err(|e| format!("entities.json: {e}"))?;
+        Ok(Self::new(raw.into_iter().map(|r| PrefabInfo {
+            id: r.prefab_id,
+            path: r.path,
+            type_name: r.type_name,
+            chain: r.chain,
+            start_health: r.fields.start_health.as_ref().and_then(float),
+            smelt_speed: r.fields.smelt_speed.as_ref().and_then(float),
+        })))
+    }
+
+    pub fn new(infos: impl IntoIterator<Item = PrefabInfo>) -> Self {
+        let mut p = Self::default();
+        for info in infos {
+            p.by_path.insert(info.path.to_ascii_lowercase(), info.id);
+            p.by_id.insert(info.id, info);
+        }
+        p
+    }
+
+    pub fn get(&self, id: u32) -> Option<&PrefabInfo> {
+        self.by_id.get(&id)
+    }
+
+    pub fn id_of(&self, path: &str) -> Option<u32> {
+        self.by_path.get(&path.to_ascii_lowercase()).copied()
+    }
+
+    pub fn len(&self) -> usize {
+        self.by_id.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.by_id.is_empty()
+    }
+}

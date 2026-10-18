@@ -1,5 +1,6 @@
 //! Test support shared by unit and integration tests: a synthetic `.map`, written in vanilla's
-//! container layout (WorldSerialization.Save) with one uncompressed LZ4Stream chunk.
+//! container layout (WorldSerialization.Save) with one uncompressed LZ4Stream chunk, and a
+//! synthetic truth dump.
 
 use std::path::{Path, PathBuf};
 
@@ -58,6 +59,66 @@ pub fn write_synthetic_map(dir: &Path, size: u32, seed: u32) -> std::io::Result<
     let path = dir.join(format!("proceduralmap.{size}.{seed}.289.map"));
     std::fs::write(&path, synthetic_map(size, -20.0, 30.0))?;
     Ok(path)
+}
+
+/// A truth dump in the extractor's JSON shapes with what the default loadout and gathering
+/// touch: rock and torch with their held entities, wood, stones, cloth (vanilla ids).
+pub fn synthetic_truth_json() -> (String, String) {
+    let entities = r#"[
+ {"prefabID":3940068399,"path":"assets/prefabs/weapons/rock/rock.entity.prefab","type":"BaseMelee","typeChain":["BaseMelee","AttackEntity","HeldEntity","BaseEntity"],"fields":{}},
+ {"prefabID":1543342082,"path":"assets/prefabs/weapons/torch/torch.entity.prefab","type":"TorchWeapon","typeChain":["TorchWeapon","ToggleableLightWeapon","BaseMelee","AttackEntity","HeldEntity","BaseEntity"],"fields":{}},
+ {"prefabID":1308421945,"path":"assets/bundled/prefabs/system/tree_manager.prefab","type":"TreeManager","typeChain":["TreeManager","BaseEntity"],"fields":{}}
+]"#;
+    let item = |id: i32, name: &str, stack: i32, cond: Option<f32>, held: &str| {
+        let condition = cond.map_or(r#"{"enabled":false,"max":0.0}"#.to_owned(), |m| {
+            format!(r#"{{"enabled":true,"max":{m:?}}}"#)
+        });
+        let comps = if held.is_empty() {
+            String::new()
+        } else {
+            format!(r#"{{"$type":"ItemModEntity","entityPrefab":"{held}"}}"#)
+        };
+        format!(
+            r#"{{"itemid":{id},"shortname":"{name}","stackable":{stack},"flags":"0","itemType":"Generic","condition":{condition},"components":[{comps}]}}"#
+        )
+    };
+    let items = [
+        item(
+            963_906_841,
+            "rock",
+            1,
+            Some(100.0),
+            "assets/prefabs/weapons/rock/rock.entity.prefab",
+        ),
+        item(
+            795_236_088,
+            "torch",
+            1,
+            Some(50.0),
+            "assets/prefabs/weapons/torch/torch.entity.prefab",
+        ),
+        item(-151_838_493, "wood", 1000, None, ""),
+        item(-2_099_697_608, "stones", 1000, None, ""),
+        item(-858_312_878, "cloth", 1000, None, ""),
+    ];
+    (format!("[{}]", items.join(",")), entities.to_owned())
+}
+
+/// [`synthetic_truth_json`], parsed.
+pub fn synthetic_truth() -> crate::truth::Truth {
+    let (items, entities) = synthetic_truth_json();
+    let prefabs = crate::truth::Prefabs::from_json(&entities).unwrap_or_default();
+    let items = crate::truth::ItemDefinitions::from_json(&items, &prefabs).unwrap_or_default();
+    crate::truth::Truth { items, prefabs }
+}
+
+/// Writes [`synthetic_truth_json`] as `items.json` + `entities.json` under `dir` (`rsf.truth`).
+pub fn write_synthetic_truth(dir: &Path) -> std::io::Result<PathBuf> {
+    std::fs::create_dir_all(dir)?;
+    let (items, entities) = synthetic_truth_json();
+    std::fs::write(dir.join("items.json"), items)?;
+    std::fs::write(dir.join("entities.json"), entities)?;
+    Ok(dir.to_path_buf())
 }
 
 fn varint(out: &mut Vec<u8>, mut v: u64) {

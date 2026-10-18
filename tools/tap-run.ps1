@@ -13,7 +13,13 @@ param(
     [int]$MaxMB = 256,
     [bool]$Relay = $true,
     [int]$TimeoutSeconds = 1500,
-    [string]$StopFile = ''
+    [string]$StopFile = '',
+    [int]$Seed = 1,
+    [int]$Size = 1000,
+    # A vanilla .sav (with its .map beside it) to load instead of a fresh world: tools/map-sav.ps1.
+    [string]$Save = '',
+    # Capture directory; default out/tap/<build> (the codec corpus — don't overwrite it by accident).
+    [string]$Out = ''
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -29,7 +35,7 @@ $acf = @((Join-Path $ServerDir '..\..\appmanifest_258550.acf'), (Join-Path $Serv
     Where-Object { Test-Path $_ } | Select-Object -First 1
 $build = if ($acf) { (Select-String -Path $acf -Pattern '"buildid"\s+"(\d+)"').Matches[0].Groups[1].Value } else { (Split-Path $ServerDir -Leaf) -replace '^\D*', '' }
 if (-not $build) { $build = 'unknown' }
-$dest = Join-Path $root "out\tap\$build"
+$dest = if ($Out) { $Out } else { Join-Path $root "out\tap\$build" }
 New-Item -ItemType Directory -Force $dest | Out-Null
 # A stale done.json would pass the success check below.
 Get-ChildItem $dest -File | Remove-Item -Force
@@ -59,9 +65,17 @@ if ($Relay) {
         ConvertTo-Json | Set-Content -Encoding utf8NoBOM (Join-Path $identityDir 'cfg\relay_cfg.json')
 }
 
+if ($Save) {
+    # SaveRestore.Load reads World.SaveFileName from the identity; the .map beside it is reused, not regenerated.
+    New-Item -ItemType Directory -Force $identityDir | Out-Null
+    $base = "proceduralmap.$Size.$Seed.289"
+    Copy-Item $Save (Join-Path $identityDir "$base.sav") -Force
+    Copy-Item (Join-Path (Split-Path $Save -Parent) "$base.map") (Join-Path $identityDir "$base.map") -Force
+}
+
 $log = Join-Path $dest 'server.log'
 $arguments = @('-batchmode', '-nographics', '-logfile', "`"$log`"",
-    '+server.identity', $identity, '+server.seed', '1', '+server.worldsize', '1000', '+server.encryption', '0',
+    '+server.identity', $identity, '+server.seed', "$Seed", '+server.worldsize', "$Size", '+server.encryption', '0',
     # Off the default 28015 so the run never collides with another server on this machine.
     '+server.port', '28945', '+server.queryport', '28947', '+rcon.port', '28946')
 $env:RSF_TAP = '1'

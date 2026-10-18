@@ -11,6 +11,7 @@ use rsf_proto::generated::protobuf::{
 
 use super::groups::Subscriber;
 use super::player::{Player, flags, model_flags};
+use super::saved::{LimitNetworking, Restored};
 use super::{Networkable, Transform};
 use crate::net::{ConnId, Outbox, SendInfo};
 use crate::sim::SimTime;
@@ -26,8 +27,12 @@ pub struct SaveInfo {
 /// The whole `Save` chain for one networkable as `info.for_connection` sees it.
 pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     let net = world.get::<Networkable>(e)?;
-    let mut msg = ProtoEntity::default();
+    let mut msg = world
+        .get::<Restored>(e)
+        .map(|r| r.0.clone())
+        .unwrap_or_default();
     save_base_networkable(net, info, &mut msg);
+    stamp_times(&mut msg, info);
     if let Some(tf) = world.get::<Transform>(e) {
         save_base_entity(tf, info, &mut msg);
     }
@@ -36,6 +41,18 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         save_base_player(p, info, &mut msg);
     }
     Some(msg)
+}
+
+/// The per-send clocks of restored entities: `harborCrane.time = GetNetworkTime`
+/// (HarborCraneContainerPickup.Save) and `environment.engineTime = RealTimeSinceStartup`
+/// (EnvSync.Save; ours is sim uptime). The TOD sky clock (`dateTime`) does not advance yet.
+fn stamp_times(msg: &mut ProtoEntity, info: SaveInfo) {
+    if let Some(h) = msg.harbor_crane.as_mut() {
+        h.time = info.time;
+    }
+    if let Some(env) = msg.environment.as_mut() {
+        env.engine_time = info.time;
+    }
 }
 
 /// port: BaseNetworkable.Save
@@ -48,14 +65,26 @@ fn save_base_networkable(net: &Networkable, info: SaveInfo, msg: &mut ProtoEntit
     msg.created_this_frame = net.creation_frame == info.frame;
 }
 
-/// port: BaseEntity.Save (network branch: no parent, slots, sync vars or owner info yet)
+/// port: BaseEntity.Save (network branch: network pose and time over what the entity carries)
 fn save_base_entity(tf: &Transform, info: SaveInfo, msg: &mut ProtoEntity) {
-    msg.base_entity = Some(Box::new(BaseEntity {
-        pos: tf.position.proto(),
-        rot: tf.rotation.proto(),
-        time: info.time,
-        ..Default::default()
-    }));
+    let b = msg
+        .base_entity
+        .get_or_insert_with(|| Box::new(BaseEntity::default()));
+    b.pos = tf.position.proto();
+    b.rot = tf.rotation.proto();
+    b.time = info.time;
+}
+
+/// port: BaseEntity.ShouldNetworkTo — a `limitNetworking` entity reaches only its parent player.
+pub fn should_network_to(world: &World, target: Entity, viewer: Entity) -> bool {
+    if world.get::<LimitNetworking>(target).is_none() {
+        return true;
+    }
+    let parent = world
+        .get::<Restored>(target)
+        .and_then(|r| r.0.parent.as_deref().map(|p| p.uid.0));
+    let viewer_id = world.get::<Networkable>(viewer).map(|n| n.id.0);
+    parent.is_some() && parent == viewer_id
 }
 
 /// port: BaseCombatEntity.Save
@@ -160,6 +189,9 @@ pub fn send_snapshot(world: &mut World, viewer: Entity, target: Entity) {
     let Some(conn) = world.get::<Subscriber>(viewer).map(|s| s.conn) else {
         return;
     };
+    if !should_network_to(world, target, viewer) {
+        return;
+    }
     let info = SaveInfo {
         for_connection: conn,
         time: clock.seconds(),

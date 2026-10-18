@@ -62,17 +62,14 @@ reason = "WorldNetworking.SendWorldData answering that request (server.leveltran
 
 # --- M1 gaps, each a TODO in the code ---
 [[allow]]
-key = "seq missing out Entities(other)"
-reason = "no world entities (map entities, NPCs, animals) spawned in M1; only net_global and players"
-[[allow]]
 key = "count out Entities(other)"
-reason = "no world entities in M1 (vanilla's 693 are map entities)"
+reason = "other map (seed 1) and spawn cell; restored world entities match vanilla per uid on 1000/12345 (tests::vanilla_world)"
 [[allow]]
 key = "cadence out EntityPosition(other)"
-reason = "no moving world entities in M1; player-to-player positions are covered by tests/two_clients.rs"
+reason = "the moving world entities (animals, vehicles, NPCs) are deferred types in saved.rs; players: tests/two_clients.rs"
 [[allow]]
 key = "cadence out Entities(other)"
-reason = "no world entities in M1 to re-send"
+reason = "vanilla re-sends simulated state (IO power, loot refresh, deferred types); restored entities are static"
 [[allow]]
 key = "cadence out Entities(own)"
 reason = "vanilla re-sends the owner ~every 1-2 s after UpdateMetabolism/modifier ticks; no metabolism sim in M1"

@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use rsf_client::{CachedEntity, Client, ClientOptions, DevAuth};
 use rsf_server::conn::auth::DevAuth as ServerDevAuth;
-use rsf_server::testing::write_synthetic_map;
+use rsf_server::testing::{write_synthetic_map, write_synthetic_truth};
 use rsf_server::{RunningServer, ServerConfig};
 
 const A: u64 = 76_561_198_000_000_101;
@@ -35,6 +35,7 @@ fn two_clients_see_each_other_move() {
     let dir = std::env::temp_dir().join(format!("rsf-two-clients-{}", std::process::id()));
     let map = write_synthetic_map(&dir, 1000, 777).unwrap();
     let mut cfg = ServerConfig::new(map);
+    cfg.truth = write_synthetic_truth(&dir.join("truth")).unwrap();
     cfg.bind = "127.0.0.1:0".parse().unwrap();
     cfg.query = false;
     let server = RunningServer::spawn(cfg, Box::new(ServerDevAuth::default())).unwrap();

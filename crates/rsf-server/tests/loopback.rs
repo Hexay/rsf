@@ -55,6 +55,7 @@ fn raw_client_joins_over_loopback() {
     let dir = std::env::temp_dir().join(format!("rsf-loopback-{}", std::process::id()));
     let map = write_synthetic_map(&dir, 1000, SEED).unwrap();
     let mut cfg = ServerConfig::new(map);
+    cfg.truth = rsf_server::testing::write_synthetic_truth(&dir.join("truth")).unwrap();
     cfg.bind = "127.0.0.1:0".parse().unwrap();
     let server = RunningServer::spawn(cfg, Box::new(DevAuth::default())).unwrap();
     let addr = server.local_addr();

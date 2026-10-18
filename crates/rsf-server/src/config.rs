@@ -45,6 +45,10 @@ pub struct ServerConfig {
     pub query: bool,
     /// `server.queryport`; 0 (vanilla's default) answers on the game port.
     pub query_port: u16,
+    /// `rsf.save <path>`: a vanilla `.sav` of this map whose world entities are restored.
+    pub save: Option<PathBuf>,
+    /// `rsf.truth <dir>` (`out/truth/25675327`): the truth dump's items.json and entities.json.
+    pub truth: PathBuf,
 }
 
 impl ServerConfig {
@@ -68,6 +72,8 @@ impl ServerConfig {
             capture: None,
             query: true,
             query_port: 0,
+            save: None,
+            truth: PathBuf::from("out/truth/25675327"),
         }
     }
 
@@ -110,6 +116,8 @@ impl ServerConfig {
                 "rsf.spawn" => cfg.spawn_hint = parse_xz(&value).ok_or_else(|| bad(&"want x,z"))?,
                 "rsf.capture" => cfg.capture = Some(value.into()),
                 "rsf.query" => cfg.query = flag()?,
+                "rsf.save" => cfg.save = Some(value.into()),
+                "rsf.truth" => cfg.truth = value.into(),
                 _ => return Err(format!("unknown setting {name}")),
             }
         }

@@ -1,0 +1,159 @@
+//! `ItemDefinition`s (`items.json`, the `ItemManager.itemList` dump): what the item code reads.
+
+use std::collections::HashMap;
+
+use bevy_ecs::prelude::Resource;
+use serde::Deserialize;
+
+use super::Prefabs;
+use crate::Error;
+
+/// `ItemDefinition.Flag`.
+pub mod def_flags {
+    pub const NO_DROPPING: u32 = 1;
+    pub const NOT_STRAIGHT_TO_BELT: u32 = 2;
+    pub const NOT_ALLOWED_IN_BELT: u32 = 4;
+    pub const BACKPACK: u32 = 8;
+    pub const PRIORITIZE_BELT: u32 = 0x10;
+}
+
+/// `ItemContainer.ContentsType` (`ItemDefinition.itemType`).
+pub mod contents {
+    pub const GENERIC: i32 = 1;
+    pub const LIQUID: i32 = 2;
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct ItemDefinition {
+    pub itemid: i32,
+    pub shortname: String,
+    pub stackable: i32,
+    pub flags: u32,
+    pub item_type: i32,
+    /// `condition.max` when `condition.enabled`.
+    pub max_condition: Option<f32>,
+    /// `ItemModEntity.entityPrefab`: the held entity spawned with the item.
+    pub held_entity: Option<u32>,
+    /// Has an `ItemModWearable`.
+    pub wearable: bool,
+}
+
+impl ItemDefinition {
+    pub fn has_flag(&self, f: u32) -> bool {
+        self.flags & f != 0
+    }
+}
+
+#[derive(Resource, Debug, Clone, Default)]
+pub struct ItemDefinitions {
+    by_id: HashMap<i32, ItemDefinition>,
+    by_name: HashMap<String, i32>,
+}
+
+#[derive(Deserialize)]
+struct Raw {
+    itemid: i32,
+    shortname: String,
+    stackable: i32,
+    #[serde(default)]
+    flags: String,
+    #[serde(rename = "itemType", default)]
+    item_type: String,
+    condition: Option<RawCondition>,
+    #[serde(default)]
+    components: Vec<RawComponent>,
+}
+
+#[derive(Deserialize)]
+struct RawCondition {
+    enabled: bool,
+    max: f32,
+}
+
+#[derive(Deserialize)]
+struct RawComponent {
+    #[serde(rename = "$type")]
+    kind: String,
+    #[serde(rename = "entityPrefab")]
+    entity_prefab: Option<String>,
+}
+
+impl ItemDefinitions {
+    /// Held-entity prefabs resolve through `prefabs`; one that is not an entity prefab fails.
+    pub fn from_json(json: &str, prefabs: &Prefabs) -> Result<Self, Error> {
+        let raw: Vec<Raw> = serde_json::from_str(json).map_err(|e| format!("items.json: {e}"))?;
+        let mut defs = Vec::with_capacity(raw.len());
+        for r in raw {
+            let mut held = None;
+            for c in r.components.iter().filter(|c| c.kind == "ItemModEntity") {
+                if let Some(path) = c.entity_prefab.as_deref().filter(|p| !p.is_empty()) {
+                    held = Some(prefabs.id_of(path).ok_or_else(|| {
+                        format!(
+                            "items.json {}: held entity {path} is not in entities.json",
+                            r.shortname
+                        )
+                    })?);
+                }
+            }
+            defs.push(ItemDefinition {
+                itemid: r.itemid,
+                flags: parse_flags(&r.flags),
+                item_type: if r.item_type == "Liquid" {
+                    contents::LIQUID
+                } else {
+                    contents::GENERIC
+                },
+                max_condition: r.condition.filter(|c| c.enabled).map(|c| c.max),
+                held_entity: held,
+                wearable: r.components.iter().any(|c| c.kind == "ItemModWearable"),
+                stackable: r.stackable,
+                shortname: r.shortname,
+            });
+        }
+        Ok(Self::new(defs))
+    }
+
+    pub fn new(defs: impl IntoIterator<Item = ItemDefinition>) -> Self {
+        let mut d = Self::default();
+        for def in defs {
+            d.by_name.insert(def.shortname.clone(), def.itemid);
+            d.by_id.insert(def.itemid, def);
+        }
+        d
+    }
+
+    /// port: ItemManager.FindItemDefinition(int)
+    pub fn get(&self, itemid: i32) -> Option<&ItemDefinition> {
+        self.by_id.get(&itemid)
+    }
+
+    /// port: ItemManager.FindItemDefinition(string)
+    pub fn by_name(&self, shortname: &str) -> Option<&ItemDefinition> {
+        self.by_name
+            .get(shortname)
+            .and_then(|id| self.by_id.get(id))
+    }
+
+    pub fn len(&self) -> usize {
+        self.by_id.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.by_id.is_empty()
+    }
+}
+
+/// The dump writes `[Flags]` enums as `"0"` or comma-separated names.
+fn parse_flags(s: &str) -> u32 {
+    s.split(',')
+        .map(str::trim)
+        .map(|f| match f {
+            "NoDropping" => def_flags::NO_DROPPING,
+            "NotStraightToBelt" => def_flags::NOT_STRAIGHT_TO_BELT,
+            "NotAllowedInBelt" => def_flags::NOT_ALLOWED_IN_BELT,
+            "Backpack" => def_flags::BACKPACK,
+            "PrioritizeBelt" => def_flags::PRIORITIZE_BELT,
+            n => n.parse().unwrap_or(0),
+        })
+        .fold(0, |a, b| a | b)
+}

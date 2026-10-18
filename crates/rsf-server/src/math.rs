@@ -28,6 +28,15 @@ impl Vec3 {
         Self::new(v.x, v.y, v.z)
     }
 
+    /// `Mathf.FloatToHalf` per component (`TreeManager.Vec3ToProtoHalf3`).
+    pub fn half3(self) -> (u16, u16, u16) {
+        (
+            float_to_half(self.x),
+            float_to_half(self.y),
+            float_to_half(self.z),
+        )
+    }
+
     /// `Quaternion.Euler(angles) * Vector3.forward`, Unity's ZXY order; degrees in.
     pub fn forward_from_euler(angles: Self) -> Self {
         let (pitch, yaw) = (angles.x.to_radians(), angles.y.to_radians());
@@ -37,4 +46,35 @@ impl Vec3 {
             yaw.cos() * pitch.cos(),
         )
     }
+}
+
+/// IEEE 754 binary16, round to nearest even (checked against vanilla's tree lists, tests/vanilla).
+pub fn float_to_half(f: f32) -> u16 {
+    let bits = f.to_bits();
+    let sign = ((bits >> 16) & 0x8000) as u16;
+    let exp = ((bits >> 23) & 0xff) as i32;
+    let mant = bits & 0x7f_ffff;
+    if exp == 0xff {
+        return sign | 0x7c00 | if mant != 0 { 0x200 } else { 0 };
+    }
+    let e = exp - 127 + 15;
+    if e >= 0x1f {
+        return sign | 0x7c00;
+    }
+    if e <= 0 {
+        if e < -10 {
+            return sign;
+        }
+        let m = mant | 0x80_0000;
+        let shift = (14 - e) as u32;
+        let half = m >> shift;
+        let rem = m & ((1 << shift) - 1);
+        let mid = 1 << (shift - 1);
+        let round = u32::from(rem > mid || (rem == mid && half & 1 == 1));
+        return sign | (half + round) as u16;
+    }
+    let half = ((e as u32) << 10) | (mant >> 13);
+    let rem = mant & 0x1fff;
+    let round = u32::from(rem > 0x1000 || (rem == 0x1000 && half & 1 == 1));
+    sign | (half + round) as u16
 }

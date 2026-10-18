@@ -16,6 +16,7 @@ pub mod runtime;
 pub mod schedule;
 pub mod sim;
 pub mod testing;
+pub mod truth;
 pub mod world;
 
 #[cfg(test)]

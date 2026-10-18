@@ -14,8 +14,19 @@ pub const NET_GLOBAL_PREFAB: u32 = 3_337_594_668;
 #[derive(Resource, Debug, Clone, Copy)]
 pub struct GlobalNetworkHandler(pub Entity);
 
-/// Spawns `net_global` into the global group; the first networkable of a run.
-pub fn spawn(world: &mut World) {
+/// port: ServerMgr.CreateImportantEntity — `net_global` into the global group unless the save
+/// restored one. Without a save it is the first networkable of a run. The other important
+/// entities (net_env, tree_manager, …) only exist when restored (TODO without a save).
+pub fn create_if_missing(world: &mut World) {
+    let restored = world
+        .query::<(Entity, &Networkable)>()
+        .iter(world)
+        .find(|(_, n)| n.prefab_id == NET_GLOBAL_PREFAB)
+        .map(|(e, _)| e);
+    if let Some(e) = restored {
+        world.insert_resource(GlobalNetworkHandler(e));
+        return;
+    }
     let id = world.resource_mut::<NetIds>().take();
     let net = Networkable {
         id,

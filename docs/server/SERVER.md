@@ -15,7 +15,9 @@ unused), `server.hostname`, `server.level` ("Procedural Map"), `server.levelurl`
 `nexus.endpoint`, `server.seed` (only when the file name has none), `server.playertimeout` (60),
 `rsf.map` (required), `rsf.maxconnectionsperip` (5), `rsf.spawn x,z` (0,0), `rsf.capture <path>`
 (tap-format JSONL of every packet, docs/net/CAPDIFF.md), `rsf.query` (true: Steam A2S_INFO,
-`net/query.rs`). Ctrl+C kicks everyone ("Server Shutting Down") and closes the transport. Real
+`net/query.rs`), `rsf.save <path>` (a vanilla `.sav` of the map, § World entities), `rsf.truth
+<dir>` (`out/truth/25675327`: items.json + entities.json, Facepunch data read at startup, never
+tracked; missing → startup error). Ctrl+C kicks everyone ("Server Shutting Down") and closes the transport. Real
 client: docs/server/REAL-CLIENT-JOIN.md.
 
 ## Port ledger convention
@@ -189,6 +191,34 @@ chunk, a 65² sloped heightmap, two prefabs, one path).
   BasePlayer.cs:15737-15790, 16022-16050), not at `serverTickInterval`, so the owner gets about
   one per moving tick — to every subscriber of the group including the owner, ReliableUnordered
   + Immediate.
+
+## World entities (`+rsf.save`, `entity/saved.rs`, `entity/trees.rs`)
+
+`world/sav.rs` reads vanilla's `.sav` (SaveRestore.Load framing, protocol 289; rsf-proto decodes
+every record). `saved::load` ports SaveRestore.Load: `Net.sv.Reset`, duplicate uids skipped,
+unknown prefabs dropped, each created record's uid registered (`RegisterUID`: new ids follow the
+highest), file order kept (it is the group member order). Each entity keeps its **saved uid and
+group** (vanilla's own `UpdateNetworkGroup` result; static entities recompute the same cell), and
+snapshots `network_form(disk)`: spawnable/ownerInfo/resource/decay timers/storageBox/lootContainer
+/electricGenerator/puzzleReset dropped, staged resources (ores) `{startHealth, stage 0}`,
+`baseOven.cookSpeed` added; `save` stamps pose, time, `harborCrane.time`, `environment.engineTime`.
+Saved Limbo members and held entities are `limitNetworking` (ShouldNetworkTo: parent only).
+`ServerMgr.CreateImportantEntity` makes `net_global` only if the save had none.
+
+Deferred (uid reserved, not spawned), from the 1000/12345 save (`tools/map-sav.ps1`, 989
+records, 916 restored): BasePlayer NPCs 4, animals (BaseNPC2) 8, vehicles + modules 18, hot air
+balloon 1, HackableLockedCrate 2 (rigidbody), and 40 children of those (seats, saddles, engine
+storage, chairs). Vanilla collectibles (hemp etc.) are not in a save: SpawnHandler respawns them
+(not ported). Check: `tests::vanilla_world::restored_snapshots_match_vanilla` (ignored, needs
+out/m2 + out/tap/m2-vanilla from `tools/tap-client-run.ps1`): of 511 saved uids vanilla sent the
+headless client, 448 equal ours field for field, 63 differ only in rotation float ulps (Unity's
+Euler→quaternion→Euler round trip), 0 otherwise; known gaps there: EnvSync's TOD date does not
+advance, DoorManipulator IO flags (no power sim).
+
+`TreeManager` (the saved `tree_manager`): InitTreeGrid over TreeEntity/BushEntity billboards
+(100 m cells), `SERVER_RequestTrees` (CallsPerSecond(0): a player's first only) → StartTreesBatch
+cells x-1..x+2 × y-1..y+2, then SendPendingTrees each frame in rings; vanilla's 0.01 ms budget is
+modelled as one non-empty cell per player per frame [inferred].
 
 ## Player snapshot (`entity/save.rs`)
 

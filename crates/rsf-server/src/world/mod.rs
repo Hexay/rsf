@@ -5,6 +5,7 @@
 pub mod checksum;
 pub mod height;
 pub mod map;
+pub mod sav;
 pub mod spawn;
 
 use bevy_ecs::prelude::Resource;

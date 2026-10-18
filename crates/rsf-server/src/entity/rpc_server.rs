@@ -12,6 +12,7 @@ use rsf_proto::generated::protobuf::MapNoteList;
 use super::groups::SubscriberIndex;
 use super::loading::send_respawn_options;
 use super::player::Player;
+use super::trees::{self, TreeManager};
 use super::{NetId, NetIndex, Networkable, rpc};
 use crate::net::{ConnId, Outbox};
 use crate::sim::SimTime;
@@ -43,8 +44,10 @@ const IGNORED: &[(u32, &str)] = &[
     (4_088_326_849, "PlayerAttack (melee hit)"),
     (1_872_774_636, "DoPlace (planner/deployable)"),
     (2_778_075_470, "Pickup (world item)"),
-    (232_075_937, "RPC_RequestQualityUpdate (tree/ore quality)"),
-    (1_907_121_457, "SERVER_RequestTrees (tree LOD batch)"),
+    (
+        232_075_937,
+        "RPC_RequestQualityUpdate (GrowableEntity quality)",
+    ),
     (3_010_584_743, "Ignite (campfire/torch)"),
 ];
 
@@ -90,8 +93,27 @@ pub fn on_rpc_message(world: &mut World, conn: ConnId, data: &[u8]) -> NetResult
     if target == player && on_player_rpc(world, player, &msg)? {
         return Ok(());
     }
+    if target != player && on_entity_rpc(world, player, target, &msg) {
+        return Ok(());
+    }
     note_once(world, msg.name_id);
     Ok(())
+}
+
+/// The `OnRpcMessage` of entities other than the sender's player. `false` when unhandled.
+fn on_entity_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> bool {
+    let target_id = world.get::<Networkable>(target).map(|n| n.id);
+    let tree_manager = world.get_resource::<TreeManager>().and_then(|t| t.entity);
+    match msg.name_id {
+        // port: TreeManager.SERVER_RequestTrees — CallsPerSecond(0): only a player's first.
+        trees::SERVER_REQUEST_TREES if target_id.is_some() && target_id == tree_manager => {
+            if calls_per_second(world, player, msg.name_id, 0) {
+                trees::start_trees_batch(world, player);
+            }
+            true
+        }
+        _ => false,
+    }
 }
 
 /// port: BasePlayer.OnRpcMessage — the handlers a join needs, each `FromOwner` (the target is

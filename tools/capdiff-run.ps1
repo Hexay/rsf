@@ -8,7 +8,12 @@ param(
     [double]$Walk = 15,
     [string]$Out = "out/capdiff",
     [string]$Vanilla = "out/tap/25675327-realclient/tap.jsonl",
-    [string]$Map = "out/maps/proceduralmap.1000.12345.289.map"
+    [string]$Map = "out/maps/proceduralmap.1000.12345.289.map",
+    # A vanilla .sav of the map to restore (+rsf.save; tools/map-sav.ps1); "" for none.
+    [string]$Save = "out/m2/proceduralmap.1000.12345.289.sav",
+    [string]$Allow = "data/capdiff-allow.toml",
+    # +rsf.spawn x,z: start the land search where the reference player spawned; "" for 0,0.
+    [string]$Spawn = ""
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
@@ -18,8 +23,11 @@ try {
     cargo build -q -p rsf-server -p rsf-client -p capdiff
     if ($LASTEXITCODE -ne 0) { throw "build failed" }
     $capture = Join-Path $Out "ours.jsonl"
+    $serverArgs = @("+rsf.map", $Map, "+server.ip", "127.0.0.1", "+server.port", $Port, "+rsf.capture", $capture)
+    if ($Save) { $serverArgs += @("+rsf.save", $Save) }
+    if ($Spawn) { $serverArgs += @("+rsf.spawn", $Spawn) }
     $server = Start-Process -PassThru -NoNewWindow -FilePath "target/debug/rsf-server.exe" `
-        -ArgumentList "+rsf.map", $Map, "+server.ip", "127.0.0.1", "+server.port", $Port, "+rsf.capture", $capture `
+        -ArgumentList $serverArgs `
         -RedirectStandardOutput (Join-Path $Out "server.log") -RedirectStandardError (Join-Path $Out "server.err")
     try {
         Start-Sleep -Seconds 3 # the map load; the client retries nothing
@@ -29,7 +37,7 @@ try {
         # The capture is flushed whenever the net thread idles, so a hard stop loses nothing.
         Stop-Process -Id $server.Id -ErrorAction SilentlyContinue
     }
-    & "target/debug/capdiff.exe" $Vanilla $capture --vanilla last *> (Join-Path $Out "report.txt")
+    & "target/debug/capdiff.exe" $Vanilla $capture --vanilla last --allow $Allow *> (Join-Path $Out "report.txt")
     $code = $LASTEXITCODE
     Get-Content (Join-Path $Out "report.txt") | Select-Object -Last 8
     exit $code

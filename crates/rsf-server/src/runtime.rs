@@ -15,7 +15,8 @@ use crate::conn::auth::Auth;
 use crate::net::capture::Capture;
 use crate::net::query::{QueryInfo, Responder};
 use crate::net::{NetCommand, NetEvent, driver};
-use crate::{Error, ServerConfig, Sim, world};
+use crate::sim::Content;
+use crate::{Error, ServerConfig, Sim, truth, world};
 
 enum SimInput {
     Net(NetEvent),
@@ -43,6 +44,22 @@ impl RunningServer {
             map.prefabs.len(),
             map.paths.len()
         );
+        let truth = truth::load(&cfg.truth)?;
+        tracing::info!(
+            "truth {}: {} item definitions, {} entity prefabs",
+            cfg.truth.display(),
+            truth.items.len(),
+            truth.prefabs.len()
+        );
+        let save = match &cfg.save {
+            Some(p) => {
+                let s = world::sav::load(p)?;
+                tracing::info!("save {}: {} entities", p.display(), s.entities.len());
+                Some(s)
+            }
+            None => None,
+        };
+        let content = Content { truth, save };
         let (input, input_rx) = mpsc::channel::<SimInput>();
         let (cmd_tx, cmd_rx) = unbounded_channel::<NetCommand>();
         let (ready_tx, ready_rx) = oneshot::channel();
@@ -81,7 +98,7 @@ impl RunningServer {
         let local_addr = ready_rx
             .blocking_recv()
             .map_err(|_| "net thread died before binding")??;
-        let mut sim = Sim::new(cfg, map, auth);
+        let mut sim = Sim::new(cfg, map, auth, content);
         let sim = thread::Builder::new()
             .name("rsf-sim".into())
             .spawn(move || sim_loop(&mut sim, &input_rx, &cmd_tx))?;

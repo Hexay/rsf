@@ -1,0 +1,214 @@
+//! World entities restored from a vanilla `.sav` (`+rsf.save`): `SaveRestore.Load` for the types
+//! the server can network without simulating them. Each keeps its saved uid and group and sends
+//! the network form of its saved state (`network_form`).
+
+use std::collections::{BTreeMap, HashSet};
+
+use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::{BaseOven, BaseResource, Entity as ProtoEntity};
+
+use super::groups::Groups;
+use super::trees::Billboard;
+use super::visibility::LIMBO_GROUP;
+use super::{NetId, NetIds, NetIndex, Networkable, Transform};
+use crate::math::Vec3;
+use crate::truth::{PrefabInfo, Prefabs};
+use crate::world::sav::SavFile;
+
+/// The network form of a restored entity's saved state; `save` fills uid, group, pose and time.
+#[derive(Component, Debug, Clone)]
+pub struct Restored(pub ProtoEntity);
+
+/// `BaseEntity.limitNetworking`: networked only to its parent player (`ShouldNetworkTo`).
+#[derive(Component, Debug, Default)]
+pub struct LimitNetworking;
+
+/// What `load` did, by C# type name.
+#[derive(Resource, Debug, Default, Clone)]
+pub struct LoadReport {
+    pub spawned: BTreeMap<String, usize>,
+    /// Types not simulated yet, with the reason; their uids stay reserved.
+    pub deferred: BTreeMap<String, (usize, &'static str)>,
+    /// No such prefab in entities.json (vanilla: `CreateEntity` fails, the record is dropped).
+    pub unknown_prefab: usize,
+    pub duplicate_uid: usize,
+}
+
+impl LoadReport {
+    pub fn total_spawned(&self) -> usize {
+        self.spawned.values().sum()
+    }
+
+    pub fn total_deferred(&self) -> usize {
+        self.deferred.values().map(|(n, _)| n).sum()
+    }
+}
+
+/// Base classes the server cannot run yet: their state goes stale (or wrong) without the sim.
+const DEFERRED: &[(&str, &str)] = &[
+    (
+        "BasePlayer",
+        "players/NPC players: no AI, sleepers need persistence",
+    ),
+    ("BaseNPC2", "animals: no AI"),
+    ("BaseNpc", "animals: no AI"),
+    ("BaseVehicle", "vehicles: no physics"),
+    ("HotAirBalloon", "physics"),
+    ("HackableLockedCrate", "rigidbody: settles after load"),
+];
+const PARENT_DEFERRED: &str = "parent deferred";
+
+fn defer_reason(info: &PrefabInfo) -> Option<&'static str> {
+    DEFERRED
+        .iter()
+        .find(|(t, _)| info.is(t))
+        .map(|&(_, why)| why)
+}
+
+/// port: SaveRestore.Load — `Net.sv.Reset`, then per record: duplicate uids skipped, unknown
+/// prefabs dropped, the uid registered (`InitLoad` → `RegisterUID`) so later ids follow the
+/// highest; spawned in file order into the saved group (`Spawn` → `UpdateNetworkGroup`
+/// recomputes the same cell for an entity that has not moved; a child inherits its parent's).
+/// Must run before anything else takes a net id.
+pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
+    let mut report = LoadReport::default();
+    *world.resource_mut::<NetIds>() = NetIds::default();
+    let mut seen = HashSet::new();
+    let mut records = Vec::new();
+    for e in &sav.entities {
+        let Some(bn) = e.base_networkable.as_deref() else {
+            continue;
+        };
+        if !seen.insert(bn.uid.0) {
+            report.duplicate_uid += 1;
+            continue;
+        }
+        let Some(info) = prefabs.get(bn.prefab_id) else {
+            report.unknown_prefab += 1;
+            continue;
+        };
+        world.resource_mut::<NetIds>().register(NetId(bn.uid.0));
+        records.push((e, info));
+    }
+    let kept = kept_uids(&records);
+    let mut billboards = 0;
+    for (e, info) in records {
+        let uid = e.base_networkable.as_deref().map_or(0, |b| b.uid.0);
+        if kept.contains(&uid) {
+            let ent = spawn(world, e, info);
+            if info.is("TreeEntity") || info.is("BushEntity") {
+                world.entity_mut(ent).insert(Billboard(billboards));
+                billboards += 1;
+            }
+            *report.spawned.entry(info.type_name.clone()).or_default() += 1;
+        } else {
+            let why = defer_reason(info).unwrap_or(PARENT_DEFERRED);
+            report
+                .deferred
+                .entry(info.type_name.clone())
+                .or_insert((0, why))
+                .0 += 1;
+        }
+    }
+    report
+}
+
+/// Records whose type is simulated and whose parent chain is kept too.
+fn kept_uids(records: &[(&ProtoEntity, &PrefabInfo)]) -> HashSet<u64> {
+    let uid = |e: &ProtoEntity| e.base_networkable.as_deref().map_or(0, |b| b.uid.0);
+    let mut kept: HashSet<u64> = records
+        .iter()
+        .filter(|(_, info)| defer_reason(info).is_none())
+        .map(|(e, _)| uid(e))
+        .collect();
+    loop {
+        let orphans: Vec<u64> = records
+            .iter()
+            .filter(|(e, _)| kept.contains(&uid(e)))
+            .filter(|(e, _)| {
+                e.parent
+                    .as_deref()
+                    .is_some_and(|p| p.uid.0 != 0 && !kept.contains(&p.uid.0))
+            })
+            .map(|(e, _)| uid(e))
+            .collect();
+        if orphans.is_empty() {
+            return kept;
+        }
+        for o in orphans {
+            kept.remove(&o);
+        }
+    }
+}
+
+fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo) -> Entity {
+    let bn = disk
+        .base_networkable
+        .as_deref()
+        .cloned()
+        .unwrap_or_default();
+    let id = NetId(bn.uid.0);
+    let (position, rotation) = disk
+        .base_entity
+        .as_deref()
+        .map_or((Vec3::ZERO, Vec3::ZERO), |b| {
+            (Vec3::from_proto(&b.pos), Vec3::from_proto(&b.rot))
+        });
+    let net = Networkable {
+        id,
+        prefab_id: bn.prefab_id,
+        group: Some(bn.group),
+        creation_frame: 0,
+    };
+    let mut ent = world.spawn((
+        net,
+        Transform { position, rotation },
+        Restored(network_form(disk, info)),
+    ));
+    // Only `limitNetworking` puts an entity in Limbo (BaseEntity.UpdateNetworkGroup); a held
+    // entity outside a player inventory is one (ItemModEntity.OnParentChanged).
+    if bn.group == LIMBO_GROUP || info.is("HeldEntity") {
+        ent.insert(LimitNetworking);
+    }
+    let e = ent.id();
+    world.resource_mut::<NetIndex>().0.insert(id, e);
+    world.resource_mut::<Groups>().join(bn.group, id);
+    e
+}
+
+/// port: BaseEntity.Save — the `!forDisk` branches applied to a loaded entity's disk save:
+/// `spawnable` and `ownerInfo` are disk-only (no owner info is networked to non-owners), as are
+/// `resource` (ResourceEntity.Save), `decayEntity` timers (DecayEntity.Save), `storageBox`
+/// (StorageContainer.Save) and `lootContainer` (LootContainer.Save). A staged resource (ores)
+/// networks `{health, stage}` and restarts at full health, stage 0 (StagedResourceEntity.Load,
+/// fromDisk). `electricGenerator`/`puzzleReset` are disk-only (ElectricGenerator.Save);
+/// `baseOven.cookSpeed` is network-only (BaseOven.Save). Checked per uid against vanilla:
+/// tests/vanilla_world.rs.
+pub fn network_form(disk: &ProtoEntity, info: &PrefabInfo) -> ProtoEntity {
+    let mut e = disk.clone();
+    e.spawnable = None;
+    e.owner_info = None;
+    e.storage_box = None;
+    e.loot_container = None;
+    if info.is("ElectricGenerator") {
+        e.electric_generator = None;
+        e.puzzle_reset = None;
+    }
+    if info.is("BaseOven") {
+        e.base_oven = Some(Box::new(BaseOven {
+            cook_speed: info.smelt_speed.unwrap_or_default(),
+            ..Default::default()
+        }));
+    }
+    e.resource = info.is("StagedResourceEntity").then(|| {
+        Box::new(BaseResource {
+            health: info.start_health.unwrap_or_default(),
+            stage: 0,
+        })
+    });
+    if let Some(d) = e.decay_entity.as_mut() {
+        d.decay_timer = 0.0;
+        d.upkeep_timer = 0.0;
+    }
+    e
+}

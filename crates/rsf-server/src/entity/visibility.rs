@@ -152,6 +152,11 @@ impl VisibilityGrid {
         )
     }
 
+    /// `Group.restricted` of a grid cell: the dungeon layers (Layer.SetupGroup).
+    pub fn is_restricted(&self, id: u32) -> bool {
+        !self.is_special(id) && self.deconstruct(id).2 >= DUNGEON_LAYER
+    }
+
     /// port: NetworkVisibilityGrid.IsGroupIdSpecial
     pub fn is_special(&self, id: u32) -> bool {
         id < self.start_id || id >= ROOM_GROUP_START
