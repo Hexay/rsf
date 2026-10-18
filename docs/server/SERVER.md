@@ -48,7 +48,7 @@ Schedules (`schedule/mod.rs`), every system chained in written order, single-thr
 
 | Schedule | Rate | Systems |
 |---|---|---|
-| `Inbound` | every loop (= one frame, `SimTime::frame`) | `dispatch::on_network_message` (all events, arrival order) → `auth::auth_poll` → `send_network_positions` |
+| `Inbound` | every loop (= one frame, `SimTime::frame`) | `dispatch::on_network_message` (all events, arrival order) → `auth::auth_poll` → `antihack_frame` → `apply_pending_kicks` → `run_invokes` → `loot_tick` → `send_network_positions` |
 | `Network` | `player.tickrate_sv` (16 Hz) | `update_network_groups` → `update_subscriptions` → `send_snapshot_queue` → `send_network_updates` → `loading::enter_game` → `life_story::update_time_category` → `respawn::server_fall` |
 
 The Network rate and order follow vanilla's per-player update (BasePlayer.ServerUpdateParallel,
@@ -56,7 +56,7 @@ BasePlayer.cs:10916-10945, 11070-11119: players due every `Player.serverTickInte
 UpdateSubscriptions, SendEntityUpdates, EnterGame; positions are per frame). This replaces M1.md's
 "network send at server.tickrate": vanilla's own EntityPosition cadence is ~16/s and the
 replicated `player.tickrate_sv` is 16. EnterGame's flag change goes out one run later, as vanilla.
-| `Housekeeping` | 1 Hz | `kick_unresponsive` → `log_status` |
+| `Housekeeping` | 1 Hz | `kick_unresponsive` → `log_status` → `spawn_tick` |
 
 Same instant ⇒ Inbound → Network → Housekeeping. A late fixed-rate run does not queue a backlog
 (`FixedRate::due`). Iteration over players is sorted (by `ConnId` / `NetId`) wherever output order
@@ -143,7 +143,8 @@ RPC Message"; on the sender's own player (`FromOwner`):
 | ClientKeepConnectionAlive | refreshes `lastTickTime` |
 | OnPlayerLanded(f32) | read (bad args kick, as vanilla); fall damage TODO |
 | RequestServerEmoji | CallsPerSecond(1); no server emoji → no reply |
-| UpdateSteamInventory, Server_RequestValidMissionsUpdate, BroadcastSignalFromClient, PlayerAttack, DoPlace, Pickup, RPC_RequestQualityUpdate, SERVER_RequestTrees, Ignite | ignored, logged once (no items, held entities, deployables, trees, missions; most target entities M1 never spawns) |
+| PlayerAttack, Pickup, RPC_OpenLoot, MoveItem from loot | M2 W5, `rpc_router.rs` — see GATHER.md |
+| UpdateSteamInventory, Server_RequestValidMissionsUpdate, BroadcastSignalFromClient, DoPlace, RPC_RequestQualityUpdate, Ignite | ignored, logged once (no deployables, missions) |
 | anything else | ignored, logged once by id |
 
 ## World
@@ -185,7 +186,8 @@ chunk, a 65² sloped heightmap, two prefabs, one path).
   (`BaseEntity.TryScheduleUpdateNetworkGroup`); `SwitchGroup` queues it for gaining viewers,
   `EntityDestroy` for losing ones, `GroupChange` to the new group's subscribers.
 - Ticks: `TickStream` per player; a tick moves the player only when it carries a position (delta
-  encoding), view angles become the network rotation (wrapped to [0,360)); no antihack.
+  encoding), view angles become the network rotation (wrapped to [0,360)); the position goes
+  through rsf-antihack (`entity/antihack.rs`, see GATHER.md).
 - Positions: `BasePlayer.SendNetworkPositions` every frame (end of Inbound) for players a tick
   moved or turned — vanilla finalizes ticks per frame (FinalizeTickParallel → NetworkPositionTick,
   BasePlayer.cs:15737-15790, 16022-16050), not at `serverTickInterval`, so the owner gets about

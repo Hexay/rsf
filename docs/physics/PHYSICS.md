@@ -38,6 +38,9 @@ rustmap-assets (path dependency), unpacking once to `out/physics/cache/` (~9 GB)
 placed prefab's hierarchy for enabled, non-trigger Box/Sphere/Capsule/MeshColliders and their
 GameObject layer, storing each collider's local TRS chain. Ids → paths come from the truth dump's
 `stringpool.json`. Bake is build-pinned like the proto codecs: re-bake per game build.
+`--entity-prefixes a/,b/` also bakes every pooled `.prefab` path under those prefixes — runtime
+entities the server spawns (autospawn, radtown, player, orebonus, burlap sack), used as dynamic
+colliders; rsf-server's bake passes them (docs/server/GATHER.md).
 
 ## Semantics worth knowing
 

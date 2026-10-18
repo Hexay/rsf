@@ -1,0 +1,118 @@
+# rsf-server — M2 W5: the gather loop, enforced
+
+M2 workstream W5 (docs/design/M2.md): physics in the server, spawn populations, the melee
+`PlayerAttack` path with vanilla's validation, gathering, pickups and loot. Vanilla citations are
+build 25902425 (`out/decomp/25902425/src/`, same layouts as staging 25675327). Every port carries
+`/// port: Type.Method`.
+
+## Data (truth dump + collider bake)
+
+- `tools/truth` `ComponentDump` → `components.json`: per entity prefab `BaseEntity.bounds`,
+  `networkRange`, `ResourceDispenser` (gather type, `containedItems`, `finishBonus`,
+  `maxDestroyFractionForFinishBonus`), `Spawnable`, the `DecorComponent` / `TreeMarkerData` /
+  `StagedDestructionEntityInfo` prefab attributes, an `OreHotSpot`'s root `SphereCollider`
+  radius, and `ResourceGatherItemConfig` (hotspot-bypass tools). `truth::components` reads it.
+- `truth::fields` types the entities.json fields the loop reads (BaseMelee `gathering`,
+  `maxDistance`, `repeatDelay`, `deployDelay`, `damageTypes`, `strikeFX`; resource, collectible,
+  storage fields); `truth::protection` (protection.json), `truth::loot` (loot.json LootSpawn
+  trees), `truth::spawns` (spawns.json), the effect dictionary (prefabs.json
+  `effectCategories`). A missing file is a startup error.
+- `rsf-physics bake --entity-prefixes …` adds runtime entity prefabs (autospawn, radtown, player,
+  burlap sack) to `colliders.bin`; the static world is unchanged.
+
+## Physics (`physics/`, `entity/colliders.rs`)
+
+`+rsf.colliders <path>` (default `out/physics/25675327/colliders.bin`; `none` = terrain only)
+over the `.map`; a missing library fails startup. Every restored root entity and every spawned
+one gets its prefab colliders as dynamic colliders owned by its net id (`GamePhysics.Verify`'s
+ignore entity); players get theirs at respawn and follow each validated move; kill removes them.
+Resource/bush entities carry their decor scale (`EntityScale`, ResourceEntity.InitShared:
+`DecorScale` from the position seed; not networked) — it scales their colliders, bounds and the
+TreeManager billboard.
+
+## Movement AntiHack (`entity/antihack.rs`)
+
+rsf-antihack (docs/antihack/ANTIHACK.md) is in the tick path: a tick's position goes through
+`receive_tick` (rejections force `ForcePositionToParentOffset`), every frame `finalize` makes a
+valid move the server position (broadcast, group move, tick history, colliders) and sends its
+forces; `terrain_check` every 64th frame (the kill waits for a health model); violation levels
+kick through `PendingKicks`. Admin exemption (`ShouldIgnore`) is not modelled. `teleportpos`
+(`conn/console.rs`, auth level ≥ 1 via `+rsf.moderators`) is `BasePlayer.Teleport`.
+
+## Melee (`melee/`, `entity/attack.rs`, `entity/tick_history.rs`, `entity/bounds.rs`)
+
+`PlayerAttack` on a held entity: guard `IsActiveItem`; `VerifyClientAttack` (owner, alive,
+awake, `desyncTimeRaw` ≤ `antihack.maxdesync` 0.8, item present and unbroken, no attack
+cooldown); the proto (decode failure kicks "RPC Error in PlayerAttack"); NaN check; then the
+`melee_protection` 5 block (BaseMelee.cs:597-806): target distance to its world bounds within
+`AntiHackPadding + dt × velocity`; player targets' tick-history distance; the initiator's
+tick-history distance within `padding + 1.5 × maxDistance`; the five eye→hit line-of-sight
+segments (mask `MeleeLineOfSightCheck | Terrain | Vehicle_Large`, 1 cm backtracking); the
+real-position LOS to the target's closest bounds point (0.2 m forgiveness, ≤ 1.3 m); player LOS;
+the `OverlapSphereHasEntity` collider check (0.05 m, `Layers.Client.Melee`) for non-resource
+entities. Failures drop the attack (penalty 0, as vanilla). Attack clock: `CalculateCooldownTime`
+with vanilla's tolerance, `deployDelay × 0.9` on every SetHeld, `repeatDelay` after a hit.
+`DoAttackShared`: damage types, `CanGather`, the target's `OnAttacked`, `ImpactEffect` (effect
+dictionary particle + decal + the weapon's strike effect, `IsLegalPlacement`), tool condition
+(`UpdateItemCondition`; gathering costs `conditionLost` instead) and the cooldown.
+
+## Gathering (`gather/`)
+
+`ResourceDispenser` with Mono's float rule (wide, narrowed at stores): per hit `gatherDamage ×
+gatherScale`, `f = round_even(startCounts × min(dmg, health)/maxHealth)`, waste `f ×
+destroyFraction × 2`, the end-of-node rescale and the `f < 1` coin; the health drop applied back
+as one Generic hit; the finish bonus when emptied with `destroyFraction <
+maxDestroyFractionForFinishBonus`. `BasePlayer.GiveItem` → `note.inv` / drop at the eyes.
+`TreeEntity`: TreeMarkerData X markers (networked `TreeMarker`), marker hits ×(1 + 0.125·level),
+crack sounds, birds (`SeedRandom`), `TreeFall` + kill 2.5 s later. `OreResourceEntity`: the
+hotspot minigame (first hit counts as a hotspot hit, the next spot on the same ray 0.25 s later,
+then turned sideways; hits within 1.5 × 0.15 m chain ×1.5…×3), `PlayBonusLevelSound`,
+`bonus_fail`; `StagedResourceEntity` stages networked with health. Combat entities
+(`combat/hurt.rs`): protection, `HitNotify`, `Client_SetJustAttacked`, death; loot containers
+drop their contents (`DropUtil.DropItems`) and gib.
+
+## Pickups and loot (`loot/`, `entity/guards.rs`)
+
+`CollectibleEntity.Pickup` (MaxDistance 3 from the eyes to the bounds; `CanInteract`; each
+`itemList` entry given, pickup effect, kill), `WorldItem.Pickup` (IsVisible 3; PickupSound,
+given as PickedUp, the gesture signal), `StorageContainer.RPC_OpenLoot` (IsVisibleTwoWay 3;
+`isLootable`; `RPC_OpenLootPanel`, `UpdateLoot`, the Open flag, `PlayerLoot.Check` 3 m, close on
+`inventory.endloot`, `destroyOnEmpty` gib) and taking items out through `MoveItem`. Loot
+containers keep their saved contents; new ones roll `LootSpawn` (no era filters).
+
+## Spawn populations (`spawn/`, `populate/`)
+
+`spawn` is the pure SpawnHandler port (filters over the map's topology/biome/splat, ByteQuadtree
+sampling, 20 m density cells, placement ray/sphere casts, clusters, attempts); `populate` runs
+it: the save's spawnables counted, `EnforceLimits`, no initial fill after a save (as vanilla),
+then a `SpawnTick` every 60 s. Only populations whose prefabs are simulated types
+(`ResourceEntity`, `BushEntity`, `CollectibleEntity`, `LootContainer`) run: 75 run, 35
+skipped on 1000/12345 (`RUST_LOG=rsf_server::populate=debug` lists them) — animals (17), vehicles
+(Bike, RHIB, Rowboat, Horse, Minicopter, ModularCar, ScrapHeli, HAB), NPCs (Murderer, Scarecrow,
+Zombie), junk piles / dive sites, the Halloween/Xmas dungeons, MetalDetectorSource.
+
+## Verification (2026-10-19, staging 25675327, 1000/12345 + `out/m2/…12345.289.sav`)
+
+Script (`rsf-client --gather`, moderator, `--start -43.5,0,-31.0 --tree 2230 --ore 1635
+--swings 4`): pick up hemp, 4 rock swings at Douglas fir 2230, 4 at stone ore 1635. Vanilla
+reference `out/tap/w5-vanilla` (identity `rsf-w5`, ports 28995-28997, removed after); ours
+`out/capdiff-w5`. `note.inv` per action, identical on both:
+
+| action | vanilla | ours |
+|---|---|---|
+| hemp pickup | cloth 10, seed.hemp 1 | same |
+| tree swings 1-4 | wood 5, 5, 5, 5 | same |
+| ore swings 1-4 | stones 11 (first hit = hotspot ×1.5), 8 (bonus_fail), 8, 8 | same |
+
+Per-hit traffic matches: PlayerAttack → CL_Punch → `note.inv` → impact + decal + strike Effects →
+UpdatedItemContainer; the ore's first hit spawns the hotspot, `bonus_hit`,
+PlayBonusLevelSound, and destroys it. capdiff: CLEAN (docs/net/CAPDIFF.md). Unit tests with the
+vanilla numbers: `tests/gather.rs`.
+
+## Open
+
+- Vanilla rejects the tick in flight after a teleport (`ForcePositionToParentOffset` right after
+  `ForcePositionTo`); ours accepts it — timing of AntiHack's stale-tick check.
+- Admin exemptions (`AntiHack.ShouldIgnore`), terrain-kill (no health model for falls), metabolism.
+- Loot: no era filters in `LootSpawn`, no container refresh; `DropUtil` velocity physics is static.
+- Skipped populations wait on their entity types.

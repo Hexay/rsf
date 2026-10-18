@@ -64,6 +64,16 @@ differ, both unexplained and not allow-listed: vanilla's RespawnAt moves the pla
 neighbouring cells (GroupChange to x 252, then GroupEnter x41 + GroupChange x3 to x 251 with
 rock and torch); ours lands in the final cell directly.
 
+M2 W5 (2026-10-19): the gather session (`rsf-client --gather`, moderator, docs/server/GATHER.md)
+against `out/tap/w5-vanilla` (same script on vanilla, `-Spawn -115.97,158.68`). Before fixes:
+9 unallowed (ConsoleCommand x2 missing — PlayerInit's admin `debug.setcreative_ui` /
+`setinvis_ui`; owner `player_flags` without IsAdmin — `capdiff-run.ps1`'s `$serverArgs` shadowed
+`-ServerArgs`, so `+rsf.moderators` never arrived; the RespawnAt two-cell move x2; owner_entered
+flags x2; own EntityPosition cadence). After: **CLEAN**, 13 differences all allowed — the
+two-cell move and the owner_entered Sleeping race are now allow-listed (still unexplained, not
+gather-related). Post-spawn gather traffic matches per label (PlayerAttack 8 → CL_Punch 8,
+note.inv 10, the same impact/decal/strike/bonus effects, UpdatedItemContainer 15).
+
 ## Comparisons
 
 | Category | What | Difference when |

@@ -6,7 +6,14 @@ research/08-protocol-handshake.md.
 
 ```
 cargo run -p rsf-client -- join 127.0.0.1:28945 --walk 5 [--idle 2] [--auth steam|dev] [--no-world] [-v]
+cargo run -p rsf-client -- join … --gather --map <.map> --start x,0,z --tree <netid> --ore <netid> \
+    [--swings 4] [--hemp-wait 90]
 ```
+
+`--gather` (`gather.rs`, needs auth level ≥ 1 for `teleportpos`): teleport to `--start`, pick
+up the nearest hemp, swing the rock at the tree and the ore (approach by teleport, aim at the
+bounds centre), log every `note.inv` and print them in the report. Script used for the W5
+vanilla-vs-ours run (docs/server/GATHER.md).
 
 ## Policy: loopback only
 

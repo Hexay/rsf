@@ -55,6 +55,7 @@ game code.
 | `protection.json` | Every loaded `ProtectionProperties`, with `amounts` keyed by DamageType. | 145 |
 | `loot.json` | Every entity prefab field of type `LootSpawn` or `LootSpawnSlot[]` (LootContainer, NPC corpses, crates), with the LootSpawn tree inlined, plus the LootContainer refresh/scrap settings. | 142 |
 | `spawns.json` | `SpawnHandler.SpawnPopulations` and `ConvarSpawnPopulations` (`SpawnHandler.cs:67,81`). | 114 |
+| `components.json` | Per entity prefab: `bounds`, `networkRange`, `impactEffect` (BaseEntity fields entities.json leaves out), `ResourceDispenser` / `Spawnable` components, `DecorComponent` / `TreeMarkerData` / `StagedDestructionEntityInfo` attributes, an `OreHotSpot`'s SphereColliders; plus `ResourceGatherItemConfig`. | 2408 |
 | `manifest.json` | The build id, `Rust.Protocol` read by reflection (these are consts, so compiled values would come from the build the mod was compiled against), `BuildInfo.Current`, Unity version, manifest CRC, worldsize/seed, per-file counts, errors, and UTC timestamps. | — |
 
 ## Serializer (`src/Ser.cs`)
