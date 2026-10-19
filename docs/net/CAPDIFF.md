@@ -74,6 +74,12 @@ two-cell move and the owner_entered Sleeping race are now allow-listed (still un
 gather-related). Post-spawn gather traffic matches per label (PlayerAttack 8 → CL_Punch 8,
 note.inv 10, the same impact/decal/strike/bonus effects, UpdatedItemContainer 15).
 
+Own EntityPosition follows ServerFinalizePlayers: one per finalized tick that moved (AntiHack
+Valid) or changed view angles, owner included — ~1 per moving tick, ~0 standing. Both sessions
+must have the reference's shape: `capdiff:gather` passes `--walk 0` (w5-vanilla never walked),
+and `capdiff-run.ps1` spawns on the flat beach at -148.8,156.1, since the height-holding client
+walk gets AntiHack-stuck on slopes (FlyHack/NoClip) and a short walk drops the rate below 2/3.
+
 ## Comparisons
 
 | Category | What | Difference when |

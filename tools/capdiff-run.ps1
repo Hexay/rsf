@@ -15,8 +15,9 @@ param(
     # A vanilla .sav of the map to restore (+rsf.save; tools/map-sav.ps1); "" for none.
     [string]$Save = "out/m2/proceduralmap.1000.12345.289.sav",
     [string]$Allow = "data/capdiff-allow.toml",
-    # +rsf.spawn x,z: start the land search where the reference player spawned; "" for 0,0.
-    [string]$Spawn = "",
+    # +rsf.spawn x,z: start the land search here; "" for 0,0. Default: flat beach (out/tap/m2-vanilla's
+    # spawn) — the client holds height, so a slope gets its walk AntiHack-stuck and the cadence short.
+    [string]$Spawn = "-148.8,156.1",
     [string[]]$ClientArgs = @(),
     [string[]]$ServerArgs = @()
 )
