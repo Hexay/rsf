@@ -15,8 +15,9 @@ use super::building_harness::*;
 use super::harness::packets;
 use crate::building::Placed;
 use crate::building::block::flags;
-use crate::building::demolish::DO_DEMOLISH;
+use crate::building::demolish::{DO_DEMOLISH, DO_IMMEDIATE_DEMOLISH};
 use crate::building::hammer::{DO_ROTATION, DO_UPGRADE_TO_GRADE};
+use crate::entity::player::{Player, flags as player_flags};
 use crate::entity::{NetId, NetIndex};
 
 const STONES: i32 = -2_099_697_608;
@@ -200,7 +201,8 @@ fn demolish_inside_the_window_gibs_and_is_refused_after() {
     let m = aim(
         &b,
         FOUNDATION,
-        pv3(-4.0, h(-4.0), 0.0),
+        // Within MaxDistance(3) of the eyes (at x = -4 the bounds are 3.02 m away).
+        pv3(-3.5, h(-3.5), 0.0),
         pv3(0.0, 1.0, 0.0),
         0.0,
     );
@@ -209,6 +211,14 @@ fn demolish_inside_the_window_gibs_and_is_refused_after() {
     assert_eq!(flags_of(&b, g) & flags::DEMOLISH, 0);
     hammer(&mut b, g, DO_DEMOLISH, Vec::new());
     assert!(entity(&b, g).is_some(), "demolished after its window");
+    // DoImmediateDemolish ignores the window, but only for admins.
+    hammer(&mut b, g, DO_IMMEDIATE_DEMOLISH, Vec::new());
+    assert!(entity(&b, g).is_some(), "a player demolished immediately");
+    let player = b.player();
+    let mut p = b.h.sim.world_mut().get_mut::<Player>(player).unwrap();
+    p.flags |= player_flags::IS_ADMIN;
+    hammer(&mut b, g, DO_IMMEDIATE_DEMOLISH, Vec::new());
+    assert!(entity(&b, g).is_none());
     let ps = hammer(&mut b, f, DO_DEMOLISH, Vec::new());
     assert!(entity(&b, f).is_none());
     assert!(ps.iter().any(|p| matches!(

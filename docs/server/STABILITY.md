@@ -11,18 +11,20 @@ ServerBuildingManager.cs:148-158, SaveRestore.cs:353-405, Rust.Global/ObjectWork
 | Piece | Where | Vanilla |
 |---|---|---|
 | `BlockDefs` (resource): prefab id → `BlockDef {stability, grounded, sockets}` | `defs.rs` | `PrefabAttribute.server.FindAll<Socket_Base>(prefabID)`, `StabilityEntity.grounded` |
-| `SocketDef {name, type_name, kind, male, female, female_no_stability, monogamous, position, rotation, select, socket_type, block_type, support}` | `defs.rs` | `Socket_Base` + `ConstructionSocket`/`StabilitySocket` fields; position/rotation are `worldPosition`/`worldRotation` (prefab-root relative) |
+| `building::socket_def::Socket` (shared with placement: `BlockDef.sockets` and `Construction.sockets` are one `Arc`) — `kind` (class + fields; `type_tag` = `cachedType`), `male`/`female`/`female_no_stability`/`monogamous`, `position`/`rotation` (`worldPosition`/`worldRotation`, prefab-root relative), `select()`, `support()` | `building/socket_def.rs` | `Socket_Base` and subclasses |
 | `Links` (component): `links[i]` ↔ `def.sockets[i]`, each a list of `(Entity, socket index)`; `linked_to_neighbours` | `links.rs` | `BaseEntity.links`, `EntityLink.connections` |
 | `Stability` (component): `cached_stability`, `cached_distance_from_ground`, `supports`, `strikes`, `dirty`, `grounded` | `check.rs` | `StabilityEntity` fields |
 | `StabilityQueues` (resource): check queue of entities, surroundings queue of AABBs, each FIFO + "queued once" set | `queue.rs` | `stabilityCheckQueue`, `updateSurroundingsQueue` |
 | `StabilityConvars` in `ServerConfig::stability` | `convars.rs` | `server.stability`, `stability.*` (defaults from convars.json) |
 
-Sources: `<rsf.truth>/building.json` `constructions[].sockets` (already dumped by tools/truth
-BuildingDump: `Construction.allSockets`, every field `CanConnect` reads) and entities.json
-`fields.grounded` / `typeChain` (`BlockDefs::load`, wired in `runtime.rs` via `Content::blocks`).
-No truth-extractor change was needed. Socket order is the dump's (`GetComponentsInChildren`),
-taken to be `FindAll`'s order [inferred]. A block entity needs `Networkable`, `Transform`
-(position, Euler rotation) and a prefab in `Prefabs` with `bounds` (components.json).
+Sources: `<rsf.truth>/building.json` `constructions[].sockets` (tools/truth BuildingDump:
+`Construction.allSockets`, every field), parsed once by `building::source::BuildingSource` for
+both placement and stability (`building::load::from_config` / `load_both`), and entities.json
+`fields.grounded` / `typeChain` (`BlockDefs::from_source`). Socket order is the dump's
+(`GetComponentsInChildren`), taken to be `FindAll`'s order [inferred]; placebake's lists match it
+on all 582 baked prefabs. `OBB.Intersects` is `rsf_physics::vanilla::Obb::intersects`. A block
+entity needs `Networkable`, `Transform` (position, Euler rotation) and a prefab in `Prefabs` with
+`bounds` (components.json).
 
 `fixture.rs` is a hand-copied subset (square foundation, wall, floor; only the sockets that
 carry stability between them) for tests without `out/`; `tests::stability_vanilla` (ignored,
@@ -34,8 +36,8 @@ carry stability between them) for tests without `out/`; `tests::stability_vanill
 |---|---|---|
 | a block spawned | `crate::lifecycle::server_init(world, e)` (calls `stability::server_init`) | `BaseEntity.InitShared` → `InitEntityLinks`; `StabilityEntity.ServerInit` → `UpdateStability` |
 | right after that, in DoPlace | `stability::update_surrounding_entities(world, e)` | `Planner.SpawnConstruction` (Planner.cs:499-503) |
-| grade change | `stability::update_surrounding_entities(world, e)` | `BuildingBlock.ChangeGrade` |
-| rotation / move | `stability::refresh_entity_links(world, e)` then `update_surrounding_entities` | `BuildingBlock.DoRotation` |
+| grade change (`building::hammer::change_grade_and_skin`) | `stability::update_surrounding_entities(world, e)` | `BuildingBlock.ChangeGrade` |
+| rotation / move (`building::hammer::do_rotation`) | `stability::refresh_entity_links(world, e)` then `update_surrounding_entities` | `BuildingBlock.DoRotation` |
 | destroyed (any kill, demolish, damage) | nothing: `Links`' `on_remove` hook | `StabilityEntity.DoServerDestroy` (`UpdateSurroundingEntities`) + `FreeEntityLinks` |
 | snapshot | nothing: `entity::save::save` calls `stability::save` | `StabilityEntity.Save`: `stabilityEntity {stability, distanceFromGround}` |
 

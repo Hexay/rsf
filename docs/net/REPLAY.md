@@ -69,10 +69,10 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
 
 ## Status (2026-10-19, out/corpus/2026-10-19-vanilla-gather-realclient, `--life all`)
 
-Life 1: 2 of 64 actions differ, 1 unmapped, `note.inv` equal to vanilla's (27). Life 2: 8 of 139
-differ, 2 unmapped, `note.inv` 58 of 61. Every collectible pickup maps and matches (hemp → cloth →
-bandage/gloves crafts included). Unmapped: the planted hemp (planting is M3) and a foundation
-(building is M3). The differing rest: animals/NPCs (a boar's destroy, the bear's
+Life 1: 2 of 64 actions differ, none unmapped, `note.inv` equal to vanilla's (27). Life 2: 8 of
+139 differ, none unmapped, `note.inv` 60 of 61. Every collectible pickup maps and matches (hemp →
+cloth → bandage/gloves crafts included), and so do the seed and foundation DoPlaces and the
+foundation's DoUpgradeToGrade (docs/server/BUILDING.md). The differing rest: animals/NPCs (a boar's destroy, the bear's
 `client_setjustattacked(other)`, an NPC's flashlight/m92, the bear's wounding), the bandage's
 `UseSelf` (MedicalTool not ported), WorldItem's `UpdateItem` RPC after a drop, the dropped sack's
 pickup (no item physics: ours stays where dropped, 4.4 m from vanilla's, so `IsVisible(3)` fails),

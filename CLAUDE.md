@@ -22,9 +22,10 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   loot, spawns): `docs/server/GATHER.md`. Crafting (`craft/`, `craft.*`, workbench level,
   blueprints.json): `docs/server/CRAFTING.md`. Stability (`stability/`): `docs/server/STABILITY.md`.
 - `crates/rsf-server/src/building` — planner `DoPlace` placement (sockets, socket mods, deploy
-  volumes, proximity), blocks/deployables/seeds, `BuildingManager`; data = truth building.json +
-  `out/building/<build>/placement.json` (`task building:bake`, tools/placebake) — see
-  `docs/server/BUILDING.md`.
+  volumes, proximity), blocks/deployables/seeds, `BuildingManager`, the hammer (upgrade, rotate,
+  demolish); data = truth building.json (parsed once, `building::source`, sockets shared with
+  stability) + `out/building/<build>/placement.json` (`task building:bake`, tools/placebake) — see
+  `docs/server/BUILDING.md`. Item consumption (Take/GetAmount/UseItem): `item::take` only.
 - `crates/rsf-physics` — server physics queries (BVH, heightfield, Unity layers, PhysX-exact mesh
   raycast); `colliders.bin` baked per build with `task physics:bake` — see `docs/physics/PHYSICS.md`.
   Terrain collider = `.map` "terrain" layer; `GetHeight` = "height" layer.
