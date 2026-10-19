@@ -8,6 +8,7 @@ pub mod moves;
 pub mod save;
 
 pub use container::ItemContainer;
+use rsf_proto::generated::protobuf::ItemInstanceData;
 
 /// `ItemContainer.Flag`.
 pub mod container_flags {
@@ -52,6 +53,8 @@ pub struct Item {
     pub ownership: Option<Vec<Ownership>>,
     /// The definition's `stackable` (cached: every stack rule reads it).
     pub stackable: i32,
+    /// `instanceData`; the client dereferences it for food (ItemModFoodSpoiling) unconditionally.
+    pub instance_data: Option<ItemInstanceData>,
 }
 
 impl Item {
@@ -70,6 +73,11 @@ impl Item {
             held_entity: 0,
             ownership: (def.stackable == 1).then(Vec::new),
             stackable: def.stackable,
+            // port: ItemModFoodSpoiling.OnItemCreated [TODO: the spoil work queue]
+            instance_data: def.spoil_hours.map(|h| ItemInstanceData {
+                data_float: 3600.0 * h,
+                ..Default::default()
+            }),
         }
     }
 

@@ -90,6 +90,7 @@ pub struct Content {
     pub layers: Option<crate::world::layers::TerrainLayers>,
     /// spawns.json; `None` disables spawn populations.
     pub spawns: Option<crate::truth::spawns::SpawnPopulations>,
+    pub pins: crate::gather::pins::SpawnPins,
 }
 
 pub struct Sim {
@@ -128,6 +129,7 @@ impl Sim {
         world.insert_resource(content.truth.pool);
         world.insert_resource(content.truth.effects);
         world.insert_resource(content.truth.loot);
+        world.insert_resource(content.pins);
         crate::lifecycle::init_restored(&mut world);
         if let (Some(spawns), Some(layers)) = (content.spawns, content.layers) {
             crate::populate::init(&mut world, spawns, layers, content.save.is_some());

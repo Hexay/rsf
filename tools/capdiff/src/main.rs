@@ -13,14 +13,13 @@ mod cadence;
 mod dump;
 mod fields;
 mod flatten;
-mod names;
 mod report;
 mod seq;
-mod session;
 
 use std::process::ExitCode;
 
 use allow::AllowList;
+use capdiff::{names, session};
 use names::Names;
 use session::Select;
 

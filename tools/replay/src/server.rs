@@ -1,0 +1,112 @@
+//! rsf-server in-process on loopback with the replayed life's forced spawn, its capture in the
+//! output folder, and a tracing layer that keeps every `rsf_server` line with its unix time.
+
+use std::fmt::Write as _;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use rsf_server::conn::auth::DevAuth;
+use rsf_server::{RunningServer, ServerConfig};
+use serde::Serialize;
+use tracing::field::{Field, Visit};
+use tracing_subscriber::layer::{Context, Layer};
+
+#[derive(Debug, Clone, Serialize)]
+pub struct LogLine {
+    pub t: f64,
+    pub level: String,
+    pub target: String,
+    pub message: String,
+}
+
+#[derive(Clone, Default)]
+pub struct LogSink(Arc<Mutex<Vec<LogLine>>>);
+
+impl LogSink {
+    pub fn take(&self) -> Vec<LogLine> {
+        std::mem::take(&mut *self.0.lock().unwrap_or_else(PoisonError::into_inner))
+    }
+}
+
+struct Message(String);
+
+impl Visit for Message {
+    fn record_debug(&mut self, field: &Field, value: &dyn std::fmt::Debug) {
+        if field.name() == "message" {
+            _ = write!(self.0, "{value:?}");
+        } else {
+            _ = write!(self.0, " {}={value:?}", field.name());
+        }
+    }
+}
+
+impl<S: tracing::Subscriber> Layer<S> for LogSink {
+    fn on_event(&self, event: &tracing::Event<'_>, _: Context<'_, S>) {
+        let meta = event.metadata();
+        if !meta.target().starts_with("rsf_server") {
+            return;
+        }
+        let mut m = Message(String::new());
+        event.record(&mut m);
+        let line = LogLine {
+            t: unix_now(),
+            level: meta.level().to_string(),
+            target: meta.target().to_owned(),
+            message: m.0,
+        };
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(line);
+    }
+}
+
+pub fn unix_now() -> f64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64())
+}
+
+#[derive(Clone)]
+pub struct ServerOpts {
+    pub map: PathBuf,
+    pub save: PathBuf,
+    pub truth: PathBuf,
+    pub colliders: Option<PathBuf>,
+    /// More `+name value` settings, appended last.
+    pub extra: Vec<String>,
+}
+
+/// Boots the server for one life; its capture goes to `capture`.
+pub fn boot(
+    o: &ServerOpts,
+    spawn: [f32; 3],
+    yaw: f32,
+    capture: &Path,
+) -> Result<RunningServer, String> {
+    let mut args = vec![
+        "+rsf.map".into(),
+        o.map.display().to_string(),
+        "+rsf.save".into(),
+        o.save.display().to_string(),
+        "+rsf.truth".into(),
+        o.truth.display().to_string(),
+        "+server.ip".into(),
+        "127.0.0.1".into(),
+        "+server.port".into(),
+        "0".into(),
+        "+rsf.query".into(),
+        "false".into(),
+        "+rsf.spawnpoint".into(),
+        format!("{},{},{},{yaw}", spawn[0], spawn[1], spawn[2]),
+        "+rsf.capture".into(),
+        capture.display().to_string(),
+    ];
+    if let Some(c) = &o.colliders {
+        args.extend(["+rsf.colliders".into(), c.display().to_string()]);
+    }
+    args.extend(o.extra.iter().cloned());
+    let cfg: ServerConfig = ServerConfig::from_args(args)?;
+    RunningServer::spawn(cfg, Box::new(DevAuth::default())).map_err(|e| format!("server: {e}"))
+}

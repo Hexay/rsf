@@ -139,7 +139,10 @@ fn is_legal_placement(world: &World, info: &HitInfo, e: Entity) -> bool {
     let ext = b.extents + rsf_physics::v3(pad, pad, pad);
     let inside = p.x.abs() <= ext.x && p.y.abs() <= ext.y && p.z.abs() <= ext.z;
     if !inside {
-        tracing::debug!("AntiHack EffectHack: impact effect outside the entity's bounds");
+        tracing::debug!(
+            target: "rsf_server::validate",
+            "AntiHack EffectHack: impact effect outside the entity's bounds"
+        );
     }
     inside
 }

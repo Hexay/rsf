@@ -7,11 +7,10 @@ use crate::combat::effects::run_at;
 use crate::entity::bounds::position;
 use crate::entity::guards::{is_visible, max_distance};
 use crate::entity::player::{Player, flags, life};
-use crate::entity::rpc::rpc_to_group;
+use crate::entity::rpc::{rpc_to_group, signal_broadcast};
 use crate::entity::world_item::WorldItem;
 use crate::entity::{Networkable, kill};
 use crate::gather::give::{GiveReason, create, give_item};
-use crate::net::{Outbox, Priority, SendInfo, SendMethod};
 use crate::truth::{ItemDefinitions, Prefabs, StringPool};
 
 /// The RPC both share: `CollectibleEntity.Pickup` / `WorldItem.Pickup`.
@@ -43,6 +42,8 @@ pub fn on_pickup(world: &mut World, player: Entity, target: Entity) -> bool {
         // port: CollectibleEntity.OnRpcMessage (Pickup) — guard MaxDistance(3).
         if max_distance(world, target, player, 3.0) && can_interact(world, player) {
             collectible_pickup(world, player, target);
+        } else {
+            tracing::debug!(target: "rsf_server::validate", "Pickup: MaxDistance(3)/CanInteract failed");
         }
         return true;
     }
@@ -50,6 +51,8 @@ pub fn on_pickup(world: &mut World, player: Entity, target: Entity) -> bool {
         // port: WorldItem.OnRpcMessage (Pickup) — guard IsVisible(3).
         if is_visible(world, target, player, 3.0) && can_interact(world, player) {
             world_item_pickup(world, player, target);
+        } else {
+            tracing::debug!(target: "rsf_server::validate", "Pickup: IsVisible(3)/CanInteract failed");
         }
         return true;
     }
@@ -96,40 +99,9 @@ fn world_item_pickup(world: &mut World, player: Entity, e: Entity) {
     let Some(WorldItem(item)) = world.get::<WorldItem>(e).cloned() else {
         return;
     };
-    let pool = world.resource::<StringPool>();
-    let (sound, signal) = (pool.get("PickupSound"), pool.get("SignalFromServerEx"));
+    let sound = world.resource::<StringPool>().get("PickupSound");
     rpc_to_group(world, e, sound, Vec::new());
     kill::kill(world, e);
     give_item(world, player, item, GiveReason::PickedUp);
-    signal_broadcast(world, player, signal, GESTURE, "pickup_item");
-}
-
-/// port: BaseEntity.SignalBroadcast(Signal,string,Connection) — `SignalFromServerEx(int, string,
-/// ulong source 0)` to the group, unreliable and immediate.
-fn signal_broadcast(world: &mut World, e: Entity, name: u32, signal: i32, arg: &str) {
-    let Some(net) = world.get::<Networkable>(e).cloned() else {
-        return;
-    };
-    let Some(g) = net.group else { return };
-    let mut args = signal.to_le_bytes().to_vec();
-    args.extend((arg.len() as u32).to_le_bytes());
-    args.extend(arg.as_bytes());
-    args.extend(0u64.to_le_bytes());
-    let msg = rsf_net::RpcMessage {
-        entity: net.id.0,
-        name_id: name,
-        args,
-    };
-    let subs = world
-        .resource::<crate::entity::groups::Groups>()
-        .subscribers(g)
-        .to_vec();
-    let info = SendInfo {
-        method: SendMethod::Unreliable,
-        priority: Priority::Immediate,
-        channel: 0,
-    };
-    if let Some(data) = crate::net::encode(&msg) {
-        world.resource_mut::<Outbox>().broadcast(subs, &data, info);
-    }
+    signal_broadcast(world, player, GESTURE, "pickup_item", 0);
 }

@@ -6,6 +6,7 @@ mod bake;
 mod codec;
 mod components;
 mod names;
+mod stages;
 mod walk;
 
 pub use bake::{BakeInput, BakeReport, bake};
@@ -65,11 +66,16 @@ pub struct Part {
     pub shape: PartShape,
 }
 
+/// A stage collider with no mesh (`StageCollider.Mesh` null: the collider is disabled).
+pub const NO_MESH: u32 = u32::MAX;
+
 #[derive(Default)]
 pub struct ColliderLibrary {
     pub build: String,
     prefabs: HashMap<u32, Vec<Part>>,
     meshes: Vec<Arc<TriMesh>>,
+    /// Staged prefabs: per destruction stage, the mesh index of each stage collider (`NO_MESH`).
+    stages: HashMap<u32, Vec<Vec<u32>>>,
 }
 
 impl ColliderLibrary {
@@ -82,7 +88,13 @@ impl ColliderLibrary {
             build,
             prefabs,
             meshes,
+            stages: HashMap::new(),
         }
+    }
+
+    /// Destruction stages of a staged prefab (empty for others).
+    pub fn stages(&self, id: u32) -> &[Vec<u32>] {
+        self.stages.get(&id).map_or(&[], Vec::as_slice)
     }
 
     pub fn prefab(&self, id: u32) -> Option<&[Part]> {
@@ -121,6 +133,23 @@ impl ColliderLibrary {
         owner: Owner,
         out: &mut Vec<Collider>,
     ) {
+        self.instantiate_stage(id, position, rotation, scale, owner, 0, out);
+    }
+
+    /// `instantiate` at destruction `stage`: port of StagedResourceEntity.UpdateStage — each
+    /// MeshCollider holding stage 0's collider `i` mesh takes stage `stage`'s collider `i`
+    /// (disabled when that has none or there are fewer).
+    #[allow(clippy::too_many_arguments)]
+    pub fn instantiate_stage(
+        &self,
+        id: u32,
+        position: Vec3,
+        rotation: Quat,
+        scale: Vec3,
+        owner: Owner,
+        stage: usize,
+        out: &mut Vec<Collider>,
+    ) {
         let Some(parts) = self.prefabs.get(&id) else {
             return;
         };
@@ -129,7 +158,29 @@ impl ColliderLibrary {
             rotation: normalize_on_store(rotation),
             scale,
         };
+        let stages = self.stages(id);
+        let swap = |mesh: u32| -> Option<u32> {
+            let (Some(first), Some(now)) = (stages.first(), stages.get(stage)) else {
+                return Some(mesh);
+            };
+            match first.iter().position(|&m| m == mesh && m != NO_MESH) {
+                Some(i) => now.get(i).copied().filter(|&m| m != NO_MESH),
+                None => Some(mesh),
+            }
+        };
         for part in parts {
+            let swapped;
+            let part = match part.shape {
+                PartShape::Mesh { mesh, convex } if stage > 0 => {
+                    let Some(mesh) = swap(mesh) else { continue };
+                    swapped = Part {
+                        shape: PartShape::Mesh { mesh, convex },
+                        ..part.clone()
+                    };
+                    &swapped
+                }
+                _ => part,
+            };
             if let Some(geom) = self.place(part, &root) {
                 out.push(Collider {
                     geom,

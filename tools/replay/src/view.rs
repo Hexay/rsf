@@ -1,0 +1,125 @@
+//! One side's knowledge of the world as its server packets reveal it: entities (prefab,
+//! position), the own player, its containers and items. Remapping resolves ids against two.
+
+use std::collections::HashMap;
+
+use capdiff::names::Names;
+use rsf_net::Packet;
+use rsf_proto::generated::protobuf::{Entity, ItemContainer, UpdateItemContainer};
+use rsf_proto::{Limits, Message};
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Ent {
+    pub prefab: u32,
+    pub pos: [f32; 3],
+    pub parent: u64,
+}
+
+/// An item by role: (`PlayerInventory.Type`, slot, itemid) and its held entity.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ItemRole {
+    pub container: usize,
+    pub slot: i32,
+    pub itemid: i32,
+    pub held: u64,
+}
+
+#[derive(Debug, Default)]
+pub struct View {
+    pub userid: u64,
+    pub own: Option<u64>,
+    pub ents: HashMap<u64, Ent>,
+    pub containers: [u64; 3],
+    pub items: HashMap<u64, ItemRole>,
+}
+
+impl View {
+    pub fn new(userid: u64) -> Self {
+        Self {
+            userid,
+            ..Self::default()
+        }
+    }
+
+    pub fn feed(&mut self, p: &Packet, names: &Names) {
+        match p {
+            Packet::Entities(e) => self.entity(&e.entity),
+            Packet::EntityPosition(e) => {
+                if let Some(ent) = self.ents.get_mut(&e.id) {
+                    ent.pos = [e.position.x, e.position.y, e.position.z];
+                }
+            }
+            Packet::EntityDestroy(d) => {
+                self.ents.remove(&d.id);
+            }
+            Packet::RpcMessage(r)
+                if Some(r.entity) == self.own && names.get(r.name_id) == "updateditemcontainer" =>
+            {
+                if let Ok(u) = UpdateItemContainer::decode(&r.args, Limits::NONE)
+                    && let (Ok(ty), Some(c)) = (usize::try_from(u.r#type), u.container.first())
+                    && ty < 3
+                {
+                    self.container(ty, c);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn entity(&mut self, e: &Entity) {
+        let Some(n) = &e.base_networkable else {
+            return;
+        };
+        let pos = e
+            .base_entity
+            .as_ref()
+            .map_or([0.0; 3], |b| [b.pos.x, b.pos.y, b.pos.z]);
+        let parent = e.parent.as_ref().map_or(0, |p| p.uid.0);
+        self.ents.insert(
+            n.uid.0,
+            Ent {
+                prefab: n.prefab_id,
+                pos,
+                parent,
+            },
+        );
+        let Some(bp) = e.base_player.as_ref().filter(|b| b.userid == self.userid) else {
+            return;
+        };
+        self.own = Some(n.uid.0);
+        if let Some(inv) = &bp.inventory {
+            for (ty, c) in [&inv.inv_main, &inv.inv_belt, &inv.inv_wear]
+                .into_iter()
+                .enumerate()
+            {
+                if let Some(c) = c {
+                    self.container(ty, c);
+                }
+            }
+        }
+    }
+
+    fn container(&mut self, ty: usize, c: &ItemContainer) {
+        self.containers[ty] = c.uid.0;
+        self.items.retain(|_, r| r.container != ty);
+        for i in &c.contents {
+            self.items.insert(
+                i.uid.0,
+                ItemRole {
+                    container: ty,
+                    slot: i.slot,
+                    itemid: i.itemid,
+                    held: i.held_entity.0,
+                },
+            );
+        }
+    }
+
+    /// The item whose held entity is `id`.
+    pub fn item_holding(&self, id: u64) -> Option<(u64, ItemRole)> {
+        self.items
+            .iter()
+            .find(|(_, r)| r.held == id && id != 0)
+            .map(|(&u, &r)| (u, r))
+    }
+}

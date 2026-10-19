@@ -1,0 +1,92 @@
+//! Vanilla ids → ours. World entities restored from the .sav keep their uid; the own player,
+//! its containers, items and held entities map by role; other runtime entities (ore hotspots,
+//! dropped items, collectibles) by prefab and nearest position. See docs/net/REPLAY.md.
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+
+use crate::view::{ItemRole, View};
+
+/// How far a runtime entity may sit from its vanilla counterpart.
+const NEAR: f32 = 2.0;
+
+#[derive(Debug, Default)]
+pub struct Remap {
+    pub map: HashMap<u64, u64>,
+    /// Vanilla ids nothing in ours matched, with what vanilla knew of them.
+    pub unresolved: BTreeMap<u64, String>,
+}
+
+fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
+    ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
+}
+
+impl Remap {
+    /// `None` for 0 and for ids nothing matched (sent unchanged; noted once).
+    pub fn resolve(&mut self, v: u64, van: &View, ours: &View) -> Option<u64> {
+        if v == 0 {
+            return None;
+        }
+        if let Some(&o) = self.map.get(&v) {
+            return Some(o);
+        }
+        let found = self.find(v, van, ours);
+        match found {
+            Some(o) => {
+                self.map.insert(v, o);
+            }
+            None => {
+                let what = van.ents.get(&v).map_or_else(
+                    || match van.items.get(&v) {
+                        Some(r) => format!("item {r:?}"),
+                        None => "unknown to vanilla's stream".into(),
+                    },
+                    |e| format!("entity prefab {} at {:?}", e.prefab, e.pos),
+                );
+                self.unresolved.entry(v).or_insert(what);
+            }
+        }
+        found
+    }
+
+    /// Like `resolve`, falling back to the vanilla id.
+    pub fn id(&mut self, v: u64, van: &View, ours: &View) -> u64 {
+        self.resolve(v, van, ours).unwrap_or(v)
+    }
+
+    fn find(&self, v: u64, van: &View, ours: &View) -> Option<u64> {
+        if van.own == Some(v) {
+            return ours.own;
+        }
+        if let Some(ty) = van.containers.iter().position(|&c| c == v) {
+            return Some(ours.containers[ty]).filter(|&c| c != 0);
+        }
+        if let Some(&role) = van.items.get(&v) {
+            return self.item(role, ours).map(|(u, _)| u);
+        }
+        if let Some((_, role)) = van.item_holding(v) {
+            return self.item(role, ours).map(|(_, r)| r.held).filter(|&h| h != 0);
+        }
+        let e = van.ents.get(&v)?;
+        if ours.ents.get(&v).is_some_and(|o| o.prefab == e.prefab) {
+            return Some(v);
+        }
+        let taken: HashSet<u64> = self.map.values().copied().collect();
+        ours.ents
+            .iter()
+            .filter(|(id, o)| o.prefab == e.prefab && !taken.contains(id))
+            .map(|(&id, o)| (id, dist(o.pos, e.pos)))
+            .filter(|&(_, d)| d <= NEAR)
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(id, _)| id)
+    }
+
+    /// Same container, slot and itemid; else the same itemid in that container; else anywhere.
+    fn item(&self, role: ItemRole, ours: &View) -> Option<(u64, ItemRole)> {
+        let mut c: Vec<(u64, ItemRole)> = ours.items.iter().map(|(&u, &r)| (u, r)).collect();
+        c.sort_unstable_by_key(|&(u, _)| u);
+        let pick = |f: &dyn Fn(&ItemRole) -> bool| c.iter().copied().find(|(_, r)| f(r));
+        pick(&|r| r.container == role.container && r.slot == role.slot && r.itemid == role.itemid)
+            .or_else(|| pick(&|r| r.container == role.container && r.itemid == role.itemid))
+            .or_else(|| pick(&|r| r.itemid == role.itemid))
+    }
+}

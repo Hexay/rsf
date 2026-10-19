@@ -70,6 +70,10 @@ impl RunningServer {
             physics: Some(physics),
             layers,
             spawns: Some(crate::truth::spawns::SpawnPopulations::from_json(&spawns)?),
+            pins: match &cfg.pins {
+                Some(p) => crate::gather::pins::SpawnPins::load(p)?,
+                None => Default::default(),
+            },
         };
         let (input, input_rx) = mpsc::channel::<SimInput>();
         let (cmd_tx, cmd_rx) = unbounded_channel::<NetCommand>();

@@ -1,0 +1,23 @@
+[package]
+name = "replay"
+description = "Replays a real client's vanilla session against rsf-server and diffs the responses"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+capdiff = { path = "../capdiff" }
+rsf-client = { path = "../../crates/rsf-client", default-features = false }
+rsf-net = { path = "../../crates/rsf-net" }
+rsf-proto = { path = "../../crates/rsf-proto" }
+rsf-raknet = { path = "../../crates/rsf-raknet" }
+rsf-server = { path = "../../crates/rsf-server" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1.1.8"
+tokio ={ version = "1.53.3", features = ["rt", "time", "macros", "sync"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+
+[lints]
+workspace = true

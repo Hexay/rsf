@@ -44,7 +44,7 @@ fn is(world: &World, e: Entity, t: &str) -> bool {
 }
 
 fn reject(why: &str) -> bool {
-    tracing::debug!("AntiHack MeleeHack: {why}");
+    tracing::debug!(target: "rsf_server::validate", "AntiHack MeleeHack: {why}");
     false
 }
 
@@ -96,13 +96,15 @@ pub fn validate(world: &World, player: Entity, info: &HitInfo, max_distance: f32
         let back = |a: PVec3, b: PVec3| normalized(b - a) * BACKTRACKING;
         let (b1, b2, b3) = (back(p0, p1), back(p1, p2), back(p2, p3));
         let los = |a, b| game.line_of_sight(a, b, LOS_MASK, 0.0, 0.0, None);
-        let direct = los(p0 - b1, p1 + b1)
-            && los(p1 - b2, p2 + b2)
-            && los(p2 - b3, p3)
-            && los(p3, p4)
-            && los(p1, p4);
-        if !direct {
-            ok = reject("Line of sight entity");
+        let segments = [(p0 - b1, p1 + b1), (p1 - b2, p2 + b2), (p2 - b3, p3), (p3, p4), (p1, p4)];
+        if let Some(i) = segments.iter().position(|&(a, b)| !los(a, b)) {
+            let (a, b) = segments[i];
+            let d = b - a;
+            let hit = game.trace(a, normalized(d), 0.0, magnitude(d), LOS_MASK, None);
+            let what = hit.map(|h| (h.owner, h.layer, h.distance, h.point));
+            ok = reject(&format!(
+                "Line of sight entity (segment {i} {a:?} -> {b:?}, blocked by (owner, layer, at, point) {what:?})"
+            ));
         }
         if target_player.is_none() {
             let c = closest_point(world, t, hit);

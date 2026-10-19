@@ -20,6 +20,7 @@ pub struct Pkt {
     pub dir: Direction,
     pub ty: String,
     pub len: usize,
+    pub raw: Vec<u8>,
     pub packet: Option<Packet>,
     pub shared: bool,
     pub label: String,
@@ -27,6 +28,8 @@ pub struct Pkt {
 
 pub struct Session {
     pub conn: u64,
+    /// Capture time (unix seconds) of the session's first packet; `Pkt::t` counts from it.
+    pub start: f64,
     pub userid: u64,
     pub own_id: Option<u64>,
     pub packets: Vec<Pkt>,
@@ -123,6 +126,7 @@ pub fn select(recs: &[Record], which: Select, names: &Names) -> Result<Session, 
             ty: r.ty.clone(),
             len: r.raw.len(),
             packet: Packet::decode(dir, &r.raw).ok(),
+            raw: r.raw.clone(),
             shared,
             label: String::new(),
         });
@@ -136,6 +140,7 @@ pub fn select(recs: &[Record], which: Select, names: &Names) -> Result<Session, 
         .unwrap_or(0);
     let mut s = Session {
         conn,
+        start,
         userid,
         own_id: None,
         packets,

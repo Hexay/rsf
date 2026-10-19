@@ -12,6 +12,10 @@ use crate::physics::Physics;
 #[derive(Component, Debug, Default)]
 pub struct EntityColliders(pub Vec<DynamicHandle>);
 
+/// `StagedResourceEntity.stage`: which destruction stage's collider meshes the entity has.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct ColliderStage(pub usize);
+
 /// The physics owner of an entity's colliders.
 pub fn owner(id: NetId) -> Owner {
     id.0
@@ -26,12 +30,13 @@ pub fn add_colliders(world: &mut World, e: Entity) {
         return;
     };
     let mut parts = Vec::new();
-    phys.library.instantiate(
+    phys.library.instantiate_stage(
         net.prefab_id,
         tf.position.into(),
         rotation_of(world, e),
         scale_of(world, e),
         owner(net.id),
+        world.get::<ColliderStage>(e).map_or(0, |s| s.0),
         &mut parts,
     );
     if parts.is_empty() {

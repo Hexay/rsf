@@ -49,6 +49,15 @@ colliders; rsf-server's bake passes them (docs/server/GATHER.md).
   "height" (GenerateTextures.cs:18). Physics uses "terrain"; `terrain_height/normal` use "height".
 - **Prefab roots are stored inactive** in the scene bundles; spawning activates them. Inactive
   objects below the root are skipped.
+- **Server-side preprocessing.** `RealmedCollider` (every tree) keeps the `ClientCollider` (trunk
+  mesh) and removes the `ServerCollider` (capsule r 0.4) unless `tree.simplified_collider` (default
+  false; RealmedCollider.cs); the bake drops it. Baking both made the capsule swallow real-client
+  bark hits (melee "Line of sight entity", found with `task replay`). `Server Cull` tags and
+  `RealmedRemove` are not handled yet.
+- **`maxDistance` is a hard limit.** BV4's scaled-mesh path reaches `1e-3` past it (`Collider.Raycast`
+  golden), but `Physics.Raycast` returns nothing beyond it: 1,200 short rays ending 0.3–2 mm before
+  scaled meshes, vanilla 0 hits (`tests/edge_probes.rs` writes the probes; 99.92 % agree after the
+  clip in `world/query.rs`).
 - **Placement pose** is `Quaternion.Euler` (native ZXY), the Transform store-normalise, map scale
   replacing the root's `localScale` (GameManager.cs:82); children compose child-upward with Unity's
   native `CalculateGlobalPosition` spelling. `lossyScale` is the product of local scales (no shear).

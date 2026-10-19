@@ -53,7 +53,7 @@ fn melee_fields(world: &World, weapon: Entity) -> Option<MeleeFields> {
 /// the item present and unbroken, no attack cooldown.
 fn verify_client_attack(world: &World, player: Entity, weapon: Entity) -> bool {
     let fail = |why: &str| {
-        tracing::debug!("AntiHack AttackHack: {why}");
+        tracing::debug!(target: "rsf_server::validate", "AntiHack AttackHack: {why}");
         false
     };
     match owner_player(world, weapon) {
@@ -99,6 +99,7 @@ pub fn player_attack(
     args: &[u8],
 ) -> Result<(), NetError> {
     if !is_active_item(world, player, weapon) {
+        tracing::debug!(target: "rsf_server::validate", "PlayerAttack: IsActiveItem failed");
         return Ok(());
     }
     if !verify_client_attack(world, player, weapon) {
@@ -117,7 +118,7 @@ pub fn player_attack(
     info.weapon = Some(weapon);
     info.source = world.get::<Player>(player).map_or(0, |p| p.userid);
     if info.is_nan_or_infinity() {
-        tracing::debug!("AntiHack MeleeHack: Contains NaN");
+        tracing::debug!(target: "rsf_server::validate", "AntiHack MeleeHack: Contains NaN");
         return Ok(());
     }
     if !check::validate(world, player, &info, melee.max_distance) {

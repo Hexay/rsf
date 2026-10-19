@@ -7,6 +7,7 @@ use super::invoke::{Invoke, schedule};
 use super::ore::{OreState, fields, hotspot_entity, prefab};
 use super::resource::{Resource, max_health};
 use crate::entity::NetworkDirty;
+use crate::entity::colliders::{ColliderStage, move_colliders};
 use crate::entity::saved::Restored;
 
 /// port: StagedResourceEntity.OnHealthChanged — `UpdateNetworkStage` in 0.1 s; the network form
@@ -26,8 +27,8 @@ pub fn on_health_changed(world: &mut World, e: Entity) {
 }
 
 /// port: StagedResourceEntity.UpdateNetworkStage (+ OreResourceEntity's hotspot respawn) —
-/// `FindBestStage` over the stage health fractions; a change is networked. Stage meshes are not
-/// swapped in physics (TODO: bake per-stage colliders).
+/// `FindBestStage` over the stage health fractions; a change is networked and `UpdateStage`
+/// swaps the node's collider meshes (StagedResourceEntity.cs:106-132).
 pub fn update_network_stage(world: &mut World, e: Entity) {
     let health = world.get::<Resource>(e).map_or(0.0, |r| r.health);
     let max = max_health(world, e);
@@ -59,7 +60,10 @@ pub fn update_network_stage(world: &mut World, e: Entity) {
     {
         res.stage = best;
     }
-    world.entity_mut(e).insert(NetworkDirty);
+    world
+        .entity_mut(e)
+        .insert((NetworkDirty, ColliderStage(best as usize)));
+    move_colliders(world, e);
     let respawn = hotspot_entity(world, &s).is_some() && fields(world, e).use_hotspot_minigame;
     world.entity_mut(e).insert(s);
     if respawn {

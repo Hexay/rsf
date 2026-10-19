@@ -39,6 +39,11 @@ pub struct ServerConfig {
     pub max_connections_per_ip: usize,
     /// `rsf.spawn x,z`: where `FindSpawnPoint` starts its land search.
     pub spawn_hint: (f32, f32),
+    /// `rsf.spawnpoint x,y,z[,yaw]`: every spawn lands exactly here, no land search (tools/replay
+    /// aligns a recorded session's absolute tick positions with it).
+    pub spawn_point: Option<([f32; 3], Option<f32>)>,
+    /// `rsf.pins <file>`: ore hotspot / tree marker poses pinned from a recording (`gather::pins`).
+    pub pins: Option<PathBuf>,
     /// `rsf.capture <path>`: record every packet in the tap's JSONL format (`net::capture`).
     pub capture: Option<PathBuf>,
     /// `rsf.query` (true): answer Steam A2S_INFO queries (`net::query`).
@@ -74,6 +79,8 @@ impl ServerConfig {
             player_timeout: Duration::from_secs(60),
             max_connections_per_ip: 5,
             spawn_hint: (0.0, 0.0),
+            spawn_point: None,
+            pins: None,
             capture: None,
             query: true,
             query_port: 0,
@@ -121,6 +128,11 @@ impl ServerConfig {
                     cfg.max_connections_per_ip = value.parse().map_err(|e| bad(&e))?
                 }
                 "rsf.spawn" => cfg.spawn_hint = parse_xz(&value).ok_or_else(|| bad(&"want x,z"))?,
+                "rsf.spawnpoint" => {
+                    cfg.spawn_point =
+                        Some(parse_spawn_point(&value).ok_or_else(|| bad(&"want x,y,z[,yaw]"))?)
+                }
+                "rsf.pins" => cfg.pins = Some(value.into()),
                 "rsf.capture" => cfg.capture = Some(value.into()),
                 "rsf.query" => cfg.query = flag()?,
                 "rsf.save" => cfg.save = Some(value.into()),
@@ -155,6 +167,18 @@ fn parse_bool(s: &str) -> Option<bool> {
     match s.to_ascii_lowercase().as_str() {
         "true" | "1" => Some(true),
         "false" | "0" => Some(false),
+        _ => None,
+    }
+}
+
+fn parse_spawn_point(s: &str) -> Option<([f32; 3], Option<f32>)> {
+    let v: Vec<f32> = s
+        .split(',')
+        .map(|t| t.trim().parse().ok())
+        .collect::<Option<_>>()?;
+    match *v.as_slice() {
+        [x, y, z] => Some(([x, y, z], None)),
+        [x, y, z, yaw] => Some(([x, y, z], Some(yaw))),
         _ => None,
     }
 }

@@ -1,5 +1,6 @@
 //! `colliders.bin`: a little-endian dump of a `ColliderLibrary`. Rebuilt per game build by
-//! `rsf-physics bake`, never edited, so there is no versioning beyond the magic.
+//! `rsf-physics bake`, never edited, so there is no versioning beyond the magic: 02 appends the
+//! destruction stages; 01 files (none) still load.
 
 use std::collections::HashMap;
 use std::io;
@@ -9,7 +10,8 @@ use super::{ColliderLibrary, Part, PartShape, Trs};
 use crate::math::{Quat, Vec3, quat, v3};
 use crate::mesh::TriMesh;
 
-const MAGIC: &[u8; 8] = b"RSFPHY01";
+const MAGIC: &[u8; 8] = b"RSFPHY02";
+const MAGIC_V1: &[u8; 8] = b"RSFPHY01";
 
 pub(super) fn encode(lib: &ColliderLibrary) -> Vec<u8> {
     let mut w = Vec::new();
@@ -74,14 +76,27 @@ pub(super) fn encode(lib: &ColliderLibrary) -> Vec<u8> {
             }
         }
     }
+    let mut staged: Vec<&u32> = lib.stages.keys().collect();
+    staged.sort_unstable();
+    put_u32(&mut w, staged.len() as u32);
+    for id in staged {
+        put_u32(&mut w, *id);
+        put_u32(&mut w, lib.stages[id].len() as u32);
+        for stage in &lib.stages[id] {
+            put_u32(&mut w, stage.len() as u32);
+            stage.iter().for_each(|&m| put_u32(&mut w, m));
+        }
+    }
     w
 }
 
 pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
     let mut r = Reader { bytes, at: 0 };
-    if r.take(8)? != MAGIC {
-        return Err(bad("not a colliders.bin (bad magic)"));
-    }
+    let v2 = match r.take(8)? {
+        m if m == MAGIC => true,
+        m if m == MAGIC_V1 => false,
+        _ => return Err(bad("not a colliders.bin (bad magic)")),
+    };
     let build = r.string()?;
     let mesh_count = r.u32()? as usize;
     let mut meshes = Vec::with_capacity(mesh_count);
@@ -146,10 +161,29 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
         }
         prefabs.insert(id, parts);
     }
+    let mut stages = HashMap::new();
+    for _ in 0..if v2 { r.u32()? } else { 0 } {
+        let id = r.u32()?;
+        let list = (0..r.u32()?)
+            .map(|_| {
+                (0..r.u32()?)
+                    .map(|_| {
+                        let m = r.u32()?;
+                        if m != super::NO_MESH && m as usize >= meshes.len() {
+                            return Err(bad("stage mesh index out of range"));
+                        }
+                        Ok(m)
+                    })
+                    .collect::<io::Result<Vec<u32>>>()
+            })
+            .collect::<io::Result<Vec<_>>>()?;
+        stages.insert(id, list);
+    }
     Ok(ColliderLibrary {
         build,
         prefabs,
         meshes,
+        stages,
     })
 }
 
@@ -217,68 +251,5 @@ impl Reader<'_> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_library_round_trips() {
-        let mesh = Arc::new(
-            TriMesh::new(
-                vec![v3(0.0, 0.0, 0.0), v3(0.0, 0.0, 1.0), v3(1.0, 0.0, 0.0)],
-                &[0, 1, 2],
-            )
-            .unwrap_or_else(|| panic!("mesh")),
-        );
-        let trs = Trs {
-            position: v3(1.0, 2.0, 3.0),
-            rotation: Quat::IDENTITY,
-            scale: Vec3::ONE,
-        };
-        let parts = vec![
-            Part {
-                layer: 16,
-                chain: vec![],
-                shape: PartShape::Mesh {
-                    mesh: 0,
-                    convex: false,
-                },
-            },
-            Part {
-                layer: 0,
-                chain: vec![trs],
-                shape: PartShape::Box {
-                    center: v3(0.5, 0.0, 0.0),
-                    size: Vec3::ONE,
-                },
-            },
-            Part {
-                layer: 30,
-                chain: vec![trs, trs],
-                shape: PartShape::Capsule {
-                    center: Vec3::ZERO,
-                    radius: 0.5,
-                    height: 3.0,
-                    direction: 1,
-                },
-            },
-            Part {
-                layer: 8,
-                chain: vec![],
-                shape: PartShape::Sphere {
-                    center: Vec3::ZERO,
-                    radius: 2.0,
-                },
-            },
-        ];
-        let lib = ColliderLibrary::new(
-            "25675327".into(),
-            HashMap::from([(42, parts.clone())]),
-            vec![mesh],
-        );
-        let back = decode(&encode(&lib)).unwrap_or_else(|e| panic!("{e}"));
-        assert_eq!(back.build, "25675327");
-        assert_eq!(back.prefab(42), Some(parts.as_slice()));
-        assert_eq!(back.meshes()[0].vertices(), lib.meshes()[0].vertices());
-        assert!(decode(&encode(&lib)[..20]).is_err());
-    }
-}
+#[path = "codec_tests.rs"]
+mod tests;

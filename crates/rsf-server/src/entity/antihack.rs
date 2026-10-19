@@ -85,10 +85,17 @@ pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, now: f32) {
     };
     match ah.0.receive_tick(&cfg, &input, now) {
         Receipt::Added | Receipt::Dropped => {}
-        Receipt::Rejected { force_to, .. } => {
+        Receipt::Rejected { force_to, too_far } => {
+            tracing::debug!(
+                target: "rsf_server::validate",
+                "AntiHack tick rejected (too_far {too_far}): forced to {force_to:?}"
+            );
             force(world, e, ForceRpc::PositionToParentOffset, force_to)
         }
-        Receipt::Kick(reason) => kick(world, e, reason),
+        Receipt::Kick(reason) => {
+            tracing::debug!(target: "rsf_server::validate", "AntiHack kick: {reason}");
+            kick(world, e, reason)
+        }
     }
 }
 
@@ -129,6 +136,7 @@ pub fn antihack_frame(world: &mut World) {
             world.entity_mut(e).insert(ah);
             continue;
         }
+        let claimed = (ah.0.path.start(), ah.0.path.end());
         let outcome = ah.0.pending.then(|| {
             ah.0.finalize(&cfg, &game, &OceanOnly, &ctx, pos, time.seconds())
         });
@@ -144,7 +152,16 @@ pub fn antihack_frame(world: &mut World) {
                 move_to(world, e, out.position, time.seconds());
             }
             for v in &out.violations {
-                tracing::debug!("AntiHack {:?} {} (level {})", v.kind, v.amount, v.level);
+                let what = v.collider.and_then(|c| phys.world.describe(c));
+                tracing::debug!(
+                    target: "rsf_server::validate",
+                    "AntiHack {:?} {} (level {}), collider (layer, owner) {what:?}, path {:?} -> {:?}",
+                    v.kind,
+                    v.amount,
+                    v.level,
+                    claimed.0,
+                    claimed.1
+                );
             }
             for f in out.forces {
                 force(world, e, f.rpc, f.pos);

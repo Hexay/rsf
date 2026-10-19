@@ -36,6 +36,8 @@ pub struct ItemDefinition {
     pub held_entity: Option<u32>,
     /// Has an `ItemModWearable`.
     pub wearable: bool,
+    /// `ItemModFoodSpoiling.TotalSpoilTimeHours`.
+    pub spoil_hours: Option<f32>,
 }
 
 impl ItemDefinition {
@@ -76,6 +78,8 @@ struct RawComponent {
     kind: String,
     #[serde(rename = "entityPrefab")]
     entity_prefab: Option<String>,
+    #[serde(rename = "TotalSpoilTimeHours")]
+    total_spoil_time_hours: Option<f32>,
 }
 
 impl ItemDefinitions {
@@ -106,6 +110,11 @@ impl ItemDefinitions {
                 max_condition: r.condition.filter(|c| c.enabled).map(|c| c.max),
                 held_entity: held,
                 wearable: r.components.iter().any(|c| c.kind == "ItemModWearable"),
+                spoil_hours: r
+                    .components
+                    .iter()
+                    .find(|c| c.kind == "ItemModFoodSpoiling")
+                    .and_then(|c| c.total_spoil_time_hours),
                 stackable: r.stackable,
                 shortname: r.shortname,
             });
@@ -156,4 +165,21 @@ fn parse_flags(s: &str) -> u32 {
             n => n.parse().unwrap_or(0),
         })
         .fold(0, |a, b| a | b)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A real client NREs in ItemModFoodSpoiling on a food item without `instanceData`
+    /// (out/corpus/2026-10-19-ours-gather-realclient-2, eating a mushroom).
+    #[test]
+    fn food_items_are_created_and_saved_with_spoil_instance_data() {
+        let json = r#"[{"itemid":-1962971928,"shortname":"mushroom","stackable":10,
+            "components":[{"$type":"ItemModFoodSpoiling","TotalSpoilTimeHours":2.0}]}]"#;
+        let defs = ItemDefinitions::from_json(json, &Prefabs::default()).unwrap_or_default();
+        let def = defs.by_name("mushroom").cloned().unwrap_or_default();
+        let saved = crate::item::save::save_item(&crate::item::Item::new(1, &def, 1, 0));
+        assert_eq!(saved.instance_data.map(|d| d.data_float), Some(7200.0));
+    }
 }

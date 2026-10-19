@@ -1,0 +1,188 @@
+//! replay: re-sends a real client's vanilla session to rsf-server and diffs the responses. See
+//! docs/net/REPLAY.md.
+//!
+//! ```text
+//! replay <vanilla tap.jsonl> [--out DIR] [--life N|all] [--until SECONDS] [--session first|last|#N|<conn>]
+//!        [--map FILE] [--save FILE] [--truth DIR] [--colliders FILE|none] [--names FILE] [--server "+k v …"]
+//! ```
+//! Exit 0 when no life diverges, 1 otherwise, 2 on bad input.
+
+mod align;
+mod allow;
+mod drive;
+mod events;
+mod pins;
+mod plan;
+mod remap;
+mod report;
+mod rewrite;
+mod server;
+mod view;
+
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+use capdiff::names::Names;
+use capdiff::session::{self, Select};
+use tracing_subscriber::layer::SubscriberExt;
+use tracing_subscriber::util::SubscriberInitExt;
+use tracing_subscriber::{EnvFilter, Layer};
+
+use crate::server::{LogSink, ServerOpts};
+
+const MAP: &str = "out/m2/proceduralmap.1000.12345.289.map";
+const SAVE: &str = "out/m2/proceduralmap.1000.12345.289.sav";
+
+struct Args {
+    capture: String,
+    flags: Vec<(String, String)>,
+}
+
+impl Args {
+    fn parse() -> Result<Self, String> {
+        let mut it = std::env::args().skip(1);
+        let mut capture = None;
+        let mut flags = Vec::new();
+        while let Some(a) = it.next() {
+            match a.strip_prefix("--") {
+                Some(k) => flags.push((k.to_owned(), it.next().ok_or(format!("--{k} needs a value"))?)),
+                None => capture = Some(a),
+            }
+        }
+        Ok(Self {
+            capture: capture.ok_or("usage: see tools/replay/src/main.rs")?,
+            flags,
+        })
+    }
+
+    fn get(&self, k: &str) -> Option<&str> {
+        self.flags.iter().rev().find(|f| f.0 == k).map(|f| f.1.as_str())
+    }
+
+    fn path(&self, k: &str, default: &str) -> PathBuf {
+        PathBuf::from(self.get(k).unwrap_or(default))
+    }
+}
+
+fn main() -> ExitCode {
+    let sink = LogSink::default();
+    let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("warn,replay=info"));
+    tracing_subscriber::registry()
+        .with(tracing_subscriber::fmt::layer().with_filter(filter))
+        .with(sink.clone().with_filter(EnvFilter::new("rsf_server=debug")))
+        .init();
+    match run(&sink) {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::FAILURE,
+        Err(e) => {
+            eprintln!("replay: {e}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn run(sink: &LogSink) -> Result<bool, String> {
+    let a = Args::parse()?;
+    let names = Names::load(a.get("names").unwrap_or("out/truth/25675327/stringpool.json"))?;
+    let allow_path = a.get("allow").unwrap_or("data/replay-allow.toml");
+    let allow = if Path::new(allow_path).exists() {
+        allow::AllowList::load(allow_path)?
+    } else {
+        allow::AllowList::default()
+    };
+    let recs = session::load(&a.capture)?;
+    let which = Select::parse(a.get("session").unwrap_or("last"))?;
+    let plan = plan::build(session::select(&recs, which, &names)?, &names)?;
+    drop(recs);
+    let out = a.path("out", "out/replay/latest");
+    std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
+    let census = report::census(&plan.session, &names);
+    let mut text = report::census_text(&census);
+    for l in &plan.lives {
+        _ = std::fmt::Write::write_fmt(
+            &mut text,
+            format_args!("life {}: spawn {:?} yaw {:.1}, {:.3}..{:.3}s ({})\n", l.index, l.spawn, l.yaw, l.finish_loading, l.end, l.end_reason),
+        );
+    }
+    let colliders = a.get("colliders").unwrap_or("out/physics/25675327/colliders.bin");
+    let opts = ServerOpts {
+        map: a.path("map", MAP),
+        save: a.path("save", SAVE),
+        truth: a.path("truth", "out/truth/25675327"),
+        colliders: (!colliders.eq_ignore_ascii_case("none")).then(|| colliders.into()),
+        extra: a.get("server").map_or(Vec::new(), |s| s.split_whitespace().map(str::to_owned).collect()),
+    };
+    let until = a.get("until").map(str::parse::<f64>).transpose().map_err(|e| format!("--until: {e}"))?;
+    let lives: Vec<_> = match a.get("life").unwrap_or("1") {
+        "all" => plan.lives.clone(),
+        n => {
+            let n: usize = n.parse().map_err(|e| format!("--life: {e}"))?;
+            vec![plan.lives.get(n.wrapping_sub(1)).cloned().ok_or(format!("no life {n}"))?]
+        }
+    };
+    let mut clean = true;
+    let mut reports = Vec::new();
+    for life in &lives {
+        let pin_spots = a.get("pins") != Some("false");
+        let cx = LifeCx { plan: &plan, names: &names, allow: &allow, opts: &opts, out: &out, sink, pin_spots };
+        let r = replay_life(&cx, life, until)?;
+        clean &= r.first_divergence.is_none() && r.kicked.is_none();
+        text.push_str(&report::text(&r));
+        reports.push(r);
+    }
+    let json = serde_json::json!({ "census": census, "lives": reports });
+    write(&out.join("report.json"), &serde_json::to_string_pretty(&json).map_err(|e| e.to_string())?)?;
+    write(&out.join("report.txt"), &text)?;
+    print!("{text}");
+    println!("report: {}", out.join("report.txt").display());
+    Ok(clean)
+}
+
+fn write(p: &Path, s: &str) -> Result<(), String> {
+    std::fs::write(p, s).map_err(|e| format!("{}: {e}", p.display()))
+}
+
+struct LifeCx<'a> {
+    plan: &'a plan::Plan,
+    names: &'a Names,
+    allow: &'a allow::AllowList,
+    opts: &'a ServerOpts,
+    out: &'a Path,
+    sink: &'a LogSink,
+    pin_spots: bool,
+}
+
+fn replay_life(cx: &LifeCx, life: &plan::Life, until: Option<f64>) -> Result<align::LifeReport, String> {
+    let LifeCx { plan, names, allow, opts, out, sink, .. } = *cx;
+    let capture = out.join(format!("life{}-ours.jsonl", life.index));
+    tracing::info!("life {}: booting rsf-server at {:?}", life.index, life.spawn);
+    let pins = pins::bonus_spots(plan, life, names);
+    let pins_path = out.join(format!("life{}-pins.json", life.index));
+    write(&pins_path, &serde_json::to_string(&pins).map_err(|e| e.to_string())?)?;
+    let mut opts = opts.clone();
+    if cx.pin_spots {
+        opts.extra.extend(["+rsf.pins".into(), pins_path.display().to_string()]);
+    }
+    sink.take();
+    let srv = server::boot(&opts, life.spawn, life.yaw, &capture)?;
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| e.to_string())?;
+    let outcome = rt.block_on(drive::run(srv.local_addr(), plan, life, until, names));
+    srv.shutdown().map_err(|e| format!("shutdown: {e}"))?;
+    let outcome = outcome?;
+    let logs = sink.take();
+    let log_text: String = logs
+        .iter()
+        .map(|l| format!("{:.6} {} {}: {}\n", l.t, l.level, l.target, l.message))
+        .collect();
+    write(&out.join(format!("life{}-server.log", life.index)), &log_text)?;
+    let ours = session::select(
+        &session::load(&capture.display().to_string())?,
+        Select::Last,
+        names,
+    )?;
+    let sides = align::Sides { plan, ours: &ours, names, logs: &logs, allow };
+    align::life_report(&sides, life, &outcome, until)
+}

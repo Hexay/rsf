@@ -9,6 +9,7 @@ use crate::math::{Vec3, quat, v3};
 pub(super) const CLASS_GAMEOBJECT: i32 = 1;
 pub(super) const CLASS_TRANSFORM: i32 = 4;
 pub(super) const CLASS_MESH_COLLIDER: i32 = 64;
+pub(super) const CLASS_MONOBEHAVIOUR: i32 = 114;
 pub(super) const CLASS_BOX_COLLIDER: i32 = 65;
 pub(super) const CLASS_SPHERE_COLLIDER: i32 = 135;
 pub(super) const CLASS_CAPSULE_COLLIDER: i32 = 136;

@@ -17,11 +17,25 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   with `task raknet:interop` — see `docs/net/RAKNET.md`.
 - `crates/rsf-server` — from-scratch server (bevy_ecs sim thread + tokio/RakNet net thread).
   Ported functions carry `/// port: Type.Method` — see `docs/server/SERVER.md`.
+  `+rsf.save out/m2/proceduralmap.1000.12345.289.sav` restores vanilla's world (`task m2:sav`);
+  `+rsf.truth` defaults to `out/truth/25675327`. Gather loop (physics, AntiHack, melee, gather,
+  loot, spawns): `docs/server/GATHER.md`.
+- `crates/rsf-physics` — server physics queries (BVH, heightfield, Unity layers, PhysX-exact mesh
+  raycast); `colliders.bin` baked per build with `task physics:bake` — see `docs/physics/PHYSICS.md`.
+  Terrain collider = `.map` "terrain" layer; `GetHeight` = "height" layer.
+- `crates/rsf-antihack` — vanilla movement AntiHack over rsf-physics; oracle = `tools/ahtap` +
+  `tools/antihack-oracle.ps1` + `ah-replay`, pinned traces in `tests/trace_regression.rs` — see
+  `docs/antihack/ANTIHACK.md`. The server depends on it with `default-features = false`.
 - `crates/rsf-client` — headless client. Joins only 127.0.0.1 (enforced in the library); against
   vanilla it needs Steam running and logged in — see `docs/client/HEADLESS-CLIENT.md`.
 - `crates/rsf-assets` — mmap Unity bundle reader for the graphical client (forked from
   rustmap-assets); reads the player's own client install, never ships assets. `rsf-assets-scan`
   checks a build — see `docs/design/CLIENT.md`.
+- `tools/capdiff` — one vanilla player session vs one of ours; allow-list `data/capdiff-allow.toml`
+  (every entry needs a one-line reason) — see `docs/net/CAPDIFF.md`.
+- `tools/replay` — re-sends a real client's vanilla corpus session to rsf-server on its original
+  timeline and diffs our responses per action, with our rejection reasons; allow-list
+  `data/replay-allow.toml` — see `docs/net/REPLAY.md`. Corpus index: `docs/corpus/CORPUS.md`.
 - `tools/truth/` — in-server data extractor (Harmony mod); output `out/truth/<build>/`, never
   tracked — see `docs/truth/TRUTH-EXTRACTOR.md`.
 - `crates/rsf-host`, `bridge/`, `mods/`, `wit/` — **stopped** Harmony-bridge MVP. Kept for reference;
@@ -37,9 +51,19 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
 ## Rules
 
 - Network protocol is 2634 (289 = save protocol); confirm per build from the decompile.
-- New game build: `rsre snapshot`, `task proto:schema proto:gen proto:sav proto:gate`, `task truth`,
+- Find vanilla code with `task rsre -- xref <build> rpcs|convars|callers <T::M>|writes <T::f>|…`.
+- New game build: `rsre snapshot`, `task ledger -- <new> --since <old>` (re-check every port it
+  lists), `task proto:schema proto:gen proto:sav proto:gate`, `task truth`,
   `task tap capcheck`. Generated codecs are build-pinned: capture on the build they target.
 - Build ids come from `<library>/steamapps/appmanifest_258550.acf` — see `tools/rsre/README.md`.
+- capdiff reference = a REAL client on vanilla (`out/tap/25675327-realclient`), never our headless
+  client — see `docs/net/CAPDIFF.md`.
+- After a gather/melee change: `task capdiff:gather` — `note.inv` amounts must equal vanilla's —
+  and `task replay` (background).
+- A bug a real client hit: replay its session first (`task replay`); the first divergence plus the
+  `rsf_server::validate` lines name the cause. New manual sessions go in `docs/corpus/CORPUS.md`.
+- After a server change touching the join: `task capdiff`. M1 CI: `task m1`. Manual real-client
+  join: `docs/server/REAL-CLIENT-JOIN.md`.
 - .NET-metadata tools are C# (.NET 9 + Cecil); everything consuming their output is Rust.
 - Pinned `ilspycmd` 9.0.0.7889 and ICSharpCode.Decompiler 9.0.0.7889 move together.
 - `C:\steamcmd` is the newest install (shared with other sessions); `C:\rust-builds\` holds archives.

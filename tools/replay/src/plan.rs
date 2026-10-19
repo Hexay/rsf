@@ -1,0 +1,159 @@
+//! What to replay, read from the vanilla session: the join packets, and per life (spawn →
+//! wounded/dead/next spawn/disconnect) its spawn transform and the client packets after its
+//! FinishLoading.
+
+use capdiff::names::Names;
+use capdiff::session::{Pkt, Session};
+use rsf_net::{Direction, Packet};
+use rsf_proto::generated::protobuf::Entity;
+
+/// `BasePlayer.PlayerFlags`.
+const SLEEPING: i32 = 16;
+const WOUNDED: i32 = 64;
+/// `BaseCombatEntity.LifeState.Dead`.
+const DEAD: i32 = 1;
+
+#[derive(Debug, Clone)]
+pub struct Life {
+    pub index: usize,
+    /// RespawnAt's position and the yaw of EnterGame's ForceViewAnglesTo.
+    pub spawn: [f32; 3],
+    pub yaw: f32,
+    pub finish_loading: f64,
+    pub end: f64,
+    pub end_reason: &'static str,
+}
+
+pub struct Plan {
+    pub session: Session,
+    pub ready: f64,
+    /// Indices of the non-tick client packets between Ready and the first FinishLoading.
+    pub join: Vec<usize>,
+    pub lives: Vec<Life>,
+}
+
+pub fn rpc_name(p: &Pkt, names: &Names) -> Option<String> {
+    match &p.packet {
+        Some(Packet::RpcMessage(r)) => Some(names.get(r.name_id)),
+        _ => None,
+    }
+}
+
+fn own_entity(p: &Pkt, userid: u64) -> Option<&Entity> {
+    match &p.packet {
+        Some(Packet::Entities(e)) if p.dir == Direction::ServerToClient => e
+            .entity
+            .base_player
+            .as_ref()
+            .is_some_and(|bp| bp.userid == userid)
+            .then_some(&e.entity),
+        _ => None,
+    }
+}
+
+fn state(e: &Entity) -> (i32, i32) {
+    let flags = e.base_player.as_ref().map_or(0, |b| b.player_flags);
+    let life = e.base_combat.as_ref().map_or(0, |c| c.state);
+    (flags, life)
+}
+
+pub fn build(session: Session, names: &Names) -> Result<Plan, String> {
+    let pk = &session.packets;
+    let ready = pk
+        .iter()
+        .find(|p| matches!(p.packet, Some(Packet::Ready(_))))
+        .map(|p| p.t)
+        .ok_or("vanilla session has no Ready")?;
+    let fls: Vec<usize> = (0..pk.len())
+        .filter(|&i| {
+            pk[i].dir == Direction::ServerToClient
+                && rpc_name(&pk[i], names).as_deref() == Some("finishloading")
+        })
+        .collect();
+    let first_fl = fls.first().map(|&i| pk[i].t).ok_or("no FinishLoading")?;
+    let join = (0..pk.len())
+        .filter(|&i| {
+            let p = &pk[i];
+            p.dir == Direction::ClientToServer
+                && p.t > ready
+                && p.t < first_fl
+                && !matches!(p.packet, Some(Packet::Tick(_)))
+        })
+        .collect();
+    let mut lives = Vec::new();
+    for (n, &fl) in fls.iter().enumerate() {
+        let t = pk[fl].t;
+        let spawn = pk[..fl]
+            .iter()
+            .rev()
+            .filter_map(|p| own_entity(p, session.userid))
+            .find(|e| {
+                let (flags, life) = state(e);
+                life != DEAD && flags & SLEEPING != 0
+            })
+            .ok_or_else(|| format!("life {}: no RespawnAt snapshot", n + 1))?;
+        let pos = spawn.base_entity.as_ref().map(|b| b.pos.clone()).unwrap_or_default();
+        let yaw = pk[fl..]
+            .iter()
+            .take_while(|p| p.t < t + 0.1)
+            .find_map(|p| match &p.packet {
+                Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "forceviewanglesto" => {
+                    let f = rsf_net::NetReader::new(&r.args).vector3().ok()?;
+                    Some(f.x.atan2(f.z).to_degrees().rem_euclid(360.0))
+                }
+                _ => None,
+            })
+            .unwrap_or_else(|| spawn.base_entity.as_ref().map_or(0.0, |b| b.rot.y));
+        let next = fls.get(n + 1).map(|&i| pk[i].t);
+        let mut end = (next.unwrap_or(f64::INFINITY), "next spawn");
+        if let Some(p) = pk[fl..].iter().find(|p| {
+            next.is_none_or(|nt| p.t < nt)
+                && own_entity(p, session.userid).is_some_and(|e| {
+                    let (flags, life) = state(e);
+                    life == DEAD || flags & WOUNDED != 0
+                })
+        }) {
+            end = (p.t, "wounded or dead");
+        }
+        if end.0.is_infinite() {
+            end = (pk.last().map_or(t, |p| p.t), "disconnect");
+        }
+        lives.push(Life {
+            index: n + 1,
+            spawn: [pos.x, pos.y, pos.z],
+            yaw,
+            finish_loading: t,
+            end: end.0,
+            end_reason: end.1,
+        });
+    }
+    Ok(Plan {
+        session,
+        ready,
+        join,
+        lives,
+    })
+}
+
+impl Plan {
+    /// Client packets of a life after its FinishLoading, up to `until` (session seconds).
+    pub fn life_packets(&self, life: &Life, until: Option<f64>) -> Vec<usize> {
+        let end = until.map_or(life.end, |u| u.min(life.end));
+        (0..self.session.packets.len())
+            .filter(|&i| {
+                let p = &self.session.packets[i];
+                p.dir == Direction::ClientToServer
+                    && p.t >= life.finish_loading
+                    && p.t < end
+                    && !matches!(p.packet, Some(Packet::DisconnectReason(_)))
+            })
+            .collect()
+    }
+
+    pub fn packet_by_type(&self, f: impl Fn(&Packet) -> bool) -> Option<&Pkt> {
+        self.session
+            .packets
+            .iter()
+            .find(|p| p.packet.as_ref().is_some_and(&f))
+    }
+}

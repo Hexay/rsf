@@ -2,6 +2,7 @@
 //! server's validation calls, with their padding, Verify and ignore-volume semantics.
 
 use crate::layers::mask;
+use crate::math::unity::normalized_managed;
 use crate::math::{Aabb, Vec3, v3};
 use crate::shape::Owner;
 use crate::terrain::POSITION_Y;
@@ -175,6 +176,8 @@ impl<'w> GamePhysics<'w> {
             (vector.z as f64 / m) as f32,
         );
         let origin = p0 + v3(dir.x * padding0, dir.y * padding0, dir.z * padding0);
+        // `new Ray(origin, dir)` normalises again; the cast uses the ray's direction.
+        let dir = normalized_managed(dir);
         let max_distance = (magnitude as f64 - padding0 as f64 - padding1 as f64) as f32;
         let blocked = if ignore.is_some() || layer_mask & mask::TERRAIN != 0 {
             self.trace(origin, dir, 0.0, max_distance, layer_mask, ignore)

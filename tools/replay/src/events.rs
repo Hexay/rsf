@@ -1,0 +1,170 @@
+//! A session's server→client traffic as comparable events: RPCs (minus per-frame noise),
+//! note.inv toasts, effects, entity spawns/updates/destroys, each with the entity it concerns.
+
+use std::collections::HashSet;
+
+use capdiff::names::Names;
+use capdiff::session::Session;
+use rsf_net::{Direction, Packet};
+use rsf_proto::generated::protobuf::{PlayerInventory, UpdateItemContainer};
+use rsf_proto::{Limits, Message};
+
+/// Per-frame or ambient RPCs that say nothing about a client action.
+const NOISE: &[&str] = &[
+    "onmodelstate",
+    "updatemetabolism",
+    "cl_playmontagedelayed",
+    "client_receivetrees",
+    "updaterichpresencestate",
+];
+
+/// Spawns farther than this from the own player are streaming or populations, not responses.
+const NEAR_SPAWN: f32 = 12.0;
+
+#[derive(Debug, Clone)]
+pub struct Event {
+    pub t: f64,
+    pub kind: String,
+    pub entity: u64,
+    /// For spawns: metres from the own player.
+    pub dist: f32,
+}
+
+pub struct Events {
+    pub events: Vec<Event>,
+    /// Every held entity of the own player's items.
+    pub held: HashSet<u64>,
+    pub own: Option<u64>,
+}
+
+pub fn short(path: &str) -> &str {
+    let file = path.rsplit('/').next().unwrap_or(path);
+    file.strip_suffix(".prefab").unwrap_or(file)
+}
+
+fn held_of(inv: &PlayerInventory, held: &mut HashSet<u64>) {
+    for c in [&inv.inv_main, &inv.inv_belt, &inv.inv_wear].into_iter().flatten() {
+        held.extend(c.contents.iter().map(|i| i.held_entity.0).filter(|&h| h != 0));
+    }
+}
+
+pub fn collect(s: &Session, names: &Names) -> Events {
+    let own = s.own_id;
+    let mut seen = HashSet::new();
+    let mut held = HashSet::new();
+    let mut events = Vec::new();
+    let mut own_pos = [0.0f32; 3];
+    for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
+        let mut ev = |kind: String, entity: u64| events.push(Event { t: p.t, kind, entity, dist: 0.0 });
+        match &p.packet {
+            Some(Packet::EntityPosition(e)) if Some(e.id) == own => {
+                own_pos = [e.position.x, e.position.y, e.position.z];
+            }
+            Some(Packet::Entities(e)) => {
+                let Some(n) = &e.entity.base_networkable else { continue };
+                let id = n.uid.0;
+                let pos = e.entity.base_entity.as_ref().map_or([0.0; 3], |b| [b.pos.x, b.pos.y, b.pos.z]);
+                if Some(id) == own {
+                    own_pos = pos;
+                    if let Some(inv) = e.entity.base_player.as_ref().and_then(|b| b.inventory.as_ref()) {
+                        held_of(inv, &mut held);
+                    }
+                }
+                if seen.insert(id) {
+                    let d = ((pos[0] - own_pos[0]).powi(2) + (pos[1] - own_pos[1]).powi(2) + (pos[2] - own_pos[2]).powi(2)).sqrt();
+                    let parented = e.entity.parent.is_some();
+                    events.push(Event {
+                        t: p.t,
+                        kind: format!("spawn {}", short(&names.get(n.prefab_id))),
+                        entity: id,
+                        dist: if parented { 0.0 } else { d },
+                    });
+                } else if Some(id) != own {
+                    ev("update".into(), id);
+                }
+            }
+            Some(Packet::EntityDestroy(d)) => {
+                seen.remove(&d.id);
+                ev("destroy".into(), d.id);
+            }
+            Some(Packet::RpcMessage(r)) => {
+                let name = names.get(r.name_id);
+                if name == "updateditemcontainer"
+                    && let Ok(u) = UpdateItemContainer::decode(&r.args, Limits::NONE)
+                {
+                    for c in &u.container {
+                        held.extend(c.contents.iter().map(|i| i.held_entity.0).filter(|&h| h != 0));
+                    }
+                }
+                if !NOISE.contains(&name.as_str()) {
+                    ev(format!("rpc {name}"), r.entity);
+                }
+            }
+            Some(Packet::ConsoleCommandS2C(c)) => {
+                let mut w = c.0.split_whitespace();
+                let cmd = w.next().unwrap_or("");
+                if cmd == "note.inv" {
+                    let rest: Vec<&str> = w.take(2).collect();
+                    ev(format!("note.inv {}", rest.join(" ")), 0);
+                } else {
+                    ev(format!("console {cmd}"), 0);
+                }
+            }
+            Some(Packet::Effect(e)) => {
+                ev(format!("effect {}", short(&names.get(e.0.pooledstringid))), e.0.entity.0);
+            }
+            _ => {}
+        }
+    }
+    Events { events, held, own }
+}
+
+impl Events {
+    pub fn role(&self, id: u64, target: Option<u64>) -> &'static str {
+        match id {
+            0 => "-",
+            _ if Some(id) == self.own => "own",
+            _ if Some(id) == target => "target",
+            _ if self.held.contains(&id) => "held",
+            _ => "other",
+        }
+    }
+
+    /// Keys of the events in `[from, to)`: entity updates only for the target.
+    pub fn keys(&self, from: f64, to: f64, target: Option<u64>) -> Vec<String> {
+        let mut k: Vec<String> = self
+            .events
+            .iter()
+            .filter(|e| e.t >= from && e.t < to && e.dist <= NEAR_SPAWN)
+            .filter_map(|e| {
+                let role = self.role(e.entity, target);
+                match e.kind.as_str() {
+                    "update" if role != "target" => None,
+                    k if k.starts_with("spawn ") || k.starts_with("note.inv") || k.starts_with("console") => {
+                        Some(e.kind.clone())
+                    }
+                    _ => Some(format!("{}({role})", e.kind)),
+                }
+            })
+            .collect();
+        k.sort();
+        k
+    }
+
+    /// `(t, kind)` of own ForcePosition* RPCs.
+    pub fn forces(&self) -> Vec<f64> {
+        self.events
+            .iter()
+            .filter(|e| e.kind.starts_with("rpc forceposition") && Some(e.entity) == self.own)
+            .map(|e| e.t)
+            .collect()
+    }
+
+    pub fn notes(&self) -> Vec<(f64, String)> {
+        self.events
+            .iter()
+            .filter(|e| e.kind.starts_with("note.inv"))
+            .map(|e| (e.t, e.kind.clone()))
+            .collect()
+    }
+}

@@ -121,9 +121,11 @@ impl HitInfo {
         normalized(self.point_end - self.point_start)
     }
 
-    /// port: HitInfo.PositionOnRay — a melee hit has no projectile: `Ray.ClosestPoint`.
+    /// port: HitInfo.PositionOnRay — a melee hit has no projectile: `Ray.ClosestPoint`. `new Ray`
+    /// normalises the already-normalised `attackNormal` again; p3→p4 in melee LOS is rounding-sized,
+    /// so its direction (and a mesh hit) hangs on those bits.
     pub fn position_on_ray(&self, p: PVec3) -> PVec3 {
-        let dir = self.attack_normal();
+        let dir = normalized(self.attack_normal());
         self.point_start + dir * dot_managed(p - self.point_start, dir)
     }
 

@@ -1,0 +1,102 @@
+//! A vanilla client packet with its ids remapped, re-encoded for our server. Ticks are decoded
+//! against vanilla's stream and re-encoded against ours (the delta baselines differ once ids do).
+
+use capdiff::names::Names;
+use rsf_net::{NetReader, Packet, Payload, RpcMessage, TickStream};
+use rsf_proto::generated::protobuf::{Attack, PlayerAttack, PlayerProjectileAttack};
+use rsf_proto::{Limits, Message};
+
+use crate::remap::Remap;
+use crate::view::View;
+
+#[derive(Default)]
+pub struct Rewriter {
+    pub remap: Remap,
+    vanilla_ticks: TickStream,
+    our_ticks: TickStream,
+}
+
+pub struct Ctx<'a> {
+    pub van: &'a View,
+    pub ours: &'a View,
+    pub names: &'a Names,
+}
+
+impl Rewriter {
+    /// Advances vanilla's tick baseline over a tick that is not replayed.
+    pub fn skip_tick(&mut self, body: &[u8]) {
+        _ = self.vanilla_ticks.decode(&tick_packet(body));
+    }
+
+    pub fn rewrite(&mut self, raw: &[u8], packet: Option<&Packet>, cx: &Ctx) -> Result<Vec<u8>, String> {
+        match packet {
+            Some(Packet::Tick(body)) => {
+                let mut t = self
+                    .vanilla_ticks
+                    .decode(&tick_packet(body))
+                    .map_err(|e| format!("vanilla tick: {e}"))?;
+                t.active_item.0 = self.remap.id(t.active_item.0, cx.van, cx.ours);
+                t.parent_id.0 = self.remap.id(t.parent_id.0, cx.van, cx.ours);
+                self.our_ticks.encode(&t).map_err(|e| format!("tick: {e}"))
+            }
+            Some(Packet::RpcMessage(m)) => self.rpc(m, cx),
+            _ => Ok(raw.to_vec()),
+        }
+    }
+
+    fn rpc(&mut self, m: &RpcMessage, cx: &Ctx) -> Result<Vec<u8>, String> {
+        let mut out = RpcMessage {
+            entity: self.remap.id(m.entity, cx.van, cx.ours),
+            name_id: m.name_id,
+            args: m.args.clone(),
+        };
+        let name = cx.names.get(m.name_id);
+        match name.as_str() {
+            "playerattack" => {
+                let mut a: PlayerAttack = proto(&m.args)?;
+                if let Some(at) = a.attack.as_deref_mut() {
+                    self.attack(at, cx);
+                }
+                out.args = a.to_bytes().map_err(|e| e.to_string())?;
+            }
+            "onprojectileattack" => {
+                let mut a: PlayerProjectileAttack = proto(&m.args)?;
+                if let Some(at) = a.player_attack.as_deref_mut().and_then(|p| p.attack.as_deref_mut()) {
+                    self.attack(at, cx);
+                }
+                out.args = a.to_bytes().map_err(|e| e.to_string())?;
+            }
+            // MoveItem: ItemID, ItemContainerID, …; ItemCmd: ItemID, command, …
+            "moveitem" | "itemcmd" => {
+                let n = if name == "moveitem" { 2 } else { 1 };
+                for k in 0..n {
+                    let at = k * 8;
+                    let Some(b) = out.args.get(at..at + 8) else { break };
+                    let v = u64::from_le_bytes(b.try_into().map_err(|_| "short id")?);
+                    let o = self.remap.id(v, cx.van, cx.ours);
+                    out.args[at..at + 8].copy_from_slice(&o.to_le_bytes());
+                }
+            }
+            _ => {}
+        }
+        out.encode().map_err(|e| e.to_string())
+    }
+
+    fn attack(&mut self, a: &mut Attack, cx: &Ctx) {
+        for id in [&mut a.hit_id, &mut a.src_parent_id, &mut a.dst_parent_id] {
+            id.0 = self.remap.id(id.0, cx.van, cx.ours);
+        }
+    }
+}
+
+fn proto<M: Message>(args: &[u8]) -> Result<M, String> {
+    NetReader::new(args)
+        .proto(Limits::rpc())
+        .map_err(|e| format!("rpc args: {e}"))
+}
+
+fn tick_packet(body: &[u8]) -> Vec<u8> {
+    let mut p = vec![rsf_net::MessageType::Tick.wire()];
+    p.extend_from_slice(body);
+    p
+}

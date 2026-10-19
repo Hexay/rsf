@@ -5,6 +5,8 @@ pub mod dispenser;
 pub mod give;
 pub mod invoke;
 pub mod ore;
+mod ore_spot;
+pub mod pins;
 pub mod resource;
 pub mod stage;
 pub mod tree;

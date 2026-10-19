@@ -13,8 +13,10 @@ pub fn kill(world: &mut World, e: Entity) {
 }
 
 /// port: BaseNetworkable.Kill — children first (a player's held entities), then
-/// `TerminateOnClient(mode)` (EntityDestroy to the group's subscribers), leave the group,
-/// despawn. Queued snapshots of it are skipped when flushed.
+/// `TerminateOnClient(mode)` (EntityDestroy to the group's subscribers), then `TerminateOnServer`:
+/// `Networkable.Destroy` → `SwitchGroup(null)` → `OnNetworkSubscribersLeave` sends the same
+/// subscribers a second EntityDestroy, mode 0 (Networkable.cs:62-73, BaseNetworkable.cs:1451-1462;
+/// vanilla captures carry both). Queued snapshots of it are skipped when flushed.
 pub fn kill_mode(world: &mut World, e: Entity, mode: DestroyMode) {
     let Some(net) = world.get::<Networkable>(e).cloned() else {
         return;
@@ -24,17 +26,24 @@ pub fn kill_mode(world: &mut World, e: Entity, mode: DestroyMode) {
     }
     if let Some(g) = net.group {
         let subs = world.resource::<Groups>().subscribers(g).to_vec();
-        if !subs.is_empty()
-            && let Some(data) = encode(&EntityDestroy { id: net.id.0, mode })
-        {
-            world
-                .resource_mut::<crate::net::Outbox>()
-                .broadcast(subs, &data, SendInfo::RELIABLE);
+        for mode in [mode, DestroyMode::NONE] {
+            if !subs.is_empty()
+                && let Some(data) = encode(&EntityDestroy { id: net.id.0, mode })
+            {
+                world
+                    .resource_mut::<crate::net::Outbox>()
+                    .broadcast(subs.clone(), &data, SendInfo::RELIABLE);
+            }
         }
         world.resource_mut::<Groups>().leave(g, net.id);
     }
     world.resource_mut::<NetIndex>().0.remove(&net.id);
     super::colliders::remove_colliders(world, e);
+    if world.get::<super::trees::Billboard>(e).is_some()
+        && let Some(tf) = world.get::<super::Transform>(e).copied()
+    {
+        super::trees::on_tree_destroyed(world, net.id, tf.position);
+    }
     if let Some(s) = world.get::<super::spawn::Spawnable>(e).copied() {
         world
             .get_resource_or_init::<super::spawn::Despawned>()

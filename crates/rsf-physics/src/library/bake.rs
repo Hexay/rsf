@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::walk::{RawPart, Site, Skipped, Sources};
-use super::{ColliderLibrary, Part, PartShape};
+use super::{ColliderLibrary, NO_MESH, Part, PartShape};
 use crate::mesh::TriMesh;
 
 pub struct BakeInput {
@@ -31,6 +31,8 @@ pub struct BakeReport {
     pub meshes: usize,
     pub triangles: usize,
     pub broken_meshes: usize,
+    /// Prefabs with destruction-stage collider meshes.
+    pub staged: usize,
     pub skipped: Skipped,
     /// Layer → part count.
     pub layers: [usize; 32],
@@ -62,6 +64,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     let by_name = sources.index_names(&wanted);
 
     let mut prefabs = HashMap::new();
+    let mut stages = HashMap::new();
     let mut mesh_index: HashMap<Site, Option<u32>> = HashMap::new();
     let mut meshes = Vec::new();
     for (id, full, stem) in &keys {
@@ -71,27 +74,31 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
             continue;
         };
         let mut best: Vec<RawPart> = Vec::new();
+        let mut best_site = sites[0];
         for &site in sites {
             let found = sources.walk(site, &mut report.skipped);
             if found.len() > best.len() {
                 best = found;
+                best_site = site;
             }
+        }
+        let mut cache = MeshCache {
+            index: &mut mesh_index,
+            meshes: &mut meshes,
+        };
+        let staged: Vec<Vec<u32>> = sources
+            .stage_meshes(best_site)
+            .into_iter()
+            .map(|s| s.into_iter().map(|m| m.and_then(|m| cache.get(&mut sources, m)).unwrap_or(NO_MESH)).collect())
+            .collect();
+        if !staged.is_empty() {
+            stages.insert(*id, staged);
         }
         let mut parts = Vec::with_capacity(best.len());
         for raw in best {
             let shape = match (raw.shape, raw.mesh) {
                 (PartShape::Mesh { convex, .. }, Some(site)) => {
-                    let index = *mesh_index.entry(site).or_insert_with(|| {
-                        let mesh = sources
-                            .mesh(site)
-                            .ok()
-                            .and_then(|(v, i)| TriMesh::new(v, &i));
-                        mesh.map(|m| {
-                            meshes.push(Arc::new(m));
-                            (meshes.len() - 1) as u32
-                        })
-                    });
-                    let Some(mesh) = index else {
+                    let Some(mesh) = cache.get(&mut sources, site) else {
                         report.broken_meshes += 1;
                         continue;
                     };
@@ -125,8 +132,32 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         .iter()
         .map(|m: &Arc<TriMesh>| m.triangle_count())
         .sum();
-    Ok((
-        ColliderLibrary::new(input.build.clone(), prefabs, meshes),
-        report,
-    ))
+    report.staged = stages.len();
+    let mut lib = ColliderLibrary::new(input.build.clone(), prefabs, meshes);
+    lib.stages = stages;
+    Ok((lib, report))
+}
+
+/// Mesh assets decoded once each, by site; a broken mesh is remembered as `None`.
+struct MeshCache<'a> {
+    index: &'a mut HashMap<Site, Option<u32>>,
+    meshes: &'a mut Vec<Arc<TriMesh>>,
+}
+
+impl MeshCache<'_> {
+    fn get(&mut self, sources: &mut Sources, site: Site) -> Option<u32> {
+        if let Some(&i) = self.index.get(&site) {
+            return i;
+        }
+        let mesh = sources
+            .mesh(site)
+            .ok()
+            .and_then(|(v, i)| TriMesh::new(v, &i));
+        let i = mesh.map(|m| {
+            self.meshes.push(Arc::new(m));
+            (self.meshes.len() - 1) as u32
+        });
+        self.index.insert(site, i);
+        i
+    }
 }

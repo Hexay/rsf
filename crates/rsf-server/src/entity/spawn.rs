@@ -65,8 +65,10 @@ fn network_template(info: &PrefabInfo, scale: Vec3) -> ProtoEntity {
     e
 }
 
-/// port: GameManager.CreateEntity + BaseNetworkable.Spawn — `rotation` is Euler degrees.
-/// `None` for a prefab the truth dump does not know.
+/// port: GameManager.CreateEntity + BaseNetworkable.Spawn — `rotation` is Euler degrees; ends
+/// with `SendNetworkUpdateImmediate` (BaseNetworkable.cs:562), before the group's queued update,
+/// so an entity killed in the same frame still reached its viewers. `None` for a prefab the
+/// truth dump does not know.
 pub fn spawn_prefab(
     world: &mut World,
     prefab: u32,
@@ -97,5 +99,6 @@ pub fn spawn_prefab(
             .group_id(position, terrain, network_range(&info));
     switch_group(world, e, group);
     super::colliders::add_colliders(world, e);
+    super::network::send_network_update_immediate(world, e);
     Some(e)
 }

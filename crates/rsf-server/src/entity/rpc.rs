@@ -54,6 +54,45 @@ pub fn rpc_to_group(
     }
 }
 
+/// port: BaseEntity.SignalBroadcast(Signal,string,Connection) — `SignalFromServerEx(int, string,
+/// ulong source userid)` to the group, unreliable and immediate.
+pub fn signal_broadcast(
+    world: &mut bevy_ecs::world::World,
+    e: bevy_ecs::entity::Entity,
+    signal: i32,
+    arg: &str,
+    source: u64,
+) {
+    let Some(net) = world.get::<super::Networkable>(e).cloned() else {
+        return;
+    };
+    let Some(g) = net.group else { return };
+    let name_id = world
+        .resource::<crate::truth::StringPool>()
+        .get("SignalFromServerEx");
+    let mut args = signal.to_le_bytes().to_vec();
+    args.extend((arg.len() as u32).to_le_bytes());
+    args.extend(arg.as_bytes());
+    args.extend(source.to_le_bytes());
+    let msg = RpcMessage {
+        entity: net.id.0,
+        name_id,
+        args,
+    };
+    let subs = world
+        .resource::<super::groups::Groups>()
+        .subscribers(g)
+        .to_vec();
+    let info = SendInfo {
+        method: crate::net::SendMethod::Unreliable,
+        priority: crate::net::Priority::Immediate,
+        channel: 0,
+    };
+    if let Some(data) = crate::net::encode(&msg) {
+        world.resource_mut::<Outbox>().broadcast(subs, &data, info);
+    }
+}
+
 /// port: ConsoleSystem.BuildCommand — each argument quoted (`QuoteSafe`).
 pub fn build_command(cmd: &str, args: &[String]) -> String {
     let mut s = cmd.to_owned();

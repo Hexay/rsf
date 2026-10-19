@@ -16,12 +16,19 @@ enum Collect {
 
 struct Sink<'a> {
     collect: Collect,
+    /// The query's `maxDistance`; narrow phases may reach past it (scaled meshes: `1e-3`).
+    max: f32,
     reach: f32,
     out: &'a mut Vec<Hit>,
 }
 
 impl Sink<'_> {
+    /// Hits past `max` are dropped: vanilla's `Physics.Raycast` returns none even where the mesh
+    /// midphase reached them (oracle: out/physics/25675327/edge-probes.bin, docs/physics/PHYSICS.md).
     fn record(&mut self, hit: ShapeHit, collider: ColliderRef, layer: u8, owner: u64) {
+        if hit.t > self.max {
+            return;
+        }
         let triangle = (hit.feature != u32::MAX).then_some(hit.feature);
         let hit = Hit {
             distance: hit.t,
@@ -157,6 +164,7 @@ impl PhysicsWorld {
         let max = if max.is_finite() { max } else { f32::MAX };
         let mut sink = Sink {
             collect,
+            max,
             reach: max,
             out,
         };

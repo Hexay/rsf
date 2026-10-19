@@ -132,9 +132,14 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
         "meshes        {} ({} triangles), {} undecodable",
         r.meshes, r.triangles, r.broken_meshes
     );
+    println!("staged        {} prefabs with destruction-stage colliders", r.staged);
     println!(
-        "skipped       {} inactive objects, {} disabled, {} triggers, {} null meshes",
-        r.skipped.inactive_objects, r.skipped.disabled, r.skipped.triggers, r.skipped.null_meshes
+        "skipped       {} inactive objects, {} disabled, {} triggers, {} null meshes, {} realmed server colliders",
+        r.skipped.inactive_objects,
+        r.skipped.disabled,
+        r.skipped.triggers,
+        r.skipped.null_meshes,
+        r.skipped.realmed
     );
     let layers: Vec<String> = r
         .layers

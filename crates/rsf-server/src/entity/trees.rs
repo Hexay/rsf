@@ -17,6 +17,7 @@ use crate::world::WorldInfo;
 pub const TREE_MANAGER_PREFAB: u32 = 1_308_421_945;
 pub const SERVER_REQUEST_TREES: u32 = 1_907_121_457;
 pub const CLIENT_RECEIVE_TREES: u32 = 2_644_606_552;
+pub const CLIENT_TREE_DESTROYED: u32 = 3_375_778_829;
 /// `TreeManager.CellSize`.
 const CELL_SIZE: f32 = 100.0;
 const MAX_GRID: i32 = 512;
@@ -126,6 +127,31 @@ pub fn init_tree_grid(world: &mut World) {
         .find(|n| n.prefab_id == TREE_MANAGER_PREFAB)
         .map(|n| n.id);
     world.insert_resource(tm);
+}
+
+/// port: TreeManager.OnTreeDestroyed (TreeEntity/BushEntity.DoServerDestroy, after the
+/// entity's own destroys): out of its cell, then `CLIENT_TreeDestroyed(netId)` to the tree
+/// manager's group.
+pub fn on_tree_destroyed(world: &mut World, id: NetId, pos: Vec3) {
+    let Some(mut tm) = world.get_resource_mut::<TreeManager>() else {
+        return;
+    };
+    let (x, y) = tm.cell_of(pos);
+    let i = (y * tm.grid + x) as usize;
+    if let Some(Some(bytes)) = tm.cells.get(i)
+        && let Ok(mut list) = TreeList::decode(bytes, rsf_proto::Limits::NONE)
+        && let Some(k) = list.trees.iter().position(|t| t.net_id.0 == id.0)
+    {
+        list.trees.remove(k);
+        tm.cells[i] = (!list.trees.is_empty()).then(|| list.to_bytes().unwrap_or_default());
+    }
+    let Some(manager) = tm
+        .entity
+        .and_then(|m| world.resource::<NetIndex>().0.get(&m).copied())
+    else {
+        return;
+    };
+    rpc::rpc_to_group(world, manager, CLIENT_TREE_DESTROYED, id.0.to_le_bytes().to_vec());
 }
 
 /// port: TreeManager.SERVER_RequestTrees → StartTreesBatch — the cells around the player now

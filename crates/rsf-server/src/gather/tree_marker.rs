@@ -6,6 +6,7 @@ use rsf_physics::Vec3 as PVec3;
 use rsf_physics::math::unity::euler;
 use serde_json::Value;
 
+use super::pins::SpawnPins;
 use super::tree::TreeState;
 use crate::combat::hit::HitInfo;
 use crate::entity::bounds::scale_of;
@@ -52,8 +53,9 @@ fn v(j: &Value, k: &str) -> Option<PVec3> {
 }
 
 /// port: TreeEntity.SpawnNewHotspotMarker → TreeMarkerData.GetNearbyPoint (`ProcessAngleChecks`
-/// off: the marker nearest `from`, distances jittered ×[0.95, 1.05]). Trees without marker data
-/// (the collider-projection path) get none [TODO: serverCollider.ClosestPoint].
+/// off: the marker nearest `from`, distances jittered ×[0.95, 1.05]; a `gather::pins` spot
+/// replaces the random choice). Trees without marker data (the collider-projection path) get
+/// none [TODO: serverCollider.ClosestPoint].
 pub fn spawn_marker(world: &mut World, e: Entity, from: PVec3) {
     let Some(data) = world
         .get::<Networkable>(e)
@@ -85,8 +87,20 @@ pub fn spawn_marker(world: &mut World, e: Entity, from: PVec3) {
     let rot = euler(tf.rotation.x, tf.rotation.y, tf.rotation.z);
     let scale = scale_of(world, e);
     let pos: PVec3 = tf.position.into();
-    let l = rot.conjugate().rotate(from - pos);
-    let local_from = rsf_physics::v3(l.x / scale.x, l.y / scale.y, l.z / scale.z);
+    let local = |w: PVec3| {
+        let l = rot.conjugate().rotate(w - pos);
+        rsf_physics::v3(l.x / scale.x, l.y / scale.y, l.z / scale.z)
+    };
+    let node = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
+    if let Some(pin) = world.resource_mut::<SpawnPins>().take(node) {
+        let (at, rotation) = pin.pose();
+        let lp = local(at.into());
+        s.last_hit_marker_index = (0..markers.len())
+            .min_by(|&a, &b| (markers[a].0 - lp).length_squared().total_cmp(&(markers[b].0 - lp).length_squared()))
+            .map_or(-1, |i| i as i32);
+        return place_marker(world, e, s, at, rotation);
+    }
+    let local_from = local(from);
     let n = markers.len() as i32;
     let mut i = world.resource_mut::<SimRng>().range_int(0, n);
     let (mut best, mut best_i) = (f32::MAX, -1);
@@ -115,10 +129,14 @@ pub fn spawn_marker(world: &mut World, e: Entity, from: PVec3) {
     let (lp, ln) = markers[k];
     let world_pos = pos + rot.rotate(lp.mul_elem(scale));
     let rotation = euler_angles(look_rotation_normal(rot.rotate(ln)));
+    place_marker(world, e, s, world_pos.into(), rotation.into());
+}
+
+fn place_marker(world: &mut World, e: Entity, mut s: TreeState, at: Vec3, rotation: Vec3) {
     let prefab = world.resource::<Prefabs>().id_of(MARKER_PREFAB);
     let one = Vec3::new(1.0, 1.0, 1.0);
     s.marker = prefab
-        .and_then(|p| spawn::spawn_prefab(world, p, world_pos.into(), rotation.into(), one))
+        .and_then(|p| spawn::spawn_prefab(world, p, at, rotation, one))
         .and_then(|m| world.get::<Networkable>(m).map(|n| n.id));
     world.entity_mut(e).insert(s);
 }

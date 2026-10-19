@@ -1,0 +1,98 @@
+use super::*;
+use crate::library::NO_MESH;
+use crate::shape::Geom;
+
+fn triangle(z: f32) -> Arc<TriMesh> {
+    Arc::new(
+        TriMesh::new(
+            vec![v3(0.0, 0.0, 0.0), v3(0.0, 0.0, z), v3(1.0, 0.0, 0.0)],
+            &[0, 1, 2],
+        )
+        .unwrap_or_else(|| panic!("mesh")),
+    )
+}
+
+fn parts() -> Vec<Part> {
+    let trs = Trs {
+        position: v3(1.0, 2.0, 3.0),
+        rotation: Quat::IDENTITY,
+        scale: Vec3::ONE,
+    };
+    vec![
+        Part {
+            layer: 16,
+            chain: vec![],
+            shape: PartShape::Mesh {
+                mesh: 0,
+                convex: false,
+            },
+        },
+        Part {
+            layer: 0,
+            chain: vec![trs],
+            shape: PartShape::Box {
+                center: v3(0.5, 0.0, 0.0),
+                size: Vec3::ONE,
+            },
+        },
+        Part {
+            layer: 30,
+            chain: vec![trs, trs],
+            shape: PartShape::Capsule {
+                center: Vec3::ZERO,
+                radius: 0.5,
+                height: 3.0,
+                direction: 1,
+            },
+        },
+        Part {
+            layer: 8,
+            chain: vec![],
+            shape: PartShape::Sphere {
+                center: Vec3::ZERO,
+                radius: 2.0,
+            },
+        },
+    ]
+}
+
+fn library() -> ColliderLibrary {
+    let mut lib = ColliderLibrary::new(
+        "25675327".into(),
+        HashMap::from([(42, parts())]),
+        vec![triangle(1.0), triangle(0.5)],
+    );
+    lib.stages = HashMap::from([(42, vec![vec![0], vec![1], vec![NO_MESH]])]);
+    lib
+}
+
+#[test]
+fn a_library_round_trips() {
+    let lib = library();
+    let back = decode(&encode(&lib)).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(back.build, "25675327");
+    assert_eq!(back.prefab(42), Some(parts().as_slice()));
+    assert_eq!(back.meshes()[0].vertices(), lib.meshes()[0].vertices());
+    assert_eq!(back.stages(42), lib.stages(42));
+    assert!(decode(&encode(&lib)[..20]).is_err());
+}
+
+#[test]
+fn stages_swap_and_disable_the_resource_mesh_collider() {
+    let lib = library();
+    let mesh_of = |stage| {
+        let mut out = Vec::new();
+        lib.instantiate_stage(42, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE, 7, stage, &mut out);
+        let meshes: Vec<usize> = out
+            .iter()
+            .filter_map(|c| match &c.geom {
+                Geom::Mesh { mesh, .. } => lib.meshes().iter().position(|m| Arc::ptr_eq(m, mesh)),
+                _ => None,
+            })
+            .collect();
+        (out.len(), meshes)
+    };
+    assert_eq!(mesh_of(0), (4, vec![0]));
+    assert_eq!(mesh_of(1), (4, vec![1]));
+    assert_eq!(mesh_of(2), (3, vec![]));
+}

@@ -1,0 +1,59 @@
+# tools/replay allow-list (docs/net/REPLAY.md): response differences accepted per client action.
+# `key` is a response key as the report prints it (trailing `*` = prefix), `action` an optional
+# action label; every entry needs a one-line `reason`.
+
+[[allow]]
+key = "rpc updatemodifiers(own)"
+reason = "player modifiers (BasePlayer.modifiers / UpdateModifiers) are not ported"
+
+[[allow]]
+key = "rpc client_clearteam(own)"
+reason = "teams (RelationshipManager) are not ported"
+
+[[allow]]
+key = "update(target)"
+action = "rpc ignite"
+reason = "torch Ignite/Extinguish (BaseTorch OnFire flag) is not ported"
+
+[[allow]]
+key = "update(target)"
+action = "rpc extinguish"
+reason = "torch Ignite/Extinguish (BaseTorch OnFire flag) is not ported"
+
+[[allow]]
+key = "*"
+action = "rpc doplace"
+reason = "planting/building (Planner.DoPlace) is M3"
+
+[[allow]]
+key = "*"
+action = "rpc rpc_requestqualityupdate"
+reason = "GrowableEntity quality (planting) is M3"
+
+[[allow]]
+key = "rpc client_setjustattacked(own)"
+reason = "vanilla's player was attacked by a bear; animals (BaseNPC2) are not simulated"
+
+[[allow]]
+key = "rpc takedamagehit(own)"
+reason = "vanilla's player was attacked by a bear; animals are not simulated"
+
+[[allow]]
+key = "rpc directionaldamage(own)"
+reason = "vanilla's player was attacked by a bear; animals are not simulated"
+
+[[allow]]
+key = "rpc cl_stopmontage(other)"
+reason = "animal animation RPCs; animals are not simulated"
+
+[[allow]]
+key = "rpc cl_playmontage*"
+reason = "animal animation RPCs; animals are not simulated"
+
+[[allow]]
+key = "rpc client_receiveaimdir(other)"
+reason = "the bear's aim direction (BaseNPC2); animals are not simulated"
+
+[[allow]]
+key = "console note.craft_*"
+reason = "crafting (ItemCrafter, craft.add) is M3"

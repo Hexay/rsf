@@ -13,7 +13,8 @@ Settings are vanilla-style `+name value`: `server.ip`, `server.port` (28015), `s
 unused), `server.hostname`, `server.level` ("Procedural Map"), `server.levelurl`,
 `server.leveltransfer` (true, vanilla's), `server.favoritesendpoint`, `server.maxplayers` (500),
 `nexus.endpoint`, `server.seed` (only when the file name has none), `server.playertimeout` (60),
-`rsf.map` (required), `rsf.maxconnectionsperip` (5), `rsf.spawn x,z` (0,0), `rsf.capture <path>`
+`rsf.map` (required), `rsf.maxconnectionsperip` (5), `rsf.spawn x,z` (0,0), `rsf.spawnpoint
+x,y,z[,yaw]` (every spawn exactly there; docs/net/REPLAY.md), `rsf.capture <path>`
 (tap-format JSONL of every packet, docs/net/CAPDIFF.md), `rsf.query` (true: Steam A2S_INFO,
 `net/query.rs`), `rsf.save <path>` (a vanilla `.sav` of the map, § World entities), `rsf.truth
 <dir>` (`out/truth/25675327`: items.json + entities.json, Facepunch data read at startup, never
@@ -144,7 +145,8 @@ RPC Message"; on the sender's own player (`FromOwner`):
 | OnPlayerLanded(f32) | read (bad args kick, as vanilla); fall damage TODO |
 | RequestServerEmoji | CallsPerSecond(1); no server emoji → no reply |
 | PlayerAttack, Pickup, RPC_OpenLoot, MoveItem from loot | M2 W5, `rpc_router.rs` — see GATHER.md |
-| UpdateSteamInventory, Server_RequestValidMissionsUpdate, BroadcastSignalFromClient, DoPlace, RPC_RequestQualityUpdate, Ignite | ignored, logged once (no deployables, missions) |
+| BroadcastSignalFromClient | CallsPerSecond(`server.maxpacketspersecond_rpc_signal` 30) → SignalFromServerEx(signal, arg, sender userid) to the group |
+| UpdateSteamInventory, Server_RequestValidMissionsUpdate, DoPlace, RPC_RequestQualityUpdate, Ignite | ignored, logged once (no deployables, missions) |
 | anything else | ignored, logged once by id |
 
 ## World

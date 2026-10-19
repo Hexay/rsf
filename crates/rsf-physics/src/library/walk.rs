@@ -12,7 +12,8 @@ use rustmap_assets::object::{self, AssetRef, Value};
 
 use super::components::{
     CLASS_BOX_COLLIDER, CLASS_CAPSULE_COLLIDER, CLASS_GAMEOBJECT, CLASS_MESH_COLLIDER,
-    CLASS_RECT_TRANSFORM, CLASS_SPHERE_COLLIDER, CLASS_TRANSFORM, primitive, trs,
+    CLASS_MONOBEHAVIOUR, CLASS_RECT_TRANSFORM, CLASS_SPHERE_COLLIDER, CLASS_TRANSFORM, primitive,
+    trs,
 };
 use super::{PartShape, Trs};
 use crate::math::{Vec3, v3};
@@ -24,6 +25,12 @@ pub(super) struct Site {
     source: usize,
     section: usize,
     path_id: i64,
+}
+
+impl Site {
+    pub(super) fn with_path_id(self, path_id: i64) -> Site {
+        Site { path_id, ..self }
+    }
 }
 
 struct Source {
@@ -52,6 +59,19 @@ pub struct Skipped {
     pub disabled: usize,
     pub triggers: usize,
     pub null_meshes: usize,
+    pub realmed: usize,
+}
+
+/// port: RealmedCollider.PreProcess (serverside, `tree.simplified_collider` false — the default):
+/// the `ServerCollider` is removed and the `ClientCollider` kept. Trees carry one: a simplified
+/// capsule fatter than the trunk mesh, which would block hits on the bark.
+fn realmed_server_collider(v: &Value) -> Option<i64> {
+    let id = |k: &str| match v.get(k) {
+        Some(Value::Pptr(0, id)) => Some(*id),
+        _ => None,
+    };
+    let server = id("ServerCollider").filter(|&s| s != 0)?;
+    (id("ClientCollider")? != server).then_some(server)
 }
 
 impl Sources {
@@ -109,7 +129,7 @@ impl Sources {
         out
     }
 
-    fn read(&mut self, site: Site) -> Option<(i32, Value)> {
+    pub(super) fn read(&mut self, site: Site) -> Option<(i32, Value)> {
         let source = self.list.get_mut(site.source)?;
         let &i = source.indices.get(site.section)?.get(&site.path_id)?;
         let sf = &source.sections[site.section].sf;
@@ -120,7 +140,7 @@ impl Sources {
 
     /// Where a reference made from `site` points: `file_id` 0 is the same section, otherwise an
     /// external named by CAB id or (assetscenes) by section name.
-    fn locate(&self, site: Site, r: AssetRef) -> Option<Site> {
+    pub(super) fn locate(&self, site: Site, r: AssetRef) -> Option<Site> {
         if r.file_id == 0 {
             return Some(Site {
                 path_id: r.path_id,
@@ -165,6 +185,7 @@ impl Sources {
     /// Every enabled, non-trigger collider under the GameObject at `root`, skipping inactive subtrees.
     pub(super) fn walk(&mut self, root: Site, skipped: &mut Skipped) -> Vec<RawPart> {
         let mut out = Vec::new();
+        let mut removed = HashSet::new();
         let mut stack = vec![(root.path_id, Vec::<Trs>::new(), 0usize)];
         let mut seen = HashSet::new();
         while let Some((id, chain, depth)) = stack.pop() {
@@ -223,7 +244,8 @@ impl Sources {
                     CLASS_BOX_COLLIDER
                     | CLASS_SPHERE_COLLIDER
                     | CLASS_CAPSULE_COLLIDER
-                    | CLASS_MESH_COLLIDER => colliders.push((class, v)),
+                    | CLASS_MESH_COLLIDER => colliders.push((comp, class, v)),
+                    CLASS_MONOBEHAVIOUR => removed.extend(realmed_server_collider(&v)),
                     _ => {}
                 }
             }
@@ -232,7 +254,7 @@ impl Sources {
                     .into_iter()
                     .map(|c| (c, own_chain.clone(), depth + 1)),
             );
-            for (class, v) in colliders {
+            for (comp, class, v) in colliders {
                 if v.get("m_Enabled").and_then(Value::as_i64).unwrap_or(1) == 0 {
                     skipped.disabled += 1;
                     continue;
@@ -256,14 +278,20 @@ impl Sources {
                         (PartShape::Mesh { mesh: 0, convex }, Some(site))
                     }
                 };
-                out.push(RawPart {
-                    layer,
-                    chain: own_chain.clone(),
-                    shape,
-                    mesh,
-                });
+                out.push((
+                    comp,
+                    RawPart {
+                        layer,
+                        chain: own_chain.clone(),
+                        shape,
+                        mesh,
+                    },
+                ));
             }
         }
-        out
+        let before = out.len();
+        out.retain(|(comp, _)| !removed.contains(comp));
+        skipped.realmed += before - out.len();
+        out.into_iter().map(|(_, part)| part).collect()
     }
 }

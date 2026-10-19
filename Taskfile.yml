@@ -80,6 +80,10 @@ tasks:
     desc: 'one session of a capture, e.g. task capdiff:dump -- out/capdiff/ours.jsonl'
     cmds: ['cargo run -q -p capdiff -- dump {{.CLI_ARGS}}']
 
+  replay:
+    desc: 'replay a real client''s vanilla session on ours and diff responses (docs/net/REPLAY.md), e.g. task replay -- --life all (background)'
+    cmds: ['cargo run -q -p replay -- out/corpus/2026-10-19-vanilla-gather-realclient/tap.jsonl --out out/replay/gather {{.CLI_ARGS}}']
+
   capcheck:real:
     desc: capcheck both real-client captures (vanilla and ours)
     cmds:

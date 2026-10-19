@@ -109,10 +109,11 @@ fn apply_restored_scale(world: &mut World, s: &Spawner) {
     let mut q = world.query::<(Entity, &Networkable, &Transform)>();
     let list: Vec<_> = q
         .iter(world)
-        .map(|(e, n, t)| (e, n.prefab_id, *t))
+        .map(|(e, n, t)| (e, n.id.0, n.prefab_id, *t))
         .collect();
-    for (e, prefab, tf) in list {
+    for (e, id, prefab, tf) in list {
         if let Some(scale) = decor_scale(world, prefab, tf.position, tf.rotation, seed, &w) {
+            tracing::debug!("decor scale of {id} (prefab {prefab}) at {:?}: {scale:?}", tf.position);
             world.entity_mut(e).insert(EntityScale(scale.into()));
             colliders::move_colliders(world, e);
         }

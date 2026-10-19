@@ -34,12 +34,19 @@ pub struct SpawnPoint {
     pub yaw: f32,
 }
 
-/// port: ServerMgr.FindSpawnPoint — position from `world::spawn`, yaw
+/// port: ServerMgr.FindSpawnPoint — position from `world::spawn` (or `rsf.spawnpoint`), yaw
 /// `Random.Range(0, 360)` as SpawnDistribution.Sample's.
 pub fn find_spawn(world: &mut World) -> SpawnPoint {
-    let hint = world.resource::<ServerConfig>().spawn_hint;
-    let pos = find_spawn_point(&world.resource::<WorldInfo>().height, hint);
-    let yaw = world.resource_mut::<SimRng>().range(0.0, 360.0);
+    let cfg = world.resource::<ServerConfig>();
+    let (hint, forced) = (cfg.spawn_hint, cfg.spawn_point);
+    let pos = match forced {
+        Some(([x, y, z], _)) => Vec3::new(x, y, z),
+        None => find_spawn_point(&world.resource::<WorldInfo>().height, hint),
+    };
+    let yaw = match forced.and_then(|f| f.1) {
+        Some(yaw) => yaw,
+        None => world.resource_mut::<SimRng>().range(0.0, 360.0),
+    };
     SpawnPoint { pos, yaw }
 }
 

@@ -25,7 +25,11 @@ pub mod ids {
     pub const CLIENT_KEEP_CONNECTION_ALIVE: u32 = 935_768_323;
     pub const ON_PLAYER_LANDED: u32 = 1_998_170_713;
     pub const REQUEST_SERVER_EMOJI: u32 = 1_774_681_338;
+    pub const BROADCAST_SIGNAL_FROM_CLIENT: u32 = 1_552_640_099;
 }
+
+/// `server.maxpacketspersecond_rpc_signal`.
+const MAX_SIGNALS_PER_SECOND: u64 = 30;
 
 /// Seen from real clients, decoded by name only and ignored in M1 (no items, held entities,
 /// deployables, trees, missions or Steam inventory); logged once each.
@@ -37,10 +41,6 @@ const IGNORED: &[(u32, &str)] = &[
     (
         3_637_080_058,
         "Server_RequestValidMissionsUpdate (no mission providers)",
-    ),
-    (
-        1_552_640_099,
-        "BroadcastSignalFromClient (held entity signal)",
     ),
     (1_872_774_636, "DoPlace (planner/deployable)"),
     (
@@ -119,6 +119,18 @@ pub fn on_player_rpc(world: &mut World, e: Entity, msg: &RpcMessage) -> Result<b
             let velocity = NetReader::new(&msg.args).f32()?;
             // TODO ApplyFallDamageFromVelocity once there is a health model.
             let _ = velocity;
+        }
+        // port: BaseEntity.BroadcastSignalFromClient — FromOwnerOrMounted; BasePlayer has no filter.
+        ids::BROADCAST_SIGNAL_FROM_CLIENT => {
+            if calls_per_second(world, e, msg.name_id, MAX_SIGNALS_PER_SECOND) {
+                let mut r = NetReader::new(&msg.args);
+                let (signal, arg) = r
+                    .i32()
+                    .and_then(|s| Ok((s, r.string()?)))
+                    .map_err(|_| RpcError::InHandler("BroadcastSignalFromClient"))?;
+                let source = world.get::<Player>(e).map_or(0, |p| p.userid);
+                super::rpc::signal_broadcast(world, e, signal, &arg, source);
+            }
         }
         // RustEmojiLibrary.allServerEmoji is empty without server emoji files: no reply.
         ids::REQUEST_SERVER_EMOJI => {

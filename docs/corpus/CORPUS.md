@@ -11,8 +11,9 @@ Record a vanilla session: `tools/tap-run.ps1 -Seed 12345 -Size 1000 -Save out/m2
 
 | Session | Server / build | Map / save | Player did | Notes |
 |---|---|---|---|---|
-| `2026-10-19-vanilla-gather-realclient` | vanilla staging 25675327 | 1000/12345, M2 save | farmed, built, hit trees and an ore node, picked up hemp, planted seeds; died once and respawned | capcheck 163,255/163,255 exact (6,363 Ticks, 197 client RPCs) |
+| `2026-10-19-vanilla-gather-realclient` | vanilla staging 25675327 | 1000/12345, M2 save | farmed, built, hit trees and an ore node, picked up hemp, planted seeds; died once (bear) and respawned | capcheck 163,255/163,255 exact (6,363 Ticks, 197 client RPCs). `task replay`: ore 23/23 and wood toasts equal vanilla's (felling bonus included; vanilla's extra −50/−200 are craft/upgrade), 0 corrections; rest is crafting/building (M3), bear, NPC |
 | `2026-10-19-ours-gather-realclient` | rsf-server (M2) | 1000/12345, M2 save | same intent | user saw: no tree X markers, no wood from hits, thrown rock despawns, can't plant, odd physics standing on an ore node. Unhandled: `BaseMelee.CLProject`, `BasePlayer.OnProjectileAttack`/`OnProjectileUpdate` (rock throw) |
+| `2026-10-19-ours-gather-realclient-2` | rsf-server (replay fixes) | 1000/12345, M2 save | woke, opened the inventory, ate a mushroom (from the saved player) | client NRE in `ItemModFoodSpoiling` → disconnect at ~2.5 min: restored items lost `instanceData` (fixed: `item::save::load_item`, food `OnItemCreated`) |
 
 Older single-purpose captures (not in this folder): `out/tap/25675327-realclient` (real-client walk,
 capdiff reference), `out/capdiff/realclient.jsonl` (real client on rsf-server, M1).

@@ -1,23 +1,21 @@
 //! `OreResourceEntity` / `StagedResourceEntity`: the hotspot minigame (an `OreHotSpot` entity on
 //! the node's mesh; hitting it chains `gatherScale` up to ×3) and the networked damage stage.
+//! Where hotspots go: `ore_spot`.
 
 use bevy_ecs::prelude::*;
+use rsf_physics::Vec3 as PVec3;
 use rsf_physics::math::unity::{euler, normalized_managed as normalized};
-use rsf_physics::{QueryFilter, Vec3 as PVec3};
 
+pub use super::ore_spot::HotspotOwner;
 use super::invoke::{Invoke, schedule};
+use super::ore_spot::{spawn_bonus_spot, spawn_bonus_spot_on_ray};
 use super::resource::base_on_attacked;
 use crate::combat::effects::run_at;
 use crate::combat::hit::HitInfo;
 use crate::entity::bounds::position;
-use crate::entity::colliders::owner;
 use crate::entity::rpc::{rpc_to_group, vector_arg};
 use crate::entity::tick_history::magnitude;
-use crate::entity::{NetId, NetIndex, Networkable, Transform, kill, spawn};
-use crate::math::Vec3;
-use crate::math::rot::{euler_angles, look_rotation};
-use crate::physics::Physics;
-use crate::sim::SimRng;
+use crate::entity::{NetId, NetIndex, Networkable, Transform, kill};
 use crate::truth::fields::ResourceFields;
 use crate::truth::{PrefabInfo, Prefabs, StringPool};
 
@@ -118,7 +116,7 @@ fn minigame(world: &mut World, e: Entity, info: &mut HitInfo, f: &ResourceFields
     world.entity_mut(e).insert(s);
 }
 
-fn rotation(world: &World, e: Entity) -> rsf_physics::Quat {
+pub(super) fn rotation(world: &World, e: Entity) -> rsf_physics::Quat {
     let r = world
         .get::<Transform>(e)
         .map(|t| t.rotation)
@@ -126,7 +124,7 @@ fn rotation(world: &World, e: Entity) -> rsf_physics::Quat {
     euler(r.x, r.y, r.z)
 }
 
-fn pose(world: &World, e: Entity) -> (PVec3, PVec3) {
+pub(super) fn pose(world: &World, e: Entity) -> (PVec3, PVec3) {
     let q = rotation(world, e);
     (position(world, e).unwrap_or_default(), q.rotate(PVec3::UP))
 }
@@ -171,104 +169,9 @@ pub fn respawn_bonus(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(s);
 }
 
-/// The node's own colliders hit by a ray (`ResourceMeshColliders[0].Raycast`, 15 m).
-fn node_raycast(world: &World, e: Entity, origin: PVec3, dir: PVec3) -> Option<(PVec3, PVec3)> {
-    let id = owner(world.get::<Networkable>(e)?.id);
-    let phys = world.resource::<Physics>();
-    let mut hits = Vec::new();
-    phys.world
-        .raycast_all(origin, dir, 15.0, &QueryFilter::mask(-1), &mut hits);
-    hits.into_iter()
-        .filter(|h| h.owner == id)
-        .min_by(|a, b| a.distance.total_cmp(&b.distance))
-        .map(|h| (h.point, h.normal))
-}
-
-/// `OreHotSpot.owner` (`OreOwner`).
-#[derive(Component, Debug, Clone, Copy)]
-pub struct HotspotOwner(pub Entity);
-
-fn spawn_hotspot(
-    world: &mut World,
-    e: Entity,
-    at: PVec3,
-    normal: PVec3,
-    f: &ResourceFields,
-) -> Option<NetId> {
-    let id = world
-        .resource::<Prefabs>()
-        .id_of(f.bonus_prefab.as_deref()?)?;
-    let rot = euler_angles(look_rotation(normal, PVec3::UP));
-    let h = spawn::spawn_prefab(world, id, at.into(), rot.into(), Vec3::new(1.0, 1.0, 1.0))?;
-    world.entity_mut(h).insert(HotspotOwner(e));
-    world.get::<Networkable>(h).map(|n| n.id)
-}
-
 /// port: OreHotSpot.OnDied — the finish effect.
 pub fn hotspot_died(world: &mut World, h: Entity) {
     fire_finish_effect(world, h);
-}
-
-/// port: OreResourceEntity.SpawnBonusSpotOnRay — on the mesh where the ray meets it, else
-/// `SpawnBonusSpot(lastNodeDir)`.
-fn spawn_bonus_spot_on_ray(
-    world: &mut World,
-    e: Entity,
-    s: &mut OreState,
-    (origin, dir): (PVec3, PVec3),
-    f: &ResourceFields,
-) -> Option<NetId> {
-    f.bonus_prefab.as_ref()?;
-    let dir = normalized(dir);
-    match node_raycast(world, e, origin, dir) {
-        Some((p, n)) => spawn_hotspot(world, e, p - dir * 0.025, n, f),
-        None => spawn_bonus_spot(world, e, s, f),
-    }
-}
-
-/// port: OreResourceEntity.SpawnBonusSpot — the next spot turned sideways from the last
-/// direction around the node (stage-dependent), cast onto the mesh toward its centre. The mesh
-/// bounds centre is the prefab bounds' centre [inferred].
-fn spawn_bonus_spot(
-    world: &mut World,
-    e: Entity,
-    s: &mut OreState,
-    f: &ResourceFields,
-) -> Option<NetId> {
-    f.bonus_prefab.as_ref()?;
-    let (pos, up) = pose(world, e);
-    let rot = rotation(world, e);
-    let center = prefab(world, e)
-        .and_then(|p| p.bounds)
-        .map_or(PVec3::ZERO, |b| b.center);
-    let world_center = pos + rot.rotate(center);
-    let start = if s.last_node_dir == PVec3::ZERO {
-        let h = if f.height_offset != 0.0 {
-            f.height_offset
-        } else {
-            0.5
-        };
-        let a = world
-            .resource_mut::<SimRng>()
-            .range(0.0, std::f32::consts::TAU);
-        let dir = rot.rotate(rsf_physics::v3(a.cos(), 0.0, a.sin()));
-        s.last_node_dir = dir;
-        pos + up * (center.y + h) + normalized(dir) * 5.0
-    } else {
-        let side = s.last_node_dir.cross(PVec3::UP);
-        let (amount, sign, lift) = {
-            let mut rng = world.resource_mut::<SimRng>();
-            let amount = rng.range(0.25, 0.5) + s.stage as f32 * 0.25;
-            let sign = if rng.range_int(0, 2) == 0 { -1.0 } else { 1.0 };
-            (amount, sign, rng.range(1.0, 1.5))
-        };
-        s.last_node_dir = normalized(s.last_node_dir + side * (amount * sign));
-        pos + rot.rotate(s.last_node_dir) * 2.0 + up * (center.y + lift)
-    };
-    s.bonuses_spawned += 1;
-    let dir = normalized(world_center - start);
-    let (p, n) = node_raycast(world, e, start, dir)?;
-    spawn_hotspot(world, e, p - dir * 0.025, n, f)
 }
 
 /// port: OreResourceEntity.FinishBonusAssigned (the dispenser's SendMessage)
