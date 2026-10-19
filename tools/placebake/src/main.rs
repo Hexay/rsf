@@ -1,0 +1,174 @@
+//! placebake: the placement attributes of every construction prefab that the truth dump's
+//! `building.json` does not carry — SocketMods per socket, DeployVolumes, BuildingProximity,
+//! DeployShell, Deployable and the root entity's layer/grounded — read from a build's bundles, as
+//! `out/building/<build>/placement.json`. Format and use: docs/server/BUILDING.md.
+//!
+//! ```text
+//! placebake --bundles <install>/Bundles --building out/truth/<build>/building.json --out FILE
+//! ```
+
+mod json;
+mod walk;
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use rsf_assets::{Library, Resolver, catalog};
+use serde_json::{Value as Json, json};
+
+use json::Cx;
+use walk::{Node, Pose, subtree, walk};
+
+const SOCKETS: &[&str] = &[
+    "ConstructionSocket",
+    "ConstructionSocket_Elevator",
+    "CornerSocket",
+    "NeighbourSocket",
+    "Socket_BoatBuildingNetting",
+    "Socket_Free",
+    "Socket_Free_Snappable",
+    "Socket_Specific",
+    "Socket_Specific_Female",
+    "Socket_Terrain",
+    "StabilitySocket",
+];
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("placebake: {e}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn flag(args: &[String], name: &str) -> Result<String, String> {
+    let i = args
+        .iter()
+        .position(|a| a == name)
+        .ok_or(format!("{name} is required"))?;
+    args.get(i + 1).cloned().ok_or(format!("{name} needs a value"))
+}
+
+fn run() -> Result<(), String> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let bundles = PathBuf::from(flag(&args, "--bundles")?);
+    let building = flag(&args, "--building")?;
+    let out = PathBuf::from(flag(&args, "--out")?);
+    let text = std::fs::read_to_string(&building).map_err(|e| format!("{building}: {e}"))?;
+    let truth: Json = serde_json::from_str(&text).map_err(|e| format!("{building}: {e}"))?;
+    let lib = Library::open_dir(&bundles).map_err(|e| format!("{}: {e}", bundles.display()))?;
+    let res = Resolver::new(&lib);
+    let cat = catalog::build(&res);
+    let cx = Cx {
+        res: &res,
+        cat: &cat,
+    };
+    let mut prefabs = Vec::new();
+    let mut missing = Vec::new();
+    let mut failed = Vec::new();
+    for c in truth["constructions"].as_array().into_iter().flatten() {
+        let path = c["$prefab"].as_str().unwrap_or_default().to_ascii_lowercase();
+        let id = c["$prefabID"].as_u64().unwrap_or_default();
+        let Some(root) = cat.find(&path) else {
+            missing.push(path);
+            continue;
+        };
+        match walk(&res, root) {
+            Ok(nodes) => prefabs.push(prefab(&cx, &path, id, &nodes)),
+            // RectTransform-rooted UI prefabs (signs, frames) do not decode as a Transform.
+            Err(e) => failed.push(format!("{path}: {e}")),
+        }
+    }
+    let doc = json!({ "bundles": bundles.display().to_string(), "prefabs": prefabs });
+    if let Some(dir) = out.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    }
+    let body = serde_json::to_string_pretty(&doc).map_err(|e| e.to_string())?;
+    std::fs::write(&out, body).map_err(|e| format!("{}: {e}", out.display()))?;
+    println!(
+        "placebake: {} prefabs, {} not in the bundles {:?}, {} unreadable {:?} -> {}",
+        prefabs.len(),
+        missing.len(),
+        missing,
+        failed.len(),
+        failed,
+        out.display()
+    );
+    Ok(())
+}
+
+fn pose(p: &Pose) -> Json {
+    json!({ "pos": p.pos, "rot": p.rot })
+}
+
+fn attr(cx: &Cx<'_, '_>, ty: &str, node: &Node<'_>, at: rsf_assets::Located<'_>) -> Json {
+    let mut j = pose(&node.pose);
+    j["local"] = pose(&node.local);
+    j["type"] = json!(ty);
+    j["fields"] = cx.fields(at);
+    j
+}
+
+fn prefab(cx: &Cx<'_, '_>, path: &str, id: u64, nodes: &[Node<'_>]) -> Json {
+    let mut sockets = Vec::new();
+    let mut volumes = Vec::new();
+    let mut proximities = Vec::new();
+    let mut shell = Json::Null;
+    let mut deployable = Json::Null;
+    let mut entity = Json::Null;
+    for (i, n) in nodes.iter().enumerate() {
+        for (ty, at) in &n.behaviours {
+            let ty = ty.as_str();
+            if SOCKETS.contains(&ty) {
+                let mut s = attr(cx, ty, n, *at);
+                s["mods"] = json!(socket_mods(cx, nodes, i));
+                sockets.push(s);
+            } else if ty.starts_with("DeployVolume") {
+                volumes.push(attr(cx, ty, n, *at));
+            } else if ty == "BuildingProximity" {
+                proximities.push(pose(&n.pose));
+            } else if ty == "DeployShell" {
+                shell = cx.fields(*at);
+            } else if ty == "Deployable" {
+                deployable = cx.fields(*at);
+            } else if i == 0 && entity.is_null() {
+                let f = cx.fields(*at);
+                if f.get("prefabID").is_some() {
+                    entity = json!({ "type": ty, "layer": n.layer, "grounded": f["grounded"], "bounds": f["bounds"] });
+                }
+            }
+        }
+    }
+    json!({
+        "path": path, "prefabID": id, "entity": entity, "sockets": sockets, "volumes": volumes,
+        "proximities": proximities, "shell": shell, "deployable": deployable,
+    })
+}
+
+/// `Socket_Base.socketMods` (`GetComponentsInChildren<SocketMod>`), each with the index of the
+/// `SocketMod_Grouping` on its parent GameObject (`SocketMod.SocketGrouping`), if any.
+fn socket_mods(cx: &Cx<'_, '_>, nodes: &[Node<'_>], socket: usize) -> Vec<Json> {
+    let mut mods: Vec<Json> = Vec::new();
+    let mut grouping_at: Vec<(usize, usize)> = Vec::new();
+    for j in subtree(nodes, socket) {
+        let n = &nodes[j];
+        for (ty, at) in &n.behaviours {
+            if !ty.starts_with("SocketMod") {
+                continue;
+            }
+            let mut m = attr(cx, ty, n, *at);
+            let group = n
+                .parent
+                .and_then(|p| grouping_at.iter().find(|(node, _)| *node == p))
+                .map(|(_, index)| *index);
+            m["grouping"] = json!(group);
+            if ty == "SocketMod_Grouping" {
+                grouping_at.push((j, mods.len()));
+            }
+            mods.push(m);
+        }
+    }
+    mods
+}
