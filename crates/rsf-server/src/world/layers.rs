@@ -62,6 +62,26 @@ impl TopologyMap {
     pub fn topology(&self, norm_x: f32, norm_z: f32) -> i32 {
         self.topology_at(index(self.res, norm_x), index(self.res, norm_z))
     }
+
+    /// port: TerrainTopologyMapJobUtil.GetTopologyRadius — every texel within `radius`, where
+    /// the distance is in texels but compared against metres squared (vanilla's).
+    pub fn topology_radius(&self, norm_x: f32, norm_z: f32, one_over_size: f32, radius: f32) -> i32 {
+        let n = one_over_size * radius;
+        let (xm, zm) = (index(self.res, norm_x), index(self.res, norm_z));
+        let (x0, x1) = (index(self.res, norm_x - n), index(self.res, norm_x + n));
+        let (z0, z1) = (index(self.res, norm_z - n), index(self.res, norm_z + n));
+        let mut out = 0;
+        for z in z0..=z1 {
+            let dz = z as i32 - zm as i32;
+            for x in x0..=x1 {
+                let dx = x as i32 - xm as i32;
+                if ((dx * dx + dz * dz) as f32) <= radius * radius {
+                    out |= self.topology_at(x, z);
+                }
+            }
+        }
+        out
+    }
 }
 
 #[derive(Debug, Clone)]

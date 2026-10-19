@@ -136,7 +136,11 @@ fn prefab(cx: &Cx<'_, '_>, path: &str, id: u64, nodes: &[Node<'_>]) -> Json {
             } else if i == 0 && entity.is_null() {
                 let f = cx.fields(*at);
                 if f.get("prefabID").is_some() {
-                    entity = json!({ "type": ty, "layer": n.layer, "grounded": f["grounded"], "bounds": f["bounds"] });
+                    entity = json!({
+                        "type": ty, "layer": n.layer, "grounded": f["grounded"], "bounds": f["bounds"],
+                        "canBeDemolished": f["canBeDemolished"], "canNpcOpen": f["canNpcOpen"],
+                        "canHandOpen": f["canHandOpen"], "isSecurityDoor": f["isSecurityDoor"],
+                    });
                 }
             }
         }

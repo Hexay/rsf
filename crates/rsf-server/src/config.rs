@@ -7,6 +7,9 @@ use std::time::Duration;
 
 use bevy_ecs::prelude::Resource;
 
+/// `rsf.building`'s default: placebake's output for the staging build.
+pub const DEFAULT_BUILDING: &str = "out/building/25675327/placement.json";
+
 #[derive(Resource, Debug, Clone)]
 pub struct ServerConfig {
     /// `server.ip` + `server.port` (0.0.0.0:28015).
@@ -57,6 +60,9 @@ pub struct ServerConfig {
     /// `rsf.colliders <path>` (`out/physics/25675327/colliders.bin`, `task physics:bake`): prefab
     /// colliders; `none` runs on the terrain alone.
     pub colliders: Option<PathBuf>,
+    /// `rsf.building <path>` (`out/building/25675327/placement.json`, `task building:bake`):
+    /// construction placement data; `none`, or a missing default file, disables building.
+    pub building: Option<PathBuf>,
     /// `rsf.moderators id,id,…`: SteamIDs with auth level 1 (vanilla's users.cfg `moderatorid`).
     pub moderators: Vec<u64>,
     /// `server.stability` and the `stability.*` convars.
@@ -89,6 +95,7 @@ impl ServerConfig {
             save: None,
             truth: PathBuf::from("out/truth/25675327"),
             colliders: Some(PathBuf::from("out/physics/25675327/colliders.bin")),
+            building: Some(PathBuf::from(DEFAULT_BUILDING)),
             moderators: Vec::new(),
             stability: Default::default(),
         }
@@ -149,6 +156,9 @@ impl ServerConfig {
                 }
                 "rsf.colliders" => {
                     cfg.colliders = (!value.eq_ignore_ascii_case("none")).then(|| value.into())
+                }
+                "rsf.building" => {
+                    cfg.building = (!value.eq_ignore_ascii_case("none")).then(|| value.into())
                 }
                 k if crate::stability::StabilityConvars::owns(k) => {
                     cfg.stability.set(k, &value).map_err(|e| bad(&e))?

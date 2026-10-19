@@ -95,6 +95,21 @@ impl Terrain {
         (self.position.y as f64 + h01 as f64 * SIZE_Y as f64) as f32
     }
 
+    /// port: TerrainMeta.SampleTerrainMeshHeight — the TerrainCollider's ("terrain" layer)
+    /// interpolated height, not the HeightMap's.
+    pub fn mesh_height(&self, x: f32, z: f32) -> f32 {
+        self.collider
+            .interpolated_height(self.normalize_x(x), self.normalize_z(z))
+    }
+
+    /// `TerrainMeta.OutOfBounds` (x/z outside the terrain square).
+    pub fn out_of_bounds(&self, x: f32, z: f32) -> bool {
+        x < self.position.x
+            || z < self.position.z
+            || x > self.position.x + self.size
+            || z > self.position.z + self.size
+    }
+
     /// port: TerrainHeightMap.GetNormal(Vector3) (TerrainHeightMap.cs:570) → HeightMapData.GetNormal.
     pub fn normal(&self, x: f32, z: f32) -> Vec3 {
         let last = self.res - 1;

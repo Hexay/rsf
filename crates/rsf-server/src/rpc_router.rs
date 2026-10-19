@@ -56,6 +56,13 @@ fn on_gameplay_rpc(
                 .map_err(|_| RpcError::InHandler("PlayerAttack"))?;
             Ok(true)
         }
+        crate::building::planner::DO_PLACE
+            if world.get::<crate::entity::held::Held>(target).is_some() =>
+        {
+            crate::building::planner::do_place(world, player, target, &msg.args)
+                .map_err(|_| RpcError::InHandler("DoPlace"))?;
+            Ok(true)
+        }
         pickup::PICKUP => Ok(pickup::on_pickup(world, player, target)),
         panel::RPC_OPEN_LOOT => Ok(panel::rpc_open_loot(world, player, target)),
         _ => Ok(false),

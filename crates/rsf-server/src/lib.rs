@@ -7,6 +7,7 @@
 //! `sim` assembles the World and schedules; `runtime` wires threads and channels.
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
+pub mod building;
 pub mod combat;
 pub mod config;
 pub mod conn;
