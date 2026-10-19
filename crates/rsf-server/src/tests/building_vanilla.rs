@@ -44,7 +44,10 @@ fn site(spawn: [f32; 3]) -> Builder {
         physics: Some(crate::physics::load(&parsed, Some(&colliders)).unwrap()),
         layers: crate::world::layers::TerrainLayers::from_map(&parsed).ok(),
         spawns: Some(crate::truth::spawns::SpawnPopulations::from_json(&spawns).unwrap()),
-        save: Some(crate::world::sav::load(&path("RSF_SAVE", "out/m2/proceduralmap.1000.12345.289.sav")).unwrap()),
+        save: Some(
+            crate::world::sav::load(&path("RSF_SAVE", "out/m2/proceduralmap.1000.12345.289.sav"))
+                .unwrap(),
+        ),
         truth,
         ..Default::default()
     };
@@ -77,29 +80,66 @@ fn foundation_doplace_matches_vanilla() {
         v3(-0.8441651, -0.13870597, 0.5178281),
     );
     let ps = b.place(held, &msg);
-    let snap = snapshot(&ps, FOUNDATION).unwrap_or_else(|| panic!("no foundation: {:?}", commands(&ps)));
+    let snap =
+        snapshot(&ps, FOUNDATION).unwrap_or_else(|| panic!("no foundation: {:?}", commands(&ps)));
     let be = snap.base_entity.as_deref().unwrap();
-    assert!(close(be.pos.x, -184.62048, 1e-4) && close(be.pos.y, 25.73119, 1e-4) && close(be.pos.z, 31.595823, 1e-4), "{:?}", be.pos);
-    assert!(close(be.rot.x, 0.0, 1e-3) && close(be.rot.y, 301.5258, 1e-3) && close(be.rot.z, 0.0, 1e-3), "{:?}", be.rot);
+    assert!(
+        close(be.pos.x, -184.62048, 1e-4)
+            && close(be.pos.y, 25.73119, 1e-4)
+            && close(be.pos.z, 31.595823, 1e-4),
+        "{:?}",
+        be.pos
+    );
+    assert!(
+        close(be.rot.x, 0.0, 1e-3) && close(be.rot.y, 301.5258, 1e-3) && close(be.rot.z, 0.0, 1e-3),
+        "{:?}",
+        be.rot
+    );
     assert_eq!(be.flags, 256);
     assert_eq!(snap.base_combat.as_deref().unwrap().health, 10.0);
     assert_eq!(snap.building_block.as_deref().unwrap().grade, 0);
     assert_eq!(snap.decay_entity.as_deref().unwrap().building_id, 1);
-    assert!(commands(&ps).contains(&"note.inv \"-151838493\" \"-50\"".to_owned()), "{:?}", commands(&ps));
+    assert!(
+        commands(&ps).contains(&"note.inv \"-151838493\" \"-50\"".to_owned()),
+        "{:?}",
+        commands(&ps)
+    );
     assert_eq!(b.amount(WOOD), 430);
 }
 
 /// A seed's Socket_Free pose: the terrain normal, rolled by the aim (`blendAimAngle`).
-fn seed(spawn: [f32; 3], pos: [f32; 3], normal: [f32; 3], origin: [f32; 3], dir: [f32; 3], rot: [f32; 3]) {
+fn seed(
+    spawn: [f32; 3],
+    pos: [f32; 3],
+    normal: [f32; 3],
+    origin: [f32; 3],
+    dir: [f32; 3],
+    rot: [f32; 3],
+) {
     let mut b = site(spawn);
     let held = b.hold("seed.hemp");
     let a = |v: [f32; 3]| v3(v[0], v[1], v[2]);
-    let ps = b.place(held, &on_terrain(HEMP, a(pos), a(normal), a(origin), a(dir)));
+    let ps = b.place(
+        held,
+        &on_terrain(HEMP, a(pos), a(normal), a(origin), a(dir)),
+    );
     let snap = snapshot(&ps, HEMP).unwrap_or_else(|| panic!("no hemp: {:?}", commands(&ps)));
     let be = snap.base_entity.as_deref().unwrap();
-    assert!(close(be.pos.x, pos[0], 1e-4) && close(be.pos.y, pos[1], 1e-4) && close(be.pos.z, pos[2], 1e-4), "{:?}", be.pos);
+    assert!(
+        close(be.pos.x, pos[0], 1e-4)
+            && close(be.pos.y, pos[1], 1e-4)
+            && close(be.pos.z, pos[2], 1e-4),
+        "{:?}",
+        be.pos
+    );
     let wrap = |d: f32| (d - 360.0 * (d / 360.0).round()).abs();
-    assert!(wrap(be.rot.x - rot[0]) < 1e-2 && wrap(be.rot.y - rot[1]) < 1e-2 && wrap(be.rot.z - rot[2]) < 1e-2, "{:?} vs {rot:?}", be.rot);
+    assert!(
+        wrap(be.rot.x - rot[0]) < 1e-2
+            && wrap(be.rot.y - rot[1]) < 1e-2
+            && wrap(be.rot.z - rot[2]) < 1e-2,
+        "{:?} vs {rot:?}",
+        be.rot
+    );
     assert_eq!(snap.base_combat.as_deref().unwrap().health, 10.0);
     assert!(snap.growable_entity.is_some());
     assert!(b.spawned(HEMP).len() == 1);

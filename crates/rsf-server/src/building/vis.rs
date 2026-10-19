@@ -41,7 +41,13 @@ pub fn entity_of(world: &World, owner: u64) -> Option<Entity> {
 
 /// port: Vis.Entities(position, radius, list, layerMask) — distinct owners of the colliders a
 /// sphere overlaps.
-pub fn entities(world: &World, phys: &Physics, center: Vec3, radius: f32, mask: i32) -> Vec<Entity> {
+pub fn entities(
+    world: &World,
+    phys: &Physics,
+    center: Vec3,
+    radius: f32,
+    mask: i32,
+) -> Vec<Entity> {
     let mut out = Vec::new();
     for h in colliders(phys, &Volume::Sphere { center, radius }, mask) {
         if let Some(e) = entity_of(world, h.owner)

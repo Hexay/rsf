@@ -103,6 +103,7 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers, lo
     if !loaded_save {
         run(world, true);
     }
+    crate::gather::pins::SpawnPins::spawn_world_entities(world);
 }
 
 /// port: ResourceEntity/BushEntity.InitShared for restored ones — the decor scale.

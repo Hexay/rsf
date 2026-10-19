@@ -33,7 +33,14 @@ pub fn construction_socket_is_outside(cx: &Cx, pos: Vec3, tr: Quat) -> bool {
     DIRS.iter().any(|&d| {
         let v = tr.rotate(d);
         let origin = pos + v * num;
-        raycast(cx, origin, -v, num - 0.5, rsf_physics::layers::mask::CONSTRUCTION).is_none()
+        raycast(
+            cx,
+            origin,
+            -v,
+            num - 0.5,
+            rsf_physics::layers::mask::CONSTRUCTION,
+        )
+        .is_none()
     })
 }
 

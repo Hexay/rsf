@@ -77,9 +77,19 @@ pub struct ConstructionGrade {
 /// One `DeployVolume` subclass with its pose.
 #[derive(Debug, Clone, PartialEq)]
 pub enum VolumeShape {
-    Obb { center: Vec3, size: Vec3 },
-    Sphere { center: Vec3, radius: f32 },
-    Capsule { center: Vec3, radius: f32, height: f32 },
+    Obb {
+        center: Vec3,
+        size: Vec3,
+    },
+    Sphere {
+        center: Vec3,
+        radius: f32,
+    },
+    Capsule {
+        center: Vec3,
+        radius: f32,
+        height: f32,
+    },
     /// `DeployVolumeEntityBounds`: the root entity's bounds.
     EntityBounds,
     /// `DeployVolumeEntityBoundsReverse`: other entities' volumes against our bounds.

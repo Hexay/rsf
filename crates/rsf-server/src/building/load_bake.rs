@@ -1,81 +1,14 @@
 //! placement.json (tools/placebake) → sockets with their mods, deploy volumes, proximities,
 //! deployable, root entity facts. Fields are the type tree's names; bools arrive as 0/1.
 
-use rsf_physics::{Quat, Vec3, quat, v3};
+use rsf_physics::Vec3;
 use serde_json::Value as Json;
 
-use super::defs::{Bounds, DeployVolume, Deployable, VolumeShape};
+use super::defs::{DeployVolume, Deployable, VolumeShape};
+use super::json::{bool_of, bounds_of, f32_of, i32_of, mask, pose, prefab_ids, str_of, vec3_of};
 use super::socket_def::{
     ConstructionSocketDef, FreeDef, ModKind, Socket, SocketKind, SocketModDef,
 };
-
-pub fn f32_of(j: &Json, key: &str) -> f32 {
-    j.get(key).and_then(Json::as_f64).unwrap_or(0.0) as f32
-}
-
-pub fn i32_of(j: &Json, key: &str) -> i32 {
-    j.get(key).and_then(Json::as_i64).unwrap_or(0) as i32
-}
-
-pub fn bool_of(j: &Json, key: &str) -> bool {
-    match j.get(key) {
-        Some(Json::Bool(b)) => *b,
-        Some(v) => v.as_i64().is_some_and(|i| i != 0),
-        None => false,
-    }
-}
-
-pub fn str_of(j: &Json, key: &str) -> String {
-    j.get(key)
-        .and_then(Json::as_str)
-        .unwrap_or_default()
-        .to_owned()
-}
-
-/// `{x,y,z}`.
-pub fn vec3_of(j: &Json, key: &str) -> Vec3 {
-    let o = j.get(key).unwrap_or(&Json::Null);
-    v3(f32_of(o, "x"), f32_of(o, "y"), f32_of(o, "z"))
-}
-
-fn arr(j: &Json, key: &str) -> Vec<f32> {
-    j.get(key)
-        .and_then(Json::as_array)
-        .map(|a| a.iter().map(|v| v.as_f64().unwrap_or(0.0) as f32).collect())
-        .unwrap_or_default()
-}
-
-/// A placebake pose `{pos:[x,y,z], rot:[x,y,z,w]}` (or `local`).
-fn pose(j: &Json) -> (Vec3, Quat) {
-    let p = arr(j, "pos");
-    let r = arr(j, "rot");
-    let p = if p.len() == 3 { v3(p[0], p[1], p[2]) } else { Vec3::ZERO };
-    let r = if r.len() == 4 {
-        quat(r[0], r[1], r[2], r[3])
-    } else {
-        Quat::IDENTITY
-    };
-    (p, r)
-}
-
-/// `Bounds` serialized as `{m_Center, m_Extent}`.
-pub fn bounds_of(j: &Json) -> Bounds {
-    Bounds {
-        center: vec3_of(j, "m_Center"),
-        extents: vec3_of(j, "m_Extent"),
-    }
-}
-
-fn mask(j: &Json, key: &str) -> i32 {
-    j.get(key).map_or(0, |m| i32_of(m, "m_Bits"))
-}
-
-fn prefab_ids(j: &Json, key: &str) -> Vec<u32> {
-    j.get(key)
-        .and_then(Json::as_array)
-        .map(|a| a.iter().filter_map(Json::as_u64).map(|v| v as u32).collect())
-        .unwrap_or_default()
-}
 
 fn construction_socket(f: &Json) -> ConstructionSocketDef {
     ConstructionSocketDef {
@@ -123,7 +56,12 @@ fn socket_kind(ty: &str, f: &Json) -> Option<SocketKind> {
             allowed_male_sockets: f
                 .get("allowedMaleSockets")
                 .and_then(Json::as_array)
-                .map(|a| a.iter().filter_map(Json::as_str).map(str::to_owned).collect())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(Json::as_str)
+                        .map(str::to_owned)
+                        .collect()
+                })
                 .unwrap_or_default(),
             parent_to_bone: bool_of(f, "parentToBone"),
             bone_name: str_of(f, "boneName"),
@@ -282,7 +220,12 @@ pub fn volume(j: &Json) -> Option<DeployVolume> {
                 a.iter()
                     .map(|g| {
                         g.as_array()
-                            .map(|l| l.iter().filter_map(Json::as_u64).map(|v| v as u32).collect())
+                            .map(|l| {
+                                l.iter()
+                                    .filter_map(Json::as_u64)
+                                    .map(|v| v as u32)
+                                    .collect()
+                            })
                             .unwrap_or_default()
                     })
                     .collect()

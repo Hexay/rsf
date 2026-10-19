@@ -8,7 +8,10 @@ use bevy_ecs::prelude::*;
 /// `Translate.Phrase` (token, English).
 pub type Phrase = (&'static str, &'static str);
 
-pub const NO_PERMISSION: Phrase = ("error_buildpermission", "You don't have permission to build here");
+pub const NO_PERMISSION: Phrase = (
+    "error_buildpermission",
+    "You don't have permission to build here",
+);
 pub const THROUGH_ROCK: Phrase = ("error_throughrock", "Placing through rock");
 pub const THROUGH_WALLS: Phrase = ("error_throughwalls", "Placing through walls");
 pub const INSIDE_OBJECTS: Phrase = ("error_insideobjects", "Can't deploy inside objects");
@@ -17,17 +20,33 @@ pub const TOO_FAR_AWAY: Phrase = ("error_toofar", "Too far away");
 pub const TOO_CLOSE_TO: Phrase = ("error_toocloseto", "Too close to {0}");
 pub const NOT_ENOUGH_SPACE: Phrase = ("error_notenoughspace", "Not enough space");
 pub const NOT_STABLE_ENOUGH: Phrase = ("error_notstableenough", "Not stable enough");
-pub const MUST_PLACE_ON_CONSTRUCTION: Phrase = ("error_wantsconstruction", "Must be placed on a construction");
-pub const CANT_PLACE_ON_CONSTRUCTION: Phrase = ("error_doesnotwantconstruction", "Cannot be placed on constructions");
-pub const CANT_PLACE_ON_MONUMENT: Phrase = ("error_cantplaceonmonument", "Cannot be placed on monument");
+pub const MUST_PLACE_ON_CONSTRUCTION: Phrase = (
+    "error_wantsconstruction",
+    "Must be placed on a construction",
+);
+pub const CANT_PLACE_ON_CONSTRUCTION: Phrase = (
+    "error_doesnotwantconstruction",
+    "Cannot be placed on constructions",
+);
+pub const CANT_PLACE_ON_MONUMENT: Phrase =
+    ("error_cantplaceonmonument", "Cannot be placed on monument");
 pub const NOT_IN_TERRAIN: Phrase = ("error_notinterrain", "Not in terrain");
-pub const INVALID_AREA_VEHICLE_LARGE: Phrase = ("error_invalidarea_vehiclelarge", "Cannot deploy near a large vehicle");
+pub const INVALID_AREA_VEHICLE_LARGE: Phrase = (
+    "error_invalidarea_vehiclelarge",
+    "Cannot deploy near a large vehicle",
+);
 pub const INVALID_ANGLE: Phrase = ("error_invalidangle", "Invalid angle");
 pub const INVALID_ENTITY: Phrase = ("error_invalidentitycheck", "Invalid entity");
 pub const WANTS_WATER: Phrase = ("error_inwater_wants", "Must be placed in water");
-pub const WANTS_WATER_BODY: Phrase = ("error_inwater_wants_body", "Must be placed in a body of water");
+pub const WANTS_WATER_BODY: Phrase = (
+    "error_inwater_wants_body",
+    "Must be placed in a body of water",
+);
 pub const IN_WATER: Phrase = ("error_inwater", "Can't be placed in water");
-pub const COULDNT_FIND_CONSTRUCTION: Phrase = ("error_counlndfindconstruction", "Couldn't find construction");
+pub const COULDNT_FIND_CONSTRUCTION: Phrase = (
+    "error_counlndfindconstruction",
+    "Couldn't find construction",
+);
 pub const COULDNT_FIND_ENTITY: Phrase = ("error_counlndfindentity", "Couldn't find entity");
 pub const COULDNT_FIND_SOCKET: Phrase = ("error_counlndfindsocket", "Couldn't find socket");
 pub const ANTIHACK_WITH_REASON: Phrase = ("error_antihack_reason", "Anti hack! ({0})");
@@ -39,8 +58,14 @@ pub const SOCKET_OCCUPIED: Phrase = ("error_sockectoccupied", "Target socket is 
 pub const SOCKET_NOT_FEMALE: Phrase = ("error_socketnotfemale", "Target socket is not female");
 pub const WANTS_INSIDE: Phrase = ("error_wantsinside", "Must be placed inside your base");
 pub const WANTS_OUTSIDE: Phrase = ("error_wantsoutside", "Can't be placed inside a base");
-pub const MUST_PLACE_ON_NETTING: Phrase = ("error_placement_needs_netting", "Must be placed on boat building netting");
-pub const CANT_PLACE_ON_NETTING: Phrase = ("error_placement_no_netting", "Can't be placed on boat building netting");
+pub const MUST_PLACE_ON_NETTING: Phrase = (
+    "error_placement_needs_netting",
+    "Must be placed on boat building netting",
+);
+pub const CANT_PLACE_ON_NETTING: Phrase = (
+    "error_placement_no_netting",
+    "Can't be placed on boat building netting",
+);
 
 /// `GameTip.Styles.Error`.
 pub const STYLE_ERROR: i32 = 5;

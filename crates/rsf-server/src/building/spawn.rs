@@ -7,9 +7,7 @@ use std::sync::Arc;
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3};
 
-use super::block::{
-    Block, DEMOLISH_SECONDS, Decay, Extra, Placed, ROTATE_SECONDS, flags,
-};
+use super::block::{Block, DEMOLISH_SECONDS, Decay, Extra, Placed, ROTATE_SECONDS, flags};
 use super::defs::Construction;
 use super::geom::euler_angles;
 use super::growable::{Growable, from_instance_data};
@@ -58,7 +56,10 @@ fn add_skin_colliders(world: &mut World, e: Entity, c: &Construction, grade: i32
         owner(net.id),
         &mut parts,
     );
-    let mut handles: Vec<_> = parts.into_iter().map(|p| phys.world.add_dynamic(p)).collect();
+    let mut handles: Vec<_> = parts
+        .into_iter()
+        .map(|p| phys.world.add_dynamic(p))
+        .collect();
     if handles.is_empty() {
         return;
     }
@@ -70,7 +71,10 @@ fn add_skin_colliders(world: &mut World, e: Entity, c: &Construction, grade: i32
 }
 
 fn is(world: &World, prefab: u32, t: &str) -> bool {
-    world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is(t))
+    world
+        .resource::<Prefabs>()
+        .get(prefab)
+        .is_some_and(|p| p.is(t))
 }
 
 /// port: Planner.SpawnConstruction (+ Construction.CreateConstruction's AttachToBuilding and
@@ -144,6 +148,10 @@ pub fn spawn_construction(
         world.entity_mut(e).insert(g);
     }
     crate::lifecycle::server_init(world, e);
+    if decay {
+        // port: DecayEntity.ServerInit — `CheckMerge` now that the links exist.
+        super::manager::check_merge(world, e);
+    }
     // After ServerInit: hurt's would clamp a block's grade health to the prefab's start health.
     init_health(world, e, c, block, b.condition);
     crate::entity::network::send_network_update_immediate(world, e);
@@ -154,19 +162,33 @@ pub fn spawn_construction(
     if world.get::<crate::stability::Stability>(e).is_some() {
         crate::stability::update_surrounding_entities(world, e);
     }
-    if let Some(data) = b.instance_data.filter(|_| c.deployable.as_ref().is_some_and(|d| d.wants_instance_data))
+    if let Some(data) = b
+        .instance_data
+        .filter(|_| c.deployable.as_ref().is_some_and(|d| d.wants_instance_data))
         && world.get::<Growable>(e).is_some()
     {
-        world.entity_mut(e).insert((from_instance_data(data), crate::entity::NetworkDirty));
+        world
+            .entity_mut(e)
+            .insert((from_instance_data(data), crate::entity::NetworkDirty));
     }
     Some(e)
 }
 
 /// `BaseCombatEntity.InitializeHealth(max × condition, StartMaxHealth)`: a block's grade health,
 /// a growable's 10 (its `ServerInit`), else the prefab's start health; mirrored into the network form.
-fn init_health(world: &mut World, e: Entity, c: &Construction, block: Option<Block>, condition: Option<f32>) {
+fn init_health(
+    world: &mut World,
+    e: Entity,
+    c: &Construction,
+    block: Option<Block>,
+    condition: Option<f32>,
+) {
     let prefab = c.prefab_id;
-    let start = world.resource::<Prefabs>().get(prefab).and_then(|p| p.start_health).unwrap_or(0.0);
+    let start = world
+        .resource::<Prefabs>()
+        .get(prefab)
+        .and_then(|p| p.start_health)
+        .unwrap_or(0.0);
     let max = match block {
         Some(bl) => c.grade(bl.grade, bl.skin).map_or(0.0, |g| g.max_health),
         None => start,

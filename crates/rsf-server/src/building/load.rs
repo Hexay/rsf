@@ -9,9 +9,8 @@ use rsf_physics::{Vec3, v3};
 use serde_json::Value as Json;
 
 use super::defs::{BuildingDefs, Construction, ConstructionGrade, Cost, GradeAsset, grade};
-use super::load_bake::{
-    bool_of, bounds_of, deployable, f32_of, position, socket, str_of, vec3_of, volume,
-};
+use super::json::{bool_of, bounds_of, f32_of, str_of, vec3_of};
+use super::load_bake::{deployable, position, socket, volume};
 use crate::Error;
 use crate::truth::ItemDefinitions;
 
@@ -30,22 +29,36 @@ pub fn load(
             )
         })
     };
-    let mut defs = parse(&read(&truth.join("building.json"))?, &read(placement)?, items)?;
+    let mut defs = parse(
+        &read(&truth.join("building.json"))?,
+        &read(placement)?,
+        items,
+    )?;
     defs.item_deployables = item_deployables(&read(&truth.join("items.json"))?, prefabs)?;
     Ok(defs)
 }
 
 /// `rsf.building`: the defs, or none (with a warning) when the default file was never baked.
-pub fn from_config(cfg: &crate::config::ServerConfig, truth: &crate::truth::Truth) -> Result<BuildingDefs, Error> {
+pub fn from_config(
+    cfg: &crate::config::ServerConfig,
+    truth: &crate::truth::Truth,
+) -> Result<BuildingDefs, Error> {
     let Some(path) = cfg.building.as_deref() else {
         return Ok(BuildingDefs::default());
     };
     if !path.exists() && path == Path::new(crate::config::DEFAULT_BUILDING) {
-        tracing::warn!("building: {} missing (task building:bake) — no construction can be placed", path.display());
+        tracing::warn!(
+            "building: {} missing (task building:bake) — no construction can be placed",
+            path.display()
+        );
         return Ok(BuildingDefs::default());
     }
     let defs = load(&cfg.truth, path, &truth.items, &truth.prefabs)?;
-    tracing::info!("building {}: {} constructions", path.display(), defs.constructions.len());
+    tracing::info!(
+        "building {}: {} constructions",
+        path.display(),
+        defs.constructions.len()
+    );
     Ok(defs)
 }
 
@@ -88,7 +101,10 @@ fn vec3_list(j: Option<&Json>) -> Vec<Vec3> {
 fn construction(c: &Json, bake: Option<&Json>, items: &ItemDefinitions) -> Construction {
     let mut out = Construction {
         prefab_id: c["$prefabID"].as_u64().unwrap_or(0) as u32,
-        path: c["$prefab"].as_str().unwrap_or_default().to_ascii_lowercase(),
+        path: c["$prefab"]
+            .as_str()
+            .unwrap_or_default()
+            .to_ascii_lowercase(),
         name: c["info"]["name"].as_str().unwrap_or_default().to_owned(),
         is_building_block: bool_of(c, "isBuildingBlock"),
         can_bypass_building_permission: bool_of(c, "canBypassBuildingPermission"),
@@ -145,7 +161,10 @@ fn construction(c: &Json, bake: Option<&Json>, items: &ItemDefinitions) -> Const
 }
 
 /// items.json `ItemModDeployable.entityPrefab` by itemid, resolved to prefab ids.
-pub fn item_deployables(items_json: &str, prefabs: &crate::truth::Prefabs) -> Result<HashMap<i32, u32>, Error> {
+pub fn item_deployables(
+    items_json: &str,
+    prefabs: &crate::truth::Prefabs,
+) -> Result<HashMap<i32, u32>, Error> {
     let items: Json = serde_json::from_str(items_json).map_err(|e| format!("items.json: {e}"))?;
     let mut out = HashMap::new();
     for it in items.as_array().into_iter().flatten() {

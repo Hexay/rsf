@@ -68,12 +68,16 @@ pub fn attach_to_building(world: &mut World, e: Entity, id: u32) {
 /// — a block joins another block's building or starts a new one; any other decay entity joins
 /// the target's building, else the nearest block's.
 pub fn attach_to(world: &mut World, e: Entity, other: Option<Entity>) {
-    let other_id = other.and_then(|o| world.get::<Decay>(o)).map(|d| d.building_id);
+    let other_id = other
+        .and_then(|o| world.get::<Decay>(o))
+        .map(|d| d.building_id);
     let other_is_block = other.is_some_and(|o| world.get::<Block>(o).is_some());
     if world.get::<Block>(e).is_some() {
         let id = match other_id.filter(|_| other_is_block) {
             Some(id) => id,
-            None => world.get_resource_or_init::<BuildingManager>().new_building_id(),
+            None => world
+                .get_resource_or_init::<BuildingManager>()
+                .new_building_id(),
         };
         attach_to_building(world, e, id);
         if other_is_block {
@@ -100,7 +104,10 @@ pub fn nearby_building_block(world: &World, e: Entity) -> Option<Entity> {
         }
         let p = crate::entity::bounds::closest_point(world, b, pivot);
         let mut d = (p - pivot).length_squared();
-        if !world.get::<super::Placed>(b).is_some_and(|p| p.construction.grounded) {
+        if !world
+            .get::<super::Placed>(b)
+            .is_some_and(|p| p.construction.grounded)
+        {
             d += 1.0;
         }
         if best.is_none_or(|(bd, _)| d < bd) {
@@ -134,7 +141,11 @@ fn connects_buildings(s: &crate::stability::defs::SocketDef) -> bool {
 /// port: ServerBuildingManager.CheckMerge — every connected block of another building brings
 /// that whole building over (`Merge`).
 pub fn check_merge(world: &mut World, e: Entity) {
-    let Some(id) = world.get::<Decay>(e).map(|d| d.building_id).filter(|&i| i != 0) else {
+    let Some(id) = world
+        .get::<Decay>(e)
+        .map(|d| d.building_id)
+        .filter(|&i| i != 0)
+    else {
         return;
     };
     for o in building_neighbours(world, e) {
@@ -214,7 +225,9 @@ pub fn on_decay_removed(mut world: DeferredWorld, ctx: bevy_ecs::lifecycle::Hook
         m.remove(id, ctx.entity);
     }
     if id != 0 {
-        world.commands().queue(move |w: &mut World| check_split(w, id));
+        world
+            .commands()
+            .queue(move |w: &mut World| check_split(w, id));
     }
 }
 

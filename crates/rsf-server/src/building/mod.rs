@@ -6,10 +6,12 @@
 //! entity's `Links.links[i]` belongs to `Construction.sockets[i]` (both are building.json order).
 
 pub mod block;
+pub mod build;
 pub mod defs;
 pub mod errors;
 pub mod geom;
 pub mod growable;
+mod json;
 pub mod load;
 mod load_bake;
 pub mod los;
@@ -22,6 +24,7 @@ pub mod rays;
 pub mod socket;
 pub mod socket_def;
 pub mod socket_mod;
+mod socket_mod_overlap;
 pub mod spawn;
 pub mod target;
 pub mod vis;

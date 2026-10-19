@@ -4,12 +4,15 @@
 
 use rsf_physics::{Quat, Vec3, v3};
 
+use super::Cx;
 use super::defs::Construction;
-use super::geom::{angle, dot_degrees, euler, euler_angles, inverse, lerp, look_rotation, mul, normalized, rot, xz3d};
+use super::geom::{
+    angle, dot_degrees, euler, euler_angles, inverse, lerp, look_rotation, mul, normalized, rot,
+    xz3d,
+};
 use super::socket_def::{ConstructionSocketDef, FreeDef, Socket, SocketKind, socket_type};
 use super::socket_mod::check_socket_mods;
 use super::target::{Placement, Target};
-use super::Cx;
 
 const UP: Vec3 = v3(0.0, 1.0, 0.0);
 
@@ -105,7 +108,10 @@ fn free_placement(s: &Socket, f: &FreeDef, target: &Target) -> Placement {
     } else {
         let mut aim = normalized(target.position - target.ray_origin);
         aim.y = 0.0;
-        mul(look_rotation(aim, f.ideal_placement_normal), euler(target.rotation))
+        mul(
+            look_rotation(aim, f.ideal_placement_normal),
+            euler(target.rotation),
+        )
     };
     let mut p = Placement::new(target);
     p.rotation = q;
@@ -152,7 +158,10 @@ fn construction_placement(
     ) else {
         return Placement::none();
     };
-    let target_def = target.socket.as_ref().and_then(|(_, ts)| ts.kind.construction());
+    let target_def = target
+        .socket
+        .as_ref()
+        .and_then(|(_, ts)| ts.kind.construction());
     if target_def.is_some() && !compatible(cx, c, si, target) {
         return Placement::none();
     }
@@ -168,7 +177,7 @@ fn construction_placement(
         let step = d.rotation_degrees as usize;
         let (mut best, mut best_i) = (f32::MAX, 0.0f32);
         for i in (0..360).step_by(step) {
-            let q = euler(v3(0.0, (d.rotation_offset + i as i32) as f32, 0.0));
+            let q = euler(v3(0.0, (d.rotation_offset + i) as f32, 0.0));
             let a = angle(target.ray_dir, rot(mul(q, female_rot), UP));
             if a < best {
                 best = a;
@@ -178,7 +187,7 @@ fn construction_placement(
         let base = mul(female_rot, inverse(s.rotation));
         let player = euler(target.rotation);
         for j in (0..360).step_by(step) {
-            let yaw = euler(v3(0.0, (d.rotation_offset + j as i32) as f32 + best_i, 0.0));
+            let yaw = euler(v3(0.0, (d.rotation_offset + j) as f32 + best_i, 0.0));
             let q = mul(mul(player, yaw), base);
             let mut p = Placement::new(target);
             p.position = at - rot(q, s.position);

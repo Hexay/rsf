@@ -33,7 +33,11 @@ fn setup(cx: &Cx, deploy: Vec3, target: &Target, c: &Construction) -> Los {
         (radius, padding, mask) = (0.0, 0.5, SOCKET_MASK);
     }
     if c.is_sleeping_bag {
-        (radius, padding, mask) = (LOS_RADIUS_SLEEPING_BAG, LOS_RADIUS_SLEEPING_BAG + 0.01, LOS_MASK);
+        (radius, padding, mask) = (
+            LOS_RADIUS_SLEEPING_BAG,
+            LOS_RADIUS_SLEEPING_BAG + 0.01,
+            LOS_MASK,
+        );
     }
     let mut to = deploy;
     if radius > 0.0 {
@@ -58,7 +62,10 @@ fn setup(cx: &Cx, deploy: Vec3, target: &Target, c: &Construction) -> Los {
 /// The first two legs: eyes centre → eyes → ray origin.
 fn eyes_clear(cx: &Cx, target: &Target, l: &Los) -> bool {
     let g = cx.game();
-    let (center, eyes) = (eyes_center(cx.world, target.player), eyes_position(cx.world, target.player));
+    let (center, eyes) = (
+        eyes_center(cx.world, target.player),
+        eyes_position(cx.world, target.player),
+    );
     g.line_of_sight_radius(center, eyes, l.mask, l.radius, 0.0, 0.0, None)
         && g.line_of_sight_radius(eyes, target.ray_origin, l.mask, l.radius, 0.0, 0.0, None)
 }
@@ -67,26 +74,44 @@ fn eyes_clear(cx: &Cx, target: &Target, l: &Los) -> bool {
 pub fn has_line_of_sight(cx: &Cx, deploy: Vec3, target: &Target, c: &Construction) -> bool {
     let l = setup(cx, deploy, target, c);
     eyes_clear(cx, target, &l)
-        && cx
-            .game()
-            .line_of_sight_radius(target.ray_origin, l.to, l.mask, l.radius, 0.0, l.padding, None)
+        && cx.game().line_of_sight_radius(
+            target.ray_origin,
+            l.to,
+            l.mask,
+            l.radius,
+            0.0,
+            l.padding,
+            None,
+        )
 }
 
 /// port: Planner.HasLineOfSight(ref Construction.Placement, Construction, Construction.Target)
 /// — onto a socket, any alternative LOS point the origin sees unobstructed also passes.
-pub fn placement_has_line_of_sight(cx: &Cx, p: &Placement, c: &Construction, target: &Target) -> bool {
+pub fn placement_has_line_of_sight(
+    cx: &Cx,
+    p: &Placement,
+    c: &Construction,
+    target: &Target,
+) -> bool {
     let deploy = target.world_position().unwrap_or(target.position);
     let l = setup(cx, deploy, target, c);
     if !eyes_clear(cx, target, &l) {
         return false;
     }
-    let ok = cx
-        .game()
-        .line_of_sight_radius(target.ray_origin, l.to, l.mask, l.radius, 0.0, l.padding, None);
+    let ok = cx.game().line_of_sight_radius(
+        target.ray_origin,
+        l.to,
+        l.mask,
+        l.radius,
+        0.0,
+        l.padding,
+        None,
+    );
     if !ok && target.socket.is_some() && !c.alternative_los.is_empty() {
         return c.alternative_los.iter().any(|&v| {
             let d = p.position + rot(p.rotation, v) - target.ray_origin;
-            super::rays::raycast(cx, target.ray_origin, normalized(d), magnitude(d), l.mask).is_none()
+            super::rays::raycast(cx, target.ray_origin, normalized(d), magnitude(d), l.mask)
+                .is_none()
         });
     }
     ok

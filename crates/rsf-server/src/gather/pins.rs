@@ -18,6 +18,10 @@ pub struct Pin {
     pub pos: [f32; 3],
     /// Euler degrees, as networked.
     pub rot: [f32; 3],
+    /// Non-zero: a world entity of this prefab to spawn at startup (a collectible vanilla's
+    /// population placed and the recorded player picked up), not a bonus spot.
+    #[serde(default)]
+    pub prefab: u32,
 }
 
 impl Pin {
@@ -28,7 +32,7 @@ impl Pin {
 }
 
 #[derive(Resource, Debug, Clone, Default)]
-pub struct SpawnPins(HashMap<u64, VecDeque<Pin>>);
+pub struct SpawnPins(HashMap<u64, VecDeque<Pin>>, Vec<Pin>);
 
 impl SpawnPins {
     pub fn load(path: &Path) -> Result<Self, String> {
@@ -36,10 +40,27 @@ impl SpawnPins {
         let list: Vec<Pin> =
             serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
         let mut map: HashMap<u64, VecDeque<Pin>> = HashMap::new();
+        let mut world = Vec::new();
         for p in list {
-            map.entry(p.node).or_default().push_back(p);
+            if p.prefab != 0 {
+                world.push(p);
+            } else {
+                map.entry(p.node).or_default().push_back(p);
+            }
         }
-        Ok(Self(map))
+        Ok(Self(map, world))
+    }
+
+    /// Spawns the pinned world entities (populations' picks the recording needs), once.
+    pub fn spawn_world_entities(world: &mut bevy_ecs::prelude::World) {
+        let pins = std::mem::take(&mut world.resource_mut::<SpawnPins>().1);
+        for p in pins {
+            let (pos, rot) = p.pose();
+            let one = Vec3::new(1.0, 1.0, 1.0);
+            if let Some(e) = crate::entity::spawn::spawn_prefab(world, p.prefab, pos, rot, one) {
+                crate::lifecycle::server_init(world, e);
+            }
+        }
     }
 
     /// The next pinned spot of `node`, consumed.

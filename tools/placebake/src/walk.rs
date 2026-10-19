@@ -58,7 +58,11 @@ impl Pose {
         let lp = t.local_position;
         let off = rotate(self.rot, [s[0] * lp[0], s[1] * lp[1], s[2] * lp[2]]);
         Pose {
-            pos: [self.pos[0] + off[0], self.pos[1] + off[1], self.pos[2] + off[2]],
+            pos: [
+                self.pos[0] + off[0],
+                self.pos[1] + off[1],
+                self.pos[2] + off[2],
+            ],
             rot: mul(self.rot, t.local_rotation),
             scale: [
                 s[0] * t.local_scale[0],

@@ -63,6 +63,9 @@ fn on_gameplay_rpc(
                 .map_err(|_| RpcError::InHandler("DoPlace"))?;
             Ok(true)
         }
+        crate::building::growable::RPC_REQUEST_QUALITY_UPDATE => Ok(
+            crate::building::growable::request_quality_update(world, player, target),
+        ),
         pickup::PICKUP => Ok(pickup::on_pickup(world, player, target)),
         panel::RPC_OPEN_LOOT => Ok(panel::rpc_open_loot(world, player, target)),
         _ => Ok(false),

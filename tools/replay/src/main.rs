@@ -156,7 +156,8 @@ fn replay_life(cx: &LifeCx, life: &plan::Life, until: Option<f64>) -> Result<ali
     let LifeCx { plan, names, allow, opts, out, sink, .. } = *cx;
     let capture = out.join(format!("life{}-ours.jsonl", life.index));
     tracing::info!("life {}: booting rsf-server at {:?}", life.index, life.spawn);
-    let pins = pins::bonus_spots(plan, life, names);
+    let mut pins = pins::bonus_spots(plan, life, names);
+    pins.extend(pins::collectibles(plan, life, names));
     let pins_path = out.join(format!("life{}-pins.json", life.index));
     write(&pins_path, &serde_json::to_string(&pins).map_err(|e| e.to_string())?)?;
     let mut opts = opts.clone();

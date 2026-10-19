@@ -102,7 +102,10 @@ impl Builder {
             .resource::<NetIndex>()
             .0
             .iter()
-            .filter(|(_, e)| w.get::<Networkable>(**e).is_some_and(|n| n.prefab_id == prefab))
+            .filter(|(_, e)| {
+                w.get::<Networkable>(**e)
+                    .is_some_and(|n| n.prefab_id == prefab)
+            })
             .map(|(id, e)| (id.0, *e))
             .collect();
         v.sort_unstable_by_key(|x| x.0);
@@ -111,7 +114,13 @@ impl Builder {
 }
 
 /// A `CreateBuilding` aimed at a world point (no entity).
-pub fn on_terrain(block: u32, position: Vector3, normal: Vector3, origin: Vector3, dir: Vector3) -> CreateBuilding {
+pub fn on_terrain(
+    block: u32,
+    position: Vector3,
+    normal: Vector3,
+    origin: Vector3,
+    dir: Vector3,
+) -> CreateBuilding {
     CreateBuilding {
         block_id: block,
         onterrain: true,
@@ -126,7 +135,14 @@ pub fn on_terrain(block: u32, position: Vector3, normal: Vector3, origin: Vector
 }
 
 /// A `CreateBuilding` onto `socket` (pooled name id) of entity `target`, values entity-local.
-pub fn on_socket(block: u32, target: u64, socket: u32, local_pos: Vector3, local_origin: Vector3, local_dir: Vector3) -> CreateBuilding {
+pub fn on_socket(
+    block: u32,
+    target: u64,
+    socket: u32,
+    local_pos: Vector3,
+    local_origin: Vector3,
+    local_dir: Vector3,
+) -> CreateBuilding {
     CreateBuilding {
         block_id: block,
         entity: NetworkableId(target),
@@ -144,7 +160,12 @@ pub fn on_socket(block: u32, target: u64, socket: u32, local_pos: Vector3, local
 /// The first snapshot of a spawned prefab among `ps`.
 pub fn snapshot(ps: &[Packet], prefab: u32) -> Option<ProtoEntity> {
     ps.iter().find_map(|p| match p {
-        Packet::Entities(e) if e.entity.base_networkable.as_ref().is_some_and(|b| b.prefab_id == prefab) => {
+        Packet::Entities(e)
+            if e.entity
+                .base_networkable
+                .as_ref()
+                .is_some_and(|b| b.prefab_id == prefab) =>
+        {
             Some(e.entity.clone())
         }
         _ => None,

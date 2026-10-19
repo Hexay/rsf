@@ -32,11 +32,17 @@ fn proximity(cx: &Cx, c1: &Construction, p1: Pose, c2: &Construction, p2: Pose) 
         return r;
     };
     let connects = |filter: &dyn Fn(&SocketKind) -> bool| {
-        c1.sockets.iter().enumerate().filter(|(_, s)| filter(&s.kind)).any(|(i, _)| {
-            b2.sockets
-                .iter()
-                .any(|s2| b1.sockets.get(i).is_some_and(|s1| can_connect(s1, p1, s2, p2)))
-        })
+        c1.sockets
+            .iter()
+            .enumerate()
+            .filter(|(_, s)| filter(&s.kind))
+            .any(|(i, _)| {
+                b2.sockets.iter().any(|s2| {
+                    b1.sockets
+                        .get(i)
+                        .is_some_and(|s1| can_connect(s1, p1, s2, p2))
+                })
+            })
     };
     if connects(&|k| k.construction().is_some()) {
         r.connection = true;
@@ -50,7 +56,10 @@ fn proximity(cx: &Cx, c1: &Construction, p1: Pose, c2: &Construction, p2: Pose) 
         return r;
     }
     for s in &c1.sockets {
-        if s.kind.construction().is_none_or(|d| d.socket_type != socket_type::WALL) {
+        if s.kind
+            .construction()
+            .is_none_or(|d| d.socket_type != socket_type::WALL)
+        {
             continue;
         }
         let a = p1.position + rot(p1.rotation, s.position);
@@ -74,12 +83,20 @@ pub fn check(cx: &Cx, c: &Construction, position: Vec3, rotation: Quat) -> bool 
     let box_ = obb(position, rotation, c.bounds);
     let radius = super::geom::magnitude(box_.extents) + 2.0;
     let mine = Pose { position, rotation };
-    for e in vis::entities(cx.world, cx.phys, box_.position, radius, rsf_physics::layers::mask::CONSTRUCTION) {
+    for e in vis::entities(
+        cx.world,
+        cx.phys,
+        box_.position,
+        radius,
+        rsf_physics::layers::mask::CONSTRUCTION,
+    ) {
         if cx.world.get::<Block>(e).is_none() {
             continue;
         }
         let (Some(other), Some(pose)) = (
-            cx.world.get::<super::Placed>(e).map(|p| p.construction.clone()),
+            cx.world
+                .get::<super::Placed>(e)
+                .map(|p| p.construction.clone()),
             crate::stability::links::pose(cx.world, e),
         ) else {
             continue;

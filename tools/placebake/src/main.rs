@@ -48,7 +48,9 @@ fn flag(args: &[String], name: &str) -> Result<String, String> {
         .iter()
         .position(|a| a == name)
         .ok_or(format!("{name} is required"))?;
-    args.get(i + 1).cloned().ok_or(format!("{name} needs a value"))
+    args.get(i + 1)
+        .cloned()
+        .ok_or(format!("{name} needs a value"))
 }
 
 fn run() -> Result<(), String> {
@@ -69,7 +71,10 @@ fn run() -> Result<(), String> {
     let mut missing = Vec::new();
     let mut failed = Vec::new();
     for c in truth["constructions"].as_array().into_iter().flatten() {
-        let path = c["$prefab"].as_str().unwrap_or_default().to_ascii_lowercase();
+        let path = c["$prefab"]
+            .as_str()
+            .unwrap_or_default()
+            .to_ascii_lowercase();
         let id = c["$prefabID"].as_u64().unwrap_or_default();
         let Some(root) = cat.find(&path) else {
             missing.push(path);

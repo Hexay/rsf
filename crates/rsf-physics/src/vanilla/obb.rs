@@ -119,9 +119,21 @@ impl Obb {
                 (f32::MIN, f32::MAX)
             }
         };
-        let (a0, a1) = slab(dot_managed(dir, self.right), dot_managed(lhs, self.right), self.extents.x);
-        let (b0, b1) = slab(dot_managed(dir, self.up), dot_managed(lhs, self.up), self.extents.y);
-        let (c0, c1) = slab(dot_managed(dir, self.forward), dot_managed(lhs, self.forward), self.extents.z);
+        let (a0, a1) = slab(
+            dot_managed(dir, self.right),
+            dot_managed(lhs, self.right),
+            self.extents.x,
+        );
+        let (b0, b1) = slab(
+            dot_managed(dir, self.up),
+            dot_managed(lhs, self.up),
+            self.extents.y,
+        );
+        let (c0, c1) = slab(
+            dot_managed(dir, self.forward),
+            dot_managed(lhs, self.forward),
+            self.extents.z,
+        );
         let far = a1.min(b1).min(c1);
         if far < 0.0 {
             return None;
@@ -131,7 +143,13 @@ impl Obb {
             return None;
         }
         // `Mathf.Clamp(0f, near, far)`.
-        let t = if 0.0 < near { near } else if 0.0 > far { far } else { 0.0 };
+        let t = if 0.0 < near {
+            near
+        } else if 0.0 > far {
+            far
+        } else {
+            0.0
+        };
         (t <= max_distance).then_some(t)
     }
 

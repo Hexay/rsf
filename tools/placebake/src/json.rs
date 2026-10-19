@@ -57,7 +57,10 @@ impl Cx<'_, '_> {
         };
         for key in ["entityList", "entityWhitelist", "entityTypes"] {
             if let Some(list) = v.get(key).and_then(Value::as_array) {
-                let ids: Vec<u32> = list.iter().filter_map(|r| self.prefab_id(from, r)).collect();
+                let ids: Vec<u32> = list
+                    .iter()
+                    .filter_map(|r| self.prefab_id(from, r))
+                    .collect();
                 m.insert(format!("{key}Prefabs"), json!(ids));
             }
         }
@@ -68,7 +71,11 @@ impl Cx<'_, '_> {
                     let at = self.resolve(from, g)?;
                     let so = behaviour::fields(self.res, at).ok()?;
                     let ents = so.get("entities")?.as_array()?;
-                    Some(ents.iter().filter_map(|r| self.prefab_id(at.section, r)).collect())
+                    Some(
+                        ents.iter()
+                            .filter_map(|r| self.prefab_id(at.section, r))
+                            .collect(),
+                    )
                 })
                 .collect();
             m.insert("entityGroupPrefabs".into(), json!(lists));

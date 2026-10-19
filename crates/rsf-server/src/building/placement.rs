@@ -43,11 +43,18 @@ fn through_wall_ok(cx: &Cx, c: &Construction, p: &Placement, target: &Target) ->
     }
     let v = position - target.ray_origin;
     let len = super::geom::magnitude(v);
-    let Some(hit) = raycast(cx, target.ray_origin, normalized(v), len, mask::CONSTRUCTION) else {
+    let Some(hit) = raycast(
+        cx,
+        target.ray_origin,
+        normalized(v),
+        len,
+        mask::CONSTRUCTION,
+    ) else {
         return true;
     };
     let hit_entity = super::vis::entity_of(cx.world, hit.owner);
-    let is_stability = hit_entity.is_some_and(|e| cx.world.get::<crate::stability::Stability>(e).is_some());
+    let is_stability =
+        hit_entity.is_some_and(|e| cx.world.get::<crate::stability::Stability>(e).is_some());
     if !c.enforce_los_against_parent && is_stability && hit_entity == target.entity() {
         return true;
     }
@@ -75,7 +82,12 @@ fn close_to_road_ok(cx: &Cx, c: &Construction, p: &Placement) -> bool {
     let radius = 3.0 + (0.0 - 3.0) * (dy / 9.0).clamp(0.0, 1.0);
     let one_over = 1.0 / layers.size;
     let topo = |q: Vec3| {
-        layers.topology.topology_radius(layers.normalize(q.x), layers.normalize(q.z), one_over, radius)
+        layers.topology.topology_radius(
+            layers.normalize(q.x),
+            layers.normalize(q.z),
+            one_over,
+            radius,
+        )
     };
     let all = topo(b.position)
         | topo(b.get_point(-1.0, 0.0, -1.0))

@@ -140,7 +140,7 @@ pub fn pay(world: &mut World, player: Entity, cost: &[Cost], deployable: Option<
             world,
             player,
             "note.inv",
-            &[c.itemid.to_string(), (c.amount * -1.0).to_string()],
+            &[c.itemid.to_string(), (-c.amount).to_string()],
         );
     }
     for item in &taken {
@@ -151,8 +151,12 @@ pub fn pay(world: &mut World, player: Entity, cost: &[Cost], deployable: Option<
 /// `ClientRPC(Player, "Client_OnRepairFailedResources", ItemAmountList)` — the cost the player lacked.
 pub fn send_failed_resources(world: &mut World, player: Entity, cost: &[Cost]) {
     let (Some(conn), Some(id)) = (
-        world.get::<crate::entity::player::Player>(player).and_then(|p| p.owner),
-        world.get::<crate::entity::Networkable>(player).map(|n| n.id),
+        world
+            .get::<crate::entity::player::Player>(player)
+            .and_then(|p| p.owner),
+        world
+            .get::<crate::entity::Networkable>(player)
+            .map(|n| n.id),
     ) else {
         return;
     };

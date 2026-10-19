@@ -56,7 +56,11 @@ pub fn give_item(world: &mut World, player: Entity, item: Item, reason: GiveReas
     // inventory, or dies with an item merged into an existing stack.
     if rest.is_none() && held != 0 {
         let kept = world.get::<PlayerInventory>(player).is_some_and(|i| {
-            i.containers.0.iter().flat_map(|c| &c.items).any(|it| it.held_entity == held)
+            i.containers
+                .0
+                .iter()
+                .flat_map(|c| &c.items)
+                .any(|it| it.held_entity == held)
         });
         let id = crate::entity::NetId(held);
         if kept {
