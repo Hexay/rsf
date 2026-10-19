@@ -1,0 +1,141 @@
+# Building placement (M3 W2)
+
+`crates/rsf-server/src/building/`: the building planner's `DoPlace` with vanilla's socket and
+placement rules, building blocks and deployables as entities, `BuildingManager` buildings.
+Citations: build 25902425 (`out/decomp/25902425/src/Assembly-CSharp/`): Planner.cs,
+Construction.cs, Socket_*.cs, ConstructionSocket.cs, SocketMod_*.cs, DeployVolume*.cs,
+BuildingProximity.cs, BuildingBlock.cs, DecayEntity.cs, ServerBuildingManager.cs,
+GrowableEntity.cs, Rust.Global/OBB.cs. Stability and the socket link graph are W3's
+(docs/server/STABILITY.md); the hammer (W4, § Hammer) cites BuildingBlock.cs, DecayEntity.cs,
+ConstructionGrade.cs, ConVar/Decay.cs.
+
+## Data
+
+| Source | What | Read by |
+|---|---|---|
+| `<rsf.truth>/building.json` (truth extractor) | `Construction` fields, grades (health, `CostToBuild`, skin prefab), grade assets (`baseCost`, `alwaysUnlock`), sockets (every field) | `building::source` — parsed once for `BuildingDefs` and W3's `BlockDefs` |
+| `<rsf.truth>/items.json` | `ItemModDeployable.entityPrefab` per item | `load::item_deployables` |
+| `out/building/<build>/placement.json` (`task building:bake`, tools/placebake) | per construction prefab: each socket's `SocketMod`s (root-space pose, grouping; attached to building.json's socket of the same name), `DeployVolume`s (shape, layers, entity lists resolved to prefab ids), `BuildingProximity` points, `DeployShell`, `Deployable` (place effect, `setSocketParent`, `wantsInstanceData`), root entity (type, layer, `grounded`, bounds, door flags) | `building::load_bake` |
+| `out/physics/<build>/colliders.bin` | grade skin prefabs' colliders (e.g. `foundation.twig.prefab`): the bake's `--entity-prefixes` include `assets/prefabs/building core/`, `building/door.hinged/`, `deployable/tier 1 workbench/`, `plants/` | `building::spawn` |
+
+placebake reads the install's bundles with rsf-assets (`--bundles <install>/Bundles`): 582 of
+building.json's 585 prefabs (3 RectTransform-rooted UI prefabs skipped), in under a second; its
+socket poses equal building.json's on 1290 of 1292 sockets (< 1e-4; the two others are the legacy
+shelter's nested door controllers). `+rsf.building <path>` (default
+`out/building/25675327/placement.json`; `none`, or the default file missing, disables building:
+`DoPlace` toasts "Couldn't find construction").
+
+## Data model (for W3/W4)
+
+| Type | Where | Vanilla |
+|---|---|---|
+| `BuildingDefs` (resource): prefab id → `Arc<Construction>`, grade assets, item → deployable | `defs.rs` | `PrefabAttribute.server.Find<Construction>` |
+| `Construction`: flags, `grades: Vec<ConstructionGrade>` (first = `defaultGrade`), `sockets: Vec<Socket>`, `volumes`, `proximities`, `has_shell`, `deployable`, `bounds`, `layer`, `grounded`, `entity_type` | `defs.rs` | `Construction` + the prefab's attributes |
+| `ConstructionGrade {grade, skin, asset, max_health, cost, skin_prefab}`; `GradeAsset {name, grade, skin, base_health, base_cost, always_unlock}`; `BuildingDefs::cost_to_build(c, g, from, convar)` | `defs.rs` | `ConstructionGrade` (`CostToBuild(fromGrade)`), `BuildingGrade` |
+| `Socket {name, kind: SocketKind, male, male_dummy, female, female_dummy, female_no_stability, monogamous, position/rotation (root space), local_position/rotation, select_center/size, mods}`; `SocketKind` per subclass with its fields (`ConstructionSocketDef {socket_type, block_type, rotation_degrees, …, support}`); the one socket model: `Construction.sockets` and W3's `BlockDef.sockets` are the same `Arc` | `socket_def.rs` | `Socket_Base` and subclasses |
+| `SocketModDef {kind: ModKind, position, rotation, local_*, grouping, failed_phrase}` | `socket_def.rs` | `SocketMod_*`, `SocketGrouping` |
+| `Placed {construction, flags, owner, skin, stop_demolishable_at, stop_rotatable_at}` (component) | `block.rs` | `BaseEntity.flags/OwnerID/skinID`, the 600 s demolish/rotate invokes |
+| `Block {grade, skin, model_state}` (component) | `block.rs` | `BuildingBlock` (W4's `ChangeGrade` sets `grade` and swaps the skin colliders) |
+| `Decay {building_id, time_placed}` (component; removal leaves the building and re-checks the split) | `block.rs` | `DecayEntity` |
+| `BuildingManager` (resource): `max_id`, `buildings: id → decay entities` | `manager.rs` | `ServerBuildingManager` |
+
+`Construction.sockets[i]` is `Links.links[i]`'s socket: compatibility and `CanConnect`
+(`stability::socket`), `OBB.Intersects` (`rsf_physics::vanilla::Obb::intersects`), occupancy
+(`Links::is_occupied`) and the merge/split traversal share it. Paying (`pay.rs`) and crafting go
+through `item::take` (`ItemContainer.Take`/`GetAmount`, `PlayerInventory.Take`/`GetAmount`,
+`Item.UseItem`).
+
+Snapshot: `building::save` (called from `entity::save::save`) writes `baseEntity.flags/skinid`,
+`decayEntity {buildingID}`, `buildingBlock {model, grade, wallpaperHealth -1/-1}`,
+`growableEntity`, `door`, `workbench`; health is the `Restored` mirror (`combat::hurt`'s
+convention); `stabilityEntity` is W3's.
+
+## Flow
+
+`DoPlace` (rpc_router, on a `Held` planner): `IsActiveItem`, `CanInteract`, the `CreateBuilding`
+(a decode failure kicks "RPC Error in DoPlace") → `Planner.DoBuild(CreateBuilding)`: construction
+by `blockID`, `CanAffordToPlace` (else `Client_OnRepairFailedResources` with the cost),
+`TriggeredMovementAntiHack`, deployable match (item's `ItemModDeployable` vs the construction's
+`Deployable`), entity-relative values to world space, `FindSocket` by pooled socket name, door
+target, `ShouldParent` distance → `DoBuild(Target)`: female/occupied/on-terrain socket gates,
+`HasLineOfSight` (unless alternative LOS points), `Construction.UpdatePlacement` → each male socket
+whose `TestTarget` passes: `DoPlacement` (Socket_Terrain, Socket_Free(+Snappable), ConstructionSocket
+with rotation steps and restricted angles, Socket_Specific, base), `CheckSocketMods` (TerrainCheck,
+Grouping, AngleCheck, SphereCheck, AreaCheck, InWater, PlantCheck, BuildingBlock, EntityCheck,
+Inside), `TestPlacingThroughRock`, through-wall / alternative LOS, `TestPlacingCloseToRoad`, door
+target, reach (`maxplaceDistance + 1`), `DeployVolume.Check`, `BuildingProximity.Check` → spawn
+(`SpawnConstruction`: grade, health, owner, flags, `AttachToBuilding` + `CheckMerge`, W3's
+`server_init` + `UpdateSurroundingEntities`, frame_place / `Deployable.placeEffect`) →
+`PayForPlacement` (`Take` per cost with `note.inv itemid -amount`, or `UseItem` of the deployable).
+Failures toast `gametip.showtoast_translated 5 token english False` and log at debug under
+`rsf_server::validate`. Gathered items now get their held entity (`ItemManager.Create`), so a
+picked seed is a planner; `RPC_RequestQualityUpdate` answers with zero qualities.
+
+## Hammer (W4)
+
+`hammer.rs` (BuildingBlock) and `demolish.rs` (DecayEntity), routed in `rpc_router`. None checks
+the held item (vanilla doesn't); all open with `MaxDistance(3)` + `CanInteract`; a short
+`DoUpgradeToGrade` read kicks "RPC Error in DoUpgradeToGrade".
+
+| RPC | Port |
+|---|---|
+| `DoUpgradeToGrade(int grade, ulong skin)` | `GetGrade` (falls back to the default; the grade asset's type/skin decide) → `CanChangeToGrade` (not lower, not the same grade+skin, a real grade; `IsUpgradeBlocked`: `checkVolumeOnUpgrade` → `DeployVolume.Check` at the block's pose, mask `~(1 << layer)`) → `CanAffordUpgrade` (`Decay.CanUpgradeToGrade`, `GetAmount` per `CostToBuild(grade)`; silent refusal) → recently damaged (< 30 s since `SetJustAttacked`: toast `error_upgraderecentlydamaged` with `N0` seconds) → skin not owned (no Steam inventory: any skin ≠ 0 without `alwaysUnlock`) → `PayForUpgrade` (`Take` + `note.inv itemid -amount` as one concatenated string, unquoted) → `DoUpgradeEffect(grade, skin)` to the group → `ChangeGradeAndSkin` (`SetGrade`; on a new grade `SetHealthToMax` and `StartBeingRotatable`; the skin colliders swapped; `SendNetworkUpdate`; `UpdateSurroundingEntities`) → `timePlaced` |
+| `DoRotation` | `CanRotate` (`canRotateAfterPlacement`, grades, `Reserved1`; `IsRotationBlocked`: `checkVolumeOnRotate` volumes) → `localRotation *= Euler(rotationAmount)` → `RefreshEntityLinks` + `UpdateSurroundingEntities` → skin colliders rebuilt → `SendNetworkUpdateImmediate` → `RefreshSkin` to the group |
+| `DoDemolish` | `CanDemolish`: `IsDemolishSupported` (a block, or `canBeDemolished`), `IsDemolishable` (`server.pve` or `Reserved2`, cleared by `StopBeingDemolishable` after `decayentity.demolish_seconds`) → `Kill(DestroyMode.Gib)`; W3's removal hook re-checks the neighbours (unsupported blocks collapse) |
+| `DoImmediateDemolish` | admins (`IsAdmin` flag) only, no window → `Kill(Gib)` |
+
+Cost: `CostToBuild(from)` = per base cost `Mathf.Ceil(amount × construction.costMultiplier ×
+(0.2 when from == the grade's own type, else 1) × Decay.GetCostMultiplier(type))`, the product
+evaluated wide (Mono) and narrowed at the call; from `None` it equals the dump's `costToBuild` for
+every grade (`tests::hammer_vanilla`). Convars (`ServerConfig::decay`, `building/convars.rs`):
+`decay.upgrade_{wood,stone,metal,hqm}_enabled`, `decay.build_twig_cost_multiplier`,
+`decay.upgrade_*_cost_multiplier`, `decayentity.demolish_seconds`, `server.pve`.
+
+Building privilege is M4 and treated as granted: `IsBuildingBlocked` is never true, and
+`HasDemolishPrivilege` (vanilla: `IsBuildingAuthed`, which is **false without an authorising tool
+cupboard** — a vanilla server refuses `DoDemolish` on a base with no cupboard) is always true.
+
+## Results (2026-10-19, staging 25675327)
+
+- `tests::building` / `tests::building_deploy` (fixture `tests/data/building_fixture.json`, a
+  trimmed dump + bake subset; synthetic slope, box skin colliders): foundation on terrain (pose,
+  grade, 10 hp, building 1, Reserved2, wood −50, frame_place, skin collider hit, W3 stability 1),
+  wall on a foundation socket (pose, building 1, link, stability 0.7, socket occupied on a second
+  try), through rock, overlapping, unaffordable, workbench on a slope, door in a doorway, seeds
+  (one per spot), merge of two buildings by a middle foundation and split on its removal.
+- `tests::building_vanilla` (ignored; `RSF_TRUTH/MAP/SAVE/COLLIDERS/BUILDING`): the corpus
+  session's three `CreateBuilding`s on the real map, save, colliders and placement data. The
+  foundation equals vanilla's spawn (position exact, yaw 301.5258 within 1e-3, flags 256, 10 hp,
+  twig, building id 1, `note.inv -151838493 -50`, 480 → 430 wood); both hemp seeds land on
+  vanilla's position and rotation (within 1e-2°).
+- `task replay` of `out/corpus/2026-10-19-vanilla-gather-realclient` (replay pins now also spawn
+  the collectibles the player picked up, so the seeds exist): both seed DoPlaces match vanilla
+  (spawn hemp.entity, plantseed effect, held entity destroyed twice, belt update); life 1's differs
+  only by vanilla re-sending the unchanged belt 0.1 s later (allow-listed). With crafting merged
+  the foundation's building plan exists and its DoPlace (life 2, 84.2 s) matches vanilla (spawn
+  foundation, frame_place, `note.inv "-151838493" "-50"`, belt update).
+- Hammer (W4): `tests::hammer` — twig → wood → stone (`note.inv -151838493 -200`,
+  `note.inv -2099697608 -300`, 250 / 500 hp, `DoUpgradeEffect(grade, 0)`, grade in the update,
+  the stone skin's collider in place of the twig one), an unaffordable and a same-grade upgrade
+  (silently refused, as vanilla), rotation inside the window (wall turned 180°, still linked at
+  0.7, `RefreshSkin`) and refused after `StopBeingRotatable`, demolish inside the window (Gib) and
+  refused after it, `DoImmediateDemolish` for admins only, and a wall collapsing after its
+  foundation is demolished; `tests::hammer_vanilla` — `CostToBuild(None)` equals the dump for
+  every grade. `task replay -- --life all`: the corpus `DoUpgradeToGrade` (life 2, 122.2 s)
+  matches vanilla (`note.inv -151838493 -200`, `doupgradeeffect`, belt update, update of the
+  foundation); vanilla's tree population's `CLIENT_TreeSpawned` in that window is allow-listed.
+
+## Not ported
+
+Building privilege / tool cupboards and `IsBuildingBlocked` (M4: always allowed),
+`TestIsBuildingInsideSomething` (`IsInsideMesh` needs back-face raycasts), tiered deployable
+upgrades (`DoUpgrade`), parenting deployables to their socket entity (`setSocketParent`),
+`Socket_Free_Snappable`'s shift snapping, `IPlacementDirectionProvider` snaps, `deployOffset`,
+`holdToPlaceDuration`, sleeping-bag limits, boats/deep sea/tutorial/creative branches, bones
+(`parentToBone`), ColliderInfo flags / tags / monument membership of colliders (DeployVolume and
+TerrainCheck treat every collider as untagged and outside monuments), water beyond the ocean at
+rest, conditional models (`modelState` 0), growable genes' plant weights and the quality/growth
+model, workbench upgrades and storage, high-wall nearby-block rule. Hammer: repair
+(`Hammer.DoAttackShared` → `DoRepair`), the teammate `BlockedByPlayer` toast (teams), timed
+explosives blocking rotation, custom colours / `RefreshSkin` details, wallpaper, conditional
+models, upkeep (`ResetUpkeepTime`), `GlobalNetworkHandler`, navmesh, missions and analytics.

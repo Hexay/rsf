@@ -1,0 +1,235 @@
+//! `ServerBuildingManager`: building ids, which decay entities belong to which building, and the
+//! merge/split rules over building socket connections (W3's `Links`; `CornerSocket`s do not
+//! connect buildings). Privileges (tool cupboards) and decay ticks are M4.
+
+use std::collections::{BTreeMap, VecDeque};
+
+use bevy_ecs::prelude::*;
+use bevy_ecs::world::DeferredWorld;
+
+use super::block::{Block, Decay};
+use crate::entity::NetworkDirty;
+use crate::stability::Links;
+
+#[derive(Resource, Debug, Default)]
+pub struct BuildingManager {
+    /// `maxBuildingID`.
+    pub max_id: u32,
+    /// `buildingDictionary`: each building's `decayEntities` in insertion order (`ListHashSet`).
+    pub buildings: BTreeMap<u32, Vec<Entity>>,
+}
+
+impl BuildingManager {
+    /// port: ServerBuildingManager.NewBuildingID
+    pub fn new_building_id(&mut self) -> u32 {
+        self.max_id += 1;
+        self.max_id
+    }
+
+    /// port: BuildingManager.Add (id 0 entities are not tracked here)
+    fn add(&mut self, id: u32, e: Entity) {
+        if id == 0 {
+            return;
+        }
+        let list = self.buildings.entry(id).or_default();
+        if !list.contains(&e) {
+            list.push(e);
+        }
+    }
+
+    /// port: BuildingManager.Remove — an emptied building is disposed.
+    fn remove(&mut self, id: u32, e: Entity) {
+        if let Some(list) = self.buildings.get_mut(&id) {
+            list.retain(|&x| x != e);
+            if list.is_empty() {
+                self.buildings.remove(&id);
+            }
+        }
+    }
+
+    pub fn members(&self, id: u32) -> &[Entity] {
+        self.buildings.get(&id).map_or(&[], Vec::as_slice)
+    }
+}
+
+/// port: DecayEntity.AttachToBuilding(uint) — leave the old building, join `id`, network update.
+pub fn attach_to_building(world: &mut World, e: Entity, id: u32) {
+    let old = world.get::<Decay>(e).map_or(0, |d| d.building_id);
+    let mut m = world.get_resource_or_init::<BuildingManager>();
+    m.remove(old, e);
+    m.add(id, e);
+    if let Some(mut d) = world.get_mut::<Decay>(e) {
+        d.building_id = id;
+    }
+    world.entity_mut(e).insert(NetworkDirty);
+}
+
+/// port: BuildingBlock.AttachToBuilding(DecayEntity) / DecayEntity.AttachToBuilding(DecayEntity)
+/// — a block joins another block's building or starts a new one; any other decay entity joins
+/// the target's building, else the nearest block's.
+pub fn attach_to(world: &mut World, e: Entity, other: Option<Entity>) {
+    let other_id = other
+        .and_then(|o| world.get::<Decay>(o))
+        .map(|d| d.building_id);
+    let other_is_block = other.is_some_and(|o| world.get::<Block>(o).is_some());
+    if world.get::<Block>(e).is_some() {
+        let id = match other_id.filter(|_| other_is_block) {
+            Some(id) => id,
+            None => world
+                .get_resource_or_init::<BuildingManager>()
+                .new_building_id(),
+        };
+        attach_to_building(world, e, id);
+        if other_is_block {
+            check_merge(world, e);
+        }
+    } else if let Some(id) = other_id {
+        attach_to_building(world, e, id);
+        check_merge(world, e);
+    } else if let Some(b) = nearby_building_block(world, e) {
+        let id = world.get::<Decay>(b).map_or(0, |d| d.building_id);
+        attach_to_building(world, e, id);
+    }
+}
+
+/// port: DecayEntity.GetNearbyBuildingBlock — the block nearest the pivot within 1.5 m (a
+/// non-grounded one counts 1 m² farther). High walls' 16 m oldest-block rule is not ported.
+pub fn nearby_building_block(world: &World, e: Entity) -> Option<Entity> {
+    let pivot = crate::entity::bounds::position(world, e)?;
+    let phys = world.get_resource::<crate::physics::Physics>()?;
+    let mut best: Option<(f32, Entity)> = None;
+    for b in super::vis::entities(world, phys, pivot, 1.5, 136_314_880) {
+        if world.get::<Block>(b).is_none() || b == e {
+            continue;
+        }
+        let p = crate::entity::bounds::closest_point(world, b, pivot);
+        let mut d = (p - pivot).length_squared();
+        if !world
+            .get::<super::Placed>(b)
+            .is_some_and(|p| p.construction.grounded)
+        {
+            d += 1.0;
+        }
+        if best.is_none_or(|(bd, _)| d < bd) {
+            best = Some((d, b));
+        }
+    }
+    best.map(|(_, b)| b)
+}
+
+/// The building-connecting neighbours of `e` (`EntityLinkMessage(onlyBuildingConnections)`),
+/// linking it first (`GetEntityLinks`).
+fn building_neighbours(world: &mut World, e: Entity) -> Vec<Entity> {
+    crate::stability::links::entity_links(world, e, true);
+    let Some(l) = world.get::<Links>(e) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for (i, link) in l.links.iter().enumerate() {
+        if !l.def.sockets[i].connects_buildings() {
+            continue;
+        }
+        out.extend(link.connections.iter().map(|&(o, _)| o));
+    }
+    out
+}
+
+/// port: ServerBuildingManager.CheckMerge — every connected block of another building brings
+/// that whole building over (`Merge`).
+pub fn check_merge(world: &mut World, e: Entity) {
+    let Some(id) = world
+        .get::<Decay>(e)
+        .map(|d| d.building_id)
+        .filter(|&i| i != 0)
+    else {
+        return;
+    };
+    for o in building_neighbours(world, e) {
+        if world.get::<Block>(o).is_none() {
+            continue;
+        }
+        let other = world.get::<Decay>(o).map_or(0, |d| d.building_id);
+        if other == id || other == 0 {
+            continue;
+        }
+        let members = world.resource::<BuildingManager>().members(other).to_vec();
+        for m in members {
+            attach_to_building(world, m, id);
+        }
+    }
+}
+
+/// `EntityLinkBroadcast(onlyBuildingConnections)` from `start`: every entity reached, in BFS order.
+fn broadcast(world: &mut World, start: Entity) -> Vec<Entity> {
+    let mut seen = vec![start];
+    let mut queue = VecDeque::from([start]);
+    while let Some(e) = queue.pop_front() {
+        for o in building_neighbours(world, e) {
+            if !seen.contains(&o) {
+                seen.push(o);
+                queue.push_back(o);
+            }
+        }
+    }
+    seen
+}
+
+/// port: ServerBuildingManager.CheckSplit + Split — after a member left: when the blocks no
+/// longer all connect, each connected group gets a new id; other decay entities join the
+/// nearest block's building (or none).
+pub fn check_split(world: &mut World, id: u32) {
+    let blocks = |w: &World| -> Vec<Entity> {
+        w.resource::<BuildingManager>()
+            .members(id)
+            .iter()
+            .copied()
+            .filter(|&e| w.get::<Block>(e).is_some())
+            .collect()
+    };
+    let first = blocks(world);
+    let Some(&start) = first.first() else {
+        return;
+    };
+    let reached = broadcast(world, start);
+    if first.iter().all(|b| reached.contains(b)) {
+        return;
+    }
+    while let Some(&b) = blocks(world).first() {
+        let new_id = world.resource_mut::<BuildingManager>().new_building_id();
+        for e in broadcast(world, b) {
+            if world.get::<Block>(e).is_some() {
+                attach_to_building(world, e, new_id);
+            }
+        }
+    }
+    let rest = world.resource::<BuildingManager>().members(id).to_vec();
+    for e in rest {
+        let to = nearby_building_block(world, e)
+            .and_then(|b| world.get::<Decay>(b))
+            .map_or(0, |d| d.building_id);
+        attach_to_building(world, e, to);
+    }
+}
+
+/// `DecayEntity.DoServerDestroy`: `BuildingManager.Remove` + `CheckSplit` (run once the
+/// despawn, and W3's link removal, are done).
+pub fn on_decay_removed(mut world: DeferredWorld, ctx: bevy_ecs::lifecycle::HookContext) {
+    let Some(id) = world.get::<Decay>(ctx.entity).map(|d| d.building_id) else {
+        return;
+    };
+    if let Some(mut m) = world.get_resource_mut::<BuildingManager>() {
+        m.remove(id, ctx.entity);
+    }
+    if id != 0 {
+        world
+            .commands()
+            .queue(move |w: &mut World| check_split(w, id));
+    }
+}
+
+/// `IsOccupied(socket)` of a placed entity's socket `i` (W3's link graph).
+pub fn is_occupied(world: &World, e: Entity, i: usize) -> bool {
+    world
+        .get::<Links>(e)
+        .is_some_and(|l| i < l.links.len() && l.is_occupied(i))
+}

@@ -1,0 +1,13 @@
+[package]
+name = "placebake"
+description = "Bakes construction placement attributes (socket mods, deploy volumes, proximities) from a build's bundles"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+rsf-assets = { path = "../../crates/rsf-assets" }
+serde_json = "1"
+
+[lints]
+workspace = true

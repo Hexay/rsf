@@ -18,7 +18,9 @@ mod report;
 mod rewrite;
 mod server;
 mod view;
+mod world;
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -120,11 +122,17 @@ fn run(sink: &LogSink) -> Result<bool, String> {
             vec![plan.lives.get(n.wrapping_sub(1)).cloned().ok_or(format!("no life {n}"))?]
         }
     };
+    let saved: HashSet<u64> = rsf_server::world::sav::load(&opts.save)
+        .map_err(|e| e.to_string())?
+        .entities
+        .iter()
+        .filter_map(|e| e.base_networkable.as_ref().map(|n| n.uid.0))
+        .collect();
     let mut clean = true;
     let mut reports = Vec::new();
     for life in &lives {
         let pin_spots = a.get("pins") != Some("false");
-        let cx = LifeCx { plan: &plan, names: &names, allow: &allow, opts: &opts, out: &out, sink, pin_spots };
+        let cx = LifeCx { plan: &plan, names: &names, allow: &allow, opts: &opts, out: &out, sink, pin_spots, saved: &saved };
         let r = replay_life(&cx, life, until)?;
         clean &= r.first_divergence.is_none() && r.kicked.is_none();
         text.push_str(&report::text(&r));
@@ -150,15 +158,22 @@ struct LifeCx<'a> {
     out: &'a Path,
     sink: &'a LogSink,
     pin_spots: bool,
+    /// Net ids of the .sav's entities.
+    saved: &'a HashSet<u64>,
 }
 
 fn replay_life(cx: &LifeCx, life: &plan::Life, until: Option<f64>) -> Result<align::LifeReport, String> {
     let LifeCx { plan, names, allow, opts, out, sink, .. } = *cx;
     let capture = out.join(format!("life{}-ours.jsonl", life.index));
     tracing::info!("life {}: booting rsf-server at {:?}", life.index, life.spawn);
-    let pins = pins::bonus_spots(plan, life, names);
+    let world = world::runtime_world(plan, life, cx.saved, names);
+    let pins = serde_json::json!({
+        "spots": pins::bonus_spots(plan, life, names),
+        "world": world.world,
+        "gone": world.gone,
+    });
     let pins_path = out.join(format!("life{}-pins.json", life.index));
-    write(&pins_path, &serde_json::to_string(&pins).map_err(|e| e.to_string())?)?;
+    write(&pins_path, &serde_json::to_string_pretty(&pins).map_err(|e| e.to_string())?)?;
     let mut opts = opts.clone();
     if cx.pin_spots {
         opts.extra.extend(["+rsf.pins".into(), pins_path.display().to_string()]);

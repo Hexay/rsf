@@ -19,7 +19,13 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   Ported functions carry `/// port: Type.Method` — see `docs/server/SERVER.md`.
   `+rsf.save out/m2/proceduralmap.1000.12345.289.sav` restores vanilla's world (`task m2:sav`);
   `+rsf.truth` defaults to `out/truth/25675327`. Gather loop (physics, AntiHack, melee, gather,
-  loot, spawns): `docs/server/GATHER.md`.
+  loot, spawns): `docs/server/GATHER.md`. Crafting (`craft/`, `craft.*`, workbench level,
+  blueprints.json): `docs/server/CRAFTING.md`. Stability (`stability/`): `docs/server/STABILITY.md`.
+- `crates/rsf-server/src/building` — planner `DoPlace` placement (sockets, socket mods, deploy
+  volumes, proximity), blocks/deployables/seeds, `BuildingManager`, the hammer (upgrade, rotate,
+  demolish); data = truth building.json (parsed once, `building::source`, sockets shared with
+  stability) + `out/building/<build>/placement.json` (`task building:bake`, tools/placebake) — see
+  `docs/server/BUILDING.md`. Item consumption (Take/GetAmount/UseItem): `item::take` only.
 - `crates/rsf-physics` — server physics queries (BVH, heightfield, Unity layers, PhysX-exact mesh
   raycast); `colliders.bin` baked per build with `task physics:bake` — see `docs/physics/PHYSICS.md`.
   Terrain collider = `.map` "terrain" layer; `GetHeight` = "height" layer.
@@ -54,7 +60,8 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
 - Find vanilla code with `task rsre -- xref <build> rpcs|convars|callers <T::M>|writes <T::f>|…`.
 - New game build: `rsre snapshot`, `task ledger -- <new> --since <old>` (re-check every port it
   lists), `task proto:schema proto:gen proto:sav proto:gate`, `task truth`,
-  `task tap capcheck`. Generated codecs are build-pinned: capture on the build they target.
+  `task tap capcheck`, `task physics:bake building:bake`. Generated codecs and bakes are
+  build-pinned: capture on the build they target.
 - Build ids come from `<library>/steamapps/appmanifest_258550.acf` — see `tools/rsre/README.md`.
 - capdiff reference = a REAL client on vanilla (`out/tap/25675327-realclient`), never our headless
   client — see `docs/net/CAPDIFF.md`.

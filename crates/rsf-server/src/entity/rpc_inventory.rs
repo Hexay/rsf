@@ -197,8 +197,8 @@ fn give_back(world: &mut World, player: Entity, uid: u64, from: usize) -> NetRes
 
 /// port: PlayerInventory.ItemCmd — args `ItemID, String command`, for "drop" an optional
 /// `Int32 amount` (and `Float` angle, unused without physics). Locked items refuse; drop
-/// splits a partial amount. TODO: the body→eyes line-of-sight check needs rsf-physics (W3);
-/// the drop gesture signal; item mods' ServerCommand (none ported: such commands only flush).
+/// splits a partial amount, then the `drop_item` gesture. TODO: the body→eyes line-of-sight
+/// check needs rsf-physics (W3); item mods' ServerCommand (none ported: such commands only flush).
 pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()> {
     let mut r = NetReader::new(args);
     let uid = r.u64()?;
@@ -243,6 +243,7 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()>
         }
         world_item::drop(world, d, eyes);
     }
+    super::rpc::signal_broadcast(world, player, super::rpc::SIGNAL_GESTURE, "drop_item", 0);
     server_update(world, player);
     Ok(())
 }

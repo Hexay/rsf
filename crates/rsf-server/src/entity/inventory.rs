@@ -188,9 +188,10 @@ pub fn inventory_update(world: &mut World) {
 
 /// port: PlayerInventory.ServerUpdate → UpdateContainer → SendUpdatedInventory — each dirty
 /// container as RPC UpdatedItemContainer: main to the owner, belt to the group, wear to the
-/// owner and (without nested contents, none in M2) to everyone else in the group. No crafting
-/// queue or temperature model yet.
+/// owner and (without nested contents, none in M2) to everyone else in the group. No
+/// temperature model yet; the crafting queue runs first (`craft::inventory_tick`).
 pub fn server_update(world: &mut World, player: Entity) {
+    crate::craft::inventory_tick(world, player);
     let (Some(owner), Some(net)) = (
         world.get::<Player>(player).and_then(|p| p.owner),
         world.get::<Networkable>(player).cloned(),

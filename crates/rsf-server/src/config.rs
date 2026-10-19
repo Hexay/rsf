@@ -7,6 +7,9 @@ use std::time::Duration;
 
 use bevy_ecs::prelude::Resource;
 
+/// `rsf.building`'s default: placebake's output for the staging build.
+pub const DEFAULT_BUILDING: &str = "out/building/25675327/placement.json";
+
 #[derive(Resource, Debug, Clone)]
 pub struct ServerConfig {
     /// `server.ip` + `server.port` (0.0.0.0:28015).
@@ -57,10 +60,20 @@ pub struct ServerConfig {
     /// `rsf.colliders <path>` (`out/physics/25675327/colliders.bin`, `task physics:bake`): prefab
     /// colliders; `none` runs on the terrain alone.
     pub colliders: Option<PathBuf>,
+    /// `rsf.building <path>` (`out/building/25675327/placement.json`, `task building:bake`):
+    /// construction placement data; `none`, or a missing default file, disables building.
+    pub building: Option<PathBuf>,
     /// `rsf.moderators id,id,…`: SteamIDs with auth level 1 (vanilla's users.cfg `moderatorid`).
     pub moderators: Vec<u64>,
     /// `rsf.director <scenes.toml>`: the fidelity scene director (`director`).
     pub director: Option<fidelity::scenes::SceneFile>,
+    /// `server.stability` and the `stability.*` convars.
+    pub stability: crate::stability::StabilityConvars,
+    /// `decay.upgrade_*`, `decay.build_twig_cost_multiplier`, `decayentity.demolish_seconds`,
+    /// `server.pve`.
+    pub decay: crate::building::convars::DecayConvars,
+    /// `craft.instant` (false): an admin's crafts finish 1 s after they start.
+    pub craft_instant: bool,
 }
 
 impl ServerConfig {
@@ -89,8 +102,12 @@ impl ServerConfig {
             save: None,
             truth: PathBuf::from("out/truth/25675327"),
             colliders: Some(PathBuf::from("out/physics/25675327/colliders.bin")),
+            building: Some(PathBuf::from(DEFAULT_BUILDING)),
             moderators: Vec::new(),
             director: None,
+            stability: Default::default(),
+            decay: Default::default(),
+            craft_instant: false,
         }
     }
 
@@ -147,12 +164,22 @@ impl ServerConfig {
                         .collect::<Result<_, _>>()
                         .map_err(|e| bad(&e))?
                 }
+                "craft.instant" => cfg.craft_instant = flag()?,
                 "rsf.colliders" => {
                     cfg.colliders = (!value.eq_ignore_ascii_case("none")).then(|| value.into())
                 }
                 "rsf.director" => {
                     let f = fidelity::scenes::SceneFile::load(std::path::Path::new(&value))?;
                     cfg.director = Some(f);
+                }
+                "rsf.building" => {
+                    cfg.building = (!value.eq_ignore_ascii_case("none")).then(|| value.into())
+                }
+                k if crate::stability::StabilityConvars::owns(k) => {
+                    cfg.stability.set(k, &value).map_err(|e| bad(&e))?
+                }
+                k if crate::building::convars::DecayConvars::owns(k) => {
+                    cfg.decay.set(k, &value).map_err(|e| bad(&e))?
                 }
                 _ => return Err(format!("unknown setting {name}")),
             }
@@ -170,7 +197,7 @@ impl ServerConfig {
 }
 
 /// ConsoleSystem accepts `1`/`0` as well as `true`/`false`.
-fn parse_bool(s: &str) -> Option<bool> {
+pub fn parse_bool(s: &str) -> Option<bool> {
     match s.to_ascii_lowercase().as_str() {
         "true" | "1" => Some(true),
         "false" | "0" => Some(false),

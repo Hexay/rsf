@@ -15,6 +15,8 @@ pub const RECEIVE_FOG_OF_WAR_IMAGES: u32 = 1_125_079_051;
 pub const CLIENT_SET_PET_PREFAB_ID: u32 = 416_930_135;
 pub const UPDATE_RICH_PRESENCE_STATE: u32 = 746_372_041;
 pub const CLIENT_RECEIVE_MARKERS: u32 = 2_807_226_359;
+/// `BaseEntity.Signal.Gesture`.
+pub const SIGNAL_GESTURE: i32 = 12;
 
 /// port: BaseEntity.ClientRPC(RpcTarget,MemoryStream) (RpcTarget.Player) — `u64 entity, u32 name`, then raw args.
 pub fn client_rpc(outbox: &mut Outbox, conn: ConnId, entity: NetId, name_id: u32, args: Vec<u8>) {
@@ -111,13 +113,22 @@ pub fn command(
     cmd: &str,
     args: &[String],
 ) {
+    raw_command(world, player, &build_command(cmd, args));
+}
+
+/// port: BasePlayer.Command(string) — a command line sent as built, no argument quoting.
+pub fn raw_command(
+    world: &mut bevy_ecs::world::World,
+    player: bevy_ecs::entity::Entity,
+    line: &str,
+) {
     let Some(conn) = world
         .get::<super::player::Player>(player)
         .and_then(|p| p.owner)
     else {
         return;
     };
-    let line = rsf_net::ConsoleCommandS2C(build_command(cmd, args));
+    let line = rsf_net::ConsoleCommandS2C(line.to_owned());
     world
         .resource_mut::<Outbox>()
         .send_payload(conn, &line, SendInfo::RELIABLE);

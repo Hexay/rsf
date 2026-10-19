@@ -64,7 +64,9 @@ impl RunningServer {
         let layers = crate::world::layers::TerrainLayers::from_map(&parsed).ok();
         let spawns = std::fs::read_to_string(cfg.truth.join("spawns.json"))
             .map_err(|e| format!("{}: {e}", cfg.truth.join("spawns.json").display()))?;
+        let (building, blocks) = crate::building::load::from_config(&cfg, &truth)?;
         let content = Content {
+            building,
             truth,
             save,
             physics: Some(physics),
@@ -74,6 +76,7 @@ impl RunningServer {
                 Some(p) => crate::gather::pins::SpawnPins::load(p)?,
                 None => Default::default(),
             },
+            blocks,
         };
         let (input, input_rx) = mpsc::channel::<SimInput>();
         let (cmd_tx, cmd_rx) = unbounded_channel::<NetCommand>();

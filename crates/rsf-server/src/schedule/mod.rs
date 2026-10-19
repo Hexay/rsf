@@ -72,6 +72,8 @@ pub fn add_schedules(world: &mut World) {
             auth::auth_poll,
             crate::entity::antihack::antihack_frame,
             housekeeping::apply_pending_kicks,
+            crate::stability::cycle,
+            crate::building::block::placed_timers,
             crate::gather::invoke::run_invokes,
             crate::loot::panel::loot_tick,
             network::send_network_positions,
@@ -91,6 +93,7 @@ pub fn add_schedules(world: &mut World) {
             loading::enter_game,
             life_story::update_time_category,
             respawn::server_fall,
+            crate::craft::workbench::update_triggers,
         )
             .chain(),
     );

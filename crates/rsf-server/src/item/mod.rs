@@ -6,6 +6,7 @@ pub mod container;
 mod give;
 pub mod moves;
 pub mod save;
+pub mod take;
 
 pub use container::ItemContainer;
 use rsf_proto::generated::protobuf::ItemInstanceData;

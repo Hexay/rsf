@@ -1,0 +1,151 @@
+//! Paying for a placement or an upgrade: `Planner.CanAffordToPlace` / `PayForPlacement`,
+//! `BuildingBlock.CanAffordUpgrade` / `PayForUpgrade`, over `crate::item::take`.
+
+use bevy_ecs::prelude::*;
+use rsf_proto::Message;
+use rsf_proto::generated::protobuf::ItemAmountList;
+
+use super::defs::Cost;
+use crate::entity::inventory::PlayerInventory;
+use crate::entity::{NetId, NetIds, NetIndex, kill};
+use crate::item::Item;
+use crate::item::take::{player_amount, player_take, use_item as use_up};
+use crate::truth::ItemDefinitions;
+
+/// `Client_OnRepairFailedResources`.
+const REPAIR_FAILED_RESOURCES: &str = "Client_OnRepairFailedResources";
+
+/// How the cost toast is built: `Command(cmd, args…)` quotes each argument (`PayForPlacement`),
+/// `PayForUpgrade` concatenates one string (`"note.inv " + itemid + " " + -amount`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Toast {
+    Quoted,
+    Concatenated,
+}
+
+/// port: PlayerInventory.GetAmount(int)
+pub fn get_amount(world: &World, player: Entity, itemid: i32) -> i32 {
+    world.get::<PlayerInventory>(player).map_or(0, |inv| {
+        player_amount(&inv.containers, world.resource::<ItemDefinitions>(), itemid)
+    })
+}
+
+/// Every cost covered (`(float)GetAmount(itemid) < amount` fails).
+pub fn has_amounts(world: &World, player: Entity, cost: &[Cost]) -> bool {
+    cost.iter()
+        .all(|c| get_amount(world, player, c.itemid) as f32 >= c.amount)
+}
+
+/// port: Item.Remove (`ItemModEntity.OnRemove`: the held entity is killed).
+fn remove_item(world: &mut World, item: &Item) {
+    if item.held_entity == 0 {
+        return;
+    }
+    if let Some(&e) = world.resource::<NetIndex>().0.get(&NetId(item.held_entity)) {
+        kill::kill(world, e);
+    }
+}
+
+/// port: PlayerInventory.Take(collect, itemid, amount)
+pub fn take(world: &mut World, player: Entity, itemid: i32, amount: i32) -> Vec<Item> {
+    let mut collect = Vec::new();
+    world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
+        world.resource_scope(|world, mut ids: Mut<NetIds>| {
+            if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
+                let mut uid = || ids.take().0;
+                player_take(
+                    &mut inv.containers,
+                    &defs,
+                    itemid,
+                    amount,
+                    &mut collect,
+                    &mut uid,
+                );
+            }
+        });
+    });
+    collect
+}
+
+/// port: Item.UseItem(1) on the player's item `uid` (`Remove` when used up).
+pub fn use_item(world: &mut World, player: Entity, uid: u64) {
+    let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
+        return;
+    };
+    let Some((c, i)) = inv.containers.find(uid) else {
+        return;
+    };
+    let cont = &mut inv.containers.0[c];
+    cont.dirty = true;
+    if !use_up(&mut cont.items[i], 1) {
+        return;
+    }
+    let Some(item) = cont.remove(uid) else {
+        return;
+    };
+    if inv.active_item == uid {
+        inv.active_item = 0;
+    }
+    remove_item(world, &item);
+}
+
+/// port: Planner.CanAffordToPlace — deployables always (the item is the cost).
+pub fn can_afford(world: &World, player: Entity, cost: &[Cost], deployable: bool) -> bool {
+    deployable
+        || (world.get::<PlayerInventory>(player).is_some() && has_amounts(world, player, cost))
+}
+
+/// port: Planner.PayForPlacement — the deployable's item used once, or `pay_costs`.
+pub fn pay(world: &mut World, player: Entity, cost: &[Cost], deployable: Option<u64>) {
+    match deployable {
+        Some(uid) => use_item(world, player, uid),
+        None => pay_costs(world, player, cost, Toast::Quoted),
+    }
+}
+
+/// Each cost taken (`Take(list, itemid, (int)amount)`) with its `note.inv itemid -amount`
+/// toast, then every taken item removed (`PayForPlacement` / `PayForUpgrade`).
+pub fn pay_costs(world: &mut World, player: Entity, cost: &[Cost], toast: Toast) {
+    let mut taken = Vec::new();
+    for c in cost {
+        taken.extend(take(world, player, c.itemid, c.amount as i32));
+        let (id, n) = (c.itemid.to_string(), (-c.amount).to_string());
+        match toast {
+            Toast::Quoted => crate::entity::rpc::command(world, player, "note.inv", &[id, n]),
+            Toast::Concatenated => {
+                crate::entity::rpc::raw_command(world, player, &format!("note.inv {id} {n}"))
+            }
+        }
+    }
+    for item in &taken {
+        remove_item(world, item);
+    }
+}
+
+/// `ClientRPC(Player, "Client_OnRepairFailedResources", ItemAmountList)` — the cost the player lacked.
+pub fn send_failed_resources(world: &mut World, player: Entity, cost: &[Cost]) {
+    let (Some(conn), Some(id)) = (
+        world
+            .get::<crate::entity::player::Player>(player)
+            .and_then(|p| p.owner),
+        world
+            .get::<crate::entity::Networkable>(player)
+            .map(|n| n.id),
+    ) else {
+        return;
+    };
+    let msg = ItemAmountList {
+        item_id: cost.iter().map(|c| c.itemid).collect(),
+        amount: cost.iter().map(|c| c.amount as i32 as f32).collect(),
+    };
+    let name = world
+        .resource::<crate::truth::StringPool>()
+        .get(REPAIR_FAILED_RESOURCES);
+    crate::entity::rpc::client_rpc(
+        &mut world.resource_mut::<crate::net::Outbox>(),
+        conn,
+        id,
+        name,
+        msg.to_bytes().unwrap_or_default(),
+    );
+}

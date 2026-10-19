@@ -1,16 +1,19 @@
 //! The live `SpawnHandler` (`spawn` is the pure port): built at startup over the map's layers,
 //! counting the save's spawnables, `EnforceLimits`, the initial fill (skipped when a save
 //! loaded — ServerMgr.cs:620-645), then `SpawnTick` every `spawn.tick_populations` s. Only
-//! populations whose every prefab is a type the server simulates are run (`skipped`).
+//! populations whose every prefab is a type the server simulates are run (`skipped`). A recorded
+//! world (`rsf.pins`) replaces the fill and the ticks (`pinned`).
 
 mod env;
+pub mod pinned;
 
 use bevy_ecs::prelude::*;
 use env::Env;
 
 use crate::entity::bounds::EntityScale;
-use crate::entity::spawn::{Despawned, Spawnable, spawn_prefab};
-use crate::entity::{Networkable, Transform, colliders, kill};
+use crate::entity::spawn::{Despawned, Spawnable, spawn_prefab_as};
+use crate::entity::{NetId, Networkable, Transform, colliders, kill};
+use crate::gather::pins::SpawnPins;
 use crate::math::Vec3;
 use crate::physics::Physics;
 use crate::sim::SimTime;
@@ -38,6 +41,13 @@ pub struct Spawner {
     next_tick: f32,
     /// Populations not run, with the type that stops them.
     pub skipped: Vec<(String, String)>,
+}
+
+impl Spawner {
+    /// The map's topology/biome/splat (`TerrainMeta`'s maps).
+    pub fn layers(&self) -> &TerrainLayers {
+        &self.layers
+    }
 }
 
 /// Builds the spawner and registers the save's spawnables; with no save, the initial fill.
@@ -93,7 +103,9 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers, lo
     }
     world.insert_resource(spawner);
     enforce_limits(world, &saved);
-    if !loaded_save {
+    if world.get_resource::<SpawnPins>().is_some_and(SpawnPins::pins_world) {
+        pinned::init(world);
+    } else if !loaded_save {
         run(world, true);
     }
 }
@@ -191,6 +203,9 @@ pub fn spawn_tick(world: &mut World) {
         }
     }
     let now = world.resource::<SimTime>().seconds();
+    if world.contains_resource::<pinned::Delayed>() {
+        return pinned::tick(world);
+    }
     let due = world
         .get_resource::<Spawner>()
         .is_some_and(|s| now >= s.next_tick);
@@ -208,7 +223,6 @@ fn run(world: &mut World, initial: bool) {
         return;
     };
     let phys = world.resource::<Physics>().clone();
-    let seed = world.resource::<WorldInfo>().seed;
     let players = world
         .resource::<crate::entity::groups::SubscriberIndex>()
         .0
@@ -235,23 +249,8 @@ fn run(world: &mut World, initial: bool) {
         .map(|p| p.def.filename_string_id)
         .collect();
     let mut try_spawn = |d: &crate::spawn::SpawnDecision| -> bool {
-        let rot = d.rotation.to_euler();
-        let scale = decor_scale(world, d.prefab_id, d.position, rot, seed, &w)
-            .unwrap_or(Vec3::new(1.0, 1.0, 1.0));
-        let Some(e) = spawn_prefab(world, d.prefab_id, d.position, rot, scale) else {
-            return false;
-        };
-        if scale != Vec3::new(1.0, 1.0, 1.0) {
-            world.entity_mut(e).insert(EntityScale(scale.into()));
-            colliders::move_colliders(world, e);
-        }
-        world.entity_mut(e).insert(Spawnable {
-            population: ids[d.population],
-            prefab: d.prefab_id,
-            position: d.position,
-        });
-        crate::lifecycle::server_init(world, e);
-        true
+        let tf = Transform { position: d.position, rotation: d.rotation.to_euler() };
+        place(world, None, d.prefab_id, tf, ids[d.population], &w)
     };
     let placed = if initial {
         s.handler.fill_populations(&mut ctx, &mut try_spawn)
@@ -267,4 +266,25 @@ fn run(world: &mut World, initial: bool) {
     }
     s.rng = rng;
     world.insert_resource(s);
+}
+
+/// Spawns a population's prefab (`id`: a net id taken beforehand) with its decor scale.
+fn place(world: &mut World, id: Option<NetId>, prefab: u32, tf: Transform, population: u32, w: &Env) -> bool {
+    let seed = world.resource::<WorldInfo>().seed;
+    let scale = decor_scale(world, prefab, tf.position, tf.rotation, seed, w)
+        .unwrap_or(Vec3::new(1.0, 1.0, 1.0));
+    let Some(e) = spawn_prefab_as(world, id, prefab, tf.position, tf.rotation, scale) else {
+        return false;
+    };
+    if scale != Vec3::new(1.0, 1.0, 1.0) {
+        world.entity_mut(e).insert(EntityScale(scale.into()));
+        colliders::move_colliders(world, e);
+    }
+    world.entity_mut(e).insert(Spawnable {
+        population,
+        prefab,
+        position: tf.position,
+    });
+    crate::lifecycle::server_init(world, e);
+    true
 }

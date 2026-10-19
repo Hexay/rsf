@@ -41,6 +41,17 @@ namespace Rsf.Truth
                             ["$type"] = "SphereCollider", ["radius"] = s.radius, ["isTrigger"] = s.isTrigger,
                             ["center"] = ser.Value(s.center), ["$path"] = PathOf(s.transform, go.transform),
                         });
+                // BasePlayer.currentCraftLevel: the players inside a bench's TriggerWorkbench box, in prefab space.
+                var tw = ent is Workbench ? go.GetComponentInChildren<TriggerWorkbench>(true) : null;
+                var box = tw != null ? tw.GetComponent<BoxCollider>() : null;
+                if (box != null)
+                    comps.Add(new SortedDictionary<string, object>(StringComparer.Ordinal)
+                    {
+                        ["$type"] = "TriggerWorkbench", ["size"] = ser.Value(box.size),
+                        ["center"] = ser.Value(go.transform.InverseTransformPoint(box.transform.TransformPoint(box.center))),
+                        ["rotation"] = ser.Value(Quaternion.Inverse(go.transform.rotation) * box.transform.rotation),
+                        ["$path"] = PathOf(box.transform, go.transform),
+                    });
                 var rec = Out.Obj();
                 rec["path"] = e.Key;
                 rec["prefabID"] = e.Value;

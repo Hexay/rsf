@@ -1,14 +1,26 @@
 //! Headless in-process tests: decoded packets in, outgoing packets asserted. See `harness`.
 
+mod building;
+mod building_deploy;
+mod building_fixture;
+mod building_harness;
+mod building_vanilla;
+mod craft;
+mod craft_bench;
+mod craft_data;
+mod craft_fixture;
 mod director;
 mod disconnect;
 mod gather;
+mod hammer;
+mod hammer_vanilla;
 mod handshake;
 mod harness;
 mod inventory;
 mod items;
 mod join;
 mod movement;
+mod pins;
 mod query;
 mod rpc;
 mod saved;
@@ -16,6 +28,9 @@ mod schedule;
 mod spawn;
 mod spawn_data;
 mod spawn_vanilla;
+mod stability;
+mod stability_timing;
+mod stability_vanilla;
 mod vanilla;
 mod vanilla_world;
 mod visibility;

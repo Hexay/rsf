@@ -1,0 +1,155 @@
+//! The state a placed construction carries: `Placed` (every construction: its definition, flags,
+//! owner, the demolish/rotate windows), `Block` (`BuildingBlock`: grade, skin, model state),
+//! `Decay` (`DecayEntity`: building id, time placed), and their network form.
+
+use std::sync::Arc;
+
+use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::{
+    BuildingBlock as ProtoBlock, DecayEntity as ProtoDecay, Door as ProtoDoor,
+    Entity as ProtoEntity, Workbench as ProtoWorkbench,
+};
+
+use super::defs::Construction;
+use super::growable::{Growable, save_growable};
+use crate::entity::NetworkDirty;
+use crate::sim::SimTime;
+
+/// `BaseEntity.Flags` placement sets.
+pub mod flags {
+    /// `BuildingBlock.BlockFlags.CanRotate` (`Reserved1`).
+    pub const CAN_ROTATE: i32 = 0x80;
+    /// `DecayEntity.DemolishFlag` (`Reserved2`).
+    pub const DEMOLISH: i32 = 0x100;
+}
+
+/// `BuildingBlock.StartBeingRotatable`'s 600 s (the demolish window is
+/// `decayentity.demolish_seconds`).
+pub const ROTATE_SECONDS: f32 = 600.0;
+
+/// Any entity built through `Planner.DoBuild`.
+#[derive(Component, Debug, Clone)]
+pub struct Placed {
+    pub construction: Arc<Construction>,
+    /// `BaseEntity.flags` (the network form's `baseEntity.flags`).
+    pub flags: i32,
+    /// `OwnerID`.
+    pub owner: u64,
+    /// `skinID`.
+    pub skin: u64,
+    /// When `StopBeingDemolishable` / `StopBeingRotatable` run (`Invoke`), sim seconds.
+    pub stop_demolishable_at: Option<f32>,
+    pub stop_rotatable_at: Option<f32>,
+}
+
+/// `BuildingBlock`.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct Block {
+    /// `BuildingGrade.Enum` (W4's `ChangeGrade` sets it).
+    pub grade: i32,
+    pub skin: u64,
+    /// `modelState` (`ConstructionSkin.DetermineConditionalModelState`): 0, conditional models
+    /// are not evaluated yet.
+    pub model_state: u64,
+}
+
+/// `DecayEntity`. Removing it (any kill) leaves its building and re-checks the split.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+#[component(on_remove = super::manager::on_decay_removed)]
+pub struct Decay {
+    /// `buildingID` (`BuildingManager`; 0 = none).
+    pub building_id: u32,
+    /// `timePlaced` (network time).
+    pub time_placed: f32,
+}
+
+/// Placement saves for these entity types besides the shared ones.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Extra {
+    /// `Door.Save`: `door {canNpcOpen, canHandOpen, isSecurityDoor}` (prefab fields).
+    Door {
+        can_npc_open: bool,
+        can_hand_open: bool,
+        is_security_door: bool,
+    },
+    /// `Workbench.Save`: an empty `workbench` (no upgrades installed).
+    Workbench,
+}
+
+/// The placement part of `Save(SaveInfo)` (network form): flags and skin, `decayEntity`,
+/// `buildingBlock`, `growableEntity`, `door`, `workbench`. Called from `entity::save::save`.
+pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
+    if let Some(p) = world.get::<Placed>(e)
+        && let Some(b) = msg.base_entity.as_mut()
+    {
+        b.flags = p.flags;
+        b.skinid = p.skin;
+    }
+    if let Some(d) = world.get::<Decay>(e) {
+        msg.decay_entity = Some(Box::new(ProtoDecay {
+            building_id: d.building_id,
+            ..Default::default()
+        }));
+    }
+    if let Some(b) = world.get::<Block>(e) {
+        msg.building_block = Some(Box::new(ProtoBlock {
+            model: b.model_state,
+            grade: b.grade,
+            wallpaper_health: -1.0,
+            wallpaper_health2: -1.0,
+            ..Default::default()
+        }));
+    }
+    if let Some(g) = world.get::<Growable>(e) {
+        save_growable(g, msg);
+    }
+    match world.get::<Extra>(e) {
+        Some(Extra::Door {
+            can_npc_open,
+            can_hand_open,
+            is_security_door,
+        }) => {
+            msg.door = Some(Box::new(ProtoDoor {
+                can_npc_open: *can_npc_open,
+                can_hand_open: *can_hand_open,
+                is_security_door: *is_security_door,
+            }));
+        }
+        Some(Extra::Workbench) => msg.workbench = Some(Box::new(ProtoWorkbench::default())),
+        None => {}
+    }
+}
+
+/// Sets or clears flags; `SendNetworkUpdate` on a change.
+pub fn set_flag(world: &mut World, e: Entity, flag: i32, on: bool) {
+    let Some(mut p) = world.get_mut::<Placed>(e) else {
+        return;
+    };
+    let before = p.flags;
+    p.flags = if on { p.flags | flag } else { p.flags & !flag };
+    if p.flags != before {
+        world.entity_mut(e).insert(NetworkDirty);
+    }
+}
+
+/// port: DecayEntity.StopBeingDemolishable / BuildingBlock.StopBeingRotatable — the invokes,
+/// every frame (Inbound).
+pub fn placed_timers(world: &mut World) {
+    let now = world.resource::<SimTime>().seconds();
+    let mut due = Vec::new();
+    let mut q = world.query::<(Entity, &crate::entity::Networkable, &mut Placed)>();
+    for (e, n, mut p) in q.iter_mut(world) {
+        if p.stop_demolishable_at.is_some_and(|t| t <= now) {
+            p.stop_demolishable_at = None;
+            due.push((n.id, e, flags::DEMOLISH));
+        }
+        if p.stop_rotatable_at.is_some_and(|t| t <= now) {
+            p.stop_rotatable_at = None;
+            due.push((n.id, e, flags::CAN_ROTATE));
+        }
+    }
+    due.sort_by_key(|d| (d.0, d.2));
+    for (_, e, flag) in due {
+        set_flag(world, e, flag, false);
+    }
+}

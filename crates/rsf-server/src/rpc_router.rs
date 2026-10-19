@@ -56,6 +56,41 @@ fn on_gameplay_rpc(
                 .map_err(|_| RpcError::InHandler("PlayerAttack"))?;
             Ok(true)
         }
+        crate::building::planner::DO_PLACE
+            if world.get::<crate::entity::held::Held>(target).is_some() =>
+        {
+            crate::building::planner::do_place(world, player, target, &msg.args)
+                .map_err(|_| RpcError::InHandler("DoPlace"))?;
+            Ok(true)
+        }
+        crate::building::hammer::DO_UPGRADE_TO_GRADE
+            if world.get::<crate::building::Block>(target).is_some() =>
+        {
+            crate::building::hammer::do_upgrade_to_grade(world, player, target, &msg.args)
+                .map_err(|_| RpcError::InHandler("DoUpgradeToGrade"))?;
+            Ok(true)
+        }
+        crate::building::hammer::DO_ROTATION
+            if world.get::<crate::building::Block>(target).is_some() =>
+        {
+            crate::building::hammer::do_rotation(world, player, target);
+            Ok(true)
+        }
+        crate::building::demolish::DO_DEMOLISH
+            if crate::building::demolish::is_decay_entity(world, target) =>
+        {
+            crate::building::demolish::do_demolish(world, player, target);
+            Ok(true)
+        }
+        crate::building::demolish::DO_IMMEDIATE_DEMOLISH
+            if crate::building::demolish::is_decay_entity(world, target) =>
+        {
+            crate::building::demolish::do_immediate_demolish(world, player, target);
+            Ok(true)
+        }
+        crate::building::growable::RPC_REQUEST_QUALITY_UPDATE => Ok(
+            crate::building::growable::request_quality_update(world, player, target),
+        ),
         pickup::PICKUP => Ok(pickup::on_pickup(world, player, target)),
         panel::RPC_OPEN_LOOT => Ok(panel::rpc_open_loot(world, player, target)),
         _ => Ok(false),

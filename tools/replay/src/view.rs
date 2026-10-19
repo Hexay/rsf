@@ -13,6 +13,8 @@ pub struct Ent {
     pub prefab: u32,
     pub pos: [f32; 3],
     pub parent: u64,
+    /// A dropped item's (itemid, amount); itemid 0 for other entities.
+    pub item: (i32, i32),
 }
 
 /// An item by role: (`PlayerInventory.Type`, slot, itemid) and its held entity.
@@ -75,12 +77,18 @@ impl View {
             .as_ref()
             .map_or([0.0; 3], |b| [b.pos.x, b.pos.y, b.pos.z]);
         let parent = e.parent.as_ref().map_or(0, |p| p.uid.0);
+        let item = e
+            .world_item
+            .as_ref()
+            .and_then(|w| w.item.as_ref())
+            .map_or((0, 0), |i| (i.itemid, i.amount));
         self.ents.insert(
             n.uid.0,
             Ent {
                 prefab: n.prefab_id,
                 pos,
                 parent,
+                item,
             },
         );
         let Some(bp) = e.base_player.as_ref().filter(|b| b.userid == self.userid) else {
