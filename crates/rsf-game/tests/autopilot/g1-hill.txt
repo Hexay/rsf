@@ -1,0 +1,27 @@
+# G1 verification, slopes and rocks: our server at +rsf.spawn 20,12 on map 1000/12345 (the
+# hill south of the cliff rocks at z~28, the harbor beyond them to the north).
+wait 2
+faceplayer               # the headless bot spawns next to us
+pitch 8
+wait 0.5
+shot hill_player
+pitch -5
+yaw 5
+shot hill_monument
+pitch 0
+yaw 180
+move 4 w sprint          # slopes: logs dy per leg
+jump
+yaw 0
+move 4 w
+move 3 w sprint
+hop
+wait 0.3
+shot hill_jump
+wait 1
+yaw 270
+move 4 w                 # along the foot of the cliff rocks
+yaw 90
+move 6 w sprint
+goto 22,40 25
+quit

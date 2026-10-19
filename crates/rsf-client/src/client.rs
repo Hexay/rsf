@@ -4,9 +4,10 @@ use std::collections::BTreeMap;
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 
-use rsf_net::{DisconnectReason, Payload, Vector3};
+use rsf_net::{DisconnectReason, Packet, Payload, Vector3};
 use rsf_proto::generated::protobuf::Approval;
 use rsf_raknet::{Priority, Reliability};
+use tokio::sync::mpsc::UnboundedSender;
 use tokio::time::{MissedTickBehavior, interval, sleep_until};
 use tracing::{info, warn};
 
@@ -26,6 +27,8 @@ pub struct ClientOptions {
     /// GiveUserInformation → FinishLoading, Steam auth and queue included.
     pub join_timeout: Duration,
     pub world_timeout: Duration,
+    /// Receives a copy of every decoded server packet, join included (rsf-game's entity feed).
+    pub packet_tap: Option<UnboundedSender<Packet>>,
 }
 
 impl Default for ClientOptions {
@@ -35,6 +38,7 @@ impl Default for ClientOptions {
             connect_timeout: Duration::from_secs(10),
             join_timeout: Duration::from_secs(120),
             world_timeout: Duration::from_secs(20),
+            packet_tap: None,
         }
     }
 }
@@ -68,6 +72,7 @@ pub struct Client {
     pub(crate) report: Report,
     pub(crate) inventory: Inventory,
     pub(crate) trees_requested: bool,
+    pub(crate) packet_tap: Option<UnboundedSender<Packet>>,
 }
 
 impl Client {
@@ -91,6 +96,7 @@ impl Client {
             report: Report::default(),
             inventory: Inventory::default(),
             trees_requested: false,
+            packet_tap: opts.packet_tap.clone(),
         };
         let started = Instant::now();
         let deadline = started + opts.join_timeout;
@@ -135,7 +141,7 @@ impl Client {
         }
     }
 
-    fn own_sleeping(&self) -> bool {
+    pub fn own_sleeping(&self) -> bool {
         self.cache
             .own_player()
             .and_then(|e| e.player.as_ref())

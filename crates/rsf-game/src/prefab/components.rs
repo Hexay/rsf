@@ -1,0 +1,63 @@
+//! The non-geometry components a walk records: Rust's LOD scripts, Unity's LODGroup, and the
+//! scripts that instantiate a nested prefab. Fields are read (generic reader) only for those.
+
+use super::Nested;
+use super::walk::{FoundLod, Walker};
+use rsf_assets::lod;
+use rsf_assets::{Located, behaviour};
+
+impl Walker<'_> {
+    /// Records a LOD component or a nested-prefab reference; other scripts are ignored.
+    pub(super) fn record_behaviour(&mut self, loc: Located<'static>, node: usize) {
+        let Some(script) = self.st.script(loc) else {
+            return;
+        };
+        let wanted =
+            lod::SCRIPTS.contains(&&*script) || lod::NESTED.iter().any(|(s, _)| **s == *script);
+        if !wanted {
+            return;
+        }
+        let v = match behaviour::fields(self.st.db.res, loc) {
+            Ok(v) => v,
+            Err(e) => {
+                self.def.warnings.push(format!("{script}: {e}"));
+                return;
+            }
+        };
+        if let Some(lod) = lod::read(&script, &v) {
+            self.found.push(FoundLod {
+                key: (loc.section, loc.object.path_id),
+                node,
+                section: loc.section,
+                lod,
+            });
+        } else if let Some(guid) = lod::nested_guid(&script, &v) {
+            match self.st.db.catalog.guid_path(&guid) {
+                Some(path) => self.def.nested.push(Nested { node, path }),
+                None => self
+                    .def
+                    .warnings
+                    .push(format!("{script}: guid {guid} names no prefab")),
+            }
+        }
+    }
+
+    pub(super) fn record_lod_group(&mut self, loc: Located<'static>, node: usize) {
+        let lod = self
+            .st
+            .db
+            .res
+            .section(loc.section)
+            .and_then(|s| s.read(loc.object))
+            .ok()
+            .and_then(|v| lod::read_group(&v));
+        if let Some(lod) = lod {
+            self.found.push(FoundLod {
+                key: (loc.section, loc.object.path_id),
+                node,
+                section: loc.section,
+                lod,
+            });
+        }
+    }
+}

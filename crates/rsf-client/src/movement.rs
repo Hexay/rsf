@@ -9,14 +9,29 @@ use rsf_proto::generated::global::{InputMessage, ModelState, PlayerTick};
 /// `BUTTON` (BUTTON.cs).
 pub mod buttons {
     pub const FORWARD: i32 = 2;
+    pub const BACKWARD: i32 = 4;
+    pub const LEFT: i32 = 8;
+    pub const RIGHT: i32 = 0x10;
     pub const JUMP: i32 = 0x20;
+    pub const DUCK: i32 = 0x40;
+    pub const SPRINT: i32 = 0x80;
     pub const FIRE_PRIMARY: i32 = 0x400;
+}
+
+/// `ModelState.Flag` (ModelState.cs:9).
+pub mod model_flags {
+    pub const DUCKED: i32 = 1;
+    pub const JUMPED: i32 = 2;
+    pub const ON_GROUND: i32 = 4;
+    pub const SPRINTING: i32 = 0x10;
 }
 
 /// `ModelState.Flag.OnGround`, the default flag set (ModelState.cs:32).
 pub const ON_GROUND: i32 = 4;
 /// `PlayerEyes.EyeOffset`.
 pub const EYE_HEIGHT: f32 = 1.5;
+/// `PlayerEyes.DuckOffset.y`, lerped in by `ModelState.ducking`.
+pub const DUCK_EYE_OFFSET: f32 = -0.6;
 /// Walking pace well under vanilla's walk speed, so antihack never flags it.
 pub const WALK_SPEED: f32 = 2.5;
 /// `player.tickrate_cl` 32 (replicated); the server allows 300/s (`maxpacketspersecond_tick`).
@@ -30,6 +45,10 @@ pub struct Mover {
     pub pitch: f32,
     /// `PlayerTick.activeItem`: the belt item uid we hold, 0 for none.
     pub active_item: u64,
+    /// `ModelState.flags`; [`ON_GROUND`] unless a driver sets it.
+    pub flags: i32,
+    /// `ModelState.ducking` (0 standing .. 1 crouched); lowers the eyes.
+    pub ducking: f32,
     stream: TickStream,
     sent: u64,
 }
@@ -41,6 +60,8 @@ impl Mover {
             yaw,
             pitch: 0.0,
             active_item: 0,
+            flags: ON_GROUND,
+            ducking: 0.0,
             stream: TickStream::default(),
             sent: 0,
         }
@@ -94,6 +115,11 @@ impl Mover {
         self.pos.z += f.z * metres;
     }
 
+    /// Eye height above the feet: `PlayerEyes.EyeOffset` + `DuckOffset` x ducking.
+    pub fn eye_height(&self) -> f32 {
+        EYE_HEIGHT + DUCK_EYE_OFFSET * self.ducking
+    }
+
     pub fn build(&self, buttons: i32, dt: Duration) -> PlayerTick {
         PlayerTick {
             input_state: Some(Box::new(InputMessage {
@@ -108,13 +134,14 @@ impl Mover {
             position: self.pos.clone(),
             model_state: Some(Box::new(ModelState {
                 look_dir: self.look(),
-                flags: ON_GROUND,
+                flags: self.flags,
+                ducking: self.ducking,
                 ..ModelState::default()
             })),
             active_item: rsf_proto::generated::global::ItemId(self.active_item),
             eye_pos: Vector3 {
                 x: self.pos.x,
-                y: self.pos.y + EYE_HEIGHT,
+                y: self.pos.y + self.eye_height(),
                 z: self.pos.z,
             },
             parent_id: Default::default(),

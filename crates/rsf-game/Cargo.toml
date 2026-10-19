@@ -1,0 +1,30 @@
+[package]
+name = "rsf-game"
+description = "Graphical Rust client: Bevy app rendering assets read from the player's client install"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Matches rsf-server's bevy_ecs 0.20.0; a 3D viewer plus HUD text and gizmos (no audio/gltf/scene).
+bevy = { version = "0.20.0", default-features = false, features = [
+    "std", "multi_threaded", "async_executor", "bevy_asset", "bevy_log", "bevy_winit",
+    "bevy_render", "bevy_core_pipeline", "bevy_pbr", "bevy_light", "bevy_camera", "bevy_mesh",
+    "png", "tonemapping_luts", "zstd_rust", "keyboard", "mouse", "bevy_camera_controller", "free_camera",
+    "bevy_ui", "bevy_ui_render", "bevy_text", "default_font", "bevy_gizmos", "bevy_gizmos_render",
+] }
+crossbeam-channel = "0.5.17"
+rayon = "1.12.0"
+rsf-assets = { path = "../rsf-assets" }
+rsf-client = { path = "../rsf-client" }
+rsf-net = { path = "../rsf-net" }
+rsf-physics = { path = "../rsf-physics" }
+rustmap-format = { path = "../../../rust-map-explorer/viewer/crates/rustmap-format" }
+tokio = { version = "1.53.3", features = ["rt", "sync"] }
+
+[dev-dependencies]
+# Tests replay predicted movement through the server's AntiHack (read-only use).
+rsf-antihack = { path = "../rsf-antihack", default-features = false }
+
+[lints]
+workspace = true

@@ -10,6 +10,7 @@ pub mod auth;
 mod client;
 pub mod conn;
 mod dispatch;
+mod drive;
 pub mod error;
 pub mod gather;
 pub mod inventory;

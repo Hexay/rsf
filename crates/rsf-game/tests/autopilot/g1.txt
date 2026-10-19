@@ -1,0 +1,33 @@
+# G1 verification on map 1000/12345 with our server at +rsf.spawn 30,45 (flat ground among the
+# harbor's containers; the harbor centre is at 34,130). See crates/rsf-game/README.md.
+wait 1
+faceplayer               # the headless bot spawns next to us (here: inside a container)
+pitch 5
+shot g1_spawn
+pitch 0
+yaw 0
+shot g1_terrain
+move 3 w                 # walk a square: north, east (sprint), south (crouch), west
+turn 90
+move 3 w sprint
+turn 90
+move 3 w crouch
+turn 90
+move 3 w
+jump
+jump
+move 0.4 w sprint
+hop
+wait 0.3
+shot g1_jump
+wait 1
+goto 30,10 25            # south into a harbor container: expect BLOCKED
+shot g1_rock
+move 2 a sprint          # slide along them
+goto 30,45 25 sprint
+goto 34,112 60 sprint    # to the harbor
+yaw 0
+shot g1_monument
+move 4 w sprint
+wait 1
+quit

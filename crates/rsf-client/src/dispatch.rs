@@ -26,6 +26,10 @@ impl Client {
             .received
             .entry(format!("{:?}", packet.message_type()))
             .or_default() += 1;
+        if let Some(tap) = &self.packet_tap {
+            // A dropped receiver only means nobody watches any more.
+            _ = tap.send(packet.clone());
+        }
         if let Packet::DisconnectReason(r) = &packet {
             return Err(ClientError::Kicked(r.0.clone()));
         }

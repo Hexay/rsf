@@ -19,6 +19,9 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   Ported functions carry `/// port: Type.Method` — see `docs/server/SERVER.md`.
 - `crates/rsf-client` — headless client. Joins only 127.0.0.1 (enforced in the library); against
   vanilla it needs Steam running and logged in — see `docs/client/HEADLESS-CLIENT.md`.
+- `crates/rsf-assets` — mmap Unity bundle reader for the graphical client (forked from
+  rustmap-assets); reads the player's own client install, never ships assets. `rsf-assets-scan`
+  checks a build — see `docs/design/CLIENT.md`.
 - `tools/truth/` — in-server data extractor (Harmony mod); output `out/truth/<build>/`, never
   tracked — see `docs/truth/TRUTH-EXTRACTOR.md`.
 - `crates/rsf-host`, `bridge/`, `mods/`, `wit/` — **stopped** Harmony-bridge MVP. Kept for reference;

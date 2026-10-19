@@ -1,0 +1,177 @@
+//! Unity materials -> bring-up Bevy materials (CLIENT.md step 5). Each material is read with its
+//! shader's metadata, mapped by family onto a Bevy-free [`Surface`] (`family`, `standard`,
+//! `blend`, `fallback`), and turned into a Bevy material by `gpu`. Each material, shader and
+//! (texture, role) is loaded once.
+
+mod blend;
+mod ext;
+mod fallback;
+pub mod family;
+mod foliage;
+pub mod gpu;
+mod props;
+pub mod report;
+mod standard;
+mod state;
+pub mod surface;
+
+pub use standard::srgb_to_linear;
+
+use bevy::asset::{AssetHandleProvider, Handle};
+use bevy::image::Image;
+use rsf_assets::serialized::{CLASS_MATERIAL, CLASS_TEXTURE2D};
+use rsf_assets::shader::{self, Shader};
+use rsf_assets::typed::{Material, TexEnv};
+use rsf_assets::upload::Role;
+use rsf_assets::{AssetRef, Located, Resolver, SectionId};
+use std::collections::{BTreeMap, HashMap};
+use std::io;
+use std::sync::Arc;
+use surface::{Family, Surface};
+
+pub struct SceneMaterial {
+    pub name: String,
+    pub surface: Surface,
+    /// What `--tree` prints: family, unconsumed properties/keywords.
+    pub note: String,
+}
+
+/// A Texture2D a material samples, with the handle its image will be inserted under once
+/// decoded (`load::jobs`).
+#[derive(Clone)]
+pub struct TextureRef {
+    pub section: SectionId,
+    pub path_id: i64,
+    pub role: Role,
+    pub handle: Handle<Image>,
+}
+
+/// Every material and texture the loaded prefabs use, each once. Textures are only named
+/// here; decoding them is a separate job.
+pub struct Library {
+    pub materials: Vec<SceneMaterial>,
+    pub textures: Vec<TextureRef>,
+    pub warnings: Vec<String>,
+    /// Fallback shader name -> materials that used it.
+    pub unmapped: BTreeMap<String, usize>,
+    by_material: HashMap<(SectionId, i64), Option<usize>>,
+    by_texture: HashMap<(SectionId, i64, Role), Option<usize>>,
+    shaders: ShaderCache,
+    images: AssetHandleProvider,
+}
+
+/// Shader metadata by (section, path id); `None` when it didn't read.
+#[derive(Default)]
+pub struct ShaderCache(HashMap<(SectionId, i64), Option<Arc<Shader>>>);
+
+impl ShaderCache {
+    /// The material's shader, read on first use.
+    pub fn get(&mut self, res: &Resolver<'_>, from: SectionId, r: AssetRef) -> Option<Arc<Shader>> {
+        let at = res.resolve(from, r).ok()??;
+        self.0
+            .entry((at.section, at.object.path_id))
+            .or_insert_with(|| {
+                let s = res.section(at.section).ok()?;
+                shader::read(s, at.object).ok().map(Arc::new)
+            })
+            .clone()
+    }
+}
+
+impl Library {
+    /// `images` reserves the handle of each texture as it is first named.
+    pub fn new(images: AssetHandleProvider) -> Self {
+        Self {
+            materials: Vec::new(),
+            textures: Vec::new(),
+            warnings: Vec::new(),
+            unmapped: BTreeMap::new(),
+            by_material: HashMap::new(),
+            by_texture: HashMap::new(),
+            shaders: ShaderCache::default(),
+            images,
+        }
+    }
+
+    /// The scene material for a renderer's material slot, loading it (and its textures) once.
+    pub fn material(&mut self, res: &Resolver<'_>, from: SectionId, r: AssetRef) -> Option<usize> {
+        let at = res.resolve(from, r).ok()??;
+        let key = (at.section, at.object.path_id);
+        if let Some(&i) = self.by_material.get(&key) {
+            return i;
+        }
+        let i = match self.load_material(res, at) {
+            Ok(m) => {
+                self.materials.push(m);
+                Some(self.materials.len() - 1)
+            }
+            Err(e) => {
+                self.warnings.push(format!("material {key:?}: {e}"));
+                None
+            }
+        };
+        self.by_material.insert(key, i);
+        i
+    }
+
+    fn load_material(&mut self, res: &Resolver<'_>, at: Located<'_>) -> io::Result<SceneMaterial> {
+        if at.object.class_id != CLASS_MATERIAL {
+            return Err(io::Error::other(format!("class {}", at.object.class_id)));
+        }
+        let m: Material = res.typed(at).map_err(io::Error::other)?;
+        let sh = self.shaders.get(res, at.section, m.shader);
+        let shader_name = sh
+            .as_ref()
+            .map_or("<unresolved>".into(), |s| s.name.clone());
+        let mapped = {
+            let mut load = |env: &TexEnv, role| self.texture(res, at.section, env, role);
+            family::map(&m, sh.as_deref(), &mut load)
+        };
+        if mapped.surface.family == Family::Fallback {
+            *self.unmapped.entry(shader_name.clone()).or_default() += 1;
+        }
+        let shader_name = shader_name.as_str();
+        Ok(SceneMaterial {
+            name: m.name.to_string(),
+            note: format!(
+                "{} ({}); keywords [{}]; unconsumed [{}]",
+                shader_name,
+                mapped.surface.family.label(),
+                m.valid_keywords.join(" "),
+                mapped.unconsumed.join(" ")
+            ),
+            surface: mapped.surface,
+        })
+    }
+
+    fn texture(
+        &mut self,
+        res: &Resolver<'_>,
+        from: SectionId,
+        env: &TexEnv,
+        role: Role,
+    ) -> Option<usize> {
+        let at = res.resolve(from, env.texture).ok()??;
+        let key = (at.section, at.object.path_id, role);
+        if let Some(&i) = self.by_texture.get(&key) {
+            return i;
+        }
+        let i = if at.object.class_id == CLASS_TEXTURE2D {
+            self.textures.push(TextureRef {
+                section: at.section,
+                path_id: at.object.path_id,
+                role,
+                handle: self.images.reserve_handle().typed::<Image>(),
+            });
+            Some(self.textures.len() - 1)
+        } else {
+            self.warnings.push(format!(
+                "texture {key:?}: class {} is not a Texture2D",
+                at.object.class_id
+            ));
+            None
+        };
+        self.by_texture.insert(key, i);
+        i
+    }
+}
