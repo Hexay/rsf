@@ -25,6 +25,7 @@ pub mod runtime;
 pub mod schedule;
 pub mod sim;
 pub mod spawn;
+pub mod stability;
 pub mod testing;
 pub mod truth;
 pub mod world;

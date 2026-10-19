@@ -74,6 +74,7 @@ impl RunningServer {
                 Some(p) => crate::gather::pins::SpawnPins::load(p)?,
                 None => Default::default(),
             },
+            blocks: crate::stability::BlockDefs::load(&cfg.truth)?,
         };
         let (input, input_rx) = mpsc::channel::<SimInput>();
         let (cmd_tx, cmd_rx) = unbounded_channel::<NetCommand>();

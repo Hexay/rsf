@@ -72,6 +72,7 @@ pub fn add_schedules(world: &mut World) {
             auth::auth_poll,
             crate::entity::antihack::antihack_frame,
             housekeeping::apply_pending_kicks,
+            crate::stability::cycle,
             crate::gather::invoke::run_invokes,
             crate::loot::panel::loot_tick,
             network::send_network_positions,
