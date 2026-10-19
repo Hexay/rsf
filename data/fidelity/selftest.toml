@@ -1,0 +1,37 @@
+# Fidelity harness self-test: rsf-game against itself offline (`--map`), strict thresholds so a
+# deliberate perturbation (`rsf-game --perturb`) must fail the metric meant for it.
+# tools/fidelity/selftest.ps1 runs it; docs/client/FIDELITY.md § Self-test.
+
+[run]
+map = "out/m2/proceduralmap.1000.12345.289.map"
+preset = "tier1"
+fov = 75
+width = 1280
+height = 720
+signal_file = "out/fidelity/selftest-signal.jsonl"
+
+[defaults]
+time = 12.0
+settle_ms = 3000
+
+[defaults.pass]
+de_mean = 0.6
+de_p95 = 3.0
+ssim = 0.98
+edge_f1 = 0.95
+shift_px = 0.6
+scale_err = 0.003
+parallax_px = 1.5
+exposure_ev = 0.05
+
+[[scene]]
+name = "hill_slope"
+pos = [20, 12]
+yaw = 0
+pitch = 10
+
+[[scene]]
+name = "spawn_square"
+pos = [30, 45]
+yaw = 180
+pitch = 0

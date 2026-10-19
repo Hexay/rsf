@@ -59,7 +59,7 @@ pub fn spawn_array_loader(db: AssetDb) -> Receiver<Result<TerrainArrays, String>
 }
 
 /// The object a bundle's AssetBundle container lists under `path`.
-fn find_container_asset(db: AssetDb, path: &str) -> Option<Located<'static>> {
+pub(crate) fn find_container_asset(db: AssetDb, path: &str) -> Option<Located<'static>> {
     let res = db.res;
     let ids: Vec<SectionId> = res.ids().collect();
     ids.into_iter().find_map(|id| {

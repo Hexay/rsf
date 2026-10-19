@@ -1,0 +1,37 @@
+//! `fidelity`: see [`USAGE`] and docs/client/FIDELITY.md.
+
+mod cli;
+
+use std::process::ExitCode;
+
+const USAGE: &str = "\
+usage:
+  fidelity check <scenes.toml>
+  fidelity settings <scenes.toml> [--cfg <client.cfg>] [--presets data/fidelity/presets.toml]
+                    [--tier <preset>] [--out <checklist.md>]
+  fidelity windows
+  fidelity grab <out.png> --title <title> [--class <class>] [--method printwindow|screen]
+  fidelity capture <scenes.toml> --run <dir> [--as vanilla] [--title Rust] [--class UnityWndClass]
+                   [--method printwindow|screen] [--fov <deg> | --cfg <client.cfg>]
+  fidelity compare <scenes.toml> <run-dir> [--reference vanilla] [--ours ours]
+                   [--allow data/fidelity-allow.toml] [--report compare]
+                   [--reference-fov <deg>] [--ours-fov <deg>]
+exit: 0 ok, 1 a scene missed its thresholds (compare), 2 bad input";
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match cli::run(&args) {
+        Ok(code) => ExitCode::from(code),
+        Err(e) => {
+            let usage_error = ["help", "no command", "unknown", "missing", "--"]
+                .iter()
+                .any(|p| e.starts_with(p));
+            if usage_error {
+                eprintln!("fidelity: {e}\n{USAGE}");
+            } else {
+                eprintln!("fidelity: {e}");
+            }
+            ExitCode::from(2)
+        }
+    }
+}

@@ -1,5 +1,6 @@
 //! Headless in-process tests: decoded packets in, outgoing packets asserted. See `harness`.
 
+mod director;
 mod disconnect;
 mod gather;
 mod handshake;

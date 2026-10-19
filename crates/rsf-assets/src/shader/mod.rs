@@ -2,8 +2,12 @@
 //! and attributes, keywords, and per-pass render state and tags. The GPU programs (D3D11 only)
 //! are pruned unread; see research/12-client-assets.md section 5.
 
+pub mod blob_params;
+pub mod params;
+pub mod program;
 mod state;
 pub mod usage;
+pub mod variant;
 
 pub use state::{Driven, RenderState, blend, cull, queue_number};
 

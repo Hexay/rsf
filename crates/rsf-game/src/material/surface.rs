@@ -37,7 +37,8 @@ impl Family {
 pub enum Workflow {
     /// metallic = map.r * metallic, smoothness = map.a * smoothness.
     Metallic { metallic: f32, smoothness: f32 },
-    /// F0 = map.rgb or `color` (sRGB); smoothness = map.a * smoothness, else smoothness.
+    /// F0 = map.rgb * `color` (sRGB), else `color`; smoothness = map.a * smoothness, else
+    /// smoothness.
     Specular { color: [f32; 3], smoothness: f32 },
 }
 
@@ -70,16 +71,19 @@ pub enum VertexApply {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Detail {
     pub albedo: Option<Tex>,
+    /// `_DetailAlbedoMap_ST` whether or not a map is bound; every detail map uses it.
+    pub st: [f32; 4],
     pub normal: Option<Tex>,
     pub normal_scale: f32,
-    /// Shares `_MainTex_ST` like Unity's `_DetailMask`.
+    /// Shares `_MainTex_ST` like Unity's `_DetailMask` (g).
     pub mask: Option<usize>,
     pub color: [f32; 4],
     /// `_DetailBlendType` LERP instead of MULX2.
     pub lerp: bool,
+    /// `_DetailBlendFlags`: the terms LERP blends (1 albedo, 2 normal, 4 occlusion, 8 metallic,
+    /// 16 smoothness; -1 all).
+    pub blend_flags: u32,
     pub uv1: bool,
-    /// (r = metallic, a = smoothness), else white.
-    pub metal_gloss: Option<usize>,
     pub overlay_metallic: f32,
     pub overlay_smoothness: f32,
     pub occlusion: Option<usize>,
@@ -95,22 +99,47 @@ pub enum Channel {
     A,
 }
 
-/// A height-blended layer: weight from a vertex channel sharpened by the layer's height map.
+/// A height-blended layer: weight from a vertex channel times the height mask's green (see
+/// `rust_surface_layers.wesl` `apply_layers`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Layer {
     pub albedo: Option<Tex>,
+    /// The albedo slot's `_ST` whether or not a map is bound; normal and metal-gloss share it.
+    pub st: [f32; 4],
     pub color: [f32; 4],
+    /// Blend 4-Way `_AlbedoTintMask`: the tint applies by the albedo map's alpha.
+    pub tint_mask: bool,
     pub normal: Option<Tex>,
     pub normal_scale: f32,
+    /// (r = metallic, a = smoothness), replacing the sliders.
     pub metal_gloss: Option<Tex>,
     pub metallic: f32,
     pub smoothness: f32,
+    /// Unbound = no layer (Unity's black default), unless inverted.
     pub height: Option<Tex>,
     pub invert: bool,
     pub factor: f32,
     pub falloff: f32,
     pub channel: Channel,
-    pub uv1: bool,
+    /// Scales the vertex channel (Blend Layer: `_DetailColor` alpha).
+    pub weight_scale: f32,
+    /// Unity UV sets 0..=3 of the maps and of the height mask.
+    pub uv_set: u8,
+    pub mask_uv_set: u8,
+    /// Blend Layer `_DetailBlendMaskAddLowFreq`.
+    pub add_low_freq: bool,
+    /// Blend Layer `_DetailBlendOverrideBaseOcclusion`.
+    pub occlusion_override: f32,
+}
+
+/// Core/Foliage's translucency: `_TranslucencyMap` (rgb colour, a roughness scale) times the
+/// linear `_Translucency` colour.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Foliage {
+    pub translucency: [f32; 3],
+    pub map: Option<usize>,
+    /// Bevy diffuse transmission per unit of translucency.
+    pub transmission_scale: f32,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -146,6 +175,7 @@ pub struct Surface {
     pub emission_fresnel: Option<(f32, bool)>,
     pub detail: Option<Detail>,
     pub layers: Vec<Layer>,
+    pub foliage: Option<Foliage>,
     pub vertex_color: VertexApply,
     pub vertex_alpha: VertexApply,
     pub alpha: Alpha,
@@ -182,6 +212,7 @@ impl Surface {
             emission_fresnel: None,
             detail: None,
             layers: Vec::new(),
+            foliage: None,
             vertex_color: VertexApply::Off,
             vertex_alpha: VertexApply::Off,
             alpha: Alpha::Opaque,
@@ -202,13 +233,10 @@ impl Surface {
             tex(&self.emission_mask),
         ];
         if let Some(d) = &self.detail {
-            all.extend([
-                tex(&d.albedo),
-                tex(&d.normal),
-                d.mask,
-                d.metal_gloss,
-                d.occlusion,
-            ]);
+            all.extend([tex(&d.albedo), tex(&d.normal), d.mask, d.occlusion]);
+        }
+        if let Some(f) = &self.foliage {
+            all.push(f.map);
         }
         for l in &self.layers {
             all.extend([

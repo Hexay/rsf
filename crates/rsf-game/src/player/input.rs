@@ -11,20 +11,28 @@ use bevy::window::{CursorGrabMode, CursorOptions, PrimaryWindow};
 const MOUSE_SENSITIVITY: f32 = 0.12;
 const MAX_PITCH: f32 = 89.0;
 
+/// Set by the play UI (`crate::play`): a panel owns the cursor, a text line the keyboard.
+#[derive(Resource, Default)]
+pub struct Focus {
+    pub panel: bool,
+    pub typing: bool,
+}
+
 fn axis(keys: &ButtonInput<KeyCode>, neg: KeyCode, pos: KeyCode) -> f32 {
     f32::from(u8::from(keys.pressed(pos))) - f32::from(u8::from(keys.pressed(neg)))
 }
 
 /// WASD, Shift sprint, Ctrl crouch, Space jump and mouse look (while the cursor is grabbed).
-/// In fly mode the player gets no input and stands still.
+/// In fly mode or while typing the player gets no input and stands still.
 pub fn read_player_input(
     keys: Res<ButtonInput<KeyCode>>,
     mouse: Res<AccumulatedMouseMotion>,
     mode: Res<CameraMode>,
+    focus: Res<Focus>,
     cursor: Query<&CursorOptions, With<PrimaryWindow>>,
     mut lp: ResMut<LocalPlayer>,
 ) {
-    if *mode == CameraMode::Fly {
+    if *mode == CameraMode::Fly || focus.typing {
         lp.intent = super::movement::Intent {
             yaw: lp.yaw,
             ..default()
@@ -55,6 +63,7 @@ pub fn read_player_input(
 pub fn toggle_views_and_cursor(
     keys: Res<ButtonInput<KeyCode>>,
     buttons: Res<ButtonInput<MouseButton>>,
+    focus: Res<Focus>,
     mut mode: ResMut<CameraMode>,
     mut debug: ResMut<DebugView>,
     mut cursor: Query<&mut CursorOptions, With<PrimaryWindow>>,
@@ -81,7 +90,7 @@ pub fn toggle_views_and_cursor(
             fly.enabled = want;
         }
     }
-    if *mode == CameraMode::Fly {
+    if *mode == CameraMode::Fly || focus.panel || focus.typing {
         return;
     }
     let Ok(mut c) = cursor.single_mut() else {

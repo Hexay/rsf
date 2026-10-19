@@ -20,16 +20,26 @@ struct RustSurface {
     emission_st: vec4<f32>,
     emission_mask_st: vec4<f32>,
     detail_color: vec4<f32>,
+    // `_DetailAlbedoMap_ST`, bound or not
     detail_st: vec4<f32>,
     // x normal scale, y overlay metallic, z overlay smoothness, w occlusion strength
     detail_params: vec4<f32>,
+    // rgb linear tint, w scale on the vertex channel (Blend Layer: tint alpha; 4-way: 1)
     layer_color: array<vec4<f32>, 3>,
+    // the layer albedo slot's `_ST`, bound or not; normal and metal-gloss maps share it
     layer_st: array<vec4<f32>, 3>,
     layer_height_st: array<vec4<f32>, 3>,
     // x metallic, y smoothness, z normal scale, w blend factor
     layer_params: array<vec4<f32>, 3>,
-    // x falloff, y invert height, z vertex channel (0 r, 1 g, 2 b, 3 a), w uv1
+    // x falloff, y invert height, z vertex channel (0 r, 1 g, 2 b, 3 a), w UV set (0-3)
     layer_params2: array<vec4<f32>, 3>,
+    // x albedo tint mask, y height-mask UV set (0-3), z add low-frequency mask, w base occlusion override
+    layer_params3: array<vec4<f32>, 3>,
+    // Core/Foliage `_Translucency` (linear rgb), w Bevy diffuse transmission per unit of it
+    translucency: vec4<f32>,
+    // LERP detail terms: 1 albedo, 2 normal, 4 occlusion, 8 metallic, 16 smoothness
+    detail_blend_flags: u32,
+    flags2: u32,
 }
 
 const NORMAL_MAP: u32 = 1u;
@@ -43,7 +53,6 @@ const DETAIL_NORMAL: u32 = 128u;
 const DETAIL_MASK: u32 = 256u;
 const DETAIL_LERP: u32 = 512u;
 const DETAIL_UV1: u32 = 1024u;
-const DETAIL_METAL_GLOSS: u32 = 2048u;
 const DETAIL_OCCLUSION: u32 = 4096u;
 const PREMULTIPLY: u32 = 8192u;
 const EMISSION: u32 = 16384u;
@@ -56,9 +65,13 @@ const EMISSION_MASK: u32 = 268435456u;
 const EMISSION_UV1: u32 = 536870912u;
 const EMISSION_FRESNEL: u32 = 1073741824u;
 const EMISSION_FRESNEL_INVERT: u32 = 2147483648u;
+// flags2
+const FOLIAGE: u32 = 1u;
+const TRANSLUCENCY_MAP: u32 = 2u;
 
-// Unity's built-in "grey" (0.5 sRGB) sampled in linear space, and the factor that makes it 1.
-const GREY_LINEAR: f32 = 0.21763764;
+// Unity's built-in "grey" (8-bit 128, sRGB) sampled in linear space, and Unity's
+// unity_ColorSpaceDouble.
+const GREY_LINEAR: f32 = 0.21586050;
 const COLOR_SPACE_DOUBLE: f32 = 4.59479380;
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(100) var<uniform> rs: RustSurface;
@@ -68,7 +81,7 @@ const COLOR_SPACE_DOUBLE: f32 = 4.59479380;
 @group(constants::MATERIAL_BIND_GROUP) @binding(104) var detail_albedo: texture_2d<f32>;
 @group(constants::MATERIAL_BIND_GROUP) @binding(105) var detail_normal: texture_2d<f32>;
 @group(constants::MATERIAL_BIND_GROUP) @binding(106) var detail_mask: texture_2d<f32>;
-@group(constants::MATERIAL_BIND_GROUP) @binding(107) var detail_metal_gloss: texture_2d<f32>;
+@group(constants::MATERIAL_BIND_GROUP) @binding(107) var translucency_map: texture_2d<f32>;
 @group(constants::MATERIAL_BIND_GROUP) @binding(108) var detail_occlusion: texture_2d<f32>;
 @group(constants::MATERIAL_BIND_GROUP) @binding(109) var layer_albedo_0: texture_2d<f32>;
 @group(constants::MATERIAL_BIND_GROUP) @binding(110) var layer_albedo_1: texture_2d<f32>;
@@ -87,6 +100,10 @@ const COLOR_SPACE_DOUBLE: f32 = 4.59479380;
 
 fn has(bit: u32) -> bool {
     return (rs.flags & bit) != 0u;
+}
+
+fn has2(bit: u32) -> bool {
+    return (rs.flags2 & bit) != 0u;
 }
 
 // Every map shares the albedo's sampler (Unity's repeat/aniso settings for the main texture).

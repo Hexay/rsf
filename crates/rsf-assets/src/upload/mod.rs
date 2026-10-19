@@ -6,6 +6,7 @@
 //! Row order: Unity stores the bottom row first, at V = 0, and the GPU samples the first row at
 //! V = 0, so the bytes go up as stored and Unity UVs sample them correctly.
 
+mod bc3;
 mod convert;
 mod format;
 

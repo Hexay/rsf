@@ -137,6 +137,7 @@ impl Sim {
         global::create_if_missing(&mut world);
         trees::init_tree_grid(&mut world);
         add_schedules(&mut world);
+        crate::director::install(&mut world);
         Self {
             world,
             network,

@@ -96,18 +96,23 @@ The app requires `TEXTURE_COMPRESSION_BC` and panics at startup without it.
 
 | family (module) | shaders | mapped |
 |---|---|---|
-| Standard (`standard`) | Rust/Standard, (Specular setup), Cloth, Wind, Decal, ... | albedo/tint, scaled normal, metallic = map.r x `_Metallic`, smoothness = map.a x `_Glossiness`; specular setup as metallic 0 + per-channel reflectance and Unity's diffuse energy loss; occlusion (g, UV0/1); emission (map, HDR colour, mask, UV set, fresnel); detail layer (MULX2/LERP, tint, normal, mask, overlay metallic/smoothness, occlusion); vertex colour/alpha to albedo or AO; reflection occlusion + horizon fade; alpha from keywords or pass blend state; cull from `[_Cull]`/`_DoubleSided` |
-| Blend 4-Way / Blend Layer / Terrain Blend (`blend`) | Rust/Standard Blend ... | base as above + up to 3 height-blended layers on vertex R/G/B (Blend Layer: one, vertex A or colour); Terrain Blend: base + detail |
-| Foliage (`foliage`) | Core/Foliage, Core/Foliage Billboard | albedo clip (`_OpacityMaskClip`), scaled normal, roughness, specular, translucency as diffuse transmission |
+| Standard (`standard`) | Rust/Standard, (Specular setup), Cloth, Wind, Decal, ... | albedo/tint, scaled normal, metallic = map.r x `_Metallic`, smoothness = map.a x `_Glossiness`; specular setup: F0 = map.rgb x `_SpecColor`, metallic 0 + per-channel reflectance and Unity's diffuse energy loss; occlusion (g, UV0/1); emission (map, HDR colour, mask on main-tiled UV0, UV set, fresnel `min((N.V or 1-N.V)^p, 1)`); detail layer at k = mask.g x `_DetailColor`.a (MULX2, or LERP per `_DetailBlendFlags` term; tint, normal, overlay metallic/smoothness, occlusion); vertex colour/alpha to albedo or AO; reflection occlusion + horizon fade; alpha from keywords or pass blend state; cull from `[_Cull]`/`_DoubleSided` |
+| Blend 4-Way / Blend Layer / Terrain Blend (`blend`) | Rust/Standard Blend ... | base as above + up to 3 layers on vertex R/G/B (Blend Layer: always one, vertex A or R, weight x `_DetailColor`.a, base occlusion override); w = min(\|v x mask.g x (factor+1)\|^falloff, 1), no mask = no layer; maps tile by the albedo slot's `_ST`; metal-gloss map replaces the sliders; 4-way `_AlbedoTintMask`; UV sets 0-3 (UV2/UV3 via `material/vertex.rs` + `rust_surface_io.wesl`); Terrain Blend: base + detail |
+| Foliage (`foliage`) | Core/Foliage, Core/Foliage Billboard | albedo = map x `LinearToGammaSpace(_BaseColor)`, clip (`_OpacityMaskClip`), scaled normal, smoothness = 1 - `_Roughness` x translucency.a, F0 = 0.08 x `_Specular` (reflectance sqrt(`_Specular`/2)), vertex-alpha occlusion, translucency = map.rgb x `_Translucency` driving Bevy's diffuse transmission |
 | fallback (`fallback`) | everything else | first declared albedo/normal/tint slot, cutout/transparent by keywords, pass state, queue or RenderType, emission; logged once per shader |
 
 - `--material-report` maps every material in the install (no textures) and prints per family:
   materials, % fully mapped (every active property and enabled keyword consumed; values under a
   switched-off feature count as inert, `family::disabled_prefixes`), unconsumed by frequency.
 - `--tree` prints each material's family and unconsumed inputs.
-- The camera has a generated gradient-sky environment light (`sky.rs`) so metals reflect.
-- Approximations to revisit with the DXBC: the blend-layer height curve, detail overlay
-  metallic/smoothness, foliage `_BaseColor` (not a tint; unread).
+- Sky and lighting (`sky/`, `lighting/`, `rust_sky.wesl`, `rust_post.wgsl`): TOD_Sky's sun/moon
+  at the data's latitude/longitude, gradients, scattering dome, flat ambient, sky reflections and
+  the Rust Render Pipeline's auto exposure + grading + Hable curve, driven by EnvSync time and
+  replicated `weather.*`; `--time <hours>` fixes the hour offline. `docs/client/SKY.md`.
+- Standard, Blend Layer, Blend 4-Way and Foliage surfaces are checked against the client's
+  compiled shaders with `tools/shader-oracle` (`sweep`, per G-buffer term). Known gaps: detail
+  on 4-way (`_DetailLayer_Blend*`, `_DetailApplyBeforeBlendLayers`), `_DETAIL_MATGLOSSMAP`,
+  Blend Layer tint map/set colour and world-XZ, AddLowFreq (unverified).
 - Left for custom pipelines: terrain meld (`_TerrainLayer*`), secondary detail, particle/snow
   layer (`_ParticleLayer*`), biome tint, wetness, deferred decals (`_DecalLayer*`), wind and
   billboard rotation, transmission/SSS/anisotropy/microfiber material types, emission blink and
@@ -140,10 +145,35 @@ cargo run -p rsf-game --release -- --map <file.map> --replay <tap.jsonl> --place
   the shader's header.
 - World prefabs (`world::prefabs`): map prefab ids resolve through `manifest.asset` like network
   ids and spawn as `PendingPrefab` with `RootPose::Replace` (the map's scale replaces the root's).
-- Water (`world::water`): ocean plane at `WaterSystem.oceanLevel` 0; river ribbons at node height,
-  road ribbons draped on the terrain mesh. Placeholder materials.
+- Paths (`world::water`): river ribbons at node height, road ribbons draped on the terrain mesh.
+  Placeholder materials.
+- Ocean (`water/`, `assets/shaders/rust_ocean*.wesl`), from the install, read on a rayon thread
+  (`water::data`): the `BuildPlayer-Procedural Map` scene's `WaterSystem` names the `Ocean`
+  material (`Nature/Water/Ocean`) and `ocean_settings` (octave scales 780/73/8 m, shore/depth
+  attenuation, one `OceanSpectrumSettings` per Beaufort 0/5/10 with the mainland colours).
+  Beaufort = 1 (Clear preset's `OceanScale`), blended between the steps; colours linearised.
+  - Waves (`sim`, `field`): `RustClient_Data/StreamingAssets/ocean_settings.physicsdata.dat`
+    (3 spectra x 72 frames x 256² `i16x3`, 4 Hz, 18 s loop) blended per frame on the CPU into
+    two Rgba16Float layers (displacement + Jacobian, slopes). Layer 1 stands in for vanilla's
+    runtime-FFT octave 1 (the baked field shrunk to 73 m, time x sqrt(780/73)). `OceanSim::raw_height`
+    + `sim::attenuation` give vanilla's CPU water height (nothing consumes it yet).
+  - Shore (`shore`): vanilla's shore vector map rebuilt from the heights (signed distance to the
+    waterline, blur, Sobel direction) drives the shore breakers and the deep-water fade.
+  - Mesh (`grid`): one 320² sinh-spaced grid (0.5 m at the eye, 20 km out), re-centred on the
+    camera each frame; no frustum culling.
+  - Shading = the medium-quality, reflections-off variant: octave 0+1 displacement and slopes,
+    detail normals, Unity BRDF diffuse + sky reflection from the camera's environment map (so it
+    follows the sky module), fold/shore/edge foam with the stochastic foam texture, alpha fade by
+    water depth from the terrain height map. Mainland colour alpha is 1, so vanilla's refracted
+    water body never shows; refraction, caustics, SSR/planar reflections, underwater, rivers/lakes
+    (`Nature/Water/River`, `Lake`) and the octave-1/2 FFT spectra are not ported.
 - `--placement-check`: replays the capture without a window and prints entity y minus terrain y
   per prefab group, for the rendered mesh and the server's bilinear height map.
+- Grass, flowers, splat rocks (`grass/`, `assets/shaders/rust_grass.wesl`): the procedural map
+  scene's 142 `FoliagePlacement`s, placed by a CPU port of the client's placement kernel per 1 m
+  cell in 16 m chunks around the camera, drawn instanced (transparent phase, alpha-tested, no
+  shadows cast, as vanilla's default). `--grass-distance <m>` (default 50) is where the density
+  fade ends; `--no-grass` turns it off. Data, rules and assumptions: `docs/client/GRASS.md`.
 
 ## Join a server (G1: `net/live`, `join`, `mapfind`, `physics`, `player/`, `hud`, `autopilot/`)
 
@@ -178,7 +208,7 @@ already sends a passing changeset.
   crates) are added as dynamic colliders while they are in view.
 - Controls: click to grab the mouse, Esc releases; WASD, Shift sprint, Ctrl crouch, Space jump;
   F1 fly/debug camera (the player stands still and keeps ticking; right mouse/M grabs, WASD/QE);
-  F2 our networked body (orange wire capsule; green cross = prediction).
+  F2 our networked body (orange wire capsule; green cross = prediction). Actions: below.
 - HUD: predicted position, grounded/airborne, speed, view, the server's position and echo rate,
   error vs the server (raw and lag-compensated), ticks sent, corrections. No ping: rsf-raknet's
   driver handle does not expose its RTT.
@@ -218,6 +248,41 @@ Troubleshooting:
   server's AntiHack log (`RUST_LOG=info,rsf_server::validate=debug` on ours: collider and path).
 - Our server and a vanilla one both default to UDP 28015: give ours another `+server.port`.
 - `0xc0000409` / os error 1455 while building: the machine's commit limit; close something.
+
+## Actions (`play/`)
+
+Everything goes out as an `rsf_client::Action`, applied inside the session's tick closure (an
+Attack's PlayerAttack follows the tick carrying FIRE_PRIMARY).
+
+- 1-6 hold a belt slot (again: holster); left mouse (held, cursor grabbed) swings the held melee
+  tool; E picks up / opens what the crosshair is on (within 3 m); Tab inventory panel; ` console.
+- Items (`items`): `rsf_assets::items` from the install on a thread (~0.15 s); names show as
+  `#itemid` until then. Melee reach and cooldown are the held prefab's `maxDistance` and
+  `repeatDelay` (+50 ms margin, so a swing never lands inside the server's attack cooldown).
+- Aim (`aim`): eye ray against rsf-physics (`Layers.Client.Melee`); a network entity's own
+  collider gives its id, else the entity whose origin is within 0.6 m of the ray. Hit material:
+  wood on the Tree layer, rock otherwise.
+- E (`interact`): by the prefab root's scripts in the install (`behaviour::root_scripts`):
+  CollectibleEntity/WorldItem/DroppedItem → Pickup; LootContainer/BoxStorage/StorageContainer/
+  DroppedItemContainer → RPC_OpenLoot.
+- Panel (`panel`): main/belt/wear plus the loot container (opens with a loot session; closing
+  sends `inventory.endloot`). Drag a slot onto a slot = MoveItem (whole stack); onto the backdrop
+  = ItemCmd drop. Uses Bevy UI picking (`bevy_picking`, `ui_picking`).
+- Autopilot: `aim`, `aimat <netid> <lift>`, `approach <netid> <m>` (moderator teleport), `hold`,
+  `swing <n>`, `use`, `drop`, `inventory`. `tests/autopilot/actions.txt`: rock at fir 2230 and
+  ore 1635 on the m2 save (server `+rsf.save out/m2/proceduralmap.1000.12345.289.sav
+  +rsf.moderators 76561197960265728`).
+- Not done: death/respawn screen, chat, vitals, ranged weapons, splitting stacks, a swing
+  animation's strike delay (the attack goes out with the click).
+
+## Fidelity frames (`fidelity_mode/`)
+
+`--fidelity <scenes.toml>` renders a tools/fidelity scene file into `--shot-dir`: offline with
+`--map` (camera placed per scene), or joined (`--connect`) to a server running `+rsf.director`,
+capturing on its signal file. Window size, FOV, MSAA and tonemapping come from the scene file and
+its preset; the HUD is off. `--perturb fov=2,cam=0.5,exposure=1.2,grey=<material>` exists for
+the harness self-test. Live joins now also apply `ForceViewAnglesTo` and track EnvSync's clock
+(the sun follows it in fidelity mode). Full workflow: `docs/client/FIDELITY.md`.
 
 ## Not done
 

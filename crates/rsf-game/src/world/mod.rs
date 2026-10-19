@@ -23,6 +23,8 @@ pub struct WorldOptions {
     pub map: Arc<rustmap_format::Map>,
     /// Map prefabs load within this many metres of the camera; None: no map prefabs.
     pub prefab_radius: Option<f32>,
+    /// Grass fades out by this distance (`crate::grass`); None: no grass.
+    pub grass_distance: Option<f32>,
 }
 
 pub struct WorldPlugin {
@@ -55,10 +57,13 @@ impl Plugin for WorldPlugin {
             map: opts.map.clone(),
             heights: self.heights.clone(),
         };
-        app.add_plugins(TerrainPlugin)
+        app.add_plugins((TerrainPlugin, crate::water::WaterPlugin))
             .insert_resource(world)
             .add_systems(Startup, spawn_water_and_paths)
             .add_systems(Update, place_camera_on_map);
+        if let Some(distance) = opts.grass_distance {
+            app.add_plugins(crate::grass::GrassPlugin { distance });
+        }
         if let Some(radius) = opts.prefab_radius {
             let db = *app.world().resource::<AssetDb>();
             let prefabs = WorldPrefabs::resolve(&opts.map, &db, radius);

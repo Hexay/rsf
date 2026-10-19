@@ -50,6 +50,8 @@ pub struct LoadState {
     /// Initial decode size cap; see `TextureJob::max_dim`.
     start_dim: u32,
     jobs: Jobs,
+    /// `--perturb grey=<substr>`: materials whose lowercase name contains this render grey.
+    pub grey: Option<String>,
 }
 
 impl LoadState {
@@ -65,6 +67,7 @@ impl LoadState {
             textures_queued: 0,
             start_dim,
             jobs: Jobs::default(),
+            grey: None,
         }
     }
 
@@ -113,9 +116,15 @@ impl LoadState {
         if let Some(h) = self.material_handles.get(&i) {
             return Some(h.clone());
         }
-        let surface = &self.materials.materials[i].surface;
+        let entry = &self.materials.materials[i];
+        let surface = &entry.surface;
         let textures = &self.materials.textures;
-        let material = rust_material(surface, &|t| textures[t].handle.clone(), &self.white);
+        let mut material = rust_material(surface, &|t| textures[t].handle.clone(), &self.white);
+        if let Some(g) = &self.grey
+            && entry.name.to_ascii_lowercase().contains(g.as_str())
+        {
+            crate::fidelity_mode::perturb::grey_out(&mut material, &self.white);
+        }
         let handle = self
             .providers
             .materials

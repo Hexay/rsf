@@ -14,7 +14,7 @@ use bevy::prelude::*;
 use crossbeam_channel::Receiver;
 use rsf_client::rpc::ServerRpc;
 use rsf_client::world::player_flags::RECEIVING_SNAPSHOT;
-use rsf_client::{CachedEntity, EntityCache};
+use rsf_client::{CachedEntity, EntityCache, PlayerState};
 use rsf_net::{Packet, Vector3};
 use std::collections::{BTreeMap, HashMap};
 
@@ -39,6 +39,14 @@ pub struct EntityFeed {
     pub correction_count: u64,
     /// Updates of our own networked position.
     pub own_updates: u64,
+    /// The latest `ForceViewAnglesTo` forward vector not yet applied by the local player.
+    pub forced_view: Option<Vector3>,
+    /// EnvSync's latest `environment.dateTime` (`DateTime.ToBinary`).
+    pub env_date: Option<i64>,
+    /// Latest value of every server `ConsoleReplicatedVars` entry (`weather.*` drives the sky).
+    pub convars: HashMap<String, String>,
+    /// Our inventory and loot session.
+    pub state: PlayerState,
 }
 
 impl EntityFeed {
@@ -55,6 +63,10 @@ impl EntityFeed {
             corrections: Vec::new(),
             correction_count: 0,
             own_updates: 0,
+            forced_view: None,
+            env_date: None,
+            convars: HashMap::new(),
+            state: PlayerState::default(),
         }
     }
 
@@ -125,7 +137,7 @@ pub fn apply_entity_packets(
         }
         feed.quiet_frames = 0;
         feed.packets += 1;
-        note_correction(&mut feed, &p);
+        note_server_state(&mut feed, &p);
         let ids = touched(&p);
         feed.cache.apply(&p);
         let ids = ids.unwrap_or_else(|| {
@@ -138,16 +150,37 @@ pub fn apply_entity_packets(
         for id in ids {
             sync_entity(&mut ctx, &mut feed, id);
         }
+        apply_own_state(&mut feed, &p);
     }
 }
 
-fn note_correction(feed: &mut EntityFeed, p: &Packet) {
-    if let Packet::RpcMessage(m) = p
-        && let Ok(ServerRpc::ForcePosition { pos, .. }) = ServerRpc::parse(m)
-    {
-        info!("server correction to {pos:?}");
-        feed.correction_count += 1;
-        feed.corrections.push(pos);
+/// After `sync_entity`, so the first own snapshot (which names us) already counts as ours.
+fn apply_own_state(feed: &mut EntityFeed, p: &Packet) {
+    let f = &mut *feed;
+    let own = f.own.and_then(|id| f.cache.get(id));
+    let userid = own.and_then(|o| o.player.as_ref()).map_or(0, |p| p.userid);
+    f.state.apply(own, userid, p);
+}
+
+/// Records server position/view corrections, the EnvSync clock and replicated convars.
+fn note_server_state(feed: &mut EntityFeed, p: &Packet) {
+    match p {
+        Packet::RpcMessage(m) => match ServerRpc::parse(m) {
+            Ok(ServerRpc::ForcePosition { pos, .. }) => {
+                info!("server correction to {pos:?}");
+                feed.correction_count += 1;
+                feed.corrections.push(pos);
+            }
+            Ok(ServerRpc::ForceViewAnglesTo(f)) => feed.forced_view = Some(f),
+            _ => {}
+        },
+        Packet::Entities(e) => {
+            if let Some(env) = e.entity.environment.as_deref() {
+                feed.env_date = Some(env.date_time);
+            }
+        }
+        Packet::ConsoleReplicatedVars(v) => feed.convars.extend(v.0.iter().cloned()),
+        _ => {}
     }
 }
 

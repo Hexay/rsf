@@ -1,0 +1,9 @@
+[package]
+name = "shader-oracle-bevy-shim"
+description = "The bevy::math::Vec4 that rsf-game's material mapping needs, so shader-oracle compiles it without Bevy"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

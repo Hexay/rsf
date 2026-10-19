@@ -14,6 +14,7 @@ pub mod report;
 mod standard;
 mod state;
 pub mod surface;
+pub mod vertex;
 
 pub use standard::srgb_to_linear;
 

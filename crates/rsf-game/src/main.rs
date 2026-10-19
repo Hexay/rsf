@@ -6,8 +6,11 @@ mod assets;
 mod autopilot;
 mod cli;
 mod convert;
+mod fidelity_mode;
+mod grass;
 mod hud;
 mod join;
+mod lighting;
 mod load;
 mod lod;
 mod mapfind;
@@ -16,6 +19,7 @@ mod mesh;
 mod net;
 mod perf;
 mod physics;
+mod play;
 mod player;
 mod prefab;
 mod screenshot;
@@ -25,6 +29,7 @@ mod stream;
 mod terrain;
 mod texture;
 mod view;
+mod water;
 mod world;
 
 use assets::AssetDb;
@@ -104,6 +109,20 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
         _ => None,
     };
     let map_path = live.as_ref().map(|l| l.map.clone()).or(args.map.clone());
+    let fidelity = match &args.fidelity {
+        Some(_) if map_path.is_none() => return Err("--fidelity needs --map or --connect".into()),
+        Some(p) => {
+            let perturb = fidelity_mode::perturb::parse_perturb(&args.perturb)?;
+            Some(fidelity_mode::load_fidelity(
+                p,
+                &args.presets,
+                perturb,
+                args.shot_dir.clone(),
+                args.fov_given,
+            )?)
+        }
+        None => None,
+    };
     let map = map_path.as_deref().map(load_map).transpose()?;
     if let (Some(needle), Some(map)) = (&args.map_prefabs, &map) {
         world::prefabs::print_map_prefabs(map, &db, needle);
@@ -151,6 +170,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
             world::WorldPlugin::new(world::WorldOptions {
                 map,
                 prefab_radius: (!args.no_world).then_some(args.world_radius),
+                grass_distance: (args.grass_distance > 0.0).then_some(args.grass_distance),
             })
         })
         .transpose()?;
@@ -185,6 +205,11 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
             frames_left: args.frames,
             requested: false,
         }),
+        fidelity,
+        sky: sky::SkyOptions {
+            seed: map_path.as_deref().and_then(sky::map_seed).unwrap_or(0),
+            time: args.time,
+        },
     };
     Ok(match app::run(opts) {
         bevy::app::AppExit::Success => ExitCode::SUCCESS,

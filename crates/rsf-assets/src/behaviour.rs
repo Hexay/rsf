@@ -2,11 +2,14 @@
 //! serialized fields through the generic reader. Rust's own components (LOD, prefab refs) are
 //! read this way; their field layout comes from each object's type tree.
 
+use crate::catalog::Catalog;
 use crate::object::{AssetRef, Value};
 use crate::reader::bad;
-use crate::resolve::{Located, Resolver};
+use crate::resolve::{Located, Resolver, SectionId};
 use crate::section::Section;
 use crate::serialized::{CLASS_MONOBEHAVIOUR, CLASS_MONOSCRIPT, Object};
+use crate::typed::GameObject;
+use std::collections::HashMap;
 use std::io;
 
 /// `m_GameObject` (PPtr, 12 bytes) and `m_Enabled` (bool, aligned to 4) precede `m_Script`.
@@ -82,6 +85,76 @@ pub fn behaviour<'r, B: AsRef<[u8]>>(
         enabled,
         script: script_name(res, s)?,
     }))
+}
+
+/// The MonoBehaviours of one section running one of `scripts` (class names, no namespace).
+/// Each distinct script reference is resolved once.
+pub fn in_section<'r, B: AsRef<[u8]>>(
+    res: &'r Resolver<'_, B>,
+    id: SectionId,
+    scripts: &[&str],
+) -> io::Result<Vec<Behaviour<'r>>> {
+    let s = res.section(id)?;
+    let mut names: HashMap<AssetRef, Option<String>> = HashMap::new();
+    let mut out = Vec::new();
+    for o in s.sf.objects.iter().filter(|o| o.class_id == CLASS_MONOBEHAVIOUR) {
+        let Ok((enabled, script)) = header(s, o) else {
+            continue;
+        };
+        let name = names.entry(script).or_insert_with(|| {
+            let at = res.resolve(id, script).ok().flatten()?;
+            script_name(res, at).ok()
+        });
+        if let Some(name) = name
+            && scripts.contains(&name.rsplit('.').next().unwrap_or(""))
+        {
+            out.push(Behaviour {
+                at: Located {
+                    section: id,
+                    object: o,
+                },
+                enabled,
+                script: name.clone(),
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// The MonoBehaviours on one GameObject itself (not its children), scripts resolved. Item and
+/// held-entity prefab roots ship inactive; neither that nor `m_Enabled` filters here.
+pub fn on_game_object<'r, B: AsRef<[u8]>>(
+    res: &'r Resolver<'_, B>,
+    go: Located<'_>,
+) -> io::Result<Vec<Behaviour<'r>>> {
+    let g: GameObject = res.typed(go).map_err(io::Error::other)?;
+    let mut out = Vec::new();
+    for c in &g.components {
+        let Some(at) = res.resolve(go.section, *c)? else {
+            continue;
+        };
+        if at.object.class_id == CLASS_MONOBEHAVIOUR
+            && let Some(b) = behaviour(res, at)?
+        {
+            out.push(b);
+        }
+    }
+    Ok(out)
+}
+
+/// Script names (`Namespace.Class`) on a catalog prefab's root GameObject.
+pub fn root_scripts<B: AsRef<[u8]>>(
+    res: &Resolver<'_, B>,
+    catalog: &Catalog<'_>,
+    path: &str,
+) -> io::Result<Vec<String>> {
+    let at = catalog
+        .find(&path.to_ascii_lowercase())
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, format!("no prefab {path}")))?;
+    Ok(on_game_object(res, at)?
+        .into_iter()
+        .map(|b| b.script)
+        .collect())
 }
 
 /// Every field of a MonoBehaviour through its type tree.

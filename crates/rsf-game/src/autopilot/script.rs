@@ -12,6 +12,14 @@
 //! console <command...>            client console command (e.g. global.teleportpos x,y,z)
 //! fly | walk                      F1 camera modes
 //! cam <x,y,z> <x,y,z>             fly camera eye and look-at point (Unity space)
+//! aim <x,y,z>                     look from the eyes at a point (Unity space)
+//! aimat <netid> <lift>            look at a network entity's origin + lift m up
+//! approach <netid> <m>            teleport (moderator) m short of an entity, on the line from us
+//! hold <slot>                     hold belt slot 1-6 (0 holsters)
+//! swing <n>                       swing the held tool n times at the crosshair
+//! use                             E on the crosshair's entity (pick up / open)
+//! drop <slot>                     drop belt slot 1-6's stack
+//! inventory                       report the belt and main contents
 //! quit                            print the summary and exit
 //! ```
 
@@ -45,7 +53,31 @@ pub enum Step {
         eye: [f32; 3],
         look: [f32; 3],
     },
+    Aim([f32; 3]),
+    AimAt {
+        id: u64,
+        lift: f32,
+    },
+    Approach {
+        id: u64,
+        metres: f32,
+    },
+    /// Belt slot 1-6; 0 holsters.
+    Hold(i32),
+    Swing(u32),
+    Use,
+    Drop(i32),
+    Inventory,
     Quit,
+}
+
+fn belt_slot(s: Option<&str>, line: usize, allow_zero: bool) -> Result<i32, String> {
+    let n = num(s, line)? as i32;
+    let lo = i32::from(!allow_zero);
+    (lo..=6)
+        .contains(&n)
+        .then_some(n)
+        .ok_or_else(|| format!("line {line}: belt slot {n} not in {lo}..=6"))
 }
 
 fn num(s: Option<&str>, line: usize) -> Result<f32, String> {
@@ -126,6 +158,20 @@ pub fn parse_script(text: &str) -> Result<Vec<Step>, String> {
                 eye: point::<3>(w.next(), line)?,
                 look: point::<3>(w.next(), line)?,
             },
+            "aim" => Step::Aim(point::<3>(w.next(), line)?),
+            "aimat" => Step::AimAt {
+                id: num(w.next(), line)? as u64,
+                lift: num(w.next(), line)?,
+            },
+            "approach" => Step::Approach {
+                id: num(w.next(), line)? as u64,
+                metres: num(w.next(), line)?,
+            },
+            "hold" => Step::Hold(belt_slot(w.next(), line, true)?),
+            "swing" => Step::Swing(num(w.next(), line)? as u32),
+            "use" => Step::Use,
+            "drop" => Step::Drop(belt_slot(w.next(), line, false)?),
+            "inventory" => Step::Inventory,
             "quit" => Step::Quit,
             other => return Err(format!("line {line}: unknown command {other}")),
         };
@@ -176,6 +222,37 @@ mod tests {
         );
         assert_eq!(s[9], Step::Console("global.teleportpos 1,2,3".into()));
         assert_eq!(s[13], Step::Quit);
+        Ok(())
+    }
+
+    #[test]
+    fn parses_action_commands() -> Result<(), String> {
+        let s = parse_script(
+            "aim 1,2,3\naimat 2230 1.5\napproach 1635 2\nhold 1\nhold 0\nswing 4\nuse\ndrop 2\n\
+             inventory\n",
+        )?;
+        assert_eq!(
+            s,
+            vec![
+                Step::Aim([1.0, 2.0, 3.0]),
+                Step::AimAt {
+                    id: 2230,
+                    lift: 1.5
+                },
+                Step::Approach {
+                    id: 1635,
+                    metres: 2.0
+                },
+                Step::Hold(1),
+                Step::Hold(0),
+                Step::Swing(4),
+                Step::Use,
+                Step::Drop(2),
+                Step::Inventory
+            ]
+        );
+        assert!(parse_script("hold 7").is_err());
+        assert!(parse_script("drop 0").is_err());
         Ok(())
     }
 

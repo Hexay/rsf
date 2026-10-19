@@ -3,7 +3,8 @@
 //! The client is movement-authoritative (vanilla's model): the server only accepts or corrects.
 //! So the prediction is (re)seeded from the server's position when our player wakes (spawn,
 //! respawn: both start asleep), every `ForcePositionTo*` replaces it, and otherwise the server's
-//! echo is only compared (`track`), never blended in.
+//! echo is only compared (`track`), never blended in. `ForceViewAnglesTo` sets the view once
+//! awake (a pending one waits through sleep).
 
 use super::LocalPlayer;
 use super::movement::Body;
@@ -58,6 +59,10 @@ pub fn sync_with_server(
         };
     }
     lp.corrections_applied = feed.correction_count;
+    if let Some(f) = feed.forced_view.take() {
+        (lp.yaw, lp.pitch) = fidelity::angles::yaw_pitch([f.x, f.y, f.z]);
+        info!("server set view to yaw {:.1} pitch {:.1}", lp.yaw, lp.pitch);
+    }
 }
 
 /// The closest non-player network entity to `at` (within 4 m), for correction logs: server-side

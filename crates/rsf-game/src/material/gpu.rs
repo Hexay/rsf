@@ -4,13 +4,19 @@
 
 use super::ext::extension;
 use super::surface::{Alpha, Cull, Surface};
+use super::vertex::add_extra_uvs;
 use bevy::asset::{Asset, Assets, Handle, uuid_handle};
 use bevy::image::Image;
 use bevy::math::{Affine2, Vec2, Vec4};
-use bevy::pbr::{ExtendedMaterial, MaterialExtension};
+use bevy::mesh::MeshVertexBufferLayoutRef;
+use bevy::pbr::{
+    ExtendedMaterial, MaterialExtension, MaterialExtensionKey, MaterialExtensionPipeline,
+};
 use bevy::prelude::{AlphaMode, Color, StandardMaterial};
 use bevy::reflect::TypePath;
-use bevy::render::render_resource::{AsBindGroup, Face, ShaderType};
+use bevy::render::render_resource::{
+    AsBindGroup, Face, RenderPipelineDescriptor, ShaderType, SpecializedMeshPipelineError,
+};
 use bevy::shader::{Shader, ShaderRef};
 
 pub type RustMaterial = ExtendedMaterial<StandardMaterial, RustSurface>;
@@ -18,9 +24,10 @@ pub type RustMaterial = ExtendedMaterial<StandardMaterial, RustSurface>;
 const SHADER: Handle<Shader> = uuid_handle!("6f1f8f4e-3c55-4b8a-9c39-5b2b8f0f7a11");
 const BINDINGS: Handle<Shader> = uuid_handle!("6f1f8f4e-3c55-4b8a-9c39-5b2b8f0f7a12");
 const LAYERS: Handle<Shader> = uuid_handle!("6f1f8f4e-3c55-4b8a-9c39-5b2b8f0f7a13");
+const IO: Handle<Shader> = uuid_handle!("6f1f8f4e-3c55-4b8a-9c39-5b2b8f0f7a71");
 
 /// (handle, embedded path = WESL module `rsf_game::<stem>`, source).
-const SHADERS: [(Handle<Shader>, &str, &str); 3] = [
+const SHADERS: [(Handle<Shader>, &str, &str); 4] = [
     (
         SHADER,
         "embedded://rsf_game/rust_surface.wesl",
@@ -35,6 +42,11 @@ const SHADERS: [(Handle<Shader>, &str, &str); 3] = [
         LAYERS,
         "embedded://rsf_game/rust_surface_layers.wesl",
         include_str!("../../assets/shaders/rust_surface_layers.wesl"),
+    ),
+    (
+        IO,
+        "embedded://rsf_game/rust_surface_io.wesl",
+        include_str!("../../assets/shaders/rust_surface_io.wesl"),
     ),
 ];
 
@@ -69,6 +81,10 @@ pub struct RustSurfaceUniform {
     pub layer_height_st: [Vec4; 3],
     pub layer_params: [Vec4; 3],
     pub layer_params2: [Vec4; 3],
+    pub layer_params3: [Vec4; 3],
+    pub translucency: Vec4,
+    pub detail_blend_flags: u32,
+    pub flags2: u32,
 }
 
 pub type Img = Option<Handle<Image>>;
@@ -90,7 +106,7 @@ pub struct RustSurface {
     #[texture(106)]
     pub detail_mask: Img,
     #[texture(107)]
-    pub detail_metal_gloss: Img,
+    pub translucency_map: Img,
     #[texture(108)]
     pub detail_occlusion: Img,
     #[texture(109)]
@@ -124,8 +140,21 @@ pub struct RustSurface {
 }
 
 impl MaterialExtension for RustSurface {
+    fn vertex_shader() -> ShaderRef {
+        IO.into()
+    }
+
     fn fragment_shader() -> ShaderRef {
         SHADER.into()
+    }
+
+    fn specialize(
+        _pipeline: &MaterialExtensionPipeline,
+        descriptor: &mut RenderPipelineDescriptor,
+        layout: &MeshVertexBufferLayoutRef,
+        _key: MaterialExtensionKey<Self>,
+    ) -> Result<(), SpecializedMeshPipelineError> {
+        add_extra_uvs(&IO, descriptor, layout)
     }
 }
 

@@ -54,6 +54,8 @@ pub struct LoaderConfig {
     /// Initial texture size cap (`u32::MAX`: full chains).
     pub start_dim: u32,
     pub everything: bool,
+    /// Material name substring rendered grey (fidelity self-test).
+    pub grey: Option<String>,
 }
 
 /// Starts the loader thread; it runs until every [`LoaderLink`] is dropped.
@@ -66,7 +68,8 @@ pub fn spawn_loader_thread(db: AssetDb, cfg: LoaderConfig) -> io::Result<LoaderL
         rx,
         busy: busy.clone(),
     };
-    let st = LoadState::new(db, cfg.providers, cfg.white, cfg.start_dim);
+    let mut st = LoadState::new(db, cfg.providers, cfg.white, cfg.start_dim);
+    st.grey = cfg.grey;
     std::thread::Builder::new()
         .name("rsf-loader".into())
         .spawn(move || serve_requests(st, &requests, &out, &busy, cfg.everything))?;

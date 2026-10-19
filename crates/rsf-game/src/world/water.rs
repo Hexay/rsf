@@ -1,19 +1,36 @@
-//! Placeholder water and the map's path splines: an ocean plane at `WaterSystem.oceanLevel`
-//! (0), river ribbons at their nodes' height, road ribbons draped on the terrain. Real water and
-//! road meshes come with their own passes.
+//! The map's path splines: river ribbons at their nodes' height (placeholder water material),
+//! road ribbons draped on the terrain. The ocean is `crate::water`; the flat plane here is only
+//! its fallback when the install's water data can't be read.
 
 use crate::convert;
 use crate::terrain::heights::Heights;
+pub use crate::water::OCEAN_LEVEL;
 use bevy::asset::RenderAssetUsages;
 use bevy::light::NotShadowCaster;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
 
-pub const OCEAN_LEVEL: f32 = 0.0;
 /// Roads float this far above the terrain mesh (plus a depth bias) so they don't z-fight.
 const ROAD_LIFT: f32 = 0.08;
 
-pub fn ocean_material() -> StandardMaterial {
+/// The flat stand-in ocean, four terrain sizes across.
+pub fn spawn_placeholder_ocean(
+    commands: &mut Commands,
+    meshes: &mut Assets<Mesh>,
+    materials: &mut Assets<StandardMaterial>,
+    terrain_size: f32,
+) {
+    let span = terrain_size * 4.0;
+    commands.spawn((
+        Name::new("ocean (placeholder)"),
+        Mesh3d(meshes.add(Plane3d::default().mesh().size(span, span))),
+        MeshMaterial3d(materials.add(water_material())),
+        Transform::from_xyz(0.0, OCEAN_LEVEL, 0.0),
+        NotShadowCaster,
+    ));
+}
+
+fn water_material() -> StandardMaterial {
     StandardMaterial {
         base_color: Color::srgba(0.07, 0.22, 0.27, 0.82),
         perceptual_roughness: 0.08,
@@ -84,7 +101,7 @@ fn densify(nodes: &[[f32; 3]], step: f32) -> Vec<[f32; 3]> {
     out
 }
 
-/// Spawns the ocean plane and the river/road ribbons; returns (rivers, roads) drawn.
+/// Spawns the river/road ribbons; returns (rivers, roads) drawn.
 pub fn spawn_water_and_paths(
     commands: &mut Commands,
     meshes: &mut Assets<Mesh>,
@@ -92,15 +109,7 @@ pub fn spawn_water_and_paths(
     map: &rustmap_format::Map,
     terrain: &Heights,
 ) -> (usize, usize) {
-    let water = materials.add(ocean_material());
-    let span = terrain.size * 4.0;
-    commands.spawn((
-        Name::new("ocean"),
-        Mesh3d(meshes.add(Plane3d::default().mesh().size(span, span))),
-        MeshMaterial3d(water.clone()),
-        Transform::from_xyz(0.0, OCEAN_LEVEL, 0.0),
-        NotShadowCaster,
-    ));
+    let water = materials.add(water_material());
     let road = materials.add(road_material());
     let (mut rivers, mut roads) = (0, 0);
     for p in &map.world.paths {

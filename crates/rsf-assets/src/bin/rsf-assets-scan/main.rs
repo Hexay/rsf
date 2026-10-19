@@ -2,12 +2,16 @@
 //! `--no-parse`) every object through its type tree, then prints a one-screen summary.
 //! Usage: rsf-assets-scan [<Bundles dir>] [--no-parse | --verify-typed | --verify-crunch |
 //! --array-check <out dir> | --dump-trees <ids> | --shaders [--material <substr>] |
-//! --prefab <path> [--fields <n>]]
+//! --prefab <path> [--fields <n>] | --behaviour <script> [--fields <n>] |
+//! --scripts <A,B> | --sky | --items [--truth <items.json>] | --root-scripts <a,b>]
 
 mod dump;
+mod items;
 mod prefab_dump;
 mod report;
+mod scripts;
 mod shaders;
+mod sky_dump;
 mod stats;
 mod textures;
 mod verify;
@@ -47,6 +51,10 @@ const TAKES_VALUE: &[&str] = &[
     "--material",
     "--prefab",
     "--fields",
+    "--behaviour",
+    "--scripts",
+    "--truth",
+    "--root-scripts",
 ];
 
 fn value_of<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
@@ -93,6 +101,22 @@ fn run() -> Result<(), Box<dyn Error>> {
     if let Some(prefab) = value_of(&args, "--prefab") {
         let chars = value_of(&args, "--fields").map_or(Ok(400), str::parse)?;
         return prefab_dump::run(&dir, &prefab.to_ascii_lowercase(), chars);
+    }
+    if let Some(script) = value_of(&args, "--behaviour") {
+        let chars = value_of(&args, "--fields").map_or(Ok(4000), str::parse)?;
+        return prefab_dump::behaviours(&dir, &script.to_ascii_lowercase(), chars);
+    }
+    if let Some(list) = value_of(&args, "--scripts") {
+        return scripts::run(&dir, &list.split(',').collect::<Vec<_>>());
+    }
+    if args.iter().any(|a| a == "--items") {
+        return items::run(&dir, value_of(&args, "--truth"));
+    }
+    if let Some(paths) = value_of(&args, "--root-scripts") {
+        return items::root_scripts(&dir, paths);
+    }
+    if args.iter().any(|a| a == "--sky") {
+        return sky_dump::run(&dir);
     }
     if args.iter().any(|a| a == "--shaders") {
         let dump = value_of(&args, "--material").map(str::to_ascii_lowercase);

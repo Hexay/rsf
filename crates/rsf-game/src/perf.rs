@@ -67,6 +67,16 @@ pub struct LoadGate {
     pub other: bool,
 }
 
+/// Nothing requested is loading, no prefab waits for its definition, and something has loaded.
+pub fn loading_idle(
+    link: &LoaderLink,
+    no_pending: bool,
+    gate: &LoadGate,
+    stats: &LoadStats,
+) -> bool {
+    link.is_idle() && no_pending && gate.pending == 0 && (stats.prefabs > 0 || gate.other)
+}
+
 /// Stamps the first frame and the moment loading went idle; records frame times after that.
 pub fn track_frames(
     time: Res<Time<Real>>,
@@ -83,10 +93,7 @@ pub fn track_frames(
         return;
     }
     if perf.loaded.is_none() {
-        let idle = link.is_idle()
-            && pending.is_empty()
-            && gate.pending == 0
-            && (stats.prefabs > 0 || gate.other);
+        let idle = loading_idle(&link, pending.is_empty(), &gate, &stats);
         if idle && perf.initial.is_none() {
             perf.initial = Some(now);
         }

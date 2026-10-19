@@ -6,19 +6,25 @@ version.workspace = true
 publish.workspace = true
 
 [dependencies]
-# Matches rsf-server's bevy_ecs 0.20.0; a 3D viewer plus HUD text and gizmos (no audio/gltf/scene).
+# Matches rsf-server's bevy_ecs 0.20.0; a 3D viewer plus HUD/UI (picking for drag and drop) and
+# gizmos (no audio/gltf/scene).
 bevy = { version = "0.20.0", default-features = false, features = [
     "std", "multi_threaded", "async_executor", "bevy_asset", "bevy_log", "bevy_winit",
     "bevy_render", "bevy_core_pipeline", "bevy_pbr", "bevy_light", "bevy_camera", "bevy_mesh",
     "png", "tonemapping_luts", "zstd_rust", "keyboard", "mouse", "bevy_camera_controller", "free_camera",
     "bevy_ui", "bevy_ui_render", "bevy_text", "default_font", "bevy_gizmos", "bevy_gizmos_render",
+    "bevy_picking", "ui_picking",
 ] }
+bytemuck = { version = "1.25.2", features = ["derive"] }
 crossbeam-channel = "0.5.17"
+fidelity = { path = "../../tools/fidelity", default-features = false }
+half = "2.7.1"
 rayon = "1.12.0"
 rsf-assets = { path = "../rsf-assets" }
 rsf-client = { path = "../rsf-client" }
 rsf-net = { path = "../rsf-net" }
 rsf-physics = { path = "../rsf-physics" }
+rsf-proto = { path = "../rsf-proto" }
 rustmap-format = { path = "../../../rust-map-explorer/viewer/crates/rustmap-format" }
 tokio = { version = "1.53.3", features = ["rt", "sync"] }
 

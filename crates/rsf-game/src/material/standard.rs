@@ -125,35 +125,34 @@ fn reflection_occlusion(p: &mut Props<'_, '_, '_>, s: &mut Surface) {
     s.horizon_fade = p.float("_EnvReflHorizonFade");
 }
 
-/// Rust's detail layer (`_DETAILLAYER_ON`): tinted albedo (MULX2 or LERP) and normal under
-/// `_DetailMask`, optionally overlaying the detail's metallic/smoothness. This is the sedan's
-/// paint: `_DetailColor` under the body's mask.
+/// Rust's detail layer (`_DETAILLAYER_ON`): tinted albedo (MULX2 or LERP), normal, occlusion and
+/// metallic/smoothness overlay under `_DetailMask` (see `rust_surface_layers.wesl`). This is the
+/// sedan's paint: `_DetailColor` under the body's mask. `_DETAIL_MATGLOSSMAP` is not modelled.
 pub fn detail(p: &mut Props<'_, '_, '_>) -> Option<Detail> {
     if !p.keyword("_DETAILLAYER_ON") {
         return None;
     }
-    // -1 = the detail drives every channel; other masks are not modelled.
-    if p.peek_float("_DetailBlendFlags") == -1.0 {
-        p.mark(&["_DetailBlendFlags"]);
-    }
-    let metal_gloss = if p.keyword("_DETAIL_MATGLOSSMAP") {
-        p.texture("_DetailMetallicGlossMap", Role::Color)
-            .map(|t| t.image)
+    let lerp = p.float("_DetailBlendType") > 0.5;
+    // Only LERP reads the flags; -1 sets every bit.
+    let blend_flags = if lerp {
+        p.float("_DetailBlendFlags") as i32 as u32
     } else {
-        None
+        p.mark(&["_DetailBlendFlags"]);
+        0
     };
     let occlusion = p
         .texture("_DetailOcclusionMap", Role::Color)
         .map(|t| t.image);
     Some(Detail {
         albedo: p.texture("_DetailAlbedoMap", Role::Color),
+        st: p.st("_DetailAlbedoMap"),
         normal: p.texture("_DetailNormalMap", Role::Normal),
         normal_scale: p.float("_DetailNormalMapScale"),
         mask: p.texture("_DetailMask", Role::Color).map(|t| t.image),
         color: p.color("_DetailColor"),
-        lerp: p.float("_DetailBlendType") > 0.5,
+        lerp,
+        blend_flags,
         uv1: p.float("_UVSec") > 0.5,
-        metal_gloss,
         overlay_metallic: p.float("_DetailOverlayMetallic"),
         overlay_smoothness: p.float("_DetailOverlaySmoothness"),
         occlusion,

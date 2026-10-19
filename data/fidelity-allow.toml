@@ -1,0 +1,4 @@
+# Fidelity misses that do not fail `fidelity compare` (docs/client/FIDELITY.md).
+# [[allow]] scene = "<name>" | "*", metric = "<de_mean|de_p95|ssim|edge_f1|shift_px|scale_err|
+# parallax_px|exposure_ev>", reason = "<one line>". Unused entries are reported; remove them.
+# Empty until the first real vanilla capture: every gap starts as a failure to look at.

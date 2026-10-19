@@ -200,7 +200,7 @@ version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "40c48f72fd53cd289104fc64099abca73db4166ad86ea0b4341abe65af83dadc"
 dependencies = [
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -211,7 +211,7 @@ checksum = "291e6a250ff86cd4a820112fb8898808a366d8f9f58ce16d1f538353ad55747d"
 dependencies = [
  "anstyle",
  "once_cell_polyfill",
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -871,6 +871,7 @@ dependencies = [
  "bevy_ecs",
  "bevy_input",
  "bevy_math",
+ "bevy_picking",
  "bevy_reflect",
  "bevy_window",
  "log",
@@ -907,6 +908,7 @@ dependencies = [
  "bevy_math",
  "bevy_mesh",
  "bevy_pbr",
+ "bevy_picking",
  "bevy_platform",
  "bevy_ptr",
  "bevy_reflect",
@@ -1501,6 +1503,7 @@ dependencies = [
  "bevy_input_focus",
  "bevy_log",
  "bevy_math",
+ "bevy_picking",
  "bevy_platform",
  "bevy_reflect",
  "bevy_sprite",
@@ -1516,6 +1519,7 @@ dependencies = [
  "taffy",
  "thiserror 2.0.21",
  "tracing",
+ "uuid",
 ]
 
 [[package]]
@@ -2526,6 +2530,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1e6853b52649d4ac5c0bd02320cddc5ba956bdb407c4b75a2c6b75bf51500f8c"
 dependencies = [
  "simd-adler32",
+]
+
+[[package]]
+name = "fidelity"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "serde",
+ "serde_json",
+ "toml",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4240,6 +4255,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "pollster"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bc6355899e1c9462875b6757c79f3caa011a1fdae12bbb1a2e72dd1f234f8336"
+
+[[package]]
 name = "portable-atomic"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4595,6 +4616,7 @@ version = "0.1.0"
 dependencies = [
  "lz4_flex",
  "memmap2",
+ "serde_json",
  "texture2ddecoder",
  "windows-sys 0.61.2",
 ]
@@ -4620,13 +4642,17 @@ name = "rsf-game"
 version = "0.1.0"
 dependencies = [
  "bevy",
+ "bytemuck",
  "crossbeam-channel",
+ "fidelity",
+ "half",
  "rayon",
  "rsf-antihack",
  "rsf-assets",
  "rsf-client",
  "rsf-net",
  "rsf-physics",
+ "rsf-proto",
  "rustmap-format",
  "tokio",
 ]
@@ -4681,6 +4707,7 @@ version = "0.1.0"
 dependencies = [
  "bevy_ecs",
  "bytes",
+ "fidelity",
  "md-5",
  "rsf-antihack",
  "rsf-client",
@@ -4891,6 +4918,23 @@ dependencies = [
  "cpufeatures 0.2.17",
  "digest 0.10.7",
 ]
+
+[[package]]
+name = "shader-oracle"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "image",
+ "pollster",
+ "rsf-assets",
+ "shader-oracle-bevy-shim",
+ "wgpu",
+ "windows",
+]
+
+[[package]]
+name = "shader-oracle-bevy-shim"
+version = "0.1.0"
 
 [[package]]
 name = "sharded-slab"
@@ -6066,12 +6110,17 @@ dependencies = [
  "cfg_aliases",
  "document-features",
  "hashbrown 0.17.1",
+ "js-sys",
  "log",
+ "parking_lot",
  "portable-atomic",
  "profiling",
  "raw-window-handle",
  "smallvec",
  "static_assertions",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
  "wgpu-core",
  "wgpu-hal",
  "wgpu-types",

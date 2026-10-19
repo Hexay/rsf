@@ -35,10 +35,12 @@ pub fn decode_block_mip(
     height: u32,
 ) -> Option<Vec<u8>> {
     let (w, h) = (width.max(1) as usize, height.max(1) as usize);
+    if format == GpuFormat::Bc3 {
+        return super::bc3::decode(data, w, h);
+    }
     let mut argb = vec![0u32; w * h];
     let ok = match format {
         GpuFormat::Bc1 => texture2ddecoder::decode_bc1(data, w, h, &mut argb),
-        GpuFormat::Bc3 => texture2ddecoder::decode_bc3(data, w, h, &mut argb),
         GpuFormat::Bc4 => texture2ddecoder::decode_bc4(data, w, h, &mut argb),
         GpuFormat::Bc5 => texture2ddecoder::decode_bc5(data, w, h, &mut argb),
         GpuFormat::Bc7 => texture2ddecoder::decode_bc7(data, w, h, &mut argb),

@@ -3,6 +3,7 @@
 //! takes screenshots, logs each step's outcome (`autopilot:` lines) and quits with a summary.
 
 mod motion;
+mod play;
 pub mod script;
 
 use crate::convert;
@@ -14,7 +15,9 @@ use crate::player::track::Tracker;
 use crate::player::{CameraMode, LocalPlayer, input, sync};
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
+use crate::play::act::Act;
 use motion::{face_nearest_player, flat_distance, run_goto, run_jump};
+use play::run_play_step;
 use rsf_physics::Vec3 as UVec3;
 use script::Step;
 use std::path::PathBuf;
@@ -40,6 +43,8 @@ pub struct Autopilot {
     airborne: bool,
     /// Goto progress check: (time, distance left).
     checkpoint: (f32, f32),
+    /// Swings sent in this step.
+    swings: u32,
     pub results: Vec<String>,
 }
 
@@ -57,6 +62,7 @@ impl Autopilot {
             apex: 0.0,
             airborne: false,
             checkpoint: (0.0, f32::MAX),
+            swings: 0,
             results: Vec::new(),
         }
     }
@@ -74,6 +80,7 @@ impl Autopilot {
         self.apex = feet.y;
         self.airborne = false;
         self.checkpoint = (t, f32::MAX);
+        self.swings = 0;
     }
 }
 
@@ -106,6 +113,7 @@ fn run_autopilot(
     mut mode: ResMut<CameraMode>,
     mut camera: Query<&mut Transform, With<Camera3d>>,
     mut exit: MessageWriter<AppExit>,
+    mut act: Act,
 ) {
     let t = time.elapsed_secs();
     let Some(body) = lp.body else { return };
@@ -211,7 +219,7 @@ fn run_autopilot(
         }
         Step::Console(line) => {
             if let Some(s) = &session {
-                _ = s.0.console.send(line.clone());
+                s.0.act(rsf_client::Action::Console(line.clone()));
             }
             ap.report(format!("console {line}"));
             ap.next(t, body.feet);
@@ -245,5 +253,13 @@ fn run_autopilot(
             exit.write(AppExit::Success);
             ap.index = ap.steps.len();
         }
+        other => run_play_step(
+            &mut ap,
+            &mut act,
+            &mut lp,
+            &other,
+            (t, elapsed, first),
+            body.feet,
+        ),
     }
 }

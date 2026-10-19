@@ -59,6 +59,8 @@ pub struct ServerConfig {
     pub colliders: Option<PathBuf>,
     /// `rsf.moderators id,id,…`: SteamIDs with auth level 1 (vanilla's users.cfg `moderatorid`).
     pub moderators: Vec<u64>,
+    /// `rsf.director <scenes.toml>`: the fidelity scene director (`director`).
+    pub director: Option<fidelity::scenes::SceneFile>,
 }
 
 impl ServerConfig {
@@ -88,6 +90,7 @@ impl ServerConfig {
             truth: PathBuf::from("out/truth/25675327"),
             colliders: Some(PathBuf::from("out/physics/25675327/colliders.bin")),
             moderators: Vec::new(),
+            director: None,
         }
     }
 
@@ -146,6 +149,10 @@ impl ServerConfig {
                 }
                 "rsf.colliders" => {
                     cfg.colliders = (!value.eq_ignore_ascii_case("none")).then(|| value.into())
+                }
+                "rsf.director" => {
+                    let f = fidelity::scenes::SceneFile::load(std::path::Path::new(&value))?;
+                    cfg.director = Some(f);
                 }
                 _ => return Err(format!("unknown setting {name}")),
             }

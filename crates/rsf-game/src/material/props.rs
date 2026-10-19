@@ -96,6 +96,20 @@ impl<'a, 'm, 't> Props<'a, 'm, 't> {
         })
     }
 
+    /// A texture slot's `_ST` (scale xy, offset zw), bound or not; identity without the slot.
+    pub fn st(&mut self, name: &str) -> [f32; 4] {
+        self.mark(&[name]);
+        // `Material::texture` skips null slots, whose `_ST` the shader still reads.
+        self.m
+            .tex_envs
+            .iter()
+            .rev()
+            .find(|(k, _)| k == name)
+            .map_or([1.0, 1.0, 0.0, 0.0], |(_, e)| {
+                [e.scale[0], e.scale[1], e.offset[0], e.offset[1]]
+            })
+    }
+
     /// Whether the shader declares the property (true without a shader).
     pub fn declared(&self, name: &str) -> bool {
         self.sh.is_none_or(|s| s.prop(name).is_some())

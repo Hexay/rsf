@@ -5,12 +5,13 @@
 //! Corrections: a server `ForcePositionTo*` moves the client's mover at once; until the game has
 //! applied the same number of corrections (it counts them from the forwarded packets) ticks
 //! carry the forced position, never a stale prediction. While asleep (spawn, respawn) the mover
-//! holds the server's position and presses JUMP on alternate ticks to wake.
+//! holds the server's position and presses JUMP on alternate ticks to wake. Game actions
+//! (`LiveLink::act`) are applied between ticks.
 
 use bevy::log::{error, info, warn};
 use crossbeam_channel::{Receiver, Sender, unbounded};
 use rsf_client::movement::{ON_GROUND, buttons};
-use rsf_client::{Auth, Client, ClientOptions, DevAuth, resolve_target};
+use rsf_client::{Action, Auth, Client, ClientOptions, DevAuth, resolve_target};
 use rsf_net::{Packet, Vector3};
 use std::io;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -57,11 +58,15 @@ pub struct Status {
 pub struct LiveLink {
     pub pose: Arc<Mutex<Pose>>,
     pub status: Arc<Mutex<Status>>,
-    /// Client console commands (e.g. `global.teleportpos x,y,z` as a moderator).
-    pub console: Sender<String>,
+    actions: Sender<Action>,
 }
 
 impl LiveLink {
+    /// Queues an action for the session's next tick (a closed session drops it).
+    pub fn act(&self, a: Action) {
+        _ = self.actions.send(a);
+    }
+
     pub fn set_pose(&self, pose: Pose) {
         *self.pose.lock().unwrap_or_else(PoisonError::into_inner) = pose;
     }
@@ -91,11 +96,11 @@ fn make_auth(o: &LiveOptions) -> rsf_client::Result<Box<dyn Auth>> {
 pub fn spawn_live_thread(o: LiveOptions) -> io::Result<(Receiver<Packet>, LiveLink)> {
     let server = resolve_target(&o.target).map_err(io::Error::other)?;
     let (tx, rx) = unbounded();
-    let (console_tx, console_rx) = unbounded();
+    let (actions_tx, actions_rx) = unbounded();
     let link = LiveLink {
         pose: Arc::default(),
         status: Arc::default(),
-        console: console_tx,
+        actions: actions_tx,
     };
     let session_link = link.clone();
     std::thread::Builder::new()
@@ -108,7 +113,7 @@ pub fn spawn_live_thread(o: LiveOptions) -> io::Result<(Receiver<Packet>, LiveLi
                 Ok(rt) => rt,
                 Err(e) => return error!("tokio runtime: {e}"),
             };
-            let result = rt.block_on(run_session(server, &o, tx, console_rx, &session_link));
+            let result = rt.block_on(run_session(server, &o, tx, actions_rx, &session_link));
             let ended = match result {
                 Ok(()) => "disconnected".to_string(),
                 Err(e) => {
@@ -129,7 +134,7 @@ async fn run_session(
     server: std::net::SocketAddr,
     o: &LiveOptions,
     tx: Sender<Packet>,
-    console: Receiver<String>,
+    actions: Receiver<Action>,
     link: &LiveLink,
 ) -> rsf_client::Result<()> {
     let (tap, mut tapped) = tokio::sync::mpsc::unbounded_channel();
@@ -160,10 +165,11 @@ async fn run_session(
             if tx.send(Packet::Tick(Vec::new())).is_err() {
                 return None;
             }
-            for line in console.try_iter() {
-                info!("console: {line}");
-                if let Err(e) = c.console(&line) {
-                    warn!("console {line}: {e}");
+            // Inside the tick closure: an Attack's PlayerAttack follows the tick carrying its
+            // FIRE_PRIMARY.
+            for a in actions.try_iter() {
+                if let Err(e) = c.act(a.clone()) {
+                    warn!("{a:?}: {e}");
                 }
             }
             Some(next_tick(c, link, n))

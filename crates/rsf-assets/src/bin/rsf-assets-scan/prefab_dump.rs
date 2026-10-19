@@ -88,6 +88,46 @@ fn describe(res: &Resolver<'_>, cat: &Catalog<'_>, comp: Located<'_>, max_chars:
     out
 }
 
+/// `--behaviour <script>`: every MonoBehaviour (prefab component or ScriptableObject) whose script
+/// name contains `script` (case-insensitive), with its section and all fields.
+pub fn behaviours(dir: &Path, script: &str, max_chars: usize) -> Result<(), Box<dyn Error>> {
+    let lib = Library::open_dir(dir)?;
+    let res = Resolver::new(&lib);
+    let cat = catalog::build(&res);
+    let ids: Vec<_> = res.ids().collect();
+    for id in ids {
+        let Ok(s) = res.section(id) else { continue };
+        for o in
+            s.sf.objects
+                .iter()
+                .filter(|o| o.class_id == CLASS_MONOBEHAVIOUR)
+        {
+            let at = Located {
+                section: id,
+                object: o,
+            };
+            let Ok(Some(b)) = behaviour::behaviour(&res, at) else {
+                continue;
+            };
+            if !b.script.to_ascii_lowercase().contains(script) {
+                continue;
+            }
+            let name = match behaviour::fields(&res, at) {
+                Ok(Value::Map(m)) => m.get("m_Name").and_then(Value::as_str).map(str::to_owned),
+                _ => None,
+            };
+            println!(
+                "{} {:?} in {}: {}",
+                b.script,
+                name.unwrap_or_default(),
+                res.name(id),
+                describe(&res, &cat, at, max_chars)
+            );
+        }
+    }
+    Ok(())
+}
+
 /// `--prefab-refs`: over every prefab scene's MonoBehaviours, which (script, field path) hold
 /// GameObjectRef guids that name catalog prefabs, with counts and an example.
 pub fn refs(dir: &Path) -> Result<(), Box<dyn Error>> {

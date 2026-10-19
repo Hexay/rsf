@@ -1,0 +1,152 @@
+//! The sky as vanilla's TOD_Sky computes it, driven by the client install's data
+//! (`rsf_assets::sky`): clock (EnvSync, fidelity scenes or `--time`), weather (replicated
+//! `weather.*` convars over the Climate preset schedule), sun/moon, colours, the scattering dome.
+//! Lights, ambient, reflections and post are applied by `crate::lighting`. docs/client/SKY.md.
+
+pub mod celestial;
+pub mod clock;
+pub mod dome;
+pub mod envmap;
+pub mod scatter;
+pub mod state;
+pub mod weather;
+
+use crate::assets::AssetDb;
+use crate::fidelity_mode::sun::SunClock;
+use crate::net::entities::EntityFeed;
+use bevy::prelude::*;
+use bevy::transform::TransformSystems;
+use clock::SkyClock;
+use rsf_assets::sky::SkyData;
+use state::SkyFrame;
+use std::collections::HashMap;
+use std::sync::Arc;
+
+/// Command-line sky settings.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct SkyOptions {
+    /// World.Seed (the weather schedule); the map's seed.
+    pub seed: u32,
+    /// `--time <hours>`: fixed hour of day (on the scenes' 2024-06-01) until a server clock arrives.
+    pub time: Option<f32>,
+}
+
+/// The world seed in a `proceduralmap.<size>.<seed>.<protocol>.map` file name.
+pub fn map_seed(path: &std::path::Path) -> Option<u32> {
+    let name = path.file_name()?.to_str()?;
+    name.strip_prefix("proceduralmap.")?
+        .split('.')
+        .nth(1)?
+        .parse()
+        .ok()
+}
+
+#[derive(Resource, Clone)]
+pub struct SkyAssets(pub Arc<SkyData>);
+
+/// The sky evaluated for this frame.
+#[derive(Resource, Clone)]
+pub struct SkyNow {
+    pub frame: SkyFrame,
+    pub sun_mesh_size: f32,
+}
+
+#[derive(Resource)]
+struct SkyState {
+    opts: SkyOptions,
+    /// The last EnvSync value applied; the clock runs on from it at the client's day length.
+    synced: Option<i64>,
+}
+
+pub struct SkyPlugin(pub SkyOptions);
+
+impl Plugin for SkyPlugin {
+    fn build(&self, app: &mut App) {
+        dome::insert_sky_shader(&mut app.world_mut().resource_mut::<Assets<Shader>>());
+        let (y, m, d) = (2024, 6, 1);
+        app.add_plugins(MaterialPlugin::<dome::SkyMaterial>::default())
+            .insert_resource(SkyClock::from_date(y, m, d, self.0.time.unwrap_or(12.0)))
+            .insert_resource(SkyState {
+                opts: self.0,
+                synced: None,
+            })
+            .add_systems(Startup, (load_sky, dome::spawn_dome))
+            .add_systems(
+                Update,
+                (advance_clock, evaluate_sky, dome::update_material).chain(),
+            )
+            .add_systems(
+                PostUpdate,
+                dome::follow_camera.before(TransformSystems::Propagate),
+            );
+    }
+}
+
+fn load_sky(mut commands: Commands, db: Res<AssetDb>) {
+    match rsf_assets::sky::load(db.res) {
+        Ok(data) => {
+            info!(
+                "sky: TOD lat {} lon {}, {} weather presets, {} post volumes",
+                data.tod.latitude,
+                data.tod.longitude,
+                data.presets.len(),
+                data.volumes.len()
+            );
+            commands.insert_resource(SkyAssets(Arc::new(data)));
+        }
+        Err(e) => warn!("sky: no TOD data ({e}); sky and lighting stay at their defaults"),
+    }
+}
+
+fn advance_clock(
+    time: Res<Time<Real>>,
+    sky: Option<Res<SkyAssets>>,
+    feed: Option<Res<EntityFeed>>,
+    fidelity: Option<Res<SunClock>>,
+    mut st: ResMut<SkyState>,
+    mut clock: ResMut<SkyClock>,
+) {
+    if let Some(b) = feed.as_ref().and_then(|f| f.env_date) {
+        if st.synced != Some(b) {
+            st.synced = Some(b);
+            *clock = SkyClock::from_binary(b);
+            return;
+        }
+        let minutes = sky
+            .and_then(|s| s.0.day_length_minutes)
+            .filter(|m| *m > 0.0)
+            .unwrap_or(30.0);
+        clock.advance_hours(f64::from(time.delta_secs()) * 24.0 / (f64::from(minutes) * 60.0));
+        return;
+    }
+    if let Some(f) = fidelity.filter(|f| f.is_changed()) {
+        let (y, _, _, _) = clock.date();
+        let mut c = SkyClock::from_date(y, 1, 1, f.hours);
+        c.advance_hours(24.0 * f64::from(f.day_of_year.saturating_sub(1)));
+        *clock = c;
+    }
+}
+
+fn evaluate_sky(
+    mut commands: Commands,
+    sky: Option<Res<SkyAssets>>,
+    clock: Res<SkyClock>,
+    feed: Option<Res<EntityFeed>>,
+    st: Res<SkyState>,
+    now: Option<ResMut<SkyNow>>,
+) {
+    let Some(sky) = sky else { return };
+    let empty = HashMap::new();
+    let vars = feed.as_ref().map_or(&empty, |f| &f.convars);
+    let w = weather::current(&sky.0.tod, &sky.0.presets, clock.ticks, st.opts.seed, vars);
+    let frame = state::evaluate(&sky.0.tod, clock.date(), &w);
+    let next = SkyNow {
+        frame,
+        sun_mesh_size: sky.0.tod.sun.mesh_size,
+    };
+    match now {
+        Some(mut n) if n.frame != next.frame => *n = next,
+        Some(_) => {}
+        None => commands.insert_resource(next),
+    }
+}

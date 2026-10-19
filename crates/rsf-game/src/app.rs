@@ -3,6 +3,7 @@
 
 use crate::assets::AssetDb;
 use crate::autopilot::{Autopilot, AutopilotPlugin};
+use crate::fidelity_mode::{Fidelity, FidelityPlugin};
 use crate::hud::{spawn_hud, update_hud};
 use crate::load::receive::{LoadStats, PrefabDefs, receive_loaded_assets};
 use crate::load::state::Providers;
@@ -12,6 +13,7 @@ use crate::material::gpu::{RustMaterial, insert_rust_surface_shaders};
 use crate::net::{EntityStreamPlugin, Source};
 use crate::perf::{LoadGate, Perf, track_frames};
 use crate::physics::Physics;
+use crate::play::PlayPlugin;
 use crate::player::{PlayerPlugin, track};
 use crate::screenshot::{ScreenshotPlan, capture_screenshot_then_exit};
 use crate::spawn::{PendingPrefab, RootPose, SpawnOptions, Tints, spawn_pending_prefabs};
@@ -48,6 +50,9 @@ pub struct Options {
     pub track_log: Option<PathBuf>,
     pub autopilot: Option<Autopilot>,
     pub screenshot: Option<ScreenshotPlan>,
+    /// `--fidelity`: the scene run (window size, render settings, captures).
+    pub fidelity: Option<Fidelity>,
+    pub sky: crate::sky::SkyOptions,
 }
 
 /// Rust's textures are BC-compressed and uploaded as-is.
@@ -58,13 +63,19 @@ pub fn run(opts: Options) -> AppExit {
         features: WgpuSettings::default().features | REQUIRED_FEATURES,
         ..default()
     };
+    // Fidelity frames must be exactly the scene file's size, whatever the display scale.
+    let resolution = match &opts.fidelity {
+        Some(f) => WindowResolution::new(f.run.width, f.run.height).with_scale_factor_override(1.0),
+        None => WindowResolution::new(1280, 720),
+    };
     let mut app = App::new();
     app.add_plugins(
         DefaultPlugins
             .set(WindowPlugin {
                 primary_window: Some(Window {
                     title: opts.title,
-                    resolution: WindowResolution::new(1280, 720),
+                    resolution,
+                    resizable: opts.fidelity.is_none(),
                     // Frame times measure the work, not the display's refresh.
                     present_mode: PresentMode::AutoNoVsync,
                     ..default()
@@ -99,6 +110,7 @@ pub fn run(opts: Options) -> AppExit {
         white,
         start_dim,
         everything: opts.everything,
+        grey: opts.fidelity.as_ref().and_then(|f| f.perturb.grey.clone()),
     };
     let link = match spawn_loader_thread(opts.db, cfg) {
         Ok(l) => l,
@@ -148,15 +160,23 @@ pub fn run(opts: Options) -> AppExit {
             },
         ));
     }
+    app.add_plugins((
+        crate::sky::SkyPlugin(opts.sky),
+        crate::lighting::LightingPlugin,
+    ));
     let has_world = opts.world.is_some();
     if let Some(world) = opts.world {
         app.add_plugins(world);
     }
+    let live = matches!(opts.net, Some(Source::Live(..)));
+    let hud = opts.fidelity.is_none();
+    if let Some(f) = opts.fidelity {
+        app.add_plugins(FidelityPlugin::new(f, live));
+    }
     if let Some(source) = opts.net {
-        let live = matches!(source, Source::Live(..));
         app.add_plugins(EntityStreamPlugin::new(source, !has_world));
         if live {
-            add_local_player(&mut app, opts.physics, opts.track_log, opts.autopilot);
+            add_local_player(&mut app, opts.physics, opts.track_log, opts.autopilot, hud);
         }
     }
     if let Some(plan) = opts.screenshot {
@@ -166,19 +186,23 @@ pub fn run(opts: Options) -> AppExit {
     app.run()
 }
 
-/// A live join's local player: collision world, prediction + camera, HUD, optional autopilot.
+/// A live join's local player: collision world, prediction + camera, actions, HUD and play UI
+/// (unless capturing fidelity frames), optional autopilot.
 fn add_local_player(
     app: &mut App,
     physics: Option<Physics>,
     track_log: Option<PathBuf>,
     autopilot: Option<Autopilot>,
+    hud: bool,
 ) {
     if let Some(p) = physics {
         app.insert_resource(p);
     }
-    app.add_plugins(PlayerPlugin { track_log })
-        .add_systems(Startup, spawn_hud)
-        .add_systems(Update, update_hud.after(track::record_tracking));
+    app.add_plugins((PlayerPlugin { track_log }, PlayPlugin { ui: hud }));
+    if hud {
+        app.add_systems(Startup, spawn_hud)
+            .add_systems(Update, update_hud.after(track::record_tracking));
+    }
     if let Some(ap) = autopilot {
         app.add_plugins(AutopilotPlugin(Mutex::new(Some(ap))));
     }

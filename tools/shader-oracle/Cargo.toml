@@ -1,0 +1,25 @@
+[package]
+name = "shader-oracle"
+description = "Runs the client's original D3D11 shaders and rsf-game's WGSL on identical inputs and diffs the outputs"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+# rsf-game's Bevy-free material mapping is compiled in by path (src/material/mod.rs); its one
+# `bevy::math::Vec4` import resolves to this shim.
+bevy = { package = "shader-oracle-bevy-shim", path = "bevy-shim" }
+bytemuck = "1.25"
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+pollster = "1.0.1"
+rsf-assets = { path = "../../crates/rsf-assets" }
+wgpu = { version = "30.0.1", default-features = false, features = ["std", "parking_lot", "dx12", "vulkan", "wgsl"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62.2", features = [
+    "Win32_Foundation", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D_Fxc",
+    "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common",
+] }
+
+[lints]
+workspace = true

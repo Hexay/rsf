@@ -1,15 +1,12 @@
 //! Camera (fly controls, framed on the viewed prefab's bounds once it has loaded) and lighting.
 
 use crate::load::receive::PrefabDefs;
-use crate::sky;
 use crate::spawn::SHADOW_ONLY_LAYER;
 use bevy::camera::visibility::RenderLayers;
 use bevy::camera_controller::free_camera::FreeCamera;
-use bevy::light::{CascadeShadowConfigBuilder, GeneratedEnvironmentMapLight, GlobalAmbientLight};
+use bevy::light::{CascadeShadowConfigBuilder, GlobalAmbientLight};
 use bevy::prelude::*;
 
-/// cd/m²; with the 8000 lx sun this keeps shadowed sides readable.
-const ENVIRONMENT_INTENSITY: f32 = 1500.0;
 /// Sun shadows reach this far (Bevy's default 150 m is short for terrain).
 const SHADOW_DISTANCE: f32 = 600.0;
 
@@ -53,13 +50,13 @@ impl Default for View {
     }
 }
 
-/// Camera with the generated sky as its environment light, a sun (which also sees the
-/// shadows-only layer), and a little ambient.
-pub fn spawn_camera_and_lights(
-    mut commands: Commands,
-    view: Res<View>,
-    mut images: ResMut<Assets<Image>>,
-) {
+/// The directional light standing in for the sun.
+#[derive(Component)]
+pub struct Sun;
+
+/// Camera, a sun (which also sees the shadows-only layer) and a little ambient: placeholders
+/// until `crate::lighting` drives them (and adds reflections and post) from the sky data.
+pub fn spawn_camera_and_lights(mut commands: Commands, view: Res<View>) {
     commands.spawn((
         Camera3d::default(),
         Projection::Perspective(PerspectiveProjection {
@@ -69,13 +66,9 @@ pub fn spawn_camera_and_lights(
         }),
         Transform::from_xyz(0.0, 2.0, 10.0).looking_at(Vec3::ZERO, Vec3::Y),
         FreeCamera::default(),
-        GeneratedEnvironmentMapLight {
-            environment_map: images.add(sky::sky_cubemap()),
-            intensity: ENVIRONMENT_INTENSITY,
-            ..default()
-        },
     ));
     commands.spawn((
+        Sun,
         DirectionalLight {
             illuminance: 8_000.0,
             shadow_maps_enabled: true,

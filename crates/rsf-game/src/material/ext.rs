@@ -18,7 +18,6 @@ mod flag {
     pub const DETAIL_MASK: u32 = 1 << 8;
     pub const DETAIL_LERP: u32 = 1 << 9;
     pub const DETAIL_UV1: u32 = 1 << 10;
-    pub const DETAIL_METAL_GLOSS: u32 = 1 << 11;
     pub const DETAIL_OCCLUSION: u32 = 1 << 12;
     pub const PREMULTIPLY: u32 = 1 << 13;
     pub const EMISSION: u32 = 1 << 14;
@@ -32,6 +31,9 @@ mod flag {
     pub const EMISSION_UV1: u32 = 1 << 29;
     pub const EMISSION_FRESNEL: u32 = 1 << 30;
     pub const EMISSION_FRESNEL_INVERT: u32 = 1 << 31;
+    /// `flags2` bits.
+    pub const FOLIAGE: u32 = 1;
+    pub const TRANSLUCENCY_MAP: u32 = 1 << 1;
 }
 
 fn linear([r, g, b, a]: [f32; 4]) -> Vec4 {
@@ -116,23 +118,27 @@ pub fn extension(s: &Surface, img: &dyn Fn(Option<usize>) -> Img) -> RustSurface
                 (d.mask.is_some(), flag::DETAIL_MASK),
                 (d.lerp, flag::DETAIL_LERP),
                 (d.uv1, flag::DETAIL_UV1),
-                (d.metal_gloss.is_some(), flag::DETAIL_METAL_GLOSS),
                 (d.occlusion.is_some(), flag::DETAIL_OCCLUSION),
             ]);
         u.detail_color = linear(d.color);
-        // The detail albedo's tiling drives the detail normal too, as in Unity.
-        u.detail_st = st(d.albedo.or(d.normal));
+        u.detail_st = Vec4::from_array(d.st);
         u.detail_params = Vec4::new(
             d.normal_scale,
             d.overlay_metallic,
             d.overlay_smoothness,
             d.occlusion_strength,
         );
+        u.detail_blend_flags = d.blend_flags;
         ext.detail_albedo = tex(d.albedo);
         ext.detail_normal = tex(d.normal);
         ext.detail_mask = img(d.mask);
-        ext.detail_metal_gloss = img(d.metal_gloss);
         ext.detail_occlusion = img(d.occlusion);
+    }
+    if let Some(f) = &s.foliage {
+        u.flags2 = flag::FOLIAGE | bits(&[(f.map.is_some(), flag::TRANSLUCENCY_MAP)]);
+        let [r, g, b] = f.translucency;
+        u.translucency = Vec4::new(r, g, b, f.transmission_scale);
+        ext.translucency_map = img(f.map);
     }
     u.layer_count = s.layers.len().min(3) as u32;
     let mut slots = [
@@ -169,8 +175,9 @@ pub fn extension(s: &Surface, img: &dyn Fn(Option<usize>) -> Img) -> RustSurface
             }
             **out = tex(*map);
         }
-        u.layer_color[i] = linear(l.color);
-        u.layer_st[i] = st(l.albedo.or(l.normal));
+        let [r, g, b, _] = l.color;
+        u.layer_color[i] = linear([r, g, b, l.weight_scale]);
+        u.layer_st[i] = Vec4::from_array(l.st);
         u.layer_height_st[i] = st(l.height);
         u.layer_params[i] = Vec4::new(l.metallic, l.smoothness, l.normal_scale, l.factor);
         let channel = match l.channel {
@@ -180,7 +187,13 @@ pub fn extension(s: &Surface, img: &dyn Fn(Option<usize>) -> Img) -> RustSurface
             Channel::A => 3.0,
         };
         let flag = |b: bool| if b { 1.0 } else { 0.0 };
-        u.layer_params2[i] = Vec4::new(l.falloff, flag(l.invert), channel, flag(l.uv1));
+        u.layer_params2[i] = Vec4::new(l.falloff, flag(l.invert), channel, l.uv_set as f32);
+        u.layer_params3[i] = Vec4::new(
+            flag(l.tint_mask),
+            l.mask_uv_set as f32,
+            flag(l.add_low_freq),
+            l.occlusion_override,
+        );
     }
     ext.params = u;
     ext
@@ -189,7 +202,7 @@ pub fn extension(s: &Surface, img: &dyn Fn(Option<usize>) -> Img) -> RustSurface
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::material::surface::{Detail, Family};
+    use crate::material::surface::{Detail, Family, Layer};
 
     #[test]
     fn flags_follow_the_surface() {
@@ -202,19 +215,23 @@ mod tests {
         };
         s.detail = Some(Detail {
             albedo: None,
+            st: [2.0, 2.0, 0.0, 0.0],
             normal: None,
             normal_scale: 1.0,
             mask: Some(1),
             color: [1.0; 4],
             lerp: true,
+            blend_flags: -1i32 as u32,
             uv1: false,
-            metal_gloss: None,
             overlay_metallic: 0.0,
             overlay_smoothness: 0.0,
             occlusion: None,
             occlusion_strength: 1.0,
         });
         let e = extension(&s, &|_| None);
+        assert_eq!(e.params.detail_st.to_array(), [2.0, 2.0, 0.0, 0.0]);
+        assert_eq!(e.params.detail_blend_flags, u32::MAX);
+        assert_eq!(e.params.flags2, 0);
         let f = e.params.flags;
         for bit in [
             flag::NORMAL_MAP,
@@ -232,5 +249,42 @@ mod tests {
         );
         assert!((e.params.spec_color.x - srgb_to_linear(0.2)).abs() < 1e-6);
         assert_eq!(e.params.smoothness, 0.4);
+    }
+
+    #[test]
+    fn layers_carry_uv_sets_weight_scale_and_family_terms() {
+        let mut s = Surface::new(Family::BlendLayer);
+        s.layers.push(Layer {
+            albedo: None,
+            st: [3.0, 3.0, 0.5, 0.0],
+            color: [1.0, 1.0, 1.0, 0.25],
+            tint_mask: true,
+            normal: None,
+            normal_scale: 1.0,
+            metal_gloss: None,
+            metallic: 0.0,
+            smoothness: 0.5,
+            height: Some(Tex {
+                image: 4,
+                st: [2.0; 4],
+            }),
+            invert: false,
+            factor: 1.0,
+            falloff: 2.0,
+            channel: Channel::A,
+            weight_scale: 0.25,
+            uv_set: 2,
+            mask_uv_set: 3,
+            add_low_freq: true,
+            occlusion_override: 0.7,
+        });
+        let e = extension(&s, &|_| None);
+        let p = &e.params;
+        assert_eq!(p.layer_count, 1);
+        assert_ne!(p.flags & flag::LAYER_HEIGHT, 0);
+        assert_eq!(p.layer_st[0].to_array(), [3.0, 3.0, 0.5, 0.0]);
+        assert_eq!(p.layer_color[0].w, 0.25);
+        assert_eq!(p.layer_params2[0].to_array(), [2.0, 0.0, 3.0, 2.0]);
+        assert_eq!(p.layer_params3[0].to_array(), [1.0, 3.0, 1.0, 0.7]);
     }
 }

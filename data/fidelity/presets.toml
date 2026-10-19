@@ -1,0 +1,52 @@
+# Fidelity presets: what the real Rust client must be set to (`client`, checked against its
+# cfg/client.cfg by `fidelity settings`) and how rsf-game renders (`game`) for each tier.
+# None of these convars is server-settable (ConVar.Graphics has no AllowRunFromServer; effects.*
+# is client-only), so `fidelity settings` turns every mismatch into a manual checklist line.
+# Tiers: docs/client/FIDELITY.md § Tiers.
+
+[tier1]
+description = "Post-processing off: compare raw lighting, materials and geometry."
+game = { msaa = 1, tonemapping = true, post = false }
+
+[tier1.client]
+"effects.antialiasing" = "0"
+"effects.ao" = "False"
+"effects.bloom" = "False"
+"effects.lensdirt" = "False"
+"effects.motionblur" = "False"
+"effects.shafts" = "False"
+"effects.sharpen" = "False"
+"effects.vignet" = "False"
+"effects.hurtoverlay" = "False"
+"graphics.dof" = "False"
+"graphics.dlss" = "-1"
+"graphics.dlaa" = "False"
+"graphics.renderscale" = "1"
+"graphics.lodbias" = "1"
+"graphics.contactshadows" = "False"
+
+# Config-only until rsf-game has a post stack: the same scenes with the post effects on.
+[tier2]
+description = "Post-processing on (bloom, AO, sun shafts, sharpen; AA as tier 1)."
+game = { msaa = 1, tonemapping = true, post = true }
+
+[tier2.client]
+"effects.antialiasing" = "0"
+"effects.ao" = "True"
+"effects.bloom" = "True"
+"effects.lensdirt" = "False"
+"effects.motionblur" = "False"
+"effects.shafts" = "True"
+"effects.sharpen" = "True"
+"effects.vignet" = "True"
+"effects.hurtoverlay" = "False"
+"graphics.dof" = "False"
+"graphics.dlss" = "-1"
+"graphics.dlaa" = "False"
+"graphics.renderscale" = "1"
+"graphics.lodbias" = "1"
+
+# The user's own settings, unchanged: `fidelity settings` only reports the mapping.
+[tier3]
+description = "The user's own client.cfg as-is."
+game = { msaa = 4, tonemapping = true, post = true }

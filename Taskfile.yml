@@ -191,3 +191,11 @@ tasks:
   selftest:
     desc: boot the server, load the world, run the hook-layer self-test (slow; background it)
     cmds: ['pwsh -NoProfile -File tools/spike-run.ps1 -Mode selftest -ServerDir "{{.RUST_SERVER_DIR}}"']
+
+  fidelity:
+    desc: 'rendering fidelity CLI, e.g. task fidelity -- compare data/fidelity/tier1.toml out/fidelity/<run> (docs/client/FIDELITY.md)'
+    cmds: ['cargo run -q --release -p fidelity -- {{.CLI_ARGS}}']
+
+  fidelity:selftest:
+    desc: rsf-game vs itself plus perturbations; each must be caught by its metric (slow; background it)
+    cmds: [pwsh -NoProfile -File tools/fidelity/selftest.ps1]

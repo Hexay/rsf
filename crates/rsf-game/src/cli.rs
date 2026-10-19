@@ -10,14 +10,16 @@ pub const USAGE: &str = "usage: rsf-game [--prefab <path>] [--list <substr>] [--
                          [--no-nested] [--material-report] [--vertex-colors] [--placeholder] \
                          [--screenshot <out.png> [--frames <n>]] \
                          [--yaw <deg>] [--pitch <deg>] [--zoom <f>] [--aim <0..1>] \
-                         [--distance <m>] [--fov <deg>] [--lod-bias <f>] \
+                         [--distance <m>] [--fov <deg>] [--lod-bias <f>] [--time <hours>] \
                          [--start-dim <px>] [--vram-mb <n>] [--no-stream] \
                          [--replay <tap.jsonl> [--replay-speed <f>] [--replay-conn <id>]] \
                          [--connect <127.0.0.1:port> [--auth steam|dev] [--colliders <bin|none>] \
                          [--autopilot <script> [--shot-dir <dir>]] [--track-log <csv>]] \
                          [--bundles <dir>] [--map <file.map> [--world-radius <m>] [--no-world] \
+                         [--grass-distance <m>] [--no-grass] \
                          [--placement-check] [--map-prefabs <substr>]] \
-                         [--eye <x,z|x,y,z>] [--look <x,z|x,y,z>]";
+                         [--eye <x,z|x,y,z>] [--look <x,z|x,y,z>] \
+                         [--fidelity <scenes.toml> [--perturb <spec>] [--presets <toml>]]";
 
 pub struct Args {
     pub prefab: String,
@@ -50,6 +52,8 @@ pub struct Args {
     /// Map prefabs within this many metres of the camera are loaded.
     pub world_radius: f32,
     pub no_world: bool,
+    /// Grass/foliage fade-out distance in metres; 0 = no grass (`--no-grass`).
+    pub grass_distance: f32,
     pub placement_check: bool,
     /// Print the map's placements whose prefab path contains this.
     pub map_prefabs: Option<String>,
@@ -58,6 +62,14 @@ pub struct Args {
     pub autopilot: Option<PathBuf>,
     pub shot_dir: PathBuf,
     pub track_log: Option<PathBuf>,
+    /// Scene file to render (`crate::fidelity_mode`), frames into `shot_dir`.
+    pub fidelity: Option<PathBuf>,
+    /// `--fov` as given (fidelity: overrides the scene file's).
+    pub fov_given: Option<f32>,
+    pub perturb: String,
+    pub presets: PathBuf,
+    /// Hour of day for the sky until a server clock arrives.
+    pub time: Option<f32>,
 }
 
 /// `x,z` (y = NaN: on the ground) or `x,y,z`, Unity world coordinates.
@@ -99,12 +111,18 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         map: None,
         world_radius: 600.0,
         no_world: false,
+        grass_distance: 50.0,
         placement_check: false,
         map_prefabs: None,
         colliders: Some(PathBuf::from(crate::physics::DEFAULT_COLLIDERS)),
         autopilot: None,
         shot_dir: PathBuf::from("out/client"),
         track_log: None,
+        fidelity: None,
+        fov_given: None,
+        perturb: String::new(),
+        presets: PathBuf::from("data/fidelity/presets.toml"),
+        time: None,
     };
     let mut it = args.into_iter();
     while let Some(flag) = it.next() {
@@ -125,8 +143,12 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             "--zoom" => out.view.zoom = number(&flag, &value()?)?,
             "--aim" => out.view.aim = number(&flag, &value()?)?,
             "--distance" => out.view.distance = Some(number(&flag, &value()?)?),
-            "--fov" => out.view.fov = number(&flag, &value()?)?,
+            "--fov" => {
+                out.view.fov = number(&flag, &value()?)?;
+                out.fov_given = Some(out.view.fov);
+            }
             "--lod-bias" => out.lod_bias = number(&flag, &value()?)?,
+            "--time" => out.time = Some(number(&flag, &value()?)?),
             "--start-dim" => out.start_dim = number(&flag, &value()?)?,
             "--vram-mb" => out.vram_mb = number(&flag, &value()?)?,
             "--no-stream" => out.stream = false,
@@ -139,6 +161,8 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             "--map" => out.map = Some(PathBuf::from(value()?)),
             "--world-radius" => out.world_radius = number(&flag, &value()?)?,
             "--no-world" => out.no_world = true,
+            "--grass-distance" => out.grass_distance = number(&flag, &value()?)?,
+            "--no-grass" => out.grass_distance = 0.0,
             "--placement-check" => out.placement_check = true,
             "--map-prefabs" => out.map_prefabs = Some(value()?.to_ascii_lowercase()),
             "--colliders" => {
@@ -150,6 +174,9 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             "--track-log" => out.track_log = Some(PathBuf::from(value()?)),
             "--eye" => out.view.eye = Some(point(&flag, &value()?)?),
             "--look" => out.view.look = Some(point(&flag, &value()?)?),
+            "--fidelity" => out.fidelity = Some(PathBuf::from(value()?)),
+            "--perturb" => out.perturb = value()?,
+            "--presets" => out.presets = PathBuf::from(value()?),
             "-h" | "--help" => return Err(USAGE.to_string()),
             other => return Err(format!("unknown argument {other}\n{USAGE}")),
         }
@@ -218,6 +245,10 @@ mod tests {
         ])?;
         assert!(a.colliders.is_none() && a.autopilot.is_some());
         assert!(args(&[])?.colliders.is_some());
+        let a = args(&["--fidelity", "s.toml", "--perturb", "fov=2"])?;
+        assert_eq!(a.fidelity, Some(PathBuf::from("s.toml")));
+        assert_eq!((a.perturb.as_str(), a.fov_given), ("fov=2", None));
+        assert_eq!(args(&["--fov", "90"])?.fov_given, Some(90.0));
         Ok(())
     }
 

@@ -1,6 +1,7 @@
 //! `rsf_assets::typed::Mesh` -> Bevy meshes, one per submesh, in Bevy coordinates.
 
 use crate::convert;
+use crate::material::vertex::{ATTRIBUTE_UV_2, ATTRIBUTE_UV_3};
 use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, Mesh, PrimitiveTopology};
 use rsf_assets::typed::{self, Attribute, SubMesh};
@@ -16,6 +17,8 @@ struct Channels {
     tangents: Option<Vec<[f32; 4]>>,
     uv0: Option<Vec<[f32; 2]>>,
     uv1: Option<Vec<[f32; 2]>>,
+    /// UV2, UV3 (Blend 4-Way layers can pick them).
+    uv23: [Option<Vec<[f32; 2]>>; 2],
     colors: Option<Vec<[f32; 4]>>,
 }
 
@@ -47,6 +50,10 @@ impl Channels {
             uv1: v
                 .attribute(Attribute::TexCoord(1))
                 .map(|a| a.to_f32::<2>().into_iter().map(convert::uv).collect()),
+            uv23: [2, 3].map(|set| {
+                v.attribute(Attribute::TexCoord(set))
+                    .map(|a| a.to_f32::<2>().into_iter().map(convert::uv).collect())
+            }),
             colors: v.attribute(Attribute::Color).map(|a| a.to_f32::<4>()),
         })
     }
@@ -94,6 +101,11 @@ impl Channels {
         }
         if let Some(v) = &self.uv1 {
             out.insert_attribute(Mesh::ATTRIBUTE_UV_1, v[range.clone()].to_vec());
+        }
+        for (v, attr) in self.uv23.iter().zip([ATTRIBUTE_UV_2, ATTRIBUTE_UV_3]) {
+            if let Some(v) = v {
+                out.insert_attribute(attr, v[range.clone()].to_vec());
+            }
         }
         if let Some(v) = &self.colors {
             out.insert_attribute(Mesh::ATTRIBUTE_COLOR, v[range.clone()].to_vec());

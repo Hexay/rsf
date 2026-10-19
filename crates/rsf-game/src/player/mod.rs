@@ -64,6 +64,7 @@ impl Plugin for PlayerPlugin {
         app.init_resource::<LocalPlayer>()
             .init_resource::<CameraMode>()
             .init_resource::<DebugView>()
+            .init_resource::<input::Focus>()
             .insert_resource(track::Tracker::new(self.track_log.clone()))
             .add_systems(
                 Update,
