@@ -1,6 +1,6 @@
 //! Vanilla ids → ours. World entities restored from the .sav keep their uid; the own player,
 //! its containers, items and held entities map by role; other runtime entities (ore hotspots,
-//! dropped items, collectibles) by prefab and nearest position. See docs/net/REPLAY.md.
+//! dropped items — also by their item —, collectibles) by prefab and nearest position. See docs/net/REPLAY.md.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -8,6 +8,8 @@ use crate::view::{ItemRole, View};
 
 /// How far a runtime entity may sit from its vanilla counterpart.
 const NEAR: f32 = 2.0;
+/// For a dropped item of the same itemid and amount: ours has no item physics, vanilla's falls.
+const NEAR_DROPPED: f32 = 8.0;
 
 #[derive(Debug, Default)]
 pub struct Remap {
@@ -40,7 +42,18 @@ impl Remap {
                         Some(r) => format!("item {r:?}"),
                         None => "unknown to vanilla's stream".into(),
                     },
-                    |e| format!("entity prefab {} at {:?}", e.prefab, e.pos),
+                    |e| {
+                        let near = ours
+                            .ents
+                            .values()
+                            .filter(|o| o.prefab == e.prefab)
+                            .map(|o| dist(o.pos, e.pos))
+                            .min_by(f32::total_cmp);
+                        match near {
+                            Some(d) => format!("entity prefab {} at {:?} (ours' nearest {d:.1} m)", e.prefab, e.pos),
+                            None => format!("entity prefab {} at {:?} (none in ours)", e.prefab, e.pos),
+                        }
+                    },
                 );
                 self.unresolved.entry(v).or_insert(what);
             }
@@ -71,11 +84,12 @@ impl Remap {
             return Some(v);
         }
         let taken: HashSet<u64> = self.map.values().copied().collect();
+        let near = if e.item.0 != 0 { NEAR_DROPPED } else { NEAR };
         ours.ents
             .iter()
-            .filter(|(id, o)| o.prefab == e.prefab && !taken.contains(id))
+            .filter(|(id, o)| o.prefab == e.prefab && o.item == e.item && !taken.contains(id))
             .map(|(&id, o)| (id, dist(o.pos, e.pos)))
-            .filter(|&(_, d)| d <= NEAR)
+            .filter(|&(_, d)| d <= near)
             .min_by(|a, b| a.1.total_cmp(&b.1))
             .map(|(id, _)| id)
     }

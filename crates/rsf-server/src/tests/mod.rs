@@ -12,6 +12,7 @@ mod inventory;
 mod items;
 mod join;
 mod movement;
+mod pins;
 mod query;
 mod rpc;
 mod saved;

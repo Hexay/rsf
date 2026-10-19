@@ -14,7 +14,7 @@ cargo run -p replay -- <vanilla tap.jsonl> [--out DIR] [--life N|all] [--until S
 
 Exit 0 when no life diverges (allow-listed differences aside), 1 otherwise, 2 on bad input. Per
 life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-server.log` (every
-`rsf_server` line at debug, unix times) and `life<N>-pins.json`.
+`rsf_server` line at debug, unix times) and `life<N>-pins.json` (the server's `+rsf.pins`).
 
 ## How it works
 
@@ -32,17 +32,30 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
   ticks included; responses are collected for 3 s after the last one.
 - **Id remapping** (`remap.rs`, `view.rs`, `rewrite.rs`): both sides' server packets build a view
   (entities with prefab and position, the own player, its containers and items). Saved world
-  entities keep their uid (the .sav); the own player, containers, items and held entities map by
-  role (container, slot, itemid); other runtime entities (hotspots, markers, dropped items) by
-  prefab and nearest position (≤ 2 m). Rewritten: the RPC target, PlayerAttack/OnProjectileAttack
+  entities and the pinned runtime world (below) keep their uid; the own player, containers, items
+  and held entities map by role (container, slot, itemid); other runtime entities (hotspots,
+  markers) by prefab and nearest position (≤ 2 m), dropped items also by itemid and amount
+  (≤ 8 m: ours has no item physics). Rewritten: the RPC target, PlayerAttack/OnProjectileAttack
   `hitID`/parents, MoveItem item + container, ItemCmd item, the tick's `activeItem`/`parentID`.
   Ticks are decoded against vanilla's delta stream and re-encoded against ours. Ids nothing
-  matches (collectibles our populations placed elsewhere) are sent unchanged and reported.
-- **Pins** (`pins.rs`, server `+rsf.pins`): vanilla places each next ore hotspot and tree X marker
-  with `UnityEngine.Random`, and the real client aims at vanilla's spot. The replay hands the
-  server vanilla's spots per owner in spawn order; the server uses them where vanilla rolls dice
-  and only compares where the spot is computed (the first, ray-cast hotspot). `--pins false`
-  replays without.
+  matches are sent unchanged and reported with ours' nearest same-prefab distance.
+- **Pins** (`life<N>-pins.json`, server `+rsf.pins`; `--pins false` replays without) — what vanilla
+  rolled with `UnityEngine.Random`, so the real client's aim lands on something:
+  - `spots` (`pins.rs`): each next ore hotspot and tree X marker per owner in spawn order; the
+    server uses them where vanilla rolls dice and only compares where the spot is computed (the
+    first, ray-cast hotspot).
+  - `world` (`world.rs`): every root non-player entity of vanilla's stream up to the life's end
+    that the .sav lacks and that is alive at the life's start or appears during it — collectibles,
+    barrels, crates, ore and trees its SpawnHandler placed. An entity is *fresh* (`at`, seconds
+    after FinishLoading) when its uid exceeds every uid seen before and no GroupEnter came in the
+    2 s before (vanilla's ids only grow; group snapshots trail a GroupEnter). The server
+    (`populate::pinned`) spawns the ones whose prefab a run population has, with vanilla's uid, at
+    startup or `at` after its first player is in game (1 Hz; vanilla's population ticks land
+    every ~60 s), and runs no population fill or tick of its own. Every pinned uid is reserved
+    first, so ours allocates above them; nothing else depends on vanilla's id sequence (craft
+    task uids are per crafter).
+  - `gone`: saved uids vanilla destroyed before the life (an earlier life's pickups, felled
+    trees), killed at startup.
 - **Diff** (`events.rs`, `align.rs`): each non-tick client packet is an action; its window runs
   to the next action or 1.5 s. Keys per side: RPCs (minus per-frame noise), `note.inv` toasts,
   effects, spawns within 12 m, updates of the action's target, destroys — with roles (own, held,
@@ -53,3 +66,14 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
 - **Allow-list** `data/replay-allow.toml`: differences accepted per key (and optionally per
   action), each with a one-line reason; actions whose target is unmapped are shown (`~`), not
   counted.
+
+## Status (2026-10-19, out/corpus/2026-10-19-vanilla-gather-realclient, `--life all`)
+
+Life 1: 2 of 64 actions differ, 1 unmapped, `note.inv` equal to vanilla's (27). Life 2: 8 of 139
+differ, 2 unmapped, `note.inv` 58 of 61. Every collectible pickup maps and matches (hemp → cloth →
+bandage/gloves crafts included). Unmapped: the planted hemp (planting is M3) and a foundation
+(building is M3). The differing rest: animals/NPCs (a boar's destroy, the bear's
+`client_setjustattacked(other)`, an NPC's flashlight/m92, the bear's wounding), the bandage's
+`UseSelf` (MedicalTool not ported), WorldItem's `UpdateItem` RPC after a drop, the dropped sack's
+pickup (no item physics: ours stays where dropped, 4.4 m from vanilla's, so `IsVisible(3)` fails),
+and one extra UpdatedItemContainer at life 2's respawn.

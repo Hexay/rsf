@@ -76,8 +76,20 @@ pub fn spawn_prefab(
     rotation: Vec3,
     scale: Vec3,
 ) -> Option<Entity> {
+    spawn_prefab_as(world, None, prefab, position, rotation, scale)
+}
+
+/// `spawn_prefab` with a net id taken beforehand (`NetIds::register`), or a fresh one.
+pub fn spawn_prefab_as(
+    world: &mut World,
+    id: Option<super::NetId>,
+    prefab: u32,
+    position: Vec3,
+    rotation: Vec3,
+    scale: Vec3,
+) -> Option<Entity> {
     let info = world.resource::<Prefabs>().get(prefab)?.clone();
-    let id = world.resource_mut::<NetIds>().take();
+    let id = id.unwrap_or_else(|| world.resource_mut::<NetIds>().take());
     let net = Networkable {
         id,
         prefab_id: prefab,

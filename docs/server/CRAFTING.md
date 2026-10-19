@@ -76,9 +76,6 @@ in life 2; `console note.craft_*` no longer allow-listed): life 2 went from 19 d
 of 139 to 14. The building plan, hammer and wooden spear match vanilla action for action (`note.craft_add`,
 `note.craft_start "15"`, `note.craft_done`, `note.inv itemid 1`, UpdatedItemContainer, the held
 entity spawn); done notes land within one Network run of vanilla's (our 0.1 s invoke fires on
-the 16 Hz Network schedule). The bandage and burlap gloves need cloth from a hemp pickup whose
-collectible our spawn populations placed elsewhere (action #5 unmapped), so ours answers
-"Couldn't craft!" there; the task uids after that are 2 lower than vanilla's. The four
-remaining crafting diffs all follow from that: the two `craft.add`s (#36, #39: no
-`note.craft_add`, no UpdatedItemContainer), the bandage's `note.craft_start` in the plan's done
-window, and the bandage's done/`note.inv`/held entity plus the gloves' start (#62).
+the 16 Hz Network schedule). With vanilla's runtime world pinned (docs/net/REPLAY.md § Pins) the
+hemp pickup gives the cloth, and the bandage and burlap gloves match too (task uids included:
+they count per crafter, so the earlier 2-uid shift was the two failed crafts).

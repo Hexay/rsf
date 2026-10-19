@@ -7,7 +7,7 @@ use crate::combat::effects::run_at;
 use crate::entity::bounds::position;
 use crate::entity::guards::{is_visible, max_distance};
 use crate::entity::player::{Player, flags, life};
-use crate::entity::rpc::{rpc_to_group, signal_broadcast};
+use crate::entity::rpc::{SIGNAL_GESTURE, rpc_to_group, signal_broadcast};
 use crate::entity::world_item::WorldItem;
 use crate::entity::{Networkable, kill};
 use crate::gather::give::{GiveReason, create, give_item};
@@ -15,8 +15,6 @@ use crate::truth::{ItemDefinitions, Prefabs, StringPool};
 
 /// The RPC both share: `CollectibleEntity.Pickup` / `WorldItem.Pickup`.
 pub const PICKUP: u32 = 2_778_075_470;
-/// `BaseEntity.Signal.Gesture`.
-const GESTURE: i32 = 12;
 
 /// `CollectibleEntity.itemList = null`: already picked (a second RPC in the same frame is a no-op).
 #[derive(Component, Debug)]
@@ -103,5 +101,5 @@ fn world_item_pickup(world: &mut World, player: Entity, e: Entity) {
     rpc_to_group(world, e, sound, Vec::new());
     kill::kill(world, e);
     give_item(world, player, item, GiveReason::PickedUp);
-    signal_broadcast(world, player, GESTURE, "pickup_item", 0);
+    signal_broadcast(world, player, SIGNAL_GESTURE, "pickup_item", 0);
 }
