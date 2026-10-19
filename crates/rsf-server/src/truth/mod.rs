@@ -2,6 +2,7 @@
 //! it is read from `out/truth/<build>/` at startup (`rsf.truth`) and never checked in; a missing
 //! file is a startup error.
 
+pub mod blueprints;
 pub mod components;
 pub mod fields;
 pub mod items;
@@ -27,6 +28,8 @@ pub struct Truth {
     pub effects: EffectDictionary,
     pub pool: StringPool,
     pub loot: loot::LootTables,
+    /// blueprints.json; read by [`load`] after the [`FILES`] (empty from [`parse`]).
+    pub blueprints: blueprints::Blueprints,
 }
 
 /// `StringPool.Get`, both ways: lowercase name ↔ pooled id (effects and materials travel by it).
@@ -67,19 +70,24 @@ pub const FILES: [&str; 7] = [
     "loot.json",
 ];
 
-/// Reads [`FILES`] from `dir`.
+/// Reads [`FILES`] and blueprints.json from `dir`.
 pub fn load(dir: &Path) -> Result<Truth, Error> {
-    let mut texts = Vec::new();
-    for name in FILES {
+    let read = |name: &str| {
         let p = dir.join(name);
-        texts.push(std::fs::read_to_string(&p).map_err(|e| {
+        std::fs::read_to_string(&p).map_err(|e| {
             format!(
                 "{}: {e} (run `task truth`, or pass +rsf.truth <dir>)",
                 p.display()
             )
-        })?);
+        })
+    };
+    let mut texts = Vec::new();
+    for name in FILES {
+        texts.push(read(name)?);
     }
-    parse(&texts)
+    let mut truth = parse(&texts)?;
+    truth.blueprints = blueprints::Blueprints::from_json(&read("blueprints.json")?, &truth.items)?;
+    Ok(truth)
 }
 
 /// [`FILES`]' contents, in that order.
@@ -99,6 +107,7 @@ pub fn parse(texts: &[String]) -> Result<Truth, Error> {
         protection,
         effects: EffectDictionary::from_manifest(manifest)?,
         pool: StringPool::new(pool),
+        blueprints: Default::default(),
     })
 }
 

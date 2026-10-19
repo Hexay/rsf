@@ -110,6 +110,8 @@ pub struct Fields {
     pub storage: Option<StorageFields>,
     /// `OreHotSpot.finishEffect` (and the resources' own, see `ResourceFields`).
     pub finish_effect: Option<String>,
+    /// `Workbench.Workbenchlevel`.
+    pub workbench_level: Option<i32>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -217,6 +219,7 @@ impl Fields {
             collectible,
             storage,
             finish_effect: s(v, "finishEffect"),
+            workbench_level: is("Workbench").then(|| f(v, "Workbenchlevel", 0.0) as i32),
         }
     }
 }

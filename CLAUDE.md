@@ -19,7 +19,8 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   Ported functions carry `/// port: Type.Method` — see `docs/server/SERVER.md`.
   `+rsf.save out/m2/proceduralmap.1000.12345.289.sav` restores vanilla's world (`task m2:sav`);
   `+rsf.truth` defaults to `out/truth/25675327`. Gather loop (physics, AntiHack, melee, gather,
-  loot, spawns): `docs/server/GATHER.md`.
+  loot, spawns): `docs/server/GATHER.md`. Crafting (`craft/`, `craft.*`, workbench level,
+  blueprints.json): `docs/server/CRAFTING.md`.
 - `crates/rsf-physics` — server physics queries (BVH, heightfield, Unity layers, PhysX-exact mesh
   raycast); `colliders.bin` baked per build with `task physics:bake` — see `docs/physics/PHYSICS.md`.
   Terrain collider = `.map` "terrain" layer; `GetHeight` = "height" layer.

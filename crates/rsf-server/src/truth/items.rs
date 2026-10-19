@@ -38,6 +38,16 @@ pub struct ItemDefinition {
     pub wearable: bool,
     /// `ItemModFoodSpoiling.TotalSpoilTimeHours`.
     pub spoil_hours: Option<f32>,
+    /// `ItemDefinition.category` (`ItemCategory` name).
+    pub category: String,
+    /// `isHoldable`: has an `ItemModEntity`.
+    pub holdable: bool,
+    /// `isUsable`: has an `ItemModEntity` or an `ItemModConsume`.
+    pub usable: bool,
+    /// `isRedirectOf`'s itemid.
+    pub redirect_of: Option<i32>,
+    /// `steamDlc` is set (`ItemBlueprint.NeedsSteamDLC`).
+    pub steam_dlc: bool,
 }
 
 impl ItemDefinition {
@@ -64,6 +74,12 @@ struct Raw {
     condition: Option<RawCondition>,
     #[serde(default)]
     components: Vec<RawComponent>,
+    #[serde(default)]
+    category: String,
+    #[serde(rename = "isRedirectOf")]
+    is_redirect_of: Option<String>,
+    #[serde(rename = "steamDlc", default)]
+    steam_dlc: serde_json::Value,
 }
 
 #[derive(Deserialize)]
@@ -87,7 +103,14 @@ impl ItemDefinitions {
     pub fn from_json(json: &str, prefabs: &Prefabs) -> Result<Self, Error> {
         let raw: Vec<Raw> = serde_json::from_str(json).map_err(|e| format!("items.json: {e}"))?;
         let mut defs = Vec::with_capacity(raw.len());
+        let mut redirects = Vec::new();
         for r in raw {
+            if let Some(to) = r.is_redirect_of.as_deref() {
+                redirects.push((r.itemid, super::fields::ref_name(to).to_owned()));
+            }
+            let has = |t: &str| r.components.iter().any(|c| c.kind == t);
+            let holdable = has("ItemModEntity");
+            let usable = holdable || has("ItemModConsume");
             let mut held = None;
             for c in r.components.iter().filter(|c| c.kind == "ItemModEntity") {
                 if let Some(path) = c.entity_prefab.as_deref().filter(|p| !p.is_empty()) {
@@ -117,9 +140,27 @@ impl ItemDefinitions {
                     .and_then(|c| c.total_spoil_time_hours),
                 stackable: r.stackable,
                 shortname: r.shortname,
+                category: r.category,
+                holdable,
+                usable,
+                redirect_of: None,
+                steam_dlc: !r.steam_dlc.is_null(),
             });
         }
-        Ok(Self::new(defs))
+        let mut out = Self::new(defs);
+        for (id, to) in redirects {
+            let to = out.by_name.get(&to).copied();
+            if let Some(def) = out.by_id.get_mut(&id) {
+                def.redirect_of = to;
+            }
+        }
+        Ok(out)
+    }
+
+    /// port: ItemDefinition.MatchesItemId
+    pub fn matches_item_id(&self, def: i32, itemid: i32, redirect_allowed: bool) -> bool {
+        def == itemid
+            || (redirect_allowed && self.get(def).and_then(|d| d.redirect_of) == Some(itemid))
     }
 
     pub fn new(defs: impl IntoIterator<Item = ItemDefinition>) -> Self {

@@ -57,7 +57,7 @@ impl Containers {
             }
         }
         let def = defs.get(item.itemid)?;
-        let usable = def.held_entity.is_some() || def.has_flag(def_flags::PRIORITIZE_BELT);
+        let usable = def.usable || def.has_flag(def_flags::PRIORITIZE_BELT);
         (usable && !def.has_flag(def_flags::NOT_STRAIGHT_TO_BELT)).then_some(BELT)
     }
 }

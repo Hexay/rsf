@@ -1,0 +1,220 @@
+//! The crafting level a workbench gives: `TriggerWorkbench` membership (the bench's trigger box
+//! against the players' server colliders, as Unity's trigger does), `BasePlayer.currentCraftLevel`
+//! with its 0.4–0.5 s cache, and `PlayerMetabolism.UpdateWorkbenchFlags`. Any entity whose prefab
+//! is a `Workbench` counts — restored from the save or spawned at runtime.
+
+use bevy_ecs::prelude::*;
+use rsf_physics::layers::mask::SERVER_PLAYERS;
+use rsf_physics::{Obb, QueryFilter, Volume, quat, v3};
+
+use crate::entity::bounds::{eyes_position, rotation_of, scale_of};
+use crate::entity::player::Player;
+use crate::entity::{NetworkDirty, Networkable, Transform, guards, rpc};
+use crate::net::Outbox;
+use crate::physics::Physics;
+use crate::sim::{SimRng, SimTime};
+use crate::truth::Prefabs;
+use crate::truth::components::TriggerBox;
+
+/// `BasePlayer.PlayerFlags.Workbench1..3`.
+pub const WORKBENCH_FLAGS: [i32; 3] = [0x10_0000, 0x20_0000, 0x40_0000];
+/// `StringPool.Get("RPC_SetActiveWorkbench")`.
+pub const RPC_SET_ACTIVE_WORKBENCH: u32 = 765_105_157;
+
+/// A player's workbench triggers and `currentCraftLevel` cache.
+#[derive(Component, Debug, Default, Clone)]
+pub struct CraftLevel {
+    /// The benches whose `TriggerWorkbench` the player is inside (`BasePlayer.triggers`).
+    pub triggers: Vec<Entity>,
+    cached: f32,
+    next_check: f32,
+    bench: Option<Entity>,
+    last_sent_bench: u64,
+}
+
+/// The trigger boxes of dumps made before components.json carried `TriggerWorkbench` (read from
+/// the client bundles' prefabs); a `task truth` re-run supersedes them.
+fn known_trigger(prefab: u32) -> TriggerBox {
+    let b = |cz: f32, sx: f32, sz: f32| TriggerBox {
+        center: v3(-0.002_403_259_3, 1.086_211_4, cz),
+        size: v3(sx, 2.115_569, sz),
+        rotation: quat(0.0, 0.0, 0.0, 1.0),
+    };
+    match prefab {
+        601_265_145 => b(0.801_168_9, 3.35, 2.354_434),
+        2_764_275_075 => b(0.800_552_85, 3.45, 2.353_202),
+        1_899_388_596 | 1_457_273_871 => b(0.581_613_5, 2.950_149_5, 1.915_323_3),
+        _ => b(0.799_459_9, 3.35, 2.351_016),
+    }
+}
+
+/// `Workbench.Workbenchlevel` of `e`'s prefab; `None` for anything that is not a workbench.
+pub fn workbench_level(world: &World, e: Entity) -> Option<i32> {
+    let net = world.get::<Networkable>(e)?;
+    world
+        .resource::<Prefabs>()
+        .get(net.prefab_id)?
+        .fields
+        .workbench_level
+}
+
+/// The bench's trigger box in world space.
+pub fn trigger_obb(world: &World, bench: Entity) -> Option<Obb> {
+    let net = world.get::<Networkable>(bench)?;
+    let info = world.resource::<Prefabs>().get(net.prefab_id)?;
+    info.fields.workbench_level?;
+    let tb = info
+        .components
+        .workbench_trigger
+        .unwrap_or_else(|| known_trigger(net.prefab_id));
+    let pos: rsf_physics::Vec3 = world.get::<Transform>(bench)?.position.into();
+    let (rot, scale) = (rotation_of(world, bench), scale_of(world, bench));
+    Some(Obb {
+        center: pos + rot.rotate(tb.center.mul_elem(scale)),
+        rotation: rot.mul_native(tb.rotation),
+        half: tb.size.mul_elem(scale) * 0.5,
+    })
+}
+
+/// Every workbench in the world with its trigger box.
+fn benches(world: &mut World) -> Vec<(Entity, Obb)> {
+    let mut q = world.query::<(Entity, &Networkable)>();
+    let ids: Vec<Entity> = q.iter(world).map(|(e, _)| e).collect();
+    ids.into_iter()
+        .filter_map(|e| Some((e, trigger_obb(world, e)?)))
+        .collect()
+}
+
+/// port: TriggerWorkbench.OnEntityEnter / OnEntityLeave — each Network run, the benches whose
+/// trigger box overlaps a player's server colliders; a change runs `ForceUpdateWorkbenchFlags`.
+pub fn update_triggers(world: &mut World) {
+    let benches = benches(world);
+    let phys = world.resource::<Physics>().clone();
+    let filter = QueryFilter::mask(SERVER_PLAYERS);
+    let mut inside: Vec<(u64, Entity)> = Vec::new();
+    for (bench, obb) in &benches {
+        let mut refs = Vec::new();
+        phys.world.overlap(&Volume::Box(*obb), &filter, &mut refs);
+        for r in refs {
+            if let Some((_, owner)) = phys.world.describe(r)
+                && !inside.contains(&(owner, *bench))
+            {
+                inside.push((owner, *bench));
+            }
+        }
+    }
+    let mut q = world.query_filtered::<(Entity, &Networkable), With<Player>>();
+    let players: Vec<(Entity, u64)> = q.iter(world).map(|(e, n)| (e, n.id.0)).collect();
+    for (player, id) in players {
+        let now: Vec<Entity> = inside
+            .iter()
+            .filter(|(o, _)| *o == id)
+            .map(|(_, b)| *b)
+            .collect();
+        let mut st = world.get::<CraftLevel>(player).cloned().unwrap_or_default();
+        if st.triggers == now {
+            continue;
+        }
+        st.triggers = now;
+        world.entity_mut(player).insert(st);
+        force_update_workbench_flags(world, player);
+    }
+}
+
+/// port: BasePlayer.currentCraftLevel — the highest visible bench among the player's triggers,
+/// re-evaluated at most every `Random.Range(0.4, 0.5)` s. No bench upgrades are modelled, so
+/// equal levels keep the first bench (`InstalledUpgradeCount` 0).
+pub fn current_craft_level(world: &mut World, player: Entity) -> f32 {
+    let Some(mut st) = world.get::<CraftLevel>(player).cloned() else {
+        return 0.0;
+    };
+    if st.triggers.is_empty() {
+        st.bench = None;
+        world.entity_mut(player).insert(st);
+        return 0.0;
+    }
+    let now = world.resource::<SimTime>().seconds();
+    if st.next_check > now {
+        return st.cached;
+    }
+    st.bench = None;
+    st.next_check = now + world.resource_mut::<SimRng>().range(0.4, 0.5);
+    let eyes = eyes_position(world, player);
+    let mut level = 0.0f32;
+    for &bench in &st.triggers {
+        let Some(l) = world
+            .get_entity(bench)
+            .ok()
+            .and_then(|_| workbench_level(world, bench))
+        else {
+            continue;
+        };
+        if !guards::is_visible_from(world, bench, eyes, f32::INFINITY) {
+            continue;
+        }
+        if l as f32 > level {
+            level = l as f32;
+            st.bench = Some(bench);
+        }
+    }
+    st.cached = level;
+    world.entity_mut(player).insert(st);
+    level
+}
+
+/// port: BasePlayer.GetCachedCraftLevelWorkbench
+pub fn cached_bench(world: &World, player: Entity) -> Option<Entity> {
+    world.get::<CraftLevel>(player).and_then(|c| c.bench)
+}
+
+/// port: PlayerMetabolism.ForceUpdateWorkbenchFlags — `InvalidateWorkbenchCache`, then
+/// `UpdateWorkbenchFlags` (Workbench1..3 = the level, `SendActiveWorkbenchIfChanged`).
+pub fn force_update_workbench_flags(world: &mut World, player: Entity) {
+    if let Some(mut c) = world.get_mut::<CraftLevel>(player) {
+        c.next_check = 0.0;
+    }
+    let level = current_craft_level(world, player);
+    let Some(mut p) = world.get_mut::<Player>(player) else {
+        return;
+    };
+    let before = p.flags;
+    for (i, f) in WORKBENCH_FLAGS.iter().enumerate() {
+        p.set(*f, level == (i + 1) as f32);
+    }
+    let (changed, owner) = (p.flags != before, p.owner);
+    if changed {
+        world.entity_mut(player).insert(NetworkDirty);
+    }
+    send_active_workbench_if_changed(world, player, owner);
+}
+
+/// port: BasePlayer.SendActiveWorkbenchIfChanged — `RPC_SetActiveWorkbench(NetworkableId)`.
+fn send_active_workbench_if_changed(
+    world: &mut World,
+    player: Entity,
+    owner: Option<crate::net::ConnId>,
+) {
+    let bench = cached_bench(world, player)
+        .and_then(|b| world.get::<Networkable>(b))
+        .map_or(0, |n| n.id.0);
+    let Some(net) = world.get::<Networkable>(player).map(|n| n.id) else {
+        return;
+    };
+    let Some(mut c) = world.get_mut::<CraftLevel>(player) else {
+        return;
+    };
+    if c.last_sent_bench == bench {
+        return;
+    }
+    c.last_sent_bench = bench;
+    if let Some(conn) = owner {
+        let mut out = world.resource_mut::<Outbox>();
+        rpc::client_rpc(
+            &mut out,
+            conn,
+            net,
+            RPC_SET_ACTIVE_WORKBENCH,
+            bench.to_le_bytes().to_vec(),
+        );
+    }
+}

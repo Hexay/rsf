@@ -131,6 +131,7 @@ impl Sim {
         world.insert_resource(content.truth.pool);
         world.insert_resource(content.truth.effects);
         world.insert_resource(content.truth.loot);
+        world.insert_resource(content.truth.blueprints);
         world.insert_resource(content.pins);
         world.insert_resource(content.blocks);
         crate::lifecycle::init_restored(&mut world);

@@ -18,7 +18,7 @@ x,y,z[,yaw]` (every spawn exactly there; docs/net/REPLAY.md), `rsf.capture <path
 (tap-format JSONL of every packet, docs/net/CAPDIFF.md), `rsf.query` (true: Steam A2S_INFO,
 `net/query.rs`), `rsf.save <path>` (a vanilla `.sav` of the map, § World entities), `rsf.truth
 <dir>` (`out/truth/25675327`: items.json + entities.json, Facepunch data read at startup, never
-tracked; missing → startup error). Ctrl+C kicks everyone ("Server Shutting Down") and closes the transport. Real
+tracked; missing → startup error), `craft.instant` (false; docs/server/CRAFTING.md). Ctrl+C kicks everyone ("Server Shutting Down") and closes the transport. Real
 client: docs/server/REAL-CLIENT-JOIN.md.
 
 ## Port ledger convention
@@ -252,7 +252,7 @@ moved active item, target ours/unlocked/accepting input, swap rules, split + mer
 `ItemCmd` (locks; "drop" splits and spawns a DroppedItem — no physics, no LOS check until W3;
 other commands only flush), `SwapHotbar` (admin gate only). A handler that cannot read its args
 kicks "RPC Error in <name>" as vanilla. Not yet: loot panels, backpacks, clothing conflicts,
-crafting, temperature/condition decay, birthday/XMas extras, client skins.
+temperature/condition decay, birthday/XMas extras, client skins.
 
 ## Player snapshot (`entity/save.rs`)
 

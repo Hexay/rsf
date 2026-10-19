@@ -10,6 +10,7 @@
 pub mod combat;
 pub mod config;
 pub mod conn;
+pub mod craft;
 pub mod entity;
 pub mod gather;
 pub mod item;

@@ -61,6 +61,8 @@ pub struct ServerConfig {
     pub moderators: Vec<u64>,
     /// `server.stability` and the `stability.*` convars.
     pub stability: crate::stability::StabilityConvars,
+    /// `craft.instant` (false): an admin's crafts finish 1 s after they start.
+    pub craft_instant: bool,
 }
 
 impl ServerConfig {
@@ -91,6 +93,7 @@ impl ServerConfig {
             colliders: Some(PathBuf::from("out/physics/25675327/colliders.bin")),
             moderators: Vec::new(),
             stability: Default::default(),
+            craft_instant: false,
         }
     }
 
@@ -147,6 +150,7 @@ impl ServerConfig {
                         .collect::<Result<_, _>>()
                         .map_err(|e| bad(&e))?
                 }
+                "craft.instant" => cfg.craft_instant = flag()?,
                 "rsf.colliders" => {
                     cfg.colliders = (!value.eq_ignore_ascii_case("none")).then(|| value.into())
                 }

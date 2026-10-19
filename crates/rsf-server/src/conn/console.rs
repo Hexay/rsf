@@ -22,6 +22,11 @@ pub fn on_client_command(world: &mut World, conn: ConnId, data: &[u8]) {
     let line = line.trim();
     let (cmd, args) = line.split_once(' ').unwrap_or((line, ""));
     let admin = connection(world, conn).is_some_and(|c| c.auth_level > 0);
+    if let Some(sub) = cmd.strip_prefix("craft.")
+        && crate::craft::console::run(world, conn, player, sub, args)
+    {
+        return;
+    }
     match cmd
         .trim_start_matches("global.")
         .trim_start_matches("inventory.")
