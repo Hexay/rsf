@@ -1,19 +1,23 @@
-//! placement.json (tools/placebake) → sockets with their mods, deploy volumes, proximities,
-//! deployable, root entity facts. Fields are the type tree's names; bools arrive as 0/1.
+//! Sockets (from either source's fields), and placement.json (tools/placebake) → socket mods,
+//! deploy volumes, proximities, deployable, root entity facts. Fields are the type tree's names;
+//! bools arrive as 0/1 (bake) or true/false (truth), enums as values or names.
 
-use rsf_physics::Vec3;
+use rsf_physics::{Quat, Vec3};
 use serde_json::Value as Json;
 
 use super::defs::{DeployVolume, Deployable, VolumeShape};
-use super::json::{bool_of, bounds_of, f32_of, i32_of, mask, pose, prefab_ids, str_of, vec3_of};
+use super::json::{
+    bool_of, bounds_of, enum_of, f32_of, f32_or, i32_of, mask, pose, prefab_ids, str_of, vec3_of,
+};
 use super::socket_def::{
-    ConstructionSocketDef, FreeDef, ModKind, Socket, SocketKind, SocketModDef,
+    BLOCK_TYPE_NAMES, ConstructionSocketDef, FreeDef, ModKind, Socket, SocketKind, SocketModDef,
+    socket_type,
 };
 
 fn construction_socket(f: &Json) -> ConstructionSocketDef {
     ConstructionSocketDef {
-        socket_type: i32_of(f, "socketType"),
-        block_type: i32_of(f, "blockType"),
+        socket_type: enum_of(f, "socketType", socket_type::NAMES),
+        block_type: enum_of(f, "blockType", BLOCK_TYPE_NAMES),
         rotation_degrees: i32_of(f, "rotationDegrees"),
         rotation_offset: i32_of(f, "rotationOffset"),
         restrict_placement_rotation: bool_of(f, "restrictPlacementRotation"),
@@ -21,7 +25,7 @@ fn construction_socket(f: &Json) -> ConstructionSocketDef {
         face_angle: f32_of(f, "faceAngle"),
         angle_allowed: f32_of(f, "angleAllowed"),
         wants_inside: bool_of(f, "wantsInside"),
-        support: f32_of(f, "support"),
+        support: f32_or(f, "support", 1.0),
     }
 }
 
@@ -67,7 +71,7 @@ fn socket_kind(ty: &str, f: &Json) -> Option<SocketKind> {
             bone_name: str_of(f, "boneName"),
         },
         "StabilitySocket" => SocketKind::Stability {
-            support: f32_of(f, "support"),
+            support: f32_or(f, "support", 1.0),
         },
         "NeighbourSocket" => SocketKind::Neighbour,
         "CornerSocket" => SocketKind::Corner,
@@ -155,11 +159,15 @@ fn socket_mod(j: &Json) -> SocketModDef {
     }
 }
 
-pub fn socket(j: &Json) -> Option<Socket> {
-    let f = j.get("fields").unwrap_or(&Json::Null);
-    let kind = socket_kind(j["type"].as_str()?, f)?;
-    let (position, rotation) = pose(j);
-    let (local_position, local_rotation) = pose(j.get("local").unwrap_or(&Json::Null));
+/// One `Socket_Base` (without its mods) from its class name, serialized fields and its root- and
+/// parent-space poses; the truth dump and placebake name the fields alike.
+pub fn socket(
+    ty: &str,
+    f: &Json,
+    (position, rotation): (Vec3, Quat),
+    (local_position, local_rotation): (Vec3, Quat),
+) -> Option<Socket> {
+    let kind = socket_kind(ty, f)?;
     Some(Socket {
         name: str_of(f, "socketName"),
         kind,
@@ -175,12 +183,19 @@ pub fn socket(j: &Json) -> Option<Socket> {
         local_rotation,
         select_center: vec3_of(f, "selectCenter"),
         select_size: vec3_of(f, "selectSize"),
-        mods: j
-            .get("mods")
-            .and_then(Json::as_array)
-            .map(|a| a.iter().map(socket_mod).collect())
-            .unwrap_or_default(),
+        mods: Vec::new(),
     })
+}
+
+/// A placebake socket's `socketName` and `SocketMod`s.
+pub fn baked_mods(j: &Json) -> (String, Vec<SocketModDef>) {
+    let f = j.get("fields").unwrap_or(&Json::Null);
+    let mods = j
+        .get("mods")
+        .and_then(Json::as_array)
+        .map(|a| a.iter().map(socket_mod).collect())
+        .unwrap_or_default();
+    (str_of(f, "socketName"), mods)
 }
 
 pub fn volume(j: &Json) -> Option<DeployVolume> {

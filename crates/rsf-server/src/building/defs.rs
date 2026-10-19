@@ -48,8 +48,7 @@ pub struct Cost {
     pub amount: f32,
 }
 
-/// A `BuildingGrade` asset (shared by every construction of that grade and skin); W4's upgrade
-/// cost is `ceil(base_cost × costMultiplier × (0.2 if upgrading to the same grade else 1))`.
+/// A `BuildingGrade` asset (shared by every construction of that grade and skin).
 #[derive(Debug, Clone, PartialEq)]
 pub struct GradeAsset {
     pub name: String,
@@ -57,6 +56,7 @@ pub struct GradeAsset {
     pub skin: u64,
     pub base_health: f32,
     pub base_cost: Vec<Cost>,
+    pub always_unlock: bool,
 }
 
 /// A `ConstructionGrade` component of one construction.
@@ -144,10 +144,12 @@ pub struct Construction {
     pub deploy_offset: Option<Vec3>,
     pub rotation_amount: Vec3,
     pub place_effect: Option<String>,
+    pub cost_multiplier: f32,
+    pub check_volume_on_upgrade: bool,
     /// `grades`; `defaultGrade` is the first.
     pub grades: Vec<ConstructionGrade>,
-    /// `allSockets`, in prefab order.
-    pub sockets: Vec<Socket>,
+    /// `allSockets`, in prefab order; the same list as W3's `BlockDef.sockets`.
+    pub sockets: Arc<Vec<Socket>>,
     pub volumes: Vec<DeployVolume>,
     /// `allProximities`' root-space positions.
     pub proximities: Vec<Vec3>,
@@ -204,5 +206,36 @@ impl BuildingDefs {
 
     pub fn grade_asset(&self, name: &str) -> Option<&GradeAsset> {
         self.grades.iter().find(|g| g.name == name)
+    }
+
+    /// port: ConstructionGrade.CostToBuild(fromGrade) — `UpdateCosts`: each base cost
+    /// `Mathf.Ceil(amount × construction.costMultiplier × (0.2 from its own grade, else 1) ×
+    /// Decay.GetCostMultiplier(grade))`; `None` → the dump's `costToBuild`.
+    pub fn cost_to_build(
+        &self,
+        c: &Construction,
+        g: &ConstructionGrade,
+        from: i32,
+        convar_multiplier: f32,
+    ) -> Vec<Cost> {
+        let Some(asset) = self.grade_asset(&g.asset) else {
+            return g.cost.clone();
+        };
+        let num: f32 = if from == asset.grade { 0.2 } else { 1.0 };
+        asset
+            .base_cost
+            .iter()
+            .map(|b| {
+                // Mono evaluates the float product wide and narrows at the call.
+                let v = b.amount as f64
+                    * c.cost_multiplier as f64
+                    * num as f64
+                    * convar_multiplier as f64;
+                Cost {
+                    itemid: b.itemid,
+                    amount: (v as f32).ceil(),
+                }
+            })
+            .collect()
     }
 }

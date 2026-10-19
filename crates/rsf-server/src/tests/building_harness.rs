@@ -79,8 +79,7 @@ impl Builder {
     }
 
     pub fn amount(&self, itemid: i32) -> i32 {
-        let w = self.h.sim.world();
-        crate::building::pay::get_amount(w.get::<PlayerInventory>(self.player()).unwrap(), itemid)
+        crate::building::pay::get_amount(self.h.sim.world(), self.player(), itemid)
     }
 
     /// `DoPlace` on `held`, then 0.2 s: every packet sent to the player.

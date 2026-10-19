@@ -8,7 +8,7 @@ use super::harness::Harness;
 use super::stability::{Base, madd};
 use crate::sim::Content;
 use crate::stability::BlockDefs;
-use crate::stability::fixture::{FLOOR, FOUNDATION, WALL, block_defs};
+use crate::stability::fixture::{FLOOR, FOUNDATION, WALL, block_defs, link_fields};
 
 fn truth_dir() -> PathBuf {
     std::env::var_os("RSF_TRUTH").map_or_else(
@@ -43,9 +43,9 @@ fn fixture_sockets_are_the_dumps() {
     for id in [FOUNDATION, WALL, FLOOR] {
         let (r, f) = (real.get(id).unwrap(), fixture.get(id).unwrap());
         assert_eq!((r.stability, r.grounded), (f.stability, f.grounded), "{id}");
-        for s in &f.sockets {
+        for s in f.sockets.iter() {
             let rs = r.sockets.iter().find(|x| x.name == s.name).unwrap();
-            assert_eq!(rs, s, "{}", s.name);
+            assert_eq!(link_fields(rs), link_fields(s), "{}", s.name);
         }
     }
 }

@@ -3,7 +3,7 @@
 //! `BuildingManager` buildings. Data model and status: docs/server/BUILDING.md.
 //!
 //! The socket link graph (`EntityLink`) and stability are W3's (`crate::stability`): a placed
-//! entity's `Links.links[i]` belongs to `Construction.sockets[i]` (both are building.json order).
+//! entity's `Links.links[i]` belongs to `Construction.sockets[i]` (one shared list, `source`).
 
 pub mod block;
 pub mod build;
@@ -25,6 +25,7 @@ pub mod socket;
 pub mod socket_def;
 pub mod socket_mod;
 mod socket_mod_overlap;
+pub mod source;
 pub mod spawn;
 pub mod target;
 pub mod vis;
@@ -37,15 +38,13 @@ pub use defs::{BuildingDefs, Construction};
 pub use manager::BuildingManager;
 
 use crate::physics::Physics;
-use crate::stability::BlockDefs;
 
-/// What placement code reads: the world, physics, both definition sets, and the
+/// What placement code reads: the world, physics, the constructions, and the
 /// `Construction.lastPlacementError` slot it writes.
 pub struct Cx<'w> {
     pub world: &'w World,
     pub phys: &'w Physics,
     pub defs: &'w BuildingDefs,
-    pub blocks: &'w BlockDefs,
     pub error: errors::ErrorSlot,
 }
 
@@ -55,7 +54,6 @@ impl<'w> Cx<'w> {
             world,
             phys: world.get_resource::<Physics>()?,
             defs: world.get_resource::<BuildingDefs>()?,
-            blocks: world.get_resource::<BlockDefs>()?,
             error: errors::ErrorSlot::default(),
         })
     }

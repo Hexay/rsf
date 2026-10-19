@@ -1,6 +1,6 @@
 //! Male sockets of the construction being placed: `TestTarget` (can it attach to what the player
 //! aims at) and `DoPlacement` (the pose it puts the construction in), per `Socket_Base` subclass.
-//! Compatibility of two sockets is W3's `stability::socket::is_compatible` over the same index.
+//! Compatibility of two sockets is W3's `stability::socket::is_compatible`.
 
 use rsf_physics::{Quat, Vec3, v3};
 
@@ -17,28 +17,22 @@ use super::target::{Placement, Target};
 const UP: Vec3 = v3(0.0, 1.0, 0.0);
 
 /// `IsCompatible(target.socket)` of socket `si` of `c` against the target's socket.
-fn compatible(cx: &Cx, c: &Construction, si: usize, target: &Target) -> bool {
-    let (Some(t), Some((ti, _))) = (target.entity.as_ref(), target.socket.as_ref()) else {
-        return false;
-    };
-    let (Some(a), Some(b)) = (cx.blocks.get(c.prefab_id), cx.blocks.get(t.prefab_id)) else {
-        return false;
-    };
-    match (a.sockets.get(si), b.sockets.get(*ti)) {
-        (Some(sa), Some(sb)) => crate::stability::socket::is_compatible(sa, sb),
-        _ => false,
-    }
+fn compatible(c: &Construction, si: usize, target: &Target) -> bool {
+    target
+        .socket
+        .as_ref()
+        .is_some_and(|(_, ts)| crate::stability::socket::is_compatible(&c.sockets[si], ts))
 }
 
 /// port: Socket_Base.TestTarget and its overrides.
-pub fn test_target(cx: &Cx, c: &Construction, si: usize, target: &Target) -> bool {
+pub fn test_target(c: &Construction, si: usize, target: &Target) -> bool {
     let s = &c.sockets[si];
     match &s.kind {
         SocketKind::Terrain { .. } | SocketKind::Free(_) | SocketKind::FreeSnappable(_) => {
             target.on_terrain
         }
         SocketKind::Construction(_) | SocketKind::Elevator(_) => {
-            target.socket.is_some() && compatible(cx, c, si, target)
+            target.socket.is_some() && compatible(c, si, target)
         }
         SocketKind::Specific {
             target_socket_name,
@@ -162,7 +156,7 @@ fn construction_placement(
         .socket
         .as_ref()
         .and_then(|(_, ts)| ts.kind.construction());
-    if target_def.is_some() && !compatible(cx, c, si, target) {
+    if target_def.is_some() && !compatible(c, si, target) {
         return Placement::none();
     }
     if d.wants_inside {

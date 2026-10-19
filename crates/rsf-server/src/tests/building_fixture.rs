@@ -1,6 +1,7 @@
 //! Placement content for tests without `out/`: data/building_fixture.json is a trimmed copy of
 //! the 25675327 dump's building.json and placebake's placement.json for the foundation, wall,
-//! doorway, wooden door, workbench and hemp (out/place/fixture_gen.py made it), joined with
+//! doorway, wooden door, workbench and hemp (sockets and Twigs/Wood/Stone grades are the dump's
+//! records unchanged; placement.json is trimmed to the mods placement tests read), joined with
 //! synthetic entities/items, a sloped terrain and box skin colliders (approximations, not baked).
 
 use std::collections::HashMap;
@@ -200,21 +201,24 @@ fn physics(pool: &HashMap<String, u32>, rocks: &[([f32; 3], [f32; 3])]) -> Physi
         },
     };
     let mut prefabs = HashMap::new();
-    let skin =
-        |name: &str| pool[&format!("assets/prefabs/building core/{name}/{name}.twig.prefab")];
-    prefabs.insert(
-        skin("foundation"),
-        vec![bx(21, [0.0, -1.4, 0.0], [3.0, 2.8, 3.0])],
-    );
-    prefabs.insert(skin("wall"), vec![bx(21, [0.0, 1.5, 0.0], [0.2, 3.0, 3.0])]);
-    prefabs.insert(
-        skin("wall.doorway"),
-        vec![
-            bx(21, [0.0, 1.5, 1.2], [0.2, 3.0, 0.6]),
-            bx(21, [0.0, 1.5, -1.2], [0.2, 3.0, 0.6]),
-            bx(21, [0.0, 2.6, 0.0], [0.2, 0.8, 1.8]),
-        ],
-    );
+    for grade in ["twig", "wood", "stone"] {
+        let skin = |name: &str| {
+            pool[&format!("assets/prefabs/building core/{name}/{name}.{grade}.prefab")]
+        };
+        prefabs.insert(
+            skin("foundation"),
+            vec![bx(21, [0.0, -1.4, 0.0], [3.0, 2.8, 3.0])],
+        );
+        prefabs.insert(skin("wall"), vec![bx(21, [0.0, 1.5, 0.0], [0.2, 3.0, 3.0])]);
+        prefabs.insert(
+            skin("wall.doorway"),
+            vec![
+                bx(21, [0.0, 1.5, 1.2], [0.2, 3.0, 0.6]),
+                bx(21, [0.0, 1.5, -1.2], [0.2, 3.0, 0.6]),
+                bx(21, [0.0, 2.6, 0.0], [0.2, 0.8, 1.8]),
+            ],
+        );
+    }
     prefabs.insert(
         PLAYER,
         vec![Part {
@@ -259,20 +263,18 @@ pub fn content(rocks: &[([f32; 3], [f32; 3])]) -> Content {
     let f = fixture();
     let pool = pool(&f);
     let truth = crate::truth::parse(&truth_files(&f, &pool)).unwrap();
-    let mut building = crate::building::load::parse(
+    let src = crate::building::source::BuildingSource::parse(
         &f["truth"].to_string(),
-        &f["bake"].to_string(),
-        &truth.items,
+        Some(&f["bake"].to_string()),
     )
     .unwrap();
+    let mut building = crate::building::load::defs(&src, &truth.items);
     building.item_deployables =
         crate::building::load::item_deployables(&truth_files(&f, &pool)[3], &truth.prefabs)
             .unwrap();
-    let blocks = crate::stability::BlockDefs::from_json(
-        &f["truth"].to_string(),
-        &Value::Array(entities(&f)).to_string(),
-    )
-    .unwrap();
+    let blocks =
+        crate::stability::BlockDefs::from_source(&src, &Value::Array(entities(&f)).to_string())
+            .unwrap();
     Content {
         truth,
         blocks,

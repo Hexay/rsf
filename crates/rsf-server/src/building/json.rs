@@ -29,10 +29,38 @@ pub fn str_of(j: &Json, key: &str) -> String {
         .to_owned()
 }
 
+/// A float field with its C# initializer as the default.
+pub fn f32_or(j: &Json, key: &str, default: f32) -> f32 {
+    j.get(key)
+        .and_then(Json::as_f64)
+        .map_or(default, |v| v as f32)
+}
+
+/// An enum stored as its value (type trees) or its name (the truth dump); an unknown name is -1.
+pub fn enum_of(j: &Json, key: &str, names: &[&str]) -> i32 {
+    match j.get(key) {
+        Some(Json::String(s)) => names.iter().position(|n| n == s).map_or(-1, |i| i as i32),
+        v => v.and_then(Json::as_i64).unwrap_or(0) as i32,
+    }
+}
+
 /// `{x,y,z}`.
 pub fn vec3_of(j: &Json, key: &str) -> Vec3 {
     let o = j.get(key).unwrap_or(&Json::Null);
     v3(f32_of(o, "x"), f32_of(o, "y"), f32_of(o, "z"))
+}
+
+/// `{x,y,z,w}`; identity when missing.
+pub fn quat_of(j: &Json, key: &str) -> Quat {
+    match j.get(key) {
+        Some(o) if o.is_object() => quat(
+            f32_of(o, "x"),
+            f32_of(o, "y"),
+            f32_of(o, "z"),
+            f32_of(o, "w"),
+        ),
+        _ => Quat::IDENTITY,
+    }
 }
 
 fn arr(j: &Json, key: &str) -> Vec<f32> {

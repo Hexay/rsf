@@ -3,7 +3,6 @@
 use bevy_ecs::prelude::*;
 use rsf_net::DestroyMode;
 
-use super::defs::SocketKind;
 use super::links::{Links, entity_links};
 use crate::config::ServerConfig;
 use crate::entity::{NetworkDirty, Networkable};
@@ -56,15 +55,10 @@ pub fn initialize_supports(world: &mut World, e: Entity) {
         entity_links(world, e, true);
         if let Some(l) = world.get::<Links>(e) {
             for (i, s) in l.def.sockets.iter().enumerate() {
-                let kind = matches!(
-                    s.kind,
-                    SocketKind::Stability | SocketKind::Construction | SocketKind::Elevator
-                );
-                if s.male && kind {
-                    supports.push(Support {
-                        link: i,
-                        factor: s.support,
-                    });
+                if let Some(factor) = s.support()
+                    && s.male
+                {
+                    supports.push(Support { link: i, factor });
                 }
             }
         }
@@ -85,8 +79,7 @@ fn support_entity(world: &World, e: Entity, link: usize, ignore: Entity) -> Opti
         };
         let no_stability = world.get::<Links>(o).is_some_and(|ol| {
             let s = &ol.def.sockets[j];
-            matches!(s.kind, SocketKind::Construction | SocketKind::Elevator)
-                && s.female_no_stability
+            s.kind.construction().is_some() && s.female_no_stability
         });
         if o == e || o == ignore || no_stability {
             continue;
@@ -256,7 +249,7 @@ fn update_connected_entities(world: &mut World, e: Entity, depth: i32) {
     let wake: Vec<Entity> = l
         .links
         .iter()
-        .zip(&l.def.sockets)
+        .zip(l.def.sockets.iter())
         .filter(|(_, s)| s.female)
         .flat_map(|(link, _)| link.connections.iter().map(|&(o, _)| o))
         .collect();

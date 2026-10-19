@@ -30,16 +30,12 @@ fn site(spawn: [f32; 3]) -> Builder {
     let truth = crate::truth::load(&truth_dir).unwrap();
     let parsed = crate::physics::parse_map(&map_path).unwrap();
     let colliders = path("RSF_COLLIDERS", "out/physics/25675327/colliders.bin");
-    let building = crate::building::load::load(
-        &truth_dir,
-        &path("RSF_BUILDING", "out/building/25675327/placement.json"),
-        &truth.items,
-        &truth.prefabs,
-    )
-    .unwrap();
+    let placement = path("RSF_BUILDING", "out/building/25675327/placement.json");
+    let (building, blocks) =
+        crate::building::load::load_both(&truth_dir, Some(&placement), &truth).unwrap();
     let spawns = std::fs::read_to_string(truth_dir.join("spawns.json")).unwrap();
     let content = Content {
-        blocks: crate::stability::BlockDefs::load(&truth_dir).unwrap(),
+        blocks,
         building,
         physics: Some(crate::physics::load(&parsed, Some(&colliders)).unwrap()),
         layers: crate::world::layers::TerrainLayers::from_map(&parsed).ok(),

@@ -1,4 +1,5 @@
-//! `OBB` (Rust.Global): construction, `ClosestPoint`, `Contains`, `Distance`, `SqrDistance`.
+//! `OBB` (Rust.Global): construction, `ClosestPoint`, `Contains`, `Distance`, `SqrDistance`,
+//! `Trace`, `Intersects`.
 
 use super::{dot_managed, rotate_managed, sqr_magnitude_managed};
 use crate::math::{Quat, Vec3, v3};
@@ -153,6 +154,54 @@ impl Obb {
         (t <= max_distance).then_some(t)
     }
 
+    /// `OBB.Intersects(OBB)` — the 15-axis separating test in `self`'s frame.
+    pub fn intersects(&self, b: &Obb) -> bool {
+        let (ra, rb) = (rotation_matrix(self.rotation), rotation_matrix(b.rotation));
+        let d = b.position - self.position;
+        let d = [d.x as f64, d.y as f64, d.z as f64];
+        let t: [f64; 3] = std::array::from_fn(|i| (0..3).map(|k| ra[k][i] * d[k]).sum());
+        let m: [[f64; 3]; 3] = std::array::from_fn(|i| {
+            std::array::from_fn(|j| (0..3).map(|k| ra[k][i] * rb[k][j]).sum())
+        });
+        let am: [[f64; 3]; 3] = std::array::from_fn(|i| {
+            std::array::from_fn(|j| m[i][j].abs() + f32::from_bits(1) as f64)
+        });
+        let ea = [
+            self.extents.x as f64,
+            self.extents.y as f64,
+            self.extents.z as f64,
+        ];
+        let eb = [b.extents.x as f64, b.extents.y as f64, b.extents.z as f64];
+        for i in 0..3 {
+            let rb_i = eb[0] * am[i][0] + eb[1] * am[i][1] + eb[2] * am[i][2];
+            if t[i].abs() > ea[i] + rb_i {
+                return false;
+            }
+        }
+        for j in 0..3 {
+            let proj = t[0] * m[0][j] + t[1] * m[1][j] + t[2] * m[2][j];
+            let ra_j = ea[0] * am[0][j] + ea[1] * am[1][j] + ea[2] * am[2][j];
+            if proj.abs() > ra_j + eb[j] {
+                return false;
+            }
+        }
+        for i in 0..3 {
+            let (i1, i2) = ((i + 1) % 3, (i + 2) % 3);
+            for j in 0..3 {
+                let (j1, j2) = ((j + 1) % 3, (j + 2) % 3);
+                let proj = t[i2] * m[i1][j] - t[i1] * m[i2][j];
+                let r = ea[i1] * am[i2][j]
+                    + ea[i2] * am[i1][j]
+                    + eb[j1] * am[i][j2]
+                    + eb[j2] * am[i][j1];
+                if proj.abs() > r {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+
     /// The eight corners in native order: `x` outer, `+` before `-`, accumulated `((p ± rx) ± uy) ± fz`.
     pub(super) fn corners(&self) -> [Vec3; 8] {
         let (r, u, f) = (
@@ -172,6 +221,20 @@ impl Obb {
             (p - r - u) - f,
         ]
     }
+}
+
+/// `Matrix4x4.Rotate(q)`, rows.
+fn rotation_matrix(q: Quat) -> [[f64; 3]; 3] {
+    let (x, y, z, w) = (q.x as f64, q.y as f64, q.z as f64, q.w as f64);
+    let (x2, y2, z2) = (x * 2.0, y * 2.0, z * 2.0);
+    let (xx, yy, zz) = (x * x2, y * y2, z * z2);
+    let (xy, xz, yz) = (x * y2, x * z2, y * z2);
+    let (wx, wy, wz) = (w * x2, w * y2, w * z2);
+    [
+        [1.0 - (yy + zz), xy - wz, xz + wy],
+        [xy + wz, 1.0 - (xx + zz), yz - wx],
+        [xz - wy, yz + wx, 1.0 - (xx + yy)],
+    ]
 }
 
 #[cfg(test)]

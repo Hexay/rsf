@@ -3,10 +3,13 @@
 //! against the real dump by `tests::stability_vanilla` (ignored).
 #![allow(clippy::excessive_precision, clippy::approx_constant)]
 
-use rsf_physics::vanilla::Bounds;
-use rsf_physics::{quat, v3};
+use std::sync::Arc;
 
-use super::defs::{BlockDef, BlockDefs, SocketDef, SocketKind};
+use rsf_physics::vanilla::Bounds;
+use rsf_physics::{Quat, Vec3, quat, v3};
+
+use super::defs::{BlockDef, BlockDefs};
+use crate::building::socket_def::{ConstructionSocketDef, Socket, SocketKind, socket_type};
 use crate::truth::PrefabInfo;
 
 pub const FOUNDATION: u32 = 72_949_757;
@@ -32,35 +35,57 @@ fn s(
     r: [f32; 4],
     sel_center: [f32; 3],
     sel_size: [f32; 3],
-    socket_type: &str,
+    kind_name: &str,
     support: f32,
-) -> SocketDef {
-    let (type_name, kind, block_type) = match k {
-        C => ("ConstructionSocket", SocketKind::Construction, "Building"),
-        S => ("StabilitySocket", SocketKind::Stability, ""),
+) -> Socket {
+    let kind = match k {
+        C => SocketKind::Construction(ConstructionSocketDef {
+            socket_type: socket_type::NAMES
+                .iter()
+                .position(|n| *n == kind_name)
+                .map_or(-1, |i| i as i32),
+            support,
+            ..Default::default()
+        }),
+        S => SocketKind::Stability { support },
     };
-    SocketDef {
+    Socket {
         name: name.into(),
-        type_name: type_name.into(),
         kind,
         male,
+        male_dummy: false,
         female,
+        female_dummy: false,
         female_no_stability,
         monogamous,
         position: v3(p[0], p[1], p[2]),
         rotation: quat(r[0], r[1], r[2], r[3]),
-        select: Bounds::from_size(
-            v3(sel_center[0], sel_center[1], sel_center[2]),
-            v3(sel_size[0], sel_size[1], sel_size[2]),
-        ),
-        socket_type: socket_type.into(),
-        block_type: block_type.into(),
-        support,
+        local_position: Vec3::ZERO,
+        local_rotation: Quat::IDENTITY,
+        select_center: v3(sel_center[0], sel_center[1], sel_center[2]),
+        select_size: v3(sel_size[0], sel_size[1], sel_size[2]),
+        mods: Vec::new(),
     }
 }
 
+/// What `CanConnect` and the support model read of a socket (fixture vs dump comparisons).
+pub fn link_fields(s: &Socket) -> impl PartialEq + std::fmt::Debug {
+    let c = s.kind.construction().map(|c| (c.socket_type, c.block_type));
+    (
+        (
+            s.name.clone(),
+            s.kind.type_tag(),
+            s.male,
+            s.female,
+            s.monogamous,
+        ),
+        (s.female_no_stability, s.position, s.rotation, s.select()),
+        (c, s.support()),
+    )
+}
+
 #[rustfmt::skip]
-fn foundation() -> Vec<SocketDef> {
+fn foundation() -> Vec<Socket> {
     vec![
         s("foundation/sockets/wall-female/1", C, false, true, true, false, [0.0, 0.0, -1.5], [0.7071068, 0.0, 0.0, 0.7071068], [0.0, 0.0, -1.0], [2.0, 0.2, 2.0], "Wall", 1.0),
         s("foundation/sockets/wall-female/2", C, false, true, true, false, [-1.5, 0.0, 0.0], [0.5, 0.5, -0.5, 0.5], [0.0, 0.0, -1.0], [2.0, 0.2, 2.0], "Wall", 1.0),
@@ -70,7 +95,7 @@ fn foundation() -> Vec<SocketDef> {
 }
 
 #[rustfmt::skip]
-fn wall() -> Vec<SocketDef> {
+fn wall() -> Vec<Socket> {
     vec![
         s("wall/sockets/wall-male", C, true, false, false, false, [0.0, 0.0, 0.0], [0.5, 0.5, -0.5, 0.5], [0.0, 0.0, 1.0], [2.0, 0.1, 2.0], "Wall", 0.7),
         s("wall/sockets/wall-female", C, false, true, true, false, [0.0, 3.0, 0.0], [0.5, 0.5, -0.5, 0.5], [0.0, 0.0, 1.0], [2.0, 0.1, 2.0], "Wall", 1.0),
@@ -84,7 +109,7 @@ fn wall() -> Vec<SocketDef> {
 }
 
 #[rustfmt::skip]
-fn floor() -> Vec<SocketDef> {
+fn floor() -> Vec<Socket> {
     vec![
         s("floor/sockets/wall-female/1", C, false, true, true, false, [0.0, 0.0, -1.5], [0.7071068, 0.0, 0.0, 0.7071067], [0.0, 0.0, -1.0], [2.0, 0.2, 2.0], "Wall", 1.0),
         s("floor/sockets/wall-female/2", C, false, true, true, false, [-1.5, 0.0, 0.0], [0.5, 0.5, -0.5000001, 0.49999994], [0.0, 0.0, -1.0], [2.0, 0.2, 2.0], "Wall", 1.0),
@@ -113,7 +138,7 @@ pub fn block_defs() -> BlockDefs {
             prefab_id,
             stability: true,
             grounded,
-            sockets,
+            sockets: Arc::new(sockets),
         });
     }
     d

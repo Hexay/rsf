@@ -1,6 +1,6 @@
-//! `Socket_Base` and its subclasses, and the `SocketMod`s under each socket, as data. Behaviour
-//! (TestTarget, CanConnect, DoPlacement, DoCheck) lives in `socket`, `placement_socket` and
-//! `socket_mod`; the stability graph (W3) reads `support` and the link flags.
+//! `Socket_Base` and its subclasses, and the `SocketMod`s under each socket, as data: the one
+//! socket model placement, links and stability share. Behaviour lives in `socket` (TestTarget,
+//! DoPlacement), `socket_mod` (DoCheck) and `crate::stability::socket` (IsCompatible, CanConnect).
 
 use rsf_physics::{Quat, Vec3};
 
@@ -16,7 +16,33 @@ pub mod socket_type {
     pub const SHUTTERS: i32 = 12;
     pub const WALL_FRAME: i32 = 13;
     pub const FLOOR_FRAME: i32 = 14;
+
+    /// The enum's names in value order (building.json writes them as names).
+    pub const NAMES: &[&str] = &[
+        "None",
+        "Foundation",
+        "Floor",
+        "Misc",
+        "Doorway",
+        "Wall",
+        "Block",
+        "Ramp",
+        "StairsTriangle",
+        "Stairs",
+        "FloorFrameTriangle",
+        "Window",
+        "Shutters",
+        "WallFrame",
+        "FloorFrame",
+        "WindowDressing",
+        "DoorDressing",
+        "Elevator",
+        "DoubleDoorDressing",
+    ];
 }
+
+/// `ConstructionSocket.BlockType` names in value order.
+pub const BLOCK_TYPE_NAMES: &[&str] = &["Building", "Boat"];
 
 /// `ConstructionSocket`'s fields (also `ConstructionSocket_Elevator`'s).
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -130,6 +156,20 @@ impl Socket {
     /// `Socket_Base.ConnectsBuildings` (false only for `CornerSocket`).
     pub fn connects_buildings(&self) -> bool {
         !matches!(self.kind, SocketKind::Corner)
+    }
+
+    /// `ConstructionSocket.support` / `StabilitySocket.support`; `None` for other classes.
+    pub fn support(&self) -> Option<f32> {
+        match &self.kind {
+            SocketKind::Construction(c) | SocketKind::Elevator(c) => Some(c.support),
+            SocketKind::Stability { support } => Some(*support),
+            _ => None,
+        }
+    }
+
+    /// `new Bounds(selectCenter, selectSize)`.
+    pub fn select(&self) -> rsf_physics::vanilla::Bounds {
+        rsf_physics::vanilla::Bounds::from_size(self.select_center, self.select_size)
     }
 }
 

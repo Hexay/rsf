@@ -149,10 +149,7 @@ fn reverse(cx: &Cx, c: &Construction, v: &DeployVolume, pos: Vec3, q: Quat, mask
             let hit = match &ov.shape {
                 VolumeShape::Obb { center, size } => {
                     let op = opos + rot(oq, rot(ov.rotation, *center) + ov.position);
-                    crate::stability::socket::intersects(
-                        &obb_sized(op, *size, mul(oq, ov.rotation)),
-                        &test,
-                    )
+                    obb_sized(op, *size, mul(oq, ov.rotation)).intersects(&test)
                 }
                 VolumeShape::Sphere { center, radius } => {
                     let op = opos + rot(oq, rot(ov.rotation, *center) + ov.position);

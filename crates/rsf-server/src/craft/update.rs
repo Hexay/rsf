@@ -4,7 +4,6 @@
 use bevy_ecs::prelude::*;
 
 use super::crafter::{CraftTask, ItemCrafter};
-use super::take::use_item;
 use super::workbench;
 use crate::config::ServerConfig;
 use crate::entity::bounds::eyes_position;
@@ -12,6 +11,7 @@ use crate::entity::inventory::{PlayerInventory, create_item};
 use crate::entity::player::{Player, flags};
 use crate::entity::rpc::command;
 use crate::entity::{NetId, held, world_item};
+use crate::item::take::use_item;
 use crate::sim::SimTime;
 use crate::truth::ItemDefinitions;
 use crate::truth::blueprints::{Blueprint, Blueprints};

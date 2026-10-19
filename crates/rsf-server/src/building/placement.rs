@@ -115,7 +115,7 @@ pub fn update_placement(cx: &Cx, c: &Construction, target: &mut Target) -> Optio
     let player_eyes = crate::entity::bounds::eyes_position(cx.world, target.player);
     for si in 0..c.sockets.len() {
         let s = &c.sockets[si];
-        if !s.male || s.male_dummy || !test_target(cx, c, si, target) {
+        if !s.male || s.male_dummy || !test_target(c, si, target) {
             continue;
         }
         if target_occupied(cx, target) {

@@ -1,0 +1,194 @@
+//! Consuming items, the one port crafting (`ItemCrafter`) and building (`Planner`, the hammer)
+//! share: `ItemContainer.GetAmount` / `GetOkConditionAmount` / `Take`, `PlayerInventory.GetAmount`
+//! / `Take`, `Item.UseItem` (with `ReduceItemOwnership`).
+
+use super::moves::{BELT, Containers, MAIN, WEAR};
+use super::{Item, ItemContainer};
+use crate::truth::ItemDefinitions;
+
+/// What one `Take` wants: `itemid` × `amount`, broken items included or not, redirects or not.
+#[derive(Debug, Clone, Copy)]
+pub struct Want {
+    pub itemid: i32,
+    pub amount: i32,
+    pub take_broken: bool,
+    pub redirect: bool,
+}
+
+impl Want {
+    /// `ItemContainer.Take(collect, itemid, amount)`'s defaults (broken taken, no redirects).
+    pub fn exact(itemid: i32, amount: i32) -> Self {
+        Self {
+            itemid,
+            amount,
+            take_broken: true,
+            redirect: false,
+        }
+    }
+}
+
+/// port: ItemContainer.GetAmount (`onlyUsableAmounts` reads nothing in this build)
+pub fn amount(c: &ItemContainer, defs: &ItemDefinitions, itemid: i32, redirect: bool) -> i32 {
+    count(c, defs, itemid, redirect, |_| true)
+}
+
+/// port: ItemContainer.GetOkConditionAmount
+pub fn ok_condition_amount(
+    c: &ItemContainer,
+    defs: &ItemDefinitions,
+    itemid: i32,
+    redirect: bool,
+) -> i32 {
+    count(c, defs, itemid, redirect, |i| !i.is_broken())
+}
+
+fn count(
+    c: &ItemContainer,
+    defs: &ItemDefinitions,
+    itemid: i32,
+    redirect: bool,
+    ok: impl Fn(&Item) -> bool,
+) -> i32 {
+    c.items
+        .iter()
+        .filter(|i| defs.matches_item_id(i.itemid, itemid, redirect) && ok(i))
+        .map(|i| i.amount)
+        .sum()
+}
+
+/// port: PlayerInventory.GetAmount(int) — main + belt + wear, no backpack, no redirects.
+pub fn player_amount(c: &Containers, defs: &ItemDefinitions, itemid: i32) -> i32 {
+    if itemid == 0 {
+        return 0;
+    }
+    [MAIN, BELT, WEAR]
+        .iter()
+        .map(|&k| amount(&c.0[k], defs, itemid, false))
+        .sum()
+}
+
+/// An item `Take` collects: a whole stack (removed after the scan, as vanilla) or a split piece.
+enum Taken {
+    Whole(u64),
+    Piece(Item),
+}
+
+/// port: ItemContainer.Take(List,int,int,bool,bool) — exact matches first, then (with
+/// `redirect`) items that redirect to the item; a stack larger than what is still needed is split
+/// (`SplitItem`, the piece's uid from `new_uid`). Returns the amount taken into `collect`.
+pub fn take(
+    c: &mut Containers,
+    k: usize,
+    defs: &ItemDefinitions,
+    want: Want,
+    collect: &mut Vec<Item>,
+    new_uid: &mut dyn FnMut() -> u64,
+) -> i32 {
+    let Want {
+        itemid,
+        amount,
+        take_broken,
+        redirect,
+    } = want;
+    let mut num = 0;
+    if amount == 0 {
+        return 0;
+    }
+    let mut taken = Vec::new();
+    for pass in 0..if redirect { 2 } else { 1 } {
+        if num >= amount {
+            break;
+        }
+        let redirected = pass == 1;
+        let scan: Vec<(u64, i32, i32, bool)> = c.0[k]
+            .items
+            .iter()
+            .map(|i| (i.uid, i.itemid, i.amount, i.is_broken()))
+            .collect();
+        for (uid, id, n, broken) in scan {
+            if !defs.matches_item_id(id, itemid, redirect)
+                || (id != itemid) != redirected
+                || (!take_broken && broken)
+            {
+                continue;
+            }
+            let need = amount - num;
+            if need <= 0 {
+                continue;
+            }
+            if n > need {
+                num += need;
+                if let Some(piece) = c.split(defs, uid, need, new_uid()) {
+                    taken.push(Taken::Piece(piece));
+                }
+                break;
+            }
+            num += n;
+            taken.push(Taken::Whole(uid));
+            if num == amount {
+                break;
+            }
+        }
+    }
+    for t in taken {
+        match t {
+            Taken::Piece(i) => collect.push(i),
+            Taken::Whole(uid) => collect.extend(c.0[k].remove(uid)),
+        }
+    }
+    num
+}
+
+/// port: PlayerInventory.Take(collect, itemid, amount) — main, then belt, then wear.
+pub fn player_take(
+    c: &mut Containers,
+    defs: &ItemDefinitions,
+    itemid: i32,
+    mut amount: i32,
+    collect: &mut Vec<Item>,
+    new_uid: &mut dyn FnMut() -> u64,
+) -> i32 {
+    let mut num = 0;
+    for k in [MAIN, BELT, WEAR] {
+        let n = take(c, k, defs, Want::exact(itemid, amount), collect, new_uid);
+        num += n;
+        amount -= n;
+        if amount <= 0 {
+            break;
+        }
+    }
+    num
+}
+
+/// port: Item.UseItem — a non-positive amount is a no-op; `true` when the item is used up (the
+/// caller then `Remove`s it).
+pub fn use_item(item: &mut Item, n: i32) -> bool {
+    if n <= 0 {
+        return false;
+    }
+    item.amount -= n;
+    reduce_ownership(item, n);
+    if item.amount <= 0 {
+        item.amount = 0;
+        return true;
+    }
+    false
+}
+
+/// port: Item.ReduceItemOwnership → TransferOwnership(null, amount): the newest shares first.
+fn reduce_ownership(item: &mut Item, mut n: i32) {
+    let Some(shares) = item.ownership.as_mut() else {
+        return;
+    };
+    for i in (0..shares.len()).rev() {
+        if n <= 0 {
+            return;
+        }
+        let m = shares[i].amount.min(n);
+        n -= m;
+        shares[i].amount -= m;
+        if shares[i].amount == 0 {
+            shares.remove(i);
+        }
+    }
+}

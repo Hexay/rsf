@@ -126,16 +126,12 @@ fn building_neighbours(world: &mut World, e: Entity) -> Vec<Entity> {
     };
     let mut out = Vec::new();
     for (i, link) in l.links.iter().enumerate() {
-        if !connects_buildings(&l.def.sockets[i]) {
+        if !l.def.sockets[i].connects_buildings() {
             continue;
         }
         out.extend(link.connections.iter().map(|&(o, _)| o));
     }
     out
-}
-
-fn connects_buildings(s: &crate::stability::defs::SocketDef) -> bool {
-    s.kind != crate::stability::defs::SocketKind::Corner
 }
 
 /// port: ServerBuildingManager.CheckMerge — every connected block of another building brings

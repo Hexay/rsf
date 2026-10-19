@@ -5,7 +5,7 @@ use std::collections::VecDeque;
 
 use bevy_ecs::prelude::*;
 
-use super::take::{self, Want};
+use super::take;
 use crate::entity::bounds::eyes_position;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::player::{Player, flags};
@@ -13,6 +13,7 @@ use crate::entity::rpc::command;
 use crate::entity::{NetIds, world_item};
 use crate::item::Item;
 use crate::item::moves::{MAIN, MoveOpts, Moving};
+use crate::item::take::Want;
 use crate::truth::ItemDefinitions;
 use crate::truth::blueprints::Blueprint;
 
@@ -134,6 +135,7 @@ fn collect_ingredients(
                     itemid,
                     amount: n * amount,
                     take_broken: false,
+                    redirect: true,
                 };
                 let mut uid = || ids.take().0;
                 take::collect_ingredient(&mut inv.containers, &defs, want, &mut list, &mut uid);

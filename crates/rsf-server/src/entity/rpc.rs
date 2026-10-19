@@ -113,13 +113,22 @@ pub fn command(
     cmd: &str,
     args: &[String],
 ) {
+    raw_command(world, player, &build_command(cmd, args));
+}
+
+/// port: BasePlayer.Command(string) — a command line sent as built, no argument quoting.
+pub fn raw_command(
+    world: &mut bevy_ecs::world::World,
+    player: bevy_ecs::entity::Entity,
+    line: &str,
+) {
     let Some(conn) = world
         .get::<super::player::Player>(player)
         .and_then(|p| p.owner)
     else {
         return;
     };
-    let line = rsf_net::ConsoleCommandS2C(build_command(cmd, args));
+    let line = rsf_net::ConsoleCommandS2C(line.to_owned());
     world
         .resource_mut::<Outbox>()
         .send_payload(conn, &line, SendInfo::RELIABLE);

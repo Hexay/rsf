@@ -1,5 +1,6 @@
-//! `BuildingDefs` from the truth dump's building.json (Construction fields, grades, costs) joined by
-//! prefab id with placebake's placement.json (sockets, mods, volumes, proximities, deployable).
+//! `BuildingDefs` from the truth dump's building.json (Construction fields, grades, costs,
+//! sockets) joined by prefab id with placebake's placement.json (mods, volumes, proximities,
+//! deployable), both read once through `BuildingSource`.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -9,57 +10,61 @@ use rsf_physics::{Vec3, v3};
 use serde_json::Value as Json;
 
 use super::defs::{BuildingDefs, Construction, ConstructionGrade, Cost, GradeAsset, grade};
-use super::json::{bool_of, bounds_of, f32_of, str_of, vec3_of};
-use super::load_bake::{deployable, position, socket, volume};
+use super::json::{bool_of, bounds_of, f32_of, f32_or, str_of, vec3_of};
+use super::load_bake::{deployable, position, volume};
+use super::source::BuildingSource;
 use crate::Error;
+use crate::stability::BlockDefs;
 use crate::truth::ItemDefinitions;
 
-/// Reads `<truth>/building.json`, `<truth>/items.json` and `placement`.
-pub fn load(
-    truth: &Path,
-    placement: &Path,
-    items: &ItemDefinitions,
-    prefabs: &crate::truth::Prefabs,
-) -> Result<BuildingDefs, Error> {
-    let read = |p: &Path| {
-        std::fs::read_to_string(p).map_err(|e| {
-            format!(
-                "{}: {e} (building.json: `task truth`; placement.json: `task building:bake`)",
-                p.display()
-            )
-        })
-    };
-    let mut defs = parse(
-        &read(&truth.join("building.json"))?,
-        &read(placement)?,
-        items,
-    )?;
-    defs.item_deployables = item_deployables(&read(&truth.join("items.json"))?, prefabs)?;
-    Ok(defs)
+fn read_items(truth: &Path) -> Result<String, Error> {
+    let p = truth.join("items.json");
+    std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()).into())
 }
 
-/// `rsf.building`: the defs, or none (with a warning) when the default file was never baked.
+/// `rsf.building`: the defs (none, with a warning, when the default file was never baked) and
+/// W3's `BlockDefs`, from one read of building.json.
 pub fn from_config(
     cfg: &crate::config::ServerConfig,
     truth: &crate::truth::Truth,
-) -> Result<BuildingDefs, Error> {
-    let Some(path) = cfg.building.as_deref() else {
-        return Ok(BuildingDefs::default());
-    };
-    if !path.exists() && path == Path::new(crate::config::DEFAULT_BUILDING) {
+) -> Result<(BuildingDefs, BlockDefs), Error> {
+    let mut placement = cfg.building.as_deref();
+    if let Some(path) = placement
+        && !path.exists()
+        && path == Path::new(crate::config::DEFAULT_BUILDING)
+    {
         tracing::warn!(
             "building: {} missing (task building:bake) — no construction can be placed",
             path.display()
         );
-        return Ok(BuildingDefs::default());
+        placement = None;
     }
-    let defs = load(&cfg.truth, path, &truth.items, &truth.prefabs)?;
-    tracing::info!(
-        "building {}: {} constructions",
-        path.display(),
-        defs.constructions.len()
-    );
-    Ok(defs)
+    let (building, blocks) = load_both(&cfg.truth, placement, truth)?;
+    if let Some(path) = placement {
+        tracing::info!(
+            "building {}: {} constructions",
+            path.display(),
+            building.constructions.len()
+        );
+    }
+    Ok((building, blocks))
+}
+
+/// Both definition sets from one read of `<truth_dir>/building.json`; no constructions without
+/// a placement file.
+pub fn load_both(
+    truth_dir: &Path,
+    placement: Option<&Path>,
+    truth: &crate::truth::Truth,
+) -> Result<(BuildingDefs, BlockDefs), Error> {
+    let src = BuildingSource::read(truth_dir, placement)?;
+    let blocks = BlockDefs::from_source(&src, &BlockDefs::read_entities(truth_dir)?)?;
+    if placement.is_none() {
+        return Ok((BuildingDefs::default(), blocks));
+    }
+    let mut building = defs(&src, &truth.items);
+    building.item_deployables = item_deployables(&read_items(truth_dir)?, &truth.prefabs)?;
+    Ok((building, blocks))
 }
 
 /// `item:wood` / `wood` → itemid.
@@ -98,9 +103,18 @@ fn vec3_list(j: Option<&Json>) -> Vec<Vec3> {
 }
 
 /// port: Construction.AttributeSetup (the fields placement reads) over the two records.
-fn construction(c: &Json, bake: Option<&Json>, items: &ItemDefinitions) -> Construction {
+fn construction(
+    c: &Json,
+    bake: Option<&Json>,
+    src: &BuildingSource,
+    items: &ItemDefinitions,
+) -> Construction {
+    let prefab_id = c["$prefabID"].as_u64().unwrap_or(0) as u32;
     let mut out = Construction {
-        prefab_id: c["$prefabID"].as_u64().unwrap_or(0) as u32,
+        prefab_id,
+        sockets: src.sockets_of(prefab_id),
+        cost_multiplier: f32_or(c, "costMultiplier", 1.0),
+        check_volume_on_upgrade: bool_of(c, "checkVolumeOnUpgrade"),
         path: c["$prefab"]
             .as_str()
             .unwrap_or_default()
@@ -138,7 +152,6 @@ fn construction(c: &Json, bake: Option<&Json>, items: &ItemDefinitions) -> Const
         return out;
     };
     let list = |k: &str| b[k].as_array().cloned().unwrap_or_default();
-    out.sockets = list("sockets").iter().filter_map(socket).collect();
     out.volumes = list("volumes").iter().filter_map(volume).collect();
     out.proximities = list("proximities").iter().map(position).collect();
     out.has_shell = !b["shell"].is_null();
@@ -182,26 +195,27 @@ pub fn item_deployables(
     Ok(out)
 }
 
-pub fn parse(truth: &str, bake: &str, items: &ItemDefinitions) -> Result<BuildingDefs, Error> {
-    let truth: Json = serde_json::from_str(truth).map_err(|e| format!("building.json: {e}"))?;
-    let bake: Json = serde_json::from_str(bake).map_err(|e| format!("placement.json: {e}"))?;
-    let baked: HashMap<u64, &Json> = bake["prefabs"]
-        .as_array()
+/// Every construction and grade asset of the source (no item deployables: `item_deployables`).
+pub fn defs(src: &BuildingSource, items: &ItemDefinitions) -> BuildingDefs {
+    let baked: HashMap<u64, &Json> = src
+        .bake
+        .as_ref()
+        .and_then(|b| b["prefabs"].as_array())
         .into_iter()
         .flatten()
         .filter_map(|p| Some((p["prefabID"].as_u64()?, p)))
         .collect();
-    let constructions = truth["constructions"]
+    let constructions = src.truth["constructions"]
         .as_array()
         .into_iter()
         .flatten()
         .map(|c| {
             let id = c["$prefabID"].as_u64().unwrap_or(0);
-            let built = construction(c, baked.get(&id).copied(), items);
+            let built = construction(c, baked.get(&id).copied(), src, items);
             (built.prefab_id, Arc::new(built))
         })
         .collect();
-    let grades = truth["grades"]
+    let grades = src.truth["grades"]
         .as_array()
         .into_iter()
         .flatten()
@@ -211,11 +225,12 @@ pub fn parse(truth: &str, bake: &str, items: &ItemDefinitions) -> Result<Buildin
             skin: g["skin"].as_u64().unwrap_or(0),
             base_health: f32_of(g, "baseHealth"),
             base_cost: cost(g.get("baseCost"), "itemDef", items),
+            always_unlock: bool_of(g, "alwaysUnlock"),
         })
         .collect();
-    Ok(BuildingDefs {
+    BuildingDefs {
         constructions,
         grades,
         item_deployables: HashMap::new(),
-    })
+    }
 }

@@ -1,6 +1,6 @@
 //! `BuildingProximity.Check`: a new block may connect to the blocks around it through sockets,
 //! or keep clear of their walls' proximity points. Socket connection is W3's
-//! `stability::socket::can_connect` over the shared socket index.
+//! `stability::socket::can_connect`.
 
 use rsf_physics::{Quat, Vec3};
 
@@ -21,28 +21,18 @@ struct Proximity {
 }
 
 /// port: BuildingProximity.GetProximity
-fn proximity(cx: &Cx, c1: &Construction, p1: Pose, c2: &Construction, p2: Pose) -> Proximity {
+fn proximity(c1: &Construction, p1: Pose, c2: &Construction, p2: Pose) -> Proximity {
     let mut r = Proximity {
         hit: false,
         connection: false,
         line: (Vec3::ZERO, Vec3::ZERO),
         sqr: f32::MAX,
     };
-    let (Some(b1), Some(b2)) = (cx.blocks.get(c1.prefab_id), cx.blocks.get(c2.prefab_id)) else {
-        return r;
-    };
     let connects = |filter: &dyn Fn(&SocketKind) -> bool| {
         c1.sockets
             .iter()
-            .enumerate()
-            .filter(|(_, s)| filter(&s.kind))
-            .any(|(i, _)| {
-                b2.sockets.iter().any(|s2| {
-                    b1.sockets
-                        .get(i)
-                        .is_some_and(|s1| can_connect(s1, p1, s2, p2))
-                })
-            })
+            .filter(|s| filter(&s.kind))
+            .any(|s1| c2.sockets.iter().any(|s2| can_connect(s1, p1, s2, p2)))
     };
     if connects(&|k| k.construction().is_some()) {
         r.connection = true;
@@ -55,7 +45,7 @@ fn proximity(cx: &Cx, c1: &Construction, p1: Pose, c2: &Construction, p2: Pose) 
     if c1.proximities.is_empty() {
         return r;
     }
-    for s in &c1.sockets {
+    for s in c1.sockets.iter() {
         if s.kind
             .construction()
             .is_none_or(|d| d.socket_type != socket_type::WALL)
@@ -101,8 +91,8 @@ pub fn check(cx: &Cx, c: &Construction, position: Vec3, rotation: Quat) -> bool 
         ) else {
             continue;
         };
-        let a = proximity(cx, c, mine, &other, pose);
-        let b = proximity(cx, &other, pose, c, mine);
+        let a = proximity(c, mine, &other, pose);
+        let b = proximity(&other, pose, c, mine);
         let line = if a.sqr <= b.sqr { a.line } else { b.line };
         if a.hit || b.hit {
             let v = line.1 - line.0;

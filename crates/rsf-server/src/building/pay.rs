@@ -1,5 +1,5 @@
-//! Paying for a placement: `Planner.CanAffordToPlace` / `PayForPlacement` over
-//! `PlayerInventory.GetAmount` / `Take` (main, belt, wear) and `Item.UseItem` for deployables.
+//! Paying for a placement or an upgrade: `Planner.CanAffordToPlace` / `PayForPlacement`,
+//! `BuildingBlock.CanAffordUpgrade` / `PayForUpgrade`, over `crate::item::take`.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::Message;
@@ -9,21 +9,31 @@ use super::defs::Cost;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::{NetId, NetIds, NetIndex, kill};
 use crate::item::Item;
-use crate::item::moves::{BELT, MAIN, WEAR};
+use crate::item::take::{player_amount, player_take, use_item as use_up};
 use crate::truth::ItemDefinitions;
 
 /// `Client_OnRepairFailedResources`.
 const REPAIR_FAILED_RESOURCES: &str = "Client_OnRepairFailedResources";
 
-/// port: PlayerInventory.GetAmount(int) — main + belt + wear.
-pub fn get_amount(inv: &PlayerInventory, itemid: i32) -> i32 {
-    inv.containers
-        .0
-        .iter()
-        .flat_map(|c| c.items.iter())
-        .filter(|i| i.itemid == itemid)
-        .map(|i| i.amount)
-        .sum()
+/// How the cost toast is built: `Command(cmd, args…)` quotes each argument (`PayForPlacement`),
+/// `PayForUpgrade` concatenates one string (`"note.inv " + itemid + " " + -amount`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Toast {
+    Quoted,
+    Concatenated,
+}
+
+/// port: PlayerInventory.GetAmount(int)
+pub fn get_amount(world: &World, player: Entity, itemid: i32) -> i32 {
+    world.get::<PlayerInventory>(player).map_or(0, |inv| {
+        player_amount(&inv.containers, world.resource::<ItemDefinitions>(), itemid)
+    })
+}
+
+/// Every cost covered (`(float)GetAmount(itemid) < amount` fails).
+pub fn has_amounts(world: &World, player: Entity, cost: &[Cost]) -> bool {
+    cost.iter()
+        .all(|c| get_amount(world, player, c.itemid) as f32 >= c.amount)
 }
 
 /// port: Item.Remove (`ItemModEntity.OnRemove`: the held entity is killed).
@@ -36,54 +46,28 @@ fn remove_item(world: &mut World, item: &Item) {
     }
 }
 
-/// port: PlayerInventory.Take(collect, itemid, amount) → ItemContainer.Take per container:
-/// stacks in order, the last one split (`SplitItem`: a new uid), whole ones taken out.
+/// port: PlayerInventory.Take(collect, itemid, amount)
 pub fn take(world: &mut World, player: Entity, itemid: i32, amount: i32) -> Vec<Item> {
     let mut collect = Vec::new();
-    let mut left = amount;
-    for c in [MAIN, BELT, WEAR] {
-        if left <= 0 {
-            break;
-        }
-        let stacks: Vec<(u64, i32)> = world
-            .get::<PlayerInventory>(player)
-            .map(|inv| {
-                inv.containers.0[c]
-                    .items
-                    .iter()
-                    .filter(|i| i.itemid == itemid)
-                    .map(|i| (i.uid, i.amount))
-                    .collect()
-            })
-            .unwrap_or_default();
-        for (uid, have) in stacks {
-            if left <= 0 {
-                break;
+    world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
+        world.resource_scope(|world, mut ids: Mut<NetIds>| {
+            if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
+                let mut uid = || ids.take().0;
+                player_take(
+                    &mut inv.containers,
+                    &defs,
+                    itemid,
+                    amount,
+                    &mut collect,
+                    &mut uid,
+                );
             }
-            if have > left {
-                let new_uid = world.resource_mut::<NetIds>().take().0;
-                let split = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
-                    world
-                        .get_mut::<PlayerInventory>(player)?
-                        .containers
-                        .split(&defs, uid, left, new_uid)
-                });
-                collect.extend(split);
-                left = 0;
-                break;
-            }
-            left -= have;
-            if let Some(mut inv) = world.get_mut::<PlayerInventory>(player)
-                && let Some(item) = inv.containers.0[c].remove(uid)
-            {
-                collect.push(item);
-            }
-        }
-    }
+        });
+    });
     collect
 }
 
-/// port: Item.UseItem(1) on the item `uid`: a stack shrinks, its last one is removed.
+/// port: Item.UseItem(1) on the player's item `uid` (`Remove` when used up).
 pub fn use_item(world: &mut World, player: Entity, uid: u64) {
     let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
         return;
@@ -92,17 +76,8 @@ pub fn use_item(world: &mut World, player: Entity, uid: u64) {
         return;
     };
     let cont = &mut inv.containers.0[c];
-    cont.items[i].amount -= 1;
-    if let Some(shares) = cont.items[i].ownership.as_mut()
-        && let Some(last) = shares.last_mut()
-    {
-        last.amount -= 1;
-        if last.amount <= 0 {
-            shares.pop();
-        }
-    }
     cont.dirty = true;
-    if cont.items[i].amount > 0 {
+    if !use_up(&mut cont.items[i], 1) {
         return;
     }
     let Some(item) = cont.remove(uid) else {
@@ -116,32 +91,31 @@ pub fn use_item(world: &mut World, player: Entity, uid: u64) {
 
 /// port: Planner.CanAffordToPlace — deployables always (the item is the cost).
 pub fn can_afford(world: &World, player: Entity, cost: &[Cost], deployable: bool) -> bool {
-    if deployable {
-        return true;
-    }
-    let Some(inv) = world.get::<PlayerInventory>(player) else {
-        return false;
-    };
-    cost.iter()
-        .all(|c| get_amount(inv, c.itemid) as f32 >= c.amount)
+    deployable
+        || (world.get::<PlayerInventory>(player).is_some() && has_amounts(world, player, cost))
 }
 
-/// port: Planner.PayForPlacement — the deployable's item used once, or each cost taken with
-/// its `note.inv itemid -amount` toast, the taken items removed.
+/// port: Planner.PayForPlacement — the deployable's item used once, or `pay_costs`.
 pub fn pay(world: &mut World, player: Entity, cost: &[Cost], deployable: Option<u64>) {
-    if let Some(uid) = deployable {
-        use_item(world, player, uid);
-        return;
+    match deployable {
+        Some(uid) => use_item(world, player, uid),
+        None => pay_costs(world, player, cost, Toast::Quoted),
     }
+}
+
+/// Each cost taken (`Take(list, itemid, (int)amount)`) with its `note.inv itemid -amount`
+/// toast, then every taken item removed (`PayForPlacement` / `PayForUpgrade`).
+pub fn pay_costs(world: &mut World, player: Entity, cost: &[Cost], toast: Toast) {
     let mut taken = Vec::new();
     for c in cost {
         taken.extend(take(world, player, c.itemid, c.amount as i32));
-        crate::entity::rpc::command(
-            world,
-            player,
-            "note.inv",
-            &[c.itemid.to_string(), (-c.amount).to_string()],
-        );
+        let (id, n) = (c.itemid.to_string(), (-c.amount).to_string());
+        match toast {
+            Toast::Quoted => crate::entity::rpc::command(world, player, "note.inv", &[id, n]),
+            Toast::Concatenated => {
+                crate::entity::rpc::raw_command(world, player, &format!("note.inv {id} {n}"))
+            }
+        }
     }
     for item in &taken {
         remove_item(world, item);
