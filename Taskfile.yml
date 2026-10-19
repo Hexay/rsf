@@ -1,3 +1,4 @@
+# Commands containing {{...}} must be quoted inside [ ] lists — a bare { starts a YAML flow mapping.
 version: '3'
 
 vars:
@@ -16,7 +17,7 @@ tasks:
   rsre:
     desc: 'run rsre, e.g. task rsre -- diff 25675327 25902425 (see tools/rsre/README.md)'
     deps: [rsre:build]
-    cmds: [tools/rsre/bin/Release/net9.0/rsre.exe {{.CLI_ARGS}}]
+    cmds: ['tools/rsre/bin/Release/net9.0/rsre.exe {{.CLI_ARGS}}']
 
   proto:schema:
     desc: extract the ProtoBuf schema of a build into data/schema/<build>/
@@ -38,7 +39,7 @@ tasks:
 
   proto:sav:
     desc: boot staging to capture a .sav for the gate (slow; background it)
-    cmds: [pwsh -NoProfile -File tools/proto-sav.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"]
+    cmds: ['pwsh -NoProfile -File tools/proto-sav.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"']
 
   proto:gate:
     desc: byte-exact round trip of every entity in a real .sav
@@ -61,7 +62,7 @@ tasks:
 
   server:
     desc: run our server on the test map (args after --)
-    cmds: [cargo run -q -p rsf-server -- +rsf.map out/maps/proceduralmap.1000.12345.289.map {{.CLI_ARGS}}]
+    cmds: ['cargo run -q -p rsf-server -- +rsf.map out/maps/proceduralmap.1000.12345.289.map {{.CLI_ARGS}}']
 
   server:test:
     desc: rsf-server unit + loopback tests
@@ -111,11 +112,11 @@ tasks:
 
   tap:session:
     desc: long tap capture for interactive sessions; create out/tap/stop.flag to end it (background it)
-    cmds: [pwsh -NoProfile -File tools/tap-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}" -CaptureSeconds 1500 -StopFile out/tap/stop.flag]
+    cmds: ['pwsh -NoProfile -File tools/tap-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}" -CaptureSeconds 1500 -StopFile out/tap/stop.flag']
 
   tap:
     desc: capture vanilla traffic (RustRelay fake spectator, no client needed) to out/tap/<build>/ (slow; background it)
-    cmds: [pwsh -NoProfile -File tools/tap-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"]
+    cmds: ['pwsh -NoProfile -File tools/tap-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"']
 
   capcheck:
     desc: decode + re-encode every captured message; fails on any non-exact
@@ -123,7 +124,7 @@ tasks:
 
   truth:
     desc: dump the game's runtime data to out/truth/<build>/ (slow; background it; no server from that install may run)
-    cmds: [pwsh -NoProfile -File tools/truth-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"]
+    cmds: ['pwsh -NoProfile -File tools/truth-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"']
 
   physics:bake:
     desc: bake prefab + server-entity colliders for the test map from the install's bundles (slow first time; ~9 GB cache)
@@ -149,12 +150,12 @@ tasks:
 
   antihack:replay:
     desc: replay oracle traces against our port (args after --)
-    cmds: [cargo run -q --release -p rsf-antihack --bin ah-replay -- {{.CLI_ARGS}}]
+    cmds: ['cargo run -q --release -p rsf-antihack --bin ah-replay -- {{.CLI_ARGS}}']
 
   ledger:
     desc: 'port ledger, e.g. task ledger -- 25902425 --since 25675327 (exits 1 on unresolved tags)'
     deps: [rsre:build]
-    cmds: [tools/rsre/bin/Release/net9.0/rsre.exe ledger {{.CLI_ARGS}}]
+    cmds: ['tools/rsre/bin/Release/net9.0/rsre.exe ledger {{.CLI_ARGS}}']
 
   mods:
     desc: build wasm mods (wasm32-wasip2)
@@ -178,8 +179,8 @@ tasks:
 
   spike:
     desc: boot the server with the interop spike and print results (slow; no server may be running)
-    cmds: [pwsh -NoProfile -File tools/spike-run.ps1 -Mode spike -ServerDir "{{.RUST_SERVER_DIR}}"]
+    cmds: ['pwsh -NoProfile -File tools/spike-run.ps1 -Mode spike -ServerDir "{{.RUST_SERVER_DIR}}"']
 
   selftest:
     desc: boot the server, load the world, run the hook-layer self-test (slow; background it)
-    cmds: [pwsh -NoProfile -File tools/spike-run.ps1 -Mode selftest -ServerDir "{{.RUST_SERVER_DIR}}"]
+    cmds: ['pwsh -NoProfile -File tools/spike-run.ps1 -Mode selftest -ServerDir "{{.RUST_SERVER_DIR}}"']
