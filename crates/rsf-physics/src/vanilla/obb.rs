@@ -98,6 +98,61 @@ impl Obb {
         super::distance2(self, other)
     }
 
+    /// `OBB.GetPoint(x, y, z)`: the point at `(x, y, z)` extents along right, up, forward.
+    pub fn get_point(&self, x: f32, y: f32, z: f32) -> Vec3 {
+        self.position
+            + self.right * (x * self.extents.x)
+            + self.up * (y * self.extents.y)
+            + self.forward * (z * self.extents.z)
+    }
+
+    /// `OBB.Trace(ray, out hit, maxDistance)`: the slab test; the hit distance, clamped to 0 for
+    /// a ray starting inside. `dir` is the ray's (unit) direction.
+    pub fn trace(&self, origin: Vec3, dir: Vec3, max_distance: f32) -> Option<f32> {
+        let lhs = origin - self.position;
+        let slab = |d: f32, o: f32, e: f32| {
+            if d > 0.0 {
+                ((-e - o) / d, (e - o) / d)
+            } else if d < 0.0 {
+                ((e - o) / d, (-e - o) / d)
+            } else {
+                (f32::MIN, f32::MAX)
+            }
+        };
+        let (a0, a1) = slab(
+            dot_managed(dir, self.right),
+            dot_managed(lhs, self.right),
+            self.extents.x,
+        );
+        let (b0, b1) = slab(
+            dot_managed(dir, self.up),
+            dot_managed(lhs, self.up),
+            self.extents.y,
+        );
+        let (c0, c1) = slab(
+            dot_managed(dir, self.forward),
+            dot_managed(lhs, self.forward),
+            self.extents.z,
+        );
+        let far = a1.min(b1).min(c1);
+        if far < 0.0 {
+            return None;
+        }
+        let near = a0.max(b0).max(c0);
+        if near > far {
+            return None;
+        }
+        // `Mathf.Clamp(0f, near, far)`.
+        let t = if 0.0 < near {
+            near
+        } else if 0.0 > far {
+            far
+        } else {
+            0.0
+        };
+        (t <= max_distance).then_some(t)
+    }
+
     /// The eight corners in native order: `x` outer, `+` before `-`, accumulated `((p ± rx) ± uy) ± fz`.
     pub(super) fn corners(&self) -> [Vec3; 8] {
         let (r, u, f) = (

@@ -93,6 +93,9 @@ pub struct Content {
     pub pins: crate::gather::pins::SpawnPins,
     /// Socketed prefabs (building.json); empty: nothing links or has stability.
     pub blocks: crate::stability::BlockDefs,
+    /// Construction placement data (building.json + placement.json); empty: `DoPlace` finds no
+    /// construction.
+    pub building: crate::building::BuildingDefs,
 }
 
 pub struct Sim {
@@ -134,6 +137,8 @@ impl Sim {
         world.insert_resource(content.truth.blueprints);
         world.insert_resource(content.pins);
         world.insert_resource(content.blocks);
+        world.insert_resource(content.building);
+        world.init_resource::<crate::building::BuildingManager>();
         crate::lifecycle::init_restored(&mut world);
         if let (Some(spawns), Some(layers)) = (content.spawns, content.layers) {
             crate::populate::init(&mut world, spawns, layers, content.save.is_some());

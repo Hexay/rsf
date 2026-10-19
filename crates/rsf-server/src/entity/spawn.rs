@@ -88,6 +88,31 @@ pub fn spawn_prefab_as(
     rotation: Vec3,
     scale: Vec3,
 ) -> Option<Entity> {
+    let e = create_prefab_as(world, id, prefab, position, rotation, scale)?;
+    super::network::send_network_update_immediate(world, e);
+    Some(e)
+}
+
+/// [`spawn_prefab`] up to, not including, its `SendNetworkUpdateImmediate`: the caller adds
+/// its type's state (`ServerInit`) first.
+pub fn create_prefab(
+    world: &mut World,
+    prefab: u32,
+    position: Vec3,
+    rotation: Vec3,
+    scale: Vec3,
+) -> Option<Entity> {
+    create_prefab_as(world, None, prefab, position, rotation, scale)
+}
+
+fn create_prefab_as(
+    world: &mut World,
+    id: Option<super::NetId>,
+    prefab: u32,
+    position: Vec3,
+    rotation: Vec3,
+    scale: Vec3,
+) -> Option<Entity> {
     let info = world.resource::<Prefabs>().get(prefab)?.clone();
     let id = id.unwrap_or_else(|| world.resource_mut::<NetIds>().take());
     let net = Networkable {
@@ -111,6 +136,5 @@ pub fn spawn_prefab_as(
             .group_id(position, terrain, network_range(&info));
     switch_group(world, e, group);
     super::colliders::add_colliders(world, e);
-    super::network::send_network_update_immediate(world, e);
     Some(e)
 }

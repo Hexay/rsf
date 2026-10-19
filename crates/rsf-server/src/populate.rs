@@ -43,6 +43,13 @@ pub struct Spawner {
     pub skipped: Vec<(String, String)>,
 }
 
+impl Spawner {
+    /// The map's topology/biome/splat (`TerrainMeta`'s maps).
+    pub fn layers(&self) -> &TerrainLayers {
+        &self.layers
+    }
+}
+
 /// Builds the spawner and registers the save's spawnables; with no save, the initial fill.
 pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers, loaded_save: bool) {
     let prefabs = world.resource::<Prefabs>().clone();

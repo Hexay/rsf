@@ -83,6 +83,22 @@ impl Heightfield {
                 .sum::<usize>()
     }
 
+    /// `TerrainData.GetInterpolatedHeight` over the collider heights, world y; `norm_x`/`norm_z`
+    /// are `TerrainMeta.NormalizeX/Z`. Bilinear per cell (Unity's terrain sample, not the
+    /// triangle surface).
+    pub fn interpolated_height(&self, norm_x: f32, norm_z: f32) -> f32 {
+        let last = (self.res - 1) as f32;
+        let fx = (norm_x.clamp(0.0, 1.0) * last).min(last);
+        let fz = (norm_z.clamp(0.0, 1.0) * last).min(last);
+        let (x0, z0) = (fx.floor() as usize, fz.floor() as usize);
+        let (x1, z1) = ((x0 + 1).min(self.res - 1), (z0 + 1).min(self.res - 1));
+        let (tx, tz) = (fx - x0 as f32, fz - z0 as f32);
+        let h = |x: usize, z: usize| self.heights[z * self.res + x];
+        let lower = h(x0, z0) + (h(x1, z0) - h(x0, z0)) * tx;
+        let upper = h(x0, z1) + (h(x1, z1) - h(x0, z1)) * tx;
+        lower + (upper - lower) * tz
+    }
+
     fn vertex(&self, x: usize, z: usize) -> Vec3 {
         v3(
             self.origin.x + x as f32 * self.cell,

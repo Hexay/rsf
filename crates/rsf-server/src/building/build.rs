@@ -1,0 +1,106 @@
+//! `Planner.DoBuild(Construction.Target, Construction)`: the socket and line-of-sight gates,
+//! `DoPlacement` (UpdatePlacement), the spawn, the deployable's place effect and payment.
+
+use std::sync::Arc;
+
+use bevy_ecs::prelude::*;
+
+use super::defs::Construction;
+use super::errors::{self, show_toast};
+use super::planner::reject;
+use super::spawn::{Builder, spawn_construction};
+use super::target::Target;
+use super::{Cx, pay};
+use crate::entity::Networkable;
+
+/// port: Planner.DoBuild(Construction.Target, Construction)
+pub fn do_build(
+    world: &mut World,
+    target: &mut Target,
+    c: &Arc<Construction>,
+    b: &Builder,
+    deployable_item: Option<u64>,
+) {
+    let finite = |v: rsf_physics::Vec3| v.is_finite();
+    if !finite(target.ray_origin)
+        || !finite(target.ray_dir)
+        || !finite(target.position)
+        || !finite(target.normal)
+    {
+        return;
+    }
+    if let Some(e) = target.entity() {
+        crate::stability::links::entity_links(world, e, true);
+    }
+    let player = b.player;
+    if let Some((i, s)) = target.socket.clone() {
+        if !s.female {
+            return reject(
+                world,
+                player,
+                errors::SOCKET_NOT_FEMALE,
+                "socket not female",
+            );
+        }
+        if target
+            .entity()
+            .is_some_and(|e| super::manager::is_occupied(world, e, i))
+        {
+            return reject(world, player, errors::SOCKET_OCCUPIED, "socket occupied");
+        }
+        if target.on_terrain {
+            tracing::debug!(target: "rsf_server::validate", "DoPlace rejected: on terrain with a socket");
+            return;
+        }
+    }
+    let deploy_pos = target.world_position().unwrap_or(target.position);
+    let placed = {
+        let Some(cx) = Cx::new(world) else { return };
+        // TODO: AntiHack.TestIsBuildingInsideSomething — IsInsideMesh needs back-face raycasts.
+        if c.alternative_los.is_empty()
+            && !super::los::has_line_of_sight(&cx, deploy_pos, target, c)
+        {
+            let (t, e) = errors::LINE_OF_SIGHT_BLOCKED;
+            Err(Some((t.to_owned(), e.to_owned())))
+        } else {
+            match super::placement::update_placement(&cx, c, target) {
+                Some(pose) => Ok(pose),
+                None => Err(cx.error.take().phrase),
+            }
+        }
+    };
+    let (pos, rot) = match placed {
+        Ok(p) => p,
+        Err(phrase) => {
+            tracing::debug!(target: "rsf_server::validate", "DoPlace rejected: placement {phrase:?}");
+            if let Some((t, e)) = phrase.filter(|(_, e)| !e.is_empty()) {
+                show_toast(world, player, (&t, &e), &[]);
+            }
+            return;
+        }
+    };
+    let Some(e) = spawn_construction(world, c, pos, rot, b, target.entity()) else {
+        return;
+    };
+    // TODO: SetParent onto the target for setSocketParent deployables (no entity parenting yet).
+    let (fx_pos, fx_normal) = match (target.entity.as_ref(), target.socket.as_ref()) {
+        (Some(t), Some((_, s))) => (
+            super::geom::trs_point(t.position, t.rotation, s.position),
+            t.rotation.rotate(rsf_physics::v3(0.0, 1.0, 0.0)),
+        ),
+        _ => (target.position, target.normal),
+    };
+    if let Some(fx) = c.deployable.as_ref().and_then(|d| d.place_effect.clone()) {
+        crate::combat::effects::run_at(world, &fx, fx_pos, fx_normal, 0);
+    }
+    let cost = c
+        .default_grade()
+        .map(|g| g.cost.clone())
+        .unwrap_or_default();
+    pay::pay(world, player, &cost, deployable_item);
+    tracing::debug!(
+        "DoPlace: {} {:?} at {pos:?}",
+        c.path,
+        world.get::<Networkable>(e).map(|n| n.id)
+    );
+}

@@ -45,6 +45,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         super::world_item::save_world_item(w, &mut msg);
     }
     crate::stability::save(world, e, &mut msg);
+    crate::building::save(world, e, &mut msg);
     if let Some(p) = world.get::<Player>(e) {
         save_base_combat(p, &mut msg);
         save_base_player(p, world.get::<PlayerInventory>(e), info, &mut msg);

@@ -1,5 +1,10 @@
 //! Headless in-process tests: decoded packets in, outgoing packets asserted. See `harness`.
 
+mod building;
+mod building_deploy;
+mod building_fixture;
+mod building_harness;
+mod building_vanilla;
 mod craft;
 mod craft_bench;
 mod craft_data;

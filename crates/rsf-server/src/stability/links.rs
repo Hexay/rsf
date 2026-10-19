@@ -39,7 +39,7 @@ impl Links {
     }
 
     /// port: EntityLink.IsOccupied — a monogamous socket holds one connection.
-    fn is_occupied(&self, i: usize) -> bool {
+    pub fn is_occupied(&self, i: usize) -> bool {
         let capacity = if self.def.sockets[i].monogamous {
             1
         } else {
