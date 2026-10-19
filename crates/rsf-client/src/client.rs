@@ -15,9 +15,10 @@ use crate::auth::Auth;
 use crate::conn::{Connection, Inbound};
 use crate::dispatch::RELIABLE;
 use crate::error::{ClientError, Result};
-use crate::inventory::Inventory;
+use crate::action::Pending;
 use crate::join::{Handshake, JoinOptions, Phase};
 use crate::movement::{Mover, TICK_INTERVAL, WALK_SPEED, buttons};
+use crate::state::PlayerState;
 use crate::world::{EntityCache, player_flags};
 
 #[derive(Debug, Clone)]
@@ -70,7 +71,8 @@ pub struct Client {
     pub(crate) facing: Option<Vector3>,
     pub(crate) own_flags: Option<i32>,
     pub(crate) report: Report,
-    pub(crate) inventory: Inventory,
+    pub(crate) state: PlayerState,
+    pub(crate) pending: Pending,
     pub(crate) trees_requested: bool,
     pub(crate) packet_tap: Option<UnboundedSender<Packet>>,
 }
@@ -94,7 +96,8 @@ impl Client {
             facing: None,
             own_flags: None,
             report: Report::default(),
-            inventory: Inventory::default(),
+            state: PlayerState::default(),
+            pending: Pending::default(),
             trees_requested: false,
             packet_tap: opts.packet_tap.clone(),
         };
@@ -149,7 +152,7 @@ impl Client {
     }
 
     /// Sends ticks every [`TICK_INTERVAL`] while handling inbound traffic; `input` picks each
-    /// tick's buttons and movement and returns `None` to stop.
+    /// tick's buttons and movement and returns `None` to stop. Pending actions ride the tick.
     pub(crate) async fn drive(
         &mut self,
         mut input: impl FnMut(&mut Self, u64) -> Option<(i32, f32)>,
@@ -166,10 +169,14 @@ impl Client {
                     n += 1;
                     let dt = last.elapsed();
                     last = Instant::now();
+                    let buttons = self.pending.tick_buttons(buttons);
                     let mover = self.mover.as_mut().ok_or(ClientError::Protocol("not spawned".into()))?;
                     mover.step(metres);
                     let packet = mover.tick(buttons, dt)?;
                     self.conn.send_raw(packet, RELIABLE, Priority::Normal)?;
+                    for after in self.pending.take_after_tick() {
+                        self.conn.send_raw(after, RELIABLE, Priority::Normal)?;
+                    }
                     self.auth.pump();
                 }
             }

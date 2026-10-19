@@ -37,6 +37,17 @@ pub const WALK_SPEED: f32 = 2.5;
 /// `player.tickrate_cl` 32 (replicated); the server allows 300/s (`maxpacketspersecond_tick`).
 pub const TICK_INTERVAL: Duration = Duration::from_micros(31_250);
 
+/// The view direction `Quaternion.Euler(pitch, yaw, 0) * forward`, in degrees; positive pitch
+/// looks down (Unity).
+pub fn look_dir(yaw: f32, pitch: f32) -> Vector3 {
+    let (p, y) = (pitch.to_radians(), yaw.to_radians());
+    Vector3 {
+        x: y.sin() * p.cos(),
+        y: -p.sin(),
+        z: y.cos() * p.cos(),
+    }
+}
+
 pub struct Mover {
     pub pos: Vector3,
     /// Degrees around +Y; 0 faces +Z (Unity).
@@ -80,14 +91,8 @@ impl Mover {
         }
     }
 
-    /// The view direction with pitch (`Quaternion.Euler(pitch, yaw, 0) * forward`).
     pub fn look(&self) -> Vector3 {
-        let (p, y) = (self.pitch.to_radians(), self.yaw.to_radians());
-        Vector3 {
-            x: y.sin() * p.cos(),
-            y: -p.sin(),
-            z: y.cos() * p.cos(),
-        }
+        look_dir(self.yaw, self.pitch)
     }
 
     /// Looks from the eyes at `target`.

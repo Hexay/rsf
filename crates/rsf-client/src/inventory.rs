@@ -3,14 +3,11 @@
 
 use std::time::Duration;
 
-use rsf_net::{Payload, RpcMessage};
-use rsf_proto::generated::protobuf::{ItemContainer, PlayerInventory, UpdateItemContainer};
+use rsf_proto::generated::protobuf::{Item, ItemContainer, PlayerInventory, UpdateItemContainer};
 use rsf_proto::{Limits, Message};
-use rsf_raknet::Priority;
-use tracing::info;
 
+use crate::action::Action;
 use crate::client::Client;
-use crate::dispatch::RELIABLE;
 use crate::error::{ClientError, Result};
 
 pub mod ids {
@@ -70,39 +67,37 @@ impl Inventory {
     pub fn container_uid(&self, ty: usize) -> Option<u64> {
         self.containers[ty].as_ref().map(|c| c.uid.0)
     }
+
+    /// A top-level item of any of our containers.
+    pub fn find(&self, item_uid: u64) -> Option<&Item> {
+        self.containers
+            .iter()
+            .flatten()
+            .flat_map(|c| &c.contents)
+            .find(|i| i.uid.0 == item_uid)
+    }
+
+    /// The held entity (net id) of an item, e.g. the active one.
+    pub fn held_entity(&self, item_uid: u64) -> Option<u64> {
+        self.find(item_uid)
+            .map(|i| i.held_entity.0)
+            .filter(|h| *h != 0)
+    }
 }
 
 impl Client {
     pub fn inventory(&self) -> &Inventory {
-        &self.inventory
+        &self.state.inventory
     }
 
-    fn rpc_to(&mut self, entity: u64, name_id: u32, args: Vec<u8>) -> Result<()> {
-        let packet = RpcMessage {
-            entity,
-            name_id,
-            args,
-        }
-        .encode()?;
-        self.conn.send_raw(packet, RELIABLE, Priority::Normal)?;
-        Ok(())
-    }
-
-    /// RPC MoveItem on our player: `ItemID, ItemContainerID, Int8 slot, UInt32 amount, Int32
-    /// modifier` (PlayerInventory.MoveItem).
+    /// [`Action::MoveItem`].
     pub fn move_item(&mut self, item: u64, container: u64, slot: i8, amount: u32) -> Result<()> {
-        let own = self
-            .cache
-            .own_player()
-            .map(|e| e.id)
-            .ok_or(ClientError::Protocol("no own player".into()))?;
-        let mut args = item.to_le_bytes().to_vec();
-        args.extend(container.to_le_bytes());
-        args.push(slot as u8);
-        args.extend(amount.to_le_bytes());
-        args.extend(0i32.to_le_bytes());
-        info!(item, container, slot, amount, "MoveItem");
-        self.rpc_to(own, ids::MOVE_ITEM, args)
+        self.act(Action::MoveItem {
+            item,
+            container,
+            slot,
+            amount,
+        })
     }
 
     /// The real client's `SERVER_RequestTrees` to the tree manager, once it is known.
@@ -114,24 +109,20 @@ impl Client {
             return Ok(());
         };
         self.trees_requested = true;
-        self.rpc_to(tm, ids::SERVER_REQUEST_TREES, Vec::new())
+        self.rpc(tm, ids::SERVER_REQUEST_TREES, Vec::new())
     }
 
     /// Holds `item` (0: nothing) for `d`: the active item travels in every tick.
     pub async fn hold(&mut self, item: u64, d: Duration) -> Result<()> {
-        self.mover
-            .as_mut()
-            .ok_or(ClientError::Protocol("not spawned".into()))?
-            .active_item = item;
-        info!(item, "holding");
+        self.act(Action::Hold(item))?;
         self.idle(d).await
     }
 
     /// The scripted item session: hold the first belt item, move the second to main slot 0,
     /// holster.
     pub async fn exercise_items(&mut self) -> Result<()> {
-        let belt = self.inventory.items(BELT);
-        let main = self.inventory.container_uid(MAIN);
+        let belt = self.state.inventory.items(BELT);
+        let main = self.state.inventory.container_uid(MAIN);
         let (Some(&(first, ..)), Some(&(second, ..)), Some(main)) =
             (belt.first(), belt.get(1), main)
         else {

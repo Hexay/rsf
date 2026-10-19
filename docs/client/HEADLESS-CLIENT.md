@@ -33,6 +33,9 @@ is deliberately no override flag (M1.md, "Client vs vanilla"). It makes one conn
 | `rpc.rs` | the server RPCs we act on (StringPool ids from out/truth/25675327/stringpool.json) |
 | `movement.rs` | `Mover`: builds `PlayerTick`s and delta-encodes them with `rsf_net::TickStream` |
 | `client.rs` / `dispatch.rs` | `Client::{join, wake, walk, idle, disconnect}` and per-packet dispatch |
+| `action.rs` | `Action` + `Client::act`: hold, attack/swing (FIRE_PRIMARY and the PlayerAttack ride the next tick), pickup, loot, move, drop, console |
+| `attack.rs` | `MeleeHit` → `PlayerAttack`; local hit point/normal = target's `InverseTransformPoint/Direction` from its cached pose (no scale) |
+| `state.rs` | `PlayerState { inventory, loot }`: one packet reducer for the client and rsf-game's packet tap (UpdatedItemContainer, UpdateLoot, RPC_OpenLootPanel) |
 
 Steam: `steam_api64.dll` is delay-loaded (`build.rs`), so the `dev` path needs no DLL, and a
 missing DLL gives an error message instead of a loader crash. `cargo run` puts steamworks-sys's copy

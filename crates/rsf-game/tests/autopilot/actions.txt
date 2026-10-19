@@ -1,0 +1,25 @@
+# Actions on map 1000/12345 with our server restoring the m2 save, the dev user as moderator
+# (approach teleports): +rsf.save out/m2/proceduralmap.1000.12345.289.sav
+# +rsf.moderators 76561197960265728. Fir 2230 and stone ore 1635 are capdiff:gather's targets.
+wait 1
+inventory
+hold 1                   # the rock
+approach 2230 1.2
+aimat 2230 1.5
+shot act_tree
+swing 3
+wait 1.5
+approach 1635 3          # the ore's bounds reach ~2.2 m: closer puts the eye inside its mesh
+aimat 1635 0.8
+shot act_ore
+swing 3                  # hits metal ore 1657, which stands in front of 1635 from here
+wait 1.5
+approach 4561 0.8        # mushroom-cluster-5, a CollectibleEntity
+aimat 4561 0.1
+use
+wait 1
+inventory                # expect wood, metal ore and mushrooms
+drop 2                   # the torch
+wait 1
+inventory
+quit

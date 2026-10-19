@@ -5,18 +5,17 @@
 
 use std::time::Duration;
 
-use rsf_net::{ConsoleCommandC2S, Payload, RpcMessage, Vector3};
-use rsf_proto::Message;
-use rsf_proto::generated::global::NetworkableId;
-use rsf_proto::generated::protobuf::{Attack, PlayerAttack};
+use rsf_net::{ConsoleCommandC2S, Payload, Vector3};
 use rsf_raknet::Priority;
 use tracing::{info, warn};
 
+use crate::action::Action;
+use crate::attack::MeleeHit;
 use crate::client::Client;
 use crate::dispatch::RELIABLE;
 use crate::error::{ClientError, Result};
 use crate::inventory::BELT;
-use crate::movement::{EYE_HEIGHT, buttons};
+use crate::movement::EYE_HEIGHT;
 
 pub mod ids {
     pub const PLAYER_ATTACK: u32 = 4_088_326_849;
@@ -60,17 +59,6 @@ fn len(v: &Vector3) -> f32 {
 }
 
 impl Client {
-    fn rpc_entity(&mut self, entity: u64, name_id: u32, args: Vec<u8>) -> Result<()> {
-        let packet = RpcMessage {
-            entity,
-            name_id,
-            args,
-        }
-        .encode()?;
-        self.conn.send_raw(packet, RELIABLE, Priority::Normal)?;
-        Ok(())
-    }
-
     /// A client console command (e.g. `global.teleportpos x,y,z` as an admin).
     pub fn console(&mut self, line: &str) -> Result<()> {
         info!(line, "console");
@@ -98,16 +86,8 @@ impl Client {
         self.idle(Duration::from_millis(500)).await
     }
 
-    /// The held entity of the first belt item (the rock).
-    fn held_rock(&self) -> Option<u64> {
-        let belt = self.inventory.containers[BELT].as_ref()?;
-        belt.contents
-            .first()
-            .map(|i| i.held_entity.0)
-            .filter(|h| *h != 0)
-    }
-
-    /// One swing: FIRE_PRIMARY, then `PlayerAttack` with a hit `reach` m along the eye ray.
+    /// One swing of the active item: FIRE_PRIMARY, then `PlayerAttack` with a hit `reach` m along
+    /// the eye ray.
     pub async fn swing(
         &mut self,
         target: u64,
@@ -115,9 +95,6 @@ impl Client {
         reach: f32,
         material: u32,
     ) -> Result<()> {
-        let held = self
-            .held_rock()
-            .ok_or(ClientError::Protocol("no held rock".into()))?;
         let mover = self
             .mover
             .as_mut()
@@ -133,43 +110,24 @@ impl Client {
             y: eye.y + d.y * reach,
             z: eye.z + d.z * reach,
         };
-        let origin = self
-            .cache
-            .get(target)
-            .map(|e| e.pos.clone())
-            .unwrap_or_default();
         let normal = Vector3 {
             x: -d.x,
             y: -d.y,
             z: -d.z,
         };
-        self.drive(|_, n| (n < 2).then_some((if n == 0 { buttons::FIRE_PRIMARY } else { 0 }, 0.0)))
-            .await?;
-        let attack = PlayerAttack {
-            attack: Some(Box::new(Attack {
-                point_start: eye,
-                point_end: hit.clone(),
-                hit_id: NetworkableId(target),
-                hit_position_local: sub(&hit, &origin),
-                hit_position_world: hit,
-                hit_normal_local: normal.clone(),
-                hit_normal_world: normal,
-                hit_material_id: material,
-                ..Default::default()
-            })),
-            projectile_id: 0,
-        };
-        info!(target, "PlayerAttack");
-        let args = attack
-            .to_bytes()
-            .map_err(|e| ClientError::Protocol(format!("encoding PlayerAttack: {e}")))?;
-        self.rpc_entity(held, ids::PLAYER_ATTACK, args)
+        self.act(Action::Attack(MeleeHit {
+            target,
+            start: eye,
+            end: hit,
+            normal,
+            material,
+        }))?;
+        self.drive(|_, n| (n < 2).then_some((0, 0.0))).await
     }
 
-    /// `Pickup` on a collectible or dropped item.
+    /// [`Action::Pickup`].
     pub fn pickup(&mut self, entity: u64) -> Result<()> {
-        info!(entity, "Pickup");
-        self.rpc_entity(entity, ids::PICKUP, Vec::new())
+        self.act(Action::Pickup(entity))
     }
 
     fn nearest(&self, prefab: u32) -> Option<(u64, Vector3)> {
@@ -210,14 +168,13 @@ impl Client {
         height: &dyn Fn(f32, f32) -> Option<f32>,
     ) -> Result<()> {
         let rock = self
+            .state
             .inventory
             .items(BELT)
             .first()
             .map(|i| i.0)
             .ok_or(ClientError::Protocol("no rock".into()))?;
-        if let Some(m) = self.mover.as_mut() {
-            m.active_item = rock;
-        }
+        self.act(Action::Hold(rock))?;
         if let Some(at) = &plan.start {
             let y = height(at.x, at.z).unwrap_or(at.y);
             self.teleport(&Vector3 { y, ..at.clone() }).await?;
