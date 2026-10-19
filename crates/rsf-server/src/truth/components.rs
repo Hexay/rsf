@@ -40,6 +40,26 @@ pub struct Components {
     /// `DecorComponent`s and `TreeMarkerData`, as dumped (`$type` tagged).
     pub decor: Vec<Value>,
     pub tree_markers: Option<Value>,
+    /// A `Workbench`'s `TriggerWorkbench` box (newer dumps only; see `craft::workbench`).
+    pub workbench_trigger: Option<TriggerBox>,
+}
+
+/// A trigger's `BoxCollider` in prefab space: `center`, `size` and the collider's rotation.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TriggerBox {
+    pub center: rsf_physics::Vec3,
+    pub size: rsf_physics::Vec3,
+    pub rotation: rsf_physics::Quat,
+}
+
+fn trigger_box(c: &Value) -> Option<TriggerBox> {
+    let r = c.get("rotation");
+    let q = |k: &str, d: f32| r.and_then(|r| num(r, k)).unwrap_or(d);
+    Some(TriggerBox {
+        center: vec3(c.get("center")?)?,
+        size: vec3(c.get("size")?)?,
+        rotation: rsf_physics::quat(q("x", 0.0), q("y", 0.0), q("z", 0.0), q("w", 1.0)),
+    })
 }
 
 fn vec3(v: &Value) -> Option<rsf_physics::Vec3> {
@@ -127,6 +147,7 @@ fn parse_components(list: &[Value]) -> Components {
                 out.hotspot_radius = num(c, "radius");
             }
             "TreeMarkerData" => out.tree_markers = Some(c.clone()),
+            "TriggerWorkbench" => out.workbench_trigger = trigger_box(c),
             t if t.starts_with("Decor") => out.decor.push(c.clone()),
             _ => {}
         }

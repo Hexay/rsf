@@ -129,6 +129,7 @@ impl Sim {
         world.insert_resource(content.truth.pool);
         world.insert_resource(content.truth.effects);
         world.insert_resource(content.truth.loot);
+        world.insert_resource(content.truth.blueprints);
         world.insert_resource(content.pins);
         crate::lifecycle::init_restored(&mut world);
         if let (Some(spawns), Some(layers)) = (content.spawns, content.layers) {

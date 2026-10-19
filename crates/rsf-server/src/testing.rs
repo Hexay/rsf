@@ -146,6 +146,10 @@ pub fn write_synthetic_truth(dir: &Path) -> std::io::Result<PathBuf> {
         std::fs::write(dir.join(name), text)?;
     }
     std::fs::write(dir.join("spawns.json"), synthetic::spawns())?;
+    std::fs::write(
+        dir.join("blueprints.json"),
+        r#"{"blueprints":[],"defaultBlueprints":[]}"#,
+    )?;
     Ok(dir.to_path_buf())
 }
 
