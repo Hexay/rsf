@@ -23,8 +23,8 @@ pub mod flags {
     pub const DEMOLISH: i32 = 0x100;
 }
 
-/// `DecayEntity.demolish_seconds` (600) and `BuildingBlock.StartBeingRotatable`'s 600 s.
-pub const DEMOLISH_SECONDS: f32 = 600.0;
+/// `BuildingBlock.StartBeingRotatable`'s 600 s (the demolish window is
+/// `decayentity.demolish_seconds`).
 pub const ROTATE_SECONDS: f32 = 600.0;
 
 /// Any entity built through `Planner.DoBuild`.

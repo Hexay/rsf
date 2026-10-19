@@ -11,6 +11,8 @@ mod craft_data;
 mod craft_fixture;
 mod disconnect;
 mod gather;
+mod hammer;
+mod hammer_vanilla;
 mod handshake;
 mod harness;
 mod inventory;

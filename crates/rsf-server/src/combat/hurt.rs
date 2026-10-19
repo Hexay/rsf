@@ -26,6 +26,30 @@ pub struct Combat {
     pub last_notify_frame: u64,
 }
 
+/// `BaseCombatEntity.lastAttackedTime` (sim seconds; absent = `NegativeInfinity`), set by
+/// `SetJustAttacked` on every attack.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct LastAttacked(pub f32);
+
+/// port: BaseCombatEntity.SecondsSinceAttacked
+pub fn seconds_since_attacked(world: &World, e: Entity) -> f32 {
+    world.get::<LastAttacked>(e).map_or(f32::INFINITY, |a| {
+        world.resource::<SimTime>().seconds() - a.0
+    })
+}
+
+/// `health = value` with the network form's mirror (`baseCombat.health`).
+pub fn set_health(world: &mut World, e: Entity, health: f32) {
+    if let Some(mut c) = world.get_mut::<Combat>(e) {
+        c.health = health;
+    }
+    if let Some(mut r) = world.get_mut::<Restored>(e)
+        && let Some(bc) = r.0.base_combat.as_mut()
+    {
+        bc.health = health;
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
     Alive,
@@ -146,7 +170,10 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
         bc.health = if died { 0.0 } else { health };
         bc.state = i32::from(died);
     }
-    world.entity_mut(e).insert(NetworkDirty);
+    let now = world.resource::<SimTime>().seconds();
+    world
+        .entity_mut(e)
+        .insert((NetworkDirty, LastAttacked(now)));
     let majority = info.damage_types.majority();
     if majority != 19 && majority != 23 {
         let name = world.resource::<StringPool>().get("Client_SetJustAttacked");

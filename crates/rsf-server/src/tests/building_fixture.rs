@@ -132,6 +132,8 @@ fn pool(f: &Value) -> HashMap<String, u32> {
     names.extend([
         "assets/bundled/prefabs/fx/build/frame_place.prefab".into(),
         "client_onrepairfailedresources".into(),
+        "doupgradeeffect".into(),
+        "refreshskin".into(),
     ]);
     names
         .into_iter()

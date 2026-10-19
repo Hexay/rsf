@@ -7,10 +7,13 @@
 
 pub mod block;
 pub mod build;
+pub mod convars;
 pub mod defs;
+pub mod demolish;
 pub mod errors;
 pub mod geom;
 pub mod growable;
+pub mod hammer;
 mod json;
 pub mod load;
 mod load_bake;

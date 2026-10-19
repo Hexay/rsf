@@ -66,6 +66,11 @@ pub const CANT_PLACE_ON_NETTING: Phrase = (
     "error_placement_no_netting",
     "Can't be placed on boat building netting",
 );
+pub const SKIN_NOT_OWNED: Phrase = ("error_skinnotowned", "Skin not owned");
+pub const CANT_UPGRADE_RECENTLY_DAMAGED: Phrase = (
+    "error_upgraderecentlydamaged",
+    "Recently damaged, upgradable in {0} seconds",
+);
 
 /// `GameTip.Styles.Error`.
 pub const STYLE_ERROR: i32 = 5;

@@ -7,13 +7,12 @@ use std::sync::Arc;
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3};
 
-use super::block::{Block, DEMOLISH_SECONDS, Decay, Extra, Placed, ROTATE_SECONDS, flags};
+use super::block::{Block, Decay, Extra, Placed, ROTATE_SECONDS, flags};
 use super::defs::Construction;
 use super::geom::euler_angles;
 use super::growable::{Growable, from_instance_data};
 use crate::combat::hurt::Combat;
 use crate::entity::colliders::{EntityColliders, owner};
-use crate::entity::saved::Restored;
 use crate::entity::{Networkable, Transform};
 use crate::physics::Physics;
 use crate::sim::SimTime;
@@ -32,6 +31,19 @@ pub struct Builder {
     /// `ownerItem.conditionNormalized` when it has a condition.
     pub condition: Option<f32>,
     pub instance_data: Option<i32>,
+}
+
+/// port: BuildingBlock.ChangeSkin (colliders) — the old skin's colliders go, the current
+/// grade's `skinObject` colliders come at the entity's current pose.
+pub fn change_skin(world: &mut World, e: Entity) {
+    let (Some(p), Some(b)) = (
+        world.get::<Placed>(e).map(|p| p.construction.clone()),
+        world.get::<Block>(e).copied(),
+    ) else {
+        return;
+    };
+    crate::entity::colliders::remove_colliders(world, e);
+    add_skin_colliders(world, e, &p, b.grade, b.skin);
 }
 
 /// A block's colliders are its `ConstructionGrade.skinObject`'s (`BuildingBlock.ChangeSkin`).
@@ -96,6 +108,10 @@ pub fn spawn_construction(
         crate::math::Vec3::new(1.0, 1.0, 1.0),
     )?;
     let now = world.resource::<SimTime>().seconds();
+    let demolish_seconds = world
+        .resource::<crate::config::ServerConfig>()
+        .decay
+        .demolish_seconds as f32;
     let block = c.is_building_block.then(|| {
         let g = c.default_grade();
         Block {
@@ -119,7 +135,7 @@ pub fn spawn_construction(
         flags: fl,
         owner: b.userid,
         skin: b.item_skin,
-        stop_demolishable_at: demolishable.then_some(now + DEMOLISH_SECONDS),
+        stop_demolishable_at: demolishable.then_some(now + demolish_seconds),
         stop_rotatable_at: rotatable.then_some(now + ROTATE_SECONDS),
     });
     if let Some(bl) = block {
@@ -205,9 +221,5 @@ fn init_health(
         dead: false,
         last_notify_frame: 0,
     });
-    if let Some(mut r) = world.get_mut::<Restored>(e)
-        && let Some(bc) = r.0.base_combat.as_mut()
-    {
-        bc.health = health;
-    }
+    crate::combat::hurt::set_health(world, e, health);
 }

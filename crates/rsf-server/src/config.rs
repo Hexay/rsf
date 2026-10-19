@@ -67,6 +67,9 @@ pub struct ServerConfig {
     pub moderators: Vec<u64>,
     /// `server.stability` and the `stability.*` convars.
     pub stability: crate::stability::StabilityConvars,
+    /// `decay.upgrade_*`, `decay.build_twig_cost_multiplier`, `decayentity.demolish_seconds`,
+    /// `server.pve`.
+    pub decay: crate::building::convars::DecayConvars,
     /// `craft.instant` (false): an admin's crafts finish 1 s after they start.
     pub craft_instant: bool,
 }
@@ -100,6 +103,7 @@ impl ServerConfig {
             building: Some(PathBuf::from(DEFAULT_BUILDING)),
             moderators: Vec::new(),
             stability: Default::default(),
+            decay: Default::default(),
             craft_instant: false,
         }
     }
@@ -167,6 +171,9 @@ impl ServerConfig {
                 k if crate::stability::StabilityConvars::owns(k) => {
                     cfg.stability.set(k, &value).map_err(|e| bad(&e))?
                 }
+                k if crate::building::convars::DecayConvars::owns(k) => {
+                    cfg.decay.set(k, &value).map_err(|e| bad(&e))?
+                }
                 _ => return Err(format!("unknown setting {name}")),
             }
         }
@@ -183,7 +190,7 @@ impl ServerConfig {
 }
 
 /// ConsoleSystem accepts `1`/`0` as well as `true`/`false`.
-fn parse_bool(s: &str) -> Option<bool> {
+pub fn parse_bool(s: &str) -> Option<bool> {
     match s.to_ascii_lowercase().as_str() {
         "true" | "1" => Some(true),
         "false" | "0" => Some(false),
