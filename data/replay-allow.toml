@@ -53,7 +53,3 @@ reason = "animal animation RPCs; animals are not simulated"
 [[allow]]
 key = "rpc client_receiveaimdir(other)"
 reason = "the bear's aim direction (BaseNPC2); animals are not simulated"
-
-[[allow]]
-key = "console note.craft_*"
-reason = "crafting (ItemCrafter, craft.add) is M3"
