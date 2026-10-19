@@ -1,5 +1,9 @@
 //! Headless in-process tests: decoded packets in, outgoing packets asserted. See `harness`.
 
+mod craft;
+mod craft_bench;
+mod craft_data;
+mod craft_fixture;
 mod disconnect;
 mod gather;
 mod handshake;

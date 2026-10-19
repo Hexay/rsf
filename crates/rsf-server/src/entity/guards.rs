@@ -100,6 +100,12 @@ fn visible_from(world: &World, e: Entity, from: PVec3, target: PVec3, max: f32) 
     visible_ray(world, e, start, dir, VISIBLE_MASK, max.min(m + 0.2))
 }
 
+/// port: BaseEntity.IsVisible(Vector3,float) — to the centre, else to the closest bounds point.
+pub fn is_visible_from(world: &World, e: Entity, position: PVec3, max: f32) -> bool {
+    visible_from(world, e, position, center_point(world, e), max)
+        || visible_from(world, e, position, closest_point(world, e, position), max)
+}
+
 /// port: BaseEntity.CanSee — line of sight back from the entity, ignoring it.
 fn can_see(world: &World, e: Entity, from: PVec3, to: PVec3) -> bool {
     let me = world.get::<Networkable>(e).map(|n| owner(n.id));

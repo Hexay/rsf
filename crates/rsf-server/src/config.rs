@@ -59,6 +59,8 @@ pub struct ServerConfig {
     pub colliders: Option<PathBuf>,
     /// `rsf.moderators id,id,…`: SteamIDs with auth level 1 (vanilla's users.cfg `moderatorid`).
     pub moderators: Vec<u64>,
+    /// `craft.instant` (false): an admin's crafts finish 1 s after they start.
+    pub craft_instant: bool,
 }
 
 impl ServerConfig {
@@ -88,6 +90,7 @@ impl ServerConfig {
             truth: PathBuf::from("out/truth/25675327"),
             colliders: Some(PathBuf::from("out/physics/25675327/colliders.bin")),
             moderators: Vec::new(),
+            craft_instant: false,
         }
     }
 
@@ -144,6 +147,7 @@ impl ServerConfig {
                         .collect::<Result<_, _>>()
                         .map_err(|e| bad(&e))?
                 }
+                "craft.instant" => cfg.craft_instant = flag()?,
                 "rsf.colliders" => {
                     cfg.colliders = (!value.eq_ignore_ascii_case("none")).then(|| value.into())
                 }

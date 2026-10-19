@@ -1,0 +1,180 @@
+//! The timed half of `ItemCrafter`: `ServerUpdate` (run from `PlayerInventory.ServerUpdate`'s
+//! 0.1 s invoke) starts the queue's first task, then finishes it once its time is up.
+
+use bevy_ecs::prelude::*;
+
+use super::crafter::{CraftTask, ItemCrafter};
+use super::take::use_item;
+use super::workbench;
+use crate::config::ServerConfig;
+use crate::entity::bounds::eyes_position;
+use crate::entity::inventory::{PlayerInventory, create_item};
+use crate::entity::player::{Player, flags};
+use crate::entity::rpc::command;
+use crate::entity::{NetId, held, world_item};
+use crate::sim::SimTime;
+use crate::truth::ItemDefinitions;
+use crate::truth::blueprints::{Blueprint, Blueprints};
+
+/// `ItemOwnershipPhrases.CraftedPhrase.token`.
+pub const OWNERSHIP_CRAFTED: &str = "ownership.crafted";
+
+/// port: ItemCrafter.GetScaledDuration — one level above the blueprint's halves the time, two
+/// or more quarter it. No tutorial islands.
+pub fn scaled_duration(bp: &Blueprint, target_time: f32, workbench_level: f32) -> f32 {
+    let over = workbench_level - bp.workbench_level() as f32;
+    if over == 1.0 {
+        target_time * 0.5
+    } else if over >= 2.0 {
+        target_time * 0.25
+    } else {
+        target_time
+    }
+}
+
+/// `object.ToString()` of a float as `ConsoleSystem.BuildCommand` writes it: shortest round-trip.
+pub fn float_arg(v: f32) -> String {
+    format!("{v}")
+}
+
+/// port: ItemCrafter.ServerUpdate — a cancelled head is dropped with `note.craft_done uid 0`;
+/// an unstarted one starts (`note.craft_start uid duration amount`; an admin with
+/// `craft.instant` gets 1 s); a due one crafts one item and restarts or leaves. Workbench
+/// upgrades (`GetCraftSpeedMultiplier`) are not modelled: the multiplier is 1.
+pub fn server_update(world: &mut World, player: Entity) {
+    let Some(head) = world
+        .get::<ItemCrafter>(player)
+        .and_then(|c| c.queue.front().cloned())
+    else {
+        return;
+    };
+    if head.cancelled {
+        command(
+            world,
+            player,
+            "note.craft_done",
+            &[head.task_uid.to_string(), "0".into()],
+        );
+        with_crafter(world, player, |c| {
+            c.queue.pop_front();
+        });
+        return;
+    }
+    let level = workbench::current_craft_level(world, player);
+    let now = world.resource::<SimTime>().seconds();
+    if head.end_time > now {
+        return;
+    }
+    let Some(bp) = world.resource::<Blueprints>().get(head.itemid).cloned() else {
+        return;
+    };
+    if head.end_time == 0.0 {
+        let bench = workbench::cached_bench(world, player);
+        let time = world
+            .resource::<ItemDefinitions>()
+            .get(bp.itemid)
+            .map_or(bp.time, |d| bp.craft_time(d));
+        let duration = scaled_duration(&bp, time, level);
+        let instant = world.resource::<ServerConfig>().craft_instant
+            && world
+                .get::<Player>(player)
+                .is_some_and(|p| p.has(flags::IS_ADMIN));
+        let end = if instant { now + 1.0 } else { now + duration };
+        with_crafter(world, player, |c| {
+            if let Some(t) = c.queue.front_mut() {
+                t.workbench = bench;
+                t.end_time = end;
+            }
+        });
+        let args = [
+            head.task_uid.to_string(),
+            float_arg(duration),
+            head.amount.to_string(),
+        ];
+        command(world, player, "note.craft_start", &args);
+        return;
+    }
+    let mut task = head;
+    finish_crafting(world, player, &bp, &mut task);
+    with_crafter(world, player, |c| {
+        if task.amount <= 0 {
+            c.queue.pop_front();
+        } else if let Some(t) = c.queue.front_mut() {
+            *t = CraftTask {
+                end_time: 0.0,
+                ..task
+            };
+        }
+    });
+}
+
+fn with_crafter(world: &mut World, player: Entity, f: impl FnOnce(&mut ItemCrafter)) {
+    if let Some(mut c) = world.get_mut::<ItemCrafter>(player) {
+        f(&mut c);
+    }
+}
+
+/// port: ItemCrafter.FinishCrafting — one item of `amountToCreate` (with its held entity),
+/// `ownership.crafted`, the ingredients for one craft used from the taken items (vanilla's
+/// `UseItem(num)` with the full remainder, kept), `note.craft_done uid 1 remaining`, then
+/// `GiveItem` with `note.inv itemid amount`, or dropped with `+amount`/`-amount` toasts. No
+/// skins, bench upgrades, achievements or missions.
+fn finish_crafting(world: &mut World, player: Entity, bp: &Blueprint, task: &mut CraftTask) {
+    task.amount -= 1;
+    task.num_crafted += 1;
+    let defs = world.resource::<ItemDefinitions>();
+    let Some(short) = defs.get(bp.itemid).map(|d| d.shortname.clone()) else {
+        return;
+    };
+    let Some(mut item) = create_item(world, &short) else {
+        return;
+    };
+    item.amount = bp.amount_to_create;
+    let amount = item.amount;
+    if let Some((c, m)) = item.condition.as_mut()
+        && task.condition_scale != 1.0
+    {
+        *m *= task.condition_scale;
+        *c = *m;
+    }
+    if let Some(name) = world.get::<Player>(player).map(|p| p.name.clone()) {
+        item.set_ownership(&name, OWNERSHIP_CRAFTED);
+    }
+    for (ingredient, n) in bp.ingredients() {
+        let mut need = n;
+        for taken in task.taken.iter_mut() {
+            if taken.itemid == ingredient {
+                let used = taken.amount.min(need);
+                use_item(taken, need);
+                need -= used;
+            }
+            if need <= 0 {
+                break;
+            }
+        }
+    }
+    task.taken.retain(|i| i.amount != 0);
+    let args = [task.task_uid, 1, task.amount].map(|v| v.to_string());
+    command(world, player, "note.craft_done", &args);
+    give(world, player, item, amount);
+}
+
+/// port: PlayerInventory.GiveItem from FinishCrafting, with its toasts.
+fn give(world: &mut World, player: Entity, item: crate::item::Item, amount: i32) {
+    let (itemid, held_id) = (item.itemid, item.held_entity);
+    let rest = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
+        let mut inv = world.get_mut::<PlayerInventory>(player)?;
+        inv.containers.give(&defs, item, None).err()
+    });
+    let toast = |n: i32| [itemid.to_string(), n.to_string()];
+    command(world, player, "note.inv", &toast(amount));
+    match rest {
+        None if held_id != 0 => held::set_owner_player(world, NetId(held_id), player),
+        None => {}
+        Some(item) => {
+            command(world, player, "note.inv", &toast(-item.amount));
+            let at = eyes_position(world, player).into();
+            world_item::drop(world, item, at);
+        }
+    }
+}
