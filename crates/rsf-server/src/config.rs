@@ -59,6 +59,8 @@ pub struct ServerConfig {
     pub colliders: Option<PathBuf>,
     /// `rsf.moderators id,id,…`: SteamIDs with auth level 1 (vanilla's users.cfg `moderatorid`).
     pub moderators: Vec<u64>,
+    /// `server.stability` and the `stability.*` convars.
+    pub stability: crate::stability::StabilityConvars,
 }
 
 impl ServerConfig {
@@ -88,6 +90,7 @@ impl ServerConfig {
             truth: PathBuf::from("out/truth/25675327"),
             colliders: Some(PathBuf::from("out/physics/25675327/colliders.bin")),
             moderators: Vec::new(),
+            stability: Default::default(),
         }
     }
 
@@ -146,6 +149,9 @@ impl ServerConfig {
                 }
                 "rsf.colliders" => {
                     cfg.colliders = (!value.eq_ignore_ascii_case("none")).then(|| value.into())
+                }
+                k if crate::stability::StabilityConvars::owns(k) => {
+                    cfg.stability.set(k, &value).map_err(|e| bad(&e))?
                 }
                 _ => return Err(format!("unknown setting {name}")),
             }

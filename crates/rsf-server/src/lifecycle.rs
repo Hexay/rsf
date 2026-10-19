@@ -10,10 +10,13 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::gather::resource::server_init(world, e);
     crate::combat::hurt::server_init(world, e);
     crate::loot::server_init(world, e);
+    crate::stability::server_init(world, e);
 }
 
-/// Every restored entity, in net id order so RNG draws replay.
+/// Every restored entity, in net id order so RNG draws replay, under `isLoadingSave`; then the
+/// post-load entity links and stability supports (Bootstrap after SaveRestore.Load).
 pub fn init_restored(world: &mut World) {
+    world.insert_resource(crate::stability::LoadingSave);
     let mut es: Vec<(u64, Entity)> = world
         .query::<(Entity, &Networkable)>()
         .iter(world)
@@ -23,4 +26,6 @@ pub fn init_restored(world: &mut World) {
     for (_, e) in es {
         server_init(world, e);
     }
+    world.remove_resource::<crate::stability::LoadingSave>();
+    crate::stability::init_restored(world);
 }
