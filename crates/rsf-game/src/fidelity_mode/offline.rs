@@ -3,23 +3,21 @@
 //! last.
 
 use super::ready::Readiness;
+use super::shot::Grab;
 use super::sun::SunClock;
 use super::{Fidelity, day_of_year};
 use crate::convert;
 use crate::terrain::WorldMap;
 use bevy::prelude::*;
-use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured, save_to_disk};
 use fidelity::meta::Pose;
 use fidelity::scenes::Scene;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 #[derive(Resource, Default)]
 struct SceneLoop {
     index: usize,
     placed_at: Option<f32>,
-    /// Set by the screenshot observer once the file is written.
-    shot: Option<Arc<AtomicBool>>,
+    shot: Option<Grab>,
+    finished: bool,
 }
 
 pub fn add_offline_scenes(app: &mut App) {
@@ -61,8 +59,11 @@ fn run_offline_scenes(
     mut exit: MessageWriter<AppExit>,
 ) {
     let t = time.elapsed_secs();
-    if let Some(done) = &sl.shot {
-        if !done.load(Ordering::SeqCst) {
+    if sl.finished {
+        return;
+    }
+    if let Some(shot) = &mut sl.shot {
+        if !shot.poll(&mut commands, t) {
             return;
         }
         sl.shot = None;
@@ -76,7 +77,7 @@ fn run_offline_scenes(
             f.out.display()
         );
         exit.write(AppExit::Success);
-        sl.shot = Some(Arc::new(AtomicBool::new(false)));
+        sl.finished = true;
         return;
     };
     let Some(world) = world else { return };
@@ -105,17 +106,7 @@ fn run_offline_scenes(
     };
     f.write_frame_meta(&scene.name, Some(pose), Vec::new());
     let path = f.out.join(format!("{}.png", scene.name));
-    let done = Arc::new(AtomicBool::new(false));
-    sl.shot = Some(done.clone());
-    let mut save = save_to_disk(path.clone());
-    let name = scene.name.clone();
-    commands
-        .spawn(Screenshot::primary_window())
-        .observe(move |shot: On<ScreenshotCaptured>| {
-            save(shot);
-            println!("fidelity: {name} -> {}", path.display());
-            done.store(true, Ordering::SeqCst);
-        });
+    sl.shot = Some(Grab::send(&mut commands, path, t));
 }
 
 #[cfg(test)]

@@ -5,7 +5,7 @@
 
 use super::rules::{Filter, Rule};
 use crate::assets::AssetDb;
-use crate::material::srgb_to_linear;
+use crate::material::{base_color_multiplier, srgb_to_linear};
 use rsf_assets::object::{AssetRef, Value};
 use rsf_assets::serialized::CLASS_MONOBEHAVIOUR;
 use rsf_assets::typed::Material;
@@ -60,8 +60,9 @@ fn i(v: &Value<'_>, k: &str) -> i32 {
 
 /// FNV-1a: placements' runtime `baseSeed` is not serialized, so ours is the asset name's hash.
 fn name_seed(name: &str) -> u32 {
-    name.bytes()
-        .fold(0x811c_9dc5u32, |h, b| (h ^ b as u32).wrapping_mul(0x0100_0193))
+    name.bytes().fold(0x811c_9dc5u32, |h, b| {
+        (h ^ b as u32).wrapping_mul(0x0100_0193)
+    })
 }
 
 fn rule(v: &Value<'_>, name: &str) -> Option<Rule> {
@@ -93,11 +94,6 @@ fn resolve(db: AssetDb, from: SectionId, v: Option<&Value<'_>>) -> Option<Locate
     db.res.resolve(from, r).ok().flatten()
 }
 
-/// The pixel shader's `max(1.055 * c^(1/2.4) - 0.055, 0)` on `_BaseColor`.
-fn srgb_encode(c: f32) -> f32 {
-    (1.055 * c.max(0.0).powf(1.0 / 2.4) - 0.055).max(0.0)
-}
-
 fn lin(c: [f32; 4]) -> [f32; 3] {
     [c[0], c[1], c[2]].map(srgb_to_linear)
 }
@@ -105,7 +101,9 @@ fn lin(c: [f32; 4]) -> [f32; 3] {
 fn material_def(db: AssetDb, at: Located<'static>) -> Option<MaterialDef> {
     let m: Material = db.res.typed(at).ok()?;
     let sh = db.res.resolve(at.section, m.shader).ok()??;
-    let shader_name = shader::read(db.res.section(sh.section).ok()?, sh.object).ok()?.name;
+    let shader_name = shader::read(db.res.section(sh.section).ok()?, sh.object)
+        .ok()?
+        .name;
     let kind = if shader_name == "Core/Foliage" {
         Kind::Foliage
     } else {
@@ -121,9 +119,14 @@ fn material_def(db: AssetDb, at: Located<'static>) -> Option<MaterialDef> {
         Kind::Foliage => MaterialDef {
             name: m.name.to_string(),
             kind,
-            textures: [tex("_BaseColorMap"), tex("_NormalMap"), tex("_TranslucencyMap")],
-            // The shader gamma-encodes `_BaseColor` before multiplying (see GRASS.md).
-            tint: m.color("_BaseColor").map_or([1.0; 3], |c| [c[0], c[1], c[2]].map(srgb_encode)),
+            textures: [
+                tex("_BaseColorMap"),
+                tex("_NormalMap"),
+                tex("_TranslucencyMap"),
+            ],
+            tint: m
+                .color("_BaseColor")
+                .map_or([1.0; 3], |c| [c[0], c[1], c[2]].map(base_color_multiplier)),
             tint_range: keyword("_TINTENABLED_ON").then(|| {
                 let c = |k: &str| lin(m.color(k).unwrap_or([1.0; 4]));
                 (c("_TintColor1"), c("_TintColor2"))
@@ -138,7 +141,8 @@ fn material_def(db: AssetDb, at: Located<'static>) -> Option<MaterialDef> {
             shading: [
                 fl("_VertexOcclusionStrength", 0.0),
                 fl("_EdgeMaskContrast", 1.0),
-                m.color("_Translucency").map_or(0.0, |c| (c[0] + c[1] + c[2]) / 3.0),
+                m.color("_Translucency")
+                    .map_or(0.0, |c| (c[0] + c[1] + c[2]) / 3.0),
                 0.0,
             ],
             wind: [
@@ -158,7 +162,12 @@ fn material_def(db: AssetDb, at: Located<'static>) -> Option<MaterialDef> {
                 .then(|| fl("_BiomeLayer_TintSplatIndex", -1.0))
                 .filter(|&s| (0.0..8.0).contains(&s))
                 .map(|s| s as usize),
-            surface: [0.0, fl("_BumpScale", 1.0), fl("_Glossiness", 0.5), fl("_Metallic", 0.0)],
+            surface: [
+                0.0,
+                fl("_BumpScale", 1.0),
+                fl("_Glossiness", 0.5),
+                fl("_Metallic", 0.0),
+            ],
             shading: [0.0; 4],
             wind: [0.0; 4],
         },
@@ -179,12 +188,18 @@ pub fn read_placements(db: AssetDb) -> (Vec<PlacementDef>, Vec<MaterialDef>, Vec
     let Ok(s) = res.section(id) else {
         return (placements, materials, warnings);
     };
-    for o in s.sf.objects.iter().filter(|o| o.class_id == CLASS_MONOBEHAVIOUR) {
+    for o in
+        s.sf.objects
+            .iter()
+            .filter(|o| o.class_id == CLASS_MONOBEHAVIOUR)
+    {
         let at = Located {
             section: id,
             object: o,
         };
-        let Ok(Some(b)) = behaviour::behaviour(res, at) else { continue };
+        let Ok(Some(b)) = behaviour::behaviour(res, at) else {
+            continue;
+        };
         if b.script != "FoliageSpawn" {
             continue;
         }
@@ -194,8 +209,14 @@ pub fn read_placements(db: AssetDb) -> (Vec<PlacementDef>, Vec<MaterialDef>, Vec
         else {
             continue;
         };
-        let Ok(v) = behaviour::fields(res, p) else { continue };
-        let name = v.get("m_Name").and_then(Value::as_str).unwrap_or("?").to_string();
+        let Ok(v) = behaviour::fields(res, p) else {
+            continue;
+        };
+        let name = v
+            .get("m_Name")
+            .and_then(Value::as_str)
+            .unwrap_or("?")
+            .to_string();
         let meshes: Vec<Option<Located<'static>>> = ["mesh0", "mesh1", "mesh2"]
             .iter()
             .map(|k| resolve(db, p.section, v.get(k)))

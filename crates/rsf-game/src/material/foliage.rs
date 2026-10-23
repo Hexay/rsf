@@ -14,7 +14,9 @@ const TRANSMISSION_SCALE: f32 = 0.5;
 
 pub fn map(p: &mut Props<'_, '_, '_>) -> Surface {
     let mut s = Surface::new(Family::Foliage);
-    let [r, g, b, _] = p.color("_BaseColor").map(gamma_tint);
+    let [r, g, b, _] = p
+        .color("_BaseColor")
+        .map(|c| linear_to_srgb(base_color_multiplier(c)));
     s.tint = [r, g, b, 1.0];
     s.albedo = p.texture("_BaseColorMap", Role::Color);
     if let Some(t) = s.albedo {
@@ -31,8 +33,7 @@ pub fn map(p: &mut Props<'_, '_, '_>) -> Surface {
     s.vertex_alpha = VertexApply::Occlusion(p.float("_VertexOcclusionStrength"));
     let [r, g, b, _] = p.color("_Translucency");
     let translucency = [r, g, b].map(srgb_to_linear);
-    s.translucency =
-        (translucency.iter().sum::<f32>() / 3.0 * TRANSMISSION_SCALE).clamp(0.0, 1.0);
+    s.translucency = (translucency.iter().sum::<f32>() / 3.0 * TRANSMISSION_SCALE).clamp(0.0, 1.0);
     s.foliage = Some(Foliage {
         translucency,
         map: p.texture("_TranslucencyMap", Role::Color).map(|t| t.image),
@@ -46,11 +47,12 @@ pub fn map(p: &mut Props<'_, '_, '_>) -> Surface {
     s
 }
 
-/// The sRGB value whose linearisation is Unity's `LinearToGammaSpace(_BaseColor)`: the shader
-/// multiplies the albedo by the colour as authored (approximately), not by its linear upload.
-fn gamma_tint(c: f32) -> f32 {
-    let gamma = (1.055 * srgb_to_linear(c).max(0.0).powf(1.0 / 2.4) - 0.055).max(0.0);
-    linear_to_srgb(gamma)
+/// Linear albedo multiplier of Core/Foliage's serialized `_BaseColor`: the pixel shader applies
+/// `max(1.055 * u^(1/2.4) - 0.055, 0)` to the uniform `u`, and `u` is taken as the serialized
+/// value, not its linearisation (about 0.37 vs 0.11 on ground plants; calibrated on the tier-1
+/// captures, docs/client/GRASS.md). Shared by prefab foliage and the grass renderer.
+pub fn base_color_multiplier(c: f32) -> f32 {
+    (1.055 * c.max(0.0).powf(1.0 / 2.4) - 0.055).max(0.0)
 }
 
 fn linear_to_srgb(l: f32) -> f32 {
@@ -66,10 +68,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn gamma_tint_linearises_to_the_authored_colour() {
-        for c in [0.0, 0.02, 0.1, 0.5, 1.0] {
-            let authored = (1.055 * srgb_to_linear(c).powf(1.0 / 2.4) - 0.055).max(0.0);
-            assert!((srgb_to_linear(gamma_tint(c)) - authored).abs() < 1e-5, "{c}");
+    fn tint_linearises_to_the_shader_multiplier() {
+        for c in [0.0, 0.02, 0.113, 0.5, 1.0] {
+            let tint = linear_to_srgb(base_color_multiplier(c));
+            assert!(
+                (srgb_to_linear(tint) - base_color_multiplier(c)).abs() < 1e-5,
+                "{c}"
+            );
         }
+        assert!((base_color_multiplier(0.113) - 0.371).abs() < 0.002);
     }
 }

@@ -64,7 +64,9 @@ pub fn global(name: &str, width: u32, height: u32) -> Option<Vec<[f32; 4]>> {
 fn property(m: &Material<'_>, sh: &Shader, name: &str) -> Option<(Source, Vec<[f32; 4]>)> {
     let p = sh.prop(name);
     if let Some([r, g, b, a]) = m.color(name) {
-        let vals = if p.is_some_and(|p| p.kind == PropKind::Color) {
+        // Foliage `_BaseColor` is taken as uploaded unconverted: see rsf-game base_color_multiplier.
+        let raw = name == "_BaseColor" && sh.name.starts_with("Core/Foliage");
+        let vals = if !raw && p.is_some_and(|p| p.kind == PropKind::Color) {
             v(srgb_to_linear(r), srgb_to_linear(g), srgb_to_linear(b), a)
         } else {
             v(r, g, b, a)

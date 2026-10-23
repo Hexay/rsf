@@ -1,6 +1,6 @@
 //! Image-based light standing in for TOD's sky reflection probe: the CPU sky cubemap with a
-//! box-filtered mip chain as the specular map (roughness picks the mip), and a black diffuse map
-//! because Rust's indirect diffuse is the flat ambient (GlobalAmbientLight).
+//! box-filtered mip chain as the specular map (roughness picks the mip), and its most blurred
+//! level as the diffuse map, which Rust adds to the flat ambient (GlobalAmbientLight).
 
 use crate::sky::envmap::FACE;
 use bevy::asset::RenderAssetUsages;
@@ -64,26 +64,39 @@ fn half(src: &[f32], size: usize) -> Vec<f32> {
     out
 }
 
-/// Specular cubemap (all mips, layer-major) from `envmap::texels`.
-pub fn specular(texels: &[f32]) -> Image {
+/// Each face's box-filtered mip chain, largest first.
+fn chains(texels: &[f32]) -> Vec<Vec<Vec<f32>>> {
     let face_len = (FACE * FACE * 4) as usize;
-    let mips = FACE.trailing_zeros() + 1;
-    let mut out = Vec::new();
-    for face in texels.chunks_exact(face_len) {
-        let mut level = face.to_vec();
-        let mut size = FACE as usize;
-        out.extend_from_slice(&level);
-        while size > 1 {
-            level = half(&level, size);
-            size /= 2;
-            out.extend_from_slice(&level);
-        }
-    }
-    cube(FACE, mips, out)
+    texels
+        .chunks_exact(face_len)
+        .map(|face| {
+            let mut levels = vec![face.to_vec()];
+            let mut size = FACE as usize;
+            while size > 1 {
+                levels.push(half(&levels[levels.len() - 1], size));
+                size /= 2;
+            }
+            levels
+        })
+        .collect()
 }
 
-pub fn black() -> Image {
-    cube(1, 1, [0.0, 0.0, 0.0, 1.0].repeat(6))
+/// Specular cubemap (all mips, layer-major) from `envmap::texels`.
+pub fn specular(texels: &[f32]) -> Image {
+    let mips = FACE.trailing_zeros() + 1;
+    cube(FACE, mips, chains(texels).concat().concat())
+}
+
+/// Face size of the diffuse probe term: Unity's 128 px reflection probe at mip 6.
+const DIFFUSE_FACE: u32 = 2;
+
+/// The probe term of Rust's indirect diffuse: its deferred pixel shaders add the reflection
+/// probe's most blurred mip to the ambient SH before multiplying by albedo
+/// (`docs/client/SKY.md`).
+pub fn diffuse(texels: &[f32]) -> Image {
+    let mip = (FACE / DIFFUSE_FACE).trailing_zeros() as usize;
+    let faces: Vec<f32> = chains(texels).iter().flat_map(|c| c[mip].clone()).collect();
+    cube(DIFFUSE_FACE, 1, faces)
 }
 
 #[cfg(test)]
@@ -100,5 +113,7 @@ mod tests {
             Some((per_face * 6 * 8) as usize)
         );
         assert_eq!(f16_bits(1.0), 0x3c00);
+        let d = diffuse(&texels);
+        assert_eq!(d.data.as_ref().map(Vec::len), Some(2 * 2 * 6 * 8));
     }
 }

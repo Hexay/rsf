@@ -7,6 +7,7 @@ mod live;
 mod offline;
 pub mod perturb;
 mod ready;
+mod shot;
 pub mod sun;
 
 use crate::view::spawn_camera_and_lights;

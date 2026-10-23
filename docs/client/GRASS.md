@@ -62,7 +62,11 @@ up = `normalize(nx, 1, nz)`, X = `normalize(cross(up, (-cos θ, 0, sin θ)))`, Z
 
 - Albedo = `_BaseColorMap.rgb` times `_BaseColor` gamma-encoded in the shader (`cb0[299].yzw`,
   confirmed by the shader oracle, `out/oracle/FINDINGS.md`); rsf-game multiplies by
-  `encode(serialized _BaseColor)` (about 0.4 grey-olive), which matched the captures; alpha =
+  `encode(serialized _BaseColor)` (about 0.37 on ground plants), which matched the captures, in
+  grass and prefab foliage alike (`material::base_color_multiplier`). Unity's documented upload
+  (Color properties linearised, `_BaseColor` is `[HDR]` Color) would give the serialized value
+  (about 0.11): prefab ground plants used that until 2026-10-23 and rendered near black on
+  spawn_square (ΔE 15.9 → 12.6 with the switch). alpha =
   `saturate(map.a * edge)` clipped at `_OpacityMaskClip + 0.001`; edge = view-angle mask
   `saturate(|V·N| * 1.5 * (1 + 2c) - c) * 0.75 + 0.25`, c = `_EdgeMaskContrast`.
 - `_TintEnabled`: albedo and translucency times `lerp(_TintColor1, _TintColor2, h)`,
@@ -100,8 +104,8 @@ up = `normalize(nx, 1, nz)`, X = `normalize(cross(up, (-cos θ, 0, sin θ)))`, Z
 - `placementSeed` (`FoliagePlacement.baseSeed`) is set at runtime by IL2CPP code: ours is FNV-1a
   of the asset name, so which instances grow matches vanilla's rules, not its exact draws.
 - `_quality` (fade distance) and the LOD mesh distances are set by IL2CPP code; 50 m and LOD
-  steps at 30 % / 60 % of it are guesses. Whether Unity uploads `_BaseColor` as serialized or
-  linearised decides between a ~0.4 and ~0.12 multiplier; ours is the former.
+  steps at 30 % / 60 % of it are guesses. The `_BaseColor` upload (serialized vs linearised) is
+  calibrated, not read; see Shading.
 - Instances also grow on terrain under map prefabs (rock outcrops): vanilla's hole/placement mask
   source is runtime-built and not reproduced.
 - Wind zones and the displacement texture are not read: a fixed gentle sway. Translucency and the

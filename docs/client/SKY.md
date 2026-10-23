@@ -40,8 +40,12 @@ Never copy them into tracked files.
    material (MeshScale 0.5 of the 8 tan(MeshSize/2) quad, brightness MeshBrightness x weather x
    (1 - fogginess)).
 6. Lighting (`lighting`): sun = gamma_to_linear(colour x intensity) (lightsUseLinearIntensity off),
-   x pi for Bevy's Lambert; ambient = TOD's flat AmbientColor x ambient intensity (TOD Ambient mode
-   Color); reflections = the sky cubemap (no Mie/halo, as the Skybox material) as specular only.
+   x pi for Bevy's Lambert; indirect diffuse = TOD's flat AmbientColor x ambient intensity (TOD
+   Ambient mode Color, as `GlobalAmbientLight`) **plus** the sky probe's most blurred mip (2x2 per
+   face, as the environment map's diffuse map): Rust's deferred pixel shaders (Rust/Standard and
+   Core/Foliage DXBC, the `unity_SHA*` block) add `texCUBElod(probe, R or lerp(N, R), 5..6)` to the
+   SH before multiplying by albedo. Without that term shadowed and vertical surfaces (foliage,
+   walls) went near black. Reflections = the sky cubemap (no Mie/halo, as the Skybox material).
 7. Post (`rust_post.wgsl`, `lighting::grade`): auto exposure (histogram 50-95 %, -0.75..5 EV,
    compensation 1) measured by reading back our own frames and inverting the curve; post exposure
    +0.5 EV, white balance, LogC contrast, lift/gamma/gain, saturation, Hable "Custom" curve
@@ -52,7 +56,9 @@ Never copy them into tracked files.
 - `runtimeLightIntensity` / `runtimeAmbientMultiplier` are set by IL2CPP client code; the sun and
   ambient scales (`lighting::SUN_SCALE` 0.13, `AMBIENT_SCALE` 4) are calibrated against the
   tier-1 frames (2026-10-19, `out/fidelity/sky-a*`): with them the sky patches of beach_sea and
-  spawn_square land within about 15/255 of vanilla.
+  spawn_square land within about 15/255 of vanilla. Sky patches do not constrain the ambient;
+  after the probe term (2026-10-23) ambient 6 instead of 4 moved spawn_square only 0.03 EV, so 4
+  stays.
 - Grading order and the LUT path are inferred (pass shaders live in `RustClient_Data`, not read).
 - Biome weights of the post volumes (temperate only) and of climate fog: runtime code.
 - Not rendered: volumetric clouds (VolumeClouds, Clear_VClouds), the froxel biome/atmosphere fog,

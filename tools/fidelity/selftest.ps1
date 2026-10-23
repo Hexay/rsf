@@ -6,14 +6,16 @@ param(
     [string]$Out = "out/fidelity/selftest",
     [string]$Map = "out/m2/proceduralmap.1000.12345.289.map",
     [string]$Grey = "rock",
+    [string]$Target = $(if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { "target" }),
     [switch]$SkipRender
 )
 $ErrorActionPreference = "Stop"
 
+$env:CARGO_TARGET_DIR = $Target
 cargo build -p rsf-game -p fidelity --release -q
 if ($LASTEXITCODE) { exit 2 }
-$game = "target/release/rsf-game.exe"
-$fid = "target/release/fidelity.exe"
+$game = "$Target/release/rsf-game.exe"
+$fid = "$Target/release/fidelity.exe"
 
 $runs = [ordered]@{ base = ""; base2 = ""; fov = "fov=2"; cam = "cam=0.5"; exposure = "exposure=1.2"; grey = "grey=$Grey" }
 # Metrics that must fail per perturbation (any of them), and the kinds that must not.

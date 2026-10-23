@@ -132,8 +132,13 @@ different views (status FAIL, one miss, every number in the table replaced by "v
   surface), or the best scale/shift at the search bounds. Calibration on run1: different views
   NCC 0.07–0.08, margin 0.04–0.09; matching views NCC 0.35–0.46, margin 0.22–0.35.
 
-Parallax tiles count only with a distinct peak (margin 0.25) strictly inside their search window;
-water and sky otherwise produce boundary peaks that read as 50 px of parallax.
+Parallax tiles count only with a distinct peak (margin 0.25 over its ±48 px neighbourhood)
+strictly inside their search window (the global search range + 48 px); water and sky otherwise
+produce boundary peaks that read as 50 px of parallax. The global warp is fitted on the largest
+group of tiles that agree (RANSAC over tile shifts, `align_tiles.rs`): a camera offset moves
+near grass ten times more than the hill behind it, and fitting the whole frame let the
+high-contrast grass drag the shift to −80 px and bend the scale (the self-test's spawn_square
+camera row, scale 0.985).
 
 ## Scene files
 
@@ -185,14 +190,17 @@ rows passed (the perturbation was caught by its metric and by no forbidden kind)
 
 | Perturbation | Scene | Caught by | Key values |
 |---|---|---|---|
-| none (base2) | hill_slope, spawn_square | nothing fails | ΔE 0.00/0.00, SSIM 1.000, shift 0, scale 1.0000: pixel-identical |
-| FOV +2° | hill_slope | `scale_err` (+ ΔE, SSIM, edges) | scale 0.9670 -> FOV ≈ 76.86° (true 77) |
-| FOV +2° | spawn_square | `scale_err` | scale 0.9590 -> ≈ 77.33° |
-| camera +0.5 m right | hill_slope | `parallax_px`, `shift_px` | parallax 52 px, shift −2.3 px |
-| camera +0.5 m right | spawn_square | `parallax_px`, `shift_px` | parallax 48 px, shift −10.7 px |
-| exposure ×1.2 | hill_slope / spawn_square | `exposure_ev` (no geometry) | +0.12 / +0.17 EV, SSIM 0.998 |
-| `grey=rock` material | spawn_square | `de_p95` (no geometry) | ΔE p95 26.6; heatmap = the rocks only |
-| `grey=rock` material | hill_slope | `de_mean` (no geometry) | ΔE mean 0.78 (few rock pixels in view) |
+| none (base2) | hill_slope, spawn_square | nothing fails | ΔE 0.13/0.00 and 0.00/0.00, shift 0, scale 1.0000 |
+| FOV +2° | hill_slope / spawn_square | `scale_err` (no exposure) | scale 0.9650 / 0.9649 (true 0.967), shift 0.1 px |
+| camera +0.5 m right | hill_slope | `parallax_px`, `shift_px` | parallax 24 px, shift −1.6 px, scale 0.9999 |
+| camera +0.5 m right | spawn_square | `parallax_px`, `shift_px` | parallax 80 px (near plants), shift −9.5 px (hill), scale 0.9997 |
+| exposure ×1.2 | hill_slope / spawn_square | `exposure_ev` (no geometry) | SSIM 0.977 / 0.993 |
+| `grey=rock` material | hill_slope / spawn_square | `de_mean`, `de_p95` (no geometry) | ΔE p95 5.7 / 39.5 |
+
+Rerun 2026-10-23 (`selftest.ps1 -Target target-fix -Out out/fidelity/selftest-fix`). Before the
+tile-consensus fit the spawn_square camera row locked onto the near plants (shift −80 px) and
+failed `scale_err` (0.985), and the FOV rows read 0.950/0.959 (the scale scan ran at the
+whole-frame coarse shift, which sat on near content).
 
 Live check (same day): our server with `+rsf.director` (3 scenes) and rsf-game joined with
 `--fidelity`: Start, per scene weather broadcast, teleport, `server set view to yaw … pitch …`,

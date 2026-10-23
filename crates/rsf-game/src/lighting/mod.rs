@@ -140,7 +140,7 @@ fn apply_reflections(
     *last = Some(f.clone());
     let texels = envmap::texels(f);
     let specular = images.add(envlight::specular(&texels));
-    let diffuse = images.add(envlight::black());
+    let diffuse = images.add(envlight::diffuse(&texels));
     for cam in &cams {
         commands
             .entity(cam)

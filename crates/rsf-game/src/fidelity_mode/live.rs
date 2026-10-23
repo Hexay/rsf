@@ -4,12 +4,12 @@
 //! EnvSync clock, or the signalled scene's time when the server sends none.
 
 use super::ready::Readiness;
+use super::shot::Grab;
 use super::sun::SunClock;
 use super::{Fidelity, day_of_year};
 use crate::net::entities::EntityFeed;
 use crate::player::LocalPlayer;
 use bevy::prelude::*;
-use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use fidelity::meta::{PlayerPose, Pose};
 use fidelity::signal::{Event, SignalTail};
 
@@ -24,6 +24,9 @@ struct LiveCapture {
     /// (scene, shoot-by time, the server's poses at the signal).
     pending: Option<(String, f32, Vec<PlayerPose>)>,
     captured: usize,
+    grabs: Vec<Grab>,
+    /// The director said `done`; exit once every grab is saved.
+    ending: bool,
     done: bool,
 }
 
@@ -38,6 +41,8 @@ pub fn add_live_capture(app: &mut App) {
         next_poll: 0.0,
         pending: None,
         captured: 0,
+        grabs: Vec::new(),
+        ending: false,
         done: false,
     })
     .add_systems(Update, (follow_server_clock, capture_on_signal).chain());
@@ -73,6 +78,17 @@ fn capture_on_signal(
     if lc.done {
         return;
     }
+    lc.grabs.retain_mut(|g| !g.poll(&mut commands, t));
+    if lc.ending && lc.grabs.is_empty() {
+        println!(
+            "fidelity: director done, {} scenes written to {}",
+            lc.captured,
+            f.out.display()
+        );
+        lc.done = true;
+        exit.write(AppExit::Success);
+        return;
+    }
     if t >= lc.next_poll {
         lc.next_poll = t + POLL_SECONDS;
         for s in lc.tail.poll() {
@@ -93,16 +109,7 @@ fn capture_on_signal(
                     let by = t + (s.hold_ms as f32 / 1000.0 - HOLD_MARGIN).max(0.0);
                     lc.pending = Some((s.scene, by, s.poses));
                 }
-                Event::Done => {
-                    println!(
-                        "fidelity: director done, {} scenes written to {}",
-                        lc.captured,
-                        f.out.display()
-                    );
-                    lc.done = true;
-                    exit.write(AppExit::Success);
-                    return;
-                }
+                Event::Done => lc.ending = true,
             }
         }
     }
@@ -127,9 +134,7 @@ fn capture_on_signal(
     f.write_frame_meta(&scene, pose, server_poses);
     let path = f.out.join(format!("{scene}.png"));
     info!("fidelity: {scene} -> {} (pose {pose:?})", path.display());
-    commands
-        .spawn(Screenshot::primary_window())
-        .observe(save_to_disk(path));
+    lc.grabs.push(Grab::send(&mut commands, path, t));
     lc.pending = None;
     lc.captured += 1;
 }

@@ -2,11 +2,16 @@
 //! not brightness): a global similarity warp `ours(c + s·(p − c) + d) ≈ ref(p)` (c = centre) and
 //! per-tile residual shifts. Scale ≠ 1 means a FOV mismatch, a uniform shift a view-angle
 //! mismatch, tile shifts that disagree a camera-position mismatch (parallax).
+//!
+//! The warp is fitted on the tiles that agree with each other (`align_tiles::robust_fit`): when
+//! some tiles move differently (parallax), only the largest agreeing group sets scale and shift,
+//! and the others show up as parallax instead of bending the global fit.
 
+use crate::align_tiles::{TILE_RADIUS, Tile, measure_tiles, robust_fit};
 use crate::img::{Plane, half_mask};
 
 /// Pixel region `[x0, y0, x1, y1)`.
-type Region = [usize; 4];
+pub(crate) type Region = [usize; 4];
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Alignment {
@@ -25,28 +30,23 @@ pub struct Alignment {
     pub tiles: Vec<[f64; 6]>,
 }
 
-const TILE_COLS: usize = 4;
-const TILE_ROWS: usize = 3;
-/// A tile's peak must stand this far above its search neighbourhood's mean NCC.
-const TILE_MIN_MARGIN: f64 = 0.25;
-/// Tile search radius at quarter resolution (±48 px at full).
-const TILE_RADIUS: i32 = 12;
-
-struct Level {
-    a: Plane,
-    b: Plane,
-    mask: Vec<bool>,
+pub(crate) struct Level {
+    pub a: Plane,
+    pub b: Plane,
+    pub mask: Vec<bool>,
 }
 
 /// Gradient NCC of `a` against `b` warped by (scale, shift) about the centre, over `region`.
-fn ncc(l: &Level, s: f64, d: [f64; 2], r: Region) -> f64 {
+pub(crate) fn ncc(l: &Level, s: f64, d: [f64; 2], r: Region) -> f64 {
     let (cx, cy) = (l.a.w as f64 / 2.0, l.a.h as f64 / 2.0);
-    let (mut sa, mut sb, mut saa, mut sbb, mut sab, mut n) = (0.0, 0.0, 0.0, 0.0, 0.0, 0usize);
+    let (mut sa, mut sb, mut saa, mut sbb, mut sab) = (0.0, 0.0, 0.0, 0.0, 0.0);
+    let (mut n, mut candidates) = (0usize, 0usize);
     for y in r[1]..r[3] {
         for x in r[0]..r[2] {
             if !l.mask[y * l.a.w + x] {
                 continue;
             }
+            candidates += 1;
             let bx = cx + s * (x as f64 - cx) + d[0];
             let by = cy + s * (y as f64 - cy) + d[1];
             if bx < 0.0 || by < 0.0 || bx > (l.b.w - 1) as f64 || by > (l.b.h - 1) as f64 {
@@ -64,8 +64,7 @@ fn ncc(l: &Level, s: f64, d: [f64; 2], r: Region) -> f64 {
             n += 1;
         }
     }
-    let area = (r[2] - r[0]) * (r[3] - r[1]);
-    if n * 4 < area || n < 16 {
+    if n * 4 < candidates || n < 16 {
         return -1.0;
     }
     let nf = n as f64;
@@ -118,6 +117,23 @@ fn full(l: &Level) -> Region {
     [0, 0, l.a.w, l.a.h]
 }
 
+/// `l`'s mask limited to the kept tiles (`tiles` are in pixels of a level `factor` times smaller).
+fn keep_tiles(l: &Level, tiles: &[Tile], keep: &[bool], factor: usize) -> Level {
+    let mut mask = vec![false; l.mask.len()];
+    for (t, _) in tiles.iter().zip(keep).filter(|(_, k)| **k) {
+        for y in t.r[1] * factor..(t.r[3] * factor).min(l.a.h) {
+            for x in t.r[0] * factor..(t.r[2] * factor).min(l.a.w) {
+                mask[y * l.a.w + x] = l.mask[y * l.a.w + x];
+            }
+        }
+    }
+    Level {
+        a: l.a.clone(),
+        b: l.b.clone(),
+        mask,
+    }
+}
+
 /// Aligns `ours` gradient magnitude to `reference`'s (same size; mask true = compared).
 pub fn align(reference: &Plane, ours: &Plane, mask: &[bool]) -> Alignment {
     let l0 = Level {
@@ -134,8 +150,31 @@ pub fn align(reference: &Plane, ours: &Plane, mask: &[bool]) -> Alignment {
     let l2 = half(&l1);
     let r2 = (l2.a.w / 16).max(4) as i32;
     let (d2, peak2, mean2) = search_shift(&l2, 1.0, [0.0, 0.0], r2, full(&l2));
-    let mut d1 = [d2[0] * 2.0, d2[1] * 2.0];
-    let mut s = 1.0;
+    let wide = r2 + TILE_RADIUS;
+    let c2 = [l2.a.w as f64 / 2.0, l2.a.h as f64 / 2.0];
+    let pre = measure_tiles(&l2, 1.0, d2, wide);
+    // The tile fit seeds the warp (the whole-frame coarse peak can sit on near content); only
+    // tiles disagreeing with the majority narrow the pixels it is refined on.
+    let (l1, l0, mut d1, mut s) = match robust_fit(&pre, c2) {
+        Some(f) => {
+            let outliers = f
+                .inliers
+                .iter()
+                .zip(&pre)
+                .any(|(i, t)| !i && t.shift.is_some());
+            let seed = ([f.d[0] * 2.0, f.d[1] * 2.0], 1.0 + f.k);
+            if outliers {
+                let (k1, k0) = (
+                    keep_tiles(&l1, &pre, &f.inliers, 2),
+                    keep_tiles(&l0, &pre, &f.inliers, 4),
+                );
+                (k1, k0, seed.0, seed.1)
+            } else {
+                (l1, l0, seed.0, seed.1)
+            }
+        }
+        None => (l1, l0, [d2[0] * 2.0, d2[1] * 2.0], 1.0),
+    };
     for (lo, hi, step) in [(0.92, 1.08, 0.004), (-0.004, 0.004, 0.001)] {
         let (lo, hi) = if step < 0.002 {
             (s + lo, s + hi)
@@ -167,7 +206,7 @@ pub fn align(reference: &Plane, ours: &Plane, mask: &[bool]) -> Alignment {
         d0[0] + parabola(at(-1.0, 0.0), best, at(1.0, 0.0), 1.0),
         d0[1] + parabola(at(0.0, -1.0), best, at(0.0, 1.0), 1.0),
     ];
-    let (tiles, parallax_px) = tile_shifts(&l2, s, [shift[0] / 4.0, shift[1] / 4.0]);
+    let (tiles, parallax_px) = tile_residuals(&l2, s, [shift[0] / 4.0, shift[1] / 4.0], wide);
     Alignment {
         shift,
         scale: s,
@@ -178,47 +217,22 @@ pub fn align(reference: &Plane, ours: &Plane, mask: &[bool]) -> Alignment {
     }
 }
 
-/// Residual shift per tile at quarter resolution (±12 px there, ±48 at full); a tile counts
-/// when it has texture and a clear peak.
-fn tile_shifts(l: &Level, s: f64, d: [f64; 2]) -> (Vec<[f64; 6]>, f64) {
-    let (tw, th) = (l.a.w / TILE_COLS, l.a.h / TILE_ROWS);
-    let energy = |r: Region| {
-        let mut sum = 0.0;
-        for y in r[1]..r[3] {
-            for x in r[0]..r[2] {
-                sum += f64::from(l.a.at(x, y));
-            }
-        }
-        sum / ((r[2] - r[0]) * (r[3] - r[1])).max(1) as f64
-    };
-    let global = energy(full(l));
-    let mut tiles = Vec::new();
+/// Every tile's residual shift against the final warp (searched at quarter resolution within
+/// `wide` of it), as full-resolution `[x0, y0, x1, y1, dx, dy]`, and the largest.
+fn tile_residuals(l: &Level, s: f64, d: [f64; 2], wide: i32) -> (Vec<[f64; 6]>, f64) {
     let mut worst: f64 = 0.0;
-    for ty in 0..TILE_ROWS {
-        for tx in 0..TILE_COLS {
-            let r = [tx * tw, ty * th, (tx + 1) * tw, (ty + 1) * th];
-            let (td, peak, mean) = search_shift(l, s, d, TILE_RADIUS, r);
-            // Water, sky and other unstable texture give flat surfaces with arbitrary peaks; a
-            // best shift on the search boundary is the edge of such a surface, not a match.
-            let interior = (td[0] - d[0]).abs() < f64::from(TILE_RADIUS)
-                && (td[1] - d[1]).abs() < f64::from(TILE_RADIUS);
-            let ok = interior
-                && energy(r) > 0.25 * global
-                && peak > 0.3
-                && peak - mean > TILE_MIN_MARGIN;
-            let res = [(td[0] - d[0]) * 4.0, (td[1] - d[1]) * 4.0];
-            let px = |v: usize| (v * 4) as f64;
-            let (dx, dy) = if ok {
-                (res[0], res[1])
-            } else {
-                (f64::NAN, f64::NAN)
-            };
-            tiles.push([px(r[0]), px(r[1]), px(r[2]), px(r[3]), dx, dy]);
-            if ok {
+    let px = |v: usize| (v * 4) as f64;
+    let tiles = measure_tiles(l, s, d, wide)
+        .iter()
+        .map(|t| {
+            let (dx, dy) = t.shift.map_or((f64::NAN, f64::NAN), |td| {
+                let res = [(td[0] - d[0]) * 4.0, (td[1] - d[1]) * 4.0];
                 worst = worst.max(res[0].hypot(res[1]));
-            }
-        }
-    }
+                (res[0], res[1])
+            });
+            [px(t.r[0]), px(t.r[1]), px(t.r[2]), px(t.r[3]), dx, dy]
+        })
+        .collect();
     (tiles, worst)
 }
 
@@ -239,57 +253,5 @@ pub fn implied_fov_deg(scale: f64, vfov_deg: f64) -> f64 {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A smooth, aperiodic test pattern; `zoom` scales it about the centre, `off` shifts it.
-    fn scene(w: usize, h: usize, zoom: f64, off: [f64; 2]) -> Plane {
-        let mut p = Plane::new(w, h);
-        let (cx, cy) = (w as f64 / 2.0, h as f64 / 2.0);
-        for y in 0..h {
-            for x in 0..w {
-                let u = (x as f64 - cx - off[0]) / zoom;
-                let v = (y as f64 - cy - off[1]) / zoom;
-                let f = (u * 0.21).sin() * (v * 0.13).cos()
-                    + (u * 0.05 + v * 0.07).sin()
-                    + ((u * u + v * v).sqrt() * 0.11).sin();
-                p.v[y * w + x] = f as f32;
-            }
-        }
-        crate::edges::sobel(&p)
-    }
-
-    #[test]
-    fn recovers_shift_and_scale() {
-        let (w, h) = (192, 128);
-        let mask = vec![true; w * h];
-        let a = scene(w, h, 1.0, [0.0, 0.0]);
-        let same = align(&a, &a, &mask);
-        assert!(
-            same.shift[0].abs() < 0.2 && same.shift[1].abs() < 0.2,
-            "{same:?}"
-        );
-        assert!(
-            (same.scale - 1.0).abs() < 0.002 && same.parallax_px < 1.0,
-            "{same:?}"
-        );
-        let moved = align(&a, &scene(w, h, 1.0, [6.0, -3.0]), &mask);
-        assert!(
-            (moved.shift[0] - 6.0).abs() < 0.6 && (moved.shift[1] + 3.0).abs() < 0.6,
-            "{moved:?}"
-        );
-        let zoomed = align(&a, &scene(w, h, 1.04, [0.0, 0.0]), &mask);
-        assert!((zoomed.scale - 1.04).abs() < 0.006, "{zoomed:?}");
-    }
-
-    #[test]
-    fn angle_conversions() {
-        let (yaw, pitch) = view_error_deg([0.0, 0.0], 720, 75.0);
-        assert_eq!((yaw, pitch), (0.0, 0.0));
-        let f = 360.0 / (37.5f64).to_radians().tan();
-        let (yaw, _) = view_error_deg([f * 1f64.to_radians().tan(), 0.0], 720, 75.0);
-        assert!((yaw + 1.0).abs() < 1e-9, "content right = ours turned left");
-        let tan_ratio = (38.5f64.to_radians().tan()) / (37.5f64.to_radians().tan());
-        assert!((implied_fov_deg(1.0 / tan_ratio, 75.0) - 77.0).abs() < 1e-9);
-    }
-}
+#[path = "align_tests.rs"]
+mod tests;

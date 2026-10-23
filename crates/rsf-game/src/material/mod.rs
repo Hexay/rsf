@@ -16,6 +16,7 @@ mod state;
 pub mod surface;
 pub mod vertex;
 
+pub use foliage::base_color_multiplier;
 pub use standard::srgb_to_linear;
 
 use bevy::asset::{AssetHandleProvider, Handle};

@@ -13,6 +13,8 @@ pub mod signal;
 #[cfg(feature = "compare")]
 pub mod align;
 #[cfg(feature = "compare")]
+mod align_tiles;
+#[cfg(feature = "compare")]
 pub mod allow;
 #[cfg(feature = "compare")]
 pub mod color;
