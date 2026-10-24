@@ -89,8 +89,8 @@ tasks:
     cmds: ['cargo run -q -p replay -- out/corpus/2026-10-19-vanilla-gather-realclient/tap.jsonl --out out/replay/gather --map out/m2/proceduralmap.1000.12345.289.map --save out/m2/proceduralmap.1000.12345.289.sav --truth out/truth/25675327 --names out/truth/25675327/stringpool.json --colliders out/physics/25675327/colliders.bin --server "+rsf.building out/building/25675327/placement.json" {{.CLI_ARGS}}']
 
   replay:new:
-    desc: 'replay a 26139947 corpus session on the default data, e.g. task replay:new N=2 -- --life all (background)'
-    cmds: ['cargo run -q -p replay -- out/corpus/2026-10-24-vanilla-build-realclient-{{.N}}/tap.jsonl --out out/replay/b26139947-{{.N}} {{.CLI_ARGS}}']
+    desc: 'replay a 26139947 corpus session on the default data, e.g. task replay:new N=2 MODS=76561199362959075 -- --life all (background; MODS = the session''s moderators, see docs/corpus/CORPUS.md)'
+    cmds: ['cargo run -q -p replay -- out/corpus/2026-10-24-vanilla-build-realclient-{{.N}}/tap.jsonl --out out/replay/b26139947-{{.N}} {{if .MODS}}--server "+rsf.moderators {{.MODS}}"{{end}} {{.CLI_ARGS}}']
 
   capcheck:real:
     desc: capcheck both real-client captures (vanilla and ours)
