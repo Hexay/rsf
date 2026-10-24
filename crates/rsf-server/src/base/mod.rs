@@ -10,6 +10,7 @@ pub mod defs;
 pub mod deployer;
 pub mod door;
 pub mod flags;
+pub mod heat;
 pub mod key_lock;
 pub mod lock;
 pub mod oven;
@@ -72,6 +73,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         world.entity_mut(e).insert(door::DoorState::default());
     }
     let restored = world.get_resource::<crate::stability::LoadingSave>().is_some();
+    heat::attach(world, e);
     oven::server_init(world, e, restored);
     bag::server_init(world, e);
 }
@@ -84,6 +86,7 @@ pub fn on_placed(world: &mut World, e: Entity, player: Entity) {
 /// `OnFlagsChanged` of base-life entities.
 pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
     door::on_flags_changed(world, e, old, new);
+    heat::sync(world, e);
 }
 
 /// Per frame (Inbound): door animations, code-lock lockouts, the oven cook queue.

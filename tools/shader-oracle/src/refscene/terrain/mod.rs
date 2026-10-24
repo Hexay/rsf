@@ -48,6 +48,7 @@ pub fn setup<'a>(
     for (name, v) in &cfg.globals {
         globals.set(name, vec![*v]);
     }
+    layer_globals(res, &cfg, globals)?;
     let size = map.world.size as f32;
     let (pos, sz) = ([-size * 0.5, -500.0, -size * 0.5, 0.0], [size, 1000.0, size, 0.0]);
     let rcp = [1.0 / sz[0], 1.0 / sz[1], 1.0 / sz[2], 0.0];
@@ -96,6 +97,27 @@ pub fn setup<'a>(
             t.elapsed().as_secs_f64()
         ),
     }))
+}
+
+/// The terrain material's per-layer blend and specular values as globals, so Terrain Blend's
+/// terrain meld reads them (its materials carry none). Assumed, not traced: the client's terrain
+/// code names Factor/Falloff/SmoothnessMult/SpecularReflectivity per layer (no Metallic), and
+/// vanilla frames reject a meld without them. docs/client/FIDELITY.md § Error attribution.
+fn layer_globals<'a>(
+    res: &'a Resolver<'a>,
+    cfg: &config::TerrainConfig<'_>,
+    globals: &mut SceneGlobals,
+) -> Res<()> {
+    let m = crate::assets::material(res, cfg.material.section, cfg.material.object.path_id)?.material;
+    for i in 0..8 {
+        for p in ["Factor", "Falloff", "Smoothness", "SpecularReflectivity"] {
+            let name = format!("_Layer{i}_{p}");
+            if let Some(f) = m.float(&name) {
+                globals.set(&name, vec![[f, 0.0, 0.0, 0.0]]);
+            }
+        }
+    }
+    Ok(())
 }
 
 impl Terrain {

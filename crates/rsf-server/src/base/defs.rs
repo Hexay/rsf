@@ -20,11 +20,32 @@ pub struct SlotDeployable {
     pub place_effect: Option<String>,
 }
 
+/// A fire's `TriggerTemperature` / `TriggerComfort` children (root-space position; toggled
+/// with `Flags.On` by the prefab's `EntityFlag_Toggle`).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Heat {
+    /// (Temperature, triggerSize, minSize, position).
+    pub temperature: Option<(f32, f32, f32, [f32; 3])>,
+    /// (triggerSize, baseComfort, minComfortRange, position).
+    pub comfort: Option<(f32, f32, f32, [f32; 3])>,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct BaseDefs {
     /// By lowercase prefab path.
     pub deployables: HashMap<String, SlotDeployable>,
     pub blueprints: Vec<Blueprint>,
+    /// By lowercase prefab path.
+    pub heat: HashMap<String, Heat>,
+}
+
+fn num(v: &Json) -> f32 {
+    v.as_f64().unwrap_or(0.0) as f32
+}
+
+fn pos(b: &Json) -> [f32; 3] {
+    let p = |i: usize| num(&b["pos"][i]);
+    [p(0), p(1), p(2)]
 }
 
 fn int(v: &Json) -> i64 {
@@ -72,6 +93,22 @@ impl BaseDefs {
                             .map(str::to_owned),
                     },
                 );
+            }
+            let any = |t: &str| {
+                p["behaviours"].as_array().into_iter().flatten().find(|b| b["type"] == t)
+            };
+            let heat = Heat {
+                temperature: any("TriggerTemperature").map(|b| {
+                    let f = &b["fields"];
+                    (num(&f["Temperature"]), num(&f["triggerSize"]), num(&f["minSize"]), pos(b))
+                }),
+                comfort: any("TriggerComfort").map(|b| {
+                    let f = &b["fields"];
+                    (num(&f["triggerSize"]), num(&f["baseComfort"]), num(&f["minComfortRange"]), pos(b))
+                }),
+            };
+            if heat != Heat::default() {
+                out.heat.insert(path.clone(), heat);
             }
             if let (Some(def), Some(bp)) = (of("ItemDefinition"), of("ItemBlueprint")) {
                 out.blueprints.push(blueprint(def, bp, items));

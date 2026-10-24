@@ -173,7 +173,8 @@ fn give(world: &mut World, player: Entity, item: crate::item::Item, amount: i32)
         Some(item) => {
             command(world, player, "note.inv", &toast(-item.amount));
             let at = eyes_position(world, player).into();
-            world_item::drop(world, item, at);
+            let v = crate::item_physics::velocity::player_drop(world, player);
+            world_item::drop_moving(world, item, at, v);
         }
     }
 }

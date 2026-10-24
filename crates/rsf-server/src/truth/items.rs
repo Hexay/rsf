@@ -58,6 +58,8 @@ pub struct ItemDefinition {
     pub display_name: String,
     /// The eat action (`truth::consume`).
     pub consume: Option<Box<super::consume::ConsumeDef>>,
+    /// `ItemModConsumable.effects` (medical tools apply them).
+    pub consumable: Option<Vec<super::consume::ConsumableEffect>>,
     /// `ItemModProjectile` + its projectile prefab (`truth::projectile`).
     pub ammo: Option<Box<super::projectile::AmmoDef>>,
     /// `ItemModCookable` / `ItemModBurnable` (`truth::base_items`).
@@ -175,6 +177,7 @@ impl ItemDefinitions {
                     .and_then(|c| c.get("TotalSpoilTimeHours")?.as_f64())
                     .map(|h| h as f32),
                 consume: super::consume::parse(&r.components).map(Box::new),
+                consumable: super::consume::consumable_effects(&r.components),
                 ammo: super::projectile::ammo(&r.components, &r.projectile).map(Box::new),
                 base: super::base_items::parse(&r.components).map(Box::new),
                 stackable: r.stackable,

@@ -43,8 +43,7 @@ pub fn console_respawn(world: &mut World, player: Entity) {
 }
 
 /// port: BasePlayer.RespawnAt (the damage part) — Wounded / Incapacitated cleared, `StopWounded`,
-/// `ResetWoundingVars`, `metabolism.Reset` + full snapshot (once the player has one), and the
-/// new life's `timeBorn`.
+/// `ResetWoundingVars`, `metabolism.Reset` + full snapshot, and the new life's `timeBorn`.
 pub fn on_respawn_at(world: &mut World, e: Entity) {
     if let Some(mut p) = world.get_mut::<Player>(e) {
         p.set(wounded::WOUNDED, false);
@@ -54,9 +53,7 @@ pub fn on_respawn_at(world: &mut World, e: Entity) {
     if world.get::<CombatState>(e).is_some() {
         wounded::reset_wounding_vars(world, e);
     }
-    if world.get::<metabolism::Metabolism>(e).is_some() {
-        metabolism::reset(world, e);
-    }
+    metabolism::reset(world, e);
     let now = world.resource::<SimTime>().seconds();
     if let Some(mut p) = world.get_mut::<Player>(e)
         && let Some(s) = p.life_story.as_mut()

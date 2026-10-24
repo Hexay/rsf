@@ -200,7 +200,8 @@ fn refund_item(world: &mut World, player: Entity, item: Item) {
     if let Some(item) = rest {
         let (itemid, amount) = (item.itemid, item.amount);
         let at = eyes_position(world, player).into();
-        world_item::drop(world, item, at);
+        let v = crate::item_physics::velocity::player_drop(world, player);
+        world_item::drop_moving(world, item, at, v);
         let args = [itemid.to_string(), (-amount).to_string()];
         command(world, player, "note.inv", &args);
     }

@@ -1,0 +1,109 @@
+//! Dropped items fall and settle. Vanilla gives a `DroppedItem` a Rigidbody (drag 0.1,
+//! continuous speculative collisions, `sleepThreshold` 0.05); we have no rigid-body sim, so each
+//! [`ItemBody`] is a sphere integrated at a fixed step over rsf-physics sweeps (`integrate`) until
+//! it rests, then dropped from the sim. Nothing is networked while it moves: vanilla's captures
+//! carry only the spawn snapshot of a falling item. Deviation and tuning:
+//! docs/server/METABOLISM.md § Dropped items.
+
+pub mod integrate;
+pub mod velocity;
+
+use bevy_ecs::prelude::*;
+use rsf_physics::{QueryFilter, Vec3 as PVec3};
+
+use crate::entity::Transform;
+use crate::physics::Physics;
+use crate::sim::SimTime;
+use crate::world::WorldInfo;
+
+/// A moving world item (removed once asleep).
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct ItemBody {
+    pub velocity: PVec3,
+    pub radius: f32,
+    /// `Rigidbody.drag` (`DroppedItem.AIR_DRAG`).
+    pub drag: f32,
+    /// Seconds in contact below the sleep energy.
+    pub resting: f32,
+}
+
+/// Unity's default `Time.fixedDeltaTime`.
+pub const FIXED_DT: f32 = 0.02;
+/// `DroppedItem.SetupRigidbody`'s `sleepThreshold`: `Max(0.05, physics.sleepthreshold 0.01)`,
+/// a mass-normalised kinetic energy.
+const SLEEP_ENERGY: f32 = 0.05;
+/// PhysX's wake counter: below the threshold this long, a body sleeps.
+const SLEEP_AFTER: f32 = 0.4;
+/// The mask `DroppedItem.SettleOnGround` traces: Default, Deployed, Vehicle World, World,
+/// Construction, Terrain, Vehicle Large, Tree.
+pub const MASK: i32 = 1_218_511_105;
+/// `generic_world.prefab`'s bounds extent: the sphere standing in for the world model.
+pub const ITEM_RADIUS: f32 = 0.1;
+/// `DroppedItem.AIR_DRAG`.
+pub const AIR_DRAG: f32 = 0.1;
+/// At most this many fixed steps per frame; a longer stall skips ahead.
+const MAX_STEPS: u32 = 50;
+
+/// The fixed time simulated so far.
+#[derive(Resource, Debug, Default, Clone, Copy)]
+pub struct PhysicsClock(pub f32);
+
+/// `SetVelocity` on a new world item: it falls from its transform.
+pub fn launch(world: &mut World, e: Entity, velocity: PVec3) {
+    world.entity_mut(e).insert(ItemBody {
+        velocity,
+        radius: ITEM_RADIUS,
+        drag: AIR_DRAG,
+        resting: 0.0,
+    });
+}
+
+/// Runs the fixed steps due by now (Inbound, every loop).
+pub fn step_bodies(world: &mut World) {
+    let now = world.resource::<SimTime>().seconds();
+    let mut done = world.get_resource_or_init::<PhysicsClock>().0;
+    let mut steps = 0;
+    while done + FIXED_DT <= now && steps < MAX_STEPS {
+        simulate(world);
+        done += FIXED_DT;
+        steps += 1;
+    }
+    if steps == MAX_STEPS {
+        done = now;
+    }
+    world.resource_mut::<PhysicsClock>().0 = done;
+}
+
+fn simulate(world: &mut World) {
+    let physics = world.resource::<Physics>().clone();
+    let filter = QueryFilter::mask(MASK);
+    let mut asleep = Vec::new();
+    world.resource_scope(|world, info: Mut<WorldInfo>| {
+        let floor = |x: f32, z: f32| info.height.height(x, z);
+        let mut q = world.query::<(Entity, &mut ItemBody, &mut Transform)>();
+        for (e, mut b, mut tf) in q.iter_mut(world) {
+            let mut body = integrate::Body {
+                position: tf.position.into(),
+                velocity: b.velocity,
+                radius: b.radius,
+                drag: b.drag,
+            };
+            let step = integrate::step(&physics.world, &filter, floor, &mut body, FIXED_DT);
+            tf.position = body.position.into();
+            b.velocity = body.velocity;
+            let v = body.velocity;
+            let energy = 0.5 * (v.x * v.x + v.y * v.y + v.z * v.z);
+            if step.contact.is_some() && energy < SLEEP_ENERGY {
+                b.resting += FIXED_DT;
+            } else {
+                b.resting = 0.0;
+            }
+            if b.resting >= SLEEP_AFTER {
+                asleep.push(e);
+            }
+        }
+    });
+    for e in asleep {
+        world.entity_mut(e).remove::<ItemBody>();
+    }
+}

@@ -8,7 +8,7 @@ use crate::json::Cx;
 use crate::walk::walk;
 
 /// Each path in `list` (comma-separated, lowercase asset paths): `{path, behaviours: [{node,
-/// type, fields}]}`; a path not in the bundles is listed under `missing`.
+/// pos, scale (root space), type, fields}]}`; a path not in the bundles is listed under `missing`.
 pub fn run(cx: &Cx<'_, '_>, list: &str) -> Json {
     let mut prefabs = Vec::new();
     let mut missing = Vec::new();
@@ -25,7 +25,8 @@ pub fn run(cx: &Cx<'_, '_>, list: &str) -> Json {
         let mut out = Vec::new();
         for (i, n) in nodes.iter().enumerate() {
             for (ty, at) in &n.behaviours {
-                out.push(json!({ "node": i, "type": ty, "fields": fields(cx, *at) }));
+                out.push(json!({ "node": i, "pos": n.pose.pos, "scale": n.pose.scale,
+                                 "type": ty, "fields": fields(cx, *at) }));
             }
         }
         prefabs.push(json!({ "path": path, "behaviours": out }));

@@ -92,7 +92,13 @@ fn a_campfire_cooks_chicken_on_its_startup_wood() {
     let ps = rpc(&mut b, id, RPC_OPEN_LOOT, Vec::new());
     let uid = last_loot(&ps, &b).unwrap().containers[0].uid.0;
     move_item(&mut b, 1, chicken, uid, -1, 1);
+    let heat = |b: &Builder| {
+        let e = super::privilege::entity(b, id).unwrap();
+        *b.h.sim.world().get::<crate::metabolism::environment::TemperatureTrigger>(e).unwrap()
+    };
+    assert_eq!((heat(&b).temperature, heat(&b).trigger_size, heat(&b).on), (45.0, 2.5, false));
     rpc(&mut b, id, SV_SWITCH, vec![1]);
+    assert!(heat(&b).on, "lit: the heat source is on");
     // smeltSpeed 2: 1 s of cook time a step against raw chicken's 30 s.
     run(&mut b, 14_600);
     let defs = b.h.sim.world().resource::<crate::truth::ItemDefinitions>();
