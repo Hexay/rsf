@@ -86,8 +86,9 @@ impl VisibilityGrid {
         ] {
             layers[i] = Some(Layer::new(grid, i, cell));
         }
+        // DynamicDungeonCellSize = dynamicDungeonsCellSize (field default 200) since 26139947.
         for (i, slot) in layers.iter_mut().enumerate().skip(DUNGEON_LAYER) {
-            *slot = Some(Layer::new(grid, i, 100.0));
+            *slot = Some(Layer::new(grid, i, 200.0));
         }
         let radius_far = 8;
         Self {
@@ -166,11 +167,7 @@ impl VisibilityGrid {
     fn bounds(&self, id: u32) -> Option<(Vec3, Vec3, bool)> {
         let (x, y, li) = self.deconstruct(id);
         let l = self.layer(li)?;
-        let mut min = Vec3::new(
-            l.grid_to_position(x) - l.half_cell,
-            0.0,
-            l.grid_to_position(y) - l.half_cell,
-        );
+        let mut min = Vec3::new(l.grid_to_position(x), 0.0, l.grid_to_position(y));
         let mut max = Vec3::new(min.x + l.cell_size, 0.0, min.z + l.cell_size);
         let restricted = li >= DUNGEON_LAYER;
         if restricted {
