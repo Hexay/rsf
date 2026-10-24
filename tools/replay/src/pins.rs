@@ -1,5 +1,6 @@
-//! Vanilla's bonus spots in a life (ore hotspots, tree X markers), per owner in order, for the
-//! server's `rsf.pins` (rsf_server::gather::pins): vanilla places them with `UnityEngine.Random`.
+//! What vanilla rolled with `UnityEngine.Random` in a life, for the server's `rsf.pins`
+//! (rsf_server::gather::pins): bonus spots (ore hotspots, tree X markers) per owner in order, and
+//! what each action on a node gave (`gives`).
 
 use std::collections::{HashMap, HashSet};
 
@@ -16,6 +17,70 @@ pub struct Pin {
     pub node: u64,
     pub pos: [f32; 3],
     pub rot: [f32; 3],
+}
+
+/// Vanilla's `note.inv` (itemid, amount) in reply to one client action on `node`.
+#[derive(Debug, Serialize)]
+pub struct Give {
+    pub node: u64,
+    pub items: Vec<[i32; 2]>,
+}
+
+/// The node a client packet acts on: a PlayerAttack's `hitID`, a Pickup's target; `None` for
+/// other actions (which end the previous one's window). Ticks are not actions.
+fn action_node(p: &Packet, names: &Names) -> Option<Option<u64>> {
+    match p {
+        Packet::Tick(_) => None,
+        Packet::RpcMessage(r) => Some(match names.get(r.name_id).as_str() {
+            "playerattack" => NetReader::new(&r.args)
+                .proto::<PlayerAttack>(Limits::rpc())
+                .ok()
+                .and_then(|a| a.attack)
+                .map(|a| a.hit_id.0)
+                .filter(|&h| h != 0),
+            "pickup" => Some(r.entity),
+            _ => None,
+        }),
+        _ => Some(None),
+    }
+}
+
+/// `note.inv "itemid" "amount" …` → (itemid, amount).
+fn note_inv(cmd: &str) -> Option<[i32; 2]> {
+    let mut w = cmd.split_whitespace();
+    if w.next()? != "note.inv" {
+        return None;
+    }
+    let mut n = || w.next()?.trim_matches('"').parse().ok();
+    Some([n()?, n()?])
+}
+
+/// Per client action on a node in the life, what vanilla gave (rsf_server::gather::pins `gives`):
+/// the coin flips of that action, read back by the server.
+pub fn gives(plan: &Plan, life: &Life, names: &Names) -> Vec<Give> {
+    let mut out: Vec<Give> = Vec::new();
+    let mut open = None;
+    for p in plan.session.packets.iter().filter(|p| p.t >= life.finish_loading && p.t < life.end) {
+        let Some(packet) = &p.packet else { continue };
+        match p.dir {
+            Direction::ClientToServer => {
+                if let Some(node) = action_node(packet, names) {
+                    open = node.map(|node| {
+                        out.push(Give { node, items: Vec::new() });
+                        out.len() - 1
+                    });
+                }
+            }
+            Direction::ServerToClient => {
+                if let (Packet::ConsoleCommandS2C(c), Some(i)) = (packet, open)
+                    && let Some(g) = note_inv(&c.0)
+                {
+                    out[i].items.push(g);
+                }
+            }
+        }
+    }
+    out
 }
 
 pub fn bonus_spots(plan: &Plan, life: &Life, names: &Names) -> Vec<Pin> {
