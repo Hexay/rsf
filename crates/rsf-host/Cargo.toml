@@ -11,6 +11,14 @@ crate-type = ["cdylib", "rlib"]
 [lints]
 workspace = true
 
+[features]
+# Opt-in: wasmtime is ~45 crates and dominates rust-analyzer memory. The Taskfile enables it.
+wasm = ["dep:wasmtime", "dep:wasmtime-wasi"]
+
+[[test]]
+name = "mods"
+required-features = ["wasm"]
+
 [dependencies]
-wasmtime = "49"
-wasmtime-wasi = "49"
+wasmtime = { version = "49", optional = true }
+wasmtime-wasi = { version = "49", optional = true }

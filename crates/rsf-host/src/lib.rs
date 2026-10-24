@@ -5,6 +5,7 @@
 use std::panic::{UnwindSafe, catch_unwind};
 
 pub mod commands;
+#[cfg(feature = "wasm")]
 pub mod mods;
 pub mod spike;
 
