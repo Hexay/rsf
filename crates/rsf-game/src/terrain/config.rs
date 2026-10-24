@@ -1,8 +1,7 @@
 //! The client's terrain look: TerrainConfig `Splats` (tiling, per-biome colour and overlay)
 //! and the terrain material's per-layer blend values (`Rust/Standard Terrain`, `_LayerN_*`).
-//! Colours are linearised here; the shader works in linear space. Semantics (from the Terrain
-//! Blend shader's disassembly; assumed shared with the main terrain shader) live in
-//! `assets/shaders/rust_terrain.wesl`.
+//! Colours are linearised here; the shader works in linear space. Semantics (from
+//! `Rust/Standard Terrain`'s G-buffer pass disassembly) live in `assets/shaders/rust_terrain.wesl`.
 
 use crate::material::srgb_to_linear;
 use rsf_assets::object::Value;
@@ -29,6 +28,8 @@ pub struct SplatLook {
     pub name: String,
     /// Metres per texture repeat.
     pub tiling: f32,
+    /// `UVMIXMult`, `UVMIXStart`, `UVMIXDist`: the second, farther tiling and its fade-in.
+    pub uvmix: [f32; 3],
     pub biomes: [BiomeLook; 5],
 }
 
@@ -39,6 +40,7 @@ pub struct LayerBlend {
     pub falloff: f32,
     pub smoothness: f32,
     pub specular: f32,
+    pub metallic: f32,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -47,6 +49,7 @@ pub struct TerrainLook {
     pub layers: [LayerBlend; 8],
     /// `_LayerFallback_*`: linear albedo, smoothness (what shows where no layer wins).
     pub fallback: ([f32; 3], f32),
+    pub fallback_metallic: f32,
 }
 
 fn linear3(c: [f32; 3]) -> [f32; 3] {
@@ -66,15 +69,19 @@ impl Default for TerrainLook {
             falloff: 16.0,
             smoothness: 1.0,
             specular: 0.5,
+            metallic: 0.0,
         };
         Self {
             splats: std::array::from_fn(|i| SplatLook {
                 name: SPLAT_NAMES[i].into(),
                 tiling: 5.0,
+                // TerrainConfig.SplatType's defaults.
+                uvmix: [0.15, 0.0, 100.0],
                 biomes: [biome; 5],
             }),
             layers: [layer; 8],
             fallback: (linear3([0.1; 3]), 0.85),
+            fallback_metallic: 0.0,
         }
     }
 }
@@ -97,10 +104,10 @@ fn biome(splat: &Value<'_>, name: &str) -> Option<BiomeLook> {
     let [r, g, b, _] = rgba(splat, &format!("{name}Color"))?;
     let o = splat.get(&format!("{name}Overlay"))?;
     let [or, og, ob, oa] = rgba(o, "Color")?;
-    let [r2, g2, b2] = linear3([or, og, ob]);
+    // Gotcha: the client's upload loop linearises the overlay colours `Get*OverlayConstants`
+    // already returned `.linear`: twice (client 26140533, docs/client/FIDELITY.md).
+    let [r2, g2, b2] = linear3(linear3([or, og, ob]));
     Some(BiomeLook {
-        // Base colours go through Unity's colour path (linearised); overlays are sent
-        // `.linear` by TerrainMeta. The base-colour half is inferred, not seen in code.
         color: linear3([r, g, b]),
         overlay: [r2, g2, b2, oa],
         overlay_params: [
@@ -122,6 +129,11 @@ pub fn read_look(cfg: &Value<'_>, material: Option<&Material<'_>>) -> Option<Ter
     for (out, s) in look.splats.iter_mut().zip(splats) {
         out.name = s.get("Name").and_then(Value::as_str).unwrap_or("?").into();
         out.tiling = float(s, "SplatTiling")?;
+        out.uvmix = [
+            float(s, "UVMIXMult")?,
+            float(s, "UVMIXStart")?,
+            float(s, "UVMIXDist")?,
+        ];
         for (b, name) in out.biomes.iter_mut().zip(BIOMES) {
             *b = biome(s, name)?;
         }
@@ -134,8 +146,10 @@ pub fn read_look(cfg: &Value<'_>, material: Option<&Material<'_>>) -> Option<Ter
                 falloff: f("Falloff", l.falloff),
                 smoothness: f("Smoothness", l.smoothness),
                 specular: f("SpecularReflectivity", l.specular),
+                metallic: f("Metallic", l.metallic),
             };
         }
+        look.fallback_metallic = m.float("_LayerFallback_Metallic").unwrap_or(0.0);
         if let Some([r, g, b, _]) = m.color("_LayerFallback_Albedo") {
             look.fallback.0 = linear3([r, g, b]);
         }

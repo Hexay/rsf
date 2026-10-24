@@ -135,6 +135,7 @@ impl Sim {
         world.insert_resource(content.truth.effects);
         world.insert_resource(content.truth.loot);
         world.insert_resource(content.truth.blueprints);
+        world.insert_resource(content.truth.decay);
         world.insert_resource(content.pins);
         world.insert_resource(content.blocks);
         world.insert_resource(content.building);

@@ -149,10 +149,14 @@ fn an_unaffordable_or_backward_upgrade_does_nothing() {
     assert!(commands(&ps).is_empty() && rpc_args(&ps, f, "doupgradeeffect").is_none());
 }
 
-/// A foundation with a wall on its first wall socket; (foundation id, wall id).
-fn foundation_and_wall(b: &mut Builder) -> (u64, u64) {
+/// A foundation (with a cupboard, placed before the wall hides its middle) and a wall on its
+/// first wall socket; (foundation, wall id).
+fn foundation_and_wall(b: &mut Builder, cupboard: bool) -> (ProtoEntity, u64) {
     b.give_main("wood", 100);
     let f = foundation(b);
+    if cupboard {
+        super::privilege::cupboard(b, &f);
+    }
     let (fp, fq) = pose(&f);
     let held = b.hold("building.planner");
     let socket = "foundation/sockets/wall-female/1";
@@ -160,13 +164,13 @@ fn foundation_and_wall(b: &mut Builder) -> (u64, u64) {
     let ps = b.place(held, &m);
     let w = snapshot(&ps, WALL).unwrap_or_else(|| panic!("no wall: {:?}", commands(&ps)));
     b.h.advance(Duration::from_millis(100));
-    (id_of(&f), id_of(&w))
+    (f, id_of(&w))
 }
 
 #[test]
 fn a_wall_turns_inside_its_window_and_not_after() {
     let mut b = builder(0.0, 0.0, &[]);
-    let (_, w) = foundation_and_wall(&mut b);
+    let (_, w) = foundation_and_wall(&mut b, false);
     assert_ne!(flags_of(&b, w) & flags::CAN_ROTATE, 0);
     let before = crate::entity::bounds::rotation_of(b.h.sim.world(), entity(&b, w).unwrap());
     let ps = hammer(&mut b, w, DO_ROTATION, Vec::new());
@@ -196,7 +200,10 @@ fn a_wall_turns_inside_its_window_and_not_after() {
 fn demolish_inside_the_window_gibs_and_is_refused_after() {
     let mut b = builder(0.0, 0.0, &[]);
     b.give_main("wood", 100);
-    let f = id_of(&foundation(&mut b));
+    let fs = foundation(&mut b);
+    let f = id_of(&fs);
+    // HasDemolishPrivilege: an authorising cupboard on the building.
+    super::privilege::cupboard(&mut b, &fs);
     let held = b.hold("building.planner");
     let m = aim(
         &b,
@@ -230,7 +237,8 @@ fn demolish_inside_the_window_gibs_and_is_refused_after() {
 #[test]
 fn demolishing_the_foundation_collapses_its_wall() {
     let mut b = builder(0.0, 0.0, &[]);
-    let (f, w) = foundation_and_wall(&mut b);
+    let (fs, w) = foundation_and_wall(&mut b, true);
+    let f = id_of(&fs);
     hammer(&mut b, f, DO_DEMOLISH, Vec::new());
     assert!(entity(&b, f).is_none());
     b.h.advance(Duration::from_millis(500));

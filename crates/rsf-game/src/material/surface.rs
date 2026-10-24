@@ -2,6 +2,8 @@
 //! and what `report` audits. Colours are as Unity stores them (sRGB, HDR allowed); textures are
 //! indices into the material library's textures.
 
+pub use super::terrain_layer::{TerrainLayer, TerrainSource};
+
 /// A bound texture and its Unity `_ST` (scale xy, offset zw).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Tex {
@@ -97,6 +99,8 @@ pub struct Detail {
     pub overlay_metallic: f32,
     pub overlay_smoothness: f32,
     pub occlusion: Option<usize>,
+    /// The occlusion map's alpha instead of green (Terrain Blend: the detail albedo's alpha).
+    pub occlusion_alpha: bool,
     pub occlusion_strength: f32,
     pub four_way: Option<FourWayDetail>,
 }
@@ -196,6 +200,9 @@ pub struct Surface {
     /// Rust's `_EmissionFresnel`: (power, invert).
     pub emission_fresnel: Option<(f32, bool)>,
     pub detail: Option<Detail>,
+    /// Terrain Blend's secondary detail layer, applied after `detail`.
+    pub detail2: Option<Detail>,
+    pub terrain_layer: Option<TerrainLayer>,
     pub layers: Vec<Layer>,
     pub foliage: Option<Foliage>,
     pub vertex_color: VertexApply,
@@ -234,6 +241,8 @@ impl Surface {
             emission_uv1: false,
             emission_fresnel: None,
             detail: None,
+            detail2: None,
+            terrain_layer: None,
             layers: Vec::new(),
             foliage: None,
             vertex_color: VertexApply::Off,
@@ -256,9 +265,10 @@ impl Surface {
             tex(&self.emission_map),
             tex(&self.emission_mask),
         ];
-        if let Some(d) = &self.detail {
+        for d in self.detail.iter().chain(&self.detail2) {
             all.extend([tex(&d.albedo), tex(&d.normal), d.mask, d.occlusion]);
         }
+        all.push(self.terrain_layer.and_then(|t| t.mask));
         if let Some(f) = &self.foliage {
             all.push(f.map);
         }

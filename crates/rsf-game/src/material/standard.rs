@@ -154,9 +154,14 @@ pub fn detail(p: &mut Props<'_, '_, '_>) -> Option<Detail> {
         lerp,
         blend_flags,
         uv1: p.float("_UVSec") > 0.5,
-        overlay_metallic: p.float("_DetailOverlayMetallic"),
+        overlay_metallic: if p.declared("_DetailOverlaySpecular") {
+            p.float("_DetailOverlaySpecular")
+        } else {
+            p.float("_DetailOverlayMetallic")
+        },
         overlay_smoothness: p.float("_DetailOverlaySmoothness"),
         occlusion,
+        occlusion_alpha: false,
         occlusion_strength: p.float("_DetailOcclusionStrength"),
         four_way: None,
     })

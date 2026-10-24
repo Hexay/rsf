@@ -12,6 +12,15 @@ pub const NO_PERMISSION: Phrase = (
     "error_buildpermission",
     "You don't have permission to build here",
 );
+pub const STACK_PRIVILEGE: Phrase = ("error_stackprivilege", "Cannot stack building privileges");
+pub const CANNOT_ATTACH_TO_UNAUTHORIZED: Phrase = (
+    "error_cannotattachtounauth",
+    "Cannot attach to unauthorized building",
+);
+pub const CANNOT_CONNECT_TWO_BUILDINGS: Phrase = (
+    "error_connecttwobuildings",
+    "Cannot connect two buildings with cupboards",
+);
 pub const THROUGH_ROCK: Phrase = ("error_throughrock", "Placing through rock");
 pub const THROUGH_WALLS: Phrase = ("error_throughwalls", "Placing through walls");
 pub const INSIDE_OBJECTS: Phrase = ("error_insideobjects", "Can't deploy inside objects");

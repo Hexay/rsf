@@ -14,6 +14,22 @@ pub fn values(dir: &Path) -> Res<BTreeMap<String, [f32; 4]>> {
     Ok(serde_json::from_str(&text)?)
 }
 
+/// Our pre-post HDR frame (`hdr_prepost.exr`, top row first) in render-texture row order:
+/// `--post-input ours` runs vanilla's post on it, isolating the post maths.
+pub fn ours_hdr(dir: &Path) -> Res<crate::scene::Target> {
+    let path = dir.join("hdr_prepost.exr");
+    let img = image::open(&path)
+        .map_err(|e| format!("{}: {e}", path.display()))?
+        .into_rgba32f();
+    let w = img.width() as usize;
+    let px: Vec<[f32; 4]> = img.pixels().map(|p| p.0).collect();
+    Ok(crate::scene::Target {
+        width: img.width(),
+        height: img.height(),
+        pixels: px.chunks_exact(w).rev().flatten().copied().collect(),
+    })
+}
+
 /// 2x2 box average of one square RGBA level.
 fn half(src: &[[f32; 4]], size: usize) -> Vec<[f32; 4]> {
     let n = (size / 2).max(1);

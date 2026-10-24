@@ -80,6 +80,8 @@ pub struct ServerConfig {
     /// `decay.upgrade_*`, `decay.build_twig_cost_multiplier`, `decayentity.demolish_seconds`,
     /// `server.pve`.
     pub decay: crate::building::convars::DecayConvars,
+    /// The other `decay.*` convars: upkeep and decay (`privilege`).
+    pub upkeep: crate::privilege::UpkeepConvars,
     /// `craft.instant` (false): an admin's crafts finish 1 s after they start.
     pub craft_instant: bool,
 }
@@ -116,6 +118,7 @@ impl ServerConfig {
             director: None,
             stability: Default::default(),
             decay: Default::default(),
+            upkeep: Default::default(),
             craft_instant: false,
         }
     }
@@ -192,6 +195,9 @@ impl ServerConfig {
                 }
                 k if crate::building::convars::DecayConvars::owns(k) => {
                     cfg.decay.set(k, &value).map_err(|e| bad(&e))?
+                }
+                k if crate::privilege::UpkeepConvars::owns(k) => {
+                    cfg.upkeep.set(k, &value).map_err(|e| bad(&e))?
                 }
                 _ => return Err(format!("unknown setting {name}")),
             }

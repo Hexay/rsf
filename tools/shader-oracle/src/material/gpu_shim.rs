@@ -32,12 +32,19 @@ pub struct RustSurfaceUniform {
     pub layer_params2: [Vec4; 3],
     pub layer_params3: [Vec4; 3],
     pub translucency: Vec4,
+    pub detail2_color: Vec4,
+    pub detail2_st: Vec4,
+    pub detail2_params: Vec4,
+    pub terrain_layer: Vec4,
+    pub terrain_dir: Vec4,
+    pub terrain_mask_st: Vec4,
     pub detail_blend_flags: u32,
     pub flags2: u32,
+    pub detail2_blend_flags: u32,
 }
 
 impl RustSurfaceUniform {
-    /// WGSL uniform bytes: four u32 and four f32, the vec4s in declaration order, two trailing
+    /// WGSL uniform bytes: four u32 and four f32, the vec4s in declaration order, three trailing
     /// u32 and the struct's padding to 16.
     pub fn bytes(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(512);
@@ -77,13 +84,27 @@ impl RustSurfaceUniform {
             self.layer_params2,
             self.layer_params3,
         ];
+        let tail = [
+            self.translucency,
+            self.detail2_color,
+            self.detail2_st,
+            self.detail2_params,
+            self.terrain_layer,
+            self.terrain_dir,
+            self.terrain_mask_st,
+        ];
         let vecs = singles.iter().chain(arrays.iter().flatten());
-        for v in vecs.chain([&self.translucency]) {
+        for v in vecs.chain(tail.iter()) {
             for f in v.to_array() {
                 out.extend_from_slice(&f.to_le_bytes());
             }
         }
-        for u in [self.detail_blend_flags, self.flags2, 0, 0] {
+        for u in [
+            self.detail_blend_flags,
+            self.flags2,
+            self.detail2_blend_flags,
+            0,
+        ] {
             out.extend_from_slice(&u.to_le_bytes());
         }
         out
@@ -115,11 +136,15 @@ pub struct RustSurface {
     pub layer_height_2: Img,
     pub emission_map: Img,
     pub emission_mask: Img,
+    pub detail2_albedo: Img,
+    pub detail2_normal: Img,
+    pub detail2_mask: Img,
+    pub terrain_mask: Img,
 }
 
 impl RustSurface {
-    /// Images in WGSL binding order 101..=122.
-    pub fn images(&self) -> [Img; 22] {
+    /// Images in WGSL binding order 101..=126.
+    pub fn images(&self) -> [Img; 26] {
         [
             self.normal_map,
             self.mask_map,
@@ -143,6 +168,10 @@ impl RustSurface {
             self.layer_height_2,
             self.emission_map,
             self.emission_mask,
+            self.detail2_albedo,
+            self.detail2_normal,
+            self.detail2_mask,
+            self.terrain_mask,
         ]
     }
 }

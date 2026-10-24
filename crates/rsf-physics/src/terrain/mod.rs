@@ -9,6 +9,7 @@
 //! (the `wide_normals` Mono spelling, scored against the game there).
 
 mod heightfield;
+pub mod normal_texture;
 
 pub use heightfield::Heightfield;
 
@@ -112,10 +113,15 @@ impl Terrain {
 
     /// port: TerrainHeightMap.GetNormal(Vector3) (TerrainHeightMap.cs:570) → HeightMapData.GetNormal.
     pub fn normal(&self, x: f32, z: f32) -> Vec3 {
+        self.normal01(self.normalize_x(x), self.normalize_z(z))
+    }
+
+    /// port: TerrainHeightMap.GetNormal(float, float) → HeightMapData.GetNormal(Vector2, ...).
+    pub fn normal01(&self, norm_x: f32, norm_z: f32) -> Vec3 {
         let last = self.res - 1;
         // Every step is f32 here: `float num2 = uv.x * (float)num;` stores to a float local.
-        let fx = self.normalize_x(x) * last as f32;
-        let fz = self.normalize_z(z) * last as f32;
+        let fx = norm_x * last as f32;
+        let fz = norm_z * last as f32;
         let x0 = (fx as i32).clamp(0, last);
         let z0 = (fz as i32).clamp(0, last);
         let x1 = (x0 + 1).min(last);

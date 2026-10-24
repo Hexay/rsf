@@ -1,7 +1,8 @@
 //! `reference`: renders an rsf-game pass dump's scene (`drawlist.json`, `inputs.json`,
 //! `sky_cube.exr`) with the client's own shaders on D3D11 — each draw's vanilla G-buffer
-//! variant into Rust's G-buffer, then RRP's indirect and directional deferred lighting — and
-//! writes it as an `rdc export` look-alike for `fidelity passes`. README § reference.
+//! variant into Rust's G-buffer (terrain included), RRP's indirect and directional deferred
+//! lighting, TOD's sky and RRP's post chain — and writes it as an `rdc export` look-alike for
+//! `fidelity passes`. README § reference.
 
 mod analysis;
 mod bind;
@@ -13,10 +14,15 @@ mod inputs;
 mod lighting;
 mod material;
 mod mesh;
+mod output;
+mod post;
 mod program;
 mod shadow;
 mod sky;
+mod terrain;
 mod texcache;
+
+pub use terrain::SplatColors;
 
 use crate::assets::{self, Res};
 use crate::d3d::device;
@@ -43,6 +49,10 @@ pub struct Args<'a> {
     /// `--only <name>`: draw only materials with this exact shader or material name (per-family
     /// breakdowns: the depth-agreement mask drops what the missing draws uncover).
     pub only: Option<&'a str>,
+    /// Upload of the base splat colours (`terrain::SplatColors`; a what-if like `--raw-color`).
+    pub splat_colors: terrain::SplatColors,
+    /// `--post-input ours`: post runs on our `hdr_prepost.exr` (post maths only).
+    pub post_from_ours: bool,
 }
 
 /// RT0..RT3 = Rust's G-buffer (RT3 = camera colour), then indirect diffuse/specular scratch
@@ -78,6 +88,7 @@ pub fn cli(a: &Args<'_>) -> Res<bool> {
         lighting::INDIRECT_SHADER,
         lighting::LIGHTING_SHADER,
         sky::SHADER,
+        post::SHADER,
     ];
     let mut loose = assets::loose_shaders(&res, &rrp_data, &names)?.into_iter();
     let mut take = |name: &str| {
@@ -91,6 +102,7 @@ pub fn cli(a: &Args<'_>) -> Res<bool> {
         Ok(s) => s,
         Err(_) => assets::bundle_shader(&res, sky::SHADER)?,
     };
+    let post_shader = take(names[3]);
     let t = SceneTargets::new(&dx, cam.width, cam.height, &FORMATS)?;
     let mut textures = texcache::TexCache::default();
     match inputs::sky_cube(a.passes) {
@@ -108,15 +120,20 @@ pub fn cli(a: &Args<'_>) -> Res<bool> {
     ] {
         let img = crate::textures::from_gpu_chain(assets::loose_texture(&res, &rrp_data, asset)?);
         let (w, h) = (img.width as f32, img.height as f32);
-        globals.set(
-            &format!("{global}_TexelSize"),
-            vec![[1.0 / w, 1.0 / h, w, h]],
-        );
+        globals.set(&format!("{global}_TexelSize"), vec![[1.0 / w, 1.0 / h, w, h]]);
         textures.set_global(&dx, global, &img)?;
     }
     let sun_shadow = list.sun_shadow.clone();
     for (n, v) in sun_shadow.iter().flat_map(shadow::caster_globals) {
         globals.set(&n, v);
+    }
+    let ground = terrain::setup(&dx, &res, &list, &mut globals, &mut textures, a.splat_colors)
+        .unwrap_or_else(|e| {
+            eprintln!("reference: no terrain ({e})");
+            None
+        });
+    if let Some(g) = &ground {
+        println!("reference: {}", g.summary);
     }
     let mut shaders = material::Shaders::default();
     let started = std::time::Instant::now();
@@ -127,9 +144,15 @@ pub fn cli(a: &Args<'_>) -> Res<bool> {
         textures: &mut textures,
         shaders: &mut shaders,
     };
-    let stats = gbuffer::render(&mut c, &t, &list, a.only);
+    let mut stats = gbuffer::render(&mut c, &t, &list, a.only);
+    if let Some(g) = ground.as_ref().filter(|_| a.only.is_none_or(|s| s.contains("Terrain"))) {
+        match terrain::draw(&mut c, &t, g) {
+            Ok(name) => *stats.materials.entry(name).or_default() += 1,
+            Err(e) => eprintln!("reference: terrain not drawn ({e})"),
+        }
+    }
     let atlas = match &sun_shadow {
-        Some(s) => Some(shadow::render(&mut c, &list, s, Path::new("."))?),
+        Some(s) => Some(shadow::render(&mut c, &list, s, Path::new("."), ground.as_ref())?),
         None => None,
     };
     let mut extra: HashMap<String, bind::View> = HashMap::new();
@@ -146,127 +169,44 @@ pub fn cli(a: &Args<'_>) -> Res<bool> {
         keywords = &shadow::KEYWORDS;
     }
     t.copy(&dx, 3, RT3_SNAPSHOT);
-    extra.extend(
-        textures
-            .globals
-            .iter()
-            .map(|(k, v)| (k.clone(), v.view.clone())),
-    );
-    lighting::run(
-        &dx,
-        &t,
-        &indirect,
-        &lit_shader,
-        &globals,
-        &extra,
-        keywords,
-        &a.out.join("asm"),
-    )?;
+    extra.extend(textures.globals.iter().map(|(k, v)| (k.clone(), v.view.clone())));
+    let asm = a.out.join("asm");
+    lighting::run(&dx, &t, &indirect, &lit_shader, &globals, &extra, keywords, &asm)?;
     sky::run(&dx, &t, &scattering, &globals, &mats, cam.fov_v, RT_SKY)?;
-    let rt: Vec<_> = (0..FORMATS.len())
-        .map(|i| t.read(&dx, i))
-        .collect::<Res<_>>()?;
+    let rt: Vec<_> = (0..FORMATS.len()).map(|i| t.read(&dx, i)).collect::<Res<_>>()?;
     let depth = t.read_depth(&dx)?;
     let frame = sky::compose(&rt[3], &rt[RT_SKY], &depth);
-    println!(
-        "reference: {} of {} draws ({} with a closest variant) in {:.1}s, {} texture failures",
-        stats.drawn,
-        stats.draws,
-        stats.inexact,
-        started.elapsed().as_secs_f64(),
-        textures.failures.len()
-    );
-    for (why, n) in &stats.skipped {
-        println!("  skipped {n:>6}  {why}");
-    }
-
-    std::fs::create_dir_all(a.out)?;
-    let mut w = export::Writer::new();
-    w.pass(
-        a.out,
-        "GBuffer",
-        &[
-            ("rt0", "R8G8B8A8_SRGB", &rt[0]),
-            ("rt1", "R8G8B8A8_SRGB", &rt[1]),
-            ("rt2", "R10G10B10A2_UNORM", &rt[2]),
-            ("rt3", "R16G16B16A16_FLOAT", &rt[RT3_SNAPSHOT]),
-            ("depth", "D32_FLOAT", &depth),
-        ],
-    )?;
-    w.pass(
-        a.out,
-        "Draw Indirect Lighting",
-        &[
-            (
-                "rt0",
-                "indirect diffuse",
-                &rt[lighting::RT_INDIRECT_DIFFUSE],
-            ),
-            (
-                "rt1",
-                "indirect specular",
-                &rt[lighting::RT_INDIRECT_SPECULAR],
-            ),
-        ],
-    )?;
-    w.pass(
-        a.out,
-        "Deferred Lighting",
-        &[("rt0", "R16G16B16A16_FLOAT", &rt[3])],
-    )?;
-    w.pass(
-        a.out,
-        "Skybox (TOD Scattering)",
-        &[("rt0", "R16G16B16A16_FLOAT", &frame)],
-    )?;
-    w.pass(
-        a.out,
-        "Opaque Geometry",
-        &[("rt0", "R16G16B16A16_FLOAT", &frame)],
-    )?;
-    w.finish(a.out)?;
-
-    let ours_near = values.get("rsf.near").map_or(0.1, |v| v[0]);
-    let (lit, rt0) = (analysis::flat(&rt[3]), analysis::flat(&rt[0]));
-    let (rt2, flat_depth) = (analysis::flat(&rt[2]), analysis::flat(&depth));
-    let by_class = analysis::compare(&mats, [&lit, &rt0, &rt2, &flat_depth], a.passes, ours_near);
-    let summary = serde_json::json!({
-        "draws": stats.draws,
-        "drawn": stats.drawn,
-        "inexact_variant": stats.inexact,
-        "skipped": stats.skipped,
-        "shaders": stats.shaders,
-        "materials": stats.materials,
-        "texture_failures": textures.failures,
-        "ours_vs_reference": by_class.as_ref().ok(),
+    output::print_stats(&stats, started.elapsed().as_secs_f64(), textures.failures.len());
+    let exposure = values.get("rsf.exposure").map_or(1.0, |v| v[0]);
+    let post_in = match a.post_from_ours {
+        true => inputs::ours_hdr(a.passes)?,
+        false => frame.clone(),
+    };
+    let post = post_shader.map_err(|e| e.to_string()).and_then(|sh| {
+        post::run(&dx, &sh, &globals, &post_in, exposure).map_err(|e| e.to_string())
     });
-    std::fs::write(
-        a.out.join("summary.json"),
-        serde_json::to_string_pretty(&summary)?,
-    )?;
-    match by_class {
-        Ok(c) => {
-            println!(
-                "  ours / reference luminance on shared surfaces (light accumulation vs {}):",
-                c.lit_source
-            );
-            print_classes("", &c.lit);
-            if let Some(d) = &c.diffuse {
-                println!("  G-buffer diffuse (RT0) on the same pixels:");
-                print_classes("diffuse ", d);
-            }
+    let post = match post {
+        Ok((uber, lut)) => {
+            let present = post::present(&uber);
+            Some((uber, lut, present))
         }
-        Err(e) => println!("  no comparison with ours: {e}"),
-    }
-    println!("-> {}", a.out.join("passes.json").display());
+        Err(e) => {
+            eprintln!("reference: no post ({e})");
+            None
+        }
+    };
+    let frames = output::Frames {
+        rt,
+        depth,
+        frame,
+        post,
+    };
+    output::write_passes(a.out, &frames)?;
+    let info = output::RunInfo {
+        texture_failures: textures.failures.clone(),
+        ours_near: values.get("rsf.near").map_or(0.1, |v| v[0]),
+        terrain: ground.as_ref().map(|g| g.summary.clone()),
+    };
+    output::summarize(a.out, a.passes, &mats, &frames, &stats, &info)?;
     Ok(true)
-}
-
-fn print_classes(prefix: &str, m: &analysis::ByClass) {
-    for (k, s) in m {
-        println!(
-            "    {prefix}{k:<9} {:>8} px  ref {:.4}  ours {:.4}  ratio {:.2}  median {:.2}",
-            s.pixels, s.ref_luma, s.ours_luma, s.ratio, s.median_ratio
-        );
-    }
 }

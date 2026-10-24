@@ -8,6 +8,7 @@ use crate::material::gpu::RustMaterial;
 use crate::prefab::PrefabDef;
 use crate::spawn::SpawnOptions;
 use crate::stream::Residency;
+use crate::terrain::binding::TerrainBinding;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use std::collections::HashMap;
@@ -60,6 +61,7 @@ pub struct Stores<'w> {
     meshes: ResMut<'w, Assets<Mesh>>,
     images: ResMut<'w, Assets<Image>>,
     materials: ResMut<'w, Assets<RustMaterial>>,
+    terrain: Res<'w, TerrainBinding>,
 }
 
 pub fn receive_loaded_assets(
@@ -74,6 +76,7 @@ pub fn receive_loaded_assets(
         mut meshes,
         mut images,
         mut materials,
+        terrain,
     } = stores;
     let strip_colors = opts.placeholder && !opts.vertex_colors;
     let mut moved = 0u64;
@@ -123,7 +126,10 @@ pub fn receive_loaded_assets(
             }
             Loaded::Material(m) => {
                 residency.add_users(&m.images, &m.handle);
-                _ = materials.insert(&m.handle, m.material);
+                let mut material = m.material;
+                // The loader's binding copy predates the terrain arrays (terrain::binding).
+                terrain.bind(&mut material.extension);
+                _ = materials.insert(&m.handle, material);
             }
             Loaded::Failed(e) => {
                 stats.failures += 1;

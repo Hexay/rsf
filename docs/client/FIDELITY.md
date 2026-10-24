@@ -404,10 +404,93 @@ variant; transparent/decal draws skipped):
 - Seen in the frames: backlit rock faces are much darker in the reference than ours (hill_slope
   foreground); the reference's rocks are darker and more contrasted in general.
 
-Remaining: terrain (C#-set `Terrain_*`/`Splat*` globals, map textures), water/transparent and
-forward passes, the blue-noise texture of the shadow filter (§ RRP shadows has the shadow pass), local lights, post (auto exposure, grading,
-Hable curve) for a `post_output` reference, GGX-convolved probe instead of box mips, the
-foliage instancing variant.
+Remaining: water/transparent and forward passes, the blue-noise texture of the shadow filter
+(§ RRP shadows has the shadow pass), local lights, bloom (off in tier 1), GGX-convolved probe
+instead of box mips, the foliage instancing variant, shore wetness on terrain.
+
+### Terrain and post in the reference (2026-10-24)
+
+Terrain: the reference reads the dump's `.map` (`drawlist.json terrain_map`) and the install's
+TerrainConfig and sets what C# sets (TerrainMeta.BindShaderProperties + the per-splat/biome
+colour, overlay and UV-mix constants), binds the map textures as the client builds them
+(control/biome/alpha, and the height map's half-resolution normal texture, rsf-physics
+`terrain::normal_texture`), and draws the full-resolution "terrain" mesh with `Terrain.v3`'s
+G-buffer pass and `ShadowCaster` (README § Reference scenes). Terrain Blend prefabs render with the
+same globals. `--terrain-forward` is no longer needed for comparisons.
+
+Post: RRP's `Post FX Stack` LUT bake ("Color Grading Custom") and "OverlayUber" on the reference
+frame, with rsf-game's exposure and grading values (inputs.json), into an 8-bit sRGB back
+buffer: `fidelity passes` row `post_output` (vs our scene PNG). `--post-input ours` runs it on our
+`hdr_prepost.exr` instead (post maths only): spawn_square SSIM 0.999, -0.01 EV, ΔE 0.4 with split
+toning's grey uploaded raw; with Unity's documented linearisation (0.5 -> 0.214) vanilla would sit
+0.64 EV below ours. Split toning follows auto exposure, so no light calibration absorbs it, and
+our frames are within ~0.2 EV of the vanilla screenshots: the upload is raw (`loop.sh` passes
+`--raw-color _SplitToningShadows,_SplitToningHighlights`).
+
+Per-pass, default rsf-game (terrain in the G-buffer, shadows on), ours / reference on shared
+standard surfaces (light accumulation, mean / median):
+
+| | spawn_square before -> after | hill_slope before -> after |
+|---|---|---|
+| depth SSIM | 0.823 -> 0.995 | 0.871 -> 0.998 |
+| light accumulation, standard | 0.62 / 0.57 -> 1.02 / 1.00 (606k px) | 0.98 / 1.00 (203k px) -> 1.08 / 1.00 (529k px) |
+| gbuffer_diffuse SSIM | 0.559 -> 0.761 | 0.975 (no terrain) -> 0.769 |
+| opaque_hdr SSIM / EV | 0.604 / -0.21 -> 0.744 / +0.16 | 0.738 / +0.04 -> 0.752 / +0.12 |
+| post_output SSIM / EV | — -> 0.759 / +0.11 | — -> 0.780 / +0.01 |
+
+Terrain alone (`-- --no-world --no-grass`, both sides): ratio 1.00 (median 1.00), G-buffer SSIM
+0.97-0.999 per term, light accumulation 0.975, post_output 0.976 / 0.907 (hill_slope: sky
+differences). Before the rsf-game port the mixed scene read 1.12 / 1.22 on standard surfaces.
+What still differed in the full frames: Terrain Blend rocks (ported below), foliage
+(`_BaseColor`, below), and distant flowers ours draws that the reference's foliage does not show.
+
+rsf-game's terrain now follows `Terrain.v3`'s G-buffer pass (`rust_terrain.wesl`): layer UVs from
+the terrain corner, the UV-mix second tiling faded by eye distance, per-layer metallic and F0
+(`SpecularReflectivity` x 0.08, overlays to 0.04), diffuse x (1 - metallic)(1 - max F0), normals in
+the frame of the map normal texture. Vanilla screenshots (offline, fov 90, as § RRP deferred
+path) ΔE mean / EV: beach_sea 9.00 / -0.07, spawn_square 11.36 / -0.29, beach_evening 11.00 /
+-0.22 (before: 8.88 / 10.87 / 10.99). The grass layer's metallic 0.35 darkens terrain ~0.1 EV;
+the reference says that is vanilla's maths, so the shortfall vs the screenshots is an input
+(raw splat colours gave 9.24 / 11.29 / 11.43; the client linearises them: § Terrain Blend and
+colour uploads).
+
+### Terrain Blend and colour uploads (2026-10-24)
+
+rsf-game's Terrain Blend (rocks, cliffs) now follows its G-buffer PS: base, detail and a
+secondary detail (`_SecondaryDetail_*`; each detail's occlusion is its albedo's alpha; with
+`_UVSec` 1 both details' normals are in a screen-derivative UV1 tangent frame, the secondary
+whatever its own UV set), then the terrain meld: the full terrain splat stack at the fragment
+(`rust_terrain_splat.wesl`, shared with the terrain; bindings 130..138, `terrain/binding.rs`)
+replaces diffuse albedo (x (1 - metallic)), specular (terrain F0), smoothness, occlusion and the
+normal by w = min(|k x source x (factor + 1)|^falloff, 1), k = saturate(N . direction) with
+`_TerrainLayer_BlendDetail`, else the composite splat height; source = vertex alpha, vertex red or
+`_TerrainLayer_BlendMask`.r per keyword (`material/terrain_layer.rs`). Not ported: the variant
+without a blend keyword (height above terrain; draws no meld), shore wetness, wetness layer.
+
+Oracle (`sweep --sample 10 --set _TerrainLayer_BlendFactor=-1`: the meld needs the scene's
+terrain): 8/10 exact (the two misses are `_SHOREWETNESSLAYER_ON`); before, detail occlusion, the
+secondary detail and the UV1 frame were missing (normal p99 ~1.5 on 7/10). Standard 26/30,
+4-Way 9/10, Blend Layer 12/12 after the shared detail rewrite (specular-setup overlays now scale
+the specular colour). Scene, Terrain Blend draws only (`reference --only`), ours / reference on
+shared surfaces, light (diffuse) mean / median: hill_slope 1.20 (1.22) / 1.04 -> 0.99 (0.91) /
+1.00; spawn_square 1.06 (1.10) / 1.00 -> 0.96 (0.95) / 0.99. Full hill_slope passes: G-buffer
+normal SSIM 0.783 -> 0.847, smoothness 0.630 -> 0.799, light accumulation 0.715 -> 0.736,
+post_output 0.780 -> 0.796. Residual on the rocks: diffuse mean 0.91 (median 0.98), F0 brighter.
+
+Colour uploads, from the client binary (26140533, static IL2CPP analysis; `out/il2cpp/26140533`,
+tools in `out/il2cpp/tools`): `Shader.SetGlobalColor` and `SetGlobalVector` are one function
+(identical-code folding), so globals are linearised only by explicit code. The client's terrain
+texturing loop applies `GammaToLinearSpace` to the splat base colours (linearised, as assumed)
+and again to the overlay colours `Get*OverlayConstants` already returned `.linear` (linearised
+twice: rsf-game and the reference now do both). Core/Foliage `_BaseColor`: no client code writes
+it, and its property flags are HDR only (no Gamma), so Unity uploads it linearised. That
+documented upload leaves foliage ~3x darker than vanilla's frames (fov-90 screenshots, ΔE
+9.01 / 11.10 / 10.88 -> 10.57 / 13.04 / 11.63), so `base_color_multiplier` stays as a
+calibration for an unidentified factor elsewhere, not as the upload.
+
+Vanilla screenshots (offline, fov 90) ΔE mean / EV, before -> after this section: beach_sea
+9.00 / -0.07 -> 9.01 / -0.07, spawn_square 11.36 / -0.29 -> 11.10 / -0.34, beach_evening
+11.00 / -0.22 -> 10.88 / -0.22 (SSIM 0.567 / 0.489 / 0.565 -> 0.567 / 0.520 / 0.572).
 
 `--only <shader or material name>` draws one family or material (per-family breakdowns; the
 depth-agreement mask drops what the missing draws uncover). The per-class lines compare our
@@ -423,9 +506,9 @@ emission + RRP's indirect (SH + sky probe, `pfgd_ggx`/`EnvBrdfLut` from resource
 directional sun (pi x calibrated `SUN_SCALE`, RRP's Lambert has 1/pi) into the HDR target before
 bevy's forward pass (sky dome, water, transparents), which post then reads. Sun shadows: RRP's
 cascades and NGSS PCSS (§ RRP shadows).
-`--no-sun-shadows` and `--terrain-forward` exist for reference comparisons: the reference has no
-terrain (its shadows follow the dump), and vanilla terrain writes the standard layout, so G-buffer terrain over the ground
-prefabs just below it cannot be masked out (loop: `-- --no-sun-shadows --terrain-forward`).
+`--no-sun-shadows` and `--terrain-forward` remain for A/B; the reference draws terrain since
+2026-10-24 (§ Terrain and post in the reference), so comparisons use the default path. The table
+below predates that (terrain forward on our side, none in the reference).
 
 Vs `shader-oracle reference` (2026-10-24, tier-1 dumps, fov 75, no shadows, terrain forward;
 shared surfaces = eye depths within 3 %):
@@ -590,7 +673,7 @@ tools/fidelity/loop.sh            # cargo fid -> rsf-game one-shot dump -> refer
 tools/fidelity/loop.sh --watch    # same, with one persistent rsf-game: shader edits need no build
 tools/fidelity/loop.sh --stop     # end the watcher
   [--scene spawn_square] [--out out/fidelity/loop] [--target target-rdc] [--sun-scale 3.14159]
-  [-- extra rsf-game args, e.g. --no-sun-shadows --terrain-forward (vs the reference) or --lighting pbr]
+  [-- extra rsf-game args, e.g. --no-world --no-grass (terrain only) or --lighting pbr]
 ```
 
 One screen: per-step milliseconds, the reference's ours/reference luminance per G-buffer class,

@@ -5,6 +5,7 @@
 use super::ext::extension;
 use super::surface::{Alpha, Cull, Surface};
 use super::vertex::add_extra_uvs;
+use crate::terrain::binding::TerrainBinding;
 use bevy::asset::{Asset, Assets, Handle, uuid_handle};
 use bevy::image::Image;
 use bevy::math::{Affine2, Vec2, Vec4};
@@ -17,6 +18,7 @@ use bevy::reflect::TypePath;
 use bevy::render::render_resource::{
     AsBindGroup, Face, RenderPipelineDescriptor, ShaderType, SpecializedMeshPipelineError,
 };
+use bevy::render::storage::ShaderBuffer;
 use bevy::shader::{Shader, ShaderRef};
 
 pub type RustMaterial = ExtendedMaterial<StandardMaterial, RustSurface>;
@@ -25,9 +27,16 @@ const SHADER: Handle<Shader> = uuid_handle!("6f1f8f4e-3c55-4b8a-9c39-5b2b8f0f7a1
 const BINDINGS: Handle<Shader> = uuid_handle!("6f1f8f4e-3c55-4b8a-9c39-5b2b8f0f7a12");
 const LAYERS: Handle<Shader> = uuid_handle!("6f1f8f4e-3c55-4b8a-9c39-5b2b8f0f7a13");
 const IO: Handle<Shader> = uuid_handle!("6f1f8f4e-3c55-4b8a-9c39-5b2b8f0f7a71");
+const TERRAIN_SPLAT: Handle<Shader> = uuid_handle!("6f1f8f4e-3c55-4b8a-9c39-5b2b8f0f7a99");
 
-/// (handle, embedded path = WESL module `rsf_game::<stem>`, source).
-const SHADERS: [(Handle<Shader>, &str, &str); 4] = [
+/// (handle, embedded path = WESL module `rsf_game::<stem>`, source). The terrain splat module is
+/// shared with the terrain material (src/terrain/material.rs).
+const SHADERS: [(Handle<Shader>, &str, &str); 5] = [
+    (
+        TERRAIN_SPLAT,
+        "embedded://rsf_game/rust_terrain_splat.wesl",
+        include_str!("../../assets/shaders/rust_terrain_splat.wesl"),
+    ),
     (
         SHADER,
         "embedded://rsf_game/rust_surface.wesl",
@@ -86,8 +95,17 @@ pub struct RustSurfaceUniform {
     pub layer_params2: [Vec4; 3],
     pub layer_params3: [Vec4; 3],
     pub translucency: Vec4,
+    pub detail2_color: Vec4,
+    pub detail2_st: Vec4,
+    pub detail2_params: Vec4,
+    /// x factor + 1, y falloff, z by direction, w source (0 none, 1 vertex A, 2 vertex R, 3 mask).
+    pub terrain_layer: Vec4,
+    /// xyz Unity world direction, w mask UV set.
+    pub terrain_dir: Vec4,
+    pub terrain_mask_st: Vec4,
     pub detail_blend_flags: u32,
     pub flags2: u32,
+    pub detail2_blend_flags: u32,
 }
 
 pub type Img = Option<Handle<Image>>;
@@ -140,6 +158,38 @@ pub struct RustSurface {
     pub emission_map: Img,
     #[texture(122)]
     pub emission_mask: Img,
+    #[texture(123)]
+    pub detail2_albedo: Img,
+    #[texture(124)]
+    pub detail2_normal: Img,
+    #[texture(125)]
+    pub detail2_mask: Img,
+    #[texture(126)]
+    pub terrain_mask: Img,
+    /// The terrain under Terrain Blend meshes; every material binds it (`TerrainBinding`).
+    #[storage(130, read_only, visibility(fragment))]
+    pub terrain: Handle<ShaderBuffer>,
+    #[texture(131, visibility(fragment))]
+    #[sampler(132, visibility(fragment))]
+    pub terrain_control0: Handle<Image>,
+    #[texture(133, visibility(fragment))]
+    pub terrain_control1: Handle<Image>,
+    #[texture(134, visibility(fragment))]
+    pub terrain_biome: Handle<Image>,
+    #[texture(135, dimension = "2d_array", visibility(fragment))]
+    #[sampler(136, visibility(fragment))]
+    pub terrain_albedo: Handle<Image>,
+    #[texture(137, dimension = "2d_array", visibility(fragment))]
+    pub terrain_normal_array: Handle<Image>,
+    #[texture(138, visibility(fragment))]
+    pub terrain_normal: Handle<Image>,
+}
+
+impl RustSurface {
+    /// Terrain Blend with its terrain layer on: samples the terrain binding.
+    pub fn melds_terrain(&self) -> bool {
+        super::ext::melds_terrain(&self.params)
+    }
 }
 
 impl MaterialExtension for RustSurface {
@@ -182,6 +232,7 @@ pub fn rust_material(
     s: &Surface,
     image: &dyn Fn(usize) -> Handle<Image>,
     white: &Handle<Image>,
+    terrain: &TerrainBinding,
 ) -> RustMaterial {
     let img = |i: Option<usize>| i.map(image);
     let [r, g, b, a] = s.tint;
@@ -212,8 +263,7 @@ pub fn rust_material(
         Cull::Front => base.cull_mode = Some(Face::Front),
         Cull::Back => base.cull_mode = Some(Face::Back),
     }
-    ExtendedMaterial {
-        base,
-        extension: extension(s, &img),
-    }
+    let mut extension = extension(s, &img);
+    terrain.bind(&mut extension);
+    ExtendedMaterial { base, extension }
 }

@@ -106,10 +106,34 @@ fn target_occupied(cx: &Cx, target: &Target) -> bool {
     super::manager::is_occupied(cx.world, e, *i)
 }
 
+/// UpdatePlacement's privilege gates: a cupboard not onto another's privilege (`StackPrivilege`),
+/// and not building-blocked there. `Some(buildingBlocked)` when placeable.
+fn privilege_ok(cx: &Cx, c: &Construction, target: &Target, p: &Placement) -> Option<bool> {
+    use crate::privilege::lookup;
+    let obb = lookup::obb_of(p.position, p.rotation, c.bounds);
+    let is_privilege = crate::privilege::cupboard::is_privilege_prefab(cx.world, c.prefab_id);
+    if is_privilege && !lookup::can_place_building_privilege(cx.world, &obb) {
+        cx.error.set(errors::STACK_PRIVILEGE);
+        return None;
+    }
+    let blocked = lookup::is_building_blocked_at(cx.world, target.player, &obb);
+    if !c.can_bypass_building_permission && blocked {
+        cx.error.set(errors::NO_PERMISSION);
+        return None;
+    }
+    Some(blocked)
+}
+
 /// port: Construction.UpdatePlacement — the accepted pose, or `None` with the error set.
-/// Building privilege, deep sea, boats, tutorial islands and creative modes do not exist here.
+/// Deep sea, boats, tutorial islands and creative modes do not exist here.
 pub fn update_placement(cx: &Cx, c: &Construction, target: &mut Target) -> Option<(Vec3, Quat)> {
     if !target.valid {
+        return None;
+    }
+    if !c.can_bypass_building_permission
+        && !crate::privilege::lookup::can_build(cx.world, target.player)
+    {
+        cx.error.set(errors::NO_PERMISSION);
         return None;
     }
     let player_eyes = crate::entity::bounds::eyes_position(cx.world, target.player);
@@ -160,10 +184,13 @@ pub fn update_placement(cx: &Cx, c: &Construction, target: &mut Target) -> Optio
             cx.error.set(errors::NOT_ENOUGH_SPACE);
             continue;
         }
-        if super::proximity::check(cx, c, p.position, p.rotation) {
+        if super::proximity::check(cx, c, target.player, p.position, p.rotation) {
             continue;
         }
-        target.building_blocked = false;
+        let Some(blocked) = privilege_ok(cx, c, target, &p) else {
+            continue;
+        };
+        target.building_blocked = blocked;
         // TODO: holdToPlaceDuration (StartDurationPlace) — only boat/large deployables use it.
         if c.hold_to_place_duration > 0.0 {
             return None;

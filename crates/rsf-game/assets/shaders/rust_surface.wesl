@@ -20,13 +20,21 @@ import bevy_pbr::prepass::io::FragmentOutput;
 @else
 import bevy_pbr::render::forward_io::FragmentOutput;
 import rsf_game::rrp_gbuffer::{GBuffer, pack_gbuffer, rt2_standard, rt2_foliage};
+import bevy_pbr::render::mesh_view_bindings::view;
 import rsf_game::rust_surface_bindings::{
-    rs, has, has2, smp, unpack_normal, normal_map, mask_map, occlusion_map, translucency_map,
+    rs, has, has2, smp, tiled, unpack_normal, normal_map, mask_map, occlusion_map,
+    translucency_map, detail_albedo, detail_normal, detail_mask, detail_occlusion,
+    detail2_albedo, detail2_normal, detail2_mask, terrain_mask,
     NORMAL_MAP, MASK_MAP, SPECULAR, OCCLUSION_MAP, OCCLUSION_UV1, DETAIL, PREMULTIPLY,
-    FOLIAGE, TRANSLUCENCY_MAP, BACK_FLIP, BACK_FLIP_Z, DETAIL_AFTER_LAYERS,
+    FOLIAGE, TRANSLUCENCY_MAP, BACK_FLIP, BACK_FLIP_Z, DETAIL_AFTER_LAYERS, TERRAIN_LAYER,
+    TERRAIN_MASK_INVERT, DETAIL_UV1_FRAME,
 };
-import rsf_game::rust_surface_layers::{Surf, apply_detail, apply_layers, emission};
+import rsf_game::rust_surface_layers::{
+    Surf, apply_detail, apply_layers, emission, primary_detail, secondary_detail, uv1_frame,
+    IDENTITY3,
+};
 import rsf_game::rust_surface_io::{RustVertexOutput, bevy_vertex_output};
+import rsf_game::rust_terrain_splat::{Footprint, footprint, has_terrain, terrain_surface};
 
 @fragment
 fn fragment(
@@ -104,16 +112,30 @@ fn fragment(
         s.smoothness = 1.0 - (1.0 - rs.smoothness) * t.a;
         s.translucency *= t.rgb;
     }
+    var frame = IDENTITY3;
+    @if(VERTEX_TANGENTS) {
+        if has2(DETAIL_UV1_FRAME) {
+            frame = uv1_frame(in.world_normal, in.world_tangent, in.world_position.xyz, uv1);
+        }
+    }
     let detail_after = has2(DETAIL_AFTER_LAYERS);
     if has(DETAIL) && !detail_after {
-        apply_detail(&s, uv, uv0, uv1, true);
+        apply_detail(&s, primary_detail(), detail_albedo, detail_normal, detail_mask,
+            detail_occlusion, uv, uv0, uv1, true, frame);
     }
     var uvs = array<vec2<f32>, 4>(uv0, uv1, uv2, uv3);
     apply_layers(&s, vc, uvs);
     if has(DETAIL) && detail_after {
-        apply_detail(&s, uv, uv0, uv1, false);
+        apply_detail(&s, primary_detail(), detail_albedo, detail_normal, detail_mask,
+            detail_occlusion, uv, uv0, uv1, false, IDENTITY3);
+    }
+    // Gotcha: the secondary detail takes the primary's UV1 frame whatever its own UV set.
+    if has2(DETAIL) {
+        apply_detail(&s, secondary_detail(), detail2_albedo, detail2_normal, detail2_mask,
+            detail2_albedo, uv, uv0, uv1, true, frame);
     }
     // end of surface: tools/shader-oracle splices from `var uv0` to this line (ours/wgsl.rs).
+    // Code below it (the terrain meld) is invisible to the oracle's material runs.
 
     // Back faces of cull-off materials as the G-buffer shaders form them (src/material/surface.rs
     // `BackNormal`). Gotcha: bevy's prepare_world_normal negates the world normal only without
@@ -133,6 +155,14 @@ fn fragment(
         if back && keep {
             pbr_input.N = -pbr_input.N;
         }
+    }
+    let world = in.world_position.xyz;
+    let terrain_at = footprint(world, distance(view.world_position, world));
+    let mask_uv = tiled(select(uv0, uv1, rs.terrain_dir.w > 0.5), rs.terrain_mask_st);
+    let terrain_mask_r = smp(terrain_mask, mask_uv).r;
+    if has2(TERRAIN_LAYER) && has_terrain() {
+        pbr_input.N = terrain_meld(&s, &vertex_occlusion, pbr_input.N, terrain_at, vc,
+            terrain_mask_r);
     }
 
     let n_dot_v = dot(pbr_input.N, pbr_input.V);
@@ -210,4 +240,33 @@ fn surface_gbuffer(p: pbr_types::PbrInput, s: Surf, vertex_occlusion: f32) -> ve
     }
     g.emission = p.material.emissive.rgb;
     return pack_gbuffer(g);
+}
+
+// Terrain Blend's terrain layer (src/material/terrain_layer.rs): w moves the surface to the
+// terrain's under the fragment (diffuse albedo to its albedo x (1 - metallic), specular to its
+// F0, smoothness, occlusion with the vertex occlusion folded in, and the normalised mix of the
+// world normals). `n` and the result are Bevy world normals.
+fn terrain_meld(s: ptr<function, Surf>, vertex_occlusion: ptr<function, f32>, n: vec3<f32>,
+    f: Footprint, vc: vec4<f32>, mask: f32) -> vec3<f32> {
+    let p = rs.terrain_layer;
+    // TODO: source 0 (no blend keyword) is a height-above-terrain blend, not ported.
+    if p.w < 0.5 {
+        return n;
+    }
+    let t = terrain_surface(f, 0.0);
+    let to_unity = vec3(1.0, 1.0, -1.0);
+    let k = select(t.height, saturate(dot(n * to_unity, rs.terrain_dir.xyz)), p.z > 0.5);
+    var source = vc.a;
+    if p.w > 2.5 {
+        source = select(mask, 1.0 - mask, has2(TERRAIN_MASK_INVERT));
+    } else if p.w > 1.5 {
+        source = vc.r;
+    }
+    let w = min(pow(abs(k * source * p.x), p.y), 1.0);
+    (*s).occlusion = mix((*s).occlusion * *vertex_occlusion, t.occlusion, w);
+    *vertex_occlusion = 1.0;
+    (*s).albedo = vec4(mix((*s).albedo.rgb, t.albedo * (1.0 - t.metallic), w), (*s).albedo.a);
+    (*s).spec = mix((*s).spec, mix(vec3(t.f0), t.albedo, t.metallic), w);
+    (*s).smoothness = mix((*s).smoothness, t.gloss, w);
+    return normalize(mix(n, t.normal * to_unity, w));
 }

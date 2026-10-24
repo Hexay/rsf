@@ -5,6 +5,7 @@
 use super::jobs::{MaterialReady, MeshJob, TextureJob};
 use crate::assets::AssetDb;
 use crate::material::{self, gpu::RustMaterial, gpu::rust_material};
+use crate::terrain::binding::TerrainBinding;
 use bevy::asset::{AssetHandleProvider, Handle};
 use bevy::image::Image;
 use bevy::mesh::Mesh;
@@ -45,6 +46,7 @@ pub struct LoadState {
     scripts: HashMap<(SectionId, i64), Option<Arc<str>>>,
     providers: Providers,
     white: Handle<Image>,
+    terrain: TerrainBinding,
     /// `materials.textures` before this index already have a job.
     textures_queued: usize,
     /// Initial decode size cap; see `TextureJob::max_dim`.
@@ -57,7 +59,13 @@ pub struct LoadState {
 }
 
 impl LoadState {
-    pub fn new(db: AssetDb, providers: Providers, white: Handle<Image>, start_dim: u32) -> Self {
+    pub fn new(
+        db: AssetDb,
+        providers: Providers,
+        white: Handle<Image>,
+        terrain: TerrainBinding,
+        start_dim: u32,
+    ) -> Self {
         Self {
             db,
             materials: material::Library::new(providers.images.clone()),
@@ -66,6 +74,7 @@ impl LoadState {
             scripts: HashMap::new(),
             providers,
             white,
+            terrain,
             textures_queued: 0,
             start_dim,
             jobs: Jobs::default(),
@@ -122,7 +131,8 @@ impl LoadState {
         let entry = &self.materials.materials[i];
         let surface = &entry.surface;
         let textures = &self.materials.textures;
-        let mut material = rust_material(surface, &|t| textures[t].handle.clone(), &self.white);
+        let image = |t: usize| textures[t].handle.clone();
+        let mut material = rust_material(surface, &image, &self.white, &self.terrain);
         if let Some(g) = &self.grey
             && entry.name.to_ascii_lowercase().contains(g.as_str())
         {
