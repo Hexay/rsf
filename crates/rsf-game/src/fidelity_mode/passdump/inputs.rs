@@ -6,7 +6,7 @@ use crate::convert;
 use crate::fidelity_mode::Fidelity;
 use crate::fidelity_mode::sun::SunClock;
 use crate::lighting::exposure::AutoExposure;
-use crate::lighting::{AMBIENT_SCALE, SUN_SCALE, gamma_to_linear};
+use crate::lighting::{AMBIENT_SCALE, SUN_SCALE, ambient_linear, sun_linear};
 use crate::sky::SkyNow;
 use crate::sky::state::to_linear;
 use bevy::ecs::system::SystemParam;
@@ -64,11 +64,8 @@ impl FrameInputs<'_, '_> {
         let Some(now) = &self.sky else { return m };
         let f = &now.frame;
         m.insert("_WorldSpaceLightPos0", v3(f.light_dir, 0.0));
-        m.insert(
-            "_LightColor0",
-            v3(f.light.map(|v| gamma_to_linear(v * SUN_SCALE)), 1.0),
-        );
-        let a = to_linear(f.ambient_color).map(|v| v * f.ambient_intensity * AMBIENT_SCALE);
+        m.insert("_LightColor0", v3(sun_linear(f), 1.0));
+        let a = ambient_linear(f);
         // A flat ambient is SH band 0 only: Unity's SHAr/g/b.w hold it.
         m.insert("ambient_SHAr", [0.0, 0.0, 0.0, a[0]]);
         m.insert("ambient_SHAg", [0.0, 0.0, 0.0, a[1]]);

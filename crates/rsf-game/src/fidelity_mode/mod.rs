@@ -12,6 +12,7 @@ mod ready;
 mod shot;
 mod signals;
 pub mod sun;
+mod watch;
 
 use crate::view::spawn_camera_and_lights;
 use bevy::camera::Exposure;
@@ -40,13 +41,18 @@ pub struct Fidelity {
     pub dump_passes: bool,
     /// `--signals` (offline): write the director's signal file (`signals`).
     pub signals: bool,
+    /// `--watch` (offline): stay up and re-render on shader changes (`watch`).
+    pub watch: bool,
 }
 
-/// Optional outputs of a fidelity run.
-#[derive(Debug, Clone, Copy, Default)]
+/// Optional outputs and modes of a fidelity run.
+#[derive(Debug, Clone, Default)]
 pub struct Outputs {
     pub dump_passes: bool,
     pub signals: bool,
+    pub watch: bool,
+    /// `--scenes a,b`: render only these scenes of the file.
+    pub only: Option<String>,
 }
 
 impl Fidelity {
@@ -82,19 +88,27 @@ impl Fidelity {
 /// Reads the scene file and its preset; creates the output directory. `fov` (`--fov`) wins over
 /// the scene file's, since Rust's FOV is the player's own setting.
 pub fn load_fidelity(
-    scenes: &Path,
+    scenes_path: &Path,
     presets: &Path,
     perturb: Perturb,
     out: PathBuf,
     fov: Option<f32>,
     outputs: Outputs,
 ) -> Result<Fidelity, String> {
-    let file = SceneFile::load(scenes)?;
+    let file = SceneFile::load(scenes_path)?;
     let presets = preset::load(presets)?;
     let game = preset::pick(&presets, &file.run.preset)?.game.clone();
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
+    let mut scenes = file.resolve();
+    if let Some(only) = &outputs.only {
+        let names: Vec<&str> = only.split(',').map(str::trim).collect();
+        if let Some(missing) = names.iter().find(|n| !scenes.iter().any(|s| s.name == **n)) {
+            return Err(format!("--scenes: no scene {missing} in {}", scenes_path.display()));
+        }
+        scenes.retain(|s| names.contains(&s.name.as_str()));
+    }
     Ok(Fidelity {
-        scenes: file.resolve(),
+        scenes,
         fov: fov.unwrap_or(file.run.fov),
         fov_source: if fov.is_some() { "--fov" } else { "scene file" },
         run: file.run,
@@ -103,6 +117,7 @@ pub fn load_fidelity(
         out,
         dump_passes: outputs.dump_passes,
         signals: outputs.signals,
+        watch: outputs.watch,
     })
 }
 
@@ -142,6 +157,12 @@ impl Plugin for FidelityPlugin {
         }
         if f.signals && self.live {
             warn!("--signals is for offline runs; the live director writes the signal file");
+        }
+        if f.watch {
+            app.add_plugins(crate::shader_reload::ShaderReloadPlugin);
+            if self.live {
+                warn!("--watch reruns offline scenes only; live captures follow the director");
+            }
         }
         let first = &f.scenes[0];
         app.insert_resource(SunClock {

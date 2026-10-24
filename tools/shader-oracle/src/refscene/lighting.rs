@@ -67,11 +67,13 @@ pub fn run(
     lighting: &FullShader<'_>,
     globals: &SceneGlobals,
     extra: &HashMap<String, View>,
+    asm_dir: &std::path::Path,
 ) -> Res<()> {
     let mut views = gbuffer_views(t);
     views.extend(extra.iter().map(|(k, v)| (k.clone(), v.clone())));
 
     let p0 = pass(dx, indirect, "DeferredIndirectLighting", &[])?;
+    p0.write_asm(asm_dir, "indirect")?;
     let b0 = pass_bindings(dx, &p0, globals, &views)?;
     t.clear(dx, RT_INDIRECT_DIFFUSE, [0.0; 4]);
     t.clear(dx, RT_INDIRECT_SPECULAR, [0.0; 4]);
@@ -93,10 +95,12 @@ pub fn run(
         t.rts[RT_INDIRECT_SPECULAR].srv.clone(),
     );
     let p1 = pass(dx, indirect, "CombineLighting", &[])?;
+    p1.write_asm(asm_dir, "combine")?;
     let b1 = pass_bindings(dx, &p1, globals, &views)?;
     t.fullscreen(dx, &p1.program, &b1, None, &[3], true);
 
     let p2 = pass(dx, lighting, "Directional Lighting", &[])?;
+    p2.write_asm(asm_dir, "directional")?;
     let b2 = pass_bindings(dx, &p2, globals, &views)?;
     t.fullscreen(dx, &p2.program, &b2, None, &[3], true);
     Ok(())

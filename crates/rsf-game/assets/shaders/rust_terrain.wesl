@@ -8,11 +8,18 @@
 // Per layer, tint = biome-weighted colour, and an overlay coat (biome-weighted colour/params)
 // covers low areas: m = min(((1 - h) * strength * (blend + 1))^falloff, 1).
 
+// In the deferred prepass (PREPASS_PIPELINE, the RRP path) it writes Rust's G-buffer instead,
+// standard layout, F0 0.04 (src/rrp/).
+
 import bevy_pbr::render::{
     pbr_fragment::pbr_input_from_standard_material,
     pbr_functions::{alpha_discard, apply_pbr_lighting, main_pass_post_lighting_processing},
-    forward_io::{VertexOutput, FragmentOutput},
 };
+@if(PREPASS_PIPELINE)
+import bevy_pbr::prepass::io::{VertexOutput, FragmentOutput};
+@else
+import bevy_pbr::render::forward_io::{VertexOutput, FragmentOutput};
+import rsf_game::rrp_gbuffer::{GBuffer, pack_gbuffer, rt2_standard};
 
 struct TerrainUniform {
     // x 1/tiling, y blend factor, z blend falloff, w smoothness multiplier
@@ -154,7 +161,20 @@ fn fragment(
         pbr_input.material.base_color,
     );
     var out: FragmentOutput;
-    out.color = apply_pbr_lighting(pbr_input);
-    out.color = main_pass_post_lighting_processing(pbr_input, out.color);
+    @if(PREPASS_PIPELINE) {
+        var g: GBuffer;
+        g.diffuse = pbr_input.material.base_color.rgb;
+        g.occlusion = occlusion;
+        g.f0 = vec3(0.04);
+        g.smoothness = saturate(gloss);
+        g.rt2 = rt2_standard(pbr_input.N * vec3(1.0, 1.0, -1.0));
+        g.emission = vec3(0.0);
+        out.deferred = pack_gbuffer(g);
+        out.deferred_lighting_pass_id = 1u;
+    }
+    @if(!PREPASS_PIPELINE) {
+        out.color = apply_pbr_lighting(pbr_input);
+        out.color = main_pass_post_lighting_processing(pbr_input, out.color);
+    }
     return out;
 }

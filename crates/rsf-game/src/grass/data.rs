@@ -53,7 +53,7 @@ pub struct MaterialDef {
     pub biome_splat: Option<usize>,
     /// x clip, y normal scale, z roughness (foliage) / gloss (standard), w specular / metallic.
     pub surface: [f32; 4],
-    /// x occlusion strength, y edge-mask contrast, z translucency strength.
+    /// x occlusion strength, y edge-mask contrast, z translucency strength, w `_TwoSided`.
     pub shading: [f32; 4],
     /// x height-bend amplitude, y height-bend frequency, z flutter frequency, w branch amplitude.
     pub wind: [f32; 4],
@@ -152,7 +152,7 @@ fn material_def(db: AssetDb, at: Located<'static>) -> Option<MaterialDef> {
                 fl("_EdgeMaskContrast", 1.0),
                 m.color("_Translucency")
                     .map_or(0.0, |c| (c[0] + c[1] + c[2]) / 3.0),
-                0.0,
+                fl("_TwoSided", 0.0),
             ],
             wind: [
                 fl("_WindHeightBendAmplitude", 0.0) * fl("_WindEnabled", 0.0),

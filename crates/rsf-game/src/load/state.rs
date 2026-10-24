@@ -52,6 +52,8 @@ pub struct LoadState {
     jobs: Jobs,
     /// `--perturb grey=<substr>`: materials whose lowercase name contains this render grey.
     pub grey: Option<String>,
+    /// See `LoaderConfig::deferred`.
+    pub deferred: bool,
 }
 
 impl LoadState {
@@ -68,6 +70,7 @@ impl LoadState {
             start_dim,
             jobs: Jobs::default(),
             grey: None,
+            deferred: false,
         }
     }
 
@@ -124,6 +127,9 @@ impl LoadState {
             && entry.name.to_ascii_lowercase().contains(g.as_str())
         {
             crate::fidelity_mode::perturb::grey_out(&mut material, &self.white);
+        }
+        if self.deferred {
+            material.base.opaque_render_method = bevy::material::OpaqueRendererMethod::Deferred;
         }
         let handle = self
             .providers

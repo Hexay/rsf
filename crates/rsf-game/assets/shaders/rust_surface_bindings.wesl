@@ -24,6 +24,10 @@ struct RustSurface {
     detail_st: vec4<f32>,
     // x normal scale, y overlay metallic, z overlay smoothness, w occlusion strength
     detail_params: vec4<f32>,
+    // weight min(|mask * x| ^ y, 1): x Blend 4-Way's factor + 1, y its falloff (else 1, 1)
+    detail_weight: vec4<f32>,
+    // Blend 4-Way: `_DetailMask_ST` on the detail UV set (DETAIL_MASK_UV)
+    detail_mask_st: vec4<f32>,
     // rgb linear tint, w scale on the vertex channel (Blend Layer: tint alpha; 4-way: 1)
     layer_color: array<vec4<f32>, 3>,
     // the layer albedo slot's `_ST`, bound or not; normal and metal-gloss maps share it
@@ -53,6 +57,7 @@ const DETAIL_NORMAL: u32 = 128u;
 const DETAIL_MASK: u32 = 256u;
 const DETAIL_LERP: u32 = 512u;
 const DETAIL_UV1: u32 = 1024u;
+const DETAIL_MASK_UV: u32 = 2048u;
 const DETAIL_OCCLUSION: u32 = 4096u;
 const PREMULTIPLY: u32 = 8192u;
 const EMISSION: u32 = 16384u;
@@ -68,6 +73,9 @@ const EMISSION_FRESNEL_INVERT: u32 = 2147483648u;
 // flags2
 const FOLIAGE: u32 = 1u;
 const TRANSLUCENCY_MAP: u32 = 2u;
+const BACK_FLIP: u32 = 4u;
+const BACK_FLIP_Z: u32 = 8u;
+const DETAIL_AFTER_LAYERS: u32 = 16u;
 
 // Unity's built-in "grey" (8-bit 128, sRGB) sampled in linear space, and Unity's
 // unity_ColorSpaceDouble.

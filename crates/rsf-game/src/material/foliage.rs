@@ -5,7 +5,7 @@
 use super::props::Props;
 use super::standard::srgb_to_linear;
 use super::state;
-use super::surface::{Alpha, Family, Foliage, Surface, VertexApply, Workflow};
+use super::surface::{Alpha, BackNormal, Family, Foliage, Surface, VertexApply, Workflow};
 use rsf_assets::upload::Role;
 
 /// Bevy diffuse transmission per unit of Rust translucency: light from behind thin leaves,
@@ -42,7 +42,9 @@ pub fn map(p: &mut Props<'_, '_, '_>) -> Surface {
     p.keyword("_OPACITYMASK_ON");
     s.alpha = Alpha::Mask(p.float("_OpacityMaskClip"));
     s.cull = state::cull(p);
-    p.mark(&["_TwoSided"]); // two-sided lighting: Bevy flips back-face normals when cull is off
+    if p.float("_TwoSided") > 0.0 {
+        s.back_normal = BackNormal::FlipZ;
+    }
     s.queue = state::queue(p);
     s
 }

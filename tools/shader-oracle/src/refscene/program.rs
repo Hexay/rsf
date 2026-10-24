@@ -19,15 +19,42 @@ pub struct PassProgram {
     pub ps_layout: Layout,
     /// Per output register: float target (bound) or not.
     pub targets: Vec<bool>,
+    pub vs_code: Vec<u8>,
+    pub ps_code: Vec<u8>,
 }
 
-pub fn load(
+impl PassProgram {
+    /// Writes `<stem>-vs.asm`/`-ps.asm` (disassembly annotated with field names and the
+    /// texture slots) into `dir`.
+    pub fn write_asm(&self, dir: &std::path::Path, stem: &str) -> Res<()> {
+        std::fs::create_dir_all(dir)?;
+        for (stage, code, layout) in [
+            ("vs", &self.vs_code, &self.vs_layout),
+            ("ps", &self.ps_code, &self.ps_layout),
+        ] {
+            let mut text = crate::report::annotate(&crate::d3d::fxc::disassemble(code)?, layout);
+            for t in &layout.textures {
+                text.push_str(&format!("// t{} s{} dim {} = {}\n", t.slot, t.sampler, t.dim, t.name));
+            }
+            std::fs::write(dir.join(format!("{stem}-{stage}.asm")), text)?;
+        }
+        Ok(())
+    }
+}
+
+pub fn load(dx: &Dx, full: &Value<'_>, at: (usize, usize), enabled: &[&str]) -> Res<PassProgram> {
+    load_from(dx, full, &Blob::d3d11(full)?, at, enabled)
+}
+
+/// [`load`] with the shader's decompressed D3D11 programs already at hand (decompressing them is
+/// most of the cost for large shaders; scene materials share them per shader).
+pub fn load_from(
     dx: &Dx,
     full: &Value<'_>,
+    blob: &Blob,
     (sub, pass): (usize, usize),
     enabled: &[&str],
 ) -> Res<PassProgram> {
-    let blob = Blob::d3d11(full)?;
     let pick = |st| variant::select_in(full, sub, pass, st, enabled).ok_or("stage has no variants");
     let (vs, ps) = (pick(Stage::Vertex)?, pick(Stage::Fragment)?);
     let code = |s: &Selection| -> Res<Vec<u8>> {
@@ -40,11 +67,13 @@ pub fn load(
     let (vs_code, ps_code) = (code(&vs)?, code(&ps)?);
     Ok(PassProgram {
         program: Program::new(dx, &vs_code, &ps_code)?,
-        vs_layout: params::variant(full, sub, pass, Stage::Vertex, &vs.program, &blob)?,
-        ps_layout: params::variant(full, sub, pass, Stage::Fragment, &ps.program, &blob)?,
+        vs_layout: params::variant(full, sub, pass, Stage::Vertex, &vs.program, blob)?,
+        ps_layout: params::variant(full, sub, pass, Stage::Fragment, &ps.program, blob)?,
         targets: ps_targets(&ps_code)?,
         vs,
         ps,
+        vs_code,
+        ps_code,
     })
 }
 

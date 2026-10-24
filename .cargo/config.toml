@@ -6,5 +6,20 @@ jobs = 2
 
 [alias]
 # Rendering-fidelity loop: one fixed package set (a different set re-resolves features and
-# rebuilds Bevy), incremental `iter` profile, 4 jobs. Binaries in <target>/iter/.
-fid = "build --profile iter -j 4 -p rsf-game -p fidelity -p shader-oracle"
+# rebuilds Bevy), incremental `iter` profile, 4 jobs, rust-lld (links rsf-game in 1.2 s vs
+# link.exe's 2.6 s). Binaries in <target>/iter/. Gotcha: the linker is in every unit's fingerprint
+# (build scripts included): clippy/test of this set in the iter profile without the same linker
+# rebuilt 235 crates (6.5 min). Use fid-clippy / fid-test for those.
+fid = [
+    "build", "--config", "target.x86_64-pc-windows-msvc.linker='rust-lld.exe'",
+    "--profile", "iter", "-j", "4", "-p", "rsf-game", "-p", "fidelity", "-p", "shader-oracle",
+]
+fid-clippy = [
+    "clippy", "--config", "target.x86_64-pc-windows-msvc.linker='rust-lld.exe'",
+    "--profile", "iter", "-j", "4", "-p", "rsf-game", "-p", "fidelity", "-p", "shader-oracle",
+    "--all-targets",
+]
+fid-test = [
+    "test", "--config", "target.x86_64-pc-windows-msvc.linker='rust-lld.exe'",
+    "--profile", "iter", "-j", "4", "-p", "rsf-game", "-p", "fidelity", "-p", "shader-oracle",
+]

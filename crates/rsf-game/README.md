@@ -109,10 +109,16 @@ The app requires `TEXTURE_COMPRESSION_BC` and panics at startup without it.
   at the data's latitude/longitude, gradients, scattering dome, flat ambient, sky reflections and
   the Rust Render Pipeline's auto exposure + grading + Hable curve, driven by EnvSync time and
   replicated `weather.*`; `--time <hours>` fixes the hour offline. `docs/client/SKY.md`.
+- Lighting (`rrp/`, default): opaque surfaces, grass and terrain write Rust's G-buffer and our
+  port of RRP's deferred indirect + directional lighting lights them; `--lighting pbr` is the
+  bevy_pbr forward path for A/B, `--no-sun-shadows` / `--terrain-forward` are for reference
+  comparisons. `docs/client/FIDELITY.md` § RRP deferred path.
 - Standard, Blend Layer, Blend 4-Way and Foliage surfaces are checked against the client's
-  compiled shaders with `tools/shader-oracle` (`sweep`, per G-buffer term). Known gaps: detail
-  on 4-way (`_DetailLayer_Blend*`, `_DetailApplyBeforeBlendLayers`), `_DETAIL_MATGLOSSMAP`,
-  Blend Layer tint map/set colour and world-XZ, AddLowFreq (unverified).
+  compiled shaders with `tools/shader-oracle` (`sweep`, per G-buffer term; it splices
+  `rust_surface.wesl` from `var uv0` to the `// end of surface` line). 4-Way detail: weight
+  `_DetailLayer_Blend*`, mask on the detail UV under `_DetailMask_ST`, after the layers without
+  its normal unless `_DetailApplyBeforeBlendLayers`. Known gaps: `_DETAIL_MATGLOSSMAP`, detail UV
+  sets 2-3, Blend Layer tint map/set colour and world-XZ, AddLowFreq (unverified).
 - Left for custom pipelines: terrain meld (`_TerrainLayer*`), secondary detail, particle/snow
   layer (`_ParticleLayer*`), biome tint, wetness, deferred decals (`_DecalLayer*`), wind and
   billboard rotation, transmission/SSS/anisotropy/microfiber material types, emission blink and
@@ -281,7 +287,11 @@ Attack's PlayerAttack follows the tick carrying FIRE_PRIMARY).
 `--map` (camera placed per scene), or joined (`--connect`) to a server running `+rsf.director`,
 capturing on its signal file. Window size, FOV, MSAA and tonemapping come from the scene file and
 its preset; the HUD is off. `--perturb fov=2,cam=0.5,exposure=1.2,grey=<material>` exists for
-the harness self-test. Live joins now also apply `ForceViewAnglesTo` and track EnvSync's clock
+the harness self-test. `--scenes a,b` renders only those scenes of the file. `--watch` (offline):
+after the last scene the app stays up; shader modules are re-read from `assets/shaders` when
+their files change (`shader_reload`, live in the window), `<shot-dir>/rerun` renders and dumps
+the scene list again (1.5 s settle instead of the scene's), `<shot-dir>/quit` exits, and each run
+writes its number to `<shot-dir>/watch.txt`; `tools/fidelity/loop.sh --watch` drives it. Live joins now also apply `ForceViewAnglesTo` and track EnvSync's clock
 (the sun follows it in fidelity mode). Full workflow: `docs/client/FIDELITY.md`.
 
 ## Not done

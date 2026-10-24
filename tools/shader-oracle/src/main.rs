@@ -99,6 +99,7 @@ fn run() -> assets::Res<bool> {
             near: num("--near", 0.2),
             far: num("--far", 1500.0),
             sun_scale: num("--sun-scale", 1.0),
+            only: flag(&args, "--only"),
         });
     }
     if cmd == "scan" {

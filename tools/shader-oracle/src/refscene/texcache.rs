@@ -7,6 +7,7 @@ use crate::d3d::device::Dx;
 use crate::d3d::resources::texture_view;
 use crate::scene::Image;
 use crate::textures;
+use rayon::prelude::*;
 use rsf_assets::typed::{TexEnv, TextureSettings};
 use rsf_assets::{Resolver, SectionId};
 use std::collections::HashMap;
@@ -39,17 +40,55 @@ impl TexCache {
         if let Some(l) = self.by_object.get(&key) {
             return l.clone();
         }
-        let loaded = textures::load_chain(res, from, env).and_then(|img| upload(dx, &img));
+        let loaded = textures::load_chain(res, from, env)
+            .and_then(|img| upload(dx, &img))
+            .map_err(|e| e.to_string());
+        self.keep(res, key, loaded)
+    }
+
+    fn keep(
+        &mut self,
+        res: &Resolver<'_>,
+        key: (SectionId, i64),
+        loaded: Result<Loaded, String>,
+    ) -> Option<Loaded> {
         let loaded = match loaded {
             Ok(l) => Some(l),
             Err(e) => {
                 self.failures
-                    .push(format!("{}:{}: {e}", res.name(at.section), key.1));
+                    .push(format!("{}:{}: {e}", res.name(key.0), key.1));
                 None
             }
         };
         self.by_object.insert(key, loaded.clone());
         loaded
+    }
+
+    /// Decodes `(material section, slot)` textures in parallel and uploads them, so later
+    /// [`Self::material`] calls hit the cache. Batched: only a batch of decoded chains is held at
+    /// once.
+    pub fn prefetch(&mut self, dx: &Dx, res: &Resolver<'_>, wanted: &[(SectionId, TexEnv)]) {
+        const BATCH: usize = 64;
+        let mut todo: Vec<((SectionId, i64), SectionId, TexEnv)> = Vec::new();
+        for &(from, env) in wanted {
+            let Ok(Some(at)) = res.resolve(from, env.texture) else {
+                continue;
+            };
+            let key = (at.section, at.object.path_id);
+            if !self.by_object.contains_key(&key) && !todo.iter().any(|t| t.0 == key) {
+                todo.push((key, from, env));
+            }
+        }
+        for batch in todo.chunks(BATCH) {
+            let decoded: Vec<Result<Image, String>> = batch
+                .par_iter()
+                .map(|(_, from, env)| textures::load_chain(res, *from, env).map_err(|e| e.to_string()))
+                .collect();
+            for ((key, _, _), img) in batch.iter().zip(decoded) {
+                let loaded = img.and_then(|i| upload(dx, &i).map_err(|e| e.to_string()));
+                self.keep(res, *key, loaded);
+            }
+        }
     }
 
     pub fn set_global(&mut self, dx: &Dx, name: &str, img: &Image) -> Res<()> {

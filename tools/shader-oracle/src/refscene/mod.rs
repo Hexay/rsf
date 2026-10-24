@@ -39,6 +39,9 @@ pub struct Args<'a> {
     /// Multiplies inputs.json's sun. RRP's Lambert divides by pi where rsf-game's calibrated
     /// sun assumes Unity's built-in convention, so pi reproduces our calibrated direct light.
     pub sun_scale: f32,
+    /// `--only <name>`: draw only materials with this exact shader or material name (per-family
+    /// breakdowns: the depth-agreement mask drops what the missing draws uncover).
+    pub only: Option<&'a str>,
 }
 
 /// RT0..RT3 = Rust's G-buffer (RT3 = camera colour), then indirect diffuse/specular scratch
@@ -120,7 +123,7 @@ pub fn cli(a: &Args<'_>) -> Res<bool> {
             textures: &mut textures,
             shaders: &mut shaders,
         };
-        gbuffer::render(&mut c, &t, &list)
+        gbuffer::render(&mut c, &t, &list, a.only)
     };
     t.copy(&dx, 3, RT3_SNAPSHOT);
     let extra: HashMap<String, bind::View> = textures
@@ -128,7 +131,15 @@ pub fn cli(a: &Args<'_>) -> Res<bool> {
         .iter()
         .map(|(k, v)| (k.clone(), v.view.clone()))
         .collect();
-    lighting::run(&dx, &t, &indirect, &lit_shader, &globals, &extra)?;
+    lighting::run(
+        &dx,
+        &t,
+        &indirect,
+        &lit_shader,
+        &globals,
+        &extra,
+        &a.out.join("asm"),
+    )?;
     sky::run(&dx, &t, &scattering, &globals, &mats, cam.fov_v, RT_SKY)?;
     let rt: Vec<_> = (0..FORMATS.len())
         .map(|i| t.read(&dx, i))
@@ -194,21 +205,16 @@ pub fn cli(a: &Args<'_>) -> Res<bool> {
     w.finish(a.out)?;
 
     let ours_near = values.get("rsf.near").map_or(0.1, |v| v[0]);
-    let lit = analysis::flat(&rt[3]);
-    let by_class = analysis::compare(
-        &mats,
-        &lit,
-        &analysis::flat(&rt[2]),
-        &analysis::flat(&depth),
-        a.passes,
-        ours_near,
-    );
+    let (lit, rt0) = (analysis::flat(&rt[3]), analysis::flat(&rt[0]));
+    let (rt2, flat_depth) = (analysis::flat(&rt[2]), analysis::flat(&depth));
+    let by_class = analysis::compare(&mats, [&lit, &rt0, &rt2, &flat_depth], a.passes, ours_near);
     let summary = serde_json::json!({
         "draws": stats.draws,
         "drawn": stats.drawn,
         "inexact_variant": stats.inexact,
         "skipped": stats.skipped,
         "shaders": stats.shaders,
+        "materials": stats.materials,
         "texture_failures": textures.failures,
         "ours_vs_reference": by_class.as_ref().ok(),
     });
@@ -217,19 +223,28 @@ pub fn cli(a: &Args<'_>) -> Res<bool> {
         serde_json::to_string_pretty(&summary)?,
     )?;
     match by_class {
-        Ok(m) => {
+        Ok(c) => {
             println!(
-                "  ours / reference luminance on shared surfaces (light accumulation vs pre-post HDR):"
+                "  ours / reference luminance on shared surfaces (light accumulation vs {}):",
+                c.lit_source
             );
-            for (k, s) in m {
-                println!(
-                    "    {k:<9} {:>8} px  ref {:.4}  ours {:.4}  ratio {:.2}  median {:.2}",
-                    s.pixels, s.ref_luma, s.ours_luma, s.ratio, s.median_ratio
-                );
+            print_classes("", &c.lit);
+            if let Some(d) = &c.diffuse {
+                println!("  G-buffer diffuse (RT0) on the same pixels:");
+                print_classes("diffuse ", d);
             }
         }
         Err(e) => println!("  no comparison with ours: {e}"),
     }
     println!("-> {}", a.out.join("passes.json").display());
     Ok(true)
+}
+
+fn print_classes(prefix: &str, m: &analysis::ByClass) {
+    for (k, s) in m {
+        println!(
+            "    {prefix}{k:<9} {:>8} px  ref {:.4}  ours {:.4}  ratio {:.2}  median {:.2}",
+            s.pixels, s.ref_luma, s.ours_luma, s.ratio, s.median_ratio
+        );
+    }
 }

@@ -16,20 +16,47 @@ use fidelity::scenes::Scene;
 use fidelity::signal::Event;
 
 #[derive(Resource, Default)]
-struct SceneLoop {
+pub(super) struct SceneLoop {
     index: usize,
     placed_at: Option<f32>,
     shot: Option<Grab>,
     hold_until: f32,
-    finished: bool,
+    pub finished: bool,
+    /// Completed passes over the scene list (`--watch` starts more).
+    pub runs: u32,
+}
+
+impl SceneLoop {
+    /// Starts another pass over every scene (`watch`).
+    pub fn restart(&mut self) {
+        *self = Self {
+            runs: self.runs,
+            ..Self::default()
+        };
+    }
+
+    /// Scene settle time: a rerun's assets, LODs and exposure are already in place, so only the
+    /// pipeline recompile and a little exposure adaptation remain.
+    fn settle_secs(&self, scene: &Scene) -> f32 {
+        let ms = if self.runs > 0 {
+            scene.settle_ms.min(super::watch::RERUN_SETTLE_MS)
+        } else {
+            scene.settle_ms
+        };
+        ms as f32 / 1000.0
+    }
 }
 
 pub fn add_offline_scenes(app: &mut App) {
     let f = app.world().resource::<Fidelity>();
     let signals = OfflineSignals::new(f.signals, &f.run.signal_file);
+    let watch = f.watch;
     app.init_resource::<SceneLoop>()
         .insert_resource(signals)
         .add_systems(Update, run_offline_scenes.after(crate::perf::track_frames));
+    if watch {
+        super::watch::add_watch(app);
+    }
 }
 
 /// The scene's feet in Unity space, on the terrain when its y is unset.
@@ -66,6 +93,7 @@ fn run_offline_scenes(
     dump: Option<Res<PassDump>>,
     inputs: FrameInputs,
     draws: SceneDraws,
+    perf: Res<crate::perf::Perf>,
     mut camera: Query<&mut Transform, With<Camera3d>>,
     mut exit: MessageWriter<AppExit>,
 ) {
@@ -93,13 +121,19 @@ fn run_offline_scenes(
         if t < sl.hold_until {
             return;
         }
-        println!(
-            "fidelity: {} scenes written to {}",
-            f.scenes.len(),
-            f.out.display()
-        );
-        exit.write(AppExit::Success);
+        sl.runs += 1;
         sl.finished = true;
+        println!(
+            "fidelity: {} scenes written to {} (run {})",
+            f.scenes.len(),
+            f.out.display(),
+            sl.runs
+        );
+        if f.watch {
+            super::watch::write_stamp(&f.out, sl.runs);
+        } else {
+            exit.write(AppExit::Success);
+        }
         return;
     };
     let Some(world) = world else { return };
@@ -119,7 +153,7 @@ fn run_offline_scenes(
         sl.placed_at = Some(t);
         return;
     };
-    if t - placed < scene.settle_ms as f32 / 1000.0 || !readiness.ready() {
+    if t - placed < sl.settle_secs(scene) || !readiness.ready() {
         return;
     }
     let pose = Pose {
@@ -128,6 +162,8 @@ fn run_offline_scenes(
         pitch: scene.pitch,
     };
     f.write_frame_meta(&scene.name, Some(pose), Vec::new());
+    let (mean, p50, n) = perf.recent_ms(120);
+    println!("fidelity: {} frame mean {mean:.2} ms p50 {p50:.2} (last {n} frames)", scene.name);
     if let Some(d) = &dump {
         let dir = f.pass_dir(&scene.name);
         write_inputs(&dir, &inputs, &clock);

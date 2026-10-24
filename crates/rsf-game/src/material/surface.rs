@@ -59,6 +59,16 @@ pub enum Cull {
     Back,
 }
 
+/// A back face's normal (cull off), per the G-buffer pixel shaders: Rust/Standard `_DoubleSided`
+/// negates the whole normal, Core/Foliage `_TwoSided` only the tangent-space z, else the front
+/// face's normal stays.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BackNormal {
+    Keep,
+    Flip,
+    FlipZ,
+}
+
 /// Unity `_ApplyVertexColor` / `_ApplyVertexAlpha`.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub enum VertexApply {
@@ -88,6 +98,18 @@ pub struct Detail {
     pub overlay_smoothness: f32,
     pub occlusion: Option<usize>,
     pub occlusion_strength: f32,
+    pub four_way: Option<FourWayDetail>,
+}
+
+/// Blend 4-Way's detail layer: weight min(|mask.g * (factor + 1)| ^ falloff, 1), the mask on
+/// the detail UV set under `_DetailMask_ST`, and (`_DetailApplyBeforeBlendLayers` 0) applied
+/// after the blend layers without its normal.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FourWayDetail {
+    pub mask_st: [f32; 4],
+    pub factor: f32,
+    pub falloff: f32,
+    pub after_layers: bool,
 }
 
 /// Vertex channel driving a blend layer.
@@ -180,6 +202,7 @@ pub struct Surface {
     pub vertex_alpha: VertexApply,
     pub alpha: Alpha,
     pub cull: Cull,
+    pub back_normal: BackNormal,
     /// Render queue (material override, else shader).
     pub queue: i32,
 }
@@ -217,6 +240,7 @@ impl Surface {
             vertex_alpha: VertexApply::Off,
             alpha: Alpha::Opaque,
             cull: Cull::Back,
+            back_normal: BackNormal::Keep,
             queue: 2000,
         }
     }

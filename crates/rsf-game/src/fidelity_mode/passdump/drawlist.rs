@@ -68,6 +68,30 @@ impl Builder {
             kind: kind.into(),
         });
     }
+
+    /// The list with tables and draws in a fixed order: ECS iteration order differs run to run,
+    /// and a byte-identical dump of the same scene lets `tools/fidelity/loop.sh` reuse the
+    /// reference render.
+    fn into_canonical(self) -> DrawList {
+        let mut l = self.list;
+        let mut meshes = l.meshes.clone();
+        let mut materials = l.materials.clone();
+        meshes.sort();
+        materials.sort();
+        let mesh_at: HashMap<&MeshRef, u32> = meshes.iter().zip(0..).collect();
+        let mat_at: HashMap<&AssetKey, u32> = materials.iter().zip(0..).collect();
+        for d in &mut l.draws {
+            d.mesh = mesh_at[&l.meshes[d.mesh as usize]];
+            d.material = mat_at[&l.materials[d.material as usize]];
+        }
+        l.draws.sort_by(|a, b| {
+            let key = |d: &Draw| (d.kind.clone(), d.material, d.mesh, d.world.map(f32::to_bits));
+            key(a).cmp(&key(b))
+        });
+        l.meshes = meshes;
+        l.materials = materials;
+        l
+    }
 }
 
 impl SceneDraws<'_, '_> {
@@ -110,7 +134,7 @@ impl SceneDraws<'_, '_> {
             b.push(mesh, g.material, g.world, "grass");
         }
         b.list.terrain = self.world.is_some();
-        b.list
+        b.into_canonical()
     }
 
     pub fn write(&self, dir: &Path) {

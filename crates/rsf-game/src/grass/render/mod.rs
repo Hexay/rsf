@@ -1,8 +1,10 @@
 //! Render-world side of the grass: `GrassDraw` entities (one LOD mesh, one material, one
 //! instance list) are extracted, their instance buffers built once per list, material bind
 //! groups built once their images are on the GPU, then queued into the transparent 3D phase
-//! (alpha-tested with depth writes) and drawn instanced (`draw`).
+//! (alpha-tested with depth writes) and drawn instanced (`draw`); on the RRP path into the
+//! G-buffer instead (`deferred`).
 
+mod deferred;
 mod draw;
 mod pipeline;
 
@@ -73,6 +75,7 @@ impl Plugin for GrassRenderPlugin {
             ExtractComponentPlugin::<GrassDraw>::default(),
             ExtractResourcePlugin::<GrassMaterials>::default(),
         ));
+        deferred::add_deferred(app);
         let Some(render_app) = app.get_sub_app_mut(RenderApp) else {
             return;
         };

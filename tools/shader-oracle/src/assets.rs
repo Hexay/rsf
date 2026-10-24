@@ -1,10 +1,11 @@
 //! The client install: shader lookup by name and material lookup by name or path.
 
+use rayon::prelude::*;
 use rsf_assets::object::{self, Value};
-use rsf_assets::serialized::{CLASS_MATERIAL, CLASS_TEXTURE2D};
+use rsf_assets::serialized::CLASS_MATERIAL;
 use rsf_assets::shader::{self, Shader};
-use rsf_assets::typed::{Cursor, Decode, Material, StreamInfo, Texture2D};
-use rsf_assets::upload::{self, GpuTexture, Role};
+use rsf_assets::typed::Material;
+use rsf_assets::upload::GpuTexture;
 use rsf_assets::{Library, Located, Resolver, SectionId, install};
 use std::error::Error;
 
@@ -48,10 +49,7 @@ pub fn read_full<'a>(res: &'a Resolver<'a>, id: SectionId, index: usize) -> Res<
 
 /// The client's `resources.assets` (RRP's pass shaders live there, without type trees).
 pub fn resources_assets() -> Res<Vec<u8>> {
-    let dir = install::client_bundles().ok_or("no Rust client install found")?;
-    let root = dir.parent().ok_or("bundles dir has no parent")?;
-    let path = root.join("RustClient_Data").join("resources.assets");
-    Ok(std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?)
+    Ok(rsf_assets::loose::resources_assets()?)
 }
 
 /// Shaders by name from a serialized file without type trees (`data`), decoded with a bundle
@@ -99,56 +97,9 @@ pub fn loose_shaders<'a>(
     Ok(found)
 }
 
-/// A Texture2D by name from `resources.assets` (`data`; its streamed bytes from the `.resS`
-/// beside it), uploaded as stored (`Role::Color`, every mip).
+/// A Texture2D by name from `resources.assets` (`rsf_assets::loose::texture`).
 pub fn loose_texture(res: &Resolver<'_>, data: &[u8], name: &str) -> Res<GpuTexture> {
-    let sf = rsf_assets::serialized::read(data)?;
-    let dir = install::client_bundles().ok_or("no Rust client install found")?;
-    let data_dir = dir
-        .parent()
-        .ok_or("bundles dir has no parent")?
-        .join("RustClient_Data");
-    let any = res.ids().next().ok_or("empty library")?;
-    let mut last_err = String::new();
-    for o in sf.objects.iter().filter(|o| o.class_id == CLASS_TEXTURE2D) {
-        // No type trees here, so no tree hash to check: the bundles' decoder (same Unity build)
-        // is trusted, with the exact-consumption check as the guard.
-        let decoded = Cursor::new(data, o.start, o.start + o.size as usize).and_then(|mut c| {
-            let t = Texture2D::decode(&mut c)?;
-            c.finish()?;
-            Ok(t)
-        });
-        let t = match decoded {
-            Ok(t) => t,
-            Err(e) => {
-                last_err = e.to_string();
-                continue;
-            }
-        };
-        if t.name != name {
-            continue;
-        }
-        let bytes = if t.stream.is_streamed() {
-            let file = std::fs::read(data_dir.join(t.stream.path.as_ref()))?;
-            let at = t.stream.offset as usize;
-            file.get(at..at + t.stream.size as usize)
-                .ok_or("stream range outside the .resS")?
-                .to_vec()
-        } else {
-            t.image_data.to_vec()
-        };
-        let inline = Texture2D {
-            image_data: &bytes,
-            stream: StreamInfo {
-                offset: 0,
-                size: 0,
-                path: "".into(),
-            },
-            ..t
-        };
-        return Ok(upload::texture2d(&inline, res.bundle(any), Role::Color)?);
-    }
-    Err(format!("no Texture2D {name:?} in resources.assets (last decode error: {last_err})").into())
+    Ok(rsf_assets::loose::texture(res, data, name)?)
 }
 
 /// A bundle shader by exact name.
@@ -168,16 +119,20 @@ pub struct FoundMaterial<'a> {
 
 /// Every material, as `(section, path id, name)`, without decoding the rest.
 pub fn materials(res: &Resolver<'_>) -> Vec<(SectionId, i64, String)> {
-    let mut out = Vec::new();
-    for id in res.ids() {
-        let Ok(s) = res.section(id) else { continue };
-        for o in s.sf.objects.iter().filter(|o| o.class_id == CLASS_MATERIAL) {
-            if let Ok(m) = s.typed::<Material<'_>>(o) {
-                out.push((id, o.path_id, m.name.to_string()));
+    let ids: Vec<SectionId> = res.ids().collect();
+    ids.into_par_iter()
+        .flat_map_iter(|id| {
+            let mut out = Vec::new();
+            if let Ok(s) = res.section(id) {
+                for o in s.sf.objects.iter().filter(|o| o.class_id == CLASS_MATERIAL) {
+                    if let Ok(m) = s.typed::<Material<'_>>(o) {
+                        out.push((id, o.path_id, m.name.to_string()));
+                    }
+                }
             }
-        }
-    }
-    out
+            out
+        })
+        .collect()
 }
 
 pub fn material<'a>(res: &'a Resolver<'a>, id: SectionId, path_id: i64) -> Res<FoundMaterial<'a>> {

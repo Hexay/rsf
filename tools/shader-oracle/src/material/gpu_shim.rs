@@ -23,6 +23,8 @@ pub struct RustSurfaceUniform {
     pub detail_color: Vec4,
     pub detail_st: Vec4,
     pub detail_params: Vec4,
+    pub detail_weight: Vec4,
+    pub detail_mask_st: Vec4,
     pub layer_color: [Vec4; 3],
     pub layer_st: [Vec4; 3],
     pub layer_height_st: [Vec4; 3],
@@ -64,6 +66,8 @@ impl RustSurfaceUniform {
             self.detail_color,
             self.detail_st,
             self.detail_params,
+            self.detail_weight,
+            self.detail_mask_st,
         ];
         let arrays = [
             self.layer_color,

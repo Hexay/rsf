@@ -53,6 +53,9 @@ pub struct Options {
     /// `--fidelity`: the scene run (window size, render settings, captures).
     pub fidelity: Option<Fidelity>,
     pub sky: crate::sky::SkyOptions,
+    pub lighting: crate::rrp::RenderPath,
+    pub sun_shadows: bool,
+    pub terrain_gbuffer: bool,
 }
 
 /// Rust's textures are BC-compressed and uploaded as-is.
@@ -90,6 +93,14 @@ pub fn run(opts: Options) -> AppExit {
     .add_plugins(FreeCameraPlugin)
     .add_plugins(MaterialPlugin::<RustMaterial>::default());
     insert_rust_surface_shaders(&mut app.world_mut().resource_mut::<Assets<Shader>>());
+    crate::rrp::insert_rrp_shaders(&mut app.world_mut().resource_mut::<Assets<Shader>>());
+    let deferred = opts.lighting == crate::rrp::RenderPath::Rrp;
+    if deferred {
+        app.add_plugins(crate::rrp::RrpPlugin {
+            sun_shadows: opts.sun_shadows,
+            terrain: opts.terrain_gbuffer,
+        });
+    }
 
     let world = app.world_mut();
     let providers = Providers {
@@ -111,6 +122,7 @@ pub fn run(opts: Options) -> AppExit {
         start_dim,
         everything: opts.everything,
         grey: opts.fidelity.as_ref().and_then(|f| f.perturb.grey.clone()),
+        deferred,
     };
     let link = match spawn_loader_thread(opts.db, cfg) {
         Ok(l) => l,

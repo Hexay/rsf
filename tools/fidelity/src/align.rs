@@ -9,6 +9,7 @@
 
 use crate::align_tiles::{TILE_RADIUS, Tile, measure_tiles, robust_fit};
 use crate::img::{Plane, half_mask};
+use rayon::prelude::*;
 
 /// Pixel region `[x0, y0, x1, y1)`.
 pub(crate) type Region = [usize; 4];
@@ -37,25 +38,35 @@ pub(crate) struct Level {
 }
 
 /// Gradient NCC of `a` against `b` warped by (scale, shift) about the centre, over `region`.
+/// Gotcha: the row hoisting and the integer-shift path reproduce the per-pixel bilinear maths
+/// bit for bit (`fidelity passes` reports must not move); keep them in step with `Plane::sample`.
 pub(crate) fn ncc(l: &Level, s: f64, d: [f64; 2], r: Region) -> f64 {
     let (cx, cy) = (l.a.w as f64 / 2.0, l.a.h as f64 / 2.0);
     let (mut sa, mut sb, mut saa, mut sbb, mut sab) = (0.0, 0.0, 0.0, 0.0, 0.0);
     let (mut n, mut candidates) = (0usize, 0usize);
+    let (bw, bh) = ((l.b.w - 1) as f64, (l.b.h - 1) as f64);
+    // s = 1 and a whole shift land on texel centres, where bilinear equals a plain read.
+    let integral = s == 1.0 && d[0].fract() == 0.0 && d[1].fract() == 0.0;
     for y in r[1]..r[3] {
-        for x in r[0]..r[2] {
-            if !l.mask[y * l.a.w + x] {
-                continue;
-            }
+        let mask = &l.mask[y * l.a.w + r[0]..y * l.a.w + r[2]];
+        let by = cy + s * (y as f64 - cy) + d[1];
+        if by < 0.0 || by > bh {
+            candidates += mask.iter().filter(|m| **m).count();
+            continue;
+        }
+        let rows = l.b.rows_at(by as f32);
+        for (x, _) in (r[0]..r[2]).zip(mask).filter(|(_, m)| **m) {
             candidates += 1;
             let bx = cx + s * (x as f64 - cx) + d[0];
-            let by = cy + s * (y as f64 - cy) + d[1];
-            if bx < 0.0 || by < 0.0 || bx > (l.b.w - 1) as f64 || by > (l.b.h - 1) as f64 {
+            if bx < 0.0 || bx > bw {
                 continue;
             }
-            let (va, vb) = (
-                f64::from(l.a.at(x, y)),
-                f64::from(l.b.sample(bx as f32, by as f32)),
-            );
+            let vb = if integral {
+                l.b.at(bx as usize, by as usize)
+            } else {
+                l.b.sample_rows(bx as f32, rows)
+            };
+            let (va, vb) = (f64::from(l.a.at(x, y)), f64::from(vb));
             sa += va;
             sb += vb;
             saa += va * va;
@@ -85,19 +96,24 @@ fn search_shift(
     radius: i32,
     r: Region,
 ) -> ([f64; 2], f64, f64) {
+    let side = 2 * radius + 1;
+    let shift_at = |i: i32| {
+        let (dx, dy) = (i % side - radius, i / side - radius);
+        [around[0] + f64::from(dx), around[1] + f64::from(dy)]
+    };
+    let vals: Vec<f64> = (0..side * side)
+        .into_par_iter()
+        .map(|i| ncc(l, s, shift_at(i), r))
+        .collect();
     let mut best = (around, -2.0);
     let (mut sum, mut n) = (0.0, 0usize);
-    for dy in -radius..=radius {
-        for dx in -radius..=radius {
-            let d = [around[0] + f64::from(dx), around[1] + f64::from(dy)];
-            let v = ncc(l, s, d, r);
-            if v > -1.0 {
-                sum += v;
-                n += 1;
-            }
-            if v > best.1 {
-                best = (d, v);
-            }
+    for (i, &v) in (0..).zip(&vals) {
+        if v > -1.0 {
+            sum += v;
+            n += 1;
+        }
+        if v > best.1 {
+            best = (shift_at(i), v);
         }
     }
     (best.0, best.1, if n == 0 { best.1 } else { sum / n as f64 })
@@ -181,14 +197,21 @@ pub fn align(reference: &Plane, ours: &Plane, mask: &[bool]) -> Alignment {
         } else {
             (lo, hi)
         };
-        let mut best = (s, -2.0);
+        let mut scales = Vec::new();
         let mut v = lo;
         while v <= hi + 1e-9 {
-            let n = ncc(&l1, v, d1, full(&l1));
+            scales.push(v);
+            v += step;
+        }
+        let vals: Vec<f64> = scales
+            .par_iter()
+            .map(|&v| ncc(&l1, v, d1, full(&l1)))
+            .collect();
+        let mut best = (s, -2.0);
+        for (&v, &n) in scales.iter().zip(&vals) {
             if n > best.1 {
                 best = (v, n);
             }
-            v += step;
         }
         s = best.0;
         d1 = search_shift(&l1, s, d1, 2, full(&l1)).0;

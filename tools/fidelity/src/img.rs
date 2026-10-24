@@ -34,11 +34,22 @@ impl Plane {
 
     /// Bilinear sample, clamped to the edge.
     pub fn sample(&self, x: f32, y: f32) -> f32 {
-        let x = x.clamp(0.0, (self.w - 1) as f32);
+        self.sample_rows(x, self.rows_at(y))
+    }
+
+    /// The vertical half of [`Self::sample`] at `y`: (row 0, row 1, weight of row 1).
+    pub fn rows_at(&self, y: f32) -> (usize, usize, f32) {
         let y = y.clamp(0.0, (self.h - 1) as f32);
-        let (x0, y0) = (x.floor() as usize, y.floor() as usize);
-        let (x1, y1) = ((x0 + 1).min(self.w - 1), (y0 + 1).min(self.h - 1));
-        let (fx, fy) = (x - x0 as f32, y - y0 as f32);
+        let y0 = y.floor() as usize;
+        (y0, (y0 + 1).min(self.h - 1), y - y0 as f32)
+    }
+
+    /// [`Self::sample`] with the rows from [`Self::rows_at`] (hoisted out of a scanline).
+    pub fn sample_rows(&self, x: f32, (y0, y1, fy): (usize, usize, f32)) -> f32 {
+        let x = x.clamp(0.0, (self.w - 1) as f32);
+        let x0 = x.floor() as usize;
+        let x1 = (x0 + 1).min(self.w - 1);
+        let fx = x - x0 as f32;
         let top = self.at(x0, y0) * (1.0 - fx) + self.at(x1, y0) * fx;
         let bottom = self.at(x0, y1) * (1.0 - fx) + self.at(x1, y1) * fx;
         top * (1.0 - fy) + bottom * fy

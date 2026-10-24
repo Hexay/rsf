@@ -3,6 +3,7 @@
 //! metres away moves ten times more than the hill behind it) cannot drag the scale or shift.
 
 use crate::align::{Level, Region, ncc};
+use rayon::prelude::*;
 
 pub const TILE_COLS: usize = 4;
 pub const TILE_ROWS: usize = 3;
@@ -63,13 +64,17 @@ pub fn measure_tiles(l: &Level, s: f64, centre: [f64; 2], wide: i32) -> Vec<Tile
         for tx in 0..TILE_COLS {
             let r = [tx * tw, ty * th, (tx + 1) * tw, (ty + 1) * th];
             let energy = mean_energy(l, r);
-            let mut grid = vec![-1.0; side * side];
+            let grid: Vec<f64> = (0..side * side)
+                .into_par_iter()
+                .map(|i| {
+                    let (dx, dy) = ((i % side) as i32 - wide, (i / side) as i32 - wide);
+                    ncc(l, s, [centre[0] + f64::from(dx), centre[1] + f64::from(dy)], r)
+                })
+                .collect();
             let mut best = (0usize, -2.0);
-            for (i, v) in grid.iter_mut().enumerate() {
-                let (dx, dy) = ((i % side) as i32 - wide, (i / side) as i32 - wide);
-                *v = ncc(l, s, [centre[0] + f64::from(dx), centre[1] + f64::from(dy)], r);
-                if *v > best.1 {
-                    best = (i, *v);
+            for (i, &v) in grid.iter().enumerate() {
+                if v > best.1 {
+                    best = (i, v);
                 }
             }
             let (px, py) = (best.0 % side, best.0 / side);

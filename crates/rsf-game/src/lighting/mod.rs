@@ -41,6 +41,20 @@ pub fn gamma_to_linear(v: f32) -> f32 {
     }
 }
 
+/// The sun/moon light as linear Unity radiance: gamma_to_linear(colour x intensity x SUN_SCALE).
+pub fn sun_linear(f: &crate::sky::state::SkyFrame) -> [f32; 3] {
+    f.light.map(|v| gamma_to_linear(v * SUN_SCALE))
+}
+
+/// TOD's flat ambient (Ambient mode Color) as linear Unity radiance, x AMBIENT_SCALE.
+pub fn ambient_linear(f: &crate::sky::state::SkyFrame) -> [f32; 3] {
+    crate::sky::state::to_linear(f.ambient_color).map(|v| v * f.ambient_intensity * AMBIENT_SCALE)
+}
+
+/// The current sky reflection cubemap (box-filtered mips, `envmap::FACE` px, Bevy axes).
+#[derive(Resource, Clone)]
+pub struct SkyReflection(pub Handle<Image>);
+
 pub struct LightingPlugin;
 
 impl Plugin for LightingPlugin {
@@ -97,7 +111,7 @@ fn apply_light(
         return;
     };
     let f = &now.frame;
-    let lin = f.light.map(|v| gamma_to_linear(v * SUN_SCALE));
+    let lin = sun_linear(f);
     let peak = lin.iter().copied().fold(0.0f32, f32::max);
     for (mut t, mut light) in &mut sun {
         let d = f.light_dir;
@@ -111,8 +125,7 @@ fn apply_light(
             Color::BLACK
         };
     }
-    let a = crate::sky::state::to_linear(f.ambient_color)
-        .map(|v| v * f.ambient_intensity * AMBIENT_SCALE);
+    let a = ambient_linear(f);
     let peak = a.iter().copied().fold(1e-6f32, f32::max);
     ambient.color = Color::linear_rgb(a[0] / peak, a[1] / peak, a[2] / peak);
     ambient.brightness = peak * UNITY_TO_BEVY;
@@ -141,6 +154,7 @@ fn apply_reflections(
     let texels = envmap::texels(f);
     let specular = images.add(envlight::specular(&texels));
     let diffuse = images.add(envlight::diffuse(&texels));
+    commands.insert_resource(SkyReflection(specular.clone()));
     for cam in &cams {
         commands
             .entity(cam)

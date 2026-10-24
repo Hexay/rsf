@@ -12,6 +12,7 @@ pub mod stats;
 
 use decode::{Decode, Img};
 use export::Export;
+use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use stats::ChannelStats;
 use std::collections::BTreeMap;
@@ -51,7 +52,18 @@ pub enum MaskKind {
     All,
     Sky,
     Geometry,
+    /// Geometry on both sides at the same eye depth (within `SURFACE_DEPTH_TOLERANCE`): the
+    /// same surface, so per-pixel G-buffer/lighting terms compare even when one side draws
+    /// geometry the other lacks (the reference renderer has no terrain).
+    Surface,
 }
+
+/// Passes compared at once (each also searches its alignment in parallel): all twelve of a G-buffer
+/// map at once peaked at 1.4 GB commit, one at a time took twice as long.
+const PARALLEL_PASSES: usize = 3;
+
+/// Relative eye-depth agreement for `MaskKind::Surface`.
+pub const SURFACE_DEPTH_TOLERANCE: f32 = 0.02;
 
 #[derive(Debug, Deserialize)]
 pub struct PassSpec {
@@ -167,6 +179,22 @@ struct Ctx {
     ours_depth: DepthSide,
     /// (vanilla, ours) sky masks at vanilla's depth size.
     sky: Option<(Vec<bool>, Vec<bool>)>,
+    /// `MaskKind::Surface` at vanilla's depth size.
+    surface: Option<Vec<bool>>,
+}
+
+/// Geometry on both sides whose eye depths agree.
+fn surface_of(v: &Img, o: &Img, dv: DepthSide, dor: DepthSide) -> Vec<bool> {
+    let (sv, so) = (sky_of(v, dv), sky_of(o, dor));
+    v.px.iter()
+        .zip(&o.px)
+        .enumerate()
+        .map(|(i, (a, b))| {
+            let ea = decode::eye_depth(a[0], dv.near, dv.far);
+            let eb = decode::eye_depth(b[0], dor.near, dor.far);
+            !sv[i] && !so[i] && (ea - eb).abs() <= SURFACE_DEPTH_TOLERANCE * ea
+        })
+        .collect()
 }
 
 pub fn run(map: &PassMap, sides: &Sides) -> Result<Vec<PassResult>, String> {
@@ -179,6 +207,7 @@ pub fn run(map: &PassMap, sides: &Sides) -> Result<Vec<PassResult>, String> {
         },
         ours_depth: ours_depth(sides.ours),
         sky: None,
+        surface: None,
     };
     if let Some(spec) = map.passes.iter().find(|s| s.decode == Decode::Depth) {
         let v = ctx
@@ -192,12 +221,19 @@ pub fn run(map: &PassMap, sides: &Sides) -> Result<Vec<PassResult>, String> {
         if let (Some(v), Some(o)) = (v, o) {
             let o = o.resized(v.w, v.h);
             ctx.sky = Some((sky_of(&v, ctx.vanilla_depth), sky_of(&o, ctx.ours_depth)));
+            ctx.surface = Some(surface_of(&v, &o, ctx.vanilla_depth, ctx.ours_depth));
         }
     }
     std::fs::create_dir_all(sides.out).map_err(|e| e.to_string())?;
     Ok(map
         .passes
-        .iter()
-        .map(|s| compare::compare_one(&ctx, s, sides))
+        .chunks(PARALLEL_PASSES)
+        .flat_map(|group| {
+            let r: Vec<_> = group
+                .par_iter()
+                .map(|s| compare::compare_one(&ctx, s, sides))
+                .collect();
+            r
+        })
         .collect())
 }

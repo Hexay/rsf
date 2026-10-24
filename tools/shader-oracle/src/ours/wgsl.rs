@@ -1,6 +1,6 @@
 //! Our side's WGSL, assembled at run time from rsf-game's production WESL (read from disk, not
 //! edited): `rust_surface_bindings` and `rust_surface_layers` verbatim minus imports, and the
-//! surface-building part of `rust_surface.wesl`'s fragment (from `var uv0` to `apply_layers`)
+//! surface-building part of `rust_surface.wesl`'s fragment (from `var uv0` to `// end of surface`)
 //! spliced into the oracle entry (`surface.wgsl`). Bevy names are rebound to oracle stand-ins;
 //! any Bevy token left afterwards means the production shader changed shape, and the run stops.
 
@@ -74,16 +74,14 @@ fn rebind(mut s: String) -> Res<String> {
     Ok(s)
 }
 
-/// The fragment's surface block: `var uv0 = ...` through `apply_layers(...);`.
+/// The fragment's surface block: `var uv0 = ...` through the `// end of surface` line.
 fn surface_block(src: &str) -> Res<String> {
     let start = src
         .find("var uv0")
         .ok_or("rust_surface.wesl: no `var uv0`")?;
-    let end_marker = "apply_layers(&s, vc, uvs);";
     let end = src
-        .find(end_marker)
-        .ok_or("rust_surface.wesl: no apply_layers call")?
-        + end_marker.len();
+        .find("// end of surface")
+        .ok_or("rust_surface.wesl: no `// end of surface` line")?;
     Ok(drop_conditionals(&src[start..end]))
 }
 

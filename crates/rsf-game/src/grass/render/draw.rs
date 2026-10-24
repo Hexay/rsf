@@ -43,10 +43,11 @@ pub fn queue_grass(
     groups: Res<GrassBindGroups>,
     draws: Query<(Entity, &MainEntity, &GrassDraw), With<GrassBuffer>>,
     mut phases: ResMut<ViewSortedRenderPhases<Transparent3d>>,
-    views: Query<&ExtractedView>,
+    views: Query<&ExtractedView, Without<crate::rrp::RrpCamera>>,
     view_keys: Res<ViewKeyCache>,
 ) {
     let draw = draw_functions.read().id::<DrawGrass>();
+    // RRP views get the grass in their G-buffer instead (`super::deferred`).
     for view in &views {
         let (Some(phase), Some(&view_key)) = (
             phases.get_mut(&view.retained_view_entity),
@@ -121,33 +122,48 @@ impl<P: PhaseItem> RenderCommand<P> for DrawGrassInstanced {
         (meshes, allocator): SystemParamItem<'w, '_, Self::Param>,
         pass: &mut TrackedRenderPass<'w>,
     ) -> RenderCommandResult {
-        let (meshes, allocator) = (meshes.into_inner(), allocator.into_inner());
         let Some((d, buf)) = item else {
             return RenderCommandResult::Skip;
         };
-        let (Some(mesh), Some(vertices)) = (meshes.get(d.mesh), allocator.mesh_vertex_slice(&d.mesh))
-        else {
-            return RenderCommandResult::Skip;
-        };
-        pass.set_vertex_buffer(0, vertices.buffer.slice(..));
-        pass.set_vertex_buffer(1, buf.buffer.slice(..));
-        match &mesh.buffer_info {
-            RenderMeshBufferInfo::Indexed {
-                index_format,
-                count,
-            } => {
-                let Some(indices) = allocator.mesh_index_slice(&d.mesh) else {
-                    return RenderCommandResult::Skip;
-                };
-                pass.set_index_buffer(indices.buffer.slice(..), *index_format);
-                pass.draw_indexed(
-                    indices.range.start..indices.range.start + count,
-                    vertices.range.start as i32,
-                    0..buf.len,
-                );
-            }
-            RenderMeshBufferInfo::NonIndexed => pass.draw(vertices.range.clone(), 0..buf.len),
+        if draw_instances(pass, meshes.into_inner(), allocator.into_inner(), d, buf) {
+            RenderCommandResult::Success
+        } else {
+            RenderCommandResult::Skip
         }
-        RenderCommandResult::Success
     }
+}
+
+/// Binds the draw's mesh and instance buffers and draws every instance; false when the mesh
+/// is not on the GPU.
+pub fn draw_instances<'w>(
+    pass: &mut TrackedRenderPass<'w>,
+    meshes: &'w RenderAssets<RenderMesh>,
+    allocator: &'w MeshAllocator,
+    d: &GrassDraw,
+    buf: &'w GrassBuffer,
+) -> bool {
+    let (Some(mesh), Some(vertices)) = (meshes.get(d.mesh), allocator.mesh_vertex_slice(&d.mesh))
+    else {
+        return false;
+    };
+    pass.set_vertex_buffer(0, vertices.buffer.slice(..));
+    pass.set_vertex_buffer(1, buf.buffer.slice(..));
+    match &mesh.buffer_info {
+        RenderMeshBufferInfo::Indexed {
+            index_format,
+            count,
+        } => {
+            let Some(indices) = allocator.mesh_index_slice(&d.mesh) else {
+                return false;
+            };
+            pass.set_index_buffer(indices.buffer.slice(..), *index_format);
+            pass.draw_indexed(
+                indices.range.start..indices.range.start + count,
+                vertices.range.start as i32,
+                0..buf.len,
+            );
+        }
+        RenderMeshBufferInfo::NonIndexed => pass.draw(vertices.range.clone(), 0..buf.len),
+    }
+    true
 }

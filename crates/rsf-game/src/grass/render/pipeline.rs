@@ -26,6 +26,8 @@ pub const SHADER: Handle<Shader> = uuid_handle!("6f1f8f4e-3c55-4b8a-9c39-5b2b8f0
 pub const MATERIAL_GROUP: usize = 2;
 /// Instance attributes start past bevy's mesh locations (0-7).
 const FIRST_LOCATION: u32 = 8;
+/// Where the forward and the G-buffer pipeline differ (`deferred`).
+pub const RRP_DEFERRED: &str = "RRP_DEFERRED";
 
 pub fn insert_grass_shader(shaders: &mut Assets<Shader>) {
     // Uuid handles never fail to insert.
@@ -38,7 +40,7 @@ pub fn insert_grass_shader(shaders: &mut Assets<Shader>) {
     );
 }
 
-#[derive(Resource)]
+#[derive(Resource, Clone)]
 pub struct GrassPipeline {
     pub mesh_pipeline: MeshPipeline,
     pub material_layout: BindGroupLayoutDescriptor,

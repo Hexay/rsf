@@ -22,7 +22,9 @@ mod physics;
 mod play;
 mod player;
 mod prefab;
+mod rrp;
 mod screenshot;
+mod shader_reload;
 mod sky;
 mod spawn;
 mod stream;
@@ -119,7 +121,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
                 perturb,
                 args.shot_dir.clone(),
                 args.fov_given,
-                args.fidelity_outputs,
+                args.fidelity_outputs.clone(),
             )?)
         }
         None => None,
@@ -211,6 +213,9 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
             seed: map_path.as_deref().and_then(sky::map_seed).unwrap_or(0),
             time: args.time,
         },
+        lighting: args.lighting,
+        sun_shadows: args.sun_shadows,
+        terrain_gbuffer: args.terrain_gbuffer,
     };
     Ok(match app::run(opts) {
         bevy::app::AppExit::Success => ExitCode::SUCCESS,

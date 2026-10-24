@@ -1,7 +1,7 @@
 //! Alpha mode, culling and queue from a material's keywords and its shader's pass state.
 
 use super::props::Props;
-use super::surface::{Alpha, Cull};
+use super::surface::{Alpha, BackNormal, Cull};
 use rsf_assets::shader::{blend, cull};
 
 /// Unity's blend keywords first (they pick the shader variant), then the main pass's blend
@@ -76,6 +76,16 @@ pub fn cull(p: &mut Props<'_, '_, '_>) -> Cull {
         cull::OFF => Cull::Off,
         cull::FRONT => Cull::Front,
         _ => Cull::Back,
+    }
+}
+
+/// Rust/Standard's `_DoubleSided`: its back faces negate the whole normal.
+pub fn double_sided(p: &mut Props<'_, '_, '_>) -> BackNormal {
+    let declared = p.sh.and_then(|s| s.prop("_DoubleSided")).is_some();
+    if declared && p.flag("_DoubleSided") {
+        BackNormal::Flip
+    } else {
+        BackNormal::Keep
     }
 }
 

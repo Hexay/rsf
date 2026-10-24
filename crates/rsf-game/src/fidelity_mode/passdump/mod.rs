@@ -4,10 +4,11 @@
 //! vanilla's colour attachment before Post FX), `depth.exr` (device depth, reversed-Z, in RGB),
 //! plus `inputs.json` (the lighting/sky inputs we fed that frame, under vanilla's global names)
 //! and `drawlist.json` (camera and draws with their install sources, `drawlist`).
-//! The final frame is the scene PNG itself. Targets without an equivalent (G-buffer, light
-//! accumulation) come with the deferred-lighting port: give it a `Target` here.
+//! The final frame is the scene PNG itself. On the RRP path (`crate::rrp`) also
+//! `gbuffer0..3.exr` (vanilla's G-buffer encoding) and `light_accum.exr`.
 
 mod drawlist;
+mod gbuffer_copy;
 mod inputs;
 mod render;
 
@@ -29,13 +30,30 @@ pub use inputs::{FrameInputs, write_inputs};
 pub enum Target {
     HdrPrePost,
     Depth,
+    /// RRP path: the HDR target right after our deferred lighting (vanilla's RT3 after
+    /// "Deferred Lighting").
+    LightAccum,
+    /// RRP path: vanilla's RT0..RT3 in their formats' readback values (`crate::rrp::gbuffer`).
+    GBuffer(u8),
 }
 
 impl Target {
+    pub const GBUFFER: [Target; 4] = [
+        Target::GBuffer(0),
+        Target::GBuffer(1),
+        Target::GBuffer(2),
+        Target::GBuffer(3),
+    ];
+
     pub fn file(self) -> &'static str {
         match self {
             Target::HdrPrePost => "hdr_prepost.exr",
             Target::Depth => "depth.exr",
+            Target::LightAccum => "light_accum.exr",
+            Target::GBuffer(0) => "gbuffer0.exr",
+            Target::GBuffer(1) => "gbuffer1.exr",
+            Target::GBuffer(2) => "gbuffer2.exr",
+            Target::GBuffer(_) => "gbuffer3.exr",
         }
     }
 }

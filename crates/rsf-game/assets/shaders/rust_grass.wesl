@@ -7,6 +7,10 @@
 // index < max(floor(density * fade), 1), and shrinks by saturate((fade - r) / (1 - r)),
 // r = rand / (density * fade). Horizontal axes also scale by 1 + saturate(d / far) * (ds - 1).
 
+//
+// RRP_DEFERRED (src/grass/render/deferred.rs): the same instances into the RRP G-buffer, under
+// bevy's prepass view bind group (view at 0, globals at 1).
+
 import bevy_pbr::render::{
     mesh_view_bindings::{view, globals},
     pbr_types::{pbr_input_new, STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT},
@@ -14,6 +18,21 @@ import bevy_pbr::render::{
     mesh_types::MESH_FLAGS_SHADOW_RECEIVER_BIT,
     view_transformations::position_world_to_clip,
 };
+import bevy_render::globals::Globals;
+import rsf_game::rrp_gbuffer::{GBuffer, pack_gbuffer, rt2_standard, rt2_foliage};
+
+@if(RRP_DEFERRED)
+@group(0) @binding(1) var<uniform> prepass_globals: Globals;
+
+@if(RRP_DEFERRED)
+fn time() -> f32 {
+    return prepass_globals.time;
+}
+
+@if(!RRP_DEFERRED)
+fn time() -> f32 {
+    return globals.time;
+}
 
 struct GrassParams {
     // x clip, y normal scale, z roughness (foliage) / gloss (standard), w specular / metallic
@@ -98,7 +117,7 @@ fn vertex(v: Vertex) -> VertexOutput {
 
     let phase = fract(sin(dot(pu.xz, vec2(12.9898, 78.233))) * 43758.5453);
     let h = max(lu.y, 0.0) * sv;
-    let t = globals.time;
+    let t = time();
     let sway = smooth_wave(t * params.wind.y + phase) * 2.0 - 1.0 + 0.5 * smooth_wave(t * 0.37 + phase * 3.1);
     let flutter = smooth_wave(t * params.wind.z * 4.0 + dot(lu, vec3(3.1, 1.7, 2.3))) - 0.5;
     wu += WIND_DIR * (sway * params.wind.x * WIND_STRENGTH * h * h + flutter * params.wind.w * 0.03 * h);
@@ -123,33 +142,79 @@ fn vertex(v: Vertex) -> VertexOutput {
     return out;
 }
 
-@fragment
-fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> @location(0) vec4<f32> {
-    let base = textureSample(albedo_map, map_sampler, in.uv);
-    let extra = textureSample(extra_map, map_sampler, in.uv);
-    let foliage = params.shading.w < 0.5;
-    if foliage && saturate(base.a * in.edge) - params.surface.x - 0.001 < 0.0 {
+struct GrassSurf {
+    base: vec4<f32>,
+    extra: vec4<f32>,
+    foliage: bool,
+    // geometric and shading normal, Bevy axes
+    ng: vec3<f32>,
+    n: vec3<f32>,
+}
+
+fn grass_surface(in: VertexOutput, is_front: bool) -> GrassSurf {
+    var s: GrassSurf;
+    s.base = textureSample(albedo_map, map_sampler, in.uv);
+    s.extra = textureSample(extra_map, map_sampler, in.uv);
+    s.foliage = params.shading.w < 0.5;
+    if s.foliage && saturate(s.base.a * in.edge) - params.surface.x - 0.001 < 0.0 {
         discard;
     }
-    var ng = normalize(in.world_normal);
-    if params.misc.w > 0.5 && !is_front {
-        ng = -ng;
-    }
-    var n = ng;
+    // `_TwoSided` back faces negate the tangent-space z only (Core/Foliage's G-buffer PS).
+    let back = params.misc.w > 0.5 && !is_front;
+    let ng = normalize(in.world_normal);
+    var n = select(ng, -ng, back);
     let t4 = in.world_tangent;
     if params.misc.z > 0.5 && dot(t4.xyz, t4.xyz) > 0.0 {
         let xy = (textureSample(normal_map, map_sampler, in.uv).rg * 2.0 - 1.0) * params.surface.y;
-        let tn = vec3(xy, sqrt(saturate(1.0 - dot(xy, xy))));
+        let z = sqrt(saturate(1.0 - dot(xy, xy)));
+        let tn = vec3(xy, select(z, -z, back));
         let tg = normalize(t4.xyz - ng * dot(ng, t4.xyz));
         let bt = cross(ng, tg) * sign(t4.w);
         n = normalize(tg * tn.x + bt * tn.y + ng * tn.z);
     }
+    s.ng = select(ng, -ng, back);
+    s.n = n;
+    return s;
+}
 
+// Core/Foliage's G-buffer (RT1 = translucency map x `_Translucency`, here its grey average) or
+// Rust/Standard's for splat rocks.
+@if(RRP_DEFERRED)
+@fragment
+fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> @location(0) vec4<u32> {
+    let s = grass_surface(in, is_front);
+    let albedo = s.base.rgb * in.tint.rgb;
+    let n = mirror(s.n);
+    var g: GBuffer;
+    if s.foliage {
+        g.diffuse = albedo;
+        g.occlusion = 1.0 + params.shading.x * (in.tint.a - 1.0);
+        g.f0 = s.extra.rgb * params.shading.z;
+        g.smoothness = saturate(1.0 - params.surface.z * s.extra.a);
+        g.rt2 = rt2_foliage(n, params.surface.w);
+    } else {
+        let metallic = s.extra.r * params.surface.w;
+        g.diffuse = albedo * (1.0 - metallic);
+        g.occlusion = 1.0;
+        g.f0 = mix(vec3(0.04), albedo, metallic);
+        g.smoothness = saturate(s.extra.a * params.surface.z);
+        g.rt2 = rt2_standard(n);
+    }
+    return pack_gbuffer(g);
+}
+
+@if(!RRP_DEFERRED)
+@fragment
+fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> @location(0) vec4<f32> {
+    let s = grass_surface(in, is_front);
+    let base = s.base;
+    let extra = s.extra;
+    let foliage = s.foliage;
     var pbr = pbr_input_new();
     pbr.frag_coord = in.position;
     pbr.world_position = in.world_position;
-    pbr.world_normal = ng;
-    pbr.N = n;
+    pbr.world_normal = s.ng;
+    pbr.N = s.n;
     pbr.is_orthographic = view.clip_from_view[3].w == 1.0;
     pbr.V = calculate_view(in.world_position, pbr.is_orthographic);
     pbr.flags = MESH_FLAGS_SHADOW_RECEIVER_BIT;

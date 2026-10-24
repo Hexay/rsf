@@ -13,6 +13,7 @@ use crate::d3d::pipeline::{self, Bindings, Cull};
 use crate::values;
 use rsf_assets::shader::cull;
 use rsf_assets::shader::params::{CBuffer, Field, Layout};
+use rsf_assets::shader::program::Blob;
 use rsf_assets::{Resolver, SectionId};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -31,15 +32,17 @@ struct ObjectCb {
 
 pub struct GMaterial {
     pub shader: String,
+    pub name: String,
     pub pass: PassProgram,
     pub bind: Bindings,
     pub cull: Cull,
     object_cbs: Vec<ObjectCb>,
 }
 
-/// Decoded shaders by object, shared by every material that uses them.
+/// Decoded shaders and their decompressed D3D11 programs by object, shared by every material that
+/// uses them.
 #[derive(Default)]
-pub struct Shaders<'a>(HashMap<(SectionId, i64), Rc<FullShader<'a>>>);
+pub struct Shaders<'a>(HashMap<(SectionId, i64), (Rc<FullShader<'a>>, Rc<Blob>)>);
 
 fn object_field(cb: &CBuffer, name: &str) -> Option<Field> {
     cb.fields.iter().find(|f| f.name == name).cloned()
@@ -77,12 +80,13 @@ pub fn load(c: &mut Ctx<'_, '_>, id: SectionId, path_id: i64) -> Res<GMaterial> 
         .resolve(m.at, m.material.shader)?
         .ok_or("material's shader not found")?;
     let key = (sh_at.section, sh_at.object.path_id);
-    let sh = match c.shaders.0.get(&key) {
+    let (sh, blob) = match c.shaders.0.get(&key) {
         Some(s) => s.clone(),
         None => {
             let s = Rc::new(assets::material_shader(c.res, &m)?);
-            c.shaders.0.insert(key, s.clone());
-            s
+            let blob = Rc::new(Blob::d3d11(&s.full)?);
+            c.shaders.0.insert(key, (s.clone(), blob.clone()));
+            (s, blob)
         }
     };
     let queue = match m.material.custom_render_queue {
@@ -101,7 +105,19 @@ pub fn load(c: &mut Ctx<'_, '_>, id: SectionId, path_id: i64) -> Res<GMaterial> 
         .iter()
         .map(|k| k.as_ref())
         .collect();
-    let pp = program::load(c.dx, &sh.full, pass, &enabled)?;
+    let pp = program::load_from(c.dx, &sh.full, &blob, pass, &enabled)?;
+    // C#-set terrain globals (Terrain Blend rocks): unset here they render black, so the draw
+    // is left out like terrain itself (README § Reference scenes).
+    let l = &pp.ps_layout;
+    let terrain = l
+        .textures
+        .iter()
+        .map(|t| t.name.as_str())
+        .chain(l.cbuffers.iter().flat_map(|cb| cb.fields.iter().map(|f| f.name.as_str())))
+        .any(|n| n.starts_with("Terrain_") || n.starts_with("Splat"));
+    if terrain {
+        return Err(format!("{}: needs terrain globals", sh.meta.name).into());
+    }
     let float = |n: &str| m.material.float(n);
     let cull = match sh.meta.sub_shaders[pass.0].passes[pass.1]
         .state
@@ -173,6 +189,7 @@ pub fn load(c: &mut Ctx<'_, '_>, id: SectionId, path_id: i64) -> Res<GMaterial> 
     }
     Ok(GMaterial {
         shader: sh.meta.name.clone(),
+        name: m.material.name.to_string(),
         pass: pp,
         bind,
         cull,

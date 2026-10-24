@@ -56,6 +56,8 @@ pub struct LoaderConfig {
     pub everything: bool,
     /// Material name substring rendered grey (fidelity self-test).
     pub grey: Option<String>,
+    /// Opaque materials render into the RRP G-buffer (`crate::rrp`) instead of forward PBR.
+    pub deferred: bool,
 }
 
 /// Starts the loader thread; it runs until every [`LoaderLink`] is dropped.
@@ -70,6 +72,7 @@ pub fn spawn_loader_thread(db: AssetDb, cfg: LoaderConfig) -> io::Result<LoaderL
     };
     let mut st = LoadState::new(db, cfg.providers, cfg.white, cfg.start_dim);
     st.grey = cfg.grey;
+    st.deferred = cfg.deferred;
     std::thread::Builder::new()
         .name("rsf-loader".into())
         .spawn(move || serve_requests(st, &requests, &out, &busy, cfg.everything))?;

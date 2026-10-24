@@ -68,6 +68,11 @@ impl MaterialExtension for TerrainSplat {
     fn fragment_shader() -> ShaderRef {
         SHADER.into()
     }
+
+    // The RRP path's G-buffer write (src/rrp/).
+    fn deferred_fragment_shader() -> ShaderRef {
+        SHADER.into()
+    }
 }
 
 pub fn terrain_uniform(look: &TerrainLook, slices: u32) -> TerrainUniform {

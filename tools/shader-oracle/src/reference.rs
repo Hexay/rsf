@@ -46,7 +46,9 @@ fn read_fields(
                     s == *slot as u32 && f.offset < r * 16 + 16 && r * 16 < f.offset + f.span()
                 });
             if let (true, Some((_, src, val))) = (hit, rec.iter().find(|r| r.0 == f.name)) {
-                out.push((stage, f.name.clone(), *src, *val));
+                let lane = ["x", "y", "z", "w"][(f.offset % 16 / 4) as usize];
+                let at = format!("{} cb{slot}[{}].{lane}", f.name, f.offset / 16);
+                out.push((stage, at, *src, *val));
             }
         }
     }

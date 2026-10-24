@@ -15,6 +15,11 @@ fn ours_path(sides: &Sides, stem: &str) -> PathBuf {
 }
 
 fn mask_of(ctx: &Ctx, kind: MaskKind, len: usize) -> Vec<bool> {
+    if let (Some(s), MaskKind::Surface) = (&ctx.surface, kind)
+        && s.len() == len
+    {
+        return s.clone();
+    }
     match (&ctx.sky, kind) {
         (Some((sv, so)), MaskKind::Sky) if sv.len() == len => {
             sv.iter().zip(so).map(|(a, b)| *a && *b).collect()

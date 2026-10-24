@@ -4,31 +4,41 @@
 use crate::assets::{self, Res};
 use crate::run::{self, Options, Outcome};
 use crate::{d3d, ours, slug};
+use rayon::prelude::*;
 use rsf_assets::{Resolver, SectionId, shader};
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
-/// Materials whose shader is named `family`, as (section, path id, material name).
+/// Materials whose shader is named `family`, as (section, path id, material name). Decodes every
+/// material and shader in the install, in parallel (serially it was most of a short sweep).
 fn members<'a>(res: &'a Resolver<'a>, family: &str) -> Vec<(SectionId, i64, String)> {
-    let mut names: HashMap<(SectionId, i64), Option<String>> = HashMap::new();
-    let mut out = Vec::new();
-    for (id, pid, name) in assets::materials(res) {
-        let Ok(found) = assets::material(res, id, pid) else {
-            continue;
-        };
-        let Ok(Some(at)) = res.resolve(id, found.material.shader) else {
-            continue;
-        };
-        let sh = names
-            .entry((at.section, at.object.path_id))
-            .or_insert_with(|| {
-                let s = res.section(at.section).ok()?;
-                shader::read(s, at.object).ok().map(|m| m.name)
-            });
-        if sh.as_deref() == Some(family) {
-            out.push((id, pid, name));
-        }
-    }
+    let with_shader: Vec<_> = assets::materials(res)
+        .into_par_iter()
+        .filter_map(|(id, pid, name)| {
+            let found = assets::material(res, id, pid).ok()?;
+            let at = res.resolve(id, found.material.shader).ok()??;
+            Some((at, (id, pid, name)))
+        })
+        .collect();
+    let shaders: HashMap<(SectionId, i64), _> = with_shader
+        .iter()
+        .map(|(at, _)| ((at.section, at.object.path_id), *at))
+        .collect();
+    let names: HashMap<(SectionId, i64), String> = shaders
+        .par_iter()
+        .filter_map(|(_, at)| {
+            let s = res.section(at.section).ok()?;
+            let name = shader::read(s, at.object).ok()?.name;
+            Some(((at.section, at.object.path_id), name))
+        })
+        .collect();
+    let mut out: Vec<_> = with_shader
+        .into_iter()
+        .filter(|(at, _)| {
+            names.get(&(at.section, at.object.path_id)).map(String::as_str) == Some(family)
+        })
+        .map(|(_, m)| m)
+        .collect();
     out.sort_by(|a, b| a.2.cmp(&b.2));
     out.dedup_by(|a, b| a.2 == b.2);
     out

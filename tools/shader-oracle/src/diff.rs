@@ -19,6 +19,9 @@ pub struct Channel {
     pub non_finite: usize,
     /// Pixels where only one side wrote (the other kept the clear value: discard).
     pub coverage: usize,
+    /// Channel means (finite pixels), reference and ours: a bias the abs stats hide in noise.
+    pub mean_ref: f32,
+    pub mean_ours: f32,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -42,6 +45,7 @@ pub fn compare(a: &Target, b: &Target) -> TargetDiff {
     let mut worst = -1.0f32;
     for c in 0..4 {
         let mut errs: Vec<f32> = Vec::with_capacity(a.pixels.len());
+        let (mut sum_a, mut sum_b) = (0f64, 0f64);
         let ch = &mut out.channels[c];
         for (i, (pa, pb)) in a.pixels.iter().zip(&b.pixels).enumerate() {
             let (x, y) = (pa[c], pb[c]);
@@ -62,10 +66,14 @@ pub fn compare(a: &Target, b: &Target) -> TargetDiff {
                 out.worst = (i as u32 % a.width, i as u32 / a.width, *pa, *pb);
             }
             errs.push(e);
+            sum_a += f64::from(x);
+            sum_b += f64::from(y);
         }
         if errs.is_empty() {
             continue;
         }
+        let n = errs.len() as f64;
+        (ch.mean_ref, ch.mean_ours) = ((sum_a / n) as f32, (sum_b / n) as f32);
         ch.mean_abs = errs.iter().sum::<f32>() / errs.len() as f32;
         errs.sort_by(f32::total_cmp);
         ch.max_abs = errs[errs.len() - 1];
@@ -111,12 +119,20 @@ pub fn row(name: &str, d: &TargetDiff) -> String {
     let mean = d.channels.iter().map(|c| c.mean_abs).sum::<f32>() / 4.0;
     let cov = d.channels.iter().map(|c| c.coverage).max().unwrap_or(0);
     let nf = d.channels.iter().map(|c| c.non_finite).max().unwrap_or(0);
+    let ratio: Vec<String> = d.channels[..3]
+        .iter()
+        .map(|c| match c.mean_ref.abs() > 1e-6 {
+            true => format!("{:.3}", c.mean_ours / c.mean_ref),
+            false => "-".into(),
+        })
+        .collect();
     format!(
-        "| {name} | {:.3e} | {:.3e} | {mean:.3e} | {} | {cov} | {nf} |",
+        "| {name} | {:.3e} | {:.3e} | {mean:.3e} | {} | {} | {cov} | {nf} |",
         d.max_abs(),
         d.p99_abs(),
-        ch.join(" / ")
+        ch.join(" / "),
+        ratio.join(" / ")
     )
 }
 
-pub const HEADER: &str = "| target | max abs | p99 abs | mean abs | max r / g / b / a | coverage px | non-finite px |\n|---|---|---|---|---|---|---|";
+pub const HEADER: &str = "| target | max abs | p99 abs | mean abs | max r / g / b / a | mean ours/ref r / g / b | coverage px | non-finite px |\n|---|---|---|---|---|---|---|---|";

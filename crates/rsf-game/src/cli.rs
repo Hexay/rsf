@@ -20,7 +20,8 @@ pub const USAGE: &str = "usage: rsf-game [--prefab <path>] [--list <substr>] [--
                          [--placement-check] [--map-prefabs <substr>]] \
                          [--eye <x,z|x,y,z>] [--look <x,z|x,y,z>] \
                          [--fidelity <scenes.toml> [--perturb <spec>] [--presets <toml>] \
-                         [--dump-passes] [--signals]]";
+                         [--dump-passes] [--signals] [--scenes <a,b>] [--watch]] \
+                         [--lighting rrp|pbr] [--no-sun-shadows] [--terrain-forward]";
 
 pub struct Args {
     pub prefab: String,
@@ -72,6 +73,11 @@ pub struct Args {
     pub fidelity_outputs: crate::fidelity_mode::Outputs,
     /// Hour of day for the sky until a server clock arrives.
     pub time: Option<f32>,
+    pub lighting: crate::rrp::RenderPath,
+    /// Off: no sun shadow map (`--no-sun-shadows`, for the shadowless reference renderer).
+    pub sun_shadows: bool,
+    /// Off: RRP draws the terrain forward (`--terrain-forward`, for reference comparisons).
+    pub terrain_gbuffer: bool,
 }
 
 /// `x,z` (y = NaN: on the ground) or `x,y,z`, Unity world coordinates.
@@ -126,6 +132,9 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         presets: PathBuf::from("data/fidelity/presets.toml"),
         fidelity_outputs: Default::default(),
         time: None,
+        lighting: Default::default(),
+        sun_shadows: true,
+        terrain_gbuffer: true,
     };
     let mut it = args.into_iter();
     while let Some(flag) = it.next() {
@@ -182,6 +191,11 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             "--presets" => out.presets = PathBuf::from(value()?),
             "--dump-passes" => out.fidelity_outputs.dump_passes = true,
             "--signals" => out.fidelity_outputs.signals = true,
+            "--scenes" => out.fidelity_outputs.only = Some(value()?),
+            "--watch" => out.fidelity_outputs.watch = true,
+            "--lighting" => out.lighting = crate::rrp::RenderPath::parse(&value()?)?,
+            "--no-sun-shadows" => out.sun_shadows = false,
+            "--terrain-forward" => out.terrain_gbuffer = false,
             "-h" | "--help" => return Err(USAGE.to_string()),
             other => return Err(format!("unknown argument {other}\n{USAGE}")),
         }

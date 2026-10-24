@@ -5,7 +5,7 @@ import rsf_game::rust_surface_bindings::{
     rs, has, smp, tiled, unpack_normal, blend_normals, layer_sample,
     detail_mask, detail_albedo, detail_normal, detail_occlusion,
     emission_map, emission_mask, GREY_LINEAR, COLOR_SPACE_DOUBLE,
-    DETAIL_MASK, DETAIL_UV1, DETAIL_ALBEDO, DETAIL_LERP, DETAIL_NORMAL,
+    DETAIL_MASK, DETAIL_MASK_UV, DETAIL_UV1, DETAIL_ALBEDO, DETAIL_LERP, DETAIL_NORMAL,
     DETAIL_OCCLUSION, LAYER_HEIGHT, LAYER_ALBEDO, LAYER_MASK, LAYER_NORMAL,
     EMISSION, EMISSION_UV1, EMISSION_MAP, EMISSION_MASK, EMISSION_FRESNEL,
     EMISSION_FRESNEL_INVERT,
@@ -27,16 +27,19 @@ fn pick_uv(uvs: array<vec2<f32>, 4>, index: f32) -> vec2<f32> {
     return u[min(u32(index), 3u)];
 }
 
-// Rust's detail layer at strength k = `_DetailMask`.g (main tiling) * `_DetailColor`.a. MULX2
-// scales albedo (and metallic/smoothness by its green factor, per overlay amount); LERP blends
-// each term `_DetailBlendFlags` selects.
-fn apply_detail(s: ptr<function, Surf>, uv: vec2<f32>, uv0: vec2<f32>, uv1: vec2<f32>) {
+// Rust's detail layer at strength k = `_DetailMask`.g (main tiling; Blend 4-Way: detail UV set,
+// own tiling, shaped by `detail_weight`) * `_DetailColor`.a. MULX2 scales albedo (and
+// metallic/smoothness by its green factor, per overlay amount); LERP blends each term
+// `_DetailBlendFlags` selects. `with_normal` false: 4-Way's after-layers pass leaves the normal.
+fn apply_detail(s: ptr<function, Surf>, uv: vec2<f32>, uv0: vec2<f32>, uv1: vec2<f32>, with_normal: bool) {
+    let raw = select(uv0, uv1, has(DETAIL_UV1));
     var mask = 1.0;
     if has(DETAIL_MASK) {
-        mask = smp(detail_mask, uv).g;
+        mask = smp(detail_mask, select(uv, tiled(raw, rs.detail_mask_st), has(DETAIL_MASK_UV))).g;
     }
-    let k = mask * rs.detail_color.w;
-    let duv = tiled(select(uv0, uv1, has(DETAIL_UV1)), rs.detail_st);
+    let w = rs.detail_weight;
+    let k = min(pow(abs(mask * w.x), w.y), 1.0) * rs.detail_color.w;
+    let duv = tiled(raw, rs.detail_st);
     var tex = vec3(GREY_LINEAR);
     if has(DETAIL_ALBEDO) {
         tex = smp(detail_albedo, duv).rgb;
@@ -51,19 +54,20 @@ fn apply_detail(s: ptr<function, Surf>, uv: vec2<f32>, uv0: vec2<f32>, uv1: vec2
         docc = mix(1.0, smp(detail_occlusion, duv).g, rs.detail_params.w);
     }
     let n = (*s).normal;
+    let kn = select(0.0, k, with_normal);
     if has(DETAIL_LERP) {
         let bits = rs.detail_blend_flags;
         let g = vec4<f32>(vec4<u32>(bits & 1u, bits & 2u, bits & 4u, bits & 8u) != vec4(0u));
         let g16 = f32((bits & 16u) != 0u);
         (*s).albedo = vec4(mix((*s).albedo.rgb, col, k * g.x), (*s).albedo.a);
-        (*s).normal = normalize(mix(n, dn, k * g.y));
+        (*s).normal = normalize(mix(n, dn, kn * g.y));
         (*s).occlusion = mix((*s).occlusion, docc, k * g.z);
         (*s).metallic = mix((*s).metallic, rs.detail_params.y, k * g.w);
         (*s).smoothness = mix((*s).smoothness, rs.detail_params.z, k * g16);
     } else {
         let f = col * COLOR_SPACE_DOUBLE * k + (1.0 - k);
         (*s).albedo = vec4((*s).albedo.rgb * f, (*s).albedo.a);
-        (*s).normal = normalize(mix(n, blend_normals(n, dn), k));
+        (*s).normal = normalize(mix(n, blend_normals(n, dn), kn));
         (*s).occlusion *= docc * k + (1.0 - k);
         (*s).metallic *= mix(1.0, f.g, rs.detail_params.y);
         (*s).smoothness *= mix(1.0, f.g, rs.detail_params.z);

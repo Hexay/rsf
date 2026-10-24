@@ -35,6 +35,7 @@ pub fn base(p: &mut Props<'_, '_, '_>, family: Family, specular_setup: bool) -> 
     reflection_occlusion(p, &mut s);
     s.alpha = state::alpha(p);
     s.cull = state::cull(p);
+    s.back_normal = state::double_sided(p);
     s.queue = state::queue(p);
     s
 }
@@ -157,5 +158,6 @@ pub fn detail(p: &mut Props<'_, '_, '_>) -> Option<Detail> {
         overlay_smoothness: p.float("_DetailOverlaySmoothness"),
         occlusion,
         occlusion_strength: p.float("_DetailOcclusionStrength"),
+        four_way: None,
     })
 }

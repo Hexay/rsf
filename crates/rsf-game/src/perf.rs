@@ -31,6 +31,14 @@ impl Perf {
         }
     }
 
+    /// Mean and median of the last `n` frame times, ms.
+    pub fn recent_ms(&self, n: usize) -> (f32, f32, usize) {
+        let mut f = self.frames[self.frames.len().saturating_sub(n)..].to_vec();
+        f.sort_by(f32::total_cmp);
+        let mean = f.iter().sum::<f32>() / f.len().max(1) as f32;
+        (mean * 1e3, f.get(f.len() / 2).map_or(0.0, |s| s * 1e3), f.len())
+    }
+
     pub fn summary(&self, stats: &LoadStats, residency: &Residency) -> String {
         let mut f = self.frames.clone();
         f.sort_by(f32::total_cmp);

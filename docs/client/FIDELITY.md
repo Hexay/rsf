@@ -295,10 +295,10 @@ disassembly, every bound constant buffer's bytes, every bound texture subresourc
 format, samplers, vertex/index buffers with the input layout, fixed-function state, and each
 target before and after the draw (raw + EXR).
 
-Iteration: `cargo fid` builds rsf-game, fidelity and shader-oracle in the incremental `iter`
-profile (binaries in `<target>/iter/`; an rsf-game edit rebuilds in ~9 s);
+Iteration: `cargo fid` (§ Iteration loop) builds the binaries;
 `tools/fidelity/rdc/selfcapture.sh <target>/iter` runs capture → export (`--draws top:3`) →
-per-pass self-check in one go. Offline frames wait for Bevy's pipeline compilation
+per-pass self-check in one go (with the Windows SDK's DXC when present: wgpu's default FXC made
+an offline DX12 run 27 s against 7.5 s). Offline frames wait for Bevy's pipeline compilation
 (`fidelity_mode/pipelines.rs`), so a slow first compile no longer yields clear-colour frames.
 
 ### Self-capture validation
@@ -335,20 +335,18 @@ ours: the dome distance in `inputs.json`). Writes `report.md`, `report.json`, pe
 
 | Vanilla pass (RRP, D3D11) | Target | rsf-game | Status |
 |---|---|---|---|
-| GBuffer RT0 / RT1 (R8G8B8A8_SRGB) | diffuse, occlusion / F0, smoothness | — | gap: forward Bevy PBR |
-| GBuffer RT2 (A2B10G10R10) | 12-bit octahedral normal, material tag | — | gap |
-| GBuffer RT3 = colour attachment | indirect diffuse + emission | — | gap: added inside forward shading |
+| GBuffer RT0 / RT1 (R8G8B8A8_SRGB) | diffuse, occlusion / F0, smoothness | `gbuffer0/1.exr` (RRP path) | compared |
+| GBuffer RT2 (A2B10G10R10) | 12-bit octahedral normal, material tag | `gbuffer2.exr` | compared |
+| GBuffer RT3 = colour attachment | indirect diffuse + emission | `gbuffer3.exr` (emission only, as vanilla with deferred indirect on) | compared |
 | GBuffer depth (D32, reversed-Z) | depth | `depth.exr` (reversed-Z, infinite far) | compared |
-| Deferred Lighting / Deferred+ Lighting | light accumulation | — | gap |
+| Deferred Lighting / Deferred+ Lighting | light accumulation | `light_accum.exr` | compared |
 | Skybox | sky over the cleared accumulation | `hdr_prepost.exr`, sky mask | compared |
 | Opaque Geometry | opaque HDR | `hdr_prepost.exr`, geometry mask (ours includes water/transparent) | compared |
 | Transparent / Refractive Geometry | pre-post HDR | `hdr_prepost.exr` | compared |
 | Post FX … Back Buffer Blit, present | post output | the scene PNG | compared |
 
-The deferred-lighting port closes the gaps by giving `passdump::Target` its G-buffer and
-light-accumulation textures under the names `passes.toml` already expects (`gbuffer0..3`,
-`light_accum`), written in vanilla's encoding so the same decode applies; then the map's `ours`
-lines replace its `gap` lines. Marker names come from the RRP decompile (pass order:
+Our G-buffer and light-accumulation dumps exist on the RRP path (`crate::rrp`, default), in
+vanilla's encoding so the same decode applies. Marker names come from the RRP decompile (pass order:
 `CameraRenderer.DeferredRenderPath`); confirm them on the first real capture, and set
 `[depth] vanilla_near/far` from that capture's `_ProjectionParams`. RRP's Skybox pass never runs
 for the main camera (TOD forces `clearFlags` Color): the visible sky is the TOD Scattering blit,
@@ -386,8 +384,8 @@ variant; transparent/decal draws skipped):
 
 - Our sky (rust_sky.wesl) matches vanilla's Scattering pass exactly above the horizon.
 - Depth/opaque numbers are dominated by the missing terrain (the reference shows sky there) and
-  missing shadows; `pre_post_hdr` also has our water. G-buffer and light-accumulation passes
-  have no rsf-game equivalent yet (gap), but the reference exports them.
+  missing shadows; `pre_post_hdr` also has our water. (G-buffer and light accumulation: § RRP
+  deferred path.)
 - Foliage: with Unity's documented `_BaseColor` upload, vanilla's own lighting (indirect SH +
   probe and the translucency term included) leaves ground plants at ~1/2 of our calibrated
   brightness while standard surfaces match; transmission adds little (direct/albedo 0.27
@@ -401,7 +399,61 @@ variant; transparent/decal draws skipped):
 Remaining: terrain (C#-set `Terrain_*`/`Splat*` globals, map textures), shadows (RRP cascades +
 NGSS), water/transparent and forward passes, local lights, post (auto exposure, grading,
 Hable curve) for a `post_output` reference, GGX-convolved probe instead of box mips, the
-foliage instancing variant, and our own G-buffer/light-accumulation dumps to fill the gaps.
+foliage instancing variant.
+
+`--only <shader or material name>` draws one family or material (per-family breakdowns; the
+depth-agreement mask drops what the missing draws uncover). The per-class lines compare our
+`light_accum.exr` (else `hdr_prepost.exr`) and `gbuffer0.exr` with the reference.
+
+## RRP deferred path (rsf-game, default)
+
+`crate::rrp` replaces bevy_pbr lighting for opaque geometry; `--lighting pbr` keeps the old
+forward path for A/B. Opaque RustSurface materials, grass (`grass/render/deferred.rs`) and the
+terrain write Rust's G-buffer (`rrp_gbuffer.wesl`: RT0..RT3 bit-packed into bevy's Rgba32Uint
+deferred target, RT3 emission as RGB9E5); one fullscreen pass (`rrp_lighting.wesl`) adds
+emission + RRP's indirect (SH + sky probe, `pfgd_ggx`/`EnvBrdfLut` from resources.assets) + the
+directional sun (pi x calibrated `SUN_SCALE`, RRP's Lambert has 1/pi) into the HDR target before
+bevy's forward pass (sky dome, water, transparents), which post then reads. Sun shadows: interim,
+bevy's cascaded directional shadow map sampled in our pass (not RRP's cascades/NGSS).
+`--no-sun-shadows` and `--terrain-forward` exist for reference comparisons: the reference has
+neither, and vanilla terrain writes the standard layout, so G-buffer terrain over the ground
+prefabs just below it cannot be masked out (loop: `-- --no-sun-shadows --terrain-forward`).
+
+Vs `shader-oracle reference` (2026-10-24, tier-1 dumps, fov 75, no shadows, terrain forward;
+shared surfaces = eye depths within 3 %):
+
+| | spawn_square | hill_slope |
+|---|---|---|
+| G-buffer diffuse, standard: ours/ref mean (median) | 1.00 (1.00) | 1.00 (1.00) |
+| G-buffer diffuse, foliage | 3.13 (3.13) | 2.84, 289 px |
+| F0 / occlusion / smoothness SSIM | 1.000 / 0.999 / 0.946 | 0.999 / 0.998 / 0.998 |
+| normal angle, standard: median / p95 | 5.1° / 21.7° | 0.3° / 2.5° |
+| light accumulation, standard | 0.96 (0.99) | 1.00 (1.00) |
+| light accumulation, foliage | 3.12 (3.12) | 6.96, 289 px |
+| light_accumulation pass SSIM | 0.827 | 0.996 |
+
+- Tolerance: G-buffer terms within 1 % of the reference (the oracle's per-material exactness
+  thresholds), light accumulation within 5 % on standard surfaces. Foliage differs only by the
+  albedo upload: with `--raw-color _BaseColor` (= production's `base_color_multiplier`) the
+  reference gives foliage diffuse and light 1.00 / 1.00, so RRP's foliage lighting (Lambert/pi,
+  translucency, EnvBRDF indirect) is reproduced exactly and the multiplier compensates nothing in
+  the lighting; raw vs documented upload stays a capture question.
+- spawn_square's standard normals (median 5°) are texture filtering on the grazing ground:
+  `smp` samples every map with the albedo's sampler, the reference each texture with its own
+  (anisotropy); the oracle's face-on quad is exact. The 289 hill_slope foliage pixels are distant
+  plants with normals ~50° off: unexplained, too few to matter yet.
+- Backlit rock (hill_slope, N.L < -0.1, 107k px): ours/ref 1.01 on RRP vs 0.79 on the PBR path
+  (sunlit 1.00 vs 0.68 with PBR's shadows): the darker-backlit look of the reference was bevy's
+  indirect model (env-map diffuse + flat ambient), gone with RRP's SH + probe indirect.
+- Vanilla screenshots (`out/fidelity/final/vanilla`, fov 90, offline renders), PBR -> RRP:
+  beach_sea ΔE 16.47 -> 15.01, -0.68 -> -0.63 EV; spawn_square 19.49 -> 18.44, -1.16 -> -1.05 EV;
+  beach_evening 16.91 -> 15.87, -0.74 -> -0.69 EV (beach_inland/hill_slope: vanilla off pose).
+- Frame time (tier1, 1280x720, interleaved runs): RRP within ±3 % of PBR (spawn_square
+  12.2-13.0 vs 12.4-12.7 ms p50).
+- Oracle sweeps after the port's Blend 4-Way detail fix (`_DetailApplyBeforeBlendLayers` 0 =
+  detail after the layers without its normal; weight `_DetailLayer_Blend*`; mask on the detail UV
+  under `_DetailMask_ST`): 4-Way 9/10 exact (was 7/10), Blend Layer 14/16, Standard 27/30
+  (different random sample), Core/Foliage 3/10 under the documented upload (unchanged).
 
 ## Captured draws
 
@@ -448,6 +500,60 @@ that table is the only name source; variant-specific parameters (`m_ParameterBlo
 not decoded yet. Example: the Blend Layer forward PS reads `cb0[257].x/.y/.z` =
 `_DetailBlendFactor`, `_DetailBlendFalloff`, `_DetailBlendMaskMapInvert`: the real layer-blend
 curve that rsf-game currently approximates.
+
+## Iteration loop
+
+```
+tools/fidelity/loop.sh            # cargo fid -> rsf-game one-shot dump -> reference (cached) -> passes
+tools/fidelity/loop.sh --watch    # same, with one persistent rsf-game: shader edits need no build
+tools/fidelity/loop.sh --stop     # end the watcher
+  [--scene spawn_square] [--out out/fidelity/loop] [--target target-rdc] [--sun-scale 3.14159]
+  [-- extra rsf-game args, e.g. --no-sun-shadows --terrain-forward (vs the reference) or --lighting pbr]
+```
+
+One screen: per-step milliseconds, the reference's ours/reference luminance per G-buffer class,
+and one line per compared pass (`<out>/reference/<scene>/passdiff/report.md`; logs in `<out>`).
+
+- `--watch` runs a copy of rsf-game (`<out>/rsf-game-watch.exe`, so `cargo fid` can relink)
+  with `--watch`: `shader_reload` re-reads `crates/rsf-game/assets/shaders/*` on change and Bevy
+  recompiles the pipelines (also live in the window); the script triggers a re-render with
+  `<shot-dir>/rerun` and waits for `watch.txt`. No `.rs`/`Cargo.toml` newer than the binary: no
+  build. A rebuilt binary or other arguments restart the watcher.
+- The reference only depends on `drawlist.json` (written in canonical order), `inputs.json`,
+  `sky_cube.exr` and the oracle binary, so it re-renders only when their hash changes. Its ours /
+  reference ratio lines are then from the last reference run: stale after a shader edit.
+- `cargo fid` links with rust-lld (scoped to the alias; a target dir built with another linker
+  rebuilds from scratch once, ~9 min at -j4). More jobs do not speed an incremental rebuild.
+- Memory: rsf-game and the reference each peak ~1.9 GB commit; with a watcher up, builds and the
+  reference failed (`memory allocation ... failed`, E0463) below ~4 GB free commit: `--stop` it
+  for Rust work when memory is short. `cargo fid-clippy` / `cargo fid-test` keep the linker.
+
+Measured 2026-10-24 on spawn_square (tier1, PBR unless noted; Ryzen 7800X3D, RTX 4070 Ti S, the
+OS file cache nearly empty under memory pressure, so bundle reads were close to cold):
+
+| Step | Before | After |
+|---|---|---|
+| shader edit → binaries | 5.9 s (`cargo fid` rebuilds rsf-game) | 0 (`--watch`; change check 0.2 s) |
+| Rust edit in rsf-game → binaries | 6.5–7.5 s (link.exe 2.6 s) | 4.7–5.0 s (rust-lld 1.2 s) |
+| rsf-game `--dump-passes`, one scene | 8.2–8.8 s | same one-shot; watch re-render 2.4 s (1.5 s settle) |
+| `shader-oracle reference` | 7.6–8.4 s | 3.8–4.3 s; 0.2–0.5 s when cached |
+| `fidelity passes` (PBR / RRP dump) | 19.8 / 29.4 s | 1.8–2.2 / 3.7 s, reports byte-identical |
+| `shader-oracle sweep --sample 10` | 4.7 s | 3.1 s |
+| shader iteration end to end | ~42 s (PBR), ~51 s (RRP), 4 commands | 5.2–5.5 s (PBR), one command |
+
+Where the time was: `fidelity passes` was ~90 % NCC alignment search (scale scan, coarse shift
+search and 2 × 12 tiles × 65² shifts per pass, single-threaded): now rayon-parallel with an
+integer-shift fast path and row-hoisted bilinear sampling (`align.rs`), three passes at a time
+(0.4 GB peak; all twelve at once: 2.9 s but 1.4 GB). The reference spent 5.2 s
+LZ4-decompressing each shader's whole D3D11 blob once per material (now once per shader) and
+1.6 s decoding textures serially (now batched in parallel). rsf-game's one-shot: install open
+1.4 s, first frame 2.2–2.7 s, everything loaded at its start size 4.1–4.8 s, streaming settled
+5.7–6.3 s, then the scene's 5 s `settle_ms` (counted from placement) and the dump. Vulkan
+pipelines compile within loading; on DX12 FXC added ~19 s (DXC: none). Defender: ~1 CPU-s per
+incremental build (its idle baseline is 0.1 CPU-s/s) and +0.4 s on the first launch of a fresh
+exe; `tools/dev-perf-admin.ps1` (elevated) adds exclusions for the repo, its target dirs,
+`.cargo`/`.rustup` and the build tools, worth ~0.5 s per Rust iteration and ~10 % CPU on larger
+rebuilds.
 
 ## Known gaps
 

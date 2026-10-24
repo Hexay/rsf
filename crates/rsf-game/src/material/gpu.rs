@@ -76,6 +76,9 @@ pub struct RustSurfaceUniform {
     pub detail_color: Vec4,
     pub detail_st: Vec4,
     pub detail_params: Vec4,
+    /// x weight scale (Blend 4-Way's factor + 1, else 1), y falloff (else 1).
+    pub detail_weight: Vec4,
+    pub detail_mask_st: Vec4,
     pub layer_color: [Vec4; 3],
     pub layer_st: [Vec4; 3],
     pub layer_height_st: [Vec4; 3],
@@ -145,6 +148,15 @@ impl MaterialExtension for RustSurface {
     }
 
     fn fragment_shader() -> ShaderRef {
+        SHADER.into()
+    }
+
+    // The RRP path's G-buffer write: the same shaders under PREPASS_PIPELINE (src/rrp/).
+    fn deferred_vertex_shader() -> ShaderRef {
+        IO.into()
+    }
+
+    fn deferred_fragment_shader() -> ShaderRef {
         SHADER.into()
     }
 

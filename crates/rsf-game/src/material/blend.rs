@@ -4,7 +4,7 @@
 
 use super::props::Props;
 use super::standard::{base, detail};
-use super::surface::{Channel, Family, Layer, Surface};
+use super::surface::{Channel, Family, FourWayDetail, Layer, Surface};
 use rsf_assets::upload::Role;
 
 pub fn four_way(p: &mut Props<'_, '_, '_>, specular_setup: bool) -> Surface {
@@ -40,6 +40,14 @@ pub fn four_way(p: &mut Props<'_, '_, '_>, specular_setup: bool) -> Surface {
         s.layers.push(l);
     }
     s.detail = detail(p);
+    if let Some(d) = s.detail.as_mut() {
+        d.four_way = Some(FourWayDetail {
+            mask_st: p.st("_DetailMask"),
+            factor: p.float("_DetailLayer_BlendFactor"),
+            falloff: p.float("_DetailLayer_BlendFalloff"),
+            after_layers: !p.flag("_DetailApplyBeforeBlendLayers"),
+        });
+    }
     s
 }
 

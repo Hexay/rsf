@@ -154,6 +154,7 @@ fn receive_grass(
             let has_normal = n.is_some() as u32 as f32;
             let kind = (d.kind == Kind::Standard) as u32 as f32;
             let mut shading = d.shading;
+            let two_sided = shading[3];
             shading[3] = kind;
             debug!("grass material {} ({:?})", d.name, d.kind);
             GrassMaterial {
@@ -166,7 +167,7 @@ fn receive_grass(
                     surface: d.surface,
                     shading,
                     wind: d.wind,
-                    misc: [settings.distance, FULL_DENSITY, has_normal, 0.0],
+                    misc: [settings.distance, FULL_DENSITY, has_normal, two_sided],
                 },
             }
         })

@@ -3,7 +3,8 @@
 // albedo (with uv_transform), alpha mode and culling; this pass adds Unity's metallic (r, a) /
 // specular (rgb, a) maps, scaled normals, occlusion (g), emission, the detail layer,
 // height-blended layers on vertex channels, vertex-colour application, reflection occlusion and
-// Core/Foliage's translucency. Rust side: src/material/gpu.rs.
+// Core/Foliage's translucency. Rust side: src/material/gpu.rs. In the deferred prepass
+// (PREPASS_PIPELINE, the RRP path) it writes Rust's G-buffer instead of lighting (src/rrp/).
 
 import bevy_pbr::render::{
     pbr_fragment::pbr_input_from_standard_material,
@@ -11,14 +12,18 @@ import bevy_pbr::render::{
         alpha_discard, apply_pbr_lighting, main_pass_post_lighting_processing,
         calculate_tbn_mikktspace, winding_corrected_front_facing,
     },
-    forward_io::FragmentOutput,
     pbr_bindings,
     pbr_types,
 };
+@if(PREPASS_PIPELINE)
+import bevy_pbr::prepass::io::FragmentOutput;
+@else
+import bevy_pbr::render::forward_io::FragmentOutput;
+import rsf_game::rrp_gbuffer::{GBuffer, pack_gbuffer, rt2_standard, rt2_foliage};
 import rsf_game::rust_surface_bindings::{
     rs, has, has2, smp, unpack_normal, normal_map, mask_map, occlusion_map, translucency_map,
     NORMAL_MAP, MASK_MAP, SPECULAR, OCCLUSION_MAP, OCCLUSION_UV1, DETAIL, PREMULTIPLY,
-    FOLIAGE, TRANSLUCENCY_MAP,
+    FOLIAGE, TRANSLUCENCY_MAP, BACK_FLIP, BACK_FLIP_Z, DETAIL_AFTER_LAYERS,
 };
 import rsf_game::rust_surface_layers::{Surf, apply_detail, apply_layers, emission};
 import rsf_game::rust_surface_io::{RustVertexOutput, bevy_vertex_output};
@@ -99,20 +104,35 @@ fn fragment(
         s.smoothness = 1.0 - (1.0 - rs.smoothness) * t.a;
         s.translucency *= t.rgb;
     }
-    if has(DETAIL) {
-        apply_detail(&s, uv, uv0, uv1);
+    let detail_after = has2(DETAIL_AFTER_LAYERS);
+    if has(DETAIL) && !detail_after {
+        apply_detail(&s, uv, uv0, uv1, true);
     }
     var uvs = array<vec2<f32>, 4>(uv0, uv1, uv2, uv3);
     apply_layers(&s, vc, uvs);
+    if has(DETAIL) && detail_after {
+        apply_detail(&s, uv, uv0, uv1, false);
+    }
+    // end of surface: tools/shader-oracle splices from `var uv0` to this line (ours/wgsl.rs).
 
+    // Back faces of cull-off materials as the G-buffer shaders form them (src/material/surface.rs
+    // `BackNormal`). Gotcha: bevy's prepare_world_normal negates the world normal only without
+    // VERTEX_TANGENTS, so the tangent frame below is the unflipped one.
+    let double_sided = (pbr_input.material.flags & pbr_types::STANDARD_MATERIAL_FLAGS_DOUBLE_SIDED_BIT) != 0u;
+    let back = double_sided && !winding_corrected_front_facing(pbr_input.flags, is_front);
+    let keep = !has2(BACK_FLIP) && !has2(BACK_FLIP_Z);
     @if(VERTEX_TANGENTS) {
-        let double_sided = (pbr_input.material.flags & pbr_types::STANDARD_MATERIAL_FLAGS_DOUBLE_SIDED_BIT) != 0u;
         let TBN = calculate_tbn_mikktspace(pbr_input.world_normal, in.world_tangent);
         var n = s.normal;
-        if double_sided && !winding_corrected_front_facing(pbr_input.flags, is_front) {
-            n = -n;
+        if back && !keep {
+            n *= select(vec3(-1.0), vec3(1.0, 1.0, -1.0), has2(BACK_FLIP_Z));
         }
         pbr_input.N = normalize(n.x * TBN[0] + n.y * TBN[1] + n.z * TBN[2]);
+    }
+    @if(!VERTEX_TANGENTS) {
+        if back && keep {
+            pbr_input.N = -pbr_input.N;
+        }
     }
 
     let n_dot_v = dot(pbr_input.N, pbr_input.V);
@@ -155,7 +175,39 @@ fn fragment(
     }
 
     var out: FragmentOutput;
-    out.color = apply_pbr_lighting(pbr_input);
-    out.color = main_pass_post_lighting_processing(pbr_input, out.color);
+    @if(PREPASS_PIPELINE) {
+        out.deferred = surface_gbuffer(pbr_input, s, vertex_occlusion);
+        out.deferred_lighting_pass_id = 1u;
+    }
+    @if(!PREPASS_PIPELINE) {
+        out.color = apply_pbr_lighting(pbr_input);
+        out.color = main_pass_post_lighting_processing(pbr_input, out.color);
+    }
     return out;
+}
+
+// Rust's G-buffer terms, as its G-buffer shaders write them (tools/shader-oracle proves these
+// per material: ours/surface.wgsl). Foliage: RT1 = translucency colour, F0 = 0.16 r^2 = 0.08
+// `_Specular` goes into RT2.z.
+@if(PREPASS_PIPELINE)
+fn surface_gbuffer(p: pbr_types::PbrInput, s: Surf, vertex_occlusion: f32) -> vec4<u32> {
+    var g: GBuffer;
+    let r = p.material.reflectance.x;
+    if has(SPECULAR) {
+        g.diffuse = s.albedo.rgb * (1.0 - max(s.spec.r, max(s.spec.g, s.spec.b)));
+        g.f0 = s.spec;
+    } else {
+        g.diffuse = s.albedo.rgb * (1.0 - s.metallic);
+        g.f0 = mix(vec3(0.16 * r * r), s.albedo.rgb, s.metallic);
+    }
+    g.occlusion = s.occlusion * vertex_occlusion;
+    g.smoothness = saturate(s.smoothness);
+    let n = p.N * vec3(1.0, 1.0, -1.0);
+    g.rt2 = rt2_standard(n);
+    if has2(FOLIAGE) {
+        g.f0 = s.translucency;
+        g.rt2 = rt2_foliage(n, 2.0 * r * r);
+    }
+    g.emission = p.material.emissive.rgb;
+    return pack_gbuffer(g);
 }

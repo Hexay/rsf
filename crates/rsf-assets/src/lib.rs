@@ -13,6 +13,7 @@ pub mod install;
 pub mod items;
 pub mod localization;
 pub mod lod;
+pub mod loose;
 pub mod manifest;
 pub mod material;
 pub mod mesh;
