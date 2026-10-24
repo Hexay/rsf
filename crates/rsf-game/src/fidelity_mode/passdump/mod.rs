@@ -5,7 +5,7 @@
 //! plus `inputs.json` (the lighting/sky inputs we fed that frame, under vanilla's global names)
 //! and `drawlist.json` (camera and draws with their install sources, `drawlist`).
 //! The final frame is the scene PNG itself. On the RRP path (`crate::rrp`) also
-//! `gbuffer0..3.exr` (vanilla's G-buffer encoding) and `light_accum.exr`.
+//! `gbuffer0..3.exr` (vanilla's G-buffer encoding), `light_accum.exr` and `class.exr`.
 
 mod drawlist;
 mod gbuffer_copy;
@@ -35,6 +35,8 @@ pub enum Target {
     LightAccum,
     /// RRP path: vanilla's RT0..RT3 in their formats' readback values (`crate::rrp::gbuffer`).
     GBuffer(u8),
+    /// RRP path: each G-buffer pixel's class id in R (`fidelity::attrib::classes` `ID_*`; 0 = no write).
+    Class,
 }
 
 impl Target {
@@ -50,6 +52,7 @@ impl Target {
             Target::HdrPrePost => "hdr_prepost.exr",
             Target::Depth => "depth.exr",
             Target::LightAccum => "light_accum.exr",
+            Target::Class => "class.exr",
             Target::GBuffer(0) => "gbuffer0.exr",
             Target::GBuffer(1) => "gbuffer1.exr",
             Target::GBuffer(2) => "gbuffer2.exr",

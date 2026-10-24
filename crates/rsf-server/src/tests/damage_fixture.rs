@@ -145,11 +145,15 @@ pub fn player(h: &Harness, conn: u64) -> bevy_ecs::entity::Entity {
 
 impl Fight {
     pub fn new() -> Self {
-        Self::with(content(), COMBAT)
+        Self::with(content())
+    }
+
+    pub fn with(content: Content) -> Self {
+        Self::with_combat(content, COMBAT)
     }
 
     /// The fight on other content and combat data (weapons tests).
-    pub fn with(content: Content, combat: &str) -> Self {
+    pub fn with_combat(content: Content, combat: &str) -> Self {
         let mut h = Harness::with_content(|_| {}, content);
         let pool = h.sim.world().resource::<StringPool>().clone();
         let combat = CombatData::from_json(combat, &pool).unwrap();

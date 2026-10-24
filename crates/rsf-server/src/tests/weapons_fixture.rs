@@ -241,7 +241,7 @@ pub fn fight(arrow_break: f32) -> Fight {
         truth: crate::truth::parse(&files).unwrap(),
         ..Default::default()
     };
-    let mut f = Fight::with(content, &combat());
+    let mut f = Fight::with_combat(content, &combat());
     insert_bodies(f.h.sim.world_mut());
     f
 }

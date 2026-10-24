@@ -20,6 +20,8 @@ mod align_tiles;
 #[cfg(feature = "compare")]
 pub mod allow;
 #[cfg(feature = "compare")]
+pub mod attrib;
+#[cfg(feature = "compare")]
 pub mod color;
 #[cfg(feature = "compare")]
 pub mod edges;

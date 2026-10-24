@@ -94,7 +94,7 @@ pub fn frame(world: &mut World) {
 }
 
 /// port: TimedExplosive.OnParentRemoved (`UnStick`) / DroppedItem.OnParentRemoved — unparented
-/// where they are; a world item loses its stuck flag (no rigidbody: it stays, TODO W4 physics).
+/// where they are; a world item loses its stuck flag and falls (`item_physics`).
 fn orphans(world: &mut World) {
     let all: Vec<(Entity, Entity)> = world
         .query::<(Entity, &Parented)>()
@@ -112,6 +112,7 @@ fn orphans(world: &mut World) {
             f.0 &= !flags::RESERVED1;
         }
         world.entity_mut(e).insert(NetworkDirty);
+        crate::item_physics::launch(world, e, rsf_physics::Vec3::ZERO);
     }
 }
 

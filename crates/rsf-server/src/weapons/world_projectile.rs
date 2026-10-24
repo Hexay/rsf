@@ -17,7 +17,7 @@ use crate::sim::SimRng;
 use crate::truth::projectile::ProjectileDef;
 
 /// port: BasePlayer.CreateWorldProjectile — `recycle` is the fired record's `pickupItem`, else a
-/// new item of `itemid`. A loose one stays where it hit (TODO W4: `AddForce(dir × 200)`).
+/// new item of `itemid`. A loose one falls and settles (`item_physics`); a stuck one stays.
 pub fn create(world: &mut World, info: &HitInfo, itemid: i32, def: &ProjectileDef, recycle: Option<Item>) {
     let velocity = info.projectile.as_ref().map_or(PVec3::ZERO, |p| p.velocity);
     let dir = normalized(velocity);
@@ -41,7 +41,11 @@ pub fn create(world: &mut World, info: &HitInfo, itemid: i32, def: &ProjectileDe
     let stick = def.stick_probability > 0.0
         && world.resource_mut::<SimRng>().value() <= def.stick_probability;
     if !stick {
-        create_world_object(world, item, at, facing, None);
+        // TODO `AddForce(dir × 200)`: the impulse needs `DroppedItem.UpdateItemMass`; it falls
+        // from rest (item_physics).
+        if let Some(e) = create_world_object(world, item, at, facing, None) {
+            crate::item_physics::launch(world, e, PVec3::ZERO);
+        }
         return;
     }
     let parent = info.hit_entity.filter(|&t| world.get_entity(t).is_ok()).map(|t| {

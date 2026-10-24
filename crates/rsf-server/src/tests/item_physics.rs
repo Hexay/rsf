@@ -1,0 +1,103 @@
+//! Dropped items fall onto the synthetic map's terrain and go to sleep (`item_physics`), and a
+//! player's `ItemCmd` drop throws the item along its view.
+
+use std::time::Duration;
+
+use bevy_ecs::prelude::Entity;
+
+use super::gather::{Player, player};
+use super::harness::*;
+use crate::entity::Transform;
+use crate::entity::world_item::{WorldItem, drop, drop_moving};
+use crate::gather::give::create;
+use crate::item_physics::{ITEM_RADIUS, ItemBody};
+use crate::math::Vec3;
+use crate::world::WorldInfo;
+
+const SCRAP: i32 = -932_201_673;
+/// The resting centre above the ground: radius plus the contact skin.
+const REST: f32 = ITEM_RADIUS + crate::item_physics::integrate::SKIN;
+
+fn at(p: &Player, e: Entity) -> Vec3 {
+    p.h.sim.world().get::<Transform>(e).unwrap().position
+}
+
+fn ground(p: &Player, v: Vec3) -> f32 {
+    p.h.sim.world().resource::<WorldInfo>().height.height(v.x, v.z)
+}
+
+fn wait(p: &mut Player, secs: f32) {
+    for _ in 0..(secs / 0.05).round() as u32 {
+        p.h.advance(Duration::from_millis(50));
+    }
+}
+
+#[test]
+fn a_dropped_item_falls_to_the_terrain_and_sleeps() {
+    let mut p = player();
+    let start = Vec3::new(p.pos.x, ground(&p, p.pos) + 3.0, p.pos.z);
+    let w = p.h.sim.world_mut();
+    let item = create(w, SCRAP, 3).unwrap();
+    let e = drop(w, item, start).unwrap();
+    wait(&mut p, 0.5);
+    // Semi-implicit Euler at 50 Hz, as PhysX steps: ½ g t (t + dt), less a little drag.
+    let fallen = start.y - at(&p, e).y;
+    let (t, dt) = (0.5f32, crate::item_physics::FIXED_DT);
+    let euler = 0.5 * 9.81 * t * (t + dt);
+    assert!((fallen - euler).abs() < 0.05, "{fallen} vs {euler}");
+    wait(&mut p, 2.0);
+    let rest = at(&p, e);
+    assert!((rest.y - (ground(&p, rest) + REST)).abs() < 0.02, "{rest:?}");
+    let w = p.h.sim.world();
+    assert!(w.get::<ItemBody>(e).is_none(), "asleep: no longer simulated");
+}
+
+#[test]
+fn a_thrown_item_lands_ahead_and_comes_to_rest() {
+    let mut p = player();
+    let start = Vec3::new(p.pos.x, ground(&p, p.pos) + 1.5, p.pos.z);
+    let w = p.h.sim.world_mut();
+    let item = create(w, SCRAP, 1).unwrap();
+    let e = drop_moving(w, item, start, rsf_physics::v3(0.0, 0.0, 4.0)).unwrap();
+    wait(&mut p, 3.0);
+    let rest = at(&p, e);
+    // ~0.55 s of flight at 4 m/s, then friction (0.6 × the landing's normal speed) stops it.
+    let ahead = rest.z - start.z;
+    assert!((1.8..3.5).contains(&ahead), "{ahead}");
+    assert!((rest.x - start.x).abs() < 0.05);
+    assert!(p.h.sim.world().get::<ItemBody>(e).is_none());
+}
+
+fn drop_cmd(uid: u64) -> Vec<u8> {
+    let mut args = uid.to_le_bytes().to_vec();
+    args.extend(4u32.to_le_bytes());
+    args.extend(b"drop");
+    args.extend(1i32.to_le_bytes());
+    args.extend(0f32.to_le_bytes());
+    rsf_net::Payload::encode(&rsf_net::RpcMessage {
+        entity: A_ID,
+        name_id: crate::entity::rpc_inventory::ITEM_CMD,
+        args,
+    })
+    .unwrap()
+}
+
+#[test]
+fn a_player_drop_is_thrown_four_metres_a_second_along_the_view() {
+    let mut p = player();
+    let uid = A_ID + 4;
+    p.h.send(1, drop_cmd(uid));
+    let w = p.h.sim.world_mut();
+    let e = w
+        .query::<(Entity, &WorldItem)>()
+        .iter(w)
+        .find(|(_, i)| i.0.uid == uid)
+        .map(|(e, _)| e)
+        .unwrap();
+    let body = *w.get::<ItemBody>(e).unwrap();
+    // Aim (0, 0, 0): BodyForward is +z.
+    assert!((body.velocity.z - 4.0).abs() < 1e-5 && body.velocity.x.abs() < 1e-5);
+    wait(&mut p, 3.0);
+    let rest = at(&p, e);
+    assert!(rest.z - p.pos.z > 1.0, "{rest:?} from {:?}", p.pos);
+}

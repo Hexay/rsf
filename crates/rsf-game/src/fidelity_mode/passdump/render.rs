@@ -27,9 +27,10 @@ pub enum Copied {
     GBuffer,
 }
 
-/// Files per request: HDR + depth, plus light accumulation and four G-buffer targets on RRP.
+/// Files per request: HDR + depth, plus light accumulation, four G-buffer targets and the class
+/// ids on RRP.
 pub fn targets_per_dump(rrp: bool) -> usize {
-    if rrp { 7 } else { 2 }
+    if rrp { 8 } else { 2 }
 }
 
 struct Pending {
@@ -186,6 +187,10 @@ fn texel_words(format: TextureFormat, texel: &[u8]) -> [f32; 4] {
         TextureFormat::Depth32Float => {
             let d = f32_at(0);
             [d, d, d, 1.0]
+        }
+        TextureFormat::Rgba32Uint => {
+            let r = u32::from_le_bytes([texel[0], texel[1], texel[2], texel[3]]) as f32;
+            [r, r, r, 1.0]
         }
         _ => [0, 1, 2, 3].map(|i| f32::from(texel[i]) / 255.0),
     }

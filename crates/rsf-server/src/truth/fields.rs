@@ -146,6 +146,8 @@ pub struct Fields {
     pub projectile: Option<super::projectile::WeaponFields>,
     /// Thrown / explosive weapon fields (`truth::weapon`).
     pub weapon: super::weapon::WeaponPrefab,
+    /// `MedicalTool` fields (`truth::medical`).
+    pub medical: Option<super::medical::MedicalFields>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -280,6 +282,7 @@ impl Fields {
                 .map(|p| ref_name(&p).to_owned()),
             projectile: super::projectile::weapon(v, chain),
             weapon: super::weapon::WeaponPrefab::parse(v, chain),
+            medical: super::medical::parse(v, chain),
         }
     }
 }

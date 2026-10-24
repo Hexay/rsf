@@ -23,6 +23,8 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   as `task replay` and `tools/capdiff-run.ps1 -Build` pass. Gather loop (physics, AntiHack, melee, gather,
   loot, spawns): `docs/server/GATHER.md`. Crafting (`craft/`, `craft.*`, workbench level,
   blueprints.json): `docs/server/CRAFTING.md`. Stability (`stability/`): `docs/server/STABILITY.md`.
+  Metabolism, medical tools, dropped-item physics (`metabolism/`, `item_physics/`; heat sources =
+  `TemperatureTrigger`/`ComfortTrigger` components): `docs/server/METABOLISM.md`.
 - `crates/rsf-server/src/building` — planner `DoPlace` placement (sockets, socket mods, deploy
   volumes, proximity), blocks/deployables/seeds, `BuildingManager`, the hammer (upgrade, rotate,
   demolish); data = truth building.json (parsed once, `building::source`, sockets shared with

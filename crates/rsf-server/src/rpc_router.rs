@@ -64,6 +64,7 @@ fn on_gameplay_rpc(
 ) -> Result<bool, RpcError> {
     if crate::guns::on_weapon_rpc(world, player, target, msg)?
         || crate::weapons::on_weapon_rpc(world, player, target, msg)?
+        || crate::metabolism::medical::on_rpc(world, player, target, msg)?
     {
         return Ok(true);
     }
