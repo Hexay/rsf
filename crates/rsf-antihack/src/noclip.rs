@@ -209,19 +209,25 @@ pub fn test_no_clipping(
     new: Vec3,
 ) -> Option<ColliderRef> {
     let radius = cfg.noclip_radius();
+    test_no_clipping_with(game, env, old, new, radius, cfg.noclip_backtracking, false)
+}
+
+/// port: AntiHack.TestNoClipping (AntiHack.cs:233) with an explicit radius, backtracking and
+/// `forceCast` (no ignore entity, vehicle layers deferred to the casts) — `ValidateEyePos`'s.
+pub fn test_no_clipping_with(
+    game: &GamePhysics,
+    env: &dyn Env,
+    old: Vec3,
+    new: Vec3,
+    radius: f32,
+    backtracking: f32,
+    force_cast: bool,
+) -> Option<ColliderRef> {
     let layer_mask = mask::SERVER_PLAYER_MOVEMENT;
-    match overlap(game, env, old, new, radius, layer_mask, false, true) {
+    match overlap(game, env, old, new, radius, layer_mask, force_cast, true) {
         Overlap::Clear => None,
         Overlap::Blocked(c) => Some(c),
-        Overlap::Recheck(r) => recast(
-            game,
-            old,
-            new,
-            radius,
-            cfg.noclip_backtracking,
-            layer_mask,
-            r.terrain,
-        ),
+        Overlap::Recheck(r) => recast(game, old, new, radius, backtracking, layer_mask, r.terrain),
     }
 }
 

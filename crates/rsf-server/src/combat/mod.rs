@@ -5,6 +5,7 @@
 pub mod effects;
 pub mod hit;
 pub mod hurt;
+pub mod projectile;
 
 use crate::truth::fields::DAMAGE_TYPES;
 

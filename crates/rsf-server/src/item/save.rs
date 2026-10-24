@@ -7,7 +7,7 @@ use rsf_proto::generated::protobuf::{
 
 use super::{Item, ItemContainer};
 
-/// port: Item.Save — no names, contents or ammo for M2's items.
+/// port: Item.Save — no names or contents; `ammoCount` is mirrored on the item.
 pub fn save_item(item: &Item) -> ProtoItem {
     ProtoItem {
         uid: ItemId(item.uid),
@@ -33,7 +33,8 @@ pub fn save_item(item: &Item) -> ProtoItem {
                 username: Some(o.username.clone()),
             })
             .collect(),
-        instance_data: item.instance_data.clone().map(Box::new),
+        instance_data: item.instance_data.clone(),
+        ammo_count: item.ammo_count,
         ..Default::default()
     }
 }
@@ -46,7 +47,7 @@ pub fn load_item(p: &ProtoItem, defs: &crate::truth::ItemDefinitions) -> Option<
     item.flags = p.flags;
     item.held_entity = p.held_entity.0;
     if let Some(d) = p.instance_data.as_deref() {
-        item.instance_data = Some(d.clone());
+        item.instance_data = Some(Box::new(d.clone()));
     }
     if let (Some(c), Some(_)) = (p.condition_data.as_deref(), item.condition) {
         item.condition = Some((c.condition, c.max_condition));

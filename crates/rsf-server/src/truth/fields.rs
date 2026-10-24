@@ -116,6 +116,8 @@ pub struct Fields {
     pub workbench_level: Option<i32>,
     /// `BaseCombatEntity.repair.enabled`.
     pub repair_enabled: bool,
+    /// `BaseProjectile` fields (`truth::projectile`).
+    pub projectile: Option<super::projectile::WeaponFields>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -226,6 +228,7 @@ impl Fields {
             finish_effect: s(v, "finishEffect"),
             workbench_level: is("Workbench").then(|| f(v, "Workbenchlevel", 0.0) as i32),
             repair_enabled: v.get("repair").is_some_and(|r| b(r, "enabled", false)),
+            projectile: super::projectile::weapon(v, chain),
         }
     }
 }

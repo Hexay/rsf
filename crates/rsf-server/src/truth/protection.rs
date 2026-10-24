@@ -21,13 +21,21 @@ impl Protection {
     }
 }
 
+/// The amounts, and each asset's `density` (projectile `PenetrationResistance`).
 #[derive(Resource, Debug, Clone, Default)]
-pub struct Protections(HashMap<String, Protection>);
+pub struct Protections(HashMap<String, Protection>, HashMap<String, f32>);
 
 #[derive(Deserialize)]
 struct Raw {
     name: String,
     amounts: HashMap<String, f32>,
+    #[serde(default = "unit_density")]
+    density: f32,
+}
+
+/// `ProtectionProperties.density`'s initializer.
+fn unit_density() -> f32 {
+    1.0
 }
 
 impl Protections {
@@ -36,6 +44,7 @@ impl Protections {
         let raw: Vec<Raw> =
             serde_json::from_str(json).map_err(|e| format!("protection.json: {e}"))?;
         let mut map = HashMap::new();
+        let mut density = HashMap::new();
         for r in raw {
             let mut p = [0.0; DAMAGE_TYPES];
             for (k, v) in r.amounts {
@@ -43,13 +52,19 @@ impl Protections {
                     p[i] = v;
                 }
             }
+            density.entry(r.name.clone()).or_insert(r.density);
             map.entry(r.name).or_insert(Protection(p));
         }
-        Ok(Self(map))
+        Ok(Self(map, density))
     }
 
     pub fn get(&self, name: &str) -> Option<&Protection> {
         self.0.get(name)
+    }
+
+    /// `ProtectionProperties.density` of a known asset.
+    pub fn density(&self, name: &str) -> Option<f32> {
+        self.1.get(name).copied()
     }
 
     pub fn insert(&mut self, name: &str, p: Protection) {

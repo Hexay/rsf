@@ -1,0 +1,185 @@
+//! `BaseProjectile.CLProject`: the client fired. Ammo, cooldown and count checks, the `Attack`
+//! signal, each projectile's eye check and `NoteFiredProjectile` with its client-side effect,
+//! then the attack cooldown, hostility and the barrel's condition loss.
+
+use bevy_ecs::prelude::*;
+use rsf_net::{NetError, NetReader};
+use rsf_physics::Vec3 as PVec3;
+use rsf_proto::Limits;
+use rsf_proto::generated::protobuf::ProjectileShoot;
+
+use super::broadcast::{SIGNAL_ATTACK, mark_hostile_for, projectile_effect};
+use super::broadcast::{send_flags, signal_broadcast_with_fallback};
+use super::fired::{Shot, cleanup_expired, has_fired, note_fired};
+use super::magazine::{Magazine, ammo_def, modify_ammo_count, weapon_fields};
+use super::reload::{ReloadState, has_reload_cooldown};
+use super::verify::{log, short_name, verify_client_attack};
+use crate::entity::NetworkDirty;
+use crate::entity::attack::start_attack_cooldown;
+use crate::entity::held::{Held, owner_item_lose_condition, owner_player};
+use crate::entity::player::{Player, flags};
+use crate::truth::projectile::WeaponFields;
+
+/// `BaseEntity.Flags.Reserved6` (`BaseProjectileFlags.BurstToggle`).
+const BURST_TOGGLE: i32 = 0x1000;
+
+fn v(p: &rsf_proto::generated::unityengine::Vector3) -> PVec3 {
+    rsf_physics::v3(p.x, p.y, p.z)
+}
+
+/// port: HeldEntity.UsingInfiniteAmmoCheat — an admin/developer whose client info sets
+/// `player.infiniteammo`.
+fn infinite_ammo(world: &World, player: Entity) -> bool {
+    let Some(p) = world.get::<Player>(player) else {
+        return false;
+    };
+    if !p.has(flags::IS_ADMIN) && !p.has(flags::IS_DEVELOPER) {
+        return false;
+    }
+    p.owner
+        .and_then(|c| crate::conn::connection(world, c))
+        .and_then(|c| c.info.get("player.infiniteammo"))
+        .is_some_and(|v| v.eq_ignore_ascii_case("true") || v == "1")
+}
+
+/// port: BaseProjectile.CLProject (guards `FromOwner`, `IsActiveItem`, 64 repeated elements) —
+/// a decode failure is the handler throwing (kick "RPC Error in CLProject").
+pub fn cl_project(
+    world: &mut World,
+    player: Entity,
+    w: Entity,
+    args: &[u8],
+) -> Result<(), NetError> {
+    if !verify_client_attack(world, player, w) {
+        world.entity_mut(w).insert(NetworkDirty);
+        return Ok(());
+    }
+    let name = short_name(world, w);
+    let reload = world.get::<ReloadState>(w).copied().unwrap_or_default();
+    if reload.finished && has_reload_cooldown(world, w) {
+        log("ProjectileHack", &format!("Reloading ({name})"));
+        return Ok(());
+    }
+    if let Some(mut r) = world.get_mut::<ReloadState>(w) {
+        r.started = false;
+        r.finished = false;
+    }
+    let (Some(fields), Some(mag)) = (weapon_fields(world, w), world.get::<Magazine>(w).copied())
+    else {
+        return Ok(());
+    };
+    let infinite = infinite_ammo(world, player);
+    if mag.contents <= 0 && !infinite {
+        log(
+            "ProjectileHack",
+            &format!("Project magazine empty ({name})"),
+        );
+        return Ok(());
+    }
+    let shoot: ProjectileShoot = NetReader::new(args).proto(Limits::rpc())?;
+    if shoot.projectiles.len() > 64 {
+        return Err(NetError::Rejected("CLProject: too many projectiles"));
+    }
+    if mag.ammo_type != shoot.ammo_type {
+        log("ProjectileHack", &format!("Ammo mismatch ({name})"));
+        return Ok(());
+    }
+    if !infinite {
+        modify_ammo_count(world, w, -1);
+    }
+    let Some(ammo) = ammo_def(world, mag.ammo_type) else {
+        log("ProjectileHack", &format!("Item mod not found ({name})"));
+        return Ok(());
+    };
+    if shoot.projectiles.len() > ammo.num_projectiles.max(0) as usize {
+        log("ProjectileHack", &format!("Count mismatch ({name})"));
+        return Ok(());
+    }
+    // TODO gestures: `player.InGesture` drops the shot here.
+    let source = world.get::<Player>(player).map_or(0, |p| p.userid);
+    let attack_fx = ammo
+        .attack_effect_override
+        .clone()
+        .or(fields.attack_fx.clone());
+    let reach = fields.max_attack_effect_distance;
+    signal_broadcast_with_fallback(world, w, SIGNAL_ATTACK, source, attack_fx.as_deref(), reach);
+    cleanup_expired(world, player);
+    for p in &shoot.projectiles {
+        if has_fired(world, player, p.projectile_id) {
+            log(
+                "ProjectileHack",
+                &format!("Duplicate ID ({})", p.projectile_id),
+            );
+            continue;
+        }
+        let start = v(&p.start_pos);
+        if !super::eye::validate_eye_pos(world, player, &name, start, true) {
+            continue;
+        }
+        let shot = Shot {
+            id: p.projectile_id,
+            start_pos: start,
+            start_vel: v(&p.start_vel),
+            weapon: w,
+            fields: &fields,
+            ammo_itemid: mag.ammo_type,
+            ammo: &ammo,
+            position_offset: PVec3::ZERO,
+        };
+        note_fired(world, player, shot);
+        if has_fired(world, player, p.projectile_id) {
+            let path = ammo.projectile_object.clone();
+            projectile_effect(world, w, &path, start, v(&p.start_vel), p.seed, source);
+        }
+    }
+    // MakeNoise, NPC noise, stats and EAC logging have no subject yet.
+    let held_flags = world.get::<Held>(w).map_or(0, |h| h.flags);
+    let cooldown =
+        scale_repeat_delay(&fields, held_flags, fields.repeat_delay) + fields.animation_delay;
+    start_attack_cooldown(world, w, Some(player), cooldown);
+    mark_hostile_for(world, player);
+    update_item_condition(world, w, ammo.barrel_condition_loss, infinite);
+    Ok(())
+}
+
+/// port: BaseProjectile.ScaleRepeatDelay — no weapon mods: `delay × internal burst scale`
+/// (`UsingInternalBurstMode`).
+fn scale_repeat_delay(f: &WeaponFields, entity_flags: i32, delay: f32) -> f32 {
+    let burst = f.is_burst_weapon && !burst_disabled(f, entity_flags);
+    delay
+        * if burst {
+            f.internal_burst_fire_rate_scale
+        } else {
+            1.0
+        }
+}
+
+/// port: BaseProjectile.IsBurstDisabled — `Reserved6 == defaultOn`.
+fn burst_disabled(f: &WeaponFields, entity_flags: i32) -> bool {
+    (entity_flags & BURST_TOGGLE != 0) == f.default_on
+}
+
+/// port: BaseProjectile.UpdateItemCondition — `0.25 + barrelConditionLoss` off the weapon item
+/// (no attachments yet); none under the infinite-ammo cheat.
+fn update_item_condition(world: &mut World, w: Entity, barrel_loss: f32, infinite: bool) {
+    if !infinite {
+        owner_item_lose_condition(world, w, 0.25 + barrel_loss);
+    }
+}
+
+/// port: BaseProjectile.ToggleFireMode (guards `IsActiveItem`, `CallsPerSecond(2)`) — only
+/// burst-eligible weapons (no burst mods yet: `isBurstWeapon`); `SendNetworkUpdate_Flags`.
+pub fn toggle_fire_mode(world: &mut World, player: Entity, w: Entity) {
+    let Some(f) = weapon_fields(world, w) else {
+        return;
+    };
+    if !f.can_change_fire_modes || !f.is_burst_weapon || owner_player(world, w) != Some(player) {
+        return;
+    }
+    let Some(mut h) = world.get_mut::<Held>(w) else {
+        return;
+    };
+    h.flags ^= BURST_TOGGLE;
+    let flags = h.flags;
+    send_flags(world, w, flags);
+}

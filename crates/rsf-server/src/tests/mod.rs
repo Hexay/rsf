@@ -14,6 +14,8 @@ mod craft_fixture;
 mod director;
 mod disconnect;
 mod gather;
+mod guns;
+mod guns_fixture;
 mod hammer;
 mod hammer_vanilla;
 mod handshake;

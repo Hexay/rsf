@@ -143,7 +143,7 @@ pub fn validate(world: &World, player: Entity, info: &HitInfo, max_distance: f32
 }
 
 /// `TickHistory.Distance(player, point)`; an empty history is `player.Distance(point)`.
-fn history_distance(world: &World, player: Entity, point: PVec3) -> f32 {
+pub fn history_distance(world: &World, player: Entity, point: PVec3) -> f32 {
     let (Some(h), Some(b)) = (
         world.get::<TickHistory>(player),
         world

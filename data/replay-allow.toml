@@ -95,16 +95,6 @@ action = "ConsoleCommand"
 reason = "global.AdminUI_FullRefresh's admin-panel JSON (player list, server info, convar list, UGC list): admin UI only, no gameplay effect, not ported"
 
 [[allow]]
-key = "*"
-action = "rpc clproject"
-reason = "projectile weapons (BaseProjectile.CLProject, bullets, hostility) are a later milestone"
-
-[[allow]]
-key = "*"
-action = "rpc onprojectileupdate"
-reason = "projectile weapons (BasePlayer.OnProjectileUpdate, ammo use) are a later milestone"
-
-[[allow]]
 key = "spawn chainsaw.entity"
 reason = "a Halloween scarecrow NPC's chainsaw streamed in with it; NPCs (ScarecrowNPC) are not simulated"
 
