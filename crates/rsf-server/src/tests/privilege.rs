@@ -63,7 +63,9 @@ pub fn cupboard(b: &mut Builder, f: &rsf_proto::generated::protobuf::Entity) -> 
 /// The last `buildingPrivilege` of entity `id` among `ps`.
 pub fn privilege_of(ps: &[Packet], id: u64) -> Option<BuildingPrivilege> {
     ps.iter().rev().find_map(|p| match p {
-        Packet::Entities(e) if id_of(&e.entity) == id => e.entity.building_privilege.as_deref().cloned(),
+        Packet::Entities(e) if id_of(&e.entity) == id => {
+            e.entity.building_privilege.as_deref().cloned()
+        }
         _ => None,
     })
 }
@@ -73,7 +75,12 @@ fn users(bp: &BuildingPrivilege) -> Vec<u64> {
 }
 
 pub fn entity(b: &Builder, id: u64) -> Option<Entity> {
-    b.h.sim.world().resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(id)).copied()
+    b.h.sim
+        .world()
+        .resource::<crate::entity::NetIndex>()
+        .0
+        .get(&crate::entity::NetId(id))
+        .copied()
 }
 
 #[test]
@@ -85,7 +92,10 @@ fn a_deployed_cupboard_authorizes_its_deployer() {
     // The spawn snapshot predates OnDeployed; the next network tick carries the deployer.
     let first = snapshot(&ps, CUPBOARD).unwrap().building_privilege.unwrap();
     assert!(!first.client_authed && first.users.is_empty());
-    assert_eq!((first.upkeep_period_minutes, first.cost_fraction), (1440.0, 0.1));
+    assert_eq!(
+        (first.upkeep_period_minutes, first.cost_fraction),
+        (1440.0, 0.1)
+    );
     let bp = ps
         .iter()
         .find_map(|p| match p {
@@ -105,7 +115,12 @@ fn a_deployed_cupboard_authorizes_its_deployer() {
     assert_eq!(bp.users[0].username, None);
     let tce = entity(&b, tc).unwrap();
     let w = b.h.sim.world();
-    assert_eq!(crate::privilege::lookup::building_id(w, tce), w.get::<crate::building::Decay>(entity(&b, id_of(&f)).unwrap()).unwrap().building_id);
+    assert_eq!(
+        crate::privilege::lookup::building_id(w, tce),
+        w.get::<crate::building::Decay>(entity(&b, id_of(&f)).unwrap())
+            .unwrap()
+            .building_id
+    );
     // DelayedUpdate, 1 s after the auth change.
     let out = b.h.advance(Duration::from_millis(1100));
     let bp = privilege_of(&packets(&out, 1), tc).expect("delayed update");
@@ -119,14 +134,25 @@ fn authorize_deauthorize_clear_keep_vanillas_list() {
     b.give_main("wood", 50);
     let f = foundation(&mut b);
     let (tc, _) = cupboard(&mut b, &f);
-    let bp = privilege_of(&rpc(&mut b, tc, ADD_AUTHORIZE, 42u64.to_le_bytes().to_vec()), tc).unwrap();
+    let bp = privilege_of(
+        &rpc(&mut b, tc, ADD_AUTHORIZE, 42u64.to_le_bytes().to_vec()),
+        tc,
+    )
+    .unwrap();
     assert_eq!((users(&bp), bp.group_auth_count), (vec![ME, 42], 2));
     // Not authed: the list is not sent, only that someone is.
     let bp = privilege_of(&rpc(&mut b, tc, REMOVE_SELF_AUTHORIZE, Vec::new()), tc).unwrap();
     assert!(!bp.client_authed && bp.client_any_authed && bp.users.is_empty());
-    assert_eq!(bp.group_auth_count, 2, "a deauthed player stays in the group window");
+    assert_eq!(
+        bp.group_auth_count, 2,
+        "a deauthed player stays in the group window"
+    );
     // HashSet order: the freed first slot is reused.
-    let bp = privilege_of(&rpc(&mut b, tc, ADD_AUTHORIZE, ME.to_le_bytes().to_vec()), tc).unwrap();
+    let bp = privilege_of(
+        &rpc(&mut b, tc, ADD_AUTHORIZE, ME.to_le_bytes().to_vec()),
+        tc,
+    )
+    .unwrap();
     assert_eq!(users(&bp), vec![ME, 42]);
     let bp = privilege_of(&rpc(&mut b, tc, CLEAR_LIST, Vec::new()), tc).unwrap();
     assert!(!bp.client_authed && !bp.client_any_authed && bp.users.is_empty());
@@ -142,19 +168,48 @@ fn building_blocked_inside_anothers_privilege_until_authorized() {
     rpc(&mut b, tc, CLEAR_LIST, Vec::new());
     let (fp, fq) = pose(&f);
     let held = b.hold("building.planner");
-    let wall = aim_socket(&b, WALL, id_of(&f), "foundation/sockets/wall-female/1", fp, fq, pv3(0.0, 0.0, -1.5));
+    let wall = aim_socket(
+        &b,
+        WALL,
+        id_of(&f),
+        "foundation/sockets/wall-female/1",
+        fp,
+        fq,
+        pv3(0.0, 0.0, -1.5),
+    );
     let ps = b.place(held, &wall);
     assert!(snapshot(&ps, WALL).is_none());
     let toast = "gametip.showtoast_translated \"5\" \"error_buildpermission\" \"You don't have permission to build here\" \"False\"";
-    assert!(commands(&ps).iter().any(|c| c == toast), "{:?}", commands(&ps));
+    assert!(
+        commands(&ps).iter().any(|c| c == toast),
+        "{:?}",
+        commands(&ps)
+    );
     // The hammer is refused too: no upgrade, no demolish.
     let mut args = 1i32.to_le_bytes().to_vec();
     args.extend(0u64.to_le_bytes());
     let fid = id_of(&f);
-    rpc(&mut b, fid, crate::building::hammer::DO_UPGRADE_TO_GRADE, args);
+    rpc(
+        &mut b,
+        fid,
+        crate::building::hammer::DO_UPGRADE_TO_GRADE,
+        args,
+    );
     let fe = entity(&b, fid).unwrap();
-    assert_eq!(b.h.sim.world().get::<crate::building::Block>(fe).unwrap().grade, 0);
-    rpc(&mut b, fid, crate::building::demolish::DO_DEMOLISH, Vec::new());
+    assert_eq!(
+        b.h.sim
+            .world()
+            .get::<crate::building::Block>(fe)
+            .unwrap()
+            .grade,
+        0
+    );
+    rpc(
+        &mut b,
+        fid,
+        crate::building::demolish::DO_DEMOLISH,
+        Vec::new(),
+    );
     assert!(entity(&b, fid).is_some(), "demolished while blocked");
     rpc(&mut b, tc, ADD_AUTHORIZE, ME.to_le_bytes().to_vec());
     let ps = b.place(held, &wall);
@@ -167,10 +222,23 @@ fn demolish_needs_an_authorizing_cupboard() {
     b.give_main("wood", 50);
     let f = foundation(&mut b);
     let fid = id_of(&f);
-    rpc(&mut b, fid, crate::building::demolish::DO_DEMOLISH, Vec::new());
-    assert!(entity(&b, fid).is_some(), "no cupboard: IsBuildingAuthed is false");
+    rpc(
+        &mut b,
+        fid,
+        crate::building::demolish::DO_DEMOLISH,
+        Vec::new(),
+    );
+    assert!(
+        entity(&b, fid).is_some(),
+        "no cupboard: IsBuildingAuthed is false"
+    );
     cupboard(&mut b, &f);
-    rpc(&mut b, fid, crate::building::demolish::DO_DEMOLISH, Vec::new());
+    rpc(
+        &mut b,
+        fid,
+        crate::building::demolish::DO_DEMOLISH,
+        Vec::new(),
+    );
     assert!(entity(&b, fid).is_none());
 }
 
@@ -186,6 +254,10 @@ fn a_second_cupboard_in_the_privilege_is_refused() {
     let ps = b.place(held, &m);
     assert!(snapshot(&ps, CUPBOARD).is_none());
     let c = commands(&ps);
-    assert!(c.iter().any(|c| c.contains("error_stackprivilege")), "{c:?} {:?}", eyes(&b));
+    assert!(
+        c.iter().any(|c| c.contains("error_stackprivilege")),
+        "{c:?} {:?}",
+        eyes(&b)
+    );
     assert!(entity(&b, tc).is_some());
 }

@@ -52,8 +52,7 @@ impl DecayDefs {
 
     /// decay.json; prefab paths resolve through the string pool (`lowercase path → id`).
     pub fn from_json(json: &str, pool: &crate::truth::StringPool) -> Result<Self, crate::Error> {
-        let raw: Vec<Value> =
-            serde_json::from_str(json).map_err(|e| format!("decay.json: {e}"))?;
+        let raw: Vec<Value> = serde_json::from_str(json).map_err(|e| format!("decay.json: {e}"))?;
         let mut out = HashMap::new();
         for r in raw {
             let Some(path) = r["prefab"].as_str() else {

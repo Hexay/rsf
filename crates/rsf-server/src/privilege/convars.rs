@@ -135,7 +135,8 @@ impl UpkeepConvars {
                     indexed("upkeep_group_tier_", "_playercount").filter(|&n| n < 2)
                 {
                     self.group_tier_count[n] = i()?;
-                } else if let Some(n) = indexed("upkeep_group_tier_", "_increase").filter(|&n| n < 2)
+                } else if let Some(n) =
+                    indexed("upkeep_group_tier_", "_increase").filter(|&n| n < 2)
                 {
                     self.group_tier_increase[n] = f()?;
                 } else {

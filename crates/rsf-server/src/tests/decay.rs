@@ -99,16 +99,32 @@ fn a_small_bases_upkeep_and_protected_minutes() {
     let (tc, _) = cupboard(&mut b, &f);
     let (fp, fq) = pose(&f);
     let held = b.hold("building.planner");
-    let m = aim_socket(&b, WALL, id_of(&f), "foundation/sockets/wall-female/1", fp, fq, pv3(0.0, 0.0, -1.5));
+    let m = aim_socket(
+        &b,
+        WALL,
+        id_of(&f),
+        "foundation/sockets/wall-female/1",
+        fp,
+        fq,
+        pv3(0.0, 0.0, -1.5),
+    );
     assert!(snapshot(&b.place(held, &m), WALL).is_some());
     let tce = entity(&b, tc).unwrap();
     // Two twig blocks at 50 wood each, bracket 0 (10%): 10 wood per upkeep period.
     let w = b.h.sim.world_mut();
     assert_eq!(upkeep::cost_amounts(w, tce), vec![(WOOD, 10.0)]);
-    assert_eq!(upkeep::calculate_protected_minutes(w, tce), 0.0, "an empty cupboard");
+    assert_eq!(
+        upkeep::calculate_protected_minutes(w, tce),
+        0.0,
+        "an empty cupboard"
+    );
     let mut item = crate::entity::inventory::create_item(w, "wood").unwrap();
     item.amount = 100;
-    w.get_mut::<crate::loot::LootInventory>(tce).unwrap().0.insert(item).unwrap();
+    w.get_mut::<crate::loot::LootInventory>(tce)
+        .unwrap()
+        .0
+        .insert(item)
+        .unwrap();
     // 100 wood / 10 per day × 1440 minutes.
     assert_eq!(upkeep::calculate_protected_minutes(w, tce), 14400.0);
     let out = b.h.advance(Duration::from_millis(1100));
@@ -127,7 +143,12 @@ fn unprotected_blocks_take_decay_damage_per_tick() {
     sync(&mut b, e);
     // Twig: 1 h, 10 hp; no delay, outside, no cupboard.
     let d = tick(&mut b, e, 1.0, 10.0);
-    assert!((health(&b, e) - (10.0 - d)).abs() < 1e-4, "{} vs {}", health(&b, e), 10.0 - d);
+    assert!(
+        (health(&b, e) - (10.0 - d)).abs() < 1e-4,
+        "{} vs {}",
+        health(&b, e),
+        10.0 - d
+    );
     assert!((d - 600.0 / 3600.0 * 10.0).abs() < 0.1);
     let w = b.h.sim.world_mut();
     crate::building::hammer::change_grade_and_skin(w, e, 1, 0);
@@ -153,9 +174,17 @@ fn upkeep_from_the_cupboard_protects_until_it_runs_out() {
     let mut item = crate::entity::inventory::create_item(w, "wood").unwrap();
     // A tick runs a hair over 1 s (600.x s bought): 101 covers two, the owed fraction carries.
     item.amount = 101;
-    w.get_mut::<crate::loot::LootInventory>(tce).unwrap().0.insert(item).unwrap();
+    w.get_mut::<crate::loot::LootInventory>(tce)
+        .unwrap()
+        .0
+        .insert(item)
+        .unwrap();
     let wood = |b: &Builder| -> i32 {
-        let inv = b.h.sim.world().get::<crate::loot::LootInventory>(tce).unwrap();
+        let inv =
+            b.h.sim
+                .world()
+                .get::<crate::loot::LootInventory>(tce)
+                .unwrap();
         inv.0.items.iter().map(|i| i.amount).sum()
     };
     sync(&mut b, e);
@@ -164,6 +193,9 @@ fn upkeep_from_the_cupboard_protects_until_it_runs_out() {
         assert_eq!((wood(&b), health(&b, e)), (left, 10.0), "protected");
     }
     let d = tick(&mut b, e, 1.0, 10.0);
-    assert!((health(&b, e) - (10.0 - d)).abs() < 1e-4, "decays once unpaid");
+    assert!(
+        (health(&b, e) - (10.0 - d)).abs() < 1e-4,
+        "decays once unpaid"
+    );
     assert_eq!(wood(&b), 0, "the owed upkeep takes what is left");
 }

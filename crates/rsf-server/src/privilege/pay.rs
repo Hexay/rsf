@@ -30,7 +30,14 @@ fn take_and_use(world: &mut World, tc: Entity, itemid: i32, amount: i32) {
     world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         let mut ids = world.resource_mut::<NetIds>();
         let mut uid = || ids.take().0;
-        take(&mut cs, 0, &defs, Want::exact(itemid, amount), &mut taken, &mut uid);
+        take(
+            &mut cs,
+            0,
+            &defs,
+            Want::exact(itemid, amount),
+            &mut taken,
+            &mut uid,
+        );
     });
     let [c, _, _] = cs.0;
     inv.0 = c;

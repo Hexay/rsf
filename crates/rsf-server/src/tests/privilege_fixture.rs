@@ -41,10 +41,12 @@ pub fn patch_truth(files: &mut [String]) {
         }
     }
     let path = "assets/prefabs/deployable/tool cupboard/cupboard.tool.deployed.prefab";
-    items.push(json!({"itemid": CUPBOARD_ITEM, "shortname": "cupboard.tool", "stackable": 1,
+    items.push(
+        json!({"itemid": CUPBOARD_ITEM, "shortname": "cupboard.tool", "stackable": 1,
         "flags": "0", "itemType": "Generic", "category": "Items",
         "condition": {"enabled": true, "max": 100.0},
         "components": [{"$type": "ItemModEntity", "entityPrefab": PLANNER_PATH},
-                       {"$type": "ItemModDeployable", "entityPrefab": path}]}));
+                       {"$type": "ItemModDeployable", "entityPrefab": path}]}),
+    );
     files[3] = Value::Array(items).to_string();
 }

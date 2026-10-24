@@ -12,10 +12,7 @@ pub const NO_PERMISSION: Phrase = (
     "error_buildpermission",
     "You don't have permission to build here",
 );
-pub const STACK_PRIVILEGE: Phrase = (
-    "error_stackprivilege",
-    "Cannot stack building privileges",
-);
+pub const STACK_PRIVILEGE: Phrase = ("error_stackprivilege", "Cannot stack building privileges");
 pub const CANNOT_ATTACH_TO_UNAUTHORIZED: Phrase = (
     "error_cannotattachtounauth",
     "Cannot attach to unauthorized building",

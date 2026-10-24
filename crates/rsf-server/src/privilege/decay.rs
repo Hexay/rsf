@@ -208,13 +208,24 @@ fn on_decay(world: &mut World, e: Entity, k: DecayKind, delta: f32) {
 
 /// `Heal(MaxHealth() × decayDeltaTime / duration × healScale)` when hurt and not attacked for
 /// 600 s.
-fn heal(world: &mut World, e: Entity, k: DecayKind, delta: f32, g: Option<i32>, cv: &super::convars::UpkeepConvars) {
+fn heal(
+    world: &mut World,
+    e: Entity,
+    k: DecayKind,
+    delta: f32,
+    g: Option<i32>,
+    cv: &super::convars::UpkeepConvars,
+) {
     let max = max_health(world, e);
     let Some(c) = world.get::<Combat>(e).copied() else {
         return;
     };
     let scale = k.heal_scale(cv);
-    if max <= 0.0 || c.health / max >= 1.0 || scale <= 0.0 || seconds_since_attacked(world, e) <= 600.0 {
+    if max <= 0.0
+        || c.health / max >= 1.0
+        || scale <= 0.0
+        || seconds_since_attacked(world, e) <= 600.0
+    {
         return;
     }
     let amount = max * (delta / k.duration(cv, g) * scale);

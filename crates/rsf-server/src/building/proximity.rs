@@ -70,7 +70,13 @@ fn proximity(c1: &Construction, p1: Pose, c2: &Construction, p2: Pose) -> Proxim
 
 /// The connection rule of `BuildingProximity.Check`: a connected block's cupboard must authorise
 /// the player, and connections may not join two cupboard buildings. `true`: blocked.
-fn connection_blocked(cx: &Cx, c: &Construction, player: Entity, block: Entity, seen: &mut u32) -> bool {
+fn connection_blocked(
+    cx: &Cx,
+    c: &Construction,
+    player: Entity,
+    block: Entity,
+    seen: &mut u32,
+) -> bool {
     use crate::privilege::lookup::{building_id, dominating, privilege_can_build};
     let building = building_id(cx.world, block);
     let Some(tc) = dominating(cx.world, building) else {

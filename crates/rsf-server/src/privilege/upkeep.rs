@@ -102,14 +102,18 @@ pub fn cost_fraction(world: &World, tc: Entity, doors: bool) -> f32 {
     } else {
         building_tax_rate(world, tc)
     };
-    rate * world.get::<Privilege>(tc).map_or(1.0, |p| p.group_multiplier)
+    rate * world
+        .get::<Privilege>(tc)
+        .map_or(1.0, |p| p.group_multiplier)
 }
 
 /// port: BuildingPrivlidge.GetEntityUpkeepMultiplier
 fn entity_multiplier(world: &World, tc: Entity, e: Entity, building: f32, door: f32) -> f32 {
     let high_wall = upkeep_of(world, e).is_some_and(|u| u.high_wall);
     if high_wall {
-        let group = world.get::<Privilege>(tc).map_or(1.0, |p| p.group_multiplier);
+        let group = world
+            .get::<Privilege>(tc)
+            .map_or(1.0, |p| p.group_multiplier);
         return cv(world).high_wall_upkeep * group;
     }
     if is_door(world, e) { door } else { building }
@@ -126,17 +130,35 @@ fn build_cost(world: &World, e: Entity) -> Option<(Amounts, i32)> {
     if let (Some(b), Some(p)) = (world.get::<Block>(e), world.get::<Placed>(e)) {
         let c = &p.construction;
         let g = c.grade(b.grade, b.skin)?;
-        let mult = world.resource::<ServerConfig>().decay.cost_multiplier(g.grade);
-        let cost = world
-            .resource::<BuildingDefs>()
-            .cost_to_build(c, g, crate::building::defs::grade::NONE, mult);
+        let mult = world
+            .resource::<ServerConfig>()
+            .decay
+            .cost_multiplier(g.grade);
+        let cost = world.resource::<BuildingDefs>().cost_to_build(
+            c,
+            g,
+            crate::building::defs::grade::NONE,
+            mult,
+        );
         return Some((cost.iter().map(|c| (c.itemid, c.amount)).collect(), 1));
     }
     let prefab = world.get::<Networkable>(e)?.prefab_id;
-    let item = world.resource::<Prefabs>().get(prefab)?.fields.repair_item.clone()?;
-    let itemid = world.resource::<crate::truth::ItemDefinitions>().by_name(&item)?.itemid;
+    let item = world
+        .resource::<Prefabs>()
+        .get(prefab)?
+        .fields
+        .repair_item
+        .clone()?;
+    let itemid = world
+        .resource::<crate::truth::ItemDefinitions>()
+        .by_name(&item)?
+        .itemid;
     let bp = world.get_resource::<Blueprints>()?.get(itemid)?;
-    let items = bp.ingredients().into_iter().map(|(i, a)| (i, a as f32)).collect();
+    let items = bp
+        .ingredients()
+        .into_iter()
+        .map(|(i, a)| (i, a as f32))
+        .collect();
     Some((items, bp.amount_to_create))
 }
 
@@ -172,7 +194,10 @@ pub fn entity_cost(world: &World, e: Entity, multiplier: f32, out: &mut Amounts)
 pub fn cost_amounts(world: &World, tc: Entity) -> Amounts {
     let mut out = Amounts::new();
     let all = members(world, building_id(world, tc));
-    let (b, d) = (cost_fraction(world, tc, false), cost_fraction(world, tc, true));
+    let (b, d) = (
+        cost_fraction(world, tc, false),
+        cost_fraction(world, tc, true),
+    );
     for e in all {
         let m = entity_multiplier(world, tc, e, b, d);
         entity_cost(world, e, m, &mut out);
@@ -231,7 +256,10 @@ pub fn protected_minutes(world: &mut World, tc: Entity, force: bool) -> f32 {
 /// `delta` seconds is owed to the buffer whether or not the inventory covers it; whole items
 /// are taken; returns `delta` when it was covered, else 0.
 pub fn purchase_upkeep_time(world: &mut World, tc: Entity, e: Entity, delta: f32) -> f32 {
-    let (b, d) = (cost_fraction(world, tc, false), cost_fraction(world, tc, true));
+    let (b, d) = (
+        cost_fraction(world, tc, false),
+        cost_fraction(world, tc, true),
+    );
     let period = cv(world).period_minutes() * 60.0;
     let m = entity_multiplier(world, tc, e, b, d) * delta / period;
     let mut cost = Amounts::new();

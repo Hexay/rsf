@@ -185,7 +185,12 @@ fn delayed_update(world: &mut World, e: Entity) {
 /// cupboard's inventory (a changed contents list queues one), by net id.
 pub fn run_delayed_updates(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let mut q = world.query::<(Entity, &Networkable, &mut Privilege, Option<&crate::loot::LootInventory>)>();
+    let mut q = world.query::<(
+        Entity,
+        &Networkable,
+        &mut Privilege,
+        Option<&crate::loot::LootInventory>,
+    )>();
     let mut due = Vec::new();
     let mut dirty = Vec::new();
     for (e, n, mut p, inv) in q.iter_mut(world) {
