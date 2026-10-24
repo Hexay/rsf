@@ -97,6 +97,13 @@ Between the two builds:
   from 0.2 to 0.85). `server.branch` was removed.
 - **StringPool:** 5 new `reflectionprobe-0.exr` scene strings.
 
+26139947 (staging, Unity 6000.3.15x1, changeset 168909, 2026-10-24): protocol **2635**.289.1,
+manifest CRC 2579509840; items 1312 (+5 Halloween/DLC: `alien.costume`, `discord.zombie.plushie`,
+`halloween.string.lights`, `halloweenwreath`, `tunalight.skull`), blueprints 667, building 588,
+entities/components 2412, loot 142, spawns 114, convars 2426, stringpool 42150; 13 files in 3.1 s.
+Workbench/research-table prefabs carry their `TriggerWorkbench` box in components.json (the
+25675327 dump predates that export); `halloween.scarecrowpopulation` 0 → 2.
+
 ## Not dumped / limits
 
 - **Tech-tree research cost** (`Workbench.ScrapForResearch(def, level, out tax)`) needs a

@@ -21,9 +21,10 @@ ConstructionGrade.cs, ConVar/Decay.cs.
 placebake reads the install's bundles with rsf-assets (`--bundles <install>/Bundles`): 582 of
 building.json's 585 prefabs (3 RectTransform-rooted UI prefabs skipped), in under a second; its
 socket poses equal building.json's on 1290 of 1292 sockets (< 1e-4; the two others are the legacy
-shelter's nested door controllers). `+rsf.building <path>` (default
-`out/building/25675327/placement.json`; `none`, or the default file missing, disables building:
-`DoPlace` toasts "Couldn't find construction").
+shelter's nested door controllers). 26139947: 585 of 588 (3 DLC decor prefabs — gold frame xxl,
+wanted poster 2, latex balloon — fail as "Transform decoder given class 224", i.e. RectTransform
+inside). `+rsf.building <path>` (default `out/building/26139947/placement.json`; `none`, or the
+default file missing, disables building: `DoPlace` toasts "Couldn't find construction").
 
 ## Data model (for W3/W4)
 

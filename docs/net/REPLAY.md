@@ -12,6 +12,12 @@ cargo run -p replay -- <vanilla tap.jsonl> [--out DIR] [--life N|all] [--until S
     [--allow data/replay-allow.toml] [--pins false] [--server "+k v …"]
 ```
 
+Defaults are build 26139947's data (`out/m2-26139947` world, `rsf_server::config::DEFAULT_*`;
+`task replay:new N=1|2` replays the 2026-10-24 sessions). A session from another build passes its
+own world, truth, names, colliders and `--server "+rsf.building …"`, as `task replay` does for the
+25675327 session. The handshake sends vanilla's GiveUserInformation with our `rsf_net::PROTOCOL`
+(2634-era sessions still join); the generated codecs are the current build's (docs/proto/PROTO-PIPELINE.md).
+
 Exit 0 when no life diverges (allow-listed differences aside), 1 otherwise, 2 on bad input. Per
 life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-server.log` (every
 `rsf_server` line at debug, unix times) and `life<N>-pins.json` (the server's `+rsf.pins`).

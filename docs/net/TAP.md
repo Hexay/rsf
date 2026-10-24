@@ -41,6 +41,11 @@ same layouts in staging 25675327).
   ticks recorded from rsf-client before 2026-10-18 delta-encoded the first one against a NaN
   baseline, so out/tap/25675327 has 2 non-exact first ticks (165/167).
 - RPC arguments and sync-var values stay opaque bytes after the header.
+- capcheck's `drift` column: a Tick whose re-encoding differs but decodes to the same tick. The
+  client deltas against its own last-sent tick; a Vector3 field moving by less than Unity's `!=`
+  epsilon is skipped while the client keeps the new value, so a later tick resends a component the
+  server already holds (`ModelState.guideRotation.x`, 2026-10-24 corpus: 1 + 2 Ticks). Not
+  reproducible from the server-side baseline; drift does not fail the run.
 
 ## Tap (`tools/tap/`)
 

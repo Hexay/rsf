@@ -25,9 +25,9 @@ Triggers are never in the world (every vanilla gameplay query passes `QueryTrigg
 ## Pipeline
 
 ```
-rsf-physics bake --install C:\rust-builds\staging-25675327 --map out/maps/proceduralmap.1000.12345.289.map \
-    --stringpool out/truth/25675327/stringpool.json --out out/physics/25675327/colliders.bin
-rsf-physics bench --map <map> --library out/physics/25675327/colliders.bin
+rsf-physics bake --install C:\rust-builds\staging-26139947 --map out/m2-26139947/proceduralmap.1000.12345.289.map \
+    --stringpool out/truth/26139947/stringpool.json --out out/physics/26139947/colliders.bin  # task physics:bake
+rsf-physics bench --map <map> --library out/physics/26139947/colliders.bin
 rsf-physics sample --map <map> --library <bin> --out probes.bin
 pwsh tools/physics-oracle.ps1 -Probes probes.bin -Answers answers.bin   # boots staging (background)
 rsf-physics compare --map <map> --library <bin> --probes probes.bin --answers answers.bin
@@ -37,7 +37,9 @@ rsf-physics compare --map <map> --library <bin> --probes probes.bin --answers an
 rustmap-assets (path dependency), unpacking once to `out/physics/cache/` (~9 GB). It walks each
 placed prefab's hierarchy for enabled, non-trigger Box/Sphere/Capsule/MeshColliders and their
 GameObject layer, storing each collider's local TRS chain. Ids → paths come from the truth dump's
-`stringpool.json`. Bake is build-pinned like the proto codecs: re-bake per game build.
+`stringpool.json`. Bake is build-pinned like the proto codecs: re-bake per game build (and map:
+26139947's 1000/12345 world differs from 25675327's; 26139947 bake: 1929 prefab ids, 1435 with
+colliders, 3316 meshes, 96 s).
 `--entity-prefixes a/,b/` also bakes every pooled `.prefab` path under those prefixes — runtime
 entities the server spawns (autospawn, radtown, player, orebonus, burlap sack), used as dynamic
 colliders; rsf-server's bake passes them (docs/server/GATHER.md).
