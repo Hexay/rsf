@@ -12,7 +12,6 @@ use crate::entity::saved::Disk;
 use crate::entity::{NetIds, Networkable, world_item};
 use crate::item::container::Accept;
 use crate::item::container_flags::NO_ITEM_INPUT;
-use crate::item::save::load_item;
 use crate::item::{Item, ItemContainer};
 use crate::sim::SimRng;
 use crate::truth::loot::{LootSpawn, LootTables};
@@ -50,17 +49,15 @@ pub fn server_init(world: &mut World, e: Entity) {
         .cloned();
     // StorageContainer.Load keeps the saved container's uid; ServerInit's CreateInventory(true)
     // takes a fresh one when the save had none.
-    let uid = saved.as_ref().map(|c| c.uid.0).filter(|u| *u != 0);
-    let uid = uid.unwrap_or_else(|| world.resource_mut::<NetIds>().take().0);
-    let mut c = ItemContainer::server_initialize(uid, s.inventory_slots, flags, 0, Accept::Any);
-    if let Some(p) = &saved {
-        let defs = world.resource::<ItemDefinitions>();
-        c.items = p
-            .contents
-            .iter()
-            .filter_map(|i| load_item(i, defs))
-            .collect();
-    }
+    // ItemContainer.Load keeps the saved shape too (slots, flags): the dump's `inventorySlots`
+    // misses the ovens' and workbenches' own (persist comparison, docs/server/PERSISTENCE.md).
+    let mut c = match saved.as_ref().filter(|c| c.uid.0 != 0) {
+        Some(p) => crate::persist::rehydrate::container(world, p, Accept::Any),
+        None => {
+            let uid = world.resource_mut::<NetIds>().take().0;
+            ItemContainer::server_initialize(uid, s.inventory_slots, flags, 0, Accept::Any)
+        }
+    };
     if disk.is_none() && loot {
         spawn_loot(world, info.id, &mut c);
     }

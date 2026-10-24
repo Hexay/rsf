@@ -105,11 +105,12 @@ fn base() -> (Builder, [u64; 4]) {
 
 fn player_state(w: &World, e: Entity) -> String {
     let inv = w.get::<PlayerInventory>(e).unwrap();
-    let items: Vec<Vec<(u64, i32, i32, i32, u64)>> = inv
+    let items: Vec<String> = inv
         .containers
         .0
         .iter()
-        .map(|c| c.items.iter().map(|i| (i.uid, i.itemid, i.amount, i.position, i.held_entity)).collect())
+        .flat_map(|c| &c.items)
+        .map(|i| format!("{} {} {} {} {}", i.uid, i.itemid, i.amount, i.position, i.held_entity))
         .collect();
     let p = w.get::<Player>(e).unwrap();
     format!("{items:?} {} {} {:?}", p.userid, p.health, w.get::<Transform>(e).map(|t| t.position))

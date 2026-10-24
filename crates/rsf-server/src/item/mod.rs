@@ -9,7 +9,7 @@ pub mod save;
 pub mod take;
 
 pub use container::ItemContainer;
-use rsf_proto::generated::protobuf::ItemInstanceData;
+use rsf_proto::generated::protobuf::{Item as ProtoItem, ItemInstanceData};
 
 /// `ItemContainer.Flag`.
 pub mod container_flags {
@@ -61,6 +61,9 @@ pub struct Item {
     pub instance_data: Option<Box<ItemInstanceData>>,
     /// `Item.Save`'s `ammoCount`: a gun's magazine contents + 1 (`guns::magazine`), else 0.
     pub ammo_count: i32,
+    /// What a loaded item carries that the server does not simulate (`name`, `text`,
+    /// `cooktime`, `removetime`, `contents` …), written back by `Item.Save` (`item::save`).
+    pub unmodelled: Option<Box<ProtoItem>>,
 }
 
 impl Item {
@@ -87,6 +90,7 @@ impl Item {
                 })
             }),
             ammo_count: 0,
+            unmodelled: None,
         }
     }
 

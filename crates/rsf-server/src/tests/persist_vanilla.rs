@@ -13,7 +13,18 @@ use crate::{ServerConfig, Sim};
 const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");
 
 /// `(type, field path prefix, why)`: the differences vanilla's save and ours are known to have.
-const KNOWN: &[(&str, &str, &str)] = &[];
+const KNOWN: &[(&str, &str, &str)] = &[
+    (
+        "EnvSync",
+        "environment.engine_time",
+        "RealTimeSinceStartup of the saving server: vanilla's ran 245 s, ours saves at start",
+    ),
+    (
+        "HarborCraneContainerPickup",
+        "harbor_crane.time",
+        "GetNetworkTime of the saving server, as engine_time",
+    ),
+];
 
 fn cfg(save: &Path) -> ServerConfig {
     let out = Path::new(OUT);
