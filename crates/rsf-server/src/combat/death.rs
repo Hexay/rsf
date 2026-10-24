@@ -15,14 +15,14 @@ use crate::item::moves::BELT;
 use crate::sim::{SimRng, SimTime};
 use crate::truth::{Prefabs, StringPool};
 
-/// port: PlayerBelt.DropActive — the active item dropped at the eyes (no physics: the velocity's
-/// two `Random.Range` draws are made and unused), `svActiveItemID` cleared. No shields or
-/// boomerangs.
+/// port: PlayerBelt.DropActive — the active item thrown from the eyes (BasePlayer.Die's
+/// velocity), `svActiveItemID` cleared. No shields or boomerangs.
 pub fn drop_active(world: &mut World, e: Entity) {
-    let _ = {
+    let (x, z) = {
         let mut rng = world.resource_mut::<SimRng>();
         (rng.range(-2.0, 2.0), rng.range(-2.0, 2.0))
     };
+    let velocity = crate::item_physics::velocity::death_throw(x, z);
     let Some(uid) = world
         .get::<PlayerInventory>(e)
         .and_then(|i| i.active().map(|item| item.uid))
@@ -34,7 +34,7 @@ pub fn drop_active(world: &mut World, e: Entity) {
         .and_then(|mut inv| inv.containers.0[BELT].remove(uid));
     let Some(mut item) = item else { return };
     held_parent::on_left_player(world, &mut item);
-    world_item::drop(world, item, eyes_position(world, e).into());
+    world_item::drop_moving(world, item, eyes_position(world, e).into(), velocity);
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
         inv.active_item = 0;
     }

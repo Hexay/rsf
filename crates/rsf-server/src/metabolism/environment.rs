@@ -1,0 +1,149 @@
+//! What the metabolism reads from the world: `BaseEntity.currentTemperature` (Climate, then each
+//! `TriggerTemperature`), `BasePlayer.currentComfort` (`TriggerComfort`), `radiationLevel`, and
+//! the clothing's cold and water protection. Heat and comfort sources (campfires, furnaces) are
+//! entities carrying [`TemperatureTrigger`] / [`ComfortTrigger`]; nothing here knows ovens.
+
+use bevy_ecs::prelude::*;
+use rsf_physics::Vec3 as PVec3;
+
+use crate::entity::Transform;
+use crate::entity::player::{Player, flags, life};
+use crate::math::mathf::{inverse_lerp, lerp};
+
+/// `Climate.GetTemperature` everywhere: vanilla's value without an initialised Climate (15 °C)
+/// unless set. TODO the biome/time-of-day curves (Climate lives in the client asset scene).
+#[derive(Resource, Debug, Clone, Copy)]
+pub struct ClimateTemperature(pub f32);
+
+impl Default for ClimateTemperature {
+    fn default() -> Self {
+        Self(15.0)
+    }
+}
+
+/// `TriggerTemperature` (not a sunlight blocker) on an entity: its sphere at `offset` from the
+/// entity (world axes). Toggle `on` as the source lights and goes out.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct TemperatureTrigger {
+    pub temperature: f32,
+    pub trigger_size: f32,
+    pub min_size: f32,
+    pub offset: PVec3,
+    pub on: bool,
+}
+
+/// `TriggerComfort` on an entity, at `offset` from it (world axes).
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct ComfortTrigger {
+    pub trigger_size: f32,
+    pub base_comfort: f32,
+    pub min_comfort_range: f32,
+    pub offset: PVec3,
+    pub on: bool,
+}
+
+/// The player capsule's radius: how far outside a trigger's sphere the player still overlaps it.
+const PLAYER_RADIUS: f32 = 0.5;
+
+fn position(world: &World, e: Entity) -> PVec3 {
+    world
+        .get::<Transform>(e)
+        .map_or(PVec3::ZERO, |t| t.position.into())
+}
+
+fn distance(a: PVec3, b: PVec3) -> f32 {
+    let d = a - b;
+    (d.x * d.x + d.y * d.y + d.z * d.z).sqrt()
+}
+
+/// port: TriggerTemperature.WorkoutTemperature (no sunlight blockers)
+pub fn workout_temperature(t: &TemperatureTrigger, center: PVec3, at: PVec3, old: f32) -> f32 {
+    let f = inverse_lerp(t.trigger_size, t.min_size, distance(center, at));
+    lerp(old, t.temperature, f)
+}
+
+/// port: BaseEntity.currentTemperature — Climate, then each trigger the player overlaps.
+pub fn current_temperature(world: &mut World, e: Entity) -> f32 {
+    let at = position(world, e);
+    let mut temp = world
+        .get_resource::<ClimateTemperature>()
+        .map_or(15.0, |c| c.0);
+    let mut q = world.query::<(&TemperatureTrigger, &Transform)>();
+    let mut triggers: Vec<(TemperatureTrigger, PVec3)> = q
+        .iter(world)
+        .filter(|(t, _)| t.on)
+        .map(|(t, tf)| (*t, PVec3::from(tf.position) + t.offset))
+        .collect();
+    triggers.retain(|(t, c)| distance(*c, at) <= t.trigger_size + PLAYER_RADIUS);
+    for (t, center) in triggers {
+        temp = workout_temperature(&t, center, at, temp);
+    }
+    temp
+}
+
+/// port: TriggerComfort.CalculateComfort — `others` live players also inside (sleepers half).
+pub fn calculate_comfort(t: &ComfortTrigger, center: PVec3, at: PVec3, others: f32) -> f32 {
+    let d = distance(center, at);
+    let inner = t.min_comfort_range.clamp(0.0, t.trigger_size);
+    let span = t.trigger_size - inner;
+    let max = if span > 0.0 { d / span } else { 0.0 };
+    let falloff = 1.0 - (d - inner).clamp(0.0, max);
+    (t.base_comfort + 0.25 * others) * falloff
+}
+
+/// port: BasePlayer.currentComfort — the best trigger the player overlaps (never mounted, no
+/// `Comfort` modifiers).
+pub fn current_comfort(world: &mut World, e: Entity) -> f32 {
+    let at = PVec3::from(world.get::<Transform>(e).map_or(Default::default(), |t| t.position))
+        + rsf_physics::v3(0.0, 0.9, 0.0);
+    let mut q = world.query::<(&ComfortTrigger, &Transform)>();
+    let triggers: Vec<(ComfortTrigger, PVec3)> = q
+        .iter(world)
+        .filter(|(t, _)| t.on)
+        .map(|(t, tf)| (*t, PVec3::from(tf.position) + t.offset))
+        .collect();
+    let mut players = world.query::<(Entity, &Player, &Transform)>();
+    let others: Vec<(PVec3, f32)> = players
+        .iter(world)
+        .filter(|(p, _, _)| *p != e)
+        .map(|(_, p, tf)| {
+            let w = if p.has(flags::SLEEPING) {
+                0.5
+            } else if p.lifestate != life::ALIVE {
+                0.0
+            } else {
+                1.0
+            };
+            (tf.position.into(), w)
+        })
+        .collect();
+    let mut best = 0.0f32;
+    for (t, center) in triggers {
+        if distance(center, at) > t.trigger_size + PLAYER_RADIUS {
+            continue;
+        }
+        let near: f32 = others
+            .iter()
+            .filter(|(p, _)| distance(*p, center) <= t.trigger_size + PLAYER_RADIUS)
+            .map(|(_, w)| w)
+            .sum();
+        best = best.max(calculate_comfort(&t, center, at, near));
+    }
+    best
+}
+
+/// port: BaseEntity.radiationLevel — TODO `TriggerRadiation` zones (monument triggers are not
+/// in the baked data): none, so 0.
+pub fn radiation_level(_world: &World, _e: Entity) -> f32 {
+    0.0
+}
+
+/// `Rust.DamageType.Drowned` / `ColdExposure`.
+const DROWNED: usize = 4;
+const COLD_EXPOSURE: usize = 18;
+
+/// `baseProtection.amounts[ColdExposure]` and whether `[Drowned]` (waterproofing) is positive.
+pub fn clothing(world: &World, e: Entity) -> (f32, bool) {
+    let p = crate::combat::protection::base_protection(world, e);
+    (p[COLD_EXPOSURE], p[DROWNED] > 0.0)
+}

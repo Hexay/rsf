@@ -8,6 +8,7 @@ pub mod consume;
 pub mod fields;
 pub mod items;
 pub mod loot;
+pub mod medical;
 pub mod prefabs;
 pub mod projectile;
 pub mod protection;

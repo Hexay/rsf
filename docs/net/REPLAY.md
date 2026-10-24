@@ -103,11 +103,11 @@ chainsaw/beancan (spawns and destroys), a scientist's m92 and chatter, a horse's
 
 ## Status (2026-10-19, out/corpus/2026-10-19-vanilla-gather-realclient, `--life all`)
 
-Life 1: 2 of 64 actions differ, none unmapped, `note.inv` equal to vanilla's (27). Life 2: 7 of
-139 differ (8 before WorldItem's `UpdateItem`, 2026-10-24), none unmapped, `note.inv` 60 of 61. Every collectible pickup maps and matches (hemp →
+Life 1: 2 of 64 actions differ, none unmapped, `note.inv` equal to vanilla's (27). Life 2: 5 of
+139 differ (7 before M5 W4's medical tools and dropped-item physics, docs/server/METABOLISM.md;
+8 before WorldItem's `UpdateItem`), none unmapped, `note.inv` 60 of 61. Every collectible pickup maps and matches (hemp →
 cloth → bandage/gloves crafts included), and so do the seed and foundation DoPlaces and the
 foundation's DoUpgradeToGrade (docs/server/BUILDING.md). The differing rest: animals/NPCs (a boar's destroy, the bear's
-`client_setjustattacked(other)`, an NPC's flashlight/m92, the bear's wounding), the bandage's
-`UseSelf` (MedicalTool not ported), the dropped sack's
-pickup (no item physics: ours stays where dropped, 4.4 m from vanilla's, so `IsVisible(3)` fails),
-and one extra UpdatedItemContainer at life 2's respawn.
+`client_setjustattacked(other)`, an NPC's flashlight/m92, the bear's wounding), and the bandage's
+`UseSelf` missing vanilla's second belt UpdatedItemContainer 0.38 s later (item temperature
+refresh). The dropped cloth's pickup and the respawn's containers now match.

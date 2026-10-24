@@ -142,7 +142,7 @@ fn player_attack_checked(
     if !check::validate(world, player, &info, melee.max_distance) {
         return Ok(());
     }
-    // TODO metabolism: UseHeart(heartStress × 0.2).
+    crate::metabolism::get_mut(world, player).use_heart(melee.heart_stress * 0.2);
     do_attack_shared(world, weapon, &melee, &mut info);
     Ok(())
 }

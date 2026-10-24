@@ -26,10 +26,19 @@ pub const GENERIC_WORLD_PREFAB: &str = "assets/prefabs/misc/burlap sack/generic_
 #[derive(Component, Debug, Clone)]
 pub struct WorldItem(pub Item);
 
-/// port: Item.Drop → CreateWorldObject — a DroppedItem holding `item` at `pos`. No physics
-/// yet: it stays where it spawns and the drop velocity is unused (TODO rsf-physics), nor the
-/// despawn timer (`DroppedItem.IdleDestroy`, TODO).
+/// `Item.Drop` at rest: falls from `pos` (`item_physics`).
 pub fn drop(world: &mut World, item: Item, pos: Vec3) -> Option<Entity> {
+    drop_moving(world, item, pos, rsf_physics::Vec3::ZERO)
+}
+
+/// port: Item.Drop → CreateWorldObject + SetVelocity — a DroppedItem holding `item` at `pos`,
+/// falling with `velocity` (`item_physics`). No despawn timer (`DroppedItem.IdleDestroy`, TODO).
+pub fn drop_moving(
+    world: &mut World,
+    item: Item,
+    pos: Vec3,
+    velocity: rsf_physics::Vec3,
+) -> Option<Entity> {
     let prefab = world.resource::<Prefabs>().id_of(GENERIC_WORLD_PREFAB)?;
     let id = world.resource_mut::<NetIds>().take();
     let net = Networkable {
@@ -51,6 +60,7 @@ pub fn drop(world: &mut World, item: Item, pos: Vec3) -> Option<Entity> {
     switch_group(world, e, group);
     // WorldItem.InitializeItem → OnItemDirty → DoItemNetworking.
     schedule(world, e, Invoke::SendItemUpdate, 0.1);
+    crate::item_physics::launch(world, e, velocity);
     Some(e)
 }
 

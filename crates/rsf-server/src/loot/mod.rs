@@ -175,7 +175,7 @@ pub(crate) fn move_to(world: &World, c: &mut ItemContainer, mut item: Item) {
 }
 
 /// port: StorageContainer.OnDied → DropItems → DropUtil.DropItems (`server.dropitems`): each item
-/// at the drop position (+1 m, ±0.25 m) — no physics, so the throw velocity is unused.
+/// at the drop position (+1 m, ±0.25 m), falling from rest (the throw's draws are not made).
 pub fn on_died(world: &mut World, e: Entity, _initiator: Option<Entity>) {
     let drops = world
         .get::<Networkable>(e)

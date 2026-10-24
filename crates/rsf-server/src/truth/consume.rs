@@ -91,14 +91,27 @@ pub fn parse(comps: &[Map<String, Value>]) -> Option<ConsumeDef> {
             .and_then(Value::as_i64)
             .unwrap_or(1) as i32,
         condition_fraction_to_lose: f(&consumable, "conditionFractionToLose"),
-        effects: list(&consumable, "effects")
-            .iter()
-            .map(|e| ConsumableEffect {
-                kind: s(e, "type").unwrap_or_default(),
-                amount: f(e, "amount"),
-                time: f(e, "time"),
-                only_if_health_less_than: f(e, "onlyIfHealthLessThan"),
-            })
-            .collect(),
+        effects: effects_of(&consumable),
     })
+}
+
+fn effects_of(consumable: &Value) -> Vec<ConsumableEffect> {
+    let list = consumable.get("effects").and_then(Value::as_array);
+    list.into_iter()
+        .flatten()
+        .map(|e| ConsumableEffect {
+            kind: s(e, "type").unwrap_or_default(),
+            amount: f(e, "amount"),
+            time: f(e, "time"),
+            only_if_health_less_than: e
+                .get("onlyIfHealthLessThan")
+                .and_then(Value::as_f64)
+                .map_or(1.0, |v| v as f32),
+        })
+        .collect()
+}
+
+/// The item's `ItemModConsumable.effects`, `None` without one (what `MedicalTool` applies).
+pub fn consumable_effects(comps: &[Map<String, Value>]) -> Option<Vec<ConsumableEffect>> {
+    of_type(comps, "ItemModConsumable").map(|c| effects_of(&Value::Object(c.clone())))
 }
