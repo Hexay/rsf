@@ -1,17 +1,19 @@
 //! Client console commands (`ConsoleNetwork.OnClientCommand`): the few M2 runs —
-//! `global.teleportpos` (admin, `ServerVar`) and `inventory.endloot` (`ServerUserVar`). Others are
-//! ignored, as are commands from a connection without a player.
+//! `global.teleportpos` and `inventory.give*` (admin, `ServerVar`), `inventory.endloot` and
+//! `craft.*` (`ServerUserVar`). Others are ignored, as are commands from a connection without a
+//! player; an admin command from a non-admin is `PermissionDenied`, which replies nothing.
 
 use bevy_ecs::prelude::*;
-use rsf_net::{ConsoleCommandC2S, Payload};
+use rsf_net::{ConsoleCommandC2S, ConsoleMessage, Payload};
 
 use super::connection;
 use crate::entity::groups::SubscriberIndex;
 use crate::entity::player::{Player, life};
 use crate::math::Vec3;
-use crate::net::ConnId;
+use crate::net::{ConnId, Outbox, SendInfo};
 
-/// port: ConsoleNetwork.OnClientCommand — a malformed packet is ignored.
+/// port: ConsoleNetwork.OnClientCommand — a malformed packet is ignored; a non-empty
+/// `ReplyWith` goes back as ConsoleMessage (SendClientReply).
 pub fn on_client_command(world: &mut World, conn: ConnId, data: &[u8]) {
     let Ok(ConsoleCommandC2S(line)) = ConsoleCommandC2S::decode(data) else {
         return;
@@ -22,18 +24,42 @@ pub fn on_client_command(world: &mut World, conn: ConnId, data: &[u8]) {
     let line = line.trim();
     let (cmd, args) = line.split_once(' ').unwrap_or((line, ""));
     let admin = connection(world, conn).is_some_and(|c| c.auth_level > 0);
-    if let Some(sub) = cmd.strip_prefix("craft.")
-        && crate::craft::console::run(world, conn, player, sub, args)
-    {
-        return;
+    let name = full_name(cmd);
+    let (parent, sub) = name.split_once('.').unwrap_or(("global", name.as_str()));
+    let reply = match (parent, sub) {
+        ("craft", sub) if crate::craft::console::run(world, conn, player, sub, args) => None,
+        ("global", "teleportpos") if admin => {
+            teleportpos(world, player, args);
+            None
+        }
+        ("inventory", "endloot") => {
+            end_loot(world, player);
+            None
+        }
+        ("inventory", sub) if admin => match super::give::run(world, player, sub, args) {
+            Some(reply) => reply,
+            None => return not_handled(conn, cmd),
+        },
+        _ => return not_handled(conn, cmd),
+    };
+    if let Some(text) = reply.filter(|t| !t.is_empty()) {
+        world
+            .resource_mut::<Outbox>()
+            .send_payload(conn, &ConsoleMessage(text), SendInfo::RELIABLE);
     }
-    match cmd
-        .trim_start_matches("global.")
-        .trim_start_matches("inventory.")
-    {
-        "teleportpos" if admin => teleportpos(world, player, args),
-        "endloot" => end_loot(world, player),
-        _ => tracing::debug!("{conn:?} console: {cmd} not handled"),
+}
+
+fn not_handled(conn: ConnId, cmd: &str) {
+    tracing::debug!("{conn:?} console: {cmd} not handled");
+}
+
+/// port: ConsoleSystem.Arg.BuildCommand — a name without a `.` (or with one first) is
+/// `global.`; command lookup ignores case.
+fn full_name(cmd: &str) -> String {
+    let cmd = cmd.to_lowercase();
+    match cmd.find('.') {
+        Some(i) if i > 0 => cmd,
+        _ => format!("global.{cmd}"),
     }
 }
 

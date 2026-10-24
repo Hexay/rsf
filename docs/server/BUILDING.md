@@ -70,7 +70,12 @@ target, reach (`maxplaceDistance + 1`), `DeployVolume.Check`, `BuildingProximity
 `PayForPlacement` (`Take` per cost with `note.inv itemid -amount`, or `UseItem` of the deployable).
 Failures toast `gametip.showtoast_translated 5 token english False` and log at debug under
 `rsf_server::validate`. Gathered items now get their held entity (`ItemManager.Create`), so a
-picked seed is a planner; `RPC_RequestQualityUpdate` answers with zero qualities.
+picked seed is a planner; `RPC_RequestQualityUpdate` answers with zero qualities. Planners and
+deployable items are `ItemModEntity.playerOnlyEntity`: their held entity exists only while a
+player holds the item — created on receipt, killed and recreated on a move to another container
+or a swap (`entity/held_parent.rs`, OnParentChanged), killed on drop or deposit. Deployed storage
+(TC, workbench) gets its inventory at `ServerInit` (`loot::server_init`); the TC opens with
+`RPC_OpenLootPanel("toolcupboard")` + `UpdateLoot` and takes MoveItem deposits (`loot/deposit.rs`).
 
 ## Hammer (W4)
 

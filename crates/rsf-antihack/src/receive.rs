@@ -4,6 +4,7 @@
 use rsf_physics::Vec3;
 
 use crate::config::Config;
+use crate::ignore::Subject;
 use crate::path::distance;
 use crate::state::AntiHackState;
 
@@ -19,8 +20,8 @@ pub struct TickInput {
     /// `BasePlayer.wasStalled`.
     pub stalled: bool,
     pub has_parent: bool,
-    /// `AntiHack.ShouldIgnore`.
-    pub ignore: bool,
+    /// What `AntiHack.ShouldIgnore` reads, with the last finalized `modelState`.
+    pub who: Subject,
 }
 
 impl TickInput {
@@ -32,7 +33,7 @@ impl TickInput {
             mounted: false,
             stalled: false,
             has_parent: false,
-            ignore: false,
+            who: Subject::default(),
         }
     }
 }
@@ -82,7 +83,7 @@ impl AntiHackState {
                 Receipt::Dropped
             };
         }
-        if !tick.ignore {
+        if !self.should_ignore(cfg, &tick.who, now) {
             let d = distance(tick.position, end);
             let base = cfg.tick_max_distance;
             let falling =

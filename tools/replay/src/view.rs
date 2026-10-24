@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use capdiff::names::Names;
 use rsf_net::Packet;
-use rsf_proto::generated::protobuf::{Entity, ItemContainer, UpdateItemContainer};
+use rsf_proto::generated::protobuf::{Entity, ItemContainer, PlayerUpdateLoot, UpdateItemContainer};
 use rsf_proto::{Limits, Message};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -33,6 +33,8 @@ pub struct View {
     pub ents: HashMap<u64, Ent>,
     pub containers: [u64; 3],
     pub items: HashMap<u64, ItemRole>,
+    /// The open loot panel's container uids (the last `UpdateLoot`), in order.
+    pub loot: Vec<u64>,
 }
 
 impl View {
@@ -62,6 +64,13 @@ impl View {
                     && ty < 3
                 {
                     self.container(ty, c);
+                }
+            }
+            Packet::RpcMessage(r) if Some(r.entity) == self.own && names.get(r.name_id) == "updateloot" => {
+                if let Ok(u) = PlayerUpdateLoot::decode(&r.args, Limits::NONE)
+                    && !u.containers.is_empty()
+                {
+                    self.loot = u.containers.iter().map(|c| c.uid.0).collect();
                 }
             }
             _ => {}

@@ -3,6 +3,8 @@
 
 use rsf_physics::{Owner, PhysicsWorld, Vec3};
 
+use crate::ignore::Subject;
+
 /// `ModelState.Flag` bits the checks read (ModelState.cs:9).
 pub mod model_flags {
     pub const DUCKED: i32 = 1;
@@ -33,8 +35,9 @@ pub struct MoveContext {
     pub raw_tick_count: u32,
     pub mounted: bool,
     pub has_parent: bool,
-    /// `AntiHack.ShouldIgnore`: admin/dev cheats, spectating, invisible.
-    pub ignore: bool,
+    /// What `AntiHack.ShouldIgnore` reads (admin/dev cheats, spectating, invisible), with
+    /// `modelState` as `CheckModelState` left it.
+    pub who: Subject,
     pub connected: bool,
 }
 
@@ -55,7 +58,7 @@ impl Default for MoveContext {
             raw_tick_count: 0,
             mounted: false,
             has_parent: false,
-            ignore: false,
+            who: Subject::default(),
             connected: true,
         }
     }

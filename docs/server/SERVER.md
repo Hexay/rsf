@@ -1,8 +1,7 @@
 # rsf-server — M1 step 2: server skeleton
 
-`crates/rsf-server`: library + `rsf-server` binary. Decisions: docs/design/M1.md. Lifecycle spec:
-research/08-protocol-handshake.md. Vanilla citations are build 25902425
-(`out/decomp/25902425/src/`, same layouts as staging 25675327); never copy C# into this repo.
+`crates/rsf-server`: library + binary. Decisions: docs/design/M1.md; lifecycle: research/08-protocol-handshake.md.
+Vanilla citations: `out/decomp/<build>/src/` (default 26139947); never copy C# into this repo.
 
 ```
 cargo run -p rsf-server -- +rsf.map out/maps/proceduralmap.1000.12345.289.map +server.port 28015
@@ -18,8 +17,8 @@ x,y,z[,yaw]` (every spawn exactly there; docs/net/REPLAY.md), `rsf.capture <path
 (tap-format JSONL of every packet, docs/net/CAPDIFF.md), `rsf.query` (true: Steam A2S_INFO,
 `net/query.rs`), `rsf.save <path>` (a vanilla `.sav` of the map, § World entities), `rsf.truth
 <dir>` (`out/truth/25675327`: items.json + entities.json, Facepunch data read at startup, never
-tracked; missing → startup error), `craft.instant` (false; docs/server/CRAFTING.md). Ctrl+C kicks everyone ("Server Shutting Down") and closes the transport. Real
-client: docs/server/REAL-CLIENT-JOIN.md.
+tracked; missing → startup error), `craft.instant` (false; docs/server/CRAFTING.md), `rsf.moderators
+id,…` (auth level 1, users.cfg `moderatorid`). Ctrl+C kicks everyone ("Server Shutting Down"). Real client: docs/server/REAL-CLIENT-JOIN.md.
 
 ## Port ledger convention
 
@@ -93,8 +92,13 @@ players are separate entities linked by `ConnId` (`Connections`, `SubscriberInde
 7. `DisconnectReason` from the client, a transport disconnect, or a kick →
    `ServerMgr.OnDisconnected` → `BasePlayer.OnDisconnected` (M1: kill, no sleeper).
 
-Unimplemented inbound types that vanilla handles (console, voice, EAC) are ignored; anything
-vanilla does not handle kicks "Sent Unhandled Message". No flood limits yet.
+Unimplemented inbound types that vanilla handles (voice, EAC) are ignored; anything vanilla does
+not handle kicks "Sent Unhandled Message". No flood limits yet. Client console commands
+(`conn/console.rs`, names resolved as `ConsoleSystem.BuildCommand`, arguments `console_args`):
+`craft.*`, `inventory.endloot` (ServerUserVar); for admins (auth level ≥ 1: `+rsf.moderators`)
+`global.teleportpos` and `inventory.give/giveid/giveto/giveall` (`conn/give.rs`: `note.inv`,
+`Chat.BroadcastPlayerAction`, `ReplyWith` errors); from a non-admin they reply nothing
+(PermissionDenied). `AdminUI_*` (admin-panel JSON) and the rest are logged and ignored.
 
 ## Join order (what a client receives)
 
@@ -164,8 +168,7 @@ test). Our checksum for that map is `7e32b7168bfb0b5e447f87c0ca126e7d` (unverifi
 `FindSpawnPoint` (M1 subset): square rings of 8 m out from `rsf.spawn` to the first terrain above
 1 m, standing on the ground (vanilla's final down-raycast). No SpawnHandler/tags yet.
 
-Test map: `out/maps/proceduralmap.1000.12345.289.map` is vanilla's own, copied from
-`C:\rust-builds\staging-25675327\server\mapx-1000-12345-20261002150817\` (no server boot needed).
+Test map: `out/maps/proceduralmap.1000.12345.289.map`, vanilla's own (staging-25675327 `server\mapx-1000-12345-…`).
 Unit and integration tests use `testing::synthetic_map` (vanilla container, one stored LZ4Stream
 chunk, a 65² sloped heightmap, two prefabs, one path).
 
@@ -291,9 +294,6 @@ each sees the other's player and B sees A's EntityPositions move.
 
 ## Open questions
 
-- Client-side acceptance is unverified until a real client joins (docs/server/REAL-CLIENT-JOIN.md):
-  whether it needs the Limbo/Respawn path, the vanilla `version` string, a matching checksum, or
-  an answered A2S query.
 - `World.Checksum`: vanilla's Approved for 1000/12345 (out/tap/m2-vanilla) carries
   `7e32b7168bfb0b5e447f87c0ca126e7d`, ours — verified, although every vanilla generation of the
   map writes a different `.map` file hash.

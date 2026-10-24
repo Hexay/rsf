@@ -9,6 +9,7 @@
 pub mod config;
 pub mod env;
 mod fly;
+mod ignore;
 pub mod noclip;
 pub mod path;
 mod receive;
@@ -23,6 +24,7 @@ pub mod oracle;
 pub use config::Config;
 pub use env::{Env, MoveContext, OceanOnly, PlayerBelow};
 pub use fly::FLYHACK_MASK;
+pub use ignore::Subject;
 pub use receive::{Receipt, TickInput};
 pub use state::{AntiHackState, AntiHackType, PositionChange, Violation};
 pub use terrain::{TerrainVerdict, terrain_due};

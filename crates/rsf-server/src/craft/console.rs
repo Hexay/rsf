@@ -5,67 +5,16 @@ use bevy_ecs::prelude::*;
 use rsf_net::ConsoleMessage;
 
 use super::{crafter, workbench};
+use crate::console_args::Args;
 use crate::entity::player::{Player, life};
 use crate::net::{ConnId, Outbox, SendInfo};
 use crate::truth::ItemDefinitions;
 use crate::truth::blueprints::{Blueprint, Blueprints};
 
-/// `ConsoleSystem.Arg.Args`: space-separated, double quotes group (and are stripped).
-pub fn split_args(s: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut cur = String::new();
-    let (mut quoted, mut any) = (false, false);
-    for ch in s.chars() {
-        match ch {
-            '"' => {
-                quoted = !quoted;
-                any = true;
-            }
-            c if c.is_whitespace() && !quoted => {
-                if any || !cur.is_empty() {
-                    out.push(std::mem::take(&mut cur));
-                }
-                any = false;
-            }
-            c => cur.push(c),
-        }
-    }
-    if any || !cur.is_empty() {
-        out.push(cur);
-    }
-    out
-}
-
-/// `Arg.GetInt` / `GetUInt64` / `GetBool` over the split arguments.
-struct Args(Vec<String>);
-
-impl Args {
-    fn get(&self, i: usize) -> &str {
-        self.0.get(i).map_or("", String::as_str)
-    }
-
-    fn int(&self, i: usize, def: i32) -> i32 {
-        self.get(i).parse().unwrap_or(def)
-    }
-
-    fn uint64(&self, i: usize, def: u64) -> u64 {
-        self.get(i).parse().unwrap_or(def)
-    }
-
-    fn bool(&self, i: usize) -> bool {
-        let s = self.get(i);
-        !(s.is_empty()
-            || s == "0"
-            || ["f", "false", "no", "none", "null"]
-                .iter()
-                .any(|f| s.eq_ignore_ascii_case(f)))
-    }
-}
-
 /// Runs `craft.<sub>` for the connection's player; `ReplyWith` text goes back as ConsoleMessage.
 /// Returns false for a command this module does not know.
 pub fn run(world: &mut World, conn: ConnId, player: Entity, sub: &str, args: &str) -> bool {
-    let args = Args(split_args(args));
+    let args = Args::parse(args);
     let alive = world
         .get::<Player>(player)
         .is_some_and(|p| p.lifestate == life::ALIVE);

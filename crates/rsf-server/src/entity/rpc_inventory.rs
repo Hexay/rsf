@@ -63,19 +63,56 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
             .get::<PlayerInventory>(player)
             .and_then(|i| i.containers.container_of_uid(container))
         else {
+            if let Some(src) = crate::loot::deposit::looted_container(world, player, container) {
+                crate::loot::deposit::move_to_loot(world, player, src, uid, slot, amount);
+                server_update(world, player);
+            }
             return Ok(()); // TODO ShowToast(InvalidContainer)
         };
         to
     };
     // SplitItem → CreateByItemID takes the next uid only when it splits.
     let split_uid = (item.amount > amount).then(|| world.resource_mut::<NetIds>().take().0);
+    let before = item_places(world, player);
     world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
             move_within(&defs, &mut inv, uid, from, to, slot, amount, split_uid);
         }
     });
+    let after = item_places(world, player);
+    // Re-parented: a move to another container, and both items of a swap (even within one
+    // container); a plain reposition keeps its parent. The displaced item goes first.
+    let changed: Vec<(u64, bool)> = before
+        .iter()
+        .filter_map(|&(i, c, s)| {
+            let &(_, c2, s2) = after.iter().find(|a| a.0 == i)?;
+            (c2 != c || s2 != s).then_some((i, c2 != c))
+        })
+        .collect();
+    let swap = changed.len() >= 2;
+    let mut moved: Vec<u64> = changed
+        .into_iter()
+        .filter(|&(_, other_container)| other_container || swap)
+        .map(|(i, _)| i)
+        .collect();
+    moved.sort_by_key(|&i| i == uid);
+    for item in moved {
+        super::held_parent::moved_within_player(world, player, item);
+    }
     server_update(world, player);
     Ok(())
+}
+
+/// Each of the player's items with its container and slot.
+fn item_places(world: &World, player: Entity) -> Vec<(u64, usize, i32)> {
+    world.get::<PlayerInventory>(player).map_or_else(Vec::new, |inv| {
+        inv.containers
+            .0
+            .iter()
+            .enumerate()
+            .flat_map(|(c, cont)| cont.items.iter().map(move |i| (i.uid, c, i.position)))
+            .collect()
+    })
 }
 
 /// The split/move tail of MoveItem on one inventory.
@@ -237,10 +274,8 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
             inv.containers.0[from].remove(uid)
         }
     });
-    if let Some(d) = dropped {
-        if d.held_entity != 0 {
-            super::held::clear_owner_player(world, super::NetId(d.held_entity));
-        }
+    if let Some(mut d) = dropped {
+        super::held_parent::on_left_player(world, &mut d);
         world_item::drop(world, d, eyes);
     }
     super::rpc::signal_broadcast(world, player, super::rpc::SIGNAL_GESTURE, "drop_item", 0);

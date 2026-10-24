@@ -14,6 +14,7 @@ library, verified against vanilla with a fuzz/replay oracle (acacia's physics lo
 | Fly | `AntiHack.AreFlying` :1446, `TestAreFlying` :1496, `GatherFlyingBatches`/`DetermineInAir`/`CacheInAirState`/`TestAreFlying` jobs; rejection + rewind `ValidateMoves` :872-911 | `fly.rs`, `validate.rs` | `flyhack_protection 3`, `_extrusion 2`, `_margin 0.1`, `_forgiveness_vertical 1` (+jump 1.5), `_vertical_inertia 7`, `_horizontal 1.5` (+5), `_horizontal_inertia 10`, `_stepsize 0.1`, `_maxsteps 15`, `_reject true`, `_penalty 100` × path length |
 | Tick overflow | `ValidateMoves` :919 | `validate.rs` | `tick_buffer_preventions true`, `_reject_threshold 3`, `_noclip_threshold 2` (× `tickrate_cl 32`), `_server_lag_threshold 0.3`, `maxdeltatime 1` |
 | Inside terrain | `ValidateAgainstTerrain` :954, `TestInsideTerrain` :1019 | `terrain.rs` | `terrain_protection 1`, `terrain_timeslice 64`, `terrain_padding 0.3`, `terrain_penalty 100`, `terrain_kill true`, `terrain_check_geometry false` |
+| Exemptions (26139947) | `AntiHack.ShouldIgnore` :602, `BasePlayer.UsedAdminCheat` :4362 | `ignore.rs` (`Subject` in `TickInput`/`MoveContext`) | `userlevel 2`, `admincheat true`: an admin/developer is ignored within 2 s of `LastAdminCheatTime`, stamped while `modelState.flying` (noclip) and once on the first call; spectators always |
 | Violations | `AddViolation` :1780, `FadeViolations` :1701, `EnforceViolations` :1710, `ServerFinalizePlayers` :15964 | `state.rs`, `validate.rs` | `maxviolation 100`, `relaxationrate 0.1`, `relaxationpause 10`, `enforcementlevel 1` (kick), `forceposition true` |
 
 Every ported fn carries `/// port: Type.Method`. `Config` holds the movement convars;
@@ -36,6 +37,10 @@ Vanilla behaviour worth knowing (all reproduced):
   is `Same` and skips every check (GatherPosToValidateJob).
 - The checks read `IsSwimming` / `IsOnLadder` / `WaterFactor` cached at the frame-start position;
   `ServerFinalizePlayers` sees them re-cached at the new one.
+- `ShouldIgnore` runs where vanilla calls it — per received tick (after the parent/mount/stall
+  gates, reading the *last finalized* `modelState`), in `ValidateMoves` for a path that moved
+  (after `CheckModelState`: the tick's flags), and before each terrain check — and each call can
+  stamp `LastAdminCheatTime`. The server keeps the finalized flags in `AntiHack::model_flags`.
 - Flyhack's rewind noclip test (`TestNoClipping(pos, lastGrounded)`) runs from the feet, so on
   terrain its capsule overlaps the ground, rechecks with a ray, and usually blocks the rewind.
 
@@ -49,7 +54,7 @@ let cfg = Config::default();                      // or cfg.apply(|name| convar_
 let mut ah = AntiHackState::new(spawn_pos);        // spawn; ah.teleport(pos) on teleports, ah.reset() on respawn
 
 // each PlayerTick from an awake, alive, loaded player:
-match ah.receive_tick(&cfg, &TickInput { position, eye_pos, parent_matches, mounted, stalled, has_parent, ignore }, now) {
+match ah.receive_tick(&cfg, &TickInput { position, eye_pos, parent_matches, mounted, stalled, has_parent, who /* Subject */ }, now) {
     Receipt::Rejected { force_to, .. } => send_rpc("ForcePositionToParentOffset", force_to, parent_uid),
     Receipt::Kick(reason) => kick(reason),
     Receipt::Added | Receipt::Dropped => {}
@@ -69,7 +74,9 @@ if let Some(reason) = ah.enforce(&cfg) { kick(reason) }
 ```
 
 `MoveContext` is the latest tick's model state (flags, ducking) plus `CachedState` (swimming,
-ladder, water factor, clothing/weapon/modifier speed scales, `rawTickCount`, mounted, `ShouldIgnore`).
+ladder, water factor, clothing/weapon/modifier speed scales, `rawTickCount`, mounted) and the
+`Subject` `ShouldIgnore` reads (flying, admin, developer, spectating, invisible); the terrain check
+is the caller's to skip (`ah.should_ignore(&cfg, &who, now)`).
 `Env` supplies what the physics world lacks (water level, elevators, terrain ignore volumes,
 entity `ShouldUseCastNoClipChecks`, other players under a flyhack probe); `OceanOnly` is the default.
 `now` is `Time.realtimeSinceStartup`-like seconds.

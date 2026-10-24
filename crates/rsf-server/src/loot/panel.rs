@@ -74,6 +74,7 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool 
 }
 
 fn set_open(world: &mut World, e: Entity, open: bool) {
+    crate::building::block::set_flag(world, e, OPEN, open);
     if let Some(mut r) = world.get_mut::<Restored>(e)
         && let Some(b) = r.0.base_entity.as_mut()
     {
@@ -112,7 +113,7 @@ fn send_update(world: &mut World, player: Entity) {
 }
 
 /// port: PlayerLoot.MarkDirty — one update 0.1 s later.
-fn mark_dirty(world: &mut World, player: Entity) {
+pub(crate) fn mark_dirty(world: &mut World, player: Entity) {
     let now = world.resource::<SimTime>().seconds();
     if let Some(mut l) = world.get_mut::<Looting>(player)
         && l.send_at.is_none()
@@ -138,9 +139,11 @@ pub fn clear(world: &mut World, player: Entity) {
     let empty = world
         .get::<LootInventory>(source)
         .is_some_and(|c| c.0.items.is_empty());
+    // LootContainer.PlayerStoppedLooting; a plain StorageContainer only closes.
     let destroy = world
         .get::<Networkable>(source)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .filter(|p| p.is("LootContainer"))
         .and_then(|p| p.fields.storage.as_ref().map(|s| s.destroy_on_empty))
         .unwrap_or(false);
     if empty && destroy {
@@ -211,6 +214,7 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         // Item.SplitItem: the part taken is a new item.
         item.uid = world.resource_mut::<crate::entity::NetIds>().take().0;
     }
+    let moved_uid = item.uid;
     let to = world
         .get::<PlayerInventory>(player)
         .and_then(|inv| inv.containers.container_of_uid(container));
@@ -237,6 +241,7 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         }
         inv.0.dirty = true;
         mark_dirty(world, player);
+        crate::entity::held_parent::on_given_to_player(world, player, moved_uid);
     }
     server_update(world, player);
     Ok(true)

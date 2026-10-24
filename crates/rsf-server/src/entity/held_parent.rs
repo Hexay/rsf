@@ -1,0 +1,81 @@
+//! `ItemModEntity.OnParentChanged` for items entering, leaving or moving within a player's
+//! inventory: a `playerOnlyEntity` item (planners, deployables) has a held entity only while a
+//! player holds it — killed when it leaves a container, created again when it lands in one.
+
+use bevy_ecs::prelude::*;
+
+use super::held::{clear_owner_player, set_owner_player, spawn};
+use super::inventory::PlayerInventory;
+use super::{NetId, NetIndex, kill};
+use crate::item::Item;
+use crate::truth::ItemDefinitions;
+
+fn player_only(world: &World, itemid: i32) -> bool {
+    world
+        .resource::<ItemDefinitions>()
+        .get(itemid)
+        .is_some_and(|d| d.player_only_entity)
+}
+
+/// port: ItemModEntity.OnParentChanged with the player as owner — a player-only item without a
+/// held entity creates one (`CreateEntity`); then `ParentToPlayer` → SetOwnerPlayer.
+pub fn on_given_to_player(world: &mut World, player: Entity, item_uid: u64) {
+    let Some((itemid, held)) = world
+        .get::<PlayerInventory>(player)
+        .and_then(|inv| inv.containers.item(item_uid))
+        .map(|i| (i.itemid, i.held_entity))
+    else {
+        return;
+    };
+    let mut held = held;
+    if held == 0 && player_only(world, itemid) {
+        let Some(prefab) = world.resource::<ItemDefinitions>().get(itemid).and_then(|d| d.held_entity) else {
+            return;
+        };
+        held = spawn(world, prefab, item_uid).0;
+        if let Some(mut inv) = world.get_mut::<PlayerInventory>(player)
+            && let Some((c, i)) = inv.containers.find(item_uid)
+        {
+            inv.containers.0[c].items[i].held_entity = held;
+        }
+    }
+    if held != 0 {
+        set_owner_player(world, NetId(held), player);
+    }
+}
+
+/// port: ItemModEntity.OnParentChanged without an owner (`RemoveFromContainer`) — a
+/// player-only item's held entity is killed, any other is unparented (ClearOwnerPlayer).
+pub fn on_left_player(world: &mut World, item: &mut Item) {
+    if item.held_entity == 0 {
+        return;
+    }
+    let id = NetId(item.held_entity);
+    if player_only(world, item.itemid) {
+        if let Some(&e) = world.resource::<NetIndex>().0.get(&id) {
+            kill::kill(world, e);
+        }
+        item.held_entity = 0;
+    } else {
+        clear_owner_player(world, id);
+    }
+}
+
+/// port: Item.MoveToContainer across the player's containers — `RemoveFromContainer` then
+/// `SetParent(newcontainer)`: OnParentChanged without, then with the owner.
+pub fn moved_within_player(world: &mut World, player: Entity, item_uid: u64) {
+    let Some(mut item) = world
+        .get::<PlayerInventory>(player)
+        .and_then(|inv| inv.containers.item(item_uid))
+        .cloned()
+    else {
+        return;
+    };
+    on_left_player(world, &mut item);
+    if let Some(mut inv) = world.get_mut::<PlayerInventory>(player)
+        && let Some((c, i)) = inv.containers.find(item_uid)
+    {
+        inv.containers.0[c].items[i].held_entity = item.held_entity;
+    }
+    on_given_to_player(world, player, item_uid);
+}

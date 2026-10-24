@@ -3,7 +3,7 @@
 
 use capdiff::names::Names;
 use rsf_net::{NetReader, Packet, Payload, RpcMessage, TickStream};
-use rsf_proto::generated::protobuf::{Attack, PlayerAttack, PlayerProjectileAttack};
+use rsf_proto::generated::protobuf::{Attack, CreateBuilding, PlayerAttack, PlayerProjectileAttack};
 use rsf_proto::{Limits, Message};
 
 use crate::remap::Remap;
@@ -65,6 +65,11 @@ impl Rewriter {
                     self.attack(at, cx);
                 }
                 out.args = a.to_bytes().map_err(|e| e.to_string())?;
+            }
+            "doplace" => {
+                let mut b: CreateBuilding = proto(&m.args)?;
+                b.entity.0 = self.remap.id(b.entity.0, cx.van, cx.ours);
+                out.args = b.to_bytes().map_err(|e| e.to_string())?;
             }
             // MoveItem: ItemID, ItemContainerID, …; ItemCmd: ItemID, command, …
             "moveitem" | "itemcmd" => {

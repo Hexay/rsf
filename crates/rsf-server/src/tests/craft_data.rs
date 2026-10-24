@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use crate::craft::console::split_args;
+use crate::console_args::split_args;
 use crate::truth;
 
 const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");

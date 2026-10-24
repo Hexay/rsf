@@ -35,6 +35,8 @@ pub struct Ownership {
 
 /// `ItemOwnershipPhrases.BornPhrase.token`.
 pub const OWNERSHIP_BORN: &str = "ownership.born";
+/// `ItemOwnershipPhrases.SpawnedPhrase.token`.
+pub const OWNERSHIP_SPAWNED: &str = "ownership.spawned";
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Item {

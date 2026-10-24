@@ -5,6 +5,8 @@ mod building_deploy;
 mod building_fixture;
 mod building_harness;
 mod building_vanilla;
+mod admin_give;
+mod antihack_admin;
 mod craft;
 mod craft_bench;
 mod craft_data;

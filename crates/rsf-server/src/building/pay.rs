@@ -37,7 +37,7 @@ pub fn has_amounts(world: &World, player: Entity, cost: &[Cost]) -> bool {
 }
 
 /// port: Item.Remove (`ItemModEntity.OnRemove`: the held entity is killed).
-fn remove_item(world: &mut World, item: &Item) {
+pub fn remove_item(world: &mut World, item: &Item) {
     if item.held_entity == 0 {
         return;
     }

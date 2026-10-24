@@ -1,6 +1,7 @@
 //! Loot: `LootContainer` inventories (restored from the save or rolled from loot.json), their
 //! drops on death (barrels), the loot panel (`panel`), and pickups (`pickup`).
 
+pub mod deposit;
 pub mod panel;
 pub mod pickup;
 
@@ -21,20 +22,22 @@ use crate::truth::{ItemDefinitions, Prefabs};
 #[derive(Component, Debug, Clone)]
 pub struct LootInventory(pub ItemContainer);
 
-/// port: StorageContainer.CreateInventory + LootContainer.ServerInit — a saved container keeps
-/// its contents (`isRestoringFromSave`); a new one rolls `SpawnLoot`. `BlockPlayerItemInput` sets
-/// `NoItemInput`. The refresh timer is not run (TODO `minSecondsBetweenRefresh`).
+/// port: StorageContainer.ServerInit → CreateInventory + LootContainer.ServerInit — a saved
+/// container keeps its contents (`isRestoringFromSave`); a new loot container rolls `SpawnLoot`.
+/// `BlockPlayerItemInput` sets `NoItemInput`. Not yet: the refresh timer
+/// (`minSecondsBetweenRefresh`), `maxStackSize`, allowed/blocked items.
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(info) = world
         .get::<Networkable>(e)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
-        .filter(|p| p.is("LootContainer"))
+        .filter(|p| p.is("StorageContainer"))
         .cloned()
     else {
         return;
     };
+    let loot = info.is("LootContainer");
     let s = info.fields.storage.clone().unwrap_or_default();
-    let flags = if s.block_player_item_input {
+    let flags = if loot && s.block_player_item_input {
         NO_ITEM_INPUT
     } else {
         0
@@ -58,7 +61,7 @@ pub fn server_init(world: &mut World, e: Entity) {
             .filter_map(|i| load_item(i, defs))
             .collect();
     }
-    if disk.is_none() {
+    if disk.is_none() && loot {
         spawn_loot(world, info.id, &mut c);
     }
     world.entity_mut(e).insert(LootInventory(c));
