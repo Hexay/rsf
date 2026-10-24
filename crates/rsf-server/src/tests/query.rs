@@ -25,7 +25,7 @@ fn a2s_info_answers_after_the_challenge() {
     let text = String::from_utf8_lossy(&info);
     for part in [
         "rsf test\0Procedural Map\0rust\0Rust\0",
-        "2634\0",
+        "2635\0",
         "ptrak",
         "cp2,",
     ] {

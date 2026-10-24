@@ -6,7 +6,7 @@ namespace ProtoSchema.Tests;
 /// <summary>Extracts the real Rust.Data.dll once. RSF_RUST_DATA overrides the default staging build.</summary>
 public sealed class SchemaFixture
 {
-    private const string DefaultDll = @"C:\rust-builds\staging-25675327\RustDedicated_Data\Managed\Rust.Data.dll";
+    private const string DefaultDll = @"C:\rust-builds\staging-26139947\RustDedicated_Data\Managed\Rust.Data.dll";
 
     internal SchemaDoc Schema { get; }
 

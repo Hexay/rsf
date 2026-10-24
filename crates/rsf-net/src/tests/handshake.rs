@@ -38,7 +38,7 @@ fn user_info() -> GiveUserInformation {
 fn user_info_wire() -> Vec<u8> {
     let mut b = vec![158, 228];
     b.extend_from_slice(&76561198000000000u64.to_le_bytes());
-    b.extend_from_slice(&2634u32.to_le_bytes());
+    b.extend_from_slice(&2635u32.to_le_bytes());
     b.extend(s("windows"));
     b.extend(s("bob"));
     b.extend(s(""));

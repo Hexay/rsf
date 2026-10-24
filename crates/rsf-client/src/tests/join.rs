@@ -38,7 +38,7 @@ fn user_information_wire_layout() {
     let h = Handshake::new(creds(), JoinOptions::default());
     let mut want = vec![MessageType::GiveUserInformation.wire(), 228];
     want.extend(0x0110_0001_0000_0042u64.to_le_bytes());
-    want.extend(2634u32.to_le_bytes());
+    want.extend(2635u32.to_le_bytes());
     for s in ["windows", "bot", ""] {
         want.extend((s.len() as u32).to_le_bytes());
         want.extend(s.as_bytes());

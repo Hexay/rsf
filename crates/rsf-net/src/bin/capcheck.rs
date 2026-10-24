@@ -1,5 +1,6 @@
 //! capcheck: decode every packet of a tap capture with rsf-net, re-encode it, and count per
-//! (direction, type) how many are byte-exact, mismatched or undecodable. Exit 1 on any non-exact.
+//! (direction, type) how many are byte-exact, tick drift (`same_tick`), mismatched or
+//! undecodable. Exit 1 on any mismatch or undecodable.
 //! Usage: `capcheck <tap.jsonl>`. See docs/net/TAP.md.
 
 use std::collections::{BTreeMap, HashMap};
@@ -8,12 +9,16 @@ use std::io::{BufRead, BufReader};
 use std::process::ExitCode;
 
 use rsf_net::{Direction, NetResult, Packet, Tick, TickStream};
+use rsf_proto::generated::global::PlayerTick;
 
 #[derive(Default)]
 struct Stats {
     exact: u64,
+    /// Tick re-encodings that differ in bytes but decode to the same tick (`TickOutcome::Drift`).
+    drift: u64,
     mismatch: u64,
     undecodable: u64,
+    first_drift: Option<String>,
     first_mismatch: Option<String>,
     first_error: Option<String>,
 }
@@ -52,13 +57,21 @@ fn run(path: &str) -> Result<bool, String> {
         };
         let s = stats.entry((rec.dir.clone(), rec.ty.clone())).or_default();
         let tick = dir == Direction::ClientToServer && rec.ty == "Tick";
+        let mut base = None;
         let result = if tick {
-            reencode_tick(ticks.entry(rec.conn).or_default(), &rec.raw)
+            let stream = ticks.entry(rec.conn).or_default();
+            base = Some(stream.0.baseline.clone());
+            reencode_tick(stream, &rec.raw)
         } else {
             Packet::decode(dir, &rec.raw).and_then(|p| p.encode())
         };
         match result {
             Ok(b) if b == rec.raw => s.exact += 1,
+            Ok(b) if base.as_ref().is_some_and(|p| same_tick(p, &rec.raw, &b)) => {
+                s.drift += 1;
+                s.first_drift
+                    .get_or_insert_with(|| describe_mismatch(i + 1, &rec.raw, &b));
+            }
             Ok(b) => {
                 s.mismatch += 1;
                 s.first_mismatch
@@ -84,34 +97,51 @@ fn reencode_tick(stream: &mut (TickStream, bool), raw: &[u8]) -> NetResult<Vec<u
     Tick::encode(&t, prev.as_ref())
 }
 
+/// Both encodings decode to the same tick against the server's baseline. The client deltas
+/// against its own last-sent tick, which drifts from the server's when a Vector3 field moves by
+/// less than Unity's `!=` epsilon (field skipped, value kept client-side): the game then resends
+/// a component the server already holds (ModelState.cs SerializeDelta).
+fn same_tick(baseline: &PlayerTick, raw: &[u8], ours: &[u8]) -> bool {
+    matches!(
+        (Tick::decode(raw, baseline), Tick::decode(ours, baseline)),
+        (Ok(a), Ok(b)) if a == b
+    )
+}
+
 fn report(path: &str, lines: u64, stats: &BTreeMap<(String, String), Stats>) -> bool {
     println!("capcheck {path}: {lines} packets");
     println!(
-        "{:<4} {:<24} {:>9} {:>9} {:>9} {:>9}",
-        "dir", "type", "total", "exact", "mismatch", "undecod"
+        "{:<4} {:<24} {:>9} {:>9} {:>9} {:>9} {:>9}",
+        "dir", "type", "total", "exact", "drift", "mismatch", "undecod"
     );
-    let mut totals = [0u64; 3];
+    let mut totals = [0u64; 4];
     for ((dir, ty), s) in stats {
+        let row = [s.exact, s.drift, s.mismatch, s.undecodable];
         println!(
-            "{dir:<4} {ty:<24} {:>9} {:>9} {:>9} {:>9}",
-            s.exact + s.mismatch + s.undecodable,
-            s.exact,
-            s.mismatch,
-            s.undecodable
+            "{dir:<4} {ty:<24} {:>9} {:>9} {:>9} {:>9} {:>9}",
+            row.iter().sum::<u64>(),
+            row[0],
+            row[1],
+            row[2],
+            row[3]
         );
-        totals[0] += s.exact;
-        totals[1] += s.mismatch;
-        totals[2] += s.undecodable;
+        for (t, v) in totals.iter_mut().zip(row) {
+            *t += v;
+        }
     }
     println!(
-        "{:<29} {:>9} {:>9} {:>9} {:>9}",
+        "{:<29} {:>9} {:>9} {:>9} {:>9} {:>9}",
         "all",
         totals.iter().sum::<u64>(),
         totals[0],
         totals[1],
-        totals[2]
+        totals[2],
+        totals[3]
     );
     for ((dir, ty), s) in stats {
+        if let Some(m) = &s.first_drift {
+            println!("\nfirst drift {dir} {ty} (same decoded tick): {m}");
+        }
         if let Some(m) = &s.first_mismatch {
             println!("\nfirst mismatch {dir} {ty}: {m}");
         }
@@ -119,7 +149,7 @@ fn report(path: &str, lines: u64, stats: &BTreeMap<(String, String), Stats>) -> 
             println!("\nfirst undecodable {dir} {ty}: {e}");
         }
     }
-    totals[1] == 0 && totals[2] == 0
+    totals[2] == 0 && totals[3] == 0
 }
 
 fn describe_mismatch(line: usize, raw: &[u8], ours: &[u8]) -> String {
