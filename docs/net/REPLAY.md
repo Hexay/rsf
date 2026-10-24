@@ -62,10 +62,15 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     task uids are per crafter).
   - `gone`: saved uids vanilla destroyed before the life (an earlier life's pickups, felled
     trees), killed at startup.
+  - `gives` (`pins::gives`): per client action on a node — a PlayerAttack's `hitID`, a Pickup's
+    target — vanilla's `note.inv` (itemid, amount) until the next action. The server pops one per
+    such RPC (`gather::pins::begin_action`) and decides its coin flips from it: the dispenser's
+    `f < 1` coin and each `RandomItemDispenser` chance are won iff vanilla gave exactly that item
+    and amount in that action.
 - **Diff** (`events.rs`, `align.rs`): each non-tick client packet is an action; its window runs
   to the next action or 1.5 s. Keys per side: RPCs (minus per-frame noise), `note.inv` toasts,
-  effects, spawns within 12 m, updates of the action's target, destroys — with roles (own, held,
-  target, other). Responses landing in the neighbouring window cancel out. Over the tick stream,
+  effects, spawns within 12 m, updates of the action's target, destroys (`destroy <prefab>` when
+  its spawn was seen) — with roles (own, held, target, other). Responses landing in the neighbouring window cancel out. Over the tick stream,
   own ForcePosition* RPCs on each side, matched within 1 s. The first divergence (action or
   correction) comes with our server's log lines from that window; enforced-check rejections log
   at debug under target `rsf_server::validate` (melee, AntiHack movement/kicks, pickups, effects).
@@ -73,13 +78,22 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
   action), each with a one-line reason; actions whose target is unmapped are shown (`~`), not
   counted.
 
+## Status (2026-10-24, out/corpus/2026-10-24-vanilla-build-realclient-1, `task replay:new N=1`)
+
+1 life, 144 actions: 0 differ (was 17), none unmapped, `note.inv` equal to vanilla's (55), 0
+corrections. Ported for it: torch Ignite/fuel/heat (the `fire` impact), eating, the hammer,
+`UpdateItem` after a drop, the collectibles' worm rolls and the tree's last-hit coin (pinned).
+What the allow-list still takes: animals and NPCs — the bears, a Halloween scarecrow with its
+chainsaw/beancan (spawns and destroys), a scientist's m92 and chatter, a horse's saddles —,
+`updatemodifiers`, `client_clearteam`, the DoPlace/quality-update container refreshes.
+
 ## Status (2026-10-19, out/corpus/2026-10-19-vanilla-gather-realclient, `--life all`)
 
-Life 1: 2 of 64 actions differ, none unmapped, `note.inv` equal to vanilla's (27). Life 2: 8 of
-139 differ, none unmapped, `note.inv` 60 of 61. Every collectible pickup maps and matches (hemp →
+Life 1: 2 of 64 actions differ, none unmapped, `note.inv` equal to vanilla's (27). Life 2: 7 of
+139 differ (8 before WorldItem's `UpdateItem`, 2026-10-24), none unmapped, `note.inv` 60 of 61. Every collectible pickup maps and matches (hemp →
 cloth → bandage/gloves crafts included), and so do the seed and foundation DoPlaces and the
 foundation's DoUpgradeToGrade (docs/server/BUILDING.md). The differing rest: animals/NPCs (a boar's destroy, the bear's
 `client_setjustattacked(other)`, an NPC's flashlight/m92, the bear's wounding), the bandage's
-`UseSelf` (MedicalTool not ported), WorldItem's `UpdateItem` RPC after a drop, the dropped sack's
+`UseSelf` (MedicalTool not ported), the dropped sack's
 pickup (no item physics: ours stays where dropped, 4.4 m from vanilla's, so `IsVisible(3)` fails),
 and one extra UpdatedItemContainer at life 2's respawn.
