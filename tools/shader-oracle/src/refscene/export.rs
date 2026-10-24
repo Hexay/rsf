@@ -27,6 +27,8 @@ struct Pass {
 #[derive(Serialize, Default)]
 struct Export {
     source: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    present: Option<TargetInfo>,
     passes: Vec<Pass>,
 }
 
@@ -46,9 +48,22 @@ impl Writer {
         Self {
             ex: Export {
                 source: "shader-oracle reference",
+                present: None,
                 passes: Vec::new(),
             },
         }
+    }
+
+    /// The presented back buffer (`fidelity passes` target `present`): stored values.
+    pub fn present(&mut self, dir: &Path, t: &Target) -> Res<()> {
+        let file = "present.exr".to_string();
+        fidelity::exr::write_rgba(&dir.join(&file), t.width, t.height, &flipped(t))?;
+        self.ex.present = Some(TargetInfo {
+            slot: "present".into(),
+            format: "R8G8B8A8_UNORM_SRGB (stored values)".into(),
+            file,
+        });
+        Ok(())
     }
 
     /// Adds a pass with `(slot, format note, target)` entries and writes their EXRs.

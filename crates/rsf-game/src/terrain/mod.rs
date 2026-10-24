@@ -26,6 +26,8 @@ use std::sync::Arc;
 pub struct WorldMap {
     pub map: Arc<rustmap_format::Map>,
     pub heights: Arc<Heights>,
+    /// The `.map` file, when it came from one.
+    pub path: Option<String>,
 }
 
 pub struct TerrainPlugin;
@@ -57,7 +59,8 @@ fn setup_terrain(
     mut materials: ResMut<Assets<TerrainMaterial>>,
     deferred: Option<Res<crate::rrp::TerrainInGBuffer>>,
 ) {
-    let maps = add_layer_images(&mut images, splat::layer_images(&world.map));
+    let size = world.map.world.size as f32;
+    let maps = add_layer_images(&mut images, splat::layer_images(&world.map), size);
     let placeholder = images.add(arrays::placeholder_array());
     let mut m = terrain_material(
         &maps,

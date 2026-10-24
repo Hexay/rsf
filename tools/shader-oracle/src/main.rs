@@ -100,6 +100,11 @@ fn run() -> assets::Res<bool> {
             far: num("--far", 1500.0),
             sun_scale: num("--sun-scale", 1.0),
             only: flag(&args, "--only"),
+            splat_colors: match flag(&args, "--splat-colors") {
+                Some("raw") => refscene::SplatColors::Raw,
+                _ => refscene::SplatColors::Linear,
+            },
+            post_from_ours: flag(&args, "--post-input") == Some("ours"),
         });
     }
     if cmd == "scan" {

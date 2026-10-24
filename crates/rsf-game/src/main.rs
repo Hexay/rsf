@@ -173,6 +173,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
         .map(|map| {
             world::WorldPlugin::new(world::WorldOptions {
                 map,
+                map_path: map_path.as_ref().map(|p| p.display().to_string()),
                 prefab_radius: (!args.no_world).then_some(args.world_radius),
                 grass_distance: (args.grass_distance > 0.0).then_some(args.grass_distance),
             })

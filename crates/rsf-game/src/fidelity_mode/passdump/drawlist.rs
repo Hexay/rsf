@@ -31,6 +31,7 @@ pub struct SceneDraws<'w, 's> {
     draws: Query<'w, 's, DrawItem>,
     grass: GrassScene<'w, 's>,
     world: Option<Res<'w, WorldMap>>,
+    terrain_deferred: Option<Res<'w, crate::rrp::TerrainInGBuffer>>,
     fidelity: Res<'w, Fidelity>,
     camera: Query<'w, 's, (&'static GlobalTransform, &'static Projection), With<Camera3d>>,
     cascades: Option<Res<'w, CascadeSpheres>>,
@@ -145,6 +146,8 @@ impl SceneDraws<'_, '_> {
             b.push(mesh, g.material, g.world, "grass", false);
         }
         b.list.terrain = self.world.is_some();
+        b.list.terrain_map = self.world.as_ref().and_then(|w| w.path.clone());
+        b.list.terrain_deferred = self.terrain_deferred.is_some();
         b.list.sun_shadow = self.sun_shadow();
         b.into_canonical()
     }

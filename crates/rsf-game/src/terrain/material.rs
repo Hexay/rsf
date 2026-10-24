@@ -37,6 +37,10 @@ pub fn insert_terrain_shader(shaders: &mut Assets<Shader>) {
 pub struct TerrainUniform {
     /// Per layer: x 1/tiling, y blend factor, z blend falloff, w smoothness multiplier.
     pub layer: [Vec4; 8],
+    /// Per layer: x UV-mix multiplier, y start (m), z 1/distance, w metallic.
+    pub uvmix: [Vec4; 8],
+    /// Per layer: x F0 (`_LayerN_SpecularReflectivity` x 0.08).
+    pub f0: [Vec4; 8],
     /// Per layer and biome (`layer * 5 + biome`): linear tint.
     pub tint: [Vec4; 40],
     /// Per layer and biome: overlay linear rgb, a strength.
@@ -45,7 +49,8 @@ pub struct TerrainUniform {
     pub overlay_params: [Vec4; 40],
     /// Fallback linear albedo, a smoothness.
     pub fallback: Vec4,
-    /// x 1 when the arrays are bound (else flat tints), y slices in the arrays.
+    /// x 1 when the arrays are bound (else flat tints), y slices in the arrays, z half the map
+    /// size (`-Terrain_Position.x`), w fallback metallic.
     pub misc: Vec4,
 }
 
@@ -65,6 +70,9 @@ pub struct TerrainSplat {
     pub albedo: Handle<Image>,
     #[texture(107, dimension = "2d_array")]
     pub normal: Handle<Image>,
+    /// The map's normal texture (`Terrain_Normal`), sampled with the control maps' sampler.
+    #[texture(108)]
+    pub map_normal: Handle<Image>,
 }
 
 impl MaterialExtension for TerrainSplat {
@@ -92,13 +100,20 @@ impl MaterialExtension for TerrainSplat {
     }
 }
 
-pub fn terrain_uniform(look: &TerrainLook, slices: u32) -> TerrainUniform {
+pub fn terrain_uniform(look: &TerrainLook, slices: u32, map_size: f32) -> TerrainUniform {
     let mut u = TerrainUniform {
         layer: [Vec4::ZERO; 8],
+        uvmix: [Vec4::ZERO; 8],
+        f0: [Vec4::ZERO; 8],
         tint: [Vec4::ZERO; 40],
         overlay: [Vec4::ZERO; 40],
         overlay_params: [Vec4::ZERO; 40],
-        misc: Vec4::new((slices >= 8) as u32 as f32, slices as f32, 0.0, 0.0),
+        misc: Vec4::new(
+            (slices >= 8) as u32 as f32,
+            slices as f32,
+            map_size * 0.5,
+            look.fallback_metallic,
+        ),
         fallback: Vec4::from((
             bevy::math::Vec3::from_array(look.fallback.0),
             look.fallback.1,
@@ -106,6 +121,9 @@ pub fn terrain_uniform(look: &TerrainLook, slices: u32) -> TerrainUniform {
     };
     for (i, (s, l)) in look.splats.iter().zip(&look.layers).enumerate() {
         u.layer[i] = Vec4::new(1.0 / s.tiling.max(0.01), l.factor, l.falloff, l.smoothness);
+        let [mult, start, dist] = s.uvmix;
+        u.uvmix[i] = Vec4::new(mult, start, 1.0 / dist.max(1e-3), l.metallic);
+        u.f0[i] = Vec4::new(l.specular * 0.08, 0.0, 0.0, 0.0);
         for (b, o) in s.biomes.iter().enumerate() {
             let [r, g, bl] = o.color;
             u.tint[i * 5 + b] = Vec4::new(r, g, bl, 1.0);
@@ -122,15 +140,20 @@ pub struct TerrainImages {
     pub control1: Handle<Image>,
     pub biome: Handle<Image>,
     pub alpha: Option<Handle<Image>>,
+    pub normal: Handle<Image>,
+    /// World size in metres.
+    pub size: f32,
 }
 
 /// Adds the map's layer images to `images`.
-pub fn add_layer_images(images: &mut Assets<Image>, l: LayerImages) -> TerrainImages {
+pub fn add_layer_images(images: &mut Assets<Image>, l: LayerImages, size: f32) -> TerrainImages {
     TerrainImages {
         control0: images.add(l.control0),
         control1: images.add(l.control1),
         biome: images.add(l.biome),
         alpha: l.alpha.map(|a| images.add(a)),
+        normal: images.add(l.normal),
+        size,
     }
 }
 
@@ -152,17 +175,18 @@ pub fn terrain_material(
                 AlphaMode::Opaque
             },
             perceptual_roughness: 0.9,
-            // f0 = SpecularReflectivity (0.5) * 0.08 = Bevy's reflectance 0.5.
+            // f0 = SpecularReflectivity (0.5) * 0.08 = Bevy's reflectance 0.5 (forward path).
             reflectance: 0.5,
             ..Default::default()
         },
         extension: TerrainSplat {
-            params: terrain_uniform(look, slices),
+            params: terrain_uniform(look, slices, maps.size),
             control0: maps.control0.clone(),
             control1: maps.control1.clone(),
             biome: maps.biome.clone(),
             albedo,
             normal,
+            map_normal: maps.normal.clone(),
         },
     }
 }

@@ -7,6 +7,7 @@ use super::bind::View;
 use super::camera::{M4, affine_inverse, mul};
 use super::material::{self, Ctx, GMaterial, PassKind};
 use super::mesh::Meshes;
+use super::terrain::Terrain;
 use crate::assets::Res;
 use crate::d3d::pipeline::Geometry;
 use crate::d3d::shadowmap::{Atlas, structured};
@@ -136,8 +137,16 @@ pub fn render(
     list: &DrawList,
     s: &SunShadow,
     repo: &std::path::Path,
+    ground: Option<&Terrain>,
 ) -> Res<(GlobalList, HashMap<String, View>, Stats)> {
     let atlas = Atlas::new(c.dx, ATLAS)?;
+    let mut ground = ground.and_then(|g| match g.caster(c) {
+        Ok(m) => Some((m, g.geometry())),
+        Err(e) => {
+            eprintln!("reference: terrain casts no shadow ({e})");
+            None
+        }
+    });
     let axes = light_axes(s.light_rotation);
     let mut stats = Stats::default();
     let mut mats: HashMap<u32, Option<GMaterial>> = HashMap::new();
@@ -180,6 +189,11 @@ pub fn render(
             let tile = ((i % 2) as u32, (i / 2) as u32);
             atlas.draw(c.dx, &m.pass.program, &m.bind, geo, m.cull, tile, TILE);
             stats.drawn += usize::from(i == 0);
+        }
+        if let Some((m, geo)) = &mut ground {
+            m.set_fields(c.dx, &fields);
+            let tile = ((i % 2) as u32, (i / 2) as u32);
+            atlas.draw(c.dx, &m.pass.program, &m.bind, geo, m.cull, tile, TILE);
         }
         let r = cas.radius - filter;
         let sc = cas.sphere_centre;

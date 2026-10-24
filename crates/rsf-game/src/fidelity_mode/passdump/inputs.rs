@@ -6,6 +6,7 @@ use crate::convert;
 use crate::fidelity_mode::Fidelity;
 use crate::fidelity_mode::sun::SunClock;
 use crate::lighting::exposure::AutoExposure;
+use crate::lighting::post::RustPost;
 use crate::lighting::{AMBIENT_SCALE, SUN_SCALE, ambient_linear, sun_linear};
 use crate::sky::SkyNow;
 use crate::sky::state::to_linear;
@@ -20,6 +21,7 @@ pub struct FrameInputs<'w, 's> {
     exposure: Option<Res<'w, AutoExposure>>,
     fidelity: Res<'w, Fidelity>,
     camera: Query<'w, 's, (&'static GlobalTransform, &'static Projection), With<Camera3d>>,
+    post: Query<'w, 's, &'static RustPost, With<Camera3d>>,
 }
 
 fn v3(v: [f32; 3], w: f32) -> [f32; 4] {
@@ -61,6 +63,9 @@ impl FrameInputs<'_, '_> {
             m.insert("rsf.exposure", s(ae.exposure));
             m.insert("rsf.post_exposure", s(ae.settings.post_exposure));
         }
+        if let Ok(p) = self.post.single() {
+            grading(&mut m, p);
+        }
         let Some(now) = &self.sky else { return m };
         let f = &now.frame;
         m.insert("_WorldSpaceLightPos0", v3(f.light_dir, 0.0));
@@ -97,6 +102,28 @@ impl FrameInputs<'_, '_> {
         m.insert("TOD_LocalMoonDirection", v3(sc.moon, 0.0));
         m.insert("TOD_MoonHaloColor", v3(sc.moon_halo, 1.0));
         m
+    }
+}
+
+/// Our post uniform under the names of RRP's colour-grading LUT globals (`Post FX Stack`
+/// "Color Grading Custom"), so the reference bakes vanilla's LUT from our volume blend.
+fn grading(m: &mut BTreeMap<&'static str, [f32; 4]>, p: &RustPost) {
+    let e = p.exposure;
+    m.insert("_ColorAdjustments", [e.y, e.z, 0.0, e.w]);
+    for (k, v) in [
+        ("_WhiteBalance", p.wb_lms),
+        ("_Lift", p.lift),
+        ("_InvGamma", p.inv_gamma),
+        ("_Gain", p.gain),
+        ("_CustomToneCurve", p.curve),
+        ("_ToeSegmentA", p.toe_a),
+        ("_ToeSegmentB", p.toe_b),
+        ("_MidSegmentA", p.mid_a),
+        ("_MidSegmentB", p.mid_b),
+        ("_ShoSegmentA", p.shoulder_a),
+        ("_ShoSegmentB", p.shoulder_b),
+    ] {
+        m.insert(k, v.to_array());
     }
 }
 

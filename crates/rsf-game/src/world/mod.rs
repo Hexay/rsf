@@ -21,6 +21,7 @@ const GROUND_EYE: f32 = 1.8;
 
 pub struct WorldOptions {
     pub map: Arc<rustmap_format::Map>,
+    pub map_path: Option<String>,
     /// Map prefabs load within this many metres of the camera; None: no map prefabs.
     pub prefab_radius: Option<f32>,
     /// Grass fades out by this distance (`crate::grass`); None: no grass.
@@ -56,6 +57,7 @@ impl Plugin for WorldPlugin {
         let world = WorldMap {
             map: opts.map.clone(),
             heights: self.heights.clone(),
+            path: opts.map_path.clone(),
         };
         app.add_plugins((TerrainPlugin, crate::water::WaterPlugin))
             .insert_resource(world)

@@ -19,7 +19,7 @@ pub fn set_raw_colors(names: Vec<String>) {
     let _ = RAW_COLORS.set(names);
 }
 
-fn is_raw_color(name: &str) -> bool {
+pub fn is_raw_color(name: &str) -> bool {
     RAW_COLORS
         .get()
         .is_some_and(|l| l.iter().any(|n| n == name))
@@ -39,7 +39,7 @@ pub enum Source {
 /// `(field name, source, first 4 values written)`.
 pub type Record = (String, Source, [f32; 4]);
 
-fn srgb_to_linear(c: f32) -> f32 {
+pub fn srgb_to_linear(c: f32) -> f32 {
     if c <= 0.04045 {
         c / 12.92
     } else {

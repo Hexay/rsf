@@ -153,8 +153,10 @@ cargo run -p rsf-game --release -- --map <file.map> --replay <tap.jsonl> --place
   `terrain4.asset` (TerrainConfig, found by container path) gives per-splat tiling and per-biome
   colour/overlay; its `Terrain.v3` material gives `_LayerN_Factor/Falloff/Smoothness` and the
   fallback layer. Arrays: quality 0 (2048 px, 8 slices, BC3 sRGB), uploaded as-is: albedo rgb +
-  normal x in a; normal array r gloss, g height, b occlusion, a normal y. Blend semantics are in
-  the shader's header.
+  normal x in a; normal array r gloss, g height, b occlusion, a normal y. Blend semantics
+  (UV mix, per-layer metallic/F0, the map normal texture from rsf-physics
+  `terrain::normal_texture`) are in the shader's header; checked against `Terrain.v3`'s DXBC by
+  `shader-oracle reference` (docs/client/FIDELITY.md § Terrain and post in the reference).
 - World prefabs (`world::prefabs`): map prefab ids resolve through `manifest.asset` like network
   ids and spawn as `PendingPrefab` with `RootPose::Replace` (the map's scale replaces the root's).
 - Paths (`world::water`): river ribbons at node height, road ribbons draped on the terrain mesh.

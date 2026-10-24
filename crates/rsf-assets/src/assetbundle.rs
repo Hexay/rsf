@@ -3,8 +3,30 @@
 //! of PPtrs that a `Value` tree would box one by one.
 
 use crate::reader::{Reader, bad};
-use crate::serialized::Object;
+use crate::serialized::{CLASS_ASSETBUNDLE, Object};
+use crate::{Located, Resolver, SectionId};
 use std::io;
+
+/// The object some section's AssetBundle container lists under `path` (lowercase project path).
+pub fn find<'a>(res: &'a Resolver<'a>, path: &str) -> Option<Located<'a>> {
+    let ids: Vec<SectionId> = res.ids().collect();
+    ids.into_iter().find_map(|id| {
+        let s = res.section(id).ok()?;
+        let path_id =
+            s.sf.objects
+                .iter()
+                .filter(|o| o.class_id == CLASS_ASSETBUNDLE)
+                .filter_map(|o| read(&s.data, o).ok())
+                .flatten()
+                .find(|e| e.path == path)?
+                .path_id;
+        let object = res.object(id, path_id).ok()??;
+        Some(Located {
+            section: id,
+            object,
+        })
+    })
+}
 
 pub struct Entry {
     pub path: String,
