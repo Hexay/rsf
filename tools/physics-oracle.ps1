@@ -7,7 +7,7 @@ oracle's .done appears, kills it and undeploys. See docs/physics/PHYSICS.md.
 param(
     [Parameter(Mandatory)][string]$Probes,
     [Parameter(Mandatory)][string]$Answers,
-    [string]$ServerDir = 'C:\rust-builds\staging-25675327',
+    [string]$ServerDir = 'C:\rust-builds\staging-26139947',
     [string]$Map = "$PSScriptRoot\..\out\maps\proceduralmap.1000.12345.289.map",
     [int]$TimeoutSeconds = 1200
 )

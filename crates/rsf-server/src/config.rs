@@ -1,5 +1,5 @@
 //! Server settings, parsed from vanilla-style `+name value` arguments. Defaults are vanilla's
-//! (`out/truth/25675327/convars.json`) except where noted.
+//! (`out/truth/26139947/convars.json`) except where noted.
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -7,8 +7,11 @@ use std::time::Duration;
 
 use bevy_ecs::prelude::Resource;
 
+/// Per-build data defaults: the staging build's truth dump and bakes (CLAUDE.md "New game build").
+pub const DEFAULT_TRUTH: &str = "out/truth/26139947";
+pub const DEFAULT_COLLIDERS: &str = "out/physics/26139947/colliders.bin";
 /// `rsf.building`'s default: placebake's output for the staging build.
-pub const DEFAULT_BUILDING: &str = "out/building/25675327/placement.json";
+pub const DEFAULT_BUILDING: &str = "out/building/26139947/placement.json";
 
 #[derive(Resource, Debug, Clone)]
 pub struct ServerConfig {
@@ -55,12 +58,12 @@ pub struct ServerConfig {
     pub query_port: u16,
     /// `rsf.save <path>`: a vanilla `.sav` of this map whose world entities are restored.
     pub save: Option<PathBuf>,
-    /// `rsf.truth <dir>` (`out/truth/25675327`): the truth dump's items.json and entities.json.
+    /// `rsf.truth <dir>` (`DEFAULT_TRUTH`): the truth dump's items.json and entities.json.
     pub truth: PathBuf,
-    /// `rsf.colliders <path>` (`out/physics/25675327/colliders.bin`, `task physics:bake`): prefab
+    /// `rsf.colliders <path>` (`DEFAULT_COLLIDERS`, `task physics:bake`): prefab
     /// colliders; `none` runs on the terrain alone.
     pub colliders: Option<PathBuf>,
-    /// `rsf.building <path>` (`out/building/25675327/placement.json`, `task building:bake`):
+    /// `rsf.building <path>` (`DEFAULT_BUILDING`, `task building:bake`):
     /// construction placement data; `none`, or a missing default file, disables building.
     pub building: Option<PathBuf>,
     /// `rsf.moderators id,id,…`: SteamIDs with auth level 1 (vanilla's users.cfg `moderatorid`).
@@ -100,8 +103,8 @@ impl ServerConfig {
             query: true,
             query_port: 0,
             save: None,
-            truth: PathBuf::from("out/truth/25675327"),
-            colliders: Some(PathBuf::from("out/physics/25675327/colliders.bin")),
+            truth: PathBuf::from(DEFAULT_TRUTH),
+            colliders: Some(PathBuf::from(DEFAULT_COLLIDERS)),
             building: Some(PathBuf::from(DEFAULT_BUILDING)),
             moderators: Vec::new(),
             director: None,

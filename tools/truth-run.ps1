@@ -5,7 +5,7 @@ manifest.json appears, kills it, copies the dump to out/truth/<build>/ and undep
 See docs/truth/TRUTH-EXTRACTOR.md.
 #>
 param(
-    [string]$ServerDir = 'C:\rust-builds\staging-25675327',
+    [string]$ServerDir = 'C:\rust-builds\staging-26139947',
     [int]$TimeoutSeconds = 1200
 )
 $ErrorActionPreference = 'Stop'

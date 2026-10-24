@@ -18,6 +18,8 @@ param(
     # +rsf.spawn x,z: start the land search here; "" for 0,0. Default: flat beach (out/tap/m2-vanilla's
     # spawn) — the client holds height, so a slope gets its walk AntiHack-stuck and the cadence short.
     [string]$Spawn = "-148.8,156.1",
+    # Build of the reference and map: our server loads that build's truth dump and bakes (out/*/<build>).
+    [string]$Build = "25675327",
     [string[]]$ClientArgs = @(),
     [string[]]$ServerArgs = @()
 )
@@ -33,6 +35,8 @@ try {
     $cmdline = @("+rsf.map", $Map, "+server.ip", "127.0.0.1", "+server.port", $Port, "+rsf.capture", $capture)
     if ($Save) { $cmdline += @("+rsf.save", $Save) }
     if ($Spawn) { $cmdline += @("+rsf.spawn", $Spawn) }
+    $cmdline += @("+rsf.truth", "out/truth/$Build", "+rsf.colliders", "out/physics/$Build/colliders.bin",
+        "+rsf.building", "out/building/$Build/placement.json")
     $cmdline += $ServerArgs
     $server = Start-Process -PassThru -NoNewWindow -FilePath "target/debug/rsf-server.exe" `
         -ArgumentList $cmdline `
@@ -47,7 +51,7 @@ try {
         # The capture is flushed whenever the net thread idles, so a hard stop loses nothing.
         Stop-Process -Id $server.Id -ErrorAction SilentlyContinue
     }
-    & "target/debug/capdiff.exe" $Vanilla $capture --vanilla last --allow $Allow *> (Join-Path $Out "report.txt")
+    & "target/debug/capdiff.exe" $Vanilla $capture --vanilla last --allow $Allow --names "out/truth/$Build/stringpool.json" *> (Join-Path $Out "report.txt")
     $code = $LASTEXITCODE
     Get-Content (Join-Path $Out "report.txt") | Select-Object -Last 8
     exit $code

@@ -7,7 +7,7 @@ deletes the identity and packs one trace per run. See docs/antihack/ANTIHACK.md.
 Build first: cargo build -p rsf-antihack --features fuzz --bins
 #>
 param(
-    [string]$ServerDir = 'C:\rust-builds\staging-25675327',
+    [string]$ServerDir = 'C:\rust-builds\staging-26139947',
     # Comma-separated: `pwsh -File` hands an int[] parameter "1,2,3" as one number.
     [string]$Seeds = '1,2,3',
     [int]$Seconds = 60,

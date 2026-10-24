@@ -8,7 +8,7 @@ Entities/GroupEnter/RPC traffic with no client connected. See docs/net/TAP.md.
 capture is kept as flushed (the mod flushes every second) and done.json is not required.
 #>
 param(
-    [string]$ServerDir = 'C:\rust-builds\staging-25675327',
+    [string]$ServerDir = 'C:\rust-builds\staging-26139947',
     [int]$CaptureSeconds = 120,
     [int]$MaxMB = 256,
     [bool]$Relay = $true,

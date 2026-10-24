@@ -30,10 +30,13 @@ use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 use tracing_subscriber::{EnvFilter, Layer};
 
+use rsf_server::config::{DEFAULT_COLLIDERS, DEFAULT_TRUTH};
+
 use crate::server::{LogSink, ServerOpts};
 
-const MAP: &str = "out/m2/proceduralmap.1000.12345.289.map";
-const SAVE: &str = "out/m2/proceduralmap.1000.12345.289.sav";
+/// The staging build's world (tools/map-sav.ps1); 25675327 sessions pass `out/m2/…` explicitly.
+const MAP: &str = "out/m2-26139947/proceduralmap.1000.12345.289.map";
+const SAVE: &str = "out/m2-26139947/proceduralmap.1000.12345.289.sav";
 
 struct Args {
     capture: String,
@@ -85,7 +88,8 @@ fn main() -> ExitCode {
 
 fn run(sink: &LogSink) -> Result<bool, String> {
     let a = Args::parse()?;
-    let names = Names::load(a.get("names").unwrap_or("out/truth/25675327/stringpool.json"))?;
+    let default_names = format!("{DEFAULT_TRUTH}/stringpool.json");
+    let names = Names::load(a.get("names").unwrap_or(&default_names))?;
     let allow_path = a.get("allow").unwrap_or("data/replay-allow.toml");
     let allow = if Path::new(allow_path).exists() {
         allow::AllowList::load(allow_path)?
@@ -106,11 +110,11 @@ fn run(sink: &LogSink) -> Result<bool, String> {
             format_args!("life {}: spawn {:?} yaw {:.1}, {:.3}..{:.3}s ({})\n", l.index, l.spawn, l.yaw, l.finish_loading, l.end, l.end_reason),
         );
     }
-    let colliders = a.get("colliders").unwrap_or("out/physics/25675327/colliders.bin");
+    let colliders = a.get("colliders").unwrap_or(DEFAULT_COLLIDERS);
     let opts = ServerOpts {
         map: a.path("map", MAP),
         save: a.path("save", SAVE),
-        truth: a.path("truth", "out/truth/25675327"),
+        truth: a.path("truth", DEFAULT_TRUTH),
         colliders: (!colliders.eq_ignore_ascii_case("none")).then(|| colliders.into()),
         extra: a.get("server").map_or(Vec::new(), |s| s.split_whitespace().map(str::to_owned).collect()),
     };
