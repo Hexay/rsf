@@ -14,12 +14,12 @@ pub struct RrpParams {
     pub sh: [Vec4; 7],
     pub misc: Vec4,
     /// Per cascade (`shadow::write_params`): selection sphere (centre, (r - filter)²) and
-    /// (1/(r - filter)², filter size, receiver normal offset, texel size).
+    /// (1/(r - filter)², filter size, 0, 0).
     pub shadow_spheres: [Vec4; 4],
     pub shadow_data: [Vec4; 4],
     /// RRP's `_ShadowDistanceFade` xyz, w = TOD's shadow strength.
     pub shadow_fade: Vec4,
-    /// x PCSS search radius (layer UV), y/z penumbra clamp, w receiver depth bias (m).
+    /// x PCSS search radius (layer UV), y/z penumbra clamp.
     pub shadow_pcss: Vec4,
 }
 

@@ -13,6 +13,7 @@ use bevy::pbr::{
     MeshPipeline, MeshPipelineKey, MeshPipelineSystems, MeshViewBindGroup, ViewKeyCache,
 };
 use bevy::prelude::*;
+use bevy::render::diagnostic::RecordDiagnostics;
 use bevy::render::render_asset::RenderAssets;
 use bevy::render::render_resource::binding_types::{
     sampler, texture_2d, texture_cube, texture_depth_2d, uniform_buffer,
@@ -200,6 +201,7 @@ pub fn rrp_lighting(
     let Some(pipeline) = cache.get_render_pipeline(rrp.pipeline) else {
         return;
     };
+    let diagnostics = ctx.diagnostic_recorder();
     let mut pass = ctx.begin_tracked_render_pass(RenderPassDescriptor {
         label: Some("rrp_deferred_lighting"),
         color_attachments: &[Some(target.get_color_attachment())],
@@ -208,9 +210,12 @@ pub fn rrp_lighting(
         occlusion_query_set: None,
         multiview_mask: None,
     });
+    let diagnostics = diagnostics.as_deref();
+    let span = diagnostics.pass_span(&mut pass, "rrp_deferred_lighting");
     pass.set_render_pipeline(pipeline);
     pass.set_bind_group(0, &mesh_view.main, &mesh_view.main_offsets);
     pass.set_bind_group(1, &mesh_view.binding_array, &[]);
     pass.set_bind_group(2, &rrp.bind_group, &[]);
     pass.draw(0..3, 0..1);
+    span.end(&mut pass);
 }

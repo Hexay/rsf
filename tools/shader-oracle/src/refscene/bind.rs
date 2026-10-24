@@ -7,6 +7,7 @@ use crate::assets::Res;
 use crate::d3d::device::Dx;
 use crate::d3d::pipeline::StageBind;
 use crate::d3d::resources::{constant_buffer, texture_sampler, texture_view};
+use crate::d3d::shadowmap::comparison_sampler;
 use crate::textures;
 use rsf_assets::shader::params::{CBuffer, Layout, TextureSlot};
 use rsf_assets::typed::TextureSettings;
@@ -24,9 +25,11 @@ pub const DEFAULT_SAMPLER: TextureSettings = TextureSettings {
     wrap_w: 0,
 };
 
+/// Bit 8 of an inline sampler id: a comparison sampler (`..._compare`, the shadow atlas).
+const COMPARE_BIT: i64 = 1 << 8;
+
 /// Unity's packed inline sampler (`sampler_linear_clamp` etc.): filter in bits 0-1, U/V/W wrap
-/// in bits 2-7 (0 repeat, 1 clamp, 2 mirror, 3 mirror once). The comparison bit is ignored:
-/// shadows are off in reference scenes.
+/// in bits 2-7 (0 repeat, 1 clamp, 2 mirror, 3 mirror once); bit 8 = compare.
 pub fn inline_settings(id: i64) -> TextureSettings {
     let bits = |at: u32| ((id >> at) & 3) as i32;
     TextureSettings {
@@ -73,7 +76,11 @@ pub fn stage(
     }
     for &(id, reg) in layout.samplers.iter().filter(|s| s.1 >= 0) {
         if out.smp.iter().all(|(r, _)| *r != reg as u32) {
-            let s = texture_sampler(&dx.device, &inline_settings(id))?;
+            let s = if id & COMPARE_BIT != 0 {
+                comparison_sampler(&dx.device)?
+            } else {
+                texture_sampler(&dx.device, &inline_settings(id))?
+            };
             out.smp.push((reg as u32, s));
         }
     }

@@ -9,10 +9,13 @@ use super::splat::LayerImages;
 use bevy::asset::{Asset, Assets, Handle, uuid_handle};
 use bevy::image::Image;
 use bevy::math::Vec4;
-use bevy::pbr::{ExtendedMaterial, MaterialExtension};
+use bevy::mesh::MeshVertexBufferLayoutRef;
+use bevy::pbr::{ExtendedMaterial, MaterialExtension, MaterialExtensionKey, MaterialExtensionPipeline};
 use bevy::prelude::{AlphaMode, Color, Resource, StandardMaterial};
 use bevy::reflect::TypePath;
-use bevy::render::render_resource::{AsBindGroup, ShaderType};
+use bevy::render::render_resource::{
+    AsBindGroup, RenderPipelineDescriptor, ShaderType, SpecializedMeshPipelineError,
+};
 use bevy::shader::{Shader, ShaderRef};
 
 pub type TerrainMaterial = ExtendedMaterial<StandardMaterial, TerrainSplat>;
@@ -72,6 +75,20 @@ impl MaterialExtension for TerrainSplat {
     // The RRP path's G-buffer write (src/rrp/).
     fn deferred_fragment_shader() -> ShaderRef {
         SHADER.into()
+    }
+
+    // Only shadow views run it (src/rrp/caster.rs).
+    fn prepass_vertex_shader() -> ShaderRef {
+        crate::rrp::CASTER_SHADER.into()
+    }
+
+    fn specialize(
+        _pipeline: &MaterialExtensionPipeline,
+        descriptor: &mut RenderPipelineDescriptor,
+        layout: &MeshVertexBufferLayoutRef,
+        key: MaterialExtensionKey<Self>,
+    ) -> Result<(), SpecializedMeshPipelineError> {
+        crate::rrp::caster::specialize(descriptor, layout, key.mesh_key)
     }
 }
 

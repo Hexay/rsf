@@ -90,13 +90,24 @@ RRP's deferred order (`CameraRenderer`):
    matrices patched per draw; meshes in Unity space. Targets in vanilla's formats (RT0/RT1 RGBA8
    sRGB, RT2 RGB10A2, RT3 RGBA16F, D32 reversed Z). Transparent queues and forward-only shaders
    are skipped and counted.
-2. **Indirect + directional lighting**: `Hidden/RustRenderPipeline/DeferredIndirectLighting`
+2. **Sun shadow** (`refscene/shadow.rs`, when `drawlist.json` has `sun_shadow`): every draw with
+   `casts_shadows` (including `shadow_only` draws, which skip the G-buffer) through its material's
+   `ShadowCaster` pass (`SHADOWS_DEPTH`) into a D32 4096² atlas, 2x2 tiles of 2048, one per
+   rsf-game cascade (sphere, texel, snapped origin, depth range; so the fit is ours, the caster
+   bias and sampling vanilla's): `unity_MatrixVP` and `unity_LightShadowBias` patched per cascade,
+   rasterizer depth bias (-1, -1) as RRP's `SetGlobalDepthBias(1, 1)` under reversed Z (unverified
+   sign/values). The Directional Lighting pass then runs `_SHADOW_FILTER_HIGH
+   _SOFT_CASCADE_BLEND` with `_DirectionalShadowCascades`/`Matrices` as structured buffers, the
+   inline compare sampler (bit 8 of the packed id), `_RustShadows`/NGSS globals and NGSS's High
+   disk table read at run time from the local decompile (`out/decomp/...NGSSPoissonDisks.cs`,
+   never copied). `global_BlueNoise` is Unity's white default: a constant disk rotation.
+3. **Indirect + directional lighting**: `Hidden/RustRenderPipeline/DeferredIndirectLighting`
    (pass 0 into two scratch targets, pass 1 added to RT3) and `Hidden/RustRenderPipeline/
-   DeferredLighting` "Directional Lighting" (no shadow keywords; `_LightShadowData` 0 turns
-   shadows off), read from `RustClient_Data/resources.assets` (no type trees: decoded with a
+   DeferredLighting` "Directional Lighting" (shadow keywords only with step 2; else
+   `_LightShadowData` 0 turns shadows off), read from `RustClient_Data/resources.assets` (no type trees: decoded with a
    bundle Shader's tree, `assets::loose_shaders`); RRP's LUTs `pfgd_ggx` and `EnvBrdfLut` from
    the same file (`assets::loose_texture`). Sky reflection = `sky_cube.exr` box-filtered.
-3. **Sky**: `Hidden/Time of Day/Scattering` (TOD_OUTPUT_HDR, TOD_OUTPUT_LINEAR,
+4. **Sky**: `Hidden/Time of Day/Scattering` (TOD_OUTPUT_HDR, TOD_OUTPUT_LINEAR,
    TOD_SCATTERING_SINGLE_PASS) blitted with `_HasVFog` 1 and a (0,0,0,1) sky fog texture; its
    geometry branch needs the 3D fog volume, so only far-plane pixels take its output.
 
@@ -111,8 +122,8 @@ then agree within ~5 %). The run prints, per G-buffer class (foliage = RT2.w 1/3
 HDR over the reference's light accumulation on pixels whose eye depths agree within 3 %.
 
 Not rendered: terrain (`Rust/Standard Terrain` needs C#-set `Terrain_*`/`Splat*` globals and
-map textures), water and transparents, shadows, local lights, post (auto exposure, grading,
-tone curve).
+map textures; so it neither receives nor casts the sun shadow), water and transparents, local
+lights, post (auto exposure, grading, tone curve).
 
 ## Fixed globals
 

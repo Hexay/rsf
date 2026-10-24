@@ -96,6 +96,7 @@ fn run_offline_scenes(
     inputs: FrameInputs,
     draws: SceneDraws,
     perf: Res<crate::perf::Perf>,
+    timings: crate::gpu_timings::Timings,
     mut camera: Query<&mut Transform, With<Camera3d>>,
     mut exit: MessageWriter<AppExit>,
 ) {
@@ -167,6 +168,10 @@ fn run_offline_scenes(
     f.write_frame_meta(&scene.name, Some(pose), Vec::new());
     let (mean, p50, n) = perf.recent_ms(120);
     println!("fidelity: {} frame mean {mean:.2} ms p50 {p50:.2} (last {n} frames)", scene.name);
+    let gpu = timings.line();
+    if !gpu.is_empty() {
+        println!("fidelity: {} gpu ms: {gpu}", scene.name);
+    }
     if let Some(d) = &dump {
         let dir = f.pass_dir(&scene.name);
         write_inputs(&dir, &inputs, &clock);

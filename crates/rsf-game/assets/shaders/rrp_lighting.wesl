@@ -31,7 +31,7 @@ fn fragment(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
     let V = normalize(view.world_position - pos);
     let n_unity = gbuffer_normal(g);
     let N = n_unity * vec3(1.0, 1.0, -1.0);
-    let light = params.sun_color.rgb * sun_shadow(pos, N, frag.xy);
+    let light = params.sun_color.rgb * sun_shadow(pos, frag.xy);
     let lit = g.emission + indirect(g, N, n_unity, V) + directional(g, N, V, params.sun_dir.xyz, light);
     return vec4(lit * params.misc.x * view.exposure, 1.0);
 }

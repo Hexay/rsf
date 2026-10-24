@@ -13,9 +13,6 @@ const RATIOS: [f32; 3] = [0.1, 0.25, 0.5];
 pub const TILE: u32 = 2048;
 /// The sun Light's shadowNearPlane: the ortho near plane sits this far past the sphere.
 const NEAR_PLANE_OFFSET: f32 = 0.2;
-/// Caster culling reaches this much further toward the sun than the near plane: casters there
-/// still shadow the slice (depth clamp pancakes them onto the near plane, as vanilla's caster VS).
-const CULL_EXTEND: f32 = 2000.0;
 
 /// The camera as the fit sees it (Bevy world space, vertical FOV in radians).
 #[derive(Debug, Clone, Copy)]
@@ -38,8 +35,8 @@ pub struct CascadeFit {
     pub world_from_cascade: Mat4,
     pub clip_from_cascade: Mat4,
     pub clip_from_world: Mat4,
-    /// `clip_from_world` with the near plane `CULL_EXTEND` further toward the sun.
-    pub cull_from_world: Mat4,
+    /// Depth of the ortho box behind its near plane, metres.
+    pub range: f32,
 }
 
 /// Camera near plane and the slice ends along the view axis.
@@ -88,9 +85,6 @@ pub fn fit(cam: &CameraPose, light: Quat) -> [CascadeFit; CASCADES] {
         let range = 2.0 * r + NEAR_PLANE_OFFSET;
         let cascade_from_world = Mat4::from_translation(-near_centre) * light_from_world;
         let clip_from_cascade = ortho(r, range);
-        let cull_from_world = ortho(r, range + CULL_EXTEND)
-            * Mat4::from_translation(-(near_centre + Vec3::Z * CULL_EXTEND))
-            * light_from_world;
         CascadeFit {
             centre,
             radius: r,
@@ -98,7 +92,7 @@ pub fn fit(cam: &CameraPose, light: Quat) -> [CascadeFit; CASCADES] {
             world_from_cascade: world_from_light * Mat4::from_translation(near_centre),
             clip_from_cascade,
             clip_from_world: clip_from_cascade * cascade_from_world,
-            cull_from_world,
+            range,
         }
     })
 }
@@ -145,8 +139,6 @@ mod tests {
             let to_sun = light * Vec3::Z;
             let top = c.clip_from_world.project_point3(c.centre + to_sun * c.radius);
             assert!(top.z < 1.0 && top.z > 0.99, "{top}");
-            let cull = c.cull_from_world.project_point3(c.centre + to_sun * (c.radius + 500.0));
-            assert!(cull.z > 0.0 && cull.z < 1.0, "{cull}");
         }
     }
 }

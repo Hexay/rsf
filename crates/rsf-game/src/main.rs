@@ -7,6 +7,7 @@ mod autopilot;
 mod cli;
 mod convert;
 mod fidelity_mode;
+mod gpu_timings;
 mod grass;
 mod hud;
 mod join;
@@ -216,6 +217,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
         lighting: args.lighting,
         sun_shadows: args.sun_shadows,
         terrain_gbuffer: args.terrain_gbuffer,
+        gpu_timings: args.gpu_timings,
     };
     Ok(match app::run(opts) {
         bevy::app::AppExit::Success => ExitCode::SUCCESS,

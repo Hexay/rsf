@@ -21,7 +21,7 @@ pub const USAGE: &str = "usage: rsf-game [--prefab <path>] [--list <substr>] [--
                          [--eye <x,z|x,y,z>] [--look <x,z|x,y,z>] \
                          [--fidelity <scenes.toml> [--perturb <spec>] [--presets <toml>] \
                          [--dump-passes] [--signals] [--scenes <a,b>] [--watch]] \
-                         [--lighting rrp|pbr] [--no-sun-shadows] [--terrain-forward]";
+                         [--lighting rrp|pbr] [--no-sun-shadows] [--terrain-forward] [--gpu-timings]";
 
 pub struct Args {
     pub prefab: String,
@@ -78,6 +78,8 @@ pub struct Args {
     pub sun_shadows: bool,
     /// Off: RRP draws the terrain forward (`--terrain-forward`, for reference comparisons).
     pub terrain_gbuffer: bool,
+    /// GPU time per render span on each offline scene line (`--gpu-timings`).
+    pub gpu_timings: bool,
 }
 
 /// `x,z` (y = NaN: on the ground) or `x,y,z`, Unity world coordinates.
@@ -135,6 +137,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         lighting: Default::default(),
         sun_shadows: true,
         terrain_gbuffer: true,
+        gpu_timings: false,
     };
     let mut it = args.into_iter();
     while let Some(flag) = it.next() {
@@ -196,6 +199,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             "--lighting" => out.lighting = crate::rrp::RenderPath::parse(&value()?)?,
             "--no-sun-shadows" => out.sun_shadows = false,
             "--terrain-forward" => out.terrain_gbuffer = false,
+            "--gpu-timings" => out.gpu_timings = true,
             "-h" | "--help" => return Err(USAGE.to_string()),
             other => return Err(format!("unknown argument {other}\n{USAGE}")),
         }

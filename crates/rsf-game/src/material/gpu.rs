@@ -160,13 +160,19 @@ impl MaterialExtension for RustSurface {
         SHADER.into()
     }
 
+    // Only shadow views run it (src/rrp/caster.rs).
+    fn prepass_vertex_shader() -> ShaderRef {
+        crate::rrp::CASTER_SHADER.into()
+    }
+
     fn specialize(
         _pipeline: &MaterialExtensionPipeline,
         descriptor: &mut RenderPipelineDescriptor,
         layout: &MeshVertexBufferLayoutRef,
-        _key: MaterialExtensionKey<Self>,
+        key: MaterialExtensionKey<Self>,
     ) -> Result<(), SpecializedMeshPipelineError> {
-        add_extra_uvs(&IO, descriptor, layout)
+        add_extra_uvs(&IO, descriptor, layout)?;
+        crate::rrp::caster::specialize(descriptor, layout, key.mesh_key)
     }
 }
 

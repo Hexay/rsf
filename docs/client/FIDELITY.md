@@ -404,8 +404,8 @@ variant; transparent/decal draws skipped):
 - Seen in the frames: backlit rock faces are much darker in the reference than ours (hill_slope
   foreground); the reference's rocks are darker and more contrasted in general.
 
-Remaining: terrain (C#-set `Terrain_*`/`Splat*` globals, map textures), shadows (RRP cascades +
-NGSS), water/transparent and forward passes, local lights, post (auto exposure, grading,
+Remaining: terrain (C#-set `Terrain_*`/`Splat*` globals, map textures), water/transparent and
+forward passes, the blue-noise texture of the shadow filter (§ RRP shadows has the shadow pass), local lights, post (auto exposure, grading,
 Hable curve) for a `post_output` reference, GGX-convolved probe instead of box mips, the
 foliage instancing variant.
 
@@ -423,8 +423,8 @@ emission + RRP's indirect (SH + sky probe, `pfgd_ggx`/`EnvBrdfLut` from resource
 directional sun (pi x calibrated `SUN_SCALE`, RRP's Lambert has 1/pi) into the HDR target before
 bevy's forward pass (sky dome, water, transparents), which post then reads. Sun shadows: RRP's
 cascades and NGSS PCSS (§ RRP shadows).
-`--no-sun-shadows` and `--terrain-forward` exist for reference comparisons: the reference has
-neither, and vanilla terrain writes the standard layout, so G-buffer terrain over the ground
+`--no-sun-shadows` and `--terrain-forward` exist for reference comparisons: the reference has no
+terrain (its shadows follow the dump), and vanilla terrain writes the standard layout, so G-buffer terrain over the ground
 prefabs just below it cannot be masked out (loop: `-- --no-sun-shadows --terrain-forward`).
 
 Vs `shader-oracle reference` (2026-10-24, tier-1 dumps, fov 75, no shadows, terrain forward;
@@ -469,7 +469,8 @@ shared surfaces = eye depths within 3 %):
 
 ## RRP shadows
 
-`rrp/cascades.rs` (fit), `rrp/shadow.rs` (systems, constants), `rrp_shadow.wesl` (sampling).
+`rrp/cascades.rs` (fit), `rrp/shadow.rs` (systems, constants), `rrp_shadow.wesl` (sampling),
+`rrp/caster.rs` + `rrp_caster.wesl` (caster bias), `rrp/caster_cull.rs` (per-cascade culling).
 Sources: RRP decompile (`Shadows.cs`, `DirectionalShadowCascade.cs`), the client's serialized
 RustRenderPipelineAsset, the sun's Light and NGSS_Directional in `BuildPlayer-Procedural Map`,
 and the Directional Lighting PS variant `_SHADOW_FILTER_HIGH _SOFT_CASCADE_BLEND` (client
@@ -483,18 +484,27 @@ and the Directional Lighting PS variant `_SHADOW_FILTER_HIGH _SOFT_CASCADE_BLEND
 - Fit (Unity native, reconstructed): minimal sphere around each frustum slice, ortho box of its
   diameter snapped to whole texels in light space, near plane 0.2 m past the sphere, depth range
   = diameter. bevy still renders the casters (depth clamp = vanilla's pancaking): we overwrite
-  its `Cascades` after `UpdateDirectionalLightCascades` and its caster-culling frusta (near plane
-  2 km further toward the sun) after `UpdateLightFrusta`.
+  its `Cascades` after `UpdateDirectionalLightCascades`. Its caster culling already ignores the
+  near plane (everything toward the sun stays), so no frustum override is needed.
+- Caster culling after bevy's: Unity's blend culling (a caster inside the previous cascade's
+  sphere x `shadowCascadeBlendCullingFactor` 0.303 leaves cascade i) and casters under 2 texels
+  across. Frames are bit-identical with and without it (spawn_square, hill_slope); it removes ~14 %
+  of the caster instances (spawn_square 9395 -> 8063 over the 4 cascades).
+- Caster bias as vanilla's ShadowCaster VS (b5211): RustSurface and terrain materials use
+  `rrp_caster.wesl` as their prepass vertex shader, which bevy runs only for shadow views (the
+  camera's prepass is the deferred one); in directional shadow pipelines on the RRP path it moves
+  the vertex in along its normal by 0.4 x 4 texels x sin θ and 0.10 m away from the sun, with
+  rasterizer bias (constant -1, slope -1: `SetGlobalDepthBias(1, 1)` flipped for reverse Z). No
+  receiver bias remains and no acne appears.
 - Sampling: distance fade, first sphere (shrunk by 4 texels) containing the point, soft blend into
   the next cascade over the outer half of each sphere, last cascade fades at its rim; PCSS = 16
   gathers (blocker count, mean depth of all 64 texels), penumbra = mean - receiver depth clamped,
   32 compare taps at softness x penumbra (radii doubled: RRP's are in atlas UV); shadow =
   lerp(1, s, strength), applied to the direct terms.
-- Deviations: vanilla biases on the caster (normal offset 0.4 x 4 texels x sin θ, 2 x 0.05 m
-  along the light, rasterizer slope bias 1); we move the receiver by the same amounts (slope
-  bias as 1 texel x tan θ, capped 10) — without the slope term the ground showed PCF acne. A
-  Vogel disk and interleaved-gradient rotation replace NGSS's Poisson table (Facepunch code, not
-  copied) and the blue-noise texture. The material-id 9 shadow cap is not ported.
+- Deviations: a Vogel disk and interleaved-gradient rotation replace NGSS's Poisson table
+  (Facepunch code, not copied) and the blue-noise texture. Not ported: the material-id 9 shadow
+  cap, `_ShadowBiasScale` (the caster depth bias ramps to it above `global_ViewModelFeetPosition`
+  + 1 m; assumed 1), grass casters (vanilla preset 3 has grass shadows).
 - Unverified (the vanilla client cannot be captured): whether the IL2CPP client overrides the
   asset from `graphicssettings.shadowqualitypreset` (preset 3 = 600 m), Unity's exact sphere/z
   range (z range scales PCSS penumbra, though the 0.07 floor dominates at these ranges), D3D
@@ -502,15 +512,30 @@ and the Directional Lighting PS variant `_SHADOW_FILTER_HIGH _SOFT_CASCADE_BLEND
 
 Results (2026-10-24, offline tier1 at fov 90 vs the vanilla run1 frames): ΔE mean beach_sea
 8.86 -> 8.91, spawn_square 10.87 -> 10.90, beach_evening 10.99 -> 10.98 (bevy-cascade interim ->
-RRP); luminance vs the interim −0.1 to −0.6 % mean, differences at rock contact lines (receiver
-bias) and spawn_square's left bush, which the interim shadowed and vanilla does not. Frame time
-(interleaved, 3 rounds): spawn_square p50 9.4–10.0 -> 12.0–15.9 ms, hill_slope 6.2–6.9 -> 7.2–9.8
-ms (1000 m cascades draw more casters; PCSS taps doubled in blend bands).
+RRP with receiver bias); caster bias: 8.88 / 10.87 / 10.99, the thin lit lines where rocks meet
+the ground (receiver bias) gone, no acne on hill_slope's slopes.
 
-The reference (`shader-oracle reference`) renders no shadows (cascade count 0): it can only
-confirm the shadowless path (`-- --no-sun-shadows --terrain-forward`: unchanged after the port).
-Adding them needs caster passes into a 4096 atlas, structured-buffer SRVs, a comparison sampler
-and casters outside the view in the draw list (~400–600 lines).
+Cost (`rsf-game --gpu-timings`: wgpu timestamps per render span; spawn_square / hill_slope, fov
+90, RTX 4070 Ti S): sampling (`rrp_deferred_lighting` 0.13–0.24 ms vs 0.03–0.05 without) ~0.1–0.2
+ms; casters (`per_view_shadow_pass`) 0.6–1.3 ms, ~0.1–0.3 ms over bevy's own cascades; GPU
+preprocessing (`uniform_allocation` + `bin_unpacking`) 1.4–3.5 ms, +0.4–1 ms. The GPU total is
+~4–5 ms of a 8–16 ms frame: the frame is CPU-bound, and a `bevy/trace_chrome` build shows the
+shadow cost in bevy's render world per view x instance (shadow instance buffers, preprocess bind
+groups, command submission). Interleaved, 4 rounds, p50 HEAD 90ef574 -> now: spawn_square
+16.5/16.7/19.9/20.6 -> 13.0/13.2/15.2/15.7 ms (no sun shadow 11.0/14.4/13.1/13.2), hill_slope
+16.4/8.4/11.1/11.1 -> 8.3/7.6/9.3/11.2 ms (7.3/8.2/8.6/11.6); the machine was shared, so rounds
+swing ±30 %. Removing the per-frame `CascadesFrusta` override and the caster culling both
+landed in this; sampling tricks (half-res, early-outs) have ≤ 0.2 ms to win.
+
+`shader-oracle reference` renders vanilla's shadow (tools/shader-oracle/README.md § Reference
+scenes) from the dump's `sun_shadow` cascades and `casts_shadows` draws. Sun visibility (lit with
+/ without shadows) on surfaces both sides draw at the same depth, `-- --terrain-forward` vs
+`--no-sun-shadows --terrain-forward`: spawn_square mean 0.9924 ours / 0.9928 reference, mean
+|Δ| 0.0012, shadowed-pixel IoU 0.74; hill_slope 0.9974 / 0.9984, |Δ| 0.0011, IoU 0.57. Light
+accumulation on shared standard surfaces stays ours/ref 0.97 (spawn_square) and 1.00
+(hill_slope) with shadows on both sides. Most shadowed pixels are not shared (the reference has
+no terrain or Terrain Blend rocks: they neither receive nor cast there), so these numbers cover
+prefab-on-prefab shadows only.
 
 ## Captured draws
 

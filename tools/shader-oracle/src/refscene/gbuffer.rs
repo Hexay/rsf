@@ -66,21 +66,22 @@ fn prefetch_textures(c: &mut Ctx<'_, '_>, list: &DrawList) {
 
 pub fn render(c: &mut Ctx<'_, '_>, t: &SceneTargets, list: &DrawList, only: Option<&str>) -> Stats {
     let mut stats = Stats {
-        draws: list.draws.len(),
+        draws: list.draws.iter().filter(|d| d.kind != "shadow_only").count(),
         ..Default::default()
     };
     let mut materials: HashMap<u32, Result<GMaterial, String>> = HashMap::new();
     let mut meshes = Meshes::default();
     let mut geometry: HashMap<u32, Option<Geometry>> = HashMap::new();
     prefetch_textures(c, list);
-    for d in &list.draws {
+    for d in list.draws.iter().filter(|d| d.kind != "shadow_only") {
         let mat = materials.entry(d.material).or_insert_with(|| {
             let key = &list.materials[d.material as usize];
             let id = c
                 .res
                 .cab(&key.cab)
                 .ok_or_else(|| format!("section {} missing", key.cab))?;
-            material::load(c, id, key.path_id).map_err(|e| e.to_string())
+            material::load(c, id, key.path_id, material::PassKind::GBuffer)
+                .map_err(|e| e.to_string())
         });
         let m = match mat {
             Ok(m) => m,

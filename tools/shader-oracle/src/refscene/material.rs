@@ -22,12 +22,27 @@ use windows::Win32::Graphics::Direct3D11::ID3D11Buffer;
 /// Opaque/cutout materials end below this queue; transparent ones never reach the G-buffer.
 const TRANSPARENT_QUEUE: i32 = 2500;
 
-/// A constant buffer holding per-object matrices: its filled bytes and where they go.
-struct ObjectCb {
+/// Fields rewritten between draws: per object, and per shadow cascade for casters.
+const PATCHED: [&str; 4] = [
+    "unity_ObjectToWorld",
+    "unity_WorldToObject",
+    "unity_MatrixVP",
+    "unity_LightShadowBias",
+];
+
+/// A constant buffer holding patched fields: its filled bytes and those fields.
+struct PatchCb {
     buffer: ID3D11Buffer,
     bytes: Vec<u8>,
-    o2w: Option<Field>,
-    w2o: Option<Field>,
+    fields: Vec<Field>,
+}
+
+/// Which pass of the material to draw.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PassKind {
+    GBuffer,
+    /// `ShadowCaster` with `SHADOWS_DEPTH`, into the sun's cascades.
+    Caster,
 }
 
 pub struct GMaterial {
@@ -36,7 +51,7 @@ pub struct GMaterial {
     pub pass: PassProgram,
     pub bind: Bindings,
     pub cull: Cull,
-    object_cbs: Vec<ObjectCb>,
+    patch_cbs: Vec<PatchCb>,
 }
 
 /// Decoded shaders and their decompressed D3D11 programs by object, shared by every material that
@@ -44,22 +59,32 @@ pub struct GMaterial {
 #[derive(Default)]
 pub struct Shaders<'a>(HashMap<(SectionId, i64), (Rc<FullShader<'a>>, Rc<Blob>)>);
 
-fn object_field(cb: &CBuffer, name: &str) -> Option<Field> {
-    cb.fields.iter().find(|f| f.name == name).cloned()
-}
-
 impl GMaterial {
     /// Writes this draw's object-to-world (and its inverse) into the material's buffers.
     pub fn set_object(&mut self, dx: &Dx, o2w: &M4) {
         let w2o = affine_inverse(o2w);
-        for cb in &mut self.object_cbs {
-            if let Some(f) = &cb.o2w {
-                values::put(&mut cb.bytes, f, &values::mat(*o2w));
+        self.set_fields(
+            dx,
+            &[
+                ("unity_ObjectToWorld", values::mat(*o2w)),
+                ("unity_WorldToObject", values::mat(w2o)),
+            ],
+        );
+    }
+
+    /// Rewrites `PATCHED` fields by name in every buffer that has them.
+    pub fn set_fields(&mut self, dx: &Dx, vals: &[(&str, Vec<[f32; 4]>)]) {
+        for cb in &mut self.patch_cbs {
+            let mut changed = false;
+            for f in &cb.fields {
+                if let Some((_, v)) = vals.iter().find(|(n, _)| *n == f.name) {
+                    values::put(&mut cb.bytes, f, v);
+                    changed = true;
+                }
             }
-            if let Some(f) = &cb.w2o {
-                values::put(&mut cb.bytes, f, &values::mat(w2o));
+            if changed {
+                pipeline::update(dx, &cb.buffer, &cb.bytes);
             }
-            pipeline::update(dx, &cb.buffer, &cb.bytes);
         }
     }
 }
@@ -72,8 +97,8 @@ pub struct Ctx<'r, 'a> {
     pub shaders: &'r mut Shaders<'a>,
 }
 
-/// The material at `(cab section, path id)`, or why it has no G-buffer draw.
-pub fn load(c: &mut Ctx<'_, '_>, id: SectionId, path_id: i64) -> Res<GMaterial> {
+/// The material at `(cab section, path id)` at its `kind` pass, or why it has none.
+pub fn load(c: &mut Ctx<'_, '_>, id: SectionId, path_id: i64, kind: PassKind) -> Res<GMaterial> {
     let m = assets::material(c.res, id, path_id)?;
     let sh_at = c
         .res
@@ -93,18 +118,27 @@ pub fn load(c: &mut Ctx<'_, '_>, id: SectionId, path_id: i64) -> Res<GMaterial> 
         q if q >= 0 => q,
         _ => sh.meta.queue(),
     };
-    if queue >= TRANSPARENT_QUEUE {
-        return Err(format!("{}: transparent (queue {queue})", sh.meta.name).into());
-    }
-    let pass = program::find_pass(&sh.meta, "DEFERRED")
-        .or_else(|| program::find_pass(&sh.meta, "RustGBuffer"))
-        .ok_or_else(|| format!("{}: no G-buffer pass (forward only)", sh.meta.name))?;
-    let enabled: Vec<&str> = m
+    let mut enabled: Vec<&str> = m
         .material
         .valid_keywords
         .iter()
         .map(|k| k.as_ref())
         .collect();
+    let pass = match kind {
+        PassKind::GBuffer => {
+            if queue >= TRANSPARENT_QUEUE {
+                return Err(format!("{}: transparent (queue {queue})", sh.meta.name).into());
+            }
+            program::find_pass(&sh.meta, "DEFERRED")
+                .or_else(|| program::find_pass(&sh.meta, "RustGBuffer"))
+                .ok_or_else(|| format!("{}: no G-buffer pass (forward only)", sh.meta.name))?
+        }
+        PassKind::Caster => {
+            enabled.push("SHADOWS_DEPTH");
+            program::find_pass(&sh.meta, "ShadowCaster")
+                .ok_or_else(|| format!("{}: no ShadowCaster pass", sh.meta.name))?
+        }
+    };
     let pp = program::load_from(c.dx, &sh.full, &blob, pass, &enabled)?;
     // C#-set terrain globals (Terrain Blend rocks): unset here they render black, so the draw
     // is left out like terrain itself (README § Reference scenes).
@@ -164,25 +198,26 @@ pub fn load(c: &mut Ctx<'_, '_>, id: SectionId, path_id: i64) -> Res<GMaterial> 
         vs: stage(&pp.vs_layout)?,
         ps: stage(&pp.ps_layout)?,
     };
-    let mut object_cbs = Vec::new();
+    let mut patch_cbs = Vec::new();
     for (layout, st) in [(&pp.vs_layout, &bind.vs), (&pp.ps_layout, &bind.ps)] {
         for cb in layout.cbuffers.iter().filter(|c| c.slot >= 0) {
-            let (o2w, w2o) = (
-                object_field(cb, "unity_ObjectToWorld"),
-                object_field(cb, "unity_WorldToObject"),
-            );
-            if o2w.is_none() && w2o.is_none() {
+            let fields: Vec<Field> = cb
+                .fields
+                .iter()
+                .filter(|f| PATCHED.contains(&f.name.as_str()))
+                .cloned()
+                .collect();
+            if fields.is_empty() {
                 continue;
             }
             if let Some((_, buffer)) = st.cb.iter().find(|(s, _)| *s == cb.slot as u32) {
                 let mut bytes = fill(cb);
                 // UpdateSubresource covers the whole buffer, created at a 16-byte multiple.
                 bytes.resize(bytes.len().next_multiple_of(16), 0);
-                object_cbs.push(ObjectCb {
+                patch_cbs.push(PatchCb {
                     buffer: buffer.clone(),
                     bytes,
-                    o2w,
-                    w2o,
+                    fields,
                 });
             }
         }
@@ -193,6 +228,6 @@ pub fn load(c: &mut Ctx<'_, '_>, id: SectionId, path_id: i64) -> Res<GMaterial> 
         pass: pp,
         bind,
         cull,
-        object_cbs,
+        patch_cbs,
     })
 }

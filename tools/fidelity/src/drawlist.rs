@@ -39,8 +39,32 @@ pub struct Draw {
     pub mesh: u32,
     pub material: u32,
     pub world: [f32; 12],
-    /// `prefab` | `grass`.
+    /// `prefab` | `grass` | `shadow_only` (casts the sun shadow, not drawn to the camera).
     pub kind: String,
+    /// Renders into the sun's shadow cascades.
+    #[serde(default)]
+    pub casts_shadows: bool,
+}
+
+/// One sun shadow cascade as rsf-game fitted it (Unity space): the light-space ortho box is
+/// `2 radius` wide around `origin` (centre of its near face, texel-snapped) and `range` deep
+/// along the light's forward.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Cascade {
+    pub sphere_centre: [f32; 3],
+    pub radius: f32,
+    pub texel: f32,
+    pub origin: [f32; 3],
+    pub range: f32,
+}
+
+/// The sun shadow setup of the frame.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct SunShadow {
+    /// Unity rotation of the sun light (x, y, z, w); it shines along its +z.
+    pub light_rotation: [f32; 4],
+    pub strength: f32,
+    pub cascades: Vec<Cascade>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]
@@ -53,6 +77,9 @@ pub struct DrawList {
     pub skipped: u32,
     /// The map's terrain was drawn (not listed as draws).
     pub terrain: bool,
+    /// None: sun shadows off.
+    #[serde(default)]
+    pub sun_shadow: Option<SunShadow>,
 }
 
 impl DrawList {
@@ -110,9 +137,21 @@ mod tests {
                 material: 0,
                 world: [1.0, 0.0, 0.0, 5.0, 0.0, 1.0, 0.0, 6.0, 0.0, 0.0, 1.0, 7.0],
                 kind: "prefab".into(),
+                casts_shadows: true,
             }],
             skipped: 2,
             terrain: true,
+            sun_shadow: Some(SunShadow {
+                light_rotation: [0.0, 0.0, 0.0, 1.0],
+                strength: 1.0,
+                cascades: vec![Cascade {
+                    sphere_centre: [0.0; 3],
+                    radius: 100.0,
+                    texel: 0.1,
+                    origin: [0.0, 50.0, 0.0],
+                    range: 200.2,
+                }],
+            }),
         };
         list.write(&dir).map_err(|e| e.to_string())?;
         assert_eq!(DrawList::read(&dir)?, list);

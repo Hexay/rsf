@@ -5,12 +5,15 @@
 use crate::convert;
 use crate::fidelity_mode::Fidelity;
 use crate::grass::export::GrassScene;
+use crate::rrp::{CascadeSpheres, RrpInputs};
 use crate::spawn::DrawOrigin;
 use crate::terrain::WorldMap;
+use crate::view::Sun;
 use bevy::camera::visibility::RenderLayers;
 use bevy::ecs::system::SystemParam;
+use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
-use fidelity::drawlist::{AssetKey, Camera, Draw, DrawList, MeshRef};
+use fidelity::drawlist::{AssetKey, Camera, Cascade, Draw, DrawList, MeshRef, SunShadow};
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -20,6 +23,7 @@ type DrawItem = (
     &'static InheritedVisibility,
     &'static ViewVisibility,
     Option<&'static RenderLayers>,
+    Has<NotShadowCaster>,
 );
 
 #[derive(SystemParam)]
@@ -29,6 +33,9 @@ pub struct SceneDraws<'w, 's> {
     world: Option<Res<'w, WorldMap>>,
     fidelity: Res<'w, Fidelity>,
     camera: Query<'w, 's, (&'static GlobalTransform, &'static Projection), With<Camera3d>>,
+    cascades: Option<Res<'w, CascadeSpheres>>,
+    rrp: Option<Res<'w, RrpInputs>>,
+    sun: Query<'w, 's, &'static GlobalTransform, With<Sun>>,
 }
 
 /// Unity object-to-world rows of a Bevy transform: the Z mirror on both sides (`convert`).
@@ -50,7 +57,7 @@ struct Builder {
 }
 
 impl Builder {
-    fn push(&mut self, mesh: MeshRef, material: &AssetKey, world: [f32; 12], kind: &str) {
+    fn push(&mut self, mesh: MeshRef, material: &AssetKey, world: [f32; 12], kind: &str, casts: bool) {
         let n = self.list.meshes.len() as u32;
         let mesh = *self.meshes.entry(mesh.clone()).or_insert_with(|| {
             self.list.meshes.push(mesh);
@@ -66,6 +73,7 @@ impl Builder {
             material,
             world,
             kind: kind.into(),
+            casts_shadows: casts,
         });
     }
 
@@ -110,10 +118,11 @@ impl SceneDraws<'_, '_> {
                 near: p.near,
             });
         }
-        for (origin, t, inherited, view, layers) in &self.draws {
+        // ViewVisibility also covers what only the sun's cascades see.
+        for (origin, t, inherited, view, layers, no_shadow) in &self.draws {
             // The camera sees layer 0 only; `ShadowsOnly` draws live on another.
             let shadow_only = layers.is_some_and(|l| !l.intersects(&RenderLayers::layer(0)));
-            if !inherited.get() || !view.get() || shadow_only {
+            if !inherited.get() || !view.get() || (shadow_only && no_shadow) {
                 continue;
             }
             let Some(material) = &origin.0.material else {
@@ -124,17 +133,41 @@ impl SceneDraws<'_, '_> {
                 mesh: origin.0.mesh.clone(),
                 submesh: origin.0.submesh,
             };
-            b.push(mesh, material, unity_rows(t), "prefab");
+            let kind = if shadow_only { "shadow_only" } else { "prefab" };
+            b.push(mesh, material, unity_rows(t), kind, !no_shadow);
         }
+        // Our grass casts no shadow.
         for g in self.grass.items(eye) {
             let mesh = MeshRef {
                 mesh: g.mesh.clone(),
                 submesh: 0,
             };
-            b.push(mesh, g.material, g.world, "grass");
+            b.push(mesh, g.material, g.world, "grass", false);
         }
         b.list.terrain = self.world.is_some();
+        b.list.sun_shadow = self.sun_shadow();
         b.into_canonical()
+    }
+
+    /// The first camera's cascades in Unity space.
+    fn sun_shadow(&self) -> Option<SunShadow> {
+        let (_, spheres) = self.cascades.as_ref()?.0.first()?;
+        let (_, rot, _) = self.sun.single().ok()?.to_scale_rotation_translation();
+        let p = |v: Vec3| convert::position(v.to_array());
+        Some(SunShadow {
+            light_rotation: convert::rotation(rot.to_array()).to_array(),
+            strength: self.rrp.as_ref().map_or(1.0, |r| r.params.shadow_fade.w),
+            cascades: spheres
+                .iter()
+                .map(|s| Cascade {
+                    sphere_centre: p(s.centre),
+                    radius: s.radius,
+                    texel: s.texel,
+                    origin: p(s.origin),
+                    range: s.range,
+                })
+                .collect(),
+        })
     }
 
     pub fn write(&self, dir: &Path) {

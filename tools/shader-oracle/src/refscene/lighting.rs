@@ -1,8 +1,8 @@
 //! RRP's deferred lighting after the G-buffer (order of `CameraRenderer`'s deferred path):
 //! `Hidden/RustRenderPipeline/DeferredIndirectLighting` pass 0 (indirect diffuse + specular
 //! from ambient SH and the sky reflection) and pass 1 (added into the camera colour = RT3),
-//! then `Hidden/RustRenderPipeline/DeferredLighting` pass "Directional Lighting" for the sun,
-//! shadows off. All fullscreen vertex-id triangles reading the G-buffer by global name.
+//! then `Hidden/RustRenderPipeline/DeferredLighting` pass "Directional Lighting" for the sun
+//! (shadowed when the scene has `shadow`'s atlas). All fullscreen vertex-id triangles reading the G-buffer by global name.
 
 use super::bind::{self, View};
 use super::globals::SceneGlobals;
@@ -36,9 +36,18 @@ pub fn pass_bindings(
     let default_name = |t: &rsf_assets::shader::params::TextureSlot| {
         if t.dim == 4 { "black" } else { "white" }.to_string()
     };
+    let stage = |layout: &rsf_assets::shader::params::Layout| -> Res<_> {
+        let mut s = bind::stage(dx, layout, &fill, &tex, &default_name)?;
+        for (name, reg) in layout.buffers.iter().filter(|b| b.1 >= 0) {
+            if let Some(v) = views.get(name) {
+                s.srv.push((*reg as u32, v.clone()));
+            }
+        }
+        Ok(s)
+    };
     Ok(Bindings {
-        vs: bind::stage(dx, &pp.vs_layout, &fill, &tex, &default_name)?,
-        ps: bind::stage(dx, &pp.ps_layout, &fill, &tex, &default_name)?,
+        vs: stage(&pp.vs_layout)?,
+        ps: stage(&pp.ps_layout)?,
     })
 }
 
@@ -58,8 +67,10 @@ fn pass(dx: &Dx, sh: &FullShader<'_>, name: &str, keywords: &[&str]) -> Res<Pass
     program::load(dx, &sh.full, at, keywords)
 }
 
-/// Runs indirect + combine + directional into RT3. `extra` adds scene textures by global name
-/// (sky reflection, probe).
+/// Runs indirect + combine + directional into RT3. `extra` adds scene textures and buffers by
+/// global name (sky reflection, probe, shadow atlas); `dir_keywords` picks the directional
+/// variant (none = shadows off).
+#[allow(clippy::too_many_arguments)]
 pub fn run(
     dx: &Dx,
     t: &SceneTargets,
@@ -67,6 +78,7 @@ pub fn run(
     lighting: &FullShader<'_>,
     globals: &SceneGlobals,
     extra: &HashMap<String, View>,
+    dir_keywords: &[&str],
     asm_dir: &std::path::Path,
 ) -> Res<()> {
     let mut views = gbuffer_views(t);
@@ -99,7 +111,7 @@ pub fn run(
     let b1 = pass_bindings(dx, &p1, globals, &views)?;
     t.fullscreen(dx, &p1.program, &b1, None, &[3], true);
 
-    let p2 = pass(dx, lighting, "Directional Lighting", &[])?;
+    let p2 = pass(dx, lighting, "Directional Lighting", dir_keywords)?;
     p2.write_asm(asm_dir, "directional")?;
     let b2 = pass_bindings(dx, &p2, globals, &views)?;
     t.fullscreen(dx, &p2.program, &b2, None, &[3], true);

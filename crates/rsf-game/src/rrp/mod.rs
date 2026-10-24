@@ -7,6 +7,8 @@
 //! § RRP deferred path.
 
 mod cascades;
+pub mod caster;
+mod caster_cull;
 pub mod gbuffer;
 mod inputs;
 mod lighting;
@@ -23,9 +25,10 @@ use bevy::render::RenderApp;
 use bevy::render::render_resource::TextureUsages;
 use bevy::render::view::Msaa;
 
+pub use caster_cull::{CascadeSpheres, CasterCounts};
 pub use inputs::RrpInputs;
 pub use lighting::rrp_lighting;
-pub use shaders::{COPY as COPY_SHADER, insert_rrp_shaders};
+pub use shaders::{CASTER as CASTER_SHADER, COPY as COPY_SHADER, insert_rrp_shaders};
 
 /// Which lighting the opaque world gets.
 #[derive(Resource, Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -80,6 +83,7 @@ impl Plugin for RrpPlugin {
             .add_systems(PostStartup, setup_rrp_camera)
             .add_systems(Update, inputs::update_inputs);
         if self.sun_shadows {
+            caster::enable();
             shadow::add_shadow_systems(app);
         }
         lighting::add_render_systems(app);

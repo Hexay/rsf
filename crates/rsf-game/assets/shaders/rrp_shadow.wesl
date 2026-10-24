@@ -1,7 +1,7 @@
 // RRP's directional sun shadow as its Directional Lighting pass samples it (High filter, soft
 // cascade blend; our own code from the disassembly). Cascades: src/rrp/cascades.rs, inputs:
 // src/rrp/shadow.rs. Vanilla differences: a Vogel disk and interleaved-gradient rotation stand in
-// for NGSS's Poisson table and the blue-noise texture; the caster bias is applied to the receiver.
+// for NGSS's Poisson table and the blue-noise texture.
 
 import bevy_pbr::render::{
     mesh_view_bindings::{view, lights, directional_shadow_textures, directional_shadow_textures_comparison_sampler},
@@ -66,18 +66,9 @@ fn pcss(i: u32, p: vec3<f32>, rot: mat2x2<f32>) -> f32 {
     return lit / f32(TAPS);
 }
 
-// Vanilla pushes casters in along their normal (normal bias x sin θ) and away from the sun, plus
-// the rasterizer's slope bias (SetGlobalDepthBias(1, 1): ~one texel x tan θ); we move the
-// receiver the other way.
-fn biased(i: u32, p: vec3<f32>, n: vec3<f32>, sin_t: f32) -> vec3<f32> {
-    let cos_t = sqrt(1.0 - sin_t * sin_t);
-    let slope = params.shadow_data[i].w * min(sin_t / max(cos_t, 1e-3), 10.0);
-    let toward_sun = params.shadow_pcss.w + slope;
-    return p + n * (params.shadow_data[i].z * sin_t) + params.sun_dir.xyz * toward_sun;
-}
-
-// Sun visibility at world point p with normal n (Bevy space): 1 lit, 0 shadowed.
-fn sun_shadow(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> f32 {
+// Sun visibility at world point p (Bevy space): 1 lit, 0 shadowed. No receiver bias: as vanilla,
+// the casters carry it (rrp_caster.wesl).
+fn sun_shadow(p: vec3<f32>, frag_xy: vec2<f32>) -> f32 {
     let light = &lights.directional_lights[0];
     if params.sun_color.w < 0.5 || lights.n_directional_lights == 0u
         || ((*light).flags & DIRECTIONAL_LIGHT_FLAGS_SHADOWS_ENABLED_BIT) == 0u
@@ -108,10 +99,9 @@ fn sun_shadow(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> f32 {
     }
     let a = 3.0 * ign(frag_xy);
     let rot = mat2x2(cos(a), -sin(a), sin(a), cos(a));
-    let sin_t = sqrt(saturate(1.0 - pow(dot(n, params.sun_dir.xyz), 2.0)));
-    var sh = pcss(i, biased(i, p, n, sin_t), rot);
+    var sh = pcss(i, p, rot);
     if blend < 1.0 {
-        sh = mix(pcss(i + 1u, biased(i + 1u, p, n, sin_t), rot), sh, blend);
+        sh = mix(pcss(i + 1u, p, rot), sh, blend);
     }
     return 1.0 + strength * (sh - 1.0);
 }

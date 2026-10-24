@@ -51,6 +51,37 @@ fn tex2d(d: &ID3D11Device, w: u32, h: u32, format: DXGI_FORMAT, bind: u32) -> Re
     Ok(t.ok_or("texture")?)
 }
 
+/// Clears the context and binds a program with its constant buffers, views and samplers.
+pub fn bind_program(dx: &Dx, p: &Program, b: &Bindings) {
+    let c = &dx.ctx;
+    // SAFETY: binding live COM objects.
+    unsafe {
+        c.ClearState();
+        c.IASetInputLayout(p.layout.as_ref());
+        c.IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+        c.VSSetShader(&p.vs, None);
+        c.PSSetShader(&p.ps, None);
+        for (s, x) in &b.vs.cb {
+            c.VSSetConstantBuffers(*s, Some(&[Some(x.clone())]));
+        }
+        for (s, x) in &b.ps.cb {
+            c.PSSetConstantBuffers(*s, Some(&[Some(x.clone())]));
+        }
+        for (s, x) in &b.vs.srv {
+            c.VSSetShaderResources(*s, Some(&[Some(x.clone())]));
+        }
+        for (s, x) in &b.ps.srv {
+            c.PSSetShaderResources(*s, Some(&[Some(x.clone())]));
+        }
+        for (s, x) in &b.vs.smp {
+            c.VSSetSamplers(*s, Some(&[Some(x.clone())]));
+        }
+        for (s, x) in &b.ps.smp {
+            c.PSSetSamplers(*s, Some(&[Some(x.clone())]));
+        }
+    }
+}
+
 impl SceneTargets {
     /// One RT per entry of `formats` (cleared to 0) and the depth buffer (cleared to far).
     pub fn new(dx: &Dx, width: u32, height: u32, formats: &[RtFormat]) -> Res<Self> {
@@ -109,32 +140,10 @@ impl SceneTargets {
     }
 
     fn bind(&self, dx: &Dx, p: &Program, b: &Bindings, cull: Cull) {
+        bind_program(dx, p, b);
         let c = &dx.ctx;
         // SAFETY: binding live COM objects.
         unsafe {
-            c.ClearState();
-            c.IASetInputLayout(p.layout.as_ref());
-            c.IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-            c.VSSetShader(&p.vs, None);
-            c.PSSetShader(&p.ps, None);
-            for (s, x) in &b.vs.cb {
-                c.VSSetConstantBuffers(*s, Some(&[Some(x.clone())]));
-            }
-            for (s, x) in &b.ps.cb {
-                c.PSSetConstantBuffers(*s, Some(&[Some(x.clone())]));
-            }
-            for (s, x) in &b.vs.srv {
-                c.VSSetShaderResources(*s, Some(&[Some(x.clone())]));
-            }
-            for (s, x) in &b.ps.srv {
-                c.PSSetShaderResources(*s, Some(&[Some(x.clone())]));
-            }
-            for (s, x) in &b.vs.smp {
-                c.VSSetSamplers(*s, Some(&[Some(x.clone())]));
-            }
-            for (s, x) in &b.ps.smp {
-                c.PSSetSamplers(*s, Some(&[Some(x.clone())]));
-            }
             let i = match cull {
                 Cull::Off => 0,
                 Cull::Front => 1,
@@ -152,7 +161,7 @@ impl SceneTargets {
         }
     }
 
-    fn set_geometry(dx: &Dx, g: &Geometry) {
+    pub fn set_geometry(dx: &Dx, g: &Geometry) {
         // SAFETY: live buffers.
         unsafe {
             dx.ctx.IASetVertexBuffers(

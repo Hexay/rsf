@@ -56,14 +56,20 @@ pub struct Options {
     pub lighting: crate::rrp::RenderPath,
     pub sun_shadows: bool,
     pub terrain_gbuffer: bool,
+    pub gpu_timings: bool,
 }
 
 /// Rust's textures are BC-compressed and uploaded as-is.
 const REQUIRED_FEATURES: WgpuFeatures = WgpuFeatures::TEXTURE_COMPRESSION_BC;
 
 pub fn run(opts: Options) -> AppExit {
+    let timing_features = if opts.gpu_timings {
+        crate::gpu_timings::FEATURES
+    } else {
+        WgpuFeatures::empty()
+    };
     let wgpu = WgpuSettings {
-        features: WgpuSettings::default().features | REQUIRED_FEATURES,
+        features: WgpuSettings::default().features | REQUIRED_FEATURES | timing_features,
         ..default()
     };
     // Fidelity frames must be exactly the scene file's size, whatever the display scale.
@@ -92,6 +98,9 @@ pub fn run(opts: Options) -> AppExit {
     )
     .add_plugins(FreeCameraPlugin)
     .add_plugins(MaterialPlugin::<RustMaterial>::default());
+    if opts.gpu_timings {
+        app.add_plugins(crate::gpu_timings::GpuTimingsPlugin);
+    }
     insert_rust_surface_shaders(&mut app.world_mut().resource_mut::<Assets<Shader>>());
     crate::rrp::insert_rrp_shaders(&mut app.world_mut().resource_mut::<Assets<Shader>>());
     let deferred = opts.lighting == crate::rrp::RenderPath::Rrp;

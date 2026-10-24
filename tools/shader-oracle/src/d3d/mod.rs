@@ -8,3 +8,4 @@ pub mod rdoc;
 pub mod readback;
 pub mod resources;
 pub mod scene;
+pub mod shadowmap;

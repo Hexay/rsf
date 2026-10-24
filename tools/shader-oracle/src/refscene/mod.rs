@@ -14,6 +14,7 @@ mod lighting;
 mod material;
 mod mesh;
 mod program;
+mod shadow;
 mod sky;
 mod texcache;
 
@@ -113,24 +114,44 @@ pub fn cli(a: &Args<'_>) -> Res<bool> {
         );
         textures.set_global(&dx, global, &img)?;
     }
+    let sun_shadow = list.sun_shadow.clone();
+    for (n, v) in sun_shadow.iter().flat_map(shadow::caster_globals) {
+        globals.set(&n, v);
+    }
     let mut shaders = material::Shaders::default();
     let started = std::time::Instant::now();
-    let stats = {
-        let mut c = material::Ctx {
-            dx: &dx,
-            res: &res,
-            globals: &globals,
-            textures: &mut textures,
-            shaders: &mut shaders,
-        };
-        gbuffer::render(&mut c, &t, &list, a.only)
+    let mut c = material::Ctx {
+        dx: &dx,
+        res: &res,
+        globals: &globals,
+        textures: &mut textures,
+        shaders: &mut shaders,
     };
+    let stats = gbuffer::render(&mut c, &t, &list, a.only);
+    let atlas = match &sun_shadow {
+        Some(s) => Some(shadow::render(&mut c, &list, s, Path::new("."))?),
+        None => None,
+    };
+    let mut extra: HashMap<String, bind::View> = HashMap::new();
+    let mut keywords: &[&str] = &[];
+    if let Some((g, views, st)) = atlas {
+        println!(
+            "reference: sun shadow {} of {} casters drawn per cascade",
+            st.drawn, st.casters
+        );
+        for (n, v) in g {
+            globals.set(&n, v);
+        }
+        extra.extend(views);
+        keywords = &shadow::KEYWORDS;
+    }
     t.copy(&dx, 3, RT3_SNAPSHOT);
-    let extra: HashMap<String, bind::View> = textures
-        .globals
-        .iter()
-        .map(|(k, v)| (k.clone(), v.view.clone()))
-        .collect();
+    extra.extend(
+        textures
+            .globals
+            .iter()
+            .map(|(k, v)| (k.clone(), v.view.clone())),
+    );
     lighting::run(
         &dx,
         &t,
@@ -138,6 +159,7 @@ pub fn cli(a: &Args<'_>) -> Res<bool> {
         &lit_shader,
         &globals,
         &extra,
+        keywords,
         &a.out.join("asm"),
     )?;
     sky::run(&dx, &t, &scattering, &globals, &mats, cam.fov_v, RT_SKY)?;

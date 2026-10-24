@@ -112,9 +112,12 @@ The app requires `TEXTURE_COMPRESSION_BC` and panics at startup without it.
 - Lighting (`rrp/`, default): opaque surfaces, grass and terrain write Rust's G-buffer and our
   port of RRP's deferred indirect + directional lighting lights them, with RRP's sun cascades and
   PCSS (`rrp/cascades.rs`, `rrp/shadow.rs`, `rrp_shadow.wesl`; bevy renders the casters into our
-  cascades); `--lighting pbr` is the bevy_pbr forward path for A/B, `--no-sun-shadows` /
-  `--terrain-forward` are for reference comparisons. `docs/client/FIDELITY.md` § RRP deferred
+  cascades with vanilla's caster bias, `rrp/caster.rs`, culled per cascade in
+  `rrp/caster_cull.rs`); `--lighting pbr` is the bevy_pbr forward path for A/B, `--no-sun-shadows`
+  / `--terrain-forward` are for reference comparisons. `docs/client/FIDELITY.md` § RRP deferred
   path, § RRP shadows.
+- `--gpu-timings`: wgpu timestamp queries per render span (Bevy's render diagnostics) and the
+  sun's casters per cascade, printed on each offline fidelity scene line (`gpu_timings.rs`).
 - Fidelity mode freezes `Time<Virtual>` (waves, foam, grass wind) so repeated renders match.
 - Standard, Blend Layer, Blend 4-Way and Foliage surfaces are checked against the client's
   compiled shaders with `tools/shader-oracle` (`sweep`, per G-buffer term; it splices
