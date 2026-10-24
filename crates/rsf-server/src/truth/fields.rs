@@ -118,6 +118,8 @@ pub struct Fields {
     pub repair_enabled: bool,
     /// `BaseCombatEntity.repair.itemTarget` (shortname): `BuildCost`'s blueprint.
     pub repair_item: Option<String>,
+    /// `BaseProjectile` fields (`truth::projectile`).
+    pub projectile: Option<super::projectile::WeaponFields>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -232,6 +234,7 @@ impl Fields {
                 .get("repair")
                 .and_then(|r| s(r, "itemTarget"))
                 .map(|p| ref_name(&p).to_owned()),
+            projectile: super::projectile::weapon(v, chain),
         }
     }
 }

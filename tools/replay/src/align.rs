@@ -205,8 +205,14 @@ fn shift_neighbours(actions: &mut [Action]) {
     }
 }
 
+/// Gotcha: roles are relative to each window's target, so the gun a `CLProject` targets is the
+/// `held` entity of the player-targeted RPC next to it; across neighbours the two roles match.
+fn same_across_windows(a: &str, b: &str) -> bool {
+    a == b || a.replace("(held)", "(target)") == b.replace("(held)", "(target)")
+}
+
 fn cancel(a: &mut Vec<String>, b: &mut Vec<String>) {
-    a.retain(|k| match b.iter().position(|x| x == k) {
+    a.retain(|k| match b.iter().position(|x| same_across_windows(x, k)) {
         Some(i) => {
             b.remove(i);
             false
@@ -243,4 +249,16 @@ fn first_divergence(r: &LifeReport, logs: &[LogLine], ours_fl_abs: f64) -> Optio
         });
     }
     cands.into_iter().min_by(|a, b| a.vanilla_t.total_cmp(&b.vanilla_t))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_gun_signal_shifted_into_the_next_window_cancels_across_roles() {
+        let mut missing = vec!["rpc signalfromserverex(target)".to_owned()];
+        let mut extra = vec!["rpc signalfromserverex(held)".to_owned(), "rpc x(own)".to_owned()];
+        super::cancel(&mut missing, &mut extra);
+        assert!(missing.is_empty());
+        assert_eq!(extra, ["rpc x(own)"]);
+    }
 }

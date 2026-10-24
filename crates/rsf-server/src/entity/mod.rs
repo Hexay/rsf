@@ -6,6 +6,7 @@ pub mod antihack;
 pub mod attack;
 pub mod bounds;
 pub mod colliders;
+pub mod estimated;
 pub mod global;
 pub mod groups;
 pub mod guards;

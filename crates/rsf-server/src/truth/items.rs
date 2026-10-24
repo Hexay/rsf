@@ -55,6 +55,8 @@ pub struct ItemDefinition {
     pub display_name: String,
     /// The eat action (`truth::consume`).
     pub consume: Option<Box<super::consume::ConsumeDef>>,
+    /// `ItemModProjectile` + its projectile prefab (`truth::projectile`).
+    pub ammo: Option<Box<super::projectile::AmmoDef>>,
 }
 
 impl ItemDefinition {
@@ -91,6 +93,8 @@ struct Raw {
     steam_dlc: serde_json::Value,
     #[serde(rename = "displayName", default)]
     display_name: String,
+    #[serde(default)]
+    projectile: serde_json::Value,
 }
 
 #[derive(Deserialize)]
@@ -151,6 +155,7 @@ impl ItemDefinitions {
                     .and_then(|c| c.get("TotalSpoilTimeHours")?.as_f64())
                     .map(|h| h as f32),
                 consume: super::consume::parse(&r.components).map(Box::new),
+                ammo: super::projectile::ammo(&r.components, &r.projectile).map(Box::new),
                 stackable: r.stackable,
                 shortname: r.shortname,
                 category: r.category,

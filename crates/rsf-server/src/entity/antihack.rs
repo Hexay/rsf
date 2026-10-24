@@ -163,6 +163,7 @@ pub fn antihack_frame(world: &mut World) {
         }
         let now = time.seconds();
         let claimed = (ah.state.path.start(), ah.state.path.end());
+        let (tick_dt, finalizing) = (ah.state.dt, ah.state.pending);
         // port: BasePlayer.CheckModelState — the tick's model state becomes `modelState`.
         let outcome = ah.state.pending.then(|| {
             ah.model_flags = model_flags;
@@ -180,6 +181,9 @@ pub fn antihack_frame(world: &mut World) {
         .flatten();
         let kick_reason = ah.state.enforce(&cfg);
         world.entity_mut(e).insert(ah);
+        if finalizing && tick_dt > 0.0 {
+            super::estimated::update(world, e, claimed.0, claimed.1, tick_dt);
+        }
         if let Some(out) = outcome {
             if out.change == PositionChange::Valid {
                 move_to(world, e, out.position, time.seconds());

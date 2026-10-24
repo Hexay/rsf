@@ -35,6 +35,8 @@ pub struct HitInfo {
     pub can_gather: bool,
     pub did_gather: bool,
     pub gather_scale: f32,
+    /// A validated projectile hit's fields (`IsProjectile()`); `None` for melee.
+    pub projectile: Option<Box<super::projectile::ProjectileHit>>,
 }
 
 impl Default for HitInfo {
@@ -61,6 +63,7 @@ impl Default for HitInfo {
             can_gather: false,
             did_gather: false,
             gather_scale: 1.0,
+            projectile: None,
         }
     }
 }

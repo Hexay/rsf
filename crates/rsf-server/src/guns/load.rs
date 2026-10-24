@@ -1,0 +1,136 @@
+//! Moving ammo between the owner's inventory and the magazine: `TryReload(Magazine)`,
+//! `SwitchAmmoTypesIfNeeded`, `SwitchAmmoTo` and `UnloadAmmo`.
+
+use bevy_ecs::prelude::*;
+
+use super::ammo::{self, find_ammo, find_items_by_itemid, give_to_inventory, give_to_player};
+use super::magazine::{Magazine, ammo_def, modify_ammo_count, set_ammo_count, weapon_fields};
+use super::reload::has_reload_cooldown;
+use crate::entity::held::owner_player;
+use crate::entity::inventory;
+use crate::entity::network::send_network_update_immediate;
+
+/// port: BaseProjectile.TryReloadMagazine — `TryReload`, then `SendNetworkUpdateImmediate`, the
+/// removals and `inventory.ServerUpdate(0)` (no shields).
+pub fn try_reload_magazine(world: &mut World, player: Entity, w: Entity, desired: i32) -> bool {
+    if !try_reload(world, player, w, desired) {
+        return false;
+    }
+    send_network_update_immediate(world, w);
+    if let Some(owner) = owner_player(world, w) {
+        inventory::server_update(world, owner);
+    }
+    true
+}
+
+/// The magazine's contents back to the inventory (no toast) before a type change.
+fn refund_and_switch(world: &mut World, player: Entity, w: Entity, m: Magazine, to: i32) {
+    if m.contents > 0 {
+        give_to_inventory(world, player, m.ammo_type, m.contents);
+        set_ammo_count(world, w, 0);
+    }
+    if let Some(mut mag) = world.get_mut::<Magazine>(w) {
+        mag.ammo_type = to;
+    }
+}
+
+/// port: BaseProjectile.TryReload — the magazine's ammo type, else (ammo switching allowed) the
+/// first ammo of its types with the current contents refunded; then up to `desired` (−1: fill).
+fn try_reload(world: &mut World, player: Entity, w: Entity, desired: i32) -> bool {
+    let Some(m) = world.get::<Magazine>(w).copied() else {
+        return false;
+    };
+    let switching = weapon_fields(world, w).is_some_and(|f| f.magazine.allow_ammo_switching);
+    let mut stacks = find_items_by_itemid(world, player, m.ammo_type);
+    if stacks.is_empty() {
+        if !switching {
+            return false;
+        }
+        let Some(other) = find_ammo(world, player, m.ammo_types) else {
+            return false;
+        };
+        stacks = find_items_by_itemid(world, player, other);
+        if stacks.is_empty() {
+            return false;
+        }
+        refund_and_switch(world, player, w, m, other);
+    }
+    let m = world.get::<Magazine>(w).copied().unwrap_or(m);
+    let mut need = if desired == -1 {
+        m.capacity - m.contents
+    } else {
+        desired
+    };
+    for uid in stacks {
+        let n = need.min(ammo::amount_of(world, player, uid));
+        ammo::use_item(world, player, uid, n);
+        modify_ammo_count(world, w, n);
+        need -= n;
+        if need <= 0 {
+            break;
+        }
+    }
+    true
+}
+
+/// port: BaseProjectile.SwitchAmmoTypesIfNeeded (`CanRefundAmmo`)
+pub fn switch_ammo_types_if_needed(world: &mut World, player: Entity, w: Entity) {
+    let Some(m) = world.get::<Magazine>(w).copied() else {
+        return;
+    };
+    if !find_items_by_itemid(world, player, m.ammo_type).is_empty() {
+        return;
+    }
+    if let Some(other) = find_ammo(world, player, m.ammo_types) {
+        refund_and_switch(world, player, w, m, other);
+    }
+}
+
+/// port: BaseProjectile.SwitchAmmoTo (guard `IsActiveItem`) — an ammo of the magazine's types:
+/// the contents back to the player (`note.inv`), the new type, an immediate update.
+pub fn switch_ammo_to(world: &mut World, player: Entity, w: Entity, itemid: i32) {
+    let Some(m) = world.get::<Magazine>(w).copied() else {
+        return;
+    };
+    if owner_player(world, w).is_none() || itemid == m.ammo_type {
+        return;
+    }
+    if !ammo_def(world, itemid).is_some_and(|a| a.is_ammo(m.ammo_types)) {
+        return;
+    }
+    if m.contents > 0 {
+        give_to_player(world, player, m.ammo_type, m.contents);
+        set_ammo_count(world, w, 0);
+    }
+    if let Some(mut mag) = world.get_mut::<Magazine>(w) {
+        mag.ammo_type = itemid;
+    }
+    send_network_update_immediate(world, w);
+    inventory::server_update(world, player);
+}
+
+/// port: BaseProjectile.UnloadAmmo (`Item.ServerCommand "unload_ammo"`, no reload cooldown) —
+/// the contents back to the player in stacks.
+pub fn unload_ammo(world: &mut World, player: Entity, w: Entity) {
+    let Some(m) = world.get::<Magazine>(w).copied() else {
+        return;
+    };
+    if has_reload_cooldown(world, w)
+        || !weapon_fields(world, w).is_some_and(|f| f.can_unload_ammo)
+        || m.contents <= 0
+    {
+        return;
+    }
+    set_ammo_count(world, w, 0);
+    send_network_update_immediate(world, w);
+    let stack = world
+        .resource::<crate::truth::ItemDefinitions>()
+        .get(m.ammo_type)
+        .map_or(1, |d| d.stackable.max(1));
+    let mut left = m.contents;
+    while left > 0 {
+        let n = left.min(stack);
+        give_to_player(world, player, m.ammo_type, n);
+        left -= n;
+    }
+}

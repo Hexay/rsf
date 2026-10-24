@@ -27,6 +27,7 @@ pub fn create(world: &mut World, itemid: i32, amount: i32) -> Option<Item> {
     let mut item = Item::new(uid, &def, amount, 0);
     if let Some(prefab) = def.held_entity.filter(|_| !def.player_only_entity) {
         item.held_entity = held::spawn(world, prefab, uid).0;
+        item.ammo_count = crate::guns::magazine::item_ammo_count(world, item.held_entity);
     }
     Some(item)
 }

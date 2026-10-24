@@ -67,6 +67,7 @@ pub fn spawn(world: &mut World, prefab: u32, item_uid: u64) -> NetId {
         .id();
     world.resource_mut::<NetIndex>().0.insert(id, e);
     switch_group(world, e, LIMBO_GROUP);
+    crate::guns::magazine::server_init(world, e);
     id
 }
 
@@ -135,6 +136,7 @@ pub fn set_held(world: &mut World, e: Entity, held: bool) {
     } else {
         super::attack::on_held_changed(world, e, owner);
     }
+    crate::guns::reload::on_held_changed(world, e);
 }
 
 /// port: BaseNetworkable.limitNetworking (setter) — OnNetworkLimitStart destroys it on the

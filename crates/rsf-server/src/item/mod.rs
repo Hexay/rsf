@@ -57,7 +57,10 @@ pub struct Item {
     /// The definition's `stackable` (cached: every stack rule reads it).
     pub stackable: i32,
     /// `instanceData`; the client dereferences it for food (ItemModFoodSpoiling) unconditionally.
-    pub instance_data: Option<ItemInstanceData>,
+    /// Boxed: `Item` travels in `Result<_, Item>` (clippy `result_large_err`).
+    pub instance_data: Option<Box<ItemInstanceData>>,
+    /// `Item.Save`'s `ammoCount`: a gun's magazine contents + 1 (`guns::magazine`), else 0.
+    pub ammo_count: i32,
 }
 
 impl Item {
@@ -77,10 +80,13 @@ impl Item {
             ownership: (def.stackable == 1).then(Vec::new),
             stackable: def.stackable,
             // port: ItemModFoodSpoiling.OnItemCreated [TODO: the spoil work queue]
-            instance_data: def.spoil_hours.map(|h| ItemInstanceData {
-                data_float: 3600.0 * h,
-                ..Default::default()
+            instance_data: def.spoil_hours.map(|h| {
+                Box::new(ItemInstanceData {
+                    data_float: 3600.0 * h,
+                    ..Default::default()
+                })
             }),
+            ammo_count: 0,
         }
     }
 
