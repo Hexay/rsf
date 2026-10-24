@@ -1,6 +1,7 @@
 //! components.json (the extractor's `ComponentDump`): per entity prefab, `BaseEntity.bounds` and
 //! the gameplay components besides the entity — `ResourceDispenser`, `Spawnable`, and the
-//! `DecorComponent` / `TreeMarkerData` / `StagedDestructionEntityInfo` prefab attributes.
+//! `DecorComponent` / `TreeMarkerData` / `StagedDestructionEntityInfo` / `RandomItemDispenser`
+//! prefab attributes.
 
 use serde_json::Value;
 
@@ -42,6 +43,48 @@ pub struct Components {
     pub tree_markers: Option<Value>,
     /// A `Workbench`'s `TriggerWorkbench` box (newer dumps only; see `craft::workbench`).
     pub workbench_trigger: Option<TriggerBox>,
+    /// The `RandomItemDispenser` prefab attribute (collectibles, growables).
+    pub random_items: Option<RandomItems>,
+}
+
+/// `RandomItemDispenser`: `Chances` in order, `OnlyAwardOne`.
+#[derive(Debug, Clone, Default)]
+pub struct RandomItems {
+    pub chances: Vec<RandomChance>,
+    pub only_award_one: bool,
+}
+
+/// `RandomItemDispenser.RandomItemChance`.
+#[derive(Debug, Clone, Default)]
+pub struct RandomChance {
+    /// Item shortname.
+    pub item: String,
+    pub amount: i32,
+    pub chance: f32,
+    pub ignore_in_tutorial: bool,
+}
+
+fn random_items(c: &Value) -> RandomItems {
+    let chances = c
+        .get("Chances")
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(|r| {
+                    Some(RandomChance {
+                        item: ref_name(r.get("Item")?.as_str()?).to_owned(),
+                        amount: num(r, "Amount")? as i32,
+                        chance: num(r, "Chance")?,
+                        ignore_in_tutorial: r.get("IgnoreInTutorial").and_then(Value::as_bool) == Some(true),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    RandomItems {
+        chances,
+        only_award_one: c.get("OnlyAwardOne").and_then(Value::as_bool) != Some(false),
+    }
 }
 
 /// A trigger's `BoxCollider` in prefab space: `center`, `size` and the collider's rotation.
@@ -148,6 +191,7 @@ fn parse_components(list: &[Value]) -> Components {
             }
             "TreeMarkerData" => out.tree_markers = Some(c.clone()),
             "TriggerWorkbench" => out.workbench_trigger = trigger_box(c),
+            "RandomItemDispenser" => out.random_items = Some(random_items(c)),
             t if t.starts_with("Decor") => out.decor.push(c.clone()),
             _ => {}
         }

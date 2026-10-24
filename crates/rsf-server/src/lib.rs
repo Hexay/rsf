@@ -16,6 +16,7 @@ pub mod director;
 pub mod entity;
 pub mod gather;
 pub mod item;
+pub mod item_mod;
 pub mod lifecycle;
 pub mod loot;
 pub mod math;

@@ -111,6 +111,7 @@ pub fn synthetic_truth_json() -> (String, String, String) {
         item(-858_312_878, "cloth", 1000, None, ""),
         item(-237_809_779, "seed.hemp", 50, None, ""),
         item(-932_201_673, "scrap", 1000, None, ""),
+        synthetic::mushroom_item().to_owned(),
     ];
     let pool = format!(
         r#"{{"byName":{{"r_prop":3079023150,{}}}}}"#,

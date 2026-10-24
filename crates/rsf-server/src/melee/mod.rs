@@ -16,8 +16,9 @@ use crate::entity::attack::{has_attack_cooldown, start_attack_cooldown};
 use crate::entity::held::{Held, owner_item_lose_condition, owner_player};
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::player::{Player, flags, life};
-use crate::entity::{NetworkDirty, Networkable, kill};
+use crate::entity::{NetworkDirty, Networkable, kill, torch};
 use crate::gather::ore::{self, HotspotOwner};
+use crate::gather::pins;
 use crate::gather::resource;
 use crate::truth::Prefabs;
 use crate::truth::fields::MeleeFields;
@@ -98,6 +99,23 @@ pub fn player_attack(
     weapon: Entity,
     args: &[u8],
 ) -> Result<(), NetError> {
+    let hit = NetReader::new(args)
+        .proto::<PlayerAttack>(Limits::rpc())
+        .ok()
+        .and_then(|a| a.attack)
+        .map_or(0, |a| a.hit_id.0);
+    pins::begin_action(world, hit);
+    let r = player_attack_checked(world, player, weapon, args);
+    pins::end_action(world);
+    r
+}
+
+fn player_attack_checked(
+    world: &mut World,
+    player: Entity,
+    weapon: Entity,
+    args: &[u8],
+) -> Result<(), NetError> {
     if !is_active_item(world, player, weapon) {
         tracing::debug!(target: "rsf_server::validate", "PlayerAttack: IsActiveItem failed");
         return Ok(());
@@ -132,7 +150,14 @@ pub fn player_attack(
 /// port: BaseMelee.DoAttackShared — `GetAttackStats`, the hit entity's `OnAttacked`, the impact
 /// effects, `UpdateItemCondition` and `StartAttackCooldown(repeatDelay)`.
 fn do_attack_shared(world: &mut World, weapon: Entity, melee: &MeleeFields, info: &mut HitInfo) {
+    if prefab_is(world, weapon, "Hammer") {
+        return hammer_attack_shared(world, weapon, melee, info);
+    }
     info.damage_types.add(&melee.damage_types);
+    // TorchWeapon.GetAttackStats: a lit torch adds 1 Heat.
+    if torch::is_lit_torch(world, weapon) {
+        info.damage_types.add(&[(crate::combat::damage::HEAT, 1.0)]);
+    }
     info.can_gather = melee
         .gathering
         .iter()
@@ -141,7 +166,9 @@ fn do_attack_shared(world: &mut World, weapon: Entity, melee: &MeleeFields, info
         on_attacked(world, t, info);
     }
     if info.do_hit_effects {
-        impact_effect(world, info, melee.strike_fx.as_deref());
+        // TorchWeapon.GetStrikeEffectPath: lit, its litStrikeFX when set (no materialStrikeFX).
+        let lit = torch::is_lit_torch(world, weapon).then_some(melee.lit_strike_fx.as_deref());
+        impact_effect(world, info, lit.flatten().or(melee.strike_fx.as_deref()));
     }
     if world.get_entity(weapon).is_err() {
         return;
@@ -151,31 +178,73 @@ fn do_attack_shared(world: &mut World, weapon: Entity, melee: &MeleeFields, info
     start_attack_cooldown(world, weapon, owner, melee.repeat_delay);
 }
 
-/// port: BaseMelee.UpdateItemCondition — a non-gathering hit costs 1 plus a fifth of the damage
-/// the target's protection absorbed.
+fn prefab_is(world: &World, e: Entity, t: &str) -> bool {
+    world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .is_some_and(|p| p.is(t))
+}
+
+/// port: Hammer.DoAttackShared — no damage: a repair of the hit combat entity, the impact
+/// effects without decals, the cooldown. TODO `BaseCombatEntity.DoRepair` (only entities with
+/// `repair.enabled` repair; loot containers do not).
+fn hammer_attack_shared(world: &mut World, weapon: Entity, melee: &MeleeFields, info: &mut HitInfo) {
+    let repairable = info.hit_entity.is_some_and(|t| {
+        world.get::<hurt::Combat>(t).is_some()
+            && world
+                .get::<Networkable>(t)
+                .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+                .is_some_and(|p| p.fields.repair_enabled)
+    });
+    if repairable {
+        tracing::debug!("Hammer: DoRepair not ported");
+    }
+    info.do_decals = false;
+    impact_effect(world, info, melee.strike_fx.as_deref());
+    let owner = owner_player(world, weapon);
+    start_attack_cooldown(world, weapon, owner, melee.repeat_delay);
+}
+
+/// port: BaseMelee.UpdateItemCondition — a non-gathering hit costs `GetConditionLoss` (1; a lit
+/// torch 7, TorchWeapon.GetConditionLoss) plus a fifth of the damage the target's protection
+/// absorbed.
 fn update_item_condition(world: &mut World, weapon: Entity, melee: &MeleeFields, info: &HitInfo) {
     if !info.did_hit || info.did_gather {
         return;
     }
+    let base = if torch::is_lit_torch(world, weapon) {
+        7.0
+    } else {
+        1.0
+    };
     let absorbed: f32 = melee
         .damage_types
         .iter()
         .filter(|(_, a)| *a > 0.0)
         .map(|&(t, a)| (a - info.damage_types.get(t)).clamp(0.0, a))
         .sum();
-    owner_item_lose_condition(world, weapon, 1.0 + absorbed * 0.2);
+    owner_item_lose_condition(world, weapon, base + absorbed * 0.2);
+}
+
+pub const IGNITE: u32 = 3_010_584_743;
+pub const EXTINGUISH: u32 = 2_235_491_565;
+
+/// port: ToggleableLightWeapon.Ignite / Extinguish (guard `IsActiveItem`) — `CanInteract`,
+/// then `SetIsOn`.
+pub fn toggle_light(world: &mut World, player: Entity, weapon: Entity, on: bool) {
+    if !is_active_item(world, player, weapon) {
+        tracing::debug!(target: "rsf_server::validate", "Ignite/Extinguish: IsActiveItem failed");
+        return;
+    }
+    if crate::loot::pickup::can_interact(world, player) {
+        torch::set_is_on(world, weapon, on);
+    }
 }
 
 /// `HitEntity.OnAttacked`, by type: resources gather; an ore hotspot takes the hit then passes
 /// it to its node; other combat entities are hurt and may die.
 pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
-    let is = |t: &str| {
-        world
-            .get::<Networkable>(target)
-            .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
-            .is_some_and(|p| p.is(t))
-    };
-    if is("ResourceEntity") {
+    if prefab_is(world, target, "ResourceEntity") {
         return resource::on_attacked(world, target, info);
     }
     if world.get::<hurt::Combat>(target).is_none() {

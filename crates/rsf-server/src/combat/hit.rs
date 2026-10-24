@@ -16,6 +16,7 @@ pub struct HitInfo {
     /// The weapon's held entity (`Weapon` / `WeaponPrefab`).
     pub weapon: Option<Entity>,
     pub do_hit_effects: bool,
+    pub do_decals: bool,
     pub use_protection: bool,
     /// `Predicted.userid`: the attacker's connection, as Effect `source` carries it (0: none).
     pub source: u64,
@@ -42,6 +43,7 @@ impl Default for HitInfo {
             initiator: None,
             weapon: None,
             do_hit_effects: true,
+            do_decals: true,
             use_protection: true,
             source: 0,
             did_hit: false,

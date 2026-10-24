@@ -7,7 +7,7 @@ use rsf_physics::Vec3 as PVec3;
 use rsf_physics::math::unity::{euler, normalized_managed as normalized};
 
 pub use super::ore_spot::HotspotOwner;
-use super::invoke::{Invoke, schedule};
+use crate::entity::invoke::{Invoke, schedule};
 use super::ore_spot::{spawn_bonus_spot, spawn_bonus_spot_on_ray};
 use super::resource::base_on_attacked;
 use crate::combat::effects::run_at;

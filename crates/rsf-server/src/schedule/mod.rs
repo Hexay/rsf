@@ -3,6 +3,8 @@
 //! Inbound → Network → Housekeeping. Each schedule's systems are chained: execution order is
 //! the order written here, not left to the executor.
 
+pub mod invokes;
+
 use std::time::Duration;
 
 use bevy_ecs::prelude::*;
@@ -74,7 +76,7 @@ pub fn add_schedules(world: &mut World) {
             housekeeping::apply_pending_kicks,
             crate::stability::cycle,
             crate::building::block::placed_timers,
-            crate::gather::invoke::run_invokes,
+            invokes::run_invokes,
             crate::loot::panel::loot_tick,
             network::send_network_positions,
             trees::send_pending_trees,

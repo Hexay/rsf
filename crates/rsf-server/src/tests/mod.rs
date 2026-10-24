@@ -17,6 +17,7 @@ mod hammer_vanilla;
 mod handshake;
 mod harness;
 mod inventory;
+mod item_actions;
 mod items;
 mod join;
 mod movement;

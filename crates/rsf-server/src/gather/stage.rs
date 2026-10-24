@@ -3,7 +3,7 @@
 
 use bevy_ecs::prelude::*;
 
-use super::invoke::{Invoke, schedule};
+use crate::entity::invoke::{Invoke, schedule};
 use super::ore::{OreState, fields, hotspot_entity, prefab};
 use super::resource::{Resource, max_health};
 use crate::entity::NetworkDirty;
