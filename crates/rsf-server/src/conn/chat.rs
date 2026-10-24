@@ -1,0 +1,73 @@
+//! `ConVar.Chat`'s server broadcasts: `chat.add` lines to every connected player.
+
+use bevy_ecs::prelude::*;
+
+use super::connection;
+use crate::entity::network::subscribers_in_order;
+use crate::entity::player::Player;
+use crate::entity::rpc::command;
+
+/// `Chat.ChatChannel.Server`.
+const CHANNEL_SERVER: &str = "2";
+
+/// port: Chat.BroadcastPlayerAction(BasePlayer,string) — `<color=#eee>SERVER</color> <name>
+/// <action>` to each active player; no chat record (`RecordPlayerAction`) is kept.
+pub fn broadcast_player_action(world: &mut World, subject: Option<Entity>, action: &str) {
+    for viewer in subscribers_in_order(world) {
+        let name = subject.map_or_else(|| "SERVER".to_owned(), |s| name_stream_safe(world, viewer, s));
+        let line = format!("<color=#eee>SERVER</color> {} {action}", escape_rich_text(&name));
+        chat_add(world, viewer, line);
+    }
+}
+
+/// port: Chat.BroadcastPlayerAction(BasePlayer,string,BasePlayer,string)
+pub fn broadcast_player_action2(
+    world: &mut World,
+    a: Option<Entity>,
+    middle: &str,
+    b: Option<Entity>,
+    suffix: &str,
+) {
+    for viewer in subscribers_in_order(world) {
+        let name = |s: Option<Entity>| {
+            escape_rich_text(&s.map_or_else(|| "SERVER".to_owned(), |s| name_stream_safe(world, viewer, s)))
+        };
+        let line = format!("<color=#eee>SERVER</color> {}{middle}{}{suffix}", name(a), name(b));
+        chat_add(world, viewer, line);
+    }
+}
+
+/// port: BasePlayer.ChatMessage — `chat.add 2 0 msg` to that player.
+pub fn chat_add(world: &mut World, player: Entity, msg: String) {
+    command(world, player, "chat.add", &[CHANNEL_SERVER.into(), "0".into(), msg]);
+}
+
+/// port: NameHelper.GetPlayerNameStreamSafe — the target's name unless the viewer's client runs
+/// `global.streamermode`. TODO: RandomUsernames.Get for streamer mode (not in Assembly-CSharp).
+fn name_stream_safe(world: &World, from: Entity, target: Entity) -> String {
+    let streamer = world
+        .get::<Player>(from)
+        .and_then(|p| p.owner)
+        .and_then(|c| connection(world, c))
+        .and_then(|c| c.info.get("global.streamermode").cloned())
+        .is_some_and(|v| crate::console_args::Args(vec![v]).bool(0));
+    if streamer {
+        tracing::debug!("streamer-mode names are not ported; sending the display name");
+    }
+    world.get::<Player>(target).map(|p| p.name.clone()).unwrap_or_default()
+}
+
+/// port: StringEx.EscapeRichText — `<` / `>` / `\` broken with a zero-width space.
+pub fn escape_rich_text(s: &str) -> String {
+    s.replace('<', "<\u{200b}")
+        .replace('>', "\u{200b}>")
+        .replace('\\', "\\\u{200b}")
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn rich_text_is_escaped_with_zero_width_spaces() {
+        assert_eq!(super::escape_rich_text("<b>a\\"), "<\u{200b}b\u{200b}>a\\\u{200b}");
+    }
+}

@@ -11,6 +11,7 @@ pub mod building;
 pub mod combat;
 pub mod config;
 pub mod conn;
+pub mod console_args;
 pub mod craft;
 pub mod director;
 pub mod entity;

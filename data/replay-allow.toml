@@ -68,3 +68,60 @@ reason = "animal animation RPCs; animals are not simulated"
 [[allow]]
 key = "rpc client_receiveaimdir(other)"
 reason = "the bear's aim direction (BaseNPC2); animals are not simulated"
+
+[[allow]]
+key = "spawn horsesaddle*"
+reason = "seats of a ridable horse coming into view; vehicles (and their children) from the save are deferred"
+
+[[allow]]
+key = "spawn smallboat*"
+reason = "seats of a boat coming into view; vehicles (and their children) from the save are deferred"
+
+[[allow]]
+key = "spawn rowboat_storage"
+reason = "a boat's storage coming into view; vehicles (and their children) from the save are deferred"
+
+[[allow]]
+key = "spawn fuel_storage"
+reason = "a vehicle's fuel storage coming into view; vehicles (and their children) from the save are deferred"
+
+[[allow]]
+key = "spawn butcherknife.entity"
+reason = "a scarecrow NPC's weapon coming into view; NPC players from the save are deferred"
+
+[[allow]]
+key = "spawn chainsaw.entity"
+reason = "a scarecrow NPC's weapon coming into view; NPC players from the save are deferred"
+
+[[allow]]
+key = "spawn grenade.beancan.entity"
+reason = "a scarecrow NPC's weapon coming into view; NPC players from the save are deferred"
+
+[[allow]]
+key = "spawn speargun.entity"
+reason = "an NPC's weapon coming into view; NPC players from the save are deferred"
+
+[[allow]]
+key = "rpc updateditemcontainer(own)"
+action = "rpc broadcastsignalfromclient"
+reason = "vanilla re-sends the unchanged belt ~0.7 s after a deploy (container temperature refresh, not modelled)"
+
+[[allow]]
+key = "update(target)"
+action = "rpc rpc_openloot"
+reason = "a tool cupboard's own updates (BuildingPrivlidge.DelayedUpdate after building/inventory changes) are not ported"
+
+[[allow]]
+key = "console AdminUI_Receive*"
+action = "ConsoleCommand"
+reason = "global.AdminUI_FullRefresh's admin-panel JSON (player list, server info, convar list, UGC list): admin UI only, no gameplay effect, not ported"
+
+[[allow]]
+key = "*"
+action = "rpc clproject"
+reason = "projectile weapons (BaseProjectile.CLProject, bullets, hostility) are a later milestone"
+
+[[allow]]
+key = "*"
+action = "rpc onprojectileupdate"
+reason = "projectile weapons (BasePlayer.OnProjectileUpdate, ammo use) are a later milestone"

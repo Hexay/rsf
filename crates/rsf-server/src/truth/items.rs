@@ -34,6 +34,9 @@ pub struct ItemDefinition {
     pub max_condition: Option<f32>,
     /// `ItemModEntity.entityPrefab`: the held entity spawned with the item.
     pub held_entity: Option<u32>,
+    /// `ItemModEntity.playerOnlyEntity`: the held entity exists only while a player holds the
+    /// item in their inventory (created and killed by `OnParentChanged`).
+    pub player_only_entity: bool,
     /// Has an `ItemModWearable`.
     pub wearable: bool,
     /// `ItemModFoodSpoiling.TotalSpoilTimeHours`.
@@ -48,6 +51,8 @@ pub struct ItemDefinition {
     pub redirect_of: Option<i32>,
     /// `steamDlc` is set (`ItemBlueprint.NeedsSteamDLC`).
     pub steam_dlc: bool,
+    /// `displayName.english`.
+    pub display_name: String,
 }
 
 impl ItemDefinition {
@@ -60,6 +65,8 @@ impl ItemDefinition {
 pub struct ItemDefinitions {
     by_id: HashMap<i32, ItemDefinition>,
     by_name: HashMap<String, i32>,
+    /// `ItemManager.itemList` order (items.json's), which partial-name lookups scan.
+    order: Vec<i32>,
 }
 
 #[derive(Deserialize)]
@@ -80,6 +87,8 @@ struct Raw {
     is_redirect_of: Option<String>,
     #[serde(rename = "steamDlc", default)]
     steam_dlc: serde_json::Value,
+    #[serde(rename = "displayName", default)]
+    display_name: String,
 }
 
 #[derive(Deserialize)]
@@ -96,6 +105,8 @@ struct RawComponent {
     entity_prefab: Option<String>,
     #[serde(rename = "TotalSpoilTimeHours")]
     total_spoil_time_hours: Option<f32>,
+    #[serde(rename = "playerOnlyEntity", default)]
+    player_only_entity: bool,
 }
 
 impl ItemDefinitions {
@@ -112,6 +123,10 @@ impl ItemDefinitions {
             let holdable = has("ItemModEntity");
             let usable = holdable || has("ItemModConsume");
             let mut held = None;
+            let player_only_entity = r
+                .components
+                .iter()
+                .any(|c| c.kind == "ItemModEntity" && c.player_only_entity);
             for c in r.components.iter().filter(|c| c.kind == "ItemModEntity") {
                 if let Some(path) = c.entity_prefab.as_deref().filter(|p| !p.is_empty()) {
                     held = Some(prefabs.id_of(path).ok_or_else(|| {
@@ -132,6 +147,7 @@ impl ItemDefinitions {
                 },
                 max_condition: r.condition.filter(|c| c.enabled).map(|c| c.max),
                 held_entity: held,
+                player_only_entity,
                 wearable: r.components.iter().any(|c| c.kind == "ItemModWearable"),
                 spoil_hours: r
                     .components
@@ -145,6 +161,7 @@ impl ItemDefinitions {
                 usable,
                 redirect_of: None,
                 steam_dlc: !r.steam_dlc.is_null(),
+                display_name: r.display_name,
             });
         }
         let mut out = Self::new(defs);
@@ -167,9 +184,23 @@ impl ItemDefinitions {
         let mut d = Self::default();
         for def in defs {
             d.by_name.insert(def.shortname.clone(), def.itemid);
+            d.order.push(def.itemid);
             d.by_id.insert(def.itemid, def);
         }
         d
+    }
+
+    /// port: ItemManager.FindDefinitionByPartialName — the exact shortname, else the first in
+    /// list order whose shortname contains `name` ignoring case.
+    pub fn by_partial_name(&self, name: &str) -> Option<&ItemDefinition> {
+        if let Some(def) = self.by_name(name) {
+            return Some(def);
+        }
+        let lower = name.to_lowercase();
+        self.order
+            .iter()
+            .filter_map(|id| self.get(*id))
+            .find(|d| d.shortname.to_lowercase().contains(&lower))
     }
 
     /// port: ItemManager.FindItemDefinition(int)

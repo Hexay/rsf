@@ -10,6 +10,7 @@ pub mod global;
 pub mod groups;
 pub mod guards;
 pub mod held;
+pub mod held_parent;
 pub mod inventory;
 pub mod kill;
 pub mod life_story;

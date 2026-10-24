@@ -8,6 +8,7 @@ use crate::entity::inventory::PlayerInventory;
 use crate::entity::rpc::command;
 use crate::entity::{NetId, NetIds, NetIndex, held, kill, world_item};
 use crate::item::Item;
+use crate::item::moves::Containers;
 use crate::truth::ItemDefinitions;
 
 /// `BaseEntity.GiveItemReason`.
@@ -19,12 +20,12 @@ pub enum GiveReason {
 }
 
 /// `ItemManager.CreateByItemID(itemid, amount)` — a fresh uid, then the held entity of a
-/// holdable item (a collectible's seed; ItemModEntity.OnItemCreated).
+/// holdable item (a collectible's seed; ItemModEntity.OnItemCreated: not a `playerOnlyEntity`).
 pub fn create(world: &mut World, itemid: i32, amount: i32) -> Option<Item> {
     let def = world.resource::<ItemDefinitions>().get(itemid)?.clone();
     let uid = world.resource_mut::<NetIds>().take().0;
     let mut item = Item::new(uid, &def, amount, 0);
-    if let Some(prefab) = def.held_entity {
+    if let Some(prefab) = def.held_entity.filter(|_| !def.player_only_entity) {
         item.held_entity = held::spawn(world, prefab, uid).0;
     }
     Some(item)
@@ -47,23 +48,9 @@ pub fn give_split(world: &mut World, player: Entity, mut item: Item, reason: Giv
 /// reason` on success (no custom item names: name ""), its held entity to the player
 /// (ItemModEntity.OnParentChanged), else `Item.Drop` at the eyes. No stats or missions yet.
 pub fn give_item(world: &mut World, player: Entity, item: Item, reason: GiveReason) {
-    let (uid, itemid, amount, held_id) = (item.uid, item.itemid, item.amount, item.held_entity);
-    let rest = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
-        let mut inv = world.get_mut::<PlayerInventory>(player)?;
-        inv.containers.give(&defs, item, None).err()
-    });
-    if rest.is_none() && held_id != 0 {
-        let kept = world
-            .get::<PlayerInventory>(player)
-            .is_some_and(|inv| inv.containers.item(uid).is_some());
-        match world.resource::<NetIndex>().0.get(&NetId(held_id)).copied() {
-            // Stacked onto an existing item: Item.Remove → ItemModEntity.OnRemove kills it.
-            Some(e) if !kept => kill::kill(world, e),
-            _ => held::set_owner_player(world, NetId(held_id), player),
-        }
-    }
-    match rest {
-        None => command(
+    let (itemid, amount) = (item.itemid, item.amount);
+    match place(world, player, item, |c, defs, item| c.give(defs, item, None)) {
+        Ok(()) => command(
             world,
             player,
             "note.inv",
@@ -74,9 +61,40 @@ pub fn give_item(world: &mut World, player: Entity, item: Item, reason: GiveReas
                 (reason as i32).to_string(),
             ],
         ),
-        Some(item) => {
+        Err(item) => {
             let at = eyes_position(world, player).into();
             world_item::drop(world, item, at);
         }
     }
+}
+
+/// An item into the player's containers by `how` (e.g. `PlayerInventory.GiveItem`), with its held
+/// entity: created if player-only and owned by the player once placed (`OnParentChanged`), killed
+/// when it merged into an existing stack (`Item.Remove` → ItemModEntity.OnRemove). The refused
+/// item comes back.
+pub fn place(
+    world: &mut World,
+    player: Entity,
+    item: Item,
+    how: impl FnOnce(&mut Containers, &ItemDefinitions, Item) -> Result<(), Item>,
+) -> Result<(), Item> {
+    let (uid, held_id) = (item.uid, item.held_entity);
+    let placed = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
+        match world.get_mut::<PlayerInventory>(player) {
+            Some(mut inv) => how(&mut inv.containers, &defs, item),
+            None => Err(item),
+        }
+    });
+    if placed.is_err() {
+        return placed;
+    }
+    let kept = world
+        .get::<PlayerInventory>(player)
+        .is_some_and(|inv| inv.containers.item(uid).is_some());
+    if kept {
+        crate::entity::held_parent::on_given_to_player(world, player, uid);
+    } else if let Some(e) = world.resource::<NetIndex>().0.get(&NetId(held_id)).copied() {
+        kill::kill(world, e);
+    }
+    placed
 }

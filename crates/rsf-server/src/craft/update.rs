@@ -7,10 +7,10 @@ use super::crafter::{CraftTask, ItemCrafter};
 use super::workbench;
 use crate::config::ServerConfig;
 use crate::entity::bounds::eyes_position;
-use crate::entity::inventory::{PlayerInventory, create_item};
+use crate::entity::inventory::create_item;
 use crate::entity::player::{Player, flags};
 use crate::entity::rpc::command;
-use crate::entity::{NetId, held, world_item};
+use crate::entity::world_item;
 use crate::item::take::use_item;
 use crate::sim::SimTime;
 use crate::truth::ItemDefinitions;
@@ -161,15 +161,11 @@ fn finish_crafting(world: &mut World, player: Entity, bp: &Blueprint, task: &mut
 
 /// port: PlayerInventory.GiveItem from FinishCrafting, with its toasts.
 fn give(world: &mut World, player: Entity, item: crate::item::Item, amount: i32) {
-    let (itemid, held_id) = (item.itemid, item.held_entity);
-    let rest = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
-        let mut inv = world.get_mut::<PlayerInventory>(player)?;
-        inv.containers.give(&defs, item, None).err()
-    });
+    let itemid = item.itemid;
+    let rest = crate::gather::give::place(world, player, item, |c, defs, item| c.give(defs, item, None)).err();
     let toast = |n: i32| [itemid.to_string(), n.to_string()];
     command(world, player, "note.inv", &toast(amount));
     match rest {
-        None if held_id != 0 => held::set_owner_player(world, NetId(held_id), player),
         None => {}
         Some(item) => {
             command(world, player, "note.inv", &toast(-item.amount));

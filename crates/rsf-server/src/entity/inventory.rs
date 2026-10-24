@@ -110,7 +110,8 @@ pub fn give_default_items(world: &mut World, player: Entity) {
     }
 }
 
-/// port: ItemManager.CreateByName — the item uid, then its held entity (`OnItemCreated`).
+/// port: ItemManager.CreateByName — the item uid, then its held entity (`OnItemCreated`; a
+/// `playerOnlyEntity` gets one when a player receives it, `held::on_given_to_player`).
 pub fn create_item(world: &mut World, shortname: &str) -> Option<Item> {
     let def = world
         .resource::<ItemDefinitions>()
@@ -118,7 +119,7 @@ pub fn create_item(world: &mut World, shortname: &str) -> Option<Item> {
         .clone();
     let uid = world.resource_mut::<NetIds>().take().0;
     let mut item = Item::new(uid, &def, 1, 0);
-    if let Some(prefab) = def.held_entity {
+    if let Some(prefab) = def.held_entity.filter(|_| !def.player_only_entity) {
         item.held_entity = held::spawn(world, prefab, uid).0;
     }
     Some(item)

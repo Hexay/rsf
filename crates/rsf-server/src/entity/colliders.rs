@@ -3,7 +3,7 @@
 //! Added on spawn, rebuilt on move, removed on kill.
 
 use bevy_ecs::prelude::*;
-use rsf_physics::{DynamicHandle, Owner};
+use rsf_physics::{Collider, DynamicHandle, Geom, Owner};
 
 use super::bounds::{rotation_of, scale_of};
 use super::{NetId, Networkable, Transform};
@@ -39,6 +39,9 @@ pub fn add_colliders(world: &mut World, e: Entity) {
         world.get::<ColliderStage>(e).map_or(0, |s| s.0),
         &mut parts,
     );
+    if parts.is_empty() && net.prefab_id == super::player::PLAYER_PREFAB {
+        parts.push(player_collider(tf.position.into(), owner(net.id)));
+    }
     if parts.is_empty() {
         return;
     }
@@ -47,6 +50,22 @@ pub fn add_colliders(world: &mut World, e: Entity) {
         .map(|c| phys.world.add_dynamic(c))
         .collect();
     world.entity_mut(e).insert(EntityColliders(handles));
+}
+
+/// port: BasePlayer.EnablePlayerCollider — `playerCollider` is disabled in the prefab (so the
+/// bake has none) and enabled at runtime: the standing capsule (`GetRadius` 0.5, `GetHeight` 1.8)
+/// on `Player (Server)`. TODO: RefreshColliderSize (ducked, mounted), DisablePlayerCollider on death.
+fn player_collider(at: rsf_physics::Vec3, owner: Owner) -> Collider {
+    let (r, h) = (rsf_antihack::PLAYER_RADIUS, rsf_antihack::player_height(false));
+    Collider {
+        geom: Geom::Capsule {
+            a: at + rsf_physics::Vec3::UP * r,
+            b: at + rsf_physics::Vec3::UP * (h - r),
+            radius: r,
+        },
+        layer: rsf_physics::layers::layer::PLAYER_SERVER,
+        owner,
+    }
 }
 
 pub fn remove_colliders(world: &mut World, e: Entity) {

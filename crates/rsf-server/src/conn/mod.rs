@@ -3,8 +3,10 @@
 //! separate (`entity::player`), linked by `ConnId`.
 
 pub mod auth;
+pub mod chat;
 pub mod console;
 pub mod dispatch;
+pub mod give;
 pub mod handshake;
 pub mod housekeeping;
 pub mod ready;

@@ -73,6 +73,9 @@ impl Remap {
         if let Some(ty) = van.containers.iter().position(|&c| c == v) {
             return Some(ours.containers[ty]).filter(|&c| c != 0);
         }
+        if let Some(k) = van.loot.iter().position(|&c| c == v) {
+            return ours.loot.get(k).copied();
+        }
         if let Some(&role) = van.items.get(&v) {
             return self.item(role, ours).map(|(u, _)| u);
         }
