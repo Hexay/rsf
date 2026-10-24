@@ -152,7 +152,7 @@ fn create(world: &mut World, shortname: &str, amount: i32) -> Option<Item> {
 
 /// `Item.MoveToContainer(container)` for a loose item: onto a stack of the same item with room,
 /// else the first free slot; dropped (removed) when neither.
-fn move_to(world: &World, c: &mut ItemContainer, mut item: Item) {
+pub(crate) fn move_to(world: &World, c: &mut ItemContainer, mut item: Item) {
     let max = c.max_stackable(&item);
     for s in c
         .items

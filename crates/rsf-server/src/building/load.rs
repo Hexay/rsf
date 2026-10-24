@@ -226,6 +226,9 @@ pub fn defs(src: &BuildingSource, items: &ItemDefinitions) -> BuildingDefs {
             base_health: f32_of(g, "baseHealth"),
             base_cost: cost(g.get("baseCost"), "itemDef", items),
             always_unlock: bool_of(g, "alwaysUnlock"),
+            damage_protection: g["damageProtecton"]
+                .as_str()
+                .map(|p| crate::truth::fields::ref_name(p).to_owned()),
         })
         .collect();
     BuildingDefs {

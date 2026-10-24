@@ -45,10 +45,16 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     super::world_item::save_world_item(world, e, &mut msg);
     crate::stability::save(world, e, &mut msg);
     crate::building::save(world, e, &mut msg);
+    crate::combat::corpse::save(world, e, &mut msg);
     crate::privilege::save(world, e, info, &mut msg);
     if let Some(p) = world.get::<Player>(e) {
         save_base_combat(p, &mut msg);
         save_base_player(p, world.get::<PlayerInventory>(e), info, &mut msg);
+        if let Some(bp) = msg.base_player.as_mut()
+            && bp.metabolism.is_some()
+        {
+            bp.metabolism = Some(Box::new(crate::combat::metabolism::save(world, e)));
+        }
     }
     Some(msg)
 }
@@ -159,15 +165,24 @@ fn save_base_player(
     msg.base_player = Some(Box::new(bp));
 }
 
-/// port: BasePlayer.UpdateModelState — alive and visible: the sleeping bit follows the flag
-/// (mounted, ragdoll, relaxed, crawling and loading are always off in M1).
+/// port: BasePlayer.UpdateModelState — alive and visible: the sleeping and crawling bits follow
+/// the flags (mounted, ragdoll, relaxed and loading are always off).
 fn update_model_state(p: &Player) -> ModelState {
     let mut ms = p.model_state.clone();
-    if p.has(flags::SLEEPING) {
-        ms.flags |= model_flags::SLEEPING;
-    } else {
-        ms.flags &= !model_flags::SLEEPING;
+    if p.lifestate == super::player::life::DEAD {
+        return ms;
     }
+    let set = |ms: &mut ModelState, bit: i32, on: bool| {
+        if on {
+            ms.flags |= bit;
+        } else {
+            ms.flags &= !bit;
+        }
+    };
+    set(&mut ms, model_flags::SLEEPING, p.has(flags::SLEEPING));
+    let crawling = p.has(crate::combat::wounded::WOUNDED)
+        && !p.has(crate::combat::wounded::INCAPACITATED);
+    set(&mut ms, model_flags::CRAWLING, crawling);
     ms
 }
 

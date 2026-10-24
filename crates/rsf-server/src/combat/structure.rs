@@ -1,0 +1,105 @@
+//! Damage to the non-player combat entities: `BuildingBlock.Hurt` (a block takes damage through
+//! its grade's `damageProtecton`), the base `ScaleDamage` (`baseProtection`), and
+//! `DecayEntity.OnDied`'s debris. Destroying a block (`Kill(Gib)`) re-checks stability and the
+//! building split through the `Links` / `Decay` removal hooks.
+
+use bevy_ecs::prelude::*;
+
+use super::hit::HitInfo;
+use super::hurt::{Outcome, base_hurt, combat_fields, die};
+use super::state::is_dead;
+use crate::building::defs::BuildingDefs;
+use crate::building::geom::{euler, euler_angles, mul};
+use crate::building::{Block, Placed};
+use crate::entity::bounds::rotation_of;
+use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::player::Player;
+use crate::entity::{Networkable, Transform};
+use crate::truth::{Prefabs, Protections};
+
+/// port: BuildingBlock.Hurt → BaseCombatEntity.Hurt for any non-player combat entity. Under
+/// `server.pve` a player hitting a block takes the damage instead. No wallpaper or tutorials.
+pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
+    if is_dead(world, e) {
+        return Outcome::Alive;
+    }
+    let pve = world.resource::<crate::config::ServerConfig>().decay.pve;
+    if world.get::<Block>(e).is_some()
+        && pve
+        && let Some(p) = info.initiator.filter(|&p| world.get::<Player>(p).is_some())
+    {
+        let at = info.hit_position_world;
+        let total = info.damage_types.total();
+        let mut hit = HitInfo::new_damage(None, p, super::damage::GENERIC, total, at, at);
+        hit.point_start = rsf_physics::Vec3::ZERO;
+        super::player::hurt(world, p, &mut hit);
+        return Outcome::Alive;
+    }
+    if base_hurt(world, e, info, |w, i| scale_damage(w, e, i)) && die(world, e) {
+        Outcome::Died
+    } else {
+        Outcome::Alive
+    }
+}
+
+/// `baseProtection`: a block's grade's `damageProtecton` (BuildingBlock.UpdateGrade), else the
+/// prefab's.
+fn base_protection(world: &World, e: Entity) -> Option<String> {
+    if let (Some(b), Some(p)) = (world.get::<Block>(e), world.get::<Placed>(e)) {
+        let g = p.construction.grade(b.grade, b.skin)?;
+        let defs = world.resource::<BuildingDefs>();
+        return defs.grade_asset(&g.asset)?.damage_protection.clone();
+    }
+    combat_fields(world, e)?.base_protection
+}
+
+/// port: BaseCombatEntity.ScaleDamage
+pub fn scale_damage(world: &mut World, e: Entity, info: &mut HitInfo) {
+    if !info.use_protection {
+        return;
+    }
+    let Some(name) = base_protection(world, e) else {
+        return;
+    };
+    if let Some(p) = world.resource::<Protections>().get(&name).copied() {
+        super::protection::scale(&p.0, info);
+    }
+}
+
+/// port: DecayEntity.OnDied's `SpawnDebris(zero, Euler(debrisRotationOffset), false)` — skipped
+/// when a debris entity already sits within 0.1 m; the debris removes itself after
+/// `server.debrisdespawn` (DebrisEntity.ResetRemovalTime).
+pub fn spawn_debris(world: &mut World, e: Entity) {
+    let Some(f) = combat_fields(world, e) else {
+        return;
+    };
+    let (Some(path), Some(tf)) = (f.debris_prefab, world.get::<Transform>(e).copied()) else {
+        return;
+    };
+    let Some(prefab) = world.resource::<Prefabs>().id_of(&path) else {
+        return;
+    };
+    let at: rsf_physics::Vec3 = tf.position.into();
+    let near = world
+        .query::<(&Networkable, &Transform)>()
+        .iter(world)
+        .any(|(n, t)| {
+            let p: rsf_physics::Vec3 = t.position.into();
+            n.prefab_id == prefab && (p - at).length() <= 0.1
+        });
+    if near {
+        return;
+    }
+    let [x, y, z] = f.debris_rotation_offset;
+    let rot = mul(rotation_of(world, e), euler(rsf_physics::v3(x, y, z)));
+    let r = euler_angles(rot);
+    let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
+    let rotation = crate::math::Vec3::new(r.x, r.y, r.z);
+    let Some(d) = crate::entity::spawn::create_prefab(world, prefab, tf.position, rotation, one)
+    else {
+        return;
+    };
+    crate::lifecycle::server_init(world, d);
+    crate::entity::network::send_network_update_immediate(world, d);
+    schedule(world, d, Invoke::Kill, super::convars::DEBRIS_DESPAWN);
+}

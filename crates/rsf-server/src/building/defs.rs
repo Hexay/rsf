@@ -57,6 +57,8 @@ pub struct GradeAsset {
     pub base_health: f32,
     pub base_cost: Vec<Cost>,
     pub always_unlock: bool,
+    /// `damageProtecton`: the ProtectionProperties a block of this grade takes damage through.
+    pub damage_protection: Option<String>,
 }
 
 /// A `ConstructionGrade` component of one construction.

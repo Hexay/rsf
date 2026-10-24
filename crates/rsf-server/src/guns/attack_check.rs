@@ -6,7 +6,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
 
 use super::fired::{FORGIVENESS, FiredProjectile};
-use super::hitbox::bone_area;
+use crate::combat::skeleton::{area, skeleton_lookup};
 use super::math::{GRAVITY, angle, normalize, simulate, trajectory_distance};
 use super::update::{DESYNC, frame_slack, lifetime};
 use super::verify::{log, short_name};
@@ -90,7 +90,7 @@ pub fn validate(
         fail(&mut valid, "Entity out of network range".into());
     }
     if let Some((t, _)) = hit_player
-        && bone_area(world, t, info.hit_bone).is_none()
+        && skeleton_lookup(world, t, info.hit_bone) == area::NONE
     {
         fail(
             &mut valid,

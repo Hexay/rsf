@@ -5,8 +5,10 @@
 //!
 //! ```text
 //! placebake --bundles <install>/Bundles --building out/truth/<build>/building.json --out FILE
+//!     [--combat-out FILE]
 //! ```
 
+mod combat;
 mod json;
 mod walk;
 
@@ -67,7 +69,9 @@ fn run() -> Result<(), String> {
         res: &res,
         cat: &cat,
     };
+    let combat_out = flag(&args, "--combat-out").ok().map(PathBuf::from);
     let mut prefabs = Vec::new();
+    let mut combat_prefabs = Vec::new();
     let mut missing = Vec::new();
     let mut failed = Vec::new();
     for c in truth["constructions"].as_array().into_iter().flatten() {
@@ -81,17 +85,25 @@ fn run() -> Result<(), String> {
             continue;
         };
         match walk(&res, root) {
-            Ok(nodes) => prefabs.push(prefab(&cx, &path, id, &nodes)),
+            Ok(nodes) => {
+                if combat_out.is_some() {
+                    combat_prefabs.extend(combat::prefab(&res, &path, id, &nodes));
+                }
+                prefabs.push(prefab(&cx, &path, id, &nodes));
+            }
             // RectTransform-rooted UI prefabs (signs, frames) do not decode as a Transform.
             Err(e) => failed.push(format!("{path}: {e}")),
         }
     }
     let doc = json!({ "bundles": bundles.display().to_string(), "prefabs": prefabs });
-    if let Some(dir) = out.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    write(&out, &doc)?;
+    if let Some(path) = &combat_out {
+        let (skeletons, armor, damage) = combat::assets(&res);
+        let doc = json!({ "bundles": bundles.display().to_string(), "skeletons": skeletons,
+                          "armor": armor, "damageProperties": damage, "prefabs": combat_prefabs });
+        write(path, &doc)?;
+        println!("placebake: {} combat prefabs -> {}", combat_prefabs.len(), path.display());
     }
-    let body = serde_json::to_string_pretty(&doc).map_err(|e| e.to_string())?;
-    std::fs::write(&out, body).map_err(|e| format!("{}: {e}", out.display()))?;
     println!(
         "placebake: {} prefabs, {} not in the bundles {:?}, {} unreadable {:?} -> {}",
         prefabs.len(),
@@ -102,6 +114,14 @@ fn run() -> Result<(), String> {
         out.display()
     );
     Ok(())
+}
+
+fn write(out: &std::path::Path, doc: &Json) -> Result<(), String> {
+    if let Some(dir) = out.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    }
+    let body = serde_json::to_string_pretty(doc).map_err(|e| e.to_string())?;
+    std::fs::write(out, body).map_err(|e| format!("{}: {e}", out.display()))
 }
 
 fn pose(p: &Pose) -> Json {

@@ -234,13 +234,12 @@ fn heal(
 }
 
 /// port: BaseCombatEntity.Hurt(float, DamageType.Decay) through the shared hurt path; a death
-/// drops a storage's items and gibs it (`OnDied` → `OnKilled`).
+/// runs `OnDied` (a storage's items, the debris, `Kill(Gib)`).
 fn hurt(world: &mut World, e: Entity, amount: f32) {
     let at: Vec3 = crate::entity::bounds::position(world, e).unwrap_or(v3(0.0, 0.0, 0.0));
     let decay = crate::truth::fields::damage_type("Decay").unwrap_or(19);
     let mut info = crate::combat::hit::HitInfo::new_damage(None, e, decay, amount, at, Vec3::ZERO);
-    if crate::combat::hurt::hurt(world, e, &mut info) == crate::combat::hurt::Outcome::Died {
-        crate::loot::on_died(world, e, None);
-        crate::entity::kill::kill_mode(world, e, rsf_net::DestroyMode::GIB);
+    if crate::combat::structure::hurt(world, e, &mut info) == crate::combat::hurt::Outcome::Died {
+        crate::melee::on_died(world, e, &info);
     }
 }

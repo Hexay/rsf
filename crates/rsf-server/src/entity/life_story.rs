@@ -10,11 +10,16 @@ use crate::net::Outbox;
 /// `currentTimeCategory` bit for the wilderness (BasePlayer.UpdateTimeCategory).
 const WILDERNESS: i32 = 1;
 
-/// `PlayerLifeStory`, as far as M1 tracks it.
+/// `PlayerLifeStory`, as far as the server tracks it (the death-screen fields: combat::death).
 #[derive(Debug, Clone, Default)]
 pub struct LifeStory {
     /// The category last sent with UpdateRichPresenceState; `None` = `!hasSentPresenceState`.
     pub sent_category: Option<i32>,
+    /// `timeBorn`, sim seconds (the sim has no wall clock for `Epoch.Current`).
+    pub born: f32,
+    pub total_damage_taken: f32,
+    pub total_healing: f32,
+    pub killed_players: i32,
 }
 
 /// port: BasePlayer.UpdateTimeCategory — vanilla re-evaluates every 7-14 s of life

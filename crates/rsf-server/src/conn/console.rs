@@ -32,6 +32,10 @@ pub fn on_client_command(world: &mut World, conn: ConnId, data: &[u8]) {
             teleportpos(world, player, args);
             None
         }
+        ("global", "respawn") => {
+            crate::combat::respawn::console_respawn(world, player);
+            None
+        }
         ("inventory", "endloot") => {
             end_loot(world, player);
             None

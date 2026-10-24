@@ -11,7 +11,6 @@ pub mod broadcast;
 pub mod eye;
 pub mod fire;
 pub mod fired;
-pub mod hitbox;
 pub mod load;
 pub mod los;
 pub mod magazine;

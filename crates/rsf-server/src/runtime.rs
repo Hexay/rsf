@@ -65,6 +65,7 @@ impl RunningServer {
         let spawns = std::fs::read_to_string(cfg.truth.join("spawns.json"))
             .map_err(|e| format!("{}: {e}", cfg.truth.join("spawns.json").display()))?;
         let (building, blocks) = crate::building::load::from_config(&cfg, &truth)?;
+        let combat = crate::combat::data::from_config(&cfg, &truth.pool)?;
         let content = Content {
             building,
             truth,
@@ -117,6 +118,7 @@ impl RunningServer {
             .blocking_recv()
             .map_err(|_| "net thread died before binding")??;
         let mut sim = Sim::new(cfg, map, auth, content);
+        sim.world_mut().insert_resource(combat);
         let sim = thread::Builder::new()
             .name("rsf-sim".into())
             .spawn(move || sim_loop(&mut sim, &input_rx, &cmd_tx))?;

@@ -1,0 +1,224 @@
+//! A player's death: `BasePlayer.OnDied` (corpse, stripped inventory, the death log and life
+//! story, `SendRespawnOptions` + `SendDeathInformation`) and `PlayerBelt.DropActive`.
+
+use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::{PlayerLifeStory, PlayerLifeStoryDeathInfo};
+
+use super::hit::HitInfo;
+use super::state::{DeathBlow, state};
+use super::{damage, wounded};
+use crate::entity::bounds::{eyes_position, position};
+use crate::entity::inventory::PlayerInventory;
+use crate::entity::player::Player;
+use crate::entity::{Networkable, held_parent, network, rpc, world_item};
+use crate::item::moves::BELT;
+use crate::sim::{SimRng, SimTime};
+use crate::truth::{Prefabs, StringPool};
+
+/// port: PlayerBelt.DropActive — the active item dropped at the eyes (no physics: the velocity's
+/// two `Random.Range` draws are made and unused), `svActiveItemID` cleared. No shields or
+/// boomerangs.
+pub fn drop_active(world: &mut World, e: Entity) {
+    let _ = {
+        let mut rng = world.resource_mut::<SimRng>();
+        (rng.range(-2.0, 2.0), rng.range(-2.0, 2.0))
+    };
+    let Some(uid) = world
+        .get::<PlayerInventory>(e)
+        .and_then(|i| i.active().map(|item| item.uid))
+    else {
+        return;
+    };
+    let item = world
+        .get_mut::<PlayerInventory>(e)
+        .and_then(|mut inv| inv.containers.0[BELT].remove(uid));
+    let Some(mut item) = item else { return };
+    held_parent::on_left_player(world, &mut item);
+    world_item::drop(world, item, eyes_position(world, e).into());
+    if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
+        inv.active_item = 0;
+    }
+    world.entity_mut(e).insert(crate::entity::NetworkDirty);
+}
+
+fn now(world: &World) -> f32 {
+    world.resource::<SimTime>().seconds()
+}
+
+fn short_prefab_name(world: &World, prefab: u32) -> String {
+    let path = world
+        .resource::<Prefabs>()
+        .get(prefab)
+        .map(|p| p.path.to_ascii_lowercase())
+        .unwrap_or_default();
+    let file = path.rsplit('/').next().unwrap_or_default();
+    file.strip_suffix(".prefab").unwrap_or(file).to_owned()
+}
+
+/// port: BasePlayer.LifeStoryLogDeath — `deathInfo` from the death blow (attacker, its distance,
+/// the weapon's short prefab name, the bone), else the last attacker within 60 s.
+fn death_info(
+    world: &World,
+    e: Entity,
+    blow: Option<DeathBlow>,
+    last: usize,
+) -> PlayerLifeStoryDeathInfo {
+    let mut d = PlayerLifeStoryDeathInfo {
+        last_damage_type: last as i32,
+        ..Default::default()
+    };
+    let attacker = |d: &mut PlayerLifeStoryDeathInfo, a: Entity| {
+        if let Some(p) = world.get::<Player>(a) {
+            d.attacker_name = Some(p.name.clone());
+            d.attacker_steam_id = p.userid;
+        }
+    };
+    match blow {
+        Some(b) => {
+            if let Some(a) = b.initiator.filter(|a| world.get_entity(*a).is_ok()) {
+                attacker(&mut d, a);
+                if let (Some(p), Some(q)) = (position(world, e), position(world, a)) {
+                    d.attacker_distance = (p - q).length();
+                }
+            }
+            if let Some(w) = b.weapon_prefab {
+                d.inflictor_name = Some(short_prefab_name(world, w));
+            }
+            let bone = world.resource::<StringPool>().name(b.hit_bone).to_owned();
+            d.hit_bone = Some(if b.hit_bone != 0 { bone } else { String::new() });
+        }
+        None => {
+            if super::hurt::seconds_since_attacked(world, e) <= 60.0
+                && let (Some(a), _) = super::hurt::last_hit(world, e)
+            {
+                attacker(&mut d, a);
+            }
+        }
+    }
+    d
+}
+
+/// port: BasePlayer.OnDied — no mounts, triggers, teams, game modes, backpacks (TODO
+/// `DropBackpackOnDeath`), crafting queue cancel or spectating: the corpse takes the inventory,
+/// the rest is stripped, the console line, the death snapshot, the life story's end, then
+/// `SendRespawnOptions` and `SendDeathInformation` (`OnDied`).
+pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
+    let flags_on_death = world.get::<Player>(e).map_or(0, |p| p.flags);
+    crate::entity::player::end_sleeping(world, e);
+    crate::loot::panel::clear(world, e);
+    crate::entity::colliders::remove_colliders(world, e);
+    let was_wounded = flags_on_death & wounded::WOUNDED != 0;
+    wounded::stop_wounded(world, e);
+    super::corpse::create(world, e, flags_on_death);
+    strip(world, e);
+    let (_, last_damage) = super::hurt::last_hit(world, e);
+    let cached = state(world, e).cached_non_suicide_hit.take();
+    let blow = if was_wounded && last_damage == damage::SUICIDE && cached.is_some() {
+        cached
+    } else {
+        DeathBlow::from(world, info)
+    };
+    let killer = info
+        .and_then(|i| i.initiator)
+        .filter(|&a| a != e && world.get::<Player>(a).is_some());
+    // BasePlayer.LifeStoryKill on the killer.
+    if let Some(k) = killer
+        && let Some(mut p) = world.get_mut::<Player>(k)
+        && let Some(s) = p.life_story.as_mut()
+    {
+        s.killed_players += 1;
+    }
+    let line = death_line(world, e, info, last_damage);
+    rpc::raw_command(world, e, &format!("echo {line}"));
+    network::send_network_update_immediate(world, e);
+    let d = death_info(world, e, blow, last_damage);
+    life_story_end(world, e, d);
+    crate::entity::loading::send_respawn_options(world, e);
+    send_death_information(world, e);
+}
+
+/// port: PlayerInventory.Strip — what the corpse did not take is removed (held entities
+/// killed, `ItemModEntity.OnRemove`).
+fn strip(world: &mut World, e: Entity) {
+    let Some(mut inv) = world.get_mut::<PlayerInventory>(e) else {
+        return;
+    };
+    let mut held = Vec::new();
+    for c in &mut inv.containers.0 {
+        held.extend(c.items.drain(..).map(|i| i.held_entity).filter(|&h| h != 0));
+        c.dirty = true;
+    }
+    inv.active_item = 0;
+    for h in held {
+        if let Some(&he) = world
+            .resource::<crate::entity::NetIndex>()
+            .0
+            .get(&crate::entity::NetId(h))
+        {
+            crate::entity::kill::kill(world, he);
+        }
+    }
+}
+
+/// The "You died: …" line `ConsoleMessage` sends (`echo` + the text, unquoted by BuildCommand).
+fn death_line(world: &World, e: Entity, info: Option<&HitInfo>, last: usize) -> String {
+    let name = |t: usize| crate::truth::fields::damage_type_name(t).to_owned();
+    match info {
+        None => format!("You died: {}", name(last)),
+        Some(i) => match i.initiator.filter(|a| world.get_entity(*a).is_ok()) {
+            Some(a) if a == e => format!("You died: killed by {}", name(last)),
+            Some(a) => match world.get::<Player>(a) {
+                Some(p) => format!("You died: killed by {} ({})", p.name, p.userid),
+                None => format!("You died: killed by {}", categorize(world, a)),
+            },
+            None if last == damage::FALL => "You died: killed by fall".to_owned(),
+            None => format!("You died: {}", name(i.damage_types.majority())),
+        },
+    }
+}
+
+fn categorize(world: &World, e: Entity) -> String {
+    let n = world.get::<Networkable>(e).map_or(0, |n| n.prefab_id);
+    short_prefab_name(world, n)
+}
+
+/// port: BasePlayer.LifeStoryEnd — the ended life kept as `previousLifeStory` for the respawn
+/// screen; `lifeStory` cleared. `secondsAlive` is now − born (LifeStoryUpdate adds every frame).
+fn life_story_end(world: &mut World, e: Entity, death: PlayerLifeStoryDeathInfo) {
+    let t = now(world);
+    let Some(story) = world
+        .get_mut::<Player>(e)
+        .and_then(|mut p| p.life_story.take())
+    else {
+        return;
+    };
+    let life = PlayerLifeStory {
+        seconds_alive: t - story.born,
+        time_born: story.born as u32,
+        time_died: t as u32,
+        total_damage_taken: story.total_damage_taken,
+        total_healing: story.total_healing,
+        killed_players: story.killed_players,
+        death_info: Some(Box::new(death)),
+        ..Default::default()
+    };
+    state(world, e).previous_life = Some(life);
+}
+
+/// port: BasePlayer.SendDeathInformation — RPC `OnDied` to the player.
+fn send_death_information(world: &mut World, e: Entity) {
+    let (Some(conn), Some(id)) = (
+        world.get::<Player>(e).and_then(|p| p.owner),
+        world.get::<Networkable>(e).map(|n| n.id),
+    ) else {
+        return;
+    };
+    let name = world.resource::<StringPool>().get("OnDied");
+    rpc::client_rpc(
+        &mut world.resource_mut::<crate::net::Outbox>(),
+        conn,
+        id,
+        name,
+        Vec::new(),
+    );
+}
