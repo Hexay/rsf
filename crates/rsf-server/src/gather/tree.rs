@@ -4,7 +4,7 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
 
-use super::invoke::{Invoke, schedule};
+use crate::entity::invoke::{Invoke, schedule};
 use super::resource::{Resource, base_on_attacked};
 use super::tree_marker::{
     cleanup_marker, did_hit_marker, marker_entity, marker_pose, spawn_marker,

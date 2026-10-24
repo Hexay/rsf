@@ -25,14 +25,14 @@ const WOOD: i32 = -151_838_493;
 const STONES: i32 = -2_099_697_608;
 const CLOTH: i32 = -858_312_878;
 
-struct Player {
-    h: Harness,
-    s: rsf_net::TickStream,
-    pos: Vec3,
+pub(super) struct Player {
+    pub(super) h: Harness,
+    pub(super) s: rsf_net::TickStream,
+    pub(super) pos: Vec3,
 }
 
 /// Joined, awake, holding the rock past its deploy cooldown.
-fn player() -> Player {
+pub(super) fn player() -> Player {
     let mut h = Harness::new();
     h.join(1, 7);
     let pos = {
@@ -47,7 +47,7 @@ fn player() -> Player {
 }
 
 impl Player {
-    fn spawn(&mut self, prefab: u32, offset: Vec3) -> u64 {
+    pub(super) fn spawn(&mut self, prefab: u32, offset: Vec3) -> u64 {
         let p = Vec3::new(
             self.pos.x + offset.x,
             self.pos.y + offset.y,
@@ -110,7 +110,7 @@ impl Player {
 }
 
 /// `note.inv` toasts: (itemid, amount).
-fn notes(out: &[NetCommand]) -> Vec<(i32, i32)> {
+pub(super) fn notes(out: &[NetCommand]) -> Vec<(i32, i32)> {
     packets(out, 1)
         .into_iter()
         .filter_map(|p| match p {
@@ -193,7 +193,7 @@ fn dispenser_amounts_match_vanilla_formula() {
     for hit in 1..=37 {
         let before = d.fraction_remaining;
         let (id, n) = d
-            .give_resources(&mut rng, 10.0, 0.5, health, 750.0)
+            .give_resources(&mut rng, None, 10.0, 0.5, health, 750.0)
             .unwrap();
         assert_eq!((id, n), (WOOD, 5), "hit {hit}");
         wood += n;
@@ -202,10 +202,21 @@ fn dispenser_amounts_match_vanilla_formula() {
     assert_eq!((wood, d.contained[0].amount), (185, 5.0));
     // Hit 38 meets the floor: 5 left, f 5 + waste 5 scaled to fit: 2 given, 1 left.
     assert_eq!(
-        d.give_resources(&mut rng, 10.0, 0.5, health, 750.0),
+        d.give_resources(&mut rng, None, 10.0, 0.5, health, 750.0),
         Some((WOOD, 2))
     );
     assert_eq!(d.contained[0].amount, 1.0);
+    // Hit 39: f 1 + waste 1 scaled to 0.5 → the coin; pinned by the recording's gives.
+    let mut lost = d.clone();
+    assert_eq!(
+        lost.give_resources(&mut rng, Some(&[(WOOD, 188)]), 10.0, 0.5, health, 750.0),
+        None
+    );
+    assert_eq!(
+        d.clone().give_resources(&mut rng, Some(&[(WOOD, 1), (WOOD, 188)]), 10.0, 0.5, health, 750.0),
+        Some((WOOD, 1))
+    );
+    assert_eq!(lost.fraction_remaining, 0.0);
     // The finish bonus for the rock (destroy 0.5 < 1.0): ceil(375 × 0.5).
     assert_eq!(d.finish_bonus(0.5), [(WOOD, 188)]);
     let ore = truth
@@ -219,7 +230,7 @@ fn dispenser_amounts_match_vanilla_formula() {
     let mut o = Dispenser::new(&ore, &truth.items).unwrap();
     // 750 × 5/500 = 7.5: Mathf.Round is banker's → 8.
     assert_eq!(
-        o.give_resources(&mut rng, 5.0, 0.5, 500.0, 500.0),
+        o.give_resources(&mut rng, None, 5.0, 0.5, 500.0, 500.0),
         Some((STONES, 8))
     );
 }

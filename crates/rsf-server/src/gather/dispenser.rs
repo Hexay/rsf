@@ -82,10 +82,13 @@ impl Dispenser {
     }
 
     /// port: ResourceDispenser.GiveResources — a random start index, the first item with
-    /// something left; `(itemid, amount to give)` or `None` when nothing is given.
+    /// something left; `(itemid, amount to give)` or `None` when nothing is given. `pinned`:
+    /// the recording's gives for this hit, which decide the `f < 1` coin (`pins::pinned_win`).
+    #[allow(clippy::too_many_arguments)]
     pub fn give_resources(
         &mut self,
         rng: &mut SimRng,
+        pinned: Option<&[(i32, i32)]>,
         gather_damage: f32,
         destroy_fraction: f32,
         health: f32,
@@ -111,9 +114,11 @@ impl Dispenser {
         }
         let pick = pick?;
         let starting = self.starting_item_counts;
+        let coin = super::pins::pinned_win(pinned, self.contained[pick].itemid, 1);
         let given = give_from_item(
             &mut self.contained[pick],
             rng,
+            coin,
             starting,
             gather_damage,
             destroy_fraction,
@@ -146,11 +151,13 @@ impl Dispenser {
 }
 
 /// port: ResourceDispenser.GiveResourceFromItem — the amount given (before modifier bonuses and
-/// the softcore gather rate, neither of which applies here), or `None`.
+/// the softcore gather rate, neither of which applies here), or `None`. `coin`: the pinned
+/// outcome of the `f < 1` roll.
 #[allow(clippy::too_many_arguments)]
 fn give_from_item(
     item: &mut ItemAmount,
     rng: &mut SimRng,
+    coin: Option<bool>,
     starting_item_counts: f32,
     gather_damage: f32,
     destroy_fraction: f32,
@@ -174,7 +181,8 @@ fn give_from_item(
     item.amount = narrow(f64::from(item.amount) - f64::from(f.floor()));
     item.amount = narrow(f64::from(item.amount) - f64::from(waste.floor()));
     if f < 1.0 {
-        f = if rng.range(0.0, 1.0) <= f { 1.0 } else { 0.0 };
+        let win = coin.unwrap_or_else(|| rng.range(0.0, 1.0) <= f);
+        f = if win { 1.0 } else { 0.0 };
         item.amount = 0.0;
     }
     if item.amount < 0.0 {

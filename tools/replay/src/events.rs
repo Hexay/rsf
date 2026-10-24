@@ -1,7 +1,8 @@
 //! A session's server→client traffic as comparable events: RPCs (minus per-frame noise),
-//! note.inv toasts, effects, entity spawns/updates/destroys, each with the entity it concerns.
+//! note.inv toasts, effects, entity spawns/updates/destroys (with the prefab when its spawn was
+//! seen), each with the entity it concerns.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use capdiff::names::Names;
 use capdiff::session::Session;
@@ -51,6 +52,7 @@ fn held_of(inv: &PlayerInventory, held: &mut HashSet<u64>) {
 pub fn collect(s: &Session, names: &Names) -> Events {
     let own = s.own_id;
     let mut seen = HashSet::new();
+    let mut prefab_of: HashMap<u64, String> = HashMap::new();
     let mut held = HashSet::new();
     let mut events = Vec::new();
     let mut own_pos = [0.0f32; 3];
@@ -73,9 +75,11 @@ pub fn collect(s: &Session, names: &Names) -> Events {
                 if seen.insert(id) {
                     let d = ((pos[0] - own_pos[0]).powi(2) + (pos[1] - own_pos[1]).powi(2) + (pos[2] - own_pos[2]).powi(2)).sqrt();
                     let parented = e.entity.parent.is_some();
+                    let prefab = short(&names.get(n.prefab_id)).to_owned();
+                    prefab_of.insert(id, prefab.clone());
                     events.push(Event {
                         t: p.t,
-                        kind: format!("spawn {}", short(&names.get(n.prefab_id))),
+                        kind: format!("spawn {prefab}"),
                         entity: id,
                         dist: if parented { 0.0 } else { d },
                     });
@@ -85,7 +89,8 @@ pub fn collect(s: &Session, names: &Names) -> Events {
             }
             Some(Packet::EntityDestroy(d)) => {
                 seen.remove(&d.id);
-                ev("destroy".into(), d.id);
+                let kind = prefab_of.get(&d.id).map_or("destroy".into(), |p| format!("destroy {p}"));
+                ev(kind, d.id);
             }
             Some(Packet::RpcMessage(r)) => {
                 let name = names.get(r.name_id);

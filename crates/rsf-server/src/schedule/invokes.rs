@@ -1,0 +1,29 @@
+//! Runs the due `entity::invoke` calls (Inbound schedule).
+
+use bevy_ecs::prelude::*;
+
+use crate::entity::invoke::{Invoke, schedule, take_due};
+use crate::entity::{kill, torch, world_item};
+use crate::gather::{ore, stage, tree};
+use crate::sim::SimTime;
+
+pub fn run_invokes(world: &mut World) {
+    for (_, at, e, kind) in take_due(world) {
+        if world.get_entity(e).is_err() {
+            continue;
+        }
+        match kind {
+            Invoke::Kill => kill::kill(world, e),
+            Invoke::StopBonusGame => tree::stop_bonus_game(world, e),
+            Invoke::RespawnBonus => ore::respawn_bonus(world, e),
+            Invoke::UpdateNetworkStage => stage::update_network_stage(world, e),
+            Invoke::SendItemUpdate => world_item::send_item_update(world, e),
+            Invoke::UseFuel => {
+                torch::use_fuel(world, e);
+                // InvokeRepeating keeps its own period, not the frame it ran on.
+                let next = at + 1.0 - world.resource::<SimTime>().seconds();
+                schedule(world, e, kind, next);
+            }
+        }
+    }
+}

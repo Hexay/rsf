@@ -4,6 +4,7 @@
 
 pub mod blueprints;
 pub mod components;
+pub mod consume;
 pub mod fields;
 pub mod items;
 pub mod loot;

@@ -7,7 +7,7 @@ namespace Rsf.Truth
     /// <summary>
     /// components.json: the gameplay components an entity prefab carries besides its BaseEntity —
     /// ResourceDispenser (gather contents), Spawnable (spawn population membership) and the
-    /// DecorComponent PrefabAttributes (spawn-time scale/rotation/offset).
+    /// DecorComponent PrefabAttributes (spawn-time scale/rotation/offset), RandomItemDispenser.
     /// </summary>
     internal static class ComponentDump
     {
@@ -32,6 +32,7 @@ namespace Rsf.Truth
                 Attributes<DecorComponent>(ser, e.Value, comps);
                 Attributes<TreeMarkerData>(ser, e.Value, comps);
                 Attributes<StagedDestructionEntityInfo>(ser, e.Value, comps);
+                Attributes<RandomItemDispenser>(ser, e.Value, comps);
                 var ent = go.GetComponent<BaseEntity>();
                 // OreResourceEntity's hotspot test reads the bonus prefab's SphereCollider radius.
                 if (ent is OreHotSpot)

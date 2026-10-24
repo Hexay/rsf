@@ -197,25 +197,25 @@ fn give_back(world: &mut World, player: Entity, uid: u64, from: usize) -> NetRes
 
 /// port: PlayerInventory.ItemCmd — args `ItemID, String command`, for "drop" an optional
 /// `Int32 amount` (and `Float` angle, unused without physics). Locked items refuse; drop
-/// splits a partial amount, then the `drop_item` gesture. TODO: the body→eyes line-of-sight
-/// check needs rsf-physics (W3); item mods' ServerCommand (none ported: such commands only flush).
-pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()> {
+/// splits a partial amount, then the `drop_item` gesture. Any other command comes back as
+/// `(item uid, command)`: the caller runs `Item.ServerCommand`, then `ServerUpdate`. TODO: the
+/// body→eyes line-of-sight check needs rsf-physics (W3).
+pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Option<(u64, String)>> {
     let mut r = NetReader::new(args);
     let uid = r.u64()?;
     let cmd = r.string()?;
     let Some(inv) = world.get::<PlayerInventory>(player) else {
-        return Ok(());
+        return Ok(None);
     };
     let Some((from, i)) = inv.containers.find(uid) else {
-        return Ok(());
+        return Ok(None);
     };
     let item = inv.containers.0[from].items[i].clone();
     if item.has_flag(item_flags::IS_LOCKED) || inv.containers.0[from].flags & IS_LOCKED != 0 {
-        return Ok(());
+        return Ok(None);
     }
     if cmd != "drop" {
-        server_update(world, player);
-        return Ok(());
+        return Ok(Some((uid, cmd)));
     }
     let amount = if r.remaining() >= 4 {
         r.i32()?
@@ -245,7 +245,7 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()>
     }
     super::rpc::signal_broadcast(world, player, super::rpc::SIGNAL_GESTURE, "drop_item", 0);
     server_update(world, player);
-    Ok(())
+    Ok(None)
 }
 
 /// port: PlayerInventory.SwapHotbar — admin/developer only; SwapHotbarWithMainRow not ported

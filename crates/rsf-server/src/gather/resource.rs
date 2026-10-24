@@ -4,6 +4,7 @@ use bevy_ecs::prelude::*;
 
 use super::dispenser::Dispenser;
 use super::give::{GiveReason, create, give_split};
+use super::pins::ActionGives;
 use super::{ore, tree};
 use crate::combat::damage;
 use crate::combat::hit::HitInfo;
@@ -156,8 +157,11 @@ fn do_gather(world: &mut World, e: Entity, info: &mut HitInfo) {
     let max = max_health(world, e);
     let before = d.fraction_remaining;
     let mut d = d;
+    let pinned = world
+        .get_resource::<ActionGives>()
+        .and_then(|g| g.pinned().map(<[_]>::to_vec));
     let given = world.resource_scope(|_, mut rng: Mut<SimRng>| {
-        d.give_resources(&mut rng, gather_damage, destroy_fraction, health, max)
+        d.give_resources(&mut rng, pinned.as_deref(), gather_damage, destroy_fraction, health, max)
     });
     let player = info.initiator;
     if let (Some(player), Some((itemid, n))) = (player, given)

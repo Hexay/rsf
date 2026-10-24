@@ -11,6 +11,8 @@ use crate::entity::rpc::{SIGNAL_GESTURE, rpc_to_group, signal_broadcast};
 use crate::entity::world_item::WorldItem;
 use crate::entity::{Networkable, kill};
 use crate::gather::give::{GiveReason, create, give_item};
+use crate::gather::pins;
+use crate::sim::SimRng;
 use crate::truth::{ItemDefinitions, Prefabs, StringPool};
 
 /// The RPC both share: `CollectibleEntity.Pickup` / `WorldItem.Pickup`.
@@ -38,11 +40,14 @@ fn is(world: &World, e: Entity, t: &str) -> bool {
 pub fn on_pickup(world: &mut World, player: Entity, target: Entity) -> bool {
     if is(world, target, "CollectibleEntity") {
         // port: CollectibleEntity.OnRpcMessage (Pickup) — guard MaxDistance(3).
+        let uid = world.get::<Networkable>(target).map_or(0, |n| n.id.0);
+        pins::begin_action(world, uid);
         if max_distance(world, target, player, 3.0) && can_interact(world, player) {
             collectible_pickup(world, player, target);
         } else {
             tracing::debug!(target: "rsf_server::validate", "Pickup: MaxDistance(3)/CanInteract failed");
         }
+        pins::end_action(world);
         return true;
     }
     if world.get::<WorldItem>(target).is_some() {
@@ -84,11 +89,41 @@ fn collectible_pickup(world: &mut World, player: Entity, e: Entity) {
         }
     }
     world.entity_mut(e).insert(Collected);
+    let p = position(world, e).unwrap_or_default();
     if let Some(fx) = &c.pickup_effect {
-        let p = position(world, e).unwrap_or_default();
         run_at(world, fx, p, rsf_physics::Vec3::UP, 0);
     }
+    distribute_items(world, player, e);
     kill::kill(world, e);
+}
+
+/// port: RandomItemDispenser.DistributeItems — each chance in order (`TryAward`: won when
+/// `Chance >= Random.Range(0, 1)`, or as pinned), stopping at the first win when `OnlyAwardOne`;
+/// no tutorial players, so `IgnoreInTutorial` never skips.
+fn distribute_items(world: &mut World, player: Entity, e: Entity) {
+    let Some(r) = world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .and_then(|p| p.components.random_items.clone())
+    else {
+        return;
+    };
+    for c in &r.chances {
+        let Some(id) = world.resource::<ItemDefinitions>().by_name(&c.item).map(|d| d.itemid) else {
+            continue;
+        };
+        let won = pins::action_win(world, id, c.amount)
+            .unwrap_or_else(|| c.chance >= world.resource_mut::<SimRng>().range(0.0, 1.0));
+        if !won {
+            continue;
+        }
+        if let Some(item) = create(world, id, c.amount) {
+            give_item(world, player, item, GiveReason::ResourceHarvested);
+        }
+        if r.only_award_one {
+            break;
+        }
+    }
 }
 
 /// port: WorldItem.Pickup — `PickupSound` to the group, the item given (PickedUp), the world

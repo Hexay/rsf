@@ -1,9 +1,16 @@
 //! Items in the world: `Item.Drop` → `DroppedItem` (`generic_world.prefab`).
 
 use bevy_ecs::prelude::*;
-use rsf_proto::generated::protobuf::{Entity as ProtoEntity, WorldItem as ProtoWorldItem};
+use rsf_proto::Message;
+use rsf_proto::generated::global::NetworkableId;
+use rsf_proto::generated::protobuf::{
+    Entity as ProtoEntity, UpdateItem, WorldItem as ProtoWorldItem,
+};
 
 use super::groups::switch_group;
+use super::rpc::rpc_to_group;
+use super::invoke::{Invoke, schedule};
+use crate::truth::StringPool;
 use super::visibility::{NetworkRange, VisibilityGrid};
 use super::{NetIds, NetIndex, Networkable, Transform};
 use crate::item::Item;
@@ -42,12 +49,35 @@ pub fn drop(world: &mut World, item: Item, pos: Vec3) -> Option<Entity> {
         .resource::<VisibilityGrid>()
         .group_id(pos, terrain, NetworkRange::Medium);
     switch_group(world, e, group);
+    // WorldItem.InitializeItem → OnItemDirty → DoItemNetworking.
+    schedule(world, e, Invoke::SendItemUpdate, 0.1);
     Some(e)
 }
 
+/// `Item.Save` of a world item: `worldEntity` is its WorldItem (`Item.SetWorldEntity`).
+fn saved(world: &World, e: Entity) -> Option<rsf_proto::generated::protobuf::Item> {
+    let mut item = save_item(&world.get::<WorldItem>(e)?.0);
+    item.world_entity = NetworkableId(world.get::<Networkable>(e)?.id.0);
+    Some(item)
+}
+
+/// port: WorldItem.SendItemUpdate — ClientRPC `UpdateItem` {item} to the network group.
+pub fn send_item_update(world: &mut World, e: Entity) {
+    let Some(item) = saved(world, e) else {
+        return;
+    };
+    let msg = UpdateItem {
+        item: Some(Box::new(item)),
+    };
+    let name = world.resource::<StringPool>().get("UpdateItem");
+    rpc_to_group(world, e, name, msg.to_bytes().unwrap_or_default());
+}
+
 /// port: WorldItem.Save — `worldItem.item`.
-pub fn save_world_item(w: &WorldItem, msg: &mut ProtoEntity) {
-    msg.world_item = Some(Box::new(ProtoWorldItem {
-        item: Some(Box::new(save_item(&w.0))),
-    }));
+pub fn save_world_item(world: &World, e: Entity, msg: &mut ProtoEntity) {
+    msg.world_item = saved(world, e).map(|item| {
+        Box::new(ProtoWorldItem {
+            item: Some(Box::new(item)),
+        })
+    });
 }

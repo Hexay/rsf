@@ -6,7 +6,8 @@ use bevy_ecs::prelude::*;
 use rsf_net::{Payload, RpcMessage};
 
 use crate::entity::groups::SubscriberIndex;
-use crate::entity::rpc_inventory::MOVE_ITEM;
+use crate::entity::inventory::server_update;
+use crate::entity::rpc_inventory::{self, ITEM_CMD, MOVE_ITEM};
 use crate::entity::rpc_server::{RpcError, note_once, on_entity_rpc, on_player_rpc};
 use crate::entity::{NetId, NetIndex};
 use crate::loot::{panel, pickup};
@@ -31,6 +32,15 @@ pub fn on_rpc_message(world: &mut World, conn: ConnId, data: &[u8]) -> Result<()
         {
             return Ok(());
         }
+        if msg.name_id == ITEM_CMD {
+            let cmd = rpc_inventory::item_cmd(world, player, &msg.args)
+                .map_err(|_| RpcError::InHandler("ItemCmd"))?;
+            if let Some((uid, cmd)) = cmd {
+                crate::item_mod::server_command(world, player, uid, &cmd);
+                server_update(world, player);
+            }
+            return Ok(());
+        }
         if on_player_rpc(world, player, &msg)? {
             return Ok(());
         }
@@ -51,6 +61,12 @@ fn on_gameplay_rpc(
     msg: &RpcMessage,
 ) -> Result<bool, RpcError> {
     match msg.name_id {
+        melee::IGNITE | melee::EXTINGUISH
+            if crate::entity::torch::is_toggleable(world, target) =>
+        {
+            melee::toggle_light(world, player, target, msg.name_id == melee::IGNITE);
+            Ok(true)
+        }
         melee::PLAYER_ATTACK if world.get::<crate::entity::held::Held>(target).is_some() => {
             melee::player_attack(world, player, target, &msg.args)
                 .map_err(|_| RpcError::InHandler("PlayerAttack"))?;

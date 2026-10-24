@@ -47,7 +47,7 @@ const IGNORED: &[(u32, &str)] = &[
         232_075_937,
         "RPC_RequestQualityUpdate (GrowableEntity quality)",
     ),
-    (3_010_584_743, "Ignite (campfire/torch)"),
+    (3_010_584_743, "Ignite (campfire; torches are melee::toggle_light)"),
 ];
 
 /// RPC ids already noted in the log.
@@ -94,8 +94,6 @@ pub fn on_player_rpc(world: &mut World, e: Entity, msg: &RpcMessage) -> Result<b
     match msg.name_id {
         rpc_inventory::MOVE_ITEM => rpc_inventory::move_item(world, e, &msg.args)
             .map_err(|_| RpcError::InHandler("MoveItem"))?,
-        rpc_inventory::ITEM_CMD => rpc_inventory::item_cmd(world, e, &msg.args)
-            .map_err(|_| RpcError::InHandler("ItemCmd"))?,
         rpc_inventory::SWAP_HOTBAR => rpc_inventory::swap_hotbar(world, e),
         ids::REQUEST_RESPAWN_INFORMATION => {
             if calls_per_second(world, e, msg.name_id, 1) {
