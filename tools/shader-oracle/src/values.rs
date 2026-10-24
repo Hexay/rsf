@@ -25,6 +25,28 @@ pub fn is_raw_color(name: &str) -> bool {
         .is_some_and(|l| l.iter().any(|n| n == name))
 }
 
+/// Reference-side property values forced by `--set NAME=v,...` (e.g. a factor that turns a
+/// feature our side cannot be compared on off).
+static FORCED: OnceLock<Vec<(String, f32)>> = OnceLock::new();
+
+pub fn set_forced(spec: &str) -> Result<(), String> {
+    let list = spec
+        .split(',')
+        .filter(|s| !s.is_empty())
+        .map(|kv| {
+            let (k, v) = kv.split_once('=').ok_or(format!("--set {kv}: want NAME=value"))?;
+            let v = v.parse().map_err(|_| format!("--set {kv}: bad number"))?;
+            Ok((k.to_string(), v))
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    let _ = FORCED.set(list);
+    Ok(())
+}
+
+fn forced(name: &str) -> Option<f32> {
+    FORCED.get()?.iter().find(|(n, _)| n == name).map(|(_, v)| *v)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
     Material,
@@ -80,6 +102,9 @@ pub fn global(name: &str, width: u32, height: u32) -> Option<Vec<[f32; 4]>> {
 
 /// Values of a material/shader property for a field of `kind`, or `None` if not a property.
 fn property(m: &Material<'_>, sh: &Shader, name: &str) -> Option<(Source, Vec<[f32; 4]>)> {
+    if let Some(f) = forced(name) {
+        return Some((Source::MaterialRaw, v(f, 0.0, 0.0, 0.0)));
+    }
     let p = sh.prop(name);
     if let Some([r, g, b, a]) = m.color(name) {
         let color = p.is_some_and(|p| p.kind == PropKind::Color);

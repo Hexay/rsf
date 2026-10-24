@@ -3,7 +3,10 @@
 
 use super::gpu::{Img, RustSurface, RustSurfaceUniform};
 use super::standard::srgb_to_linear;
-use super::surface::{Alpha, BackNormal, Channel, Surface, Tex, VertexApply, Workflow};
+use super::surface::{
+    Alpha, BackNormal, Channel, Detail, Family, Surface, TerrainLayer, TerrainSource, Tex,
+    VertexApply, Workflow,
+};
 use bevy::math::Vec4;
 
 mod flag {
@@ -38,6 +41,13 @@ mod flag {
     pub const BACK_FLIP: u32 = 1 << 2;
     pub const BACK_FLIP_Z: u32 = 1 << 3;
     pub const DETAIL_AFTER_LAYERS: u32 = 1 << 4;
+    /// The secondary detail's bits sit in `flags2` at the primary's values (DETAIL..=DETAIL_OCCLUSION).
+    pub const TERRAIN_LAYER: u32 = 1 << 13;
+    pub const TERRAIN_MASK_INVERT: u32 = 1 << 14;
+    pub const DETAIL_OCCLUSION_ALPHA: u32 = 1 << 15;
+    pub const DETAIL2_OCCLUSION_ALPHA: u32 = 1 << 16;
+    /// Terrain Blend `_UVSec` 1: both details' normals are in UV1's tangent frame.
+    pub const DETAIL_UV1_FRAME: u32 = 1 << 17;
 }
 
 fn linear([r, g, b, a]: [f32; 4]) -> Vec4 {
@@ -61,6 +71,46 @@ fn bits(pairs: &[(bool, u32)]) -> u32 {
         .iter()
         .filter(|(on, _)| *on)
         .fold(0, |acc, (_, b)| acc | b)
+}
+
+pub fn melds_terrain(u: &RustSurfaceUniform) -> bool {
+    u.flags2 & flag::TERRAIN_LAYER != 0
+}
+
+fn detail_bits(d: &Detail) -> u32 {
+    flag::DETAIL
+        | bits(&[
+            (d.albedo.is_some(), flag::DETAIL_ALBEDO),
+            (d.normal.is_some(), flag::DETAIL_NORMAL),
+            (d.mask.is_some(), flag::DETAIL_MASK),
+            (d.lerp, flag::DETAIL_LERP),
+            (d.uv1, flag::DETAIL_UV1),
+            (d.occlusion.is_some(), flag::DETAIL_OCCLUSION),
+        ])
+}
+
+fn detail_params(d: &Detail) -> Vec4 {
+    Vec4::new(
+        d.normal_scale,
+        d.overlay_metallic,
+        d.overlay_smoothness,
+        d.occlusion_strength,
+    )
+}
+
+fn terrain_layer(u: &mut RustSurfaceUniform, t: &TerrainLayer) {
+    let source = match t.source {
+        TerrainSource::Height => 0.0,
+        TerrainSource::VertexAlpha => 1.0,
+        TerrainSource::VertexRed => 2.0,
+        TerrainSource::Mask => 3.0,
+    };
+    u.flags2 |= flag::TERRAIN_LAYER | bits(&[(t.mask_invert, flag::TERRAIN_MASK_INVERT)]);
+    let by_direction = if t.by_direction { 1.0 } else { 0.0 };
+    u.terrain_layer = Vec4::new(t.factor + 1.0, t.falloff, by_direction, source);
+    let [x, y, z] = t.direction;
+    u.terrain_dir = Vec4::new(x, y, z, if t.mask_uv1 { 1.0 } else { 0.0 });
+    u.terrain_mask_st = Vec4::from_array(t.mask_st);
 }
 
 pub fn extension(s: &Surface, img: &dyn Fn(Option<usize>) -> Img) -> RustSurface {
@@ -114,24 +164,22 @@ pub fn extension(s: &Surface, img: &dyn Fn(Option<usize>) -> Img) -> RustSurface
         emission_mask: tex(s.emission_mask),
         ..Default::default()
     };
+    u.flags2 = bits(&[
+        (s.back_normal == BackNormal::Flip, flag::BACK_FLIP),
+        (s.back_normal == BackNormal::FlipZ, flag::BACK_FLIP_Z),
+    ]);
     if let Some(d) = &s.detail {
-        u.flags |= flag::DETAIL
-            | bits(&[
-                (d.albedo.is_some(), flag::DETAIL_ALBEDO),
-                (d.normal.is_some(), flag::DETAIL_NORMAL),
-                (d.mask.is_some(), flag::DETAIL_MASK),
-                (d.lerp, flag::DETAIL_LERP),
-                (d.uv1, flag::DETAIL_UV1),
-                (d.occlusion.is_some(), flag::DETAIL_OCCLUSION),
-            ]);
+        u.flags |= detail_bits(d);
+        u.flags2 |= bits(&[
+            (d.occlusion_alpha, flag::DETAIL_OCCLUSION_ALPHA),
+            (
+                s.family == Family::TerrainBlend && d.uv1,
+                flag::DETAIL_UV1_FRAME,
+            ),
+        ]);
         u.detail_color = linear(d.color);
         u.detail_st = Vec4::from_array(d.st);
-        u.detail_params = Vec4::new(
-            d.normal_scale,
-            d.overlay_metallic,
-            d.overlay_smoothness,
-            d.occlusion_strength,
-        );
+        u.detail_params = detail_params(d);
         u.detail_blend_flags = d.blend_flags;
         u.detail_weight = Vec4::new(1.0, 1.0, 0.0, 0.0);
         ext.detail_albedo = tex(d.albedo);
@@ -139,10 +187,20 @@ pub fn extension(s: &Surface, img: &dyn Fn(Option<usize>) -> Img) -> RustSurface
         ext.detail_mask = img(d.mask);
         ext.detail_occlusion = img(d.occlusion);
     }
-    u.flags2 = bits(&[
-        (s.back_normal == BackNormal::Flip, flag::BACK_FLIP),
-        (s.back_normal == BackNormal::FlipZ, flag::BACK_FLIP_Z),
-    ]);
+    if let Some(d) = &s.detail2 {
+        u.flags2 |= detail_bits(d) | bits(&[(d.occlusion_alpha, flag::DETAIL2_OCCLUSION_ALPHA)]);
+        u.detail2_color = linear(d.color);
+        u.detail2_st = Vec4::from_array(d.st);
+        u.detail2_params = detail_params(d);
+        u.detail2_blend_flags = d.blend_flags;
+        ext.detail2_albedo = tex(d.albedo);
+        ext.detail2_normal = tex(d.normal);
+        ext.detail2_mask = img(d.mask);
+    }
+    if let Some(t) = &s.terrain_layer {
+        terrain_layer(&mut u, t);
+        ext.terrain_mask = img(t.mask);
+    }
     if let Some(w) = s.detail.as_ref().and_then(|d| d.four_way) {
         u.flags |= flag::DETAIL_MASK_UV;
         u.flags2 |= bits(&[(w.after_layers, flag::DETAIL_AFTER_LAYERS)]);

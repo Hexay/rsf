@@ -18,6 +18,7 @@ use crate::player::{PlayerPlugin, track};
 use crate::screenshot::{ScreenshotPlan, capture_screenshot_then_exit};
 use crate::spawn::{PendingPrefab, RootPose, SpawnOptions, Tints, spawn_pending_prefabs};
 use crate::stream::{Residency, StreamSettings, update_texture_residency};
+use crate::terrain::binding::TerrainBinding;
 use crate::texture::white_image;
 use crate::view::{View, frame_camera_on_prefab, spawn_camera_and_lights};
 use crate::world::WorldPlugin;
@@ -26,6 +27,7 @@ use bevy::prelude::*;
 use bevy::render::RenderPlugin;
 use bevy::render::renderer::RenderDevice;
 use bevy::render::settings::{WgpuFeatures, WgpuSettings};
+use bevy::render::storage::ShaderBuffer;
 use bevy::shader::Shader;
 use bevy::window::{PresentMode, WindowResolution};
 use std::path::PathBuf;
@@ -120,6 +122,11 @@ pub fn run(opts: Options) -> AppExit {
             .get_handle_provider(),
     };
     let white = world.resource_mut::<Assets<Image>>().add(white_image());
+    let terrain = world.resource_scope(|world, mut images: Mut<Assets<Image>>| {
+        let mut buffers = world.resource_mut::<Assets<ShaderBuffer>>();
+        TerrainBinding::with_placeholders(&mut images, &mut buffers)
+    });
+    world.insert_resource(terrain.clone());
     let start_dim = if opts.stream.enabled {
         opts.stream.start_dim
     } else {
@@ -132,6 +139,7 @@ pub fn run(opts: Options) -> AppExit {
         everything: opts.everything,
         grey: opts.fidelity.as_ref().and_then(|f| f.perturb.grey.clone()),
         deferred,
+        terrain,
     };
     let link = match spawn_loader_thread(opts.db, cfg) {
         Ok(l) => l,

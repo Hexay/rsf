@@ -61,6 +61,7 @@ pub fn grey_out(m: &mut RustMaterial, white: &Handle<Image>) {
     let e = &mut m.extension;
     e.params.layer_count = 0;
     e.detail_albedo = None;
+    e.detail2_albedo = None;
     e.layer_albedo_0 = None;
     e.layer_albedo_1 = None;
     e.layer_albedo_2 = None;

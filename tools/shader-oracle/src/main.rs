@@ -131,6 +131,7 @@ fn run() -> assets::Res<bool> {
             .map(|k| k.split(',').filter(|s| !s.is_empty()).map(str::to_string).collect())
             .unwrap_or_default(),
     );
+    values::set_forced(flag(&args, "--set").unwrap_or(""))?;
     let lib = assets::open()?;
     let res = rsf_assets::Resolver::new(&lib);
     match cmd {

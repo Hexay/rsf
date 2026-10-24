@@ -1,10 +1,12 @@
 //! Layered Rust shaders: Blend 4-Way (three layers on vertex R/G/B), Blend Layer (one layer from
-//! the `_Detail*` slots on a vertex channel) and Terrain Blend (base + detail; the terrain meld
-//! needs the terrain and is left to the custom pipeline).
+//! the `_Detail*` slots on a vertex channel) and Terrain Blend (two detail layers, melded onto
+//! the terrain).
 
 use super::props::Props;
 use super::standard::{base, detail};
-use super::surface::{Channel, Family, FourWayDetail, Layer, Surface};
+use super::surface::{
+    Channel, Detail, Family, FourWayDetail, Layer, Surface, TerrainLayer, TerrainSource,
+};
 use rsf_assets::upload::Role;
 
 pub fn four_way(p: &mut Props<'_, '_, '_>, specular_setup: bool) -> Surface {
@@ -89,10 +91,84 @@ pub fn blend_layer(p: &mut Props<'_, '_, '_>, specular_setup: bool) -> Surface {
     s
 }
 
+/// Base, detail and secondary detail (each detail's occlusion is its albedo's alpha), then the
+/// terrain layer (`terrain_layer.rs`).
 pub fn terrain_blend(p: &mut Props<'_, '_, '_>, specular_setup: bool) -> Surface {
     let mut s = base(p, Family::TerrainBlend, specular_setup);
-    s.detail = detail(p);
+    p.mark(&["_DetailAlbedoMapScroll"]);
+    s.detail = detail(p).map(|mut d| {
+        d.occlusion = d.albedo.map(|t| t.image);
+        d.occlusion_alpha = true;
+        d
+    });
+    s.detail2 = secondary_detail(p);
+    s.terrain_layer = terrain_layer(p);
     s
+}
+
+fn secondary_detail(p: &mut Props<'_, '_, '_>) -> Option<Detail> {
+    if !p.keyword("_SECONDARYDETAILLAYER_ON") {
+        return None;
+    }
+    let k = |suffix: &str| format!("_SecondaryDetail_{suffix}");
+    p.mark(&["_SecondaryDetailLayer", &k("AlbedoMapScroll")]);
+    let lerp = p.float(&k("BlendType")) > 0.5;
+    let blend_flags = if lerp {
+        p.float(&k("BlendFlags")) as i32 as u32
+    } else {
+        p.mark(&[&k("BlendFlags")]);
+        0
+    };
+    let albedo = p.texture(&k("AlbedoMap"), Role::Color);
+    Some(Detail {
+        albedo,
+        st: p.st(&k("AlbedoMap")),
+        normal: p.texture(&k("NormalMap"), Role::Normal),
+        normal_scale: p.float(&k("NormalMapScale")),
+        mask: p.texture(&k("Mask"), Role::Color).map(|t| t.image),
+        color: p.color(&k("Color")),
+        lerp,
+        blend_flags,
+        uv1: p.float(&k("UVSet")) > 0.5,
+        overlay_metallic: p.float(&k("OverlaySpecular")),
+        overlay_smoothness: p.float(&k("OverlaySmoothness")),
+        occlusion: albedo.map(|t| t.image),
+        occlusion_alpha: true,
+        occlusion_strength: p.float(&k("OcclusionStrength")),
+        four_way: None,
+    })
+}
+
+fn terrain_layer(p: &mut Props<'_, '_, '_>) -> Option<TerrainLayer> {
+    if !p.keyword("_TERRAINLAYER_ON") {
+        return None;
+    }
+    p.mark(&["_TerrainLayer", "_TerrainLayer_BlendType"]);
+    let source = if p.keyword("_TERRAINLAYER_BLEND_VERTEXALPHA") {
+        TerrainSource::VertexAlpha
+    } else if p.keyword("_TERRAINLAYER_BLEND_VERTEXCOLOR") {
+        TerrainSource::VertexRed
+    } else if p.keyword("_TERRAINLAYER_BLEND_MASK") {
+        TerrainSource::Mask
+    } else {
+        TerrainSource::Height
+    };
+    let [x, y, z, _] = p.color("_TerrainLayer_WorldDirection");
+    let mask = source == TerrainSource::Mask;
+    Some(TerrainLayer {
+        source,
+        factor: p.float("_TerrainLayer_BlendFactor"),
+        falloff: p.float("_TerrainLayer_BlendFalloff"),
+        by_direction: p.flag("_TerrainLayer_BlendDetail"),
+        direction: [x, y, z],
+        mask: mask
+            .then(|| p.texture("_TerrainLayer_BlendMask", Role::Color))
+            .flatten()
+            .map(|t| t.image),
+        mask_st: p.st("_TerrainLayer_BlendMask"),
+        mask_uv1: mask && p.float("_TerrainLayer_BlendMaskUVSet") > 0.5,
+        mask_invert: mask && p.flag("_TerrainLayer_BlendMaskInvert"),
+    })
 }
 
 /// Property names of one layer.

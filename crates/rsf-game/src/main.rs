@@ -47,6 +47,7 @@ use std::error::Error;
 use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Instant;
+use terrain::binding::TerrainBinding;
 
 fn main() -> ExitCode {
     match run() {
@@ -248,14 +249,16 @@ fn print_prefab_tree(db: AssetDb, path: &str, everything: bool) -> Result<(), Bo
         .catalog
         .find(path)
         .ok_or_else(|| format!("no prefab {path} (try --list <substr>)"))?;
-    let images = Assets::<Image>::default();
+    let mut images = Assets::<Image>::default();
     let providers = Providers {
         meshes: Assets::<Mesh>::default().get_handle_provider(),
         images: images.get_handle_provider(),
         materials: Assets::<RustMaterial>::default().get_handle_provider(),
     };
     let white = images.reserve_handle();
-    let mut st = LoadState::new(db, providers, white, u32::MAX);
+    let mut buffers = Assets::default();
+    let terrain = TerrainBinding::with_placeholders(&mut images, &mut buffers);
+    let mut st = LoadState::new(db, providers, white, terrain, u32::MAX);
     let def = walk::build(&mut st, path, root, WalkOptions { everything });
     for w in def.warnings.iter().chain(&st.materials.warnings) {
         eprintln!("warning: {w}");

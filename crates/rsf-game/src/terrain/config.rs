@@ -104,10 +104,10 @@ fn biome(splat: &Value<'_>, name: &str) -> Option<BiomeLook> {
     let [r, g, b, _] = rgba(splat, &format!("{name}Color"))?;
     let o = splat.get(&format!("{name}Overlay"))?;
     let [or, og, ob, oa] = rgba(o, "Color")?;
-    let [r2, g2, b2] = linear3([or, og, ob]);
+    // Gotcha: the client's upload loop linearises the overlay colours `Get*OverlayConstants`
+    // already returned `.linear`: twice (client 26140533, docs/client/FIDELITY.md).
+    let [r2, g2, b2] = linear3(linear3([or, og, ob]));
     Some(BiomeLook {
-        // Base colours go through Unity's colour path (linearised); overlays are sent
-        // `.linear` by TerrainMeta. The base-colour half is inferred, not seen in code.
         color: linear3([r, g, b]),
         overlay: [r2, g2, b2, oa],
         overlay_params: [

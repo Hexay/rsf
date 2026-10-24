@@ -1,9 +1,11 @@
 //! The terrain material: `StandardMaterial` (lighting; its base texture is the alpha map, so
 //! holes cut through the prepass and shadows too) extended by [`TerrainSplat`], whose fragment
-//! shader (`assets/shaders/rust_terrain.wesl`) height-blends the eight splat layers of the
-//! client's terrain texture arrays by the control maps, tinted and coated per biome. The
-//! uniform layout must match the shader.
+//! shader (`assets/shaders/rust_terrain.wesl` over `rust_terrain_splat.wesl`) height-blends the
+//! eight splat layers of the client's terrain texture arrays by the control maps, tinted and
+//! coated per biome. Its data is the shared [`TerrainBinding`]; the uniform layout must match
+//! the shader.
 
+use super::binding::TerrainBinding;
 use super::config::TerrainLook;
 use super::splat::LayerImages;
 use bevy::asset::{Asset, Assets, Handle, uuid_handle};
@@ -16,6 +18,7 @@ use bevy::reflect::TypePath;
 use bevy::render::render_resource::{
     AsBindGroup, RenderPipelineDescriptor, ShaderType, SpecializedMeshPipelineError,
 };
+use bevy::render::storage::ShaderBuffer;
 use bevy::shader::{Shader, ShaderRef};
 
 pub type TerrainMaterial = ExtendedMaterial<StandardMaterial, TerrainSplat>;
@@ -50,28 +53,29 @@ pub struct TerrainUniform {
     /// Fallback linear albedo, a smoothness.
     pub fallback: Vec4,
     /// x 1 when the arrays are bound (else flat tints), y slices in the arrays, z half the map
-    /// size (`-Terrain_Position.x`), w fallback metallic.
+    /// size (`-Terrain_Position.x`; 0 = no terrain), w fallback metallic.
     pub misc: Vec4,
 }
 
+/// Bindings 130..138 as `rust_terrain_splat.wesl` declares them (RustSurface binds the same).
 #[derive(Asset, AsBindGroup, TypePath, Debug, Clone)]
 pub struct TerrainSplat {
-    #[uniform(100)]
-    pub params: TerrainUniform,
-    #[texture(101)]
-    #[sampler(102)]
+    #[storage(130, read_only, visibility(fragment))]
+    pub params: Handle<ShaderBuffer>,
+    #[texture(131, visibility(fragment))]
+    #[sampler(132, visibility(fragment))]
     pub control0: Handle<Image>,
-    #[texture(103)]
+    #[texture(133, visibility(fragment))]
     pub control1: Handle<Image>,
-    #[texture(104)]
+    #[texture(134, visibility(fragment))]
     pub biome: Handle<Image>,
-    #[texture(105, dimension = "2d_array")]
-    #[sampler(106)]
+    #[texture(135, dimension = "2d_array", visibility(fragment))]
+    #[sampler(136, visibility(fragment))]
     pub albedo: Handle<Image>,
-    #[texture(107, dimension = "2d_array")]
+    #[texture(137, dimension = "2d_array", visibility(fragment))]
     pub normal: Handle<Image>,
     /// The map's normal texture (`Terrain_Normal`), sampled with the control maps' sampler.
-    #[texture(108)]
+    #[texture(138, visibility(fragment))]
     pub map_normal: Handle<Image>,
 }
 
@@ -134,37 +138,37 @@ pub fn terrain_uniform(look: &TerrainLook, slices: u32, map_size: f32) -> Terrai
     u
 }
 
+/// What the terrain material needs beyond the shared binding.
 #[derive(Resource)]
 pub struct TerrainImages {
-    pub control0: Handle<Image>,
-    pub control1: Handle<Image>,
-    pub biome: Handle<Image>,
     pub alpha: Option<Handle<Image>>,
-    pub normal: Handle<Image>,
     /// World size in metres.
     pub size: f32,
 }
 
-/// Adds the map's layer images to `images`.
-pub fn add_layer_images(images: &mut Assets<Image>, l: LayerImages, size: f32) -> TerrainImages {
+/// Puts the map's layer images into the binding's handles.
+pub fn insert_layer_images(
+    images: &mut Assets<Image>,
+    binding: &TerrainBinding,
+    l: LayerImages,
+    size: f32,
+) -> TerrainImages {
+    for (handle, image) in [
+        (&binding.control0, l.control0),
+        (&binding.control1, l.control1),
+        (&binding.biome, l.biome),
+        (&binding.normal, l.normal),
+    ] {
+        // Fixed handles never fail to insert.
+        let _ = images.insert(handle, image);
+    }
     TerrainImages {
-        control0: images.add(l.control0),
-        control1: images.add(l.control1),
-        biome: images.add(l.biome),
         alpha: l.alpha.map(|a| images.add(a)),
-        normal: images.add(l.normal),
         size,
     }
 }
 
-/// The material; `albedo`/`normal` are the texture arrays (a placeholder until they load).
-pub fn terrain_material(
-    maps: &TerrainImages,
-    look: &TerrainLook,
-    albedo: Handle<Image>,
-    normal: Handle<Image>,
-    slices: u32,
-) -> TerrainMaterial {
+pub fn terrain_material(maps: &TerrainImages, binding: &TerrainBinding) -> TerrainMaterial {
     ExtendedMaterial {
         base: StandardMaterial {
             base_color: Color::WHITE,
@@ -180,13 +184,13 @@ pub fn terrain_material(
             ..Default::default()
         },
         extension: TerrainSplat {
-            params: terrain_uniform(look, slices, maps.size),
-            control0: maps.control0.clone(),
-            control1: maps.control1.clone(),
-            biome: maps.biome.clone(),
-            albedo,
-            normal,
-            map_normal: maps.normal.clone(),
+            params: binding.params.clone(),
+            control0: binding.control0.clone(),
+            control1: binding.control1.clone(),
+            biome: binding.biome.clone(),
+            albedo: binding.albedo.clone(),
+            normal: binding.normal_array.clone(),
+            map_normal: binding.normal.clone(),
         },
     }
 }

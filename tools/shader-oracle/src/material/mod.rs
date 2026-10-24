@@ -24,3 +24,5 @@ pub mod standard;
 mod state;
 #[path = "../../../../crates/rsf-game/src/material/surface.rs"]
 pub mod surface;
+#[path = "../../../../crates/rsf-game/src/material/terrain_layer.rs"]
+mod terrain_layer;

@@ -15,9 +15,9 @@ const BIOMES: [&str; 5] = ["Arid", "Temperate", "Tundra", "Arctic", "Jungle"];
 /// `AlbedoArrays[0]`: what the client binds at texture quality 0.
 const QUALITY: usize = 0;
 
-/// How the base `Splat*_<Biome>Color` values reach the shader. The setter is client IL2CPP code
-/// (not in any decompile): `Linear` = a SetColor-style upload (linearised in a linear project),
-/// `Raw` = SetVector-style. Overlay colours are `.linear` in TerrainConfig itself either way.
+/// How the base `Splat*_<Biome>Color` values reach the shader: the client's upload loop
+/// linearises them (`Linear`, client 26140533 IL2CPP); `Raw` is a what-if. Overlay colours are
+/// linearised twice (`.linear` in TerrainConfig, then again by that loop).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SplatColors {
     Linear,
@@ -100,7 +100,8 @@ pub fn read<'a>(res: &'a Resolver<'a>, colors: SplatColors) -> Res<TerrainConfig
             let o = format!("{b}Overlay");
             let p = |k: &str| float(s, &format!("{o}.{k}"));
             g.push((format!("Splat{i}_{b}Color"), base));
-            g.push((format!("Splat{i}_{b}OverlayColor"), linear(rgba(s, &format!("{o}.Color"))?)));
+            let overlay = linear(linear(rgba(s, &format!("{o}.Color"))?));
+            g.push((format!("Splat{i}_{b}OverlayColor"), overlay));
             g.push((
                 format!("Splat{i}_{b}OverlayParam"),
                 [p("Smoothness")?, p("NormalIntensity")?, p("BlendFactor")?, p("BlendFalloff")?],
