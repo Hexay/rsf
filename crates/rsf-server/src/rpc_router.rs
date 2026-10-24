@@ -62,7 +62,9 @@ fn on_gameplay_rpc(
     target: Entity,
     msg: &RpcMessage,
 ) -> Result<bool, RpcError> {
-    if crate::guns::on_weapon_rpc(world, player, target, msg)? {
+    if crate::guns::on_weapon_rpc(world, player, target, msg)?
+        || crate::weapons::on_weapon_rpc(world, player, target, msg)?
+    {
         return Ok(true);
     }
     match msg.name_id {

@@ -191,6 +191,7 @@ fn truth_files(f: &Value, pool: &HashMap<String, u32>) -> Vec<String> {
     ]);
     files[3] = Value::Array(items).to_string();
     super::privilege_fixture::patch_truth(&mut files);
+    super::weapons_fixture::patch_truth(&mut files);
     files
 }
 

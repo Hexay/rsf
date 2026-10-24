@@ -44,6 +44,8 @@ pub struct WeaponFields {
     pub far_distance_scale: f32,
     pub projectile_velocity_scale: f32,
     pub internal_burst_fire_rate_scale: f32,
+    /// `aimCone`: the server's whole aim cone (no mods or penalties server-side).
+    pub aim_cone: f32,
     pub magazine: MagazineDef,
 }
 
@@ -67,6 +69,12 @@ pub struct ProjectileDef {
     /// `clientEffectData.UseCustomEffect`.
     pub use_custom_effect: bool,
     pub client_effect_prefab: Option<String>,
+    /// `breakProbability`, `conditionLoss`, `stickProbability` (`CreateWorldProjectile`).
+    pub break_probability: f32,
+    pub condition_loss: f32,
+    pub stick_probability: f32,
+    /// `damageProperties` asset name (`HitInfo.damageProperties` of its hits).
+    pub damage_properties: Option<String>,
 }
 
 /// `ItemModProjectile` with its `projectileObject` resolved.
@@ -179,6 +187,7 @@ pub fn weapon(v: &Value, chain: &[String]) -> Option<WeaponFields> {
         far_distance_scale: f(v, "farDistanceScale", -1.0),
         projectile_velocity_scale: f(v, "projectileVelocityScale", 1.0),
         internal_burst_fire_rate_scale: f(v, "internalBurstFireRateScale", 0.8),
+        aim_cone: f(v, "aimCone", 0.0),
         magazine: MagazineDef {
             built_in_size: f(&def, "builtInSize", 0.0) as i32,
             ammo_types: def
@@ -223,6 +232,10 @@ fn projectile(p: &Value) -> ProjectileDef {
             .get("clientEffectData")
             .is_some_and(|c| b(c, "UseCustomEffect", false)),
         client_effect_prefab: s(p, "clientEffectPrefab"),
+        break_probability: f(p, "breakProbability", 0.0),
+        condition_loss: f(p, "conditionLoss", 0.0),
+        stick_probability: f(p, "stickProbability", 1.0),
+        damage_properties: s(p, "damageProperties").map(|r| ref_name(&r).to_owned()),
     }
 }
 

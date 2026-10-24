@@ -12,6 +12,7 @@ pub mod prefabs;
 pub mod projectile;
 pub mod protection;
 pub mod spawns;
+pub mod weapon;
 
 use std::collections::HashMap;
 use std::path::Path;

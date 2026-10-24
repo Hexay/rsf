@@ -54,6 +54,8 @@ pub struct CombatData {
     pub damage: HashMap<String, DamageProps>,
     pub directions: HashMap<u32, Vec<DirectionProp>>,
     pub weakpoints: HashMap<u32, Vec<Weakpoint>>,
+    /// Explosive physics by prefab id: `explosives.json` beside the combat file (`weapons::data`).
+    pub explosives: HashMap<u32, crate::weapons::data::BodyDef>,
 }
 
 #[derive(Deserialize)]
@@ -158,7 +160,12 @@ pub fn from_config(
         );
         return Ok(CombatData::default());
     }
-    let data = CombatData::load(path, pool)?;
+    let mut data = CombatData::load(path, pool)?;
+    let explosives = path.with_file_name("explosives.json");
+    if let Ok(text) = std::fs::read_to_string(&explosives) {
+        data.explosives = crate::weapons::data::parse(&text)
+            .map_err(|e| format!("{}: {e}", explosives.display()))?;
+    }
     tracing::info!(
         "combat {}: {} skeletons",
         path.display(),

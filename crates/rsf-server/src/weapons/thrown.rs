@@ -1,0 +1,230 @@
+//! `ThrownWeapon` (satchel charge, C4, grenades): `DoThrow` (the deployed prefab flies with the
+//! throw velocity) and `DoDrop` (placed: stuck to a building part within 1.5 m, else dropped),
+//! the predicted-throw reply `Client_ThrowResult`, and the spent item.
+
+use bevy_ecs::prelude::*;
+use rsf_net::{NetError, NetReader};
+use rsf_physics::Vec3 as PVec3;
+use rsf_physics::math::unity::normalized_managed as normalized;
+
+use super::explosive::{self, Explosive, stick};
+use super::flight::Body;
+use super::world_object::look_euler;
+use crate::entity::attack::{has_attack_cooldown, start_attack_cooldown};
+use crate::entity::held::{Held, owner_player};
+use crate::entity::inventory::PlayerInventory;
+use crate::entity::rpc::{client_rpc, rpc_to_group, vector_arg};
+use crate::entity::{NetId, NetIndex, Networkable, Transform, estimated, kill, network, spawn};
+use crate::guns::eye::validate_eye_pos;
+use crate::guns::verify::short_name;
+use crate::net::Outbox;
+use crate::physics::Physics;
+use crate::truth::weapon::ThrownFields;
+use crate::truth::{Prefabs, StringPool};
+
+/// `ThrownWeapon` RPCs.
+pub const DO_THROW: u32 = 1_974_840_882;
+pub const DO_DROP: u32 = 1_513_023_343;
+/// `DoDrop`'s stick probe: radius, reach, mask.
+const STICK_RADIUS: f32 = 0.05;
+const STICK_DISTANCE: f32 = 1.5;
+const STICK_MASK: i32 = 1_237_003_025;
+
+fn v3(r: &mut NetReader) -> Result<PVec3, NetError> {
+    Ok(rsf_physics::v3(r.f32()?, r.f32()?, r.f32()?))
+}
+
+pub fn thrown_fields(world: &World, w: Entity) -> Option<ThrownFields> {
+    let id = world.get::<Networkable>(w)?.prefab_id;
+    world.resource::<Prefabs>().get(id)?.fields.weapon.thrown.clone()
+}
+
+fn owner_item_amount(world: &World, w: Entity) -> i32 {
+    let uid = world.get::<Held>(w).map_or(0, |h| h.item_uid);
+    owner_player(world, w)
+        .and_then(|p| world.get::<PlayerInventory>(p))
+        .and_then(|i| i.containers.item(uid))
+        .map_or(0, |i| i.amount)
+}
+
+/// port: ThrownWeapon.DoValidationChecks — finite direction and scale, `ValidateEyePos` (no
+/// mounts, parents, water or helicopters).
+fn validation_checks(world: &World, player: Entity, w: Entity, eye: PVec3, dir: PVec3, scale: f32) -> bool {
+    dir.is_finite() && scale.is_finite() && validate_eye_pos(world, player, &short_name(world, w), eye, true)
+}
+
+/// port: ThrownWeapon.DoThrow (guard `IsActiveItem`) — args eye position, direction, throw scale
+/// (clamped 0..1), throw id; a read failure kicks "RPC Error in DoThrow".
+pub fn do_throw(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> Result<(), NetError> {
+    let mut r = NetReader::new(args);
+    let eye = v3(&mut r)?;
+    let dir = normalized(v3(&mut r)?);
+    let scale = r.f32()?.clamp(0.0, 1.0);
+    let id = r.u32()?;
+    let Some(f) = thrown_fields(world, w) else {
+        return Ok(());
+    };
+    if owner_item_amount(world, w) <= 0
+        || has_attack_cooldown(world, w)
+        || !validation_checks(world, player, w, eye, dir, scale)
+    {
+        send_throw_result(world, player, id, None);
+        return Ok(());
+    }
+    let inherited = PVec3::ZERO;
+    let velocity = inherited
+        + dir * f.max_throw_velocity * scale
+        + estimated::get(world, player).velocity * 0.5;
+    if do_throw_impl(world, player, w, &f, eye, dir, velocity, id).is_none() {
+        send_throw_result(world, player, id, None);
+    } else {
+        use_item_amount(world, w, 1);
+    }
+    Ok(())
+}
+
+/// port: ThrownWeapon.DoThrowImpl — the deployed prefab at the eyes facing back along the throw
+/// (`overrideAngle` when set), its velocity, spawned (with the throw result first for a
+/// predicted throw), the creator, then the attack cooldown. No tumble (no angular velocity).
+#[allow(clippy::too_many_arguments)]
+fn do_throw_impl(world: &mut World, player: Entity, w: Entity, f: &ThrownFields, eye: PVec3, dir: PVec3, velocity: PVec3, throw_id: u32) -> Option<Entity> {
+    let [ax, ay, az] = f.override_angle;
+    let facing = if [ax, ay, az] == [0.0; 3] {
+        look_euler(dir * -1.0)
+    } else {
+        look_euler(rsf_physics::v3(ax, ay, az))
+    };
+    let e = create(world, f, eye, facing, velocity, player)?;
+    spawn_thrown(world, e, player, throw_id);
+    start_attack_cooldown(world, w, Some(player), f.repeat_delay);
+    Some(e)
+}
+
+/// `GameManager.CreateEntity(prefabToThrow, pos, rot)` with `creatorEntity` and the velocity;
+/// not yet spawned.
+fn create(world: &mut World, f: &ThrownFields, pos: PVec3, rot: PVec3, velocity: PVec3, creator: Entity) -> Option<Entity> {
+    let path = f.prefab_to_throw.as_deref()?;
+    let prefab = world.resource::<Prefabs>().id_of(path)?;
+    let e = spawn::create_prefab(world, prefab, pos.into(), rot.into(), crate::math::Vec3::new(1.0, 1.0, 1.0))?;
+    if world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is("TimedExplosive")) {
+        world.entity_mut(e).insert(Explosive::new(Some(creator)));
+    }
+    let body = Body::new(world, e, velocity);
+    world.entity_mut(e).insert(body);
+    Some(e)
+}
+
+/// port: ThrownWeapon.SpawnThrownEntity — a predicted throw (id ≠ 0) names its thrower and gets
+/// `Client_ThrowResult` before `Spawn` (ServerInit: the fuse, then the snapshot).
+fn spawn_thrown(world: &mut World, e: Entity, player: Entity, throw_id: u32) {
+    if throw_id != 0 {
+        if let Some(mut x) = world.get_mut::<Explosive>(e) {
+            x.predicted_thrower = Some(player);
+        }
+        send_throw_result(world, player, throw_id, Some(e));
+    }
+    explosive::server_init(world, e);
+    network::send_network_update_immediate(world, e);
+}
+
+/// port: ThrownWeapon.SendThrowResult — `Client_ThrowResult(throwID, net id, position, velocity,
+/// angular velocity)` to the thrower; zeros for a refused throw.
+fn send_throw_result(world: &mut World, player: Entity, throw_id: u32, e: Option<Entity>) {
+    if throw_id == 0 {
+        return;
+    }
+    let (Some(conn), Some(pid)) = (
+        world.get::<crate::entity::player::Player>(player).and_then(|p| p.owner),
+        world.get::<Networkable>(player).map(|n| n.id),
+    ) else {
+        return;
+    };
+    let id = e.and_then(|e| world.get::<Networkable>(e)).map_or(0, |n| n.id.0);
+    let pos = e
+        .filter(|_| id != 0)
+        .and_then(|e| world.get::<Transform>(e))
+        .map_or(crate::math::Vec3::ZERO, |t| t.position);
+    let vel = e.and_then(|e| world.get::<Body>(e)).map_or(PVec3::ZERO, |b| b.velocity);
+    let mut args = throw_id.to_le_bytes().to_vec();
+    args.extend(id.to_le_bytes());
+    args.extend(vector_arg(pos));
+    args.extend(vector_arg(vel.into()));
+    args.extend(vector_arg(crate::math::Vec3::ZERO));
+    let name = world.resource::<StringPool>().get("Client_ThrowResult");
+    client_rpc(&mut world.resource_mut::<Outbox>(), conn, pid, name, args);
+}
+
+/// port: ThrownWeapon.DoDrop (guard `IsActiveItem`) — args eye position, direction, throw id: a
+/// sphere probe 1.5 m ahead sticks an explosive to a building part it meets (`onlyDamageParent`
+/// on), anything else drops with the direction as its velocity.
+pub fn do_drop(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> Result<(), NetError> {
+    let mut r = NetReader::new(args);
+    let eye = v3(&mut r)?;
+    let dir = normalized(v3(&mut r)?);
+    let id = r.u32()?;
+    let Some(f) = thrown_fields(world, w) else {
+        return Ok(());
+    };
+    if owner_item_amount(world, w) <= 0
+        || has_attack_cooldown(world, w)
+        || !validation_checks(world, player, w, eye, dir, 1.0)
+    {
+        send_throw_result(world, player, id, None);
+        return Ok(());
+    }
+    let Some(e) = create(world, &f, eye, look_euler(PVec3::UP), dir, player) else {
+        send_throw_result(world, player, id, None);
+        return Ok(());
+    };
+    if f.can_stick && let Some((target, point, normal)) = stick_probe(world, eye, dir) {
+        if let Some(mut x) = world.get_mut::<Explosive>(e) {
+            x.only_damage_parent = true;
+        }
+        stick::do_stick(world, e, point, normal, target);
+    }
+    spawn_thrown(world, e, player, id);
+    start_attack_cooldown(world, w, Some(player), f.repeat_delay);
+    use_item_amount(world, w, 1);
+    Ok(())
+}
+
+/// The `StabilityEntity` a 5 cm sphere cast from the eyes meets within 1.5 m.
+fn stick_probe(world: &World, eye: PVec3, dir: PVec3) -> Option<(Entity, PVec3, PVec3)> {
+    let filter = rsf_physics::QueryFilter::mask(STICK_MASK);
+    let phys = world.resource::<Physics>();
+    let h = phys.world.spherecast(eye, dir, STICK_RADIUS, STICK_DISTANCE, &filter)?;
+    let e = world.resource::<NetIndex>().0.get(&NetId(h.owner)).copied()?;
+    let stability = world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .is_some_and(|p| p.is("StabilityEntity"));
+    stability.then_some((e, h.point, h.normal))
+}
+
+/// port: HeldEntity.UseItemAmount — the owner item loses `n`; spent, the weapon announces
+/// `Client_OnPreDestroyViaItemSpent` and goes with its item (`DestroyThis`). No ownership shares.
+fn use_item_amount(world: &mut World, w: Entity, n: i32) {
+    let (Some(player), Some(uid)) = (owner_player(world, w), world.get::<Held>(w).map(|h| h.item_uid)) else {
+        return;
+    };
+    let spent = {
+        let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
+            return;
+        };
+        let Some((c, i)) = inv.containers.find(uid) else {
+            return;
+        };
+        inv.containers.0[c].dirty = true;
+        inv.containers.0[c].items[i].amount -= n;
+        let spent = inv.containers.0[c].items[i].amount <= 0;
+        if spent {
+            inv.containers.0[c].remove(uid);
+        }
+        spent
+    };
+    if spent {
+        let name = world.resource::<StringPool>().get("Client_OnPreDestroyViaItemSpent");
+        rpc_to_group(world, w, name, Vec::new());
+        kill::kill(world, w);
+    }
+}

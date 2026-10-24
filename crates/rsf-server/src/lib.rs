@@ -35,6 +35,7 @@ pub mod spawn;
 pub mod stability;
 pub mod testing;
 pub mod truth;
+pub mod weapons;
 pub mod world;
 
 #[cfg(test)]

@@ -10,7 +10,7 @@ use rsf_proto::generated::protobuf::ProjectileShoot;
 
 use super::broadcast::{SIGNAL_ATTACK, mark_hostile_for, projectile_effect};
 use super::broadcast::{send_flags, signal_broadcast_with_fallback};
-use super::fired::{Shot, cleanup_expired, has_fired, note_fired};
+use super::fired::{Modifier, Shot, cleanup_expired, has_fired, note_fired};
 use super::magazine::{Magazine, ammo_def, modify_ammo_count, weapon_fields};
 use super::reload::{ReloadState, has_reload_cooldown};
 use super::verify::{log, short_name, verify_client_attack};
@@ -20,8 +20,8 @@ use crate::entity::held::{Held, owner_item_lose_condition, owner_player};
 use crate::entity::player::{Player, flags};
 use crate::truth::projectile::WeaponFields;
 
-/// `BaseEntity.Flags.Reserved6` (`BaseProjectileFlags.BurstToggle`).
-const BURST_TOGGLE: i32 = 0x1000;
+/// `BaseEntity.Flags.Reserved6` (`BaseProjectile.BurstToggle`).
+const BURST_TOGGLE: i32 = 0x4000;
 
 fn v(p: &rsf_proto::generated::unityengine::Vector3) -> PVec3 {
     rsf_physics::v3(p.x, p.y, p.z)
@@ -29,7 +29,7 @@ fn v(p: &rsf_proto::generated::unityengine::Vector3) -> PVec3 {
 
 /// port: HeldEntity.UsingInfiniteAmmoCheat — an admin/developer whose client info sets
 /// `player.infiniteammo`.
-fn infinite_ammo(world: &World, player: Entity) -> bool {
+pub fn infinite_ammo(world: &World, player: Entity) -> bool {
     let Some(p) = world.get::<Player>(player) else {
         return false;
     };
@@ -121,15 +121,17 @@ pub fn cl_project(
             start_pos: start,
             start_vel: v(&p.start_vel),
             weapon: w,
-            fields: &fields,
+            velocity_scale: fields.projectile_velocity_scale,
+            modifier: Modifier::of(&fields),
             ammo_itemid: mag.ammo_type,
             ammo: &ammo,
             position_offset: PVec3::ZERO,
+            pickup_item: None,
         };
         note_fired(world, player, shot);
         if has_fired(world, player, p.projectile_id) {
             let path = ammo.projectile_object.clone();
-            projectile_effect(world, w, &path, start, v(&p.start_vel), p.seed, source);
+            projectile_effect(world, Some(w), &path, start, v(&p.start_vel), p.seed, source);
         }
     }
     // MakeNoise, NPC noise, stats and EAC logging have no subject yet.

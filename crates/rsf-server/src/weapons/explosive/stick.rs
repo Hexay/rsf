@@ -1,0 +1,92 @@
+//! `TimedExplosive.DoStick` / `UnStick` / `CanStickTo`: a satchel, C4 or stuck beancan parented
+//! to the entity it hit, at the contact point facing out of the surface.
+
+use bevy_ecs::prelude::*;
+use rsf_physics::Vec3 as PVec3;
+
+use super::{Explosive, fields};
+use crate::building::geom::{inverse, look_rotation, mul, rot};
+use crate::entity::bounds::rotation_of;
+use crate::entity::{NetworkDirty, Transform};
+use crate::truth::{Prefabs, StringPool};
+use crate::weapons::flight::Body;
+use crate::weapons::world_object::{Parented, euler_of};
+
+fn is(world: &World, e: Entity, t: &str) -> bool {
+    world
+        .get::<crate::entity::Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .is_some_and(|p| p.is(t))
+}
+
+/// port: TimedExplosive.CanStickTo + DudTimedExplosive.CanStickTo — not decor deployables,
+/// drones or the travelling vendor; a dud only while its wick burns.
+pub fn can_stick_to(world: &World, e: Entity, target: Entity) -> bool {
+    if is(world, target, "Drone") || is(world, target, "TravellingVendor") {
+        return false;
+    }
+    // TODO DecorDeployable: a component the truth dump does not list per prefab.
+    let dud = fields(world, e).is_some_and(|f| f.dud.is_some());
+    !dud || super::has_flag(world, e, crate::weapons::world_object::flags::ON)
+}
+
+/// port: TimedExplosive.DoStick — onto another explosive's parent (if it has one), motion off,
+/// at `position` facing `normal` (`LookRotation(normal, up)`), parented with the `closest` bone
+/// (no models: `FindBoneID` falls back), `SetJustAttacked` on a combat parent, the stick effect.
+pub fn do_stick(world: &mut World, e: Entity, position: PVec3, normal: PVec3, target: Entity) {
+    let (mut target, mut position) = (target, position);
+    if world.get::<Explosive>(target).is_some() {
+        let Some(p) = world.get::<Parented>(target).copied() else {
+            return;
+        };
+        position = world.get::<Transform>(target).map_or(position, |t| t.position.into());
+        target = p.parent;
+    }
+    if let Some(mut b) = world.get_mut::<Body>(e) {
+        b.stop();
+    }
+    if target == e || world.get::<Parented>(target).is_some_and(|p| p.parent == e) {
+        return;
+    }
+    let up = rotation_of(world, e).rotate(PVec3::UP);
+    let world_rot = look_rotation(normal, up);
+    let parent_rot = rotation_of(world, target);
+    let parent_pos: PVec3 = world
+        .get::<Transform>(target)
+        .map_or(PVec3::ZERO, |t| t.position.into());
+    let bone = world.resource::<StringPool>().get("closest");
+    let p = Parented {
+        parent: target,
+        bone,
+        local_pos: rot(inverse(parent_rot), position - parent_pos),
+        local_rot: mul(inverse(parent_rot), world_rot),
+    };
+    let rotation = euler_of(world_rot);
+    world.entity_mut(e).insert((
+        p,
+        Transform {
+            position: position.into(),
+            rotation: rotation.into(),
+        },
+        NetworkDirty,
+    ));
+    crate::entity::colliders::move_colliders(world, e);
+    if world.get::<crate::combat::hurt::Combat>(target).is_some() {
+        crate::combat::hurt::set_just_attacked(world, target);
+    }
+    if let Some(fx) = fields(world, e).and_then(|f| f.stick_effect) {
+        let at = position;
+        super::super::effects::run_broadcast(world, &fx, at, PVec3::UP);
+    }
+}
+
+/// port: TimedExplosive.UnStick (OnParentRemoved) — unparented where it is, motion back on.
+pub fn unstick(world: &mut World, e: Entity) {
+    if world.entity_mut(e).take::<Parented>().is_none() {
+        return;
+    }
+    if let Some(mut b) = world.get_mut::<Body>(e) {
+        b.resume();
+    }
+    world.entity_mut(e).insert(NetworkDirty);
+}

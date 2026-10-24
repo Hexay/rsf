@@ -6,11 +6,14 @@
 //! ```text
 //! placebake --bundles <install>/Bundles --building out/truth/<build>/building.json --out FILE
 //!     [--combat-out FILE]
+//! placebake --bundles <install>/Bundles --entities out/truth/<build>/entities.json
+//!     --weapons-out FILE
 //! ```
 
 mod combat;
 mod json;
 mod walk;
+mod weapons;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -55,9 +58,37 @@ fn flag(args: &[String], name: &str) -> Result<String, String> {
         .ok_or(format!("{name} needs a value"))
 }
 
+/// `--weapons-out FILE --entities <truth>/entities.json` alone: only the explosives bake.
+fn run_weapons(args: &[String], bundles: &std::path::Path) -> Result<(), String> {
+    let out = PathBuf::from(flag(args, "--weapons-out")?);
+    let entities = flag(args, "--entities")?;
+    let text = std::fs::read_to_string(&entities).map_err(|e| format!("{entities}: {e}"))?;
+    let truth: Json = serde_json::from_str(&text).map_err(|e| format!("{entities}: {e}"))?;
+    let lib = Library::open_dir(bundles).map_err(|e| format!("{}: {e}", bundles.display()))?;
+    let res = Resolver::new(&lib);
+    let cat = catalog::build(&res);
+    let cx = Cx {
+        res: &res,
+        cat: &cat,
+    };
+    let (prefabs, missing) = weapons::bake(&cx, &truth);
+    let n = prefabs.as_array().map_or(0, Vec::len);
+    let doc = json!({ "bundles": bundles.display().to_string(), "prefabs": prefabs });
+    write(&out, &doc)?;
+    println!(
+        "placebake: {n} explosive prefabs, {} not in the bundles {missing:?} -> {}",
+        missing.len(),
+        out.display()
+    );
+    Ok(())
+}
+
 fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let bundles = PathBuf::from(flag(&args, "--bundles")?);
+    if flag(&args, "--weapons-out").is_ok() {
+        return run_weapons(&args, &bundles);
+    }
     let building = flag(&args, "--building")?;
     let out = PathBuf::from(flag(&args, "--out")?);
     let text = std::fs::read_to_string(&building).map_err(|e| format!("{building}: {e}"))?;

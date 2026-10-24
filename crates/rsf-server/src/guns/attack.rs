@@ -124,9 +124,14 @@ pub fn register_hit(
     p.hits += 1;
     p.last_entity_hit = info.hit_entity;
     p.simulated_positions = vec![position];
+    info.damage_properties = def.damage_properties.clone();
     calculate_damage(&def, &mut info, p.modifier, p.integrity);
     p.integrity = integrity_after(world, &def, &info, p.integrity);
-    // TODO remainInWorld (arrows: CreateWorldProjectile) and ItemModProjectileMod hits.
+    if p.integrity <= 0.0 && def.remain_in_world {
+        let pickup = p.pickup_item.take();
+        crate::weapons::world_projectile::create(world, &info, p.ammo_itemid, &def, pickup);
+    }
+    // TODO ItemModProjectileMod hits (`ServerProjectileHit`: explosive/incendiary ammo).
     let hits = p.hits;
     fired::put(world, player, id, p);
     Ok(Some(ProjectileStrike {

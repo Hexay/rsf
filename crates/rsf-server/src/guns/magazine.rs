@@ -110,8 +110,18 @@ pub fn modify_ammo_count(world: &mut World, weapon: Entity, delta: i32) {
     set_ammo_count(world, weapon, n + delta);
 }
 
-/// port: BaseProjectile.Save (network) + Magazine.Save — the magazine to the owner only
-/// (spectators are not modelled); an ammo-less magazine saves contents and ammo type 0.
+/// port: ArrowWeapon.ForceSendMagazine / BaseLauncher.ForceSendMagazine — bows, crossbows and
+/// launchers send their magazine to everyone (the base override is spectators only).
+fn force_send(world: &World, e: Entity) -> bool {
+    world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .is_some_and(|p| p.is("ArrowWeapon") || p.is("BaseLauncher"))
+}
+
+/// port: BaseProjectile.Save (network) + Magazine.Save — the magazine to the owner (or
+/// `force_send`; spectators are not modelled); an ammo-less magazine saves contents and ammo
+/// type 0.
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(m) = world.get::<Magazine>(e) else {
         return;
@@ -119,7 +129,8 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let to_owner = owner_player(world, e)
         .and_then(|p| world.get::<Player>(p))
         .and_then(|p| p.owner)
-        == Some(info.for_connection);
+        == Some(info.for_connection)
+        || force_send(world, e);
     let loaded = m.ammo_type != 0;
     msg.base_projectile = Some(Box::new(ProtoProjectile {
         primary_magazine: to_owner.then(|| {

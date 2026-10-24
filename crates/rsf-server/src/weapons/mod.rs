@@ -1,0 +1,123 @@
+//! Weapons beyond guns and swings (docs/server/COMBAT.md): bows (`bow`; their shots are guns'),
+//! melee throws (`throw`) and the spent projectile left in the world (`world_projectile`),
+//! thrown and dropped explosives (`thrown`), the rocket launcher (`launcher`), and the
+//! explosives themselves (`explosive`, flying by `flight`).
+
+pub mod bow;
+pub mod data;
+pub mod effects;
+pub mod explosive;
+pub mod flight;
+pub mod launcher;
+pub mod throw;
+pub mod thrown;
+pub mod world_object;
+pub mod world_projectile;
+
+use bevy_ecs::prelude::*;
+use rsf_net::RpcMessage;
+use rsf_proto::generated::protobuf::Entity as ProtoEntity;
+
+use crate::entity::rpc_server::RpcError;
+use crate::entity::{NetworkDirty, Networkable};
+use crate::melee::is_active_item;
+use crate::truth::Prefabs;
+use world_object::{EntityFlags, Parented, flags};
+
+fn prefab_is(world: &World, e: Entity, t: &str) -> bool {
+    world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .is_some_and(|p| p.is(t))
+}
+
+fn active(world: &World, player: Entity, w: Entity, name: &str) -> bool {
+    let ok = is_active_item(world, player, w);
+    if !ok {
+        tracing::debug!(target: "rsf_server::validate", "{name}: IsActiveItem failed");
+    }
+    ok
+}
+
+/// The `OnRpcMessage` of `BowWeapon`, `BaseMelee` (CLProject), `ThrownWeapon`, `BaseLauncher` and
+/// `DudTimedExplosive`; `false` when not theirs. Handler failures kick "RPC Error in <name>".
+pub fn on_weapon_rpc(
+    world: &mut World,
+    player: Entity,
+    target: Entity,
+    msg: &RpcMessage,
+) -> Result<bool, RpcError> {
+    let is = |t: &str| prefab_is(world, target, t);
+    match msg.name_id {
+        bow::BOW_RELOAD if is("BowWeapon") => {
+            if active(world, player, target, "BowReload") {
+                bow::bow_reload(world, target);
+            }
+        }
+        crate::guns::CL_PROJECT if is("BaseMelee") => {
+            if active(world, player, target, "CLProject") {
+                throw::cl_project(world, player, target, &msg.args)
+                    .map_err(|_| RpcError::InHandler("CLProject"))?;
+            }
+        }
+        thrown::DO_THROW if is("ThrownWeapon") => {
+            if active(world, player, target, "DoThrow") {
+                thrown::do_throw(world, player, target, &msg.args)
+                    .map_err(|_| RpcError::InHandler("DoThrow"))?;
+            }
+        }
+        thrown::DO_DROP if is("ThrownWeapon") => {
+            if active(world, player, target, "DoDrop") {
+                thrown::do_drop(world, player, target, &msg.args)
+                    .map_err(|_| RpcError::InHandler("DoDrop"))?;
+            }
+        }
+        launcher::SV_LAUNCH if is("BaseLauncher") => {
+            if active(world, player, target, "SV_Launch") {
+                launcher::sv_launch(world, player, target, &msg.args)
+                    .map_err(|_| RpcError::InHandler("SV_Launch"))?;
+            }
+        }
+        explosive::dud::RPC_PICKUP if is("DudTimedExplosive") => {
+            explosive::dud::rpc_pickup(world, player, target);
+        }
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
+
+/// Every frame (Inbound): the bodies' fixed steps, then the fuses due, then what lost its parent.
+pub fn frame(world: &mut World) {
+    flight::tick(world);
+    explosive::tick(world);
+    orphans(world);
+}
+
+/// port: TimedExplosive.OnParentRemoved (`UnStick`) / DroppedItem.OnParentRemoved — unparented
+/// where they are; a world item loses its stuck flag (no rigidbody: it stays, TODO W4 physics).
+fn orphans(world: &mut World) {
+    let all: Vec<(Entity, Entity)> = world
+        .query::<(Entity, &Parented)>()
+        .iter(world)
+        .map(|(e, p)| (e, p.parent))
+        .collect();
+    let lost = all.into_iter().filter(|&(_, p)| world.get_entity(p).is_err());
+    for (e, _) in lost.collect::<Vec<_>>() {
+        if world.get::<explosive::Explosive>(e).is_some() {
+            explosive::stick::unstick(world, e);
+            continue;
+        }
+        world.entity_mut(e).remove::<Parented>();
+        if let Some(mut f) = world.get_mut::<EntityFlags>(e) {
+            f.0 &= !flags::RESERVED1;
+        }
+        world.entity_mut(e).insert(NetworkDirty);
+    }
+}
+
+/// The network form of weapon-made entities (`BaseEntity.Save` parent/pose/flags,
+/// `DudTimedExplosive.Save`).
+pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
+    world_object::save(world, e, msg);
+    explosive::save(world, e, msg);
+}

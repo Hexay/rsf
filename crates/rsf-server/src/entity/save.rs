@@ -43,6 +43,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         crate::guns::magazine::save(world, e, info, &mut msg);
     }
     super::world_item::save_world_item(world, e, &mut msg);
+    crate::weapons::save(world, e, &mut msg);
     crate::stability::save(world, e, &mut msg);
     crate::building::save(world, e, &mut msg);
     crate::combat::corpse::save(world, e, &mut msg);

@@ -158,10 +158,11 @@ pub fn scale_damage(world: &mut World, e: Entity, info: &mut HitInfo) {
         };
         protection::scale(&p, info);
     }
-    let props = info
-        .weapon
-        .and_then(|w| combat_fields(world, w))
-        .and_then(|f| f.damage_properties);
+    let props = info.damage_properties.clone().or_else(|| {
+        info.weapon
+            .and_then(|w| combat_fields(world, w))
+            .and_then(|f| f.damage_properties)
+    });
     if let Some(props) = props {
         let a = bone_area(world, info);
         if a != area::NONE && a != 0 {

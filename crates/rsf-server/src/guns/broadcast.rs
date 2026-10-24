@@ -129,18 +129,20 @@ fn run_for(world: &mut World, path: &str, at: PVec3, source: u64, to: Vec<ConnId
 }
 
 /// port: BaseProjectile.CreateProjectileEffectClientside — a `Projectile` effect at the start
-/// position carrying the velocity and seed, sourced from the weapon, to the Medium-range group
-/// of `pos`. Scale 1 (0 silenced; no weapon mods yet).
+/// position carrying the velocity and seed, sourced from the weapon (`None`: BaseMelee.CLProject's
+/// plain `Effect.Init`), to the Medium-range group of `pos`. Scale 1 (0 silenced; no weapon mods).
 pub fn projectile_effect(
     world: &mut World,
-    weapon: Entity,
+    weapon: Option<Entity>,
     path: &str,
     pos: PVec3,
     velocity: PVec3,
     seed: i32,
     source: u64,
 ) {
-    let id = world.get::<Networkable>(weapon).map_or(0, |n| n.id.0);
+    let id = weapon
+        .and_then(|w| world.get::<Networkable>(w))
+        .map_or(0, |n| n.id.0);
     let fx = EffectData {
         r#type: EFFECT_PROJECTILE,
         pooledstringid: world.resource::<StringPool>().get(path),

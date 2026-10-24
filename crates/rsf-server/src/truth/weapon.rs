@@ -1,0 +1,158 @@
+//! The thrown and explosive weapon fields of entities.json: `ThrownWeapon` (satchel, C4,
+//! grenades), the throwing half of `BaseMelee`, and `TimedExplosive` / `DudTimedExplosive` on
+//! the deployed prefabs. Absent fields take the C# field initializer's value.
+
+use serde_json::Value;
+
+use super::fields::{damage_type, ref_name};
+
+/// `ThrownWeapon` + `AttackEntity` fields.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ThrownFields {
+    pub prefab_to_throw: Option<String>,
+    pub max_throw_velocity: f32,
+    pub tumble_velocity: f32,
+    pub override_angle: [f32; 3],
+    pub can_stick: bool,
+    pub can_throw_underwater: bool,
+    pub repeat_delay: f32,
+    pub deploy_delay: f32,
+}
+
+/// `BaseMelee`'s throwing fields and `deployableDamageOverrides`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct MeleeThrowFields {
+    pub can_throw_as_projectile: bool,
+    pub throw_full_stack: bool,
+    pub deployable_damage_overrides: Vec<(usize, f32)>,
+}
+
+/// `TimedExplosive` (+ `DudTimedExplosive`) fields.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ExplosiveFields {
+    pub timer_min: f32,
+    pub timer_max: f32,
+    pub min_explosion_radius: f32,
+    pub explosion_radius: f32,
+    pub explode_on_contact: bool,
+    pub can_stick: bool,
+    pub only_damage_parent: bool,
+    /// `explosionOffsetMode == Local`.
+    pub offset_local: bool,
+    pub explosion_effect_offset: [f32; 3],
+    pub explosion_matches_normal: bool,
+    pub explosion_uses_forward: bool,
+    pub explosion_matches_orientation: bool,
+    pub explosion_effect: Option<String>,
+    pub stick_effect: Option<String>,
+    pub bounce_effect: Option<String>,
+    pub damage_types: Vec<(usize, f32)>,
+    pub player_damage: Vec<(usize, f32)>,
+    /// `DudTimedExplosive`: `dudChance`, `fizzleEffect`, `itemToGive` (shortname).
+    pub dud: Option<DudFields>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct DudFields {
+    pub dud_chance: f32,
+    pub fizzle_effect: Option<String>,
+    pub item_to_give: Option<String>,
+}
+
+/// What a weapon-related prefab declares; every block `None` for other prefabs.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct WeaponPrefab {
+    pub thrown: Option<ThrownFields>,
+    pub melee_throw: Option<MeleeThrowFields>,
+    pub explosive: Option<ExplosiveFields>,
+    /// `BaseLauncher.initialSpeedMultiplier`.
+    pub launcher_speed_multiplier: Option<f32>,
+}
+
+fn f(v: &Value, key: &str, default: f32) -> f32 {
+    match v.get(key) {
+        Some(Value::Number(n)) => n.as_f64().map_or(default, |x| x as f32),
+        Some(Value::String(s)) => s.parse().unwrap_or(default),
+        _ => default,
+    }
+}
+
+fn b(v: &Value, key: &str, default: bool) -> bool {
+    v.get(key).and_then(Value::as_bool).unwrap_or(default)
+}
+
+fn s(v: &Value, key: &str) -> Option<String> {
+    v.get(key)
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+}
+
+fn v3(v: &Value, key: &str) -> [f32; 3] {
+    let o = v.get(key).cloned().unwrap_or(Value::Null);
+    [f(&o, "x", 0.0), f(&o, "y", 0.0), f(&o, "z", 0.0)]
+}
+
+/// A `List<DamageTypeEntry>` field.
+pub fn damage_list(v: &Value, key: &str) -> Vec<(usize, f32)> {
+    v.get(key)
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(|d| Some((damage_type(d.get("type")?.as_str()?)?, f(d, "amount", 0.0))))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+impl WeaponPrefab {
+    pub fn parse(v: &Value, chain: &[String]) -> Self {
+        let is = |t: &str| chain.iter().any(|c| c == t);
+        let thrown = is("ThrownWeapon").then(|| ThrownFields {
+            prefab_to_throw: s(v, "prefabToThrow"),
+            max_throw_velocity: f(v, "maxThrowVelocity", 10.0),
+            tumble_velocity: f(v, "tumbleVelocity", 0.0),
+            override_angle: v3(v, "overrideAngle"),
+            can_stick: b(v, "canStick", true),
+            can_throw_underwater: b(v, "canThrowUnderwater", true),
+            repeat_delay: f(v, "repeatDelay", 0.5),
+            deploy_delay: f(v, "deployDelay", 1.0),
+        });
+        let melee_throw = is("BaseMelee").then(|| MeleeThrowFields {
+            can_throw_as_projectile: b(v, "canThrowAsProjectile", false),
+            throw_full_stack: b(v, "ThrowFullStack", true),
+            deployable_damage_overrides: damage_list(v, "deployableDamageOverrides"),
+        });
+        let dud = is("DudTimedExplosive").then(|| DudFields {
+            dud_chance: f(v, "dudChance", 0.4),
+            fizzle_effect: s(v, "fizzleEffect"),
+            item_to_give: s(v, "itemToGive").map(|r| ref_name(&r).to_owned()),
+        });
+        let explosive = is("TimedExplosive").then(|| ExplosiveFields {
+            timer_min: f(v, "timerAmountMin", 10.0),
+            timer_max: f(v, "timerAmountMax", 20.0),
+            min_explosion_radius: f(v, "minExplosionRadius", 0.0),
+            explosion_radius: f(v, "explosionRadius", 10.0),
+            explode_on_contact: b(v, "explodeOnContact", false),
+            can_stick: b(v, "canStick", false),
+            only_damage_parent: b(v, "onlyDamageParent", false),
+            offset_local: s(v, "explosionOffsetMode").is_none_or(|m| m == "Local"),
+            explosion_effect_offset: v3(v, "explosionEffectOffset"),
+            explosion_matches_normal: b(v, "explosionMatchesNormal", false),
+            explosion_uses_forward: b(v, "explosionUsesForward", false),
+            explosion_matches_orientation: b(v, "explosionMatchesOrientation", false),
+            explosion_effect: s(v, "explosionEffect"),
+            stick_effect: s(v, "stickEffect"),
+            bounce_effect: s(v, "bounceEffect"),
+            damage_types: damage_list(v, "damageTypes"),
+            player_damage: damage_list(v, "playerDamage"),
+            dud,
+        });
+        Self {
+            thrown,
+            melee_throw,
+            explosive,
+            launcher_speed_multiplier: is("BaseLauncher").then(|| f(v, "initialSpeedMultiplier", 1.0)),
+        }
+    }
+}

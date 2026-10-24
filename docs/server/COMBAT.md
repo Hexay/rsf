@@ -246,8 +246,135 @@ second account's userid in CORPUS.md.
 - No weapon mods/attachments (`ProjectileWeaponMod`: silencers, burst mods, magazine/aim scales),
   gestures (`InGesture`), mounts/parents (`projectile_positionoffset`, parented player distance),
   NPC targets, water map (`WaterLevel.Test` is the ocean at rest), shields.
-- `remainInWorld` projectiles (arrows, `CreateWorldProjectile`) and `ItemModProjectileMod` hits
-  (explosive/incendiary ammo); `ServerUse` (turrets/NPCs).
+- `ItemModProjectileMod` hits (explosive/incendiary ammo); `ServerUse` (turrets/NPCs).
+  (`remainInWorld` projectiles: § Bows and throwables, M5 W2.)
+- Gotcha fixed in M5 W2: `BaseProjectile.BurstToggle` is `Reserved6` = 0x4000 (was 0x1000,
+  `Broken`).
 - Held entities hang on `r_prop` from creation; vanilla parents a holstered gun to its holster
   bone first (snapshot `parent.bone`; not compared by replay).
 - Estimated velocity is not reset on respawn (W3's respawn path).
+
+## Bows and throwables (`weapons/`, M5 W2)
+
+Vanilla: BowWeapon.cs, ArrowWeapon.cs, BaseMelee.cs (`CLProject`), BasePlayer.cs
+(`NoteFiredProjectile`, `OnProjectileAttack`, `CreateWorldProjectile` 9668), Item.cs
+(`CreateWorldObject`), DroppedItem.cs (`StickIn`, `OnParentRemoved`).
+
+- Data: `ProjectileDef` adds `breakProbability`, `conditionLoss`, `stickProbability` and
+  `damageProperties` (items.json `projectile`); `truth::weapon` holds `BaseMelee`'s
+  `canThrowAsProjectile`/`ThrowFullStack`/`deployableDamageOverrides`.
+- Bows (`bow`): `BowReload` (IsActiveItem) = `TryReloadMagazine` at once; the shot is the gun's
+  `CLProject`. `ArrowWeapon`/`BaseLauncher.ForceSendMagazine`: their magazine goes to every viewer.
+  The crossbow reloads like a gun.
+- `HitInfo.damageProperties` is the projectile prefab's on a projectile hit (Damage.Arrow,
+  Damage.Throwable: head ×1.5, else Damage.Default), the melee weapon's otherwise.
+- Throws (`throw`, `BaseMelee.CLProject`): VerifyClientAttack, `canThrowAsProjectile`, the item's
+  `ItemModProjectile`, exactly one projectile (two kick: repeated-element limit 1), duplicate id,
+  ValidateEyePos, speed within `velocity ± spread` × (1 ∓ 0.5), then `NoteFiredProjectile` with
+  `Projectile.Modifier.Default` and the Projectile effect (no source entity). The item leaves the
+  inventory even when the projectile was refused: the whole stack (`ThrowFullStack`: its held
+  entity unparented, kept with the item as `pickupItem`) or one (`UseItem`).
+- Spent projectile (`world_projectile`, inside `OnProjectileAttack` before `OnAttacked`, integrity
+  0 and `remainInWorld`): the pickup item or a new one; `breakProbability` roll → created and
+  gibbed; `conditionLoss × 100` (a rock loses 4; broken → gibbed); `stickProbability` roll →
+  stuck: unparented on a world hit, else parented to the hit entity (bone hit: `HitNormalLocal`
+  facing, else the velocity in the entity's frame), `StickIn` (Reserved1, a second snapshot);
+  else loose at the hit point. A parent that dies leaves it unparented without the flag.
+  World items are `generic_world` DroppedItems (`weapons::world_object`), parented ones carry
+  `parent {uid, bone}` and the local pose in their snapshot. Pickup is `WorldItem.Pickup`.
+- Not ported: `UpdateFireFlag` (fire arrows), `CLEntityThrow` (`ItemModEntityThrow`), water
+  (`IsHeadUnderwater`), mounts/parents. **W4 hook**: a loose or unparented world projectile and a
+  dropped explosive stay where they are; DroppedItem's rigidbody (`AddForce(dir × 200)`, settle,
+  `IdleDestroy`) plugs into `world_object::create_world_object` / `world_projectile::create`.
+
+## Melee on players (M5 W2)
+
+The PlayerAttack path (`melee::check`, docs/server/GATHER.md) already ran the player checks
+(bone valid, entity and tick-history distance, LOS to eyes/centre) into `combat::player`. Tests
+pin a spear (25 Stab) on a wood jacket (Stab 0.4): 15; the rock's numbers are in § Damage.
+
+## Explosives (`weapons/explosive`, `thrown`, `launcher`, `flight`, M5 W2)
+
+Vanilla: ThrownWeapon.cs, TimedExplosive.cs, DudTimedExplosive.cs, RFTimedExplosive.cs,
+DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
+
+- Data: entities.json `TimedExplosive` / `DudTimedExplosive` / `ThrownWeapon` fields
+  (`truth::weapon`); `out/combat/26139947/explosives.json` (`placebake --bundles … --entities
+  <truth>/entities.json --weapons-out FILE`, loaded beside `rsf.combat`): per TimedExplosive
+  prefab its root `ServerProjectile` (rocket_basic: speed 18, gravity × 0.25), `Rigidbody` (the
+  charges: mass 0.2, no drag) and colliders. A missing file flies everything as a 5 cm ball.
+- `DoThrow` (eye, dir, scale 0..1, throw id): checks (`HasItemAmount`, cooldown, finite,
+  ValidateEyePos), the `prefabToThrow` at the eyes facing `-dir`, velocity `dir × maxThrowVelocity
+  × scale + estimatedVelocity × 0.5`, `Client_ThrowResult(id, netid, pos, vel, angvel)` before
+  `Spawn` for a predicted throw, `StartAttackCooldown(repeatDelay)`, `UseItemAmount(1)` (spent:
+  `Client_OnPreDestroyViaItemSpent`, the held entity killed). `DoDrop`: a 5 cm sphere 1.5 m ahead
+  meeting a `StabilityEntity` sticks an explosive there (`onlyDamageParent` on), else it drops.
+- `ServerInit`: `SetFuse(Random.Range(min, max))` (a dud ×0.334 at 15 %, ×3 at 15 % of the rest),
+  Reserved2; a dud lights its wick (On). Fuses run in `weapons::frame` (Inbound, after
+  `combat_tick`).
+- Flight (`flight`, each 1/16 s): a rocket is `ServerProjectile.DoMovement` (gravity, cast along
+  the new velocity on mask 1237003025, move along the old facing, `ProcessHit` → hit normal →
+  `Explode`). A thrown charge is a swept sphere under gravity (PhysX damping) on that mask
+  without layer 20 [inferred]; on contact `OnCollision`: `DoStick` onto an entity
+  (`CanStickTo`: a dud only while burning), bounce effect; unstuck it stops (on a floor) or drops
+  (off a wall) — a stand-in for PhysX until W4. Moving bodies send `EntityPosition` and
+  `Client_BodyVelocity` to the predicted thrower each step.
+- `DoStick`: parented with the `closest` bone, facing the surface normal, `SetJustAttacked`, the
+  stick effect (broadcast). A parent that dies `UnStick`s it (falls again).
+- `Explode`: own collider off, the explosion effect broadcast to the global group (local or world
+  offset, normal: forward/orientation/up, the hit normal for rockets), damage around its bounds
+  centre, `Kill(Gib)`. `onlyDamageParent` (satchel, C4): `RadiusDamage` on 166144 (Deployed, AI,
+  Vehicle World, Player Server; the combat parent spared), then — unless stuck to a building
+  block — the closest live visible block takes `1 − clamp01((d − min)/(r − min))` of the damage
+  (`Hurt`), and the combat parent the full damage (`Hurt`, no point: no DirectionProperties).
+  Else `RadiusDamage` on 1210222849 (rockets, beancans). `RadiusDamage`: `Vis.Entities` (by net
+  id), falloff from the closest bounds point, `IsVisible(pos)`, players `playerDamage`,
+  `OnAttacked` after collecting. Explosion damage is no cause for wounding (EligibleForWounding).
+- Duds (`dud`): `Random.Range(0,1) < dudChance` → `BecomeDud` (On off, fizzle effect on it,
+  killed after 1200 s); `RPC_Pickup` (MaxDistance 3): not while burning; a coin ≥ 0.5 and stuck
+  relights it (2.5–3 s), else `itemToGive` to the player and `Kill`. Save: `dudExplosive
+  .fuseTimeLeft`; C4 (`RFTimedExplosive`): `explosive.creatorID`.
+- `SV_Launch` (rocket launcher): VerifyClientAttack, reload cooldown, magazine −1, the Attack
+  signal, eye/dir (or the server's eyes), ValidateEyePos, aim cone `aimCone` (2.25) + ammo
+  spread (`insideUnitCircle`: rejection-sampled), spawn 1 m ahead (or 0.1 m short of a wall),
+  `InitializeVelocity(dir × speed × initialSpeedMultiplier)`, cooldown `repeatDelay`, condition
+  −Range(1, 2).
+- Numbers the tests pin (26139947 protection.json): C4 550 Explosion → stone wall (Explosion 0.5)
+  275 a charge, two break 500; wood wall (0.1) 495 kills 250. Satchel 75 Explosion + 200 Blunt +
+  200 Stab → stone 37.5 + 4 + 10 = 51.5 (ten for a wall). Rocket 275 Explosion + 75 Blunt inside
+  `minExplosionRadius` 1 → stone 139.
+- Not ported: RF frequencies/detonators, water (underwater effects, `becomeDudInWater`,
+  `waterCausesExplosion`), `CheckClippingThroughWalls`, the ducked-player head check, vehicles,
+  wallpaper, AI blinding/noise, seismic sensors, `ItemOwnershipShare`, beancan tumble (no angular
+  velocity), `ServerThrow` (NPCs), splash (`DoSplash`), DecorDeployable stick refusal.
+
+### Tests (`tests::weapons`, `tests::explosives`, fixture `tests::weapons_fixture`)
+
+Bow reload (1 arrow from 10) and an arrow at 0.7 m into B's chest: 55 → 5, the arrow parented to
+B's bone (snapshot `parent`, local pose, Reserved1); an arrow in the ground stays at the hit and
+is picked up (10 again); breakProbability 1 leaves nothing; the thrown rock leaves the belt, lands
+as the same item (condition 96, same held entity), is picked up; thrown at B's head 10 × 1.5 = 15;
+a 40 m/s rock is refused but gone; the spear on a jacket 15. C4 on a stone wall 275 twice →
+broken; a thrown satchel flies onto the wall, sticks, 51.5; a dud fizzles, refuses pickup while
+burning, comes back after; a satchel at the thrower's feet kills (no wounding); C4 on a twig
+foundation breaks it and its wall collapses; a rocket flies 4.5 m into the wall: 139.
+
+### What the big real-client recording must contain (W2)
+
+Two accounts on local vanilla 26139947, both captured (`tools/tap-run.ps1`), the attacker not a
+moderator:
+
+1. Hunting bow: craft/give arrows, `BowReload`, shots at B (chest, head, leg) and at the ground,
+   one into a wall; walk to the arrows and pick them up (stuck flag, parent bone in the snapshot,
+   broken ones' gib); a crossbow reload and shot.
+2. Throws: the rock and a wooden spear thrown at the ground, at a wall and at B; pick them up
+   (the condition loss, where a loose one comes to rest — W4's physics), a throw that misses
+   everything (no OnProjectileAttack).
+3. Melee on B with rock, spear and a salvaged sword, with and without a wood jacket/helmet.
+4. Explosives, near a twig/wood/stone/metal wall and a foundation with a wall on it: C4 placed
+   (DoDrop) and thrown, satchels placed and thrown (stuck on the wall, on the ground, on B;
+   Client_ThrowResult/Client_BodyVelocity, the fuse flags), at least one dud (relit by pickup and
+   picked up), beancans (bounce effect, ground blast), B standing 1, 2 and 4 m away (player
+   damage falloff, death without wounding), a block destroyed and what it held collapsing.
+5. Rocket launcher: reload, rockets into a wall, the ground and the air past their fuse; B within
+   the blast radius.

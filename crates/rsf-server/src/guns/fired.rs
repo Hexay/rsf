@@ -29,6 +29,16 @@ pub struct Modifier {
 }
 
 impl Modifier {
+    /// `Projectile.Modifier.Default`: what a thrown melee weapon's projectile carries.
+    pub const DEFAULT: Self = Self {
+        damage_scale: 1.0,
+        damage_offset: 0.0,
+        distance_scale: 1.0,
+        distance_offset: 0.0,
+        far_damage_scale: -1.0,
+        far_distance_scale: -1.0,
+    };
+
     /// port: BaseProjectile.GetProjectileModifier (`ProjectileWeaponMod` sums/products are 0/1).
     pub fn of(w: &WeaponFields) -> Self {
         Self {
@@ -73,6 +83,8 @@ pub struct FiredProjectile {
     pub simulated_positions: Vec<PVec3>,
     /// `updates` (analytics only) is not kept.
     pub updates: usize,
+    /// `pickupItem`: the thrown melee item that `CreateWorldProjectile` puts back in the world.
+    pub pickup_item: Option<crate::item::Item>,
 }
 
 #[derive(Component, Debug, Clone, Default)]
@@ -99,10 +111,13 @@ pub struct Shot<'a> {
     pub start_pos: PVec3,
     pub start_vel: PVec3,
     pub weapon: Entity,
-    pub fields: &'a WeaponFields,
+    /// `BaseProjectile.GetProjectileVelocityScale` (1 for a thrown melee weapon).
+    pub velocity_scale: f32,
+    pub modifier: Modifier,
     pub ammo_itemid: i32,
     pub ammo: &'a AmmoDef,
     pub position_offset: PVec3,
+    pub pickup_item: Option<crate::item::Item>,
 }
 
 /// port: BasePlayer.NoteFiredProjectile — NaN and (protection ≥ 1) start speed checks, then the
@@ -114,7 +129,7 @@ pub fn note_fired(world: &mut World, player: Entity, shot: Shot) {
     }
     if PROTECTION >= 1 {
         let speed = magnitude(shot.start_vel);
-        let scale = shot.fields.projectile_velocity_scale;
+        let scale = shot.velocity_scale;
         let min = (shot.ammo.projectile_velocity - shot.ammo.projectile_velocity_spread)
             * scale
             * (1.0 - FORGIVENESS);
@@ -138,7 +153,7 @@ pub fn note_fired(world: &mut World, player: Entity, shot: Shot) {
         ammo_itemid: shot.ammo_itemid,
         ammo: shot.ammo.clone(),
         weapon: Some(shot.weapon),
-        modifier: Modifier::of(shot.fields),
+        modifier: shot.modifier,
         fired_time: world.resource::<SimTime>().seconds(),
         travel_time: 0.0,
         partial_time: 0.0,
@@ -161,6 +176,7 @@ pub fn note_fired(world: &mut World, player: Entity, shot: Shot) {
         desync_life_time: 0.0,
         simulated_positions: vec![shot.start_pos],
         updates: 0,
+        pickup_item: shot.pickup_item,
     };
     if world.get::<FiredProjectiles>(player).is_none() {
         world.entity_mut(player).insert(FiredProjectiles::default());

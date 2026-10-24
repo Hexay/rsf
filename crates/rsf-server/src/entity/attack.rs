@@ -80,7 +80,8 @@ pub fn on_held_changed(world: &mut World, weapon: Entity, owner: Option<Entity>)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
         .and_then(|p| {
             let gun = p.fields.projectile.as_ref().map(|g| g.deploy_delay);
-            p.fields.melee.as_ref().map(|m| m.deploy_delay).or(gun)
+            let thrown = p.fields.weapon.thrown.as_ref().map(|t| t.deploy_delay);
+            p.fields.melee.as_ref().map(|m| m.deploy_delay).or(gun).or(thrown)
         });
     if let Some(d) = deploy {
         start_attack_cooldown(world, weapon, owner, d * 0.9);

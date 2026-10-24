@@ -49,7 +49,7 @@ const POOL: &[(&str, u32)] = &[
     ("assets/prefabs/player/player_corpse.prefab", CORPSE),
 ];
 
-const COMBAT: &str = r#"{"skeletons":[{"name":"Skeleton.Player","bones":[
+pub const COMBAT: &str = r#"{"skeletons":[{"name":"Skeleton.Player","bones":[
  {"bone":"RustPlayer","boneName":"body","area":4},{"bone":"l_knee","boneName":"left knee","area":32},
  {"bone":"spine2","boneName":"stomach","area":4},{"bone":"spine3","boneName":"chest","area":4},
  {"bone":"neck","boneName":"neck","area":2},{"bone":"head","boneName":"head","area":1}]}],
@@ -135,6 +135,8 @@ pub struct Fight {
     pub b: TickStream,
     pub a_pos: Vec3,
     pub b_pos: Vec3,
+    /// The item A's ticks hold (its rock unless a test hands it another).
+    pub a_item: u64,
 }
 
 pub fn player(h: &Harness, conn: u64) -> bevy_ecs::entity::Entity {
@@ -143,9 +145,14 @@ pub fn player(h: &Harness, conn: u64) -> bevy_ecs::entity::Entity {
 
 impl Fight {
     pub fn new() -> Self {
-        let mut h = Harness::with_content(|_| {}, content());
+        Self::with(content(), COMBAT)
+    }
+
+    /// The fight on other content and combat data (weapons tests).
+    pub fn with(content: Content, combat: &str) -> Self {
+        let mut h = Harness::with_content(|_| {}, content);
         let pool = h.sim.world().resource::<StringPool>().clone();
-        let combat = CombatData::from_json(COMBAT, &pool).unwrap();
+        let combat = CombatData::from_json(combat, &pool).unwrap();
         h.sim.world_mut().insert_resource(combat);
         h.join(1, 7);
         h.join(2, 8);
@@ -169,6 +176,7 @@ impl Fight {
             b,
             a_pos,
             b_pos,
+            a_item: A_ROCK,
         }
     }
 
@@ -183,7 +191,7 @@ impl Fight {
         let (a, b) = (self.a_pos, self.b_pos);
         let mut out = self
             .h
-            .send(1, tick_holding(&mut self.a, a, Vec3::ZERO, 0, A_ROCK));
+            .send(1, tick_holding(&mut self.a, a, Vec3::ZERO, 0, self.a_item));
         out.extend(
             self.h
                 .send(2, tick_holding(&mut self.b, b, Vec3::ZERO, 0, B_ROCK)),

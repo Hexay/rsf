@@ -37,6 +37,8 @@ pub struct HitInfo {
     pub gather_scale: f32,
     /// A validated projectile hit's fields (`IsProjectile()`); `None` for melee.
     pub projectile: Option<Box<super::projectile::ProjectileHit>>,
+    /// `damageProperties` when not the weapon prefab's (a projectile's: `Projectile.damageProperties`).
+    pub damage_properties: Option<String>,
 }
 
 impl Default for HitInfo {
@@ -64,6 +66,7 @@ impl Default for HitInfo {
             did_gather: false,
             gather_scale: 1.0,
             projectile: None,
+            damage_properties: None,
         }
     }
 }
