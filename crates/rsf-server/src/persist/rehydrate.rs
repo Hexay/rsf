@@ -1,0 +1,189 @@
+//! The `Load(fromDisk)` of the M3/M4 runtime types, from a loaded record into the components a
+//! runtime spawn gives them: constructions (`Placed`, `Block`, `Decay`, door/workbench/growable),
+//! held entities of a player's items, dropped items and player corpses.
+
+use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::Entity as ProtoEntity;
+
+use crate::building::block::{Extra, flags};
+use crate::building::growable::Growable;
+use crate::building::{Block, BuildingDefs, BuildingManager, Decay, Placed};
+use crate::combat::corpse::PlayerCorpse;
+use crate::entity::held::Held;
+use crate::entity::inventory::PlayerInventory;
+use crate::entity::player::Player;
+use crate::entity::saved::Restored;
+use crate::entity::world_item::WorldItem;
+use crate::entity::{NetId, NetIndex, Networkable};
+use crate::guns::magazine::Magazine;
+use crate::item::ItemContainer;
+use crate::item::container::Accept;
+use crate::item::save::load_item;
+use crate::truth::{ItemDefinitions, Prefabs};
+
+fn prefab(world: &World, e: Entity) -> u32 {
+    world.get::<Networkable>(e).map_or(0, |n| n.prefab_id)
+}
+
+/// port: ItemContainer.Load — the saved shape and items (unknown definitions dropped).
+pub fn container(world: &World, p: &rsf_proto::generated::protobuf::ItemContainer, accept: Accept) -> ItemContainer {
+    let mut c = ItemContainer::server_initialize(p.uid.0, p.slots, p.flags, p.volume, accept);
+    c.allowed_contents = p.allowed_contents;
+    c.max_stack_size = p.max_stack_size;
+    c.temperature = p.temperature;
+    let defs = world.resource::<ItemDefinitions>();
+    c.items = p.contents.iter().filter_map(|i| load_item(i, defs)).collect();
+    c
+}
+
+/// port: DecayEntity.Load + BuildingBlock.Load (fromDisk) for a prefab the server builds:
+/// owner, flags without `Reserved1`/`Reserved2` (rotate and demolish windows closed), grade and
+/// model, the saved building (`AttachToBuilding` + `LoadBuildingID`), the grade's skin colliders.
+pub fn construction(world: &mut World, e: Entity, rec: &ProtoEntity) {
+    let Some(c) = world
+        .get_resource::<BuildingDefs>()
+        .and_then(|d| d.get(prefab(world, e)))
+    else {
+        return;
+    };
+    let be = rec.base_entity.as_deref().cloned().unwrap_or_default();
+    world.entity_mut(e).insert(Placed {
+        construction: c.clone(),
+        flags: be.flags & !(flags::DEMOLISH | flags::CAN_ROTATE),
+        owner: rec.owner_info.as_ref().map_or(0, |o| o.steamid),
+        skin: be.skinid,
+        stop_demolishable_at: None,
+        stop_rotatable_at: None,
+    });
+    if c.is_building_block {
+        let b = rec.building_block.as_deref().cloned().unwrap_or_default();
+        let block = Block {
+            grade: b.grade,
+            skin: be.skinid,
+            model_state: b.model,
+        };
+        world.entity_mut(e).insert(block);
+        crate::building::spawn::add_skin_colliders(world, e, &c, block.grade, block.skin);
+    }
+    let decay = world
+        .resource::<Prefabs>()
+        .get(c.prefab_id)
+        .is_some_and(|p| p.is("DecayEntity"));
+    if decay {
+        let id = rec.decay_entity.as_ref().map_or(0, |d| d.building_id);
+        world.entity_mut(e).insert(Decay {
+            building_id: 0,
+            time_placed: 0.0,
+        });
+        if id != 0 {
+            crate::building::manager::attach_to_building(world, e, id);
+            let mut m = world.resource_mut::<BuildingManager>();
+            m.max_id = m.max_id.max(id);
+        }
+    }
+    if let Some(d) = c.door {
+        world.entity_mut(e).insert(Extra::Door {
+            can_npc_open: d.0,
+            can_hand_open: d.1,
+            is_security_door: d.2,
+        });
+    }
+    if c.entity_type == "Workbench" {
+        world.entity_mut(e).insert(Extra::Workbench);
+    }
+    if let Some(g) = rec.growable_entity.as_deref() {
+        world.entity_mut(e).insert(Growable {
+            state: g.state,
+            genes: g.genes,
+            previous_genes: g.previous_genes,
+        });
+    }
+}
+
+/// port: HeldEntity.Load + PostServerLoad (`InitOwnerPlayer`) for the held entity of an item in
+/// a player's inventory: owned and holstered like a runtime one, its magazine as saved.
+pub fn held(world: &mut World, e: Entity, rec: &ProtoEntity) {
+    let (Some(h), Some(parent)) = (rec.held_entity.as_deref(), rec.parent.as_deref()) else {
+        return;
+    };
+    let owner = world.resource::<NetIndex>().0.get(&NetId(parent.uid.0)).copied();
+    if owner.is_none_or(|o| world.get::<Player>(o).is_none()) {
+        return;
+    }
+    let info = world.resource::<Prefabs>().get(prefab(world, e)).cloned().unwrap_or_default();
+    let flags = rec.base_entity.as_ref().map_or(0, |b| b.flags);
+    world.entity_mut(e).remove::<Restored>().insert(Held {
+        item_uid: h.item_uid.0,
+        owner: Some(NetId(parent.uid.0)),
+        bone: parent.bone,
+        flags,
+        melee: info
+            .is("BaseMelee")
+            .then_some((info.can_throw_as_projectile, info.only_throw_as_projectile)),
+    });
+    crate::guns::magazine::server_init(world, e);
+    let saved = rec
+        .base_projectile
+        .as_deref()
+        .and_then(|p| p.primary_magazine.as_deref());
+    if let (Some(s), Some(mut m)) = (saved, world.get_mut::<Magazine>(e)) {
+        m.contents = s.contents;
+        m.ammo_type = s.ammo_type;
+        m.capacity = s.capacity;
+    }
+}
+
+/// port: WorldItem.Load — the item it holds.
+pub fn world_item(world: &mut World, e: Entity, rec: &ProtoEntity) {
+    let Some(p) = rec.world_item.as_ref().and_then(|w| w.item.as_deref()) else {
+        return;
+    };
+    if let Some(item) = load_item(p, world.resource::<ItemDefinitions>()) {
+        world.entity_mut(e).insert(WorldItem(item));
+    }
+}
+
+/// port: LootableCorpse.Load (fromDisk) + BaseCorpse.ServerInit's `ResetRemovalTime` — the
+/// saved containers (main, wear, belt), the dead player's name and id; the despawn clock
+/// restarts.
+pub fn corpse(world: &mut World, e: Entity, rec: &ProtoEntity) {
+    let Some(lc) = rec.lootable_corpse.as_deref() else {
+        return;
+    };
+    let Some(p) = lc.private_data.as_deref().filter(|p| p.container.len() == 3) else {
+        return;
+    };
+    let cs: Vec<ItemContainer> = p
+        .container
+        .iter()
+        .map(|c| container(world, c, Accept::Any))
+        .collect();
+    let Ok(containers) = <[ItemContainer; 3]>::try_from(cs) else {
+        return;
+    };
+    world.entity_mut(e).insert(PlayerCorpse {
+        containers,
+        player_name: lc.player_name.clone().unwrap_or_default(),
+        player_steam_id: lc.player_id,
+        parent: NetId(rec.corpse.as_ref().map_or(0, |c| c.parent_id.0)),
+    });
+    crate::combat::corpse::reset_removal_time(world, e);
+}
+
+/// port: PlayerInventory.Load — main, belt and wear as saved (a 7-slot wear grows to 8).
+pub fn inventory(world: &World, p: &rsf_proto::generated::protobuf::PlayerInventory) -> Option<PlayerInventory> {
+    let (main, belt, wear) = (p.inv_main.as_deref()?, p.inv_belt.as_deref()?, p.inv_wear.as_deref()?);
+    let mut wear = container(world, wear, Accept::Wear);
+    if wear.capacity == 7 {
+        wear.capacity = 8;
+    }
+    Some(PlayerInventory {
+        containers: crate::item::moves::Containers([
+            container(world, main, Accept::Any),
+            container(world, belt, Accept::Belt),
+            wear,
+        ]),
+        active_item: 0,
+        next_update: None,
+    })
+}

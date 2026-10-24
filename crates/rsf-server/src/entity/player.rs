@@ -163,8 +163,8 @@ pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdent
     }
 }
 
-/// port: ServerMgr.SpawnPlayerSleeping — PlayerInit into this user's sleeper. M1 kills players
-/// on disconnect, so there is none until persistence lands (TODO `inventory.SendSnapshot`).
+/// port: ServerMgr.SpawnPlayerSleeping — PlayerInit into this user's sleeper (`persist::sleeper`),
+/// then `inventory.SendSnapshot`.
 pub fn spawn_player_sleeping(
     world: &mut World,
     conn: ConnId,
@@ -180,7 +180,9 @@ pub fn spawn_player_sleeping(
         kill::kill(world, e);
         return None;
     }
+    crate::persist::sleeper::before_resume(world, e);
     player_init(world, e, conn, who);
+    crate::persist::sleeper::send_inventory_snapshot(world, e);
     Some(e)
 }
 
@@ -201,8 +203,8 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
     }
 }
 
-/// port: BasePlayer.OnDisconnected — M1 has no sleepers: the player is killed (despawned) and its
-/// subscriber closed (`net.OnDisconnected` → `CloseSubscriber`).
+/// port: BasePlayer.OnDisconnected — the subscriber closed (`net.OnDisconnected` →
+/// `CloseSubscriber`); the player stays as a sleeper, or is killed when dead (`persist::sleeper`).
 pub fn on_disconnected(world: &mut World, conn: ConnId) {
     let Some(e) = world.resource_mut::<SubscriberIndex>().0.remove(&conn) else {
         return;
@@ -213,5 +215,5 @@ pub fn on_disconnected(world: &mut World, conn: ConnId) {
             groups.unsubscribe(g, conn);
         }
     }
-    kill::kill(world, e);
+    crate::persist::sleeper::on_disconnected(world, e);
 }

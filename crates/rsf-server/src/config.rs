@@ -84,6 +84,13 @@ pub struct ServerConfig {
     pub upkeep: crate::privilege::UpkeepConvars,
     /// `craft.instant` (false): an admin's crafts finish 1 s after they start.
     pub craft_instant: bool,
+    /// `rsf.persist <path>`: the world file this server owns — loaded at startup when it exists
+    /// (over `rsf.save`), written on `server.saveinterval`, `server.save` and shutdown.
+    pub persist: Option<PathBuf>,
+    /// `server.saveinterval` (600 s).
+    pub save_interval: u32,
+    /// `server.savebackupcount` (2; at least 2 are kept).
+    pub save_backup_count: i32,
 }
 
 impl ServerConfig {
@@ -120,6 +127,9 @@ impl ServerConfig {
             decay: Default::default(),
             upkeep: Default::default(),
             craft_instant: false,
+            persist: None,
+            save_interval: 600,
+            save_backup_count: 2,
         }
     }
 
@@ -177,6 +187,11 @@ impl ServerConfig {
                         .map_err(|e| bad(&e))?
                 }
                 "craft.instant" => cfg.craft_instant = flag()?,
+                "rsf.persist" => cfg.persist = Some(value.into()),
+                "server.saveinterval" => cfg.save_interval = value.parse().map_err(|e| bad(&e))?,
+                "server.savebackupcount" => {
+                    cfg.save_backup_count = value.parse().map_err(|e| bad(&e))?
+                }
                 "rsf.colliders" => {
                     cfg.colliders = (!value.eq_ignore_ascii_case("none")).then(|| value.into())
                 }

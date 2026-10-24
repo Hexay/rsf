@@ -61,9 +61,13 @@ impl Privilege {
     }
 }
 
-/// `Epoch.Current` stand-in: the sim has no wall clock, and only differences are read.
+/// `Epoch.Current`: the startup wall clock plus sim time (`persist::Persist`), so saved
+/// `lastCountedTime`s stay comparable after a restart; sim seconds without one.
 fn epoch(world: &World) -> u32 {
-    world.resource::<SimTime>().seconds() as u32
+    let t = world.resource::<SimTime>().seconds();
+    world
+        .get_resource::<crate::persist::Persist>()
+        .map_or(t as u32, |p| p.epoch_at(t))
 }
 
 pub fn is_privilege_prefab(world: &World, prefab: u32) -> bool {

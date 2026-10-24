@@ -47,7 +47,7 @@ pub fn change_skin(world: &mut World, e: Entity) {
 }
 
 /// A block's colliders are its `ConstructionGrade.skinObject`'s (`BuildingBlock.ChangeSkin`).
-fn add_skin_colliders(world: &mut World, e: Entity, c: &Construction, grade: i32, skin: u64) {
+pub(crate) fn add_skin_colliders(world: &mut World, e: Entity, c: &Construction, grade: i32, skin: u64) {
     let Some(path) = c.grade(grade, skin).and_then(|g| g.skin_prefab.clone()) else {
         return;
     };

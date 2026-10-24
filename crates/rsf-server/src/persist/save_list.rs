@@ -1,0 +1,153 @@
+//! `BaseEntity.saveList`: what `SaveRestore.WriteEntities` writes, in vanilla's iteration order of
+//! that `HashSet` (reference source: entries in slot order, a removed slot reused first by the
+//! next add, everything reset when it empties). `Networkable`'s hooks keep it; a record the server
+//! does not run (a deferred type) holds its slot as `Dormant` and is written back as it loaded.
+
+use std::collections::HashMap;
+
+use bevy_ecs::lifecycle::HookContext;
+use bevy_ecs::prelude::*;
+use bevy_ecs::world::DeferredWorld;
+use rsf_proto::generated::protobuf::Entity as ProtoEntity;
+
+use crate::entity::Networkable;
+use crate::truth::Prefabs;
+
+/// Types vanilla never writes (`enableSaving` off on the prefab) — inferred: none occurs in a
+/// vanilla save (out/m2*, out/proto-sav), and the truth dump lacks the field.
+const UNSAVED: &[&str] = &["CollectibleEntity", "OreHotSpot", "TreeMarker"];
+
+#[derive(Debug, Clone)]
+pub enum Slot {
+    Live(Entity),
+    Dormant(Box<ProtoEntity>),
+}
+
+#[derive(Resource, Debug, Default)]
+pub struct SaveList {
+    slots: Vec<Option<Slot>>,
+    free: Vec<usize>,
+    live: HashMap<Entity, usize>,
+    count: usize,
+}
+
+impl SaveList {
+    /// `HashSet.Add` (`AddIfNotPresent`).
+    fn add(&mut self, slot: Slot) {
+        let i = match self.free.pop() {
+            Some(i) => i,
+            None => {
+                self.slots.push(None);
+                self.slots.len() - 1
+            }
+        };
+        if let Slot::Live(e) = slot {
+            self.live.insert(e, i);
+        }
+        self.slots[i] = Some(slot);
+        self.count += 1;
+    }
+
+    /// `HashSet.Remove` — the last removal resets the slots (`m_lastIndex = 0`).
+    fn remove(&mut self, e: Entity) {
+        let Some(i) = self.live.remove(&e) else {
+            return;
+        };
+        self.slots[i] = None;
+        self.count -= 1;
+        if self.count == 0 {
+            self.slots.clear();
+            self.free.clear();
+        } else {
+            self.free.push(i);
+        }
+    }
+
+    pub fn len(&self) -> usize {
+        self.count
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.count == 0
+    }
+
+    /// Enumeration order.
+    pub fn iter(&self) -> impl Iterator<Item = &Slot> {
+        self.slots.iter().flatten()
+    }
+
+    pub fn contains(&self, e: Entity) -> bool {
+        self.live.contains_key(&e)
+    }
+}
+
+/// Whether vanilla saves an entity of this prefab (unknown prefabs: yes).
+pub fn saves_prefab(prefabs: Option<&Prefabs>, prefab: u32) -> bool {
+    prefabs
+        .and_then(|p| p.get(prefab))
+        .is_none_or(|info| !UNSAVED.iter().any(|t| info.is(t)))
+}
+
+/// port: BaseEntity.ServerInit's `saveList.Add` — on `Networkable` insert (spawn).
+pub fn on_add(mut world: DeferredWorld, ctx: HookContext) {
+    let Some(prefab) = world.get::<Networkable>(ctx.entity).map(|n| n.prefab_id) else {
+        return;
+    };
+    if !saves_prefab(world.get_resource::<Prefabs>(), prefab) {
+        return;
+    }
+    if let Some(mut list) = world.get_resource_mut::<SaveList>() {
+        list.add(Slot::Live(ctx.entity));
+    }
+}
+
+/// port: BaseEntity.DoServerDestroy's `saveList.Remove` — on despawn.
+pub fn on_remove(mut world: DeferredWorld, ctx: HookContext) {
+    if let Some(mut list) = world.get_resource_mut::<SaveList>() {
+        list.remove(ctx.entity);
+    }
+}
+
+/// A loaded record the server keeps without running it (`entity::saved`'s deferred types).
+pub fn add_dormant(world: &mut World, record: &ProtoEntity) {
+    world
+        .get_resource_or_init::<SaveList>()
+        .add(Slot::Dormant(Box::new(record.clone())));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn order(l: &SaveList) -> Vec<Entity> {
+        l.iter()
+            .filter_map(|s| match s {
+                Slot::Live(e) => Some(*e),
+                Slot::Dormant(_) => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn freed_slots_are_reused_last_freed_first_and_an_emptied_set_resets() {
+        let mut w = World::new();
+        let es: Vec<Entity> = (0..4).map(|_| w.spawn_empty().id()).collect();
+        let mut l = SaveList::default();
+        for &e in &es {
+            l.add(Slot::Live(e));
+        }
+        l.remove(es[1]);
+        l.remove(es[2]);
+        let a = w.spawn_empty().id();
+        let b = w.spawn_empty().id();
+        l.add(Slot::Live(a));
+        l.add(Slot::Live(b));
+        assert_eq!(order(&l), vec![es[0], b, a, es[3]]);
+        for e in [es[0], a, b, es[3]] {
+            l.remove(e);
+        }
+        assert!(l.is_empty());
+        l.add(Slot::Live(es[2]));
+        assert_eq!(order(&l), vec![es[2]]);
+    }
+}

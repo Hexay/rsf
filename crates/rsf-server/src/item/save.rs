@@ -39,15 +39,27 @@ pub fn save_item(item: &Item) -> ProtoItem {
     }
 }
 
-/// port: Item.Load (fromDisk) — `None` for an item definition the dump lacks.
+/// port: Item.Load (fromDisk) — `None` for an item definition the dump lacks. The saved
+/// `ammoCount` stands in for the held gun's magazine until it reports (Item.Save derives it).
 pub fn load_item(p: &ProtoItem, defs: &crate::truth::ItemDefinitions) -> Option<Item> {
     let def = defs.get(p.itemid)?;
     let mut item = Item::new(p.uid.0, def, p.amount, p.skinid);
     item.position = p.slot;
     item.flags = p.flags;
     item.held_entity = p.held_entity.0;
-    if let Some(d) = p.instance_data.as_deref() {
-        item.instance_data = Some(Box::new(d.clone()));
+    item.ammo_count = p.ammo_count;
+    item.instance_data = p.instance_data.as_deref().map(|d| Box::new(d.clone()));
+    if !p.ownership.is_empty() {
+        item.ownership = Some(
+            p.ownership
+                .iter()
+                .map(|o| super::Ownership {
+                    username: o.username.clone().unwrap_or_default(),
+                    reason: o.reason.clone().unwrap_or_default(),
+                    amount: o.amount,
+                })
+                .collect(),
+        );
     }
     if let (Some(c), Some(_)) = (p.condition_data.as_deref(), item.condition) {
         item.condition = Some((c.condition, c.max_condition));

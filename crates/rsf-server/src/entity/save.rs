@@ -18,21 +18,42 @@ use super::{Networkable, Transform};
 use crate::net::{ConnId, Outbox, SendInfo};
 use crate::sim::SimTime;
 
-/// The part of `SaveInfo` M1 needs: who receives it, the snapshot time and frame.
+/// The part of `SaveInfo` the server needs: who receives it, the snapshot time and frame, and
+/// `forDisk` (the `.sav` form, `persist`; `for_connection` is then [`SaveInfo::NO_CONNECTION`]).
 #[derive(Debug, Clone, Copy)]
 pub struct SaveInfo {
     pub for_connection: ConnId,
     pub time: f32,
     pub frame: u64,
+    pub for_disk: bool,
 }
 
-/// The whole `Save` chain for one networkable as `info.for_connection` sees it.
+impl SaveInfo {
+    /// `forConnection == null`: matches no connection.
+    pub const NO_CONNECTION: ConnId = ConnId(u64::MAX);
+
+    /// `GetSaveCache`'s `SaveInfo { forDisk = true }`.
+    pub fn disk(time: f32, frame: u64) -> Self {
+        Self {
+            for_connection: Self::NO_CONNECTION,
+            time,
+            frame,
+            for_disk: true,
+        }
+    }
+}
+
+/// The whole `Save` chain for one networkable as `info.for_connection` sees it, or its disk form
+/// (`persist::disk` brackets the parts; a part with disk-only fields branches on `for_disk`).
 pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     let net = world.get::<Networkable>(e)?;
     let mut msg = world
         .get::<Restored>(e)
         .map(|r| r.0.clone())
         .unwrap_or_default();
+    if info.for_disk {
+        crate::persist::disk::begin(world, e, &mut msg);
+    }
     save_base_networkable(net, info, &mut msg);
     stamp_times(&mut msg, info);
     if let Some(tf) = world.get::<Transform>(e) {
@@ -56,6 +77,9 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
             bp.metabolism = Some(Box::new(crate::combat::metabolism::save(world, e)));
         }
     }
+    if info.for_disk {
+        crate::persist::disk::finish(world, e, info, &mut msg);
+    }
     Some(msg)
 }
 
@@ -78,17 +102,18 @@ fn save_base_networkable(net: &Networkable, info: SaveInfo, msg: &mut ProtoEntit
         group: net.group.unwrap_or(0),
         prefab_id: net.prefab_id,
     }));
-    msg.created_this_frame = net.creation_frame == info.frame;
+    msg.created_this_frame = !info.for_disk && net.creation_frame == info.frame;
 }
 
-/// port: BaseEntity.Save (network branch: network pose and time over what the entity carries)
+/// port: BaseEntity.Save — the pose over what the entity carries; `time` (and `scale`, cleared
+/// by `persist::disk::begin`) are network-only.
 fn save_base_entity(tf: &Transform, info: SaveInfo, msg: &mut ProtoEntity) {
     let b = msg
         .base_entity
         .get_or_insert_with(|| Box::new(BaseEntity::default()));
     b.pos = tf.position.proto();
     b.rot = tf.rotation.proto();
-    b.time = info.time;
+    b.time = if info.for_disk { 0.0 } else { info.time };
 }
 
 /// port: BaseEntity.ShouldNetworkTo — a `limitNetworking` entity reaches only its parent player.
@@ -212,6 +237,7 @@ pub fn send_snapshot(world: &mut World, viewer: Entity, target: Entity) {
         for_connection: conn,
         time: clock.seconds(),
         frame: clock.frame,
+        for_disk: false,
     };
     let Some(entity) = save(world, target, info) else {
         return;

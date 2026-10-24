@@ -106,39 +106,7 @@ fn rot_ulp(key: &str, vanilla: &str, ours: Option<&String>) -> bool {
         })
 }
 
-/// `Debug` text → `a.b.c = leaf` for every non-`None` leaf.
-fn flatten(debug: &str) -> BTreeMap<String, String> {
-    let mut out = BTreeMap::new();
-    let (mut path, mut key, mut cur) = (Vec::<String>::new(), String::new(), String::new());
-    for c in debug.chars() {
-        match c {
-            ':' => key = std::mem::take(&mut cur).trim().to_owned(),
-            '{' | '[' | '(' => {
-                path.push(std::mem::take(&mut key));
-                cur.clear();
-            }
-            ',' | '}' | ']' | ')' => {
-                let v = cur.trim();
-                if !key.is_empty() && !v.is_empty() && v != "None" {
-                    let mut p: Vec<&str> = path
-                        .iter()
-                        .map(String::as_str)
-                        .filter(|s| !s.is_empty())
-                        .collect();
-                    p.push(&key);
-                    out.insert(p.join("."), v.to_owned());
-                }
-                key.clear();
-                cur.clear();
-                if c != ',' {
-                    path.pop();
-                }
-            }
-            _ => cur.push(c),
-        }
-    }
-    out
-}
+use crate::persist::compare::flatten;
 
 fn type_of(world: &World, prefab: u32) -> String {
     world
@@ -188,6 +156,7 @@ fn restored_snapshots_match_vanilla() {
             for_connection: ConnId(1),
             time: vanilla.base_entity.as_ref().map_or(0.0, |b| b.time),
             frame: u64::MAX,
+            for_disk: false,
         };
         let ours = save(world, e, info).unwrap();
         if ours == *vanilla {

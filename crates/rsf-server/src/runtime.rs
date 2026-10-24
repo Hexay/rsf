@@ -34,51 +34,7 @@ pub struct RunningServer {
 impl RunningServer {
     /// Loads the map, binds, and starts both threads.
     pub fn spawn(cfg: ServerConfig, auth: Box<dyn Auth>) -> Result<Self, Error> {
-        let map = world::map::load(&cfg.map, cfg.seed)?;
-        tracing::info!(
-            "map {}: size {} seed {} checksum {} ({} prefabs, {} paths)",
-            cfg.map.display(),
-            map.size,
-            map.seed,
-            map.checksum,
-            map.prefabs.len(),
-            map.paths.len()
-        );
-        let truth = truth::load(&cfg.truth)?;
-        tracing::info!(
-            "truth {}: {} item definitions, {} entity prefabs",
-            cfg.truth.display(),
-            truth.items.len(),
-            truth.prefabs.len()
-        );
-        let save = match &cfg.save {
-            Some(p) => {
-                let s = world::sav::load(p)?;
-                tracing::info!("save {}: {} entities", p.display(), s.entities.len());
-                Some(s)
-            }
-            None => None,
-        };
-        let parsed = crate::physics::parse_map(&cfg.map)?;
-        let physics = crate::physics::load(&parsed, cfg.colliders.as_deref())?;
-        let layers = crate::world::layers::TerrainLayers::from_map(&parsed).ok();
-        let spawns = std::fs::read_to_string(cfg.truth.join("spawns.json"))
-            .map_err(|e| format!("{}: {e}", cfg.truth.join("spawns.json").display()))?;
-        let (building, blocks) = crate::building::load::from_config(&cfg, &truth)?;
-        let combat = crate::combat::data::from_config(&cfg, &truth.pool)?;
-        let content = Content {
-            building,
-            truth,
-            save,
-            physics: Some(physics),
-            layers,
-            spawns: Some(crate::truth::spawns::SpawnPopulations::from_json(&spawns)?),
-            pins: match &cfg.pins {
-                Some(p) => crate::gather::pins::SpawnPins::load(p)?,
-                None => Default::default(),
-            },
-            blocks,
-        };
+        let (map, content, combat) = load_world(&cfg)?;
         let (input, input_rx) = mpsc::channel::<SimInput>();
         let (cmd_tx, cmd_rx) = unbounded_channel::<NetCommand>();
         let (ready_tx, ready_rx) = oneshot::channel();
@@ -151,6 +107,52 @@ impl RunningServer {
         tracing::info!("Ctrl+C: shutting down");
         self.shutdown()
     }
+}
+
+/// Everything `Sim::new` reads from disk for `cfg`: the map, the content (truth dump, the save
+/// `persist::startup_save` picks, physics, layers, spawns, pins, building data) and the combat data.
+pub fn load_world(
+    cfg: &ServerConfig,
+) -> Result<(world::WorldInfo, Content, crate::combat::data::CombatData), Error> {
+    let map = world::map::load(&cfg.map, cfg.seed)?;
+    tracing::info!(
+        "map {}: size {} seed {} checksum {} ({} prefabs, {} paths)",
+        cfg.map.display(),
+        map.size,
+        map.seed,
+        map.checksum,
+        map.prefabs.len(),
+        map.paths.len()
+    );
+    let truth = truth::load(&cfg.truth)?;
+    tracing::info!(
+        "truth {}: {} item definitions, {} entity prefabs",
+        cfg.truth.display(),
+        truth.items.len(),
+        truth.prefabs.len()
+    );
+    let save = crate::persist::startup_save(cfg)?;
+    let parsed = crate::physics::parse_map(&cfg.map)?;
+    let physics = crate::physics::load(&parsed, cfg.colliders.as_deref())?;
+    let layers = crate::world::layers::TerrainLayers::from_map(&parsed).ok();
+    let spawns = std::fs::read_to_string(cfg.truth.join("spawns.json"))
+        .map_err(|e| format!("{}: {e}", cfg.truth.join("spawns.json").display()))?;
+    let (building, blocks) = crate::building::load::from_config(cfg, &truth)?;
+    let combat = crate::combat::data::from_config(cfg, &truth.pool)?;
+    let content = Content {
+        building,
+        truth,
+        save,
+        physics: Some(physics),
+        layers,
+        spawns: Some(crate::truth::spawns::SpawnPopulations::from_json(&spawns)?),
+        pins: match &cfg.pins {
+            Some(p) => crate::gather::pins::SpawnPins::load(p)?,
+            None => Default::default(),
+        },
+        blocks,
+    };
+    Ok((map, content, combat))
 }
 
 /// Sleep until the next deadline or input, step, forward commands. Ends on Shutdown or when the

@@ -187,6 +187,7 @@ fn a_saved_base_keeps_its_stability_relinks_after_load_and_still_collapses() {
     c.save = Some(SavFile {
         protocol: SAVE_PROTOCOL,
         entities,
+        ..Default::default()
     });
     let mut b = Base {
         h: Harness::with_content(|_| {}, c),

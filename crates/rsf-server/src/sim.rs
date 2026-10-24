@@ -120,6 +120,7 @@ impl Sim {
         world.insert_resource(SubscriberIndex::default());
         world.insert_resource(VisibilityGrid::vanilla());
         let network = FixedRate::new(cfg.network_period(), Duration::ZERO);
+        crate::persist::init(&mut world, &cfg, content.save.as_ref());
         world.insert_resource(cfg);
         world.insert_resource(map);
         world.insert_resource(content.physics.clone().unwrap_or_else(Physics::empty));
@@ -173,7 +174,7 @@ impl Sim {
     }
 
     /// The last step: process `events`, then kick everyone (ServerMgr.Shutdown's "Server
-    /// Shutting Down").
+    /// Shutting Down") and `server.save` (the kicked are sleepers by then).
     pub fn shutdown(&mut self, now: Duration, events: Vec<NetEvent>) -> Vec<NetCommand> {
         let mut out = self.step(now, events);
         let mut conns: Vec<_> = self
@@ -187,6 +188,7 @@ impl Sim {
         for conn in conns {
             kick(&mut self.world, conn, "Server Shutting Down");
         }
+        crate::persist::save_now(&mut self.world);
         out.extend(self.world.resource_mut::<Outbox>().take());
         out
     }

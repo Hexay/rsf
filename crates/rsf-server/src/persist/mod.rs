@@ -1,0 +1,138 @@
+//! Persistence (M5 W3): the world written as vanilla's `.sav` (`SaveRestore.Save`) on
+//! `server.saveinterval`, `server.save` and shutdown, and read back through `+rsf.save`'s path;
+//! sleepers for players who left. Design, the vanilla comparison and how a new entity type
+//! opts in: docs/server/PERSISTENCE.md.
+
+pub mod compare;
+pub mod disk;
+pub mod load;
+pub mod player_disk;
+pub mod rehydrate;
+pub mod save_list;
+pub mod sleeper;
+pub mod sleeper_loot;
+pub mod write;
+
+use std::path::PathBuf;
+
+use bevy_ecs::prelude::*;
+
+use crate::config::ServerConfig;
+use crate::sim::SimTime;
+use crate::world::sav::{SavFile, SaveExtraData};
+
+/// The world file and the save clock, plus what the header carries across saves.
+#[derive(Resource, Debug, Clone)]
+pub struct Persist {
+    /// `rsf.persist`: where the world is written; `None` saves nothing.
+    pub path: Option<PathBuf>,
+    /// `server.saveinterval`, seconds.
+    pub interval: f32,
+    /// `server.savebackupcount`.
+    pub backups: i32,
+    /// When `TimeSinceLastSave` was reset, sim seconds.
+    pub last_save: f32,
+    /// `WipeId` (kept from the loaded save, else `InitializeWipeId`) and the discovered specials.
+    pub extra: SaveExtraData,
+    /// `SaveCreatedTime` (`Epoch` seconds): the loaded save's, else the start's.
+    pub created: i32,
+    /// Unix seconds at sim second 0: the one wall-clock read, at startup.
+    pub epoch0: f64,
+}
+
+impl Persist {
+    /// `Epoch.Current` at sim time `t`.
+    pub fn epoch_at(&self, t: f32) -> u32 {
+        (self.epoch0 + f64::from(t)).max(0.0) as u32
+    }
+}
+
+fn unix_now() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64())
+}
+
+/// port: SaveRestore.InitializeWipeId — `Guid.NewGuid().ToString("N")`: 32 hex digits.
+fn new_wipe_id(epoch: f64) -> String {
+    use std::hash::{BuildHasher, RandomState};
+    let s = RandomState::new();
+    format!(
+        "{:016x}{:016x}",
+        s.hash_one(epoch.to_bits()),
+        s.hash_one(std::process::id())
+    )
+}
+
+/// port: SaveRestore.Load's header part — `WipeId`, specials and `SaveCreatedTime` from the
+/// loaded save (`UtcNow` without one). Inserts [`Persist`]; runs before any entity spawns.
+pub fn init(world: &mut World, cfg: &ServerConfig, save: Option<&SavFile>) {
+    let epoch0 = unix_now();
+    let mut extra = save.and_then(|s| s.extra.clone()).unwrap_or_default();
+    if extra.wipe_id.is_none() {
+        extra.wipe_id = Some(new_wipe_id(epoch0));
+    }
+    if extra.discovered_livestock_specials.is_none() {
+        extra.discovered_livestock_specials = Some(Vec::new());
+    }
+    world.insert_resource(Persist {
+        path: cfg.persist.clone(),
+        interval: cfg.save_interval as f32,
+        backups: cfg.save_backup_count,
+        last_save: 0.0,
+        extra,
+        created: save.and_then(|s| s.created).unwrap_or(epoch0 as i64 as i32),
+        epoch0,
+    });
+    world.init_resource::<save_list::SaveList>();
+}
+
+/// The save the server starts from: `rsf.persist` when that file exists (vanilla loads its own
+/// world file), else `rsf.save`, else none.
+pub fn startup_save(cfg: &ServerConfig) -> Result<Option<SavFile>, crate::Error> {
+    let path = match (&cfg.persist, &cfg.save) {
+        (Some(p), _) if p.exists() => p,
+        (_, Some(p)) => p,
+        _ => return Ok(None),
+    };
+    let s = crate::world::sav::load(path)?;
+    tracing::info!("save {}: {} entities", path.display(), s.entities.len());
+    Ok(Some(s))
+}
+
+/// port: SaveRestore.Save — the file, its backups shifted first; `false` (logged) without a
+/// path or on an IO error. Resets `TimeSinceLastSave`.
+pub fn save_now(world: &mut World) -> bool {
+    let now = world.resource::<SimTime>().seconds();
+    let Some(p) = world.get_resource_mut::<Persist>().map(|mut p| {
+        p.last_save = now;
+        p.clone()
+    }) else {
+        return false;
+    };
+    let Some(path) = p.path.as_deref() else {
+        return false;
+    };
+    let (bytes, n) = write::to_bytes(world);
+    match write::write_file(path, &bytes, p.backups) {
+        Ok(()) => {
+            tracing::info!("Saved {n} ents to {} ({} bytes)", path.display(), bytes.len());
+            true
+        }
+        Err(e) => {
+            tracing::error!("Couldn't write save file {}: {e}", path.display());
+            false
+        }
+    }
+}
+
+/// port: SaveRestore.SaveRegularly — checked once a second (Housekeeping).
+pub fn save_regularly(world: &mut World) {
+    let now = world.resource::<SimTime>().seconds();
+    let due = world
+        .get_resource::<Persist>()
+        .is_some_and(|p| p.path.is_some() && now - p.last_save >= p.interval);
+    if due {
+        save_now(world);
+    }
+}

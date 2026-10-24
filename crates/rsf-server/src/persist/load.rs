@@ -1,0 +1,154 @@
+//! `BaseEntity.Load(fromDisk)` for the state the server simulates beyond a restored entity's
+//! network form: the loaded record rides along (`SavedRecord`) until `post_load`, so each type's
+//! `ServerInit` (and `rehydrate`, which runs first) can read it; item and container uids are
+//! registered as `Item.Load` / `ItemContainer.Load` do.
+
+use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::{
+    Entity as ProtoEntity, Item as ProtoItem, ItemContainer as ProtoContainer,
+};
+
+use super::disk::DiskOnly;
+use crate::building::{Block, Placed};
+use crate::combat::hurt::{Combat, set_health};
+use crate::entity::{NetId, NetIds, Networkable};
+use crate::gather::resource::Resource;
+use crate::privilege::{DecayState, Privilege};
+use crate::truth::Prefabs;
+
+/// The record an entity was loaded from, while the save loads (`LoadInfo.msg`).
+#[derive(Component, Debug, Clone)]
+pub struct SavedRecord(pub Box<ProtoEntity>);
+
+/// Every entity `entity::saved` creates from a record: its disk-only fields and the record.
+pub fn on_spawned(world: &mut World, e: Entity, disk: &ProtoEntity) {
+    world
+        .entity_mut(e)
+        .insert((DiskOnly::of(disk), SavedRecord(Box::new(disk.clone()))));
+}
+
+/// The item containers a record carries (storage, a player's inventory, a corpse's).
+pub fn containers(e: &ProtoEntity) -> Vec<&ProtoContainer> {
+    let mut out: Vec<&ProtoContainer> = Vec::new();
+    if let Some(c) = e.storage_box.as_ref().and_then(|b| b.contents.as_deref()) {
+        out.push(c);
+    }
+    if let Some(inv) = e.base_player.as_ref().and_then(|p| p.inventory.as_deref()) {
+        out.extend(
+            [&inv.inv_main, &inv.inv_belt, &inv.inv_wear]
+                .into_iter()
+                .filter_map(|c| c.as_deref()),
+        );
+    }
+    if let Some(p) = e.lootable_corpse.as_ref().and_then(|c| c.private_data.as_deref()) {
+        out.extend(p.container.iter());
+    }
+    out
+}
+
+fn register_item(ids: &mut NetIds, i: &ProtoItem) {
+    ids.register(NetId(i.uid.0));
+    if let Some(c) = i.contents.as_deref() {
+        register_container(ids, c);
+    }
+}
+
+fn register_container(ids: &mut NetIds, c: &ProtoContainer) {
+    ids.register(NetId(c.uid.0));
+    for i in &c.contents {
+        register_item(ids, i);
+    }
+}
+
+/// port: Item.Load / ItemContainer.Load — `Net.sv.RegisterUID` of every item and container in
+/// the record, so new uids follow them too.
+pub fn register_uids(ids: &mut NetIds, e: &ProtoEntity) {
+    for c in containers(e) {
+        register_container(ids, c);
+    }
+    if let Some(i) = e.world_item.as_ref().and_then(|w| w.item.as_deref()) {
+        register_item(ids, i);
+    }
+    let crafted = e
+        .base_player
+        .as_ref()
+        .and_then(|p| p.item_crafter.as_deref());
+    for t in crafted.into_iter().flat_map(|c| &c.queue) {
+        for i in &t.taken_items {
+            register_item(ids, i);
+        }
+    }
+}
+
+/// First in `lifecycle::server_init` while a save loads: the simulated state from the record.
+pub fn load_record(world: &mut World, e: Entity) {
+    let Some(rec) = world.get::<SavedRecord>(e).map(|r| r.0.clone()) else {
+        return;
+    };
+    if world.get::<crate::entity::player::Player>(e).is_some() {
+        return super::sleeper::load(world, e, &rec);
+    }
+    super::rehydrate::construction(world, e, &rec);
+    super::rehydrate::held(world, e, &rec);
+    super::rehydrate::world_item(world, e, &rec);
+    super::rehydrate::corpse(world, e, &rec);
+}
+
+fn is_staged(world: &World, e: Entity) -> bool {
+    world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .is_some_and(|p| p.is("StagedResourceEntity"))
+}
+
+/// port: BaseEntity.PostServerLoad (+ the Load parts that land on `ServerInit`'s state): decay
+/// clocks (DecayEntity.Load), a cupboard's recent group members (BuildingPrivlidge.Load), a
+/// resource's saved health (ResourceEntity.Load; a staged one restarts full), health clamped to
+/// the grade's max (BaseCombatEntity.PostServerLoad). Then the records go.
+pub fn post_load(world: &mut World) {
+    let mut es: Vec<(u64, Entity)> = world
+        .query_filtered::<(Entity, &Networkable), With<SavedRecord>>()
+        .iter(world)
+        .map(|(e, n)| (n.id.0, e))
+        .collect();
+    es.sort_unstable();
+    let mut sleepers = Vec::new();
+    for (_, e) in es {
+        let Some(rec) = world.entity_mut(e).take::<SavedRecord>() else {
+            continue;
+        };
+        let rec = rec.0;
+        if world.get::<crate::entity::player::Player>(e).is_some() {
+            sleepers.push(e);
+        }
+        if let (Some(d), Some(mut s)) = (rec.decay_entity.as_deref(), world.get_mut::<DecayState>(e)) {
+            s.decay_timer = d.decay_timer;
+            s.upkeep_timer = d.upkeep_timer;
+        }
+        let recent = rec
+            .building_privilege
+            .as_deref()
+            .map(|b| b.recent_group_members.clone())
+            .unwrap_or_default();
+        if !recent.is_empty() && world.get::<Privilege>(e).is_some() {
+            if let Some(mut p) = world.get_mut::<Privilege>(e) {
+                p.recent = recent.iter().map(|m| (m.userid, m.last_counted_time)).collect();
+            }
+            crate::privilege::cupboard::recalculate_group_upkeep(world, e);
+        }
+        let saved = rec.resource.as_deref().map(|r| r.health);
+        if let (Some(h), false) = (saved, is_staged(world, e))
+            && let Some(mut r) = world.get_mut::<Resource>(e)
+        {
+            r.health = h;
+        }
+        if world.get::<Block>(e).is_some() || world.get::<Placed>(e).is_some() {
+            let max = crate::privilege::decay::max_health(world, e);
+            let saved = rec.base_combat.as_deref().map(|c| c.health);
+            if let (Some(h), Some(_)) = (saved, world.get::<Combat>(e)) {
+                set_health(world, e, if h.is_nan() || h > max { max } else { h });
+            }
+        }
+    }
+    super::sleeper::post_load(world, &sleepers);
+}

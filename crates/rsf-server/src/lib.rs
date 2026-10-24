@@ -24,6 +24,7 @@ pub mod loot;
 pub mod math;
 pub mod melee;
 pub mod net;
+pub mod persist;
 pub mod physics;
 pub mod populate;
 pub mod privilege;

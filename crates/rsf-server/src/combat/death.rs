@@ -133,6 +133,11 @@ pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     network::send_network_update_immediate(world, e);
     let d = death_info(world, e, blow, last_damage);
     life_story_end(world, e, d);
+    if world.get::<Player>(e).is_some_and(|p| p.owner.is_none()) {
+        // A sleeper's death: `Invoke(KillMessage, 0f)` (persist::sleeper).
+        crate::entity::invoke::schedule(world, e, crate::entity::invoke::Invoke::Kill, 0.0);
+        return;
+    }
     crate::entity::loading::send_respawn_options(world, e);
     send_death_information(world, e);
 }
