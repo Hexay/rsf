@@ -66,7 +66,13 @@ fn our_save_of_vanillas_world_matches_vanillas_save() {
     let sim = boot(&path);
     let ours = records(sim.world());
     let r = compare(&vanilla.entities, &ours, type_of(&sim));
-    println!("{}", r.summary());
+    let load = sim.world().resource::<crate::entity::saved::LoadReport>();
+    println!(
+        "restored {} dormant {}\n{}",
+        load.total_spawned(),
+        load.total_deferred(),
+        r.summary()
+    );
     let unknown: Vec<_> = r
         .classes()
         .into_keys()

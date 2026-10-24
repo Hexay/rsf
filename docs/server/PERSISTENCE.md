@@ -1,0 +1,124 @@
+# Persistence (M5 W3) — the world as vanilla's `.sav`, sleepers
+
+`crates/rsf-server/src/persist/`. The server writes its world in vanilla's `.sav` format
+(`SaveRestore.Save`) and reads it back through the same path that restores a vanilla save
+(`entity::saved`, `+rsf.save`). Players who leave stay as sleepers.
+
+```
++rsf.persist out/persist/world.sav      # loaded at startup when it exists (over +rsf.save)
++server.saveinterval 600 +server.savebackupcount 2
+```
+
+Saves: every `server.saveinterval` s (`save_regularly`, Housekeeping 1 Hz), the admin console's
+`server.save` (`conn/console.rs`, auth level ≥ 1, no reply), and shutdown (`Sim::shutdown`: kick
+everyone — they become sleepers — then save, as `ServerMgr.Shutdown`). Without `rsf.persist`
+nothing is written. Writes go to `<path>.new`, flushed, renamed over `<path>`; before that
+`ShiftSaveBackups` moves `<path>.1…` (at least 2 kept, `<path>.1` is the previous save).
+
+## Format and order (`write.rs`, `save_list.rs`)
+
+`WriteHeader`: `SAVR`, `J` + `SaveExtraData` JSON (`{"WipeId":…,"DiscoveredLivestockSpecials":[]}`,
+kept from the loaded save, else a new 32-hex id), `D` + `SaveCreatedTime` (the loaded save's,
+else the start's), `289`; then `[u32 len][ProtoBuf.Entity]` per entity. The order is
+`BaseEntity.saveList`'s: a `HashSet` iterated in slot order, a freed slot reused by the next add
+(LIFO), all reset when empty. `Networkable`'s `on_add`/`on_remove` hooks keep it, so every
+spawn site — ours and the other workstreams' — is covered. `CollectibleEntity`, `OreHotSpot` and
+`TreeMarker` are never added (`enableSaving` off: none occurs in any vanilla save; the dump lacks
+the field). Records the server loads but does not run (`entity::saved`'s deferred types: NPCs,
+animals, vehicles …) keep their slot as `Dormant` and are written back as they loaded.
+
+## Disk form (`disk.rs`, `player_disk.rs`)
+
+`SaveInfo.for_disk` (`SaveInfo::disk`) runs the same `entity::save::save` chain as a snapshot;
+`createdThisFrame`, `baseEntity.time` and `scale` are network-only. `disk::begin` turns the
+network form a restored entity carries (`Restored`) back into its disk base with the loaded
+record's disk-only fields (`DiskOnly`: spawnable, ownerInfo, storageBox, lootContainer, vending
+pricing, generator/puzzle, decay timers, resource, baseOven). `disk::finish` applies the disk
+branches of the M1–M4 types:
+
+| Vanilla | Disk |
+|---|---|
+| BaseEntity | `ownerInfo.steamid = OwnerID` (placed entities) |
+| Spawnable | `spawnable.population` of a live spawnable |
+| ResourceEntity / StagedResourceEntity | `resource {health}` / `{health, stage}` |
+| DecayEntity | `decayTimer`, `upkeepTimer` |
+| BuildingPrivlidge | `users` (userid only), `recentGroupMembers`; no network fields |
+| StorageContainer | `storageBox.contents` (cupboard, workbench, boxes, loot) |
+| BaseMelee / BaseProjectile | no `baseMelee`; `primaryMagazine` always |
+| LootableCorpse / PlayerCorpse / BaseCorpse | `privateData` containers, no `storageBox`, `parentID` while the parent lives |
+| BasePlayer | unredacted flags and health, all three containers, metabolism, modifiers, `currentLife`/`previousLife`, `itemCrafter` queue, `respawnId`, body yaw as `rot` |
+| Item | the fields the server does not simulate (`name`, `text`, `cooktime`, `removetime`, `contents` …) come back as loaded (`Item.unmodelled`) |
+
+## Opting in (new entity types)
+
+A type persists when (1) it is spawned with a `Networkable` (it enters the save list) and (2)
+its `Save` part in `entity::save::save` writes its state. Branch on `info.for_disk` where
+vanilla's `Save(SaveInfo)` does; `finish` only knows the table above. To load: read the record
+in the type's `ServerInit` (`lifecycle::server_init`) — `persist::load::SavedRecord` (the whole
+record) is on every loaded entity until `persist::load::post_load`, `Restored` keeps its network
+form, `DiskOnly` its disk-only fields. A type built through `Planner.DoPlace` gets `Placed` /
+`Block` / `Decay` / door / workbench / growable back from `persist::rehydrate::construction`; a
+`StorageContainer` gets its inventory back from `loot::server_init`. Item and container uids in a
+record are registered (`Item.Load`'s `RegisterUID`) by `persist::load::register_uids`; a type that
+stores items elsewhere adds its containers to `persist::load::containers`.
+
+## Load (`load.rs`, `rehydrate.rs`, `sleeper.rs`)
+
+`SaveRestore.Load` (`entity::saved::load`) with, per record: `DiskOnly` + `SavedRecord`, item
+uids registered; a `player.prefab` record becomes a sleeper (`sleeper::spawn`). Then
+`lifecycle::server_init` runs `persist::load::load_record` first: constructions (owner, flags
+without the rotate/demolish windows — `BuildingBlock.Load`/`DecayEntity.Load` fromDisk —, grade,
+building id with `LoadBuildingID`, grade skin colliders), held entities of a player's items
+(`Held`, magazine), dropped items (`WorldItem`), corpses (containers, despawn clock restarted),
+sleepers (`BasePlayer.Load`: inventory, health, life stories, crafting queue, `StartSleeping`,
+not Connected). `post_load` (`PostServerLoad`): decay clocks, cupboard recent members, a resource's
+saved health (staged ones restart full), health clamped to the grade's max, wounded sleepers die.
+
+## Sleepers (`sleeper.rs`, `sleeper_loot.rs`)
+
+`BasePlayer.OnDisconnected`: alive → holstered, looting ended, `StartSleeping` (the server fall
+lands at once: no physics), not Connected, the subscriber closed; dead → killed. Others get the
+network update, not a destroy. `ServerMgr.SpawnPlayerSleeping` on the user's next join: tick
+history and AntiHack reset, `PlayerInit`, `PlayerInventory.SendSnapshot`. Killed while asleep
+(the M4 hurt path) it leaves a corpse and is removed (`KillMessage`, `combat::death`); the next
+join is a new player. `RPC_LootPlayer` opens "player_corpse" on main, wear, belt; MoveItem takes
+items out (putting items in: not yet).
+
+Wall clock: `Persist.epoch0` (one read at startup) makes `Epoch.Current` (cupboard
+`lastCountedTime`, life stories' `timeBorn`) survive restarts.
+
+## Verification (2026-10-24)
+
+- `tests::persist_vanilla` (ignored; out/m2-26139947, out/{truth,physics,building,combat}/26139947):
+  vanilla's save of 1000/12345 loaded exactly as the server boots and saved at once — **997/997
+  records, same order, 994 byte-identical**; the 3 others differ only in a clock vanilla writes
+  from its own uptime (`EnvSync environment.engineTime`, 2 × `HarborCraneContainerPickup
+  harborCrane.time`). Of the 997, 81 are dormant (written as loaded). Then save → load → save is
+  byte-identical (whole file, header included).
+- Fixed on the way: loaded containers keep their saved slots/flags (the dump's `inventorySlots`
+  is wrong for ovens and workbenches; a dispenser's NoItemInput), items keep nested contents and
+  cook times.
+- `tests::persist` (fixture): a foundation, doorway, door and a cupboard (auth list, a recent
+  member, 120 wood) plus decay clocks and the builder's inventory survive save → restart with the
+  same ids and state; every record but the builder's (connected → sleeper) saves equal; the
+  restored world re-saves byte-identical; the builder's join resumes its sleeper.
+- `tests::sleeper`: sleeping in place, resume with the inventory snapshot, looting, death while
+  asleep, a sleeper across save/load. `persist::save_list` / `write` unit tests: slot order,
+  backups, header.
+
+## Not yet
+
+Offline metabolism of sleepers (W4's), putting items into a sleeper, the sleeper's safe-zone
+death, `ReserveBotIds`, the duplicate-player check, the save cache (we re-save every entity),
+`navmesh` files, the burned container uids vanilla's load takes in `StorageContainer.ServerInit`.
+
+## The real-client recording (M3–M5)
+
+For this stream it must contain: build a small base (foundation, wall/doorway + door, cupboard,
+upgrade one block), put wood in the cupboard and items in a box; then `server.save` and a
+restart of vanilla on its own save, re-join — the session's joins must include a **reconnect to
+a sleeper** (leave, wait, join again) and, with a second player present, the sleeper's update on
+the other client, **looting a sleeper** (`RPC_LootPlayer`, MoveItem out) and **killing a sleeper**
+(corpse, then the victim's join as a new player). Keep vanilla's `.sav` before and after the
+restart (and its `.sav.1`) next to the capture: the before/after pair checks our load of a
+vanilla-made base and our re-save of it field by field (`persist::compare`).

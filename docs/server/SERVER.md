@@ -17,7 +17,9 @@ x,y,z[,yaw]` (every spawn exactly there; docs/net/REPLAY.md), `rsf.capture <path
 (tap-format JSONL of every packet, docs/net/CAPDIFF.md), `rsf.query` (true: Steam A2S_INFO,
 `net/query.rs`), `rsf.save <path>` (a vanilla `.sav` of the map, § World entities), `rsf.truth
 <dir>` (`out/truth/25675327`: items.json + entities.json, Facepunch data read at startup, never
-tracked; missing → startup error), `craft.instant` (false; docs/server/CRAFTING.md), `rsf.moderators
+tracked; missing → startup error), `craft.instant` (false; docs/server/CRAFTING.md), `rsf.persist <path>` (the world file: loaded
+at startup when it exists, over `rsf.save`; written on `server.saveinterval` (600), the admin
+`server.save` and shutdown, `server.savebackupcount` (2) backups — docs/server/PERSISTENCE.md), `rsf.moderators
 id,…` (auth level 1, users.cfg `moderatorid`). Ctrl+C kicks everyone ("Server Shutting Down"). Real client: docs/server/REAL-CLIENT-JOIN.md.
 
 ## Port ledger convention
@@ -90,7 +92,8 @@ players are separate entities linked by `ConnId` (`Connections`, `SubscriberInde
    `SpawnNewPlayer` → `SendRespawnOptions` (RPC OnRespawnInformation, empty) → `ConsoleReplicatedVars`
    (`data/replicated.tsv`: vanilla's 249 in wire order with live values, from the capture).
 7. `DisconnectReason` from the client, a transport disconnect, or a kick →
-   `ServerMgr.OnDisconnected` → `BasePlayer.OnDisconnected` (M1: kill, no sleeper).
+   `ServerMgr.OnDisconnected` → `BasePlayer.OnDisconnected` (a sleeper; dead: killed —
+   docs/server/PERSISTENCE.md).
 
 Unimplemented inbound types that vanilla handles (voice, EAC) are ignored; anything vanilla does
 not handle kicks "Sent Unhandled Message". No flood limits yet. Client console commands
@@ -102,8 +105,8 @@ not handle kicks "Sent Unhandled Message". No flood limits yet. Client console c
 
 ## Join order (what a client receives)
 
-ClientReady tries `SpawnPlayerSleeping` (a disconnected sleeper of that user; none exist until
-persistence, since M1 kills on disconnect), else `SpawnNewPlayer` (`entity/respawn.rs`), as
+ClientReady tries `SpawnPlayerSleeping` (that user's sleeper, `persist::sleeper`: PlayerInit,
+then the inventory snapshot), else `SpawnNewPlayer` (`entity/respawn.rs`), as
 vanilla's real-client join in out/tap/25675327-realclient:
 
 ```
@@ -204,7 +207,8 @@ chunk, a 65² sloped heightmap, two prefabs, one path).
 ## World entities (`+rsf.save`, `entity/saved.rs`, `entity/trees.rs`)
 
 `world/sav.rs` reads vanilla's `.sav` (SaveRestore.Load framing, protocol 289; rsf-proto decodes
-every record). `saved::load` ports SaveRestore.Load: `Net.sv.Reset`, duplicate uids skipped,
+every record) — ours too: the server writes the same format (docs/server/PERSISTENCE.md), and
+`player.prefab` records load as sleepers. `saved::load` ports SaveRestore.Load: `Net.sv.Reset`, duplicate uids skipped,
 unknown prefabs dropped, each created record's uid registered (`RegisterUID`: new ids follow the
 highest), file order kept (it is the group member order). Each entity keeps its **saved uid and
 group** (vanilla's own `UpdateNetworkGroup` result; static entities recompute the same cell), and
