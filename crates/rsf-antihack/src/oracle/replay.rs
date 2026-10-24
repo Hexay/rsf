@@ -84,7 +84,7 @@ fn context(f: &Fin, vs: [f32; 3]) -> MoveContext {
         raw_tick_count: f.rtc,
         mounted: f.mnt != 0,
         has_parent: f.parent != 0,
-        ignore: false,
+        who: crate::Subject::default(),
         connected: true,
     }
 }

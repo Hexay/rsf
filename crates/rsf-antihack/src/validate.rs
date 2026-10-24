@@ -120,7 +120,7 @@ impl AntiHackState {
         now: f32,
         out: &mut Outcome,
     ) {
-        if ctx.ignore {
+        if self.should_ignore(cfg, &ctx.who, now) {
             out.change = PositionChange::Valid;
             return;
         }

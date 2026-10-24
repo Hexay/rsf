@@ -5,8 +5,8 @@
 
 use bevy_ecs::prelude::*;
 use rsf_antihack::{
-    AntiHackState, Config, ForceRpc, MoveContext, OceanOnly, PositionChange, Receipt, TickInput,
-    terrain_due,
+    AntiHackState, Config, ForceRpc, MoveContext, OceanOnly, PositionChange, Receipt, Subject,
+    TickInput, terrain_due,
 };
 use rsf_proto::generated::global::PlayerTick;
 
@@ -24,7 +24,12 @@ pub const FORCE_POSITION_TO_PARENT_OFFSET: u32 = 616_869_704;
 pub struct AntiHackConfig(pub Config);
 
 #[derive(Component, Debug, Clone)]
-pub struct AntiHack(pub AntiHackState);
+pub struct AntiHack {
+    pub state: AntiHackState,
+    /// `modelState.flags` as the last finalize left them (`CheckModelState`): what a received
+    /// tick's `ShouldIgnore` reads, while `Player::model_state` is already the tick's.
+    pub model_flags: i32,
+}
 
 /// Kicks the entity layer asks for; the connection layer carries them out this frame.
 #[derive(Resource, Debug, Default)]
@@ -32,12 +37,27 @@ pub struct PendingKicks(pub Vec<(ConnId, String)>);
 
 /// port: BasePlayer.RespawnAt's AntiHack reset — a fresh state at the spawn.
 pub fn reset(world: &mut World, e: Entity) {
-    let Some(pos) = world.get::<Transform>(e).map(|t| t.position) else {
+    let (Some(pos), Some(model_flags)) = (
+        world.get::<Transform>(e).map(|t| t.position),
+        world.get::<Player>(e).map(|p| p.model_state.flags),
+    ) else {
         return;
     };
-    world
-        .entity_mut(e)
-        .insert(AntiHack(AntiHackState::new(pos.into())));
+    world.entity_mut(e).insert(AntiHack {
+        state: AntiHackState::new(pos.into()),
+        model_flags,
+    });
+}
+
+/// `AntiHack.ShouldIgnore`'s view of the player, with `modelState.flags` = `model_flags`.
+fn subject(p: &Player, model_flags: i32) -> Subject {
+    Subject {
+        flying: model_flags & rsf_antihack::env::model_flags::FLYING != 0,
+        admin: p.has(flags::IS_ADMIN),
+        developer: p.has(flags::IS_DEVELOPER),
+        spectating: p.has(flags::SPECTATING),
+        invisible: false,
+    }
 }
 
 fn kick(world: &mut World, e: Entity, reason: &str) {
@@ -68,9 +88,16 @@ fn force(world: &mut World, e: Entity, which: ForceRpc, pos: rsf_physics::Vec3) 
 }
 
 /// port: BasePlayer.UpdatePositionFromTick — the tick's position into the AntiHack tick path
-/// (no parents or mounts yet; admins are not exempted: no `ShouldIgnore` auth levels yet).
+/// (no parents or mounts yet).
 pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, now: f32) {
     let cfg = world.get_resource_or_init::<AntiHackConfig>().0.clone();
+    let Some(who) = world
+        .get::<AntiHack>(e)
+        .zip(world.get::<Player>(e))
+        .map(|(ah, p)| subject(p, ah.model_flags))
+    else {
+        return;
+    };
     let input = TickInput {
         position: rsf_physics::v3(tick.position.x, tick.position.y, tick.position.z),
         eye_pos: rsf_physics::v3(tick.eye_pos.x, tick.eye_pos.y, tick.eye_pos.z),
@@ -78,12 +105,12 @@ pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, now: f32) {
         mounted: false,
         stalled: false,
         has_parent: false,
-        ignore: false,
+        who,
     };
     let Some(mut ah) = world.get_mut::<AntiHack>(e) else {
         return;
     };
-    match ah.0.receive_tick(&cfg, &input, now) {
+    match ah.state.receive_tick(&cfg, &input, now) {
         Receipt::Added | Receipt::Dropped => {}
         Receipt::Rejected { force_to, too_far } => {
             tracing::debug!(
@@ -100,7 +127,8 @@ pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, now: f32) {
 }
 
 /// port: BasePlayer.ServerFinalizePlayers + AntiHack.ValidateAgainstTerrain + EnforceViolations,
-/// every frame (Inbound) for alive, awake, loaded players, in net id order.
+/// every frame (Inbound) for alive, awake, loaded players, in net id order; the terrain check
+/// skips `ShouldIgnore` players.
 pub fn antihack_frame(world: &mut World) {
     let time = *world.resource::<SimTime>();
     let cfg = world.get_resource_or_init::<AntiHackConfig>().0.clone();
@@ -119,11 +147,8 @@ pub fn antihack_frame(world: &mut World) {
         let active = p.lifestate == life::ALIVE
             && !p.has(flags::SLEEPING)
             && !p.has(flags::RECEIVING_SNAPSHOT);
-        let ctx = MoveContext {
-            model_flags: p.model_state.flags,
-            ducking: p.model_state.ducking,
-            ..MoveContext::default()
-        };
+        let (model_flags, ducking) = (p.model_state.flags, p.model_state.ducking);
+        let who = subject(p, model_flags);
         let pos: rsf_physics::Vec3 = world
             .get::<Transform>(e)
             .map(|t| t.position.into())
@@ -131,21 +156,29 @@ pub fn antihack_frame(world: &mut World) {
         let Some(mut ah) = world.get::<AntiHack>(e).cloned() else {
             continue;
         };
-        ah.0.advance(time.delta);
+        ah.state.advance(time.delta);
         if !active {
             world.entity_mut(e).insert(ah);
             continue;
         }
-        let claimed = (ah.0.path.start(), ah.0.path.end());
-        let outcome = ah.0.pending.then(|| {
-            ah.0.finalize(&cfg, &game, &OceanOnly, &ctx, pos, time.seconds())
+        let now = time.seconds();
+        let claimed = (ah.state.path.start(), ah.state.path.end());
+        // port: BasePlayer.CheckModelState — the tick's model state becomes `modelState`.
+        let outcome = ah.state.pending.then(|| {
+            ah.model_flags = model_flags;
+            let ctx = MoveContext {
+                model_flags,
+                ducking,
+                who,
+                ..MoveContext::default()
+            };
+            ah.state.finalize(&cfg, &game, &OceanOnly, &ctx, pos, now)
         });
-        let terrain = terrain_due(&cfg, time.frame, id)
-            .then(|| {
-                ah.0.terrain_check(&cfg, &game, &OceanOnly, pos, time.seconds())
-            })
-            .flatten();
-        let kick_reason = ah.0.enforce(&cfg);
+        let terrain = (terrain_due(&cfg, time.frame, id)
+            && !ah.state.should_ignore(&cfg, &who, now))
+        .then(|| ah.state.terrain_check(&cfg, &game, &OceanOnly, pos, now))
+        .flatten();
+        let kick_reason = ah.state.enforce(&cfg);
         world.entity_mut(e).insert(ah);
         if let Some(out) = outcome {
             if out.change == PositionChange::Valid {
@@ -182,7 +215,7 @@ pub fn antihack_frame(world: &mut World) {
 pub fn teleport(world: &mut World, e: Entity, to: crate::math::Vec3) {
     let now = world.resource::<SimTime>().seconds();
     if let Some(mut ah) = world.get_mut::<AntiHack>(e) {
-        ah.0.teleport(to.into());
+        ah.state.teleport(to.into());
     }
     move_to(world, e, to.into(), now);
     force(world, e, ForceRpc::PositionTo, to.into());

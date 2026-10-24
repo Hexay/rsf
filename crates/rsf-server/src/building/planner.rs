@@ -132,13 +132,13 @@ pub fn do_build_msg(world: &mut World, planner: Entity, msg: &CreateBuilding) {
         .get::<crate::entity::antihack::AntiHack>(player)
         .is_some_and(|a| {
             world.resource::<crate::sim::SimTime>().seconds()
-                - a.0.player.last_movement_violation_time
+                - a.state.player.last_movement_violation_time
                 < 1.0
         });
     if violated {
         let kind = world
             .get::<crate::entity::antihack::AntiHack>(player)
-            .map(|a| format!("{:?}", a.0.player.last_violation_type))
+            .map(|a| format!("{:?}", a.state.player.last_violation_type))
             .unwrap_or_default();
         tracing::debug!(target: "rsf_server::validate", "DoPlace rejected: movement antihack");
         return show_toast(world, player, errors::ANTIHACK_WITH_REASON, &[kind]);
