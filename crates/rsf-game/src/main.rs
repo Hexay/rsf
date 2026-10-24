@@ -119,6 +119,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
                 perturb,
                 args.shot_dir.clone(),
                 args.fov_given,
+                args.fidelity_outputs,
             )?)
         }
         None => None,

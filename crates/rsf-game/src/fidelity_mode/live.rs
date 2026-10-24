@@ -3,6 +3,7 @@
 //! is idle (or the hold window is nearly over), on `done` we exit. The sun follows the server's
 //! EnvSync clock, or the signalled scene's time when the server sends none.
 
+use super::passdump::{FrameInputs, PassDump, write_inputs};
 use super::ready::Readiness;
 use super::shot::Grab;
 use super::sun::SunClock;
@@ -72,6 +73,8 @@ fn capture_on_signal(
     feed: Option<Res<EntityFeed>>,
     lp: Option<Res<LocalPlayer>>,
     readiness: Readiness,
+    dump: Option<Res<PassDump>>,
+    inputs: FrameInputs,
     mut exit: MessageWriter<AppExit>,
 ) {
     let t = time.elapsed_secs();
@@ -79,7 +82,8 @@ fn capture_on_signal(
         return;
     }
     lc.grabs.retain_mut(|g| !g.poll(&mut commands, t));
-    if lc.ending && lc.grabs.is_empty() {
+    let dumping = dump.as_ref().is_some_and(|d| d.busy());
+    if lc.ending && lc.grabs.is_empty() && !dumping {
         println!(
             "fidelity: director done, {} scenes written to {}",
             lc.captured,
@@ -132,6 +136,11 @@ fn capture_on_signal(
         })
     });
     f.write_frame_meta(&scene, pose, server_poses);
+    if let Some(d) = &dump {
+        let dir = f.pass_dir(&scene);
+        write_inputs(&dir, &inputs, &clock);
+        d.request(dir);
+    }
     let path = f.out.join(format!("{scene}.png"));
     info!("fidelity: {scene} -> {} (pose {pose:?})", path.display());
     lc.grabs.push(Grab::send(&mut commands, path, t));

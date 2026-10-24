@@ -1,3 +1,10 @@
 [build]
 # Parallel rustc on this machine OOMs (STATUS_STACK_BUFFER_OVERRUN in winapi/wasmtime builds).
+# Gotcha: this also caps rustc's codegen threads (jobserver): an rsf-game edit takes ~12 min in
+# release at 2 jobs vs 9 s with `cargo fid`.
 jobs = 2
+
+[alias]
+# Rendering-fidelity loop: one fixed package set (a different set re-resolves features and
+# rebuilds Bevy), incremental `iter` profile, 4 jobs. Binaries in <target>/iter/.
+fid = "build --profile iter -j 4 -p rsf-game -p fidelity -p shader-oracle"

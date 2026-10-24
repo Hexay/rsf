@@ -26,6 +26,7 @@ rsf-net = { path = "../rsf-net" }
 rsf-physics = { path = "../rsf-physics" }
 rsf-proto = { path = "../rsf-proto" }
 rustmap-format = { path = "../../../rust-map-explorer/viewer/crates/rustmap-format" }
+serde_json = "1"
 tokio = { version = "1.53.3", features = ["rt", "sync"] }
 
 [dev-dependencies]

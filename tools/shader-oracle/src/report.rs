@@ -107,6 +107,7 @@ pub fn write(
     let _ = writeln!(s, "\n## Constant-buffer fields the variant reads\n");
     for want in [
         Source::Material,
+        Source::MaterialRaw,
         Source::Texture,
         Source::Default,
         Source::Global,

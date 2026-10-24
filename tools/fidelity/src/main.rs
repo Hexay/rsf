@@ -16,6 +16,11 @@ usage:
   fidelity compare <scenes.toml> <run-dir> [--reference vanilla] [--ours ours]
                    [--allow data/fidelity-allow.toml] [--report compare]
                    [--reference-fov <deg>] [--ours-fov <deg>]
+  fidelity rdc export <capture.rdc> [--out <dir>] [--draws <eid,eid|top:N|instanced:N>] [--targets main|all]
+  fidelity rdc trigger [--signals <signal.jsonl>] [--out <dir>] [--timeout <s>]
+                   (both: [--qrenderdoc <qrenderdoc.exe>])
+  fidelity passes <rdc-export-dir> <rsf-game-shot-dir> --scene <name>
+                  [--map data/fidelity/passes.toml] [--out <dir>]
 exit: 0 ok, 1 a scene missed its thresholds (compare), 2 bad input";
 
 fn main() -> ExitCode {

@@ -173,9 +173,13 @@ pub fn run(dx: &Dx, job: &Job<'_>) -> Res<Vec<Option<Target>>> {
             MinDepth: 0.0,
             MaxDepth: 1.0,
         }]));
+        let capture = super::rdoc::begin(d);
         c.OMSetRenderTargets(Some(&rtvs), None);
         c.DrawIndexed(job.indices.len() as u32, 0, 0);
         c.OMSetRenderTargets(None, None);
+        if let Some(cap) = capture {
+            cap.end();
+        }
         rts.iter()
             .map(|t| {
                 t.as_ref()

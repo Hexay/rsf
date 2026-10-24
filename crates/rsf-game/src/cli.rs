@@ -19,7 +19,8 @@ pub const USAGE: &str = "usage: rsf-game [--prefab <path>] [--list <substr>] [--
                          [--grass-distance <m>] [--no-grass] \
                          [--placement-check] [--map-prefabs <substr>]] \
                          [--eye <x,z|x,y,z>] [--look <x,z|x,y,z>] \
-                         [--fidelity <scenes.toml> [--perturb <spec>] [--presets <toml>]]";
+                         [--fidelity <scenes.toml> [--perturb <spec>] [--presets <toml>] \
+                         [--dump-passes] [--signals]]";
 
 pub struct Args {
     pub prefab: String,
@@ -68,6 +69,7 @@ pub struct Args {
     pub fov_given: Option<f32>,
     pub perturb: String,
     pub presets: PathBuf,
+    pub fidelity_outputs: crate::fidelity_mode::Outputs,
     /// Hour of day for the sky until a server clock arrives.
     pub time: Option<f32>,
 }
@@ -122,6 +124,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         fov_given: None,
         perturb: String::new(),
         presets: PathBuf::from("data/fidelity/presets.toml"),
+        fidelity_outputs: Default::default(),
         time: None,
     };
     let mut it = args.into_iter();
@@ -177,6 +180,8 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             "--fidelity" => out.fidelity = Some(PathBuf::from(value()?)),
             "--perturb" => out.perturb = value()?,
             "--presets" => out.presets = PathBuf::from(value()?),
+            "--dump-passes" => out.fidelity_outputs.dump_passes = true,
+            "--signals" => out.fidelity_outputs.signals = true,
             "-h" | "--help" => return Err(USAGE.to_string()),
             other => return Err(format!("unknown argument {other}\n{USAGE}")),
         }

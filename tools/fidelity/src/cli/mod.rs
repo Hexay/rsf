@@ -2,6 +2,8 @@
 
 mod capture;
 mod compare;
+mod passes;
+mod rdc;
 mod settings;
 
 use std::collections::HashMap;
@@ -65,6 +67,8 @@ pub fn run(args: &[String]) -> Result<u8, String> {
         "grab" => capture::grab(&a),
         "capture" => capture::capture(&a),
         "compare" => compare::compare(&a),
+        "passes" => passes::passes(&a),
+        "rdc" => rdc::rdc(&a),
         "-h" | "--help" | "help" => Err("help".into()),
         other => Err(format!("unknown command {other}")),
     }

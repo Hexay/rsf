@@ -12,7 +12,7 @@ colour, structure and geometry metrics; a scene fails when it misses its thresho
 | Our frames | `rsf-game --fidelity <scenes.toml>` (`crates/rsf-game/src/fidelity_mode/`) |
 | Vanilla frames, compare, settings | `tools/fidelity` (`task fidelity -- <cmd>`) |
 | Self-test | `task fidelity:selftest` (`tools/fidelity/selftest.ps1`, `data/fidelity/selftest.toml`) |
-| Optional RenderDoc path | `tools/fidelity/rdc/` |
+| RenderDoc capture/export, per-pass diff, captured draws | `tools/fidelity/rdc/`, `fidelity rdc`/`passes`, `data/fidelity/passes.toml`, `rsf-game --dump-passes`, `shader-oracle replay` |
 | Offline shader bytecode | `rsf-shader-dump` (`crates/rsf-assets/src/bin/rsf-shader-dump/`) |
 
 Everything a run writes goes under `out/fidelity/` (gitignored). Frames, captures and shader
@@ -232,29 +232,148 @@ first pass also ignored `--fov` in fidelity mode (rendered 75 against vanilla's 
 matching scenes geometry is within 0.1° and 0.5 % of scale, so the remaining misses are rendering:
 ours is 0.3–1.35 EV darker and differs in colour (sky, water, foliage; see the heatmaps).
 
-## RenderDoc path (optional)
+## RenderDoc path
 
-The user allows a graphics debugger on their own RustClient.exe. **Nothing here disables, evades
-or tampers with Easy Anti-Cheat.** If RenderDoc cannot launch or inject into the client (EAC or the
-launcher blocks it), stop: window capture plus the offline bytecode path below are the fallback.
-The scripts are untested here (RenderDoc was not installed); they follow RenderDoc 1.3x's
-documented Python API.
+Frame captures localise a divergence per pass, per draw, and inputs vs maths. The tooling is
+built and validated on captures of our own processes; **capturing the real client is blocked by
+Easy Anti-Cheat and nothing here works around it.**
 
-1. Install RenderDoc. In qrenderdoc: File > Launch Application, executable
-   `...\steamapps\common\Rust\RustClient.exe`, working directory its folder, capture options
-   default. Launch, then join as in the session above (server with `+rsf.director`).
-2. Trigger on the director's signals: `qrenderdoc --python tools/fidelity/rdc/trigger.py` with
-   `RDC_SIGNALS=out/fidelity/signal.jsonl` and `RDC_OUT=out/fidelity/run1/rdc`. It connects to the
-   injected target and calls `TriggerCapture` on each `capture`, copying `<scene>.rdc`.
-   (Manual alternative: press RenderDoc's capture key while the director holds a scene.)
-3. Export: `qrenderdoc --python tools/fidelity/rdc/export.py` with `RDC_FILE=<scene>.rdc` and
-   optionally `RDC_DRAWS=<eid,eid>`. Writes `actions.json` (draw/pass order by marker), every
-   render target at the end of each marker pass (`passes/`, PNG or EXR for float targets: albedo,
-   normals, lighting, pre-post), and per chosen draw the VS/PS disassembly and constant-buffer
-   values (`draws/<eid>/`).
-4. Use: compare the pass targets with rsf-game's equivalents (pre-post colour first), and read the
-   blend-layer, detail-overlay and foliage `_BaseColor` maths and constants from the draws that
-   render those materials.
+### Vanilla client: blocked (2026-10-23)
+
+Steam starts `Rust.exe`, the EAC bootstrapper (`EasyAntiCheat/Settings.json`: `"executable":
+"RustClient.exe"`), which starts `RustClient.exe`; the client then initialises EOS anti-cheat
+itself (`[EAC] Loading EasyAntiCheat` in `output_log.txt`). Steam's launch options for 252490
+(appinfo) are `rust.exe` with `-logfile output_log.txt -timestamps [-disable-gpu-skinning]
+-rrp.enabled 1`; there is no official non-EAC launch. Launching `RustClient.exe` directly from
+RenderDoc skips the bootstrapper, and launching `Rust.exe` with child hooking injects RenderDoc
+into the protected client: both evade or tamper with EAC, so neither is done or recommended.
+Until a sanctioned way to run the client under a graphics debugger exists, vanilla evidence stays
+window capture + offline bytecode (`rsf-shader-dump`, the shader oracle).
+
+### Session runbook (for a client that can legitimately run under RenderDoc)
+
+Everything after step 1 is tested on self-captures. Step 1 is the blocked part: do it only with a
+client start that does not bypass or inject into EAC.
+
+1. Client under RenderDoc, tier-1 settings (§ capture session steps 1 and 4: checklist, 16:9
+   window, F1 lines).
+2. Server with the director (§ capture session step 2), `data/fidelity/tier1.toml`.
+3. Second shell: `fidelity rdc trigger --signals out/fidelity/signal.jsonl --out out/fidelity/run2/rdc`
+   (connects within 60 s, captures each scene, exits after `done`). Join and wait as in step 4–5.
+4. Per scene: `fidelity rdc export out/fidelity/run2/rdc/<scene>.rdc --draws top:5` (heaviest
+   draws), and once with `--draws instanced:20 --out out/fidelity/run2/rdc/<scene>-foliage` (the
+   most-instanced draws: grass and ground plants).
+5. Ours: restart the server, `rsf-game --connect … --fidelity data/fidelity/tier1.toml --shot-dir
+   out/fidelity/run2/ours --dump-passes`.
+6. Per scene: `fidelity passes out/fidelity/run2/rdc/<scene> out/fidelity/run2/ours --scene
+   <scene>` (set `[depth]` in `data/fidelity/passes.toml` from step 7's `_ProjectionParams` first).
+7. Per draw: `shader-oracle replay --draw out/fidelity/run2/rdc/<scene>/draws/<eid>
+   --ours-inputs out/fidelity/run2/ours/passes/<scene>/inputs.json` (add `--material <name>` once
+   the scan names it).
+8. **Foliage `_BaseColor`** (open question from the oracle re-check): `shader-oracle scan --export
+   out/fidelity/run2/rdc/<scene>-foliage --shader Foliage --field _BaseColor --reg ps:cb0:299`
+   prints each draw's shader and `_BaseColor` both by name and as raw `cb0[299]`; the ground_plants
+   draw's `cb0[299].yzw` is the value to report (cross-check against the material's serialized
+   `_BaseColor` and the oracle's `--raw-color` result).
+
+### Tools (RenderDoc 1.46, `winget install BaldurKarlsson.RenderDoc`)
+
+| Command | What |
+|---|---|
+| `fidelity rdc trigger --signals <signal.jsonl> --out <dir>` | connects to the program running under RenderDoc, `TriggerCapture` on each director `capture`, copies `<scene>.rdc`, exits after `done` once every capture is in (`trigger.log`) |
+| `fidelity rdc export <x.rdc> [--draws eid,eid\|top:N] [--targets main\|all]` | `actions.json`; `passes.json` + `passes/<nnn>-<label>/<slot>.exr` (every target at the end of each pass, float EXR, main-resolution targets unless `all`); `present` = the presented buffer; `draws/<eid>/` (below) |
+| `rsf-game --fidelity … --signals` | offline rsf-game writes the run's signal file itself (start/scene/capture/done, holds `hold_ms` after each capture and after `done`), so trigger.py and `fidelity capture` work without a server |
+| `renderdoccmd capture -w -d <repo> <exe> <args>` | launches a program under RenderDoc (env is inherited: `WGPU_BACKEND=dx12` for rsf-game) |
+
+Both `rdc` commands run `tools/fidelity/rdc/*.py` inside `qrenderdoc --python` (the only place the
+Windows build ships the `renderdoc` module; Python 3.8, no `__file__`/argv, stdout discarded):
+inputs travel in `RDC_*` variables, logs go to files, scripts end with `os._exit`. A pass is a run
+of consecutive draws with the same marker path and output targets (multi-draw parents such as
+`ExecuteIndirect` are not regions). A draw dump (`rdc_draw.py`) holds the VS/PS bytecode and
+disassembly, every bound constant buffer's bytes, every bound texture subresource in its own
+format, samplers, vertex/index buffers with the input layout, fixed-function state, and each
+target before and after the draw (raw + EXR).
+
+Iteration: `cargo fid` builds rsf-game, fidelity and shader-oracle in the incremental `iter`
+profile (binaries in `<target>/iter/`; an rsf-game edit rebuilds in ~9 s);
+`tools/fidelity/rdc/selfcapture.sh <target>/iter` runs capture → export (`--draws top:3`) →
+per-pass self-check in one go. Offline frames wait for Bevy's pipeline compilation
+(`fidelity_mode/pipelines.rs`), so a slow first compile no longer yields clear-colour frames.
+
+### Self-capture validation
+
+rsf-game offline (DX12, `--signals --dump-passes`, `out/fidelity/rdc-self/`): trigger connected,
+both scenes captured and copied; export of spawn_square: 7282 actions → 34 passes (shadow
+cascades, `main_opaque_pass_3d`, `main_transparent_pass_3d`, RustPost, upscaling, present) in
+35 s; draw 22033 (81834 indices) dumped with named cbuffers (wgpu keeps reflection), 29 textures
+(BC3_SRGB, BC1, R8G8, cube arrays), samplers and both targets. `fidelity passes` of that capture
+against the same run's dump: pre-post HDR mean abs 1e-4 per channel, ratio 1.000, SSIM 0.996
+(grass wind between the two frames); depth p95 relative error 3e-4; presented frame vs PNG
+SSIM 1.000. D3D11: `ORACLE_RDOC=1 renderdoccmd capture … shader-oracle run --material
+steel_pillars_bld` captures the oracle's reference draw (real Rust/Standard DXBC); its replay is
+under § Captured draws.
+
+Gotchas: captures of rsf-game run 1–3 GB (every resident texture); under RenderDoc the first
+pipelines compile slowly (the first scene rendered the clear colour before the pipeline gate;
+the gate is not yet re-run under RenderDoc: raise that scene's `settle_ms` if it recurs); running
+it while the real client is open runs out of GPU/commit memory; RenderDoc's first-run analytics/tips dialogs block `qrenderdoc --python` until
+`%APPDATA%\qrenderdoc\UI.config` has them answered.
+
+## Per-pass diff
+
+`fidelity passes <rdc-export> <rsf-game-shot-dir> --scene <name> [--map data/fidelity/passes.toml]`
+compares each mapped pass: per-channel mean/bias/ratio/abs/p95/RMSE/correlation of the decoded
+values, the frame metrics (SSIM, edge F1, alignment; exposure and ΔE for colour) on a display
+transform shared by both sides (HDR: Reinhard at 0.18 / vanilla's mean luminance), normal angle
+for G-buffer normals (`fidelity::gbuffer`, shared with the oracle), relative eye-depth error and
+sky agreement for depth. Masks `sky`/`geometry` come from both sides' depth (vanilla: far plane;
+ours: the dome distance in `inputs.json`). Writes `report.md`, `report.json`, per-pass
+`-ref/-ours/-ssim.png`. Ours come from `rsf-game --fidelity … --dump-passes`:
+`<shot-dir>/passes/<scene>/{hdr_prepost,depth}.exr` + `inputs.json`.
+
+| Vanilla pass (RRP, D3D11) | Target | rsf-game | Status |
+|---|---|---|---|
+| GBuffer RT0 / RT1 (R8G8B8A8_SRGB) | diffuse, occlusion / F0, smoothness | — | gap: forward Bevy PBR |
+| GBuffer RT2 (A2B10G10R10) | 12-bit octahedral normal, material tag | — | gap |
+| GBuffer RT3 = colour attachment | indirect diffuse + emission | — | gap: added inside forward shading |
+| GBuffer depth (D32, reversed-Z) | depth | `depth.exr` (reversed-Z, infinite far) | compared |
+| Deferred Lighting / Deferred+ Lighting | light accumulation | — | gap |
+| Skybox | sky over the cleared accumulation | `hdr_prepost.exr`, sky mask | compared |
+| Opaque Geometry | opaque HDR | `hdr_prepost.exr`, geometry mask (ours includes water/transparent) | compared |
+| Transparent / Refractive Geometry | pre-post HDR | `hdr_prepost.exr` | compared |
+| Post FX … Back Buffer Blit, present | post output | the scene PNG | compared |
+
+The deferred-lighting port closes the gaps by giving `passdump::Target` its G-buffer and
+light-accumulation textures under the names `passes.toml` already expects (`gbuffer0..3`,
+`light_accum`), written in vanilla's encoding so the same decode applies; then the map's `ours`
+lines replace its `gap` lines. Marker names come from the RRP decompile (pass order:
+`CameraRenderer.DeferredRenderPath`); confirm them on the first real capture, and set
+`[depth] vanilla_near/far` from that capture's `_ProjectionParams`.
+
+## Captured draws
+
+`shader-oracle replay --draw <export>/draws/<eid> [--material <name>] [--ours-inputs
+<shot-dir>/passes/<scene>/inputs.json]` (D3D11 captures):
+
+1. **Floor**: the captured DXBC replayed on D3D11 with every captured input and each target
+   initialised to its pre-draw bytes, vs the captured post-draw target. Measured on the oracle's
+   captured steel_pillars_bld draw: bit-exact on the same adapter (4 float MRTs, 65536 px, max abs
+   0); on WARP vs the NVIDIA capture: RT0 max 3.0e-2 (p99 1.1e-2), RT1 1.3e-2, RT2 3.9e-3, RT3 0
+   (BC decode differences between adapters).
+2. **Inputs**: the variant is identified by byte-exact bytecode match against the install
+   (identical programs are shared between shaders, e.g. Rust/Standard and Rust/Standard + Wind:
+   pass `--material`/`--shader` to pick); its parameter layout names every captured constant,
+   listed beside the oracle's reconstruction (`values::fill`) and rsf-game's `inputs.json` (sun
+   `_WorldSpaceLightPos0`/`_LightColor0`, flat ambient as `ambient_SHA*.w`, `TOD_*` sky and fog,
+   camera, exposure, clock under `rsf.*`).
+3. **Maths** (`--material`): the material's constants replaced by the captured values (Color
+   properties de-linearised), then `run::run_material` diffs vanilla's DXBC against our WGSL per
+   G-buffer term; each bound texture is checked for byte identity with what the oracle loads.
+   On the self-capture all eight material textures were identical texels and the per-term diff
+   matched the plain oracle run (≤ 6e-8; normal p99 0).
+
+Our own frame's GPU inputs are also in an rsf-game self-capture: its draw dumps carry Bevy's
+view/lights/material uniforms by name.
 
 ## Offline shader bytecode (no game process)
 

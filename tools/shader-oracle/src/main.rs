@@ -6,13 +6,18 @@
 //! shader-oracle run --material <name|section:pathid> [--variant KW,-KW] [--size N] [--warp] [--out DIR]
 //! shader-oracle sweep --family <shader name> [--sample N] [--size N] [--warp] [--out DIR]
 //! shader-oracle devices --material <name>          (reference on hardware vs WARP)
-//! run/sweep: [--override proposal.wgsl] tests proposed WGSL against the reference.
+//! run/sweep: [--override proposal.wgsl] tests proposed WGSL against the reference;
+//! [--raw-color _A,_B] uploads those Color properties unlinearised on the reference side.
+//! shader-oracle replay --draw <rdc-export>/draws/<eid> [--material <name>] [--shader <substr>]
+//!                      [--ours-inputs <shot-dir>/passes/<scene>/inputs.json] [--warp] [--out DIR]
+//! shader-oracle scan --export <rdc-export> [--shader <substr>] [--field _A,_B] [--reg ps:cb0:299]
 
 #[cfg(not(windows))]
 compile_error!("shader-oracle runs the client's D3D11 bytecode and needs Windows");
 
 mod asm;
 mod assets;
+mod capture;
 mod d3d;
 mod diff;
 mod gbuffer;
@@ -62,6 +67,31 @@ fn run() -> assets::Res<bool> {
     if cmd == "selftest" {
         return selftest::run(warp, &out("out/oracle/selftest".into()));
     }
+    if cmd == "replay" {
+        let draw = PathBuf::from(flag(&args, "--draw").ok_or("replay needs --draw <dir>")?);
+        let dir = out(draw.join("replay"));
+        let a = capture::ReplayArgs {
+            draw: &draw,
+            material: flag(&args, "--material"),
+            shader_filter: flag(&args, "--shader"),
+            ours_inputs: flag(&args, "--ours-inputs").map(Path::new),
+            warp,
+            out: &dir,
+        };
+        return capture::cli(assets::open, &a);
+    }
+    if cmd == "scan" {
+        let export = PathBuf::from(flag(&args, "--export").ok_or("scan needs --export <dir>")?);
+        let list = |name: &str| -> Vec<String> {
+            flag(&args, name).map_or(Vec::new(), |v| v.split(',').map(str::to_string).collect())
+        };
+        let regs = list("--reg")
+            .iter()
+            .map(|r| capture::scan::parse_reg(r))
+            .collect::<assets::Res<Vec<_>>>()?;
+        let filter = flag(&args, "--shader").unwrap_or("");
+        return capture::scan::run(assets::open, &export, filter, &list("--field"), &regs);
+    }
     let size = flag(&args, "--size").and_then(|s| s.parse().ok()).unwrap_or(256u32);
     let keywords: Vec<String> = flag(&args, "--variant")
         .map(|k| k.split(',').filter(|s| !s.is_empty()).map(str::to_string).collect())
@@ -69,6 +99,11 @@ fn run() -> assets::Res<bool> {
     let overrides = flag(&args, "--override")
         .map(|p| std::fs::read_to_string(p).map_err(|e| format!("{p}: {e}")))
         .transpose()?;
+    values::set_raw_colors(
+        flag(&args, "--raw-color")
+            .map(|k| k.split(',').filter(|s| !s.is_empty()).map(str::to_string).collect())
+            .unwrap_or_default(),
+    );
     let lib = assets::open()?;
     let res = rsf_assets::Resolver::new(&lib);
     match cmd {

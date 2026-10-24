@@ -5,6 +5,8 @@
 pub mod angles;
 pub mod clientcfg;
 pub mod clock;
+pub mod exr;
+pub mod gbuffer;
 pub mod meta;
 pub mod preset;
 pub mod scenes;
@@ -28,6 +30,8 @@ pub mod img;
 pub mod metrics;
 #[cfg(feature = "compare")]
 pub mod pair;
+#[cfg(feature = "compare")]
+pub mod passes;
 #[cfg(feature = "compare")]
 pub mod report;
 #[cfg(feature = "compare")]

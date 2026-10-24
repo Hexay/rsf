@@ -1,0 +1,105 @@
+# Vanilla Rust Render Pipeline pass targets vs rsf-game's equivalents, for `fidelity passes`
+# (docs/client/FIDELITY.md § Per-pass diff). Pass order and formats: the RRP decompile
+# (CameraRenderer.DeferredRenderPath); confirm the marker names on the first real capture.
+#
+# vanilla: substrings of an exported pass's label or marker path (`rdc export` passes.json); the
+#          LAST pass matching any of them wins (the target as that pass leaves it).
+# target:  rt0..rt7 | depth | present (the presented back buffer).
+# decode:  rgb | alpha | normal (Rust's RT2 encoding, fidelity::gbuffer) | depth | hdr | ldr.
+# ours:    rsf-game `--dump-passes` file stem in <shot-dir>/passes/<scene>/, or "frame" (the
+#          scene PNG). Absent = no equivalent yet; `gap` says what closes it. Our future G-buffer
+#          and light-accumulation targets must use vanilla's encoding, so `decode` stays valid.
+# mask:    all (default) | sky | geometry, from both sides' depth (the `depth` entry).
+
+[depth]
+# Vanilla camera clip planes (reversed-Z D3D): set from a capture's _ProjectionParams y/z
+# (`shader-oracle replay` names it in its inputs table). Ours: inputs.json `rsf.near`.
+vanilla_near = 0.2
+vanilla_far = 1500.0
+
+[[pass]]
+name = "gbuffer_diffuse"
+vanilla = ["GBuffer"]
+target = "rt0"
+decode = "rgb"
+gap = "forward Bevy PBR has no G-buffer; the deferred port writes gbuffer0 (Rust RT0 layout)"
+
+[[pass]]
+name = "gbuffer_occlusion"
+vanilla = ["GBuffer"]
+target = "rt0"
+decode = "alpha"
+gap = "deferred port: gbuffer0.a"
+
+[[pass]]
+name = "gbuffer_f0"
+vanilla = ["GBuffer"]
+target = "rt1"
+decode = "rgb"
+gap = "deferred port: gbuffer1 (foliage: translucency colour)"
+
+[[pass]]
+name = "gbuffer_smoothness"
+vanilla = ["GBuffer"]
+target = "rt1"
+decode = "alpha"
+gap = "deferred port: gbuffer1.a"
+
+[[pass]]
+name = "gbuffer_normal"
+vanilla = ["GBuffer"]
+target = "rt2"
+decode = "normal"
+gap = "deferred port: gbuffer2 (12-bit octahedral split, RT2.w material tag)"
+
+[[pass]]
+name = "gbuffer_indirect"
+vanilla = ["GBuffer"]
+target = "rt3"
+decode = "hdr"
+gap = "indirect diffuse + emission is added inside Bevy's forward shading; deferred port: gbuffer3"
+
+[[pass]]
+name = "depth"
+vanilla = ["GBuffer"]
+target = "depth"
+decode = "depth"
+ours = "depth"
+
+[[pass]]
+name = "light_accumulation"
+vanilla = ["Deferred Lighting", "Deferred+ Lighting"]
+target = "rt0"
+decode = "hdr"
+mask = "geometry"
+gap = "Bevy PBR shades opaque surfaces in one forward pass; deferred port: light_accum"
+
+[[pass]]
+name = "sky"
+vanilla = ["Skybox"]
+target = "rt0"
+decode = "hdr"
+ours = "hdr_prepost"
+mask = "sky"
+
+[[pass]]
+name = "opaque_hdr"
+vanilla = ["Opaque Geometry"]
+target = "rt0"
+decode = "hdr"
+ours = "hdr_prepost"
+mask = "geometry"
+
+[[pass]]
+name = "pre_post_hdr"
+vanilla = ["Refractive Geometry", "Transparent Geometry", "Opaque Geometry"]
+target = "rt0"
+decode = "hdr"
+ours = "hdr_prepost"
+
+[[pass]]
+name = "post_output"
+vanilla = []
+target = "present"
+decode = "ldr"
+ours = "frame"

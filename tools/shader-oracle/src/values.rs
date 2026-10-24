@@ -1,17 +1,33 @@
 //! Constant-buffer contents for the reference side. Each field of a variant's layout is filled
 //! from, in order: the material (shader property: material value, else the shader default;
-//! Color properties converted to linear as Unity does in a linear project), a texture's
-//! `_ST`/`_TexelSize`/`_HDR`, the fixed globals below, else zero. Every source is recorded so a
-//! run lists exactly which globals the variant reads and what they were set to.
+//! Color properties converted to linear as Unity does in a linear project, except those named by
+//! `--raw-color`), a texture's `_ST`/`_TexelSize`/`_HDR`, the fixed globals below, else zero.
+//! Every source is recorded so a run lists exactly which globals the variant reads and what they
+//! were set to.
 
 use crate::scene::{self, IDENTITY};
 use rsf_assets::shader::params::{CBuffer, Field, ParamType};
 use rsf_assets::shader::{PropKind, Shader};
 use rsf_assets::typed::Material;
+use std::sync::OnceLock;
+
+/// Color properties uploaded as serialized, not linearised (`--raw-color`; README § Fixed inputs).
+static RAW_COLORS: OnceLock<Vec<String>> = OnceLock::new();
+
+/// Set once from the command line, before any run.
+pub fn set_raw_colors(names: Vec<String>) {
+    let _ = RAW_COLORS.set(names);
+}
+
+fn is_raw_color(name: &str) -> bool {
+    RAW_COLORS.get().is_some_and(|l| l.iter().any(|n| n == name))
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
     Material,
+    /// A Color property uploaded unconverted because of `--raw-color`.
+    MaterialRaw,
     Default,
     Texture,
     Global,
@@ -64,14 +80,15 @@ pub fn global(name: &str, width: u32, height: u32) -> Option<Vec<[f32; 4]>> {
 fn property(m: &Material<'_>, sh: &Shader, name: &str) -> Option<(Source, Vec<[f32; 4]>)> {
     let p = sh.prop(name);
     if let Some([r, g, b, a]) = m.color(name) {
-        // Foliage `_BaseColor` is taken as uploaded unconverted: see rsf-game base_color_multiplier.
-        let raw = name == "_BaseColor" && sh.name.starts_with("Core/Foliage");
-        let vals = if !raw && p.is_some_and(|p| p.kind == PropKind::Color) {
-            v(srgb_to_linear(r), srgb_to_linear(g), srgb_to_linear(b), a)
+        let color = p.is_some_and(|p| p.kind == PropKind::Color);
+        return Some(if color && is_raw_color(name) {
+            (Source::MaterialRaw, v(r, g, b, a))
+        } else if color {
+            let lin = v(srgb_to_linear(r), srgb_to_linear(g), srgb_to_linear(b), a);
+            (Source::Material, lin)
         } else {
-            v(r, g, b, a)
-        };
-        return Some((Source::Material, vals));
+            (Source::Material, v(r, g, b, a))
+        });
     }
     if let Some(f) = m.float(name).or_else(|| m.int(name).map(|i| i as f32)) {
         return Some((Source::Material, v(f, 0.0, 0.0, 0.0)));

@@ -1,9 +1,11 @@
 //! Offline scenes: for each scene place the camera at its eye, set the sun, wait until loading
-//! is idle, streaming settled and the settle time passed, save the frame, go on; exit after the
-//! last.
+//! is idle, streaming settled and the settle time passed, save the frame (and the pass dump),
+//! hold the scene for the run's `hold_ms` when writing signals, go on; exit after the last.
 
+use super::passdump::{FrameInputs, PassDump, write_inputs};
 use super::ready::Readiness;
 use super::shot::Grab;
+use super::signals::OfflineSignals;
 use super::sun::SunClock;
 use super::{Fidelity, day_of_year};
 use crate::convert;
@@ -11,17 +13,22 @@ use crate::terrain::WorldMap;
 use bevy::prelude::*;
 use fidelity::meta::Pose;
 use fidelity::scenes::Scene;
+use fidelity::signal::Event;
 
 #[derive(Resource, Default)]
 struct SceneLoop {
     index: usize,
     placed_at: Option<f32>,
     shot: Option<Grab>,
+    hold_until: f32,
     finished: bool,
 }
 
 pub fn add_offline_scenes(app: &mut App) {
+    let f = app.world().resource::<Fidelity>();
+    let signals = OfflineSignals::new(f.signals, &f.run.signal_file);
     app.init_resource::<SceneLoop>()
+        .insert_resource(signals)
         .add_systems(Update, run_offline_scenes.after(crate::perf::track_frames));
 }
 
@@ -53,8 +60,11 @@ fn run_offline_scenes(
     f: Res<Fidelity>,
     mut sl: ResMut<SceneLoop>,
     mut clock: ResMut<SunClock>,
+    mut signals: ResMut<OfflineSignals>,
     world: Option<Res<WorldMap>>,
     readiness: Readiness,
+    dump: Option<Res<PassDump>>,
+    inputs: FrameInputs,
     mut camera: Query<&mut Transform, With<Camera3d>>,
     mut exit: MessageWriter<AppExit>,
 ) {
@@ -63,7 +73,8 @@ fn run_offline_scenes(
         return;
     }
     if let Some(shot) = &mut sl.shot {
-        if !shot.poll(&mut commands, t) {
+        let dumping = dump.as_ref().is_some_and(|d| d.busy());
+        if !shot.poll(&mut commands, t) || dumping || t < sl.hold_until {
             return;
         }
         sl.shot = None;
@@ -71,6 +82,16 @@ fn run_offline_scenes(
         sl.placed_at = None;
     }
     let Some(scene) = f.scenes.get(sl.index) else {
+        // A frame debugger may still be writing the last capture: hold once more before exiting.
+        if signals.enabled() && sl.hold_until < t && sl.index == f.scenes.len() {
+            signals.emit(Event::Done, "", 0);
+            sl.hold_until = t + f.run.hold_ms as f32 / 1000.0;
+            sl.index += 1;
+            return;
+        }
+        if t < sl.hold_until {
+            return;
+        }
         println!(
             "fidelity: {} scenes written to {}",
             f.scenes.len(),
@@ -93,6 +114,7 @@ fn run_offline_scenes(
             *clock = want;
         }
         info!("fidelity: scene {} placed", scene.name);
+        signals.emit(Event::Scene, &scene.name, 0);
         sl.placed_at = Some(t);
         return;
     };
@@ -105,6 +127,15 @@ fn run_offline_scenes(
         pitch: scene.pitch,
     };
     f.write_frame_meta(&scene.name, Some(pose), Vec::new());
+    if let Some(d) = &dump {
+        let dir = f.pass_dir(&scene.name);
+        write_inputs(&dir, &inputs, &clock);
+        d.request(dir);
+    }
+    signals.emit(Event::Capture, &scene.name, f.run.hold_ms);
+    if signals.enabled() {
+        sl.hold_until = t + f.run.hold_ms as f32 / 1000.0;
+    }
     let path = f.out.join(format!("{}.png", scene.name));
     sl.shot = Some(Grab::send(&mut commands, path, t));
 }

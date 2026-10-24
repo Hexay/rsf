@@ -15,9 +15,16 @@ Build and run in the background with the oracle's own target dir:
 |---|---|
 | `selftest [--warp]` | HLSL compiled by d3dcompiler_47 vs a hand-written WGSL twin through the full path (quad, column-major cbuffer, texture, 2 MRTs); must agree to 2e-6, plus a negative control that must fail |
 | `layouts [--shader <name>] [--sample N]` | decodes every variant's parameter blob (exact byte consumption) and checks N variants per pass stage against the disassembly; exit 1 on any problem |
-| `run --material <name\|cab:pathid> [--variant KW,-KW] [--size N] [--warp] [--override f.wgsl] [--out DIR]` | one material at its DEFERRED pass; `report.md`, annotated `ps.asm`/`vs.asm`, per-term `-ref/-ours/-heat.png` |
+| `run --material <name\|cab:pathid> [--variant KW,-KW] [--size N] [--warp] [--override f.wgsl] [--raw-color _A,_B] [--out DIR]` | one material at its DEFERRED pass; `report.md`, annotated `ps.asm`/`vs.asm`, per-term `-ref/-ours/-heat.png` |
 | `sweep --family <shader name> [--sample N] ...` | `run` over an even sample of the materials on that shader; `summary.md` |
 | `devices --material <name>` | the reference on the hardware adapter vs WARP |
+| `replay --draw <rdc-export>/draws/<eid> [--material <name>] [--shader <substr>] [--ours-inputs <inputs.json>]` | one draw from a RenderDoc capture: captured-input replay vs capture (floor), named constants vs the oracle's and rsf-game's (inputs), DXBC vs WGSL on the captured constants (maths); docs/client/FIDELITY.md § Captured draws |
+
+`scan --export <rdc-export> [--shader <substr>] [--field _BaseColor] [--reg ps:cb0:299]` identifies
+every dumped draw's shader and prints the named fields and raw registers, one line per draw.
+
+With `ORACLE_RDOC=1` under `renderdoccmd capture`, each reference draw is bracketed as a RenderDoc
+frame capture (`d3d/rdoc.rs`, in-application API).
 
 Everything is written under `out/oracle/` (Facepunch bytecode and textures: never tracked).
 
@@ -33,7 +40,10 @@ parameter blob (format in `blob_params.rs`). `layouts` verifies both over the in
 plane seen from above (orthographic, 256²): uv0..uv3 = (x, z), colour = (x, z, 1-x, 1-z),
 normal +Y, tangent +X. Constant buffers are filled field by field (`values.rs`): material value,
 else shader default (Color properties linearised as Unity does), texture `_ST`/`_TexelSize`/`_HDR`,
-else the fixed globals below, else zero; every source is listed in `report.md`. Textures are the
+else the fixed globals below, else zero; every source is listed in `report.md`. `--raw-color`
+uploads the named Color properties as serialized instead (source `MaterialRaw`): a what-if for an
+upload the oracle cannot observe. Our side never reads these values (rsf-game's mapping converts
+on its own), so the oracle proves the shader maths given an upload, never the upload itself. Textures are the
 material's, uploaded raw (`Role::Color`: BC native, normal maps still DXT5nm/BC5); unbound slots
 get Unity's built-in default (property default name; globals: black cubemaps, white 2D). One
 point sampler clamped to mip 0 is bound at every slot, so texel values reach the maths unfiltered
@@ -59,7 +69,7 @@ plain octahedral normal).
 
 **Proposals** (`--override f.wgsl`): functions in the file replace same-named production ones;
 `// replace: old => new` lines substitute text; `// props: a, b` binds those material values
-(linear colours, `_ST`s) as `oracle_props[i]`. This is how a formula from the disassembly is
+(colours as the reference uploads them, `_ST`s) as `oracle_props[i]`. This is how a formula from the disassembly is
 proven before rsf-game adopts it.
 
 ## Fixed globals

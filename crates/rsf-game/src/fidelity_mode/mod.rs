@@ -5,9 +5,12 @@
 
 mod live;
 mod offline;
+pub mod passdump;
 pub mod perturb;
+mod pipelines;
 mod ready;
 mod shot;
+mod signals;
 pub mod sun;
 
 use crate::view::spawn_camera_and_lights;
@@ -33,9 +36,25 @@ pub struct Fidelity {
     /// Vertical FOV before perturbation: `--fov` when given, else the scene file's.
     pub fov: f32,
     pub fov_source: &'static str,
+    /// `--dump-passes`: pass targets beside each frame (`passdump`).
+    pub dump_passes: bool,
+    /// `--signals` (offline): write the director's signal file (`signals`).
+    pub signals: bool,
+}
+
+/// Optional outputs of a fidelity run.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Outputs {
+    pub dump_passes: bool,
+    pub signals: bool,
 }
 
 impl Fidelity {
+    /// Where a scene's pass dump goes.
+    pub fn pass_dir(&self, scene: &str) -> PathBuf {
+        self.out.join("passes").join(scene)
+    }
+
     /// The vertical FOV frames are rendered with.
     pub fn rendered_fov(&self) -> f32 {
         self.fov + self.perturb.fov
@@ -68,6 +87,7 @@ pub fn load_fidelity(
     perturb: Perturb,
     out: PathBuf,
     fov: Option<f32>,
+    outputs: Outputs,
 ) -> Result<Fidelity, String> {
     let file = SceneFile::load(scenes)?;
     let presets = preset::load(presets)?;
@@ -81,6 +101,8 @@ pub fn load_fidelity(
         game,
         perturb,
         out,
+        dump_passes: outputs.dump_passes,
+        signals: outputs.signals,
     })
 }
 
@@ -113,6 +135,13 @@ impl Plugin for FidelityPlugin {
                 "preset {} wants post-processing; rsf-game has none, rendering without",
                 f.run.preset
             );
+        }
+        pipelines::add_pipeline_tracking(app);
+        if f.dump_passes {
+            app.add_plugins(passdump::PassDumpPlugin);
+        }
+        if f.signals && self.live {
+            warn!("--signals is for offline runs; the live director writes the signal file");
         }
         let first = &f.scenes[0];
         app.insert_resource(SunClock {

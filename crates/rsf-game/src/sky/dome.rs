@@ -17,7 +17,7 @@ use bevy::shader::{Shader, ShaderRef};
 
 const SHADER: Handle<Shader> = uuid_handle!("6f1f8f4e-3c55-4b8a-9c39-5b2b8f0f7a51");
 /// Dome radius as a fraction of the camera's far plane.
-const DOME_FAR_FRACTION: f32 = 0.9;
+pub const DOME_FAR_FRACTION: f32 = 0.9;
 /// TOD's sun quad spans 8 * tan(MeshSize / 2) on a unit dome; the Sun material's MeshScale 0.5
 /// makes the solid disc half of the quad's half-extent.
 const QUAD_SCALE: f32 = 8.0;

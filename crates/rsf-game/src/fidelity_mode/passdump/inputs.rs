@@ -1,0 +1,105 @@
+//! `inputs.json`: what we fed the frame's lighting, sky and post, keyed by the vanilla global it
+//! stands for (Unity world axes, linear colours, 4 floats each), so the oracle's inputs diff can
+//! line them up with a capture's constant buffers. `rsf.*` keys have no single vanilla global.
+
+use crate::convert;
+use crate::fidelity_mode::Fidelity;
+use crate::fidelity_mode::sun::SunClock;
+use crate::lighting::exposure::AutoExposure;
+use crate::lighting::{AMBIENT_SCALE, SUN_SCALE, gamma_to_linear};
+use crate::sky::SkyNow;
+use crate::sky::state::to_linear;
+use bevy::ecs::system::SystemParam;
+use bevy::prelude::*;
+use std::collections::BTreeMap;
+use std::path::Path;
+
+#[derive(SystemParam)]
+pub struct FrameInputs<'w, 's> {
+    sky: Option<Res<'w, SkyNow>>,
+    exposure: Option<Res<'w, AutoExposure>>,
+    fidelity: Res<'w, Fidelity>,
+    camera: Query<'w, 's, (&'static GlobalTransform, &'static Projection), With<Camera3d>>,
+}
+
+fn v3(v: [f32; 3], w: f32) -> [f32; 4] {
+    [v[0], v[1], v[2], w]
+}
+
+fn s(x: f32) -> [f32; 4] {
+    [x, 0.0, 0.0, 0.0]
+}
+
+impl FrameInputs<'_, '_> {
+    /// `clock` is passed in: the capture systems hold it mutably.
+    pub fn values(&self, clock: &SunClock) -> BTreeMap<&'static str, [f32; 4]> {
+        let mut m = BTreeMap::new();
+        m.insert("rsf.time_hours", s(clock.hours));
+        m.insert("rsf.day_of_year", s(clock.day_of_year as f32));
+        m.insert("rsf.fov_v", s(self.fidelity.rendered_fov()));
+        m.insert("rsf.sun_scale", s(SUN_SCALE));
+        m.insert("rsf.ambient_scale", s(AMBIENT_SCALE));
+        if let Ok((t, proj)) = self.camera.single() {
+            m.insert(
+                "_WorldSpaceCameraPos",
+                v3(convert::position(t.translation().to_array()), 1.0),
+            );
+            if let Projection::Perspective(p) = proj {
+                // Bevy: reversed-Z with an infinite far plane, depth = near / view distance.
+                m.insert("rsf.near", s(p.near));
+                // Our sky is a dome mesh that writes depth; anything this far is sky.
+                m.insert(
+                    "rsf.sky_m",
+                    s(p.far * crate::sky::dome::DOME_FAR_FRACTION * 0.99),
+                );
+            }
+        }
+        if let Some(ae) = &self.exposure {
+            m.insert("rsf.exposure", s(ae.exposure));
+            m.insert("rsf.post_exposure", s(ae.settings.post_exposure));
+        }
+        let Some(now) = &self.sky else { return m };
+        let f = &now.frame;
+        m.insert("_WorldSpaceLightPos0", v3(f.light_dir, 0.0));
+        m.insert(
+            "_LightColor0",
+            v3(f.light.map(|v| gamma_to_linear(v * SUN_SCALE)), 1.0),
+        );
+        let a = to_linear(f.ambient_color).map(|v| v * f.ambient_intensity * AMBIENT_SCALE);
+        // A flat ambient is SH band 0 only: Unity's SHAr/g/b.w hold it.
+        m.insert("ambient_SHAr", [0.0, 0.0, 0.0, a[0]]);
+        m.insert("ambient_SHAg", [0.0, 0.0, 0.0, a[1]]);
+        m.insert("ambient_SHAb", [0.0, 0.0, 0.0, a[2]]);
+        m.insert("TOD_SunDirection", v3(f.sun_dir, 0.0));
+        m.insert("TOD_MoonDirection", v3(f.moon_dir, 0.0));
+        m.insert("TOD_LightDirection", v3(f.light_dir, 0.0));
+        m.insert("TOD_AmbientColor", v3(to_linear(f.ambient_color), 1.0));
+        m.insert("TOD_FogColor", v3(to_linear(f.fog_color), 1.0));
+        m.insert("TOD_SunMeshColor", v3(to_linear(f.sun_mesh_color), 1.0));
+        m.insert("TOD_SunMeshBrightness", s(f.sun_mesh_brightness));
+        m.insert("TOD_CloudColor", v3(to_linear(f.cloud_color), 1.0));
+        let sc = &f.scatter;
+        m.insert("TOD_SunSkyColor", v3(sc.sun_sky, 1.0));
+        m.insert("TOD_MoonSkyColor", v3(sc.moon_sky, 1.0));
+        m.insert("TOD_GroundColor", v3(sc.ground, 1.0));
+        m.insert("TOD_Fogginess", s(sc.fogginess));
+        m.insert("TOD_Brightness", s(sc.brightness));
+        m.insert("TOD_Contrast", s(sc.contrast));
+        m.insert("TOD_NightBrightness", s(sc.night_brightness));
+        m.insert("TOD_NightContrast", s(sc.night_contrast));
+        m.insert("TOD_MoonHaloPower", s(sc.moon_halo_power));
+        m.insert("TOD_kBetaMie", v3(sc.k.beta_mie, 0.0));
+        m.insert("TOD_kSun", sc.k.k_sun);
+        m.insert("TOD_k4PI", sc.k.k_4pi);
+        m
+    }
+}
+
+pub fn write_inputs(dir: &Path, inputs: &FrameInputs, clock: &SunClock) {
+    let path = dir.join("inputs.json");
+    let json = serde_json::to_string_pretty(&inputs.values(clock)).unwrap_or_default();
+    let res = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&path, json));
+    if let Err(e) = res {
+        warn!("fidelity: {}: {e}", path.display());
+    }
+}

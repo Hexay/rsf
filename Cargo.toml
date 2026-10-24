@@ -35,3 +35,14 @@ debug = false
 [profile.release]
 # unwind, not abort: every export relies on catch_unwind to keep a panic out of Mono.
 panic = "unwind"
+
+# Optimised binaries for edit-run loops (rsf-game, fidelity, shader-oracle): workspace crates
+# rebuild incrementally in small codegen units, dependencies stay fully optimised.
+[profile.iter]
+inherits = "release"
+incremental = true
+codegen-units = 256
+
+[profile.iter.package."*"]
+incremental = false
+codegen-units = 16

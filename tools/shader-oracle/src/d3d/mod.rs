@@ -3,4 +3,5 @@
 pub mod device;
 pub mod draw;
 pub mod fxc;
-mod resources;
+pub mod rdoc;
+pub mod resources;

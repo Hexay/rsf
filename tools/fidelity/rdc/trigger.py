@@ -1,72 +1,116 @@
-"""Triggers a RenderDoc frame capture of an already-injected RustClient.exe on each director
-`capture` signal (docs/client/FIDELITY.md § RenderDoc). UNTESTED here: RenderDoc was not installed
-when this was written; the calls follow RenderDoc 1.3x's documented Python API.
+"""Triggers a RenderDoc frame capture of a program already running under RenderDoc on each
+`capture` signal of a fidelity signal file (docs/client/FIDELITY.md § RenderDoc), copies each
+capture to RDC_OUT/<scene>.rdc and exits once the run's `done` arrives and every capture is in.
 
-Run inside RenderDoc's Python (its `renderdoc` module must match the RenderDoc build):
-    qrenderdoc --python tools/fidelity/rdc/trigger.py
-Environment: RDC_SIGNALS (signal JSONL, default out/fidelity/signal.jsonl),
-             RDC_OUT (where captures are copied, default out/fidelity/rdc).
+    fidelity rdc trigger --signals <signal.jsonl> --out <dir>
+(which runs `qrenderdoc --python tools/fidelity/rdc/trigger.py`).
+
+Environment: RDC_SIGNALS (default out/fidelity/signal.jsonl), RDC_OUT (default out/fidelity/rdc),
+RDC_TIMEOUT_S (give up after this long without a signal or capture, default 900),
+RDC_TOOLS (this directory). Log: RDC_OUT/trigger.log.
 """
 
 import json
 import os
+import shutil
+import sys
 import time
 
-import renderdoc as rd
+sys.dont_write_bytecode = True  # no __pycache__ in the repo
+sys.path.insert(0, os.environ.get("RDC_TOOLS", "tools/fidelity/rdc"))
+
+import renderdoc as rd  # noqa: E402
+import rdcutil as u  # noqa: E402
 
 SIGNALS = os.environ.get("RDC_SIGNALS", "out/fidelity/signal.jsonl")
 OUT = os.environ.get("RDC_OUT", "out/fidelity/rdc")
+TIMEOUT = float(os.environ.get("RDC_TIMEOUT_S", "900"))
 
 
 def connect():
-    """The first target RenderDoc injected on this machine (the client launched under it)."""
-    ident = rd.EnumerateRemoteTargets("localhost", 0)
-    if ident == 0:
-        raise SystemExit("no RenderDoc target: launch RustClient.exe from RenderDoc first")
-    tc = rd.CreateTargetControl("localhost", ident, "rsf-fidelity", True)
-    if tc is None:
-        raise SystemExit("could not connect to the RenderDoc target")
-    print("connected to", tc.GetTarget(), "pid", tc.GetPID())
-    return tc
+    """The first RenderDoc target on this machine: the program launched under RenderDoc."""
+    deadline = time.time() + 60
+    while time.time() < deadline:
+        ident = rd.EnumerateRemoteTargets("localhost", 0)
+        if ident:
+            tc = rd.CreateTargetControl("localhost", ident, "rsf-fidelity", True)
+            if tc is not None and tc.Connected():
+                u.log("connected to", tc.GetTarget(), "pid", tc.GetPID(), "ident", ident)
+                return tc
+        time.sleep(0.5)
+    raise SystemExit("no RenderDoc target: start the program under RenderDoc first")
 
 
-def tail(path, offset):
-    if not os.path.exists(path):
-        return [], offset
-    size = os.path.getsize(path)
-    if size < offset:
-        offset = 0
-    with open(path, "r", encoding="utf-8") as f:
-        f.seek(offset)
-        text = f.read()
-    lines = text.split("\n")
-    complete, rest = lines[:-1], lines[-1]
-    return [json.loads(l) for l in complete if l.strip()], offset + len(text) - len(rest)
+class Tail:
+    """New complete JSON lines of a file, from its end at creation; restarts on truncation."""
+
+    def __init__(self, path):
+        self.path = path
+        self.offset = os.path.getsize(path) if os.path.exists(path) else 0
+
+    def poll(self):
+        if not os.path.exists(self.path):
+            return []
+        if os.path.getsize(self.path) < self.offset:
+            self.offset = 0
+        with open(self.path, "rb") as f:
+            f.seek(self.offset)
+            data = f.read()
+        end = data.rfind(b"\n") + 1
+        self.offset += end
+        out = []
+        for line in data[:end].decode("utf-8", "replace").splitlines():
+            try:
+                out.append(json.loads(line))
+            except ValueError:
+                pass
+        return out
+
+
+def copy(tc, cap, dest):
+    """A local target's capture is already a file; a remote one streams over the connection."""
+    if cap.local and os.path.exists(cap.path):
+        shutil.copyfile(cap.path, dest)
+        return
+    tc.CopyCapture(cap.captureId, dest)
+    while tc.ReceiveMessage(None).type != rd.TargetControlMessageType.CaptureCopied:
+        pass
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
     tc = connect()
-    offset = os.path.getsize(SIGNALS) if os.path.exists(SIGNALS) else 0
-    pending = []
-    while True:
-        signals, offset = tail(SIGNALS, offset)
-        for s in signals:
-            if s["event"] == "capture":
-                print("capture", s["scene"])
+    tail = Tail(SIGNALS)
+    pending, copied, done = [], 0, False
+    last = time.time()
+    while not (done and not pending):
+        for s in tail.poll():
+            last = time.time()
+            if s.get("event") == "capture":
+                u.log("capture", s.get("scene"))
                 tc.TriggerCapture(1)
-                pending.append(s["scene"])
-            elif s["event"] == "done":
-                print("director done")
+                pending.append(s.get("scene") or "frame")
+            elif s.get("event") == "done":
+                u.log("director done;", len(pending), "captures pending")
+                done = True
         msg = tc.ReceiveMessage(None)
-        if msg.type == rd.TargetControlMessageType.NewCapture and pending:
-            scene = pending.pop(0)
-            dest = os.path.join(OUT, scene + ".rdc")
-            tc.CopyCapture(msg.newCapture.captureId, os.path.abspath(dest))
-            print(scene, "->", dest)
+        if msg.type == rd.TargetControlMessageType.NewCapture:
+            last = time.time()
+            scene = pending.pop(0) if pending else "extra-%d" % msg.newCapture.captureId
+            dest = os.path.abspath(os.path.join(OUT, scene + ".rdc"))
+            copy(tc, msg.newCapture, dest)
+            copied += 1
+            u.log(scene, "->", dest)
         elif msg.type == rd.TargetControlMessageType.Disconnected:
-            raise SystemExit("target disconnected")
-        time.sleep(0.05)
+            u.log("target disconnected;", len(pending), "captures lost")
+            return 1 if pending or not copied else 0
+        if time.time() - last > TIMEOUT:
+            u.log("timed out")
+            return 1
+        time.sleep(0.02)
+    tc.Shutdown()
+    u.log("copied", copied, "captures")
+    return 0
 
 
-main()
+u.run_main(main, os.path.join(OUT, "trigger.log"))
