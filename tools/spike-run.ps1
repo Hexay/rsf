@@ -8,7 +8,7 @@ the chosen check writes its results, then kills it.
 #>
 param(
     [ValidateSet('spike', 'selftest')][string]$Mode = 'spike',
-    [string]$ServerDir = 'C:\rust-builds\staging-25675327',
+    [string]$ServerDir = 'C:\rust-builds\staging-26139947',
     [int]$TimeoutSeconds = 900
 )
 $ErrorActionPreference = 'Stop'

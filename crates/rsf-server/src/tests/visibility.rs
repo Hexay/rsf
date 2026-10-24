@@ -94,7 +94,9 @@ fn is_inside_has_switch_tolerance() {
     let g = VisibilityGrid::vanilla();
     let p = Vec3::new(0.0, 10.0, 0.0);
     let id = g.group_id(p, 10.0, NetworkRange::Medium);
-    // Cell 256 spans [-16, 16): 4 m past the edge is within sqrt(20) m, 5 m is not.
-    assert!(g.is_inside(id, Vec3::new(20.0, 10.0, 0.0), 10.0, NetworkRange::Medium));
-    assert!(!g.is_inside(id, Vec3::new(21.0, 10.0, 0.0), 10.0, NetworkRange::Medium));
+    // Cell 256 spans [0, 32) (26139947; 25675327's bounds were shifted by half a cell): 4 m past
+    // the edge is within sqrt(20) m, 5 m is not.
+    assert!(g.is_inside(id, Vec3::new(36.0, 10.0, 0.0), 10.0, NetworkRange::Medium));
+    assert!(!g.is_inside(id, Vec3::new(37.0, 10.0, 0.0), 10.0, NetworkRange::Medium));
+    assert!(!g.is_inside(id, Vec3::new(-5.0, 10.0, 0.0), 10.0, NetworkRange::Medium));
 }

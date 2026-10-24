@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use capdiff::names::Names;
 use rsf_client::conn::{Connection, Inbound};
-use rsf_net::{DisconnectReason, Direction, Packet, Payload};
+use rsf_net::{DisconnectReason, Direction, GiveUserInformation, PROTOCOL, Packet, Payload};
 use rsf_raknet::{Priority, Reliability};
 use tokio::time::{Instant, sleep_until};
 
@@ -152,8 +152,12 @@ impl Driver<'_> {
 
     fn send_first(&mut self, f: impl Fn(&Packet) -> bool) -> Result<(), String> {
         let p = self.plan.packet_by_type(f).ok_or("vanilla handshake packet missing")?;
+        let raw = match &p.packet {
+            Some(Packet::GiveUserInformation(u)) => with_our_protocol(u)?,
+            _ => p.raw.clone(),
+        };
         self.conn
-            .send_raw(p.raw.clone(), Reliability::ReliableOrdered, Priority::Normal)
+            .send_raw(raw, Reliability::ReliableOrdered, Priority::Normal)
             .map_err(|e| e.to_string())
     }
 
@@ -182,4 +186,12 @@ impl Driver<'_> {
             Err(e) => self.out.errors.push(format!("#{i} {}: {e}", p.label)),
         }
     }
+}
+
+/// Vanilla's GiveUserInformation with our network protocol, so a session recorded on another
+/// build (2634 before 26139947) still joins; everything else is vanilla's bytes.
+fn with_our_protocol(u: &GiveUserInformation) -> Result<Vec<u8>, String> {
+    GiveUserInformation { protocol: PROTOCOL, ..u.clone() }
+        .encode()
+        .map_err(|e| e.to_string())
 }

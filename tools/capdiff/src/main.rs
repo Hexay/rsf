@@ -23,7 +23,7 @@ use capdiff::{names, session};
 use names::Names;
 use session::Select;
 
-const DEFAULT_NAMES: &str = "out/truth/25675327/stringpool.json";
+const DEFAULT_NAMES: &str = "out/truth/26139947/stringpool.json";
 const DEFAULT_ALLOW: &str = "data/capdiff-allow.toml";
 
 /// One difference; `key` is what the allow-list matches.

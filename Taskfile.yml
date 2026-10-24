@@ -2,8 +2,11 @@
 version: '3'
 
 vars:
-  RUST_SERVER_DIR: '{{.RUST_SERVER_DIR | default "C:\\rust-builds\\staging-25675327"}}'
-  PROTO_BUILD: '{{.PROTO_BUILD | default "25675327"}}'
+  RUST_SERVER_DIR: '{{.RUST_SERVER_DIR | default "C:\\rust-builds\\staging-26139947"}}'
+  # The build every per-build output (schema, codecs, truth, bakes) targets.
+  PROTO_BUILD: '{{.PROTO_BUILD | default "26139947"}}'
+  # That build's world (tools/map-sav.ps1); 25675327's is out/m2/ (out/maps/ for the M1 join).
+  MAP: '{{.MAP | default "out/m2-26139947/proceduralmap.1000.12345.289.map"}}'
 
 tasks:
   rsre:build:
@@ -62,7 +65,7 @@ tasks:
 
   server:
     desc: run our server on the test map (args after --)
-    cmds: ['cargo run -q -p rsf-server -- +rsf.map out/maps/proceduralmap.1000.12345.289.map {{.CLI_ARGS}}']
+    cmds: ['cargo run -q -p rsf-server -- +rsf.map {{.MAP}} {{.CLI_ARGS}}']
 
   server:test:
     desc: rsf-server unit + loopback tests
@@ -82,7 +85,12 @@ tasks:
 
   replay:
     desc: 'replay a real client''s vanilla session on ours and diff responses (docs/net/REPLAY.md), e.g. task replay -- --life all (background)'
-    cmds: ['cargo run -q -p replay -- out/corpus/2026-10-19-vanilla-gather-realclient/tap.jsonl --out out/replay/gather {{.CLI_ARGS}}']
+    # A 25675327 session: that build's world, truth dump and bakes.
+    cmds: ['cargo run -q -p replay -- out/corpus/2026-10-19-vanilla-gather-realclient/tap.jsonl --out out/replay/gather --map out/m2/proceduralmap.1000.12345.289.map --save out/m2/proceduralmap.1000.12345.289.sav --truth out/truth/25675327 --names out/truth/25675327/stringpool.json --colliders out/physics/25675327/colliders.bin --server "+rsf.building out/building/25675327/placement.json" {{.CLI_ARGS}}']
+
+  replay:new:
+    desc: 'replay a 26139947 corpus session on the default data, e.g. task replay:new N=2 -- --life all (background)'
+    cmds: ['cargo run -q -p replay -- out/corpus/2026-10-24-vanilla-build-realclient-{{.N}}/tap.jsonl --out out/replay/b26139947-{{.N}} {{.CLI_ARGS}}']
 
   capcheck:real:
     desc: capcheck both real-client captures (vanilla and ours)
@@ -132,11 +140,11 @@ tasks:
 
   physics:bake:
     desc: bake prefab + server-entity colliders for the test map from the install's bundles (slow first time; ~9 GB cache)
-    cmds: ['cargo run -q -p rsf-physics --release -- bake --install "{{.RUST_SERVER_DIR}}" --map out/maps/proceduralmap.1000.12345.289.map --stringpool out/truth/25675327/stringpool.json --out out/physics/25675327/colliders.bin --entity-prefixes "assets/bundled/prefabs/autospawn/,assets/bundled/prefabs/radtown/,assets/prefabs/player/player.prefab,assets/prefabs/misc/burlap sack/,assets/prefabs/misc/orebonus/,assets/prefabs/building core/,assets/prefabs/building/door.hinged/,assets/prefabs/deployable/tier 1 workbench/,assets/prefabs/plants/"']
+    cmds: ['cargo run -q -p rsf-physics --release -- bake --install "{{.RUST_SERVER_DIR}}" --map {{.MAP}} --stringpool out/truth/{{.PROTO_BUILD}}/stringpool.json --out out/physics/{{.PROTO_BUILD}}/colliders.bin --entity-prefixes "assets/bundled/prefabs/autospawn/,assets/bundled/prefabs/radtown/,assets/prefabs/player/player.prefab,assets/prefabs/misc/burlap sack/,assets/prefabs/misc/orebonus/,assets/prefabs/building core/,assets/prefabs/building/door.hinged/,assets/prefabs/deployable/tier 1 workbench/,assets/prefabs/plants/"']
 
   building:bake:
     desc: bake construction placement attributes (socket mods, deploy volumes) from the install's bundles (docs/server/BUILDING.md)
-    cmds: ['cargo run -q -p placebake --release -- --bundles "{{.RUST_SERVER_DIR}}/Bundles" --building out/truth/25675327/building.json --out out/building/25675327/placement.json']
+    cmds: ['cargo run -q -p placebake --release -- --bundles "{{.RUST_SERVER_DIR}}/Bundles" --building out/truth/{{.PROTO_BUILD}}/building.json --out out/building/{{.PROTO_BUILD}}/placement.json']
 
   capdiff:gather:
     desc: headless gather script on ours vs the same on vanilla (out/tap/w5-vanilla); note.inv amounts must match (background)

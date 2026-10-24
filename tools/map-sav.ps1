@@ -1,11 +1,13 @@
 <#
 .SYNOPSIS
 Boots vanilla staging on our test map (1000/12345), lets spawn populations fill, saves via web RCON
-`server.save`, copies the .sav and the .map it generated to out/m2/, then stops the server and
+`server.save`, copies the .sav and the .map it generated to -OutDir, then stops the server and
 deletes the identity. The world entities rsf-server loads with `+rsf.save` (docs/server/SERVER.md).
 #>
 param(
-    [string]$ServerDir = 'C:\rust-builds\staging-25675327',
+    [string]$ServerDir = 'C:\rust-builds\staging-26139947',
+    # Per build: out\m2 holds 25675327's world, which its corpus replays need.
+    [string]$OutDir = 'out\m2-26139947',
     [int]$Seed = 12345,
     [int]$Size = 1000,
     # Autosaves every 60 s; populations are full once two consecutive counts agree within 1 %.
@@ -15,7 +17,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $identity = 'rsf-m2-sav'
-$out = Join-Path $root 'out\m2'
+$out = Join-Path $root $OutDir
 New-Item -ItemType Directory -Force $out | Out-Null
 
 $exePath = (Resolve-Path (Join-Path $ServerDir 'RustDedicated.exe')).Path

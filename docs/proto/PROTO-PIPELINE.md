@@ -99,8 +99,14 @@ generator, or from a non-vanilla server. Builds 24983602 and 25129933 already us
 
 ## Schema changelog
 
-`protoschema diff` 25675327 → 25902425 (live steamcmd build): **1 change** —
+`protoschema diff` 25675327 → 25902425 (live steamcmd build) and 25675327 → 26139947 (staging,
+Unity 6000.3, network protocol 2635; the generated code's current target): **1 change** —
 `+ ProtoBuf.LivestockAnimal 30 decayStarted: bool ser=nonDefault delta=always`.
+
+The generated codecs target one build. Older captures stay decodable while the diff is additive:
+with the 26139947 codecs, 25675327's `out/corpus/2026-10-19-vanilla-gather-realclient` (163,255)
+and `out/tap/25675327-realclient` (79,428) are still 100 % byte-exact. A breaking change would need
+the old schema regenerated into a checkout of that build's commit; nothing selects codecs at runtime.
 For scale, 25129933 (protocol 288) → 25675327 adds 5 messages (`CritterAnimal`, `LivestockAcquaintance`,
 `LivestockAnimal`, `LivestockNeed`, `PersistentTimer`), Entity fields 301/316, and 4 fields elsewhere.
 Build 24253458 (protocol 287) predates `ValidateFieldOrder` in the generated code; the extractor rejects

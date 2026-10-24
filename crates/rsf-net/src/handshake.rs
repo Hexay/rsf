@@ -6,8 +6,8 @@ use rsf_proto::generated::protobuf::{Approval, ClientReady, WorldMessage};
 
 use crate::{MessageType, NetError, NetReader, NetResult, NetWriter, Payload};
 
-/// `Rust.Protocol.network`.
-pub const PROTOCOL: u32 = 2634;
+/// `Rust.Protocol.network` (2635 since build 26139947; 2634 in 25675327/25902425).
+pub const PROTOCOL: u32 = 2635;
 /// First byte of GiveUserInformation (ServerMgr.cs:539).
 pub const USER_INFO_MAGIC: u8 = 228;
 

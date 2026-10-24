@@ -17,8 +17,10 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   with `task raknet:interop` — see `docs/net/RAKNET.md`.
 - `crates/rsf-server` — from-scratch server (bevy_ecs sim thread + tokio/RakNet net thread).
   Ported functions carry `/// port: Type.Method` — see `docs/server/SERVER.md`.
-  `+rsf.save out/m2/proceduralmap.1000.12345.289.sav` restores vanilla's world (`task m2:sav`);
-  `+rsf.truth` defaults to `out/truth/25675327`. Gather loop (physics, AntiHack, melee, gather,
+  `+rsf.save out/m2-26139947/proceduralmap.1000.12345.289.sav` restores vanilla's world
+  (`task m2:sav`); `+rsf.truth`/`rsf.colliders`/`rsf.building` default to build 26139947's
+  outputs (`config::DEFAULT_*`); 25675327 data (`out/m2`, `out/*/25675327`) needs explicit flags,
+  as `task replay` and `tools/capdiff-run.ps1 -Build` pass. Gather loop (physics, AntiHack, melee, gather,
   loot, spawns): `docs/server/GATHER.md`. Crafting (`craft/`, `craft.*`, workbench level,
   blueprints.json): `docs/server/CRAFTING.md`. Stability (`stability/`): `docs/server/STABILITY.md`.
 - `crates/rsf-server/src/building` — planner `DoPlace` placement (sockets, socket mods, deploy
@@ -56,7 +58,8 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
 
 ## Rules
 
-- Network protocol is 2634 (289 = save protocol); confirm per build from the decompile.
+- Network protocol is 2635 since 26139947 (2634 before; 289 = save protocol); confirm per build
+  from the decompile (`Rust.Protocol.network`, `rsf_net::PROTOCOL`).
 - Find vanilla code with `task rsre -- xref <build> rpcs|convars|callers <T::M>|writes <T::f>|…`.
 - New game build: `rsre snapshot`, `task ledger -- <new> --since <old>` (re-check every port it
   lists), `task proto:schema proto:gen proto:sav proto:gate`, `task truth`,
@@ -66,7 +69,7 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
 - capdiff reference = a REAL client on vanilla (`out/tap/25675327-realclient`), never our headless
   client — see `docs/net/CAPDIFF.md`.
 - After a gather/melee change: `task capdiff:gather` — `note.inv` amounts must equal vanilla's —
-  and `task replay` (background).
+  and `task replay` (25675327 session) + `task replay:new N=1|2` (26139947 sessions; background).
 - A bug a real client hit: replay its session first (`task replay`); the first divergence plus the
   `rsf_server::validate` lines name the cause. New manual sessions go in `docs/corpus/CORPUS.md`.
 - After a server change touching the join: `task capdiff`. M1 CI: `task m1`. Manual real-client

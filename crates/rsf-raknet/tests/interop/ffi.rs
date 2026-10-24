@@ -30,7 +30,7 @@ struct Api {
 fn load() -> Result<Api, String> {
     let path = std::env::var_os("RSF_RAKNET_DLL").ok_or(
         "RSF_RAKNET_DLL is not set: point it at Facepunch's RakNet.dll, e.g. \
-         C:\\rust-builds\\staging-25675327\\RustDedicated_Data\\Plugins\\x86_64\\RakNet.dll",
+         C:\\rust-builds\\staging-26139947\\RustDedicated_Data\\Plugins\\x86_64\\RakNet.dll",
     )?;
     // SAFETY: loading runs only the DLL's static initialisers (it imports just WS2_32 and
     // KERNEL32); no export is called before `Library::new` returns.

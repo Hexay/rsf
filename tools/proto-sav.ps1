@@ -4,7 +4,7 @@ Boots a vanilla RustDedicated on a throwaway identity until its first autosave, 
 out/proto-sav/<build>.sav for the rsf-proto byte-exact gate, then kills the server and deletes the identity.
 #>
 param(
-    [string]$ServerDir = 'C:\rust-builds\staging-25675327',
+    [string]$ServerDir = 'C:\rust-builds\staging-26139947',
     # Autosaves run every 60 s; later ones hold more spawn-population entities (crates, barrels, animals).
     [int]$Saves = 6,
     [int]$TimeoutSeconds = 1500
