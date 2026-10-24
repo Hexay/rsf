@@ -226,6 +226,8 @@ fn physics(pool: &HashMap<String, u32>, rocks: &[([f32; 3], [f32; 3])]) -> Physi
             ],
         );
     }
+    // The wooden door's leaf (an approximation of the baked mesh).
+    prefabs.insert(DOOR, vec![bx(21, [0.0, 1.1, 0.0], [0.1, 2.2, 1.2])]);
     prefabs.insert(
         PLAYER,
         vec![Part {

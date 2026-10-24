@@ -91,11 +91,14 @@ pub fn move_item(b: &mut Builder, conn: u64, uid: u64, container: u64, slot: i8,
 /// Joins connection 2 (userid 8) at `at`, awake: its player.
 pub fn second_player(b: &mut Builder, at: crate::math::Vec3) -> Entity {
     b.h.join(2, 8);
+    let e = b.h.sim.world().resource::<SubscriberIndex>().0[&ConnId(2)];
+    let spawn = b.h.sim.world().get::<crate::entity::Transform>(e).unwrap().position;
     let mut s = rsf_net::TickStream::default();
     let jump = crate::entity::player::buttons::JUMP;
-    b.h.send(2, tick_with(&mut s, at, crate::math::Vec3::ZERO, jump));
+    b.h.send(2, tick_with(&mut s, spawn, crate::math::Vec3::ZERO, jump));
     b.h.advance(Duration::from_millis(1500));
-    b.h.sim.world().resource::<SubscriberIndex>().0[&ConnId(2)]
+    stand(b, 2, at);
+    e
 }
 
 /// The last snapshot of entity `id` among `ps`.
