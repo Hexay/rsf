@@ -1,6 +1,6 @@
 //! `ServerBuildingManager`: building ids, which decay entities belong to which building, and the
 //! merge/split rules over building socket connections (W3's `Links`; `CornerSocket`s do not
-//! connect buildings). Privileges (tool cupboards) and decay ticks are M4.
+//! connect buildings). Cupboards and decay ticks: `crate::privilege`.
 
 use std::collections::{BTreeMap, VecDeque};
 
@@ -62,6 +62,8 @@ pub fn attach_to_building(world: &mut World, e: Entity, id: u32) {
         d.building_id = id;
     }
     world.entity_mut(e).insert(NetworkDirty);
+    crate::privilege::cupboard::building_dirty(world, old);
+    crate::privilege::cupboard::building_dirty(world, id);
 }
 
 /// port: BuildingBlock.AttachToBuilding(DecayEntity) / DecayEntity.AttachToBuilding(DecayEntity)
@@ -221,9 +223,10 @@ pub fn on_decay_removed(mut world: DeferredWorld, ctx: bevy_ecs::lifecycle::Hook
         m.remove(id, ctx.entity);
     }
     if id != 0 {
-        world
-            .commands()
-            .queue(move |w: &mut World| check_split(w, id));
+        world.commands().queue(move |w: &mut World| {
+            crate::privilege::cupboard::building_dirty(w, id);
+            check_split(w, id)
+        });
     }
 }
 

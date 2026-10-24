@@ -75,6 +75,7 @@ pub fn add_schedules(world: &mut World) {
             crate::entity::antihack::antihack_frame,
             housekeeping::apply_pending_kicks,
             crate::stability::cycle,
+            crate::privilege::frame,
             crate::building::block::placed_timers,
             invokes::run_invokes,
             crate::loot::panel::loot_tick,
@@ -87,6 +88,7 @@ pub fn add_schedules(world: &mut World) {
     let mut net = Schedule::new(Network);
     net.add_systems(
         (
+            crate::privilege::refresh_protected_minutes,
             network::update_network_groups,
             network::update_subscriptions,
             network::send_snapshot_queue,

@@ -171,11 +171,10 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
         bc.state = i32::from(died);
     }
     let now = world.resource::<SimTime>().seconds();
-    world
-        .entity_mut(e)
-        .insert((NetworkDirty, LastAttacked(now)));
+    world.entity_mut(e).insert(NetworkDirty);
     let majority = info.damage_types.majority();
     if majority != 19 && majority != 23 {
+        world.entity_mut(e).insert(LastAttacked(now));
         let name = world.resource::<StringPool>().get("Client_SetJustAttacked");
         rpc_to_group(world, e, name, Vec::new());
     }
