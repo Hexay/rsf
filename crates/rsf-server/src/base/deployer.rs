@@ -140,7 +140,7 @@ fn spawn_child(
     let kind = if is_key {
         Kind::Key(Default::default())
     } else {
-        Kind::Code(Box::new(Code::default()))
+        Kind::Code(Box::<Code>::default())
     };
     let owner = super::lock::user(world, player);
     let bone = world.resource::<StringPool>().get(slots::anchor_name(slot));

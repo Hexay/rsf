@@ -14,6 +14,7 @@ pub mod heat;
 pub mod key_lock;
 pub mod lock;
 pub mod oven;
+pub mod oven_items;
 pub mod pickup;
 pub mod respawn;
 pub mod slots;

@@ -129,9 +129,7 @@ pub fn respawn_sleepingbag_remove(world: &mut World, player: Entity, args: &str)
         return Some("Missing sleeping bag ID".into());
     }
     let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
-    let Some(b) = bag_by_id(world, id).filter(|b| find_for_player(world, userid).contains(b)) else {
-        return None;
-    };
+    let b = bag_by_id(world, id).filter(|b| find_for_player(world, userid).contains(b))?;
     let deployer = world.get::<Bag>(b).map_or(0, |x| x.deployer);
     bag::remove_bag_for_player(world, b, deployer);
     if let Some(mut x) = world.get_mut::<Bag>(b) {
