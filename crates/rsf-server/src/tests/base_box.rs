@@ -1,0 +1,66 @@
+//! Storage boxes: deploy, loot (in and out), and the hammer pickup's rules.
+
+use super::base_fixture::*;
+use super::base_harness::*;
+use super::building::id_of;
+use super::building_harness::*;
+use super::privilege::entity;
+use crate::base::pickup::RPC_PICKUP_START;
+use crate::entity::inventory::PlayerInventory;
+use crate::item::moves::MAIN;
+use crate::loot::panel::RPC_OPEN_LOOT;
+
+const WOOD: i32 = -151_838_493;
+const BOX_ITEM: i32 = -180_129_657;
+
+fn main_uid(b: &Builder) -> u64 {
+    let w = b.h.sim.world();
+    w.get::<PlayerInventory>(b.player()).unwrap().containers.0[MAIN].uid
+}
+
+#[test]
+fn a_box_deploys_takes_items_and_picks_up_empty() {
+    let (mut b, f) = base(1.5, 0.0, 50);
+    let wood = b.give_main("wood", 100);
+    let (bx, _) = deploy(&mut b, &f, "box.wooden", WOODBOX, origin_offset());
+    let id = id_of(&bx);
+    assert_eq!(bx.base_combat.as_deref().unwrap().health, 150.0);
+    assert_eq!(b.amount(BOX_ITEM), 0, "the box item is used");
+
+    let ps = rpc(&mut b, id, RPC_OPEN_LOOT, Vec::new());
+    let panel = rpcs(&ps, &b, "RPC_OpenLootPanel");
+    assert_eq!(panel[0].args[4..], *b"generic_resizable");
+    let loot = last_loot(&ps, &b).expect("UpdateLoot");
+    assert_eq!(loot.containers[0].slots, 18);
+    let box_uid = loot.containers[0].uid.0;
+    assert_ne!(world_flags(&b, id) & crate::base::flags::OPEN, 0, "open while looted");
+
+    let ps = move_item(&mut b, 1, wood, box_uid, -1, 60);
+    let loot = last_loot(&ps, &b).expect("update after the deposit");
+    let c = &loot.containers[0].contents;
+    assert_eq!((c.len(), c[0].itemid, c[0].amount), (1, WOOD, 60));
+    assert_eq!(b.amount(WOOD), 40);
+    let stored = c[0].uid.0;
+
+    // Not empty: `requireEmptyInv` refuses with the formatted toast.
+    hold_item(&mut b, "hammer");
+    let ps = rpc(&mut b, id, RPC_PICKUP_START, Vec::new());
+    let err = rpcs(&ps, &b, "Client_ShowFormattedErrorToast");
+    assert_eq!(err.len(), 1, "{:?}", commands(&ps));
+    let mut want = string_arg("pickuperror_iteminventorymustbeempty");
+    want.extend(string_arg("box.wooden"));
+    assert_eq!(err[0].args, want);
+    assert!(entity(&b, id).is_some());
+
+    let main = main_uid(&b);
+    move_item(&mut b, 1, stored, main, -1, 60);
+    assert_eq!(b.amount(WOOD), 100);
+    let ps = rpc(&mut b, id, RPC_PICKUP_START, Vec::new());
+    assert!(entity(&b, id).is_none(), "picked up: {:?}", commands(&ps));
+    assert_eq!(b.amount(BOX_ITEM), 1);
+    assert!(
+        commands(&ps).iter().any(|c| c == &format!("note.inv \"{BOX_ITEM}\" \"1\" \"\" \"2\"")),
+        "{:?}",
+        commands(&ps)
+    );
+}

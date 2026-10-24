@@ -205,6 +205,11 @@ impl Blueprints {
         }
     }
 
+    /// Adds a blueprint the dump lacks (placebake `--extra`); the dump's own wins.
+    pub fn insert(&mut self, bp: Blueprint) {
+        self.by_item.entry(bp.itemid).or_insert(bp);
+    }
+
     /// port: ItemManager.FindBlueprint
     pub fn get(&self, itemid: i32) -> Option<&Blueprint> {
         self.by_item.get(&itemid)

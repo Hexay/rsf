@@ -163,6 +163,7 @@ pub fn spawn_construction(
         let g: Growable = super::growable::server_init(world);
         world.entity_mut(e).insert(g);
     }
+    crate::base::on_placed(world, e, b.player);
     crate::lifecycle::server_init(world, e);
     if decay {
         // port: DecayEntity.ServerInit — `CheckMerge` now that the links exist.

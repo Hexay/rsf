@@ -1,0 +1,208 @@
+//! The serialized prefab fields base life reads (doors, locks, sleeping bags, ovens, storage
+//! extras, `BaseCombatEntity.pickup`), typed out of entities.json `fields`. Absent fields take
+//! the C# field initializer's value.
+
+use serde_json::Value;
+
+use super::fields::ref_name;
+
+/// `Door`.
+#[derive(Debug, Clone, Default)]
+pub struct DoorFields {
+    pub can_take_lock: bool,
+    pub has_hatch: bool,
+    pub can_hand_open: bool,
+    pub can_reverse_open: bool,
+    pub knock_effect: Option<String>,
+    pub open_anim_length: f32,
+    pub close_anim_length: f32,
+    pub can_take_closer: bool,
+    pub can_take_knocker: bool,
+}
+
+/// `BaseLock` + `CodeLock` + `KeyLock`.
+#[derive(Debug, Clone, Default)]
+pub struct LockFields {
+    /// `itemType` (shortname): what `RPC_TakeLock` gives back.
+    pub item_type: Option<String>,
+    pub can_remove: bool,
+    /// `CodeLock.effectUnlocked/Locked/Denied/CodeChanged/Shock`.
+    pub effect_unlocked: Option<String>,
+    pub effect_locked: Option<String>,
+    pub effect_denied: Option<String>,
+    pub effect_code_changed: Option<String>,
+    pub effect_shock: Option<String>,
+    /// `KeyLock.keyItemType` (shortname).
+    pub key_item_type: Option<String>,
+}
+
+/// `SleepingBag`.
+#[derive(Debug, Clone, Default)]
+pub struct BagFields {
+    pub seconds_between_reuses: f32,
+    pub nice_name: String,
+    pub spawn_offset: [f32; 3],
+    /// `RespawnInformation.SpawnOptions.RespawnType` as its wire value.
+    pub respawn_type: i32,
+    pub can_be_public: bool,
+    pub can_reassign_to_friends: bool,
+    pub per_player_respawn_cooldown: bool,
+    pub is_static: bool,
+    pub clear_hostile: bool,
+    pub counts_towards_bag_limit: bool,
+}
+
+/// `BaseOven`.
+#[derive(Debug, Clone, Default)]
+pub struct OvenFields {
+    /// `TemperatureType` name.
+    pub temperature: String,
+    /// `fuelType` (shortname); `None` burns any burnable.
+    pub fuel_type: Option<String>,
+    pub smelt_speed: i32,
+    pub fuel_slots: i32,
+    pub input_slots: i32,
+    pub output_slots: i32,
+    pub allow_byproduct_creation: bool,
+    /// `startupContents`: (shortname, amount).
+    pub startup_contents: Vec<(String, f32)>,
+    pub has_open_flame: bool,
+    pub visual_food: bool,
+}
+
+/// `BaseCombatEntity.Pickup`.
+#[derive(Debug, Clone, Default)]
+pub struct PickupFields {
+    pub enabled: bool,
+    pub item_count: i32,
+    /// `itemTarget` (shortname).
+    pub item_target: Option<String>,
+    pub require_building_privilege: bool,
+    pub require_empty_inv: bool,
+    pub require_hammer: bool,
+    pub set_condition_from_health: bool,
+    pub subtract_condition: f32,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct BaseFields {
+    pub door: Option<DoorFields>,
+    pub lock: Option<LockFields>,
+    pub bag: Option<BagFields>,
+    pub oven: Option<OvenFields>,
+    pub pickup: Option<PickupFields>,
+    /// `StorageContainer.isLockable`, `onlyOneUser`, `needsBuildingPrivilegeToUse`.
+    pub storage_lockable: bool,
+    pub only_one_user: bool,
+    pub needs_building_privilege_to_use: bool,
+}
+
+fn f(v: &Value, key: &str, default: f32) -> f32 {
+    v.get(key).and_then(Value::as_f64).map_or(default, |x| x as f32)
+}
+
+fn b(v: &Value, key: &str, default: bool) -> bool {
+    v.get(key).and_then(Value::as_bool).unwrap_or(default)
+}
+
+fn s(v: &Value, key: &str) -> Option<String> {
+    v.get(key)
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+}
+
+fn item(v: &Value, key: &str) -> Option<String> {
+    s(v, key).map(|r| ref_name(&r).to_owned())
+}
+
+/// `RespawnInformation.SpawnOptions.RespawnType` by name.
+fn respawn_type(name: &str) -> i32 {
+    match name {
+        "Bed" => 2,
+        "BeachTowel" => 3,
+        "Camper" => 4,
+        "Static" => 5,
+        _ => 1,
+    }
+}
+
+impl BaseFields {
+    pub fn parse(v: &Value, chain: &[String]) -> Self {
+        let is = |t: &str| chain.iter().any(|c| c == t);
+        let door = is("Door").then(|| DoorFields {
+            can_take_lock: b(v, "canTakeLock", true),
+            has_hatch: b(v, "hasHatch", false),
+            can_hand_open: b(v, "canHandOpen", true),
+            can_reverse_open: b(v, "canReverseOpen", false),
+            knock_effect: s(v, "knockEffect"),
+            open_anim_length: f(v, "openAnimLength", 4.0),
+            close_anim_length: f(v, "closeAnimLength", 4.0),
+            can_take_closer: b(v, "canTakeCloser", false),
+            can_take_knocker: b(v, "canTakeKnocker", false),
+        });
+        let lock = is("BaseLock").then(|| LockFields {
+            item_type: item(v, "itemType"),
+            can_remove: b(v, "CanRemove", true),
+            effect_unlocked: s(v, "effectUnlocked"),
+            effect_locked: s(v, "effectLocked"),
+            effect_denied: s(v, "effectDenied"),
+            effect_code_changed: s(v, "effectCodeChanged"),
+            effect_shock: s(v, "effectShock"),
+            key_item_type: item(v, "keyItemType"),
+        });
+        let bag = is("SleepingBag").then(|| {
+            let off = |k: &str| v.get("spawnOffset").map_or(0.0, |o| f(o, k, 0.0));
+            BagFields {
+                seconds_between_reuses: f(v, "secondsBetweenReuses", 300.0),
+                nice_name: s(v, "niceName").unwrap_or_else(|| "Unnamed Bag".into()),
+                spawn_offset: [off("x"), off("y"), off("z")],
+                respawn_type: respawn_type(&s(v, "RespawnType").unwrap_or_default()),
+                can_be_public: b(v, "canBePublic", false),
+                can_reassign_to_friends: b(v, "canReassignToFriends", true),
+                per_player_respawn_cooldown: b(v, "perPlayerRespawnCooldown", false),
+                is_static: b(v, "isStatic", false),
+                clear_hostile: b(v, "clearHostile", false),
+                counts_towards_bag_limit: b(v, "CountsTowardsBagLimit", true),
+            }
+        });
+        let oven = is("BaseOven").then(|| OvenFields {
+            temperature: s(v, "temperature").unwrap_or_else(|| "Normal".into()),
+            fuel_type: item(v, "fuelType"),
+            smelt_speed: f(v, "smeltSpeed", 1.0) as i32,
+            fuel_slots: f(v, "fuelSlots", 1.0) as i32,
+            input_slots: f(v, "inputSlots", 1.0) as i32,
+            output_slots: f(v, "outputSlots", 1.0) as i32,
+            allow_byproduct_creation: b(v, "allowByproductCreation", true),
+            startup_contents: v
+                .get("startupContents")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(|a| Some((item(a, "itemDef")?, f(a, "amount", 0.0))))
+                .collect(),
+            has_open_flame: b(v, "hasOpenFlame", false),
+            visual_food: b(v, "visualFood", false),
+        });
+        let pickup = v.get("pickup").filter(|p| p.is_object()).map(|p| PickupFields {
+            enabled: b(p, "enabled", false),
+            item_count: f(p, "itemCount", 1.0) as i32,
+            item_target: item(p, "itemTarget"),
+            require_building_privilege: b(p, "requireBuildingPrivilege", false),
+            require_empty_inv: b(p, "requireEmptyInv", false),
+            require_hammer: b(p, "requireHammer", false),
+            set_condition_from_health: b(p, "setConditionFromHealth", false),
+            subtract_condition: f(p, "subtractCondition", 0.0),
+        });
+        Self {
+            door,
+            lock,
+            bag,
+            oven,
+            pickup,
+            storage_lockable: is("StorageContainer") && b(v, "isLockable", true),
+            only_one_user: b(v, "onlyOneUser", false),
+            needs_building_privilege_to_use: b(v, "needsBuildingPrivilegeToUse", false),
+        }
+    }
+}

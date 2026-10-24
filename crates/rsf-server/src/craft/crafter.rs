@@ -35,6 +35,8 @@ pub struct CraftTask {
     /// `workbenchEntity`: the bench whose level the task started at.
     pub workbench: Option<Entity>,
     pub attachment_id: i32,
+    /// `instanceData`: given to each crafted item (a key's lock code).
+    pub instance_data: Option<Box<rsf_proto::generated::protobuf::ItemInstanceData>>,
 }
 
 /// `PlayerInventory.crafting`: added to the player on its first craft.
@@ -84,6 +86,19 @@ pub fn craft_item(
     skin_id: i32,
     attachment_id: i32,
 ) -> bool {
+    craft_item_with(world, player, bp, amount, skin_id, attachment_id, None)
+}
+
+/// [`craft_item`] with `instanceData` (KeyLock.RPC_CreateKey).
+pub fn craft_item_with(
+    world: &mut World,
+    player: Entity,
+    bp: &Blueprint,
+    amount: i32,
+    skin_id: i32,
+    attachment_id: i32,
+    instance_data: Option<Box<rsf_proto::generated::protobuf::ItemInstanceData>>,
+) -> bool {
     let asleep = world
         .get::<Player>(player)
         .is_none_or(|p| p.has(flags::SLEEPING));
@@ -109,6 +124,7 @@ pub fn craft_item(
         condition_scale: 1.0,
         workbench: None,
         attachment_id,
+        instance_data,
     });
     world.entity_mut(player).insert(crafter);
     let args = [uid, bp.itemid, amount, skin_id].map(|v| v.to_string());

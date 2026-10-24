@@ -24,6 +24,9 @@ pub fn looted_container(world: &World, player: Entity, container: u64) -> Option
 /// first free one). An item the container refuses stays with the player. Not yet: swapping with
 /// a different item in `slot`, `maxStackSize` splits, the container's item filters.
 pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, uid: u64, slot: i32, amount: i32) {
+    if crate::base::storage::deposit(world, player, src, uid, slot, amount) {
+        return;
+    }
     if world.get_entity(src).is_err() || distance(world, src, eyes_position(world, player)) > 3.0 {
         clear(world, player);
         return;

@@ -1,0 +1,165 @@
+//! `Deployer.DoDeploy` (guard `IsActiveItem`): a held lock item deployed into a door's, box's or
+//! cupboard's lock slot (`DoDeploy_Slot`). `DoDeploy_Regular` has no subject (every in-scope
+//! deployer item goes to a slot) and is not ported.
+
+use bevy_ecs::prelude::*;
+use rsf_net::{NetReader, NetResult};
+
+use super::lock::{Kind, LockState};
+use super::slots::{self, Child};
+use super::{code_lock::Code, flags::BaseFlags, key_lock};
+use crate::building::BuildingDefs;
+use crate::building::errors::{NO_PERMISSION, TOO_FAR_AWAY, show_toast};
+use crate::entity::bounds::{distance, position, world_bounds};
+use crate::entity::groups::switch_group;
+use crate::entity::held::{Held, owner_player};
+use crate::entity::inventory::PlayerInventory;
+use crate::entity::{NetIndex, NetworkDirty, Networkable, Transform, network};
+use crate::truth::{Prefabs, StringPool};
+
+pub const DO_DEPLOY: u32 = 3_001_117_906;
+
+/// `true` when `held` is a `Deployer` (the RPC is its own); a short read kicks "RPC Error in
+/// DoDeploy".
+pub fn on_rpc(world: &mut World, player: Entity, held: Entity, args: &[u8]) -> NetResult<bool> {
+    let is_deployer = world
+        .get::<Networkable>(held)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .is_some_and(|p| p.is("Deployer"));
+    if !is_deployer {
+        return Ok(false);
+    }
+    if !crate::melee::is_active_item(world, player, held) {
+        tracing::debug!(target: "rsf_server::validate", "DoDeploy: IsActiveItem failed");
+        return Ok(true);
+    }
+    do_deploy(world, player, held, args)?;
+    Ok(true)
+}
+
+/// The owner item's `ItemModDeployable.entityPrefab` and its uid.
+fn deploy_target(world: &World, held: Entity) -> Option<(u64, u32)> {
+    let uid = world.get::<Held>(held)?.item_uid;
+    let player = owner_player(world, held)?;
+    let item = world.get::<PlayerInventory>(player)?.containers.item(uid)?;
+    let prefab = *world
+        .resource::<BuildingDefs>()
+        .item_deployables
+        .get(&item.itemid)?;
+    Some((uid, prefab))
+}
+
+/// port: Deployer.DoDeploy — `CanInteract`; the deployable (`GetDeployable`); `Ray`, `EntityID`.
+fn do_deploy(world: &mut World, player: Entity, held: Entity, args: &[u8]) -> NetResult<()> {
+    if !crate::loot::pickup::can_interact(world, player) {
+        return Ok(());
+    }
+    let Some((uid, prefab)) = deploy_target(world, held) else {
+        return Ok(());
+    };
+    let path = world
+        .resource::<Prefabs>()
+        .get(prefab)
+        .map(|p| p.path.to_ascii_lowercase())
+        .unwrap_or_default();
+    let Some(dep) = world.resource::<BuildingDefs>().extra.deployables.get(&path).cloned() else {
+        return Ok(());
+    };
+    let mut r = NetReader::new(args);
+    let (_origin, _dir) = (r.vector3()?, r.vector3()?);
+    let target = r.u64()?;
+    if dep.to_slot {
+        deploy_slot(world, player, uid, prefab, dep.slot, dep.place_effect.as_deref(), target);
+    }
+    Ok(())
+}
+
+/// port: Deployer.DoDeploy_Slot — no monuments, tutorials or creative mode.
+fn deploy_slot(
+    world: &mut World,
+    player: Entity,
+    uid: u64,
+    prefab: u32,
+    slot: i32,
+    place_effect: Option<&str>,
+    target: u64,
+) {
+    let Some(item) = world
+        .get::<PlayerInventory>(player)
+        .and_then(|i| i.containers.item(uid))
+        .cloned()
+        .filter(|i| i.amount > 0)
+    else {
+        return;
+    };
+    if !crate::privilege::lookup::can_build(world, player) {
+        return show_toast(world, player, NO_PERMISSION, &[]);
+    }
+    let Some(&parent) = world.resource::<NetIndex>().0.get(&crate::entity::NetId(target)) else {
+        return;
+    };
+    if !slots::has_slot(world, parent, slot) || slots::get_slot(world, parent, slot).is_some() {
+        return;
+    }
+    let at = position(world, parent).unwrap_or_default();
+    if distance(world, player, at) > 3.0 {
+        return show_toast(world, player, TOO_FAR_AWAY, &[]);
+    }
+    if let Some(obb) = world_bounds(world, parent)
+        && !crate::privilege::lookup::can_build_at(world, player, &obb)
+    {
+        return show_toast(world, player, NO_PERMISSION, &[]);
+    }
+    let Some(lock) = spawn_child(world, prefab, parent, slot, item.skin, player) else {
+        return;
+    };
+    if let Some(id) = world.get::<Networkable>(lock).map(|n| n.id) {
+        slots::set_slot(world, parent, slot, Some(id));
+    }
+    if let Some(fx) = place_effect {
+        crate::combat::effects::run_at(world, fx, at, rsf_physics::Vec3::UP, 0);
+    }
+    crate::building::pay::use_item(world, player, uid);
+}
+
+/// `CreateEntity` + `SetParent(parent, anchor)` + `OwnerID` + `OnDeployed` + `Spawn`: the lock at
+/// the parent's pose (its anchor bone is not baked), in the parent's group.
+fn spawn_child(
+    world: &mut World,
+    prefab: u32,
+    parent: Entity,
+    slot: i32,
+    skin: u64,
+    player: Entity,
+) -> Option<Entity> {
+    let tf = world.get::<Transform>(parent).copied()?;
+    let parent_net = world.get::<Networkable>(parent).cloned()?;
+    let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
+    let e = crate::entity::spawn::create_prefab(world, prefab, tf.position, tf.rotation, one)?;
+    let is_key = world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is("KeyLock"));
+    let kind = if is_key {
+        Kind::Key(Default::default())
+    } else {
+        Kind::Code(Box::new(Code::default()))
+    };
+    let owner = super::lock::user(world, player);
+    let bone = world.resource::<StringPool>().get(slots::anchor_name(slot));
+    world.entity_mut(e).insert((
+        LockState { owner, skin, kind },
+        BaseFlags::default(),
+        Child {
+            parent: parent_net.id,
+            bone,
+        },
+    ));
+    if let Some(g) = parent_net.group {
+        switch_group(world, e, g);
+    }
+    if is_key {
+        key_lock::on_deployed(world, e, player);
+    }
+    // Before Spawn, KeyLock.Lock's SendNetworkUpdate reaches nobody.
+    world.entity_mut(e).remove::<NetworkDirty>();
+    network::send_network_update_immediate(world, e);
+    Some(e)
+}

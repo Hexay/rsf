@@ -36,6 +36,12 @@ pub fn on_client_command(world: &mut World, conn: ConnId, data: &[u8]) {
             crate::combat::respawn::console_respawn(world, player);
             None
         }
+        ("global", "respawn_sleepingbag") => {
+            crate::base::respawn::respawn_sleepingbag(world, player, args)
+        }
+        ("global", "respawn_sleepingbag_remove") => {
+            crate::base::respawn::respawn_sleepingbag_remove(world, player, args)
+        }
         ("inventory", "endloot") => {
             end_loot(world, player);
             None

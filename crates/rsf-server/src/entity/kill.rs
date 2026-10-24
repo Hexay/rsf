@@ -24,6 +24,9 @@ pub fn kill_mode(world: &mut World, e: Entity, mode: DestroyMode) {
     for child in super::held::children_of(world, net.id) {
         kill(world, child);
     }
+    for child in crate::base::slots::children_of(world, net.id) {
+        kill(world, child);
+    }
     if let Some(g) = net.group {
         let subs = world.resource::<Groups>().subscribers(g).to_vec();
         for mode in [mode, DestroyMode::NONE] {

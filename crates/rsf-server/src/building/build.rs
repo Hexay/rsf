@@ -54,12 +54,17 @@ pub fn do_build(
         }
     }
     let deploy_pos = target.world_position().unwrap_or(target.position);
-    let placed = {
+    let blocked = {
         let Some(cx) = Cx::new(world) else { return };
         // TODO: AntiHack.TestIsBuildingInsideSomething — IsInsideMesh needs back-face raycasts.
-        if c.alternative_los.is_empty()
-            && !super::los::has_line_of_sight(&cx, deploy_pos, target, c)
-        {
+        c.alternative_los.is_empty() && !super::los::has_line_of_sight(&cx, deploy_pos, target, c)
+    };
+    if !blocked && !crate::base::bag_rpc::can_build_bed(world, player, c.prefab_id) {
+        return;
+    }
+    let placed = {
+        let Some(cx) = Cx::new(world) else { return };
+        if blocked {
             let (t, e) = errors::LINE_OF_SIGHT_BLOCKED;
             Err(Some((t.to_owned(), e.to_owned())))
         } else {

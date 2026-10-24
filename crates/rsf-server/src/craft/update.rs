@@ -130,6 +130,9 @@ fn finish_crafting(world: &mut World, player: Entity, bp: &Blueprint, task: &mut
         return;
     };
     item.amount = bp.amount_to_create;
+    if task.instance_data.is_some() {
+        item.instance_data.clone_from(&task.instance_data);
+    }
     let amount = item.amount;
     if let Some((c, m)) = item.condition.as_mut()
         && task.condition_scale != 1.0

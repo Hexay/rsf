@@ -65,10 +65,13 @@ pub fn on_respawn_at(world: &mut World, e: Entity) {
     }
 }
 
-/// port: BasePlayer.SendRespawnOptions' message — no spawn options (sleeping bags), shelters or
+/// port: BasePlayer.SendRespawnOptions' message — the bags (`base::respawn`), no shelters or
 /// Nexus; a dead player's previous life and `fadeIn` (died within 5 s).
 pub fn respawn_information(world: &World, e: Entity) -> RespawnInformation {
     let mut msg = RespawnInformation::default();
+    if let Some(p) = world.get::<Player>(e) {
+        msg.spawn_options = crate::base::respawn::spawn_options(world, p.userid);
+    }
     if world
         .get::<Player>(e)
         .is_some_and(|p| p.lifestate == life::DEAD)
