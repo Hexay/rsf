@@ -149,6 +149,7 @@ RPC Message"; on the sender's own player (`FromOwner`):
 | OnPlayerLanded(f32) | read (bad args kick, as vanilla); fall damage TODO |
 | RequestServerEmoji | CallsPerSecond(1); no server emoji → no reply |
 | PlayerAttack, Pickup, RPC_OpenLoot, MoveItem from loot | M2 W5, `rpc_router.rs` — see GATHER.md |
+| CLProject, StartReload, Reload, SwitchAmmoTo, ToggleFireMode (guns); OnProjectileUpdate/Ricochet/Attack | M4 W2, `guns/` — see COMBAT.md |
 | BroadcastSignalFromClient | CallsPerSecond(`server.maxpacketspersecond_rpc_signal` 30) → SignalFromServerEx(signal, arg, sender userid) to the group |
 | Ignite / Extinguish on a torch | `ToggleableLightWeapon` — see GATHER.md § Melee |
 | UpdateSteamInventory, Server_RequestValidMissionsUpdate, Ignite (other targets) | ignored, logged once (no missions) |

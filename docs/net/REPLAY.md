@@ -87,8 +87,9 @@ none unmapped (was 28), `note.inv` 27 of 27 (was 12), 0 corrections (was 1,434: 
 docs/antihack/ANTIHACK.md). Ported for it: `inventory.give*` + chat, player-only held entities,
 storage inventories and the TC loot panel/deposit, the player capsule (workbench triggers),
 replay remapping of `CreateBuilding.entity` and loot-panel containers. Allow-listed: AdminUI
-JSON, the AK's CLProject/OnProjectileUpdate (projectile weapons are a later milestone), deferred
-vehicle/NPC children coming into view, the TC's own updates, belt temperature refreshes.
+JSON, deferred vehicle/NPC children coming into view, the TC's own updates, belt temperature
+refreshes. The AK's 4 CLProject/OnProjectileUpdate match without allow-list entries since M4 W2
+(docs/server/COMBAT.md; neighbour cancellation equates `(held)`/`(target)` roles).
 
 ## Status (2026-10-24, out/corpus/2026-10-24-vanilla-build-realclient-1, `task replay:new N=1`)
 
