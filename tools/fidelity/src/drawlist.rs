@@ -77,6 +77,12 @@ pub struct DrawList {
     pub skipped: u32,
     /// The map's terrain was drawn (not listed as draws).
     pub terrain: bool,
+    /// The `.map` it was drawn from (the reference rebuilds terrain and its globals from it).
+    #[serde(default)]
+    pub terrain_map: Option<String>,
+    /// Terrain went through the G-buffer (else forward, `--terrain-forward`).
+    #[serde(default)]
+    pub terrain_deferred: bool,
     /// None: sun shadows off.
     #[serde(default)]
     pub sun_shadow: Option<SunShadow>,
@@ -141,6 +147,8 @@ mod tests {
             }],
             skipped: 2,
             terrain: true,
+            terrain_map: Some("x.map".into()),
+            terrain_deferred: true,
             sun_shadow: Some(SunShadow {
                 light_rotation: [0.0, 0.0, 0.0, 1.0],
                 strength: 1.0,

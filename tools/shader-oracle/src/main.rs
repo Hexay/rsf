@@ -100,6 +100,11 @@ fn run() -> assets::Res<bool> {
             far: num("--far", 1500.0),
             sun_scale: num("--sun-scale", 1.0),
             only: flag(&args, "--only"),
+            splat_colors: match flag(&args, "--splat-colors") {
+                Some("raw") => refscene::SplatColors::Raw,
+                _ => refscene::SplatColors::Linear,
+            },
+            post_from_ours: flag(&args, "--post-input") == Some("ours"),
         });
     }
     if cmd == "scan" {
@@ -126,6 +131,7 @@ fn run() -> assets::Res<bool> {
             .map(|k| k.split(',').filter(|s| !s.is_empty()).map(str::to_string).collect())
             .unwrap_or_default(),
     );
+    values::set_forced(flag(&args, "--set").unwrap_or(""))?;
     let lib = assets::open()?;
     let res = rsf_assets::Resolver::new(&lib);
     match cmd {

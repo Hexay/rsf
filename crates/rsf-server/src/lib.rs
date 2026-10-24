@@ -26,6 +26,7 @@ pub mod melee;
 pub mod net;
 pub mod physics;
 pub mod populate;
+pub mod privilege;
 pub mod rpc_router;
 pub mod runtime;
 pub mod schedule;

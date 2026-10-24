@@ -14,6 +14,7 @@ pub mod report;
 mod standard;
 mod state;
 pub mod surface;
+mod terrain_layer;
 pub mod vertex;
 
 pub use foliage::base_color_multiplier;

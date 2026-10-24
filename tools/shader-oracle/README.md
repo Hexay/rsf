@@ -15,7 +15,7 @@ Build and run in the background with the oracle's own target dir:
 |---|---|
 | `selftest [--warp]` | HLSL compiled by d3dcompiler_47 vs a hand-written WGSL twin through the full path (quad, column-major cbuffer, texture, 2 MRTs); must agree to 2e-6, plus a negative control that must fail |
 | `layouts [--shader <name>] [--sample N]` | decodes every variant's parameter blob (exact byte consumption) and checks N variants per pass stage against the disassembly; exit 1 on any problem |
-| `run --material <name\|cab:pathid> [--variant KW,-KW] [--size N] [--warp] [--override f.wgsl] [--raw-color _A,_B] [--out DIR]` | one material at its DEFERRED pass; `report.md`, annotated `ps.asm`/`vs.asm`, per-term `-ref/-ours/-heat.png` |
+| `run --material <name\|cab:pathid> [--variant KW,-KW] [--size N] [--warp] [--override f.wgsl] [--raw-color _A,_B] [--set _P=v,...] [--out DIR]` | one material at its DEFERRED pass; `report.md`, annotated `ps.asm`/`vs.asm`, per-term `-ref/-ours/-heat.png`. `--set` forces reference-side property values (Terrain Blend: `_TerrainLayer_BlendFactor=-1` turns the terrain meld off, which `run` cannot feed) |
 | `sweep --family <shader name> [--sample N] ...` | `run` over an even sample of the materials on that shader; `summary.md` |
 | `devices --material <name>` | the reference on the hardware adapter vs WARP |
 | `replay --draw <rdc-export>/draws/<eid> [--material <name>] [--shader <substr>] [--ours-inputs <inputs.json>]` | one draw from a RenderDoc capture: captured-input replay vs capture (floor), named constants vs the oracle's and rsf-game's (inputs), DXBC vs WGSL on the captured constants (maths); docs/client/FIDELITY.md § Captured draws |
@@ -24,7 +24,7 @@ Build and run in the background with the oracle's own target dir:
 every dumped draw's shader and prints the named fields and raw registers, one line per draw.
 
 `reference --passes <shot-dir>/passes/<scene> [--out DIR] [--sun-scale K] [--raw-color _A]
-[--near 0.2 --far 1500] [--warp]` renders an rsf-game pass dump's scene with the client's shaders
+[--near 0.2 --far 1500] [--only NAME] [--splat-colors linear|raw] [--post-input ours] [--warp]` renders an rsf-game pass dump's scene with the client's shaders
 (below); output `<passes>/reference/` (default) is an `rdc export` look-alike for `fidelity
 passes`, plus `summary.json`.
 
@@ -111,6 +111,28 @@ RRP's deferred order (`CameraRenderer`):
    TOD_SCATTERING_SINGLE_PASS) blitted with `_HasVFog` 1 and a (0,0,0,1) sky fog texture; its
    geometry branch needs the 3D fog volume, so only far-plane pixels take its output.
 
+Terrain (`refscene/terrain/`, when `drawlist.json` names its `terrain_map`): the globals C#
+sets from TerrainConfig (TerrainMeta.BindShaderProperties: `Terrain_TexelSize*`, `Splat*_UVMIX`,
+position/size, `Terrain_WorldToLocal` identity; the client's `Splat<i>_<Biome>Color` (linearised, as the
+client does; `--splat-colors raw` = what-if), `...OverlayColor` (linearised twice, as the client
+does), `...OverlayParam`),
+texture arrays at quality 0 as `Terrain_TextureArray0/1`, and the map textures as the client
+generates them (control maps, biome with box mips, alpha, `Terrain_Normal` = rsf-physics
+`terrain::normal_texture`; uncompressed where the client BC3-compresses). The full-resolution
+"terrain" mesh is drawn after the prefabs with `Terrain.v3`'s G-buffer pass (minus
+`_SHOREWETNESSLAYER_ON`: no shore vector map offline) and its `ShadowCaster` into every cascade.
+Terrain Blend prefabs then load like any material.
+
+5. **Post** (`refscene/post.rs`): `Hidden/RustRenderPipeline/Post FX Stack` "Color Grading Custom"
+   into a 1024x32 RGBA16F LUT (vanilla's HDR format is probably R11G11B10: unverified), then
+   "OverlayUber" (`_CHROMATIC_ABERRATION`, amount 0) with `_AutoExposureTex` = inputs.json
+   `rsf.exposure` and the grading globals rsf-game writes (`_ColorAdjustments`, `_WhiteBalance`,
+   `_Lift`, `_InvGamma`, `_Gain`, Hable `_CustomToneCurve`/`_*SegmentA/B`); neutral components
+   fixed. Split toning's grey: documented linear upload unless `--raw-color
+   _SplitToningShadows,_SplitToningHighlights` (raw is what vanilla's frames support, FIDELITY.md).
+   Exported as passes "Color LUT", "Overlay Uber Pass" and `present` (8-bit sRGB stored values).
+   `--post-input ours` feeds our `hdr_prepost.exr` instead (post maths only). Bloom is not run.
+
 Conventions: Unity's render-into-texture projection (Y flipped, `_ProjectionParams.x` = -1,
 counter-clockwise front faces, target row 0 = scene bottom): RRP's vertex-id fullscreen
 triangles map UV to texel rows only that way. Exports flip rows to top-first.
@@ -121,9 +143,7 @@ convention, so `--sun-scale 3.14159` reproduces our calibrated direct light (sta
 then agree within ~5 %). The run prints, per G-buffer class (foliage = RT2.w 1/3), our pre-post
 HDR over the reference's light accumulation on pixels whose eye depths agree within 3 %.
 
-Not rendered: terrain (`Rust/Standard Terrain` needs C#-set `Terrain_*`/`Splat*` globals and
-map textures; so it neither receives nor casts the sun shadow), water and transparents, local
-lights, post (auto exposure, grading, tone curve).
+Not rendered: water and transparents, local lights, bloom, terrain shore wetness.
 
 ## Fixed globals
 
@@ -133,15 +153,15 @@ z up), depth 0.5; `unity_MatrixV` matching a camera at (0.5, 10, 0.5) looking do
 `_ScreenParams` (W, H, 1+1/W, 1+1/H); `_ZBufferParams` for near 0.1 / far 1000;
 `unity_WorldTransformParams.w` 1; `unity_SpecCube0_HDR` (1, 1, 0, 0); `_WorldSpaceLightPos0`
 (0, 1, 0, 0); `unity_RenderingLayer` = 1 (bits). Everything else zero: `_Time`, SH, wind, wetness,
-biome, `global_DeferredIndirectLightingActive`, `Terrain_*`/`Splat*` (terrain needs these; not
-wired yet).
+biome, `global_DeferredIndirectLightingActive`, `Terrain_*`/`Splat*` (set only in `reference`
+scenes with a map).
 
 ## Limits
 
 - DEFERRED pass only (opaque/cutout). Forward-only and transparent materials are reported "not
   run".
-- Terrain (`Rust/Standard Terrain`) needs TerrainConfig-derived globals and map textures; the
-  current comparison is structural (FINDINGS.md).
+- Terrain (`Rust/Standard Terrain`) runs only in `reference` scenes (it needs the map); `run` and
+  `sweep` leave its globals zero (FINDINGS.md).
 - Unity's built-in grey/bump textures are assumed 8-bit (128,128,128) sRGB and (128,128,255,255).
 - Different adapters decode BC1 interpolants differently (NVIDIA vs WARP up to 3e-2); compare
   ours and the reference on the same adapter (the default).

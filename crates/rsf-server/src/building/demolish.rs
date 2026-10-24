@@ -12,19 +12,20 @@ pub const DO_IMMEDIATE_DEMOLISH: u32 = 216_608_990;
 
 /// port: DecayEntity.CanDemolish — `IsDemolishSupported` (every `BuildingBlock`, else
 /// `canBeDemolished`), `IsDemolishable` (`server.pve` or `Reserved2`), `HasDemolishPrivilege`.
-fn can_demolish(world: &World, e: Entity) -> bool {
+fn can_demolish(world: &World, player: Entity, e: Entity) -> bool {
     let Some(p) = world.get::<Placed>(e) else {
         return false;
     };
     let supported = world.get::<Block>(e).is_some() || p.construction.can_be_demolished;
     let pve = world.resource::<crate::config::ServerConfig>().decay.pve;
-    supported && (pve || p.flags & flags::DEMOLISH != 0) && has_demolish_privilege()
+    supported && (pve || p.flags & flags::DEMOLISH != 0) && has_demolish_privilege(world, player, e)
 }
 
-/// port: DecayEntity.HasDemolishPrivilege — TODO(M4): vanilla's `IsBuildingAuthed` needs an
-/// authorising tool cupboard (none → refused); until cupboards exist it is always allowed.
-fn has_demolish_privilege() -> bool {
-    true
+/// port: DecayEntity.HasDemolishPrivilege — `IsBuildingAuthed` at the entity: an authorising
+/// cupboard is required.
+fn has_demolish_privilege(world: &World, player: Entity, e: Entity) -> bool {
+    crate::privilege::lookup::entity_obb(world, e)
+        .is_some_and(|o| crate::privilege::lookup::is_building_authed_at(world, player, &o))
 }
 
 /// port: DecayEntity.DoDemolish
@@ -32,7 +33,7 @@ pub fn do_demolish(world: &mut World, player: Entity, e: Entity) {
     if !super::hammer::may_use(world, player, e, "DoDemolish") {
         return;
     }
-    if !can_demolish(world, e) {
+    if !can_demolish(world, player, e) {
         tracing::debug!(target: "rsf_server::validate", "DoDemolish rejected: CanDemolish");
         return;
     }

@@ -5016,6 +5016,8 @@ dependencies = [
  "pollster",
  "rayon",
  "rsf-assets",
+ "rsf-physics",
+ "rustmap-format",
  "serde",
  "serde_json",
  "shader-oracle-bevy-shim",

@@ -12,7 +12,6 @@ use bevy::render::render_resource::{
 };
 use crossbeam_channel::{Receiver, bounded};
 use rsf_assets::object::Value;
-use rsf_assets::serialized::CLASS_ASSETBUNDLE;
 use rsf_assets::typed::{Material, Texture2DArray};
 use rsf_assets::{Located, SectionId, assetbundle, behaviour, upload};
 use std::time::Instant;
@@ -60,24 +59,7 @@ pub fn spawn_array_loader(db: AssetDb) -> Receiver<Result<TerrainArrays, String>
 
 /// The object a bundle's AssetBundle container lists under `path`.
 pub(crate) fn find_container_asset(db: AssetDb, path: &str) -> Option<Located<'static>> {
-    let res = db.res;
-    let ids: Vec<SectionId> = res.ids().collect();
-    ids.into_iter().find_map(|id| {
-        let s = res.section(id).ok()?;
-        let path_id =
-            s.sf.objects
-                .iter()
-                .filter(|o| o.class_id == CLASS_ASSETBUNDLE)
-                .filter_map(|o| assetbundle::read(&s.data, o).ok())
-                .flatten()
-                .find(|e| e.path == path)?
-                .path_id;
-        let object = res.object(id, path_id).ok()??;
-        Some(Located {
-            section: id,
-            object,
-        })
-    })
+    assetbundle::find(db.res, path)
 }
 
 fn load_array(db: AssetDb, from: SectionId, list: &Value<'_>) -> Result<Image, String> {

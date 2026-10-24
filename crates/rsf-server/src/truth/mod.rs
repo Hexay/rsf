@@ -32,6 +32,8 @@ pub struct Truth {
     pub loot: loot::LootTables,
     /// blueprints.json; read by [`load`] after the [`FILES`] (empty from [`parse`]).
     pub blueprints: blueprints::Blueprints,
+    /// decay.json; read by [`load`] (empty from [`parse`]: nothing decays).
+    pub decay: crate::privilege::DecayDefs,
 }
 
 /// `StringPool.Get`, both ways: lowercase name ↔ pooled id (effects and materials travel by it).
@@ -89,6 +91,7 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     }
     let mut truth = parse(&texts)?;
     truth.blueprints = blueprints::Blueprints::from_json(&read("blueprints.json")?, &truth.items)?;
+    truth.decay = crate::privilege::DecayDefs::from_json(&read("decay.json")?, &truth.pool)?;
     Ok(truth)
 }
 
@@ -110,6 +113,7 @@ pub fn parse(texts: &[String]) -> Result<Truth, Error> {
         effects: EffectDictionary::from_manifest(manifest)?,
         pool: StringPool::new(pool),
         blueprints: Default::default(),
+        decay: Default::default(),
     })
 }
 

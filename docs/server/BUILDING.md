@@ -97,9 +97,9 @@ every grade (`tests::hammer_vanilla`). Convars (`ServerConfig::decay`, `building
 `decay.upgrade_{wood,stone,metal,hqm}_enabled`, `decay.build_twig_cost_multiplier`,
 `decay.upgrade_*_cost_multiplier`, `decayentity.demolish_seconds`, `server.pve`.
 
-Building privilege is M4 and treated as granted: `IsBuildingBlocked` is never true, and
-`HasDemolishPrivilege` (vanilla: `IsBuildingAuthed`, which is **false without an authorising tool
-cupboard** — a vanilla server refuses `DoDemolish` on a base with no cupboard) is always true.
+Building privilege (M4): upgrade and rotation refuse a building-blocked player and
+`HasDemolishPrivilege` is `IsBuildingAuthed` (no authorising cupboard → refused); `ChangeGrade`
+resets the upkeep timer and dirties the building — see docs/server/PRIVILEGE.md.
 
 ## Results (2026-10-19, staging 25675327)
 
@@ -133,7 +133,7 @@ cupboard** — a vanilla server refuses `DoDemolish` on a base with no cupboard)
 
 ## Not ported
 
-Building privilege / tool cupboards and `IsBuildingBlocked` (M4: always allowed),
+(Building privilege, cupboards, upkeep, decay: docs/server/PRIVILEGE.md.)
 `TestIsBuildingInsideSomething` (`IsInsideMesh` needs back-face raycasts), tiered deployable
 upgrades (`DoUpgrade`), parenting deployables to their socket entity (`setSocketParent`),
 `Socket_Free_Snappable`'s shift snapping, `IPlacementDirectionProvider` snaps, `deployOffset`,
@@ -144,4 +144,4 @@ rest, conditional models (`modelState` 0), growable genes' plant weights and the
 model, workbench upgrades and storage, high-wall nearby-block rule. Hammer: repair
 (`Hammer.DoAttackShared` → `DoRepair`), the teammate `BlockedByPlayer` toast (teams), timed
 explosives blocking rotation, custom colours / `RefreshSkin` details, wallpaper, conditional
-models, upkeep (`ResetUpkeepTime`), `GlobalNetworkHandler`, navmesh, missions and analytics.
+models, `GlobalNetworkHandler`, navmesh, missions and analytics.

@@ -9,6 +9,7 @@ pub mod state;
 
 use crate::assets::AssetDb;
 use crate::prefab::walk::{self, WalkOptions};
+use crate::terrain::binding::TerrainBinding;
 use bevy::asset::Handle;
 use bevy::image::Image;
 use bevy::prelude::Resource;
@@ -58,6 +59,7 @@ pub struct LoaderConfig {
     pub grey: Option<String>,
     /// Opaque materials render into the RRP G-buffer (`crate::rrp`) instead of forward PBR.
     pub deferred: bool,
+    pub terrain: TerrainBinding,
 }
 
 /// Starts the loader thread; it runs until every [`LoaderLink`] is dropped.
@@ -70,7 +72,7 @@ pub fn spawn_loader_thread(db: AssetDb, cfg: LoaderConfig) -> io::Result<LoaderL
         rx,
         busy: busy.clone(),
     };
-    let mut st = LoadState::new(db, cfg.providers, cfg.white, cfg.start_dim);
+    let mut st = LoadState::new(db, cfg.providers, cfg.white, cfg.terrain, cfg.start_dim);
     st.grey = cfg.grey;
     st.deferred = cfg.deferred;
     std::thread::Builder::new()

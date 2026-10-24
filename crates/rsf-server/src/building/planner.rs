@@ -238,6 +238,9 @@ pub fn do_build_msg(world: &mut World, planner: Entity, msg: &CreateBuilding) {
             return reject(world, player, errors::PARENT_TOO_FAR, "parent too far");
         }
     }
+    if !c.can_bypass_building_permission && !crate::privilege::lookup::can_build(world, player) {
+        return reject(world, player, errors::NO_PERMISSION, "CanBuild");
+    }
     let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
     let builder = Builder {
         player,

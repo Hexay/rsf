@@ -120,7 +120,9 @@ if [ -f "$REF/passes.json" ] && [ "$(cat "$REF/inputs.key" 2>/dev/null)" = "$key
   step reference "cached"
   RATIOS="$RATIOS, from the last reference run: stale after a shader edit"
 else
+  # Split toning's grey uploaded raw: FIDELITY.md § Vanilla reference renderer (post).
   "$BIN/shader-oracle.exe" reference --passes "$DUMP" --sun-scale "$SUN" --out "$REF" \
+    --raw-color _SplitToningShadows,_SplitToningHighlights \
     > "$REFLOG" 2>&1 || fail "reference failed" "$REFLOG"
   echo "$key" > "$REF/inputs.key"
   step reference "$(grep -m1 '^reference:' "$REFLOG" | cut -c12-60)"

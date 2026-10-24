@@ -50,9 +50,11 @@ pub fn map(p: &mut Props<'_, '_, '_>) -> Surface {
 }
 
 /// Linear albedo multiplier of Core/Foliage's serialized `_BaseColor`: the pixel shader applies
-/// `max(1.055 * u^(1/2.4) - 0.055, 0)` to the uniform `u`, and `u` is taken as the serialized
-/// value, not its linearisation (about 0.37 vs 0.11 on ground plants; calibrated on the tier-1
-/// captures, docs/client/GRASS.md). Shared by prefab foliage and the grass renderer.
+/// `max(1.055 * u^(1/2.4) - 0.055, 0)` to the uniform `u`, taken here as the serialized value.
+/// Gotcha: a calibration, not the upload: the client uploads `u` linearised (multiplier = c,
+/// about 0.11 vs 0.37 on ground plants), but that is ~3x darker than vanilla's frames; the
+/// missing factor is unidentified (docs/client/FIDELITY.md § Colour uploads). Shared by prefab
+/// foliage and the grass renderer.
 pub fn base_color_multiplier(c: f32) -> f32 {
     (1.055 * c.max(0.0).powf(1.0 / 2.4) - 0.055).max(0.0)
 }

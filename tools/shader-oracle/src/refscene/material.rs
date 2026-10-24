@@ -99,6 +99,17 @@ pub struct Ctx<'r, 'a> {
 
 /// The material at `(cab section, path id)` at its `kind` pass, or why it has none.
 pub fn load(c: &mut Ctx<'_, '_>, id: SectionId, path_id: i64, kind: PassKind) -> Res<GMaterial> {
+    load_without(c, id, path_id, kind, &[])
+}
+
+/// [`load`] with the material's keywords in `drop` switched off.
+pub fn load_without(
+    c: &mut Ctx<'_, '_>,
+    id: SectionId,
+    path_id: i64,
+    kind: PassKind,
+    drop: &[&str],
+) -> Res<GMaterial> {
     let m = assets::material(c.res, id, path_id)?;
     let sh_at = c
         .res
@@ -123,6 +134,7 @@ pub fn load(c: &mut Ctx<'_, '_>, id: SectionId, path_id: i64, kind: PassKind) ->
         .valid_keywords
         .iter()
         .map(|k| k.as_ref())
+        .filter(|k| !drop.contains(k))
         .collect();
     let pass = match kind {
         PassKind::GBuffer => {
@@ -140,8 +152,8 @@ pub fn load(c: &mut Ctx<'_, '_>, id: SectionId, path_id: i64, kind: PassKind) ->
         }
     };
     let pp = program::load_from(c.dx, &sh.full, &blob, pass, &enabled)?;
-    // C#-set terrain globals (Terrain Blend rocks): unset here they render black, so the draw
-    // is left out like terrain itself (README § Reference scenes).
+    // C#-set terrain globals (`terrain::setup`, from the dump's map): without them Terrain Blend
+    // rocks render black, so the draw is left out.
     let l = &pp.ps_layout;
     let terrain = l
         .textures
@@ -149,7 +161,7 @@ pub fn load(c: &mut Ctx<'_, '_>, id: SectionId, path_id: i64, kind: PassKind) ->
         .map(|t| t.name.as_str())
         .chain(l.cbuffers.iter().flat_map(|cb| cb.fields.iter().map(|f| f.name.as_str())))
         .any(|n| n.starts_with("Terrain_") || n.starts_with("Splat"));
-    if terrain {
+    if terrain && c.globals.get("Terrain_Size").is_none() {
         return Err(format!("{}: needs terrain globals", sh.meta.name).into());
     }
     let float = |n: &str| m.material.float(n);

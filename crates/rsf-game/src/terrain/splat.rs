@@ -2,7 +2,8 @@
 //! (`TerrainSplatMap`/`TerrainBiomeMap`/`TerrainAlphaMap`): two RGBA8 control maps for the
 //! eight splats (0-3 Dirt Snow Sand Rock, 4-7 Grass Forest Stones Gravel), an RGBA8 biome map
 //! (Arid Temperate Tundra Arctic; Jungle is not in the client's texture either) and the alpha
-//! (holes) map. Rows are stored south first, matching UV0 = normalised map position.
+//! (holes) map, and the height map's normal texture. Rows are stored south first, matching
+//! UV0 = normalised map position.
 
 use bevy::asset::RenderAssetUsages;
 use bevy::image::{Image, ImageAddressMode, ImageFilterMode, ImageSampler, ImageSamplerDescriptor};
@@ -14,6 +15,8 @@ pub struct LayerImages {
     pub biome: Image,
     /// None when the map has no alpha layer or no holes in it.
     pub alpha: Option<Image>,
+    /// `Terrain_Normal` (rsf-physics `normal_texture`): G = z, A = x.
+    pub normal: Image,
 }
 
 fn clamped_linear(mut image: Image) -> Image {
@@ -94,11 +97,19 @@ pub fn layer_images(map: &rustmap_format::Map) -> LayerImages {
                 l.iter().flat_map(|&a| [255, 255, 255, a]).collect(),
             ))
         });
+    let normal = match rsf_physics::Terrain::from_map(map) {
+        Ok(t) => {
+            let (res, texels) = rsf_physics::terrain::normal_texture::normal_texture(&t);
+            rgba(res, texels.into_flattened())
+        }
+        Err(_) => rgba(1, vec![128; 4]),
+    };
     LayerImages {
         control0,
         control1,
         biome,
         alpha,
+        normal,
     }
 }
 

@@ -1,0 +1,93 @@
+//! `ServerBuildingManager.Cycle`'s decay part: five `DecayTick`s a frame over the buildings'
+//! decay entities, five over those in no building, each resuming where the last frame stopped.
+
+use bevy_ecs::prelude::*;
+
+use super::decay::{DecayState, decay_tick};
+use crate::building::BuildingManager;
+use crate::entity::Networkable;
+
+const PER_FRAME: i32 = 5;
+
+/// `decayTickBuildingIndex`, `decayTickEntityIndex`, `decayTickWorldIndex`.
+#[derive(Resource, Debug, Default, Clone, Copy)]
+pub struct DecayCursor {
+    building: usize,
+    entity: usize,
+    world: usize,
+}
+
+/// port: ServerBuildingManager.Cycle (BuildingDecayTick + WorldDecayTick). The index a run stops
+/// at is ticked again next frame, as vanilla's cursor keeps it.
+pub fn cycle(world: &mut World) {
+    let mut cur = *world.get_resource_or_init::<DecayCursor>();
+    let buildings: Vec<Vec<Entity>> = world
+        .get_resource::<BuildingManager>()
+        .map_or_else(Vec::new, |m| m.buildings.values().cloned().collect());
+    let mut num = PER_FRAME;
+    for (i, list) in buildings.iter().enumerate().skip(cur.building) {
+        if num <= 0 {
+            break;
+        }
+        for (j, &e) in list.iter().enumerate().skip(cur.entity) {
+            if num <= 0 {
+                break;
+            }
+            tick(world, e);
+            num -= 1;
+            if num <= 0 {
+                cur.building = i;
+                cur.entity = j;
+            }
+        }
+        if num > 0 {
+            cur.entity = 0;
+        }
+    }
+    if num > 0 {
+        cur.building = 0;
+    }
+    let mut loose: Vec<(u64, Entity)> = world
+        .query::<(Entity, &Networkable, &DecayState, &crate::building::Decay)>()
+        .iter(world)
+        .filter(|(_, _, _, d)| d.building_id == 0)
+        .map(|(e, n, _, _)| (n.id.0, e))
+        .collect();
+    loose.sort_unstable();
+    let mut num = PER_FRAME;
+    for (k, &(_, e)) in loose.iter().enumerate().skip(cur.world) {
+        if num <= 0 {
+            break;
+        }
+        tick(world, e);
+        num -= 1;
+        if num <= 0 {
+            cur.world = k;
+        }
+    }
+    if num > 0 {
+        cur.world = 0;
+    }
+    world.insert_resource(cur);
+}
+
+fn tick(world: &mut World, e: Entity) {
+    if world.get_entity(e).is_ok() {
+        decay_tick(world, e, false);
+    }
+}
+
+/// port: ConVar.Decay.forcedecaytick — every decay entity, `force`.
+pub fn force_decay_tick(world: &mut World) {
+    let mut all: Vec<(u64, Entity)> = world
+        .query_filtered::<(Entity, &Networkable), With<DecayState>>()
+        .iter(world)
+        .map(|(e, n)| (n.id.0, e))
+        .collect();
+    all.sort_unstable();
+    for (_, e) in all {
+        if world.get_entity(e).is_ok() {
+            decay_tick(world, e, true);
+        }
+    }
+}

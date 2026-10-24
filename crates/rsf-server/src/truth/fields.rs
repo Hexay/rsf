@@ -116,6 +116,8 @@ pub struct Fields {
     pub workbench_level: Option<i32>,
     /// `BaseCombatEntity.repair.enabled`.
     pub repair_enabled: bool,
+    /// `BaseCombatEntity.repair.itemTarget` (shortname): `BuildCost`'s blueprint.
+    pub repair_item: Option<String>,
     /// `BaseProjectile` fields (`truth::projectile`).
     pub projectile: Option<super::projectile::WeaponFields>,
 }
@@ -228,6 +230,10 @@ impl Fields {
             finish_effect: s(v, "finishEffect"),
             workbench_level: is("Workbench").then(|| f(v, "Workbenchlevel", 0.0) as i32),
             repair_enabled: v.get("repair").is_some_and(|r| b(r, "enabled", false)),
+            repair_item: v
+                .get("repair")
+                .and_then(|r| s(r, "itemTarget"))
+                .map(|p| ref_name(&p).to_owned()),
             projectile: super::projectile::weapon(v, chain),
         }
     }
