@@ -1,0 +1,1225 @@
+{
+ "truth": {
+  "constructions": [
+   {
+    "$localPosition": {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    "$localRotation": {
+     "w": 1.0,
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    "$name": "cupboard.tool.deployed",
+    "$prefab": "Assets/Prefabs/Deployable/Tool Cupboard/cupboard.tool.deployed.prefab",
+    "$prefabID": 2476970476,
+    "$type": "Construction",
+    "$worldPosition": {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    "$worldRotation": {
+     "w": 1.0,
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    "OceanLevelYOffset": 0.0,
+    "additionalPlacementLayer": 0,
+    "alternativeLOSChecks": false,
+    "alternativeLOSPositions": [],
+    "applyStartingRotation": {
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0
+    },
+    "canBeDeployedInDeepSeaWater": false,
+    "canBypassBuildingPermission": false,
+    "canFloodFillSockets": false,
+    "canPlaceAtMaxDistance": false,
+    "canPlaceOnRoads": false,
+    "canRotateAfterPlacement": true,
+    "canRotateBeforePlacement": true,
+    "canSnap": false,
+    "canUseLastValidPosition": true,
+    "checkVolumeOnRotate": false,
+    "checkVolumeOnUpgrade": false,
+    "costMultiplier": 1.0,
+    "deployOffset": null,
+    "enforceLineOfSightCheckAgainstParentEntity": false,
+    "forceY": false,
+    "forceYToOceanLevel": false,
+    "forceYValue": 0.0,
+    "grades": [],
+    "healthMultiplier": 1.0,
+    "holdToPlaceDuration": 0.0,
+    "info": {
+     "description": "",
+     "icon": null,
+     "name": "",
+     "order": 0,
+     "usableWhileWounded": false
+    },
+    "isBuildingBlock": false,
+    "maxplaceDistance": 4.0,
+    "minPlaceDistance": 1.0,
+    "overridePlacementLayer": false,
+    "overridedPlacementLayer": 0,
+    "placeEffect": null,
+    "placeOnWater": false,
+    "rotationAmount": {
+     "x": 0.0,
+     "y": 90.0,
+     "z": 0.0
+    },
+    "showBuildingBlockedPreview": true,
+    "sockets": [
+     {
+      "$localPosition": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "$localRotation": {
+       "w": 0.7071067,
+       "x": -0.7071068,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "$name": "cupboard.tool.deployed/sockets/free",
+      "$type": "Socket_Free_Snappable",
+      "$worldPosition": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "$worldRotation": {
+       "w": 0.7071067,
+       "x": -0.7071068,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "allowSnappingToCorners": true,
+      "allowSnappingToSameDeployable": true,
+      "blendAimAngle": true,
+      "checkOccupiedSockets": [],
+      "cornerPadding": -0.01,
+      "female": false,
+      "femaleDummy": false,
+      "femaleNoStability": false,
+      "generalPadding": 0.0,
+      "idealPlacementNormal": {
+       "x": 0.0,
+       "y": 1.0,
+       "z": 0.0
+      },
+      "male": true,
+      "maleDummy": false,
+      "monogamous": false,
+      "sameDeployablePadding": 0.0,
+      "selectCenter": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 1.0
+      },
+      "selectSize": {
+       "x": 2.0,
+       "y": 0.1,
+       "z": 2.0
+      },
+      "snapToTargetProvidedRotations": false,
+      "snappingPadding": 0.0,
+      "socketName": "cupboard.tool.deployed/sockets/free",
+      "useTargetNormal": true
+     },
+     {
+      "$localPosition": {
+       "x": 0.18,
+       "y": 1.902,
+       "z": 0.230000019
+      },
+      "$localRotation": {
+       "w": 1.0,
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "$name": "cupboard.tool.deployed/sockets/industrialstorageadaptor",
+      "$type": "Socket_Specific_Female",
+      "$worldPosition": {
+       "x": 0.18,
+       "y": 1.902,
+       "z": 0.230000019
+      },
+      "$worldRotation": {
+       "w": 1.0,
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "allowedMaleSockets": [
+       "storageadaptor"
+      ],
+      "boneName": "",
+      "checkOccupiedSockets": [],
+      "female": true,
+      "femaleDummy": false,
+      "femaleNoStability": false,
+      "male": false,
+      "maleDummy": false,
+      "monogamous": true,
+      "parentToBone": false,
+      "rotationDegrees": 0,
+      "rotationOffset": 0,
+      "selectCenter": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "selectSize": {
+       "x": 0.5,
+       "y": 0.5,
+       "z": 0.5
+      },
+      "socketName": "cupboard.tool.deployed/sockets/industrialstorageadaptor"
+     },
+     {
+      "$localPosition": {
+       "x": 0.0,
+       "y": 1.666,
+       "z": 0.414
+      },
+      "$localRotation": {
+       "w": 0.7071068,
+       "x": 0.707106769,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "$name": "cupboard.tool.deployed/sockets/industrialstorageadaptor1",
+      "$type": "Socket_Specific_Female",
+      "$worldPosition": {
+       "x": 0.0,
+       "y": 1.666,
+       "z": 0.414
+      },
+      "$worldRotation": {
+       "w": 0.7071068,
+       "x": 0.707106769,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "allowedMaleSockets": [
+       "storageadaptor"
+      ],
+      "boneName": "",
+      "checkOccupiedSockets": [],
+      "female": true,
+      "femaleDummy": false,
+      "femaleNoStability": false,
+      "male": false,
+      "maleDummy": false,
+      "monogamous": true,
+      "parentToBone": false,
+      "rotationDegrees": 0,
+      "rotationOffset": 0,
+      "selectCenter": {
+       "x": 0.0,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "selectSize": {
+       "x": 0.5,
+       "y": 0.5,
+       "z": 0.5
+      },
+      "socketName": "cupboard.tool.deployed/sockets/industrialstorageadaptor1"
+     }
+    ]
+   }
+  ]
+ },
+ "bake": {
+  "prefabs": [
+   {
+    "deployable": {
+     "copyInventoryFromItem": 0,
+     "m_Enabled": 1,
+     "overrideRotation": 0,
+     "placeEffect": "assets/prefabs/deployable/tool cupboard/effects/tool-cupboard-deploy.prefab",
+     "setSocketParent": 0,
+     "slot": 0,
+     "toSlot": 0,
+     "upgradesTo": "",
+     "wantsInstanceData": 0
+    },
+    "entity": {
+     "bounds": {
+      "m_Center": {
+       "x": 0.0008216500282287598,
+       "y": 0.9542574882507324,
+       "z": 0.011257439851760864
+      },
+      "m_Extent": {
+       "x": 0.5716606378555298,
+       "y": 0.9557502269744873,
+       "z": 0.44431576132774353
+      }
+     },
+     "canBeDemolished": 0,
+     "canHandOpen": null,
+     "canNpcOpen": null,
+     "grounded": null,
+     "isSecurityDoor": null,
+     "layer": 8,
+     "type": "BuildingPrivlidge"
+    },
+    "path": "assets/prefabs/deployable/tool cupboard/cupboard.tool.deployed.prefab",
+    "prefabID": 2476970476,
+    "proximities": [],
+    "shell": null,
+    "sockets": [
+     {
+      "fields": {
+       "allowSnappingToCorners": 1,
+       "allowSnappingToSameDeployable": 1,
+       "blendAimAngle": 1,
+       "checkOccupiedSockets": [],
+       "cornerPadding": -0.009999999776482582,
+       "female": 0,
+       "femaleDummy": 0,
+       "femaleNoStability": 0,
+       "generalPadding": 0.0,
+       "idealPlacementNormal": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "m_Enabled": 1,
+       "male": 1,
+       "maleDummy": 0,
+       "monogamous": 0,
+       "sameDeployablePadding": 0.0,
+       "selectCenter": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 1.0
+       },
+       "selectSize": {
+        "x": 2.0,
+        "y": 0.10000000149011612,
+        "z": 2.0
+       },
+       "snapToTargetProvidedRotations": 0,
+       "snappingPadding": 0.0,
+       "socketName": "cupboard.tool.deployed/sockets/free",
+       "useTargetNormal": 1
+      },
+      "local": {
+       "pos": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "rot": [
+        -0.7071068286895752,
+        0.0,
+        0.0,
+        0.7071067094802856
+       ]
+      },
+      "mods": [
+       {
+        "fields": {
+         "FailedPhrase": {
+          "legacyEnglish": "",
+          "token": ""
+         },
+         "m_Enabled": 1,
+         "usePlacementNormal": 0,
+         "wantsAngle": 1,
+         "withinDegrees": 10.0,
+         "worldNormal": {
+          "x": 0.0,
+          "y": 1.0,
+          "z": 0.0
+         }
+        },
+        "grouping": null,
+        "local": {
+         "pos": [
+          0.0,
+          0.0,
+          0.0
+         ],
+         "rot": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        },
+        "pos": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rot": [
+         -0.7071068286895752,
+         0.0,
+         0.0,
+         0.7071067094802856
+        ],
+        "type": "SocketMod_AngleCheck"
+       },
+       {
+        "fields": {
+         "FailedPhrase": {
+          "legacyEnglish": "",
+          "token": ""
+         },
+         "excludeArtificialWater": 0,
+         "m_Enabled": 1,
+         "wantsInWater": 0
+        },
+        "grouping": null,
+        "local": {
+         "pos": [
+          -0.44699999690055847,
+          0.42399999499320984,
+          -0.020999999716877937
+         ],
+         "rot": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        },
+        "pos": [
+         -0.44699999690055847,
+         -0.021000057458877563,
+         -0.42399999499320984
+        ],
+        "rot": [
+         -0.7071068286895752,
+         0.0,
+         0.0,
+         0.7071067094802856
+        ],
+        "type": "SocketMod_InWater"
+       },
+       {
+        "fields": {
+         "FailedPhrase": {
+          "legacyEnglish": "",
+          "token": ""
+         },
+         "excludeArtificialWater": 0,
+         "m_Enabled": 1,
+         "wantsInWater": 0
+        },
+        "grouping": null,
+        "local": {
+         "pos": [
+          0.4050000011920929,
+          0.37400001287460327,
+          -0.020999999716877937
+         ],
+         "rot": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        },
+        "pos": [
+         0.4050000011920929,
+         -0.021000057458877563,
+         -0.37400001287460327
+        ],
+        "rot": [
+         -0.7071068286895752,
+         0.0,
+         0.0,
+         0.7071067094802856
+        ],
+        "type": "SocketMod_InWater"
+       },
+       {
+        "fields": {
+         "FailedPhrase": {
+          "legacyEnglish": "",
+          "token": ""
+         },
+         "excludeArtificialWater": 0,
+         "m_Enabled": 1,
+         "wantsInWater": 0
+        },
+        "grouping": null,
+        "local": {
+         "pos": [
+          0.48100000619888306,
+          -0.4099999964237213,
+          -0.020999999716877937
+         ],
+         "rot": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        },
+        "pos": [
+         0.48100000619888306,
+         -0.020999938249588013,
+         0.4099999964237213
+        ],
+        "rot": [
+         -0.7071068286895752,
+         0.0,
+         0.0,
+         0.7071067094802856
+        ],
+        "type": "SocketMod_InWater"
+       },
+       {
+        "fields": {
+         "FailedPhrase": {
+          "legacyEnglish": "",
+          "token": ""
+         },
+         "excludeArtificialWater": 0,
+         "m_Enabled": 1,
+         "wantsInWater": 0
+        },
+        "grouping": null,
+        "local": {
+         "pos": [
+          -0.41499999165534973,
+          -0.36399999260902405,
+          -0.020999999716877937
+         ],
+         "rot": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        },
+        "pos": [
+         -0.41499999165534973,
+         -0.020999938249588013,
+         0.36399999260902405
+        ],
+        "rot": [
+         -0.7071068286895752,
+         0.0,
+         0.0,
+         0.7071067094802856
+        ],
+        "type": "SocketMod_InWater"
+       },
+       {
+        "fields": {
+         "FailedPhrase": {
+          "legacyEnglish": "You're trying to place too close to another cupboard",
+          "token": "cupboard_too_close"
+         },
+         "entityTypes": [
+          [
+           0,
+           227551
+          ]
+         ],
+         "entityTypesPrefabs": [
+          2476970476
+         ],
+         "layerMask": {
+          "m_Bits": 4294442807
+         },
+         "m_Enabled": 1,
+         "queryTriggers": 2,
+         "sphereRadius": 0.10000000149011612,
+         "wantsCollide": 0
+        },
+        "grouping": null,
+        "local": {
+         "pos": [
+          0.0,
+          0.0,
+          1.440000057220459
+         ],
+         "rot": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        },
+        "pos": [
+         0.0,
+         1.440000057220459,
+         -2.384185791015625e-07
+        ],
+        "rot": [
+         -0.7071068286895752,
+         0.0,
+         0.0,
+         0.7071067094802856
+        ],
+        "type": "SocketMod_EntityCheck"
+       },
+       {
+        "fields": {
+         "FailedPhrase": {
+          "legacyEnglish": "",
+          "token": ""
+         },
+         "layerMask": {
+          "m_Bits": 2097152
+         },
+         "m_Enabled": 1,
+         "queryTriggers": 0,
+         "sphereRadius": 0.10000000149011612,
+         "wantsCollide": 1
+        },
+        "grouping": null,
+        "local": {
+         "pos": [
+          0.0,
+          0.0,
+          0.0
+         ],
+         "rot": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        },
+        "pos": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rot": [
+         -0.7071068286895752,
+         0.0,
+         0.0,
+         0.7071067094802856
+        ],
+        "type": "SocketMod_BuildingBlock"
+       },
+       {
+        "fields": {
+         "FailedPhrase": {
+          "legacyEnglish": "",
+          "token": ""
+         },
+         "bounds": {
+          "m_Center": {
+           "x": 0.0,
+           "y": 0.0,
+           "z": 0.0
+          },
+          "m_Extent": {
+           "x": 0.05000000074505806,
+           "y": 0.05000000074505806,
+           "z": 0.07500000298023224
+          }
+         },
+         "ignoreAntiLargeVehicleCheck": 0,
+         "layerMask": {
+          "m_Bits": 2097152
+         },
+         "m_Enabled": 1,
+         "wantsInside": 1
+        },
+        "grouping": null,
+        "local": {
+         "pos": [
+          0.0,
+          0.0,
+          0.0
+         ],
+         "rot": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        },
+        "pos": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rot": [
+         -0.7071068286895752,
+         0.0,
+         0.0,
+         0.7071067094802856
+        ],
+        "type": "SocketMod_AreaCheck"
+       },
+       {
+        "fields": {
+         "FailedPhrase": {
+          "legacyEnglish": "",
+          "token": ""
+         },
+         "bounds": {
+          "m_Center": {
+           "x": 0.0,
+           "y": 0.0,
+           "z": 0.0
+          },
+          "m_Extent": {
+           "x": 0.05000000074505806,
+           "y": 0.05000000074505806,
+           "z": 0.07500000298023224
+          }
+         },
+         "ignoreAntiLargeVehicleCheck": 0,
+         "layerMask": {
+          "m_Bits": 2162689
+         },
+         "m_Enabled": 1,
+         "wantsInside": 1
+        },
+        "grouping": null,
+        "local": {
+         "pos": [
+          0.6010000109672546,
+          0.43299999833106995,
+          0.0
+         ],
+         "rot": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        },
+        "pos": [
+         0.6010000109672546,
+         -5.960464477539063e-08,
+         -0.43299999833106995
+        ],
+        "rot": [
+         -0.7071068286895752,
+         0.0,
+         0.0,
+         0.7071067094802856
+        ],
+        "type": "SocketMod_AreaCheck"
+       },
+       {
+        "fields": {
+         "FailedPhrase": {
+          "legacyEnglish": "",
+          "token": ""
+         },
+         "bounds": {
+          "m_Center": {
+           "x": 0.0,
+           "y": 0.0,
+           "z": 0.0
+          },
+          "m_Extent": {
+           "x": 0.05000000074505806,
+           "y": 0.05000000074505806,
+           "z": 0.07500000298023224
+          }
+         },
+         "ignoreAntiLargeVehicleCheck": 0,
+         "layerMask": {
+          "m_Bits": 2162689
+         },
+         "m_Enabled": 1,
+         "wantsInside": 1
+        },
+        "grouping": null,
+        "local": {
+         "pos": [
+          0.5979999899864197,
+          -0.38499999046325684,
+          0.0
+         ],
+         "rot": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        },
+        "pos": [
+         0.5979999899864197,
+         2.9802322387695312e-08,
+         0.38499996066093445
+        ],
+        "rot": [
+         -0.7071068286895752,
+         0.0,
+         0.0,
+         0.7071067094802856
+        ],
+        "type": "SocketMod_AreaCheck"
+       },
+       {
+        "fields": {
+         "FailedPhrase": {
+          "legacyEnglish": "",
+          "token": ""
+         },
+         "bounds": {
+          "m_Center": {
+           "x": 0.0,
+           "y": 0.0,
+           "z": 0.0
+          },
+          "m_Extent": {
+           "x": 0.05000000074505806,
+           "y": 0.05000000074505806,
+           "z": 0.07500000298023224
+          }
+         },
+         "ignoreAntiLargeVehicleCheck": 0,
+         "layerMask": {
+          "m_Bits": 2162689
+         },
+         "m_Enabled": 1,
+         "wantsInside": 1
+        },
+        "grouping": null,
+        "local": {
+         "pos": [
+          -0.5680000185966492,
+          -0.4050000011920929,
+          0.0
+         ],
+         "rot": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        },
+        "pos": [
+         -0.5680000185966492,
+         5.960464477539063e-08,
+         0.4049999713897705
+        ],
+        "rot": [
+         -0.7071068286895752,
+         0.0,
+         0.0,
+         0.7071067094802856
+        ],
+        "type": "SocketMod_AreaCheck"
+       },
+       {
+        "fields": {
+         "FailedPhrase": {
+          "legacyEnglish": "",
+          "token": ""
+         },
+         "bounds": {
+          "m_Center": {
+           "x": 0.0,
+           "y": 0.0,
+           "z": 0.0
+          },
+          "m_Extent": {
+           "x": 0.05000000074505806,
+           "y": 0.05000000074505806,
+           "z": 0.07500000298023224
+          }
+         },
+         "ignoreAntiLargeVehicleCheck": 0,
+         "layerMask": {
+          "m_Bits": 2162689
+         },
+         "m_Enabled": 1,
+         "wantsInside": 1
+        },
+        "grouping": null,
+        "local": {
+         "pos": [
+          -0.5789999961853027,
+          0.41600000858306885,
+          0.0
+         ],
+         "rot": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+         ]
+        },
+        "pos": [
+         -0.5789999961853027,
+         -2.9802322387695312e-08,
+         -0.41599997878074646
+        ],
+        "rot": [
+         -0.7071068286895752,
+         0.0,
+         0.0,
+         0.7071067094802856
+        ],
+        "type": "SocketMod_AreaCheck"
+       }
+      ],
+      "pos": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rot": [
+       -0.7071068286895752,
+       0.0,
+       0.0,
+       0.7071067094802856
+      ],
+      "type": "Socket_Free_Snappable"
+     },
+     {
+      "fields": {
+       "allowedMaleSockets": [
+        "storageadaptor"
+       ],
+       "boneName": "",
+       "checkOccupiedSockets": [],
+       "female": 1,
+       "femaleDummy": 0,
+       "femaleNoStability": 0,
+       "m_Enabled": 1,
+       "male": 0,
+       "maleDummy": 0,
+       "monogamous": 1,
+       "parentToBone": 0,
+       "rotationDegrees": 0,
+       "rotationOffset": 0,
+       "selectCenter": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+       },
+       "selectSize": {
+        "x": 0.5,
+        "y": 0.5,
+        "z": 0.5
+       },
+       "socketName": "cupboard.tool.deployed/sockets/industrialstorageadaptor"
+      },
+      "local": {
+       "pos": [
+        0.18000000715255737,
+        1.9019999504089355,
+        0.23000001907348633
+       ],
+       "rot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ]
+      },
+      "mods": [],
+      "pos": [
+       0.18000000715255737,
+       1.9019999504089355,
+       0.23000001907348633
+      ],
+      "rot": [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ],
+      "type": "Socket_Specific_Female"
+     },
+     {
+      "fields": {
+       "allowedMaleSockets": [
+        "storageadaptor"
+       ],
+       "boneName": "",
+       "checkOccupiedSockets": [],
+       "female": 1,
+       "femaleDummy": 0,
+       "femaleNoStability": 0,
+       "m_Enabled": 1,
+       "male": 0,
+       "maleDummy": 0,
+       "monogamous": 1,
+       "parentToBone": 0,
+       "rotationDegrees": 0,
+       "rotationOffset": 0,
+       "selectCenter": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+       },
+       "selectSize": {
+        "x": 0.5,
+        "y": 0.5,
+        "z": 0.5
+       },
+       "socketName": "cupboard.tool.deployed/sockets/industrialstorageadaptor1"
+      },
+      "local": {
+       "pos": [
+        0.0,
+        1.6660000085830688,
+        0.414000004529953
+       ],
+       "rot": [
+        0.7071067690849304,
+        0.0,
+        0.0,
+        0.7071068286895752
+       ]
+      },
+      "mods": [],
+      "pos": [
+       0.0,
+       1.6660000085830688,
+       0.414000004529953
+      ],
+      "rot": [
+       0.7071067690849304,
+       0.0,
+       0.0,
+       0.7071068286895752
+      ],
+      "type": "Socket_Specific_Female"
+     }
+    ],
+    "volumes": [
+     {
+      "fields": {
+       "bounds": {
+        "m_Center": {
+         "x": 0.0,
+         "y": 0.949999988079071,
+         "z": 0.0
+        },
+        "m_Extent": {
+         "x": 0.5249999761581421,
+         "y": 0.8999999761581421,
+         "z": 0.42500001192092896
+        }
+       },
+       "entityGroupPrefabs": [],
+       "entityGroups": [],
+       "entityList": [],
+       "entityListPrefabs": [],
+       "entityMode": 0,
+       "ignore": 0,
+       "layers": {
+        "m_Bits": 539099136
+       },
+       "m_Enabled": 1
+      },
+      "local": {
+       "pos": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "rot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ]
+      },
+      "pos": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rot": [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ],
+      "type": "DeployVolumeOBB"
+     },
+     {
+      "fields": {
+       "bounds": {
+        "m_Center": {
+         "x": 0.0,
+         "y": 0.4000000059604645,
+         "z": 0.0
+        },
+        "m_Extent": {
+         "x": 0.5,
+         "y": 0.800000011920929,
+         "z": 0.4000000059604645
+        }
+       },
+       "entityGroupPrefabs": [],
+       "entityGroups": [],
+       "entityList": [],
+       "entityListPrefabs": [],
+       "entityMode": 0,
+       "ignore": 0,
+       "layers": {
+        "m_Bits": 8454144
+       },
+       "m_Enabled": 1
+      },
+      "local": {
+       "pos": [
+        0.0,
+        0.5839999914169312,
+        0.0
+       ],
+       "rot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ]
+      },
+      "pos": [
+       0.0,
+       0.5839999914169312,
+       0.0
+      ],
+      "rot": [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ],
+      "type": "DeployVolumeOBB"
+     },
+     {
+      "fields": {
+       "bounds": {
+        "m_Center": {
+         "x": 0.0,
+         "y": 0.4000000059604645,
+         "z": 0.0
+        },
+        "m_Extent": {
+         "x": 0.5,
+         "y": 0.800000011920929,
+         "z": 0.4000000059604645
+        }
+       },
+       "entityGroupPrefabs": [],
+       "entityGroups": [],
+       "entityList": [],
+       "entityListPrefabs": [],
+       "entityMode": 0,
+       "ignore": 0,
+       "layers": {
+        "m_Bits": 256
+       },
+       "m_Enabled": 1
+      },
+      "local": {
+       "pos": [
+        0.0,
+        0.3140000104904175,
+        0.0
+       ],
+       "rot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ]
+      },
+      "pos": [
+       0.0,
+       0.3140000104904175,
+       0.0
+      ],
+      "rot": [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ],
+      "type": "DeployVolumeOBB"
+     },
+     {
+      "fields": {
+       "bounds": {
+        "m_Center": {
+         "x": 0.000400543212890625,
+         "y": 0.03218501806259155,
+         "z": -0.0016999244689941406
+        },
+        "m_Extent": {
+         "x": 0.5062926411628723,
+         "y": 0.09081466495990753,
+         "z": 0.32858264446258545
+        }
+       },
+       "entityGroupPrefabs": [],
+       "entityGroups": [],
+       "entityList": [
+        [
+         3,
+         14340
+        ],
+        [
+         3,
+         14339
+        ]
+       ],
+       "entityListPrefabs": [
+        2480303744,
+        2670383301
+       ],
+       "entityMode": 1,
+       "ignore": 0,
+       "layers": {
+        "m_Bits": 2097152
+       },
+       "m_Enabled": 1
+      },
+      "local": {
+       "pos": [
+        0.0,
+        0.0,
+        0.0
+       ],
+       "rot": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+       ]
+      },
+      "pos": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rot": [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ],
+      "type": "DeployVolumeOBB"
+     }
+    ]
+   }
+  ]
+ }
+}

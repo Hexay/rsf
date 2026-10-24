@@ -1,5 +1,5 @@
 //! The hammer on a `BuildingBlock`: `DoUpgradeToGrade` (grade + skin, paid) and `DoRotation`.
-//! Building privilege (`IsBuildingBlocked`) is M4: never blocked. Status: docs/server/BUILDING.md.
+//! Both refuse a building-blocked player (`crate::privilege`). Status: docs/server/BUILDING.md.
 
 use bevy_ecs::prelude::*;
 use rsf_net::{NetError, NetReader};
@@ -55,7 +55,7 @@ pub fn do_upgrade_to_grade(
     };
     // `GetGrade` falls back to the default grade: its asset decides, not the request.
     let (to, to_skin) = asset_of(world, &g);
-    if !can_change_to_grade(world, block, &b, to, to_skin) {
+    if !can_change_to_grade(world, player, block, &b, to, to_skin) {
         // TODO: DeployVolume.LastDeployHit's BlockedByPlayer toast (teams are not ported).
         return reject("CanChangeToGrade");
     }
@@ -106,14 +106,28 @@ fn asset_of(world: &World, g: &ConstructionGrade) -> (i32, u64) {
 }
 
 /// port: BuildingBlock.CanChangeToGrade — `HasUpgradePrivilege` (not lower, not the same grade
-/// and skin, a real grade; never building-blocked) and not `IsUpgradeBlocked`.
-fn can_change_to_grade(world: &World, block: Entity, b: &Block, to: i32, skin: u64) -> bool {
+/// and skin, a real grade, not building-blocked) and not `IsUpgradeBlocked`.
+fn can_change_to_grade(
+    world: &World,
+    player: Entity,
+    block: Entity,
+    b: &Block,
+    to: i32,
+    skin: u64,
+) -> bool {
     let skin_id = world.get::<Placed>(block).map_or(0, |p| p.skin);
     if to < b.grade || (to == b.grade && skin == skin_id) || to <= grade::NONE || to >= grade::COUNT
     {
         return false;
     }
-    !is_volume_blocked(world, block, |c| c.check_volume_on_upgrade)
+    !is_building_blocked(world, player, block)
+        && !is_volume_blocked(world, block, |c| c.check_volume_on_upgrade)
+}
+
+/// `player.IsBuildingBlocked(transform.position, transform.rotation, bounds)` at the block.
+fn is_building_blocked(world: &World, player: Entity, block: Entity) -> bool {
+    crate::privilege::lookup::entity_obb(world, block)
+        .is_some_and(|o| crate::privilege::lookup::is_building_blocked_at(world, player, &o))
 }
 
 /// port: BuildingBlock.IsUpgradeBlocked / IsRotationBlocked — `DeployVolume.Check` at the
@@ -156,7 +170,8 @@ fn upgrade_effect(world: &mut World, block: Entity, to: i32, skin: u64) {
 
 /// port: BuildingBlock.ChangeGradeAndSkin → OnSkinChanged + ChangeGrade: `SetGrade`; on a new
 /// grade `SetHealthToMax` and `StartBeingRotatable`; `UpdateSkin` (the grade's colliders);
-/// `SendNetworkUpdate`; `UpdateSurroundingEntities`. No upkeep, navmesh or global network.
+/// `SendNetworkUpdate`; `ResetUpkeepTime`; `UpdateSurroundingEntities`; the building's `Dirty`.
+/// No navmesh or global network.
 pub fn change_grade_and_skin(world: &mut World, block: Entity, to: i32, skin: u64) {
     let Some(before) = world.get::<Block>(block).copied() else {
         return;
@@ -181,9 +196,12 @@ pub fn change_grade_and_skin(world: &mut World, block: Entity, to: i32, skin: u6
         super::spawn::change_skin(world, block);
     }
     world.entity_mut(block).insert(NetworkDirty);
+    crate::privilege::decay::reset_upkeep_time(world, block);
     if world.get::<crate::stability::Stability>(block).is_some() {
         crate::stability::update_surrounding_entities(world, block);
     }
+    let building = crate::privilege::lookup::building_id(world, block);
+    crate::privilege::cupboard::building_dirty(world, building);
 }
 
 /// port: BuildingBlock.StartBeingRotatable — `Reserved1` on, `StopBeingRotatable` in 600 s.
@@ -200,7 +218,7 @@ fn start_being_rotatable(world: &mut World, block: Entity) {
 }
 
 /// port: BuildingBlock.DoRotation — `CanRotate` (rotatable after placement, `Reserved1` held,
-/// never building-blocked, no `IsRotationBlocked` volume hit; no timed explosives exist):
+/// not building-blocked, no `IsRotationBlocked` volume hit; no timed explosives exist):
 /// `localRotation *= Euler(rotationAmount)`, links refreshed, surroundings re-checked, the skin
 /// rebuilt, `SendNetworkUpdateImmediate`, `RefreshSkin` to the group.
 pub fn do_rotation(world: &mut World, player: Entity, block: Entity) {
@@ -215,6 +233,11 @@ pub fn do_rotation(world: &mut World, player: Entity, block: Entity) {
         .is_some_and(|p| p.flags & flags::CAN_ROTATE != 0);
     if c.grades.is_empty() || !c.can_rotate_after_placement || !flagged {
         tracing::debug!(target: "rsf_server::validate", "DoRotation rejected: not rotatable");
+        return;
+    }
+    // port: BuildingBlock.HasRotationPrivilege
+    if is_building_blocked(world, player, block) {
+        tracing::debug!(target: "rsf_server::validate", "DoRotation rejected: building blocked");
         return;
     }
     if is_volume_blocked(world, block, |c| c.check_volume_on_rotate) {

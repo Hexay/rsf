@@ -88,7 +88,8 @@ docs/antihack/ANTIHACK.md). Ported for it: `inventory.give*` + chat, player-only
 storage inventories and the TC loot panel/deposit, the player capsule (workbench triggers),
 replay remapping of `CreateBuilding.entity` and loot-panel containers. Allow-listed: AdminUI
 JSON, the AK's CLProject/OnProjectileUpdate (projectile weapons are a later milestone), deferred
-vehicle/NPC children coming into view, the TC's own updates, belt temperature refreshes.
+vehicle/NPC children coming into view, belt temperature refreshes. Since M4 W1 the TC's own
+updates match vanilla's (docs/server/PRIVILEGE.md); still 0/116.
 
 ## Status (2026-10-24, out/corpus/2026-10-24-vanilla-build-realclient-1, `task replay:new N=1`)
 

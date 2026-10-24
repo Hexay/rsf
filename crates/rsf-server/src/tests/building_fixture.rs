@@ -30,7 +30,9 @@ const FIXTURE: &str = include_str!("data/building_fixture.json");
 const PLANNER_PATH: &str = "assets/prefabs/tools/planner/building_planner.entity.prefab";
 
 fn fixture() -> Value {
-    serde_json::from_str(FIXTURE).unwrap()
+    let mut f = serde_json::from_str(FIXTURE).unwrap();
+    super::privilege_fixture::merge(&mut f);
+    f
 }
 
 /// entities.json records for the fixture's prefabs and the planner.
@@ -188,6 +190,7 @@ fn truth_files(f: &Value, pool: &HashMap<String, u32>) -> Vec<String> {
         item(-237_809_779, "seed.hemp", 50, None, Some(&dep(HEMP))),
     ]);
     files[3] = Value::Array(items).to_string();
+    super::privilege_fixture::patch_truth(&mut files);
     files
 }
 

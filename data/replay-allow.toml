@@ -85,11 +85,6 @@ action = "rpc broadcastsignalfromclient"
 reason = "vanilla re-sends the unchanged belt ~0.7 s after a deploy (container temperature refresh, not modelled)"
 
 [[allow]]
-key = "update(target)"
-action = "rpc rpc_openloot"
-reason = "a tool cupboard's own updates (BuildingPrivlidge.DelayedUpdate after building/inventory changes) are not ported"
-
-[[allow]]
 key = "console AdminUI_Receive*"
 action = "ConsoleCommand"
 reason = "global.AdminUI_FullRefresh's admin-panel JSON (player list, server info, convar list, UGC list): admin UI only, no gameplay effect, not ported"

@@ -11,6 +11,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::combat::hurt::server_init(world, e);
     crate::loot::server_init(world, e);
     crate::stability::server_init(world, e);
+    crate::privilege::server_init(world, e);
 }
 
 /// Every restored entity, in net id order so RNG draws replay, under `isLoadingSave`; then the
