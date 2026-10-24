@@ -6,6 +6,7 @@
 use crate::convert;
 use crate::view::Sun;
 use bevy::prelude::*;
+use std::collections::HashMap;
 
 /// Fallback only; the real latitude comes from TOD_Sky (`crate::sky`).
 pub const LATITUDE_DEG: f32 = 0.0;
@@ -35,6 +36,23 @@ pub fn sun_illuminance(dir: [f32; 3]) -> f32 {
 pub struct SunClock {
     pub hours: f32,
     pub day_of_year: u32,
+}
+
+/// Offline scenes' `weather.<key>` overrides, as the live director replicates them; `crate::sky`
+/// reads them when no server feed exists.
+#[derive(Resource, Debug, Clone, Default, PartialEq)]
+pub struct SceneWeather(pub HashMap<String, String>);
+
+impl SceneWeather {
+    pub fn of(scene: &fidelity::scenes::Scene) -> Self {
+        Self(
+            scene
+                .weather
+                .iter()
+                .map(|(k, v)| (format!("weather.{k}"), v.to_string()))
+                .collect(),
+        )
+    }
 }
 
 /// Points the `Sun` light along the clock's direction when the clock changes.

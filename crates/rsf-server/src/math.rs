@@ -1,5 +1,6 @@
 //! A `Copy` vector for sim state; the generated proto `Vector3` is not `Copy`. Rotations: `rot`.
 
+pub mod curve;
 pub mod rot;
 
 use rsf_proto::generated::unityengine::Vector3;

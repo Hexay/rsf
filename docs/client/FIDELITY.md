@@ -203,7 +203,15 @@ tile-consensus fit the spawn_square camera row locked onto the near plants (shif
 failed `scale_err` (0.985), and the FOV rows read 0.950/0.959 (the scale scan ran at the
 whole-frame coarse shift, which sat on near content).
 
-Live check (same day): our server with `+rsf.director` (3 scenes) and rsf-game joined with
+Rerun 2026-10-24 (`selftest.ps1 -Iter -Target target-rdc`: `cargo fid` binaries, no release
+build): every row passes and base vs base2 is pixel-identical (ΔE 0.00/0.00, SSIM 1.000 on both
+scenes). Before, hill_slope's base2 failed SSIM (0.970, all in the ocean band): wave time was
+`Time` elapsed since launch, so each run captured another wave phase (grass wind too). Fidelity
+mode now pauses `Time<Virtual>` at 0 (`pin_animation_clock`; bevy's shader `globals.time` follows
+it); pacing, settle and auto exposure stay on `Time<Real>`. Offline scenes also apply their
+`weather` overrides now (`SceneWeather`), as the live director's replicated convars do.
+
+Live check (2026-10-19): our server with `+rsf.director` (3 scenes) and rsf-game joined with
 `--fidelity`: Start, per scene weather broadcast, teleport, `server set view to yaw … pitch …`,
 capture, Done; rsf-game wrote all three frames (with the save's trees) and exited. The capture tool
 was driven by the same director (headless `rsf-client` as the player) against an ordinary window:
@@ -413,8 +421,8 @@ terrain write Rust's G-buffer (`rrp_gbuffer.wesl`: RT0..RT3 bit-packed into bevy
 deferred target, RT3 emission as RGB9E5); one fullscreen pass (`rrp_lighting.wesl`) adds
 emission + RRP's indirect (SH + sky probe, `pfgd_ggx`/`EnvBrdfLut` from resources.assets) + the
 directional sun (pi x calibrated `SUN_SCALE`, RRP's Lambert has 1/pi) into the HDR target before
-bevy's forward pass (sky dome, water, transparents), which post then reads. Sun shadows: interim,
-bevy's cascaded directional shadow map sampled in our pass (not RRP's cascades/NGSS).
+bevy's forward pass (sky dome, water, transparents), which post then reads. Sun shadows: RRP's
+cascades and NGSS PCSS (§ RRP shadows).
 `--no-sun-shadows` and `--terrain-forward` exist for reference comparisons: the reference has
 neither, and vanilla terrain writes the standard layout, so G-buffer terrain over the ground
 prefabs just below it cannot be masked out (loop: `-- --no-sun-shadows --terrain-forward`).
@@ -445,15 +453,64 @@ shared surfaces = eye depths within 3 %):
 - Backlit rock (hill_slope, N.L < -0.1, 107k px): ours/ref 1.01 on RRP vs 0.79 on the PBR path
   (sunlit 1.00 vs 0.68 with PBR's shadows): the darker-backlit look of the reference was bevy's
   indirect model (env-map diffuse + flat ambient), gone with RRP's SH + probe indirect.
-- Vanilla screenshots (`out/fidelity/final/vanilla`, fov 90, offline renders), PBR -> RRP:
-  beach_sea ΔE 16.47 -> 15.01, -0.68 -> -0.63 EV; spawn_square 19.49 -> 18.44, -1.16 -> -1.05 EV;
-  beach_evening 16.91 -> 15.87, -0.74 -> -0.69 EV (beach_inland/hill_slope: vanilla off pose).
+- Vanilla screenshots (`out/fidelity/final/vanilla` = run1, fov 90, offline renders with the
+  scenes' weather, 2026-10-24), ΔE mean PBR -> RRP: beach_sea 9.49 -> 8.86, spawn_square 10.85 ->
+  10.87, beach_evening 11.37 -> 10.99; exposure -0.11/-0.28/-0.27 -> -0.06/-0.21/-0.22 EV
+  (beach_inland/hill_slope: vanilla off pose). aa3615a's live run gave PBR 9.38/12.63/11.85, HEAD
+  live 9.42/11.59/11.97: no regression. Offline renders before the weather fix read 16-19 (they
+  ignored the scenes' `weather` overrides, ~0.7 EV darker): compare offline numbers only with
+  offline numbers of the same harness version.
 - Frame time (tier1, 1280x720, interleaved runs): RRP within ±3 % of PBR (spawn_square
   12.2-13.0 vs 12.4-12.7 ms p50).
 - Oracle sweeps after the port's Blend 4-Way detail fix (`_DetailApplyBeforeBlendLayers` 0 =
   detail after the layers without its normal; weight `_DetailLayer_Blend*`; mask on the detail UV
   under `_DetailMask_ST`): 4-Way 9/10 exact (was 7/10), Blend Layer 14/16, Standard 27/30
   (different random sample), Core/Foliage 3/10 under the documented upload (unchanged).
+
+## RRP shadows
+
+`rrp/cascades.rs` (fit), `rrp/shadow.rs` (systems, constants), `rrp_shadow.wesl` (sampling).
+Sources: RRP decompile (`Shadows.cs`, `DirectionalShadowCascade.cs`), the client's serialized
+RustRenderPipelineAsset, the sun's Light and NGSS_Directional in `BuildPlayer-Procedural Map`,
+and the Directional Lighting PS variant `_SHADOW_FILTER_HIGH _SOFT_CASCADE_BLEND` (client
+26140533). Working notes, asm excerpts and cb offsets: `out/fidelity/shadows/SPEC.md` (untracked).
+
+- Settings (asset, not code defaults): max distance 1000 m, fade over the last 10 %, 4 cascades at
+  ratios 0.1/0.25/0.5 (slices 100/250/500/1000 m), a 4096² atlas = 2048² per cascade (bevy's
+  `DirectionalLightShadowMap` 2048, one array layer each), cascade fade 0.497 with soft blend,
+  filter High. Light: bias 0.05, normal bias 0.4, near plane 0.2; NGSS softness 0.01, penumbra
+  clamp [0.07, 0.30]; TOD's `ShadowStrength`.
+- Fit (Unity native, reconstructed): minimal sphere around each frustum slice, ortho box of its
+  diameter snapped to whole texels in light space, near plane 0.2 m past the sphere, depth range
+  = diameter. bevy still renders the casters (depth clamp = vanilla's pancaking): we overwrite
+  its `Cascades` after `UpdateDirectionalLightCascades` and its caster-culling frusta (near plane
+  2 km further toward the sun) after `UpdateLightFrusta`.
+- Sampling: distance fade, first sphere (shrunk by 4 texels) containing the point, soft blend into
+  the next cascade over the outer half of each sphere, last cascade fades at its rim; PCSS = 16
+  gathers (blocker count, mean depth of all 64 texels), penumbra = mean - receiver depth clamped,
+  32 compare taps at softness x penumbra (radii doubled: RRP's are in atlas UV); shadow =
+  lerp(1, s, strength), applied to the direct terms.
+- Deviations: vanilla biases on the caster (normal offset 0.4 x 4 texels x sin θ, 2 x 0.05 m
+  along the light, rasterizer slope bias 1); we move the receiver by the same amounts (slope
+  bias as 1 texel x tan θ, capped 10) — without the slope term the ground showed PCF acne. A
+  Vogel disk and interleaved-gradient rotation replace NGSS's Poisson table (Facepunch code, not
+  copied) and the blue-noise texture. The material-id 9 shadow cap is not ported.
+- Unverified (the vanilla client cannot be captured): whether the IL2CPP client overrides the
+  asset from `graphicssettings.shadowqualitypreset` (preset 3 = 600 m), Unity's exact sphere/z
+  range (z range scales PCSS penumbra, though the 0.07 floor dominates at these ranges), D3D
+  compare function and depth-bias state.
+
+Results (2026-10-24, offline tier1 at fov 90 vs the vanilla run1 frames): ΔE mean beach_sea
+8.86 -> 8.91, spawn_square 10.87 -> 10.90, beach_evening 10.99 -> 10.98 (bevy-cascade interim ->
+RRP); luminance vs the interim −0.1 to −0.6 % mean, differences at rock contact lines (receiver
+bias) and spawn_square's left bush, which the interim shadowed and vanilla does not. Frame time
+(interleaved, 3 rounds): spawn_square p50 9.4–10.0 -> 12.0–15.9 ms, hill_slope 6.2–6.9 -> 7.2–9.8
+ms (1000 m cascades draw more casters; PCSS taps doubled in blend bands).
+
+The reference (`shader-oracle reference`) renders no shadows (cascade count 0): it can only
+confirm the shadowless path (`-- --no-sun-shadows --terrain-forward`: unchanged after the port).
+Adding them needs caster passes into a 4096 atlas, structured-buffer SRVs, a comparison sampler
+and casters outside the view in the draw list (~400–600 lines).
 
 ## Captured draws
 

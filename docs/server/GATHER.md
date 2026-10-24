@@ -55,6 +55,13 @@ with vanilla's tolerance, `deployDelay × 0.9` on every SetHeld, `repeatDelay` a
 `DoAttackShared`: damage types, `CanGather`, the target's `OnAttacked`, `ImpactEffect` (effect
 dictionary particle + decal + the weapon's strike effect, `IsLegalPlacement`), tool condition
 (`UpdateItemCondition`; gathering costs `conditionLost` instead) and the cooldown.
+Torches (`entity/torch.rs`, `melee::toggle_light`): `ToggleableLightWeapon.Ignite`/`Extinguish`
+(IsActiveItem, CanInteract) → `TorchWeapon.SetIsOn` (On + OnFire, `UseFuel` 1/12 condition a
+second); a lit torch adds 1 Heat (`GetAttackStats` → the additive `fire` impact effect), costs 7
+condition a hit and strikes with `litStrikeFX` when set; holstering puts it out and, unlike other
+weapons, starts no deploy cooldown (the override skips `AttackEntity.OnHeldChanged`).
+`Hammer.DoAttackShared`: no damage, impact effects without the entity decal, the cooldown;
+`DoRepair` is a TODO (loot containers have `repair.enabled` false).
 
 ## Gathering (`gather/`)
 
@@ -62,7 +69,8 @@ dictionary particle + decal + the weapon's strike effect, `IsLegalPlacement`), t
 gatherScale`, `f = round_even(startCounts × min(dmg, health)/maxHealth)`, waste `f ×
 destroyFraction × 2`, the end-of-node rescale and the `f < 1` coin; the health drop applied back
 as one Generic hit; the finish bonus when emptied with `destroyFraction <
-maxDestroyFractionForFinishBonus`. `BasePlayer.GiveItem` → `note.inv` / drop at the eyes.
+maxDestroyFractionForFinishBonus`. Under `+rsf.pins` the `f < 1` coin is the recording's: won iff
+vanilla's `note.inv` for that same action holds exactly 1 of the item (`gather::pins::ActionGives`). `BasePlayer.GiveItem` → `note.inv` / drop at the eyes.
 `TreeEntity`: TreeMarkerData X markers (networked `TreeMarker`), marker hits ×(1 + 0.125·level),
 crack sounds, birds (`SeedRandom`), `TreeFall` + kill 2.5 s later. `OreResourceEntity`: the
 hotspot minigame (first hit counts as a hotspot hit, the next spot on the same ray 0.25 s later,
@@ -74,11 +82,18 @@ drop their contents (`DropUtil.DropItems`) and gib.
 ## Pickups and loot (`loot/`, `entity/guards.rs`)
 
 `CollectibleEntity.Pickup` (MaxDistance 3 from the eyes to the bounds; `CanInteract`; each
-`itemList` entry given, pickup effect, kill), `WorldItem.Pickup` (IsVisible 3; PickupSound,
+`itemList` entry given, pickup effect, `RandomItemDispenser.DistributeItems` — worm/grub chances,
+pinned like the coin —, kill), `WorldItem.Pickup` (IsVisible 3; PickupSound,
 given as PickedUp, the gesture signal), `StorageContainer.RPC_OpenLoot` (IsVisibleTwoWay 3;
 `isLootable`; `RPC_OpenLootPanel`, `UpdateLoot`, the Open flag, `PlayerLoot.Check` 3 m, close on
 `inventory.endloot`, `destroyOnEmpty` gib) and taking items out through `MoveItem`. Loot
-containers keep their saved contents; new ones roll `LootSpawn` (no era filters).
+containers keep their saved contents; new ones roll `LootSpawn` (no era filters). Every world
+item sends `WorldItem.SendItemUpdate` (RPC `UpdateItem`) 0.1 s after it is created.
+`RandomItemDispenser` is a prefab attribute: `tools/truth` dumps it into components.json from now
+on; 26139947's dump predates that, so its entries were added from the server bundles
+(`rsf-assets-scan --prefab`, marked `"$source": "rsf-assets-scan"`; chances print to 3 decimals).
+Delayed calls (`entity::invoke`, run by `schedule::invokes`): tree kill/bonus game, ore bonus
+respawn, staged-network update, `SendItemUpdate`, `UseFuel`.
 
 ## Spawn populations (`spawn/`, `populate/`)
 
@@ -113,6 +128,7 @@ vanilla numbers: `tests/gather.rs`.
 
 - Vanilla rejects the tick in flight after a teleport (`ForcePositionToParentOffset` right after
   `ForcePositionTo`); ours accepts it — timing of AntiHack's stale-tick check.
-- Admin exemptions (`AntiHack.ShouldIgnore`), terrain-kill (no health model for falls), metabolism.
+- Admin exemptions (`AntiHack.ShouldIgnore`), terrain-kill (no health model for falls), metabolism
+  (eating applies no `ItemModConsumable.effects`), `BaseCombatEntity.DoRepair`.
 - Loot: no era filters in `LootSpawn`, no container refresh; `DropUtil` velocity physics is static.
 - Skipped populations wait on their entity types.

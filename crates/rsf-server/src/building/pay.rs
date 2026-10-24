@@ -67,8 +67,13 @@ pub fn take(world: &mut World, player: Entity, itemid: i32, amount: i32) -> Vec<
     collect
 }
 
-/// port: Item.UseItem(1) on the player's item `uid` (`Remove` when used up).
+/// `UseItem(1)`: see `use_items`.
 pub fn use_item(world: &mut World, player: Entity, uid: u64) {
+    use_items(world, player, uid, 1);
+}
+
+/// port: Item.UseItem(int) on the player's item `uid` (`Remove` when used up).
+pub fn use_items(world: &mut World, player: Entity, uid: u64, n: i32) {
     let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
         return;
     };
@@ -77,7 +82,7 @@ pub fn use_item(world: &mut World, player: Entity, uid: u64) {
     };
     let cont = &mut inv.containers.0[c];
     cont.dirty = true;
-    if !use_up(&mut cont.items[i], 1) {
+    if !use_up(&mut cont.items[i], n) {
         return;
     }
     let Some(item) = cont.remove(uid) else {

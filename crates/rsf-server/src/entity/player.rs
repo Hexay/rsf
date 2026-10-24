@@ -33,8 +33,9 @@ pub mod life {
     pub const DEAD: i32 = 1;
 }
 
-/// `ModelState.Flag.OnGround` / `Sleeping` (Rust.Data/ModelState.cs:13-14).
+/// `ModelState.Flag.Ducked` / `OnGround` / `Sleeping` (Rust.Data/ModelState.cs:11-14).
 pub mod model_flags {
+    pub const DUCKED: i32 = 1;
     pub const ON_GROUND: i32 = 4;
     pub const SLEEPING: i32 = 8;
 }

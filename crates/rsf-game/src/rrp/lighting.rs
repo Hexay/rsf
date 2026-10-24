@@ -1,6 +1,7 @@
 //! Render-world half of the RRP path: our fullscreen deferred lighting pipeline (bevy's mesh
 //! view bind groups for view, lights, shadow maps and the G-buffer; group 2 = `RrpParams`, depth,
-//! LUTs, sky probe), specialized per view key, run in `Core3d` before bevy's forward opaque pass.
+//! LUTs, sky probe, samplers), specialized per view key, run in `Core3d` before bevy's forward
+//! opaque pass.
 //! Bevy's own deferred lighting is skipped for our camera.
 
 use super::inputs::RrpInputs;
@@ -30,6 +31,8 @@ pub struct RrpLightingPipeline {
     layout: BindGroupLayoutDescriptor,
     lut_sampler: Sampler,
     cube_sampler: Sampler,
+    /// Point sampler for the shadow blocker search's gathers.
+    gather_sampler: Sampler,
 }
 
 /// The view's specialized pipeline and group 2, rebuilt every frame.
@@ -76,6 +79,7 @@ fn init_pipeline(mut commands: Commands, mesh_pipeline: Res<MeshPipeline>, devic
                 texture_cube(filtered),
                 sampler(SamplerBindingType::Filtering),
                 sampler(SamplerBindingType::Filtering),
+                sampler(SamplerBindingType::NonFiltering),
             ),
         ),
     );
@@ -90,6 +94,7 @@ fn init_pipeline(mut commands: Commands, mesh_pipeline: Res<MeshPipeline>, devic
         layout,
         lut_sampler: device.create_sampler(&linear),
         cube_sampler: device.create_sampler(&linear),
+        gather_sampler: device.create_sampler(&SamplerDescriptor::default()),
     });
 }
 
@@ -98,14 +103,6 @@ impl SpecializedRenderPipeline for RrpLightingPipeline {
 
     fn specialize(&self, key: Self::Key) -> RenderPipelineDescriptor {
         let mut defs: Vec<ShaderDefVal> = vec!["DEFERRED_PREPASS".into()];
-        let filter = key.intersection(MeshPipelineKey::SHADOW_FILTER_METHOD_RESERVED_BITS);
-        if filter == MeshPipelineKey::SHADOW_FILTER_METHOD_HARDWARE_2X2 {
-            defs.push("SHADOW_FILTER_METHOD_HARDWARE_2X2".into());
-        } else if filter == MeshPipelineKey::SHADOW_FILTER_METHOD_GAUSSIAN {
-            defs.push("SHADOW_FILTER_METHOD_GAUSSIAN".into());
-        } else if filter == MeshPipelineKey::SHADOW_FILTER_METHOD_TEMPORAL {
-            defs.push("SHADOW_FILTER_METHOD_TEMPORAL".into());
-        }
         if self.mesh_pipeline.binding_arrays_are_usable {
             defs.push("MULTIPLE_LIGHT_PROBES_IN_ARRAY".into());
         }
@@ -184,6 +181,7 @@ fn prepare_views(
                 cube,
                 &pipeline.lut_sampler,
                 &pipeline.cube_sampler,
+                &pipeline.gather_sampler,
             )),
         );
         commands.entity(e).insert(RrpView {

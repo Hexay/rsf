@@ -2,7 +2,8 @@
 //! (docs/net/REPLAY.md). `spots`: bonus-spot poses per owner in spawn order — ore hotspots and tree
 //! X markers (OreResourceEntity.SpawnBonusSpot, TreeMarkerData.GetNearbyPoint). `world`: the
 //! entities its spawn populations placed, with their net ids, which replace ours
-//! (`populate::pinned`); `gone`: saved uids it had destroyed. A bare list is `spots` alone.
+//! (`populate::pinned`); `gone`: saved uids it had destroyed; `gives`: its `note.inv` per client
+//! action on a node, which decide the coin flips (`ActionGives`). A bare list is `spots` alone.
 
 use std::collections::{HashMap, VecDeque};
 use std::path::Path;
@@ -49,6 +50,14 @@ impl WorldPin {
     }
 }
 
+/// What the recording's server gave (`note.inv` itemid, amount) in reply to one client action
+/// on `node` — a PlayerAttack naming it as `hitID`, or a Pickup of it.
+#[derive(Debug, Clone, Deserialize)]
+pub struct GivePin {
+    pub node: u64,
+    pub items: Vec<[i32; 2]>,
+}
+
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum File {
@@ -60,14 +69,51 @@ enum File {
         world: Vec<WorldPin>,
         #[serde(default)]
         gone: Vec<u64>,
+        #[serde(default)]
+        gives: Vec<GivePin>,
     },
 }
 
 #[derive(Resource, Debug, Clone, Default)]
 pub struct SpawnPins {
     spots: HashMap<u64, VecDeque<Pin>>,
+    gives: HashMap<u64, VecDeque<Vec<(i32, i32)>>>,
     pub world: Vec<WorldPin>,
     pub gone: Vec<u64>,
+}
+
+/// The recording's `note.inv` for the client action being handled, when pinned: the coin flips
+/// it decided with `UnityEngine.Random` are read off it (see `pinned_win`).
+#[derive(Resource, Debug, Clone, Default)]
+pub struct ActionGives(Option<Vec<(i32, i32)>>);
+
+impl ActionGives {
+    pub fn pinned(&self) -> Option<&[(i32, i32)]> {
+        self.0.as_deref()
+    }
+}
+
+/// A roll that awards `amount` of `itemid` or nothing: won iff the recording gave exactly that
+/// in this action; `None` when unpinned.
+pub fn pinned_win(gives: Option<&[(i32, i32)]>, itemid: i32, amount: i32) -> Option<bool> {
+    gives.map(|g| g.contains(&(itemid, amount)))
+}
+
+/// `pinned_win` for the action in flight.
+pub fn action_win(world: &bevy_ecs::world::World, itemid: i32, amount: i32) -> Option<bool> {
+    pinned_win(world.get_resource::<ActionGives>().and_then(ActionGives::pinned), itemid, amount)
+}
+
+/// Starts a client action on `node`: its pinned gives, consumed, become the `ActionGives`.
+pub fn begin_action(world: &mut bevy_ecs::world::World, node: u64) {
+    let gives = world
+        .get_resource_mut::<SpawnPins>()
+        .and_then(|mut p| p.gives.get_mut(&node)?.pop_front());
+    world.insert_resource(ActionGives(gives));
+}
+
+pub fn end_action(world: &mut bevy_ecs::world::World) {
+    world.insert_resource(ActionGives(None));
 }
 
 impl SpawnPins {
@@ -75,15 +121,20 @@ impl SpawnPins {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let file: File =
             serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-        let (list, world, gone) = match file {
-            File::Spots(s) => (s, Vec::new(), Vec::new()),
-            File::Full { spots, world, gone } => (spots, world, gone),
+        let (list, world, gone, give_list) = match file {
+            File::Spots(s) => (s, Vec::new(), Vec::new(), Vec::new()),
+            File::Full { spots, world, gone, gives } => (spots, world, gone, gives),
         };
         let mut spots: HashMap<u64, VecDeque<Pin>> = HashMap::new();
         for p in list {
             spots.entry(p.node).or_default().push_back(p);
         }
-        Ok(Self { spots, world, gone })
+        let mut gives: HashMap<u64, VecDeque<Vec<(i32, i32)>>> = HashMap::new();
+        for g in give_list {
+            let items = g.items.iter().map(|&[i, a]| (i, a)).collect();
+            gives.entry(g.node).or_default().push_back(items);
+        }
+        Ok(Self { spots, gives, world, gone })
     }
 
     /// The next pinned spot of `node`, consumed.

@@ -183,17 +183,17 @@ tasks:
   test:
     desc: Rust unit + mod runtime tests
     deps: [mods]
-    cmds: [cargo test -q]
+    cmds: [cargo test -q --features rsf-host/wasm]
 
   lint:
     desc: clippy, warnings as errors
-    cmds: [cargo clippy --all-targets -q -- -D warnings]
+    cmds: [cargo clippy --all-targets -q --features rsf-host/wasm -- -D warnings]
 
   build:
     desc: release host + bridge
     env: { RUST_SERVER_DIR: '{{.RUST_SERVER_DIR}}' }
     cmds:
-      - cargo build --release -q
+      - cargo build --release -q --features rsf-host/wasm
       - dotnet build bridge/RsfBridge.csproj -c Release -nologo -v q
 
   spike:

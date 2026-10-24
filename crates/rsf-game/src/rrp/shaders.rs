@@ -10,8 +10,9 @@ pub const INDIRECT: Handle<Shader> = uuid_handle!("6f1f8f4e-3c55-4b8a-9c39-5b2b8
 pub const DIRECT: Handle<Shader> = uuid_handle!("6f1f8f4e-3c55-4b8a-9c39-5b2b8f0f7a94");
 pub const LIGHTING: Handle<Shader> = uuid_handle!("6f1f8f4e-3c55-4b8a-9c39-5b2b8f0f7a95");
 pub const COPY: Handle<Shader> = uuid_handle!("6f1f8f4e-3c55-4b8a-9c39-5b2b8f0f7a96");
+pub const SHADOW: Handle<Shader> = uuid_handle!("6f1f8f4e-3c55-4b8a-9c39-5b2b8f0f7a97");
 
-const SHADERS: [(Handle<Shader>, &str, &str); 6] = [
+const SHADERS: [(Handle<Shader>, &str, &str); 7] = [
     (
         GBUFFER,
         "embedded://rsf_game/rrp_gbuffer.wesl",
@@ -41,6 +42,11 @@ const SHADERS: [(Handle<Shader>, &str, &str); 6] = [
         COPY,
         "embedded://rsf_game/rrp_copy.wesl",
         include_str!("../../assets/shaders/rrp_copy.wesl"),
+    ),
+    (
+        SHADOW,
+        "embedded://rsf_game/rrp_shadow.wesl",
+        include_str!("../../assets/shaders/rrp_shadow.wesl"),
     ),
 ];
 

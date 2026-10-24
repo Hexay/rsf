@@ -177,7 +177,10 @@ pub fn impact_effect(world: &mut World, info: &HitInfo, strike_fx: Option<&str>)
                 return;
             }
             run_on(world, &particle, e, info.hit_bone, pos, nrm, info.source, 0);
-            run_on(world, &decal, e, info.hit_bone, pos, nrm, info.source, 0);
+            // `DoDecals` gates the decal on an entity only.
+            if info.do_decals {
+                run_on(world, &decal, e, info.hit_bone, pos, nrm, info.source, 0);
+            }
         }
         None => {
             let (wp, wn) = (info.hit_position_world, info.hit_normal_world);

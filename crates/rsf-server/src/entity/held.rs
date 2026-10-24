@@ -18,6 +18,8 @@ use crate::truth::Prefabs;
 
 /// `BaseEntity.Flags`.
 pub mod entity_flags {
+    pub const ON: i32 = 0x2;
+    pub const ON_FIRE: i32 = 0x4;
     pub const DISABLED: i32 = 0x40;
     /// `Reserved4`: HeldEntity's "deployed".
     pub const HELD: i32 = 0x400;
@@ -128,7 +130,11 @@ pub fn set_held(world: &mut World, e: Entity, held: bool) {
         .get::<Held>(e)
         .and_then(|h| h.owner)
         .and_then(|o| world.resource::<NetIndex>().0.get(&o).copied());
-    super::attack::on_held_changed(world, e, owner);
+    if super::torch::is_toggleable(world, e) {
+        super::torch::on_held_changed(world, e);
+    } else {
+        super::attack::on_held_changed(world, e, owner);
+    }
 }
 
 /// port: BaseNetworkable.limitNetworking (setter) — OnNetworkLimitStart destroys it on the

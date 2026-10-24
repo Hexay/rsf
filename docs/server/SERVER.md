@@ -49,7 +49,7 @@ Schedules (`schedule/mod.rs`), every system chained in written order, single-thr
 
 | Schedule | Rate | Systems |
 |---|---|---|
-| `Inbound` | every loop (= one frame, `SimTime::frame`) | `dispatch::on_network_message` (all events, arrival order) → `auth::auth_poll` → `antihack_frame` → `apply_pending_kicks` → `run_invokes` → `loot_tick` → `send_network_positions` |
+| `Inbound` | every loop (= one frame, `SimTime::frame`) | `dispatch::on_network_message` (all events, arrival order) → `auth::auth_poll` → `antihack_frame` → `apply_pending_kicks` → `invokes::run_invokes` → `loot_tick` → `send_network_positions` |
 | `Network` | `player.tickrate_sv` (16 Hz) | `update_network_groups` → `update_subscriptions` → `send_snapshot_queue` → `send_network_updates` → `loading::enter_game` → `life_story::update_time_category` → `respawn::server_fall` |
 
 The Network rate and order follow vanilla's per-player update (BasePlayer.ServerUpdateParallel,
@@ -146,7 +146,8 @@ RPC Message"; on the sender's own player (`FromOwner`):
 | RequestServerEmoji | CallsPerSecond(1); no server emoji → no reply |
 | PlayerAttack, Pickup, RPC_OpenLoot, MoveItem from loot | M2 W5, `rpc_router.rs` — see GATHER.md |
 | BroadcastSignalFromClient | CallsPerSecond(`server.maxpacketspersecond_rpc_signal` 30) → SignalFromServerEx(signal, arg, sender userid) to the group |
-| UpdateSteamInventory, Server_RequestValidMissionsUpdate, DoPlace, RPC_RequestQualityUpdate, Ignite | ignored, logged once (no deployables, missions) |
+| Ignite / Extinguish on a torch | `ToggleableLightWeapon` — see GATHER.md § Melee |
+| UpdateSteamInventory, Server_RequestValidMissionsUpdate, Ignite (other targets) | ignored, logged once (no missions) |
 | anything else | ignored, logged once by id |
 
 ## World
@@ -250,7 +251,7 @@ RPCs (vanilla: FromOwner only, no CallsPerSecond): `MoveItem` with every vanilla
 subject in M2 (slot ≥ -1, item in our containers, item/container locks, amount clamp, holster the
 moved active item, target ours/unlocked/accepting input, swap rules, split + merge-back),
 `ItemCmd` (locks; "drop" splits and spawns a DroppedItem — no physics, no LOS check until W3;
-other commands only flush), `SwapHotbar` (admin gate only). A handler that cannot read its args
+others → `Item.ServerCommand`, `item_mod.rs`: eating, no metabolism effects yet), `SwapHotbar` (admin gate only). A handler that cannot read its args
 kicks "RPC Error in <name>" as vanilla. Not yet: loot panels, backpacks, clothing conflicts,
 temperature/condition decay, birthday/XMas extras, client skins.
 

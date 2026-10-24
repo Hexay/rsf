@@ -41,9 +41,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     if let Some(h) = world.get::<Held>(e) {
         save_held(h, &mut msg);
     }
-    if let Some(w) = world.get::<super::world_item::WorldItem>(e) {
-        super::world_item::save_world_item(w, &mut msg);
-    }
+    super::world_item::save_world_item(world, e, &mut msg);
     crate::stability::save(world, e, &mut msg);
     crate::building::save(world, e, &mut msg);
     if let Some(p) = world.get::<Player>(e) {

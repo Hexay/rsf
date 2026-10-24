@@ -175,6 +175,7 @@ fn replay_life(cx: &LifeCx, life: &plan::Life, until: Option<f64>) -> Result<ali
         "spots": pins::bonus_spots(plan, life, names),
         "world": world.world,
         "gone": world.gone,
+        "gives": pins::gives(plan, life, names),
     });
     let pins_path = out.join(format!("life{}-pins.json", life.index));
     write(&pins_path, &serde_json::to_string_pretty(&pins).map_err(|e| e.to_string())?)?;

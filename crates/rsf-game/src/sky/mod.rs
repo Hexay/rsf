@@ -12,7 +12,7 @@ pub mod state;
 pub mod weather;
 
 use crate::assets::AssetDb;
-use crate::fidelity_mode::sun::SunClock;
+use crate::fidelity_mode::sun::{SceneWeather, SunClock};
 use crate::net::entities::EntityFeed;
 use bevy::prelude::*;
 use bevy::transform::TransformSystems;
@@ -132,12 +132,17 @@ fn evaluate_sky(
     sky: Option<Res<SkyAssets>>,
     clock: Res<SkyClock>,
     feed: Option<Res<EntityFeed>>,
+    scene_weather: Option<Res<SceneWeather>>,
     st: Res<SkyState>,
     now: Option<ResMut<SkyNow>>,
 ) {
     let Some(sky) = sky else { return };
     let empty = HashMap::new();
-    let vars = feed.as_ref().map_or(&empty, |f| &f.convars);
+    let vars = match (&feed, &scene_weather) {
+        (Some(f), _) => &f.convars,
+        (None, Some(w)) => &w.0,
+        (None, None) => &empty,
+    };
     let w = weather::current(&sky.0.tod, &sky.0.presets, clock.ticks, st.opts.seed, vars);
     let frame = state::evaluate(&sky.0.tod, clock.date(), &w);
     let next = SkyNow {

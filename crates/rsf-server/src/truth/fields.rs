@@ -62,6 +62,8 @@ pub struct MeleeFields {
     /// `gathering`: Tree, Ore, Flesh (`ResourceDispenser.GatherType` order).
     pub gathering: [GatherEntry; 3],
     pub strike_fx: Option<String>,
+    /// `TorchWeapon.litStrikeFX`.
+    pub lit_strike_fx: Option<String>,
 }
 
 /// `ResourceEntity` / `TreeEntity` / `OreResourceEntity` fields.
@@ -112,6 +114,8 @@ pub struct Fields {
     pub finish_effect: Option<String>,
     /// `Workbench.Workbenchlevel`.
     pub workbench_level: Option<i32>,
+    /// `BaseCombatEntity.repair.enabled`.
+    pub repair_enabled: bool,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -172,6 +176,7 @@ impl Fields {
                 .unwrap_or_default(),
             gathering: [gather(v, "Tree"), gather(v, "Ore"), gather(v, "Flesh")],
             strike_fx: s(v, "strikeFX"),
+            lit_strike_fx: s(v, "litStrikeFX"),
         });
         let resource = is("ResourceEntity").then(|| ResourceFields {
             base_protection: s(v, "baseProtection").map(|p| ref_name(&p).to_owned()),
@@ -220,6 +225,7 @@ impl Fields {
             storage,
             finish_effect: s(v, "finishEffect"),
             workbench_level: is("Workbench").then(|| f(v, "Workbenchlevel", 0.0) as i32),
+            repair_enabled: v.get("repair").is_some_and(|r| b(r, "enabled", false)),
         }
     }
 }

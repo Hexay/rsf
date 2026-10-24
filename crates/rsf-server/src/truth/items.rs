@@ -53,6 +53,8 @@ pub struct ItemDefinition {
     pub steam_dlc: bool,
     /// `displayName.english`.
     pub display_name: String,
+    /// The eat action (`truth::consume`).
+    pub consume: Option<Box<super::consume::ConsumeDef>>,
 }
 
 impl ItemDefinition {
@@ -80,7 +82,7 @@ struct Raw {
     item_type: String,
     condition: Option<RawCondition>,
     #[serde(default)]
-    components: Vec<RawComponent>,
+    components: Vec<serde_json::Map<String, serde_json::Value>>,
     #[serde(default)]
     category: String,
     #[serde(rename = "isRedirectOf")]
@@ -97,16 +99,8 @@ struct RawCondition {
     max: f32,
 }
 
-#[derive(Deserialize)]
-struct RawComponent {
-    #[serde(rename = "$type")]
-    kind: String,
-    #[serde(rename = "entityPrefab")]
-    entity_prefab: Option<String>,
-    #[serde(rename = "TotalSpoilTimeHours")]
-    total_spoil_time_hours: Option<f32>,
-    #[serde(rename = "playerOnlyEntity", default)]
-    player_only_entity: bool,
+fn kind(c: &serde_json::Map<String, serde_json::Value>) -> &str {
+    c.get("$type").and_then(serde_json::Value::as_str).unwrap_or_default()
 }
 
 impl ItemDefinitions {
@@ -119,16 +113,17 @@ impl ItemDefinitions {
             if let Some(to) = r.is_redirect_of.as_deref() {
                 redirects.push((r.itemid, super::fields::ref_name(to).to_owned()));
             }
-            let has = |t: &str| r.components.iter().any(|c| c.kind == t);
+            let has = |t: &str| r.components.iter().any(|c| kind(c) == t);
             let holdable = has("ItemModEntity");
             let usable = holdable || has("ItemModConsume");
             let mut held = None;
-            let player_only_entity = r
-                .components
-                .iter()
-                .any(|c| c.kind == "ItemModEntity" && c.player_only_entity);
-            for c in r.components.iter().filter(|c| c.kind == "ItemModEntity") {
-                if let Some(path) = c.entity_prefab.as_deref().filter(|p| !p.is_empty()) {
+            let player_only_entity = r.components.iter().any(|c| {
+                kind(c) == "ItemModEntity"
+                    && c.get("playerOnlyEntity").and_then(serde_json::Value::as_bool) == Some(true)
+            });
+            for c in r.components.iter().filter(|c| kind(c) == "ItemModEntity") {
+                let prefab = c.get("entityPrefab").and_then(serde_json::Value::as_str);
+                if let Some(path) = prefab.filter(|p| !p.is_empty()) {
                     held = Some(prefabs.id_of(path).ok_or_else(|| {
                         format!(
                             "items.json {}: held entity {path} is not in entities.json",
@@ -148,12 +143,14 @@ impl ItemDefinitions {
                 max_condition: r.condition.filter(|c| c.enabled).map(|c| c.max),
                 held_entity: held,
                 player_only_entity,
-                wearable: r.components.iter().any(|c| c.kind == "ItemModWearable"),
+                wearable: has("ItemModWearable"),
                 spoil_hours: r
                     .components
                     .iter()
-                    .find(|c| c.kind == "ItemModFoodSpoiling")
-                    .and_then(|c| c.total_spoil_time_hours),
+                    .find(|c| kind(c) == "ItemModFoodSpoiling")
+                    .and_then(|c| c.get("TotalSpoilTimeHours")?.as_f64())
+                    .map(|h| h as f32),
+                consume: super::consume::parse(&r.components).map(Box::new),
                 stackable: r.stackable,
                 shortname: r.shortname,
                 category: r.category,

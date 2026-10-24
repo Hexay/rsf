@@ -13,6 +13,14 @@ pub struct RrpParams {
     pub sun_color: Vec4,
     pub sh: [Vec4; 7],
     pub misc: Vec4,
+    /// Per cascade (`shadow::write_params`): selection sphere (centre, (r - filter)²) and
+    /// (1/(r - filter)², filter size, receiver normal offset, texel size).
+    pub shadow_spheres: [Vec4; 4],
+    pub shadow_data: [Vec4; 4],
+    /// RRP's `_ShadowDistanceFade` xyz, w = TOD's shadow strength.
+    pub shadow_fade: Vec4,
+    /// x PCSS search radius (layer UV), y/z penumbra clamp, w receiver depth bias (m).
+    pub shadow_pcss: Vec4,
 }
 
 /// Face size of the probe vanilla samples (TOD's 128 px reflection probe): the shaders' mip
@@ -79,6 +87,7 @@ pub fn update_inputs(
     let d = f.light_dir;
     p.sun_dir = Vec3::new(d[0], d[1], -d[2]).normalize_or_zero().extend(0.0);
     p.sun_color = rrp_light(sun_linear(f)).extend(p.sun_color.w);
+    p.shadow_fade.w = f.shadow_strength;
     // A flat ambient is SH band 0 only: Unity's SHAr/g/b.w hold it.
     let a = ambient_linear(f);
     p.sh = [Vec4::ZERO; 7];

@@ -110,9 +110,12 @@ The app requires `TEXTURE_COMPRESSION_BC` and panics at startup without it.
   the Rust Render Pipeline's auto exposure + grading + Hable curve, driven by EnvSync time and
   replicated `weather.*`; `--time <hours>` fixes the hour offline. `docs/client/SKY.md`.
 - Lighting (`rrp/`, default): opaque surfaces, grass and terrain write Rust's G-buffer and our
-  port of RRP's deferred indirect + directional lighting lights them; `--lighting pbr` is the
-  bevy_pbr forward path for A/B, `--no-sun-shadows` / `--terrain-forward` are for reference
-  comparisons. `docs/client/FIDELITY.md` § RRP deferred path.
+  port of RRP's deferred indirect + directional lighting lights them, with RRP's sun cascades and
+  PCSS (`rrp/cascades.rs`, `rrp/shadow.rs`, `rrp_shadow.wesl`; bevy renders the casters into our
+  cascades); `--lighting pbr` is the bevy_pbr forward path for A/B, `--no-sun-shadows` /
+  `--terrain-forward` are for reference comparisons. `docs/client/FIDELITY.md` § RRP deferred
+  path, § RRP shadows.
+- Fidelity mode freezes `Time<Virtual>` (waves, foam, grass wind) so repeated renders match.
 - Standard, Blend Layer, Blend 4-Way and Foliage surfaces are checked against the client's
   compiled shaders with `tools/shader-oracle` (`sweep`, per G-buffer term; it splices
   `rust_surface.wesl` from `var uv0` to the `// end of surface` line). 4-Way detail: weight

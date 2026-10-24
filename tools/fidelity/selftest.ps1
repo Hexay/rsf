@@ -7,15 +7,17 @@ param(
     [string]$Map = "out/m2/proceduralmap.1000.12345.289.map",
     [string]$Grey = "rock",
     [string]$Target = $(if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { "target" }),
-    [switch]$SkipRender
+    [switch]$SkipRender,
+    # Use `cargo fid` binaries (<Target>/iter): incremental, far cheaper than a release build.
+    [switch]$Iter
 )
 $ErrorActionPreference = "Stop"
 
 $env:CARGO_TARGET_DIR = $Target
-cargo build -p rsf-game -p fidelity --release -q
+if ($Iter) { cargo fid -q; $bin = "$Target/iter" } else { cargo build -p rsf-game -p fidelity --release -q; $bin = "$Target/release" }
 if ($LASTEXITCODE) { exit 2 }
-$game = "$Target/release/rsf-game.exe"
-$fid = "$Target/release/fidelity.exe"
+$game = "$bin/rsf-game.exe"
+$fid = "$bin/fidelity.exe"
 
 $runs = [ordered]@{ base = ""; base2 = ""; fov = "fov=2"; cam = "cam=0.5"; exposure = "exposure=1.2"; grey = "grey=$Grey" }
 # Metrics that must fail per perturbation (any of them), and the kinds that must not.
@@ -68,3 +70,4 @@ $table = foreach ($name in $expect.Keys) {
 $table | Format-Table -AutoSize | Out-String -Width 400
 if ($failures) { Write-Host "self-test: $failures rows not as expected"; exit 1 }
 Write-Host "self-test: every perturbation caught by its metric; base vs base2 clean"
+exit 0

@@ -53,7 +53,15 @@ pub fn components_and_protection() -> (String, String) {
 
 /// stringpool.json `byName` entries the gather code looks up (vanilla ids).
 pub fn pool_entries() -> &'static str {
-    r#""cl_punch":471191426,"hotspothit":3363416995,"cracksound":1414662401,"treefall":2817179413,"playbonuslevelsound":3437749222,"hitnotify":3063539021,"client_setjustattacked":438642430,"pickupsound":1868777234,"signalfromserverex":2406343387,"rpc_openlootpanel":3394540410,"updateloot":1748134015,"wood":3642589474,"rock":2486181786,"assets/prefabs/weapons/rock/effects/strike.prefab":3788663834,"assets/bundled/prefabs/fx/collect/collect plant.prefab":3708768593"#
+    r#""cl_punch":471191426,"hotspothit":3363416995,"cracksound":1414662401,"treefall":2817179413,"playbonuslevelsound":3437749222,"hitnotify":3063539021,"client_setjustattacked":438642430,"pickupsound":1868777234,"signalfromserverex":2406343387,"rpc_openlootpanel":3394540410,"updateloot":1748134015,"wood":3642589474,"rock":2486181786,"assets/prefabs/weapons/rock/effects/strike.prefab":3788663834,"assets/bundled/prefabs/fx/collect/collect plant.prefab":3708768593,"updateitem":3559537971,"assets/bundled/prefabs/fx/gestures/eat_generic.prefab":3202306270"#
+}
+
+/// items.json: a mushroom with 26139947's eat action (menu option → ItemModConsume).
+pub fn mushroom_item() -> &'static str {
+    r#"{"itemid":-1962971928,"shortname":"mushroom","stackable":10,"flags":"0","itemType":"Generic","category":"Food","condition":{"enabled":false,"max":0.0},"components":[
+  {"$type":"ItemModConsumable","amountToConsume":1,"conditionFractionToLose":0.0,"effects":[{"amount":15.0,"onlyIfHealthLessThan":1.0,"time":0.0,"type":"Calories"}]},
+  {"$type":"ItemModConsume","blockConsumeWhenCantWieldItems":true,"consumeEffect":"assets/bundled/prefabs/fx/gestures/eat_generic.prefab","eatGesture":"eat_2hand","primaryConsumable":null,"product":[]},
+  {"$type":"ItemModMenuOption","actionTarget":"ItemModConsume:mushroom.item","commandName":"consume"}]}"#
 }
 
 /// spawns.json: vanilla's handler settings, no populations.
