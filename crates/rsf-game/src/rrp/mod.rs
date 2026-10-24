@@ -6,11 +6,13 @@
 //! forward). `--lighting pbr` keeps the bevy_pbr forward path for A/B. docs/client/FIDELITY.md
 //! § RRP deferred path.
 
+mod cascades;
 pub mod gbuffer;
 mod inputs;
 mod lighting;
 mod luts;
 mod shaders;
+mod shadow;
 
 use bevy::camera::Camera3d;
 use bevy::core_pipeline::prepass::DeferredPrepass;
@@ -55,7 +57,7 @@ pub struct RrpCamera;
 pub struct TerrainInGBuffer;
 
 pub struct RrpPlugin {
-    /// `--no-sun-shadows`: lighting without the shadow map (for the shadowless reference).
+    /// `--no-sun-shadows`: lighting without RRP's shadow (for the shadowless reference).
     pub sun_shadows: bool,
     /// Off with `--terrain-forward`: the reference renderer has no terrain, and vanilla terrain
     /// writes the standard layout, so a G-buffer terrain over the ground prefabs just below it
@@ -77,6 +79,9 @@ impl Plugin for RrpPlugin {
             .add_systems(Startup, luts::load_luts)
             .add_systems(PostStartup, setup_rrp_camera)
             .add_systems(Update, inputs::update_inputs);
+        if self.sun_shadows {
+            shadow::add_shadow_systems(app);
+        }
         lighting::add_render_systems(app);
     }
 }

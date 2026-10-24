@@ -10,6 +10,14 @@ struct RrpParams {
     sh: array<vec4<f32>, 7>,
     // x Unity -> Bevy radiance scale, y log2(128 / sky cube face): Unity's 128 px probe mips
     misc: vec4<f32>,
+    // Per cascade: selection sphere (centre, (r - filter)²); (1/(r - filter)², filter size,
+    // receiver normal offset, texel size). Bevy world space.
+    shadow_spheres: array<vec4<f32>, 4>,
+    shadow_data: array<vec4<f32>, 4>,
+    // RRP's _ShadowDistanceFade xyz; w TOD's shadow strength.
+    shadow_fade: vec4<f32>,
+    // x PCSS search radius (layer UV), y/z penumbra clamp (depth units), w receiver depth bias (m).
+    shadow_pcss: vec4<f32>,
 }
 
 @group(2) @binding(0) var<uniform> params: RrpParams;
@@ -19,6 +27,7 @@ struct RrpParams {
 @group(2) @binding(4) var sky_cube: texture_cube<f32>;
 @group(2) @binding(5) var lut_sampler: sampler;
 @group(2) @binding(6) var cube_sampler: sampler;
+@group(2) @binding(7) var gather_sampler: sampler;
 
 const INV_PI: f32 = 0.31830988;
 

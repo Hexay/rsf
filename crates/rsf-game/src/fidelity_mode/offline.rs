@@ -6,7 +6,7 @@ use super::passdump::{FrameInputs, PassDump, SceneDraws, write_inputs};
 use super::ready::Readiness;
 use super::shot::Grab;
 use super::signals::OfflineSignals;
-use super::sun::SunClock;
+use super::sun::{SceneWeather, SunClock};
 use super::{Fidelity, day_of_year};
 use crate::convert;
 use crate::terrain::WorldMap;
@@ -52,6 +52,7 @@ pub fn add_offline_scenes(app: &mut App) {
     let signals = OfflineSignals::new(f.signals, &f.run.signal_file);
     let watch = f.watch;
     app.init_resource::<SceneLoop>()
+        .init_resource::<SceneWeather>()
         .insert_resource(signals)
         .add_systems(Update, run_offline_scenes.after(crate::perf::track_frames));
     if watch {
@@ -87,6 +88,7 @@ fn run_offline_scenes(
     f: Res<Fidelity>,
     mut sl: ResMut<SceneLoop>,
     mut clock: ResMut<SunClock>,
+    mut weather: ResMut<SceneWeather>,
     mut signals: ResMut<OfflineSignals>,
     world: Option<Res<WorldMap>>,
     readiness: Readiness,
@@ -148,6 +150,7 @@ fn run_offline_scenes(
         if *clock != want {
             *clock = want;
         }
+        weather.set_if_neq(SceneWeather::of(scene));
         info!("fidelity: scene {} placed", scene.name);
         signals.emit(Event::Scene, &scene.name, 0);
         sl.placed_at = Some(t);

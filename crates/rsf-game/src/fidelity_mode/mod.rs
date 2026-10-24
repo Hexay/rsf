@@ -172,7 +172,10 @@ impl Plugin for FidelityPlugin {
         .insert_resource(f)
         .add_systems(
             Startup,
-            configure_fidelity_camera.after(spawn_camera_and_lights),
+            (
+                configure_fidelity_camera.after(spawn_camera_and_lights),
+                pin_animation_clock,
+            ),
         )
         .add_systems(Update, apply_sun_clock);
         if self.live {
@@ -181,6 +184,13 @@ impl Plugin for FidelityPlugin {
             offline::add_offline_scenes(app);
         }
     }
+}
+
+/// Freezes `Time<Virtual>` (the default `Time`, and bevy's shader `globals.time`) at 0, so ocean
+/// waves, foam and grass wind show the same instant in every frame whatever the load time was.
+/// Frame pacing, settle and exposure adaptation stay on `Time<Real>`.
+fn pin_animation_clock(mut time: ResMut<Time<Virtual>>) {
+    time.pause();
 }
 
 /// FOV, MSAA, tonemapping and exposure from the run and preset; no fly controls.
