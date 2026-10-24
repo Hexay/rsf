@@ -19,6 +19,15 @@ fn main_uid(b: &Builder) -> u64 {
 }
 
 #[test]
+fn a_large_box_has_48_slots() {
+    let (mut b, f) = base(1.5, 0.0, 50);
+    let (bx, _) = deploy(&mut b, &f, "box.wooden.large", LARGE_BOX, origin_offset());
+    assert_eq!(bx.base_combat.as_deref().unwrap().health, 300.0);
+    let ps = rpc(&mut b, id_of(&bx), RPC_OPEN_LOOT, Vec::new());
+    assert_eq!(last_loot(&ps, &b).unwrap().containers[0].slots, 48);
+}
+
+#[test]
 fn a_box_deploys_takes_items_and_picks_up_empty() {
     let (mut b, f) = base(1.5, 0.0, 50);
     let wood = b.give_main("wood", 100);
