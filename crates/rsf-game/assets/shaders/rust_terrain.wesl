@@ -48,7 +48,8 @@ fn fragment(
         g.rt2 = rt2_standard(t.normal);
         g.emission = vec3(0.0);
         out.deferred = pack_gbuffer(g);
-        out.deferred_lighting_pass_id = 1u;
+        // Class id for `--dump-passes` (tools/fidelity/src/attrib/classes.rs `ID_*`).
+        out.deferred_lighting_pass_id = 4u;
     }
     @if(!PREPASS_PIPELINE) {
         out.color = apply_pbr_lighting(pbr_input);

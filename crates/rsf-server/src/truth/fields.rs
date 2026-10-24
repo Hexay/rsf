@@ -144,6 +144,8 @@ pub struct Fields {
     pub repair_item: Option<String>,
     /// `BaseProjectile` fields (`truth::projectile`).
     pub projectile: Option<super::projectile::WeaponFields>,
+    /// `MedicalTool` fields (`truth::medical`).
+    pub medical: Option<super::medical::MedicalFields>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -277,6 +279,7 @@ impl Fields {
                 .and_then(|r| s(r, "itemTarget"))
                 .map(|p| ref_name(&p).to_owned()),
             projectile: super::projectile::weapon(v, chain),
+            medical: super::medical::parse(v, chain),
         }
     }
 }

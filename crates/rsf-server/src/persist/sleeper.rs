@@ -7,7 +7,6 @@ use bevy_ecs::prelude::*;
 use rsf_net::TickStream;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 
-use crate::combat::metabolism::Metabolism;
 use crate::combat::state::state;
 use crate::combat::wounded::WOUNDED;
 use crate::entity::groups::Groups;
@@ -110,16 +109,8 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
     if let Some(c) = crafter {
         world.entity_mut(e).insert(c);
     }
-    if let Some(m) = bp
-        .metabolism
-        .as_deref()
-        .filter(|m| m.bleeding != 0.0 || m.pending_health != 0.0)
-    {
-        world.entity_mut(e).insert(Metabolism {
-            bleeding: m.bleeding,
-            pending_health: m.pending_health,
-            ..Default::default()
-        });
+    if let Some(m) = bp.metabolism.as_deref() {
+        crate::metabolism::load(world, e, m);
     }
     if let Some(prev) = bp.previous_life.as_deref() {
         state(world, e).previous_life = Some(prev.clone());

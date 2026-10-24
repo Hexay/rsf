@@ -1,0 +1,142 @@
+//! `PlayerMetabolism` against vanilla: corpus 2026-10-24-vanilla-build-realclient-1's
+//! `UpdateMetabolism` values (player idle and naked in the cold, 149.172 s → 151.294 s → 185.297
+//! s), the 2.125 s cadence, starving, eating and the recovery chance.
+
+use super::damage_fixture::{Fight, player};
+use super::metabolism_fixture::*;
+use crate::combat::wounded::WOUNDED;
+use crate::entity::player::Player;
+use crate::metabolism::Metabolism;
+use crate::metabolism::environment::ClimateTemperature;
+use crate::net::NetCommand;
+
+/// Climate temperature that holds vanilla's core at −2.64 with heartrate 0.351.
+const CLIMATE: f32 = -4.3972;
+
+/// `n` Network periods with a still tick from both players every second.
+fn run(f: &mut Fight, n: u32) -> Vec<NetCommand> {
+    let mut out = Vec::new();
+    for i in 0..n {
+        if i % 16 == 0 {
+            out.extend(f.wait(0.0));
+        }
+        out.extend(f.h.advance(PERIOD));
+    }
+    out
+}
+
+/// A's metabolism set to vanilla's at 149.172 s, the next player update running its tick.
+fn cold_player() -> (Fight, bevy_ecs::entity::Entity) {
+    let mut f = fight();
+    f.h.sim.world_mut().insert_resource(ClimateTemperature(CLIMATE));
+    let a = player(&f.h, 1);
+    set_health(&mut f.h, a, 68.2224);
+    edit(&mut f.h, a, |m| {
+        m.calories.value = 140.1322;
+        m.hydration.value = 93.1363;
+        m.heartrate.value = 0.3513;
+        m.temperature.value = -2.7017;
+        m.since_tick = 1.0;
+        m.skip_next = false;
+    });
+    (f, a)
+}
+
+fn close(got: f32, want: f32, what: &str) {
+    assert!((got - want).abs() < 1e-3, "{what}: {got} vs vanilla {want}");
+}
+
+fn assert_vanilla(m: &Metabolism, health: f32, want: [f32; 5]) {
+    close(health, want[0], "health");
+    close(m.calories.value, want[1], "calories");
+    close(m.hydration.value, want[2], "hydration");
+    close(m.heartrate.value, want[3], "heartrate");
+    close(m.temperature.value, want[4], "temperature");
+}
+
+#[test]
+fn one_metabolism_tick_in_the_cold_matches_vanilla() {
+    let (mut f, a) = cold_player();
+    f.h.advance(PERIOD);
+    let m = metabolism(&f.h, a);
+    assert_eq!(m.since_tick, 0.0, "the tick ran");
+    // corpus 151.294 s: cold damage 0.0076, idle heart → 0.05 then shivering → 0.3509.
+    assert_vanilla(&m, health(&f.h, a), [68.2148, 140.0345, 93.1101, 0.3509, -2.6407]);
+}
+
+#[test]
+fn sixteen_ticks_in_the_cold_match_vanilla_every_two_and_an_eighth_seconds() {
+    let (mut f, a) = cold_player();
+    f.h.advance(PERIOD);
+    let mut sends = Vec::new();
+    for _ in 0..16 * 34 {
+        let at = f.h.now;
+        let out = run(&mut f, 1);
+        if rpc_ids(&out, 1).contains(&UPDATE_METABOLISM) {
+            sends.push(at.as_secs_f64());
+        }
+    }
+    // corpus 185.297 s.
+    let m = metabolism(&f.h, a);
+    assert_vanilla(&m, health(&f.h, a), [68.0933, 138.4745, 92.6912, 0.3509, -2.6421]);
+    assert_eq!(sends.len(), 16, "{sends:?}");
+    for w in sends.windows(2) {
+        assert!((w[1] - w[0] - 2.125).abs() < 1e-6, "{sends:?}");
+    }
+}
+
+#[test]
+fn a_starving_player_takes_hunger_and_thirst_damage_and_goes_down() {
+    let mut f = fight();
+    let a = player(&f.h, 1);
+    set_health(&mut f.h, a, 0.4);
+    edit(&mut f.h, a, |m| {
+        m.calories.value = 0.0;
+        m.hydration.value = 0.0;
+        m.since_tick = 1.0;
+        m.skip_next = false;
+    });
+    f.h.advance(PERIOD);
+    // 1.0625 × (1/12 + 2/15) = 0.2302 a tick, unprotected.
+    let h = health(&f.h, a);
+    assert!((h - (0.4 - 0.230_208)).abs() < 1e-4, "{h}");
+    run(&mut f, 34);
+    let p = f.h.sim.world().get::<Player>(a).unwrap();
+    assert!(p.has(WOUNDED), "Hunger/Thirst are wounding damage: crawling, not dead");
+}
+
+#[test]
+fn a_fed_player_heals_while_its_calories_pay() {
+    let mut f = fight();
+    let a = player(&f.h, 1);
+    edit(&mut f.h, a, |m| {
+        m.since_tick = 1.0;
+        m.skip_next = false;
+    });
+    let (h0, m0) = (health(&f.h, a), metabolism(&f.h, a));
+    assert!(m0.calories.value > 100.0 && h0 < 60.0, "{h0} {:?}", m0.calories);
+    f.h.advance(PERIOD);
+    let m = metabolism(&f.h, a);
+    // RunMetabolism's regen: (0.6667 × (1 + kcal fraction / 2) / 5) hp a second, idle burn.
+    let cost = 5.0 * 100.0 * 0.8 / 600.0 * (1.0 + m0.calories.value / 500.0 * 0.5);
+    close(health(&f.h, a) - h0, cost / 5.0 * 1.0625, "healed");
+    let heart = (m0.heartrate.value - 0.106_25).max(0.05);
+    let burn = heart * 0.375 * 1.0625;
+    close(m0.calories.value - m.calories.value, cost * 1.0625 + burn, "calories");
+}
+
+#[test]
+fn eating_applies_the_consumable_and_sends_a_full_update() {
+    let mut f = fight();
+    let a = player(&f.h, 1);
+    let (uid, _) = give(&mut f.h, 1, MEDKIT, 1);
+    set_health(&mut f.h, a, 30.0);
+    let mut args = uid.to_le_bytes().to_vec();
+    args.extend(7u32.to_le_bytes());
+    args.extend(b"consume");
+    f.h.send(1, rpc(super::harness::A_ID, crate::entity::rpc_inventory::ITEM_CMD, args));
+    let m = metabolism(&f.h, a);
+    assert_eq!(health(&f.h, a), 40.0, "Health 10 straight on");
+    assert_eq!(m.pending_health.value, 100.0, "HealthOverTime 100");
+    assert!(m.dirty, "ApplyChange: a full Save on the next update");
+}

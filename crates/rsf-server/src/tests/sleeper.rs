@@ -157,6 +157,8 @@ fn a_sleeper_persists_through_a_save_and_its_user_resumes_it() {
     h.disconnect(2);
     h.advance(NET);
     let before = flags_of(&h, B_ID);
+    let b = player(&h, B_ID).unwrap();
+    crate::metabolism::get_mut(h.sim.world_mut(), b).calories.value = 123.0;
     let content = crate::sim::Content {
         truth: crate::testing::synthetic_truth(),
         ..Default::default()
@@ -166,6 +168,8 @@ fn a_sleeper_persists_through_a_save_and_its_user_resumes_it() {
     let e = player(&h2, B_ID).unwrap();
     let w = h2.sim.world();
     assert_eq!(w.get::<Player>(e).unwrap().userid, 22_000_000);
+    let m = w.get::<crate::metabolism::Metabolism>(e).unwrap();
+    assert_eq!(m.calories.value, 123.0, "PlayerMetabolism.Load");
     assert!(w.get::<crate::entity::Transform>(e).is_some());
     // Player A was connected at the save: a sleeper too, after the restart.
     assert!(flags_of(&h2, A_ID) & flags::SLEEPING != 0);

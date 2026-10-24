@@ -51,9 +51,9 @@ fn can_consume(world: &World, player: Entity) -> bool {
         .is_none_or(|l| now - l.0 > 1.0)
 }
 
-/// port: ItemModConsume.DoAction — the consume effect over the player's head, the products,
-/// then the item used (or its condition lost). TODO with the metabolism sim: the consumable's
-/// effects (`ApplyChange`, health), missions, modifiers.
+/// port: ItemModConsume.DoAction — the consume effect over the player's head, the consumable's
+/// effects (`metabolism::consume`), the products, then the item used (or its condition lost).
+/// No missions or modifiers.
 fn do_action(world: &mut World, player: Entity, uid: u64, def: &ConsumeDef) {
     let Some(Item { amount, condition, .. }) = item_of(world, player, uid) else {
         return;
@@ -78,6 +78,8 @@ fn do_action(world: &mut World, player: Entity, uid: u64, def: &ConsumeDef) {
     } else {
         condition.map_or(1.0, |(c, max)| c / max)
     };
+    let scale = used / per * fraction;
+    crate::metabolism::consume::apply_consumable(world, player, &def.effects, scale);
     for p in &def.product {
         let roll = world.resource_mut::<SimRng>().range(0.0, 1.0);
         let random = curve::evaluate(&p.curve, roll).round_ties_even();

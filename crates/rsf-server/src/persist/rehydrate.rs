@@ -133,13 +133,17 @@ pub fn held(world: &mut World, e: Entity, rec: &ProtoEntity) {
     }
 }
 
-/// port: WorldItem.Load — the item it holds.
+/// port: WorldItem.Load — the item it holds; a `DroppedItem`'s rigidbody starts at rest where it
+/// was saved (only the pose is saved) and settles (`item_physics`).
 pub fn world_item(world: &mut World, e: Entity, rec: &ProtoEntity) {
     let Some(p) = rec.world_item.as_ref().and_then(|w| w.item.as_deref()) else {
         return;
     };
     if let Some(item) = load_item(p, world.resource::<ItemDefinitions>()) {
         world.entity_mut(e).insert(WorldItem(item));
+        if world.contains_resource::<crate::physics::Physics>() {
+            crate::item_physics::launch(world, e, rsf_physics::Vec3::ZERO);
+        }
     }
 }
 

@@ -117,6 +117,33 @@ fn player_state(w: &World, e: Entity) -> String {
 }
 
 #[test]
+fn a_dropped_item_keeps_its_item_and_resting_place() {
+    let mut h = Harness::new();
+    let w = h.sim.world_mut();
+    let mut wood = create_item(w, "wood").unwrap();
+    wood.amount = 77;
+    let uid = wood.uid;
+    let e = crate::entity::world_item::drop(w, wood, crate::math::Vec3::new(3.0, 30.0, 4.0)).unwrap();
+    let id = w.get::<crate::entity::Networkable>(e).unwrap().id.0;
+    for _ in 0..80 {
+        h.advance(Duration::from_millis(100));
+    }
+    let w = h.sim.world();
+    let rest = w.get::<Transform>(at(w, id)).unwrap().position;
+    let content = crate::sim::Content {
+        truth: crate::testing::synthetic_truth(),
+        ..Default::default()
+    };
+    let h2 = restart(w, content);
+    let w2 = h2.sim.world();
+    let e2 = at(w2, id);
+    let item = &w2.get::<crate::entity::world_item::WorldItem>(e2).unwrap().0;
+    assert_eq!((item.uid, item.amount), (uid, 77));
+    let p = w2.get::<Transform>(e2).unwrap().position;
+    assert!((p.y - rest.y).abs() < 0.05, "{p:?} vs {rest:?}");
+}
+
+#[test]
 fn a_base_and_its_builder_survive_a_restart_and_resave_byte_exact() {
     let (b, ids) = base();
     let w1 = b.h.sim.world();

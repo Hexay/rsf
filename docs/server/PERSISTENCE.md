@@ -69,8 +69,9 @@ uids registered; a `player.prefab` record becomes a sleeper (`sleeper::spawn`). 
 `lifecycle::server_init` runs `persist::load::load_record` first: constructions (owner, flags
 without the rotate/demolish windows — `BuildingBlock.Load`/`DecayEntity.Load` fromDisk —, grade,
 building id with `LoadBuildingID`, grade skin colliders), held entities of a player's items
-(`Held`, magazine), dropped items (`WorldItem`), corpses (containers, despawn clock restarted),
-sleepers (`BasePlayer.Load`: inventory, health, life stories, crafting queue, `StartSleeping`,
+(`Held`, magazine), dropped items (`WorldItem`; only the pose is saved, so the item restarts at
+rest there and settles through `item_physics`), corpses (containers, despawn clock restarted),
+sleepers (`BasePlayer.Load`: inventory, health, `metabolism::load`, life stories, crafting queue, `StartSleeping`,
 not Connected). `post_load` (`PostServerLoad`): decay clocks, cupboard recent members, a resource's
 saved health (staged ones restart full), health clamped to the grade's max, wounded sleepers die.
 
@@ -93,7 +94,7 @@ Wall clock: `Persist.epoch0` (one read at startup) makes `Epoch.Current` (cupboa
   vanilla's save of 1000/12345 loaded exactly as the server boots and saved at once — **997/997
   records, same order, 994 byte-identical**; the 3 others differ only in a clock vanilla writes
   from its own uptime (`EnvSync environment.engineTime`, 2 × `HarborCraneContainerPickup
-  harborCrane.time`). Of the 997, 81 are dormant (written as loaded). Then save → load → save is
+  harborCrane.time`). Of the 997, 924 are restored and 73 dormant (written as loaded). Then save → load → save is
   byte-identical (whole file, header included).
 - Fixed on the way: loaded containers keep their saved slots/flags (the dump's `inventorySlots`
   is wrong for ovens and workbenches; a dispenser's NoItemInput), items keep nested contents and
@@ -103,7 +104,8 @@ Wall clock: `Persist.epoch0` (one read at startup) makes `Epoch.Current` (cupboa
   same ids and state; every record but the builder's (connected → sleeper) saves equal; the
   restored world re-saves byte-identical; the builder's join resumes its sleeper.
 - `tests::sleeper`: sleeping in place, resume with the inventory snapshot, looting, death while
-  asleep, a sleeper across save/load. `persist::save_list` / `write` unit tests: slot order,
+  asleep, a sleeper (and its metabolism) across save/load; a settled dropped item keeps its item
+  and resting place. `persist::save_list` / `write` unit tests: slot order,
   backups, header.
 
 ## Not yet

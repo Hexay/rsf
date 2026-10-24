@@ -64,7 +64,8 @@ pub fn give_item(world: &mut World, player: Entity, item: Item, reason: GiveReas
         ),
         Err(item) => {
             let at = eyes_position(world, player).into();
-            world_item::drop(world, item, at);
+            let v = crate::item_physics::velocity::player_drop(world, player);
+            world_item::drop_moving(world, item, at, v);
         }
     }
 }

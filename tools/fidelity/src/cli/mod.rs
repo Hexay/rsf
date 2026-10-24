@@ -1,5 +1,6 @@
 //! Subcommand dispatch and the shared flag parser.
 
+mod attrib;
 mod capture;
 mod compare;
 mod passes;
@@ -68,6 +69,7 @@ pub fn run(args: &[String]) -> Result<u8, String> {
         "capture" => capture::capture(&a),
         "compare" => compare::compare(&a),
         "passes" => passes::passes(&a),
+        "attrib" => attrib::attrib(&a),
         "rdc" => rdc::rdc(&a),
         "-h" | "--help" | "help" => Err("help".into()),
         other => Err(format!("unknown command {other}")),
