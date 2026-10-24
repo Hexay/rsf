@@ -79,15 +79,12 @@ pub fn place(
     how: impl FnOnce(&mut Containers, &ItemDefinitions, Item) -> Result<(), Item>,
 ) -> Result<(), Item> {
     let (uid, held_id) = (item.uid, item.held_entity);
-    let placed = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
+    world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         match world.get_mut::<PlayerInventory>(player) {
             Some(mut inv) => how(&mut inv.containers, &defs, item),
             None => Err(item),
         }
-    });
-    if placed.is_err() {
-        return placed;
-    }
+    })?;
     let kept = world
         .get::<PlayerInventory>(player)
         .is_some_and(|inv| inv.containers.item(uid).is_some());
@@ -96,5 +93,5 @@ pub fn place(
     } else if let Some(e) = world.resource::<NetIndex>().0.get(&NetId(held_id)).copied() {
         kill::kill(world, e);
     }
-    placed
+    Ok(())
 }

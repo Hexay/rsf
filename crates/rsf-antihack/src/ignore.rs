@@ -27,9 +27,7 @@ impl AntiHackState {
     /// admin or developer that has none, so a fresh admin is ignored for its first 2 s.
     pub fn should_ignore(&mut self, cfg: &Config, who: &Subject, now: f32) -> bool {
         let p = &mut self.player;
-        if who.flying {
-            p.last_admin_cheat_time = now;
-        } else if (who.admin || who.developer) && p.last_admin_cheat_time == 0.0 {
+        if who.flying || ((who.admin || who.developer) && p.last_admin_cheat_time == 0.0) {
             p.last_admin_cheat_time = now;
         }
         let cheat = cfg.admincheat && self.used_admin_cheat(now, ADMIN_CHEAT_SECONDS);

@@ -35,7 +35,8 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
   DevAuth) and Approved with vanilla's Ready. The join RPCs between Ready and the first
   FinishLoading follow at their offsets from our Ready.
 - **Timing**: a life's client packets go out at `our FinishLoading + (t − vanilla FinishLoading)`,
-  ticks included; responses are collected for 3 s after the last one.
+  ticks included; responses are collected for 3 s after the last one. An admin session needs
+  the user's auth level passed (`--server "+rsf.moderators <steamid>"`).
 - **Id remapping** (`remap.rs`, `view.rs`, `rewrite.rs`): both sides' server packets build a view
   (entities with prefab and position, the own player, its containers and items). Saved world
   entities and the pinned runtime world (below) keep their uid; the own player, containers, items
@@ -77,6 +78,17 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
 - **Allow-list** `data/replay-allow.toml`: differences accepted per key (and optionally per
   action), each with a one-line reason; actions whose target is unmapped are shown (`~`), not
   counted.
+
+## Status (2026-10-24, out/corpus/2026-10-24-vanilla-build-realclient-2, moderator session)
+
+`task replay:new N=2 -- --server "+rsf.moderators 76561199362959075"` (vanilla's users.cfg made
+the user a moderator; the capture does not carry it). 1 life, 116 actions: 0 differ (was 62),
+none unmapped (was 28), `note.inv` 27 of 27 (was 12), 0 corrections (was 1,434: ShouldIgnore,
+docs/antihack/ANTIHACK.md). Ported for it: `inventory.give*` + chat, player-only held entities,
+storage inventories and the TC loot panel/deposit, the player capsule (workbench triggers),
+replay remapping of `CreateBuilding.entity` and loot-panel containers. Allow-listed: AdminUI
+JSON, the AK's CLProject/OnProjectileUpdate (projectile weapons are a later milestone), deferred
+vehicle/NPC children coming into view, the TC's own updates, belt temperature refreshes.
 
 ## Status (2026-10-24, out/corpus/2026-10-24-vanilla-build-realclient-1, `task replay:new N=1`)
 
