@@ -31,7 +31,8 @@ $arguments = @('-batchmode', '-nographics', '-logfile', "`"$log`"",
     '+server.level', '"Procedural Map"', '+server.encryption', '0', '+server.saveinterval', '60',
     '+server.port', '28965', '+rcon.port', '28966', '+server.queryport', '28967',
     '+rcon.web', '1', '+rcon.password', $password)
-$server = Start-Process -FilePath $exePath -ArgumentList $arguments -WorkingDirectory $ServerDir -PassThru -WindowStyle Hidden
+# Not -WindowStyle Hidden: Unity 6000.3 servers (26139947+) die in UnityPlayer.dll (0x80000003) without a console.
+$server = Start-Process -FilePath $exePath -ArgumentList $arguments -WorkingDirectory $ServerDir -PassThru -NoNewWindow
 $identityDir = Join-Path $ServerDir "server\$identity"
 
 function Get-SaveCounts {

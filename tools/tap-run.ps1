@@ -57,6 +57,8 @@ $dll = Join-Path $mods 'RsfTap.dll'
 $tapDir = Join-Path $mods 'rsf-tap'
 $identityDir = Join-Path $ServerDir "server\$identity"
 Remove-Item $tapDir, $identityDir -Recurse -Force -ErrorAction SilentlyContinue
+# A fresh install has no HarmonyMods until its first boot.
+New-Item -ItemType Directory -Force $mods | Out-Null
 Copy-Item (Join-Path $root "out\tap-bin\$build\RsfTap.dll") $dll -Force
 $done = Join-Path $tapDir 'done.json'
 if ($StopFile) { Remove-Item $StopFile -Force -ErrorAction SilentlyContinue }
