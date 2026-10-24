@@ -1,13 +1,15 @@
 //! Draws for a renderer's mesh and material slots, and the prefab bounds they grow.
 
 use super::walk::Walker;
-use super::{Draw, Shadows};
+use super::{Draw, DrawSource, Shadows};
 use crate::convert;
 use bevy::prelude::{Mat4, Vec3};
+use fidelity::drawlist::AssetKey;
 use rsf_assets::typed::Aabb;
 use rsf_assets::{AssetRef, Located, SectionId};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io;
+use std::sync::Arc;
 
 fn hash_of(v: impl Hash) -> u64 {
     let mut h = DefaultHasher::new();
@@ -26,12 +28,23 @@ impl Walker<'_> {
         shadows: Shadows,
     ) -> io::Result<(Vec<Draw>, String, Aabb)> {
         let entry = self.st.mesh(mesh_at)?;
+        let res = self.st.db.res;
+        let key = |at: Located<'_>| AssetKey {
+            cab: res.name(at.section).to_string(),
+            path_id: at.object.path_id,
+        };
         let mut draws = Vec::new();
         for (slot, material) in materials.iter().enumerate() {
             let Some(mesh) = entry.submeshes.get(slot) else {
                 continue;
             };
+            let source = DrawSource {
+                mesh: key(mesh_at),
+                submesh: slot as u32,
+                material: res.resolve(section, *material).ok().flatten().map(key),
+            };
             draws.push(Draw {
+                source: Arc::new(source),
                 mesh: mesh.clone(),
                 material: self.st.material(section, *material),
                 tint_key: self.material_key(section, *material, slot),

@@ -13,6 +13,7 @@ colour, structure and geometry metrics; a scene fails when it misses its thresho
 | Vanilla frames, compare, settings | `tools/fidelity` (`task fidelity -- <cmd>`) |
 | Self-test | `task fidelity:selftest` (`tools/fidelity/selftest.ps1`, `data/fidelity/selftest.toml`) |
 | RenderDoc capture/export, per-pass diff, captured draws | `tools/fidelity/rdc/`, `fidelity rdc`/`passes`, `data/fidelity/passes.toml`, `rsf-game --dump-passes`, `shader-oracle replay` |
+| Vanilla reference frames (offline, client DXBC) | `shader-oracle reference` on a pass dump's `drawlist.json` (§ Vanilla reference renderer) |
 | Offline shader bytecode | `rsf-shader-dump` (`crates/rsf-assets/src/bin/rsf-shader-dump/`) |
 
 Everything a run writes goes under `out/fidelity/` (gitignored). Frames, captures and shader
@@ -313,9 +314,10 @@ SSIM 1.000. D3D11: `ORACLE_RDOC=1 renderdoccmd capture … shader-oracle run --m
 steel_pillars_bld` captures the oracle's reference draw (real Rust/Standard DXBC); its replay is
 under § Captured draws.
 
-Gotchas: captures of rsf-game run 1–3 GB (every resident texture); under RenderDoc the first
-pipelines compile slowly (the first scene rendered the clear colour before the pipeline gate;
-the gate is not yet re-run under RenderDoc: raise that scene's `settle_ms` if it recurs); running
+Gotchas: captures of rsf-game run 1–3 GB (every resident texture; delete `rdc-self/rdc/*.rdc`
+after exporting, the disk filled once); under RenderDoc the first pipelines compile slowly (the
+first scene rendered the clear colour before the pipeline gate; re-run 2026-10-24: hill_slope
+waited ~40 s after loading and captured full geometry, pass self-check SSIM 0.998); running
 it while the real client is open runs out of GPU/commit memory; RenderDoc's first-run analytics/tips dialogs block `qrenderdoc --python` until
 `%APPDATA%\qrenderdoc\UI.config` has them answered.
 
@@ -348,7 +350,58 @@ light-accumulation textures under the names `passes.toml` already expects (`gbuf
 `light_accum`), written in vanilla's encoding so the same decode applies; then the map's `ours`
 lines replace its `gap` lines. Marker names come from the RRP decompile (pass order:
 `CameraRenderer.DeferredRenderPath`); confirm them on the first real capture, and set
-`[depth] vanilla_near/far` from that capture's `_ProjectionParams`.
+`[depth] vanilla_near/far` from that capture's `_ProjectionParams`. RRP's Skybox pass never runs
+for the main camera (TOD forces `clearFlags` Color): the visible sky is the TOD Scattering blit,
+which the reference exports under a label containing "Skybox".
+
+## Vanilla reference renderer
+
+The real client cannot be captured (EAC), so `shader-oracle reference` renders the vanilla side
+offline: the scene rsf-game drew (`--dump-passes` writes `drawlist.json`: camera and every drawn
+prefab submesh and grass instance with its install mesh/material and Unity matrix; plus
+`inputs.json` and `sky_cube.exr`), drawn on D3D11 with the client's own DXBC: each material's
+G-buffer variant, RRP's indirect and directional deferred lighting, TOD's scattering sky.
+Runtime values (sun, ambient SH, TOD sky, sky reflection) are ours, so differences are maths and
+pass structure. Mechanics and limits: `tools/shader-oracle/README.md` § Reference scenes.
+
+```
+rsf-game --map out/m2/proceduralmap.1000.12345.289.map --fidelity data/fidelity/tier1.toml \
+  --shot-dir out/fidelity/ref/ours --dump-passes
+shader-oracle reference --passes out/fidelity/ref/ours/passes/<scene> --sun-scale 3.14159 \
+  --out out/fidelity/ref/reference-pi/<scene>
+fidelity passes out/fidelity/ref/reference-pi/<scene> out/fidelity/ref/ours --scene <scene>
+```
+
+`--sun-scale 3.14159`: RRP's Lambert divides by pi, rsf-game's calibrated sun assumes Unity's
+built-in convention; with pi, standard surfaces agree (ours / reference median 1.04 and 0.90).
+So the calibrated `SUN_SCALE` 0.13 stands for a vanilla runtime light intensity of ~pi x that.
+
+First run (2026-10-24, offline tier-1 dumps, fov 75; every draw ran a keyword-exact vanilla
+variant; transparent/decal draws skipped):
+
+| Scene | Draws | depth SSIM | sky (both-sky px) | opaque_hdr (pi) | ours/ref standard | ours/ref foliage |
+|---|---|---|---|---|---|---|
+| spawn_square | 10933/10982 | 0.911 | 15 % of frame, ratio 1.00, ΔE 0.0 | SSIM 0.54, -0.10 EV, ΔE 9.4 | 0.84 (median 1.04) | 2.03 documented, 0.65 raw |
+| hill_slope | 11489/11509 | 0.948 | 42 %, ratio 0.91-0.96, ΔE 1.2 | SSIM 0.73, -0.15 EV, ΔE 6.6 | 0.98 (median 0.90) | 289 px only |
+
+- Our sky (rust_sky.wesl) matches vanilla's Scattering pass exactly above the horizon.
+- Depth/opaque numbers are dominated by the missing terrain (the reference shows sky there) and
+  missing shadows; `pre_post_hdr` also has our water. G-buffer and light-accumulation passes
+  have no rsf-game equivalent yet (gap), but the reference exports them.
+- Foliage: with Unity's documented `_BaseColor` upload, vanilla's own lighting (indirect SH +
+  probe and the translucency term included) leaves ground plants at ~1/2 of our calibrated
+  brightness while standard surfaces match; transmission adds little (direct/albedo 0.27
+  foliage vs 0.32 standard). With the raw upload (`--raw-color _BaseColor`, = production's 3.3x)
+  they come out 1.3x brighter than ours relative to standard surfaces. The calibrated multiplier
+  is therefore not standing in for missing transmission or indirect light: the shortfall is the
+  albedo upload itself (or an unmodelled runtime input), and the truth lies near the raw upload.
+- Seen in the frames: backlit rock faces are much darker in the reference than ours (hill_slope
+  foreground); the reference's rocks are darker and more contrasted in general.
+
+Remaining: terrain (C#-set `Terrain_*`/`Splat*` globals, map textures), shadows (RRP cascades +
+NGSS), water/transparent and forward passes, local lights, post (auto exposure, grading,
+Hable curve) for a `post_output` reference, GGX-convolved probe instead of box mips, the
+foliage instancing variant, and our own G-buffer/light-accumulation dumps to fill the gaps.
 
 ## Captured draws
 

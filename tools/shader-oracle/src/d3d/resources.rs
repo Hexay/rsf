@@ -3,6 +3,7 @@
 
 use crate::assets::Res;
 use crate::scene::{Image, ImageKind, Target};
+use rsf_assets::typed::TextureSettings;
 use rsf_assets::upload::GpuFormat;
 use windows::Win32::Graphics::Direct3D::{
     D3D11_SRV_DIMENSION_TEXTURE2D, D3D11_SRV_DIMENSION_TEXTURE2DARRAY,
@@ -64,10 +65,11 @@ pub fn constant_buffer(d: &ID3D11Device, bytes: &[u8]) -> Res<ID3D11Buffer> {
 
 pub fn texture_view(d: &ID3D11Device, img: &Image) -> Res<ID3D11ShaderResourceView> {
     let format = dxgi_format(img.format, img.srgb);
+    let mips = img.mips.max(1);
     let desc = D3D11_TEXTURE2D_DESC {
         Width: img.width,
         Height: img.height,
-        MipLevels: 1,
+        MipLevels: mips,
         ArraySize: img.layers,
         Format: format,
         SampleDesc: DXGI_SAMPLE_DESC {
@@ -83,15 +85,23 @@ pub fn texture_view(d: &ID3D11Device, img: &Image) -> Res<ID3D11ShaderResourceVi
         },
         ..Default::default()
     };
-    let init: Vec<D3D11_SUBRESOURCE_DATA> = (0..img.layers as usize)
-        .map(|l| D3D11_SUBRESOURCE_DATA {
-            pSysMem: img.data[l * img.layer_bytes()..].as_ptr() as *const _,
-            SysMemPitch: img.row_pitch(),
-            SysMemSlicePitch: img.layer_bytes() as u32,
-        })
-        .collect();
-    if img.data.len() < img.layer_bytes() * img.layers as usize {
+    let chain = img.chain_bytes();
+    if img.data.len() < chain * img.layers as usize {
         return Err(format!("{}: short image data", img.name).into());
+    }
+    // Subresource order is layer-major, mips within a layer: the same order as `data`.
+    let mut init = Vec::new();
+    for l in 0..img.layers as usize {
+        let mut at = l * chain;
+        for m in 0..mips {
+            let (_, _, pitch, rows) = img.level(m);
+            init.push(D3D11_SUBRESOURCE_DATA {
+                pSysMem: img.data[at..].as_ptr() as *const _,
+                SysMemPitch: pitch,
+                SysMemSlicePitch: pitch * rows,
+            });
+            at += (pitch * rows) as usize;
+        }
     }
     let mut srv_desc = D3D11_SHADER_RESOURCE_VIEW_DESC {
         Format: format,
@@ -102,21 +112,21 @@ pub fn texture_view(d: &ID3D11Device, img: &Image) -> Res<ID3D11ShaderResourceVi
             srv_desc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
             srv_desc.Anonymous.Texture2D = D3D11_TEX2D_SRV {
                 MostDetailedMip: 0,
-                MipLevels: 1,
+                MipLevels: mips,
             };
         }
         ImageKind::Cube => {
             srv_desc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURECUBE;
             srv_desc.Anonymous.TextureCube = D3D11_TEXCUBE_SRV {
                 MostDetailedMip: 0,
-                MipLevels: 1,
+                MipLevels: mips,
             };
         }
         ImageKind::Array => {
             srv_desc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2DARRAY;
             srv_desc.Anonymous.Texture2DArray = D3D11_TEX2D_ARRAY_SRV {
                 MostDetailedMip: 0,
-                MipLevels: 1,
+                MipLevels: mips,
                 FirstArraySlice: 0,
                 ArraySize: img.layers,
             };
@@ -150,6 +160,38 @@ pub fn sampler(d: &ID3D11Device) -> Res<ID3D11SamplerState> {
     // SAFETY: plain create call.
     unsafe { d.CreateSamplerState(&desc, Some(&mut s))? };
     Ok(s.ok_or("sampler")?)
+}
+
+/// A texture's own sampler (Unity `GLTextureSettings`): filter, anisotropy, wrap per axis.
+pub fn texture_sampler(d: &ID3D11Device, s: &TextureSettings) -> Res<ID3D11SamplerState> {
+    let wrap = |w: i32| match w {
+        1 => D3D11_TEXTURE_ADDRESS_CLAMP,
+        2 => D3D11_TEXTURE_ADDRESS_MIRROR,
+        3 => D3D11_TEXTURE_ADDRESS_MIRROR_ONCE,
+        _ => D3D11_TEXTURE_ADDRESS_WRAP,
+    };
+    let filter = match (s.filter_mode, s.aniso) {
+        (0, _) => D3D11_FILTER_MIN_MAG_MIP_POINT,
+        (_, a) if a > 1 => D3D11_FILTER_ANISOTROPIC,
+        (1, _) => D3D11_FILTER_MIN_MAG_LINEAR_MIP_POINT,
+        _ => D3D11_FILTER_MIN_MAG_MIP_LINEAR,
+    };
+    let desc = D3D11_SAMPLER_DESC {
+        Filter: filter,
+        AddressU: wrap(s.wrap_u),
+        AddressV: wrap(s.wrap_v),
+        AddressW: wrap(s.wrap_w),
+        MipLODBias: s.mip_bias,
+        MaxAnisotropy: s.aniso.clamp(1, 16) as u32,
+        ComparisonFunc: D3D11_COMPARISON_NEVER,
+        MinLOD: 0.0,
+        MaxLOD: f32::MAX,
+        ..Default::default()
+    };
+    let mut out = None;
+    // SAFETY: plain create call.
+    unsafe { d.CreateSamplerState(&desc, Some(&mut out))? };
+    Ok(out.ok_or("sampler")?)
 }
 
 pub fn readback(

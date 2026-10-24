@@ -2,7 +2,7 @@
 //! is idle, streaming settled and the settle time passed, save the frame (and the pass dump),
 //! hold the scene for the run's `hold_ms` when writing signals, go on; exit after the last.
 
-use super::passdump::{FrameInputs, PassDump, write_inputs};
+use super::passdump::{FrameInputs, PassDump, SceneDraws, write_inputs};
 use super::ready::Readiness;
 use super::shot::Grab;
 use super::signals::OfflineSignals;
@@ -65,6 +65,7 @@ fn run_offline_scenes(
     readiness: Readiness,
     dump: Option<Res<PassDump>>,
     inputs: FrameInputs,
+    draws: SceneDraws,
     mut camera: Query<&mut Transform, With<Camera3d>>,
     mut exit: MessageWriter<AppExit>,
 ) {
@@ -130,6 +131,7 @@ fn run_offline_scenes(
     if let Some(d) = &dump {
         let dir = f.pass_dir(&scene.name);
         write_inputs(&dir, &inputs, &clock);
+        draws.write(&dir);
         d.request(dir);
     }
     signals.emit(Event::Capture, &scene.name, f.run.hold_ms);

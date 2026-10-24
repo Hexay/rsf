@@ -2,10 +2,12 @@
 //! `fidelity passes` compares (docs/client/FIDELITY.md § Per-pass diff), as float EXR in
 //! `<shot-dir>/passes/<scene>/`: `hdr_prepost.exr` (the HDR scene colour before our post chain =
 //! vanilla's colour attachment before Post FX), `depth.exr` (device depth, reversed-Z, in RGB),
-//! plus `inputs.json` (the lighting/sky inputs we fed that frame, under vanilla's global names).
+//! plus `inputs.json` (the lighting/sky inputs we fed that frame, under vanilla's global names)
+//! and `drawlist.json` (camera and draws with their install sources, `drawlist`).
 //! The final frame is the scene PNG itself. Targets without an equivalent (G-buffer, light
 //! accumulation) come with the deferred-lighting port: give it a `Target` here.
 
+mod drawlist;
 mod inputs;
 mod render;
 
@@ -19,6 +21,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
+pub use drawlist::SceneDraws;
 pub use inputs::{FrameInputs, write_inputs};
 
 /// A target the render world reads back.

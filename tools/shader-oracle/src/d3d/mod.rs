@@ -3,5 +3,8 @@
 pub mod device;
 pub mod draw;
 pub mod fxc;
+pub mod pipeline;
 pub mod rdoc;
+pub mod readback;
 pub mod resources;
+pub mod scene;

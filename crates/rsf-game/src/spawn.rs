@@ -6,11 +6,12 @@
 use crate::load::LoaderLink;
 use crate::load::receive::PrefabDefs;
 use crate::lod::spawn_lod_components;
-use crate::prefab::{Draw, PrefabDef, Shadows};
+use crate::prefab::{Draw, DrawSource, PrefabDef, Shadows};
 use bevy::camera::visibility::RenderLayers;
 use bevy::light::NotShadowCaster;
 use bevy::prelude::*;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 /// Render layer of `ShadowsOnly` draws: the sun sees it, cameras don't.
 pub const SHADOW_ONLY_LAYER: usize = 1;
@@ -52,6 +53,10 @@ pub enum RootPose {
 /// A spawned (or failed) prefab instance root.
 #[derive(Component)]
 pub struct PrefabInstance;
+
+/// The install mesh and material a draw entity renders.
+#[derive(Component, Clone)]
+pub struct DrawOrigin(pub Arc<DrawSource>);
 
 #[derive(Resource, Default)]
 pub struct Tints(HashMap<u64, Handle<StandardMaterial>>);
@@ -155,7 +160,12 @@ fn spawn_draw(
     } else {
         Visibility::Inherited
     };
-    let mut e = c.spawn((Mesh3d(d.mesh.clone()), visibility, ChildOf(parent)));
+    let mut e = c.spawn((
+        Mesh3d(d.mesh.clone()),
+        visibility,
+        ChildOf(parent),
+        DrawOrigin(d.source.clone()),
+    ));
     match &d.material {
         Some(m) if !opts.placeholder => e.insert(MeshMaterial3d(m.clone())),
         _ => e.insert(MeshMaterial3d(tint(d.tint_key))),

@@ -30,6 +30,8 @@ use std::sync::Arc;
 pub struct GrassDraw {
     pub mesh: AssetId<Mesh>,
     pub material: u32,
+    /// Index into `GrassSet`'s placements.
+    pub placement: u32,
     pub instances: Arc<[GrassInstance]>,
     /// Bevy-space chunk centre, for sorting.
     pub center: Vec3,

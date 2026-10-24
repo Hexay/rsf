@@ -31,7 +31,7 @@ pub struct Job<'a> {
 }
 
 /// `(semantic, index)` of the VS inputs that come from vertex buffers.
-fn vs_inputs(vs: &[u8]) -> Res<Vec<(String, u32)>> {
+pub(super) fn vs_inputs(vs: &[u8]) -> Res<Vec<(String, u32)>> {
     let isgn = dxbc::chunks(vs)?
         .into_iter()
         .find(|(t, _)| t == b"ISGN")
@@ -44,7 +44,7 @@ fn vs_inputs(vs: &[u8]) -> Res<Vec<(String, u32)>> {
         .collect())
 }
 
-fn element(semantic: &str, index: u32) -> Res<(u32, DXGI_FORMAT)> {
+pub(super) fn element(semantic: &str, index: u32) -> Res<(u32, DXGI_FORMAT)> {
     Ok(match (semantic, index) {
         ("POSITION", 0) => (Vertex::POS, DXGI_FORMAT_R32G32B32_FLOAT),
         ("NORMAL", 0) => (Vertex::NORMAL, DXGI_FORMAT_R32G32B32_FLOAT),
@@ -55,9 +55,9 @@ fn element(semantic: &str, index: u32) -> Res<(u32, DXGI_FORMAT)> {
     })
 }
 
-pub fn run(dx: &Dx, job: &Job<'_>) -> Res<Vec<Option<Target>>> {
-    let (d, c) = (&dx.device, &dx.ctx);
-    let inputs = vs_inputs(job.vs)?;
+/// The input layout feeding `vs` from `Vertex` buffers; None when it reads no vertex inputs.
+pub(super) fn input_layout(d: &ID3D11Device, vs: &[u8]) -> Res<Option<ID3D11InputLayout>> {
+    let inputs = vs_inputs(vs)?;
     let names: Vec<std::ffi::CString> = inputs
         .iter()
         .map(|(s, _)| std::ffi::CString::new(s.as_str()))
@@ -75,16 +75,24 @@ pub fn run(dx: &Dx, job: &Job<'_>) -> Res<Vec<Option<Target>>> {
             InstanceDataStepRate: 0,
         });
     }
+    if elems.is_empty() {
+        return Ok(None);
+    }
+    let mut layout = None;
+    // SAFETY: `elems` and the names they point at outlive the call.
+    unsafe { d.CreateInputLayout(&elems, vs, Some(&mut layout))? };
+    Ok(layout)
+}
+
+pub fn run(dx: &Dx, job: &Job<'_>) -> Res<Vec<Option<Target>>> {
+    let (d, c) = (&dx.device, &dx.ctx);
+    let layout = input_layout(d, job.vs)?;
     // SAFETY: COM calls on a live device; every descriptor and slice outlives its call.
     unsafe {
         let mut vs = None;
         d.CreateVertexShader(job.vs, None, Some(&mut vs))?;
         let mut ps = None;
         d.CreatePixelShader(job.ps, None, Some(&mut ps))?;
-        let mut layout = None;
-        if !elems.is_empty() {
-            d.CreateInputLayout(&elems, job.vs, Some(&mut layout))?;
-        }
         let vb = super::resources::buffer(
             d,
             bytemuck::cast_slice(job.vertices),

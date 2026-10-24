@@ -47,10 +47,13 @@ impl FrameInputs<'_, '_> {
             if let Projection::Perspective(p) = proj {
                 // Bevy: reversed-Z with an infinite far plane, depth = near / view distance.
                 m.insert("rsf.near", s(p.near));
-                // Our sky is a dome mesh that writes depth; anything this far is sky.
+                // Our sky is a dome mesh that writes depth. Depth holds view-axis distance, so
+                // the sphere comes closest at the frame corners: anything beyond that is sky.
+                let corner = (p.fov * 0.5).tan() * (1.0 + p.aspect_ratio * p.aspect_ratio).sqrt();
+                let radius = p.far * crate::sky::dome::DOME_FAR_FRACTION;
                 m.insert(
                     "rsf.sky_m",
-                    s(p.far * crate::sky::dome::DOME_FAR_FRACTION * 0.99),
+                    s(radius / (1.0 + corner * corner).sqrt() * 0.99),
                 );
             }
         }
@@ -91,15 +94,32 @@ impl FrameInputs<'_, '_> {
         m.insert("TOD_kBetaMie", v3(sc.k.beta_mie, 0.0));
         m.insert("TOD_kSun", sc.k.k_sun);
         m.insert("TOD_k4PI", sc.k.k_4pi);
+        m.insert("TOD_kRadius", crate::sky::scatter::RADIUS);
+        m.insert("TOD_kScale", crate::sky::scatter::SCALE);
+        m.insert("TOD_LocalSunDirection", v3(sc.sun, 0.0));
+        m.insert("TOD_LocalMoonDirection", v3(sc.moon, 0.0));
+        m.insert("TOD_MoonHaloColor", v3(sc.moon_halo, 1.0));
         m
     }
 }
 
+/// Face size of `sky_cube.exr`: Unity's 128 px reflection probe.
+const SKY_CUBE_FACE: u32 = 128;
+
+/// `inputs.json`, plus `sky_cube.exr`: our sky reflection cubemap in Unity axes, D3D face order,
+/// faces stacked top to bottom (the reference renderer's `global_SkyReflection`).
 pub fn write_inputs(dir: &Path, inputs: &FrameInputs, clock: &SunClock) {
     let path = dir.join("inputs.json");
     let json = serde_json::to_string_pretty(&inputs.values(clock)).unwrap_or_default();
     let res = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&path, json));
     if let Err(e) = res {
+        warn!("fidelity: {}: {e}", path.display());
+    }
+    let Some(now) = &inputs.sky else { return };
+    let texels = crate::sky::envmap::unity_texels(&now.frame, SKY_CUBE_FACE);
+    let px: Vec<[f32; 4]> = texels.as_chunks::<4>().0.to_vec();
+    let path = dir.join("sky_cube.exr");
+    if let Err(e) = fidelity::exr::write_rgba(&path, SKY_CUBE_FACE, SKY_CUBE_FACE * 6, &px) {
         warn!("fidelity: {}: {e}", path.display());
     }
 }

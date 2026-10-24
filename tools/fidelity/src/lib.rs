@@ -5,6 +5,7 @@
 pub mod angles;
 pub mod clientcfg;
 pub mod clock;
+pub mod drawlist;
 pub mod exr;
 pub mod gbuffer;
 pub mod meta;

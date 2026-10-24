@@ -3,7 +3,7 @@
 //! is idle (or the hold window is nearly over), on `done` we exit. The sun follows the server's
 //! EnvSync clock, or the signalled scene's time when the server sends none.
 
-use super::passdump::{FrameInputs, PassDump, write_inputs};
+use super::passdump::{FrameInputs, PassDump, SceneDraws, write_inputs};
 use super::ready::Readiness;
 use super::shot::Grab;
 use super::sun::SunClock;
@@ -75,6 +75,7 @@ fn capture_on_signal(
     readiness: Readiness,
     dump: Option<Res<PassDump>>,
     inputs: FrameInputs,
+    draws: SceneDraws,
     mut exit: MessageWriter<AppExit>,
 ) {
     let t = time.elapsed_secs();
@@ -139,6 +140,7 @@ fn capture_on_signal(
     if let Some(d) = &dump {
         let dir = f.pass_dir(&scene);
         write_inputs(&dir, &inputs, &clock);
+        draws.write(&dir);
         d.request(dir);
     }
     let path = f.out.join(format!("{scene}.png"));

@@ -13,7 +13,9 @@ use crate::material::gpu::RustMaterial;
 use bevy::asset::Handle;
 use bevy::mesh::Mesh;
 use bevy::prelude::{Transform, Vec3};
+use fidelity::drawlist::AssetKey;
 use rsf_assets::lod::DistanceMode;
+use std::sync::Arc;
 
 /// Unity `ShadowCastingMode`, reduced to what a draw needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,8 +37,17 @@ impl Shadows {
     }
 }
 
+/// Where a draw comes from in the install (`--dump-passes` draw list).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DrawSource {
+    pub mesh: AssetKey,
+    pub submesh: u32,
+    pub material: Option<AssetKey>,
+}
+
 /// One submesh with its material.
 pub struct Draw {
+    pub source: Arc<DrawSource>,
     pub mesh: Handle<Mesh>,
     /// None when the slot's material didn't map; drawn with a placeholder tint then.
     pub material: Option<Handle<RustMaterial>>,

@@ -127,6 +127,7 @@ pub fn stream_grass_chunks(
                 .spawn(GrassDraw {
                     mesh: set.lods[i][lod].id(),
                     material: set.material[i],
+                    placement: i as u32,
                     instances: Arc::from(list),
                     center,
                     visible: true,

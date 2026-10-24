@@ -6,6 +6,7 @@
 use super::rules::{Filter, Rule};
 use crate::assets::AssetDb;
 use crate::material::{base_color_multiplier, srgb_to_linear};
+use fidelity::drawlist::AssetKey;
 use rsf_assets::object::{AssetRef, Value};
 use rsf_assets::serialized::CLASS_MONOBEHAVIOUR;
 use rsf_assets::typed::Material;
@@ -21,6 +22,14 @@ pub struct PlacementDef {
     pub material: usize,
     /// mesh0..2 (LOD by distance); a missing one repeats the previous.
     pub meshes: [Located<'static>; 3],
+    pub keys: GrassKeys,
+}
+
+/// Install identity of a placement's material and LOD meshes (`--dump-passes` draw list).
+#[derive(Debug, Clone)]
+pub struct GrassKeys {
+    pub material: AssetKey,
+    pub meshes: [AssetKey; 3],
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -230,6 +239,15 @@ pub fn read_placements(db: AssetDb) -> (Vec<PlacementDef>, Vec<MaterialDef>, Vec
             continue;
         };
         let m1 = meshes[1].unwrap_or(m0);
+        let lods = [m0, m1, meshes[2].unwrap_or(m1)];
+        let akey = |at: Located<'_>| AssetKey {
+            cab: res.name(at.section).to_string(),
+            path_id: at.object.path_id,
+        };
+        let keys = GrassKeys {
+            material: akey(mat),
+            meshes: lods.map(akey),
+        };
         let key = (mat.section, mat.object.path_id);
         let material = match material_at.iter().position(|k| *k == key) {
             Some(i) => i,
@@ -249,7 +267,8 @@ pub fn read_placements(db: AssetDb) -> (Vec<PlacementDef>, Vec<MaterialDef>, Vec
             name,
             rule,
             material,
-            meshes: [m0, m1, meshes[2].unwrap_or(m1)],
+            meshes: lods,
+            keys,
         });
     }
     (placements, materials, warnings)

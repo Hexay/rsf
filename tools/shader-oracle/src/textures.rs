@@ -1,4 +1,5 @@
-//! Material textures as scene images (top mip of each layer), through rsf-assets' upload path:
+//! Material textures as scene images (top mip of each layer; whole chains for `reference`
+//! scenes), through rsf-assets' upload path:
 //! the reference side gets Unity's bytes as stored (`Role::Color`, BC native, normal maps still
 //! DXT5nm/BC5), our side whatever role rsf-game's mapping asked for. Plus Unity's built-in
 //! default textures for unbound slots.
@@ -10,10 +11,10 @@ use rsf_assets::typed::{TexEnv, Texture2D};
 use rsf_assets::upload::{self, GpuTexture, Kind, Role};
 use rsf_assets::{Resolver, SectionId};
 
-pub fn from_gpu(t: GpuTexture) -> Image {
-    let chain = t.format.chain_bytes(t.width, t.height, t.mips);
-    let mut img = Image {
-        name: t.name,
+/// The image header of `t` (no pixel data, one mip).
+fn header(t: &GpuTexture) -> Image {
+    Image {
+        name: t.name.clone(),
         kind: match t.kind {
             Kind::D2 => ImageKind::D2,
             Kind::Cube => ImageKind::Cube,
@@ -22,10 +23,17 @@ pub fn from_gpu(t: GpuTexture) -> Image {
         width: t.width,
         height: t.height,
         layers: t.layers,
+        mips: 1,
         format: t.format,
         srgb: t.srgb,
         data: Vec::new(),
-    };
+        settings: None,
+    }
+}
+
+pub fn from_gpu(t: GpuTexture) -> Image {
+    let chain = t.format.chain_bytes(t.width, t.height, t.mips);
+    let mut img = header(&t);
     let top = img.layer_bytes();
     for l in 0..t.layers as usize {
         img.data
@@ -34,8 +42,7 @@ pub fn from_gpu(t: GpuTexture) -> Image {
     img
 }
 
-/// A material's texture slot as an image (Texture2D only).
-pub fn load(res: &Resolver<'_>, from: SectionId, env: &TexEnv, role: Role) -> Res<Image> {
+fn gpu(res: &Resolver<'_>, from: SectionId, env: &TexEnv, role: Role) -> Res<GpuTexture> {
     let at = res
         .resolve(from, env.texture)?
         .ok_or("texture reference unresolved")?;
@@ -43,11 +50,26 @@ pub fn load(res: &Resolver<'_>, from: SectionId, env: &TexEnv, role: Role) -> Re
         return Err(format!("texture class {} not supported", at.object.class_id).into());
     }
     let t: Texture2D<'_> = res.typed(at)?;
-    Ok(from_gpu(upload::texture2d(
-        &t,
-        res.bundle(at.section),
-        role,
-    )?))
+    Ok(upload::texture2d(&t, res.bundle(at.section), role)?)
+}
+
+/// A material's texture slot as an image (Texture2D only), top mip.
+pub fn load(res: &Resolver<'_>, from: SectionId, env: &TexEnv, role: Role) -> Res<Image> {
+    Ok(from_gpu(gpu(res, from, env, role)?))
+}
+
+/// A material's texture slot with its whole mip chain and sampler settings (scene renders).
+pub fn load_chain(res: &Resolver<'_>, from: SectionId, env: &TexEnv) -> Res<Image> {
+    Ok(from_gpu_chain(gpu(res, from, env, Role::Color)?))
+}
+
+/// `t` with every mip and its sampler settings.
+pub fn from_gpu_chain(t: GpuTexture) -> Image {
+    let mut img = header(&t);
+    img.mips = t.mips;
+    img.settings = Some(t.settings);
+    img.data = t.data;
+    img
 }
 
 /// Unity's built-in default texture `name` (`white`, `black`, `gray`/`grey`, `bump`, `red`,

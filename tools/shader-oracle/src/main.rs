@@ -11,6 +11,8 @@
 //! shader-oracle replay --draw <rdc-export>/draws/<eid> [--material <name>] [--shader <substr>]
 //!                      [--ours-inputs <shot-dir>/passes/<scene>/inputs.json] [--warp] [--out DIR]
 //! shader-oracle scan --export <rdc-export> [--shader <substr>] [--field _A,_B] [--reg ps:cb0:299]
+//! shader-oracle reference --passes <shot-dir>/passes/<scene> [--out DIR] [--near 0.2] [--far 1500]
+//!                         [--sun-scale K] [--raw-color _BaseColor] [--warp]
 
 #[cfg(not(windows))]
 compile_error!("shader-oracle runs the client's D3D11 bytecode and needs Windows");
@@ -25,6 +27,7 @@ mod layouts;
 mod material;
 mod ours;
 mod reference;
+mod refscene;
 mod report;
 mod run;
 mod scene;
@@ -79,6 +82,24 @@ fn run() -> assets::Res<bool> {
             out: &dir,
         };
         return capture::cli(assets::open, &a);
+    }
+    if cmd == "reference" {
+        let passes = PathBuf::from(flag(&args, "--passes").ok_or("reference needs --passes <dir>")?);
+        values::set_raw_colors(
+            flag(&args, "--raw-color")
+                .map(|k| k.split(',').filter(|s| !s.is_empty()).map(str::to_string).collect())
+                .unwrap_or_default(),
+        );
+        let num = |name: &str, d: f32| flag(&args, name).and_then(|v| v.parse().ok()).unwrap_or(d);
+        let dir = out(passes.join("reference"));
+        return refscene::cli(&refscene::Args {
+            passes: &passes,
+            out: &dir,
+            warp,
+            near: num("--near", 0.2),
+            far: num("--far", 1500.0),
+            sun_scale: num("--sun-scale", 1.0),
+        });
     }
     if cmd == "scan" {
         let export = PathBuf::from(flag(&args, "--export").ok_or("scan needs --export <dir>")?);

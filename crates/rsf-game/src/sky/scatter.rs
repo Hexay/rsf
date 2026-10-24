@@ -8,8 +8,8 @@ use rsf_assets::sky::tod::Atmosphere;
 type V3 = [f32; 3];
 
 /// Inner/outer radius terms and scale terms (TOD_Sky.UpdateScattering's kRadius/kScale).
-const RADIUS: [f32; 4] = [1.0, 1.0, 1.025, 1.050625];
-const SCALE: [f32; 4] = [40.00004, 0.25, 160.00015, 0.0001];
+pub const RADIUS: [f32; 4] = [1.0, 1.0, 1.025, 1.050625];
+pub const SCALE: [f32; 4] = [40.00004, 0.25, 160.00015, 0.0001];
 /// 1 / wavelength^4 for 680/550/440 nm, as TOD hard-codes them.
 const INV_WAVELENGTH4: V3 = [5.270_164_5, 9.473_284, 19.643_803];
 

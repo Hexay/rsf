@@ -4,6 +4,7 @@
 //! sits at world x = (i + 0.5) / W, z = 1 - (j + 0.5) / H.
 
 use bytemuck::{Pod, Zeroable};
+use rsf_assets::typed::TextureSettings;
 use rsf_assets::upload::GpuFormat;
 
 #[repr(C)]
@@ -79,7 +80,8 @@ pub enum ImageKind {
     Array,
 }
 
-/// One texture's top mip level for every layer (layer-major), as both sides upload it.
+/// One texture's mip chain (`mips` levels, 1 = top only) for every layer (layer-major), as both
+/// sides upload it.
 #[derive(Debug, Clone)]
 pub struct Image {
     pub name: String,
@@ -87,9 +89,12 @@ pub struct Image {
     pub width: u32,
     pub height: u32,
     pub layers: u32,
+    pub mips: u32,
     pub format: GpuFormat,
     pub srgb: bool,
     pub data: Vec<u8>,
+    /// The texture's own sampler settings (scene renders); None = the oracle's point sampler.
+    pub settings: Option<TextureSettings>,
 }
 
 impl Image {
@@ -100,10 +105,31 @@ impl Image {
             width: 1,
             height: 1,
             layers: 1,
+            mips: 1,
             format: GpuFormat::Rgba8,
             srgb,
             data: rgba.to_vec(),
+            settings: None,
         }
+    }
+
+    /// `(width, height, row pitch, rows)` of mip `m`.
+    pub fn level(&self, m: u32) -> (u32, u32, u32, u32) {
+        let (w, h) = ((self.width >> m).max(1), (self.height >> m).max(1));
+        match self.format.block_bytes() {
+            Some(b) => (w, h, w.div_ceil(4) * b as u32, h.div_ceil(4)),
+            None => (w, h, w * self.format.texel_bytes() as u32, h),
+        }
+    }
+
+    /// Bytes of one layer's whole chain.
+    pub fn chain_bytes(&self) -> usize {
+        (0..self.mips)
+            .map(|m| {
+                let (_, _, pitch, rows) = self.level(m);
+                (pitch * rows) as usize
+            })
+            .sum()
     }
 
     /// Bytes of one row of blocks (block formats) or texels.

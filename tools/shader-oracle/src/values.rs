@@ -20,7 +20,9 @@ pub fn set_raw_colors(names: Vec<String>) {
 }
 
 fn is_raw_color(name: &str) -> bool {
-    RAW_COLORS.get().is_some_and(|l| l.iter().any(|n| n == name))
+    RAW_COLORS
+        .get()
+        .is_some_and(|l| l.iter().any(|n| n == name))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,7 +52,7 @@ fn v(x: f32, y: f32, z: f32, w: f32) -> Vec<[f32; 4]> {
 }
 
 /// Columns of a row-major matrix (HLSL column-major registers).
-fn mat(m: [[f32; 4]; 4]) -> Vec<[f32; 4]> {
+pub fn mat(m: [[f32; 4]; 4]) -> Vec<[f32; 4]> {
     (0..4)
         .map(|c| [m[0][c], m[1][c], m[2][c], m[3][c]])
         .collect()
@@ -138,7 +140,7 @@ fn texture_derived(
     name.strip_suffix("_HDR").map(|_| v(1.0, 1.0, 0.0, 0.0))
 }
 
-fn put(buf: &mut [u8], f: &Field, values: &[[f32; 4]]) {
+pub fn put(buf: &mut [u8], f: &Field, values: &[[f32; 4]]) {
     let regs = if f.rows > 1 { f.cols.max(f.rows) } else { 1 } * f.array.max(1);
     for (r, val) in values.iter().take(regs as usize).enumerate() {
         let at = (f.offset + 16 * r as u32) as usize;
@@ -161,13 +163,27 @@ fn put(buf: &mut [u8], f: &Field, values: &[[f32; 4]]) {
     }
 }
 
-/// The bytes of `cb` and where each field's value came from.
+/// Global values by name (`None` = zero).
+pub type Globals<'a> = &'a dyn Fn(&str) -> Option<Vec<[f32; 4]>>;
+
+/// The bytes of `cb` and where each field's value came from (the fixed globals).
 pub fn fill(
     cb: &CBuffer,
     m: &Material<'_>,
     sh: &Shader,
     size: &dyn Fn(&str) -> Option<(u32, u32)>,
     target: (u32, u32),
+) -> (Vec<u8>, Vec<Record>) {
+    fill_scene(cb, m, sh, size, &|n| global(n, target.0, target.1))
+}
+
+/// [`fill`] with the caller's globals in place of the fixed ones (`reference` scenes).
+pub fn fill_scene(
+    cb: &CBuffer,
+    m: &Material<'_>,
+    sh: &Shader,
+    size: &dyn Fn(&str) -> Option<(u32, u32)>,
+    globals: Globals<'_>,
 ) -> (Vec<u8>, Vec<Record>) {
     let mut buf = vec![0u8; cb.size.max(16) as usize];
     let mut rec = Vec::new();
@@ -176,7 +192,7 @@ pub fn fill(
             (s, v)
         } else if let Some(v) = texture_derived(m, &f.name, size) {
             (Source::Texture, v)
-        } else if let Some(v) = global(&f.name, target.0, target.1) {
+        } else if let Some(v) = globals(&f.name) {
             (Source::Global, v)
         } else {
             (Source::Zero, v(0.0, 0.0, 0.0, 0.0))
@@ -185,4 +201,15 @@ pub fn fill(
         rec.push((f.name.clone(), src, vals[0]));
     }
     (buf, rec)
+}
+
+/// The bytes of a pass shader's `cb` (no material): every field from `globals`, else zero.
+pub fn fill_globals(cb: &CBuffer, globals: Globals<'_>) -> Vec<u8> {
+    let mut buf = vec![0u8; cb.size.max(16) as usize];
+    for f in &cb.fields {
+        if let Some(v) = globals(&f.name) {
+            put(&mut buf, f, &v);
+        }
+    }
+    buf
 }

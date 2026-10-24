@@ -4,6 +4,7 @@
 //! `assets/shaders/rust_grass.wesl`). Data and rules: `docs/client/GRASS.md`.
 
 mod data;
+pub mod export;
 mod layers;
 mod load;
 mod place;
@@ -49,6 +50,7 @@ pub struct GrassSet {
     pub layers: Arc<layers::MapLayers>,
     pub lods: Vec<[Handle<Mesh>; 3]>,
     pub material: Vec<u32>,
+    pub keys: Vec<data::GrassKeys>,
 }
 
 /// Per material: x clip, y normal scale, z roughness/gloss, w specular/metallic; occlusion
@@ -138,9 +140,11 @@ fn receive_grass(
     let mesh_handles: Vec<Handle<Mesh>> = g.meshes.into_iter().map(|m| meshes.add(m)).collect();
     let mut rules = Vec::with_capacity(g.placements.len());
     let mut material = Vec::with_capacity(g.placements.len());
+    let mut keys = Vec::with_capacity(g.placements.len());
     for p in g.placements {
         rules.push(PlaceRule::new(p.rule, &g.materials[p.material].0, &g.splat_biomes));
         material.push(p.material as u32);
+        keys.push(p.keys);
     }
     materials.0 = g
         .materials
@@ -174,6 +178,7 @@ fn receive_grass(
             .map(|l| l.map(|i| mesh_handles[i].clone()))
             .collect(),
         material,
+        keys,
         rules: Arc::new(rules),
         layers: Arc::new(g.layers),
     });

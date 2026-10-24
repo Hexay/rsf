@@ -43,8 +43,10 @@ Never copy them into tracked files.
    x pi for Bevy's Lambert; indirect diffuse = TOD's flat AmbientColor x ambient intensity (TOD
    Ambient mode Color, as `GlobalAmbientLight`) **plus** the sky probe's most blurred mip (2x2 per
    face, as the environment map's diffuse map): Rust's deferred pixel shaders (Rust/Standard and
-   Core/Foliage DXBC, the `unity_SHA*` block) add `texCUBElod(probe, R or lerp(N, R), 5..6)` to the
-   SH before multiplying by albedo. Without that term shadowed and vertical surfaces (foliage,
+   Core/Foliage DXBC, the `ambient_SHA*` block) add `texCUBElod(probe, R or lerp(N, R), 5..6)` to the
+   SH before multiplying by albedo (RRP's main camera runs the same term in its
+   `DeferredIndirectLighting` pass instead: `docs/client/FIDELITY.md` § Vanilla reference renderer).
+   Without that term shadowed and vertical surfaces (foliage,
    walls) went near black. Reflections = the sky cubemap (no Mie/halo, as the Skybox material).
 7. Post (`rust_post.wgsl`, `lighting::grade`): auto exposure (histogram 50-95 %, -0.75..5 EV,
    compensation 1) measured by reading back our own frames and inverting the curve; post exposure

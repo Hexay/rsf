@@ -23,6 +23,11 @@ Build and run in the background with the oracle's own target dir:
 `scan --export <rdc-export> [--shader <substr>] [--field _BaseColor] [--reg ps:cb0:299]` identifies
 every dumped draw's shader and prints the named fields and raw registers, one line per draw.
 
+`reference --passes <shot-dir>/passes/<scene> [--out DIR] [--sun-scale K] [--raw-color _A]
+[--near 0.2 --far 1500] [--warp]` renders an rsf-game pass dump's scene with the client's shaders
+(below); output `<passes>/reference/` (default) is an `rdc export` look-alike for `fidelity
+passes`, plus `summary.json`.
+
 With `ORACLE_RDOC=1` under `renderdoccmd capture`, each reference draw is bracketed as a RenderDoc
 frame capture (`d3d/rdoc.rs`, in-application API).
 
@@ -71,6 +76,43 @@ plain octahedral normal).
 `// replace: old => new` lines substitute text; `// props: a, b` binds those material values
 (colours as the reference uploads them, `_ST`s) as `oracle_props[i]`. This is how a formula from the disassembly is
 proven before rsf-game adopts it.
+
+## Reference scenes (`reference`, `src/refscene/`)
+
+Input: rsf-game `--dump-passes` writes `drawlist.json` (camera, and per drawn prefab submesh or
+grass instance its install mesh/material and Unity object-to-world rows; `fidelity::drawlist`),
+`inputs.json` and `sky_cube.exr` (our sky reflection, Unity axes, D3D face order). Passes, in
+RRP's deferred order (`CameraRenderer`):
+
+1. **G-buffer**: each material's DEFERRED pass variant for its keywords (`refscene/program.rs`),
+   textures with full mip chains and their own sampler settings, constant buffers from
+   `values::fill_scene` (material, then scene globals: `refscene/globals.rs`), per-object
+   matrices patched per draw; meshes in Unity space. Targets in vanilla's formats (RT0/RT1 RGBA8
+   sRGB, RT2 RGB10A2, RT3 RGBA16F, D32 reversed Z). Transparent queues and forward-only shaders
+   are skipped and counted.
+2. **Indirect + directional lighting**: `Hidden/RustRenderPipeline/DeferredIndirectLighting`
+   (pass 0 into two scratch targets, pass 1 added to RT3) and `Hidden/RustRenderPipeline/
+   DeferredLighting` "Directional Lighting" (no shadow keywords; `_LightShadowData` 0 turns
+   shadows off), read from `RustClient_Data/resources.assets` (no type trees: decoded with a
+   bundle Shader's tree, `assets::loose_shaders`); RRP's LUTs `pfgd_ggx` and `EnvBrdfLut` from
+   the same file (`assets::loose_texture`). Sky reflection = `sky_cube.exr` box-filtered.
+3. **Sky**: `Hidden/Time of Day/Scattering` (TOD_OUTPUT_HDR, TOD_OUTPUT_LINEAR,
+   TOD_SCATTERING_SINGLE_PASS) blitted with `_HasVFog` 1 and a (0,0,0,1) sky fog texture; its
+   geometry branch needs the 3D fog volume, so only far-plane pixels take its output.
+
+Conventions: Unity's render-into-texture projection (Y flipped, `_ProjectionParams.x` = -1,
+counter-clockwise front faces, target row 0 = scene bottom): RRP's vertex-id fullscreen
+triangles map UV to texel rows only that way. Exports flip rows to top-first.
+
+Inputs, not maths: the sun is inputs.json's `_LightColor0` with `_LightColor.w` = 1; RRP's
+Lambert divides by pi where rsf-game's calibrated `SUN_SCALE` assumes Unity's built-in
+convention, so `--sun-scale 3.14159` reproduces our calibrated direct light (standard surfaces
+then agree within ~5 %). The run prints, per G-buffer class (foliage = RT2.w 1/3), our pre-post
+HDR over the reference's light accumulation on pixels whose eye depths agree within 3 %.
+
+Not rendered: terrain (`Rust/Standard Terrain` needs C#-set `Terrain_*`/`Splat*` globals and
+map textures), water and transparents, shadows, local lights, post (auto exposure, grading,
+tone curve).
 
 ## Fixed globals
 
