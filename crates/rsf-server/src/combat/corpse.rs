@@ -15,7 +15,7 @@ use crate::entity::bounds::center_point;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::invoke::{Invoke, schedule};
 use crate::entity::player::Player;
-use crate::entity::{NetIds, NetId, Networkable, held_parent};
+use crate::entity::{NetId, NetIds, Networkable, held_parent};
 use crate::item::ItemContainer;
 use crate::item::container::Accept;
 use crate::item::save::save_container;
@@ -38,7 +38,8 @@ pub struct PlayerCorpse {
 /// and volume; each item `MoveToContainer`'d (onto a stack, else the first free slot).
 fn take_container(world: &mut World, source: &ItemContainer) -> ItemContainer {
     let uid = world.resource_mut::<NetIds>().take().0;
-    let mut c = ItemContainer::server_initialize(uid, source.capacity, 0, source.volume, Accept::Any);
+    let mut c =
+        ItemContainer::server_initialize(uid, source.capacity, 0, source.volume, Accept::Any);
     for item in &source.items {
         let mut item = item.clone();
         held_parent::on_left_player(world, &mut item);

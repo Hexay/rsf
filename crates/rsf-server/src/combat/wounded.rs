@@ -62,7 +62,9 @@ pub fn is_immortal_to(world: &World, e: Entity, info: &HitInfo) -> bool {
 
 /// port: BasePlayer.CheckDeathCondition — `metabolism.ShouldDie` (health ≤ 0).
 pub fn check_death_condition(world: &mut World, e: Entity, info: &HitInfo) {
-    let dead = world.get::<Player>(e).is_none_or(|p| p.lifestate == life::DEAD);
+    let dead = world
+        .get::<Player>(e)
+        .is_none_or(|p| p.lifestate == life::DEAD);
     let health = world.get::<Player>(e).map_or(0.0, |p| p.health);
     if !dead && health <= 0.0 {
         die(world, e, Some(info));
@@ -72,7 +74,10 @@ pub fn check_death_condition(world: &mut World, e: Entity, info: &HitInfo) {
 /// port: BasePlayer.Die — the active item drops (`PlayerBelt.DropActive`), then
 /// `WoundInsteadOfDying`, else `BaseCombatEntity.Die` → `OnDied` (no sleeping bags yet).
 pub fn die(world: &mut World, e: Entity, info: Option<&HitInfo>) {
-    if world.get::<Player>(e).is_none_or(|p| p.lifestate == life::DEAD) {
+    if world
+        .get::<Player>(e)
+        .is_none_or(|p| p.lifestate == life::DEAD)
+    {
         return;
     }
     super::death::drop_active(world, e);
@@ -184,7 +189,9 @@ fn start_wounded_tick(world: &mut World, e: Entity, min: i32, max: i32) {
 /// timeLeft, woundedDuration)` to the player.
 fn send_wounded_information(world: &mut World, e: Entity) {
     let chance = recovery_chance(world, e);
-    let d = world.get::<CombatState>(e).map_or(0.0, |s| s.wounding.duration);
+    let d = world
+        .get::<CombatState>(e)
+        .map_or(0.0, |s| s.wounding.duration);
     let (Some(conn), Some(id)) = (
         world.get::<Player>(e).and_then(|p| p.owner),
         world.get::<Networkable>(e).map(|n| n.id),
@@ -194,7 +201,9 @@ fn send_wounded_information(world: &mut World, e: Entity) {
     let mut args = chance.to_le_bytes().to_vec();
     args.extend(d.to_le_bytes());
     args.extend(d.to_le_bytes());
-    let name = world.resource::<StringPool>().get("CLIENT_GetWoundedInformation");
+    let name = world
+        .resource::<StringPool>()
+        .get("CLIENT_GetWoundedInformation");
     rpc::client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, name, args);
 }
 
@@ -215,10 +224,15 @@ fn recovery_chance(world: &World, e: Entity) -> f32 {
 /// port: BasePlayer.WoundingTick — after `woundedDuration` the recovery roll, else death (no
 /// large-medkit save); otherwise again in a second.
 pub fn wounding_tick(world: &mut World, e: Entity) {
-    if world.get::<Player>(e).is_none_or(|p| p.lifestate == life::DEAD) {
+    if world
+        .get::<Player>(e)
+        .is_none_or(|p| p.lifestate == life::DEAD)
+    {
         return;
     }
-    let d = world.get::<CombatState>(e).map_or(0.0, |s| s.wounding.duration);
+    let d = world
+        .get::<CombatState>(e)
+        .map_or(0.0, |s| s.wounding.duration);
     if convars::WOUND_FOREVER || since_wounded(world, e) < d {
         let t = now(world) + 1.0;
         state(world, e).wounding.next_tick = Some(t);

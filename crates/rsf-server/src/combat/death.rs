@@ -57,7 +57,12 @@ fn short_prefab_name(world: &World, prefab: u32) -> String {
 
 /// port: BasePlayer.LifeStoryLogDeath — `deathInfo` from the death blow (attacker, its distance,
 /// the weapon's short prefab name, the bone), else the last attacker within 60 s.
-fn death_info(world: &World, e: Entity, blow: Option<DeathBlow>, last: usize) -> PlayerLifeStoryDeathInfo {
+fn death_info(
+    world: &World,
+    e: Entity,
+    blow: Option<DeathBlow>,
+    last: usize,
+) -> PlayerLifeStoryDeathInfo {
     let mut d = PlayerLifeStoryDeathInfo {
         last_damage_type: last as i32,
         ..Default::default()
@@ -145,7 +150,11 @@ fn strip(world: &mut World, e: Entity) {
     }
     inv.active_item = 0;
     for h in held {
-        if let Some(&he) = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(h)) {
+        if let Some(&he) = world
+            .resource::<crate::entity::NetIndex>()
+            .0
+            .get(&crate::entity::NetId(h))
+        {
             crate::entity::kill::kill(world, he);
         }
     }
@@ -177,7 +186,10 @@ fn categorize(world: &World, e: Entity) -> String {
 /// screen; `lifeStory` cleared. `secondsAlive` is now − born (LifeStoryUpdate adds every frame).
 fn life_story_end(world: &mut World, e: Entity, death: PlayerLifeStoryDeathInfo) {
     let t = now(world);
-    let Some(story) = world.get_mut::<Player>(e).and_then(|mut p| p.life_story.take()) else {
+    let Some(story) = world
+        .get_mut::<Player>(e)
+        .and_then(|mut p| p.life_story.take())
+    else {
         return;
     };
     let life = PlayerLifeStory {
@@ -202,5 +214,11 @@ fn send_death_information(world: &mut World, e: Entity) {
         return;
     };
     let name = world.resource::<StringPool>().get("OnDied");
-    rpc::client_rpc(&mut world.resource_mut::<crate::net::Outbox>(), conn, id, name, Vec::new());
+    rpc::client_rpc(
+        &mut world.resource_mut::<crate::net::Outbox>(),
+        conn,
+        id,
+        name,
+        Vec::new(),
+    );
 }

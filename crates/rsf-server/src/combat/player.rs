@@ -29,7 +29,9 @@ mod signal {
 
 /// port: PlayerEyes.BodyForward — `Quaternion.Euler(viewAngles) * forward` (never mounted).
 pub fn body_forward(world: &World, e: Entity) -> rsf_physics::Vec3 {
-    let v = world.get::<Player>(e).map_or(crate::math::Vec3::ZERO, |p| p.view_angles);
+    let v = world
+        .get::<Player>(e)
+        .map_or(crate::math::Vec3::ZERO, |p| p.view_angles);
     rsf_physics::math::unity::euler(v.x, v.y, v.z).rotate(rsf_physics::v3(0.0, 0.0, 1.0))
 }
 
@@ -60,7 +62,9 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     if info.damage_types.total() <= 0.0 {
         return;
     }
-    let wounded = world.get::<Player>(e).is_some_and(|p| p.has(super::wounded::WOUNDED));
+    let wounded = world
+        .get::<Player>(e)
+        .is_some_and(|p| p.has(super::wounded::WOUNDED));
     let d = &info.damage_types;
     if !d.has(damage::BLEEDING)
         && d.is_bleed_causing()
@@ -78,8 +82,12 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
 /// The flinch signals and the headshot effect (its `source` the attacker). No
 /// `LifeStoryShotHit` weapon stats yet.
 fn flinch(world: &mut World, e: Entity, info: &HitInfo) {
-    let bone = world.resource::<StringPool>().name(info.hit_bone).to_owned();
-    let rear = rsf_physics::vanilla::dot_managed(info.attack_normal(), body_forward(world, e)) > 0.4;
+    let bone = world
+        .resource::<StringPool>()
+        .name(info.hit_bone)
+        .to_owned();
+    let rear =
+        rsf_physics::vanilla::dot_managed(info.attack_normal(), body_forward(world, e)) > 0.4;
     let attacker_id = info
         .initiator
         .and_then(|a| world.get::<Player>(a))
@@ -95,7 +103,11 @@ fn flinch(world: &mut World, e: Entity, info: &HitInfo) {
             attacker_id,
             0,
         );
-        if rear { signal::FLINCH_REAR_HEAD } else { signal::FLINCH_HEAD }
+        if rear {
+            signal::FLINCH_REAR_HEAD
+        } else {
+            signal::FLINCH_HEAD
+        }
     } else if rear {
         signal::FLINCH_REAR_TORSO
     } else if bone == "spine" || bone == "spine2" {
@@ -159,7 +171,10 @@ pub fn scale_damage(world: &mut World, e: Entity, info: &mut HitInfo) {
             info.damage_types.scale_all(m);
         }
     }
-    if info.initiator.is_some_and(|i| world.get::<Player>(i).is_some()) {
+    if info
+        .initiator
+        .is_some_and(|i| world.get::<Player>(i).is_some())
+    {
         info.damage_types
             .scale(damage::BULLET, convars::PVP_BULLET_DAMAGE);
     }

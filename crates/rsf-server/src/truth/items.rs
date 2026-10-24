@@ -103,10 +103,15 @@ struct RawCondition {
 }
 
 fn kind(c: &serde_json::Map<String, serde_json::Value>) -> &str {
-    c.get("$type").and_then(serde_json::Value::as_str).unwrap_or_default()
+    c.get("$type")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or_default()
 }
 
-fn wear_ref(components: &[serde_json::Map<String, serde_json::Value>], key: &str) -> Option<String> {
+fn wear_ref(
+    components: &[serde_json::Map<String, serde_json::Value>],
+    key: &str,
+) -> Option<String> {
     let c = components.iter().find(|c| kind(c) == "ItemModWearable")?;
     let r = c.get(key)?.as_str().filter(|s| !s.is_empty())?;
     Some(super::fields::ref_name(r).to_owned())
@@ -128,7 +133,9 @@ impl ItemDefinitions {
             let mut held = None;
             let player_only_entity = r.components.iter().any(|c| {
                 kind(c) == "ItemModEntity"
-                    && c.get("playerOnlyEntity").and_then(serde_json::Value::as_bool) == Some(true)
+                    && c.get("playerOnlyEntity")
+                        .and_then(serde_json::Value::as_bool)
+                        == Some(true)
             });
             for c in r.components.iter().filter(|c| kind(c) == "ItemModEntity") {
                 let prefab = c.get("entityPrefab").and_then(serde_json::Value::as_str);

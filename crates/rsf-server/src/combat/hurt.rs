@@ -59,7 +59,12 @@ pub enum Outcome {
 /// The prefab's `BaseCombatEntity` fields.
 pub fn combat_fields(world: &World, e: Entity) -> Option<CombatFields> {
     let n = world.get::<Networkable>(e)?;
-    world.resource::<Prefabs>().get(n.prefab_id)?.fields.combat.clone()
+    world
+        .resource::<Prefabs>()
+        .get(n.prefab_id)?
+        .fields
+        .combat
+        .clone()
 }
 
 /// Whether `info.WeaponPrefab` is of `type_name` (the weapon entity's prefab chain).

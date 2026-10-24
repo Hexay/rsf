@@ -35,10 +35,10 @@ pub struct Metabolism {
 }
 
 fn metabolism(world: &mut World, e: Entity) -> Mut<'_, Metabolism> {
-    if world.get::<Metabolism>(e).is_none() {
-        world.entity_mut(e).insert(Metabolism::default());
-    }
-    world.get_mut::<Metabolism>(e).expect("just inserted")
+    let mut ent = world.entity_mut(e);
+    ent.insert_if_new(Metabolism::default());
+    ent.into_mut::<Metabolism>()
+        .unwrap_or_else(|| unreachable!("inserted if new"))
 }
 
 /// port: MetabolismAttribute.Add on `bleeding` (clamped to [min, max]).
@@ -113,8 +113,16 @@ pub fn send_changes(world: &mut World, e: Entity) {
     } else {
         ProtoMetabolism {
             changed_mask: mask,
-            bleeding: if mask & 0x100 != 0 { full.bleeding } else { 0.0 },
-            pending_health: if mask & 0x800 != 0 { full.pending_health } else { 0.0 },
+            bleeding: if mask & 0x100 != 0 {
+                full.bleeding
+            } else {
+                0.0
+            },
+            pending_health: if mask & 0x800 != 0 {
+                full.pending_health
+            } else {
+                0.0
+            },
             health: if mask & 0x1000 != 0 { health } else { 0.0 },
             ..Default::default()
         }
@@ -142,7 +150,11 @@ pub fn server_update(world: &mut World) {
         };
         m.since_tick += dt;
         let ran = m.since_tick > METABOLISM_TICK;
-        let delta = if ran { std::mem::take(&mut m.since_tick) } else { 0.0 };
+        let delta = if ran {
+            std::mem::take(&mut m.since_tick)
+        } else {
+            0.0
+        };
         let (bleeding, pending) = (m.bleeding, m.dirty || m.needs_full_snapshot);
         let (alive, connected) = world.get::<Player>(e).map_or((false, false), |p| {
             (p.lifestate == life::ALIVE, p.owner.is_some())

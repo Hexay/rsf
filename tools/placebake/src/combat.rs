@@ -92,7 +92,9 @@ pub fn assets(res: &Resolver<'_>) -> (Json, Json, Json) {
             } else if b.script.ends_with("DamageProperties") {
                 damage.extend(damage_properties(res, b.at));
             } else if let Ok(f) = behaviour::fields(res, b.at) {
-                armor.push(json!({ "name": name_of(&f), "area": f.get("area").and_then(Value::as_i64) }));
+                armor.push(
+                    json!({ "name": name_of(&f), "area": f.get("area").and_then(Value::as_i64) }),
+                );
             }
         }
     }
@@ -139,5 +141,7 @@ pub fn prefab(res: &Resolver<'_>, path: &str, id: u64, nodes: &[Node<'_>]) -> Op
     if directions.is_empty() && weakpoints.is_empty() {
         return None;
     }
-    Some(json!({ "path": path, "prefabID": id, "directions": directions, "weakpoints": weakpoints }))
+    Some(
+        json!({ "path": path, "prefabID": id, "directions": directions, "weakpoints": weakpoints }),
+    )
 }

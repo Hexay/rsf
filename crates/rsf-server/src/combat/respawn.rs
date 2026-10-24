@@ -18,7 +18,10 @@ const RESPAWN_DELAY: f32 = 5.0;
 /// port: ConVar.Global.respawn — an alive player gets a network update; a dead one respawns
 /// unless it did within 5 s ("You can't respawn again so quickly, wait a while").
 pub fn console_respawn(world: &mut World, player: Entity) {
-    let Some(dead) = world.get::<Player>(player).map(|p| p.lifestate == life::DEAD) else {
+    let Some(dead) = world
+        .get::<Player>(player)
+        .map(|p| p.lifestate == life::DEAD)
+    else {
         return;
     };
     if !dead {
@@ -26,7 +29,11 @@ pub fn console_respawn(world: &mut World, player: Entity) {
         return;
     }
     let now = world.resource::<SimTime>().seconds();
-    if now <= world.get::<CombatState>(player).map_or(f32::NEG_INFINITY, |s| s.next_respawn) {
+    if now
+        <= world
+            .get::<CombatState>(player)
+            .map_or(f32::NEG_INFINITY, |s| s.next_respawn)
+    {
         let line = "echo You can't respawn again so quickly, wait a while";
         crate::entity::rpc::raw_command(world, player, line);
         return;
@@ -62,11 +69,18 @@ pub fn on_respawn_at(world: &mut World, e: Entity) {
 /// Nexus; a dead player's previous life and `fadeIn` (died within 5 s).
 pub fn respawn_information(world: &World, e: Entity) -> RespawnInformation {
     let mut msg = RespawnInformation::default();
-    if world.get::<Player>(e).is_some_and(|p| p.lifestate == life::DEAD) {
-        let prev = world.get::<CombatState>(e).and_then(|s| s.previous_life.clone());
+    if world
+        .get::<Player>(e)
+        .is_some_and(|p| p.lifestate == life::DEAD)
+    {
+        let prev = world
+            .get::<CombatState>(e)
+            .and_then(|s| s.previous_life.clone());
         let now = world.resource::<SimTime>().seconds();
         msg.fade_in = !SKIP_DEATH_SCREEN_FADE
-            && prev.as_ref().is_some_and(|l| l.time_died as f32 > now - 5.0);
+            && prev
+                .as_ref()
+                .is_some_and(|l| l.time_died as f32 > now - 5.0);
         msg.previous_life = prev.map(Box::new);
     }
     msg

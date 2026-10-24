@@ -105,7 +105,11 @@ pub fn scale(world: &mut World, e: Entity, info: &mut HitInfo) {
         .and_then(|c| c.directions.get(&prefab).cloned())
         .unwrap_or_default();
     for d in dirs {
-        let Some(p) = world.resource::<Protections>().get(&d.extra_protection).copied() else {
+        let Some(p) = world
+            .resource::<Protections>()
+            .get(&d.extra_protection)
+            .copied()
+        else {
             continue;
         };
         if !is_weakspot(world, e, &d, info) {

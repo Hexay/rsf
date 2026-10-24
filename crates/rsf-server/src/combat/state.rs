@@ -68,10 +68,10 @@ pub struct CombatState {
 
 /// The state of `e`, created on first use.
 pub fn state(world: &mut World, e: Entity) -> Mut<'_, CombatState> {
-    if world.get::<CombatState>(e).is_none() {
-        world.entity_mut(e).insert(CombatState::default());
-    }
-    world.get_mut::<CombatState>(e).expect("just inserted")
+    let mut ent = world.entity_mut(e);
+    ent.insert_if_new(CombatState::default());
+    ent.into_mut::<CombatState>()
+        .unwrap_or_else(|| unreachable!("inserted if new"))
 }
 
 /// port: BaseCombatEntity.Health — a player's or a combat entity's.

@@ -136,7 +136,11 @@ struct Raw {
 }
 
 fn v3(a: [Option<f32>; 3]) -> Vec3 {
-    rsf_physics::v3(a[0].unwrap_or(0.0), a[1].unwrap_or(0.0), a[2].unwrap_or(0.0))
+    rsf_physics::v3(
+        a[0].unwrap_or(0.0),
+        a[1].unwrap_or(0.0),
+        a[2].unwrap_or(0.0),
+    )
 }
 
 /// `rsf.combat`: the file, or empty data (with a warning) when the default was never baked.
@@ -155,14 +159,17 @@ pub fn from_config(
         return Ok(CombatData::default());
     }
     let data = CombatData::load(path, pool)?;
-    tracing::info!("combat {}: {} skeletons", path.display(), data.skeletons.len());
+    tracing::info!(
+        "combat {}: {} skeletons",
+        path.display(),
+        data.skeletons.len()
+    );
     Ok(data)
 }
 
 impl CombatData {
     pub fn load(path: &Path, pool: &StringPool) -> Result<Self, Error> {
-        let text =
-            std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         Self::from_json(&text, pool).map_err(|e| format!("{}: {e}", path.display()).into())
     }
 
@@ -199,7 +206,10 @@ impl CombatData {
         for p in raw.prefabs {
             let pose = |r: &RawPose| {
                 let [x, y, z, w] = r.rot;
-                (rsf_physics::v3(r.pos[0], r.pos[1], r.pos[2]), Quat { x, y, z, w })
+                (
+                    rsf_physics::v3(r.pos[0], r.pos[1], r.pos[2]),
+                    Quat { x, y, z, w },
+                )
             };
             let dirs = p.directions.iter().map(|d| {
                 let (position, rotation) = pose(&d.pose);

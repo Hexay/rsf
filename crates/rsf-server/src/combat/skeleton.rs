@@ -32,7 +32,11 @@ fn skeleton_name(world: &World, e: Entity) -> Option<String> {
 /// port: SkeletonProperties.FindBone — `(boneName, area)` of `bone` on `e`'s skeleton.
 pub fn find_bone(world: &World, e: Entity, bone: u32) -> Option<(String, i32)> {
     let name = skeleton_name(world, e)?;
-    let b = world.get_resource::<CombatData>()?.skeletons.get(&name)?.get(&bone)?;
+    let b = world
+        .get_resource::<CombatData>()?
+        .skeletons
+        .get(&name)?
+        .get(&bone)?;
     Some((b.name.clone(), b.area))
 }
 
