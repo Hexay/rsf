@@ -90,10 +90,8 @@ field (BaseMelee's; set the projectile's when it differs — TODO for W2: `Proje
 - Respawn: console `respawn` (`global.respawn`, 5 s cooldown) → `Respawn` → `RespawnAt`
   (`combat::respawn::on_respawn_at` clears the wound state, resets the metabolism, starts the
   life story).
-- Metabolism (`metabolism`): only bleeding and `pending_health` are simulated; every
-  `metabolismtick` (1 s) the bleeding drains as Bleeding damage; `UpdateMetabolism` sends a full
-  save when dirty, else the changed fields. Players never hurt have no metabolism component (no
-  traffic change for existing sessions).
+- Metabolism: the full `PlayerMetabolism` (`crate::metabolism`, docs/server/METABOLISM.md);
+  `combat::metabolism` is the damage model's handle on it (bleeding, `pending_health`, sends).
 
 ### Tests (`tests::damage`, `tests::damage_structure`)
 
@@ -107,11 +105,11 @@ collapses.
 ### Not ported
 
 Corpse looting (`RPC_LootCorpse`: the loot panel holds one container) and the corpse's despawn
-backpack (`LootableCorpse.DropItems` → item_drop_backpack), `DropBackpackOnDeath`, corpse/drop
-physics (they stay where spawned), `RandomUsernames` (`streamerName` ""), the broken-headgear
+backpack (`LootableCorpse.DropItems` → item_drop_backpack), `DropBackpackOnDeath`, corpse
+physics (corpses stay where spawned; dropped items fall, docs/server/METABOLISM.md), `RandomUsernames` (`streamerName` ""), the broken-headgear
 drop, armor slots, safe zones, PvE, god mode, game modes, modifiers, water guns, bee stings,
-wallpaper, `LifeStoryShotHit` weapon stats, medkit revival, sleeping-bag respawn options, the
-full metabolism (calories, hydration, temperature), the combat convars are constants
+wallpaper, `LifeStoryShotHit` weapon stats, the large medkit's auto-revive, sleeping-bag
+respawn options, the combat convars are constants
 (`combat::convars`), vanilla's cached clothing base protection (computed per hit here).
 
 ### What a vanilla PvP oracle session must contain
