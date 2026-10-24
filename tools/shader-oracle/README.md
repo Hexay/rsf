@@ -121,7 +121,9 @@ generates them (control maps, biome with box mips, alpha, `Terrain_Normal` = rsf
 `terrain::normal_texture`; uncompressed where the client BC3-compresses). The full-resolution
 "terrain" mesh is drawn after the prefabs with `Terrain.v3`'s G-buffer pass (minus
 `_SHOREWETNESSLAYER_ON`: no shore vector map offline) and its `ShadowCaster` into every cascade.
-Terrain Blend prefabs then load like any material.
+Terrain Blend prefabs then load like any material, with the terrain material's
+`_Layer<i>_{Factor,Falloff,Smoothness,SpecularReflectivity}` set as globals (an assumption, no
+`_Metallic`: docs/client/FIDELITY.md § Error attribution).
 
 5. **Post** (`refscene/post.rs`): `Hidden/RustRenderPipeline/Post FX Stack` "Color Grading Custom"
    into a 1024x32 RGBA16F LUT (vanilla's HDR format is probably R11G11B10: unverified), then

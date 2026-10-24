@@ -14,6 +14,7 @@ colour, structure and geometry metrics; a scene fails when it misses its thresho
 | Self-test | `task fidelity:selftest` (`tools/fidelity/selftest.ps1`, `data/fidelity/selftest.toml`) |
 | RenderDoc capture/export, per-pass diff, captured draws | `tools/fidelity/rdc/`, `fidelity rdc`/`passes`, `data/fidelity/passes.toml`, `rsf-game --dump-passes`, `shader-oracle replay` |
 | Vanilla reference frames (offline, client DXBC) | `shader-oracle reference` on a pass dump's `drawlist.json` (§ Vanilla reference renderer) |
+| Per-class error attribution | `fidelity attrib` (§ Error attribution) |
 | Offline shader bytecode | `rsf-shader-dump` (`crates/rsf-assets/src/bin/rsf-shader-dump/`) |
 
 Everything a run writes goes under `out/fidelity/` (gitignored). Frames, captures and shader
@@ -475,7 +476,8 @@ the specular colour). Scene, Terrain Blend draws only (`reference --only`), ours
 shared surfaces, light (diffuse) mean / median: hill_slope 1.20 (1.22) / 1.04 -> 0.99 (0.91) /
 1.00; spawn_square 1.06 (1.10) / 1.00 -> 0.96 (0.95) / 0.99. Full hill_slope passes: G-buffer
 normal SSIM 0.783 -> 0.847, smoothness 0.630 -> 0.799, light accumulation 0.715 -> 0.736,
-post_output 0.780 -> 0.796. Residual on the rocks: diffuse mean 0.91 (median 0.98), F0 brighter.
+post_output 0.780 -> 0.796. Residual on the rocks: diffuse mean 0.91 (median 0.98), F0 brighter (resolved: § Error
+attribution).
 
 Colour uploads, from the client binary (26140533, static IL2CPP analysis; `out/il2cpp/26140533`,
 tools in `out/il2cpp/tools`): `Shader.SetGlobalColor` and `SetGlobalVector` are one function
@@ -495,6 +497,69 @@ Vanilla screenshots (offline, fov 90) ΔE mean / EV, before -> after this sectio
 `--only <shader or material name>` draws one family or material (per-family breakdowns; the
 depth-agreement mask drops what the missing draws uncover). The per-class lines compare our
 `light_accum.exr` (else `hdr_prepost.exr`) and `gbuffer0.exr` with the reference.
+
+### Error attribution (2026-10-24)
+
+`fidelity attrib <scenes.toml> <run> [--reference-fov 90] [--far-m 300] [--scenes a,b]
+[--passes <dir>] [--out <dir>]` splits each scene's vanilla-vs-ours ΔE by what our frame shows
+there. Ours must be rendered with `--dump-passes` (default `<run>/ours/passes/<scene>/`).
+Classes (`tools/fidelity/src/attrib/classes.rs`): our G-buffer shaders write a class id into
+bevy's lighting-pass-id target, unused on the RRP path (`class.exr`: 1 standard, 2 Terrain
+Blend, 3 prefab foliage, 4 terrain); grass is a foliage G-buffer tag over a non-foliage id (the
+grass pass writes no id); sky = the dome's depth; water = the ocean plane hit in front of the
+opaque depth (the ocean writes no depth); land past `--far-m` = distant. The map is projected
+with compare's own resize and FOV zoom. Per class: area, ΔE mean and share, bias ours − vanilla
+(L*, C*, a*, b*, EV), SSIM, and ΔE after removing the class's mean Lab offset and after removing
+it per 48 px tile. The per-tile remainder is texture, structure and placement (content): two
+equivalent renders whose grass blades, waves and texels don't coincide keep it, so only the
+removed part ("shade") is what a rendering fix can win. Outputs `<out>/attrib.md|json` and per
+scene `.classes.png`, `.de.png` (class borders), `.de_local.png` (content residual), `.dl.png`
+(L* bias, red = ours brighter).
+
+Offline tier-1 frames at fov 90 vs run1 (`out/fidelity/attrib/final`), after the Terrain Blend
+fix below; → ΔE = the class's contribution to the frame's mean ΔE:
+
+| Scene (ΔE; − class offsets; − tile offsets) | Class | Area | → ΔE | ΔE | ΔL* | EV | Shade part |
+|---|---|---|---|---|---|---|---|
+| beach_sea (9.01; 6.60; 4.97) | water | 26 % | 2.36 | 9.0 | −7.1 | −0.31 | 56 % |
+| | terrain | 17 % | 1.84 | 10.8 | −5.8 | −0.34 | 39 % |
+| | sky | 32 % | 1.61 | 5.0 | +4.0 | +0.16 | 67 % |
+| | grass | 12 % | 1.61 | 13.3 | −3.3 | −0.19 | 29 % |
+| | terrain_blend | 10 % | 1.29 | 13.3 | −6.3 | −0.51 | 31 % |
+| spawn_square (10.92; 7.92; 6.37) | prefab_foliage | 16 % | 3.13 | 19.4 | −13.2 | −0.96 | 46 % |
+| | terrain_blend | 24 % | 2.62 | 11.1 | −7.7 | −0.53 | 36 % |
+| | terrain | 27 % | 2.60 | 9.8 | −6.8 | −0.51 | 38 % |
+| | sky | 24 % | 1.10 | 4.7 | +1.5 | +0.06 | 47 % |
+| | prefab | 7 % | 0.94 | 12.9 | −1.0 | −0.11 | 46 % |
+| beach_evening (10.88; 7.52; 5.21) | water | 27 % | 4.74 | 17.7 | −17.7 | −0.83 | 68 % |
+| | sky | 40 % | 2.11 | 5.3 | −0.5 | −0.01 | 69 % |
+| | grass | 16 % | 2.05 | 13.2 | −1.8 | −0.09 | 22 % |
+| | terrain | 11 % | 1.20 | 11.1 | −2.4 | −0.16 | 30 % |
+
+Read with the frames: water is rendering (ours darker and bluer; vanilla's reflects the bright,
+clouded sky; at evening the largest single term). Land is uniformly darker on spawn_square
+(terrain, rocks, plants −0.5 to −1 EV in `.dl.png`) while every G-buffer term and the light
+accumulation match the reference there: an input (sun/ambient level, exposure), not maths;
+vanilla's tall grass is also redder (Δa* −8). Sky is content: clouds (VolumeClouds, not
+rendered) and the server-spawned trees offline frames lack. Grass and flowers are content
+(22–42 % shade; placement seeds are runtime values, the heather patch on spawn_square is absent).
+
+Terrain Blend meld: the meld reads `_Layer<i>_{Factor,Falloff,Smoothness,SpecularReflectivity,
+Metallic}`, which Terrain Blend materials don't carry and the server decompile never sets
+globally. The reference therefore melded with all of them 0 (F0 0, metallic 0, hard layer
+blend): that was the "+0.65 EV G-buffer F0" (hill_slope; +0.95 EV on Terrain Blend draws, ours
+0.045 tinted vs reference 0 or 0.033). Vanilla frames decide between the readings (ΔE
+beach_sea / spawn_square / beach_evening): as before (terrain metallic + tinted F0) 9.01 / 11.10
+/ 10.88; F0 0 and metallic 0 9.02 / 11.24 / 10.88; metallic 0 with the terrain's grey F0 9.01 /
+10.92 / 10.88 (spawn_square's rocks ΔE 11.90 → 11.13, ΔL* −8.7 → −7.7). The client's strings
+name per-layer Factor, Falloff, SmoothnessMult and SpecularReflectivity, without Metallic. So
+rsf-game's meld drops the terrain metallic (`rust_surface.wesl terrain_meld`) and the reference
+sets those four from `Terrain.v3` as globals (`refscene/terrain/mod.rs layer_globals`): assumed,
+not traced in the client code. hill_slope passes before → after: G-buffer diffuse SSIM 0.763 →
+0.953 (−0.19 → +0.01 EV), F0 0.641 → 0.954 (+0.65 → +0.10 EV), smoothness 0.799 → 0.923, light
+accumulation 0.736 → 0.954, post_output 0.796 → 0.927; Terrain Blend surfaces ours / reference
+1.00 on diffuse, F0, smoothness and occlusion (hill_slope, spawn_square). spawn_square
+post_output SSIM 0.789 (ours fixed, old reference) → 0.840.
 
 ## RRP deferred path (rsf-game, default)
 
