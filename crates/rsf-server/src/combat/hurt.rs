@@ -1,23 +1,23 @@
-//! `BaseCombatEntity` damage for the non-player combat entities M2 simulates (loot containers,
-//! ore hotspots): `OnAttacked` → `DoHitNotify` → `Hurt` → `Die`. What dies does is the caller's
-//! (`OnDied` differs per type).
+//! `BaseCombatEntity` damage: `OnAttacked` → `DoHitNotify` → `Hurt` (ScaleDamage, the
+//! DirectionProperties, the convar scales, health, the attacker bookkeeping, `SetJustAttacked`).
+//! Players override pieces (`combat::player`); what dying does is the caller's (`OnDied`).
 
 use bevy_ecs::prelude::*;
 
-use super::damage;
 use super::hit::HitInfo;
+use super::state::{CombatState, health, mark_hostile_for, set_any_health, state};
+use super::{convars, damage, is_considered_an_attack};
 use crate::entity::player::Player;
 use crate::entity::rpc::{client_rpc, rpc_to_group};
 use crate::entity::saved::Restored;
 use crate::entity::{NetworkDirty, Networkable};
 use crate::net::Outbox;
 use crate::sim::SimTime;
-use crate::truth::{Prefabs, Protections, StringPool};
+use crate::truth::fields::CombatFields;
+use crate::truth::{Prefabs, StringPool};
 
-/// `server.meleedamage` (also arrow/bullet/bleeding damage scales: 1).
-const MELEE_DAMAGE: f32 = 1.0;
-
-/// `BaseCombatEntity.health` / `lifestate`, mirrored into the network form's `baseCombat`.
+/// `BaseCombatEntity.health` / `lifestate` of a non-player, mirrored into the network form's
+/// `baseCombat`.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct Combat {
     pub health: f32,
@@ -38,7 +38,7 @@ pub fn seconds_since_attacked(world: &World, e: Entity) -> f32 {
     })
 }
 
-/// `health = value` with the network form's mirror (`baseCombat.health`).
+/// `health = value` of a non-player, with the network form's mirror (`baseCombat.health`).
 pub fn set_health(world: &mut World, e: Entity, health: f32) {
     if let Some(mut c) = world.get_mut::<Combat>(e) {
         c.health = health;
@@ -54,6 +54,20 @@ pub fn set_health(world: &mut World, e: Entity, health: f32) {
 pub enum Outcome {
     Alive,
     Died,
+}
+
+/// The prefab's `BaseCombatEntity` fields.
+pub fn combat_fields(world: &World, e: Entity) -> Option<CombatFields> {
+    let n = world.get::<Networkable>(e)?;
+    world.resource::<Prefabs>().get(n.prefab_id)?.fields.combat.clone()
+}
+
+/// Whether `info.WeaponPrefab` is of `type_name` (the weapon entity's prefab chain).
+pub fn weapon_is(world: &World, info: &HitInfo, type_name: &str) -> bool {
+    info.weapon
+        .and_then(|w| world.get::<Networkable>(w))
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .is_some_and(|p| p.is(type_name))
 }
 
 /// port: BaseCombatEntity.Load + PostServerLoad — the saved health (clamped to the max), or
@@ -84,100 +98,130 @@ pub fn server_init(world: &mut World, e: Entity) {
     });
 }
 
-/// port: BaseCombatEntity.OnAttacked — `DoHitNotify` while alive, then `Hurt`.
+/// port: BaseCombatEntity.OnAttacked — `DoHitNotify` while alive, then `Hurt` (a non-player).
 pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
     if world.get::<Combat>(e).is_some_and(|c| !c.dead) {
         do_hit_notify(world, e, info);
     }
-    hurt(world, e, info)
+    super::structure::hurt(world, e, info)
 }
 
-/// port: BaseCombatEntity.DoHitNotify — `HitNotify(predicted)` to the attacking player, once a
-/// frame, melee only with `sendsMeleeHitNotification` (no spectators yet).
-fn do_hit_notify(world: &mut World, e: Entity, info: &HitInfo) {
-    let fields = world
-        .get::<Networkable>(e)
-        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
-        .map(|p| {
-            let s = p.fields.storage.clone().unwrap_or_default();
-            (s.sends_hit_notification, s.sends_melee_hit_notification)
-        });
-    let (Some((sends, melee)), Some(player)) = (fields, info.initiator) else {
+fn notify_frame(world: &mut World, e: Entity, frame: u64) -> bool {
+    if let Some(mut c) = world.get_mut::<Combat>(e) {
+        return std::mem::replace(&mut c.last_notify_frame, frame) != frame;
+    }
+    let mut s = state(world, e);
+    std::mem::replace(&mut s.last_notify_frame, frame) != frame
+}
+
+/// port: BaseCombatEntity.DoHitNotify — `HitNotify(predicted)` to the attacking player once a
+/// frame (`sendsHitNotification`; not for a headshot on a player; a melee weapon only with
+/// `sendsMeleeHitNotification`). No spectators.
+pub fn do_hit_notify(world: &mut World, e: Entity, info: &HitInfo) {
+    let Some(f) = combat_fields(world, e) else {
         return;
     };
-    let frame = world.resource::<SimTime>().frame;
-    let Some(mut c) = world.get_mut::<Combat>(e) else {
+    let Some(attacker) = info.initiator.filter(|&a| world.get::<Player>(a).is_some()) else {
         return;
     };
-    if !sends || player == e || frame == c.last_notify_frame {
+    let headshot_on_player =
+        super::skeleton::is_headshot(world, info) && world.get::<Player>(e).is_some();
+    if !f.sends_hit_notification || attacker == e || headshot_on_player {
         return;
     }
-    c.last_notify_frame = frame;
-    // Every hit here is a melee weapon's.
-    if !melee {
+    let frame = world.resource::<SimTime>().frame;
+    if !notify_frame(world, e, frame) {
+        return;
+    }
+    if weapon_is(world, info, "BaseMelee") && !f.sends_melee_hit_notification {
         return;
     }
     let (Some(conn), Some(id)) = (
-        world.get::<Player>(player).and_then(|p| p.owner),
+        world.get::<Player>(attacker).and_then(|p| p.owner),
         world.get::<Networkable>(e).map(|n| n.id),
     ) else {
         return;
     };
     let name = world.resource::<StringPool>().get("HitNotify");
-    client_rpc(
-        &mut world.resource_mut::<Outbox>(),
-        conn,
-        id,
-        name,
-        vec![u8::from(info.source != 0)],
-    );
+    let args = vec![u8::from(info.source != 0)];
+    client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, name, args);
 }
 
-/// port: BaseCombatEntity.Hurt — protection (`baseProtection`), melee damage scale, no
-/// Fun_Water on non-players; health networked; `Client_SetJustAttacked` to the group.
-pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
-    let Some(c) = world.get::<Combat>(e).copied().filter(|c| !c.dead) else {
-        return Outcome::Alive;
-    };
-    let protection = world
-        .get::<Networkable>(e)
-        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
-        .and_then(|p| {
-            p.fields
-                .storage
-                .as_ref()
-                .and_then(|s| s.base_protection.clone())
-        })
-        .and_then(|n| world.resource::<Protections>().get(&n).copied());
-    if let (true, Some(p)) = (info.use_protection, protection) {
-        p.scale(&mut info.damage_types.0);
+/// port: BaseCombatEntity.Hurt — `scale` is the entity's `ScaleDamage`. Returns `Health() <= 0`
+/// (the caller runs its `Die`). No raid windows, game modes or paintball overalls.
+pub fn base_hurt(
+    world: &mut World,
+    e: Entity,
+    info: &mut HitInfo,
+    scale: impl FnOnce(&mut World, &mut HitInfo),
+) -> bool {
+    let num = health(world, e);
+    scale(world, info);
+    if info.point_start != rsf_physics::Vec3::ZERO {
+        super::direction::scale(world, e, info);
     }
+    let d = &mut info.damage_types;
+    d.scale(damage::ARROW, convars::ARROW_DAMAGE);
+    d.scale(damage::BULLET, convars::BULLET_DAMAGE);
     for t in [damage::SLASH, damage::BLUNT, damage::STAB] {
-        info.damage_types.0[t] *= MELEE_DAMAGE;
+        d.scale(t, convars::MELEE_DAMAGE);
     }
-    info.damage_types.0[damage::FUN_WATER] = 0.0;
+    d.scale(damage::BLEEDING, convars::BLEEDING_DAMAGE);
+    if world.get::<Player>(e).is_none() {
+        d.scale(damage::FUN_WATER, 0.0);
+    }
     let total = info.damage_types.total();
-    let health = c.health - total;
-    let died = health <= 0.0;
-    world.entity_mut(e).insert(Combat {
-        health: if died { 0.0 } else { health },
-        dead: died,
-        ..c
-    });
+    set_any_health(world, e, num - total);
+    world.entity_mut(e).insert(NetworkDirty);
+    let last_damage = info.damage_types.majority();
+    let attacker = info.initiator.filter(|a| world.get_entity(*a).is_ok());
+    let now = world.resource::<SimTime>().seconds();
+    {
+        let mut s = state(world, e);
+        s.last_damage = last_damage;
+        s.last_attacker = attacker;
+    }
+    if let Some(a) = attacker.filter(|&a| super::skeleton::is_combat_entity(world, a)) {
+        state(world, a).last_dealt_damage = Some(now);
+        let mark = combat_fields(world, e).is_some_and(|f| f.mark_attacker_hostile);
+        if mark && a != e {
+            mark_hostile_for(world, a, 60.0);
+        }
+    }
+    if is_considered_an_attack(last_damage) {
+        set_just_attacked(world, e);
+    }
+    health(world, e) <= 0.0
+}
+
+/// port: BaseCombatEntity.SetJustAttacked — `Client_SetJustAttacked` to the group.
+pub fn set_just_attacked(world: &mut World, e: Entity) {
+    let now = world.resource::<SimTime>().seconds();
+    world.entity_mut(e).insert(LastAttacked(now));
+    let name = world.resource::<StringPool>().get("Client_SetJustAttacked");
+    rpc_to_group(world, e, name, Vec::new());
+}
+
+/// port: BaseCombatEntity.Die (a non-player) — health 0, lifestate Dead; `OnDied` is the
+/// caller's. `false` when it was already dead.
+pub fn die(world: &mut World, e: Entity) -> bool {
+    let Some(mut c) = world.get_mut::<Combat>(e).filter(|c| !c.dead) else {
+        return false;
+    };
+    c.dead = true;
+    c.health = 0.0;
     if let Some(mut r) = world.get_mut::<Restored>(e)
         && let Some(bc) = r.0.base_combat.as_mut()
     {
-        bc.health = if died { 0.0 } else { health };
-        bc.state = i32::from(died);
+        bc.health = 0.0;
+        bc.state = 1;
     }
-    let now = world.resource::<SimTime>().seconds();
+    true
+}
+
+/// `lastAttacker` / `lastDamage` of `e`.
+pub fn last_hit(world: &World, e: Entity) -> (Option<Entity>, usize) {
     world
-        .entity_mut(e)
-        .insert((NetworkDirty, LastAttacked(now)));
-    let majority = info.damage_types.majority();
-    if majority != 19 && majority != 23 {
-        let name = world.resource::<StringPool>().get("Client_SetJustAttacked");
-        rpc_to_group(world, e, name, Vec::new());
-    }
-    if died { Outcome::Died } else { Outcome::Alive }
+        .get::<CombatState>(e)
+        .map_or((None, 0), |s| (s.last_attacker, s.last_damage))
 }

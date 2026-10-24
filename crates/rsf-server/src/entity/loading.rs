@@ -30,13 +30,14 @@ pub fn start_loading(world: &mut World, e: Entity) {
     }
 }
 
-/// port: BasePlayer.SendRespawnOptions — no bags, shelters or Nexus: an empty
-/// `RespawnInformation` (alive, so no previous life), which encodes to no bytes.
+/// port: BasePlayer.SendRespawnOptions — no bags, shelters or Nexus: alive, an empty
+/// `RespawnInformation` (no bytes); dead, the previous life (`combat::respawn`).
 pub fn send_respawn_options(world: &mut World, e: Entity) {
     let Some((conn, id)) = owner(world, e) else {
         return;
     };
-    let args = match RespawnInformation::default().to_bytes() {
+    let msg: RespawnInformation = crate::combat::respawn::respawn_information(world, e);
+    let args = match msg.to_bytes() {
         Ok(b) => b,
         Err(err) => return tracing::error!("encoding RespawnInformation: {err}"),
     };

@@ -1,0 +1,123 @@
+//! `PlayerCorpse`: `BasePlayer.CreateCorpse` → `BaseEntity.DropCorpse` →
+//! `PlayerCorpse.ServerInitCorpse`, `LootableCorpse.TakeFrom` (the dead player's main, wear and
+//! belt move into three new containers), its network form and `RemoveCorpse` after
+//! `server.corpsedespawn`. Not yet: looting it (`RPC_LootCorpse`: the loot panel holds one
+//! container), the backpack its items drop into when it despawns (`DropItems`), physics.
+
+use bevy_ecs::prelude::*;
+use rsf_proto::generated::global::NetworkableId;
+use rsf_proto::generated::protobuf::{
+    Corpse, Entity as ProtoEntity, LootableCorpse as ProtoLootable, StorageBox,
+};
+
+use super::convars;
+use crate::entity::bounds::center_point;
+use crate::entity::inventory::PlayerInventory;
+use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::player::Player;
+use crate::entity::{NetIds, NetId, Networkable, held_parent};
+use crate::item::ItemContainer;
+use crate::item::container::Accept;
+use crate::item::save::save_container;
+use crate::truth::Prefabs;
+
+const CORPSE: &str = "assets/prefabs/player/player_corpse.prefab";
+
+/// `LootableCorpse` state of a player's corpse.
+#[derive(Component, Debug, Clone)]
+pub struct PlayerCorpse {
+    /// `containers`: main, wear, belt.
+    pub containers: [ItemContainer; 3],
+    pub player_name: String,
+    pub player_steam_id: u64,
+    /// `parentEnt`: the player it came from.
+    pub parent: NetId,
+}
+
+/// port: LootableCorpse.SetUpContainerFromSource — a fresh container of the source's capacity
+/// and volume; each item `MoveToContainer`'d (onto a stack, else the first free slot).
+fn take_container(world: &mut World, source: &ItemContainer) -> ItemContainer {
+    let uid = world.resource_mut::<NetIds>().take().0;
+    let mut c = ItemContainer::server_initialize(uid, source.capacity, 0, source.volume, Accept::Any);
+    for item in &source.items {
+        let mut item = item.clone();
+        held_parent::on_left_player(world, &mut item);
+        crate::loot::move_to(world, &mut c, item);
+    }
+    c
+}
+
+/// port: BasePlayer.CreateCorpse (`physics.serversideragdolls` off: player_corpse.prefab) — at
+/// the player's centre, `eyes.bodyRotation`; the corpse takes main, wear and belt, then spawns
+/// (`Reserved5` = DisplaySash, never set here).
+pub fn create(world: &mut World, player: Entity, _flags_on_death: i32) -> Option<Entity> {
+    if !convars::CORPSES {
+        return None;
+    }
+    let prefab = world.resource::<Prefabs>().id_of(CORPSE)?;
+    let (name, steam, view) = world
+        .get::<Player>(player)
+        .map(|p| (p.name.clone(), p.userid, p.view_angles))?;
+    let parent = world.get::<Networkable>(player)?.id;
+    let inv = world.get::<PlayerInventory>(player)?.containers.0.clone();
+    let [main, belt, wear] = &inv;
+    let containers = [
+        take_container(world, main),
+        take_container(world, wear),
+        take_container(world, belt),
+    ];
+    if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
+        for c in &mut inv.containers.0 {
+            if !c.items.is_empty() {
+                c.items.clear();
+                c.dirty = true;
+            }
+        }
+        inv.active_item = 0;
+    }
+    let at: crate::math::Vec3 = center_point(world, player).into();
+    let e = crate::entity::spawn::create_prefab(
+        world,
+        prefab,
+        at,
+        view,
+        crate::math::Vec3::new(1.0, 1.0, 1.0),
+    )?;
+    world.entity_mut(e).insert(PlayerCorpse {
+        containers,
+        player_name: name,
+        player_steam_id: steam,
+        parent,
+    });
+    crate::lifecycle::server_init(world, e);
+    crate::entity::network::send_network_update_immediate(world, e);
+    reset_removal_time(world, e);
+    Some(e)
+}
+
+/// port: BaseCorpse.ResetRemovalTime — `RemoveCorpse` (Kill; nobody can be looting it yet)
+/// after `server.corpsedespawn`.
+pub fn reset_removal_time(world: &mut World, e: Entity) {
+    schedule(world, e, Invoke::Kill, convars::CORPSE_DESPAWN);
+}
+
+/// port: PlayerCorpse.Save + LootableCorpse.Save + BaseCorpse.Save (network): `corpse.parentID`,
+/// `lootableCorpse {playerName, playerID, streamerName, underwearSkin}`, and the wear container
+/// as `storageBox.contents` (the clothes the client puts on it).
+pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
+    let Some(c) = world.get::<PlayerCorpse>(e) else {
+        return;
+    };
+    msg.corpse = Some(Box::new(Corpse {
+        parent_id: NetworkableId(c.parent.0),
+    }));
+    msg.lootable_corpse = Some(Box::new(ProtoLootable {
+        player_name: Some(c.player_name.clone()),
+        player_id: c.player_steam_id,
+        streamer_name: Some(String::new()),
+        ..Default::default()
+    }));
+    msg.storage_box = Some(Box::new(StorageBox {
+        contents: Some(Box::new(save_container(&c.containers[1]))),
+    }));
+}

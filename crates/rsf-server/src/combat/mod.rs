@@ -1,25 +1,52 @@
-//! Combat primitives: `HitInfo` (`hit`), damage types, damage to combat entities (`hurt`) and
-//! the effects a hit plays (`effects`). The `PlayerAttack` path is `melee`; the attack clock is
-//! `entity::attack`; gathering from what was hit is `gather`.
+//! Combat primitives: `HitInfo` (`hit`), damage types, damage to combat entities (`hurt`,
+//! `structure`, `direction`), to players (`player`, `wounded`, `death`, `corpse`), armor
+//! (`protection`), hit bones (`skeleton`) and the effects a hit plays (`effects`). The
+//! `PlayerAttack` path is `melee`; the attack clock is `entity::attack`; gathering from what was
+//! hit is `gather`. Design and the projectile hand-off: docs/server/COMBAT.md.
 
+pub mod convars;
+pub mod corpse;
+pub mod data;
+pub mod death;
+pub mod direction;
 pub mod effects;
 pub mod hit;
 pub mod hurt;
+pub mod metabolism;
+pub mod player;
+pub mod protection;
+pub mod respawn;
+pub mod skeleton;
+pub mod state;
+pub mod structure;
+pub mod tick;
+pub mod wounded;
 
 use crate::truth::fields::DAMAGE_TYPES;
 
 /// `Rust.DamageType` values used here.
 pub mod damage {
     pub const GENERIC: usize = 0;
+    pub const HUNGER: usize = 1;
+    pub const THIRST: usize = 2;
+    pub const POISON: usize = 7;
+    pub const HEAT: usize = 5;
     pub const BLEEDING: usize = 6;
+    pub const SUICIDE: usize = 8;
     pub const BULLET: usize = 9;
     pub const SLASH: usize = 10;
     pub const BLUNT: usize = 11;
+    pub const FALL: usize = 12;
+    pub const BITE: usize = 14;
     pub const STAB: usize = 15;
     pub const EXPLOSION: usize = 16;
-    pub const HEAT: usize = 5;
+    pub const RADIATION_EXPOSURE: usize = 17;
+    pub const DECAY: usize = 19;
     pub const ARROW: usize = 21;
+    pub const ANTI_VEHICLE: usize = 22;
+    pub const COLLISION: usize = 23;
     pub const FUN_WATER: usize = 24;
+    pub const BEE_STING: usize = 25;
     pub const PAINTBALL: usize = 26;
 }
 
@@ -55,6 +82,18 @@ impl DamageTypes {
         self.0[t] > 0.0
     }
 
+    /// port: Rust.DamageTypeList.Scale
+    pub fn scale(&mut self, t: usize, f: f32) {
+        self.0[t] *= f;
+    }
+
+    /// port: Rust.DamageTypeList.ScaleAll
+    pub fn scale_all(&mut self, f: f32) {
+        for a in &mut self.0 {
+            *a *= f;
+        }
+    }
+
     /// port: Rust.DamageTypeList.GetMajorityDamageType — ties go to the later type.
     pub fn majority(&self) -> usize {
         let mut best = (0, 0.0);
@@ -65,4 +104,22 @@ impl DamageTypes {
         }
         best.0
     }
+
+    /// port: Rust.DamageTypeList.IsMeleeType
+    pub fn is_melee_type(&self) -> bool {
+        matches!(self.majority(), damage::BLUNT | damage::SLASH | damage::STAB)
+    }
+
+    /// port: Rust.DamageTypeList.IsBleedCausing
+    pub fn is_bleed_causing(&self) -> bool {
+        matches!(
+            self.majority(),
+            damage::BITE | damage::SLASH | damage::STAB | damage::BULLET | damage::ARROW
+        )
+    }
+}
+
+/// port: Rust.DamageTypeEx.IsConsideredAnAttack
+pub fn is_considered_an_attack(t: usize) -> bool {
+    t != damage::DECAY && t != damage::COLLISION
 }

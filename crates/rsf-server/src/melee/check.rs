@@ -61,7 +61,11 @@ pub fn validate(world: &World, player: Entity, info: &HitInfo, max_distance: f32
     let target = info.hit_entity;
     let target_player = target.and_then(|t| world.get::<Player>(t).map(|p| (t, p)));
     let hit = info.hit_position_world;
-    // TODO skeleton data: a player target's bone area (`boneArea == -1` → "Bone is invalid").
+    if target_player.is_some()
+        && crate::combat::skeleton::bone_area(world, info) == crate::combat::skeleton::area::NONE
+    {
+        ok = reject(&format!("Bone is invalid (bone {})", info.hit_bone));
+    }
     if let Some(t) = target {
         let allowed = antihack_padding(world, t) + dt * antihack_velocity(world, t);
         let d = distance(world, t, hit);
@@ -74,6 +78,7 @@ pub fn validate(world: &World, player: Entity, info: &HitInfo, max_distance: f32
     if let Some((t, p)) = target_player
         && ok
         && !p.has(flags::SLEEPING)
+        && !p.has(crate::combat::wounded::WOUNDED)
     {
         let allowed = antihack_padding(world, t) + TICK_HISTORY_FORGIVENESS;
         let d = history_distance(world, t, hit);

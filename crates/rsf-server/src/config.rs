@@ -12,6 +12,8 @@ pub const DEFAULT_TRUTH: &str = "out/truth/26139947";
 pub const DEFAULT_COLLIDERS: &str = "out/physics/26139947/colliders.bin";
 /// `rsf.building`'s default: placebake's output for the staging build.
 pub const DEFAULT_BUILDING: &str = "out/building/26139947/placement.json";
+/// `rsf.combat`'s default: placebake `--combat-out` for the staging build (docs/server/COMBAT.md).
+pub const DEFAULT_COMBAT: &str = "out/combat/26139947/combat.json";
 
 #[derive(Resource, Debug, Clone)]
 pub struct ServerConfig {
@@ -66,6 +68,9 @@ pub struct ServerConfig {
     /// `rsf.building <path>` (`DEFAULT_BUILDING`, `task building:bake`):
     /// construction placement data; `none`, or a missing default file, disables building.
     pub building: Option<PathBuf>,
+    /// `rsf.combat <path>` (`DEFAULT_COMBAT`): skeletons, armor, damage and direction
+    /// properties; `none`, or a missing default file, leaves hits without bone areas.
+    pub combat: Option<PathBuf>,
     /// `rsf.moderators id,id,…`: SteamIDs with auth level 1 (vanilla's users.cfg `moderatorid`).
     pub moderators: Vec<u64>,
     /// `rsf.director <scenes.toml>`: the fidelity scene director (`director`).
@@ -106,6 +111,7 @@ impl ServerConfig {
             truth: PathBuf::from(DEFAULT_TRUTH),
             colliders: Some(PathBuf::from(DEFAULT_COLLIDERS)),
             building: Some(PathBuf::from(DEFAULT_BUILDING)),
+            combat: Some(PathBuf::from(DEFAULT_COMBAT)),
             moderators: Vec::new(),
             director: None,
             stability: Default::default(),
@@ -177,6 +183,9 @@ impl ServerConfig {
                 }
                 "rsf.building" => {
                     cfg.building = (!value.eq_ignore_ascii_case("none")).then(|| value.into())
+                }
+                "rsf.combat" => {
+                    cfg.combat = (!value.eq_ignore_ascii_case("none")).then(|| value.into())
                 }
                 k if crate::stability::StabilityConvars::owns(k) => {
                     cfg.stability.set(k, &value).map_err(|e| bad(&e))?

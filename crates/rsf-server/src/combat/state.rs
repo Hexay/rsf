@@ -1,0 +1,141 @@
+//! Per-entity combat state beyond health: who hit it last and how (`lastAttacker`, `lastDamage`,
+//! `lastDealtDamageTime`), hostility, a player's wounding variables, respawn cooldown, the cached
+//! death blow and the previous life; and the health setters with `OnHealthChanged`.
+
+use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::PlayerLifeStory;
+
+use super::hit::HitInfo;
+use super::hurt::{Combat, set_health};
+use super::metabolism::Metabolism;
+use crate::entity::player::{Player, life};
+use crate::entity::{Networkable, rpc};
+use crate::net::Outbox;
+use crate::sim::SimTime;
+use crate::truth::StringPool;
+
+/// `BasePlayer.DeathBlow`: the last hit's initiator, weapon prefab and bone.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DeathBlow {
+    pub initiator: Option<Entity>,
+    pub weapon_prefab: Option<u32>,
+    pub hit_bone: u32,
+}
+
+impl DeathBlow {
+    /// port: BasePlayer.DeathBlow.From — `None` for no hit.
+    pub fn from(world: &World, info: Option<&HitInfo>) -> Option<Self> {
+        let info = info?;
+        Some(Self {
+            initiator: info.initiator,
+            weapon_prefab: info
+                .weapon
+                .and_then(|w| world.get::<Networkable>(w).map(|n| n.prefab_id)),
+            hit_bone: info.hit_bone,
+        })
+    }
+}
+
+/// The wounding variables of `BasePlayer` (sim seconds where vanilla keeps times).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Wounding {
+    pub duration: f32,
+    /// `lastWoundedStartTime` (`None` = `NegativeInfinity`).
+    pub started: Option<f32>,
+    pub by_fall: bool,
+    pub healing_while_crawling: f32,
+    /// The pending `WoundingTick` invoke.
+    pub next_tick: Option<f32>,
+}
+
+#[derive(Component, Debug, Clone, Default)]
+pub struct CombatState {
+    pub last_attacker: Option<Entity>,
+    /// `lastDamage` (`DamageType`).
+    pub last_damage: usize,
+    pub last_dealt_damage: Option<f32>,
+    /// `unHostileTime` / `State.unHostileTimestamp`, sim seconds.
+    pub un_hostile: f32,
+    pub wounding: Wounding,
+    /// `nextRespawnTime`.
+    pub next_respawn: f32,
+    pub cached_non_suicide_hit: Option<DeathBlow>,
+    /// `previousLifeStory` as it was saved at `LifeStoryEnd`.
+    pub previous_life: Option<PlayerLifeStory>,
+    /// A player's `lastNotifyFrame` (non-players keep theirs in `Combat`).
+    pub last_notify_frame: u64,
+}
+
+/// The state of `e`, created on first use.
+pub fn state(world: &mut World, e: Entity) -> Mut<'_, CombatState> {
+    if world.get::<CombatState>(e).is_none() {
+        world.entity_mut(e).insert(CombatState::default());
+    }
+    world.get_mut::<CombatState>(e).expect("just inserted")
+}
+
+/// port: BaseCombatEntity.Health — a player's or a combat entity's.
+pub fn health(world: &World, e: Entity) -> f32 {
+    match world.get::<Player>(e) {
+        Some(p) => p.health,
+        None => world.get::<Combat>(e).map_or(0.0, |c| c.health),
+    }
+}
+
+/// `BasePlayer.StartMaxHealth` (no `Max_Health` modifiers).
+pub const PLAYER_MAX_HEALTH: f32 = 100.0;
+
+/// port: BaseCombatEntity.health (setter) — clamped to `[0, MaxHealth]`; on a change
+/// `OnHealthChanged` (a player's life story and metabolism). Non-players clamp at 0 only:
+/// their max is the grade's / start health, which they never exceed here.
+pub fn set_any_health(world: &mut World, e: Entity, value: f32) {
+    let Some(mut p) = world.get_mut::<Player>(e) else {
+        set_health(world, e, value.max(0.0));
+        return;
+    };
+    let old = p.health;
+    p.health = value.clamp(0.0, PLAYER_MAX_HEALTH);
+    let new = p.health;
+    if new == old {
+        return;
+    }
+    if let Some(story) = p.life_story.as_mut() {
+        if old > new {
+            story.total_damage_taken += old - new;
+        } else {
+            story.total_healing += new - old;
+        }
+    }
+    if let Some(mut m) = world.get_mut::<Metabolism>(e) {
+        m.dirty = true;
+    }
+}
+
+pub fn is_dead(world: &World, e: Entity) -> bool {
+    match world.get::<Player>(e) {
+        Some(p) => p.lifestate == life::DEAD,
+        None => world.get::<Combat>(e).is_none_or(|c| c.dead),
+    }
+}
+
+/// port: BaseCombatEntity.MarkHostileFor / BasePlayer.MarkHostileFor — a player's hostility
+/// window, extended to `duration` and told to it (`SetHostileLength`); no safe zones or
+/// hostile pauses exist here.
+pub fn mark_hostile_for(world: &mut World, e: Entity, duration: f32) {
+    let now = world.resource::<SimTime>().seconds();
+    let player = world.get::<Player>(e).and_then(|p| p.owner);
+    let is_player = world.get::<Player>(e).is_some();
+    let mut s = state(world, e);
+    if !is_player {
+        s.un_hostile = s.un_hostile.max(now + duration);
+        return;
+    }
+    let duration = duration.max(s.un_hostile - now).max(0.0);
+    s.un_hostile = now + duration;
+    let (Some(conn), Some(id)) = (player, world.get::<Networkable>(e).map(|n| n.id)) else {
+        return;
+    };
+    let name = world.resource::<StringPool>().get("SetHostileLength");
+    let args = duration.to_le_bytes().to_vec();
+    rpc::client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, name, args);
+}

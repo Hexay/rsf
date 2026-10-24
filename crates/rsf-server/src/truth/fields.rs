@@ -9,7 +9,15 @@ pub const DAMAGE_TYPES: usize = 28;
 
 /// `Rust.DamageType` by name.
 pub fn damage_type(name: &str) -> Option<usize> {
-    const NAMES: [&str; DAMAGE_TYPES] = [
+    NAMES.iter().position(|n| *n == name)
+}
+
+/// `DamageType.ToString()`.
+pub fn damage_type_name(t: usize) -> &'static str {
+    NAMES.get(t).copied().unwrap_or("LAST")
+}
+
+const NAMES: [&str; DAMAGE_TYPES] = [
         "Generic",
         "Hunger",
         "Thirst",
@@ -39,8 +47,6 @@ pub fn damage_type(name: &str) -> Option<usize> {
         "Paintball",
         "Cannon",
     ];
-    NAMES.iter().position(|n| *n == name)
-}
 
 /// `ResourceDispenser.GatherPropertyEntry`.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -104,8 +110,26 @@ pub struct StorageFields {
     pub sends_melee_hit_notification: bool,
 }
 
+/// `BaseCombatEntity` (+ `BaseMelee.damageProperties`, `DecayEntity` debris) fields.
+#[derive(Debug, Clone, Default)]
+pub struct CombatFields {
+    pub base_protection: Option<String>,
+    /// `skeletonProperties` asset name.
+    pub skeleton: Option<String>,
+    pub sends_hit_notification: bool,
+    pub sends_melee_hit_notification: bool,
+    pub mark_attacker_hostile: bool,
+    /// `BaseMelee.damageProperties` asset name.
+    pub damage_properties: Option<String>,
+    /// `DecayEntity.debrisPrefab` and `debrisRotationOffset` (`DebrisPositions` empty only).
+    pub debris_prefab: Option<String>,
+    pub debris_rotation_offset: [f32; 3],
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Fields {
+    /// Set for every `BaseCombatEntity` and `BaseMelee`.
+    pub combat: Option<CombatFields>,
     pub melee: Option<MeleeFields>,
     pub resource: Option<ResourceFields>,
     pub collectible: Option<CollectibleFields>,
@@ -218,7 +242,25 @@ impl Fields {
             sends_hit_notification: b(v, "sendsHitNotification", false),
             sends_melee_hit_notification: b(v, "sendsMeleeHitNotification", false),
         });
+        let combat = (is("BaseCombatEntity") || is("BaseMelee")).then(|| {
+            let rot = |k: &str| v.get("debrisRotationOffset").map_or(0.0, |o| f(o, k, 0.0));
+            CombatFields {
+                base_protection: s(v, "baseProtection").map(|p| ref_name(&p).to_owned()),
+                skeleton: s(v, "skeletonProperties").map(|p| ref_name(&p).to_owned()),
+                sends_hit_notification: b(v, "sendsHitNotification", false),
+                sends_melee_hit_notification: b(v, "sendsMeleeHitNotification", true),
+                mark_attacker_hostile: b(v, "markAttackerHostile", true),
+                damage_properties: s(v, "damageProperties").map(|p| ref_name(&p).to_owned()),
+                debris_prefab: s(v, "debrisPrefab").filter(|_| {
+                    v.get("DebrisPositions")
+                        .and_then(Value::as_array)
+                        .is_none_or(Vec::is_empty)
+                }),
+                debris_rotation_offset: [rot("x"), rot("y"), rot("z")],
+            }
+        });
         Self {
+            combat,
             melee,
             resource,
             collectible,

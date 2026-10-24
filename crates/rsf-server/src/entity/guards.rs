@@ -89,7 +89,7 @@ fn visible_ray(world: &World, e: Entity, origin: PVec3, dir: PVec3, mask: i32, m
 
 /// port: BaseEntity.IsVisible(Vector3,Vector3,float) — a ray started 1 cm out, at most 0.2 m
 /// past the target.
-fn visible_from(world: &World, e: Entity, from: PVec3, target: PVec3, max: f32) -> bool {
+pub fn visible_from(world: &World, e: Entity, from: PVec3, target: PVec3, max: f32) -> bool {
     let v = target - from;
     let m = magnitude(v);
     if m < f32::EPSILON {

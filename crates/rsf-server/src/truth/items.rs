@@ -39,6 +39,9 @@ pub struct ItemDefinition {
     pub player_only_entity: bool,
     /// Has an `ItemModWearable`.
     pub wearable: bool,
+    /// `ItemModWearable.protectionProperties` / `armorProperties` asset names.
+    pub wear_protection: Option<String>,
+    pub wear_armor: Option<String>,
     /// `ItemModFoodSpoiling.TotalSpoilTimeHours`.
     pub spoil_hours: Option<f32>,
     /// `ItemDefinition.category` (`ItemCategory` name).
@@ -103,6 +106,12 @@ fn kind(c: &serde_json::Map<String, serde_json::Value>) -> &str {
     c.get("$type").and_then(serde_json::Value::as_str).unwrap_or_default()
 }
 
+fn wear_ref(components: &[serde_json::Map<String, serde_json::Value>], key: &str) -> Option<String> {
+    let c = components.iter().find(|c| kind(c) == "ItemModWearable")?;
+    let r = c.get(key)?.as_str().filter(|s| !s.is_empty())?;
+    Some(super::fields::ref_name(r).to_owned())
+}
+
 impl ItemDefinitions {
     /// Held-entity prefabs resolve through `prefabs`; one that is not an entity prefab fails.
     pub fn from_json(json: &str, prefabs: &Prefabs) -> Result<Self, Error> {
@@ -144,6 +153,8 @@ impl ItemDefinitions {
                 held_entity: held,
                 player_only_entity,
                 wearable: has("ItemModWearable"),
+                wear_protection: wear_ref(&r.components, "protectionProperties"),
+                wear_armor: wear_ref(&r.components, "armorProperties"),
                 spoil_hours: r
                     .components
                     .iter()

@@ -141,6 +141,7 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
         p.health = START_HEALTH;
         p.lifestate = life::ALIVE;
     }
+    crate::combat::respawn::on_respawn_at(world, e);
     give_default_items(world, e);
     send_network_update_immediate(world, e);
     loading::start_loading(world, e);
