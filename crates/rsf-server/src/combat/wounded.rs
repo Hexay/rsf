@@ -207,18 +207,19 @@ fn send_wounded_information(world: &mut World, e: Entity) {
     rpc::client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, name, args);
 }
 
-/// port: BasePlayer.CalculateRecoveryChance — no metabolism food bonus yet (calories and
-/// hydration sit at their start fractions 0.2 / 0.4: `Lerp(0, 0.25, 0.3)` = 0.075) and no
-/// large medkit in the belt (GetRecoveryChance's 1).
+/// port: BasePlayer.CalculateRecoveryChance — the food bonus from calories and hydration, or the
+/// overfed chance; no large medkit in the belt (GetRecoveryChance's 1).
 fn recovery_chance(world: &World, e: Entity) -> f32 {
     let base = if has(world, e, INCAPACITATED) {
         convars::INCAPACITATED_RECOVER_CHANCE
     } else {
         convars::WOUNDED_RECOVER_CHANCE
     };
-    let food = (100.0 / 250.0 + 100.0 / 500.0) / 2.0;
-    let bonus = convars::WOUNDED_MAX_FOOD_AND_WATER_BONUS * food;
-    (base + bonus).max(0.0).clamp(0.0, 1.0)
+    let m = world.get::<super::metabolism::Metabolism>(e).cloned().unwrap_or_default();
+    let food = (m.hydration.fraction() + m.calories.fraction()) / 2.0;
+    let bonus = crate::math::mathf::lerp(0.0, convars::WOUNDED_MAX_FOOD_AND_WATER_BONUS, food);
+    let overfed = m.calories.overfill_fraction() * convars::WOUNDED_MAX_OVERFED_CHANCE;
+    (base + bonus).max(overfed).clamp(0.0, 1.0)
 }
 
 /// port: BasePlayer.WoundingTick — after `woundedDuration` the recovery roll, else death (no

@@ -61,7 +61,9 @@ fn calls_per_second_drops_the_excess() {
         "CallsPerSecond(1)"
     );
     h.now += Duration::from_secs(3);
-    assert_eq!(rpcs_to(&h.send(1, ask()), 1).len(), 1);
+    let out = rpcs_to(&h.send(1, ask()), 1);
+    // The step also runs the Network schedule: UpdateMetabolism goes out too.
+    assert_eq!(out.iter().filter(|r| r.0 == ON_RESPAWN_INFORMATION).count(), 1);
 }
 
 #[test]

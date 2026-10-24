@@ -233,8 +233,8 @@ fn give_back(world: &mut World, player: Entity, uid: u64, from: usize) -> NetRes
 }
 
 /// port: PlayerInventory.ItemCmd — args `ItemID, String command`, for "drop" an optional
-/// `Int32 amount` (and `Float` angle, unused without physics). Locked items refuse; drop
-/// splits a partial amount, then the `drop_item` gesture. Any other command comes back as
+/// `Int32 amount` and `Float` angle (`GetDropVelocity`). Locked items refuse; drop splits a
+/// partial amount, then the `drop_item` gesture. Any other command comes back as
 /// `(item uid, command)`: the caller runs `Item.ServerCommand`, then `ServerUpdate`. TODO: the
 /// body→eyes line-of-sight check needs rsf-physics (W3).
 pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Option<(u64, String)>> {
@@ -259,6 +259,8 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
     } else {
         item.amount
     };
+    let angle = if r.remaining() >= 4 { r.f32()? } else { 0.0 };
+    let velocity = crate::item_physics::velocity::item_cmd_drop(world, player, angle);
     let eyes = world.get::<Transform>(player).map_or(Vec3::ZERO, |t| {
         Vec3::new(t.position.x, t.position.y + EYE_HEIGHT, t.position.z)
     });
@@ -276,7 +278,7 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
     });
     if let Some(mut d) = dropped {
         super::held_parent::on_left_player(world, &mut d);
-        world_item::drop(world, d, eyes);
+        world_item::drop_moving(world, d, eyes, velocity);
     }
     super::rpc::signal_broadcast(world, player, super::rpc::SIGNAL_GESTURE, "drop_item", 0);
     server_update(world, player);
