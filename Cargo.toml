@@ -46,3 +46,8 @@ codegen-units = 256
 [profile.iter.package."*"]
 incremental = false
 codegen-units = 16
+
+# shader-oracle (image/exr/flate2 export) tripped rust-lld's cross-codegen-unit anon-symbol bug at
+# 256 units ("undefined symbol: anon.*.llvm.*"); 1 unit avoids it. It is not the hot-reload crate.
+[profile.iter.package.shader-oracle]
+codegen-units = 1
