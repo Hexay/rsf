@@ -9,6 +9,7 @@ pub mod drawlist;
 pub mod exr;
 pub mod gbuffer;
 pub mod meta;
+pub mod oursinfo;
 pub mod preset;
 pub mod scenes;
 pub mod signal;

@@ -9,6 +9,7 @@ pub mod passdump;
 pub mod perturb;
 pub mod pipelines;
 pub mod ready;
+pub mod capture_replay;
 mod shot;
 mod signals;
 pub mod sun;
@@ -43,6 +44,8 @@ pub struct Fidelity {
     pub signals: bool,
     /// `--watch` (offline): stay up and re-render on shader changes (`watch`).
     pub watch: bool,
+    /// `--replay-capture`: the scenes' vanilla capture inputs (`capture_replay`).
+    pub capture_replay: Option<std::sync::Arc<capture_replay::Captures>>,
 }
 
 /// Optional outputs and modes of a fidelity run.
@@ -53,6 +56,8 @@ pub struct Outputs {
     pub watch: bool,
     /// `--scenes a,b`: render only these scenes of the file.
     pub only: Option<String>,
+    /// `--replay-capture`: the vanilla run whose runtime.json drives the scenes (`capture_replay`).
+    pub capture_replay: Option<PathBuf>,
 }
 
 impl Fidelity {
@@ -107,7 +112,7 @@ pub fn load_fidelity(
         }
         scenes.retain(|s| names.contains(&s.name.as_str()));
     }
-    Ok(Fidelity {
+    let mut f = Fidelity {
         scenes,
         fov: fov.unwrap_or(file.run.fov),
         fov_source: if fov.is_some() { "--fov" } else { "scene file" },
@@ -118,7 +123,12 @@ pub fn load_fidelity(
         dump_passes: outputs.dump_passes,
         signals: outputs.signals,
         watch: outputs.watch,
-    })
+        capture_replay: None,
+    };
+    if let Some(run) = &outputs.capture_replay {
+        f.capture_replay = Some(std::sync::Arc::new(capture_replay::load(run, &mut f)?));
+    }
+    Ok(f)
 }
 
 /// The day of year of a scene's date.
@@ -182,6 +192,12 @@ impl Plugin for FidelityPlugin {
             live::add_live_capture(app);
         } else {
             offline::add_offline_scenes(app);
+        }
+        let replay = app.world().resource::<Fidelity>().capture_replay.clone();
+        match replay {
+            Some(_) if self.live => warn!("--replay-capture is offline only; ignored with --connect"),
+            Some(r) => capture_replay::add(app, r),
+            None => {}
         }
     }
 }

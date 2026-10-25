@@ -27,6 +27,11 @@ pub(super) struct SceneLoop {
 }
 
 impl SceneLoop {
+    /// The scene being placed or rendered (past the last when done).
+    pub(super) fn index(&self) -> usize {
+        self.index
+    }
+
     /// Starts another pass over every scene (`watch`).
     pub fn restart(&mut self) {
         *self = Self {

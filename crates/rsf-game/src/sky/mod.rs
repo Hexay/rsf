@@ -143,7 +143,7 @@ fn evaluate_sky(
     clock: Res<SkyClock>,
     feed: Option<Res<EntityFeed>>,
     scene_weather: Option<Res<SceneWeather>>,
-    st: Res<SkyState>,
+    (st, replay): (Res<SkyState>, Option<Res<crate::fidelity_mode::capture_replay::Replay>>),
     now: Option<ResMut<SkyNow>>,
 ) {
     let Some(sky) = sky else { return };
@@ -154,7 +154,8 @@ fn evaluate_sky(
         (None, None) => &empty,
     };
     let w = weather::current(&sky.0.tod, &sky.0.presets, clock.ticks, st.opts.seed, vars);
-    let frame = state::evaluate(&sky.0.tod, clock.date(), &w);
+    let mut frame = state::evaluate(&sky.0.tod, clock.date(), &w);
+    crate::fidelity_mode::capture_replay::override_sky(replay.as_deref(), &mut frame);
     let next = SkyNow {
         frame,
         sun_mesh_size: sky.0.tod.sun.mesh_size,

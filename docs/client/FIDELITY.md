@@ -816,6 +816,60 @@ smoothness and normal SSIM 0.45–0.85 are content (grass/prefab placement, text
 diffuse and F0 means agree within 0.15 EV); (4) sun direction 0.3° late (our clock advances
 between the director's syncs; vanilla stays pinned).
 
+## Capture replay (2026-10-25)
+
+`rsf-game --map <map> --replay-capture <run>[/<scene>] --dump-passes --shot-dir <dir>` (offline,
+no server; scene file = `<run>/scenes.toml` unless `--fidelity`, one scene for `<run>/<scene>`)
+renders each scene from the vanilla capture's `<run>/runtime.json` instead of the director pose
+and our clock/adaptation (`fidelity_mode/capture_replay/`). `vanilla-session.sh --skip-vanilla
+--replay [--target <dir>] --run <run>` re-runs runtime → replay → passes into `<run>/ours-replay`
+and `export/<scene>/passdiff-replay` (`passes-replay-<scene>.log`).
+
+Replayed, per scene (each value = the most common one over the scene's identified draws):
+- Camera: `unity_MatrixV` whose inverse sits at `_WorldSpaceCameraPos` (Bevy transform = mirror x
+  V⁻¹), FOV from the first `unity_MatrixVP`/`_ViewProjMatrix` that is V times a perspective
+  matrix, near `_ProjectionParams.y`, window = `_ScreenParams`. `shader-oracle runtime` now writes
+  every register of matrices/arrays (`registers` in runtime.json; registers = columns); older
+  runtime.json files must be regenerated. Far stays ours (8000): the sky dome sits at the far
+  plane; vanilla culls at 1222 m.
+- Sky frame (`sky::evaluate_sky` hook): sun/light/moon directions (TOD_* or, where a scene's draws
+  lack them, TOD_Local*/`_WorldSpaceLightPos0`), `_LightColor0` → light colour + intensity,
+  `ambient_SHA*.w` → flat ambient, every TOD scattering input and `_TOD_LerpValue`.
+- Post: `_AutoExposureTex` as a fixed exposure, the grading globals (`_ColorAdjustments`,
+  `_WhiteBalance`, `_Lift`/`_InvGamma`/`_Gain`, Hable segments).
+- Animation time: `Time<Virtual>` = `_Time.y`, still paused (waves, detail scroll, grass wind;
+  vanilla's wave clock being `_Time.y` is assumed).
+Not replayed: clouds (feature off in `cargo fid`), ocean look (`_Water_*`), terrain splat colours,
+wind zone params; offline has no network entities (live director runs do).
+
+What the director runs got wrong (input noise, now gone): eye position, not angles — vanilla's
+player stood 6 cm higher on the beach and 11 cm higher / 12 cm north on hill_slope (server snap);
+sun 0.3–0.4° late; beach fogginess 0.235 / sun intensity 6.12 (not the 0.25 floor). Exposure and
+grading already matched (all 5 digits). Offline director pose → replay (same binary; SSIM, EV,
+ΔE mean):
+
+| pass | beach_inland | beach_sea | hill_slope | spawn_square | beach_evening |
+|---|---|---|---|---|---|
+| gbuffer_diffuse | 0.81→0.90, ΔE 3.1→1.9 | 0.70→0.80, ΔE 3.6→2.5 | 0.63→0.62, ΔE 6.0→5.4 | 0.71→0.69 | 0.81→0.90, ΔE 3.1→1.9 |
+| gbuffer_normal (mean angle) | 0.66→0.77 (17.7→11.9°) | 0.60→0.71 (15.2→13.0°) | 0.66→0.74 (16.1→11.7°) | 0.76→0.74 | 0.65→0.77 |
+| gbuffer_smoothness | 0.62→0.70 | 0.56→0.61 | 0.44→0.62 | 0.85→0.86 | 0.62→0.70 |
+| light_accumulation | 0.60→0.65, +0.17→+0.43 EV | 0.52→0.56, +0.09→+0.32 | 0.55→0.56, +0.16→+0.23 | 0.65→0.62, +0.07 | 0.47→0.48, +0.25→+0.43 |
+| sky | 0.96, −0.16→−0.13 | 0.98, −0.04→−0.05 | 0.97, −0.08 | 0.98, −0.15 | 0.95, −0.14 |
+| opaque_hdr | 0.54→0.59 | 0.58→0.59 | 0.42→0.51 | 0.49→0.47 | 0.54→0.53, −0.39 |
+| water | 0.65→0.71 | 0.71→0.72 | 0.29→0.26 | — | 0.59, −0.57→−0.56 |
+| pre_post_hdr | 0.69→0.72 | 0.69→0.70 | 0.62→0.67 | 0.54→0.52, +0.15 | 0.69, −0.21 |
+| post_output | 0.61→0.65, ΔE 6.1→5.6 | 0.58→0.59 | 0.52→0.59, ΔE 9.8→8.9 | 0.48→0.46 | 0.58→0.59 |
+
+The exact camera doubles the shared-surface mask on the beach and hill (14→31 %, 20→45 %,
+20→41 %), so the light_accumulation EV "regression" is the mask, not the inputs: on the newly
+shared lit sand/rock ours/vanilla light is 1.33–1.53 (G-buffer diffuse 1.03). What remains with
+identical inputs is ours: (1) lit ground 1.2–1.5x too bright in light accumulation (cloud shadows
+are absent here, but also check the sun/shadow terms on sand); (2) sky −0.05..−0.16 EV with
+identical TOD constants (VolumeClouds' far-field atmosphere dims/fills the whole sky);
+(3) water/probe (no clouds or sun glow in our probe: beach_evening −0.57 EV); (4) G-buffer
+normal/smoothness/occlusion SSIM 0.6–0.85 = placement (grass seeds, missing entities) and texture
+filtering. spawn_square barely moves: its camera already matched to the millimetre.
+
 ## Captured draws
 
 `shader-oracle replay --draw <export>/draws/<eid> [--material <name>] [--ours-inputs
@@ -840,6 +894,40 @@ between the director's syncs; vanilla stays pinned).
 
 Our own frame's GPU inputs are also in an rsf-game self-capture: its draw dumps carry Bevy's
 view/lights/material uniforms by name.
+
+## Draw matching
+
+`fidelity drawmatch <export>/<scene> <ours-dump> [--runtime <runtime.json>] [--out <dir>]` pairs
+every vanilla draw of a capture with rsf-game's equivalent and ranks the divergences (biggest
+geometry first): missing objects, extra objects, wrong LOD, wrong shader/constants. Inputs are all
+reprocessed artifacts — no client needed. Writes `report.md` + `report.json`.
+
+- **Vanilla side**: `runtime.json` (shader-oracle `runtime --json`, found by walking up from the
+  export scene dir), `actions.json` (per-draw index counts), and `consts/index.json` (per-program
+  use counts). World position comes from each identified draw's `unity_ObjectToWorld` registers
+  (row-major; translation = column 3 of rows 0–2).
+- **Our side**: `drawlist.json`, resolved against the install by `shader-oracle oursinfo --drawlist
+  <dump>/drawlist.json` into `ours-info.json` (shader name, submesh index count, Color props, bound
+  texture slots) so both sides key by the same shader + geometry. Without the sidecar our draws are
+  only kind/material-id grouped (no cross-naming); run `oursinfo` first.
+
+Two modes, chosen from the data:
+- **object** (an `allconsts` export, below): runtime.json carries one entry per draw with its
+  world position, so draws pair by nearest world position (`POS_TOL` 0.6 m); unmatched vanilla =
+  missing, unmatched ours = extra, paired = LOD (index ratio) + shader/constant diffs.
+- **family** (the default deduped export): per-shader-family reconciliation — vanilla draw/index
+  totals (from `index.json` uses) vs ours, split into surface families (ranked, `⟵ MISSING`/`EXTRA`,
+  idx ratio = LOD/population proxy) and vanilla-only pipeline/post/effect passes. Terrain and ocean
+  are annotated (ours draws them through its terrain mesh / water system, not `drawlist` draws).
+
+Per-draw matching needs the whole frame's per-object constants, so `fidelity rdc export --draws
+allconsts[:N]` dumps **every** drawcall as `consts/<eid>/` (not just one per program). It stays
+cheap by sharing a content-addressed `consts/pool/`: identical bytecode and identical constant
+buffers (per-frame globals, repeated materials) are written once and referenced by `../pool/<hash>`;
+only the small per-object cbuffers (the matrix) cost per draw. `shader-oracle runtime` then names
+all of them, so runtime.json covers the frame. Captured `.rdc` are deleted after export, so
+`allconsts` must be requested on the capturing run (`vanilla-session.sh` export line) — it cannot be
+re-derived from an existing deduped export.
 
 ## Offline shader bytecode (no game process)
 

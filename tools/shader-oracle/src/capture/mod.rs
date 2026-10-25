@@ -12,6 +12,7 @@ mod identify;
 mod inputs;
 mod maths;
 mod model;
+pub mod oursinfo;
 mod replay;
 pub mod runtime;
 mod runtime_md;

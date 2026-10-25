@@ -21,6 +21,7 @@ pub const USAGE: &str = "usage: rsf-game [--prefab <path>] [--list <substr>] [--
                          [--eye <x,z|x,y,z>] [--look <x,z|x,y,z>] \
                          [--fidelity <scenes.toml> [--perturb <spec>] [--presets <toml>] \
                          [--dump-passes] [--signals] [--scenes <a,b>] [--watch]] \
+                         [--replay-capture <vanilla run>[/<scene>]] \
                          [--lighting rrp|pbr] [--no-sun-shadows] [--terrain-forward] [--gpu-timings] \
                          [--no-clouds] \
                          [--bench monument [--bench-secs <s>] [--bench-only <substr>] \
@@ -204,6 +205,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             "--signals" => out.fidelity_outputs.signals = true,
             "--scenes" => out.fidelity_outputs.only = Some(value()?),
             "--watch" => out.fidelity_outputs.watch = true,
+            "--replay-capture" => crate::fidelity_mode::capture_replay::set_cli(&value()?, &mut out.fidelity_outputs, &mut out.fidelity)?,
             "--lighting" => out.lighting = crate::rrp::RenderPath::parse(&value()?)?,
             "--no-sun-shadows" => out.sun_shadows = false,
             "--terrain-forward" => out.terrain_gbuffer = false,

@@ -12,6 +12,7 @@
 //!                      [--ours-inputs <shot-dir>/passes/<scene>/inputs.json] [--warp] [--out DIR]
 //! shader-oracle scan --export <rdc-export> [--consts] [--shader <substr>] [--field _A,_B] [--reg ps:cb0:299]
 //! shader-oracle runtime --export <rdc-export>[,<rdc-export>...] [--out summary.md] [--json values.json]
+//! shader-oracle oursinfo --drawlist <shot-dir>/passes/<scene>/drawlist.json [--out ours-info.json]
 //! shader-oracle reference --passes <shot-dir>/passes/<scene> [--out DIR] [--near 0.2] [--far 1500]
 //!                         [--sun-scale K] [--raw-color _BaseColor] [--warp]
 
@@ -120,6 +121,13 @@ fn run() -> assets::Res<bool> {
         let filter = flag(&args, "--shader").unwrap_or("");
         let consts = args.iter().any(|a| a == "--consts");
         return capture::scan::run(assets::open, &export, filter, &list("--field"), &regs, consts);
+    }
+    if cmd == "oursinfo" {
+        let dl = PathBuf::from(
+            flag(&args, "--drawlist").ok_or("oursinfo needs --drawlist <.../drawlist.json>")?,
+        );
+        let default = dl.with_file_name(fidelity::oursinfo::FILE);
+        return capture::oursinfo::run(&dl, flag(&args, "--out").map_or(default, PathBuf::from).as_path());
     }
     if cmd == "runtime" {
         let exports: Vec<PathBuf> = flag(&args, "--export")

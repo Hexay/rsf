@@ -6,9 +6,12 @@
 #
 #   tools/fidelity/rdc/vanilla-session.sh [--run DIR] [--scenes FILE] [--port N] [--fov DEG]
 #     [--hold-ms MS] [--target DIR] [--keep-rdc] [--skip-vanilla] [--skip-ours] [--stand-in]
+#     [--replay]
 #
 # --stand-in: rsf-game under renderdoccmd plays the vanilla client (pipeline dry run, no user).
 # --skip-vanilla / --skip-ours reuse an earlier --run's captures / dump (re-processing only).
+# --replay: our side renders offline from the captures' inputs (rsf-game --replay-capture) into
+#   <run>/ours-replay, diffs in export/<scene>/passdiff-replay (FIDELITY.md § Capture replay).
 set -u
 cd "$(dirname "$0")/../../.." || exit 2
 RUN=out/fidelity/vanilla-$(date +%Y%m%d-%H%M)
@@ -17,7 +20,7 @@ PORT=28015
 TARGET=target-capture
 # Holds after each capture: a RenderDoc capture freezes the real client for many seconds.
 HOLD_MS=20000
-FOV="" KEEP_RDC=0 SKIP_VANILLA=0 SKIP_OURS=0 STAND_IN=0
+FOV="" KEEP_RDC=0 SKIP_VANILLA=0 SKIP_OURS=0 STAND_IN=0 REPLAY=0
 while [ $# -gt 0 ]; do
   case $1 in
     --run) RUN=$2; shift ;;
@@ -30,6 +33,7 @@ while [ $# -gt 0 ]; do
     --skip-vanilla) SKIP_VANILLA=1 ;;
     --skip-ours) SKIP_OURS=1 ;;
     --stand-in) STAND_IN=1 ;;
+    --replay) REPLAY=1 ;;
     *) echo "unknown option $1"; exit 2 ;;
   esac
   shift
@@ -64,7 +68,9 @@ wait_for() {
 count() { grep -cE "$2" "$1" 2>/dev/null || true; }
 
 preflight() {
-  for f in "$SERVER" "$BIN/fidelity.exe" "$BIN/shader-oracle.exe" "$BIN/rsf-game.exe" \
+  local server=$SERVER
+  [ "$SKIP_VANILLA" = 1 ] && { [ "$SKIP_OURS" = 1 ] || [ "$REPLAY" = 1 ]; } && server=""
+  for f in $server "$BIN/fidelity.exe" "$BIN/shader-oracle.exe" "$BIN/rsf-game.exe" \
     "$RDOC_DIR/qrenderdoc.exe" "$RDOC_DIR/renderdoccmd.exe" "$MAP" "$SAVE" "$SCENES"; do
     [ -f "$f" ] || die "missing $f (build: docs/client/FIDELITY.md § RenderDoc path)"
   done
@@ -179,6 +185,15 @@ ours_phase() {
   stop_server
 }
 
+# Offline, no server: camera, sky, exposure, grading and animation time from runtime.json.
+replay_phase() {
+  say "ours: rsf-game replaying the captures' inputs (--replay-capture)"
+  rm -rf "$RUN/ours-replay"
+  timeout $((600 + NSCENES * 90)) "$BIN/rsf-game.exe" --map "$MAP" --replay-capture "$RUN" \
+    --shot-dir "$RUN/ours-replay" --dump-passes > "$RUN/game-replay.log" 2>&1 \
+    || echo "warning: rsf-game exit $? (see $RUN/game-replay.log)"
+}
+
 export_phase() {
   for cap in "$RUN"/rdc/*.rdc; do
     [ -f "$cap" ] || continue
@@ -194,13 +209,18 @@ export_phase() {
   done
 }
 
-analyse_phase() {
+runtime_phase() {
   local exports
   exports=$(ls -d "$RUN"/export/*/ 2>/dev/null | sed 's|/$||' | paste -sd, -)
   [ -n "$exports" ] || die "no exports under $RUN/export"
   say "runtime values (one identification pass over the install)"
   "$BIN/shader-oracle.exe" runtime --export "$exports" --out "$RUN/runtime.md" \
     --json "$RUN/runtime.json" > "$RUN/runtime.log" 2>&1 || echo "warning: runtime: $(tail -n 3 "$RUN/runtime.log")"
+}
+
+passes_phase() {
+  local ours=$RUN/ours suffix=""
+  [ "$REPLAY" = 1 ] && ours=$RUN/ours-replay suffix=-replay
   # Vanilla clip planes for the depth decode: _ProjectionParams = (flip, near, far, 1/far).
   local pp near far
   pp=$(grep -m1 -E '`_ProjectionParams` = ' "$RUN/runtime.md" 2>/dev/null | sed -E 's/.*= \(([^)]*)\).*/\1/')
@@ -212,9 +232,9 @@ analyse_phase() {
   for d in "$RUN"/export/*/; do
     local scene; scene=$(basename "$d")
     say "passes $scene"
-    "$BIN/fidelity.exe" passes "$RUN/export/$scene" "$RUN/ours" --scene "$scene" \
-      --map "$RUN/passes.toml" > "$RUN/passes-$scene.log" 2>&1
-    grep -vE '^->|no-ours|no-vanilla' "$RUN/passes-$scene.log" | head -n 20
+    "$BIN/fidelity.exe" passes "$RUN/export/$scene" "$ours" --scene "$scene" --map "$RUN/passes.toml" \
+      --out "$RUN/export/$scene/passdiff$suffix" > "$RUN/passes$suffix-$scene.log" 2>&1
+    grep -vE '^->|no-ours|no-vanilla' "$RUN/passes$suffix-$scene.log" | head -n 20
     "$BIN/shader-oracle.exe" scan --export "$RUN/export/$scene" --consts --shader Foliage \
       --field _BaseColor --reg ps:cb0:299 > "$RUN/foliage-$scene.txt" 2>&1
   done
@@ -258,7 +278,9 @@ summary() {
 preflight
 make_scenes
 [ "$SKIP_VANILLA" = 1 ] || { vanilla_phase; close_client; }
-[ "$SKIP_OURS" = 1 ] || ours_phase
+[ "$SKIP_OURS" = 1 ] || [ "$REPLAY" = 1 ] || ours_phase
 export_phase
-analyse_phase
+runtime_phase
+[ "$SKIP_OURS" = 1 ] || [ "$REPLAY" = 0 ] || replay_phase
+passes_phase
 summary

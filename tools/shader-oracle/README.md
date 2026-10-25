@@ -30,6 +30,11 @@ writes per-category summaries (camera, exposure with tiny-texture texels, sun, a
 `_BaseColor` + raw `cb0[299]`, terrain splat colours, TOD sky, clouds, ocean) plus every named
 value as JSON. Categories: `capture/runtime_md.rs`. Driven by `tools/fidelity/rdc/vanilla-session.sh`.
 
+`oursinfo --drawlist <shot-dir>/passes/<scene>/drawlist.json [--out ours-info.json]` resolves each
+rsf-game draw's mesh and material against the install (shader name, submesh index count, Color
+props, bound texture slots) so `fidelity drawmatch` can key our draws by the same shader + geometry
+as the vanilla capture (docs/client/FIDELITY.md § Draw matching). No D3D.
+
 `reference --passes <shot-dir>/passes/<scene> [--out DIR] [--sun-scale K] [--raw-color _A]
 [--near 0.2 --far 1500] [--only NAME] [--splat-colors linear|raw] [--post-input ours] [--warp]` renders an rsf-game pass dump's scene with the client's shaders
 (below); output `<passes>/reference/` (default) is an `rdc export` look-alike for `fidelity

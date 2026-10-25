@@ -198,3 +198,29 @@ pub fn named_values(layout: &Layout, cbuffers: &[(u32, Vec<u8>)]) -> Vec<(String
     }
     out
 }
+
+/// Every register of the layout's matrices and arrays (at most `max` each), in buffer order:
+/// a float4x4's four registers are its columns (Unity's D3D11 programs are column-major).
+pub fn named_registers(
+    layout: &Layout,
+    cbuffers: &[(u32, Vec<u8>)],
+    max: usize,
+) -> Vec<(String, Vec<[f32; 4]>)> {
+    let mut out = Vec::new();
+    for cb in &layout.cbuffers {
+        let Some((_, bytes)) = cbuffers.iter().find(|(s, _)| *s as i32 == cb.slot) else {
+            continue;
+        };
+        for f in cb.fields.iter().filter(|f| f.rows > 1 || f.array > 1) {
+            let n = (f.rows.max(1) * f.array.max(1)) as usize;
+            let regs = (0..n.min(max))
+                .map_while(|r| {
+                    let b = bytes.get(f.offset as usize + 16 * r..f.offset as usize + 16 * r + 16)?;
+                    Some([0, 1, 2, 3].map(|i| f32::from_le_bytes([b[4 * i], b[4 * i + 1], b[4 * i + 2], b[4 * i + 3]])))
+                })
+                .collect();
+            out.push((f.name.clone(), regs));
+        }
+    }
+    out
+}

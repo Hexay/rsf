@@ -6,6 +6,7 @@
 
 mod compare;
 pub mod decode;
+pub mod drawmatch;
 mod export;
 mod report;
 pub mod stats;

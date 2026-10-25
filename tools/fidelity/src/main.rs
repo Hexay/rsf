@@ -21,6 +21,7 @@ usage:
                    (both: [--qrenderdoc <qrenderdoc.exe>])
   fidelity passes <rdc-export-dir> <rsf-game-shot-dir> --scene <name>
                   [--map data/fidelity/passes.toml] [--out <dir>]
+  fidelity drawmatch <export-dir>/<scene> <ours-dump-dir> [--runtime <runtime.json>] [--out <dir>]
 exit: 0 ok, 1 a scene missed its thresholds (compare), 2 bad input";
 
 fn main() -> ExitCode {

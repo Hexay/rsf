@@ -4,7 +4,8 @@
 (which runs `qrenderdoc --python tools/fidelity/rdc/export.py` with the variables below).
 
 Environment: RDC_FILE (capture), RDC_OUT (default: the capture's path without .rdc),
-RDC_DRAWS (union of event ids, top:N, instanced:N, consts-instanced:N, consts:N; see pick_draws), RDC_TARGETS (`main` = only targets of the
+RDC_DRAWS (union of event ids, top:N, instanced:N, consts-instanced:N, consts:N, allconsts[:N];
+see pick_draws), RDC_TARGETS (`main` = only targets of the
 frame's main size, default; `all`), RDC_TOOLS (this directory, default tools/fidelity/rdc).
 
 Writes under RDC_OUT: actions.json (every action with its marker path), passes.json and
@@ -190,6 +191,14 @@ def consts_limit():
     return max([int(n) for kind, n in spec_items() if kind == "consts"] or [0])
 
 
+def allconsts_limit():
+    """`allconsts` (every drawcall) or `allconsts:N` (first N); None when not requested. 0 = all."""
+    for kind, n in spec_items():
+        if kind == "allconsts":
+            return int(n) if n else 0
+    return None
+
+
 def main():
     if not CAP:
         raise SystemExit("RDC_FILE not set")
@@ -219,7 +228,10 @@ def main():
             ctrl.SetFrameEvent(eid, True)
             rdc_consts.dump_one(ctrl, tex, ctrl.GetPipelineState(), a, path, api,
                                 os.path.join(OUT, "consts", str(eid)))
-    if consts_limit():
+    allc = allconsts_limit()
+    if allc is not None:
+        rdc_consts.dump_every(ctrl, tex, leaves, OUT, allc)
+    elif consts_limit():
         rdc_consts.dump_all(ctrl, tex, leaves, OUT, consts_limit())
     u.log("exported", len(rows), "actions,", len(saved), "passes,", len(draws), "draws, api", api,
           "main size", size, "->", OUT)

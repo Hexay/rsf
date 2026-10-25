@@ -3,6 +3,7 @@
 mod attrib;
 mod capture;
 mod compare;
+mod drawmatch;
 mod passes;
 mod rdc;
 mod settings;
@@ -69,6 +70,7 @@ pub fn run(args: &[String]) -> Result<u8, String> {
         "capture" => capture::capture(&a),
         "compare" => compare::compare(&a),
         "passes" => passes::passes(&a),
+        "drawmatch" => drawmatch::drawmatch(&a),
         "attrib" => attrib::attrib(&a),
         "rdc" => rdc::rdc(&a),
         "-h" | "--help" | "help" => Err("help".into()),

@@ -12,6 +12,10 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+/// Registers kept per matrix/array: matrices whole, long arrays (bone palettes, Poisson disks)
+/// cut short.
+const MAX_REGISTERS: usize = 16;
+
 #[derive(Serialize)]
 pub struct Tiny {
     pub stage: String,
@@ -34,6 +38,8 @@ pub struct Named {
     pub sub: usize,
     pub pass: usize,
     pub fields: Vec<(String, [f32; 4])>,
+    /// Matrices and arrays register by register (`fields` has their first only).
+    pub registers: Vec<(String, Vec<[f32; 4]>)>,
     pub tiny: Vec<Tiny>,
     #[serde(skip)]
     pub ps_cbuffers: Vec<(u32, Vec<u8>)>,
@@ -154,10 +160,12 @@ pub fn scan(exports: &[PathBuf]) -> Res<Scan> {
         if let Some(c) = counts.last_mut() {
             c.2 += 1;
         }
-        let mut fields = Vec::new();
+        let (mut fields, mut registers) = (Vec::new(), Vec::new());
         for (layout, stage) in [(&id.ps, "ps"), (&id.vs, "vs")] {
             if let Some(l) = layout {
-                fields.extend(identify::named_values(l, &dd.cbuffers(stage)?));
+                let cb = dd.cbuffers(stage)?;
+                fields.extend(identify::named_values(l, &cb));
+                registers.extend(identify::named_registers(l, &cb, MAX_REGISTERS));
             }
         }
         let d = &dd.draw;
@@ -172,6 +180,7 @@ pub fn scan(exports: &[PathBuf]) -> Res<Scan> {
             pass: id.pass,
             tiny: tiny_textures(&dd, id),
             fields,
+            registers,
             ps_cbuffers: dd.cbuffers("ps")?,
         });
     }
