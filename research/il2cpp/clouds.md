@@ -7,6 +7,10 @@ and where the port differs.
 
 ## Summary
 
+> Correction (2026-10-25 runtime trace, tools/il2cpp/tracer): the client uploads
+> `_VerticalProfileBottomOffset` 0.55, so "never lerped, stays 0" below is wrong; and this
+> client's quality uploads `_StepCount` 64.
+
 - Climate picks one VolumeCloudsConfig, cirrus config and storm (radial) layer per weather preset
   with a xorshift32 of that preset's weather seed (`% len`), falling back to Climate's default
   arrays. VolumeClouds lerps the previous and target configs every frame at Climate's blend

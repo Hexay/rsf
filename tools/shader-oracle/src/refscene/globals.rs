@@ -64,7 +64,9 @@ impl SceneGlobals {
             "global_DeferredIndirectLightingActive",
             v(1.0, 0.0, 0.0, 0.0),
         );
-        set("global_SkyReflection_HDR", v(1.0, 1.0, 0.0, 0.0));
+        if !inputs.contains_key("global_SkyReflection_HDR") {
+            set("global_SkyReflection_HDR", v(1.0, 1.0, 0.0, 0.0));
+        }
         Self { map }
     }
 

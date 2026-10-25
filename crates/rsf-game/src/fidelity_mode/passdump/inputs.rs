@@ -9,7 +9,6 @@ use crate::lighting::exposure::AutoExposure;
 use crate::lighting::post::RustPost;
 use crate::lighting::{ambient_linear, gamma_to_linear, sun_linear};
 use crate::sky::SkyNow;
-use crate::sky::state::to_linear;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use std::collections::BTreeMap;
@@ -81,7 +80,12 @@ impl FrameInputs<'_, '_> {
         m.insert("TOD_SunDirection", v3(f.sun_dir, 0.0));
         m.insert("TOD_MoonDirection", v3(f.moon_dir, 0.0));
         m.insert("TOD_LightDirection", v3(f.light_dir, 0.0));
-        m.insert("TOD_AmbientColor", v3(to_linear(f.ambient_color), 1.0));
+        // Raw like every TOD global (the runtime trace uploads the gamma colour).
+        m.insert("TOD_AmbientColor", v3(f.ambient_color, 1.0));
+        m.insert(
+            "global_SkyReflection_HDR",
+            [gamma_to_linear(f.reflection_intensity), 1.0, 0.0, 0.0],
+        );
         m.insert("TOD_FogColor", v3(f.fog_color, 1.0));
         m.insert("TOD_SunMeshColor", v3(f.sun_mesh_color, 1.0));
         m.insert("TOD_SunMeshBrightness", s(f.sun_mesh_brightness));

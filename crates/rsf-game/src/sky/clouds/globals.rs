@@ -86,11 +86,11 @@ fn config(g: &mut Globals, sch: &CloudSchedule, sun_zenith_deg: f32) {
     for (global, field) in COPIES {
         g.insert(global.to_string(), s(f(field)));
     }
-    // Traced: bottom offset/scale take the config's End/Start, but Lerp never writes
-    // VerticalProfileBottomEnd, so the working config keeps its constructor 0.
+    // Traced: bottom offset/scale take the config's End/Start. The static reading "Lerp never
+    // writes BottomEnd, so 0" is wrong: the runtime trace uploads 0.55 (tools/il2cpp/tracer).
     g.insert("_VerticalProfileTopOffset".into(), s(f("VerticalProfileTopStart")));
     g.insert("_VerticalProfileTopScale".into(), s(f("VerticalProfileTopEnd")));
-    g.insert("_VerticalProfileBottomOffset".into(), s(0.0));
+    g.insert("_VerticalProfileBottomOffset".into(), s(f("VerticalProfileBottomEnd")));
     g.insert("_VerticalProfileBottomScale".into(), s(f("VerticalProfileBottomStart")));
     g.insert(
         "_Eccentricity".into(),

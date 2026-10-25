@@ -94,7 +94,10 @@ Never copy them into tracked files.
 - Not rendered: volumetric clouds (VolumeClouds, Clear_VClouds), the froxel biome/atmosphere fog,
   stars, moon mesh. VolumeClouds' client side (config pick by weather-seed hash, per-frame lerp,
   every pass global, quality step counts, shadow map, wind clock, 4x4 block march) is traced in
-  research/il2cpp/clouds.md. Ported from it: `_VerticalProfileBottomOffset` 0, 8 shadow steps,
-  the shadow eye on the R + 2500 sphere, the seed-hash config pick, the convar colour-scale
-  override. Not yet: quality-dependent step counts, the server-synced wind clock, storm layers,
-  OverrideCloudConfig / override-preset configs, the 4x4 block reprojection.
+  research/il2cpp/clouds.md. Ported from it: 8 shadow steps, the shadow eye on the R + 2500
+  sphere, the seed-hash config pick, the convar colour-scale override. The runtime tracer
+  (2026-10-25, tools/il2cpp/tracer) corrected two points: the march uploads `_StepCount` 64 /
+  `_StepCountLow` 64 (the user's client at QualityLevel Low; ported), and
+  `_VerticalProfileBottomOffset` is 0.55, not 0 (the config's BottomEnd again). Not yet: the
+  server-synced wind clock, storm layers, OverrideCloudConfig / override-preset configs, the 4x4
+  block reprojection.

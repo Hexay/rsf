@@ -34,8 +34,9 @@ pub const WEATHER_SIZE: u32 = 512;
 /// The client's "Volume Clouds Shadow Map" and far-field scattering sizes.
 pub const SHADOW_SIZE: u32 = 256;
 pub const FAR_FIELD_SIZE: u32 = 128;
-/// The client's step counts at QualityLevel High (the scene's serialized level).
-pub const STEP_COUNT: i32 = 100;
+/// The march's `_StepCount` / `_StepCountLow` the vanilla client uploaded in the 2026-10-25
+/// runtime trace (QualityLevel Low: 64/64; High/Ultra would be 100/64).
+pub const STEP_COUNT: i32 = 64;
 pub const STEP_COUNT_LOW: i32 = 64;
 /// The client's shadow-map pass `_StepCount` (research/il2cpp/clouds.md).
 pub const SHADOW_STEPS: i32 = 8;
