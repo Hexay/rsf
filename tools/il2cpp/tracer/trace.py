@@ -45,6 +45,15 @@ def client_eac_modules(pid):
     return [m for m in mods.split(',') if 'anticheat' in m.lower()]
 
 
+def known_names(build):
+    """Property names earlier traces saw: the agent looks them up when it attaches after the
+    client registered them."""
+    names = set()
+    for p in (gh_env.build_dir(build) / 'runtime').glob('*/latest.json'):
+        names.update(json.loads(p.read_text(encoding='utf-8'))['names'].values())
+    return sorted(n for n in names if n)
+
+
 def refuse(why):
     sys.exit(f'trace: refusing: {why}. Start {CLIENT} directly (the EAC-disabled launch, as for '
              'RenderDoc), never through Steam/Rust.exe.')
@@ -112,7 +121,8 @@ def main():
     script = session.create_script((Path(__file__).parent / 'agent.js').read_text(encoding='utf-8'))
     script.on('message', lambda m, _: print('agent:', m.get('payload', m), flush=True))
     script.load()
-    r = script.exports_sync.init({'targets': tlist, 'series': [s for s in a.series.split(',') if s]})
+    r = script.exports_sync.init({'targets': tlist, 'series': [s for s in a.series.split(',') if s],
+                                  'candidates': known_names(a.build)})
     if r['refused']:
         session.detach()
         refuse(f'{CLIENT} has {", ".join(r["refused"])} loaded')
@@ -123,6 +133,7 @@ def main():
         while not a.seconds or time.time() - start < a.seconds:
             time.sleep(a.every)
             snap = script.exports_sync.snapshot()
+            snap['wall'] = time.time()
             write_snapshot(out_dir, n, snap, callers)
             n += 1
             print(f"trace: snapshot {n}: {len(snap['entries'])} values, {len(snap['names'])} names, "

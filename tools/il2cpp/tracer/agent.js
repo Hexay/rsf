@@ -10,6 +10,11 @@ const MAX_SERIES = 4000;
 
 let cfg = null;
 let refused = null;
+// Names to look up with the original PropertyToID on the game's main thread (from inside a
+// hooked setter): ids registered before attach get their names this way.
+let toResolve = [];
+let propertyToId = null;
+const RESOLVE_PER_CALL = 64;
 const names = {};
 const entries = new Map();
 const series = new Map();
@@ -51,7 +56,18 @@ function decode(t, a, r) {
     return d;
 }
 
+function resolveSome() {
+    const span = Memory.alloc(16);
+    for (const nm of toResolve.splice(0, RESOLVE_PER_CALL)) {
+        const s = Memory.allocUtf16String(nm);
+        span.writePointer(s);
+        span.add(8).writeS32(nm.length);
+        names[propertyToId(span)] = nm;
+    }
+}
+
 function record(t, a, r, ctx) {
+    if (toResolve.length > 0 && propertyToId !== null && t.kind === 'global') resolveSome();
     const d = decode(t, a, r);
     if (t.kind === 'name') {
         names[r] = d.id;
@@ -87,6 +103,7 @@ function hook(t, fn) {
     const sig = t.args.map(k => TYPES[k]);
     const ret = t.kind === 'name' ? 'int' : 'void';
     const orig = new NativeFunction(fn, ret, sig);
+    if (t.kind === 'name') propertyToId = orig;
     Interceptor.replace(fn, new NativeCallback(function (...a) {
         const r = orig(...a);
         try {
@@ -136,6 +153,7 @@ rpc.exports = {
             refused = eac;
             return { refused: eac };
         }
+        toResolve = c.candidates || [];
         installPending();
         setInterval(installPending, 200);
         return { refused: null };

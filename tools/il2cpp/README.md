@@ -54,6 +54,11 @@ or if the client loaded an anti-cheat module, and never launches the client itse
 - Output `out/il2cpp/<build>/runtime/<label>/`: `latest.json` / `latest.tsv` (per setter, object
   and property: last value, call count, up to 4 calling methods, one backtrace), `snapshot-N.json`,
   `series` for `--series` names (every change, ms since attach).
+- Attached after the client registered its properties (e.g. at the main menu), ids lack names:
+  the agent looks up every name earlier traces saw with the original PropertyToID on the main
+  thread (inside a hooked setter).
+- `scenes.py <runtime dir> <signal.jsonl> <server.log>` writes `scene-<name>.json`, the snapshot
+  taken during each director scene's hold.
 - `compare.py <latest.json> <rsf-game passes/<scene>/inputs.json>` diffs vanilla's globals
   against ours by name.
 - Venv: `out/tools/frida/venv` (frida, capstone, pefile).
