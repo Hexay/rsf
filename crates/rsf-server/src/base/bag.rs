@@ -1,0 +1,278 @@
+//! `SleepingBag` (bags and beds): the deployer assignment, the per-player bag lists
+//! (`bagsPerPlayer`), the reuse timers (`SetBagTimer`, `unlockTime`, `secondsBetweenReuses`) and
+//! the snapshot. RPCs: `bag_rpc`; respawning at one: `respawn`.
+
+use std::collections::HashMap;
+
+use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::{Entity as ProtoEntity, SleepingBag as ProtoBag};
+
+use super::flags::{self, RESERVED3};
+use crate::entity::bounds::position;
+use crate::entity::player::Player;
+use crate::entity::{NetworkDirty, Networkable};
+use crate::net::ConnId;
+use crate::sim::SimTime;
+use crate::truth::Prefabs;
+use crate::truth::base_fields::BagFields;
+
+/// `server.respawnresetrange`, `server.max_sleeping_bags` (convars.json defaults); the
+/// `respawntimeadditionbag/bed` additions are 0.
+pub const RESPAWN_RESET_RANGE: f32 = 50.0;
+pub const MAX_SLEEPING_BAGS: i32 = 15;
+
+/// One bag's state (`deployerUserID`, `unlockTime`, `niceName`, …).
+#[derive(Component, Debug, Clone, PartialEq)]
+#[component(on_remove = on_bag_removed)]
+pub struct Bag {
+    pub deployer: u64,
+    pub unlock_time: f32,
+    pub nice_name: String,
+    pub show_on_compass: bool,
+    pub favourite: bool,
+    /// `playerCooldowns`, insertion order.
+    pub player_cooldowns: Vec<(u64, f32)>,
+    pub notify_on_init: bool,
+}
+
+/// `SleepingBag.sleepingBags` and `bagsPerPlayer` (list order is insertion order).
+#[derive(Resource, Debug, Default)]
+pub struct Bags {
+    pub all: Vec<Entity>,
+    pub per_player: HashMap<u64, Vec<Entity>>,
+}
+
+pub fn fields(world: &World, e: Entity) -> Option<BagFields> {
+    let n = world.get::<Networkable>(e)?;
+    world.resource::<Prefabs>().get(n.prefab_id)?.fields.base.bag.clone()
+}
+
+fn now(world: &World) -> f32 {
+    world.resource::<SimTime>().seconds()
+}
+
+/// port: SleepingBag.EvaluatedSecondsBetweenReuses (the additions are 0)
+pub fn seconds_between_reuses(f: &BagFields) -> f32 {
+    f.seconds_between_reuses
+}
+
+/// The player's bags (`FindForPlayer(id, ignoreTimers: true)`; no static respawn areas).
+pub fn find_for_player(world: &World, userid: u64) -> Vec<Entity> {
+    world
+        .get_resource::<Bags>()
+        .and_then(|b| b.per_player.get(&userid))
+        .cloned()
+        .unwrap_or_default()
+}
+
+/// port: SleepingBag.AddBagForPlayer (no relationship manager to update)
+pub fn add_bag_for_player(world: &mut World, bag: Entity, user: u64) {
+    if user == 0 {
+        return;
+    }
+    let mut bags = world.get_resource_or_init::<Bags>();
+    let list = bags.per_player.entry(user).or_default();
+    if !list.contains(&bag) {
+        list.push(bag);
+    }
+}
+
+/// port: SleepingBag.RemoveBagForPlayer
+pub fn remove_bag_for_player(world: &mut World, bag: Entity, user: u64) {
+    let mut bags = world.get_resource_or_init::<Bags>();
+    if let Some(list) = bags.per_player.get_mut(&user) {
+        list.retain(|&b| b != bag);
+        if list.is_empty() {
+            bags.per_player.remove(&user);
+        }
+    }
+}
+
+/// port: SleepingBag.GetUnlockSeconds
+pub fn unlock_seconds(world: &World, bag: Entity, userid: u64) -> f32 {
+    let Some(b) = world.get::<Bag>(bag) else {
+        return 0.0;
+    };
+    let t = now(world);
+    match b.player_cooldowns.iter().find(|(u, _)| *u == userid) {
+        Some(&(_, v)) if v > b.unlock_time => (v - t).max(0.0),
+        _ if b.unlock_time < t => 0.0,
+        _ => b.unlock_time - t,
+    }
+}
+
+/// port: SleepingBag.ValidForPlayer
+pub fn valid_for_player(world: &World, bag: Entity, userid: u64, ignore_timers: bool) -> bool {
+    world.get::<Bag>(bag).is_some_and(|b| {
+        b.deployer == userid && (ignore_timers || b.unlock_time < now(world))
+    })
+}
+
+/// `SleepingBagResetReason`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reset {
+    Respawned,
+    Placed,
+}
+
+/// port: SleepingBag.SetBagTimer — no game mode: a respawn within `respawnresetrange` restarts
+/// the bag's reuse timer; a placement starts it (the neighbour scan reads the placed bag's own
+/// `unlockTime`, as vanilla).
+pub fn set_bag_timer(world: &mut World, bag: Entity, at: rsf_physics::Vec3, why: Reset, player: Entity) {
+    let (Some(f), Some(pos)) = (fields(world, bag), position(world, bag)) else {
+        return;
+    };
+    let t = now(world);
+    let until = t + seconds_between_reuses(&f);
+    if why == Reset::Respawned && (at - pos).length() <= RESPAWN_RESET_RANGE {
+        let user = world.get::<Player>(player).map_or(0, |p| p.userid);
+        if let Some(mut b) = world.get_mut::<Bag>(bag) {
+            if f.per_player_respawn_cooldown {
+                match b.player_cooldowns.iter_mut().find(|(u, _)| *u == user) {
+                    Some(c) => c.1 = c.1.max(until),
+                    None => b.player_cooldowns.push((user, until)),
+                }
+            } else {
+                b.unlock_time = until;
+            }
+        }
+        world.entity_mut(bag).insert(NetworkDirty);
+    }
+    if why != Reset::Placed {
+        return;
+    }
+    let deployer = world.get::<Bag>(bag).map_or(0, |b| b.deployer);
+    let own = world.get::<Bag>(bag).map_or(0.0, |b| b.unlock_time);
+    let mut start = t;
+    if deployer != 0 {
+        for other in find_for_player(world, deployer) {
+            let near = position(world, other).is_some_and(|p| (p - at).length() <= RESPAWN_RESET_RANGE);
+            let u = world.get::<Bag>(other).map_or(0.0, |b| b.unlock_time);
+            if u >= t && u > t && near {
+                start = own;
+            }
+        }
+    }
+    if let Some(mut b) = world.get_mut::<Bag>(bag) {
+        b.unlock_time = start.max(until);
+    }
+    world.entity_mut(bag).insert(NetworkDirty);
+}
+
+/// port: SleepingBag.OnPlaced → SetDeployedBy — the deployer, the placement timer, a
+/// respawn-options notice once spawned.
+pub fn on_placed(world: &mut World, bag: Entity, player: Entity) {
+    let Some(f) = fields(world, bag) else {
+        return;
+    };
+    let deployer = world.get::<Player>(player).map_or(0, |p| p.userid);
+    world.entity_mut(bag).insert(Bag {
+        deployer,
+        unlock_time: 0.0,
+        nice_name: f.nice_name,
+        show_on_compass: false,
+        favourite: false,
+        player_cooldowns: Vec::new(),
+        notify_on_init: true,
+    });
+    let at = position(world, bag).unwrap_or_default();
+    let queued = world.get::<NetworkDirty>(bag).is_some();
+    set_bag_timer(world, bag, at, Reset::Placed, player);
+    // Before Spawn, SetDeployedBy's SendNetworkUpdate reaches nobody.
+    if !queued {
+        world.entity_mut(bag).remove::<NetworkDirty>();
+    }
+}
+
+/// port: SleepingBag.ServerInit (+ Load of a saved record) — into `sleepingBags` and its
+/// deployer's list; the deployer told (`NotifyPlayer`) after a placement.
+pub fn server_init(world: &mut World, bag: Entity) {
+    let Some(f) = fields(world, bag) else {
+        return;
+    };
+    if world.get::<Bag>(bag).is_none() {
+        let saved = world
+            .get::<crate::entity::saved::Disk>(bag)
+            .and_then(|d| d.0.sleeping_bag.as_deref().cloned());
+        world.entity_mut(bag).insert(Bag {
+            deployer: saved.as_ref().map_or(0, |s| s.deployer_id),
+            unlock_time: 0.0,
+            nice_name: saved.as_ref().and_then(|s| s.name.clone()).unwrap_or(f.nice_name),
+            show_on_compass: saved.as_ref().is_some_and(|s| s.show_on_compass),
+            favourite: saved.as_ref().is_some_and(|s| s.favourite),
+            player_cooldowns: Vec::new(),
+            notify_on_init: false,
+        });
+    }
+    let mut bags = world.get_resource_or_init::<Bags>();
+    if bags.all.contains(&bag) {
+        return;
+    }
+    bags.all.push(bag);
+    let b = world.get::<Bag>(bag).cloned();
+    if let Some(b) = b {
+        add_bag_for_player(world, bag, b.deployer);
+        if b.notify_on_init {
+            if let Some(mut x) = world.get_mut::<Bag>(bag) {
+                x.notify_on_init = false;
+            }
+            notify_player(world, b.deployer);
+        }
+    }
+}
+
+/// port: SleepingBag.NotifyPlayer — a connected player's `SendRespawnOptions`.
+pub fn notify_player(world: &mut World, userid: u64) {
+    if userid == 0 {
+        return;
+    }
+    let p = world
+        .query::<(Entity, &Player)>()
+        .iter(world)
+        .find(|(_, p)| p.userid == userid && p.owner.is_some())
+        .map(|(e, _)| e);
+    if let Some(p) = p {
+        crate::entity::loading::send_respawn_options(world, p);
+    }
+}
+
+/// port: SleepingBag.DoServerDestroy — out of the lists, the deployer told.
+fn on_bag_removed(mut world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs::lifecycle::HookContext) {
+    let Some(user) = world.get::<Bag>(ctx.entity).map(|b| b.deployer) else {
+        return;
+    };
+    let e = ctx.entity;
+    world.commands().queue(move |w: &mut World| {
+        w.get_resource_or_init::<Bags>().all.retain(|&b| b != e);
+        remove_bag_for_player(w, e, user);
+        notify_player(w, user);
+    });
+}
+
+pub fn is_public(world: &World, bag: Entity) -> bool {
+    flags::has(world, bag, RESERVED3)
+}
+
+/// port: SleepingBag.Save (network) — the name, the viewer's `clientAssigned`, `isAssigned`,
+/// `showOnCompass` for the deployer; team labels (`UseTeamLabels`): the deployer's own name
+/// and id for the deployer (no teams).
+pub fn save(world: &World, bag: Entity, viewer: ConnId, msg: &mut ProtoEntity) {
+    let Some(b) = world.get::<Bag>(bag) else {
+        return;
+    };
+    let uid = super::viewer_userid(world, viewer);
+    let mine = b.deployer == uid;
+    let name = world
+        .iter_entities()
+        .find_map(|e| e.get::<Player>().filter(|p| p.userid == b.deployer).map(|p| p.name.clone()))
+        .unwrap_or_default();
+    msg.sleeping_bag = Some(Box::new(ProtoBag {
+        name: Some(b.nice_name.clone()),
+        client_assigned: mine,
+        is_assigned: b.deployer != 0,
+        show_on_compass: b.show_on_compass && mine,
+        team_member_name: Some(if mine { name } else { String::new() }),
+        team_member_id: if mine { b.deployer } else { 0 },
+        ..Default::default()
+    }));
+}

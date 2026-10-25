@@ -64,6 +64,9 @@ pub fn load_both(
     }
     let mut building = defs(&src, &truth.items);
     building.item_deployables = item_deployables(&read_items(truth_dir)?, &truth.prefabs)?;
+    if let Some(p) = placement {
+        building.extra = crate::base::defs::BaseDefs::read_beside(p, &truth.items)?;
+    }
     Ok((building, blocks))
 }
 
@@ -235,5 +238,6 @@ pub fn defs(src: &BuildingSource, items: &ItemDefinitions) -> BuildingDefs {
         constructions,
         grades,
         item_deployables: HashMap::new(),
+        extra: Default::default(),
     }
 }

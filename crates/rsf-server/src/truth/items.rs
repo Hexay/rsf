@@ -62,6 +62,8 @@ pub struct ItemDefinition {
     pub consumable: Option<Vec<super::consume::ConsumableEffect>>,
     /// `ItemModProjectile` + its projectile prefab (`truth::projectile`).
     pub ammo: Option<Box<super::projectile::AmmoDef>>,
+    /// `ItemModCookable` / `ItemModBurnable` (`truth::base_items`).
+    pub base: Option<Box<super::base_items::BaseItemDef>>,
 }
 
 impl ItemDefinition {
@@ -177,6 +179,7 @@ impl ItemDefinitions {
                 consume: super::consume::parse(&r.components).map(Box::new),
                 consumable: super::consume::consumable_effects(&r.components),
                 ammo: super::projectile::ammo(&r.components, &r.projectile).map(Box::new),
+                base: super::base_items::parse(&r.components).map(Box::new),
                 stackable: r.stackable,
                 shortname: r.shortname,
                 category: r.category,
@@ -236,6 +239,11 @@ impl ItemDefinitions {
         self.by_name
             .get(shortname)
             .and_then(|id| self.by_id.get(id))
+    }
+
+    /// `ItemManager.itemList`, in order.
+    pub fn iter(&self) -> impl Iterator<Item = &ItemDefinition> {
+        self.order.iter().filter_map(|id| self.by_id.get(id))
     }
 
     pub fn len(&self) -> usize {

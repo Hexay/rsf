@@ -32,6 +32,7 @@ const PLANNER_PATH: &str = "assets/prefabs/tools/planner/building_planner.entity
 fn fixture() -> Value {
     let mut f = serde_json::from_str(FIXTURE).unwrap();
     super::privilege_fixture::merge(&mut f);
+    super::base_fixture::merge(&mut f);
     f
 }
 
@@ -192,6 +193,7 @@ fn truth_files(f: &Value, pool: &HashMap<String, u32>) -> Vec<String> {
     files[3] = Value::Array(items).to_string();
     super::privilege_fixture::patch_truth(&mut files);
     super::weapons_fixture::patch_truth(&mut files);
+    super::base_fixture::patch_truth(&mut files);
     files
 }
 
@@ -225,6 +227,8 @@ fn physics(pool: &HashMap<String, u32>, rocks: &[([f32; 3], [f32; 3])]) -> Physi
             ],
         );
     }
+    // The wooden door's leaf (an approximation of the baked mesh).
+    prefabs.insert(DOOR, vec![bx(21, [0.0, 1.1, 0.0], [0.1, 2.2, 1.2])]);
     prefabs.insert(
         PLAYER,
         vec![Part {
@@ -278,6 +282,7 @@ pub fn content(rocks: &[([f32; 3], [f32; 3])]) -> Content {
     building.item_deployables =
         crate::building::load::item_deployables(&truth_files(&f, &pool)[3], &truth.prefabs)
             .unwrap();
+    building.extra = super::base_fixture::extra(&truth.items);
     let blocks =
         crate::stability::BlockDefs::from_source(&src, &Value::Array(entities(&f)).to_string())
             .unwrap();

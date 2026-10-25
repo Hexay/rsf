@@ -1,0 +1,138 @@
+//! Sleeping bags and beds: deploy (the bag-limit toast, the deployer's snapshot), respawn
+//! options, respawning at a bag after its reuse timer, renaming, unassigning, destruction.
+
+use std::time::Duration;
+
+use rsf_net::{ConsoleCommandC2S, Packet, Payload};
+use rsf_proto::generated::protobuf::RespawnInformation;
+
+use super::base_fixture::*;
+use super::base_harness::*;
+use super::building::id_of;
+use super::building_harness::{Builder, commands};
+use super::harness::packets;
+use super::privilege::entity;
+use crate::entity::player::{Player, life};
+
+fn respawn_infos(ps: &[Packet], b: &Builder) -> Vec<RespawnInformation> {
+    use rsf_proto::Message;
+    let _ = b;
+    ps.iter()
+        .filter_map(|p| match p {
+            Packet::RpcMessage(r) if r.name_id == crate::entity::rpc::ON_RESPAWN_INFORMATION => {
+                Some(RespawnInformation::decode(&r.args, rsf_proto::Limits::NONE).unwrap())
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// A console command from connection 1: what it got.
+fn console(b: &mut Builder, line: &str) -> Vec<Packet> {
+    let mut out = b.h.send(1, ConsoleCommandC2S(line.into()).encode().unwrap());
+    out.extend(b.h.advance(Duration::from_millis(200)));
+    packets(&out, 1)
+}
+
+fn replies(ps: &[Packet]) -> Vec<String> {
+    ps.iter()
+        .filter_map(|p| match p {
+            Packet::ConsoleMessage(m) => Some(m.0.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Kills player 1 (1000 Suicide).
+fn die(b: &mut Builder) -> Vec<Packet> {
+    let p = b.player();
+    let w = b.h.sim.world_mut();
+    let t = crate::truth::fields::damage_type("Suicide").unwrap();
+    let mut info = crate::combat::hit::HitInfo::new_damage(None, p, t, 1000.0, rsf_physics::Vec3::ZERO, rsf_physics::Vec3::ZERO);
+    crate::combat::player::hurt(w, p, &mut info);
+    advance(b, 200)
+}
+
+#[test]
+fn a_bag_deploys_assigned_with_its_timer_running() {
+    let (mut b, f) = base(1.5, 0.0, 50);
+    let (bag, ps) = deploy(&mut b, &f, "sleepingbag", BAG, origin_offset());
+    let toast = "gametip.showtoast_translated \"2\" \"bag_limit_update\" \"You are now at {0}/{1} bags\" \"False\" \"1\" \"15\"";
+    assert!(commands(&ps).iter().any(|c| c == toast), "{:?}", commands(&ps));
+    let sb = bag.sleeping_bag.as_deref().unwrap();
+    assert_eq!(sb.name.as_deref(), Some("Unnamed Bag"));
+    assert!(sb.client_assigned && sb.is_assigned);
+    assert_eq!((sb.team_member_id, sb.team_member_name.as_deref()), (7, Some("player7")));
+    let info = respawn_infos(&ps, &b);
+    let opt = &info.last().expect("NotifyPlayer").spawn_options[0];
+    assert_eq!((opt.id.0, opt.r#type.0, opt.name.as_deref()), (id_of(&bag), 1, Some("Unnamed Bag")));
+    assert!((299.0..=300.0).contains(&opt.unlock_seconds), "{}", opt.unlock_seconds);
+
+    let ps = rpc(&mut b, id_of(&bag), crate::base::bag_rpc::RENAME, string_arg("a very very long bag name indeed"));
+    let s = last_of(&ps, id_of(&bag)).unwrap();
+    assert_eq!(s.sleeping_bag.unwrap().name.as_deref(), Some("a very very long bag n.."));
+    assert_eq!(respawn_infos(&ps, &b).len(), 1, "the deployer told");
+}
+
+#[test]
+fn a_dead_player_respawns_at_a_ready_bag_which_then_cools_down() {
+    let (mut b, f) = base(1.5, 0.0, 50);
+    let (bag, _) = deploy(&mut b, &f, "sleepingbag", BAG, origin_offset());
+    let id = id_of(&bag);
+    let ps = die(&mut b);
+    let infos = respawn_infos(&ps, &b);
+    assert_eq!(infos.last().unwrap().spawn_options.len(), 1, "the death screen lists the bag");
+    let ps = console(&mut b, &format!("respawn_sleepingbag {id}"));
+    assert_eq!(replies(&ps), vec!["Couldn't spawn in sleeping bag!".to_string()], "300 s timer");
+    for _ in 0..300 {
+        b.h.advance(Duration::from_secs(1));
+    }
+    let ps = console(&mut b, "respawn_sleepingbag 0");
+    assert_eq!(replies(&ps), vec!["Missing sleeping bag ID".to_string()]);
+    let ps = console(&mut b, &format!("respawn_sleepingbag {id}"));
+    assert!(replies(&ps).is_empty(), "{:?}", replies(&ps));
+    let w = b.h.sim.world();
+    let p = w.get::<Player>(b.player()).unwrap();
+    assert_eq!(p.lifestate, life::ALIVE);
+    let at = w.get::<crate::entity::Transform>(b.player()).unwrap().position;
+    let bp = bag.base_entity.as_deref().unwrap().pos.clone();
+    assert!((at.x - bp.x).abs() < 1e-4 && (at.y - bp.y).abs() < 1e-4 && (at.z - bp.z).abs() < 1e-4);
+    // PostPlayerSpawn's options go out before SetBagTimer restarts the timer, as vanilla's.
+    let infos = respawn_infos(&ps, &b);
+    assert_eq!(infos.last().unwrap().spawn_options[0].unlock_seconds, 0.0);
+    let now = crate::base::respawn::spawn_options(b.h.sim.world(), 7);
+    assert!((299.0..=300.0).contains(&now[0].unlock_seconds), "reused: 300 s again");
+
+    // Unassigning drops it from the options; a corpse-less bag stays in the world.
+    let ps = console(&mut b, &format!("respawn_sleepingbag_remove {id}"));
+    assert!(respawn_infos(&ps, &b).last().unwrap().spawn_options.is_empty());
+    assert!(entity(&b, id).is_some());
+}
+
+#[test]
+fn a_bed_reuses_after_120_s_and_spawns_0_6_m_up() {
+    let (mut b, f) = base(1.5, 0.0, 50);
+    let (bed, ps) = deploy(&mut b, &f, "bed", BED, origin_offset());
+    let opt = respawn_infos(&ps, &b).last().unwrap().spawn_options[0].clone();
+    assert_eq!((opt.r#type.0, opt.name.as_deref()), (2, Some("Bed")));
+    assert!((119.0..=120.0).contains(&opt.unlock_seconds), "{}", opt.unlock_seconds);
+    die(&mut b);
+    for _ in 0..121 {
+        b.h.advance(Duration::from_secs(1));
+    }
+    console(&mut b, &format!("respawn_sleepingbag {}", id_of(&bed)));
+    let at = b.h.sim.world().get::<crate::entity::Transform>(b.player()).unwrap().position;
+    let y = bed.base_entity.as_deref().unwrap().pos.y;
+    assert!((at.y - (y + 0.6)).abs() < 1e-4, "{} vs {}", at.y, y);
+}
+
+#[test]
+fn a_destroyed_bag_leaves_the_options() {
+    let (mut b, f) = base(1.5, 0.0, 50);
+    let (bag, _) = deploy(&mut b, &f, "sleepingbag", BAG, origin_offset());
+    let e = entity(&b, id_of(&bag)).unwrap();
+    crate::entity::kill::kill(b.h.sim.world_mut(), e);
+    let ps = advance(&mut b, 100);
+    let info = respawn_infos(&ps, &b);
+    assert!(info.last().expect("DoServerDestroy → NotifyPlayer").spawn_options.is_empty());
+}

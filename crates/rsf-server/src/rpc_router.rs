@@ -46,6 +46,7 @@ pub fn on_rpc_message(world: &mut World, conn: ConnId, data: &[u8]) -> Result<()
             return Ok(());
         }
     } else if on_gameplay_rpc(world, player, target, &msg)?
+        || crate::base::on_rpc(world, player, target, &msg)?
         || crate::privilege::on_rpc(world, player, target, &msg).map_err(RpcError::InHandler)?
         || on_entity_rpc(world, player, target, &msg)
     {

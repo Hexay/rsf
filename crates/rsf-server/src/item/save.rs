@@ -15,7 +15,6 @@ pub fn save_item(item: &Item) -> ProtoItem {
         name: u.name,
         streamer_name: u.streamer_name,
         text: u.text,
-        cooktime: u.cooktime,
         removetime: u.removetime,
         icon_image_id: u.icon_image_id,
         attachmentid: u.attachmentid,
@@ -45,6 +44,7 @@ pub fn save_item(item: &Item) -> ProtoItem {
             .collect(),
         instance_data: item.instance_data.clone(),
         ammo_count: item.ammo_count,
+        cooktime: item.cook_time,
         ..Default::default()
     }
 }
@@ -58,6 +58,7 @@ pub fn load_item(p: &ProtoItem, defs: &crate::truth::ItemDefinitions) -> Option<
     item.flags = p.flags;
     item.held_entity = p.held_entity.0;
     item.ammo_count = p.ammo_count;
+    item.cook_time = p.cooktime;
     item.instance_data = p.instance_data.as_deref().map(|d| Box::new(d.clone()));
     if !p.ownership.is_empty() {
         item.ownership = Some(
@@ -78,7 +79,6 @@ pub fn load_item(p: &ProtoItem, defs: &crate::truth::ItemDefinitions) -> Option<
         name: p.name.clone(),
         streamer_name: p.streamer_name.clone(),
         text: p.text.clone(),
-        cooktime: p.cooktime,
         removetime: p.removetime,
         icon_image_id: p.icon_image_id,
         attachmentid: p.attachmentid,

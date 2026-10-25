@@ -62,8 +62,12 @@ pub struct Item {
     /// `Item.Save`'s `ammoCount`: a gun's magazine contents + 1 (`guns::magazine`), else 0.
     pub ammo_count: i32,
     /// What a loaded item carries that the server does not simulate (`name`, `text`,
-    /// `cooktime`, `removetime`, `contents` …), written back by `Item.Save` (`item::save`).
+    /// `removetime`, `contents` …), written back by `Item.Save` (`item::save`).
     pub unmodelled: Option<Box<ProtoItem>>,
+    /// `cookTimeLeft` (ItemModCookable.OnItemCreated: the cook time; saved as `cooktime`).
+    pub cook_time: f32,
+    /// `fuel` (ItemModBurnable.OnItemCreated: the fuel amount; not saved).
+    pub fuel: f32,
 }
 
 impl Item {
@@ -91,6 +95,16 @@ impl Item {
             }),
             ammo_count: 0,
             unmodelled: None,
+            cook_time: def
+                .base
+                .as_ref()
+                .and_then(|b| b.cookable.as_ref())
+                .map_or(0.0, |c| c.cook_time),
+            fuel: def
+                .base
+                .as_ref()
+                .and_then(|b| b.burnable.as_ref())
+                .map_or(0.0, |b| b.fuel_amount),
         }
     }
 

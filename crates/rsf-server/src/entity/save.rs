@@ -69,6 +69,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     crate::building::save(world, e, &mut msg);
     crate::combat::corpse::save(world, e, &mut msg);
     crate::privilege::save(world, e, info, &mut msg);
+    crate::base::save(world, e, info, &mut msg);
     if let Some(p) = world.get::<Player>(e) {
         save_base_combat(p, &mut msg);
         save_base_player(p, world.get::<PlayerInventory>(e), info, &mut msg);

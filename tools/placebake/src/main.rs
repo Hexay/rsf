@@ -8,9 +8,11 @@
 //!     [--combat-out FILE]
 //! placebake --bundles <install>/Bundles --entities out/truth/<build>/entities.json
 //!     --weapons-out FILE
+//! placebake --bundles <install>/Bundles --extra <prefab,prefab,…> --out FILE
 //! ```
 
 mod combat;
+mod extra;
 mod json;
 mod walk;
 mod weapons;
@@ -89,10 +91,7 @@ fn run() -> Result<(), String> {
     if flag(&args, "--weapons-out").is_ok() {
         return run_weapons(&args, &bundles);
     }
-    let building = flag(&args, "--building")?;
     let out = PathBuf::from(flag(&args, "--out")?);
-    let text = std::fs::read_to_string(&building).map_err(|e| format!("{building}: {e}"))?;
-    let truth: Json = serde_json::from_str(&text).map_err(|e| format!("{building}: {e}"))?;
     let lib = Library::open_dir(&bundles).map_err(|e| format!("{}: {e}", bundles.display()))?;
     let res = Resolver::new(&lib);
     let cat = catalog::build(&res);
@@ -100,6 +99,15 @@ fn run() -> Result<(), String> {
         res: &res,
         cat: &cat,
     };
+    if let Ok(list) = flag(&args, "--extra") {
+        let doc = extra::run(&cx, &list);
+        write(&out, &doc)?;
+        println!("placebake: extra {} -> {}", doc["missing"], out.display());
+        return Ok(());
+    }
+    let building = flag(&args, "--building")?;
+    let text = std::fs::read_to_string(&building).map_err(|e| format!("{building}: {e}"))?;
+    let truth: Json = serde_json::from_str(&text).map_err(|e| format!("{building}: {e}"))?;
     let combat_out = flag(&args, "--combat-out").ok().map(PathBuf::from);
     let mut prefabs = Vec::new();
     let mut combat_prefabs = Vec::new();

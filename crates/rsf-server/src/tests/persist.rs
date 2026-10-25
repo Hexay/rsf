@@ -66,6 +66,8 @@ fn base() -> (Builder, [u64; 4]) {
     let mut b = builder(1.5, 0.0, &[]);
     b.give_main("wood", 300);
     let f = foundation(&mut b);
+    // Before the door: the door's leaf collider blocks the cupboard's line of sight from outside.
+    let (tc, _) = cupboard(&mut b, &f);
     let (fp, fq) = pose(&f);
     let held = b.hold("building.planner");
     let m = aim_socket(&b, DOORWAY, id_of(&f), "foundation/sockets/wall-female/1", fp, fq, pv3(0.0, 0.0, -1.5));
@@ -74,7 +76,6 @@ fn base() -> (Builder, [u64; 4]) {
     let held = b.hold("door.hinged.wood");
     let m = aim_socket(&b, DOOR, id_of(&dw), "wall.doorway/sockets/doorway-female/1", dp, dq, pv3(0.0, 1.0, 0.0));
     let door = snapshot(&b.place(held, &m), DOOR).expect("door");
-    let (tc, _) = cupboard(&mut b, &f);
     rpc(&mut b, tc, ADD_AUTHORIZE, 42u64.to_le_bytes().to_vec());
     rpc(&mut b, tc, REMOVE_SELF_AUTHORIZE, Vec::new());
     let w = b.h.sim.world_mut();

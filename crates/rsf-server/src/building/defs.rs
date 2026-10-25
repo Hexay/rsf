@@ -198,6 +198,8 @@ pub struct BuildingDefs {
     pub grades: Vec<GradeAsset>,
     /// `ItemModDeployable.entityPrefab` per itemid (items.json): what a planner item deploys.
     pub item_deployables: HashMap<i32, u32>,
+    /// placebake `--extra` (extra.json beside placement.json): lock deployables, key blueprint.
+    pub extra: crate::base::defs::BaseDefs,
 }
 
 impl BuildingDefs {

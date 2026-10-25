@@ -53,7 +53,7 @@ fn userid(world: &World, player: Entity) -> u64 {
     world.get::<Player>(player).map_or(0, |p| p.userid)
 }
 
-/// `CanInteract` and `CanAdministrate` (no lock slot is ported: always), then `f` and
+/// `CanInteract` and `CanAdministrate` (no lock, or its `OnTryToOpen`), then `f` and
 /// `SendNetworkUpdate`.
 fn administrate(
     world: &mut World,
@@ -62,7 +62,9 @@ fn administrate(
     name: &str,
     f: impl FnOnce(&mut World, Entity),
 ) {
-    if !crate::loot::pickup::can_interact(world, player) {
+    if !crate::loot::pickup::can_interact(world, player)
+        || !crate::base::lock::entity_can_open(world, target, player)
+    {
         tracing::debug!(target: "rsf_server::validate", "{name} rejected: CanInteract");
         return;
     }
@@ -77,8 +79,10 @@ fn add_authorize(
     target: Entity,
     args: &[u8],
 ) -> Result<(), NetError> {
-    if !crate::loot::pickup::can_interact(world, player) {
-        tracing::debug!(target: "rsf_server::validate", "AddAuthorize rejected: CanInteract");
+    if !crate::loot::pickup::can_interact(world, player)
+        || !crate::base::lock::entity_can_open(world, target, player)
+    {
+        tracing::debug!(target: "rsf_server::validate", "AddAuthorize rejected: CanInteract/CanAdministrate");
         return Ok(());
     }
     let id = NetReader::new(args).u64()?;
@@ -109,7 +113,9 @@ fn holds_hammer(world: &World, player: Entity) -> bool {
 /// adaptor or monitor exists here): turned to face back (`LookRotation(-forward, up)`),
 /// `SendNetworkUpdate`, the deployable's place effect.
 fn rotate(world: &mut World, player: Entity, target: Entity) {
-    if !super::lookup::can_build(world, player) || !holds_hammer(world, player) {
+    let locked = crate::base::slots::get_lock(world, target)
+        .is_some_and(|l| crate::base::flags::has(world, l, crate::base::flags::LOCKED));
+    if !super::lookup::can_build(world, player) || !holds_hammer(world, player) || locked {
         tracing::debug!(target: "rsf_server::validate", "RPC_Rotate rejected: CanBuild/hammer");
         return;
     }

@@ -1,0 +1,142 @@
+//! The storage side base life adds to the M4 loot panel: `StorageContainer.PlayerOpenLoot`'s
+//! gates (locked, in use, `CanOpenLootPanel` with the lock), and ovens' own item rules for
+//! deposits and withdrawals (`BaseOven.ItemFilter`, `OnItemAddedOrRemoved`).
+
+use bevy_ecs::prelude::*;
+
+use super::flags::{self, LOCKED, OPEN};
+use super::{cook, oven};
+use crate::entity::NetIds;
+use crate::entity::bounds::{distance, eyes_position};
+use crate::entity::inventory::PlayerInventory;
+use crate::item::Item;
+use crate::truth::{ItemDefinitions, Prefabs};
+
+type Phrase = (&'static str, &'static str);
+const LOCKED_MESSAGE: Phrase = ("storage.locked", "Can't loot right now");
+const IN_USE: Phrase = ("storage.in_use", "Already in use");
+const CONTAINER_LOCKED: Phrase = ("error_containerlocked", "Container locked");
+
+/// port: StorageContainer.PlayerOpenLoot's checks before `StartLootingEntity` — `IsLocked`
+/// (Red_Normal "storage.locked"), `onlyOneUser` while open (Red_Normal "storage.in_use"),
+/// `CanOpenLootPanel`: `needsBuildingPrivilegeToUse` needs `CanBuild`, a lock's `OnTryToOpen`
+/// (Error "Container locked"). No transfers or vehicle parents.
+pub fn can_open(world: &mut World, player: Entity, e: Entity) -> bool {
+    if flags::has(world, e, LOCKED) {
+        super::toast(world, player, 1, LOCKED_MESSAGE);
+        return false;
+    }
+    let Some(base) = world
+        .get::<crate::entity::Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .map(|p| p.fields.base.clone())
+    else {
+        return true;
+    };
+    if base.only_one_user && flags::has(world, e, OPEN) {
+        super::toast(world, player, 1, IN_USE);
+        return false;
+    }
+    if base.needs_building_privilege_to_use && !crate::privilege::lookup::can_build(world, player) {
+        return false;
+    }
+    if !super::lock::entity_can_open(world, e, player) {
+        super::toast(world, player, 5, CONTAINER_LOCKED);
+        return false;
+    }
+    true
+}
+
+/// MoveItem of `amount` of the player's item `uid` into an oven being looted (`slot` -1: the
+/// oven picks); `false` when `src` is no oven (the generic deposit runs).
+pub fn deposit(world: &mut World, player: Entity, src: Entity, uid: u64, slot: i32, amount: i32) -> bool {
+    let Some(f) = oven::fields(world, src) else {
+        return false;
+    };
+    if distance(world, src, eyes_position(world, player)) > 3.0 {
+        crate::loot::panel::clear(world, player);
+        return true;
+    }
+    let Some(item) = world
+        .get::<PlayerInventory>(player)
+        .and_then(|inv| inv.containers.item(uid))
+        .cloned()
+    else {
+        return true;
+    };
+    let mut part = item.clone();
+    part.amount = amount.min(item.amount);
+    if part.amount < item.amount {
+        part = split(world, &item, part.amount);
+    }
+    let moved = part.amount;
+    let rest = match cook::move_into(world, src, &f, part, slot, true) {
+        Ok(()) => 0,
+        Err(i) => i.amount,
+    };
+    let placed = moved - rest;
+    if placed > 0 {
+        take_from_player(world, player, uid, placed);
+        crate::loot::panel::mark_dirty(world, player);
+    }
+    true
+}
+
+/// `Item.SplitItem`'s new item: `CreateByItemID` (fresh cook time and fuel, no flags).
+fn split(world: &mut World, item: &Item, amount: i32) -> Item {
+    let uid = world.resource_mut::<NetIds>().take().0;
+    match world.resource::<ItemDefinitions>().get(item.itemid) {
+        Some(d) => {
+            let mut i = Item::new(uid, d, amount, item.skin);
+            i.position = item.position;
+            i
+        }
+        None => Item {
+            uid,
+            amount,
+            ..item.clone()
+        },
+    }
+}
+
+fn take_from_player(world: &mut World, player: Entity, uid: u64, n: i32) {
+    let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
+        return;
+    };
+    let Some((c, i)) = inv.containers.find(uid) else {
+        return;
+    };
+    let left = inv.containers.0[c].items[i].amount - n;
+    if left <= 0 {
+        let _ = inv.containers.0[c].remove(uid);
+    } else {
+        inv.containers.0[c].items[i].amount = left;
+        inv.containers.0[c].dirty = true;
+    }
+}
+
+/// An item about to leave an oven for the player (`split`: a new item split off): the removed
+/// item's OnItemAddedOrRemoved resets its cook time and clears OnFire / Cooking; a split part is
+/// a fresh item.
+pub fn taken_out(world: &World, src: Entity, item: &mut Item, split: bool) {
+    if oven::fields(world, src).is_none() {
+        return;
+    }
+    let Some(d) = world.resource::<ItemDefinitions>().get(item.itemid) else {
+        return;
+    };
+    if let Some(c) = d.base.as_ref().and_then(|b| b.cookable.as_ref()) {
+        item.cook_time = c.cook_time;
+    }
+    item.flags &= !(oven::ITEM_ON_FIRE | oven::ITEM_COOKING);
+    if split && let Some(b) = d.base.as_ref().and_then(|b| b.burnable.as_ref()) {
+        item.fuel = b.fuel_amount;
+    }
+}
+
+/// After an item left an oven: `UpdateIsCooking`.
+pub fn after_take(world: &mut World, src: Entity) {
+    if oven::fields(world, src).is_some() {
+        cook::on_removed(world, src);
+    }
+}

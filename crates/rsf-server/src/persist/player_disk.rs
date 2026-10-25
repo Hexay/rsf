@@ -99,7 +99,7 @@ fn save_crafter(world: &World, c: Option<&ItemCrafter>, now: f32) -> ProtoCrafte
                 num_crafted: t.num_crafted,
                 condition_scale: t.condition_scale,
                 workbench_entity: NetworkableId(id(t.workbench)),
-                ..Default::default()
+                instance_data: t.instance_data.clone(),
             })
             .collect(),
     }
@@ -137,6 +137,7 @@ pub fn load_crafter(world: &World, p: &ProtoCrafter) -> Option<ItemCrafter> {
                 .collect(),
             num_crafted: t.num_crafted,
             condition_scale: t.condition_scale,
+            instance_data: t.instance_data.clone(),
             workbench: world
                 .resource::<NetIndex>()
                 .0

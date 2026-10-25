@@ -50,6 +50,7 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool 
     if !is_visible_two_way(world, target, player, 3.0)
         || !s.is_lootable
         || !can_interact(world, player)
+        || !crate::base::storage::can_open(world, player, target)
     {
         return true;
     }
@@ -224,6 +225,7 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         // Item.SplitItem: the part taken is a new item.
         item.uid = world.resource_mut::<crate::entity::NetIds>().take().0;
     }
+    crate::base::storage::taken_out(world, src, &mut item, left > 0);
     let moved_uid = item.uid;
     let to = world
         .get::<PlayerInventory>(player)
@@ -252,6 +254,7 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         inv.0.dirty = true;
         mark_dirty(world, player);
         crate::entity::held_parent::on_given_to_player(world, player, moved_uid);
+        crate::base::storage::after_take(world, src);
     }
     server_update(world, player);
     Ok(true)
