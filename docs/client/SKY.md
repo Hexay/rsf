@@ -94,4 +94,7 @@ Never copy them into tracked files.
 - Not rendered: volumetric clouds (VolumeClouds, Clear_VClouds), the froxel biome/atmosphere fog,
   stars, moon mesh. VolumeClouds' client side (config pick by weather-seed hash, per-frame lerp,
   every pass global, quality step counts, shadow map, wind clock, 4x4 block march) is traced in
-  research/il2cpp/clouds.md, with six divergences from `sky/clouds/`.
+  research/il2cpp/clouds.md. Ported from it: `_VerticalProfileBottomOffset` 0, 8 shadow steps,
+  the shadow eye on the R + 2500 sphere, the seed-hash config pick, the convar colour-scale
+  override. Not yet: quality-dependent step counts, the server-synced wind clock, storm layers,
+  OverrideCloudConfig / override-preset configs, the 4x4 block reprojection.

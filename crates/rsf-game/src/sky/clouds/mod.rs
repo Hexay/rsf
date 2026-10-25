@@ -37,8 +37,8 @@ pub const FAR_FIELD_SIZE: u32 = 128;
 /// The client's step counts at QualityLevel High (the scene's serialized level).
 pub const STEP_COUNT: i32 = 100;
 pub const STEP_COUNT_LOW: i32 = 64;
-/// TODO: the shadow kernel's step count is not traced in the client yet.
-pub const SHADOW_STEPS: i32 = 32;
+/// The client's shadow-map pass `_StepCount` (research/il2cpp/clouds.md).
+pub const SHADOW_STEPS: i32 = 8;
 
 /// One end of the weather fade: its preset's configs and colour-scale overrides.
 #[derive(Clone)]
@@ -63,6 +63,9 @@ pub struct CloudSchedule {
     pub prev_seed: u32,
     pub target_seed: u32,
     pub blend: f32,
+    /// `weather.vclouds_sun/moon_color_scale` (-1 = none), applied after the lerp.
+    pub sun_convar: f32,
+    pub moon_convar: f32,
 }
 
 #[derive(Resource)]
@@ -115,14 +118,18 @@ fn load_clouds(mut commands: Commands, db: Res<AssetDb>, mut images: ResMut<Asse
     commands.insert_resource(CloudAssets(Arc::new(data)));
 }
 
-/// port: Climate.GetPresetVCloudConfigs (one config per preset today, so the seed's pick is it).
-fn settings(data: &CloudData, preset: &str) -> Option<CloudSettings> {
+/// port: Climate.GetPresetVCloudConfigs: per array, one xorshift32 step of the preset's weather
+/// seed mod the length; Climate's defaults when the preset lists none.
+fn settings(data: &CloudData, preset: &str, seed: u32) -> Option<CloudSettings> {
     let p = data.presets.iter().find(|p| p.preset == preset);
+    let mut x = seed;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
     let pick = |own: Option<&Vec<usize>>, defaults: &[usize], all: &[CloudConfig]| {
-        own.and_then(|v| v.first())
-            .or(defaults.first())
+        let list = own.filter(|v| !v.is_empty()).map_or(defaults, Vec::as_slice);
+        list.get((x as usize).checked_rem(list.len())?)
             .and_then(|&i| all.get(i))
-            .or(all.first())
             .cloned()
     };
     Some(CloudSettings {
@@ -137,12 +144,18 @@ fn settings(data: &CloudData, preset: &str) -> Option<CloudSettings> {
 fn schedule(data: &CloudData, sky: &SkyAssets, ticks: i64, seed: u32, vars: &HashMap<String, String>) -> Option<CloudSchedule> {
     let (a, b, blend) = super::weather::schedule(&sky.0.presets, ticks, seed, vars)?;
     Some(CloudSchedule {
-        prev: settings(data, &a.preset.name)?,
-        target: settings(data, &b.preset.name)?,
+        prev: settings(data, &a.preset.name, a.seed)?,
+        target: settings(data, &b.preset.name, b.seed)?,
         prev_seed: a.seed,
         target_seed: b.seed,
         blend,
+        sun_convar: convar(vars, "weather.vclouds_sun_color_scale"),
+        moon_convar: convar(vars, "weather.vclouds_moon_color_scale"),
     })
+}
+
+fn convar(vars: &HashMap<String, String>, key: &str) -> f32 {
+    vars.get(key).and_then(|v| v.trim().parse().ok()).unwrap_or(-1.0)
 }
 
 /// Weather maps are regenerated only when what they depend on changes.

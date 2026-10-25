@@ -16,8 +16,8 @@ pub type Globals = BTreeMap<String, [f32; 4]>;
 
 /// Cloud shadow ortho box half extent (the client's Ortho(-30000, 30000, ...)).
 const SHADOW_HALF_EXTENT: f32 = 30000.0;
-/// Height of the shadow box centre above the ground sphere: the cloud shell's middle.
-const SHADOW_CENTRE: f32 = 3337.5;
+/// The shadow camera sits on this sphere above the ground radius, along the light.
+const SHADOW_EYE_ALTITUDE: f32 = 2500.0;
 
 fn s(x: f32) -> [f32; 4] {
     [x, 0.0, 0.0, 0.0]
@@ -86,10 +86,11 @@ fn config(g: &mut Globals, sch: &CloudSchedule, sun_zenith_deg: f32) {
     for (global, field) in COPIES {
         g.insert(global.to_string(), s(f(field)));
     }
-    // Traced: bottom offset/scale take the config's End/Start.
+    // Traced: bottom offset/scale take the config's End/Start, but Lerp never writes
+    // VerticalProfileBottomEnd, so the working config keeps its constructor 0.
     g.insert("_VerticalProfileTopOffset".into(), s(f("VerticalProfileTopStart")));
     g.insert("_VerticalProfileTopScale".into(), s(f("VerticalProfileTopEnd")));
-    g.insert("_VerticalProfileBottomOffset".into(), s(f("VerticalProfileBottomEnd")));
+    g.insert("_VerticalProfileBottomOffset".into(), s(0.0));
     g.insert("_VerticalProfileBottomScale".into(), s(f("VerticalProfileBottomStart")));
     g.insert(
         "_Eccentricity".into(),
@@ -103,21 +104,35 @@ fn config(g: &mut Globals, sch: &CloudSchedule, sun_zenith_deg: f32) {
     let wind = [0, 1].map(|i| a.wind_vector[i] + (b.wind_vector[i] - a.wind_vector[i]) * t);
     g.insert("_VolumeCloudsWindVector".into(), [wind[0], wind[1], 0.0, 0.0]);
     let (ca, cb) = (color_scales(&sch.prev, sun_zenith_deg), color_scales(&sch.target, sun_zenith_deg));
-    let cs = [0, 1, 2].map(|i| ca[i] + (cb[i] - ca[i]) * t);
+    let mut cs = [0, 1, 2].map(|i| ca[i] + (cb[i] - ca[i]) * t);
+    // The weather.vclouds_*_color_scale convars override the lerped result.
+    for (i, over) in [(0, sch.sun_convar), (1, sch.moon_convar)] {
+        if over >= 0.0 {
+            cs[i] = over;
+        }
+    }
     g.insert("_VolumeCloudsSunColorScale".into(), s(cs[0]));
     g.insert("_VolumeCloudsMoonColorScale".into(), s(cs[1]));
     g.insert("_VolumeCloudsAmbientColorScale".into(), s(cs[2]));
 }
 
-/// The cloud shadow ortho box over the camera in the planet frame (world y + ground radius),
-/// looking along the light; the march starts `radius` towards the light (the client's far
-/// plane is 2 x radius). Only the box size is the client's: the far field just needs both
-/// kernels to agree.
+/// Where a ray from `o` along unit `l` leaves the origin-centred sphere of radius `r` (o inside).
+fn sphere_exit(o: Vec3, l: Vec3, r: f32) -> Vec3 {
+    let b = o.dot(l);
+    let t = -b + (b * b - (o.length_squared() - r * r)).max(0.0).sqrt();
+    o + l * t
+}
+
+/// The cloud shadow ortho box in the planet frame (world y + ground radius): the client's eye is
+/// where a ray from (cam.x, R, cam.z) towards the light meets the R + 2500 sphere, looking back
+/// along the light with near/far 0/2R (research/il2cpp/clouds.md; the light vector's sign is
+/// not settled against a capture).
 fn shadow(g: &mut Globals, cam: &UnityCamera, light: Vec3, radius: f32) {
     let l = light.normalize_or(Vec3::Y);
     let right = l.cross(Vec3::Z).try_normalize().unwrap_or(Vec3::X);
     let up = right.cross(l);
-    let centre = Vec3::new(cam.pos.x, radius + SHADOW_CENTRE, cam.pos.z);
+    let eye = sphere_exit(Vec3::new(cam.pos.x, radius, cam.pos.z), l, radius + SHADOW_EYE_ALTITUDE);
+    let centre = eye - l * radius;
     let (h, d) = (SHADOW_HALF_EXTENT, radius);
     let inv = Mat4::from_cols(
         (right * h).extend(0.0),
