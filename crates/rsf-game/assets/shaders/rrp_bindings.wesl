@@ -8,7 +8,8 @@ struct RrpParams {
     sun_color: vec4<f32>,
     // Unity's ambient_SHAr, SHAg, SHAb, SHBr, SHBg, SHBb, SHC (Unity world axes).
     sh: array<vec4<f32>, 7>,
-    // x Unity -> Bevy radiance scale, y log2(128 / sky cube face): Unity's 128 px probe mips
+    // x Unity -> Bevy radiance scale, y log2(128 / sky cube face): Unity's 128 px probe mips,
+    // z global_SkyReflection_HDR.x (probe intensity, linear)
     misc: vec4<f32>,
     // Per cascade: selection sphere (centre, (r - filter)²); (1/(r - filter)², filter size,
     // receiver normal offset, texel size). Bevy world space.
@@ -33,7 +34,7 @@ const INV_PI: f32 = 0.31830988;
 
 // The sky reflection probe along a Bevy-space direction at a Unity mip level.
 fn sky(dir: vec3<f32>, unity_mip: f32) -> vec3<f32> {
-    return textureSampleLevel(sky_cube, cube_sampler, dir, max(unity_mip - params.misc.y, 0.0)).rgb;
+    return textureSampleLevel(sky_cube, cube_sampler, dir, max(unity_mip - params.misc.y, 0.0)).rgb * params.misc.z;
 }
 
 // Unity's SHEvalLinearL0L1 + L2 on a Unity-space normal.

@@ -80,10 +80,13 @@ Never copy them into tracked files.
   Climate.Update eases ClampsMin.Fogginess toward the camera's dominant biome's
   `ClimateParameters.FogDensity` (Dawn/Noon/Dusk/Night), then TOD fogginess = max(weather fog,
   floor). 0.25 is tundra noon; temperate noon 0.05 (ours −0.34 EV direct sun with `weather.fog 0`),
-  tundra dusk 0.55. Not ported (`sky/weather.rs MIN_FOGGINESS`).
-- Reflection intensity is not applied: vanilla's `global_SkyReflection_HDR.x` =
-  GammaToLinear(Lerp(night 0, day 1, LerpValue)) fades probe reflections through twilight
-  (−2.2 EV at LerpValue 0.5); daytime unaffected.
+  tundra dusk 0.55. Ported (`sky/climate.rs`) as the settled value: Climate's easing toward it
+  and DeepSea's parameters at sea are not.
+- Reflection intensity: `global_SkyReflection_HDR.x` = GammaToLinear(Lerp(night, day
+  ReflectionMultiplier, LerpValue) × weather ReflectionMultiplier) fades probe reflections
+  through twilight (−2.2 EV at LerpValue 0.5; daytime 1). Ported: `SkyFrame::reflection_intensity`
+  scales the RRP probe (`misc.z`) and bevy's EnvironmentMapLight; the ocean's own probe is
+  unscaled, as in vanilla.
 - Grading order and the LUT path are inferred (pass shaders live in `RustClient_Data`, not read).
 - Post volume biome weights: `lighting::biome_post` (1 - (1 - w)^2 of the point-sampled biome at
   the camera, biome order), fitted to the 2026-10-25 capture to 5 digits, client code untraced.

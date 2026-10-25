@@ -42,7 +42,7 @@ pub fn gamma_to_linear(v: f32) -> f32 {
 /// PS (Lambert / pi) gets pi x this. RRP's light = Unity's finalColor (`lightsUseLinearIntensity`
 /// off: GammaToLinearSpace(colour x intensity)) / GammaToLinearSpace(intensity) x intensity
 /// (`_LightColor.w`), i.e. linear intensity. Captures: `_LightColor0` = (51.5, 47.7, 44.5, 6) at
-/// clear noon, which this reproduces from intensity 6 (`sky::weather` MIN_FOGGINESS).
+/// clear noon, which this reproduces from intensity 6 (tundra noon's fog floor, `sky::climate`).
 pub fn sun_linear(f: &crate::sky::state::SkyFrame) -> [f32; 3] {
     let i = f.light_intensity;
     let k = i / gamma_to_linear(i).max(1e-5) / std::f32::consts::PI;
@@ -154,6 +154,7 @@ fn apply_reflections(
         d > ENV_REFRESH_ANGLE
             || l.scatter.k != f.scatter.k
             || l.scatter.fogginess != f.scatter.fogginess
+            || l.reflection_intensity != f.reflection_intensity
     });
     if !moved {
         return;
@@ -170,7 +171,7 @@ fn apply_reflections(
             .insert(EnvironmentMapLight {
                 diffuse_map: diffuse.clone(),
                 specular_map: specular.clone(),
-                intensity: UNITY_TO_BEVY,
+                intensity: UNITY_TO_BEVY * gamma_to_linear(f.reflection_intensity),
                 ..default()
             });
     }

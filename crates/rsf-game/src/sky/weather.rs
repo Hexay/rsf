@@ -9,10 +9,6 @@ use std::collections::HashMap;
 
 const TICKS_PER_WEATHER: i64 = 648_000_000_000;
 const TICKS_FADE: i64 = 216_000_000_000;
-/// TOD fogginess the client never goes below: with `weather.fog 0` its captures upload
-/// `TOD_Fogginess` 0.25 (light intensity 8 x 0.75 = 6, sun mesh 400 x 0.75), easing in from 0.2
-/// after the join. The client code that sets it is not traced (docs/client/SKY.md).
-const MIN_FOGGINESS: f32 = 0.25;
 /// Clear, dust, fog, overcast, storm, rain chance convars; vanilla server defaults.
 const CHANCES: [(&str, f32); 6] = [
     ("weather.clear_chance", 1.0),
@@ -140,13 +136,15 @@ pub fn schedule<'p>(
     Some((end(slot)?, end(slot + 1)?, blend))
 }
 
-/// port: Climate.Update + WeatherPreset.Override/Apply. `ticks` = the sky clock, `seed` = World.Seed.
+/// port: Climate.Update + WeatherPreset.Override/Max(ClampsMin)/Apply. `ticks` = the sky clock,
+/// `seed` = World.Seed, `fog_floor` = `climate::fog_floor`.
 pub fn current(
     sky: &TodSky,
     presets: &[WeatherPreset],
     ticks: i64,
     seed: u32,
     vars: &HashMap<String, String>,
+    fog_floor: f32,
 ) -> WeatherValues {
     let chances = CHANCES.map(|(k, d)| convar(vars, k).unwrap_or(d));
     let slot = ticks / TICKS_PER_WEATHER + i64::from(seed);
@@ -168,6 +166,11 @@ pub fn current(
             b.ambient_light_multiplier,
             blend,
         );
+        w.reflection = smooth(
+            a.reflection_multiplier,
+            b.reflection_multiplier,
+            blend,
+        );
         w.sun_mesh_brightness = smooth(
             a.sun_mesh_brightness_multiplier,
             b.sun_mesh_brightness_multiplier,
@@ -176,7 +179,7 @@ pub fn current(
     }
     let a = &mut w.atmosphere;
     set(&mut a.fogginess, vars, "weather.fog");
-    a.fogginess = a.fogginess.max(MIN_FOGGINESS);
+    a.fogginess = a.fogginess.max(fog_floor);
     set(&mut a.rayleigh, vars, "weather.atmosphere_rayleigh");
     set(&mut a.mie, vars, "weather.atmosphere_mie");
     set(&mut a.brightness, vars, "weather.atmosphere_brightness");
@@ -206,6 +209,7 @@ pub fn current(
         vars,
         "weather.ambient_light_multiplier",
     );
+    set(&mut w.reflection, vars, "weather.reflection_multiplier");
     set(
         &mut w.sun_mesh_brightness,
         vars,

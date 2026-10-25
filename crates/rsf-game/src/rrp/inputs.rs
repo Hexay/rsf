@@ -1,7 +1,7 @@
 //! What the RRP lighting pass is fed each frame, from the evaluated sky (`crate::sky::SkyNow`),
 //! under the vanilla globals' meaning (`assets/shaders/rrp_bindings.wesl` `RrpParams`).
 
-use crate::lighting::{SkyReflection, UNITY_TO_BEVY, ambient_linear, sun_linear};
+use crate::lighting::{SkyReflection, UNITY_TO_BEVY, ambient_linear, gamma_to_linear, sun_linear};
 use crate::sky::{SkyNow, envmap};
 use bevy::prelude::*;
 use bevy::render::extract_resource::ExtractResource;
@@ -48,7 +48,7 @@ impl RrpInputs {
                 misc: Vec4::new(
                     UNITY_TO_BEVY,
                     (envmap::VANILLA_PROBE_FACE / envmap::FACE as f32).log2(),
-                    0.0,
+                    1.0,
                     0.0,
                 ),
                 ..default()
@@ -83,6 +83,7 @@ pub fn update_inputs(
     p.sun_dir = Vec3::new(d[0], d[1], -d[2]).normalize_or_zero().extend(0.0);
     p.sun_color = rrp_light(sun_linear(f)).extend(p.sun_color.w);
     p.shadow_fade.w = f.shadow_strength;
+    p.misc.z = gamma_to_linear(f.reflection_intensity);
     // A flat ambient is SH band 0 only: Unity's SHAr/g/b.w hold it.
     let a = ambient_linear(f);
     p.sh = [Vec4::ZERO; 7];

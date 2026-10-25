@@ -15,6 +15,7 @@ pub struct WeatherValues {
     pub clouds: Clouds,
     pub directional_light: f32,
     pub ambient_light: f32,
+    pub reflection: f32,
     pub sun_mesh_brightness: f32,
 }
 
@@ -26,6 +27,7 @@ impl WeatherValues {
             clouds: sky.clouds.clone(),
             directional_light: 1.0,
             ambient_light: 1.0,
+            reflection: 1.0,
             sun_mesh_brightness: 1.0,
         }
     }
@@ -48,6 +50,9 @@ pub struct SkyFrame {
     /// TOD AmbientColor (gamma) and the ambient multiplier it is used with.
     pub ambient_color: V3,
     pub ambient_intensity: f32,
+    /// RenderSettings.reflectionIntensity: 0 at night, so probe reflections fade through
+    /// twilight; shaders get GammaToLinearSpace of it (`global_SkyReflection_HDR.x`).
+    pub reflection_intensity: f32,
     /// TOD colours as stored (gamma). TOD's shaders get them unconverted, like every global the
     /// client sets: SetGlobalColor is SetGlobalVector in the client binary, and captures show
     /// `TOD_SunSkyColor` (0.75, 0.839, 1) at noon (docs/client/SKY.md).
@@ -79,7 +84,7 @@ pub fn to_linear(c: V3) -> V3 {
     })
 }
 
-fn inverse_lerp(a: f32, b: f32, v: f32) -> f32 {
+pub(super) fn inverse_lerp(a: f32, b: f32, v: f32) -> f32 {
     ((v - a) / (b - a)).clamp(0.0, 1.0)
 }
 
@@ -128,6 +133,9 @@ pub fn evaluate(sky: &TodSky, date: (i32, u32, u32, f32), w: &WeatherValues) -> 
     let ambient_mult = (n.ambient_multiplier
         + (d.ambient_multiplier - n.ambient_multiplier) * lerp)
         * w.ambient_light;
+    let reflection = (n.reflection_multiplier
+        + (d.reflection_multiplier - n.reflection_multiplier) * lerp)
+        * w.reflection;
     let halo_size = sky.moon.halo_size.max(1e-3);
     let ambient_color = lerp3(
         apply_alpha(&n.ambient, night_t),
@@ -152,6 +160,7 @@ pub fn evaluate(sky: &TodSky, date: (i32, u32, u32, f32), w: &WeatherValues) -> 
         shadow_strength: phase.shadow_strength,
         ambient_color,
         ambient_intensity: ambient_mult,
+        reflection_intensity: reflection,
         fog_color,
         sun_mesh_color: apply_alpha(&d.body, day_t),
         sun_mesh_brightness: sky.sun.mesh_brightness * w.sun_mesh_brightness * (1.0 - fog),

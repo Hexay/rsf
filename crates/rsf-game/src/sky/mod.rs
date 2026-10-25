@@ -4,6 +4,7 @@
 //! Lights, ambient, reflections and post are applied by `crate::lighting`. docs/client/SKY.md.
 
 pub mod celestial;
+pub mod climate;
 pub mod clock;
 pub mod cloud_composite;
 #[cfg(feature = "clouds")]
@@ -17,6 +18,7 @@ pub mod weather;
 use crate::assets::AssetDb;
 use crate::fidelity_mode::sun::{SceneWeather, SunClock};
 use crate::net::entities::EntityFeed;
+use crate::terrain::WorldMap;
 use bevy::prelude::*;
 use bevy::transform::TransformSystems;
 use clock::SkyClock;
@@ -145,6 +147,7 @@ fn evaluate_sky(
     scene_weather: Option<Res<SceneWeather>>,
     (st, replay): (Res<SkyState>, Option<Res<crate::fidelity_mode::capture_replay::Replay>>),
     now: Option<ResMut<SkyNow>>,
+    (map, camera): (Option<Res<WorldMap>>, Query<&GlobalTransform, With<Camera3d>>),
 ) {
     let Some(sky) = sky else { return };
     let empty = HashMap::new();
@@ -153,7 +156,20 @@ fn evaluate_sky(
         (None, Some(w)) => &w.0,
         (None, None) => &empty,
     };
-    let w = weather::current(&sky.0.tod, &sky.0.presets, clock.ticks, st.opts.seed, vars);
+    let fog_floor = sky.0.climate.as_ref().map_or(0.0, |c| {
+        let tod = &sky.0.tod;
+        let date = clock.date();
+        let cel = celestial::compute(tod.latitude, tod.longitude, tod.utc, date, tod.moon.position == 1);
+        let biome = match (&map, camera.single()) {
+            (Some(m), Ok(t)) => {
+                let p = crate::convert::position(t.translation().to_array());
+                crate::biome_switch::biome_max_type(&m.map, p[0], p[2])
+            }
+            _ => 2,
+        };
+        climate::fog_floor(c, biome, &cel, date.3)
+    });
+    let w = weather::current(&sky.0.tod, &sky.0.presets, clock.ticks, st.opts.seed, vars, fog_floor);
     let mut frame = state::evaluate(&sky.0.tod, clock.date(), &w);
     crate::fidelity_mode::capture_replay::override_sky(replay.as_deref(), &mut frame);
     let next = SkyNow {
