@@ -27,8 +27,8 @@ pub struct ItemBody {
     pub resting: f32,
 }
 
-/// Unity's default `Time.fixedDeltaTime`.
-pub const FIXED_DT: f32 = 0.02;
+/// `Time.fixedDeltaTime`: `Bootstrap` sets 0.0625 (`ConVar.Time.fps` 16), not Unity's 0.02.
+pub const FIXED_DT: f32 = 0.0625;
 /// `DroppedItem.SetupRigidbody`'s `sleepThreshold`: `Max(0.05, physics.sleepthreshold 0.01)`,
 /// a mass-normalised kinetic energy.
 const SLEEP_ENERGY: f32 = 0.05;
