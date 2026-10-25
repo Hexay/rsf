@@ -24,7 +24,9 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   loot, spawns): `docs/server/GATHER.md`. Crafting (`craft/`, `craft.*`, workbench level,
   blueprints.json): `docs/server/CRAFTING.md`. Stability (`stability/`): `docs/server/STABILITY.md`.
   Metabolism, medical tools, dropped-item physics (`metabolism/`, `item_physics/`; heat sources =
-  `TemperatureTrigger`/`ComfortTrigger` components): `docs/server/METABOLISM.md`.
+  `TemperatureTrigger`/`ComfortTrigger` components): `docs/server/METABOLISM.md`. Base life
+  (`base/`: doors, code/key locks in entity slots, boxes, bags/respawn, ovens; extra data =
+  `out/building/<build>/extra.json` from `placebake --extra`): `docs/server/BASE.md`.
 - `crates/rsf-server/src/building` — planner `DoPlace` placement (sockets, socket mods, deploy
   volumes, proximity), blocks/deployables/seeds, `BuildingManager`, the hammer (upgrade, rotate,
   demolish); data = truth building.json (parsed once, `building::source`, sockets shared with
