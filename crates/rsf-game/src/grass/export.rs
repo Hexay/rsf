@@ -32,16 +32,13 @@ impl GrassScene<'_, '_> {
         let mut out = Vec::new();
         for d in self.draws.iter().filter(|d| d.visible) {
             let p = d.placement as usize;
-            let (Some(keys), Some(lods)) = (set.keys.get(p), set.lods.get(p)) else {
-                continue;
-            };
-            let Some(lod) = lods.iter().position(|h| h.id() == d.mesh) else {
+            let Some(keys) = set.keys.get(p) else {
                 continue;
             };
             for i in d.instances.iter() {
                 if let Some(world) = instance_world(i, eye, settings.distance) {
                     out.push(GrassItem {
-                        mesh: &keys.meshes[lod],
+                        mesh: &keys.mesh,
                         material: &keys.material,
                         world,
                     });

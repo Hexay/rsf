@@ -20,16 +20,17 @@ pub struct PlacementDef {
     pub rule: Rule,
     /// Index into the material list.
     pub material: usize,
-    /// mesh0..2 (LOD by distance); a missing one repeats the previous.
-    pub meshes: [Located<'static>; 3],
+    /// mesh0: vanilla's FoliageGrid draws it at every distance, never mesh1/mesh2
+    /// (research/il2cpp/grass.md).
+    pub mesh: Located<'static>,
     pub keys: GrassKeys,
 }
 
-/// Install identity of a placement's material and LOD meshes (`--dump-passes` draw list).
+/// Install identity of a placement's material and mesh (`--dump-passes` draw list).
 #[derive(Debug, Clone)]
 pub struct GrassKeys {
     pub material: AssetKey,
-    pub meshes: [AssetKey; 3],
+    pub mesh: AssetKey,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -250,27 +251,21 @@ pub fn read_placements(db: AssetDb) -> (Vec<PlacementDef>, Vec<MaterialDef>, Vec
             .and_then(Value::as_str)
             .unwrap_or("?")
             .to_string();
-        let meshes: Vec<Option<Located<'static>>> = ["mesh0", "mesh1", "mesh2"]
-            .iter()
-            .map(|k| resolve(db, p.section, v.get(k)))
-            .collect();
-        let (Some(rule), Some(m0), Some(mat)) = (
+        let (Some(rule), Some(mesh), Some(mat)) = (
             rule(&v, &name),
-            meshes[0],
+            resolve(db, p.section, v.get("mesh0")),
             resolve(db, p.section, v.get("material")),
         ) else {
             warnings.push(format!("placement {name}: missing rule, mesh0 or material"));
             continue;
         };
-        let m1 = meshes[1].unwrap_or(m0);
-        let lods = [m0, m1, meshes[2].unwrap_or(m1)];
         let akey = |at: Located<'_>| AssetKey {
             cab: res.name(at.section).to_string(),
             path_id: at.object.path_id,
         };
         let keys = GrassKeys {
             material: akey(mat),
-            meshes: lods.map(akey),
+            mesh: akey(mesh),
         };
         let key = (mat.section, mat.object.path_id);
         let material = match material_at.iter().position(|k| *k == key) {
@@ -291,7 +286,7 @@ pub fn read_placements(db: AssetDb) -> (Vec<PlacementDef>, Vec<MaterialDef>, Vec
             name,
             rule,
             material,
-            meshes: lods,
+            mesh,
             keys,
         });
     }

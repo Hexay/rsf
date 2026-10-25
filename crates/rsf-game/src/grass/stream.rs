@@ -1,6 +1,6 @@
 //! The camera-centred chunk grid: chunks within the fade distance are placed on rayon threads
-//! and become one `GrassDraw` per non-empty placement; far chunks are dropped. Each frame picks
-//! the LOD mesh by chunk distance and culls chunks against the view frustum.
+//! and become one `GrassDraw` per non-empty placement; far chunks are dropped. Each frame culls
+//! chunks against the view frustum.
 
 use super::place::{CHUNK, GrassInstance, place_chunk};
 use super::render::GrassDraw;
@@ -12,8 +12,6 @@ use crossbeam_channel::{Receiver, Sender, unbounded};
 use std::collections::HashMap;
 use std::sync::Arc;
 
-/// LOD 0 inside this fraction of the fade distance, LOD 1 inside twice it, LOD 2 beyond.
-const LOD_STEP: f32 = 0.3;
 /// Chunks are dropped this far past the fade distance (hysteresis).
 const DROP_MARGIN: f32 = CHUNK as f32;
 
@@ -65,10 +63,6 @@ fn chunk_distance(k: (i32, i32), p: Vec2) -> f32 {
     (p.clamp(min, max) - p).length()
 }
 
-fn lod_for(distance: f32, fade: f32) -> usize {
-    ((distance / (fade * LOD_STEP)) as usize).min(2)
-}
-
 /// Bevy-space bounds of a chunk's instances, padded for plant height.
 fn bounds(lists: &[Vec<GrassInstance>]) -> Option<Aabb> {
     let mut it = lists.iter().flatten().map(|i| Vec3::from_array(i.pos));
@@ -118,14 +112,13 @@ pub fn stream_grass_chunks(
             field.chunks.insert(k, empty);
             continue;
         };
-        let lod = lod_for(chunk_distance(k, p), r);
         let center = Vec3::from(aabb.center);
         let mut draws = Vec::new();
         for (i, list) in lists.into_iter().enumerate().filter(|(_, l)| !l.is_empty()) {
             field.instances += list.len();
             let e = commands
                 .spawn(GrassDraw {
-                    mesh: set.lods[i][lod].id(),
+                    mesh: set.mesh[i].id(),
                     material: set.material[i],
                     placement: i as u32,
                     instances: Arc::from(list),
@@ -163,26 +156,20 @@ pub fn stream_grass_chunks(
     }
 }
 
-pub fn update_grass_chunks(
-    set: Option<Res<GrassSet>>,
-    settings: Res<GrassSettings>,
+pub fn cull_grass_chunks(
     field: Res<GrassField>,
-    camera: Query<(&GlobalTransform, &Frustum), With<Camera3d>>,
+    camera: Query<&Frustum, With<Camera3d>>,
     mut draws: Query<&mut GrassDraw>,
 ) {
-    let (Some(set), Ok((cam, frustum))) = (set, camera.single()) else {
+    let Ok(frustum) = camera.single() else {
         return;
     };
-    let p = camera_xz(cam);
-    for (k, c) in &field.chunks {
+    for c in field.chunks.values() {
         let Chunk::Ready { draws: list, aabb } = c else { continue };
-        let lod = lod_for(chunk_distance(*k, p), settings.distance);
         let visible = frustum.intersects_obb_identity(aabb);
-        for &(e, i) in list {
+        for &(e, _) in list {
             let Ok(mut d) = draws.get_mut(e) else { continue };
-            let mesh = set.lods[i][lod].id();
-            if d.mesh != mesh || d.visible != visible {
-                d.mesh = mesh;
+            if d.visible != visible {
                 d.visible = visible;
             }
         }

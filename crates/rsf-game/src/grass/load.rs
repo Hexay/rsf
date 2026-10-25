@@ -22,8 +22,8 @@ const TERRAIN_CONFIG: &str = "assets/content/nature/terrain/config/terrain4.asse
 
 pub struct GrassLoad {
     pub placements: Vec<PlacementDef>,
-    /// Per placement, indices into `meshes` for LOD 0..2.
-    pub lods: Vec<[usize; 3]>,
+    /// Per placement, its index into `meshes`.
+    pub mesh_of: Vec<usize>,
     pub meshes: Vec<Mesh>,
     pub materials: Vec<(MaterialDef, [Option<Image>; 3])>,
     /// Linear `Splats[i]` colour per biome (Arid, Temperate, Tundra, Arctic, Jungle).
@@ -78,21 +78,18 @@ fn load_grass(db: AssetDb, world: &WorldMap) -> Result<GrassLoad, String> {
     }
     let mut mesh_index: HashMap<(SectionId, i64), usize> = HashMap::new();
     let mut meshes = Vec::new();
-    let mut lods = Vec::with_capacity(placements.len());
+    let mut mesh_of = Vec::with_capacity(placements.len());
     for p in &placements {
-        let mut lod = [0usize; 3];
-        for (slot, at) in lod.iter_mut().zip(p.meshes) {
-            let key = (at.section, at.object.path_id);
-            *slot = match mesh_index.get(&key) {
-                Some(&i) => i,
-                None => {
-                    meshes.push(first_submesh(db, at).map_err(|e| format!("{}: {e}", p.name))?);
-                    mesh_index.insert(key, meshes.len() - 1);
-                    meshes.len() - 1
-                }
-            };
-        }
-        lods.push(lod);
+        let key = (p.mesh.section, p.mesh.object.path_id);
+        let i = match mesh_index.get(&key) {
+            Some(&i) => i,
+            None => {
+                meshes.push(first_submesh(db, p.mesh).map_err(|e| format!("{}: {e}", p.name))?);
+                mesh_index.insert(key, meshes.len() - 1);
+                meshes.len() - 1
+            }
+        };
+        mesh_of.push(i);
     }
     let materials: Vec<_> = defs
         .into_iter()
@@ -104,7 +101,7 @@ fn load_grass(db: AssetDb, world: &WorldMap) -> Result<GrassLoad, String> {
         .collect();
     let verts: usize = meshes.iter().map(Mesh::count_vertices).sum();
     let summary = format!(
-        "grass: {} placements, {} materials, {} LOD meshes ({verts} vertices) in {:.2}s{}",
+        "grass: {} placements, {} materials, {} meshes ({verts} vertices) in {:.2}s{}",
         placements.len(),
         materials.len(),
         meshes.len(),
@@ -117,7 +114,7 @@ fn load_grass(db: AssetDb, world: &WorldMap) -> Result<GrassLoad, String> {
     );
     Ok(GrassLoad {
         placements,
-        lods,
+        mesh_of,
         meshes,
         materials,
         splat_biomes: splat_biomes(db),

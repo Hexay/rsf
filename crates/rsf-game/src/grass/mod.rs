@@ -43,12 +43,12 @@ pub struct GrassSettings {
 #[derive(Resource)]
 struct GrassIncoming(Receiver<Result<GrassLoad, String>>);
 
-/// The loaded set: placement rules, map layers and per-placement LOD meshes.
+/// The loaded set: placement rules, map layers and per-placement meshes.
 #[derive(Resource)]
 pub struct GrassSet {
     pub rules: Arc<Vec<PlaceRule>>,
     pub layers: Arc<layers::MapLayers>,
-    pub lods: Vec<[Handle<Mesh>; 3]>,
+    pub mesh: Vec<Handle<Mesh>>,
     pub material: Vec<u32>,
     pub keys: Vec<data::GrassKeys>,
 }
@@ -97,7 +97,7 @@ impl Plugin for GrassPlugin {
         .add_plugins(GrassRenderPlugin)
         .add_systems(
             Update,
-            (receive_grass, stream::stream_grass_chunks, stream::update_grass_chunks).chain(),
+            (receive_grass, stream::stream_grass_chunks, stream::cull_grass_chunks).chain(),
         );
     }
 }
@@ -173,11 +173,7 @@ fn receive_grass(
         })
         .collect();
     commands.insert_resource(GrassSet {
-        lods: g
-            .lods
-            .iter()
-            .map(|l| l.map(|i| mesh_handles[i].clone()))
-            .collect(),
+        mesh: g.mesh_of.iter().map(|&i| mesh_handles[i].clone()).collect(),
         material,
         keys,
         rules: Arc::new(rules),
