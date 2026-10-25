@@ -17,5 +17,26 @@ pub fn run(dir: &Path) -> Result<(), Box<dyn Error>> {
     for v in &data.volumes {
         println!("{v:#?}");
     }
+    let clouds = sky::clouds::load(&res)?;
+    println!("VolumeClouds {:?}", clouds.component);
+    for (i, c) in clouds.configs.iter().chain(&clouds.cirrus).enumerate() {
+        println!("cloud config {i} {}: {:?}", c.name, c.weather.coverage_base);
+    }
+    println!("defaults {:?} / {:?}", clouds.default_configs, clouds.default_cirrus);
+    for p in &clouds.presets {
+        println!("{p:?}");
+    }
+    for t in [clouds.detail_noise, clouds.blue_noise].into_iter().flatten() {
+        match sky::clouds::noise_texture(&res, t) {
+            Ok(n) => {
+                let m0 = &n.mips[0];
+                let mean: Vec<f64> = (0..4)
+                    .map(|c| m0.iter().skip(c).step_by(4).map(|&b| f64::from(b)).sum::<f64>() * 4.0 / m0.len() as f64)
+                    .collect();
+                println!("noise {} {}x{}x{} mips {} mean {mean:.1?}", n.name, n.width, n.height, n.depth, n.mips.len());
+            }
+            Err(e) => println!("noise {t:?}: {e}"),
+        }
+    }
     Ok(())
 }

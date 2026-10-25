@@ -1,14 +1,15 @@
 """Exports a RenderDoc capture for the fidelity harness (docs/client/FIDELITY.md § RenderDoc).
 
-    fidelity rdc export <capture.rdc> [--out DIR] [--draws EID,EID] [--targets main|all]
+    fidelity rdc export <capture.rdc> [--out DIR] [--draws EID,top:N,instanced:N,consts:N] [--targets main|all]
 (which runs `qrenderdoc --python tools/fidelity/rdc/export.py` with the variables below).
 
 Environment: RDC_FILE (capture), RDC_OUT (default: the capture's path without .rdc),
-RDC_DRAWS (event ids, top:N or instanced:N; see rdc_draw.py), RDC_TARGETS (`main` = only targets of the
+RDC_DRAWS (union of event ids, top:N, instanced:N, consts-instanced:N, consts:N; see pick_draws), RDC_TARGETS (`main` = only targets of the
 frame's main size, default; `all`), RDC_TOOLS (this directory, default tools/fidelity/rdc).
 
 Writes under RDC_OUT: actions.json (every action with its marker path), passes.json and
-passes/<nnn>-<label>/<slot>.exr (each target at the end of each pass), draws/<eid>/, export.log.
+passes/<nnn>-<label>/<slot>.exr (each target at the end of each pass), draws/<eid>/,
+consts/<eid>/ (rdc_consts.py), export.log.
 A pass is a run of consecutive draws/clears with the same marker path and the same output
 targets: marker regions alone don't separate passes (Bevy's are per render pass, Rust's nest).
 Output stays under out/: it holds the captured game's shaders and textures.
@@ -24,6 +25,7 @@ sys.path.insert(0, os.environ.get("RDC_TOOLS", "tools/fidelity/rdc"))
 import renderdoc as rd  # noqa: E402
 import rdcutil as u  # noqa: E402
 import rdc_draw  # noqa: E402
+import rdc_consts  # noqa: E402
 
 CAP = os.environ.get("RDC_FILE", "")
 OUT = os.environ.get("RDC_OUT") or os.path.splitext(CAP)[0]
@@ -84,6 +86,20 @@ def label_of(path):
     return "/".join(path[-2:]) if path else "(no marker)"
 
 
+def bound_views(ctrl):
+    """Resource id -> ResourceFormat of the views bound as outputs at the current event (the
+    typed view of a TYPELESS target: SRGB G-buffer, FLOAT HDR)."""
+    state = ctrl.GetPipelineState()
+    views = {}
+    try:
+        for t in list(state.GetOutputTargets()) + [state.GetDepthTarget()]:
+            if u.rid(t.resource):
+                views[u.rid(t.resource)] = t.format
+    except Exception as e:  # older bindings: keep the UNORM save, the reader corrects it
+        u.log("no view formats:", e)
+    return views
+
+
 def save_passes(ctrl, passes, tex, size):
     out = []
     for n, p in enumerate(passes):
@@ -95,14 +111,20 @@ def save_passes(ctrl, passes, tex, size):
                  "last_eid": p["last"], "draws": p["draws"], "targets": []}
         folder = "%03d-%s" % (n, u.safe(label, 40))
         ctrl.SetFrameEvent(p["last"], True)
+        views = bound_views(ctrl)
         for slot, r in targets:
             info = tex.info(r)
             if info is None:
                 continue
             keep = ALL_TARGETS or size is None or (info["width"], info["height"]) == size
+            view = views.get(u.rid(r))
+            cast = None
+            if view is not None and info["format"].endswith("_TYPELESS"):
+                info["view_format"] = view.Name()
+                cast = view.compType
             if keep:
                 rel = "passes/%s/%s.exr" % (folder, slot)
-                if tex.save_exr(r, os.path.join(OUT, rel)):
+                if tex.save_exr(r, os.path.join(OUT, rel), cast):
                     info["file"] = rel
             info["slot"] = slot
             entry["targets"].append(info)
@@ -127,21 +149,45 @@ def save_present(ctrl, leaves, tex, saved):
     return None
 
 
+def spec_items():
+    for item in DRAWS_SPEC.split(","):
+        kind, _, n = item.strip().partition(":")
+        if kind:
+            yield kind, n
+
+
 def pick_draws(leaves, tex, size):
-    """RDC_DRAWS: `eid,eid`; `top:N` = the N draws with the most vertices, `instanced:N` = the N
-    with the most instances (foliage/grass), among draws into a main-size colour target."""
-    kind, _, n = DRAWS_SPEC.partition(":")
-    if kind not in ("top", "instanced"):
-        return [int(x) for x in DRAWS_SPEC.split(",") if x.strip()]
+    """RDC_DRAWS, a comma-separated union of: event ids; `top:N` = the N draws with the most
+    vertices, `instanced:N` = the N with the most instances (foliage/grass), both among draws into
+    a main-size colour target; `consts-instanced:N` = the N most instanced as constants-only dumps
+    (a full dump is ~0.3 GB: textures with mips and targets); `consts:N` (rdc_consts, in main).
+    Returns (full-dump eids, constants-only eids)."""
     def main_target(a):
         return any((tex.info(o) or {}).get("width") == (size or [0])[0] for o in a.outputs if u.rid(o))
     draws = [a for a, _ in leaves if a.flags & rd.ActionFlags.Drawcall and main_target(a)]
-    if kind == "top":
-        draws.sort(key=lambda a: a.numIndices * max(a.numInstances, 1), reverse=True)
-    else:
-        draws = [a for a in draws if a.numInstances > 1]
-        draws.sort(key=lambda a: a.numInstances, reverse=True)
-    return [a.eventId for a in draws[:int(n)]]
+    picked, light = [], []
+    for kind, n in spec_items():
+        if kind == "consts-instanced":
+            ranked = sorted((a for a in draws if a.numInstances > 1), key=lambda a: a.numInstances,
+                            reverse=True)
+            light += [a.eventId for a in ranked[:int(n)]]
+            continue
+        if kind == "top":
+            ranked = sorted(draws, key=lambda a: a.numIndices * max(a.numInstances, 1), reverse=True)
+        elif kind == "instanced":
+            ranked = sorted((a for a in draws if a.numInstances > 1), key=lambda a: a.numInstances,
+                            reverse=True)
+        elif kind == "consts":
+            continue
+        else:
+            picked.append(int(kind))
+            continue
+        picked += [a.eventId for a in ranked[:int(n)]]
+    return list(dict.fromkeys(picked)), list(dict.fromkeys(light))
+
+
+def consts_limit():
+    return max([int(n) for kind, n in spec_items() if kind == "consts"] or [0])
 
 
 def main():
@@ -161,13 +207,20 @@ def main():
         "capture": os.path.abspath(CAP), "api": api,
         "main_size": list(size) if size else None, "present": present, "passes": saved})
     by_eid = {a.eventId: (a, path) for a, path in leaves}
-    draws = pick_draws(leaves, tex, size)
-    for eid in draws:
+    draws, light = pick_draws(leaves, tex, size)
+    for eid in draws + light:
         if eid not in by_eid:
             u.log("draw", eid, "is not a leaf action; skipped")
             continue
         a, path = by_eid[eid]
-        rdc_draw.dump(ctrl, tex, a, path, os.path.join(OUT, "draws", str(eid)))
+        if eid in draws:
+            rdc_draw.dump(ctrl, tex, a, path, os.path.join(OUT, "draws", str(eid)))
+        else:
+            ctrl.SetFrameEvent(eid, True)
+            rdc_consts.dump_one(ctrl, tex, ctrl.GetPipelineState(), a, path, api,
+                                os.path.join(OUT, "consts", str(eid)))
+    if consts_limit():
+        rdc_consts.dump_all(ctrl, tex, leaves, OUT, consts_limit())
     u.log("exported", len(rows), "actions,", len(saved), "passes,", len(draws), "draws, api", api,
           "main size", size, "->", OUT)
     ctrl.Shutdown()

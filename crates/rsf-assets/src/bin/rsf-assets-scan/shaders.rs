@@ -161,11 +161,14 @@ fn print_entry(name: &str, e: &Entry) {
     }
     println!("  properties (set away from default / bound):");
     for p in &sh.props {
-        let attrs = if p.attributes.is_empty() {
+        let mut attrs = if p.attributes.is_empty() {
             String::new()
         } else {
             format!(" [{}]", p.attributes.join("] ["))
         };
+        if p.flags != 0 {
+            attrs += &format!(" flags {:#x}", p.flags);
+        }
         let default = match p.kind {
             PropKind::Texture => p.default_texture.clone(),
             PropKind::Color | PropKind::Vector => format!("{:?}", p.default),

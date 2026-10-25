@@ -52,13 +52,25 @@ pub fn resources_assets() -> Res<Vec<u8>> {
     Ok(rsf_assets::loose::resources_assets()?)
 }
 
-/// Shaders by name from a serialized file without type trees (`data`), decoded with a bundle
-/// shader's type tree (same Unity build); in `names` order, None where absent.
+/// Shaders by name from a serialized file without type trees (`data`); in `names` order, None
+/// where absent.
 pub fn loose_shaders<'a>(
     res: &Resolver<'_>,
     data: &'a [u8],
     names: &[&str],
 ) -> Res<Vec<Option<FullShader<'a>>>> {
+    let mut found: Vec<Option<FullShader<'a>>> = names.iter().map(|_| None).collect();
+    for sh in loose_all(res, data)? {
+        if let Some(i) = names.iter().position(|n| *n == sh.meta.name) {
+            found[i] = Some(sh);
+        }
+    }
+    Ok(found)
+}
+
+/// Every shader of a serialized file without type trees (`data`), decoded with a bundle
+/// shader's type tree (same Unity build).
+pub fn loose_all<'a>(res: &Resolver<'_>, data: &'a [u8]) -> Res<Vec<FullShader<'a>>> {
     let tree = |s: &rsf_assets::section::Section<'_>| {
         s.sf.objects
             .iter()
@@ -80,21 +92,16 @@ pub fn loose_shaders<'a>(
         .find(|n| !n.is_empty())
         .ok_or("no bundle shader with a type tree")?;
     let sf = rsf_assets::serialized::read(data)?;
-    let mut found: Vec<Option<FullShader<'a>>> = names.iter().map(|_| None).collect();
-    for o in sf
+    Ok(sf
         .objects
         .iter()
         .filter(|o| o.class_id == shader::CLASS_SHADER)
-    {
-        let Ok(full) = object::read_with(data, donor, o.start, o.size) else {
-            continue;
-        };
-        let meta = shader::parse(&full);
-        if let Some(i) = names.iter().position(|n| *n == meta.name) {
-            found[i] = Some(FullShader { meta, full });
-        }
-    }
-    Ok(found)
+        .filter_map(|o| object::read_with(data, donor, o.start, o.size).ok())
+        .map(|full| FullShader {
+            meta: shader::parse(&full),
+            full,
+        })
+        .collect())
 }
 
 /// A Texture2D by name from `resources.assets` (`rsf_assets::loose::texture`).

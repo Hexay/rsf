@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 const LUMA: [f32; 3] = [0.2126, 0.7152, 0.0722];
 
-/// Pipeline defaults under every volume (DefaultVolumeProfile's neutral values).
+/// Pipeline defaults under every volume: the RRP VolumeComponents' parameter initialisers.
 const DEFAULTS: [(&str, Param); 18] = [
     ("AutoExposure.minLuminance", [0.0; 4]),
     ("AutoExposure.maxLuminance", [0.0; 4]),
@@ -24,11 +24,11 @@ const DEFAULTS: [(&str, Param); 18] = [
     ("LiftGammaGain.lift", [1.0, 1.0, 1.0, 0.0]),
     ("LiftGammaGain.gamma", [1.0, 1.0, 1.0, 0.0]),
     ("LiftGammaGain.gain", [1.0, 1.0, 1.0, 0.0]),
-    ("ToneMapping.toeStrength", [0.0; 4]),
-    ("ToneMapping.toeLength", [0.5, 0.0, 0.0, 0.0]),
-    ("ToneMapping.shoulderStrength", [0.0; 4]),
-    ("ToneMapping.shoulderLength", [0.5, 0.0, 0.0, 0.0]),
-    ("ToneMapping.shoulderAngle", [0.0; 4]),
+    ("ToneMapping.toeStrength", [0.01, 0.0, 0.0, 0.0]),
+    ("ToneMapping.toeLength", [0.2, 0.0, 0.0, 0.0]),
+    ("ToneMapping.shoulderStrength", [0.4, 0.0, 0.0, 0.0]),
+    ("ToneMapping.shoulderLength", [2.0, 0.0, 0.0, 0.0]),
+    ("ToneMapping.shoulderAngle", [1.0, 0.0, 0.0, 0.0]),
     ("ToneMapping.gamma", [1.0, 0.0, 0.0, 0.0]),
 ];
 
@@ -117,11 +117,6 @@ impl PostSettings {
             }),
         }
     }
-
-    /// Display-linear luminance back to exposed scene luminance (curve and post exposure only).
-    pub fn invert_luma(&self, display: f32) -> f32 {
-        self.curve.invert(display) / self.post_exposure
-    }
 }
 
 #[cfg(test)]
@@ -142,6 +137,5 @@ mod tests {
         assert_eq!(p.lift, [0.0; 3]);
         assert_eq!(p.inv_gamma, [1.0; 3]);
         assert_eq!(p.post_exposure, 1.0);
-        assert!((p.invert_luma(p.curve.eval(0.3)) - 0.3).abs() < 1e-3);
     }
 }

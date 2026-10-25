@@ -67,6 +67,33 @@ pub struct SunShadow {
     pub cascades: Vec<Cascade>,
 }
 
+/// Beside the list: the ocean's two wave arrays (displacement + Jacobian, then slopes), each
+/// `wave_size`² x 2 layers of f16 RGBA, layer-major, rows along Unity z.
+pub const OCEAN_WAVES: &str = "ocean_waves.bin";
+/// Beside the list: the shore map, `shore_size`² f32 RGBA (direction to shore x, z; signed
+/// distance in metres, land negative; terrain height), rows along Unity z.
+pub const OCEAN_SHORE: &str = "ocean_shore.bin";
+
+/// The ocean as rsf-game drew it (Unity space).
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Ocean {
+    /// The WaterSystem's ocean material.
+    pub material: AssetKey,
+    pub level: f32,
+    /// Wave clock (s) of the frame.
+    pub time: f32,
+    /// Values the client's water code sets as globals, by vanilla name (the Beaufort-blended
+    /// look, octave scales, attenuations).
+    pub globals: std::collections::BTreeMap<String, [f32; 4]>,
+    /// The camera-centred grid: vertex coordinates along x and z, and its centre (x, z).
+    pub grid_axis: Vec<f32>,
+    pub grid_origin: [f32; 2],
+    pub wave_size: u32,
+    pub shore_size: u32,
+    /// Terrain edge length (m), centred on the world origin.
+    pub terrain_size: f32,
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default)]
 pub struct DrawList {
     pub camera: Option<Camera>,
@@ -86,6 +113,8 @@ pub struct DrawList {
     /// None: sun shadows off.
     #[serde(default)]
     pub sun_shadow: Option<SunShadow>,
+    #[serde(default)]
+    pub ocean: Option<Ocean>,
 }
 
 impl DrawList {
@@ -160,6 +189,7 @@ mod tests {
                     range: 200.2,
                 }],
             }),
+            ocean: None,
         };
         list.write(&dir).map_err(|e| e.to_string())?;
         assert_eq!(DrawList::read(&dir)?, list);

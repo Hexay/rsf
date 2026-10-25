@@ -3,6 +3,9 @@
 //! constant-buffer bytes (Unity strips DXBC reflection, so this is the only name source).
 
 use crate::assets::{self, FullShader, Res};
+use rayon::prelude::*;
+use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use rsf_assets::dxbc;
 use rsf_assets::shader::params::{self, Layout};
 use rsf_assets::shader::program::{Blob, Stage, sub_programs};
@@ -74,6 +77,101 @@ pub fn find<'a>(
         }
     }
     Ok(None)
+}
+
+fn hash(b: &[u8]) -> u64 {
+    let mut h = DefaultHasher::new();
+    b.hash(&mut h);
+    h.finish()
+}
+
+/// `draws` (vs, ps bytecode) identified in one pass over every install shader: `loose` first
+/// (resources.assets' RRP pass shaders), then the bundles. A PS match decides; the VS layout
+/// comes from the same pass when it matches too. Shared programs go to the first shader in
+/// that order, as `find` does.
+pub fn find_all<'a>(
+    res: &'a Resolver<'a>,
+    loose: &[FullShader<'_>],
+    draws: &[(Vec<u8>, Vec<u8>)],
+) -> Vec<Option<Identified>> {
+    let mut by_ps: HashMap<u64, Vec<usize>> = HashMap::new();
+    for (i, (_, ps)) in draws.iter().enumerate().filter(|(_, d)| !d.1.is_empty()) {
+        by_ps.entry(hash(ps)).or_default().push(i);
+    }
+    let mut ranked: Vec<(usize, Vec<(usize, Identified)>)> = loose
+        .iter()
+        .enumerate()
+        .map(|(r, sh)| (r, in_shader_all(sh, &by_ps, draws).unwrap_or_default()))
+        .collect();
+    let list = assets::shaders(res);
+    ranked.extend(
+        list.par_iter()
+            .enumerate()
+            .map(|(r, (id, index, _))| {
+                let hits = assets::read_full(res, *id, *index)
+                    .and_then(|sh| in_shader_all(&sh, &by_ps, draws))
+                    .unwrap_or_default();
+                (loose.len() + r, hits)
+            })
+            .collect::<Vec<_>>(),
+    );
+    ranked.sort_by_key(|(r, _)| *r);
+    let mut found: Vec<Option<Identified>> = draws.iter().map(|_| None).collect();
+    for (i, id) in ranked.into_iter().flat_map(|(_, hits)| hits) {
+        found[i].get_or_insert(id);
+    }
+    found
+}
+
+fn in_shader_all(
+    sh: &FullShader<'_>,
+    by_ps: &HashMap<u64, Vec<usize>>,
+    draws: &[(Vec<u8>, Vec<u8>)],
+) -> Res<Vec<(usize, Identified)>> {
+    let full = &sh.full;
+    let blob = Blob::d3d11(full)?;
+    let subs = full
+        .path("m_ParsedForm.m_SubShaders")
+        .and_then(Value::as_array)
+        .unwrap_or_default();
+    let mut out: Vec<(usize, Identified)> = Vec::new();
+    for (si, sub) in subs.iter().enumerate() {
+        let passes = sub
+            .get("m_Passes")
+            .and_then(Value::as_array)
+            .map_or(0, <[_]>::len);
+        for pi in 0..passes {
+            for sp in sub_programs(full, si, pi, Stage::Fragment) {
+                let Some(c) = blob.entry(sp.blob).and_then(dxbc::find_container) else {
+                    continue;
+                };
+                for &i in by_ps.get(&hash(c)).into_iter().flatten() {
+                    if draws[i].1 != c || out.iter().any(|(j, _)| *j == i) {
+                        continue;
+                    }
+                    let vs = sub_programs(full, si, pi, Stage::Vertex)
+                        .iter()
+                        .find_map(|v| {
+                            let vc = blob.entry(v.blob).and_then(dxbc::find_container)?;
+                            (vc == draws[i].0.as_slice())
+                                .then(|| params::variant(full, si, pi, Stage::Vertex, v, &blob).ok())?
+                        });
+                    let ps = params::variant(full, si, pi, Stage::Fragment, &sp, &blob).ok();
+                    out.push((
+                        i,
+                        Identified {
+                            shader: sh.meta.name.clone(),
+                            sub: si,
+                            pass: pi,
+                            vs,
+                            ps,
+                        },
+                    ));
+                }
+            }
+        }
+    }
+    Ok(out)
 }
 
 /// Every named field of a layout's constant buffers as 4-float values read from the captured

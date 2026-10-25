@@ -13,19 +13,15 @@ const TEXELS: usize = SIZE * SIZE;
 /// Bytes per layer of one texture (4 x f16 per texel).
 pub const LAYER_BYTES: usize = TEXELS * 8;
 
+/// The blended field scratch; the textures are written in place (`update`).
 pub struct WaveLayers {
     field: Vec<[f32; 3]>,
-    /// Both textures, layer-major: displacement then slopes.
-    pub displacement: Vec<u8>,
-    pub slopes: Vec<u8>,
 }
 
 impl Default for WaveLayers {
     fn default() -> Self {
         Self {
             field: vec![[0.0; 3]; TEXELS],
-            displacement: vec![0; LAYER_BYTES * 2],
-            slopes: vec![0; LAYER_BYTES * 2],
         }
     }
 }
@@ -35,8 +31,14 @@ pub fn layer_scales(s0: f32, s1: f32) -> [(f32, f32); 2] {
     [(1.0, 1.0), ((s0 / s1).sqrt(), s1 / s0)]
 }
 
+/// Where `update` writes: both arrays' bytes, layer-major (`LAYER_BYTES * 2` each).
+pub struct WaveTargets<'a> {
+    pub displacement: &'a mut [u8],
+    pub slopes: &'a mut [u8],
+}
+
 impl WaveLayers {
-    pub fn update(&mut self, sim: &OceanSim, time: f32, beaufort: f32, octaves: [f32; 2]) {
+    pub fn update(&mut self, sim: &OceanSim, time: f32, beaufort: f32, octaves: [f32; 2], out: WaveTargets<'_>) {
         let spacing = sim.tile() / SIZE as f32;
         for (layer, (speed, scale)) in layer_scales(octaves[0], octaves[1]).into_iter().enumerate() {
             sim.field(time * speed, beaufort, &mut self.field);
@@ -45,8 +47,8 @@ impl WaveLayers {
                 &self.field,
                 spacing,
                 scale,
-                &mut self.displacement[range.clone()],
-                &mut self.slopes[range],
+                &mut out.displacement[range.clone()],
+                &mut out.slopes[range],
             );
         }
     }
@@ -110,5 +112,25 @@ mod tests {
         assert!((slope[0] - 0.01).abs() < 1e-4 && slope[1].abs() < 1e-6);
         assert!((texel(&d, z * SIZE + x)[1] - 0.2).abs() < 1e-3);
         assert!((texel(&d, z * SIZE + x)[3] - 1.0).abs() < 1e-3, "flat Jacobian is 1");
+    }
+
+    /// Main-thread cost of one wave update (`-- --ignored --nocapture wave_update_cost`).
+    #[test]
+    #[ignore]
+    fn wave_update_cost() {
+        let frames = super::super::sim::FRAMES;
+        let bytes = vec![1u8; frames * TEXELS * 6];
+        let Some(sim) = OceanSim::from_bytes(&bytes, vec![0.0], 780.0) else { panic!("size") };
+        let (mut layers, mut d, mut s) = (WaveLayers::default(), vec![0; LAYER_BYTES * 2], vec![0; LAYER_BYTES * 2]);
+        let n = 50;
+        let t0 = std::time::Instant::now();
+        for i in 0..n {
+            let out = WaveTargets {
+                displacement: &mut d,
+                slopes: &mut s,
+            };
+            layers.update(&sim, i as f32 * 0.016, 1.0, [780.0, 73.0], out);
+        }
+        println!("wave update: {:.3} ms", t0.elapsed().as_secs_f64() * 1000.0 / n as f64);
     }
 }

@@ -31,6 +31,13 @@ struct OceanUniform {
     foam: vec4<f32>,
     foam_color: vec4<f32>,
     base_foam_color: vec4<f32>,
+    // Lighting as vanilla's water gets it, Unity radiance: towards the sun (Unity axes), the
+    // sun (RRP's _LightColor), the flat ambient (SH band 0 = SH towards +y)
+    sun_dir: vec4<f32>,
+    sun: vec4<f32>,
+    ambient: vec4<f32>,
+    // x Unity -> Bevy radiance scale, y log2(128 / sky cube face): Unity's 128 px probe mips
+    probe: vec4<f32>,
 }
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> ou: OceanUniform;
@@ -49,6 +56,9 @@ struct OceanUniform {
 @group(constants::MATERIAL_BIND_GROUP) @binding(10) var foam_tex: texture_2d<f32>;
 @group(constants::MATERIAL_BIND_GROUP) @binding(11) var ramp_tex: texture_2d<f32>;
 @group(constants::MATERIAL_BIND_GROUP) @binding(12) var ramp_sampler: sampler;
+// the sky reflection probe (Bevy axes, Unity radiance)
+@group(constants::MATERIAL_BIND_GROUP) @binding(13) var sky_cube: texture_cube<f32>;
+@group(constants::MATERIAL_BIND_GROUP) @binding(14) var sky_sampler: sampler;
 
 const TAU: f32 = 6.283185;
 

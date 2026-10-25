@@ -1,18 +1,16 @@
-// rsf-game ocean: surface normal, foam and environment lookups (see rust_ocean_bindings.wesl).
-// The sky comes from whatever environment map light the camera carries (Bevy's view bindings),
-// so the water reflects the same sky the rest of the scene is lit by.
+// rsf-game ocean: surface normal, foam and sky probe lookups (see rust_ocean_bindings.wesl).
 
-import bevy_pbr::render::mesh_view_bindings as vb;
 import rsf_game::rust_ocean_bindings::{
     ou, slopes, normals1, normals2, detail_sampler, foam_tex, ramp_tex, ramp_sampler, wave_sample,
+    sky_cube, sky_sampler,
 };
 
 // Wave normal from the octave slopes, detail normal maps added as vanilla does (x/z offsets
-// added, y scaled by the detail's z).
+// added, y scaled by the detail's z). The details scroll with Unity's _Time.x = t / 20.
 fn surface_normal(u: vec2<f32>, w: vec2<f32>) -> vec3<f32> {
     let s = wave_sample(slopes, u, w);
     let nw = normalize(vec3(-s.x / (1.0 + s.z), 1.0, -s.y / (1.0 + s.w)));
-    let t = ou.octave.w;
+    let t = ou.octave.w * 0.05;
     let uv = u * ou.detail.x;
     let a = textureSample(normals1, detail_sampler, uv - t * ou.anim.xy).rg * 2.0 - 1.0;
     let b = textureSample(normals2, detail_sampler, uv - t * ou.anim.zw).rg * 2.0 - 1.0;
@@ -61,36 +59,8 @@ fn foam_layers(mask: f32, tex: vec3<f32>) -> vec4<f32> {
     return vec4(c, a) * ou.foam_color.a;
 }
 
-struct Env {
-    radiance: vec3<f32>,
-    irradiance: vec3<f32>,
-}
-
-fn cube_dir(d: vec3<f32>) -> vec3<f32> {
-    var r = bevy_render::maths::quat_rotate(vb::light_probes.view_rotation, d);
-    // Cube maps are left-handed.
-    r.z = -r.z;
-    return r;
-}
-
-// Specular radiance along `r` (mip by roughness) and irradiance from above; without an
-// environment map, a flat grey-blue sky in cd/m² (the scale of the camera's 1500 environment).
-fn environment(r: vec3<f32>, mip_frac: f32) -> Env {
-    var e = Env(vec3(750.0, 900.0, 1125.0), vec3(600.0, 675.0, 750.0));
-    @if(ENVIRONMENT_MAP) {
-    let idx = vb::light_probes.view_cubemap_index;
-    if idx >= 0 {
-        let level = mip_frac * f32(vb::light_probes.smallest_specular_mip_level_for_view);
-        let k = vb::light_probes.intensity_for_view;
-        @if(MULTIPLE_LIGHT_PROBES_IN_ARRAY) {
-        e.radiance = textureSampleLevel(vb::specular_environment_maps[idx], vb::environment_map_sampler, cube_dir(r), level).rgb * k;
-        e.irradiance = textureSampleLevel(vb::diffuse_environment_maps[idx], vb::environment_map_sampler, cube_dir(vec3(0.0, 1.0, 0.0)), 0.0).rgb * k;
-        }
-        @if(!MULTIPLE_LIGHT_PROBES_IN_ARRAY) {
-        e.radiance = textureSampleLevel(vb::specular_environment_map, vb::environment_map_sampler, cube_dir(r), level).rgb * k;
-        e.irradiance = textureSampleLevel(vb::diffuse_environment_map, vb::environment_map_sampler, cube_dir(vec3(0.0, 1.0, 0.0)), 0.0).rgb * k;
-        }
-    }
-    }
-    return e;
+// The sky reflection probe (Unity radiance) along a Bevy-space direction at a mip of Unity's
+// 128 px probe, as the RRP lighting pass samples it.
+fn sky_probe(dir: vec3<f32>, unity_mip: f32) -> vec3<f32> {
+    return textureSampleLevel(sky_cube, sky_sampler, dir, max(unity_mip - ou.probe.y, 0.0)).rgb;
 }

@@ -3,6 +3,7 @@
 //! arrived, its nodes are spawned under that entity (one entity per GameObject, one child per
 //! submesh), with LOD components and further pending nested prefabs.
 
+use crate::biome_switch::BiomeChoice;
 use crate::load::LoaderLink;
 use crate::load::receive::PrefabDefs;
 use crate::lod::spawn_lod_components;
@@ -127,6 +128,20 @@ fn spawn_def(
     }
     if opts.lods {
         spawn_lod_components(c, &def.lods, &nodes, &draws);
+    }
+    for s in &def.biomes {
+        let variants: Vec<(usize, Entity)> = s.nodes().map(|n| (n, nodes[n])).collect();
+        for (_, e) in &variants {
+            c.entity(*e).insert(Visibility::Hidden);
+        }
+        c.spawn((
+            Transform::IDENTITY,
+            ChildOf(nodes[s.node]),
+            BiomeChoice {
+                switch: s.clone(),
+                variants,
+            },
+        ));
     }
     let mut chain = p.chain.clone();
     chain.push(def.path.clone());

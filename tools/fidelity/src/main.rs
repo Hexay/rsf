@@ -16,8 +16,8 @@ usage:
   fidelity compare <scenes.toml> <run-dir> [--reference vanilla] [--ours ours]
                    [--allow data/fidelity-allow.toml] [--report compare]
                    [--reference-fov <deg>] [--ours-fov <deg>]
-  fidelity rdc export <capture.rdc> [--out <dir>] [--draws <eid,eid|top:N|instanced:N>] [--targets main|all]
-  fidelity rdc trigger [--signals <signal.jsonl>] [--out <dir>] [--timeout <s>]
+  fidelity rdc export <capture.rdc> [--out <dir>] [--draws <eid,top:N,instanced:N,consts:N>] [--targets main|all]
+  fidelity rdc trigger [--signals <signal.jsonl>] [--out <dir>] [--timeout <s>] [--connect-timeout <s>]
                    (both: [--qrenderdoc <qrenderdoc.exe>])
   fidelity passes <rdc-export-dir> <rsf-game-shot-dir> --scene <name>
                   [--map data/fidelity/passes.toml] [--out <dir>]

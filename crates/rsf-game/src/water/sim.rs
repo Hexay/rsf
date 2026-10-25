@@ -73,10 +73,16 @@ impl OceanSim {
 
     /// The whole blended field at `time`, in data order (`x * 256 + z`).
     pub fn field(&self, time: f32, beaufort: f32, out: &mut [[f32; 3]]) {
+        use rayon::prelude::*;
         let (s, f) = (self.spectra(beaufort), Self::frames(time));
-        for (i, o) in out.iter_mut().enumerate().take(TEXELS) {
-            *o = self.blended(s, f, i);
-        }
+        out[..TEXELS]
+            .par_chunks_mut(SIZE)
+            .enumerate()
+            .for_each(|(row, o)| {
+                for (k, t) in o.iter_mut().enumerate() {
+                    *t = self.blended(s, f, row * SIZE + k);
+                }
+            });
     }
 }
 

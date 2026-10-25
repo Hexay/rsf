@@ -1,0 +1,207 @@
+//! Rust's volumetric clouds (VolumeClouds) on our own compute pipelines: the faded weather
+//! presets' cloud configs and the scene component's settings (`rsf_assets::sky::clouds`), the
+//! noise volumes from the player's install, ports of the client's compute kernels
+//! (`rust_clouds_*.wesl`) and the TOD Scattering composite in the sky dome
+//! (`sky::cloud_composite`). The march runs at full resolution in one pass where vanilla
+//! reprojects 4x4 blocks over frames. docs/client/SKY.md § Volumetric clouds.
+
+mod camera;
+mod composite;
+mod dump;
+pub mod globals;
+mod images;
+mod render;
+mod shaders;
+mod uniform;
+mod weather_params;
+
+pub use globals::Globals;
+
+use crate::assets::AssetDb;
+use crate::fidelity_mode::Fidelity;
+use crate::fidelity_mode::sun::SceneWeather;
+use crate::net::entities::EntityFeed;
+use crate::sky::clock::SkyClock;
+use crate::sky::{SkyAssets, SkyNow};
+use bevy::prelude::*;
+use bevy::render::extract_resource::ExtractResourcePlugin;
+use rsf_assets::sky::clouds::{CloudConfig, CloudData};
+use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
+
+/// Weather and cirrus maps (the kernels' texel size is 1/512; the client's are 512x512).
+pub const WEATHER_SIZE: u32 = 512;
+/// The client's "Volume Clouds Shadow Map" and far-field scattering sizes.
+pub const SHADOW_SIZE: u32 = 256;
+pub const FAR_FIELD_SIZE: u32 = 128;
+/// The client's step counts at QualityLevel High (the scene's serialized level).
+pub const STEP_COUNT: i32 = 100;
+pub const STEP_COUNT_LOW: i32 = 64;
+/// TODO: the shadow kernel's step count is not traced in the client yet.
+pub const SHADOW_STEPS: i32 = 32;
+
+/// One end of the weather fade: its preset's configs and colour-scale overrides.
+#[derive(Clone)]
+pub struct CloudSettings {
+    pub config: CloudConfig,
+    pub cirrus: CloudConfig,
+    pub component: Arc<BTreeMap<String, f32>>,
+    pub sun_override: f32,
+    pub moon_override: f32,
+}
+
+impl CloudSettings {
+    pub fn component(&self, k: &str) -> f32 {
+        self.component.get(k).copied().unwrap_or(0.0)
+    }
+}
+
+/// Climate's fade: previous and target settings, their weather seeds, WeatherStateBlend.
+pub struct CloudSchedule {
+    pub prev: CloudSettings,
+    pub target: CloudSettings,
+    pub prev_seed: u32,
+    pub target_seed: u32,
+    pub blend: f32,
+}
+
+#[derive(Resource)]
+struct CloudAssets(Arc<CloudData>);
+
+/// This frame's cloud globals (vanilla names), for the fidelity pass dump's inputs.json.
+#[derive(Resource, Default, Clone)]
+pub struct CloudGlobals(pub Globals);
+
+pub struct CloudsPlugin {
+    pub seed: u32,
+}
+
+#[derive(Resource)]
+struct CloudSeed(u32);
+
+impl Plugin for CloudsPlugin {
+    fn build(&self, app: &mut App) {
+        shaders::insert(&mut app.world_mut().resource_mut::<Assets<Shader>>());
+        app.insert_resource(CloudSeed(self.seed))
+            .init_resource::<CloudGlobals>()
+            .add_plugins(ExtractResourcePlugin::<render::CloudGpu>::default())
+            .add_systems(Startup, load_clouds)
+            .add_systems(
+                Update,
+                (images::fit_images, update_clouds, composite::update_material, dump::dump)
+                    .chain()
+                    .after(super::dome::update_material),
+            );
+        render::add_render_systems(app);
+    }
+}
+
+fn load_clouds(mut commands: Commands, db: Res<AssetDb>, mut images: ResMut<Assets<Image>>) {
+    let data = match rsf_assets::sky::clouds::load(db.res) {
+        Ok(d) => d,
+        Err(e) => {
+            warn!("clouds: no VolumeClouds data ({e}); no clouds");
+            return;
+        }
+    };
+    match images::load_images(db.res, &data, &mut images) {
+        Ok(set) => commands.insert_resource(set),
+        Err(e) => {
+            warn!("clouds: noise textures ({e}); no clouds");
+            return;
+        }
+    }
+    info!("clouds: {} configs, {} cirrus, {} presets", data.configs.len(), data.cirrus.len(), data.presets.len());
+    commands.insert_resource(CloudAssets(Arc::new(data)));
+}
+
+/// port: Climate.GetPresetVCloudConfigs (one config per preset today, so the seed's pick is it).
+fn settings(data: &CloudData, preset: &str) -> Option<CloudSettings> {
+    let p = data.presets.iter().find(|p| p.preset == preset);
+    let pick = |own: Option<&Vec<usize>>, defaults: &[usize], all: &[CloudConfig]| {
+        own.and_then(|v| v.first())
+            .or(defaults.first())
+            .and_then(|&i| all.get(i))
+            .or(all.first())
+            .cloned()
+    };
+    Some(CloudSettings {
+        config: pick(p.map(|p| &p.configs), &data.default_configs, &data.configs)?,
+        cirrus: pick(p.map(|p| &p.cirrus), &data.default_cirrus, &data.cirrus)?,
+        component: Arc::new(data.component.clone()),
+        sun_override: p.map_or(-1.0, |p| p.sun_color_scale),
+        moon_override: p.map_or(-1.0, |p| p.moon_color_scale),
+    })
+}
+
+fn schedule(data: &CloudData, sky: &SkyAssets, ticks: i64, seed: u32, vars: &HashMap<String, String>) -> Option<CloudSchedule> {
+    let (a, b, blend) = super::weather::schedule(&sky.0.presets, ticks, seed, vars)?;
+    Some(CloudSchedule {
+        prev: settings(data, &a.preset.name)?,
+        target: settings(data, &b.preset.name)?,
+        prev_seed: a.seed,
+        target_seed: b.seed,
+        blend,
+    })
+}
+
+/// Weather maps are regenerated only when what they depend on changes.
+fn weather_key(s: &CloudSchedule) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (&s.prev.config.name, &s.target.config.name, &s.prev.cirrus.name, &s.target.cirrus.name).hash(&mut h);
+    (s.prev_seed, s.target_seed, s.blend.to_bits()).hash(&mut h);
+    h.finish()
+}
+
+#[expect(clippy::too_many_arguments, reason = "per-frame system with many inputs")]
+fn update_clouds(
+    mut commands: Commands,
+    data: Option<Res<CloudAssets>>,
+    sky: Option<Res<SkyAssets>>,
+    now: Option<Res<SkyNow>>,
+    (clock, seed, time): (Res<SkyClock>, Res<CloudSeed>, Res<Time>),
+    (feed, scene_weather): (Option<Res<EntityFeed>>, Option<Res<SceneWeather>>),
+    imgs: Option<Res<images::CloudImageSet>>,
+    cams: Query<(&GlobalTransform, &Projection), With<Camera3d>>,
+    mut scroll: Local<globals::Scroll>,
+    mut out: ResMut<CloudGlobals>,
+) {
+    let (Some(data), Some(sky), Some(now), Some(imgs)) = (data, sky, now, imgs) else { return };
+    let Ok((t, Projection::Perspective(p))) = cams.single() else { return };
+    let empty = HashMap::new();
+    let vars = match (&feed, &scene_weather) {
+        (Some(f), _) => &f.convars,
+        (None, Some(w)) => &w.0,
+        (None, None) => &empty,
+    };
+    let Some(sch) = schedule(&data.0, &sky, clock.ticks, seed.0, vars) else { return };
+    // port: VolumeClouds.LateUpdate's wind scroll (frozen with the fidelity clock).
+    let w = [0, 1].map(|i| {
+        let (a, b) = (sch.prev.config.wind_vector[i], sch.target.config.wind_vector[i]);
+        (a + (b - a) * sch.blend) * time.delta_secs()
+    });
+    for (i, d) in w.into_iter().enumerate() {
+        scroll.weather[i] -= d * 0.0003;
+        scroll.detail[i] += d;
+    }
+    let cam = camera::UnityCamera::new(t, p.fov, p.aspect_ratio);
+    let size = imgs.size;
+    let g = globals::evaluate(&sch, &now.frame, &cam, (size.x, size.y), time.elapsed_secs(), *scroll);
+    commands.insert_resource(render::CloudGpu {
+        clouds: uniform::clouds(&g, cam.pos.to_array(), cam.clip_to_world(), SHADOW_STEPS),
+        tod: uniform::tod(&now.frame),
+        maps: ["", "prev:", "cirrus:", "cirrus_prev:"].map(|p| uniform::weather(&g, p)),
+        lerp_t: sch.blend,
+        weather_key: weather_key(&sch),
+        images: imgs.handles.clone(),
+        ambient: imgs.ambient.clone(),
+        size,
+    });
+    out.0 = g;
+}
+
+/// Full resolution in fidelity runs (deterministic, as vanilla's converged frame), half otherwise.
+pub fn march_divisor(fidelity: Option<&Fidelity>) -> u32 {
+    if fidelity.is_some() { 1 } else { 2 }
+}

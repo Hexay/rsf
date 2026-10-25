@@ -37,6 +37,7 @@ pub struct SceneDraws<'w, 's> {
     cascades: Option<Res<'w, CascadeSpheres>>,
     rrp: Option<Res<'w, RrpInputs>>,
     sun: Query<'w, 's, &'static GlobalTransform, With<Sun>>,
+    ocean: crate::water::dump::OceanScene<'w, 's>,
 }
 
 /// Unity object-to-world rows of a Bevy transform: the Z mirror on both sides (`convert`).
@@ -149,6 +150,7 @@ impl SceneDraws<'_, '_> {
         b.list.terrain_map = self.world.as_ref().and_then(|w| w.path.clone());
         b.list.terrain_deferred = self.terrain_deferred.is_some();
         b.list.sun_shadow = self.sun_shadow();
+        b.list.ocean = self.ocean.describe();
         b.into_canonical()
     }
 
@@ -180,6 +182,7 @@ impl SceneDraws<'_, '_> {
                 dir.join(fidelity::drawlist::FILE).display()
             );
         }
+        self.ocean.write_data(dir);
     }
 }
 

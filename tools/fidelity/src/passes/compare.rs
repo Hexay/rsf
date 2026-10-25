@@ -20,6 +20,11 @@ fn mask_of(ctx: &Ctx, kind: MaskKind, len: usize) -> Vec<bool> {
     {
         return s.clone();
     }
+    if let (Some(w), MaskKind::Water) = (&ctx.water, kind)
+        && w.len() == len
+    {
+        return w.clone();
+    }
     match (&ctx.sky, kind) {
         (Some((sv, so)), MaskKind::Sky) if sv.len() == len => {
             sv.iter().zip(so).map(|(a, b)| *a && *b).collect()
@@ -62,8 +67,13 @@ fn extra(
     }
 }
 
-pub(super) fn compare_one(ctx: &Ctx, spec: &PassSpec, sides: &Sides) -> PassResult {
-    let Some((label, eid, t)) = ctx.ex.find(spec) else {
+pub(super) fn compare_one(
+    ctx: &Ctx,
+    spec: &PassSpec,
+    all: &[PassSpec],
+    sides: &Sides,
+) -> PassResult {
+    let Some((label, eid, t)) = ctx.ex.find(spec, all) else {
         let why = format!(
             "no exported pass matches {:?} with target {}",
             spec.vanilla, spec.target
@@ -77,8 +87,8 @@ pub(super) fn compare_one(ctx: &Ctx, spec: &PassSpec, sides: &Sides) -> PassResu
         r.note = spec.gap.clone().unwrap_or_default();
         return r;
     };
-    let vpath = sides.vanilla.join(t.file.as_deref().unwrap_or_default());
-    let (v, o) = match (Img::load(&vpath), Img::load(&ours_path(sides, stem))) {
+    let v = ctx.ex.load_target(sides.vanilla, t, spec.vanilla_srgb);
+    let (v, o) = match (v, Img::load(&ours_path(sides, stem))) {
         (Ok(v), Ok(o)) => (v, o),
         (Err(e), _) => {
             return PassResult {

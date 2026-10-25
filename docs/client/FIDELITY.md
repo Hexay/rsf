@@ -245,53 +245,84 @@ ours is 0.3–1.35 EV darker and differs in colour (sky, water, foliage; see the
 ## RenderDoc path
 
 Frame captures localise a divergence per pass, per draw, and inputs vs maths. The tooling is
-built and validated on captures of our own processes; **capturing the real client is blocked by
-Easy Anti-Cheat and nothing here works around it.**
+validated on captures of our own processes (§ Self-capture validation) and runs unchanged on the
+real client.
 
-### Vanilla client: blocked (2026-10-23)
+### Vanilla client under RenderDoc
 
-Steam starts `Rust.exe`, the EAC bootstrapper (`EasyAntiCheat/Settings.json`: `"executable":
-"RustClient.exe"`), which starts `RustClient.exe`; the client then initialises EOS anti-cheat
-itself (`[EAC] Loading EasyAntiCheat` in `output_log.txt`). Steam's launch options for 252490
-(appinfo) are `rust.exe` with `-logfile output_log.txt -timestamps [-disable-gpu-skinning]
--rrp.enabled 1`; there is no official non-EAC launch. Launching `RustClient.exe` directly from
-RenderDoc skips the bootstrapper, and launching `Rust.exe` with child hooking injects RenderDoc
-into the protected client: both evade or tamper with EAC, so neither is done or recommended.
-Until a sanctioned way to run the client under a graphics debugger exists, vanilla evidence stays
-window capture + offline bytecode (`rsf-shader-dump`, the shader oracle).
+Facepunch documents running the client without Easy Anti-Cheat: start `RustClient.exe` directly
+instead of the `Rust.exe` EAC wrapper (support article "Launching Rust with EAC disabled
+(RustClient.exe)", <https://support.facepunchstudios.com/hc/en-us/articles/15041503601437>). That
+client joins only non-EAC servers, which rsf-server is (encryption 0, loopback), so RenderDoc >
+Launch Application on `RustClient.exe` is the supported path. Never capture through `Rust.exe`
+(child-process hooking injects into the EAC-protected client) and never inject into or patch an
+EAC process. The user starts the client; scripts never do.
 
-### Session runbook (for a client that can legitimately run under RenderDoc)
+| RenderDoc > File > Launch Application | Value |
+|---|---|
+| Executable Path | `C:\Program Files (x86)\Steam\steamapps\common\Rust\RustClient.exe` |
+| Working Directory | `C:\Program Files (x86)\Steam\steamapps\common\Rust` |
+| Command-line Arguments | `-logfile output_log.txt -timestamps -disable-gpu-skinning -rrp.enabled 1 +effects.antialiasing 0 +effects.sharpen False +graphics.hud False` |
 
-Everything after step 1 is tested on self-captures. Step 1 is the blocked part: do it only with a
-client start that does not bypass or inject into EAC.
+The first arguments are what Steam's launch options (appinfo 252490) hand `Rust.exe`; without
+`-rrp.enabled 1` the client may skip the RRP path everything here maps (the session checks
+`rrp.enabled: "True"` in `output_log.txt`). The `+` convars are tier 1 (§ capture session);
+antialiasing and sharpen are saved, so they stay in `client.cfg` afterwards (the 2026-10-25 cfg
+had `effects.antialiasing 2`, `effects.sharpen True`). [unverified: that `+` arguments apply after
+`client.cfg` loads; the summary lists any AA/sharpen pass found in the capture.] Join with F1
+`connect 127.0.0.1:<port>`.
 
-1. Client under RenderDoc, tier-1 settings (§ capture session steps 1 and 4: checklist, 16:9
-   window, F1 lines).
-2. Server with the director (§ capture session step 2), `data/fidelity/tier1.toml`.
-3. Second shell: `fidelity rdc trigger --signals out/fidelity/signal.jsonl --out out/fidelity/run2/rdc`
-   (connects within 60 s, captures each scene, exits after `done`). Join and wait as in step 4–5.
-4. Per scene: `fidelity rdc export out/fidelity/run2/rdc/<scene>.rdc --draws top:5` (heaviest
-   draws), and once with `--draws instanced:20 --out out/fidelity/run2/rdc/<scene>-foliage` (the
-   most-instanced draws: grass and ground plants).
-5. Ours: restart the server, `rsf-game --connect … --fidelity data/fidelity/tier1.toml --shot-dir
-   out/fidelity/run2/ours --dump-passes`.
-6. Per scene: `fidelity passes out/fidelity/run2/rdc/<scene> out/fidelity/run2/ours --scene
-   <scene>` (set `[depth]` in `data/fidelity/passes.toml` from step 7's `_ProjectionParams` first).
-7. Per draw: `shader-oracle replay --draw out/fidelity/run2/rdc/<scene>/draws/<eid>
-   --ours-inputs out/fidelity/run2/ours/passes/<scene>/inputs.json` (add `--material <name>` once
-   the scan names it).
-8. **Foliage `_BaseColor`** (open question from the oracle re-check): `shader-oracle scan --export
-   out/fidelity/run2/rdc/<scene>-foliage --shader Foliage --field _BaseColor --reg ps:cb0:299`
-   prints each draw's shader and `_BaseColor` both by name and as raw `cb0[299]`; the ground_plants
-   draw's `cb0[299].yzw` is the value to report (cross-check against the material's serialized
-   `_BaseColor` and the oracle's `--raw-color` result).
+Compatibility (2026-10-25): client 26140533 logs `Protocol: 2635.289.1`, changeset 168909, the
+same release as staging 26139947 (docs/truth/TRUTH-EXTRACTOR.md), which rsf-server's defaults
+target (`rsf_net::PROTOCOL` 2635; `config::DEFAULT_*`). rsf-server checks the protocol, not the
+changeset. Use the 26139947 world (`out/m2-26139947/…map/.sav`).
+
+### Vanilla session (one command)
+
+Build (background, own target dir): `CARGO_TARGET_DIR=target-capture cargo build -p rsf-server
+--release` and `CARGO_TARGET_DIR=target-capture cargo fid`. Then:
+
+```
+sh tools/fidelity/rdc/vanilla-session.sh   [--port 28015] [--scenes data/fidelity/tier1.toml] [--run DIR]
+```
+
+It checks binaries, port, disk and memory; writes `<run>/scenes.toml` (the scene file with the
+26139947 map, the run's own signal file, `hold_ms` 20000 since a capture freezes the client for
+seconds, `fov` = client.cfg's `graphics.fov`); starts rsf-server with the director and `fidelity
+rdc trigger`; prints the user steps (launch as above, `connect`, Space once in the world) and
+follows the join and the director. After `done` it waits for the captures, stops the server, asks
+the user to quit Rust and waits for its window to go (RustClient takes ~15 GB: ours never runs
+beside it); renders ours on the same scenes (`rsf-game --connect … --dump-passes --fov`, server
+restarted); exports each capture with `--draws top:3,instanced:3,consts-instanced:24,consts:400`
+(a full draw dump is ~0.3 GB, so the rest are constants-only) and deletes the `.rdc`
+(`--keep-rdc` keeps it); runs `shader-oracle runtime` over all exports, sets the run's
+`passes.toml` `[depth]` from the captured `_ProjectionParams`, runs `fidelity passes` and the
+foliage `scan` per scene; writes `<run>/SUMMARY.md`. `--skip-vanilla`/`--skip-ours` with `--run`
+re-process an earlier run; `--stand-in` puts rsf-game under `renderdoccmd` in the client's place
+(dry run, no user).
+
+`SUMMARY.md`: client build, protocol, `rrp.enabled`, a note when the client log has RustClient's
+bootstrap line "[EAC] Loading EasyAntiCheat" (logged in the documented non-EAC mode too), capture sizes and
+AA/sharpen passes seen; per-pass diffs; foliage `_BaseColor` by name and as raw `cb0[299]` (the
+ground_plants draw's `cb0[299].yzw` is the value to report; cross-check against the serialized
+`_BaseColor` and the oracle's `--raw-color` result); then `runtime`'s categories: camera planes,
+exposure (post draws' exposure fields; tiny bound textures = auto exposure, with log2), sun
+(`RenderPipeline/DeferredLighting` light fields), ambient (`DeferredIndirectLighting` SH, probe
+and reflection fields), terrain splat colours, TOD sky, clouds, ocean. `runtime.json` has every
+named constant of every identified draw. Per draw afterwards: `shader-oracle replay --draw
+<run>/export/<scene>/draws/<eid> --ours-inputs <run>/ours/passes/<scene>/inputs.json
+[--material <name>]`.
+
+Before launching: pause other sessions' rsf-game (bench, `loop.sh --watch`) and cargo builds;
+free commit should be well above 20 GB (the preflight prints it and what runs).
 
 ### Tools (RenderDoc 1.46, `winget install BaldurKarlsson.RenderDoc`)
 
 | Command | What |
 |---|---|
-| `fidelity rdc trigger --signals <signal.jsonl> --out <dir>` | connects to the program running under RenderDoc, `TriggerCapture` on each director `capture`, copies `<scene>.rdc`, exits after `done` once every capture is in (`trigger.log`) |
-| `fidelity rdc export <x.rdc> [--draws eid,eid\|top:N] [--targets main\|all]` | `actions.json`; `passes.json` + `passes/<nnn>-<label>/<slot>.exr` (every target at the end of each pass, float EXR, main-resolution targets unless `all`); `present` = the presented buffer; `draws/<eid>/` (below) |
+| `fidelity rdc trigger --signals <signal.jsonl> --out <dir> [--connect-timeout s]` | waits for the program running under RenderDoc (force-connects, taking over from the RenderDoc UI), `TriggerCapture` on each director `capture`, copies `<scene>.rdc`, exits after `done` once every capture is in (`trigger.log`) |
+| `fidelity rdc export <x.rdc> [--draws eid,top:N,instanced:N,consts-instanced:N,consts:N] [--targets main\|all]` | `actions.json`; `passes.json` + `passes/<nnn>-<label>/<slot>.exr` (every target at the end of each pass, float EXR, main-resolution targets unless `all`); `present` = the presented buffer; `draws/<eid>/` (below); constants-only dumps in `consts/<eid>/` (bytecode, constant buffers, tiny textures' texel values: `rdc_consts.py`): `consts:N` = the first draw of each distinct VS/PS pair (at most N), `consts-instanced:N` = the N most-instanced draws |
+| `shader-oracle runtime --export <dir>[,<dir>…] --out <md> --json <json>` | identifies every `draws/` and `consts/` dump in one pass over the install (bundles + resources.assets) and summarises the uploaded runtime values (tools/shader-oracle/README.md) |
 | `rsf-game --fidelity … --signals` | offline rsf-game writes the run's signal file itself (start/scene/capture/done, holds `hold_ms` after each capture and after `done`), so trigger.py and `fidelity capture` work without a server |
 | `renderdoccmd capture -w -d <repo> <exe> <args>` | launches a program under RenderDoc (env is inherited: `WGPU_BACKEND=dx12` for rsf-game) |
 
@@ -322,6 +353,14 @@ against the same run's dump: pre-post HDR mean abs 1e-4 per channel, ratio 1.000
 SSIM 1.000. D3D11: `ORACLE_RDOC=1 renderdoccmd capture … shader-oracle run --material
 steel_pillars_bld` captures the oracle's reference draw (real Rust/Standard DXBC); its replay is
 under § Captured draws.
+
+`vanilla-session.sh --stand-in` (2026-10-25, 2 scenes, rsf-game DX12 live under renderdoccmd
+against rsf-server 26139947 + director): trigger connected, both scenes captured on the
+director's `capture` signals (~2 GB each), ours dumped, exports, `runtime` (0 identified: our
+WGSL programs are not the client's, as expected), passes and SUMMARY.md, server stopped.
+`runtime` on the oracle's D3D11 capture identifies its draw (Rust/Standard) in ~1.4 s with a warm
+file cache. Not yet seen on a real client: the loose (resources.assets) RRP shader matches and
+tiny-texture texels on D3D11.
 
 Gotchas: captures of rsf-game run 1–3 GB (every resident texture; delete `rdc-self/rdc/*.rdc`
 after exporting, the disk filled once); under RenderDoc the first pipelines compile slowly (the
@@ -355,16 +394,22 @@ ours: the dome distance in `inputs.json`). Writes `report.md`, `report.json`, pe
 | Post FX … Back Buffer Blit, present | post output | the scene PNG | compared |
 
 Our G-buffer and light-accumulation dumps exist on the RRP path (`crate::rrp`, default), in
-vanilla's encoding so the same decode applies. Marker names come from the RRP decompile (pass order:
-`CameraRenderer.DeferredRenderPath`); confirm them on the first real capture, and set
-`[depth] vanilla_near/far` from that capture's `_ProjectionParams`. RRP's Skybox pass never runs
+vanilla's encoding so the same decode applies. The real client's release build emits **no debug
+markers**: `passes.toml` matches real-capture passes by the shaders `shader-oracle runtime`
+identified in them (`<run>/runtime.json`, prefix match on "<shader> p<pass>"), plus
+`vanilla_before` / `vanilla_resource_of` bounds (the HDR target = G-buffer RT3); the reference's
+labels stay in the same lists. `fidelity passes` also flips D3D11 camera targets (Unity renders
+them Y-flipped), recovers R16G16B16A16 half floats and SRGB G-buffer views from exports that
+saved TYPELESS targets as UNORM (`passes/export.rs load_target`; newer exports cast to the bound
+view and record `view_format`). `[depth] vanilla_near/far` = the capture's `_ProjectionParams`
+(0.05 / 1222 on client 26140533). RRP's Skybox pass never runs
 for the main camera (TOD forces `clearFlags` Color): the visible sky is the TOD Scattering blit,
 which the reference exports under a label containing "Skybox".
 
 ## Vanilla reference renderer
 
-The real client cannot be captured (EAC), so `shader-oracle reference` renders the vanilla side
-offline: the scene rsf-game drew (`--dump-passes` writes `drawlist.json`: camera and every drawn
+Between real-client captures (§ Vanilla client under RenderDoc), `shader-oracle reference`
+renders the vanilla side offline: the scene rsf-game drew (`--dump-passes` writes `drawlist.json`: camera and every drawn
 prefab submesh and grass instance with its install mesh/material and Unity matrix; plus
 `inputs.json` and `sky_cube.exr`), drawn on D3D11 with the client's own DXBC: each material's
 G-buffer variant, RRP's indirect and directional deferred lighting, TOD's scattering sky.
@@ -401,11 +446,11 @@ variant; transparent/decal draws skipped):
   foliage vs 0.32 standard). With the raw upload (`--raw-color _BaseColor`, = production's 3.3x)
   they come out 1.3x brighter than ours relative to standard surfaces. The calibrated multiplier
   is therefore not standing in for missing transmission or indirect light: the shortfall is the
-  albedo upload itself (or an unmodelled runtime input), and the truth lies near the raw upload.
+  albedo upload itself, which the 2026-10-25 capture showed is raw (HDR-flagged property).
 - Seen in the frames: backlit rock faces are much darker in the reference than ours (hill_slope
   foreground); the reference's rocks are darker and more contrasted in general.
 
-Remaining: water/transparent and forward passes, the blue-noise texture of the shadow filter
+Remaining: transparent and forward passes (the ocean: § Ocean in the reference), the blue-noise texture of the shadow filter
 (§ RRP shadows has the shadow pass), local lights, bloom (off in tier 1), GGX-convolved probe
 instead of box mips, the foliage instancing variant, shore wetness on terrain.
 
@@ -484,11 +529,17 @@ tools in `out/il2cpp/tools`): `Shader.SetGlobalColor` and `SetGlobalVector` are 
 (identical-code folding), so globals are linearised only by explicit code. The client's terrain
 texturing loop applies `GammaToLinearSpace` to the splat base colours (linearised, as assumed)
 and again to the overlay colours `Get*OverlayConstants` already returned `.linear` (linearised
-twice: rsf-game and the reference now do both). Core/Foliage `_BaseColor`: no client code writes
-it, and its property flags are HDR only (no Gamma), so Unity uploads it linearised. That
-documented upload leaves foliage ~3x darker than vanilla's frames (fov-90 screenshots, ΔE
-9.01 / 11.10 / 10.88 -> 10.57 / 13.04 / 11.63), so `base_color_multiplier` stays as a
-calibration for an unidentified factor elsewhere, not as the upload.
+twice: rsf-game and the reference now do both).
+
+Material Color uploads, settled by the real-client capture (§ Real-capture comparison,
+2026-10-25): HDR-flagged Color properties (m_Flags 0x10) are uploaded **as serialized**, the
+rest linearised. Core/Foliage ground plants: ps `cb0[299].yzw` = (0.1195, 0.1330, 0.2060) =
+serialized `_BaseColor`; `_Translucency` (0.251, 0.201, 0.114) = serialized (64/255); both HDR.
+`_TintBase1` (1, 1, 0.787) and Rust/Standard `_Color`/`_SpecColor` (0.0331 = lin 0.2): not HDR,
+linearised. So `base_color_multiplier` is the upload (not a calibration), foliage
+`_Translucency` is now raw too, and the oracle's default follows the flag
+(`values::uploads_raw`). Client-set globals (TOD_*, split toning) arrive raw unless client code
+linearises them (terrain splat colours).
 
 Vanilla screenshots (offline, fov 90) ΔE mean / EV, before -> after this section: beach_sea
 9.00 / -0.07 -> 9.01 / -0.07, spawn_square 11.36 / -0.29 -> 11.10 / -0.34, beach_evening
@@ -561,6 +612,39 @@ accumulation 0.736 → 0.954, post_output 0.796 → 0.927; Terrain Blend surface
 1.00 on diffuse, F0, smoothness and occlusion (hill_slope, spawn_square). spawn_square
 post_output SSIM 0.789 (ours fixed, old reference) → 0.840.
 
+### Ocean in the reference (2026-10-24)
+
+The dump's `drawlist.json` carries `ocean` (the WaterSystem's material, the globals the client's
+water code sets: Beaufort-blended look, octave scales, attenuations; the camera-centred grid) with
+`ocean_waves.bin` (rsf-game's displacement/slope arrays at the frame's wave clock, 0 in fidelity
+mode) and `ocean_shore.bin` (shore map + terrain height). After the sky, the reference draws
+`Nature/Water/Ocean` at water.quality 1 / reflections 0, tessellated (VS/HS/DS/PS, `d3d/tess.rs`,
+`refscene/ocean/`): WATER_DEPTH_NORMALS into `_WaterSurfaceTexture`, then FORWARD over the
+lit opaque + sky frame, which is also its RGBM pre-fog background. Export pass "Water Forward"
+(rt0 frame, rt1 surface); `opaque_hdr`/`pre_post_hdr` read it, post runs on it, and the new
+`water` row compares it on our water pixels (`mask = "water"`, attrib's ocean-plane class).
+Inputs, assumed where IL2CPP sets them (`refscene/ocean/globals.rs`): `_Water_ReflProbe` = the
+sky reflection, `_Water_PrimaryLighting` = the sun, `_Water_AmbientLighting` = SH band 0, one
+tessellation level (rsf-game's grid vertices; the runtime LOD ranges are unknown), no fog, cloud
+shadow, interaction, tropical shore or river water height. The math port: docs/client/WATER.md.
+
+A/B in one binary and lighting state (`out/fidelity/water/ab1`: HEAD's ocean shaders hot-swapped
+into `--watch`), offline fov 90 vs run1:
+
+| | beach_sea before → after | beach_evening before → after |
+|---|---|---|
+| `water` pass, ours / reference mean (r, g, b) | 0.79 / 0.78 / 0.78 → 1.00 / 1.00 / 1.00 | 0.78 / 0.76 / 0.76 → 1.00 / 1.00 / 0.99 |
+| `water` pass ΔE mean / SSIM | 7.5 / 0.813 → 4.9 / 0.818 | 4.3 / 0.936 → 1.3 / 0.949 |
+| attrib water: ΔE, → frame ΔE, EV | 6.19, 1.63, −0.06 → 5.56, 1.46, +0.16 | 16.08, 4.33, −0.70 → 11.77, 3.17, −0.38 |
+| vanilla screenshot ΔE mean / EV | 8.32 / +0.19 → 8.16 / +0.24 | 11.11 / −0.12 → 9.95 / −0.05 |
+
+spawn_square has no water (9.19 / +0.28 on both). The lighting was another session's
+work-in-progress during these runs, so compare these numbers only with each other; HEAD's
+attrib table above (water 2.36 / 4.74) is the previous harness state. What is left on the water
+class is input and content: vanilla's evening water is brighter and whiter towards the sun
+(ΔL* −8.7) with no sun term in its shader, so its probe carries clouds and sun glow ours lacks;
+waves and foam do not coincide (shade part 31–48 %).
+
 ## RRP deferred path (rsf-game, default)
 
 `crate::rrp` replaces bevy_pbr lighting for opaque geometry; `--lighting pbr` keeps the old
@@ -593,7 +677,7 @@ shared surfaces = eye depths within 3 %):
   albedo upload: with `--raw-color _BaseColor` (= production's `base_color_multiplier`) the
   reference gives foliage diffuse and light 1.00 / 1.00, so RRP's foliage lighting (Lambert/pi,
   translucency, EnvBRDF indirect) is reproduced exactly and the multiplier compensates nothing in
-  the lighting; raw vs documented upload stays a capture question.
+  the lighting; the capture settled the upload as raw (§ Terrain Blend and colour uploads).
 - spawn_square's standard normals (median 5°) are texture filtering on the grazing ground:
   `smp` samples every map with the albedo's sampler, the reference each texture with its own
   (anisotropy); the oracle's face-on quad is exact. The 289 hill_slope foliage pixels are distant
@@ -653,7 +737,7 @@ and the Directional Lighting PS variant `_SHADOW_FILTER_HIGH _SOFT_CASCADE_BLEND
   (Facepunch code, not copied) and the blue-noise texture. Not ported: the material-id 9 shadow
   cap, `_ShadowBiasScale` (the caster depth bias ramps to it above `global_ViewModelFeetPosition`
   + 1 m; assumed 1), grass casters (vanilla preset 3 has grass shadows).
-- Unverified (the vanilla client cannot be captured): whether the IL2CPP client overrides the
+- Unverified (until a vanilla capture, § Vanilla client under RenderDoc): whether the IL2CPP client overrides the
   asset from `graphicssettings.shadowqualitypreset` (preset 3 = 600 m), Unity's exact sphere/z
   range (z range scales PCSS penumbra, though the 0.07 floor dominates at these ranges), D3D
   compare function and depth-bias state.
@@ -684,6 +768,53 @@ accumulation on shared standard surfaces stays ours/ref 0.97 (spawn_square) and 
 (hill_slope) with shadows on both sides. Most shadowed pixels are not shared (the reference has
 no terrain or Terrain Blend rocks: they neither receive nor cast there), so these numbers cover
 prefab-on-prefab shadows only.
+
+## Real-capture comparison (2026-10-25)
+
+Run `out/fidelity/vanilla-20261025-1414` (client 26140533, 5 tier-1 scenes, RRP). Inputs:
+`shader-oracle runtime` values vs our `inputs.json` (same global names; `rsf.light_final` =
+`_LightColor0` in the capture's form). Fixed from the capture, each a measured value replacing
+a calibration or a wrong assumption:
+
+| Input | Vanilla | Ours before | Fix |
+|---|---|---|---|
+| `TOD_Fogginess` (`weather.fog 0`) | 0.25 | 0 | floor 0.25 (`sky::weather` MIN_FOGGINESS; client code untraced) |
+| Sun `_LightColor0` | (51.5, 47.7, 44.5, w 6) | intensity 8 x `SUN_SCALE` 0.66 | intensity 8 x (1 - fogginess); `SUN_SCALE` removed |
+| `TOD_SunSkyColor`, `GroundColor`, `MoonSky`, `MoonHalo`, `SunMeshColor`, `FogColor` | raw gamma (0.75, 0.839, 1) | linearised (0.52, 0.67, 1) | raw (`sky::state`) |
+| `TOD_SunMeshBrightness` | 300 | 400 | follows fogginess |
+| Grading (`_WhiteBalance`, contrast, saturation, Hable segments, `_InvGamma`, `_Lift`) | tundra profile (spawn, hill), tundra/arctic blend (beach) | fixed temperate | biome volumes weighted 1 - (1 - w)^2 at the camera, in biome order (`lighting::biome_post`); RRP's ToneMapping defaults (`grade.rs`); all 5 digits |
+| Reflection probe | 64x64 RGBA16F cube | mips for 128 | `envmap::VANILLA_PROBE_FACE` 64 |
+| Foliage `_Translucency` | raw (HDR prop) | linearised | raw |
+| EnvSync clock | pinned per sync | ran on ~1 h over a run (unchanged dates ignored) | reset per message |
+
+Matching already: ambient SH (L0 only, `ambient_SHA*.w`), exposure (1.68179 = 2^0.75 at the
+-0.75 EV clamp on 4 scenes), TOD scattering constants, ocean globals (`_Water_OceanColor` 3 %
+off), `global_SkyReflection_HDR` (1, 1), camera planes (0.05 / 1222). Not modelled: volumetric
+clouds (and their probe/ground shadows), `PostProcessSubsurface` (pixel-identical on the compared
+surfaces here).
+
+Per pass, SSIM / exposure EV (ours − vanilla), with the original run's dump → after the fixes
+(pass mapping, decode and inputs; vanilla's targets are the same):
+
+| pass | beach_inland | beach_sea | hill_slope | spawn_square | beach_evening |
+|---|---|---|---|---|---|
+| gbuffer_diffuse | 0.88 +0.07 | 0.81 +0.06 | 0.55 +0.15 | 0.70 +0.04 | 0.88 +0.07 |
+| gbuffer_normal | 0.72 | 0.67 | 0.61 | 0.75 | 0.72 |
+| light_accumulation | 0.53 +0.22 → 0.57 +0.36 | 0.47 +0.16 → 0.49 +0.26 | 0.44 +0.06 → 0.45 +0.03 | 0.63 −0.09 → 0.63 +0.04 | 0.39 +0.16 → 0.41 +0.36 |
+| sky | 0.96 −0.09 → 0.95 −0.16 | 0.98 −0.01 → 0.98 −0.04 | 0.96 −0.03 → 0.96 −0.10 | 0.97 −0.09 → 0.97 −0.16 | 0.94 −0.35 → 0.95 −0.14 |
+| water | 0.66 −0.05 → 0.66 −0.06 | 0.72 −0.13 → 0.72 −0.14 | 0.38 | — | 0.58 −0.79 → 0.59 −0.58 |
+| pre_post_hdr | 0.70 −0.07 → 0.71 −0.07 | 0.70 −0.06 → 0.70 −0.04 | 0.42 −0.63 → 0.44 −0.64 | 0.43 −0.28 → 0.44 −0.18 | 0.69 −0.43 → 0.70 −0.21 |
+| post_output | 0.61 +0.07 → 0.63 −0.09 | 0.58 +0.07 → 0.59 −0.06 | 0.31 −0.56 → 0.33 −0.66 | 0.36 −0.23 → 0.37 −0.24 | 0.59 −0.16 → 0.60 −0.13 |
+
+The sky's hue now matches (beach_sea ratio r/g/b 0.82/1.00/1.3 → 0.93/0.97/1.01). Remaining,
+largest first: (1) clouds — vanilla's frames have VolumeClouds (CloudDisplay in the transparent
+pass): hill_slope pre-post −0.64 EV is mostly the bright cloud sky; vanilla's probe sees clouds
+too, so our indirect light is bluer (shadowed ground b/r 2.6 vs 1.6) and beach light accumulation
++0.26..0.36 EV (cloud shadows on the sand are a candidate); (2) beach_evening auto exposure
+1.68 vs 1.58 and water −0.58 EV (probe without clouds/sun glow); (3) G-buffer occlusion,
+smoothness and normal SSIM 0.45–0.85 are content (grass/prefab placement, texture filtering;
+diffuse and F0 means agree within 0.15 EV); (4) sun direction 0.3° late (our clock advances
+between the director's syncs; vanilla stays pinned).
 
 ## Captured draws
 

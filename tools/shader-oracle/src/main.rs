@@ -10,7 +10,8 @@
 //! [--raw-color _A,_B] uploads those Color properties unlinearised on the reference side.
 //! shader-oracle replay --draw <rdc-export>/draws/<eid> [--material <name>] [--shader <substr>]
 //!                      [--ours-inputs <shot-dir>/passes/<scene>/inputs.json] [--warp] [--out DIR]
-//! shader-oracle scan --export <rdc-export> [--shader <substr>] [--field _A,_B] [--reg ps:cb0:299]
+//! shader-oracle scan --export <rdc-export> [--consts] [--shader <substr>] [--field _A,_B] [--reg ps:cb0:299]
+//! shader-oracle runtime --export <rdc-export>[,<rdc-export>...] [--out summary.md] [--json values.json]
 //! shader-oracle reference --passes <shot-dir>/passes/<scene> [--out DIR] [--near 0.2] [--far 1500]
 //!                         [--sun-scale K] [--raw-color _BaseColor] [--warp]
 
@@ -117,7 +118,20 @@ fn run() -> assets::Res<bool> {
             .map(|r| capture::scan::parse_reg(r))
             .collect::<assets::Res<Vec<_>>>()?;
         let filter = flag(&args, "--shader").unwrap_or("");
-        return capture::scan::run(assets::open, &export, filter, &list("--field"), &regs);
+        let consts = args.iter().any(|a| a == "--consts");
+        return capture::scan::run(assets::open, &export, filter, &list("--field"), &regs, consts);
+    }
+    if cmd == "runtime" {
+        let exports: Vec<PathBuf> = flag(&args, "--export")
+            .ok_or("runtime needs --export <dir>[,<dir>...]")?
+            .split(',')
+            .map(PathBuf::from)
+            .collect();
+        return capture::runtime::cli(
+            &exports,
+            flag(&args, "--out").map(Path::new),
+            flag(&args, "--json").map(Path::new),
+        );
     }
     let size = flag(&args, "--size").and_then(|s| s.parse().ok()).unwrap_or(256u32);
     let keywords: Vec<String> = flag(&args, "--variant")

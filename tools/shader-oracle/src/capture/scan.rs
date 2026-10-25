@@ -35,13 +35,20 @@ pub fn run(
     filter: &str,
     fields: &[String],
     regs: &[(String, u32, u32)],
+    with_consts: bool,
 ) -> Res<bool> {
     let lib = res_open()?;
     let res = rsf_assets::Resolver::new(&lib);
-    let mut dirs: Vec<_> = std::fs::read_dir(export.join("draws"))?
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.join("draw.json").is_file())
-        .collect();
+    let mut dirs = Vec::new();
+    for sub in ["draws", "consts"].into_iter().take(1 + with_consts as usize) {
+        let Ok(rd) = std::fs::read_dir(export.join(sub)) else {
+            continue;
+        };
+        dirs.extend(
+            rd.filter_map(|e| e.ok().map(|e| e.path()))
+                .filter(|p| p.join("draw.json").is_file()),
+        );
+    }
     dirs.sort();
     for dir in dirs {
         let dd = DrawDir::load(&dir)?;

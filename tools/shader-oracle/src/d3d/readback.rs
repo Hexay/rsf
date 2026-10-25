@@ -17,6 +17,8 @@ pub enum RtFormat {
     Rgba16f,
     /// D32 depth read through its R32 typeless resource.
     Depth32,
+    /// R16G16B16A16_UNORM (the cloud weather maps).
+    Rgba16Unorm,
 }
 
 impl RtFormat {
@@ -26,12 +28,13 @@ impl RtFormat {
             RtFormat::Rgb10A2 => DXGI_FORMAT_R10G10B10A2_UNORM,
             RtFormat::Rgba16f => DXGI_FORMAT_R16G16B16A16_FLOAT,
             RtFormat::Depth32 => DXGI_FORMAT_R32_TYPELESS,
+            RtFormat::Rgba16Unorm => DXGI_FORMAT_R16G16B16A16_UNORM,
         }
     }
 
     fn texel_bytes(self) -> usize {
         match self {
-            RtFormat::Rgba16f => 8,
+            RtFormat::Rgba16f | RtFormat::Rgba16Unorm => 8,
             _ => 4,
         }
     }
@@ -46,7 +49,7 @@ fn srgb_decode(v: u8) -> f32 {
     }
 }
 
-fn half(bits: u16) -> f32 {
+pub fn half(bits: u16) -> f32 {
     let (s, e, m) = (
         (bits >> 15) as u32,
         ((bits >> 10) & 31) as u32,
@@ -83,6 +86,9 @@ pub fn decode(f: RtFormat, b: &[u8]) -> [f32; 4] {
         }
         RtFormat::Rgba16f => {
             std::array::from_fn(|i| half(u16::from_le_bytes([b[2 * i], b[2 * i + 1]])))
+        }
+        RtFormat::Rgba16Unorm => {
+            std::array::from_fn(|i| f32::from(u16::from_le_bytes([b[2 * i], b[2 * i + 1]])) / 65535.0)
         }
         RtFormat::Depth32 => {
             let d = f32::from_bits(word(0));

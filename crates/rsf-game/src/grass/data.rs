@@ -67,11 +67,29 @@ fn i(v: &Value<'_>, k: &str) -> i32 {
     v.get(k).and_then(Value::as_i64).unwrap_or(-1) as i32
 }
 
-/// FNV-1a: placements' runtime `baseSeed` is not serialized, so ours is the asset name's hash.
+/// The client's IL2CPP `string.GetHashCode` (legacy non-randomized, two interleaved djb2 lanes
+/// over UTF-16 units; read from GameAssembly 26140533).
+fn dotnet_string_hash(s: &str) -> u32 {
+    let (mut h1, mut h2) = (5381u32, 5381u32);
+    let units: Vec<u16> = s.encode_utf16().collect();
+    for pair in units.chunks(2) {
+        h1 = h1.wrapping_mul(33) ^ pair[0] as u32;
+        if let Some(&c) = pair.get(1) {
+            h2 = h2.wrapping_mul(33) ^ c as u32;
+        }
+    }
+    h1.wrapping_add(h2.wrapping_mul(1_566_083_941))
+}
+
+/// `FoliagePlacement.baseSeed`: `FoliageSpawn.Awake` sets it to Thomas Wang's hash of the
+/// asset name's `GetHashCode` (client 26140533; the other writers in the binary are unreferenced).
 fn name_seed(name: &str) -> u32 {
-    name.bytes().fold(0x811c_9dc5u32, |h, b| {
-        (h ^ b as u32).wrapping_mul(0x0100_0193)
-    })
+    let mut k = dotnet_string_hash(name);
+    k = (k ^ 61) ^ (k >> 16);
+    k = k.wrapping_mul(9);
+    k ^= k >> 4;
+    k = k.wrapping_mul(0x27d4_eb2d);
+    k ^ (k >> 15)
 }
 
 fn rule(v: &Value<'_>, name: &str) -> Option<Rule> {
@@ -136,9 +154,15 @@ fn material_def(db: AssetDb, at: Located<'static>) -> Option<MaterialDef> {
             tint: m
                 .color("_BaseColor")
                 .map_or([1.0; 3], |c| [c[0], c[1], c[2]].map(base_color_multiplier)),
+            // Mask source BLACK = the `_TintBase` pair alone (Core/Foliage PS); TEXTURE's mask
+            // lerp toward `_TintColor` is not modelled.
             tint_range: keyword("_TINTENABLED_ON").then(|| {
                 let c = |k: &str| lin(m.color(k).unwrap_or([1.0; 4]));
-                (c("_TintColor1"), c("_TintColor2"))
+                if keyword("_TINTMASKSOURCE_BLACK") {
+                    (c("_TintBase1"), c("_TintBase2"))
+                } else {
+                    (c("_TintColor1"), c("_TintColor2"))
+                }
             }),
             biome_splat: None,
             surface: [

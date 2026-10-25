@@ -3,7 +3,6 @@
 //! need vertex animation or world data and are left to the foliage pipeline.
 
 use super::props::Props;
-use super::standard::srgb_to_linear;
 use super::state;
 use super::surface::{Alpha, BackNormal, Family, Foliage, Surface, VertexApply, Workflow};
 use rsf_assets::upload::Role;
@@ -31,8 +30,9 @@ pub fn map(p: &mut Props<'_, '_, '_>) -> Surface {
     // F0 = 0.08 * _Specular; Bevy's F0 = 0.16 * reflectance^2.
     s.reflectance = (p.float("_Specular").max(0.0) / 2.0).sqrt();
     s.vertex_alpha = VertexApply::Occlusion(p.float("_VertexOcclusionStrength"));
+    // [HDR] like `_BaseColor`: uploaded as serialized (`base_color_multiplier`).
     let [r, g, b, _] = p.color("_Translucency");
-    let translucency = [r, g, b].map(srgb_to_linear);
+    let translucency = [r, g, b];
     s.translucency = (translucency.iter().sum::<f32>() / 3.0 * TRANSMISSION_SCALE).clamp(0.0, 1.0);
     s.foliage = Some(Foliage {
         translucency,
@@ -50,11 +50,10 @@ pub fn map(p: &mut Props<'_, '_, '_>) -> Surface {
 }
 
 /// Linear albedo multiplier of Core/Foliage's serialized `_BaseColor`: the pixel shader applies
-/// `max(1.055 * u^(1/2.4) - 0.055, 0)` to the uniform `u`, taken here as the serialized value.
-/// Gotcha: a calibration, not the upload: the client uploads `u` linearised (multiplier = c,
-/// about 0.11 vs 0.37 on ground plants), but that is ~3x darker than vanilla's frames; the
-/// missing factor is unidentified (docs/client/FIDELITY.md § Colour uploads). Shared by prefab
-/// foliage and the grass renderer.
+/// `max(1.055 * u^(1/2.4) - 0.055, 0)` to the uniform `u`, which is the serialized value: Unity
+/// uploads `[HDR]` Color properties unconverted (captured ground_plants `cb0[299].yzw` = the
+/// serialized (0.1195, 0.1330, 0.2060); docs/client/FIDELITY.md § Colour uploads). Shared by
+/// prefab foliage and the grass renderer.
 pub fn base_color_multiplier(c: f32) -> f32 {
     (1.055 * c.max(0.0).powf(1.0 / 2.4) - 0.055).max(0.0)
 }
@@ -69,6 +68,7 @@ fn linear_to_srgb(l: f32) -> f32 {
 
 #[cfg(test)]
 mod tests {
+    use super::super::standard::srgb_to_linear;
     use super::*;
 
     #[test]

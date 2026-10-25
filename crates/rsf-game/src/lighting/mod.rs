@@ -5,10 +5,12 @@
 //! Units: Unity radiance x `UNITY_TO_BEVY` = Bevy's pre-exposure radiance, so at Bevy's default
 //! camera exposure (`Exposure::EV100_BLENDER`) the HDR target holds Unity's values.
 
+pub mod biome_post;
 pub mod envlight;
 pub mod exposure;
 pub mod grade;
 pub mod hable;
+pub mod metering;
 pub mod post;
 
 use crate::sky::{SkyAssets, SkyNow, envmap};
@@ -22,33 +24,35 @@ use post::RustPost;
 
 /// 1 / Bevy's exposure at EV100_BLENDER.
 pub const UNITY_TO_BEVY: f32 = 998.12; // 1.2 * 2^9.7
-/// runtimeLightIntensity / Day.LightIntensity; linear light = gamma_to_linear(colour x intensity
-/// x this). TODO: the runtime value is set by IL2CPP client code; calibrated against the tier-1
-/// vanilla frames (docs/client/SKY.md).
-pub const SUN_SCALE: f32 = 0.13;
-/// Multiplies TOD's flat ambient (AmbientColor x ambient intensity); calibrated likewise.
-pub const AMBIENT_SCALE: f32 = 4.0;
 /// Re-render the reflection cubemap when the sun has moved this much (radians).
 const ENV_REFRESH_ANGLE: f32 = 0.005;
 
-/// Unity's GammaToLinearSpace, extended above 1 (light colour x intensity is converted in gamma
-/// space because the pipeline leaves `lightsUseLinearIntensity` off).
+/// Unity's Mathf.GammaToLinearSpace: sRGB below 1, pow 2.2 above.
 pub fn gamma_to_linear(v: f32) -> f32 {
     if v <= 0.04045 {
         v / 12.92
-    } else {
+    } else if v < 1.0 {
         ((v + 0.055) / 1.055).powf(2.4)
+    } else {
+        v.powf(2.2)
     }
 }
 
-/// The sun/moon light as linear Unity radiance: gamma_to_linear(colour x intensity x SUN_SCALE).
+/// The directional light in Unity's built-in convention (Lambert without 1/pi); RRP's deferred
+/// PS (Lambert / pi) gets pi x this. RRP's light = Unity's finalColor (`lightsUseLinearIntensity`
+/// off: GammaToLinearSpace(colour x intensity)) / GammaToLinearSpace(intensity) x intensity
+/// (`_LightColor.w`), i.e. linear intensity. Captures: `_LightColor0` = (51.5, 47.7, 44.5, 6) at
+/// clear noon, which this reproduces from intensity 6 (`sky::weather` MIN_FOGGINESS).
 pub fn sun_linear(f: &crate::sky::state::SkyFrame) -> [f32; 3] {
-    f.light.map(|v| gamma_to_linear(v * SUN_SCALE))
+    let i = f.light_intensity;
+    let k = i / gamma_to_linear(i).max(1e-5) / std::f32::consts::PI;
+    f.light_color.map(|c| gamma_to_linear(c * i) * k)
 }
 
-/// TOD's flat ambient (Ambient mode Color) as linear Unity radiance, x AMBIENT_SCALE.
+/// TOD's flat ambient (Ambient mode Color) as linear Unity radiance: RRP's flat SH is
+/// `ambientSkyColor.linear x ambientIntensity` (IndirectLighting.UpdateAmbientProbe).
 pub fn ambient_linear(f: &crate::sky::state::SkyFrame) -> [f32; 3] {
-    crate::sky::state::to_linear(f.ambient_color).map(|v| v * f.ambient_intensity * AMBIENT_SCALE)
+    crate::sky::state::to_linear(f.ambient_color).map(|v| v * f.ambient_intensity)
 }
 
 /// The current sky reflection cubemap (box-filtered mips, `envmap::FACE` px, Bevy axes).
@@ -60,11 +64,15 @@ pub struct LightingPlugin;
 impl Plugin for LightingPlugin {
     fn build(&self, app: &mut App) {
         post::insert_post_shader(&mut app.world_mut().resource_mut::<Assets<Shader>>());
-        app.add_plugins(FullscreenMaterialPlugin::<RustPost>::default())
+        app.add_plugins((
+            FullscreenMaterialPlugin::<RustPost>::default(),
+            metering::MeteringPlugin,
+        ))
             .add_systems(
                 Update,
                 (
                     setup_post,
+                    biome_post::follow_biome.after(setup_post),
                     apply_light,
                     apply_reflections,
                     exposure::update_exposure,

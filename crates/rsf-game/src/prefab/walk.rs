@@ -2,7 +2,7 @@
 //! nodes with Bevy local transforms, one draw per MeshFilter + MeshRenderer submesh, and the
 //! LOD and nested-prefab components found on the way (resolved by `lods`).
 
-use super::{Node, PrefabDef, Shadows, lods};
+use super::{Node, PrefabDef, Shadows, biome, lods};
 use crate::convert;
 use crate::load::state::LoadState;
 use bevy::prelude::{Mat4, Transform};
@@ -12,7 +12,7 @@ use rsf_assets::serialized::{
 };
 use rsf_assets::typed::{GameObject, MeshFilter, MeshRenderer, Transform as UnityTransform};
 use rsf_assets::{AssetRef, Located, SectionId};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io;
 
 pub struct WalkOptions {
@@ -52,6 +52,10 @@ pub(super) struct Walker<'s> {
     pub found: Vec<FoundLod>,
     /// Per node: it or an ancestor is named `*LOD<n>` with n > 0.
     pub lod_suffix: Vec<bool>,
+    /// `BiomeVisuals` variants: walked even when inactive (`biome`).
+    pub variant_gos: HashSet<Key>,
+    pub active_gos: HashSet<Key>,
+    pub found_biomes: Vec<biome::FoundBiome>,
 }
 
 /// `foo_LOD2` / `LOD2` -> 2: the fallback when no LOD component claims a renderer.
@@ -80,6 +84,9 @@ pub fn build(
         gameobjects: HashMap::new(),
         found: Vec::new(),
         lod_suffix: Vec::new(),
+        variant_gos: HashSet::new(),
+        active_gos: HashSet::new(),
+        found_biomes: Vec::new(),
     };
     let mut stack = vec![(
         root.section,
@@ -112,6 +119,9 @@ pub fn build(
         }
     }
     lods::resolve(&mut w);
+    if !w.everything {
+        biome::resolve(&mut w);
+    }
     w.def
 }
 
@@ -168,8 +178,12 @@ impl Walker<'_> {
             node.local = convert::transform(t.local_position, t.local_rotation, t.local_scale);
         }
         let world = parent_world * node.local.to_matrix();
+        let key = (at.section, at.object.path_id);
+        if go.is_active {
+            self.active_gos.insert(key);
+        }
         // AssetScene prefab roots are stored inactive; the game activates them on spawn.
-        if !go.is_active && depth > 0 && !self.everything {
+        if !go.is_active && depth > 0 && !self.everything && !self.variant_gos.contains(&key) {
             node.note = "[skipped: inactive]".into();
             self.def.nodes.push(node);
             return Ok((Vec::new(), world));

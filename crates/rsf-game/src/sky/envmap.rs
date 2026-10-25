@@ -5,6 +5,9 @@ use super::scatter;
 use super::state::SkyFrame;
 
 pub const FACE: u32 = 64;
+/// Face size of the client's "Primary Reflection Probe" (64x64 RGBA16F cube in the 2026-10-25
+/// capture): the shaders' probe mip numbers refer to it.
+pub const VANILLA_PROBE_FACE: f32 = 64.0;
 
 /// World direction of a cube texel; `u`, `v` in -1..1 (right, down), wgpu face order.
 fn direction(face: u32, u: f32, v: f32) -> [f32; 3] {

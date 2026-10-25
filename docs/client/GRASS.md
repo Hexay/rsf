@@ -102,10 +102,15 @@ up = `normalize(nx, 1, nz)`, X = `normalize(cross(up, (-cos θ, 0, sin θ)))`, Z
 
 ## Not reproduced (assumptions)
 
-- `placementSeed` (`FoliagePlacement.baseSeed`) is set at runtime by IL2CPP code: ours is FNV-1a
-  of the asset name, so which instances grow matches vanilla's rules, not its exact draws.
-- `_quality` (fade distance) and the LOD mesh distances are set by IL2CPP code; 50 m and LOD
-  steps at 30 % / 60 % of it are guesses. The `_BaseColor` upload (serialized vs linearised) is
+- `_quality` (fade distance), the LOD mesh distances and what the client's `grass.quality`
+  convar does (the user's `client.cfg`: `grass.quality 0`, `grass.distance 100`) are set by
+  obfuscated IL2CPP code (convar classes renamed, string literals encrypted; the CPU fill of the
+  80-byte `_placements` entry was not found). 50 m and LOD steps at 30 % / 60 % of it are guesses;
+  100 m changed no scene measurably.
+- Vanilla's vertex shader also bends and squashes grass by the player displacement texture
+  (`grass.displacement`; FoliageDisplacement quads, the player's sits in the nested player model)
+  and, past 35 m, by `saturate((d - 35) / 40)` (flat at 75 m: 85.5° bend, height x 0.6): not
+  ported, so grass right at the camera stands where vanilla's is pushed down. The `_BaseColor` upload (serialized vs linearised) is
   calibrated, not read; see Shading.
 - Instances also grow on terrain under map prefabs (rock outcrops): vanilla's hole/placement mask
   source is runtime-built and not reproduced.

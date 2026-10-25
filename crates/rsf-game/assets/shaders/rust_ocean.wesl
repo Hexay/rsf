@@ -16,7 +16,7 @@ import rsf_game::rust_ocean_bindings::{
     ou, displacement, height_map, clamp_sampler, unity_xz, terrain_uv, shore_at, octave_weights,
     wave_sample, shore_wave, shore_displacement, shore_wave_foam,
 };
-import rsf_game::rust_ocean_shade::{surface_normal, foam_texture, foam_layers, environment};
+import rsf_game::rust_ocean_shade::{surface_normal, foam_texture, foam_layers, sky_probe};
 
 struct OceanVertexOutput {
     @builtin(position) position: vec4<f32>,
@@ -61,12 +61,9 @@ fn fragment(in: OceanVertexOutput, @builtin(front_facing) front: bool) -> @locat
     let nu = surface_normal(in.rest, w);
     let n = vec3(nu.x, nu.y, -nu.z);
 
-    var sun_dir = vec3(0.0, 1.0, 0.0);
-    var sun = vec3(0.0);
-    if vb::lights.n_directional_lights > 0u {
-        sun_dir = vb::lights.directional_lights[0].direction_to_light;
-        sun = vb::lights.directional_lights[0].color.rgb;
-    }
+    let sun_dir = ou.sun_dir.xyz * vec3(1.0, 1.0, -1.0);
+    let sun = ou.sun.rgb;
+    let ambient = ou.ambient.rgb;
 
     // Water depth under the surface and the view path through it.
     // Heights are per terrain vertex: vertex i sits at uv i / (res - 1), texel i's centre at
@@ -85,11 +82,10 @@ fn fragment(in: OceanVertexOutput, @builtin(front_facing) front: bool) -> @locat
     let n_dot_v = abs(dot(n, v));
     let n_dot_l = saturate(dot(n, sun_dir));
     let r = reflect(-v, n);
-    let env = environment(vec3(r.x, max(r.y, 0.0), r.z), pr * (1.7 - 0.7 * pr));
-    // Vanilla's ambient is flat SH; here the environment's irradiance plus Bevy's ambient light.
-    let ambient = env.irradiance + vb::lights.ambient_color.rgb;
+    let env = sky_probe(vec3(r.x, max(r.y, 0.0), r.z), pr * (1.7 - 0.7 * pr) * 6.0);
 
-    // Disney-style diffuse with vanilla's retro-reflection term, sun + ambient from above.
+    // Disney-style diffuse with vanilla's retro-reflection term; the ambient is the SH towards
+    // +y, evaluated per vertex in vanilla's domain shader.
     let l_dot_h = saturate(dot(sun_dir, normalize(sun_dir + v)));
     let fd90 = pr * (1.0 + l_dot_h) - 0.5;
     let scatter = (1.0 + fd90 * pow(1.0 - n_dot_l, 5.0)) * (1.0 + fd90 * pow(1.0 - n_dot_v, 5.0));
@@ -97,7 +93,7 @@ fn fragment(in: OceanVertexOutput, @builtin(front_facing) front: bool) -> @locat
     let roughness = pr * pr;
     let grazing = saturate(smooth_ + reflectivity);
     var color = albedo * diffuse
-        + env.radiance * fresnel(ou.spec.rgb, grazing, n_dot_v) / (roughness * roughness + 1.0);
+        + env * fresnel(ou.spec.rgb, grazing, n_dot_v) / (roughness * roughness + 1.0);
 
     // Foam: wave folds in deep water, breaking shore waves, and the waterline edge.
     let fold = wave_sample(displacement, in.rest, vec2(1.0, 0.25)).a;
@@ -107,7 +103,9 @@ fn fragment(in: OceanVertexOutput, @builtin(front_facing) front: bool) -> @locat
     let edge = (1.0 - saturate(path / ou.fade.z)) * ou.detail.w;
     let mask = saturate((edge + crest) * dist_fade);
     let foam = foam_layers(mask, foam_texture(in.rest));
-    color = mix(color, foam.rgb * (ambient * 2.5 + sun), foam.a);
+    // Vanilla lights foam with 2.5 x the ambient's red channel (its domain shader passes one
+    // SH value) plus _Water_PrimaryLighting (assumed: the sun).
+    color = mix(color, foam.rgb * (ambient.r * 2.5 + sun), foam.a);
 
     var alpha = fade;
     if !front {
@@ -119,6 +117,6 @@ fn fragment(in: OceanVertexOutput, @builtin(front_facing) front: bool) -> @locat
     pbr_input.world_position = vec4(in.world, 1.0);
     pbr_input.frag_coord = in.position;
     pbr_input.material.flags |= pbr_types::STANDARD_MATERIAL_FLAGS_FOG_ENABLED_BIT;
-    let lit = main_pass_post_lighting_processing(pbr_input, vec4(color * vb::view.exposure, 1.0));
+    let lit = main_pass_post_lighting_processing(pbr_input, vec4(color * ou.probe.x * vb::view.exposure, 1.0));
     return vec4(lit.rgb * alpha, alpha);
 }

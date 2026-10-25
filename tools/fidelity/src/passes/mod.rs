@@ -56,6 +56,9 @@ pub enum MaskKind {
     /// same surface, so per-pixel G-buffer/lighting terms compare even when one side draws
     /// geometry the other lacks (the reference renderer has no terrain).
     Surface,
+    /// Where our frame shows the ocean (`attrib::classes` water: the ocean plane in front of our
+    /// opaque depth).
+    Water,
 }
 
 /// Passes compared at once (each also searches its alignment in parallel): all twelve of a G-buffer
@@ -70,6 +73,13 @@ pub struct PassSpec {
     pub name: String,
     #[serde(default)]
     pub vanilla: Vec<String>,
+    #[serde(default)]
+    pub vanilla_before: Vec<String>,
+    #[serde(default)]
+    pub vanilla_resource_of: Option<String>,
+    /// The vanilla target is an SRGB view (`Export::load_target`).
+    #[serde(default)]
+    pub vanilla_srgb: bool,
     pub target: String,
     pub decode: Decode,
     pub ours: Option<String>,
@@ -181,6 +191,8 @@ struct Ctx {
     sky: Option<(Vec<bool>, Vec<bool>)>,
     /// `MaskKind::Surface` at vanilla's depth size.
     surface: Option<Vec<bool>>,
+    /// `MaskKind::Water` at vanilla's depth size.
+    water: Option<Vec<bool>>,
 }
 
 /// Geometry on both sides whose eye depths agree.
@@ -208,12 +220,13 @@ pub fn run(map: &PassMap, sides: &Sides) -> Result<Vec<PassResult>, String> {
         ours_depth: ours_depth(sides.ours),
         sky: None,
         surface: None,
+        water: None,
     };
     if let Some(spec) = map.passes.iter().find(|s| s.decode == Decode::Depth) {
         let v = ctx
             .ex
-            .find(spec)
-            .and_then(|(_, _, t)| Img::load(&sides.vanilla.join(t.file.as_ref()?)).ok());
+            .find(spec, &map.passes)
+            .and_then(|(_, _, t)| ctx.ex.load_target(sides.vanilla, t, false).ok());
         let o = spec
             .ours
             .as_ref()
@@ -222,6 +235,12 @@ pub fn run(map: &PassMap, sides: &Sides) -> Result<Vec<PassResult>, String> {
             let o = o.resized(v.w, v.h);
             ctx.sky = Some((sky_of(&v, ctx.vanilla_depth), sky_of(&o, ctx.ours_depth)));
             ctx.surface = Some(surface_of(&v, &o, ctx.vanilla_depth, ctx.ours_depth));
+            ctx.water = crate::attrib::classes::ClassMap::load(sides.ours, f32::INFINITY)
+                .ok()
+                .map(|m| {
+                    let px = m.projected(v.w, v.h, 1.0);
+                    px.iter().map(|c| *c == crate::attrib::classes::Class::Water).collect()
+                });
         }
     }
     std::fs::create_dir_all(sides.out).map_err(|e| e.to_string())?;
@@ -231,7 +250,7 @@ pub fn run(map: &PassMap, sides: &Sides) -> Result<Vec<PassResult>, String> {
         .flat_map(|group| {
             let r: Vec<_> = group
                 .par_iter()
-                .map(|s| compare::compare_one(&ctx, s, sides))
+                .map(|s| compare::compare_one(&ctx, s, &map.passes, sides))
                 .collect();
             r
         })

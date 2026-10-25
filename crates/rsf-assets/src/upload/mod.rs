@@ -10,6 +10,7 @@ mod bc3;
 mod convert;
 mod format;
 
+pub use convert::swizzle_to_rgba8 as swizzle_rgba8;
 pub use format::{GpuFormat, Source, Swizzle, graphics_format, source};
 
 use crate::crunch;

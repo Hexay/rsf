@@ -15,7 +15,10 @@ pub struct GpuTimingsPlugin;
 
 impl Plugin for GpuTimingsPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins(RenderDiagnosticsPlugin);
+        // Bevy's trace_tracy (`--features tracy`) already adds it.
+        if !app.is_plugin_added::<RenderDiagnosticsPlugin>() {
+            app.add_plugins(RenderDiagnosticsPlugin);
+        }
     }
 }
 
@@ -59,11 +62,15 @@ impl Timings<'_> {
             None => gpu,
         }
     }
+
+    /// [`span_medians`]; empty without `--gpu-timings`.
+    pub fn spans(&self) -> Vec<(String, f64)> {
+        self.store.as_ref().map_or_else(Vec::new, |s| span_medians(s))
+    }
 }
 
-/// `<span> <ms>, ...` for spans over 0.02 ms (median of the stored frames), largest first; empty
-/// without the plugin.
-fn summary(store: &DiagnosticsStore) -> String {
+/// Spans over 0.02 ms with the median of their stored frames in ms, largest first.
+fn span_medians(store: &DiagnosticsStore) -> Vec<(String, f64)> {
     let mut spans: Vec<(String, f64)> = store
         .iter()
         .filter_map(|d| {
@@ -75,6 +82,11 @@ fn summary(store: &DiagnosticsStore) -> String {
         .collect();
     spans.sort_by(|a, b| b.1.total_cmp(&a.1));
     spans
+}
+
+/// `<span> <ms>, ...` of [`span_medians`]; empty without the plugin.
+fn summary(store: &DiagnosticsStore) -> String {
+    span_medians(store)
         .iter()
         .map(|(n, ms)| format!("{n} {ms:.3}"))
         .collect::<Vec<_>>()

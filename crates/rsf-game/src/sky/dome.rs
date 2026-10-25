@@ -45,6 +45,16 @@ pub struct SkyUniform {
 pub struct SkyMaterial {
     #[uniform(0)]
     pub sky: SkyUniform,
+    /// Volumetric clouds over the sky (`super::cloud_composite`); off while `clouds.misc.x` is 0.
+    #[uniform(1)]
+    pub clouds: super::cloud_composite::CloudCompositeUniform,
+    #[texture(2)]
+    #[sampler(3)]
+    pub cloud_tex: Option<Handle<Image>>,
+    #[texture(4)]
+    pub far_field: Option<Handle<Image>>,
+    #[storage(5, read_only)]
+    pub cloud_ambient: Handle<bevy::render::storage::ShaderBuffer>,
 }
 
 impl Material for SkyMaterial {
@@ -104,10 +114,7 @@ pub fn uniform(f: &SkyFrame, sun_mesh_size_deg: f32) -> SkyUniform {
         fog: v4(s.fog, s.fogginess),
         params: Vec4::new(s.brightness, s.contrast, UNITY_TO_BEVY, 0.0),
         night: Vec4::new(s.night_brightness, s.night_contrast, 0.0, 0.0),
-        sun_mesh: v4(
-            super::state::to_linear(f.sun_mesh_color),
-            f.sun_mesh_brightness,
-        ),
+        sun_mesh: v4(f.sun_mesh_color, f.sun_mesh_brightness),
         sun_size: Vec4::new(disc.cos(), half_quad.atan().cos(), 0.0, 0.0),
     }
 }
@@ -116,11 +123,16 @@ pub fn spawn_dome(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<SkyMaterial>>,
+    mut buffers: ResMut<Assets<bevy::render::storage::ShaderBuffer>>,
 ) {
+    let material = SkyMaterial {
+        cloud_ambient: buffers.add(super::cloud_composite::ambient_buffer()),
+        ..default()
+    };
     commands.spawn((
         SkyDome,
         Mesh3d(meshes.add(Sphere::new(1.0).mesh().uv(48, 24))),
-        MeshMaterial3d(materials.add(SkyMaterial::default())),
+        MeshMaterial3d(materials.add(material)),
         Transform::default(),
         NotShadowCaster,
         NotShadowReceiver,

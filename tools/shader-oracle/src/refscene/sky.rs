@@ -58,7 +58,9 @@ fn frustum_corners(cam: &CameraMats, fov_v: f32) -> [[f32; 4]; 4] {
     ]
 }
 
-/// Draws the scattering pass into RT `out` from the lit colour in RT 3.
+/// Draws the scattering pass into RT `out` from the lit colour in RT 3; `clouds` composites the
+/// volumetric clouds (`_HasVClouds`).
+#[expect(clippy::too_many_arguments, reason = "the pass's scene inputs")]
 pub fn run(
     dx: &Dx,
     t: &SceneTargets,
@@ -67,6 +69,7 @@ pub fn run(
     cam: &CameraMats,
     fov_v: f32,
     out: usize,
+    clouds: Option<&super::clouds::CloudFrame>,
 ) -> Res<()> {
     let pp = program::load(dx, &sh.full, (0, 0), &KEYWORDS)?;
     let mut g = base.clone();
@@ -94,8 +97,16 @@ pub fn run(
     g.set("_MainTex_ST", vec![[1.0, 1.0, 0.0, 0.0]]);
     g.set("_CameraDepthTexture_ST", vec![[1.0, 1.0, 0.0, 0.0]]);
     g.set("_HasVFog", vec![[1.0, 0.0, 0.0, 0.0]]);
-    g.set("_HasVClouds", vec![[0.0; 4]]);
     let mut views = HashMap::new();
+    match clouds {
+        Some(c) => {
+            let (cw, ch) = (c.tex_size.0 as f32, c.tex_size.1 as f32);
+            g.set("_HasVClouds", vec![[1.0, 0.0, 0.0, 0.0]]);
+            g.set("_CloudTexSize", vec![[cw, ch, cw, ch]]);
+            views.extend(c.views.iter().map(|(k, v)| (k.clone(), v.clone())));
+        }
+        None => g.set("_HasVClouds", vec![[0.0; 4]]),
+    }
     views.insert("_MainTex".to_string(), t.rts[3].srv.clone());
     views.insert("_CameraDepthTexture".to_string(), t.depth_srv.clone());
     let fog = Image::solid("sky fog", [0, 0, 0, 255], false);

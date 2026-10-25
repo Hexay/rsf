@@ -1,0 +1,69 @@
+//! What the client's water code sets as globals for the ocean draws (IL2CPP, not readable):
+//! the dumped look and settings (`Ocean::globals`), the camera matrices the water passes use,
+//! the lights, and features an offline frame has not (fog, volumetric fog, cloud shadows,
+//! tropical shore, culling volumes, interaction map) switched off. Assumed values are marked.
+
+use super::super::camera::{CameraMats, inverse};
+use super::super::globals::SceneGlobals;
+use crate::values::mat;
+use fidelity::drawlist::Ocean;
+use std::collections::HashMap;
+
+pub type Overrides = HashMap<String, Vec<[f32; 4]>>;
+
+fn one(v: [f32; 4]) -> Vec<[f32; 4]> {
+    vec![v]
+}
+
+/// Fields that win over the material and shader defaults in every ocean pass.
+pub fn overrides(o: &Ocean, base: &SceneGlobals, cam: &CameraMats) -> Overrides {
+    let mut g: Overrides = o.globals.iter().map(|(k, v)| (k.clone(), one(*v))).collect();
+    let mut set = |k: &str, v: Vec<[f32; 4]>| {
+        g.insert(k.into(), v);
+    };
+    // The grid is built in world space.
+    set("unity_ObjectToWorld", mat(crate::scene::IDENTITY));
+    set("unity_WorldToObject", mat(crate::scene::IDENTITY));
+    set("_Water_CameraViewProj", mat(cam.view_proj));
+    set("_CameraInvViewProj", mat(inverse(&cam.view_proj)));
+    let t = o.time;
+    set("_Time", one([t / 20.0, t, 2.0 * t, 3.0 * t]));
+    // The sun as the deferred pass gets it (`_LightColor`, already x --sun-scale, w = 1 so the
+    // shader's rgb / GammaToLinear(w) * w keeps rgb).
+    let sun = base.get("_LightColor").map_or([0.0; 4], |v| v[0]);
+    set("_LightColor0", one([sun[0], sun[1], sun[2], 1.0]));
+    // Assumed: primary = the sun, ambient = the flat ambient (SH band 0).
+    set("_Water_PrimaryLighting", one([sun[0], sun[1], sun[2], 1.0]));
+    let l0 = |n: &str| base.get(n).map_or(0.0, |v| v[0][3]);
+    set(
+        "_Water_AmbientLighting",
+        one([l0("ambient_SHAr"), l0("ambient_SHAg"), l0("ambient_SHAb"), 1.0]),
+    );
+    if let Some(d) = base.get("TOD_LightDirection") {
+        set("TOD_LocalLightDirection", d);
+    }
+    let (w, h) = (cam.width as f32, cam.height as f32);
+    set("_BackgroundColorTexture_TexelSize", one([1.0 / w, 1.0 / h, w, h]));
+    // Assumed: one tessellation level (factor 1) everywhere, so the domain shader displaces
+    // rsf-game's own grid vertices (the runtime LOD ranges are unknown).
+    set("_TessellationLODRanges", one([1.0e5, 2.0e5, 3.0e5, 4.0e5]));
+    set("_TessellationLODMultipliers", one([1.0; 4]));
+    // Cloud shadow projection maps everything outside [0, 1]: unshadowed.
+    set("_CloudShadowViewProj", mat([
+        [0.0, 0.0, 0.0, 2.0],
+        [0.0, 0.0, 0.0, 2.0],
+        [0.0, 0.0, 0.0, 0.0],
+        [0.0, 0.0, 0.0, 1.0],
+    ]));
+    for off in [
+        "_HasVFog",
+        "_SceneFogMode",
+        "_TropShore_Enabled",
+        "_Water_CullingVolumeCount",
+        "_WaterClipOffset",
+        "_WaterInteractionMap_Desc",
+    ] {
+        set(off, one([0.0; 4]));
+    }
+    g
+}

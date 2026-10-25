@@ -50,6 +50,9 @@ pub fn with_captured(
         }
         let Some(p) = sh.prop(name) else { continue };
         match p.kind {
+            PropKind::Color if crate::values::uploads_raw(p, name) => {
+                set(&mut m.material.colors, name, *v);
+            }
             PropKind::Color => {
                 let c = [to_srgb(v[0]), to_srgb(v[1]), to_srgb(v[2]), v[3]];
                 set(&mut m.material.colors, name, c);

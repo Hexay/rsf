@@ -3,7 +3,8 @@
 //! Usage: rsf-assets-scan [<Bundles dir>] [--no-parse | --verify-typed | --verify-crunch |
 //! --array-check <out dir> | --dump-trees <ids> | --shaders [--material <substr>] |
 //! --prefab <path> [--fields <n>] | --behaviour <script> [--fields <n>] |
-//! --scripts <A,B> | --sky | --items [--truth <items.json>] | --root-scripts <a,b>]
+//! --scripts <A,B> | --sky | --items [--truth <items.json>] | --root-scripts <a,b> |
+//! --terrain <scene>]
 
 mod dump;
 mod items;
@@ -13,6 +14,7 @@ mod scripts;
 mod shaders;
 mod sky_dump;
 mod stats;
+mod terrain_dump;
 mod textures;
 mod verify;
 
@@ -55,6 +57,7 @@ const TAKES_VALUE: &[&str] = &[
     "--scripts",
     "--truth",
     "--root-scripts",
+    "--terrain",
 ];
 
 fn value_of<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
@@ -114,6 +117,9 @@ fn run() -> Result<(), Box<dyn Error>> {
     }
     if let Some(paths) = value_of(&args, "--root-scripts") {
         return items::root_scripts(&dir, paths);
+    }
+    if let Some(scene) = value_of(&args, "--terrain") {
+        return terrain_dump::run(&dir, scene);
     }
     if args.iter().any(|a| a == "--sky") {
         return sky_dump::run(&dir);

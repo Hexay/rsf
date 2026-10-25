@@ -40,14 +40,17 @@ pub struct SkyFrame {
     pub moon_dir: V3,
     /// Where the light comes from: the sun or moon, never lower than Light.MinimumHeight.
     pub light_dir: V3,
-    /// Light colour x intensity as Unity holds them (gamma space; see lighting for linear).
-    pub light: V3,
+    /// The Light component's colour (gamma, alpha applied) and intensity (runtimeLightIntensity x
+    /// visibility); `lighting::sun_linear` turns them into the radiance RRP shades with.
+    pub light_color: V3,
+    pub light_intensity: f32,
     pub shadow_strength: f32,
     /// TOD AmbientColor (gamma) and the ambient multiplier it is used with.
     pub ambient_color: V3,
     pub ambient_intensity: f32,
-    /// TOD colours as stored (gamma); the scatter inputs hold them linearised, as
-    /// Shader.SetGlobalColor uploads them in a linear project.
+    /// TOD colours as stored (gamma). TOD's shaders get them unconverted, like every global the
+    /// client sets: SetGlobalColor is SetGlobalVector in the client binary, and captures show
+    /// `TOD_SunSkyColor` (0.75, 0.839, 1) at noon (docs/client/SKY.md).
     pub fog_color: V3,
     pub sun_mesh_color: V3,
     pub sun_mesh_brightness: f32,
@@ -117,7 +120,9 @@ pub fn evaluate(sky: &TodSky, date: (i32, u32, u32, f32), w: &WeatherValues) -> 
             c.moon_azimuth,
         )
     };
-    // TODO: runtimeLightIntensity is set by IL2CPP client code; assumed LightIntensity x weather.
+    // runtimeLightIntensity = LightIntensity x DirectionalLightMultiplier (x ocean factor, 1 on
+    // land); runtimeAmbientMultiplier likewise x AmbientLightMultiplier (x environment and ocean
+    // factors, 1 outdoors). Client RustCamera code, docs/client/SKY.md.
     let intensity = phase.light_intensity * w.directional_light * vis;
     let max_zenith = (1.0 - sky.light_min_height) * std::f32::consts::FRAC_PI_2;
     let ambient_mult = (n.ambient_multiplier
@@ -142,7 +147,8 @@ pub fn evaluate(sky: &TodSky, date: (i32, u32, u32, f32), w: &WeatherValues) -> 
         sun_dir,
         moon_dir,
         light_dir: orbital_to_local(zenith.min(max_zenith), azimuth),
-        light: color.map(|v| v * intensity),
+        light_color: color,
+        light_intensity: intensity,
         shadow_strength: phase.shadow_strength,
         ambient_color,
         ambient_intensity: ambient_mult,
@@ -154,12 +160,12 @@ pub fn evaluate(sky: &TodSky, date: (i32, u32, u32, f32), w: &WeatherValues) -> 
             k: scatter::constants(&w.atmosphere),
             sun: sun_dir,
             moon: moon_dir,
-            sun_sky: to_linear(apply_alpha(&d.sky, day_t)),
-            moon_sky: to_linear(moon_sky),
-            moon_halo: to_linear(moon_sky.map(|v| v * sky.moon.halo_brightness * moon_up)),
+            sun_sky: apply_alpha(&d.sky, day_t),
+            moon_sky,
+            moon_halo: moon_sky.map(|v| v * sky.moon.halo_brightness * moon_up),
             moon_halo_power: 1.0 / halo_size,
-            ground: to_linear(ambient_color),
-            fog: to_linear(fog_color),
+            ground: ambient_color,
+            fog: fog_color,
             fogginess: fog,
             brightness: w.atmosphere.brightness,
             contrast: w.atmosphere.contrast,

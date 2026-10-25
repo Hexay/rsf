@@ -45,6 +45,9 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
 - `crates/rsf-assets` — mmap Unity bundle reader for the graphical client (forked from
   rustmap-assets); reads the player's own client install, never ships assets. `rsf-assets-scan`
   checks a build — see `docs/design/CLIENT.md`.
+- `tools/bench` + `rsf-game --bench <scene>` — Facepunch's client benchmark scenes run from the
+  install (no server), JSON reports + `bench compare`, Tracy via `--features tracy` — see
+  `docs/client/BENCH.md`.
 - `tools/capdiff` — one vanilla player session vs one of ours; allow-list `data/capdiff-allow.toml`
   (every entry needs a one-line reason) — see `docs/net/CAPDIFF.md`.
 - `tools/replay` — re-sends a real client's vanilla corpus session to rsf-server on its original

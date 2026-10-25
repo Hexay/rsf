@@ -9,6 +9,10 @@ use std::collections::HashMap;
 
 const TICKS_PER_WEATHER: i64 = 648_000_000_000;
 const TICKS_FADE: i64 = 216_000_000_000;
+/// TOD fogginess the client never goes below: with `weather.fog 0` its captures upload
+/// `TOD_Fogginess` 0.25 (light intensity 8 x 0.75 = 6, sun mesh 400 x 0.75), easing in from 0.2
+/// after the join. The client code that sets it is not traced (docs/client/SKY.md).
+const MIN_FOGGINESS: f32 = 0.25;
 /// Clear, dust, fog, overcast, storm, rain chance convars; vanilla server defaults.
 const CHANCES: [(&str, f32); 6] = [
     ("weather.clear_chance", 1.0),
@@ -110,6 +114,32 @@ fn set(field: &mut f32, vars: &HashMap<String, String>, key: &str) {
     }
 }
 
+/// One end of Climate's weather fade: the preset and its seed (WeatherSeedPrevious/Target).
+#[cfg_attr(not(feature = "clouds"), expect(dead_code, reason = "used by sky::clouds"))]
+pub struct Scheduled<'p> {
+    pub preset: &'p WeatherPreset,
+    pub seed: u32,
+}
+
+/// The previous and target presets of Climate.Update's schedule at `ticks`, with the fade
+/// between them (WeatherStateBlend); the volumetric clouds pick configs and noise offsets by them.
+#[cfg_attr(not(feature = "clouds"), expect(dead_code, reason = "used by sky::clouds"))]
+pub fn schedule<'p>(
+    presets: &'p [WeatherPreset],
+    ticks: i64,
+    seed: u32,
+    vars: &HashMap<String, String>,
+) -> Option<(Scheduled<'p>, Scheduled<'p>, f32)> {
+    let chances = CHANCES.map(|(k, d)| convar(vars, k).unwrap_or(d));
+    let slot = ticks / TICKS_PER_WEATHER + i64::from(seed);
+    let blend = ((ticks % TICKS_PER_WEATHER) as f32 / TICKS_FADE as f32).clamp(0.0, 1.0);
+    let end = |s: i64| {
+        let seed = seed_from(s);
+        pick(presets, seed, &chances).map(|preset| Scheduled { preset, seed })
+    };
+    Some((end(slot)?, end(slot + 1)?, blend))
+}
+
 /// port: Climate.Update + WeatherPreset.Override/Apply. `ticks` = the sky clock, `seed` = World.Seed.
 pub fn current(
     sky: &TodSky,
@@ -146,6 +176,7 @@ pub fn current(
     }
     let a = &mut w.atmosphere;
     set(&mut a.fogginess, vars, "weather.fog");
+    a.fogginess = a.fogginess.max(MIN_FOGGINESS);
     set(&mut a.rayleigh, vars, "weather.atmosphere_rayleigh");
     set(&mut a.mie, vars, "weather.atmosphere_mie");
     set(&mut a.brightness, vars, "weather.atmosphere_brightness");

@@ -5,6 +5,9 @@
 
 pub mod celestial;
 pub mod clock;
+pub mod cloud_composite;
+#[cfg(feature = "clouds")]
+pub mod clouds;
 pub mod dome;
 pub mod envmap;
 pub mod scatter;
@@ -29,6 +32,8 @@ pub struct SkyOptions {
     pub seed: u32,
     /// `--time <hours>`: fixed hour of day (on the scenes' 2024-06-01) until a server clock arrives.
     pub time: Option<f32>,
+    /// Volumetric clouds (`--no-clouds` turns them off; needs the `clouds` feature).
+    pub clouds: bool,
 }
 
 /// The world seed in a `proceduralmap.<size>.<seed>.<protocol>.map` file name.
@@ -54,8 +59,8 @@ pub struct SkyNow {
 #[derive(Resource)]
 struct SkyState {
     opts: SkyOptions,
-    /// The last EnvSync value applied; the clock runs on from it at the client's day length.
-    synced: Option<i64>,
+    /// EnvSync messages applied; the clock runs on from the latest at the client's day length.
+    synced: u64,
 }
 
 pub struct SkyPlugin(pub SkyOptions);
@@ -63,12 +68,17 @@ pub struct SkyPlugin(pub SkyOptions);
 impl Plugin for SkyPlugin {
     fn build(&self, app: &mut App) {
         dome::insert_sky_shader(&mut app.world_mut().resource_mut::<Assets<Shader>>());
+        cloud_composite::insert_composite_shader(&mut app.world_mut().resource_mut::<Assets<Shader>>());
+        #[cfg(feature = "clouds")]
+        if self.0.clouds {
+            app.add_plugins(clouds::CloudsPlugin { seed: self.0.seed });
+        }
         let (y, m, d) = (2024, 6, 1);
         app.add_plugins(MaterialPlugin::<dome::SkyMaterial>::default())
             .insert_resource(SkyClock::from_date(y, m, d, self.0.time.unwrap_or(12.0)))
             .insert_resource(SkyState {
                 opts: self.0,
-                synced: None,
+                synced: 0,
             })
             .add_systems(Startup, (load_sky, dome::spawn_dome))
             .add_systems(
@@ -106,9 +116,9 @@ fn advance_clock(
     mut st: ResMut<SkyState>,
     mut clock: ResMut<SkyClock>,
 ) {
-    if let Some(b) = feed.as_ref().and_then(|f| f.env_date) {
-        if st.synced != Some(b) {
-            st.synced = Some(b);
+    if let Some((b, n)) = feed.as_ref().and_then(|f| Some((f.env_date?, f.env_syncs))) {
+        if st.synced != n {
+            st.synced = n;
             *clock = SkyClock::from_binary(b);
             return;
         }

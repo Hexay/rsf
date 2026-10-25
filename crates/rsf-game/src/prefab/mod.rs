@@ -3,6 +3,7 @@
 //! it nests. Built once per path on the loader thread and shared by every instance; the meshes,
 //! materials and images its handles name arrive separately as they finish loading.
 
+pub mod biome;
 mod components;
 mod draws;
 mod lods;
@@ -117,6 +118,7 @@ pub struct PrefabDef {
     pub nodes: Vec<Node>,
     pub lods: Vec<LodSpec>,
     pub nested: Vec<Nested>,
+    pub biomes: Vec<biome::BiomeSwitch>,
     /// Prefab-space (Bevy) bounds of every spawned draw's mesh AABB.
     pub bounds: Option<(Vec3, Vec3)>,
     pub warnings: Vec<String>,

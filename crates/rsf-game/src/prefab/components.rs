@@ -12,8 +12,10 @@ impl Walker<'_> {
         let Some(script) = self.st.script(loc) else {
             return;
         };
-        let wanted =
-            lod::SCRIPTS.contains(&&*script) || lod::NESTED.iter().any(|(s, _)| **s == *script);
+        let biome = &*script == "BiomeVisuals";
+        let wanted = biome
+            || lod::SCRIPTS.contains(&&*script)
+            || lod::NESTED.iter().any(|(s, _)| **s == *script);
         if !wanted {
             return;
         }
@@ -24,7 +26,9 @@ impl Walker<'_> {
                 return;
             }
         };
-        if let Some(lod) = lod::read(&script, &v) {
+        if biome {
+            self.record_biome_visuals(loc, node, &v);
+        } else if let Some(lod) = lod::read(&script, &v) {
             self.found.push(FoundLod {
                 key: (loc.section, loc.object.path_id),
                 node,

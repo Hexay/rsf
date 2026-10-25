@@ -119,6 +119,8 @@ impl Hable {
         }
     }
 
+    /// The curve on the CPU (the post shader evaluates it on the GPU).
+    #[cfg(test)]
     pub fn eval(&self, x: f32) -> f32 {
         let n = x * self.inv_w;
         if n < self.x0 {
@@ -128,23 +130,6 @@ impl Hable {
         } else {
             self.shoulder.eval(n)
         }
-    }
-
-    /// The input giving output `y` (bisection; the curve is monotonic up to its white point).
-    pub fn invert(&self, y: f32) -> f32 {
-        let (mut lo, mut hi) = (0.0f32, 1.0 / self.inv_w);
-        if y >= self.eval(hi) {
-            return hi;
-        }
-        for _ in 0..40 {
-            let mid = 0.5 * (lo + hi);
-            if self.eval(mid) < y {
-                lo = mid;
-            } else {
-                hi = mid;
-            }
-        }
-        0.5 * (lo + hi)
     }
 }
 
@@ -168,6 +153,5 @@ mod tests {
         for (x, y) in [(0.18, 0.111), (0.5, 0.309), (1.0, 0.583), (2.0, 0.889)] {
             assert!((h.eval(x) - y).abs() < 2e-3, "{x}: {}", h.eval(x));
         }
-        assert!((h.invert(h.eval(0.7)) - 0.7).abs() < 1e-4);
     }
 }

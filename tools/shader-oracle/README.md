@@ -20,8 +20,15 @@ Build and run in the background with the oracle's own target dir:
 | `devices --material <name>` | the reference on the hardware adapter vs WARP |
 | `replay --draw <rdc-export>/draws/<eid> [--material <name>] [--shader <substr>] [--ours-inputs <inputs.json>]` | one draw from a RenderDoc capture: captured-input replay vs capture (floor), named constants vs the oracle's and rsf-game's (inputs), DXBC vs WGSL on the captured constants (maths); docs/client/FIDELITY.md § Captured draws |
 
-`scan --export <rdc-export> [--shader <substr>] [--field _BaseColor] [--reg ps:cb0:299]` identifies
-every dumped draw's shader and prints the named fields and raw registers, one line per draw.
+`scan --export <rdc-export> [--consts] [--shader <substr>] [--field _BaseColor] [--reg ps:cb0:299]`
+identifies every dumped draw's shader (`--consts`: constants-only dumps too) and prints the named fields and raw registers, one line per draw.
+
+`runtime --export <dir>[,<dir>...] [--out summary.md] [--json values.json]` names every `draws/`
+and `consts/` dump of one or more exports (`fidelity rdc export --draws ...,consts:N`) in a single
+identification pass over the bundles and `resources.assets` (RRP's lighting/post shaders), and
+writes per-category summaries (camera, exposure with tiny-texture texels, sun, ambient, foliage
+`_BaseColor` + raw `cb0[299]`, terrain splat colours, TOD sky, clouds, ocean) plus every named
+value as JSON. Categories: `capture/runtime_md.rs`. Driven by `tools/fidelity/rdc/vanilla-session.sh`.
 
 `reference --passes <shot-dir>/passes/<scene> [--out DIR] [--sun-scale K] [--raw-color _A]
 [--near 0.2 --far 1500] [--only NAME] [--splat-colors linear|raw] [--post-input ours] [--warp]` renders an rsf-game pass dump's scene with the client's shaders
@@ -44,10 +51,11 @@ parameter blob (format in `blob_params.rs`). `layouts` verifies both over the in
 **Reference** (`reference.rs`, `d3d/`): the selected VS and PS run on a unit quad on Unity's XZ
 plane seen from above (orthographic, 256²): uv0..uv3 = (x, z), colour = (x, z, 1-x, 1-z),
 normal +Y, tangent +X. Constant buffers are filled field by field (`values.rs`): material value,
-else shader default (Color properties linearised as Unity does), texture `_ST`/`_TexelSize`/`_HDR`,
-else the fixed globals below, else zero; every source is listed in `report.md`. `--raw-color`
-uploads the named Color properties as serialized instead (source `MaterialRaw`): a what-if for an
-upload the oracle cannot observe. Our side never reads these values (rsf-game's mapping converts
+else shader default (Color properties linearised, except HDR-flagged ones, which go as
+serialized: the client's upload per the 2026-10-25 capture, `values::uploads_raw`), texture
+`_ST`/`_TexelSize`/`_HDR`, else the fixed globals below, else zero; every source is listed in
+`report.md`. `--raw-color` uploads further named Color properties as serialized (source
+`MaterialRaw`): a what-if for an upload a real-client capture has not shown (`scan`/`runtime`). Our side never reads these values (rsf-game's mapping converts
 on its own), so the oracle proves the shader maths given an upload, never the upload itself. Textures are the
 material's, uploaded raw (`Role::Color`: BC native, normal maps still DXT5nm/BC5); unbound slots
 get Unity's built-in default (property default name; globals: black cubemaps, white 2D). One
@@ -130,8 +138,9 @@ Terrain Blend prefabs then load like any material, with the terrain material's
    "OverlayUber" (`_CHROMATIC_ABERRATION`, amount 0) with `_AutoExposureTex` = inputs.json
    `rsf.exposure` and the grading globals rsf-game writes (`_ColorAdjustments`, `_WhiteBalance`,
    `_Lift`, `_InvGamma`, `_Gain`, Hable `_CustomToneCurve`/`_*SegmentA/B`); neutral components
-   fixed. Split toning's grey: documented linear upload unless `--raw-color
-   _SplitToningShadows,_SplitToningHighlights` (raw is what vanilla's frames support, FIDELITY.md).
+   fixed. Split toning's grey: linear upload unless `--raw-color
+   _SplitToningShadows,_SplitToningHighlights` (raw, as every client-set global in the 2026-10-25
+   capture; loop.sh passes it).
    Exported as passes "Color LUT", "Overlay Uber Pass" and `present` (8-bit sRGB stored values).
    `--post-input ours` feeds our `hdr_prepost.exr` instead (post maths only). Bloom is not run.
 
@@ -145,7 +154,12 @@ convention, so `--sun-scale 3.14159` reproduces our calibrated direct light (sta
 then agree within ~5 %). The run prints, per G-buffer class (foliage = RT2.w 1/3), our pre-post
 HDR over the reference's light accumulation on pixels whose eye depths agree within 3 %.
 
-Not rendered: water and transparents, local lights, bloom, terrain shore wetness.
+6. **Ocean** (`refscene/ocean/`, when `drawlist.json` has `ocean`): `Nature/Water/Ocean`
+   tessellated (`d3d/tess.rs`), WATER_DEPTH_NORMALS then FORWARD over the frame after the sky;
+   export pass "Water Forward". Inputs and assumptions: docs/client/FIDELITY.md § Ocean in the
+   reference; `asm/ocean-surface.png` shows `_WaterSurfaceTexture`.
+
+Not rendered: rivers/lakes and other transparents, local lights, bloom, terrain shore wetness.
 
 ## Fixed globals
 

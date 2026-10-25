@@ -23,10 +23,6 @@ pub struct RrpParams {
     pub shadow_pcss: Vec4,
 }
 
-/// Face size of the probe vanilla samples (TOD's 128 px reflection probe): the shaders' mip
-/// numbers refer to it.
-const VANILLA_PROBE_FACE: f32 = 128.0;
-
 #[derive(Resource, Clone)]
 pub struct RrpInputs {
     pub params: RrpParams,
@@ -51,7 +47,7 @@ impl RrpInputs {
                 sun_dir: Vec4::Y,
                 misc: Vec4::new(
                     UNITY_TO_BEVY,
-                    (VANILLA_PROBE_FACE / envmap::FACE as f32).log2(),
+                    (envmap::VANILLA_PROBE_FACE / envmap::FACE as f32).log2(),
                     0.0,
                     0.0,
                 ),
@@ -64,9 +60,8 @@ impl RrpInputs {
     }
 }
 
-/// RRP's light colour for our calibrated sun: its Lambert divides by pi, and `SUN_SCALE` was
-/// calibrated under Unity's built-in convention (no pi), so the runtime light is pi x that —
-/// the same pi the bevy_pbr path puts into the directional light's illuminance.
+/// RRP's light colour: its Lambert divides by pi, `sun_linear` is in Unity's built-in convention
+/// (no pi) — the same pi the bevy_pbr path puts into the directional light's illuminance.
 fn rrp_light(sun: [f32; 3]) -> Vec3 {
     Vec3::from_array(sun) * std::f32::consts::PI
 }

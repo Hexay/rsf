@@ -7,7 +7,7 @@ capture to RDC_OUT/<scene>.rdc and exits once the run's `done` arrives and every
 
 Environment: RDC_SIGNALS (default out/fidelity/signal.jsonl), RDC_OUT (default out/fidelity/rdc),
 RDC_TIMEOUT_S (give up after this long without a signal or capture, default 900),
-RDC_TOOLS (this directory). Log: RDC_OUT/trigger.log.
+RDC_CONNECT_S (wait this long for the program to appear under RenderDoc, default 60), RDC_TOOLS (this directory). Log: RDC_OUT/trigger.log.
 """
 
 import json
@@ -25,11 +25,13 @@ import rdcutil as u  # noqa: E402
 SIGNALS = os.environ.get("RDC_SIGNALS", "out/fidelity/signal.jsonl")
 OUT = os.environ.get("RDC_OUT", "out/fidelity/rdc")
 TIMEOUT = float(os.environ.get("RDC_TIMEOUT_S", "900"))
+CONNECT_S = float(os.environ.get("RDC_CONNECT_S", "60"))
 
 
 def connect():
-    """The first RenderDoc target on this machine: the program launched under RenderDoc."""
-    deadline = time.time() + 60
+    """The first RenderDoc target on this machine: the program launched under RenderDoc. Forced:
+    the RenderDoc UI that launched it loses its connection (the program keeps running)."""
+    deadline = time.time() + CONNECT_S
     while time.time() < deadline:
         ident = rd.EnumerateRemoteTargets("localhost", 0)
         if ident:

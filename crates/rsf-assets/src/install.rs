@@ -30,8 +30,8 @@ fn libraries(root: &Path) -> Vec<PathBuf> {
     out
 }
 
-/// `<library>/steamapps/common/<installdir>/Bundles` of the first library holding the client.
-pub fn client_bundles() -> Option<PathBuf> {
+/// The first library holding the client, with its app manifest's text.
+fn client_manifest() -> Option<(PathBuf, String)> {
     STEAM_ROOTS
         .iter()
         .flat_map(|r| libraries(Path::new(r)))
@@ -39,15 +39,25 @@ pub fn client_bundles() -> Option<PathBuf> {
             let acf = lib
                 .join("steamapps")
                 .join(format!("appmanifest_{CLIENT_APP}.acf"));
-            let text = std::fs::read_to_string(acf).ok()?;
-            let dir = values(&text, "installdir").into_iter().next()?;
-            let bundles = lib
-                .join("steamapps")
-                .join("common")
-                .join(dir)
-                .join("Bundles");
-            bundles.is_dir().then_some(bundles)
+            Some((lib, std::fs::read_to_string(acf).ok()?))
         })
+}
+
+/// `<library>/steamapps/common/<installdir>/Bundles` of the first library holding the client.
+pub fn client_bundles() -> Option<PathBuf> {
+    let (lib, text) = client_manifest()?;
+    let dir = values(&text, "installdir").into_iter().next()?;
+    let bundles = lib
+        .join("steamapps")
+        .join("common")
+        .join(dir)
+        .join("Bundles");
+    bundles.is_dir().then_some(bundles)
+}
+
+/// The installed client's Steam build id.
+pub fn client_build() -> Option<String> {
+    values(&client_manifest()?.1, "buildid").into_iter().next()
 }
 
 /// Every `*.bundle` under `dir`, sorted.

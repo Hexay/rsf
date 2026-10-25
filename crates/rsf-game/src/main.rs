@@ -4,6 +4,8 @@
 mod app;
 mod assets;
 mod autopilot;
+mod bench_mode;
+mod biome_switch;
 mod cli;
 mod convert;
 mod fidelity_mode;
@@ -128,7 +130,17 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
         }
         None => None,
     };
-    let map = map_path.as_deref().map(load_map).transpose()?;
+    let bench = match &args.bench.scene {
+        Some(_) if map_path.is_some() || replay.is_some() => {
+            return Err("--bench runs its own scene; drop --map/--connect/--replay".into());
+        }
+        Some(_) => Some(bench_mode::load(&db, &args.bench)?),
+        None => None,
+    };
+    let map = match &bench {
+        Some((_, map)) => Some(map.clone()),
+        None => map_path.as_deref().map(load_map).transpose()?,
+    };
     if let (Some(needle), Some(map)) = (&args.map_prefabs, &map) {
         world::prefabs::print_map_prefabs(map, &db, needle);
         return Ok(ExitCode::SUCCESS);
@@ -170,6 +182,9 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
         (None, Some(m), _) => m.display().to_string(),
         _ => "entity stream".into(),
     };
+    let title = bench
+        .as_ref()
+        .map_or(title, |(b, _)| format!("bench {}", b.scene));
     let world = map
         .map(|map| {
             world::WorldPlugin::new(world::WorldOptions {
@@ -215,11 +230,13 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
         sky: sky::SkyOptions {
             seed: map_path.as_deref().and_then(sky::map_seed).unwrap_or(0),
             time: args.time,
+            clouds: args.clouds,
         },
         lighting: args.lighting,
         sun_shadows: args.sun_shadows,
         terrain_gbuffer: args.terrain_gbuffer,
         gpu_timings: args.gpu_timings,
+        bench: bench.map(|(b, _)| b),
     };
     Ok(match app::run(opts) {
         bevy::app::AppExit::Success => ExitCode::SUCCESS,

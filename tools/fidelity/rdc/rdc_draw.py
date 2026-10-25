@@ -137,17 +137,22 @@ def targets(ctrl, tex, state, eid, d):
     return out
 
 
+def header(ctrl, action, path, api):
+    return {"eid": action.eventId, "api": api, "name": action.GetName(ctrl.GetStructuredFile()),
+            "path": path, "indexed": bool(action.flags & rd.ActionFlags.Indexed),
+            "num_indices": action.numIndices, "num_instances": action.numInstances,
+            "index_offset": action.indexOffset, "base_vertex": action.baseVertex,
+            "vertex_offset": action.vertexOffset, "instance_offset": action.instanceOffset,
+            "stages": {}}
+
+
 def dump(ctrl, tex, action, path, d):
     eid = action.eventId
     os.makedirs(d, exist_ok=True)
     api = u.name(ctrl.GetAPIProperties().pipelineType)
     ctrl.SetFrameEvent(eid, True)
     state = ctrl.GetPipelineState()
-    draw = {"eid": eid, "api": api, "name": action.GetName(ctrl.GetStructuredFile()), "path": path,
-            "indexed": bool(action.flags & rd.ActionFlags.Indexed), "num_indices": action.numIndices,
-            "num_instances": action.numInstances, "index_offset": action.indexOffset,
-            "base_vertex": action.baseVertex, "vertex_offset": action.vertexOffset,
-            "instance_offset": action.instanceOffset, "stages": {}}
+    draw = header(ctrl, action, path, api)
     for stage, short in STAGES:
         got = shader(ctrl, state, stage, short, d)
         if got is None:

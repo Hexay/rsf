@@ -40,6 +40,7 @@ pub fn spawn_grass_loader(db: AssetDb, world: WorldMap) -> Receiver<Result<Grass
     rx
 }
 
+/// Foliage meshes have one submesh (all 202 in client 26140533).
 fn first_submesh(db: AssetDb, at: Located<'static>) -> Result<Mesh, String> {
     let m: typed::Mesh = db.res.typed(at).map_err(|e| e.to_string())?;
     let bytes = m

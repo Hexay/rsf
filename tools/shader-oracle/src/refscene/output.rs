@@ -18,6 +18,11 @@ pub struct Frames {
     pub frame: Target,
     /// The post chain: uber output (linear), LUT strip, back buffer (sRGB-encoded).
     pub post: Option<(Target, Target, Target)>,
+    /// The ocean (`ocean`): the frame with it, and `_WaterSurfaceTexture`.
+    pub water: Option<(Target, Target)>,
+    /// Volumetric clouds (`clouds`): `_VolumeCloudTex`, `_FarFieldAtmosphere`, the faded weather
+    /// map and the cloud shadow map.
+    pub clouds: Option<[Target; 4]>,
 }
 
 pub fn write_passes(out: &Path, f: &Frames) -> Res<()> {
@@ -44,8 +49,30 @@ pub fn write_passes(out: &Path, f: &Frames) -> Res<()> {
         ],
     )?;
     w.pass(out, "Deferred Lighting", &[("rt0", "R16G16B16A16_FLOAT", &rt[3])])?;
+    if let Some([cloud, far, weather, shadow]) = &f.clouds {
+        w.pass(
+            out,
+            "VolumeCloudsDrawPass",
+            &[
+                ("rt0", "R16G16B16A16_FLOAT", cloud),
+                ("rt1", "far field atmosphere", far),
+                ("rt2", "weather map", weather),
+                ("rt3", "cloud shadow map", shadow),
+            ],
+        )?;
+    }
     w.pass(out, "Skybox (TOD Scattering)", &[("rt0", "R16G16B16A16_FLOAT", &f.frame)])?;
     w.pass(out, "Opaque Geometry", &[("rt0", "R16G16B16A16_FLOAT", &f.frame)])?;
+    if let Some((lit, surface)) = &f.water {
+        w.pass(
+            out,
+            "Water Forward",
+            &[
+                ("rt0", "R16G16B16A16_FLOAT", lit),
+                ("rt1", "water surface", surface),
+            ],
+        )?;
+    }
     if let Some((uber, lut, present)) = &f.post {
         w.pass(out, "Color LUT", &[("rt0", "R16G16B16A16_FLOAT", lut)])?;
         w.pass(out, "Overlay Uber Pass", &[("rt0", "R16G16B16A16_FLOAT", uber)])?;

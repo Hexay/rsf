@@ -78,6 +78,12 @@ pub struct OceanUniform {
     pub foam: Vec4,
     pub foam_color: Vec4,
     pub base_foam_color: Vec4,
+    /// Lighting (Unity units, `water::light`): towards the sun (Unity axes), sun radiance,
+    /// flat ambient; x Unity -> Bevy scale, y probe mip offset.
+    pub sun_dir: Vec4,
+    pub sun: Vec4,
+    pub ambient: Vec4,
+    pub probe: Vec4,
 }
 
 fn v4(a: [f32; 4]) -> Vec4 {
@@ -172,6 +178,9 @@ pub struct OceanMaterial {
     #[texture(11)]
     #[sampler(12)]
     pub ramp: Handle<Image>,
+    #[texture(13, dimension = "cube")]
+    #[sampler(14)]
+    pub sky: Handle<Image>,
 }
 
 impl Material for OceanMaterial {

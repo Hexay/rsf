@@ -53,6 +53,7 @@ pub fn rdc(a: &Args) -> Result<u8, String> {
         "targets",
         "signals",
         "timeout",
+        "connect-timeout",
         "qrenderdoc",
     ])?;
     match a.pos(0, "rdc subcommand (export|trigger)")? {
@@ -78,6 +79,7 @@ pub fn rdc(a: &Args) -> Result<u8, String> {
                 ),
                 ("RDC_OUT", abs(&out)),
                 ("RDC_TIMEOUT_S", a.or("timeout", "900").to_string()),
+                ("RDC_CONNECT_S", a.or("connect-timeout", "60").to_string()),
             ];
             run_script(a, "trigger.py", &env, &out.join("trigger.log"))
         }

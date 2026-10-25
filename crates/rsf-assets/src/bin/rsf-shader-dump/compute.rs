@@ -11,19 +11,30 @@ use std::path::Path;
 /// Unity's ComputeShader class id.
 const CLASS_COMPUTE: i32 = 72;
 
+/// Dumps the ComputeShader named `name`; when none matches exactly, lists the names containing
+/// it (case-insensitive) with their section.
 pub fn find_and_dump(res: &Resolver<'_>, name: &str, out: &Path) -> Result<(), Box<dyn Error>> {
+    let needle = name.to_ascii_lowercase();
+    let mut similar = Vec::new();
     for id in res.ids() {
         let Ok(s) = res.section(id) else { continue };
         for o in s.sf.objects.iter().filter(|o| o.class_id == CLASS_COMPUTE) {
             let Ok(full) = object::read(&s.data, &s.sf, o) else {
                 continue;
             };
-            if full.get("m_Name").and_then(Value::as_str) == Some(name) {
+            let n = full.get("m_Name").and_then(Value::as_str).unwrap_or("");
+            if n == name {
                 return dump(name, &full, out);
+            }
+            if n.to_ascii_lowercase().contains(&needle) {
+                similar.push(format!("{n}\t{}:{}", s.name, o.path_id));
             }
         }
     }
-    Err(format!("no ComputeShader named {name:?}").into())
+    for line in &similar {
+        println!("{line}");
+    }
+    Err(format!("no ComputeShader named {name:?} ({} containing it listed)", similar.len()).into())
 }
 
 fn dump(name: &str, full: &Value<'_>, out: &Path) -> Result<(), Box<dyn Error>> {

@@ -1,26 +1,39 @@
 # Vanilla Rust Render Pipeline pass targets vs rsf-game's equivalents, for `fidelity passes`
-# (docs/client/FIDELITY.md § Per-pass diff). Pass order and formats: the RRP decompile
-# (CameraRenderer.DeferredRenderPath); confirm the marker names on the first real capture.
+# (docs/client/FIDELITY.md § Per-pass diff). Serves both a real-client RenderDoc export and
+# `shader-oracle reference` exports.
 #
-# vanilla: substrings of an exported pass's label or marker path (`rdc export` passes.json); the
-#          LAST pass matching any of them wins (the target as that pass leaves it).
+# vanilla: substrings of an exported pass's label or marker path, or prefixes of an identified
+#          shader "<name> p<n>" (`shader-oracle runtime`'s <run>/runtime.json; the client's release build emits no
+#          debug markers, so real captures are matched by what they draw); "*" = any pass. The
+#          LAST matching pass that has the target saved wins (the target as that pass leaves it).
+# vanilla_before: only passes before the first one matching any of these (unbounded if none).
+# vanilla_resource_of: the target must be the same resource the named pass entry found (the HDR
+#          colour target = G-buffer RT3 on RRP).
+# vanilla_srgb: the target is an SRGB view (a real capture saves TYPELESS 8-bit targets raw).
 # target:  rt0..rt7 | depth | present (the presented back buffer).
 # decode:  rgb | alpha | normal (Rust's RT2 encoding, fidelity::gbuffer) | depth | hdr | ldr.
 # ours:    rsf-game `--dump-passes` file stem in <shot-dir>/passes/<scene>/, or "frame" (the
-#          scene PNG). Absent = no equivalent yet; `gap` says what closes it. gbuffer0..3 and
-#          light_accum exist on the RRP path (`--lighting rrp`), in vanilla's encoding.
+#          scene PNG). Absent = no equivalent yet; `gap` says what closes it.
 # mask:    all (default) | sky | geometry | surface (geometry at the same eye depth on both
-#          sides), from both sides' depth (the `depth` entry).
+#          sides) | water, from both sides' depth (the `depth` entry).
+#
+# Real capture (client 26140533, RRP): G-buffer = one pass writing RT0..RT4 + depth (Terrain p0
+# draws in it; deferred decals follow into the same targets); DeferredIndirectLighting p0 ->
+# Indirect Diffuse/Specular; DeferredIndirectLighting p1 (combine) + DeferredLighting p3
+# (directional) into RT3; PostProcessSubsurface p1-p5 + an unidentified combine back into RT3;
+# Foreground Fog; TOD Scattering (sky); Nature/Water/Ocean p0 (water forward); transparents; Post
+# FX Stack (p11 LUT, bloom, p17 final, p16 back-buffer blit).
 
 [depth]
 # Vanilla camera clip planes (reversed-Z D3D): set from a capture's _ProjectionParams y/z
-# (`shader-oracle replay` names it in its inputs table). Ours: inputs.json `rsf.near`.
+# (vanilla-session.sh rewrites these in the run's copy). Ours: inputs.json `rsf.near`.
 vanilla_near = 0.2
 vanilla_far = 1500.0
 
 [[pass]]
 name = "gbuffer_diffuse"
-vanilla = ["GBuffer"]
+vanilla = ["GBuffer", "Rust/Standard Terrain p0"]
+vanilla_srgb = true
 target = "rt0"
 decode = "rgb"
 ours = "gbuffer0"
@@ -28,7 +41,7 @@ mask = "surface"
 
 [[pass]]
 name = "gbuffer_occlusion"
-vanilla = ["GBuffer"]
+vanilla = ["GBuffer", "Rust/Standard Terrain p0"]
 target = "rt0"
 decode = "alpha"
 ours = "gbuffer0"
@@ -36,7 +49,8 @@ mask = "surface"
 
 [[pass]]
 name = "gbuffer_f0"
-vanilla = ["GBuffer"]
+vanilla = ["GBuffer", "Rust/Standard Terrain p0"]
+vanilla_srgb = true
 target = "rt1"
 decode = "rgb"
 ours = "gbuffer1"
@@ -44,7 +58,7 @@ mask = "surface"
 
 [[pass]]
 name = "gbuffer_smoothness"
-vanilla = ["GBuffer"]
+vanilla = ["GBuffer", "Rust/Standard Terrain p0"]
 target = "rt1"
 decode = "alpha"
 ours = "gbuffer1"
@@ -52,7 +66,7 @@ mask = "surface"
 
 [[pass]]
 name = "gbuffer_normal"
-vanilla = ["GBuffer"]
+vanilla = ["GBuffer", "Rust/Standard Terrain p0"]
 target = "rt2"
 decode = "normal"
 ours = "gbuffer2"
@@ -60,7 +74,7 @@ mask = "surface"
 
 [[pass]]
 name = "gbuffer_indirect"
-vanilla = ["GBuffer"]
+vanilla = ["GBuffer", "Rust/Standard Terrain p0"]
 target = "rt3"
 decode = "hdr"
 ours = "gbuffer3"
@@ -68,14 +82,27 @@ mask = "surface"
 
 [[pass]]
 name = "depth"
-vanilla = ["GBuffer"]
+vanilla = ["GBuffer", "Rust/Standard Terrain p0"]
 target = "depth"
 decode = "depth"
 ours = "depth"
 
 [[pass]]
 name = "light_accumulation"
-vanilla = ["Deferred Lighting", "Deferred+ Lighting"]
+vanilla = ["Deferred Lighting", "Deferred+ Lighting", "Hidden/RustRenderPipeline/DeferredLighting p"]
+vanilla_resource_of = "gbuffer_indirect"
+target = "rt0"
+decode = "hdr"
+ours = "light_accum"
+mask = "surface"
+
+[[pass]]
+# Light accumulation after vanilla's screen-space subsurface passes (foliage/skin profiles),
+# which rsf-game does not have; the reference has none either (= light_accumulation there).
+name = "light_subsurface"
+vanilla = ["*"]
+vanilla_before = ["Rust/Foreground Fog", "Skybox", "Hidden/Time of Day/Scattering"]
+vanilla_resource_of = "gbuffer_indirect"
 target = "rt0"
 decode = "hdr"
 ours = "light_accum"
@@ -83,23 +110,38 @@ mask = "surface"
 
 [[pass]]
 name = "sky"
-vanilla = ["Skybox"]
+vanilla = ["Skybox", "Hidden/Time of Day/Scattering p0"]
+vanilla_resource_of = "gbuffer_indirect"
 target = "rt0"
 decode = "hdr"
 ours = "hdr_prepost"
 mask = "sky"
 
 [[pass]]
+# Water Forward: the client's water renderer composites the ocean over the opaque frame; ours is
+# in hdr_prepost too.
 name = "opaque_hdr"
-vanilla = ["Opaque Geometry"]
+vanilla = ["Opaque Geometry", "Water Forward", "Nature/Water/Ocean p0"]
+vanilla_resource_of = "gbuffer_indirect"
 target = "rt0"
 decode = "hdr"
 ours = "hdr_prepost"
 mask = "geometry"
 
 [[pass]]
+name = "water"
+vanilla = ["Water Forward", "Nature/Water/Ocean p0"]
+vanilla_resource_of = "gbuffer_indirect"
+target = "rt0"
+decode = "hdr"
+ours = "hdr_prepost"
+mask = "water"
+
+[[pass]]
 name = "pre_post_hdr"
-vanilla = ["Refractive Geometry", "Transparent Geometry", "Opaque Geometry"]
+vanilla = ["*"]
+vanilla_before = ["Post FX Stack"]
+vanilla_resource_of = "gbuffer_indirect"
 target = "rt0"
 decode = "hdr"
 ours = "hdr_prepost"

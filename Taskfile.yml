@@ -211,3 +211,17 @@ tasks:
   fidelity:selftest:
     desc: rsf-game vs itself plus perturbations; each must be caught by its metric (slow; background it)
     cmds: [pwsh -NoProfile -File tools/fidelity/selftest.ps1]
+
+  bench:monument:
+    desc: 'Facepunch Monument benchmark scene in rsf-game, report under out/bench/ (docs/client/BENCH.md); e.g. task bench:monument -- --bench-secs 2 --bench-only harbor (background it)'
+    cmds: ['cargo run -q --profile iter -p rsf-game -- --bench monument --gpu-timings {{.CLI_ARGS}}']
+
+  bench:tracy:
+    desc: 'Tracy capture of a Monument bench run + top zones (out/bench/tracy.{tracy,csv}); e.g. task bench:tracy -- --bench-only lighthouse --bench-secs 4 (background it)'
+    cmds:
+      - cargo build -q --profile iter -p rsf-game --features tracy
+      - 'bash tools/bench/tracy.sh target/iter/rsf-game.exe tracy {{.CLI_ARGS}}'
+
+  bench:compare:
+    desc: 'two bench reports side by side, B relative to A: task bench:compare -- a.json b.json'
+    cmds: ['cargo run -q -p bench -- compare {{.CLI_ARGS}}']

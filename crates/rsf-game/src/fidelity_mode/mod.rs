@@ -7,8 +7,8 @@ mod live;
 mod offline;
 pub mod passdump;
 pub mod perturb;
-mod pipelines;
-mod ready;
+pub mod pipelines;
+pub mod ready;
 mod shot;
 mod signals;
 pub mod sun;
@@ -189,7 +189,7 @@ impl Plugin for FidelityPlugin {
 /// Freezes `Time<Virtual>` (the default `Time`, and bevy's shader `globals.time`) at 0, so ocean
 /// waves, foam and grass wind show the same instant in every frame whatever the load time was.
 /// Frame pacing, settle and exposure adaptation stay on `Time<Real>`.
-fn pin_animation_clock(mut time: ResMut<Time<Virtual>>) {
+pub fn pin_animation_clock(mut time: ResMut<Time<Virtual>>) {
     time.pause();
 }
 

@@ -8,6 +8,7 @@ import bevy_pbr::render::{
     forward_io::VertexOutput,
     mesh_view_bindings::view,
 };
+import rsf_game::rust_clouds_composite::{CloudComposite, TodLight, clouds_over_sky};
 
 struct SkyUniform {
     beta_mie: vec4<f32>,
@@ -35,6 +36,11 @@ struct SkyUniform {
 }
 
 @group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> sky: SkyUniform;
+@group(constants::MATERIAL_BIND_GROUP) @binding(1) var<uniform> clouds: CloudComposite;
+@group(constants::MATERIAL_BIND_GROUP) @binding(2) var cloud_tex: texture_2d<f32>;
+@group(constants::MATERIAL_BIND_GROUP) @binding(3) var cloud_sampler: sampler;
+@group(constants::MATERIAL_BIND_GROUP) @binding(4) var far_field: texture_2d<f32>;
+@group(constants::MATERIAL_BIND_GROUP) @binding(5) var<storage, read> cloud_ambient: array<vec4<f32>>;
 
 const R_IN: f32 = 1.0;
 const R_IN2: f32 = 1.0;
@@ -84,12 +90,17 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let d = normalize(in.world_position.xyz - view.world_position);
     // Bevy is right-handed: Unity's +z is Bevy's -z.
     let u = vec3(d.x, d.y, -d.z);
-    var col = scattering(u);
     let c = dot(u, sky.sun_dir.xyz);
     let disc = smoothstep(sky.sun_size.x - 1e-6, sky.sun_size.x + 1e-6, c);
     let r = acos(min(c, 1.0)) / max(acos(sky.sun_size.y), 1e-4);
     let glow = pow(saturate(1.0 - r), 2.0) * min(sky.sun_mesh.w, 1.0);
-    col += sky.sun_mesh.rgb * (disc * sky.sun_mesh.w + glow) * saturate(25.0 * u.y);
+    let sun = sky.sun_mesh.rgb * (disc * sky.sun_mesh.w + glow) * saturate(25.0 * u.y);
+    // Volumetric clouds composite over sun and sky (plain sum while off); uv row 0 = bottom.
+    let screen = (in.position.xy - view.viewport.xy) / view.viewport.zw;
+    let tod = TodLight(sky.sun_dir.xyz, sky.sun_sky.rgb, sky.k_sun.w, sky.k_4pi, sky.fog.rgb,
+        sky.fog.w, sky.params.x, sky.params.y, sky.moon_halo.rgb);
+    let col = clouds_over_sky(sun, scattering(u), vec2(screen.x, 1.0 - screen.y), tod, clouds,
+        cloud_tex, far_field, cloud_sampler, cloud_ambient[0].rgb);
     // Custom materials don't get the camera exposure applied; PBR does it in its lighting.
     return vec4(col * sky.params.z * view.exposure, 1.0);
 }

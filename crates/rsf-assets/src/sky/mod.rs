@@ -3,6 +3,7 @@
 //! asset scene) with the WeatherPreset assets it lists. Reading only; the maths that uses them
 //! lives in rsf-game's sky and lighting modules.
 
+pub mod clouds;
 pub mod gradient;
 pub mod post;
 pub mod tod;

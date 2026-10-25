@@ -113,7 +113,8 @@ tail -n +$((${LOG_FROM:-0} + 1)) "$OUT/game.log" | grep -E "ERROR|panicked" | ta
 # The reference depends on the scene's draws and lighting inputs and on the oracle itself, not
 # on our shaders: re-render it only when one of those changed.
 DUMP=$OURS/passes/$SCENE
-key="$(sha1sum "$DUMP/drawlist.json" "$DUMP/inputs.json" "$DUMP/sky_cube.exr" 2>&1)"
+key="$(sha1sum "$DUMP/drawlist.json" "$DUMP/inputs.json" "$DUMP/sky_cube.exr" \
+  "$DUMP/ocean_waves.bin" "$DUMP/ocean_shore.bin" 2>&1)"
 key="$key $(stat -c %Y "$BIN/shader-oracle.exe") $SUN"
 RATIOS="ours / reference (shared surfaces)"
 if [ -f "$REF/passes.json" ] && [ "$(cat "$REF/inputs.key" 2>/dev/null)" = "$key" ]; then

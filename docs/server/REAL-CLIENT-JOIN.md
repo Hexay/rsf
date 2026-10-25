@@ -1,7 +1,9 @@
 # Real client joins rsf-server (M1 step 4, manual)
 
-The user's game client is build 25902425 (network protocol 2634, the same as staging 25675327;
-the only schema difference is LivestockAnimal field 30, which M1 never sends). rsf-server runs
+The user's game client was build 25902425 at M1 (network protocol 2634, the same as staging
+25675327; the only schema difference is LivestockAnimal field 30, which M1 never sends). Since
+2026-10-24 it is 26140533 (protocol 2635, changeset 168909 = staging 26139947): run the server on
+its defaults with the `out/m2-26139947` world. rsf-server runs
 `dev` auth: it trusts the SteamID and never checks the ticket. **Keep it on loopback.**
 
 ## 1. Start our server
@@ -26,9 +28,10 @@ below: `+server.leveltransfer false`, `+rsf.query false`, `+server.queryport 280
 
 ## 2. Connect the client
 
-1. Start Rust from Steam (it launches `RustClient.exe`). Easy Anti-Cheat is irrelevant here:
-   our Approved says encryption 0 and the server never speaks EAC; if the launcher insists on
-   EAC, connect anyway — an insecure server does not require it.
+1. Start Rust from Steam (it launches `RustClient.exe` through the `Rust.exe` EAC wrapper), or
+   start `RustClient.exe` directly: Facepunch's documented EAC-disabled mode, which joins only
+   non-EAC servers such as ours (the RenderDoc path, docs/client/FIDELITY.md § Vanilla client under
+   RenderDoc). Our Approved says encryption 0 and the server never speaks EAC.
 2. Main menu, press **F1**, type `client.connect 127.0.0.1:28015`, Enter.
 3. The client generates map 1000/12345 itself (no `levelUrl`); the first time this takes minutes.
 

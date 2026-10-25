@@ -59,6 +59,8 @@ pub struct Options {
     pub sun_shadows: bool,
     pub terrain_gbuffer: bool,
     pub gpu_timings: bool,
+    /// `--bench`: the benchmark scene run (`crate::bench_mode`).
+    pub bench: Option<crate::bench_mode::Bench>,
 }
 
 /// Rust's textures are BC-compressed and uploaded as-is.
@@ -192,6 +194,7 @@ pub fn run(opts: Options) -> AppExit {
     app.add_plugins((
         crate::sky::SkyPlugin(opts.sky),
         crate::lighting::LightingPlugin,
+        crate::biome_switch::BiomeSwitchPlugin,
     ));
     let has_world = opts.world.is_some();
     if let Some(world) = opts.world {
@@ -207,6 +210,9 @@ pub fn run(opts: Options) -> AppExit {
         if live {
             add_local_player(&mut app, opts.physics, opts.track_log, opts.autopilot, hud);
         }
+    }
+    if let Some(bench) = opts.bench {
+        app.add_plugins(crate::bench_mode::BenchPlugin::new(bench));
     }
     if let Some(plan) = opts.screenshot {
         app.insert_resource(plan)

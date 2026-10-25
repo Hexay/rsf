@@ -130,10 +130,13 @@ class Textures:
                 "mips": t.mips, "slices": t.arraysize, "samples": t.msSamp, "cubemap": t.cubemap,
                 "swap": bool(t.creationFlags & rd.TextureCategory.SwapBuffer)}
 
-    def save_exr(self, r, path):
-        """Mip 0, slice 0 as EXR (float; RenderDoc converts every format, depth included)."""
+    def save_exr(self, r, path, cast=None):
+        """Mip 0, slice 0 as EXR (float; RenderDoc converts every format, depth included). A
+        TYPELESS texture is saved as UNORM unless `cast` (a CompType: the bound view's) is given."""
         save = rd.TextureSave()
         save.resourceId = r
+        if cast is not None:
+            save.typeCast = cast
         save.destType = rd.FileType.EXR
         save.mip = 0
         save.slice.sliceIndex = 0

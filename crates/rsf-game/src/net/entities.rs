@@ -43,6 +43,8 @@ pub struct EntityFeed {
     pub forced_view: Option<Vector3>,
     /// EnvSync's latest `environment.dateTime` (`DateTime.ToBinary`).
     pub env_date: Option<i64>,
+    /// EnvSync messages received: each one re-sets the clock, even with an unchanged date.
+    pub env_syncs: u64,
     /// Latest value of every server `ConsoleReplicatedVars` entry (`weather.*` drives the sky).
     pub convars: HashMap<String, String>,
     /// Our inventory and loot session.
@@ -65,6 +67,7 @@ impl EntityFeed {
             own_updates: 0,
             forced_view: None,
             env_date: None,
+            env_syncs: 0,
             convars: HashMap::new(),
             state: PlayerState::default(),
         }
@@ -177,6 +180,7 @@ fn note_server_state(feed: &mut EntityFeed, p: &Packet) {
         Packet::Entities(e) => {
             if let Some(env) = e.entity.environment.as_deref() {
                 feed.env_date = Some(env.date_time);
+                feed.env_syncs += 1;
             }
         }
         Packet::ConsoleReplicatedVars(v) => feed.convars.extend(v.0.iter().cloned()),

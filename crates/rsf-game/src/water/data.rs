@@ -69,6 +69,8 @@ pub struct OceanImages {
 pub struct OceanAssets {
     pub settings: OceanSettings,
     pub material: Material<'static>,
+    /// Where the material lives in the install (pass dumps name it for the reference).
+    pub material_key: fidelity::drawlist::AssetKey,
     pub images: OceanImages,
     pub sim: Option<OceanSim>,
     pub summary: String,
@@ -184,6 +186,10 @@ pub fn load_ocean(db: AssetDb) -> Result<OceanAssets, String> {
     Ok(OceanAssets {
         settings,
         material,
+        material_key: fidelity::drawlist::AssetKey {
+            cab: db.res.name(from).to_string(),
+            path_id: mat_at.object.path_id,
+        },
         images,
         sim,
         summary,

@@ -5,6 +5,12 @@ edition.workspace = true
 version.workspace = true
 publish.workspace = true
 
+[features]
+# Tracy zones for every Bevy system and render pass (docs/client/BENCH.md).
+tracy = ["bevy/trace_tracy"]
+# Volumetric clouds (sky::clouds) while they are brought up; becomes default once landed.
+clouds = []
+
 [dependencies]
 # Matches rsf-server's bevy_ecs 0.20.0; a 3D viewer plus HUD/UI (picking for drag and drop) and
 # gizmos (no audio/gltf/scene).
@@ -15,6 +21,7 @@ bevy = { version = "0.20.0", default-features = false, features = [
     "bevy_ui", "bevy_ui_render", "bevy_text", "default_font", "bevy_gizmos", "bevy_gizmos_render",
     "bevy_picking", "ui_picking",
 ] }
+bench = { path = "../../tools/bench" }
 bytemuck = { version = "1.25.2", features = ["derive"] }
 crossbeam-channel = "0.5.17"
 fidelity = { path = "../../tools/fidelity", default-features = false }

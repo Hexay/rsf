@@ -36,12 +36,21 @@ Never copy them into tracked files.
 5. Sky dome (`rust_sky.wesl`, `sky::scatter`): the scattering pass's per-pixel maths (TOD's
    two-sample O'Neil model with the GPU differences: renormalised clamped ray, night
    brightness/contrast, halo power 1/HaloSize, ground blend, no HDR->LDR). TOD colours go in
-   linearised (Shader.SetGlobalColor does that in a linear project). Sun disc per the Sun
+   as stored (gamma): the client's SetGlobalColor is SetGlobalVector, and the 2026-10-25 capture
+   uploads `TOD_SunSkyColor` (0.75, 0.839, 1), `TOD_GroundColor` = AmbientColor unconverted.
+   `TOD_Fogginess` is at least 0.25 (`sky::weather` MIN_FOGGINESS: captured with
+   `weather.fog 0`; the client code is untraced). Sun disc per the Sun
    material (MeshScale 0.5 of the 8 tan(MeshSize/2) quad, brightness MeshBrightness x weather x
    (1 - fogginess)).
-6. Lighting (`lighting`): sun = gamma_to_linear(colour x intensity) (lightsUseLinearIntensity off),
-   x pi for Bevy's Lambert; indirect diffuse = TOD's flat AmbientColor x ambient intensity (TOD
-   Ambient mode Color, as `GlobalAmbientLight`) **plus** the sky probe's most blurred mip (2x2 per
+6. Lighting (`lighting`): the Light gets TOD's colour and runtimeLightIntensity x visibility;
+   Unity's finalColor (lightsUseLinearIntensity off) = GammaToLinearSpace(colour x intensity),
+   and RRP's Directional Lighting PS undoes the gamma intensity (`_LightColor.w` = intensity:
+   rgb / GammaToLinearSpace(w) x w), so the light is linear colour x intensity with Lambert / pi
+   (`lighting::sun_linear`; captured `_LightColor0` = (51.5, 47.7, 44.5, 6) at clear noon =
+   intensity 8 x (1 - fogginess 0.25), reproduced exactly); indirect diffuse = TOD's flat
+   AmbientColor.linear x ambient intensity (TOD Ambient mode Color -> RenderSettings Flat ->
+   RRP's `IndirectLighting.UpdateAmbientProbe`, which the client's RustCamera calls for the main
+   camera every frame) **plus** the sky probe's most blurred mip (2x2 per
    face, as the environment map's diffuse map): Rust's deferred pixel shaders (Rust/Standard and
    Core/Foliage DXBC, the `ambient_SHA*` block) add `texCUBElod(probe, R or lerp(N, R), 5..6)` to the
    SH before multiplying by albedo (RRP's main camera runs the same term in its
@@ -55,13 +64,21 @@ Never copy them into tracked files.
 
 ## Approximated or missing
 
-- `runtimeLightIntensity` / `runtimeAmbientMultiplier` are set by IL2CPP client code; the sun and
-  ambient scales (`lighting::SUN_SCALE` 0.13, `AMBIENT_SCALE` 4) are calibrated against the
-  tier-1 frames (2026-10-19, `out/fidelity/sky-a*`): with them the sky patches of beach_sea and
-  spawn_square land within about 15/255 of vanilla. Sky patches do not constrain the ambient;
-  after the probe term (2026-10-23) ambient 6 instead of 4 moved spawn_square only 0.03 EV, so 4
-  stays.
+- Runtime multipliers (client IL2CPP 26140533, `RustCamera` per-frame environment update called
+  from `MainCamera.Update` before TOD's LateUpdate): runtimeLightIntensity = LightIntensity (8) x
+  WeatherPreset DirectionalLightMultiplier x ocean factor; runtimeAmbientMultiplier =
+  AmbientMultiplier (1) x AmbientLightMultiplier x environment x ocean; runtimeReflection-
+  Multiplier likewise (reflection probe intensity, `global_SkyReflection_HDR.x` =
+  GammaToLinearSpace(it)). Each moves toward its target at TransitionSpeed. Environment factors
+  (EnvironmentVolumePropertiesCollection "Environment Properties") have no Outdoor entry
+  (default 1); ocean factors lerp toward OceanOverrides by TransitionCurveLighting (1 on land).
+  So on a clear day outdoors: intensity 8, ambient 1, reflection 1. No client code overrides
+  AutoExposure or adds an exposure or brightness factor (searched, medium confidence).
+- No light calibration remains: the former `SUN_SCALE` (0.66) stood in for the fogginess
+  factor (sun visibility = 1 - fogginess) that the 0.25 floor now supplies.
 - Grading order and the LUT path are inferred (pass shaders live in `RustClient_Data`, not read).
-- Biome weights of the post volumes (temperate only) and of climate fog: runtime code.
+- Post volume biome weights: `lighting::biome_post` (1 - (1 - w)^2 of the point-sampled biome at
+  the camera, biome order), fitted to the 2026-10-25 capture to 5 digits, client code untraced.
+  Climate fog biome weights: not rendered.
 - Not rendered: volumetric clouds (VolumeClouds, Clear_VClouds), the froxel biome/atmosphere fog,
   stars, moon mesh.

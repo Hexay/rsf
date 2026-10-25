@@ -53,7 +53,8 @@ pub fn height_image(h: &Heights) -> Image {
     image(h.res as u32, 1, TextureFormat::R16Float, data, ImageAddressMode::ClampToEdge)
 }
 
-/// A flat (all zero) two-layer wave array, until the first frame is written.
+/// A flat (all zero) two-layer wave array, until the first frame is written. Its bytes stay in
+/// the main world: `animate_waves` rewrites them in place and pass dumps read them.
 pub fn wave_array() -> Image {
     let mut img = image(
         SIZE as u32,
@@ -64,6 +65,17 @@ pub fn wave_array() -> Image {
     );
     img.texture_view_descriptor = Some(TextureViewDescriptor {
         dimension: Some(TextureViewDimension::D2Array),
+        ..Default::default()
+    });
+    img.asset_usage = RenderAssetUsages::all();
+    img
+}
+
+/// Black 1x1 cube: the sky probe until the first reflection is built.
+pub fn black_cube() -> Image {
+    let mut img = image(1, 6, TextureFormat::Rgba16Float, vec![0; 6 * 8], ImageAddressMode::ClampToEdge);
+    img.texture_view_descriptor = Some(TextureViewDescriptor {
+        dimension: Some(TextureViewDimension::Cube),
         ..Default::default()
     });
     img

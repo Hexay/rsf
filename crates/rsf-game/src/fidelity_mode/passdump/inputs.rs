@@ -1,5 +1,5 @@
 //! `inputs.json`: what we fed the frame's lighting, sky and post, keyed by the vanilla global it
-//! stands for (Unity world axes, linear colours, 4 floats each), so the oracle's inputs diff can
+//! stands for (Unity world axes, colours as uploaded, 4 floats each), so the oracle's inputs diff can
 //! line them up with a capture's constant buffers. `rsf.*` keys have no single vanilla global.
 
 use crate::convert;
@@ -7,7 +7,7 @@ use crate::fidelity_mode::Fidelity;
 use crate::fidelity_mode::sun::SunClock;
 use crate::lighting::exposure::AutoExposure;
 use crate::lighting::post::RustPost;
-use crate::lighting::{AMBIENT_SCALE, SUN_SCALE, ambient_linear, sun_linear};
+use crate::lighting::{ambient_linear, gamma_to_linear, sun_linear};
 use crate::sky::SkyNow;
 use crate::sky::state::to_linear;
 use bevy::ecs::system::SystemParam;
@@ -22,6 +22,8 @@ pub struct FrameInputs<'w, 's> {
     fidelity: Res<'w, Fidelity>,
     camera: Query<'w, 's, (&'static GlobalTransform, &'static Projection), With<Camera3d>>,
     post: Query<'w, 's, &'static RustPost, With<Camera3d>>,
+    #[cfg(feature = "clouds")]
+    clouds: Option<Res<'w, crate::sky::clouds::CloudGlobals>>,
 }
 
 fn v3(v: [f32; 3], w: f32) -> [f32; 4] {
@@ -39,8 +41,6 @@ impl FrameInputs<'_, '_> {
         m.insert("rsf.time_hours", s(clock.hours));
         m.insert("rsf.day_of_year", s(clock.day_of_year as f32));
         m.insert("rsf.fov_v", s(self.fidelity.rendered_fov()));
-        m.insert("rsf.sun_scale", s(SUN_SCALE));
-        m.insert("rsf.ambient_scale", s(AMBIENT_SCALE));
         if let Ok((t, proj)) = self.camera.single() {
             m.insert(
                 "_WorldSpaceCameraPos",
@@ -70,6 +70,9 @@ impl FrameInputs<'_, '_> {
         let f = &now.frame;
         m.insert("_WorldSpaceLightPos0", v3(f.light_dir, 0.0));
         m.insert("_LightColor0", v3(sun_linear(f), 1.0));
+        // The light as a capture shows `_LightColor0`: Unity's finalColor, w = intensity.
+        let final_color = f.light_color.map(|c| gamma_to_linear(c * f.light_intensity));
+        m.insert("rsf.light_final", v3(final_color, f.light_intensity));
         let a = ambient_linear(f);
         // A flat ambient is SH band 0 only: Unity's SHAr/g/b.w hold it.
         m.insert("ambient_SHAr", [0.0, 0.0, 0.0, a[0]]);
@@ -79,10 +82,10 @@ impl FrameInputs<'_, '_> {
         m.insert("TOD_MoonDirection", v3(f.moon_dir, 0.0));
         m.insert("TOD_LightDirection", v3(f.light_dir, 0.0));
         m.insert("TOD_AmbientColor", v3(to_linear(f.ambient_color), 1.0));
-        m.insert("TOD_FogColor", v3(to_linear(f.fog_color), 1.0));
-        m.insert("TOD_SunMeshColor", v3(to_linear(f.sun_mesh_color), 1.0));
+        m.insert("TOD_FogColor", v3(f.fog_color, 1.0));
+        m.insert("TOD_SunMeshColor", v3(f.sun_mesh_color, 1.0));
         m.insert("TOD_SunMeshBrightness", s(f.sun_mesh_brightness));
-        m.insert("TOD_CloudColor", v3(to_linear(f.cloud_color), 1.0));
+        m.insert("TOD_CloudColor", v3(f.cloud_color, 1.0));
         let sc = &f.scatter;
         m.insert("TOD_SunSkyColor", v3(sc.sun_sky, 1.0));
         m.insert("TOD_MoonSkyColor", v3(sc.moon_sky, 1.0));
@@ -127,14 +130,21 @@ fn grading(m: &mut BTreeMap<&'static str, [f32; 4]>, p: &RustPost) {
     }
 }
 
-/// Face size of `sky_cube.exr`: Unity's 128 px reflection probe.
-const SKY_CUBE_FACE: u32 = 128;
+/// Face size of `sky_cube.exr`: the client's reflection probe.
+const SKY_CUBE_FACE: u32 = crate::sky::envmap::VANILLA_PROBE_FACE as u32;
 
 /// `inputs.json`, plus `sky_cube.exr`: our sky reflection cubemap in Unity axes, D3D face order,
 /// faces stacked top to bottom (the reference renderer's `global_SkyReflection`).
 pub fn write_inputs(dir: &Path, inputs: &FrameInputs, clock: &SunClock) {
     let path = dir.join("inputs.json");
-    let json = serde_json::to_string_pretty(&inputs.values(clock)).unwrap_or_default();
+    #[allow(unused_mut, reason = "the clouds feature adds its globals")]
+    let mut all: BTreeMap<String, [f32; 4]> =
+        inputs.values(clock).into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+    #[cfg(feature = "clouds")]
+    if let Some(c) = &inputs.clouds {
+        all.extend(c.0.iter().map(|(k, v)| (k.clone(), *v)));
+    }
+    let json = serde_json::to_string_pretty(&all).unwrap_or_default();
     let res = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&path, json));
     if let Err(e) = res {
         warn!("fidelity: {}: {e}", path.display());

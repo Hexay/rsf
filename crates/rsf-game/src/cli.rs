@@ -21,7 +21,10 @@ pub const USAGE: &str = "usage: rsf-game [--prefab <path>] [--list <substr>] [--
                          [--eye <x,z|x,y,z>] [--look <x,z|x,y,z>] \
                          [--fidelity <scenes.toml> [--perturb <spec>] [--presets <toml>] \
                          [--dump-passes] [--signals] [--scenes <a,b>] [--watch]] \
-                         [--lighting rrp|pbr] [--no-sun-shadows] [--terrain-forward] [--gpu-timings]";
+                         [--lighting rrp|pbr] [--no-sun-shadows] [--terrain-forward] [--gpu-timings] \
+                         [--no-clouds] \
+                         [--bench monument [--bench-secs <s>] [--bench-only <substr>] \
+                         [--bench-points <a,b>] [--bench-out <report.json>]]";
 
 pub struct Args {
     pub prefab: String,
@@ -80,6 +83,9 @@ pub struct Args {
     pub terrain_gbuffer: bool,
     /// GPU time per render span on each offline scene line (`--gpu-timings`).
     pub gpu_timings: bool,
+    pub bench: crate::bench_mode::BenchArgs,
+    /// Off: no volumetric clouds (`--no-clouds`, A/B).
+    pub clouds: bool,
 }
 
 /// `x,z` (y = NaN: on the ground) or `x,y,z`, Unity world coordinates.
@@ -138,6 +144,8 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         sun_shadows: true,
         terrain_gbuffer: true,
         gpu_timings: false,
+        bench: Default::default(),
+        clouds: true,
     };
     let mut it = args.into_iter();
     while let Some(flag) = it.next() {
@@ -200,6 +208,12 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             "--no-sun-shadows" => out.sun_shadows = false,
             "--terrain-forward" => out.terrain_gbuffer = false,
             "--gpu-timings" => out.gpu_timings = true,
+            "--no-clouds" => out.clouds = false,
+            "--bench" => out.bench.scene = Some(value()?),
+            "--bench-secs" => out.bench.secs = Some(number(&flag, &value()?)?),
+            "--bench-only" => out.bench.only = Some(value()?.to_ascii_lowercase()),
+            "--bench-points" => out.bench.points = Some(value()?),
+            "--bench-out" => out.bench.out = Some(PathBuf::from(value()?)),
             "-h" | "--help" => return Err(USAGE.to_string()),
             other => return Err(format!("unknown argument {other}\n{USAGE}")),
         }

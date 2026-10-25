@@ -1,7 +1,8 @@
 //! Constant-buffer contents for the reference side. Each field of a variant's layout is filled
 //! from, in order: the material (shader property: material value, else the shader default;
-//! Color properties converted to linear as Unity does in a linear project, except those named by
-//! `--raw-color`), a texture's `_ST`/`_TexelSize`/`_HDR`, the fixed globals below, else zero.
+//! Color properties converted to linear as Unity does in a linear project, except `[HDR]` ones
+//! (`uploads_raw`) and those named by `--raw-color`), a texture's `_ST`/`_TexelSize`/`_HDR`, the
+//! fixed globals below, else zero.
 //! Every source is recorded so a run lists exactly which globals the variant reads and what they
 //! were set to.
 
@@ -23,6 +24,16 @@ pub fn is_raw_color(name: &str) -> bool {
     RAW_COLORS
         .get()
         .is_some_and(|l| l.iter().any(|n| n == name))
+}
+
+/// Unity's ShaderPropertyFlags.HDR.
+const PROP_FLAG_HDR: u32 = 0x10;
+
+/// A Color property the client uploads as serialized. Captures (client 26140533) show `[HDR]`
+/// colours unconverted (Core/Foliage `_BaseColor`, `_Translucency`) and the rest linearised
+/// (`_TintBase1`, Rust/Standard `_Color`, `_SpecColor`): docs/client/FIDELITY.md § Colour uploads.
+pub fn uploads_raw(p: &rsf_assets::shader::Property, name: &str) -> bool {
+    p.flags & PROP_FLAG_HDR != 0 || is_raw_color(name)
 }
 
 /// Reference-side property values forced by `--set NAME=v,...` (e.g. a factor that turns a
@@ -108,7 +119,7 @@ fn property(m: &Material<'_>, sh: &Shader, name: &str) -> Option<(Source, Vec<[f
     let p = sh.prop(name);
     if let Some([r, g, b, a]) = m.color(name) {
         let color = p.is_some_and(|p| p.kind == PropKind::Color);
-        return Some(if color && is_raw_color(name) {
+        return Some(if color && p.is_some_and(|p| uploads_raw(p, name)) {
             (Source::MaterialRaw, v(r, g, b, a))
         } else if color {
             let lin = v(srgb_to_linear(r), srgb_to_linear(g), srgb_to_linear(b), a);
@@ -123,6 +134,7 @@ fn property(m: &Material<'_>, sh: &Shader, name: &str) -> Option<(Source, Vec<[f
     let p = p?;
     let [x, y, z, w] = p.default;
     Some(match p.kind {
+        PropKind::Color if uploads_raw(p, name) => (Source::Default, v(x, y, z, w)),
         PropKind::Color => (
             Source::Default,
             v(srgb_to_linear(x), srgb_to_linear(y), srgb_to_linear(z), w),

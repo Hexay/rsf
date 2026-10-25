@@ -128,6 +128,9 @@ fn shader(full: &Value<'_>, sample: usize, t: &mut Tally) -> Res<()> {
                             continue;
                         }
                     };
+                    if std::env::var_os("ORACLE_PRINT_LAYOUT").is_some() {
+                        print_layout(si, pi, stage, i, &layout);
+                    }
                     if sample == 0 || i % step != 0 || i / step >= sample {
                         continue;
                     }
@@ -140,6 +143,23 @@ fn shader(full: &Value<'_>, sample: usize, t: &mut Tally) -> Res<()> {
         }
     }
     Ok(())
+}
+
+/// `ORACLE_PRINT_LAYOUT=1`: one variant's named registers and slots (variant-specific names
+/// are only in the parameter blob).
+fn print_layout(si: usize, pi: usize, stage: Stage, i: usize, l: &Layout) {
+    println!("sub {si} pass {pi} {stage:?} variant {i}");
+    for c in &l.cbuffers {
+        for f in &c.fields {
+            println!("  cb{}[{}].{} {}", c.slot, f.offset / 16, f.offset % 16 / 4, f.name);
+        }
+    }
+    for t in &l.textures {
+        println!("  t{} {} (s{}, dim {})", t.slot, t.name, t.sampler, t.dim);
+    }
+    for (n, s) in &l.buffers {
+        println!("  t{s} {n} (buffer)");
+    }
 }
 
 /// `layouts [--shader <name>] [--sample N]`: every shader by default; N disassembly checks per

@@ -11,6 +11,8 @@ pub struct Draw {
     pub eid: u64,
     pub api: String,
     pub name: String,
+    #[serde(default)]
+    pub path: Vec<String>,
     pub indexed: bool,
     pub num_indices: u32,
     pub num_instances: u32,
@@ -58,6 +60,9 @@ pub struct Texture {
     pub first_slice: u32,
     pub num_slices: u32,
     pub files: Vec<SubFile>,
+    /// Texel values of tiny textures (consts dumps); NaN/inf arrive as strings.
+    #[serde(default)]
+    pub texels: Vec<Vec<serde_json::Value>>,
 }
 
 #[derive(Debug, Deserialize)]

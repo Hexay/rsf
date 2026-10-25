@@ -7,6 +7,7 @@
 mod analysis;
 mod bind;
 mod camera;
+mod clouds;
 mod export;
 mod gbuffer;
 mod globals;
@@ -14,6 +15,7 @@ mod inputs;
 mod lighting;
 mod material;
 mod mesh;
+mod ocean;
 mod output;
 mod post;
 mod program;
@@ -172,15 +174,33 @@ pub fn cli(a: &Args<'_>) -> Res<bool> {
     extra.extend(textures.globals.iter().map(|(k, v)| (k.clone(), v.view.clone())));
     let asm = a.out.join("asm");
     lighting::run(&dx, &t, &indirect, &lit_shader, &globals, &extra, keywords, &asm)?;
-    sky::run(&dx, &t, &scattering, &globals, &mats, cam.fov_v, RT_SKY)?;
+    let clouds = clouds::run(&dx, &res, &globals, &mats).unwrap_or_else(|e| {
+        eprintln!("reference: no clouds ({e})");
+        None
+    });
+    if let Some(c) = &clouds {
+        println!("reference: clouds, ambient {:?}", c.ambient);
+    }
+    sky::run(&dx, &t, &scattering, &globals, &mats, cam.fov_v, RT_SKY, clouds.as_ref())?;
     let rt: Vec<_> = (0..FORMATS.len()).map(|i| t.read(&dx, i)).collect::<Res<_>>()?;
     let depth = t.read_depth(&dx)?;
     let frame = sky::compose(&rt[3], &rt[RT_SKY], &depth);
+    let mut oc = material::Ctx {
+        dx: &dx,
+        res: &res,
+        globals: &globals,
+        textures: &mut textures,
+        shaders: &mut shaders,
+    };
+    let water = ocean::run(&mut oc, &t, &list, a.passes, &frame, &mats, &asm).unwrap_or_else(|e| {
+        eprintln!("reference: no ocean ({e})");
+        None
+    });
     output::print_stats(&stats, started.elapsed().as_secs_f64(), textures.failures.len());
     let exposure = values.get("rsf.exposure").map_or(1.0, |v| v[0]);
     let post_in = match a.post_from_ours {
         true => inputs::ours_hdr(a.passes)?,
-        false => frame.clone(),
+        false => water.as_ref().map_or(&frame, |w| &w.frame).clone(),
     };
     let post = post_shader.map_err(|e| e.to_string()).and_then(|sh| {
         post::run(&dx, &sh, &globals, &post_in, exposure).map_err(|e| e.to_string())
@@ -200,6 +220,8 @@ pub fn cli(a: &Args<'_>) -> Res<bool> {
         depth,
         frame,
         post,
+        water: water.map(|w| (w.frame, w.surface)),
+        clouds: clouds.map(|c| [c.cloud, c.far_field, c.weather, c.shadow]),
     };
     output::write_passes(a.out, &frames)?;
     let info = output::RunInfo {
