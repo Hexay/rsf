@@ -212,6 +212,18 @@ tasks:
     desc: rsf-game vs itself plus perturbations; each must be caught by its metric (slow; background it)
     cmds: [pwsh -NoProfile -File tools/fidelity/selftest.ps1]
 
+  il2cpp:setup:
+    desc: 'Ghidra project of the client GameAssembly.dll, e.g. task il2cpp:setup -- 26140533 (~10 min; background it; tools/il2cpp/README.md)'
+    cmds: ['out/tools/ghidra/venv/Scripts/python.exe -u tools/il2cpp/setup.py {{.CLI_ARGS}}']
+
+  il2cpp:serve:
+    desc: hold the client Ghidra project open for il2cpp queries (background it)
+    cmds: ['out/tools/ghidra/venv/Scripts/python.exe -u tools/il2cpp/decomp.py serve {{.CLI_ARGS}}']
+
+  il2cpp:
+    desc: 'client IL2CPP query, e.g. task il2cpp -- decomp "Climate::Update" (find|decomp|refs|sym|sig)'
+    cmds: ['out/tools/ghidra/venv/Scripts/python.exe tools/il2cpp/decomp.py {{.CLI_ARGS}}']
+
   bench:monument:
     desc: 'Facepunch Monument benchmark scene in rsf-game, report under out/bench/ (docs/client/BENCH.md); e.g. task bench:monument -- --bench-secs 2 --bench-only harbor (background it)'
     cmds: ['cargo run -q --profile iter -p rsf-game -- --bench monument --gpu-timings {{.CLI_ARGS}}']

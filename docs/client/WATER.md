@@ -51,5 +51,9 @@ whether or not time moved. Moving the synthesis to a compute pass is the next st
 Rivers and lakes, underwater rendering (back faces are a flat dim colour), the water body
 (only visible with colour alpha < 1), octave 1/2 FFT spectra, caustics, planar/SSR reflections
 (water.reflections > 0), cloud shadows and fog on the water, tropical shore colours, interaction
-ripples. Assumed (IL2CPP, unreadable): `_Water_PrimaryLighting` = the sun, the reflection probe =
-the sky reflection.
+ripples. Client globals, traced (research/il2cpp/water.md): `_Water_PrimaryLighting` = the TOD
+light (sun or moon) colour.linear × intensity; `_Water_AmbientLighting` = TOD's linear ambient
+colour; the reflection probe = WaterSystem's own 256 px HDR probe of the sky dome (black clear,
+re-rendered every 1 s), `_Water_ReflProbe_HDR` (1, 1); `_TessellationLODRanges` is never set
+(shader default 50/100/200/300), `_TessellationLODMultipliers` = WaterSystem's per-quality table
+((10|16|32), 5, 3, 2 for water.quality 0|1|2).

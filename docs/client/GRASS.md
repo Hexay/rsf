@@ -102,11 +102,12 @@ up = `normalize(nx, 1, nz)`, X = `normalize(cross(up, (-cos θ, 0, sin θ)))`, Z
 
 ## Not reproduced (assumptions)
 
-- `_quality` (fade distance), the LOD mesh distances and what the client's `grass.quality`
-  convar does (the user's `client.cfg`: `grass.quality 0`, `grass.distance 100`) are set by
-  obfuscated IL2CPP code (convar classes renamed, string literals encrypted; the CPU fill of the
-  80-byte `_placements` entry was not found). 50 m and LOD steps at 30 % / 60 % of it are guesses;
-  100 m changed no scene measurably.
+- Traced since (research/il2cpp/grass.md): `_quality` = `grass.distance × (0.5 + 0.5 ×
+  saturate(grass.quality / 100))` (the user's `client.cfg` → exactly 50 m, so `--grass-distance`
+  is `_quality`, not `grass.distance`); vanilla has NO grass LOD: every placement draws mesh0 at
+  all distances, so the 30 % / 60 % LOD steps (`grass/stream.rs`) are wrong; the 80-byte
+  `_placements` entry is a field-for-field copy of FoliagePlacement; seeds confirmed. Not ported:
+  the deep-sea biome bit and the shader's `_maxDist` (absent from our kernel dump).
 - Vanilla's vertex shader also bends and squashes grass by the player displacement texture
   (`grass.displacement`; FoliageDisplacement quads, the player's sits in the nested player model)
   and, past 35 m, by `saturate((d - 35) / 40)` (flat at 75 m: 85.5° bend, height x 0.6): not

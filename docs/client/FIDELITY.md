@@ -602,11 +602,14 @@ blend): that was the "+0.65 EV G-buffer F0" (hill_slope; +0.95 EV on Terrain Ble
 0.045 tinted vs reference 0 or 0.033). Vanilla frames decide between the readings (ΔE
 beach_sea / spawn_square / beach_evening): as before (terrain metallic + tinted F0) 9.01 / 11.10
 / 10.88; F0 0 and metallic 0 9.02 / 11.24 / 10.88; metallic 0 with the terrain's grey F0 9.01 /
-10.92 / 10.88 (spawn_square's rocks ΔE 11.90 → 11.13, ΔL* −8.7 → −7.7). The client's strings
-name per-layer Factor, Falloff, SmoothnessMult and SpecularReflectivity, without Metallic. So
-rsf-game's meld drops the terrain metallic (`rust_surface.wesl terrain_meld`) and the reference
-sets those four from `Terrain.v3` as globals (`refscene/terrain/mod.rs layer_globals`): assumed,
-not traced in the client code. hill_slope passes before → after: G-buffer diffuse SSIM 0.763 →
+10.92 / 10.88 (spawn_square's rocks ΔE 11.90 → 11.13, ΔL* −8.7 → −7.7). Traced since
+(research/il2cpp/terrain-meld.md): the client's TerrainTexturing republishes the terrain
+material's `_Layer<i>_{Metallic,Factor,Falloff,Smoothness,SpecularReflectivity}` and
+`_LayerFallback_{Albedo (raw),Metallic,Smoothness}` as same-named globals, raw, so Metallic IS
+set; the reference (`refscene/terrain/mod.rs layer_globals`) now does exactly that. rsf-game's
+meld still drops the terrain metallic (`rust_surface.wesl terrain_meld`): re-run the three-way
+ΔE comparison above with the traced reference before changing it. Numbers below predate the
+trace. hill_slope passes before → after: G-buffer diffuse SSIM 0.763 →
 0.953 (−0.19 → +0.01 EV), F0 0.641 → 0.954 (+0.65 → +0.10 EV), smoothness 0.799 → 0.923, light
 accumulation 0.736 → 0.954, post_output 0.796 → 0.927; Terrain Blend surfaces ours / reference
 1.00 on diffuse, F0, smoothness and occlusion (hill_slope, spawn_square). spawn_square
@@ -623,10 +626,13 @@ mode) and `ocean_shore.bin` (shore map + terrain height). After the sky, the ref
 lit opaque + sky frame, which is also its RGBM pre-fog background. Export pass "Water Forward"
 (rt0 frame, rt1 surface); `opaque_hdr`/`pre_post_hdr` read it, post runs on it, and the new
 `water` row compares it on our water pixels (`mask = "water"`, attrib's ocean-plane class).
-Inputs, assumed where IL2CPP sets them (`refscene/ocean/globals.rs`): `_Water_ReflProbe` = the
-sky reflection, `_Water_PrimaryLighting` = the sun, `_Water_AmbientLighting` = SH band 0, one
-tessellation level (rsf-game's grid vertices; the runtime LOD ranges are unknown), no fog, cloud
-shadow, interaction, tropical shore or river water height. The math port: docs/client/WATER.md.
+Inputs (`refscene/ocean/globals.rs`; client code traced in research/il2cpp/water.md):
+`_Water_PrimaryLighting` = the TOD light's colour.linear × intensity; `_Water_AmbientLighting` =
+TOD's linear ambient colour in the client, SH band 0 in the reference (back faces / underwater
+only); `_Water_ReflProbe` = the water system's own 256 px probe of the sky dome (reference: the
+sky reflection); tessellation ranges (50, 100, 200, 300) × multipliers (16, 5, 3, 2) at
+water.quality 1 (the A/B below used one level); no fog, cloud shadow, interaction, tropical
+shore or river water height. The math port: docs/client/WATER.md.
 
 A/B in one binary and lighting state (`out/fidelity/water/ab1`: HEAD's ocean shaders hot-swapped
 into `--watch`), offline fov 90 vs run1:

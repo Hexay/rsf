@@ -99,24 +99,28 @@ pub fn setup<'a>(
     }))
 }
 
-/// The terrain material's per-layer blend and specular values as globals, so Terrain Blend's
-/// terrain meld reads them (its materials carry none). Assumed, not traced: the client's terrain
-/// code names Factor/Falloff/SmoothnessMult/SpecularReflectivity per layer (no Metallic), and
-/// vanilla frames reject a meld without them. docs/client/FIDELITY.md § Error attribution.
+/// The terrain material's meld values republished as same-named globals, as the client's
+/// TerrainTexturing does (Terrain Blend materials carry none); see research/il2cpp/terrain-meld.md.
 fn layer_globals<'a>(
     res: &'a Resolver<'a>,
     cfg: &config::TerrainConfig<'_>,
     globals: &mut SceneGlobals,
 ) -> Res<()> {
     let m = crate::assets::material(res, cfg.material.section, cfg.material.object.path_id)?.material;
+    let mut float = |name: String| {
+        let f = m.float(&name).unwrap_or(0.0);
+        globals.set(&name, vec![[f, 0.0, 0.0, 0.0]]);
+    };
     for i in 0..8 {
-        for p in ["Factor", "Falloff", "Smoothness", "SpecularReflectivity"] {
-            let name = format!("_Layer{i}_{p}");
-            if let Some(f) = m.float(&name) {
-                globals.set(&name, vec![[f, 0.0, 0.0, 0.0]]);
-            }
+        for p in ["Metallic", "Factor", "Falloff", "Smoothness", "SpecularReflectivity"] {
+            float(format!("_Layer{i}_{p}"));
         }
     }
+    float("_LayerFallback_Metallic".into());
+    float("_LayerFallback_Smoothness".into());
+    // Raw: SetGlobalColor uploads as given, unlike the material's own linearised copy.
+    let albedo = m.color("_LayerFallback_Albedo").unwrap_or([0.0; 4]);
+    globals.set("_LayerFallback_Albedo", vec![albedo]);
     Ok(())
 }
 

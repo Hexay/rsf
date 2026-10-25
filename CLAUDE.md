@@ -53,6 +53,10 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
 - `tools/replay` — re-sends a real client's vanilla corpus session to rsf-server on its original
   timeline and diffs our responses per action, with our rejection reasons; allow-list
   `data/replay-allow.toml` — see `docs/net/REPLAY.md`. Corpus index: `docs/corpus/CORPUS.md`.
+- `tools/il2cpp/` — client `GameAssembly.dll` decompiler (Ghidra headless, on-demand functions,
+  raw xrefs, literal decryption): `task il2cpp:setup -- <build>`, `task il2cpp:serve`
+  (background), `task il2cpp -- decomp|find|refs|sym|sig`. Read client formulas here instead of
+  assuming them; traced results in `research/il2cpp/` — see `tools/il2cpp/README.md`.
 - `tools/truth/` — in-server data extractor (Harmony mod); output `out/truth/<build>/`, never
   tracked — see `docs/truth/TRUTH-EXTRACTOR.md`.
 - `crates/rsf-host`, `bridge/`, `mods/`, `wit/` — **stopped** Harmony-bridge MVP. Kept for reference;
