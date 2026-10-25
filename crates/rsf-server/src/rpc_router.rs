@@ -117,6 +117,9 @@ fn on_gameplay_rpc(
         ),
         pickup::PICKUP => Ok(pickup::on_pickup(world, player, target)),
         panel::RPC_OPEN_LOOT => Ok(panel::rpc_open_loot(world, player, target)),
+        crate::persist::sleeper_loot::RPC_LOOT_PLAYER => Ok(
+            crate::persist::sleeper_loot::rpc_loot_player(world, player, target),
+        ),
         _ => Ok(false),
     }
 }

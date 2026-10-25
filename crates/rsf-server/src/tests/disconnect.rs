@@ -12,20 +12,21 @@ use crate::math::Vec3;
 use crate::net::ConnId;
 
 #[test]
-fn disconnect_despawns_and_tells_the_viewers() {
+fn disconnect_leaves_a_sleeper_and_closes_the_subscriber() {
     let mut h = Harness::new();
     h.join(1, 11);
     h.join(2, 22);
     let out = h.disconnect(2);
     assert!(
-        packets(&out, 1).contains(&Packet::EntityDestroy(Box::new(EntityDestroy {
+        !packets(&out, 1).contains(&Packet::EntityDestroy(Box::new(EntityDestroy {
             id: B_ID,
             mode: DestroyMode::NONE,
-        })))
+        }))),
+        "a sleeper stays (tests::sleeper)"
     );
     assert!(packets(&out, 2).is_empty(), "nothing to a gone connection");
     let w = h.sim.world();
-    assert!(!w.resource::<NetIndex>().0.contains_key(&NetId(B_ID)));
+    assert!(w.resource::<NetIndex>().0.contains_key(&NetId(B_ID)));
     assert!(!w.resource::<SubscriberIndex>().0.contains_key(&ConnId(2)));
     assert!(!w.resource::<Connections>().0.contains_key(&ConnId(2)));
     assert!(w.resource::<Groups>().groups_of(ConnId(2)).is_empty());

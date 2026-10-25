@@ -5,8 +5,10 @@ use bevy_ecs::prelude::*;
 
 use crate::entity::Networkable;
 
-/// port: BaseEntity.ServerInit (the overrides M2 simulates).
+/// port: BaseEntity.ServerInit (the overrides M2 simulates); a loading record's simulated state
+/// first (`persist::load`).
 pub fn server_init(world: &mut World, e: Entity) {
+    crate::persist::load::load_record(world, e);
     crate::gather::resource::server_init(world, e);
     crate::combat::hurt::server_init(world, e);
     crate::loot::server_init(world, e);
@@ -27,6 +29,7 @@ pub fn init_restored(world: &mut World) {
     for (_, e) in es {
         server_init(world, e);
     }
+    crate::persist::load::post_load(world);
     world.remove_resource::<crate::stability::LoadingSave>();
     crate::stability::init_restored(world);
 }

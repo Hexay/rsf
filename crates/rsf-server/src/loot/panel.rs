@@ -60,17 +60,22 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool 
     });
     set_open(world, target, true);
     send_update(world, player);
+    open_panel(world, player, &s.panel_name);
+    true
+}
+
+/// `RPC_OpenLootPanel(panel)` to the looter.
+pub(crate) fn open_panel(world: &mut World, player: Entity, panel: &str) {
     let (Some(conn), Some(id)) = (
         world.get::<Player>(player).and_then(|p| p.owner),
         world.get::<Networkable>(player).map(|n| n.id),
     ) else {
-        return true;
+        return;
     };
-    let mut args = (s.panel_name.len() as u32).to_le_bytes().to_vec();
-    args.extend(s.panel_name.as_bytes());
+    let mut args = (panel.len() as u32).to_le_bytes().to_vec();
+    args.extend(panel.as_bytes());
     let name = world.resource::<StringPool>().get("RPC_OpenLootPanel");
     client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, name, args);
-    true
 }
 
 fn set_open(world: &mut World, e: Entity, open: bool) {
@@ -88,8 +93,8 @@ fn set_open(world: &mut World, e: Entity, open: bool) {
 }
 
 /// port: PlayerLoot.SendUpdate — `UpdateLoot(PlayerUpdateLoot)` to the looter: the source's id
-/// and containers, or neither once the session ended.
-fn send_update(world: &mut World, player: Entity) {
+/// and containers (a sleeper's three: `persist::sleeper_loot`), or neither once it ended.
+pub(crate) fn send_update(world: &mut World, player: Entity) {
     let source = world.get::<Looting>(player).and_then(|l| l.source);
     let mut msg = PlayerUpdateLoot::default();
     if let Some(s) = source {
@@ -97,6 +102,8 @@ fn send_update(world: &mut World, player: Entity) {
         if let Some(LootInventory(c)) = world.get::<LootInventory>(s) {
             msg.containers.push(save_container(c));
         }
+        msg.containers
+            .extend(crate::persist::sleeper_loot::containers(world, s));
     }
     if let Some(mut l) = world.get_mut::<Looting>(player) {
         l.send_at = None;
@@ -132,7 +139,7 @@ pub fn clear(world: &mut World, player: Entity) {
         l.source = None;
     }
     mark_dirty(world, player);
-    if world.get_entity(source).is_err() {
+    if world.get_entity(source).is_err() || world.get::<Player>(source).is_some() {
         return;
     }
     set_open(world, source, false);
@@ -163,7 +170,9 @@ pub fn loot_tick(world: &mut World) {
     looters.sort_unstable();
     for (_, p) in looters {
         if let Some(src) = world.get::<Looting>(p).and_then(|l| l.source) {
-            let gone = world.get_entity(src).is_err() || world.get::<LootInventory>(src).is_none();
+            let gone = world.get_entity(src).is_err()
+                || (world.get::<LootInventory>(src).is_none()
+                    && !crate::persist::sleeper_loot::can_be_looted(world, src, p));
             if gone || distance(world, src, eyes_position(world, p)) > 3.0 {
                 clear(world, p);
             }
@@ -194,7 +203,8 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         return Ok(false);
     }
     let Some(LootInventory(c)) = world.get::<LootInventory>(src).cloned() else {
-        return Ok(false);
+        let moved = crate::persist::sleeper_loot::move_from(world, player, src, uid, container, slot, amount);
+        return Ok(moved);
     };
     let Some(i) = c.find(uid) else {
         return Ok(false);

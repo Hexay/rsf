@@ -1,0 +1,177 @@
+//! Sleepers: a player who left stays in the world asleep (`BasePlayer.OnDisconnected` →
+//! `StartSleeping`), is saved, loads back asleep (`BasePlayer.Load` fromDisk) and is resumed by
+//! its user's next join (`ServerMgr.SpawnPlayerSleeping`). No physics: the server fall a sleeper
+//! starts lands at once.
+
+use bevy_ecs::prelude::*;
+use rsf_net::TickStream;
+use rsf_proto::generated::protobuf::Entity as ProtoEntity;
+
+use crate::combat::state::state;
+use crate::combat::wounded::WOUNDED;
+use crate::entity::groups::Groups;
+use crate::entity::inventory::{PlayerInventory, update_active_item};
+use crate::entity::life_story::LifeStory;
+use crate::entity::player::{PLAYER_PREFAB, Player, flags, life};
+use crate::entity::{NetId, NetIds, NetIndex, NetworkDirty, Networkable, Transform};
+use crate::math::Vec3;
+use crate::sim::SimTime;
+use crate::truth::PrefabInfo;
+
+/// A saved `player.prefab` (not an NPC's prefab): restored as a sleeper. Vanilla loads bot ids
+/// (`IsBotId`) the same way, reserving them.
+pub fn is_sleeper_record(e: &ProtoEntity, info: &PrefabInfo) -> bool {
+    info.id == PLAYER_PREFAB && e.base_player.is_some()
+}
+
+/// SaveRestore.Load's `CreateEntity` + `InitLoad` + `Spawn` for a sleeper record: the player in
+/// its saved group; `load` fills it once the item definitions exist.
+pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
+    let bn = disk.base_networkable.as_deref().cloned().unwrap_or_default();
+    let bp = disk.base_player.as_deref().cloned().unwrap_or_default();
+    let (pos, rot) = disk.base_entity.as_deref().map_or((Vec3::ZERO, Vec3::ZERO), |b| {
+        (Vec3::from_proto(&b.pos), Vec3::from_proto(&b.rot))
+    });
+    let id = NetId(bn.uid.0);
+    let player = Player {
+        userid: bp.userid,
+        name: bp.name.clone().unwrap_or_default(),
+        flags: bp.player_flags,
+        lifestate: life::ALIVE,
+        health: 0.0,
+        view_angles: Vec3::ZERO,
+        transform_yaw: rot.y,
+        model_state: bp.model_state.as_deref().cloned().unwrap_or_default(),
+        owner: None,
+        ticks: TickStream::default(),
+        last_tick_time: None,
+        buttons: (0, 0),
+        missions: false,
+        life_story: None,
+    };
+    let net = Networkable {
+        id,
+        prefab_id: bn.prefab_id,
+        group: Some(bn.group),
+        creation_frame: 0,
+    };
+    let tf = Transform {
+        position: pos,
+        rotation: Vec3::ZERO,
+    };
+    let e = world.spawn((net, tf, player)).id();
+    world.resource_mut::<NetIndex>().0.insert(id, e);
+    world.resource_mut::<Groups>().join(bn.group, id);
+    e
+}
+
+/// port: BasePlayer.Load (fromDisk) — combat state, inventory, metabolism, life stories and the
+/// crafting queue; then `StartSleeping` (the fall lands), not Connected. A wounded one dies at
+/// the end of the load (`post_load`).
+pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
+    let now = world.resource::<SimTime>().seconds();
+    let bp = rec.base_player.as_deref().cloned().unwrap_or_default();
+    let (lifestate, health) = rec
+        .base_combat
+        .as_deref()
+        .map_or((life::ALIVE, 0.0), |c| (c.state, c.health));
+    let inv = bp
+        .inventory
+        .as_deref()
+        .and_then(|i| super::rehydrate::inventory(world, i))
+        .unwrap_or_else(|| PlayerInventory::server_init(&mut world.resource_mut::<NetIds>()));
+    let crafter = bp
+        .item_crafter
+        .as_deref()
+        .and_then(|c| super::player_disk::load_crafter(world, c));
+    let story = match bp.current_life.as_deref() {
+        Some(l) => Some(LifeStory {
+            born: now - l.seconds_alive,
+            total_damage_taken: l.total_damage_taken,
+            total_healing: l.total_healing,
+            killed_players: l.killed_players,
+            ..Default::default()
+        }),
+        None => (lifestate == life::ALIVE).then(|| LifeStory {
+            born: now,
+            ..Default::default()
+        }),
+    };
+    if let Some(mut p) = world.get_mut::<Player>(e) {
+        p.lifestate = lifestate;
+        p.health = health;
+        p.life_story = story;
+        p.set(flags::SLEEPING, true);
+        p.set(flags::SERVER_FALL, false);
+        p.set(flags::CONNECTED, false);
+    }
+    world.entity_mut(e).insert(inv);
+    if let Some(c) = crafter {
+        world.entity_mut(e).insert(c);
+    }
+    if let Some(m) = bp.metabolism.as_deref() {
+        crate::metabolism::load(world, e, m);
+    }
+    if let Some(prev) = bp.previous_life.as_deref() {
+        state(world, e).previous_life = Some(prev.clone());
+    }
+    crate::entity::colliders::add_colliders(world, e);
+}
+
+/// The end of the load: `BasePlayer.Load`'s `if (IsWounded()) Die()` for every loaded sleeper.
+pub fn post_load(world: &mut World, loaded: &[Entity]) {
+    for &e in loaded {
+        let wounded = world
+            .get::<Player>(e)
+            .is_some_and(|p| p.has(WOUNDED) && p.lifestate == life::ALIVE);
+        if wounded {
+            crate::combat::wounded::die(world, e, None);
+        }
+    }
+}
+
+/// port: BasePlayer.OnDisconnected — alive (or asleep): holster, end looting, `StartSleeping`
+/// (the fall lands at once), not Connected; dead: killed (`KillMessage`). `false` when killed.
+pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
+    let Some(p) = world.get::<Player>(e) else {
+        return false;
+    };
+    if p.lifestate != life::ALIVE && !p.has(flags::SLEEPING) {
+        crate::entity::kill::kill(world, e);
+        return false;
+    }
+    crate::loot::panel::clear(world, e);
+    update_active_item(world, e, 0);
+    if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
+        inv.next_update = None;
+    }
+    if let Some(mut p) = world.get_mut::<Player>(e) {
+        p.set(flags::SLEEPING, true);
+        p.set(flags::SERVER_FALL, false);
+        p.set(flags::CONNECTED, false);
+        p.owner = None;
+        p.ticks = TickStream::default();
+        p.last_tick_time = None;
+        p.buttons = (0, 0);
+    }
+    world.entity_mut(e).insert(NetworkDirty);
+    true
+}
+
+/// ServerMgr.SpawnPlayerSleeping's `PlayerInit` resets (`tickHistory.Reset`, the tick cache)
+/// before it runs.
+pub fn before_resume(world: &mut World, e: Entity) {
+    crate::entity::tick_history::reset(world, e);
+    crate::entity::antihack::reset(world, e);
+}
+
+/// port: PlayerInventory.SendSnapshot — every container as `UpdatedItemContainer` (main to the
+/// owner, belt and wear to the group too), through `ServerUpdate`'s send.
+pub fn send_inventory_snapshot(world: &mut World, e: Entity) {
+    if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
+        for c in &mut inv.containers.0 {
+            c.dirty = true;
+        }
+    }
+    crate::entity::inventory::server_update(world, e);
+}

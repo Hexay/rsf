@@ -14,7 +14,20 @@ pub const SAVE_PROTOCOL: u32 = 289;
 #[derive(Debug, Clone, Default)]
 pub struct SavFile {
     pub protocol: u32,
+    /// `SaveExtraData` ('J'): `WipeId` and `DiscoveredLivestockSpecials`, when present.
+    pub extra: Option<SaveExtraData>,
+    /// `SaveCreatedTime` ('D', `Epoch.FromDateTime`), when present.
+    pub created: Option<i32>,
     pub entities: Vec<ProtoEntity>,
+}
+
+/// `SaveRestore.SaveExtraData`, Newtonsoft's field order.
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct SaveExtraData {
+    #[serde(rename = "WipeId")]
+    pub wipe_id: Option<String>,
+    #[serde(rename = "DiscoveredLivestockSpecials")]
+    pub discovered_livestock_specials: Option<Vec<String>>,
 }
 
 pub fn load(path: &Path) -> Result<SavFile, Error> {
@@ -30,13 +43,17 @@ pub fn from_bytes(d: &[u8]) -> Result<SavFile, Error> {
     if c.take(4)? != b"SAVR" {
         return Err("not a SAVR file".into());
     }
+    let mut extra = None;
     if c.peek() == Some(b'J') {
         c.take(1)?;
         let n = c.dotnet_len()?;
-        c.take(n)?;
+        let json = String::from_utf8_lossy(c.take(n)?).into_owned();
+        extra = Some(serde_json::from_str(&json).map_err(|e| format!("save extra data: {e}"))?);
     }
+    let mut created = None;
     if c.peek() == Some(b'D') {
-        c.take(5)?;
+        c.take(1)?;
+        created = Some(c.u32()? as i32);
     }
     let protocol = c.u32()?;
     if protocol != SAVE_PROTOCOL {
@@ -53,7 +70,12 @@ pub fn from_bytes(d: &[u8]) -> Result<SavFile, Error> {
             .map_err(|err| format!("entity at byte {at}: {err}"))?;
         entities.push(e);
     }
-    Ok(SavFile { protocol, entities })
+    Ok(SavFile {
+        protocol,
+        extra,
+        created,
+        entities,
+    })
 }
 
 struct Cursor<'a> {

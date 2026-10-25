@@ -36,6 +36,10 @@ pub fn on_client_command(world: &mut World, conn: ConnId, data: &[u8]) {
             crate::combat::respawn::console_respawn(world, player);
             None
         }
+        ("server", "save") if admin => {
+            crate::persist::save_now(world);
+            None
+        }
         ("inventory", "endloot") => {
             end_loot(world, player);
             None

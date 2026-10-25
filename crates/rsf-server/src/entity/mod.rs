@@ -74,8 +74,9 @@ impl NetIds {
 #[derive(Resource, Debug, Default)]
 pub struct NetIndex(pub HashMap<NetId, Entity>);
 
-/// `BaseNetworkable` + its `Networkable`.
+/// `BaseNetworkable` + its `Networkable`. Spawning one enters `BaseEntity.saveList` (`persist`).
 #[derive(Component, Debug, Clone)]
+#[component(on_add = crate::persist::save_list::on_add, on_remove = crate::persist::save_list::on_remove)]
 pub struct Networkable {
     pub id: NetId,
     pub prefab_id: u32,

@@ -50,10 +50,7 @@ impl LoadReport {
 
 /// Base classes the server cannot run yet: their state goes stale (or wrong) without the sim.
 const DEFERRED: &[(&str, &str)] = &[
-    (
-        "BasePlayer",
-        "players/NPC players: no AI, sleepers need persistence",
-    ),
+    ("BasePlayer", "NPC players and bots: no AI (sleepers: persist)"),
     ("BaseNPC2", "animals: no AI"),
     ("BaseNpc", "animals: no AI"),
     ("BaseVehicle", "vehicles: no physics"),
@@ -92,6 +89,7 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
             continue;
         };
         world.resource_mut::<NetIds>().register(NetId(bn.uid.0));
+        crate::persist::load::register_uids(&mut world.resource_mut::<NetIds>(), e);
         records.push((e, info));
     }
     let kept = kept_uids(&records);
@@ -99,13 +97,19 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
     for (e, info) in records {
         let uid = e.base_networkable.as_deref().map_or(0, |b| b.uid.0);
         if kept.contains(&uid) {
-            let ent = spawn(world, e, info);
+            let ent = if crate::persist::sleeper::is_sleeper_record(e, info) {
+                crate::persist::sleeper::spawn(world, e)
+            } else {
+                spawn(world, e, info)
+            };
+            crate::persist::load::on_spawned(world, ent, e);
             if info.is("TreeEntity") || (info.is("BushEntity") && info.global_billboard) {
                 world.entity_mut(ent).insert(Billboard(billboards));
                 billboards += 1;
             }
             *report.spawned.entry(info.type_name.clone()).or_default() += 1;
         } else {
+            crate::persist::save_list::add_dormant(world, e);
             let why = defer_reason(info).unwrap_or(PARENT_DEFERRED);
             report
                 .deferred
@@ -122,7 +126,9 @@ fn kept_uids(records: &[(&ProtoEntity, &PrefabInfo)]) -> HashSet<u64> {
     let uid = |e: &ProtoEntity| e.base_networkable.as_deref().map_or(0, |b| b.uid.0);
     let mut kept: HashSet<u64> = records
         .iter()
-        .filter(|(_, info)| defer_reason(info).is_none())
+        .filter(|(e, info)| {
+            defer_reason(info).is_none() || crate::persist::sleeper::is_sleeper_record(e, info)
+        })
         .map(|(e, _)| uid(e))
         .collect();
     loop {
