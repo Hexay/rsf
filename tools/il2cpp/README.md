@@ -40,6 +40,24 @@ String literals: `py -3 tools/il2cpp/declit.py <decomp.c>...` decrypts every lit
 passes to the decrypt helpers (shader property names, convar names); `.cctor`s that fill
 `Shader.PropertyToID` statics are the usual place to decode.
 
+## Runtime tracer (`tracer/`)
+
+`task il2cpp:trace -- [--label L] [--every S] [--seconds N] [--series _A,_B]`, then start
+`RustClient.exe` directly (Facepunch's EAC-disabled launch, as for RenderDoc) and join our
+server. It refuses while Rust.exe (the EAC launcher), EasyAntiCheat or start_protected_game runs,
+or if the client loaded an anti-cheat module, and never launches the client itself.
+
+- `targets.py` resolves each Unity setter's icall slot (31: Shader/CommandBuffer globals,
+  compute and material params, keywords, Light, RenderSettings, PropertyToID). `agent.js`
+  (Frida) hooks the native function a slot points to once Unity fills it, so inlined call sites
+  are caught; ids get names from PropertyToID. A slot's first call is missed (it fills the slot).
+- Output `out/il2cpp/<build>/runtime/<label>/`: `latest.json` / `latest.tsv` (per setter, object
+  and property: last value, call count, up to 4 calling methods, one backtrace), `snapshot-N.json`,
+  `series` for `--series` names (every change, ms since attach).
+- `compare.py <latest.json> <rsf-game passes/<scene>/inputs.json>` diffs vanilla's globals
+  against ours by name.
+- Venv: `out/tools/frida/venv` (frida, capstone, pefile).
+
 Icall pointer slots (`Shader.SetGlobalVectorImpl_Injected` 0x1917091E8, `Mathf.GammaToLinearSpace`
 0x19170A3C0 on 26140533; found via `UnityEngine.X::Y` strings) are the way in: `refs <slot>` lists
 every caller of a Unity API. Heap: `IL2CPP_GHIDRA_HEAP` (default 5g; the JVM fails at start when

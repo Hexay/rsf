@@ -224,6 +224,10 @@ tasks:
     desc: 'client IL2CPP query, e.g. task il2cpp -- decomp "Climate::Update" (find|decomp|refs|sym|sig)'
     cmds: ['out/tools/ghidra/venv/Scripts/python.exe tools/il2cpp/decomp.py {{.CLI_ARGS}}']
 
+  il2cpp:trace:
+    desc: 'runtime trace of the vanilla client''s shader globals; start RustClient.exe directly (EAC-disabled) after this; e.g. task il2cpp:trace -- --label spawn --seconds 60 (background it)'
+    cmds: ['out/tools/frida/venv/Scripts/python.exe -u tools/il2cpp/tracer/trace.py {{.CLI_ARGS}}']
+
   bench:monument:
     desc: 'Facepunch Monument benchmark scene in rsf-game, report under out/bench/ (docs/client/BENCH.md); e.g. task bench:monument -- --bench-secs 2 --bench-only harbor (background it)'
     cmds: ['cargo run -q --profile iter -p rsf-game -- --bench monument --gpu-timings {{.CLI_ARGS}}']
