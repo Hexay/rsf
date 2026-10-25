@@ -21,7 +21,10 @@ struct ExportPass {
     index: usize,
     label: String,
     path: Vec<String>,
+    /// RenderDoc event range; absent in `shader-oracle reference` exports.
+    #[serde(default)]
     first_eid: u64,
+    #[serde(default)]
     last_eid: u64,
     targets: Vec<TargetInfo>,
     /// "<shader> p<pass>" of every identified draw in the pass (runtime.json).
