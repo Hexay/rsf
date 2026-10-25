@@ -606,10 +606,14 @@ beach_sea / spawn_square / beach_evening): as before (terrain metallic + tinted 
 (research/il2cpp/terrain-meld.md): the client's TerrainTexturing republishes the terrain
 material's `_Layer<i>_{Metallic,Factor,Falloff,Smoothness,SpecularReflectivity}` and
 `_LayerFallback_{Albedo (raw),Metallic,Smoothness}` as same-named globals, raw, so Metallic IS
-set; the reference (`refscene/terrain/mod.rs layer_globals`) now does exactly that. rsf-game's
-meld still drops the terrain metallic (`rust_surface.wesl terrain_meld`): re-run the three-way
-ΔE comparison above with the traced reference before changing it. Numbers below predate the
-trace. hill_slope passes before → after: G-buffer diffuse SSIM 0.763 →
+set; the reference (`refscene/terrain/mod.rs layer_globals`) now does exactly that, and
+rsf-game's meld carries the terrain metallic again (`rust_surface.wesl terrain_meld`). With the
+traced reference, hill_slope dropped → restored metallic (`out/fidelity/meld-ab`): G-buffer
+diffuse SSIM 0.939 → 0.951 (+0.13 → +0.01 EV), F0 0.894 → 0.948, light accumulation 0.949 →
+0.953, standard-surface light ratio 1.07 → 1.00; vanilla frames (fov 90) spawn_square ΔE 7.42 →
+7.38 (SSIM 0.570 → 0.577), beach_evening 8.12 → 8.11, beach_sea 5.82 both. The earlier
+preference for metallic 0 was the untraced reference's. Numbers below predate the trace.
+hill_slope passes before → after: G-buffer diffuse SSIM 0.763 →
 0.953 (−0.19 → +0.01 EV), F0 0.641 → 0.954 (+0.65 → +0.10 EV), smoothness 0.799 → 0.923, light
 accumulation 0.736 → 0.954, post_output 0.796 → 0.927; Terrain Blend surfaces ours / reference
 1.00 on diffuse, F0, smoothness and occlusion (hill_slope, spawn_square). spawn_square

@@ -244,10 +244,10 @@ fn surface_gbuffer(p: pbr_types::PbrInput, s: Surf, vertex_occlusion: f32) -> ve
 }
 
 // Terrain Blend's terrain layer (src/material/terrain_layer.rs): w moves the surface to the
-// terrain's under the fragment (diffuse albedo to its albedo, specular to its grey F0,
-// smoothness, occlusion with the vertex occlusion folded in, and the normalised mix of the world
-// normals). No terrain metallic: Terrain Blend sees no `_LayerN_Metallic` (FIDELITY.md § Error
-// attribution). `n` and the result are Bevy world normals.
+// terrain's under the fragment (diffuse albedo to its albedo x (1 - metallic), specular to its
+// F0 tinted by metallic, smoothness, occlusion with the vertex occlusion folded in, and the
+// normalised mix of the world normals); the client sets `_LayerN_Metallic`
+// (research/il2cpp/terrain-meld.md). `n` and the result are Bevy world normals.
 fn terrain_meld(s: ptr<function, Surf>, vertex_occlusion: ptr<function, f32>, n: vec3<f32>,
     f: Footprint, vc: vec4<f32>, mask: f32) -> vec3<f32> {
     let p = rs.terrain_layer;
@@ -267,8 +267,8 @@ fn terrain_meld(s: ptr<function, Surf>, vertex_occlusion: ptr<function, f32>, n:
     let w = min(pow(abs(k * source * p.x), p.y), 1.0);
     (*s).occlusion = mix((*s).occlusion * *vertex_occlusion, t.occlusion, w);
     *vertex_occlusion = 1.0;
-    (*s).albedo = vec4(mix((*s).albedo.rgb, t.albedo, w), (*s).albedo.a);
-    (*s).spec = mix((*s).spec, vec3(t.f0), w);
+    (*s).albedo = vec4(mix((*s).albedo.rgb, t.albedo * (1.0 - t.metallic), w), (*s).albedo.a);
+    (*s).spec = mix((*s).spec, mix(vec3(t.f0), t.albedo, t.metallic), w);
     (*s).smoothness = mix((*s).smoothness, t.gloss, w);
     return normalize(mix(n, t.normal * to_unity, w));
 }
