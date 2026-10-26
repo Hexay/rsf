@@ -1,0 +1,86 @@
+# Runtime-trace session 2 (tools/il2cpp/tracer): the fog floor per biome and time of day, and its
+# easing between scenes. Map 26139947 (out/m2-26139947); biome spots found from the map's biome
+# layer (dominant weight > 200, land): temperate noon floor 0.05, arid 0, arctic 0.35, jungle 0.05,
+# tundra 0.25 at noon and 0.55 at dawn/dusk (research/il2cpp/sky-environment.md). Order: each
+# teleport changes the biome or the time band, so the trace's TOD_Fogginess series shows easing.
+
+[run]
+map = "out/m2-26139947/proceduralmap.1000.12345.289.map"
+preset = "tier1"
+fov = 90
+width = 1280
+height = 720
+signal_file = "out/fidelity/trace2/signal.jsonl"
+start_delay_ms = 30000
+hold_ms = 8000
+
+[defaults]
+time = 12.0
+date = [2024, 6, 1]
+settle_ms = 8000
+weather = { rain = 0, fog = 0, wind = 0, thunder = 0, rainbow = 0, cloud_coverage = 0, clear_chance = 1, dust_chance = 0, fog_chance = 0, overcast_chance = 0, storm_chance = 0, rain_chance = 0 }
+
+[[scene]]
+name = "tundra_noon"
+pos = [20, 12]
+yaw = 0
+pitch = 5
+
+[[scene]]
+name = "temperate_noon"
+pos = [38, -38]
+yaw = 90
+pitch = 5
+
+[[scene]]
+name = "arid_noon"
+pos = [138, -12]
+yaw = 90
+pitch = 5
+
+[[scene]]
+name = "arctic_noon"
+pos = [-88, 38]
+yaw = 270
+pitch = 5
+
+[[scene]]
+name = "jungle_noon"
+pos = [112, 212]
+yaw = 0
+pitch = 5
+
+[[scene]]
+name = "tundra_0530"
+pos = [20, 12]
+yaw = 90
+pitch = 5
+time = 5.5
+
+[[scene]]
+name = "tundra_0630"
+pos = [20, 12]
+yaw = 90
+pitch = 5
+time = 6.5
+
+[[scene]]
+name = "tundra_0730"
+pos = [20, 12]
+yaw = 90
+pitch = 5
+time = 7.5
+
+[[scene]]
+name = "tundra_1930"
+pos = [20, 12]
+yaw = 270
+pitch = 5
+time = 19.5
+
+[[scene]]
+name = "tundra_2030"
+pos = [20, 12]
+yaw = 270
+pitch = 5
+time = 20.5
