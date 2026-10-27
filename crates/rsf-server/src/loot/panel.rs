@@ -100,8 +100,10 @@ pub(crate) fn send_update(world: &mut World, player: Entity) {
     let mut msg = PlayerUpdateLoot::default();
     if let Some(s) = source {
         msg.entity_id = NetworkableId(world.get::<Networkable>(s).map_or(0, |n| n.id.0));
-        if let Some(LootInventory(c)) = world.get::<LootInventory>(s) {
-            msg.containers.push(save_container(c));
+        if let Some(mut inv) = world.get_mut::<LootInventory>(s) {
+            // Sent as it is now: earlier changes need no update of their own.
+            inv.0.dirty = false;
+            msg.containers.push(save_container(&inv.0));
         }
         msg.containers
             .extend(crate::persist::sleeper_loot::containers(world, s));
@@ -169,6 +171,22 @@ pub fn loot_tick(world: &mut World) {
         .map(|(e, n, _)| (n.id.0, e))
         .collect();
     looters.sort_unstable();
+    // ItemContainer.MarkDirty → onDirty → every looter's PlayerLoot.MarkDirty (an upkeep payment,
+    // an oven cycle): consumed once all looters of that container are marked.
+    let mut changed = Vec::new();
+    for &(_, p) in &looters {
+        if let Some(src) = world.get::<Looting>(p).and_then(|l| l.source)
+            && world.get::<LootInventory>(src).is_some_and(|c| c.0.dirty)
+        {
+            mark_dirty(world, p);
+            changed.push(src);
+        }
+    }
+    for src in changed {
+        if let Some(mut c) = world.get_mut::<LootInventory>(src) {
+            c.0.dirty = false;
+        }
+    }
     for (_, p) in looters {
         if let Some(src) = world.get::<Looting>(p).and_then(|l| l.source) {
             let gone = world.get_entity(src).is_err()

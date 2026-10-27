@@ -41,6 +41,26 @@ fn a_shift_click_with_a_box_open_goes_into_the_box() {
 }
 
 #[test]
+fn a_change_to_a_looted_container_re_sends_the_panel_once() {
+    let (mut b, f) = base(1.5, 0.0, 50);
+    let (bx, _) = deploy(&mut b, &f, "box.wooden", WOODBOX, origin_offset());
+    let id = id_of(&bx);
+    rpc(&mut b, id, RPC_OPEN_LOOT, Vec::new());
+    let quiet = advance(&mut b, 400);
+    assert!(rpcs(&quiet, &b, "UpdateLoot").is_empty(), "nothing changed since the open");
+    let e = entity(&b, id).unwrap();
+    let w = b.h.sim.world_mut();
+    let mut wood = crate::entity::inventory::create_item(w, "wood").unwrap();
+    wood.amount = 5;
+    w.get_mut::<crate::loot::LootInventory>(e).unwrap().0.insert(wood).unwrap();
+    let mut ps = Vec::new();
+    for _ in 0..4 {
+        ps.extend(advance(&mut b, 100));
+    }
+    assert_eq!(rpcs(&ps, &b, "UpdateLoot").len(), 1, "one update for the change");
+}
+
+#[test]
 fn an_item_dropped_from_the_loot_panel_leaves_the_box() {
     let (mut b, f) = base(1.5, 0.0, 50);
     let wood = b.give_main("wood", 100);
