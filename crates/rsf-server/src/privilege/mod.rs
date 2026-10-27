@@ -34,5 +34,5 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// Per frame (Inbound, after stability): the cupboards' delayed updates, then the decay cycle.
 pub fn frame(world: &mut World) {
     cupboard::run_delayed_updates(world);
-    cycle::cycle(world);
+    cycle::frames(world);
 }

@@ -8,13 +8,34 @@ use crate::building::BuildingManager;
 use crate::entity::Networkable;
 
 const PER_FRAME: i32 = 5;
+/// `ConVar.FPS.limit`'s default: vanilla's server frame rate, which paces the cycle (its captures
+/// send on ~4 ms frame boundaries).
+const SERVER_FPS: f32 = 240.0;
+/// A stall replays at most this many frames.
+const MAX_FRAMES: i32 = 2400;
 
-/// `decayTickBuildingIndex`, `decayTickEntityIndex`, `decayTickWorldIndex`.
+/// `decayTickBuildingIndex`, `decayTickEntityIndex`, `decayTickWorldIndex`, and the sim time
+/// vanilla's frames have been run up to.
 #[derive(Resource, Debug, Default, Clone, Copy)]
 pub struct DecayCursor {
     building: usize,
     entity: usize,
     world: usize,
+    frames_until: Option<f32>,
+}
+
+/// One `cycle` per vanilla frame since the last step, at least one: our steps are far sparser
+/// than vanilla's frames, and five entities a frame sets when each is visited.
+pub fn frames(world: &mut World) {
+    let now = world.resource::<crate::sim::SimTime>().seconds();
+    let mut cur = *world.get_resource_or_init::<DecayCursor>();
+    let since = cur.frames_until.unwrap_or(now);
+    let n = (((now - since) * SERVER_FPS) as i32).clamp(1, MAX_FRAMES);
+    cur.frames_until = Some(if n == MAX_FRAMES { now } else { since + n as f32 / SERVER_FPS });
+    world.insert_resource(cur);
+    for _ in 0..n {
+        cycle(world);
+    }
 }
 
 /// port: ServerBuildingManager.Cycle (BuildingDecayTick + WorldDecayTick). The index a run stops
