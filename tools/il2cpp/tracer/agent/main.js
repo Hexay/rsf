@@ -33,7 +33,7 @@ rpc.exports = {
         stateCfg = c.state || null;
         mainThreadId();
         startWhenLoaded();
-        return { refused: null, main_thread: mainTid };
+        return { refused: null, main_thread: mainTid, exe: Process.mainModule.path };
     },
     snapshot,
     dump(scene) {

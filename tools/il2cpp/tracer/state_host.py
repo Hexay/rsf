@@ -55,6 +55,20 @@ class Tail:
         return out
 
 
+def client_cfg(exe):
+    """The client's convars as saved in <install>/cfg/client.cfg ({"graphics.fov": "90", ...}).
+    Rust writes the file on quit, so in-session changes show up after a restart."""
+    path = Path(exe).parent / 'cfg' / 'client.cfg' if exe else None
+    if path is None or not path.exists():
+        return {'$missing': str(path)}
+    out = {}
+    for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
+        m = re.match(r'\s*([\w.]+)\s+"?(.*?)"?\s*$', line)
+        if m:
+            out[m.group(1)] = m.group(2)
+    return out
+
+
 def scene_name(s):
     return re.sub(r'[^A-Za-z0-9_.-]', '_', s)
 
@@ -64,6 +78,7 @@ class Sink:
 
     def __init__(self, build, label, callers):
         self.build, self.callers = build, callers
+        self.exe = None
         self.dir = gh_env.REPO / 'out/state' / build / label / SOURCE
         self.parts = {}
         self.written = []
@@ -100,6 +115,7 @@ class Sink:
         for light in raw['lights']:
             light['name'] = light.get('name') or ''
             light['type'] = light.get('type') or 'Unknown'
+        raw['objects']['ConVars'] = client_cfg(self.exe)
         doc = {'schema': 1, 'source': SOURCE, 'build': self.build, 'scene': scene, 't_ms': meta.get('t_ms', 0),
                'globals': raw['globals'], 'keywords': sorted(set(k for k in raw['keywords'] if k)),
                'materials': raw['materials'], 'compute': raw['compute'], 'lights': raw['lights'],

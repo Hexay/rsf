@@ -26,9 +26,10 @@ const API_SIGS = {
     il2cpp_field_get_offset: ['size_t', ['pointer']],
     il2cpp_field_get_flags: ['int', ['pointer']],
     il2cpp_object_get_class: ['pointer', ['pointer']],
-    il2cpp_gchandle_get_target: ['pointer', ['uint32']],
-    il2cpp_gchandle_new: ['uint32', ['pointer', 'uint8']],
-    il2cpp_gchandle_free: ['void', ['uint32']],
+    // Unity 6 IL2CPP: Il2CppGCHandle is pointer-sized; uint32 truncates it (faults at handle+0x20).
+    il2cpp_gchandle_get_target: ['pointer', ['pointer']],
+    il2cpp_gchandle_new: ['pointer', ['pointer', 'uint8']],
+    il2cpp_gchandle_free: ['void', ['pointer']],
 };
 const NF_ARGS = { self: 'pointer', i: 'int', u: 'uint32', b: 'uint8', p: 'pointer' };
 const NF_RET = { void: 'void', int: 'int', uint: 'uint32', float: 'float', bool: 'uint8', pointer: 'pointer' };
@@ -83,7 +84,7 @@ function findClass(ns, name) {
 }
 
 function typeObject(k) { return api.type_get_object(api.class_get_type(k)); }
-function handleTarget(h) { return h.isNull() ? NULL : api.gchandle_get_target(h.toUInt32()); }
+function handleTarget(h) { return h.isNull() ? NULL : api.gchandle_get_target(h); }
 // UnityEngine.Object.m_CachedPtr: the native object behind a managed wrapper (0 once destroyed).
 function nativeOf(obj) { return obj.isNull() ? NULL : obj.add(0x10).readPointer(); }
 function nativeOfHandle(h) { return nativeOf(handleTarget(h)); }

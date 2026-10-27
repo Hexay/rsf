@@ -144,6 +144,28 @@ function hookDeviceCreation(d3d11) {
     }
 }
 
+// Attached during client startup, LoadLibrary/CreateWindow fail ("system error"): hook device
+// creation when d3d11.dll loads, and retry the dummy (Present's address) until it succeeds.
+function watchD3D11() {
+    const loaded = Process.findModuleByName('d3d11.dll');
+    if (loaded !== null) hookDeviceCreation(loaded);
+    else {
+        const obs = Process.attachModuleObserver({ onAdded(m) {
+            if (m.name.toLowerCase() === 'd3d11.dll') hookDeviceCreation(m);
+        } });
+        send({ type: 'd3d11', waiting: true, observer: obs !== null });
+    }
+    const retry = setInterval(() => {
+        try {
+            dummy();
+            clearInterval(retry);
+            send({ type: 'dummy', ok: true });
+        } catch (e) {
+            send({ type: 'dummy', ok: false, error: e.message });
+        }
+    }, 1000);
+}
+
 // The swap chain's device and its immediate context: the only context gputap records.
 function resolveContext(swap) {
     const pd = Memory.alloc(8);
@@ -226,8 +248,7 @@ rpc.exports = {
             gt_pend: st.pend, gt_keep: st.keep, gt_keep_kind: st.keepKind });
         v('arena').writePointer(st.arena);
         v('arena_cap').writeU64(c.arenaMb * 1024 * 1024);
-        const d3d11 = dummy();
-        hookDeviceCreation(d3d11);
+        watchD3D11();
         return { refused: null, hooks: Object.fromEntries([...hooked].map(([a, r]) => [r, a])) };
     },
     arm(scene) {

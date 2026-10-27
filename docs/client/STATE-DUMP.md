@@ -128,7 +128,8 @@ is grabbed, from what we upload that frame.
   as `rsf:<name>`, so the diff lists them as ours-only.
 - `globals`: sky/TOD, fog, light, ambient and grading (`passdump::inputs`); the cloud values
   VolumeClouds sets globally; the ocean look; RRP lanes (`rsf:rrp_*`).
-- `compute`: cloud kernel parameters, keyed by our kernels (`rust_clouds_march|weather|shadow|lerp`).
+- `compute`: cloud kernel parameters, keyed by vanilla's ComputeShader names (`CloudMarch`,
+  `CloudWeatherGen` incl. the weather lerp, `CloudShadowMarch`).
   The previous/cirrus weather maps are under `rsf:<prefix>`.
 - `materials`: every material a visible draw renders, with its install name, shader, serialized
   keywords and queue. Props are under the Unity names the family mapping read them from. Colours

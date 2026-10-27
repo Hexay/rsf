@@ -19,7 +19,12 @@ def eac_processes():
 
 
 def client_pid():
+    """The one running client's pid, or None. Exits when several run: a stale (e.g. frozen) instance
+    would otherwise take the attach."""
     rows = tasklist('/fi', f'imagename eq {CLIENT}')
+    if len(rows) > 1:
+        raise SystemExit(f'{len(rows)} {CLIENT} running (pids {", ".join(r[1] for r in rows)}); '
+                         'close the extra ones and re-run')
     return int(rows[0][1]) if rows else None
 
 

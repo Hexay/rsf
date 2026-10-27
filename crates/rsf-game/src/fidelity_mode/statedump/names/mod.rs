@@ -48,11 +48,12 @@ const CLOUD_GLOBALS: &[&str] = &[
     "TOD_LocalLightDirection", "_Time", "_CloudShadowViewProj", "_CloudShadowNearFar",
 ];
 
-/// Our cloud kernels as compute-shader keys; the diff pairs leftover names across shader keys.
-const KERNEL_MARCH: &str = "rust_clouds_march";
-const KERNEL_WEATHER: &str = "rust_clouds_weather";
-const KERNEL_SHADOW: &str = "rust_clouds_shadow";
-const KERNEL_LERP: &str = "rust_clouds_lerp";
+/// Our cloud kernels keyed by vanilla's ComputeShader names (live dump: VolumeClouds' MarchShader,
+/// WeatherGenShader, ShadowMapShader); the weather lerp is a CloudWeatherGen kernel.
+const KERNEL_MARCH: &str = "CloudMarch";
+const KERNEL_WEATHER: &str = "CloudWeatherGen";
+const KERNEL_SHADOW: &str = "CloudShadowMarch";
+const KERNEL_LERP: &str = "CloudWeatherGen";
 const WEATHER_PREFIXES: [&str; 3] = ["cirrus_prev:", "cirrus:", "prev:"];
 
 /// `rsf.near` / `rsfCloudShadowSize` -> `rsf:near` / `rsf:CloudShadowSize`.

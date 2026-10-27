@@ -130,6 +130,7 @@ def main():
     if r['refused']:
         session.detach()
         refuse(f'{CLIENT} has {", ".join(r["refused"])} loaded')
+    sink.exe = r.get('exe')
     print(f'trace: attached to pid {pid} (main thread {r["main_thread"]}); snapshots every {a.every}s to '
           f'{out_dir}; state dumps to {sink.dir}', flush=True)
 

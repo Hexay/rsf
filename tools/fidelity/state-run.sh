@@ -1,0 +1,21 @@
+#!/bin/bash
+# Our side of a state run + the per-scene diff against vanilla's object dumps
+# (docs/client/STATE-DUMP.md): renders the scenes offline with --dump-state, then statediff.
+#   tools/fidelity/state-run.sh <build> <label> <scenes.toml> [rsf-game.exe] [fidelity.exe]
+set -u
+cd "$(dirname "$0")/../.." || exit 2
+BUILD=$1 LABEL=$2 SCENES=$3
+GAME=${4:-target-statedump/iter/rsf-game.exe}
+FID=${5:-target-statedump/debug/fidelity.exe}
+MAP=out/m2-26139947/proceduralmap.1000.12345.289.map
+OUT=out/state/$BUILD/$LABEL
+"$GAME" --map "$MAP" --fidelity "$SCENES" --shot-dir "$OUT/ours-shots" --dump-state "$OUT" > "$OUT/ours.log" 2>&1 \
+  || { echo "rsf-game failed: $(tail -n 3 "$OUT/ours.log")"; exit 1; }
+grep -lq '"compute": {}' "$OUT"/rsf/*.json 2>/dev/null \
+  && echo "warning: our dumps have no cloud compute values: build rsf-game with --features clouds"
+for f in "$OUT"/vanilla-objects/*.json; do
+  case $f in *.meta.json|*/manual-*) continue ;; esac
+  s=$(basename "$f" .json)
+  [ -f "$OUT/rsf/$s.json" ] || { echo "$s: no rsf dump"; continue; }
+  "$FID" statediff "$f" "$OUT/rsf/$s.json" --allow data/fidelity/state-allow.toml --out "$OUT/diff/$s" 2>&1 | tail -n 1
+done

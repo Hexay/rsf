@@ -4,6 +4,9 @@
 
 const MAX_DEPTH = 2;
 const MAX_ARRAY = 64;
+// Thread-static (and some special-static) fields report offset -1 as size_t: not in the object.
+const NO_OFFSET = 0x7fffffff;
+let maxDepth = MAX_DEPTH;
 const FIELD_STATIC = 0x10, FIELD_LITERAL = 0x40;
 const T = { BOOL: 0x02, CHAR: 0x03, I1: 0x04, U1: 0x05, I2: 0x06, U2: 0x07, I4: 0x08, U4: 0x09,
     I8: 0x0a, U8: 0x0b, R4: 0x0c, R8: 0x0d, STRING: 0x0e, VALUETYPE: 0x11, CLASS: 0x12,
@@ -24,7 +27,9 @@ function fieldsOf(k) {
         let f;
         while (!(f = api.class_get_fields(c, iter)).isNull()) {
             if (api.field_get_flags(f) & (FIELD_STATIC | FIELD_LITERAL)) continue;
-            out.push([cstr(api.field_get_name(f)), api.field_get_type(f), Number(api.field_get_offset(f))]);
+            const off = api.field_get_offset(f);
+            if (off.compare(NO_OFFSET) > 0) continue;
+            out.push([cstr(api.field_get_name(f)), api.field_get_type(f), off.toNumber()]);
         }
     }
     fieldCache.set(key, out);
@@ -48,7 +53,7 @@ function unityRef(p, k, depth) {
     const native = nativeOf(p);
     if (native.isNull()) return { $ref: className(k), destroyed: true };
     if (isSub(k, textureClass)) return texInfo(native);
-    if (isSub(k, scriptableClass) && depth < MAX_DEPTH) return dumpFields(p, k, 0x0, depth + 1);
+    if (isSub(k, scriptableClass) && depth < maxDepth) return dumpFields(p, k, 0x0, depth + 1);
     return { $ref: className(k), name: objName(native) };
 }
 
@@ -79,7 +84,7 @@ function readValue(addr, type, depth) {
     const rk = api.object_get_class(p);
     if (isSub(rk, unity().object)) return unityRef(p, rk, depth);
     if (classNs(rk) === 'UnityEngine') return { $class: className(rk) };
-    return depth < MAX_DEPTH ? dumpFields(p, rk, 0x0, depth + 1) : { $class: className(rk) };
+    return depth < maxDepth ? dumpFields(p, rk, 0x0, depth + 1) : { $class: className(rk) };
 }
 
 function readStruct(addr, k, depth) {
@@ -89,7 +94,7 @@ function readStruct(addr, k, depth) {
     if (nm === 'Color32') return [0, 1, 2, 3].map(i => addr.add(i).readU8());
     if (nm === 'LayerMask') return addr.readS32();
     if (nm === 'IntPtr' || nm === 'UIntPtr') return undefined;
-    return depth < MAX_DEPTH ? dumpFields(addr, k, 0x10, depth + 1) : { $struct: nm };
+    return depth < maxDepth ? dumpFields(addr, k, 0x10, depth + 1) : { $struct: nm };
 }
 
 function readArray(a, depth) {
@@ -124,10 +129,15 @@ function dumpManagedType(row) {
     if (arr === null) return { [row.type]: { $missing: 'class' } };
     const out = {};
     const n = Math.min(arrayLength(arr), row.max || 4);
-    for (let i = 0; i < n; i++) {
-        const obj = arrayRef(arr, i);
-        out[i === 0 ? row.type : `${row.type}#${i}`] = Object.assign(
-            { $name: objName(nativeOf(obj)) }, dumpFields(obj, api.object_get_class(obj), 0x0, 0));
+    maxDepth = row.depth || MAX_DEPTH;
+    try {
+        for (let i = 0; i < n; i++) {
+            const obj = arrayRef(arr, i);
+            out[i === 0 ? row.type : `${row.type}#${i}`] = Object.assign(
+                { $name: objName(nativeOf(obj)) }, dumpFields(obj, api.object_get_class(obj), 0x0, 0));
+        }
+    } finally {
+        maxDepth = MAX_DEPTH;
     }
     if (n === 0) out[row.type] = { $missing: 'instance' };
     return out;
