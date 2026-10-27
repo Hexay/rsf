@@ -19,6 +19,12 @@ pub fn looted_container(world: &World, player: Entity, container: u64) -> Option
     (inv.0.uid == container).then_some(src)
 }
 
+/// The open loot panel's source, if it has a container.
+pub fn open_loot(world: &World, player: Entity) -> Option<Entity> {
+    let src = world.get::<Looting>(player)?.source?;
+    world.get::<LootInventory>(src).is_some().then_some(src)
+}
+
 /// port: Item.MoveToContainer into the looted container — `amount` of the player's item `uid`
 /// (split off when partial) onto a stack of the same item with room, else into `slot` (or the
 /// first free one). An item the container refuses stays with the player. Not yet: swapping with

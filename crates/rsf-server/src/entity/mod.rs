@@ -22,6 +22,7 @@ pub mod player;
 pub mod respawn;
 pub mod rpc;
 pub mod rpc_inventory;
+mod rpc_item_cmd;
 pub mod rpc_server;
 pub mod save;
 pub mod saved;

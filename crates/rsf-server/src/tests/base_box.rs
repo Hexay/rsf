@@ -28,6 +28,19 @@ fn a_large_box_has_48_slots() {
 }
 
 #[test]
+fn a_shift_click_with_a_box_open_goes_into_the_box() {
+    let (mut b, f) = base(1.5, 0.0, 50);
+    let wood = b.give_main("wood", 100);
+    let (bx, _) = deploy(&mut b, &f, "box.wooden", WOODBOX, origin_offset());
+    rpc(&mut b, id_of(&bx), RPC_OPEN_LOOT, Vec::new());
+    // ItemContainerID 0 (invalid): PlayerInventory.MoveItem sends it to `loot.entitySource`.
+    let ps = move_item(&mut b, 1, wood, 0, -1, 0);
+    let c = &last_loot(&ps, &b).expect("update after the deposit").containers[0].contents;
+    assert_eq!((c.len(), c[0].itemid, c[0].amount), (1, WOOD, 100));
+    assert_eq!(b.amount(WOOD), 0);
+}
+
+#[test]
 fn a_box_deploys_takes_items_and_picks_up_empty() {
     let (mut b, f) = base(1.5, 0.0, 50);
     let wood = b.give_main("wood", 100);
