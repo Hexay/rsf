@@ -84,13 +84,17 @@ tasks:
     cmds: ['cargo run -q -p capdiff -- dump {{.CLI_ARGS}}']
 
   replay:
-    desc: 'replay a real client''s vanilla session on ours and diff responses (docs/net/REPLAY.md), e.g. task replay -- --life all (background)'
+    desc: 'replay a real client''s vanilla session on ours and diff responses (docs/net/REPLAY.md), e.g. task replay -- --life all; lockstep, RT=1 for real time (background)'
     # A 25675327 session: that build's world, truth dump and bakes.
-    cmds: ['cargo run -q -p replay -- out/corpus/2026-10-19-vanilla-gather-realclient/tap.jsonl --out out/replay/gather --map out/m2/proceduralmap.1000.12345.289.map --save out/m2/proceduralmap.1000.12345.289.sav --truth out/truth/25675327 --names out/truth/25675327/stringpool.json --colliders out/physics/25675327/colliders.bin --server "+rsf.building out/building/25675327/placement.json" {{.CLI_ARGS}}']
+    cmds: ['cargo run -q -p replay -- out/corpus/2026-10-19-vanilla-gather-realclient/tap.jsonl --out out/replay/gather --map out/m2/proceduralmap.1000.12345.289.map --save out/m2/proceduralmap.1000.12345.289.sav --truth out/truth/25675327 --names out/truth/25675327/stringpool.json --colliders out/physics/25675327/colliders.bin --server "+rsf.building out/building/25675327/placement.json" {{if not .RT}}--fast{{end}} {{.CLI_ARGS}}']
 
   replay:new:
-    desc: 'replay a 26139947 corpus session on the default data, e.g. task replay:new N=2 MODS=76561199362959075 -- --life all (background; MODS = the session''s moderators, see docs/corpus/CORPUS.md)'
-    cmds: ['cargo run -q -p replay -- out/corpus/2026-10-24-vanilla-build-realclient-{{.N}}/tap.jsonl --out out/replay/b26139947-{{.N}} {{if .MODS}}--server "+rsf.moderators {{.MODS}}"{{end}} {{.CLI_ARGS}}']
+    desc: 'replay a 26139947 corpus session on the default data, e.g. task replay:new N=2 MODS=76561199362959075 -- --life all (MODS = the session''s moderators, see docs/corpus/CORPUS.md); lockstep, RT=1 for real time'
+    cmds: ['cargo run -q -p replay -- out/corpus/2026-10-24-vanilla-build-realclient-{{.N}}/tap.jsonl --out out/replay/b26139947-{{.N}} {{if .MODS}}--server "+rsf.moderators {{.MODS}}"{{end}} {{if not .RT}}--fast{{end}} {{.CLI_ARGS}}']
+
+  replay:m5:
+    desc: 'replay the 2026-10-27 M5 session (console gives via its server.log, moderator); lockstep, RT=1 for real time'
+    cmds: ['cargo run -q -p replay -- out/corpus/2026-10-27-vanilla-m5-realclient-1/tap.jsonl --out out/replay/m5-1 --server "+rsf.moderators 76561199362959075" --server-log out/corpus/2026-10-27-vanilla-m5-realclient-1/server.log {{if not .RT}}--fast{{end}} {{.CLI_ARGS}}']
 
   capcheck:real:
     desc: capcheck both real-client captures (vanilla and ours)

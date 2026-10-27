@@ -44,6 +44,28 @@ pub fn on_given_to_player(world: &mut World, player: Entity, item_uid: u64) {
     }
 }
 
+/// port: Item.SplitItem's new item into the player's inventory — `ItemManager.Create`
+/// (ItemModEntity.OnItemCreated: a held entity unless `playerOnlyEntity`), then
+/// `MoveToContainer` (OnParentChanged, which creates a player-only one).
+pub fn on_split_to_player(world: &mut World, player: Entity, item_uid: u64) {
+    let def = world
+        .get::<PlayerInventory>(player)
+        .and_then(|inv| inv.containers.item(item_uid))
+        .filter(|i| i.held_entity == 0)
+        .and_then(|i| world.resource::<ItemDefinitions>().get(i.itemid))
+        .filter(|d| !d.player_only_entity)
+        .and_then(|d| d.held_entity);
+    if let Some(prefab) = def {
+        let held = spawn(world, prefab, item_uid).0;
+        if let Some(mut inv) = world.get_mut::<PlayerInventory>(player)
+            && let Some((c, i)) = inv.containers.find(item_uid)
+        {
+            inv.containers.0[c].items[i].held_entity = held;
+        }
+    }
+    on_given_to_player(world, player, item_uid);
+}
+
 /// port: ItemModEntity.OnParentChanged without an owner (`RemoveFromContainer`) — a
 /// player-only item's held entity is killed, any other is unparented (ClearOwnerPlayer).
 pub fn on_left_player(world: &mut World, item: &mut Item) {

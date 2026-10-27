@@ -49,7 +49,11 @@ fn detailed(p: &Pkt) -> bool {
         )
     ) || p.label.starts_with("out Entities(own)")
         || (p.label == "out Entities(other)" && p.len < 40)
-        || p.label.starts_with("out RPCMessage")
+        || p.label.contains("RPCMessage")
+        || matches!(
+            p.packet,
+            Some(Packet::ConsoleCommandC2S(_) | Packet::ConsoleCommandS2C(_) | Packet::ConsoleMessage(_))
+        )
 }
 
 fn details(p: &Pkt) -> Vec<String> {
@@ -83,6 +87,9 @@ fn details(p: &Pkt) -> Vec<String> {
             let hex: String = r.args.iter().map(|b| format!("{b:02x}")).collect();
             return vec![format!("entity {} args {hex}", r.entity)];
         }
+        Some(Packet::ConsoleCommandC2S(c)) => return vec![c.0.clone()],
+        Some(Packet::ConsoleCommandS2C(c)) => return vec![c.0.clone()],
+        Some(Packet::ConsoleMessage(c)) => return vec![c.0.clone()],
         _ => return Vec::new(),
     };
     fields

@@ -82,7 +82,7 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
 - capdiff reference = a REAL client on vanilla (`out/tap/25675327-realclient`), never our headless
   client — see `docs/net/CAPDIFF.md`.
 - After a gather/melee change: `task capdiff:gather` — `note.inv` amounts must equal vanilla's —
-  and `task replay` (25675327 session) + `task replay:new N=1|2` (26139947 sessions; background).
+  and `task replay` (25675327 session) + `task replay:new N=1|2` (26139947 sessions; lockstep, seconds; `RT=1` = real time over RakNet).
 - A bug a real client hit: replay its session first (`task replay`); the first divergence plus the
   `rsf_server::validate` lines name the cause. New manual sessions go in `docs/corpus/CORPUS.md`.
 - After a server change touching the join: `task capdiff`. M1 CI: `task m1`. Manual real-client

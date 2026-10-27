@@ -34,6 +34,7 @@ mod hammer_vanilla;
 mod handshake;
 mod harness;
 mod inventory;
+mod inventory_split;
 mod item_actions;
 mod items;
 mod item_physics;

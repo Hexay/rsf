@@ -9,8 +9,19 @@ oracle is vanilla's own reply to the exact same input; the first divergence is t
 task replay -- --life all                       # out/replay/gather/{report.txt,report.json}
 cargo run -p replay -- <vanilla tap.jsonl> [--out DIR] [--life N|all] [--until SECONDS]
     [--session first|last|#N|<conn>] [--map F] [--save F] [--truth DIR] [--colliders F|none]
-    [--allow data/replay-allow.toml] [--pins false] [--server "+k v …"]
+    [--allow data/replay-allow.toml] [--pins false] [--server "+k v …"] [--server-log F] [--fast]
 ```
+
+**Modes.** `--fast` (the tasks' default; `RT=1` for real time) is lockstep (`fast.rs`): the
+server's `Sim` in-process on a virtual clock, no RakNet. Client packets enter as `NetEvent`s at
+their due time with a fixed 1 ms one-way delay, the sim steps through every deadline between,
+and the capture and log lines are stamped `epoch0 + sim time`. It is load-independent (run it
+alongside builds, or several at once) and takes seconds: the 2026-10-24 sessions 20 s / 13 s, the
+12-min M5 session 45 s, the gather session 21 s, ~9 s of each being the server boot — against
+3–13 min real time, with the same results (2026-10-27 check: equal everywhere but one M5 door
+`update` count that real time's jitter moved). It does not exercise RakNet (framing, splits,
+ordering, resends, the driver's `+rsf.capture` path): run real time for those, and before
+trusting a lockstep-only result. Without the flag the tool runs real time (`drive.rs`).
 
 Defaults are build 26139947's data (`out/m2-26139947` world, `rsf_server::config::DEFAULT_*`;
 `task replay:new N=1|2` replays the 2026-10-24 sessions). A session from another build passes its
@@ -30,13 +41,18 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
   ForceViewAnglesTo (yaw). Each life replays against a fresh server.
 - **Spawn alignment**: ticks carry absolute positions, so the server starts with
   `+rsf.spawnpoint x,y,z,yaw` (every spawn exactly there; docs/server/SERVER.md).
-- **Handshake** (`drive.rs`): a raw rsf-raknet connection (`rsf_client::conn`) answers
+- **Handshake** (`client.rs`, shared by both modes; real time over `drive.rs`): a raw rsf-raknet connection (`rsf_client::conn`) answers
   RequestUserInformation with vanilla's own GiveUserInformation (same SteamID; the server runs
   DevAuth) and Approved with vanilla's Ready. The join RPCs between Ready and the first
   FinishLoading follow at their offsets from our Ready.
 - **Timing**: a life's client packets go out at `our FinishLoading + (t − vanilla FinishLoading)`,
   ticks included; responses are collected for 3 s after the last one. An admin session needs
   the user's auth level passed (`--server "+rsf.moderators <steamid>"`).
+- **Server-console commands** (`inject.rs`, `--server-log <vanilla server.log>`): gives and
+  `decay.*` sets typed at vanilla's console (`tools/vanilla-console.ps1`) are in no client packet.
+  Each `[ServerVar] giving` line is timed by vanilla's matching `note.inv` and re-sent as the
+  client's `inventory.giveid` (a client-asked give is skipped); a `decay.*` set rides next to the
+  give logged beside it. Needs the moderator flag above.
 - **Id remapping** (`remap.rs`, `view.rs`, `rewrite.rs`): both sides' server packets build a view
   (entities with prefab and position, the own player, its containers and items). Saved world
   entities and the pinned runtime world (below) keep their uid; the own player, containers, items

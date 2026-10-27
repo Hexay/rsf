@@ -50,6 +50,9 @@ pub fn on_client_command(world: &mut World, conn: ConnId, data: &[u8]) {
             end_loot(world, player);
             None
         }
+        ("decay", _) if admin && crate::privilege::UpkeepConvars::owns(&name) => {
+            set_upkeep_convar(world, &name, args)
+        }
         ("inventory", sub) if admin => match super::give::run(world, player, sub, args) {
             Some(reply) => reply,
             None => return not_handled(conn, cmd),
@@ -75,6 +78,14 @@ fn full_name(cmd: &str) -> String {
         Some(i) if i > 0 => cmd,
         _ => format!("global.{cmd}"),
     }
+}
+
+/// A `decay.*` `ServerVar` set: the reply is the convar line (`ConsoleSystem.Run`'s
+/// `name: "value"`, echoed as typed). A query (no value) or a bad value replies nothing here.
+fn set_upkeep_convar(world: &mut World, name: &str, args: &str) -> Option<String> {
+    let value = args.trim().trim_matches('"');
+    let cfg = &mut world.resource_mut::<crate::config::ServerConfig>().upkeep;
+    (!value.is_empty() && cfg.set(name, value).is_ok()).then(|| format!("{name}: \"{value}\""))
 }
 
 /// port: ConVar.Global.teleportpos — `x,y,z` (quotes and ", " allowed) for an alive caller.

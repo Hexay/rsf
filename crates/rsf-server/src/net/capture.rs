@@ -30,6 +30,11 @@ impl Capture {
         let t = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0.0, |d| d.as_secs_f64());
+        self.record_at(t, conn, dir, raw);
+    }
+
+    /// As [`Capture::record`] at unix time `t` (a lockstep driver's virtual clock).
+    pub fn record_at(&mut self, t: f64, conn: u64, dir: &str, raw: &[u8]) {
         let Some(line) = rsf_net::tap::format_line(t, conn, dir, 1, raw) else {
             return;
         };

@@ -4,13 +4,18 @@
 //! ```text
 //! replay <vanilla tap.jsonl> [--out DIR] [--life N|all] [--until SECONDS] [--session first|last|#N|<conn>]
 //!        [--map FILE] [--save FILE] [--truth DIR] [--colliders FILE|none] [--names FILE] [--server "+k v …"]
+//!        [--server-log <vanilla server.log>] [--fast]
 //! ```
+//! `--fast`: lockstep on a virtual clock, no RakNet (`fast.rs`); the default is real time.
 //! Exit 0 when no life diverges, 1 otherwise, 2 on bad input.
 
 mod align;
 mod allow;
+mod client;
 mod drive;
 mod events;
+mod fast;
+mod inject;
 mod pins;
 mod plan;
 mod remap;
@@ -38,6 +43,9 @@ use crate::server::{LogSink, ServerOpts};
 const MAP: &str = "out/m2-26139947/proceduralmap.1000.12345.289.map";
 const SAVE: &str = "out/m2-26139947/proceduralmap.1000.12345.289.sav";
 
+/// Flags that take no value.
+const SWITCHES: [&str; 1] = ["fast"];
+
 struct Args {
     capture: String,
     flags: Vec<(String, String)>,
@@ -50,6 +58,7 @@ impl Args {
         let mut flags = Vec::new();
         while let Some(a) = it.next() {
             match a.strip_prefix("--") {
+                Some(k) if SWITCHES.contains(&k) => flags.push((k.to_owned(), "true".to_owned())),
                 Some(k) => flags.push((k.to_owned(), it.next().ok_or(format!("--{k} needs a value"))?)),
                 None => capture = Some(a),
             }
@@ -132,11 +141,37 @@ fn run(sink: &LogSink) -> Result<bool, String> {
         .iter()
         .filter_map(|e| e.base_networkable.as_ref().map(|n| n.uid.0))
         .collect();
+    let console = match a.get("server-log") {
+        Some(p) => {
+            let log = std::fs::read_to_string(p).map_err(|e| format!("{p}: {e}"))?;
+            let items = opts.truth.join("items.json");
+            let items = std::fs::read_to_string(&items).map_err(|e| format!("{}: {e}", items.display()))?;
+            Some((log, inject::item_ids(&items)?))
+        }
+        None => None,
+    };
     let mut clean = true;
     let mut reports = Vec::new();
     for life in &lives {
         let pin_spots = a.get("pins") != Some("false");
-        let cx = LifeCx { plan: &plan, names: &names, allow: &allow, opts: &opts, out: &out, sink, pin_spots, saved: &saved };
+        let injects = console
+            .as_ref()
+            .map_or(Vec::new(), |(log, ids)| inject::from_server_log(log, ids, &plan, life));
+        for j in &injects {
+            tracing::info!("life {}: server console at {:.3}s: {}", life.index, j.t - life.finish_loading, j.command);
+        }
+        let cx = LifeCx {
+            plan: &plan,
+            names: &names,
+            allow: &allow,
+            opts: &opts,
+            out: &out,
+            sink,
+            pin_spots,
+            saved: &saved,
+            injects: &injects,
+            fast: a.get("fast").is_some(),
+        };
         let r = replay_life(&cx, life, until)?;
         clean &= r.first_divergence.is_none() && r.kicked.is_none();
         text.push_str(&report::text(&r));
@@ -164,6 +199,8 @@ struct LifeCx<'a> {
     pin_spots: bool,
     /// Net ids of the .sav's entities.
     saved: &'a HashSet<u64>,
+    injects: &'a [inject::Inject],
+    fast: bool,
 }
 
 fn replay_life(cx: &LifeCx, life: &plan::Life, until: Option<f64>) -> Result<align::LifeReport, String> {
@@ -184,14 +221,21 @@ fn replay_life(cx: &LifeCx, life: &plan::Life, until: Option<f64>) -> Result<ali
         opts.extra.extend(["+rsf.pins".into(), pins_path.display().to_string()]);
     }
     sink.take();
-    let srv = server::boot(&opts, life.spawn, life.yaw, &capture)?;
-    let rt = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .map_err(|e| e.to_string())?;
-    let outcome = rt.block_on(drive::run(srv.local_addr(), plan, life, until, names));
-    srv.shutdown().map_err(|e| format!("shutdown: {e}"))?;
-    let outcome = outcome?;
+    let started = std::time::Instant::now();
+    let outcome = if cx.fast {
+        let cfg = server::config(&opts, life.spawn, life.yaw, &capture)?;
+        fast::run(cfg, plan, life, until, names, cx.injects, sink)?
+    } else {
+        let srv = server::boot(&opts, life.spawn, life.yaw, &capture)?;
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|e| e.to_string())?;
+        let outcome = rt.block_on(drive::run(srv.local_addr(), plan, life, until, names, cx.injects));
+        srv.shutdown().map_err(|e| format!("shutdown: {e}"))?;
+        outcome?
+    };
+    tracing::info!("life {}: replayed in {:.1}s", life.index, started.elapsed().as_secs_f64());
     let logs = sink.take();
     let log_text: String = logs
         .iter()

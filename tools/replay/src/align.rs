@@ -11,7 +11,7 @@ use rsf_proto::generated::protobuf::PlayerAttack;
 use rsf_proto::Limits;
 use serde::Serialize;
 
-use crate::drive::Outcome;
+use crate::client::Outcome;
 use crate::plan::{Life, Plan, rpc_name};
 use crate::server::LogLine;
 

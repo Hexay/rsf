@@ -99,6 +99,9 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
     for item in moved {
         super::held_parent::moved_within_player(world, player, item);
     }
+    if let Some(split) = split_uid.filter(|s| after.iter().any(|a| a.0 == *s)) {
+        super::held_parent::on_split_to_player(world, player, split);
+    }
     server_update(world, player);
     Ok(())
 }

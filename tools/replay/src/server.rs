@@ -21,11 +21,26 @@ pub struct LogLine {
 }
 
 #[derive(Clone, Default)]
-pub struct LogSink(Arc<Mutex<Vec<LogLine>>>);
+pub struct LogSink {
+    lines: Arc<Mutex<Vec<LogLine>>>,
+    /// Unix seconds lines are stamped with instead of the wall clock (lockstep mode).
+    clock: Arc<Mutex<Option<f64>>>,
+}
 
 impl LogSink {
     pub fn take(&self) -> Vec<LogLine> {
-        std::mem::take(&mut *self.0.lock().unwrap_or_else(PoisonError::into_inner))
+        std::mem::take(&mut *self.lines.lock().unwrap_or_else(PoisonError::into_inner))
+    }
+
+    pub fn set_clock(&self, t: Option<f64>) {
+        *self.clock.lock().unwrap_or_else(PoisonError::into_inner) = t;
+    }
+
+    fn now(&self) -> f64 {
+        self.clock
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .unwrap_or_else(unix_now)
     }
 }
 
@@ -50,12 +65,12 @@ impl<S: tracing::Subscriber> Layer<S> for LogSink {
         let mut m = Message(String::new());
         event.record(&mut m);
         let line = LogLine {
-            t: unix_now(),
+            t: self.now(),
             level: meta.level().to_string(),
             target: meta.target().to_owned(),
             message: m.0,
         };
-        self.0
+        self.lines
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .push(line);
@@ -79,12 +94,12 @@ pub struct ServerOpts {
 }
 
 /// Boots the server for one life; its capture goes to `capture`.
-pub fn boot(
-    o: &ServerOpts,
-    spawn: [f32; 3],
-    yaw: f32,
-    capture: &Path,
-) -> Result<RunningServer, String> {
+pub fn boot(o: &ServerOpts, spawn: [f32; 3], yaw: f32, capture: &Path) -> Result<RunningServer, String> {
+    RunningServer::spawn(config(o, spawn, yaw, capture)?, Box::new(DevAuth::default())).map_err(|e| format!("server: {e}"))
+}
+
+/// The server settings for one life.
+pub fn config(o: &ServerOpts, spawn: [f32; 3], yaw: f32, capture: &Path) -> Result<ServerConfig, String> {
     let mut args = vec![
         "+rsf.map".into(),
         o.map.display().to_string(),
@@ -107,6 +122,5 @@ pub fn boot(
         args.extend(["+rsf.colliders".into(), c.display().to_string()]);
     }
     args.extend(o.extra.iter().cloned());
-    let cfg: ServerConfig = ServerConfig::from_args(args)?;
-    RunningServer::spawn(cfg, Box::new(DevAuth::default())).map_err(|e| format!("server: {e}"))
+    ServerConfig::from_args(args)
 }

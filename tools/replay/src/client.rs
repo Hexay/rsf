@@ -1,0 +1,189 @@
+//! The replaying client, independent of transport and clock: answers the handshake with vanilla's
+//! own GiveUserInformation and Ready, schedules the life's client packets (and server-console
+//! injects) on vanilla's timeline anchored at our Ready and our FinishLoading, and rewrites ids
+//! from what each side has revealed. Times are seconds on the driver's clock.
+
+use capdiff::names::Names;
+use rsf_net::{ConsoleCommandC2S, Direction, GiveUserInformation, PROTOCOL, Packet, Payload};
+
+use crate::inject::Inject;
+use crate::plan::{Life, Plan};
+use crate::rewrite::{Ctx, Rewriter};
+use crate::view::View;
+
+/// Responses still collected after the last replayed packet, seconds.
+pub const LINGER: f64 = 3.0;
+pub const JOIN_TIMEOUT: f64 = 90.0;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Anchor {
+    Ready,
+    FinishLoading,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum Item {
+    Packet(usize),
+    Inject(usize),
+}
+
+/// One replayed client packet: vanilla's index and our send time (unix seconds).
+#[derive(Debug, Clone)]
+pub struct Sent {
+    pub index: usize,
+    pub at: f64,
+}
+
+pub struct Outcome {
+    pub sent: Vec<Sent>,
+    pub kicked: Option<String>,
+    pub remap: crate::remap::Remap,
+    pub errors: Vec<String>,
+}
+
+pub struct Client<'a> {
+    plan: &'a Plan,
+    names: &'a Names,
+    van: View,
+    ours: View,
+    rw: Rewriter,
+    /// Next vanilla packet index not yet fed to the vanilla view / tick baseline.
+    cursor: usize,
+    ready_at: Option<f64>,
+    pub fl_at: Option<f64>,
+    pub out: Outcome,
+}
+
+/// Join packets after our Ready, then the life's packets and injects in vanilla time order.
+pub fn queue(plan: &Plan, life: &Life, until: Option<f64>, injects: &[Inject]) -> Vec<(Item, f64, Anchor)> {
+    let mut life_items: Vec<(Item, f64)> = plan
+        .life_packets(life, until)
+        .into_iter()
+        .map(|i| (Item::Packet(i), plan.session.packets[i].t))
+        .chain(
+            injects
+                .iter()
+                .enumerate()
+                .filter(|(_, j)| until.is_none_or(|u| j.t - life.finish_loading <= u))
+                .map(|(k, j)| (Item::Inject(k), j.t)),
+        )
+        .collect();
+    life_items.sort_by(|a, b| a.1.total_cmp(&b.1));
+    plan.join
+        .iter()
+        .map(|&i| (Item::Packet(i), plan.session.packets[i].t, Anchor::Ready))
+        .chain(life_items.into_iter().map(|(it, t)| (it, t, Anchor::FinishLoading)))
+        .collect()
+}
+
+impl<'a> Client<'a> {
+    pub fn new(plan: &'a Plan, names: &'a Names) -> Self {
+        let userid = plan.session.userid;
+        Self {
+            plan,
+            names,
+            van: View::new(userid),
+            ours: View::new(userid),
+            rw: Rewriter::default(),
+            cursor: 0,
+            ready_at: None,
+            fl_at: None,
+            out: Outcome { sent: Vec::new(), kicked: None, remap: Default::default(), errors: Vec::new() },
+        }
+    }
+
+    /// When vanilla packet time `t` is due on our clock; `None` until its anchor is known.
+    pub fn due(&self, t: f64, a: Anchor, life: &Life) -> Option<f64> {
+        let (anchor, base) = match a {
+            Anchor::Ready => (self.ready_at.filter(|_| self.ours.own.is_some())?, self.plan.ready),
+            Anchor::FinishLoading => (self.fl_at?, life.finish_loading),
+        };
+        Some(anchor + (t - base).max(0.0))
+    }
+
+    /// Takes one packet from our server at `now`; returns a handshake reply to send.
+    pub fn on_packet(&mut self, b: &[u8], now: f64) -> Result<Option<Vec<u8>>, String> {
+        let Ok(p) = Packet::decode(Direction::ServerToClient, b) else {
+            return Ok(None);
+        };
+        self.ours.feed(&p, self.names);
+        Ok(match &p {
+            Packet::RequestUserInformation(_) => Some(self.first(|p| matches!(p, Packet::GiveUserInformation(_)))?),
+            Packet::Approved(_) => {
+                self.ready_at = Some(now);
+                Some(self.first(|p| matches!(p, Packet::Ready(_)))?)
+            }
+            Packet::RpcMessage(r) if Some(r.entity) == self.ours.own && self.names.get(r.name_id) == "finishloading" => {
+                self.fl_at.get_or_insert(now);
+                None
+            }
+            Packet::DisconnectReason(r) => {
+                self.out.kicked = Some(r.0.clone());
+                None
+            }
+            _ => None,
+        })
+    }
+
+    fn first(&self, f: impl Fn(&Packet) -> bool) -> Result<Vec<u8>, String> {
+        let p = self.plan.packet_by_type(f).ok_or("vanilla handshake packet missing")?;
+        match &p.packet {
+            Some(Packet::GiveUserInformation(u)) => with_our_protocol(u),
+            _ => Ok(p.raw.clone()),
+        }
+    }
+
+    /// The bytes to send for queue item `it`, recorded as sent at unix time `at` if it is an action.
+    pub fn bytes(&mut self, it: Item, injects: &[Inject], at: f64) -> Option<Vec<u8>> {
+        match it {
+            Item::Packet(i) => self.rewrite(i, at),
+            Item::Inject(k) => match ConsoleCommandC2S(injects[k].command.clone()).encode() {
+                Ok(raw) => Some(raw),
+                Err(e) => {
+                    self.out.errors.push(format!("inject {:?}: {e}", injects[k].command));
+                    None
+                }
+            },
+        }
+    }
+
+    /// Feeds vanilla's stream up to packet `i`, then rewrites `i`.
+    fn rewrite(&mut self, i: usize, at: f64) -> Option<Vec<u8>> {
+        let pk = &self.plan.session.packets;
+        while self.cursor < i {
+            let p = &pk[self.cursor];
+            match (&p.packet, p.dir) {
+                (Some(Packet::Tick(body)), Direction::ClientToServer) => self.rw.skip_tick(body),
+                (Some(q), Direction::ServerToClient) => self.van.feed(q, self.names),
+                _ => {}
+            }
+            self.cursor += 1;
+        }
+        self.cursor = i + 1;
+        let p = &pk[i];
+        let cx = Ctx { van: &self.van, ours: &self.ours, names: self.names };
+        match self.rw.rewrite(&p.raw, p.packet.as_ref(), &cx) {
+            Ok(raw) => {
+                self.out.sent.push(Sent { index: i, at });
+                Some(raw)
+            }
+            Err(e) => {
+                self.out.errors.push(format!("#{i} {}: {e}", p.label));
+                None
+            }
+        }
+    }
+
+    pub fn finish(mut self) -> Outcome {
+        self.out.remap = std::mem::take(&mut self.rw.remap);
+        self.out
+    }
+}
+
+/// Vanilla's GiveUserInformation with our network protocol, so a session recorded on another
+/// build (2634 before 26139947) still joins; everything else is vanilla's bytes.
+fn with_our_protocol(u: &GiveUserInformation) -> Result<Vec<u8>, String> {
+    GiveUserInformation { protocol: PROTOCOL, ..u.clone() }
+        .encode()
+        .map_err(|e| e.to_string())
+}
