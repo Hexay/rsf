@@ -9,7 +9,9 @@ and where the port differs.
 
 > Correction (2026-10-25 runtime trace, tools/il2cpp/tracer): the client uploads
 > `_VerticalProfileBottomOffset` 0.55, so "never lerped, stays 0" below is wrong; and this
-> client's quality uploads `_StepCount` 64.
+> client's quality uploads `_StepCount` 64. The weather-map kernels never got
+> NoiseOffsets.Random values (traces of 2026-10-25 and -27, against rsf-server): cloud maps (0,
+> 0, 0), cirrus maps their config's serialized offsets.
 
 - Climate picks one VolumeCloudsConfig, cirrus config and storm (radial) layer per weather preset
   with a xorshift32 of that preset's weather seed (`% len`), falling back to Climate's default

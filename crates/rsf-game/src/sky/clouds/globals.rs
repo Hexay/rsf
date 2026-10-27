@@ -176,12 +176,10 @@ pub fn evaluate(
     let set = &sch.target;
     let radius = set.component("GroundRadius");
     config(&mut g, sch, sky.celestial.sun_zenith.to_degrees());
-    weather_params::put(&mut g, "", &sch.target.config, Some(sch.target_seed));
-    weather_params::put(&mut g, "prev:", &sch.prev.config, Some(sch.prev_seed));
-    // Cirrus maps keep their config's offsets: the client stores NoiseOffsets.Random only for the
-    // cloud maps, and the runtime trace's cirrus kernel inputs equal the serialized offsets.
-    weather_params::put(&mut g, "cirrus:", &sch.target.cirrus, None);
-    weather_params::put(&mut g, "cirrus_prev:", &sch.prev.cirrus, None);
+    weather_params::put(&mut g, "", &sch.target.config, true);
+    weather_params::put(&mut g, "prev:", &sch.prev.config, true);
+    weather_params::put(&mut g, "cirrus:", &sch.target.cirrus, false);
+    weather_params::put(&mut g, "cirrus_prev:", &sch.prev.cirrus, false);
     let mut put = |k: &str, v: [f32; 4]| {
         g.insert(k.to_string(), v);
     };
