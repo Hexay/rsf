@@ -71,18 +71,14 @@ impl Rewriter {
                 b.entity.0 = self.remap.id(b.entity.0, cx.van, cx.ours);
                 out.args = b.to_bytes().map_err(|e| e.to_string())?;
             }
-            // MoveItem: ItemID, ItemContainerID, …; ItemCmd: ItemID, command, …
-            "moveitem" | "itemcmd" => {
-                let n = if name == "moveitem" { 2 } else { 1 };
-                for k in 0..n {
-                    let at = k * 8;
+            name => {
+                for &at in id_offsets(name) {
                     let Some(b) = out.args.get(at..at + 8) else { break };
                     let v = u64::from_le_bytes(b.try_into().map_err(|_| "short id")?);
                     let o = self.remap.id(v, cx.van, cx.ours);
                     out.args[at..at + 8].copy_from_slice(&o.to_le_bytes());
                 }
             }
-            _ => {}
         }
         out.encode().map_err(|e| e.to_string())
     }
@@ -91,6 +87,19 @@ impl Rewriter {
         for id in [&mut a.hit_id, &mut a.src_parent_id, &mut a.dst_parent_id] {
             id.0 = self.remap.id(id.0, cx.van, cx.ours);
         }
+    }
+}
+
+/// Byte offsets of raw u64 net/item ids in an RPC's args.
+fn id_offsets(rpc: &str) -> &'static [usize] {
+    match rpc {
+        // ItemID, ItemContainerID, …
+        "moveitem" => &[0, 8],
+        // ItemID, command, …
+        "itemcmd" => &[0],
+        // Ray origin, Ray direction (2 × Vector3), EntityID
+        "dodeploy" => &[24],
+        _ => &[],
     }
 }
 

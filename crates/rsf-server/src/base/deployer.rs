@@ -52,9 +52,11 @@ fn deploy_target(world: &World, held: Entity) -> Option<(u64, u32)> {
 /// port: Deployer.DoDeploy — `CanInteract`; the deployable (`GetDeployable`); `Ray`, `EntityID`.
 fn do_deploy(world: &mut World, player: Entity, held: Entity, args: &[u8]) -> NetResult<()> {
     if !crate::loot::pickup::can_interact(world, player) {
+        tracing::debug!(target: "rsf_server::validate", "DoDeploy: CanInteract failed");
         return Ok(());
     }
     let Some((uid, prefab)) = deploy_target(world, held) else {
+        tracing::debug!(target: "rsf_server::validate", "DoDeploy: held item has no deployable");
         return Ok(());
     };
     let path = world
@@ -63,6 +65,7 @@ fn do_deploy(world: &mut World, player: Entity, held: Entity, args: &[u8]) -> Ne
         .map(|p| p.path.to_ascii_lowercase())
         .unwrap_or_default();
     let Some(dep) = world.resource::<BuildingDefs>().extra.deployables.get(&path).cloned() else {
+        tracing::debug!(target: "rsf_server::validate", "DoDeploy: no extra.json deployable {path}");
         return Ok(());
     };
     let mut r = NetReader::new(args);
@@ -96,9 +99,11 @@ fn deploy_slot(
         return show_toast(world, player, NO_PERMISSION, &[]);
     }
     let Some(&parent) = world.resource::<NetIndex>().0.get(&crate::entity::NetId(target)) else {
+        tracing::debug!(target: "rsf_server::validate", "DoDeploy: no entity {target}");
         return;
     };
     if !slots::has_slot(world, parent, slot) || slots::get_slot(world, parent, slot).is_some() {
+        tracing::debug!(target: "rsf_server::validate", "DoDeploy: {target} has no free slot {slot}");
         return;
     }
     let at = position(world, parent).unwrap_or_default();
