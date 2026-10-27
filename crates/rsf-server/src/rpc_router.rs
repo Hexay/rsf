@@ -45,6 +45,10 @@ pub fn on_rpc_message(world: &mut World, conn: ConnId, data: &[u8]) -> Result<()
         if crate::guns::on_player_rpc(world, player, &msg)? || on_player_rpc(world, player, &msg)? {
             return Ok(());
         }
+    } else if msg.name_id == crate::entity::rpc_server::ids::BROADCAST_SIGNAL_FROM_CLIENT
+        && crate::entity::held::owner_player(world, target) == Some(player)
+    {
+        return crate::entity::rpc_server::broadcast_signal_from_client(world, player, target, &msg);
     } else if on_gameplay_rpc(world, player, target, &msg)?
         || crate::base::on_rpc(world, player, target, &msg)?
         || crate::privilege::on_rpc(world, player, target, &msg).map_err(RpcError::InHandler)?

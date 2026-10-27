@@ -118,18 +118,7 @@ pub fn on_player_rpc(world: &mut World, e: Entity, msg: &RpcMessage) -> Result<b
             // TODO ApplyFallDamageFromVelocity once there is a health model.
             let _ = velocity;
         }
-        // port: BaseEntity.BroadcastSignalFromClient — FromOwnerOrMounted; BasePlayer has no filter.
-        ids::BROADCAST_SIGNAL_FROM_CLIENT => {
-            if calls_per_second(world, e, msg.name_id, MAX_SIGNALS_PER_SECOND) {
-                let mut r = NetReader::new(&msg.args);
-                let (signal, arg) = r
-                    .i32()
-                    .and_then(|s| Ok((s, r.string()?)))
-                    .map_err(|_| RpcError::InHandler("BroadcastSignalFromClient"))?;
-                let source = world.get::<Player>(e).map_or(0, |p| p.userid);
-                super::rpc::signal_broadcast(world, e, signal, &arg, source);
-            }
-        }
+        ids::BROADCAST_SIGNAL_FROM_CLIENT => broadcast_signal_from_client(world, e, e, msg)?,
         // RustEmojiLibrary.allServerEmoji is empty without server emoji files: no reply.
         ids::REQUEST_SERVER_EMOJI => {
             calls_per_second(world, e, msg.name_id, 1);
@@ -138,6 +127,33 @@ pub fn on_player_rpc(world: &mut World, e: Entity, msg: &RpcMessage) -> Result<b
     }
     Ok(true)
 }
+
+/// port: BaseEntity.BroadcastSignalFromClient — on `target`, the sender's player or an entity it
+/// owns (`FromOwnerOrMounted`; no mounts here), rate-limited on the player's `rpcHistory`;
+/// `BaseProjectile.BroadcastSignalFromClientFilter` drops `Signal.Attack` (CLProject's own).
+pub fn broadcast_signal_from_client(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<(), RpcError> {
+    if !calls_per_second(world, player, msg.name_id, MAX_SIGNALS_PER_SECOND) {
+        return Ok(());
+    }
+    let mut r = NetReader::new(&msg.args);
+    let (signal, arg) = r
+        .i32()
+        .and_then(|s| Ok((s, r.string()?)))
+        .map_err(|_| RpcError::InHandler("BroadcastSignalFromClient"))?;
+    let gun = world
+        .get::<Networkable>(target)
+        .and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id))
+        .is_some_and(|p| p.is("BaseProjectile"));
+    if gun && signal == SIGNAL_ATTACK {
+        return Ok(());
+    }
+    let source = world.get::<Player>(player).map_or(0, |p| p.userid);
+    super::rpc::signal_broadcast(world, target, signal, &arg, source);
+    Ok(())
+}
+
+/// `BaseEntity.Signal.Attack`.
+const SIGNAL_ATTACK: i32 = 0;
 
 /// port: BaseEntity.RPC_Server.CallsPerSecond.Test → TimeAverageValueLookup.TryIncrement
 pub fn calls_per_second(world: &mut World, e: Entity, id: u32, limit: u64) -> bool {
