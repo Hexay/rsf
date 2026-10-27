@@ -110,6 +110,22 @@ LateUpdate):
    in the editor or when type = Fixed, progressive otherwise (the speed shaping is in the compute
    shader, not read).
 
+7. **Client clock vs EnvSync** (2026-10-27; `EnvSync::Update` 0x1826b4ed0; the four offset
+   writers 0x1826b4530/4790/4a20/4c70 all compute `FromBinary(dateTime) − client DateTime`):
+   - **Each sync:** a sync stores a pending `TimeSpan` offset.
+   - **Each frame:** if `|offset| < 60 min`, the client adds `FromHours(offset_h × dt × 0.2)` to
+     `TOD_Cycle.DateTime` and takes it off the offset. Otherwise it applies the whole offset at
+     once.
+   - **Meanwhile:** TOD_Time keeps running at the client's `DayLengthInMinutes` (80).
+   - **Override:** a client-only float (≥ 0) overrides the hour every frame (whole minutes); it is
+     not server-settable.
+   - **Trace 2 check:** after a snap, the drift rate decayed −40 → −8 mdeg/s over 8 s
+     (e^(−1.6) ≈ 0.2); a re-sent pinned noon then pulled the client back smoothly.
+   - **Consequence:** under a time pinned and re-sent every P s, the client sits
+     `rate × P / (1 − e^(−0.2 P))` game seconds ahead: 99 s for P = 1.
+   - **Fix:** the director now sends a 70 min detour, then T, then T − lead; `fidelity::clock`
+     models it. rsf-game's live clock eases the same way.
+
 ## Evidence
 
 | What | Method / VA | How reached |

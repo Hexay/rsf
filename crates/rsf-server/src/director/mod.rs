@@ -58,6 +58,8 @@ pub struct Director {
     run: String,
     phase: Phase,
     index: usize,
+    /// Time syncs sent for the current scene (`env::send_clock`).
+    clock_syncs: u32,
 }
 
 /// Adds the director to the Network schedule when `+rsf.director` is set; a signal file that
@@ -92,6 +94,7 @@ pub fn install(world: &mut World) {
         run,
         phase: Phase::WaitForPlayer,
         index: 0,
+        clock_syncs: 0,
     });
     if let Some(s) = world.resource_mut::<Schedules>().get_mut(Network) {
         s.add_systems(run_director);
@@ -105,6 +108,16 @@ fn awake_players(world: &mut World) -> Vec<(Entity, ConnId, crate::entity::NetId
         .filter(|(_, p, _)| p.lifestate == life::ALIVE && !p.has(flags::SLEEPING))
         .filter_map(|(e, p, n)| Some((e, p.owner?, n.id)))
         .collect()
+}
+
+/// Sends the current scene's next time sync.
+fn resend_clock(world: &mut World, index: usize) {
+    let (s, n) = {
+        let mut d = world.resource_mut::<Director>();
+        d.clock_syncs += 1;
+        (d.scenes[index].clone(), d.clock_syncs)
+    };
+    env::send_clock(world, &s, n);
 }
 
 /// Appends a signal; a write error is logged, the run goes on.
@@ -168,7 +181,7 @@ pub fn run_director(world: &mut World) {
             if now < resend_at {
                 return;
             }
-            env::resend_clock(world);
+            resend_clock(world, index);
             Phase::Settle {
                 until,
                 resend_at: now + ENV_RESEND_SECONDS,
@@ -180,7 +193,7 @@ pub fn run_director(world: &mut World) {
             if now < resend_at {
                 return;
             }
-            env::resend_clock(world);
+            resend_clock(world, index);
             Phase::Hold {
                 until,
                 resend_at: now + ENV_RESEND_SECONDS,
@@ -228,7 +241,6 @@ fn settle_done(world: &mut World, index: usize, now: f32, reasserts: u32) -> Pha
             reasserts: reasserts + 1,
         };
     }
-    env::resend_clock(world);
     signal(world, Event::Capture, &s.name, hold, poses);
     Phase::Hold {
         until: now + hold as f32 / 1000.0,
@@ -238,6 +250,7 @@ fn settle_done(world: &mut World, index: usize, now: f32, reasserts: u32) -> Pha
 
 fn enter_scene(world: &mut World, index: usize, now: f32) -> Phase {
     let s = world.resource::<Director>().scenes[index].clone();
+    world.resource_mut::<Director>().clock_syncs = 0;
     env::apply_environment(world, &s);
     place_players(world, &s);
     signal(world, Event::Scene, &s.name, 0, Vec::new());

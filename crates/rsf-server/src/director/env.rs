@@ -1,6 +1,10 @@
 //! Time of day and weather for a scene. Time: EnvSync's `environment.dateTime` (`TOD_Sky` clock,
 //! `DateTime.ToBinary`) and `engineTime` (the clouds' scroll clock), re-sent as a snapshot
-//! (EnvSync.Save writes it; vanilla every 5 s).
+//! (EnvSync.Save writes it; vanilla every 5 s). The client eases toward a synced time unless it
+//! is 60+ min off (`fidelity::clock`), so a scene's syncs are: a detour 70 min to the far side of
+//! the scene's time from the last one sent (a snap; the margin covers the client's lead), the
+//! scene's time (a second snap, exact), then the time minus the client's lead, which holds its
+//! running clock still at the scene's time.
 //! Weather: the `weather.*` replicated convars (ConVar.Weather, `[ReplicatedVar]`), changed and
 //! broadcast as `ConsoleReplicatedVars` (ServerMgr.OnReplicatedVarChanged sends changed ones).
 
@@ -15,6 +19,8 @@ use crate::entity::save::PinnedEngineTime;
 use crate::entity::saved::Restored;
 use crate::net::{Outbox, SendInfo};
 
+const DETOUR_SECONDS: f64 = 70.0 * 60.0;
+
 /// The restored EnvSync entity (net_env.prefab); absent without `+rsf.save`.
 fn env_sync(world: &mut World) -> Option<Entity> {
     let mut q = world.query::<(Entity, &Restored)>();
@@ -23,32 +29,34 @@ fn env_sync(world: &mut World) -> Option<Entity> {
         .map(|(e, _)| e)
 }
 
-/// Pins the scene's time and weather and sends both to every player.
+/// Sends the scene's first time sync and its weather to every player.
 pub fn apply_environment(world: &mut World, s: &Scene) {
-    set_clock(world, s);
+    send_clock(world, s, 0);
     set_weather(world, s);
 }
 
-fn set_clock(world: &mut World, s: &Scene) {
+/// The scene's `n`-th time sync (module docs).
+pub fn send_clock(world: &mut World, s: &Scene, n: u32) {
     let Some(e) = env_sync(world) else {
-        tracing::warn!("director: no EnvSync entity (start with +rsf.save); time of day not set");
+        if n == 0 {
+            tracing::warn!("director: no EnvSync entity (start with +rsf.save); time of day not set");
+        }
         return;
     };
     if let Some(mut r) = world.get_mut::<Restored>(e)
         && let Some(env) = r.0.environment.as_mut()
     {
-        env.date_time = fidelity::clock::to_binary(s.date, s.time, env.date_time);
+        use fidelity::clock::{add_seconds, client_lead_seconds, seconds_between, to_binary};
+        let at = to_binary(s.date, s.time, env.date_time);
+        env.date_time = match n {
+            0 => add_seconds(at, -DETOUR_SECONDS.copysign(seconds_between(env.date_time, at))),
+            1 => at,
+            _ => add_seconds(at, -client_lead_seconds(super::ENV_RESEND_SECONDS.into())),
+        };
     }
     world
         .entity_mut(e)
         .insert((NetworkDirty, PinnedEngineTime(s.engine_time)));
-}
-
-/// Re-sends the EnvSync snapshot so clients snap back to the pinned time.
-pub fn resend_clock(world: &mut World) {
-    if let Some(e) = env_sync(world) {
-        world.entity_mut(e).insert(NetworkDirty);
-    }
 }
 
 /// Sets `weather.<key>` for every scene override and broadcasts the changed entries.

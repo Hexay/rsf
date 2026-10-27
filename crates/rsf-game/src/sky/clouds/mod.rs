@@ -169,6 +169,9 @@ fn weather_key(s: &CloudSchedule) -> u64 {
     h.finish()
 }
 
+/// The server feed, else the offline scene's weather and engine time.
+type ServerInputs<'w> = (Option<Res<'w, EntityFeed>>, Option<Res<'w, SceneWeather>>, Option<Res<'w, SceneEngineTime>>);
+
 #[expect(clippy::too_many_arguments, reason = "per-frame system with many inputs")]
 fn update_clouds(
     mut commands: Commands,
@@ -176,7 +179,7 @@ fn update_clouds(
     sky: Option<Res<SkyAssets>>,
     now: Option<Res<SkyNow>>,
     (clock, seed, time, real): (Res<SkyClock>, Res<CloudSeed>, Res<Time>, Res<Time<Real>>),
-    (feed, scene_weather, pin): (Option<Res<EntityFeed>>, Option<Res<SceneWeather>>, Option<Res<SceneEngineTime>>),
+    (feed, scene_weather, pin): ServerInputs,
     imgs: Option<Res<images::CloudImageSet>>,
     cams: Query<(&GlobalTransform, &Projection), With<Camera3d>>,
     mut scroll: Local<scroll::ScrollState>,

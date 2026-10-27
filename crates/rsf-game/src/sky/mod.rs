@@ -61,8 +61,10 @@ pub struct SkyNow {
 #[derive(Resource)]
 struct SkyState {
     opts: SkyOptions,
-    /// EnvSync messages applied; the clock runs on from the latest at the client's day length.
+    /// EnvSync messages applied; the clock runs at the client's day length and eases toward the
+    /// latest (`pending`, fidelity::clock).
     synced: u64,
+    pending: fidelity::clock::PendingSync,
 }
 
 pub struct SkyPlugin(pub SkyOptions);
@@ -81,6 +83,7 @@ impl Plugin for SkyPlugin {
             .insert_resource(SkyState {
                 opts: self.0,
                 synced: 0,
+                pending: Default::default(),
             })
             .add_systems(Startup, (load_sky, dome::spawn_dome))
             .add_systems(
@@ -119,16 +122,18 @@ fn advance_clock(
     mut clock: ResMut<SkyClock>,
 ) {
     if let Some((b, n)) = feed.as_ref().and_then(|f| Some((f.env_date?, f.env_syncs))) {
+        // port: EnvSync.Load / EnvSync.Update
         if st.synced != n {
             st.synced = n;
-            *clock = SkyClock::from_binary(b);
-            return;
+            st.pending.0 = fidelity::clock::seconds_between(b, clock.ticks);
         }
         let minutes = sky
             .and_then(|s| s.0.day_length_minutes)
             .filter(|m| *m > 0.0)
             .unwrap_or(30.0);
-        clock.advance_hours(f64::from(time.delta_secs()) * 24.0 / (f64::from(minutes) * 60.0));
+        let dt = f64::from(time.delta_secs());
+        let seconds = st.pending.step(dt) + dt * fidelity::clock::game_rate(f64::from(minutes));
+        clock.advance_hours(seconds / 3600.0);
         return;
     }
     if let Some(f) = fidelity.filter(|f| f.is_changed()) {
@@ -139,6 +144,7 @@ fn advance_clock(
     }
 }
 
+#[expect(clippy::too_many_arguments, reason = "per-frame system with many inputs")]
 fn evaluate_sky(
     mut commands: Commands,
     sky: Option<Res<SkyAssets>>,

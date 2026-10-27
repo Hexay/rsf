@@ -60,9 +60,9 @@ mod tests {
     fn pinned_scroll_is_wind_times_clock() {
         let mut s = ScrollState::default();
         s.advance(None, Some(50.0), (3.0, 3.0), [1.0, 1.0]);
-        let got = s.advance(None, Some(109.44113), (4.0, 4.0), [2.25, 1.75]);
+        let got = s.advance(None, Some(109.4411), (4.0, 4.0), [2.25, 1.75]);
         // tundra_noon, runtime trace 2: detail (246.2426, 191.5221), weather (-0.073873, -0.057457)
-        assert!((got.detail[0] - 246.2426).abs() < 1e-2 && (got.detail[1] - 191.5220).abs() < 1e-2, "{got:?}");
+        assert!((got.detail[0] - 246.24).abs() < 1e-2 && (got.detail[1] - 191.52).abs() < 1e-2, "{got:?}");
         assert!((got.weather[0] + 0.073873).abs() < 1e-5 && (got.weather[1] + 0.057457).abs() < 1e-5, "{got:?}");
     }
 
