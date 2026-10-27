@@ -26,6 +26,11 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
         return Ok(None);
     };
     let Some((from, i)) = inv.containers.find(uid) else {
+        if cmd == "drop" {
+            let amount = if r.remaining() >= 4 { Some(r.i32()?) } else { None };
+            let angle = if r.remaining() >= 4 { r.f32()? } else { 0.0 };
+            drop_from_loot(world, player, uid, amount, angle);
+        }
         return Ok(None);
     };
     let item = inv.containers.0[from].items[i].clone();
@@ -42,9 +47,7 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
     };
     let angle = if r.remaining() >= 4 { r.f32()? } else { 0.0 };
     let velocity = crate::item_physics::velocity::item_cmd_drop(world, player, angle);
-    let eyes = world.get::<Transform>(player).map_or(Vec3::ZERO, |t| {
-        Vec3::new(t.position.x, t.position.y + EYE_HEIGHT, t.position.z)
-    });
+    let eyes = eyes(world, player);
     if inv.active_item == uid {
         update_active_item(world, player, 0);
     }
@@ -64,4 +67,48 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
     super::rpc::signal_broadcast(world, player, super::rpc::SIGNAL_GESTURE, "drop_item", 0);
     server_update(world, player);
     Ok(None)
+}
+
+fn eyes(world: &World, player: Entity) -> Vec3 {
+    world.get::<Transform>(player).map_or(Vec3::ZERO, |t| {
+        Vec3::new(t.position.x, t.position.y + EYE_HEIGHT, t.position.z)
+    })
+}
+
+/// ItemCmd "drop" of an item in the open loot container (`FindItemByUID` ends with
+/// `loot.FindItem`): split off `amount` (all when `None`), dropped from the player's eyes, the
+/// loot panel re-sent. Vanilla's drop branch has no `ServerUpdate`.
+fn drop_from_loot(world: &mut World, player: Entity, uid: u64, amount: Option<i32>, angle: f32) {
+    let Some(src) = crate::loot::deposit::open_loot(world, player) else {
+        return;
+    };
+    let Some(mut loot) = world.get::<crate::loot::LootInventory>(src).map(|l| l.0.clone()) else {
+        return;
+    };
+    let Some(i) = loot.find(uid) else {
+        return;
+    };
+    if loot.is_locked() || loot.items[i].has_flag(item_flags::IS_LOCKED) {
+        return;
+    }
+    let n = amount.unwrap_or(loot.items[i].amount);
+    let mut item = if n < loot.items[i].amount {
+        loot.items[i].amount -= n.max(1);
+        let mut part = loot.items[i].clone();
+        part.amount = n.max(1);
+        part.uid = world.resource_mut::<NetIds>().take().0;
+        part
+    } else {
+        loot.items.remove(i)
+    };
+    loot.dirty = true;
+    let split = item.uid != uid;
+    crate::base::storage::taken_out(world, src, &mut item, split);
+    world.entity_mut(src).insert(crate::loot::LootInventory(loot));
+    crate::loot::panel::mark_dirty(world, player);
+    let velocity = crate::item_physics::velocity::item_cmd_drop(world, player, angle);
+    let eyes = eyes(world, player);
+    world_item::drop_moving(world, item, eyes, velocity);
+    crate::base::storage::after_take(world, src);
+    super::rpc::signal_broadcast(world, player, super::rpc::SIGNAL_GESTURE, "drop_item", 0);
 }

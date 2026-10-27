@@ -41,6 +41,30 @@ fn a_shift_click_with_a_box_open_goes_into_the_box() {
 }
 
 #[test]
+fn an_item_dropped_from_the_loot_panel_leaves_the_box() {
+    let (mut b, f) = base(1.5, 0.0, 50);
+    let wood = b.give_main("wood", 100);
+    let (bx, _) = deploy(&mut b, &f, "box.wooden", WOODBOX, origin_offset());
+    rpc(&mut b, id_of(&bx), RPC_OPEN_LOOT, Vec::new());
+    let ps = move_item(&mut b, 1, wood, 0, -1, 0);
+    let stored = last_loot(&ps, &b).unwrap().containers[0].contents[0].uid.0;
+    let mut args = stored.to_le_bytes().to_vec();
+    args.extend(string_arg("drop"));
+    args.extend(30i32.to_le_bytes());
+    let me = player_id(&b, 1);
+    let ps = rpc(&mut b, me, crate::entity::rpc_inventory::ITEM_CMD, args);
+    let c = &last_loot(&ps, &b).expect("the panel re-sent").containers[0].contents;
+    assert_eq!(c[0].amount, 70);
+    let w = b.h.sim.world_mut();
+    let dropped: Vec<i32> = w
+        .query::<&crate::entity::world_item::WorldItem>()
+        .iter(w)
+        .map(|d| d.0.amount)
+        .collect();
+    assert_eq!(dropped, vec![30]);
+}
+
+#[test]
 fn a_deposit_tops_up_a_stack_and_the_rest_takes_a_new_slot() {
     let (mut b, f) = base(1.5, 0.0, 50);
     let wood = b.give_main("wood", 1000);
