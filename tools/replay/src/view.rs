@@ -17,7 +17,10 @@ pub struct Ent {
     pub item: (i32, i32),
 }
 
-/// An item by role: (`PlayerInventory.Type`, slot, itemid) and its held entity.
+/// `ItemRole::container` of the open loot panel's first container (the k-th is `LOOT + k`).
+pub const LOOT: usize = 3;
+
+/// An item by role: (`PlayerInventory.Type` or `LOOT + k`, slot, itemid) and its held entity.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ItemRole {
     pub container: usize,
@@ -71,6 +74,10 @@ impl View {
                     && !u.containers.is_empty()
                 {
                     self.loot = u.containers.iter().map(|c| c.uid.0).collect();
+                    self.items.retain(|_, r| r.container < LOOT);
+                    for (k, c) in u.containers.iter().enumerate() {
+                        self.add_items(LOOT + k, c);
+                    }
                 }
             }
             _ => {}
@@ -119,6 +126,10 @@ impl View {
     fn container(&mut self, ty: usize, c: &ItemContainer) {
         self.containers[ty] = c.uid.0;
         self.items.retain(|_, r| r.container != ty);
+        self.add_items(ty, c);
+    }
+
+    fn add_items(&mut self, ty: usize, c: &ItemContainer) {
         for i in &c.contents {
             self.items.insert(
                 i.uid.0,
