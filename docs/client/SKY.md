@@ -80,8 +80,10 @@ Never copy them into tracked files.
   Climate.Update eases ClampsMin.Fogginess toward the camera's dominant biome's
   `ClimateParameters.FogDensity` (Dawn/Noon/Dusk/Night), then TOD fogginess = max(weather fog,
   floor). 0.25 is tundra noon; temperate noon 0.05 (ours −0.34 EV direct sun with `weather.fog 0`),
-  tundra dusk 0.55. Ported (`sky/climate.rs`) as the settled value: Climate's easing toward it
-  and DeepSea's parameters at sea are not.
+  tundra dusk 0.55. Ported (`sky/climate.rs`). The 2026-10-27 runtime trace (data/fidelity/
+  trace2.toml) matched every biome's noon floor and fitted the easing: Lerp(fog, floor, 0.5 dt) per
+  frame (exp(-0.495 t), rising and falling), also ported; the floor is the dominant biome's alone.
+  Not ported: DeepSea's parameters at sea.
 - Reflection intensity: `global_SkyReflection_HDR.x` = GammaToLinear(Lerp(night, day
   ReflectionMultiplier, LerpValue) × weather ReflectionMultiplier) fades probe reflections
   through twilight (−2.2 EV at LerpValue 0.5; daytime 1). Ported: `SkyFrame::reflection_intensity`

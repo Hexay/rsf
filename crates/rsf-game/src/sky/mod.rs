@@ -148,6 +148,7 @@ fn evaluate_sky(
     (st, replay): (Res<SkyState>, Option<Res<crate::fidelity_mode::capture_replay::Replay>>),
     now: Option<ResMut<SkyNow>>,
     (map, camera): (Option<Res<WorldMap>>, Query<&GlobalTransform, With<Camera3d>>),
+    (time, fidelity, mut eased): (Res<Time>, Option<Res<SunClock>>, Local<Option<f32>>),
 ) {
     let Some(sky) = sky else { return };
     let empty = HashMap::new();
@@ -169,6 +170,10 @@ fn evaluate_sky(
         };
         climate::fog_floor(c, biome, &cel, date.3)
     });
+    // A fidelity scene is a fresh load: snap, so offline frames don't depend on the scene order.
+    let snap = fidelity.is_some_and(|f| f.is_changed());
+    let fog_floor = climate::ease_floor(*eased, fog_floor, time.delta_secs(), snap);
+    *eased = Some(fog_floor);
     let w = weather::current(&sky.0.tod, &sky.0.presets, clock.ticks, st.opts.seed, vars, fog_floor);
     let mut frame = state::evaluate(&sky.0.tod, clock.date(), &w);
     crate::fidelity_mode::capture_replay::override_sky(replay.as_deref(), &mut frame);

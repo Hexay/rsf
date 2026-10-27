@@ -35,10 +35,22 @@ fn parameters(c: &Climate, biome: u32) -> &BiomeClimate {
     }
 }
 
-// TODO: Climate eases toward the floor (Lerp by dt, step <= 3 dt; instant while loading) and uses
-// DeepSea's parameters at sea; this returns the settled value for the map biome.
+/// Climate's easing of ClampsMin.Fogginess toward the floor, per second: Lerp(cur, floor,
+/// 0.5 dt) each frame. The 2026-10-27 runtime trace fits exp(-0.495 t) rising and falling.
+const EASE_PER_SECOND: f32 = 0.5;
+
+// TODO: DeepSea's parameters at sea; this uses the map biome everywhere.
+/// The settled floor for the dominant map biome (the trace's noon values match it unblended).
 pub fn fog_floor(c: &Climate, biome: u32, cel: &Celestial, hour: f32) -> f32 {
     at_time_of_day(&parameters(c, biome).fog_density, cel, hour)
+}
+
+/// One frame of the client's easing; `snap` on load (the client blends at 1 while loading).
+pub fn ease_floor(cur: Option<f32>, floor: f32, dt: f32, snap: bool) -> f32 {
+    match cur {
+        Some(c) if !snap => c + (floor - c) * (EASE_PER_SECOND * dt).min(1.0),
+        _ => floor,
+    }
 }
 
 #[cfg(test)]
@@ -66,5 +78,17 @@ mod tests {
         assert_eq!(at_time_of_day(&v, &cel(150.0), 23.0), 0.4, "night");
         let mid = at_time_of_day(&v, &cel(80.0), 7.0);
         assert!((mid - 0.4).abs() < 1e-5, "halfway dawn to noon: {mid}");
+    }
+
+    #[test]
+    fn easing_halves_in_the_traced_time() {
+        assert_eq!(ease_floor(None, 0.25, 0.02, false), 0.25, "first frame snaps");
+        assert_eq!(ease_floor(Some(0.25), 0.05, 0.02, true), 0.05, "scene change snaps");
+        // 50 fps for 1.39 s: the trace's half-life of the gap to the floor.
+        let mut f = 0.25;
+        for _ in 0..69 {
+            f = ease_floor(Some(f), 0.05, 0.02, false);
+        }
+        assert!((f - 0.15).abs() < 0.005, "half the 0.2 gap closed: {f}");
     }
 }
