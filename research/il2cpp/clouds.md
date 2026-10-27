@@ -21,7 +21,10 @@ and where the port differs.
   so `_VerticalProfileBottomOffset` = 0 in normal play. Our port lerps it.
 - The wind scroll clock is synced to the server: `Environment.engineTime` plus the
   realtimeSinceStartup that has passed since the message arrived. The client integrates wind × dt
-  from clock 0, so vanilla's scroll offsets can be reproduced (our fidelity runs use 0).
+  from clock 0, so vanilla's scroll offsets can be reproduced. Confirmed by runtime traces 1 and 2:
+  in every scene, detail ÷ wind is the same in x and y (to 1e-5) and grows 1:1 with wall time. With
+  rsf-server that clock is the director's sim time. The director now pins `engineTime` per scene
+  (scene key `engine_time`, default 120 s), and `sky/clouds/scroll.rs` uses the same clock.
 - The cloud shadow map is 256², `_StepCount` = **8** (our TODO says 32). It uses an ortho box of
   ±30000 with near/far 0/2R. The eye sits on the R+2500 sphere along the light from (cam.x, R, cam.z).
 - The march step count depends on the per-frame client quality setting: Low 64/64, Medium 82/82,
@@ -221,8 +224,7 @@ These are deltas against `crates/rsf-game/src/sky/clouds`:
    not `SHADOW_CENTRE`.
 3. Step counts per quality: 64/64, 82/82 or 100/64. Read the capture's `_StepCount` to learn
    which quality vanilla ran.
-4. Scroll in fidelity runs: drive the clock from Environment.engineTime (+ time since receipt),
-   integrating wind from 0, instead of a zero scroll.
+4. Done (2026-10-27): scroll clock = engineTime + time since receipt (`scroll.rs`).
 5. Config pick: xorshift32(seed) % len, including the default arrays. Add storm layers from
    `VolumeCloudsStormLayers` (radial weather), which we don't render yet.
 6. Apply the post-lerp convar colour-scale override (`weather.vclouds_sun/moon_color_scale` ≥0),
@@ -234,8 +236,6 @@ These are deltas against `crates/rsf-game/src/sky/clouds`:
 
 - The sign/frame of the TOD_Sky+0x130 vector (light vs sun direction, toward or away from the
   light). Settle it by comparing with a captured `_CloudShadowViewProj`.
-- Confirm that EnvSync s8 is `engineTime` (ProtoBuf.Environment field order is obfuscated) and that
-  the s4 icall is realtimeSinceStartup.
 - Which client setting static feeds QualityLevel (the `%adc2b2d1…` class, static +0x4a4).
 - Where `WeatherPreset.VolumeCloudsAtmosphericHaze` / `VolumeCloudsSkyOcclusion` are consumed
   (not seen in the VolumeClouds paths traced).

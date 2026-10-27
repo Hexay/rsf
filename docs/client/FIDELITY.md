@@ -148,7 +148,10 @@ camera row, scale 0.985).
 
 - `[run]`: `map`, `preset` (key into `presets.toml`), `fov` (vertical, one per run: not
   server-settable), `width`, `height`, `signal_file`, `start_delay_ms`, `hold_ms`.
-- `[defaults]`: `time` (hours), `date` ([y, m, d], sun declination), `settle_ms`, `weather`
+- `[defaults]`: `time` (hours), `date` ([y, m, d], sun declination), `settle_ms`,
+  `engine_time` (seconds, default 120). The director pins EnvSync's `engineTime` to it and
+  re-sends every second through settle and hold. It is the clouds' wind-scroll clock: scroll =
+  wind × clock. Offline renders use it frozen. `weather`
   (`weather.<key>` overrides; pin every chance to 0 and `clear_chance` to 1 so nothing random
   starts), `masks`, `[defaults.pass]` thresholds.
 - `[[scene]]`: `name`, `pos` ([x, z] stands on the terrain via the server's height map; [x, y, z]

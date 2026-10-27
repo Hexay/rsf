@@ -11,6 +11,7 @@ mod dump;
 pub mod globals;
 mod images;
 mod render;
+mod scroll;
 mod shaders;
 mod uniform;
 mod weather_params;
@@ -19,7 +20,7 @@ pub use globals::Globals;
 
 use crate::assets::AssetDb;
 use crate::fidelity_mode::Fidelity;
-use crate::fidelity_mode::sun::SceneWeather;
+use crate::fidelity_mode::sun::{SceneEngineTime, SceneWeather};
 use crate::net::entities::EntityFeed;
 use crate::sky::clock::SkyClock;
 use crate::sky::{SkyAssets, SkyNow};
@@ -174,11 +175,11 @@ fn update_clouds(
     data: Option<Res<CloudAssets>>,
     sky: Option<Res<SkyAssets>>,
     now: Option<Res<SkyNow>>,
-    (clock, seed, time): (Res<SkyClock>, Res<CloudSeed>, Res<Time>),
-    (feed, scene_weather): (Option<Res<EntityFeed>>, Option<Res<SceneWeather>>),
+    (clock, seed, time, real): (Res<SkyClock>, Res<CloudSeed>, Res<Time>, Res<Time<Real>>),
+    (feed, scene_weather, pin): (Option<Res<EntityFeed>>, Option<Res<SceneWeather>>, Option<Res<SceneEngineTime>>),
     imgs: Option<Res<images::CloudImageSet>>,
     cams: Query<(&GlobalTransform, &Projection), With<Camera3d>>,
-    mut scroll: Local<globals::Scroll>,
+    mut scroll: Local<scroll::ScrollState>,
     mut out: ResMut<CloudGlobals>,
 ) {
     let (Some(data), Some(sky), Some(now), Some(imgs)) = (data, sky, now, imgs) else { return };
@@ -190,18 +191,15 @@ fn update_clouds(
         (None, None) => &empty,
     };
     let Some(sch) = schedule(&data.0, &sky, clock.ticks, seed.0, vars) else { return };
-    // port: VolumeClouds.LateUpdate's wind scroll (frozen with the fidelity clock).
-    let w = [0, 1].map(|i| {
+    let wind = [0, 1].map(|i| {
         let (a, b) = (sch.prev.config.wind_vector[i], sch.target.config.wind_vector[i]);
-        (a + (b - a) * sch.blend) * time.delta_secs()
+        a + (b - a) * sch.blend
     });
-    for (i, d) in w.into_iter().enumerate() {
-        scroll.weather[i] -= d * 0.0003;
-        scroll.detail[i] += d;
-    }
+    let clocks = (real.elapsed_secs(), time.elapsed_secs());
+    let scroll = scroll.advance(feed.as_deref(), pin.map(|p| p.0), clocks, wind);
     let cam = camera::UnityCamera::new(t, p.fov, p.aspect_ratio);
     let size = imgs.size;
-    let g = globals::evaluate(&sch, &now.frame, &cam, (size.x, size.y), time.elapsed_secs(), *scroll);
+    let g = globals::evaluate(&sch, &now.frame, &cam, (size.x, size.y), time.elapsed_secs(), scroll);
     commands.insert_resource(render::CloudGpu {
         clouds: uniform::clouds(&g, cam.pos.to_array(), cam.clip_to_world(), SHADOW_STEPS),
         tod: uniform::tod(&now.frame),

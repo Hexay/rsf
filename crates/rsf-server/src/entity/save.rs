@@ -55,7 +55,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         crate::persist::disk::begin(world, e, &mut msg);
     }
     save_base_networkable(net, info, &mut msg);
-    stamp_times(&mut msg, info);
+    stamp_times(&mut msg, info, world.get::<PinnedEngineTime>(e));
     if let Some(tf) = world.get::<Transform>(e) {
         save_base_entity(tf, info, &mut msg);
     }
@@ -87,15 +87,20 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
 
 /// The per-send clocks of restored entities: `harborCrane.time = GetNetworkTime`
 /// (HarborCraneContainerPickup.Save) and `environment.engineTime = RealTimeSinceStartup`
-/// (EnvSync.Save; ours is sim uptime). The TOD sky clock (`dateTime`) does not advance yet.
-fn stamp_times(msg: &mut ProtoEntity, info: SaveInfo) {
+/// (EnvSync.Save; ours is sim uptime, or [`PinnedEngineTime`]). The TOD sky clock (`dateTime`)
+/// does not advance yet.
+fn stamp_times(msg: &mut ProtoEntity, info: SaveInfo, pin: Option<&PinnedEngineTime>) {
     if let Some(h) = msg.harbor_crane.as_mut() {
         h.time = info.time;
     }
     if let Some(env) = msg.environment.as_mut() {
-        env.engine_time = info.time;
+        env.engine_time = pin.map_or(info.time, |p| p.0);
     }
 }
+
+/// The fidelity director's fixed `environment.engineTime` (the client's cloud-scroll clock).
+#[derive(Component, Debug, Clone, Copy)]
+pub struct PinnedEngineTime(pub f32);
 
 /// port: BaseNetworkable.Save
 fn save_base_networkable(net: &Networkable, info: SaveInfo, msg: &mut ProtoEntity) {

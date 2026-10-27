@@ -42,6 +42,7 @@ pub struct Defaults {
     pub time: Option<f32>,
     pub date: Option<[u32; 3]>,
     pub settle_ms: Option<u64>,
+    pub engine_time: Option<f32>,
     #[serde(default)]
     pub weather: BTreeMap<String, f32>,
     #[serde(default)]
@@ -63,6 +64,7 @@ pub struct SceneDef {
     pub time: Option<f32>,
     pub date: Option<[u32; 3]>,
     pub settle_ms: Option<u64>,
+    pub engine_time: Option<f32>,
     /// Merged over the defaults' weather.
     #[serde(default)]
     pub weather: BTreeMap<String, f32>,
@@ -149,6 +151,8 @@ pub struct Scene {
     /// year, month, day.
     pub date: [u32; 3],
     pub settle_ms: u64,
+    /// Seconds: EnvSync's `engineTime`, pinned by the director; the clouds' wind-scroll clock.
+    pub engine_time: f32,
     /// `weather.<key>` replicated convar overrides.
     pub weather: BTreeMap<String, f32>,
     /// `[x, y, w, h]` as fractions of the frame; excluded from every metric.
@@ -159,6 +163,8 @@ pub struct Scene {
 const DEFAULT_TIME: f32 = 12.0;
 const DEFAULT_DATE: [u32; 3] = [2024, 6, 1];
 const DEFAULT_SETTLE_MS: u64 = 4000;
+/// Non-zero so the wind scroll is exercised (2.25 m/s Clear wind: 270 m of detail scroll).
+const DEFAULT_ENGINE_TIME: f32 = 120.0;
 
 fn default_start_delay() -> u64 {
     20_000
@@ -241,6 +247,7 @@ impl SceneFile {
                     time: s.time.or(d.time).unwrap_or(DEFAULT_TIME),
                     date: s.date.or(d.date).unwrap_or(DEFAULT_DATE),
                     settle_ms: s.settle_ms.or(d.settle_ms).unwrap_or(DEFAULT_SETTLE_MS),
+                    engine_time: s.engine_time.or(d.engine_time).unwrap_or(DEFAULT_ENGINE_TIME),
                     weather,
                     masks: d.masks.iter().chain(&s.masks).copied().collect(),
                     pass: base.overlay(&s.pass),

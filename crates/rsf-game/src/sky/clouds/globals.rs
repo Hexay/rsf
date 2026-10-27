@@ -6,6 +6,7 @@
 //! § Volumetric clouds says which mappings were traced in the client and which are assumed.
 
 use super::camera::UnityCamera;
+use super::scroll::Scroll;
 use super::{CloudSchedule, CloudSettings, weather_params};
 use crate::sky::state::SkyFrame;
 use bevy::math::{Mat4, Vec3};
@@ -154,13 +155,6 @@ fn shadow(g: &mut Globals, cam: &UnityCamera, light: Vec3, radius: f32) {
     // dropped from its globals).
     g.insert("rsfCloudShadowSize".into(), s(super::SHADOW_SIZE as f32));
     g.insert("rsfCloudShadowSteps".into(), s(super::SHADOW_STEPS as f32));
-}
-
-/// Wind scroll accumulated by the caller (zero in fidelity runs: vanilla's is unknowable).
-#[derive(Clone, Copy, Default)]
-pub struct Scroll {
-    pub weather: [f32; 2],
-    pub detail: [f32; 2],
 }
 
 /// Every cloud global for one frame. `size` = the march output (the screen in fidelity runs).

@@ -1,5 +1,6 @@
 //! Time of day and weather for a scene. Time: EnvSync's `environment.dateTime` (`TOD_Sky` clock,
-//! `DateTime.ToBinary`), re-sent as a snapshot (EnvSync.Save writes it; vanilla every 5 s).
+//! `DateTime.ToBinary`) and `engineTime` (the clouds' scroll clock), re-sent as a snapshot
+//! (EnvSync.Save writes it; vanilla every 5 s).
 //! Weather: the `weather.*` replicated convars (ConVar.Weather, `[ReplicatedVar]`), changed and
 //! broadcast as `ConsoleReplicatedVars` (ServerMgr.OnReplicatedVarChanged sends changed ones).
 
@@ -10,6 +11,7 @@ use rsf_net::ConsoleReplicatedVars;
 use crate::conn::replicated::ReplicatedVars;
 use crate::entity::NetworkDirty;
 use crate::entity::player::Player;
+use crate::entity::save::PinnedEngineTime;
 use crate::entity::saved::Restored;
 use crate::net::{Outbox, SendInfo};
 
@@ -37,7 +39,9 @@ fn set_clock(world: &mut World, s: &Scene) {
     {
         env.date_time = fidelity::clock::to_binary(s.date, s.time, env.date_time);
     }
-    world.entity_mut(e).insert(NetworkDirty);
+    world
+        .entity_mut(e)
+        .insert((NetworkDirty, PinnedEngineTime(s.engine_time)));
 }
 
 /// Re-sends the EnvSync snapshot so clients snap back to the pinned time.

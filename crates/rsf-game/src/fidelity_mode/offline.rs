@@ -6,7 +6,7 @@ use super::passdump::{FrameInputs, PassDump, SceneDraws, write_inputs};
 use super::ready::Readiness;
 use super::shot::Grab;
 use super::signals::OfflineSignals;
-use super::sun::{SceneWeather, SunClock};
+use super::sun::{SceneEngineTime, SceneWeather, SunClock};
 use super::{Fidelity, day_of_year};
 use crate::convert;
 use crate::terrain::WorldMap;
@@ -157,6 +157,7 @@ fn run_offline_scenes(
             *clock = want;
         }
         weather.set_if_neq(SceneWeather::of(scene));
+        commands.insert_resource(SceneEngineTime(scene.engine_time));
         info!("fidelity: scene {} placed", scene.name);
         signals.emit(Event::Scene, &scene.name, 0);
         sl.placed_at = Some(t);

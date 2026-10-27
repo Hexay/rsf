@@ -55,6 +55,11 @@ impl SceneWeather {
     }
 }
 
+/// Offline scenes' pinned EnvSync `engineTime` (seconds), as the live director sends it;
+/// `crate::sky::clouds` reads it when no server feed exists.
+#[derive(Resource, Debug, Clone, Copy, PartialEq)]
+pub struct SceneEngineTime(pub f32);
+
 /// Points the `Sun` light along the clock's direction when the clock changes.
 pub fn apply_sun_clock(
     clock: Res<SunClock>,

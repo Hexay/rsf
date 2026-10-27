@@ -24,8 +24,8 @@ use crate::schedule::Network;
 use crate::sim::SimTime;
 use crate::world::WorldInfo;
 
-/// While settling, the EnvSync snapshot is re-sent this often: clients run their own day clock
-/// between syncs (EnvSync's own cadence is 5 s).
+/// While settling and holding, the EnvSync snapshot is re-sent this often: clients run their own
+/// day and engine clocks between syncs (EnvSync's own cadence is 5 s).
 const ENV_RESEND_SECONDS: f32 = 1.0;
 /// Pose re-sends per scene before capturing anyway (the capture then records the drift).
 const MAX_REASSERTS: u32 = 3;
@@ -45,6 +45,7 @@ enum Phase {
     },
     Hold {
         until: f32,
+        resend_at: f32,
     },
     Done,
 }
@@ -175,7 +176,17 @@ pub fn run_director(world: &mut World) {
             }
         }
         Phase::Settle { reasserts, .. } => settle_done(world, index, now, reasserts),
-        Phase::Hold { until } if now >= until => {
+        Phase::Hold { until, resend_at } if now < until => {
+            if now < resend_at {
+                return;
+            }
+            env::resend_clock(world);
+            Phase::Hold {
+                until,
+                resend_at: now + ENV_RESEND_SECONDS,
+            }
+        }
+        Phase::Hold { .. } => {
             let count = world.resource::<Director>().scenes.len();
             if index + 1 < count {
                 world.resource_mut::<Director>().index = index + 1;
@@ -221,6 +232,7 @@ fn settle_done(world: &mut World, index: usize, now: f32, reasserts: u32) -> Pha
     signal(world, Event::Capture, &s.name, hold, poses);
     Phase::Hold {
         until: now + hold as f32 / 1000.0,
+        resend_at: now + ENV_RESEND_SECONDS,
     }
 }
 
