@@ -42,12 +42,14 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, uid: u64, sl
         .and_then(|inv| inv.containers.item(uid))
         .cloned()
     else {
+        tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no item {uid}");
         return;
     };
     let Some(LootInventory(target)) = world.get::<LootInventory>(src).cloned() else {
         return;
     };
     if target.is_locked() || !target.can_accept_item(world.resource::<ItemDefinitions>(), &item, slot) {
+        tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: refused item {}", item.itemid);
         return;
     }
     let mut part = item.clone();
@@ -56,28 +58,10 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, uid: u64, sl
         part.uid = world.resource_mut::<NetIds>().take().0;
         part.held_entity = 0;
     }
-    let stack = target
-        .items
-        .iter()
-        .position(|s| s.itemid == part.itemid && part.stackable > 1 && s.amount < target.max_stackable(s));
     let mut loot = target;
-    let placed = match stack {
-        Some(i) => {
-            let n = (loot.max_stackable(&loot.items[i]) - loot.items[i].amount).min(part.amount);
-            loot.items[i].amount += n;
-            loot.dirty = true;
-            n
-        }
-        None => {
-            let n = part.amount;
-            part.position = slot;
-            match loot.insert(part.clone()) {
-                Ok(()) => n,
-                Err(_) => 0,
-            }
-        }
-    };
+    let placed = place(&mut loot, part.clone(), slot);
     if placed == 0 {
+        tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no room for item {}", part.itemid);
         return;
     }
     take_from_player(world, player, uid, placed);
@@ -86,6 +70,33 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, uid: u64, sl
     }
     world.entity_mut(src).insert(LootInventory(loot));
     mark_dirty(world, player);
+}
+
+/// How much of `part` goes in: onto the last stack of it with room, an auto-placed (`slot` -1)
+/// remainder trying again (`MoveToContainer`'s `flag` retry), else into `slot` or the first free one.
+fn place(loot: &mut crate::item::ItemContainer, mut part: Item, slot: i32) -> i32 {
+    let mut placed = 0;
+    loop {
+        let stack = loot
+            .items
+            .iter()
+            .enumerate()
+            .filter(|(_, s)| s.itemid == part.itemid && part.stackable > 1 && s.amount < loot.max_stackable(s))
+            .max_by_key(|(_, s)| s.position)
+            .map(|(i, _)| i);
+        let Some(i) = stack else { break };
+        let n = (loot.max_stackable(&loot.items[i]) - loot.items[i].amount).min(part.amount);
+        loot.items[i].amount += n;
+        loot.dirty = true;
+        placed += n;
+        part.amount -= n;
+        if part.amount == 0 || slot != -1 {
+            return placed;
+        }
+    }
+    let n = part.amount;
+    part.position = slot;
+    placed + if loot.insert(part).is_ok() { n } else { 0 }
 }
 
 /// The placed amount leaves the player's stack.

@@ -41,6 +41,24 @@ fn a_shift_click_with_a_box_open_goes_into_the_box() {
 }
 
 #[test]
+fn a_deposit_tops_up_a_stack_and_the_rest_takes_a_new_slot() {
+    let (mut b, f) = base(1.5, 0.0, 50);
+    let wood = b.give_main("wood", 1000);
+    let (bx, _) = deploy(&mut b, &f, "box.wooden", WOODBOX, origin_offset());
+    let ps = rpc(&mut b, id_of(&bx), RPC_OPEN_LOOT, Vec::new());
+    let box_uid = last_loot(&ps, &b).unwrap().containers[0].uid.0;
+    move_item(&mut b, 1, wood, box_uid, -1, 995);
+    b.give_main("wood", 50);
+    assert_eq!(b.amount(WOOD), 55);
+    let ps = move_item(&mut b, 1, wood, 0, -1, 0);
+    let c = &last_loot(&ps, &b).unwrap().containers[0].contents;
+    let mut amounts: Vec<(i32, i32)> = c.iter().map(|i| (i.slot, i.amount)).collect();
+    amounts.sort_unstable();
+    assert_eq!(amounts, vec![(0, 1000), (1, 50)]);
+    assert_eq!(b.amount(WOOD), 0);
+}
+
+#[test]
 fn a_box_deploys_takes_items_and_picks_up_empty() {
     let (mut b, f) = base(1.5, 0.0, 50);
     let wood = b.give_main("wood", 100);

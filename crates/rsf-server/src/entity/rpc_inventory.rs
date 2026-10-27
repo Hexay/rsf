@@ -40,6 +40,7 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
     };
     let cs = &inv.containers;
     let Some((from, i)) = cs.find(uid) else {
+        tracing::debug!(target: "rsf_server::validate", "MoveItem: no item {uid}");
         return Ok(()); // TODO ShowToast(InvalidItem)
     };
     let item = cs.0[from].items[i].clone();
@@ -54,12 +55,12 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
         update_active_item(world, player, 0);
     }
     // An invalid container with a loot panel open goes to the loot source unless Alt is held;
-    // a StorageContainer has no ideal container, so its containers take it in order.
+    // a StorageContainer has no ideal container, so its containers take the whole item.
     if container == 0
         && modifier & MODIFIER_ALT == 0
         && let Some(src) = crate::loot::deposit::open_loot(world, player)
     {
-        crate::loot::deposit::move_to_loot(world, player, src, uid, -1, amount);
+        crate::loot::deposit::move_to_loot(world, player, src, uid, -1, item.amount);
         server_update(world, player);
         return Ok(());
     }
