@@ -6,7 +6,7 @@
 const TYPES = { id: 'int', i: 'int', sub: 'int', f: 'float', v4: 'pointer', m4: 'pointer',
     p: 'pointer', self: 'pointer', span: 'pointer' };
 const MAX_CALLERS = 4;
-const MAX_SERIES = 4000;
+const MAX_SERIES = 50000;
 
 let cfg = null;
 let refused = null;
