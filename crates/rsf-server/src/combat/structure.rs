@@ -9,7 +9,9 @@ use super::hit::HitInfo;
 use super::hurt::{Outcome, base_hurt, combat_fields, die};
 use super::state::is_dead;
 use crate::building::defs::BuildingDefs;
-use crate::building::geom::{euler, euler_angles, mul};
+use rsf_physics::Vec3 as PVec3;
+
+use crate::building::geom::{euler, euler_angles, mul, rot as rot_vec};
 use crate::building::{Block, Placed};
 use crate::entity::bounds::rotation_of;
 use crate::entity::invoke::{Invoke, schedule};
@@ -66,37 +68,60 @@ pub fn scale_damage(world: &mut World, e: Entity, info: &mut HitInfo) {
     }
 }
 
-/// port: DecayEntity.OnDied's `SpawnDebris(zero, Euler(debrisRotationOffset), false)` — skipped
-/// when a debris entity already sits within 0.1 m; the debris removes itself after
-/// `server.debrisdespawn` (DebrisEntity.ResetRemovalTime).
+/// `Layers.Terrain` (`SpawnDebris`'s drop-to-terrain cast).
+const TERRAIN: i32 = 8_388_608;
+
+/// port: DecayEntity.OnDied — one `SpawnDebris` per `DebrisPositions` entry, else
+/// `SpawnDebris(zero, Euler(debrisRotationOffset), false)`.
 pub fn spawn_debris(world: &mut World, e: Entity) {
     let Some(f) = combat_fields(world, e) else {
         return;
     };
-    let (Some(path), Some(tf)) = (f.debris_prefab, world.get::<Transform>(e).copied()) else {
+    let Some(prefab) = f.debris_prefab.and_then(|p| world.resource::<Prefabs>().id_of(&p)) else {
         return;
     };
-    let Some(prefab) = world.resource::<Prefabs>().id_of(&path) else {
+    if f.debris_positions.is_empty() {
+        let [x, y, z] = f.debris_rotation_offset;
+        return spawn_one(world, e, prefab, PVec3::ZERO, euler(rsf_physics::v3(x, y, z)), false);
+    }
+    for d in f.debris_positions {
+        let [x, y, z] = d.rotation;
+        let [px, py, pz] = d.position;
+        spawn_one(world, e, prefab, rsf_physics::v3(px, py, pz), euler(rsf_physics::v3(x, y, z)), d.drop_to_terrain);
+    }
+}
+
+/// port: DecayEntity.SpawnDebris — dropped onto terrain within 6 m when asked, skipped when a
+/// debris entity already sits within 0.1 m; it removes itself after `server.debrisdespawn`
+/// (DebrisEntity.ResetRemovalTime). No parent: blocks and deployables here have none.
+fn spawn_one(world: &mut World, e: Entity, prefab: u32, local: PVec3, rot: rsf_physics::Quat, drop: bool) {
+    let Some(tf) = world.get::<Transform>(e).copied() else {
         return;
     };
-    let at: rsf_physics::Vec3 = tf.position.into();
+    let base = rotation_of(world, e);
+    let origin: PVec3 = tf.position.into();
+    let mut at = origin + rot_vec(base, local);
+    if drop
+        && let Some(h) = world.resource::<crate::physics::Physics>().world.raycast(
+            at,
+            rsf_physics::v3(0.0, -1.0, 0.0),
+            6.0,
+            &rsf_physics::QueryFilter::mask(TERRAIN),
+        )
+    {
+        at.y = h.point.y;
+    }
     let near = world
         .query::<(&Networkable, &Transform)>()
         .iter(world)
-        .any(|(n, t)| {
-            let p: rsf_physics::Vec3 = t.position.into();
-            n.prefab_id == prefab && (p - at).length() <= 0.1
-        });
+        .any(|(n, t)| n.prefab_id == prefab && (PVec3::from(t.position) - at).length() <= 0.1);
     if near {
         return;
     }
-    let [x, y, z] = f.debris_rotation_offset;
-    let rot = mul(rotation_of(world, e), euler(rsf_physics::v3(x, y, z)));
-    let r = euler_angles(rot);
+    let r = euler_angles(mul(base, rot));
     let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
     let rotation = crate::math::Vec3::new(r.x, r.y, r.z);
-    let Some(d) = crate::entity::spawn::create_prefab(world, prefab, tf.position, rotation, one)
-    else {
+    let Some(d) = crate::entity::spawn::create_prefab(world, prefab, at.into(), rotation, one) else {
         return;
     };
     crate::lifecycle::server_init(world, d);

@@ -121,9 +121,10 @@ pub struct CombatFields {
     pub mark_attacker_hostile: bool,
     /// `BaseMelee.damageProperties` asset name.
     pub damage_properties: Option<String>,
-    /// `DecayEntity.debrisPrefab` and `debrisRotationOffset` (`DebrisPositions` empty only).
+    /// `DecayEntity.debrisPrefab`, `debrisRotationOffset`, `DebrisPositions`.
     pub debris_prefab: Option<String>,
     pub debris_rotation_offset: [f32; 3],
+    pub debris_positions: Vec<super::debris::DebrisPosition>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -261,12 +262,9 @@ impl Fields {
                 sends_melee_hit_notification: b(v, "sendsMeleeHitNotification", true),
                 mark_attacker_hostile: b(v, "markAttackerHostile", true),
                 damage_properties: s(v, "damageProperties").map(|p| ref_name(&p).to_owned()),
-                debris_prefab: s(v, "debrisPrefab").filter(|_| {
-                    v.get("DebrisPositions")
-                        .and_then(Value::as_array)
-                        .is_none_or(Vec::is_empty)
-                }),
+                debris_prefab: s(v, "debrisPrefab"),
                 debris_rotation_offset: [rot("x"), rot("y"), rot("z")],
+                debris_positions: super::debris::positions(v),
             }
         });
         Self {

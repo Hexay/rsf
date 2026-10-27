@@ -47,8 +47,8 @@ fn detailed(p: &Pkt) -> bool {
                 | Packet::Ready(_)
                 | Packet::WorldData(_)
         )
-    ) || p.label.starts_with("out Entities(own)")
-        || (p.label == "out Entities(other)" && p.len < 40)
+    ) || p.label.starts_with("out Entities")
+        || matches!(p.packet, Some(Packet::EntityDestroy(_)))
         || p.label.contains("RPCMessage")
         || matches!(
             p.packet,
@@ -60,6 +60,17 @@ fn details(p: &Pkt) -> Vec<String> {
     let fields = match &p.packet {
         Some(Packet::Approved(a)) => flatten(&a.0),
         Some(Packet::Ready(r)) => flatten(&r.0),
+        Some(Packet::EntityDestroy(d)) => return vec![format!("id {}", d.id)],
+        Some(Packet::Entities(e)) if p.label.contains("(other)") => {
+            let n = e.entity.base_networkable.as_ref();
+            let pos = e.entity.base_entity.as_ref().map(|b| (b.pos.x, b.pos.y, b.pos.z));
+            let health = e.entity.base_combat.as_ref().map(|c| c.health);
+            return vec![format!(
+                "id {} prefab {} pos {pos:?} health {health:?}",
+                n.map_or(0, |n| n.uid.0),
+                n.map_or(0, |n| n.prefab_id)
+            )];
+        }
         Some(Packet::Entities(e)) => {
             let mut f = flatten(&e.entity);
             f.insert("num".into(), e.num.to_string());

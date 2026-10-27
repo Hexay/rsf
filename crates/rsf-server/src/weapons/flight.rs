@@ -141,6 +141,14 @@ fn projectile_step(world: &mut World, e: Entity, mut b: Body, sp: super::data::S
     let dist = crate::entity::tick_history::magnitude(b.velocity) * FIXED_DT;
     let dir = normalized(b.velocity);
     if let Some(h) = cast(world, e, pos, dir, sp.radius, dist + sp.scan_range, PROJECTILE_MASK) {
+        tracing::debug!(
+            "projectile {pos:?} → hit owner {} (live {}) layer {:?} at {:?} ({:.2} m)",
+            h.owner,
+            hit_entity(world, &h).is_some(),
+            h.layer,
+            h.point,
+            h.distance
+        );
         let at = pos + b.forward * (h.distance - 0.1).max(0.0);
         set_pose(world, e, at, None);
         b.stop();

@@ -228,6 +228,11 @@ fn c4_on_a_twig_foundation_breaks_it_and_its_wall_collapses() {
     wait(&mut b, &mut s, at, 12);
     assert!(entity(&b, f).is_none(), "550 Explosion through BlockTwig's 0");
     assert!(entity(&b, wall).is_none(), "the unsupported wall collapsed");
+    let phys = b.h.sim.world().resource::<crate::physics::Physics>();
+    let mut hits = Vec::new();
+    phys.world.overlap_sphere(pv3(4.0, h(4.0), 0.0), 3.0, &rsf_physics::QueryFilter::mask(-1), &mut hits);
+    let owners: Vec<u64> = hits.into_iter().filter_map(|c| phys.world.describe(c).map(|(_, o)| o)).collect();
+    assert!(!owners.contains(&f) && !owners.contains(&wall), "no colliders outlive them: {owners:?}");
 }
 
 #[test]
