@@ -1,0 +1,70 @@
+# State-dump runs (docs/client/STATE-DUMP.md): tier1's scenes on build 26139947's world, timed for
+# value dumps, not screenshots: a dump spans ~3 s, a GPU frame <0.1 s. Settle stays 5 s (vanilla
+# eases fog at ~exp(-0.5 t)). Re-run on the connected client: tools/fidelity/state-vanilla.sh.
+
+[run]
+map = "out/m2-26139947/proceduralmap.1000.12345.289.map"
+preset = "tier1"
+fov = 90
+width = 1280
+height = 720
+signal_file = "out/state/signal.jsonl"
+start_delay_ms = 10000
+hold_ms = 4000
+
+[defaults]
+time = 12.0
+date = [2024, 6, 1]
+settle_ms = 5000
+# Every override pinned (-1 = vanilla's "no override"); chances 0 so nothing random starts.
+weather = { rain = 0, fog = 0, wind = 0, thunder = 0, rainbow = 0, cloud_coverage = 0, clear_chance = 1, dust_chance = 0, fog_chance = 0, overcast_chance = 0, storm_chance = 0, rain_chance = 0 }
+# Vanilla HUD, as fractions of the frame (measured on 1366x768; Unity's UI scales with the frame
+# at 16:9): crosshair, compass strip, vitals, hotbar, debug text. Harmless when graphics.hud is off.
+masks = [
+    [0.485, 0.48, 0.03, 0.04],
+    [0.30, 0.0, 0.40, 0.05],
+    [0.83, 0.86, 0.11, 0.12],
+    [0.33, 0.88, 0.34, 0.12],
+    [0.0, 0.93, 0.08, 0.07],
+]
+
+[defaults.pass]
+de_mean = 8.0
+de_p95 = 25.0
+ssim = 0.55
+edge_f1 = 0.35
+shift_px = 3.0
+scale_err = 0.01
+parallax_px = 4.0
+exposure_ev = 0.25
+
+[[scene]]
+name = "beach_inland"
+pos = [-148.8, 156.1]
+yaw = 270
+pitch = 5
+
+[[scene]]
+name = "beach_sea"
+pos = [-148.8, 156.1]
+yaw = 90
+pitch = 5
+
+[[scene]]
+name = "hill_slope"
+pos = [20, 12]
+yaw = 0
+pitch = 10
+
+[[scene]]
+name = "spawn_square"
+pos = [30, 45]
+yaw = 180
+pitch = 0
+
+[[scene]]
+name = "beach_evening"
+pos = [-148.8, 156.1]
+yaw = 270
+pitch = 5
+time = 17.5

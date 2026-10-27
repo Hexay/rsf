@@ -75,6 +75,7 @@ pub struct ServerConfig {
     pub moderators: Vec<u64>,
     /// `rsf.director <scenes.toml>`: the fidelity scene director (`director`).
     pub director: Option<fidelity::scenes::SceneFile>,
+    pub director_path: Option<PathBuf>,
     /// `server.stability` and the `stability.*` convars.
     pub stability: crate::stability::StabilityConvars,
     /// `decay.upgrade_*`, `decay.build_twig_cost_multiplier`, `decayentity.demolish_seconds`,
@@ -123,6 +124,7 @@ impl ServerConfig {
             combat: Some(PathBuf::from(DEFAULT_COMBAT)),
             moderators: Vec::new(),
             director: None,
+            director_path: None,
             stability: Default::default(),
             decay: Default::default(),
             upkeep: Default::default(),
@@ -198,6 +200,7 @@ impl ServerConfig {
                 "rsf.director" => {
                     let f = fidelity::scenes::SceneFile::load(std::path::Path::new(&value))?;
                     cfg.director = Some(f);
+                    cfg.director_path = Some(value.into());
                 }
                 "rsf.building" => {
                     cfg.building = (!value.eq_ignore_ascii_case("none")).then(|| value.into())

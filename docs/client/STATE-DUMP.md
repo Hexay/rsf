@@ -11,6 +11,24 @@ and sends, at two layers, and diff them by name against the values our client se
 - **Ours** (`rsf-game --dump-state`): layer A's schema, written from our ECS/render state.
 - **Diff** (`fidelity statediff`): compares any two state files by name.
 
+## Session (the iteration loop)
+
+1. `tools/fidelity/state-session.sh [label]`, from your own terminal (Claude Code reaps its
+   background shells under memory pressure unless `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1`).
+   It starts the server with the director on `data/fidelity/state.toml` and gputap. Then you start
+   RustClient.exe directly and connect once. The tracer attaches when the player wakes.
+2. Each vanilla pass: `tools/fidelity/state-vanilla.sh` (~48 s, no restart, no reconnect). The
+   director re-runs on `<signal_file>.rerun` and reloads the scene file, so scene edits apply.
+3. Each change on our side: build rsf-game with `--features clouds`, then
+   `tools/fidelity/state-run.sh <build> <label> data/fidelity/state.toml` (~25 s: render + diff).
+
+Requirements:
+- gputap must attach before the client creates its shaders, or no draw is named.
+- Exactly one RustClient.exe may run; the attach guard refuses otherwise.
+
+`tools/fidelity/state-selftest.sh` checks the director re-run with rsf-game standing in for the
+client.
+
 ## Schema `state.json` (shared by every producer)
 
 ```jsonc

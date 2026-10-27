@@ -8,6 +8,7 @@
 
 mod env;
 mod pose;
+mod rerun;
 
 use bevy_ecs::prelude::*;
 use fidelity::meta::PlayerPose;
@@ -53,6 +54,8 @@ enum Phase {
 #[derive(Resource)]
 pub struct Director {
     file: SceneFile,
+    /// The scene file, reloaded on a re-run (`rerun`).
+    path: Option<std::path::PathBuf>,
     scenes: Vec<Scene>,
     signals: SignalWriter,
     run: String,
@@ -68,6 +71,7 @@ pub fn install(world: &mut World) {
     let Some(file) = world.resource::<ServerConfig>().director.clone() else {
         return;
     };
+    let path = world.resource::<ServerConfig>().director_path.clone();
     let signals = match SignalWriter::create(&file.run.signal_file) {
         Ok(s) => s,
         Err(e) => {
@@ -90,6 +94,7 @@ pub fn install(world: &mut World) {
     world.insert_resource(Director {
         scenes: file.resolve(),
         file,
+        path,
         signals,
         run,
         phase: Phase::WaitForPlayer,
@@ -207,6 +212,26 @@ pub fn run_director(world: &mut World) {
             } else {
                 signal(world, Event::Done, "", 0, Vec::new());
                 Phase::Done
+            }
+        }
+        Phase::Done => {
+            let (sig, path) = {
+                let d = world.resource::<Director>();
+                (d.file.run.signal_file.clone(), d.path.clone())
+            };
+            let Some(reloaded) = rerun::take(&sig, path.as_deref()) else {
+                return;
+            };
+            let mut d = world.resource_mut::<Director>();
+            if let Some(f) = reloaded {
+                d.scenes = f.resolve();
+                d.file = f;
+            }
+            d.index = 0;
+            tracing::info!("director: rerun, {} scenes", d.scenes.len());
+            signal(world, Event::Start, "", 0, Vec::new());
+            Phase::Delay {
+                until: now + rerun::RERUN_DELAY_SECONDS,
             }
         }
         _ => return,
