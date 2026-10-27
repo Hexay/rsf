@@ -1,0 +1,8 @@
+# fidelity statediff allow-list: accepted differences between two graphics state files
+# (docs/client/STATE-DUMP.md § Diff). One-line reason per entry; `*` in key/scene matches any run.
+#
+# [[allow]]
+# key = "materials.*|Core/Foliage.props._BaseColor"
+# kind = "value"      # optional: value | type | only_a | only_b | keywords
+# scene = "*"         # optional
+# reason = "why this difference is expected"

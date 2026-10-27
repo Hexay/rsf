@@ -1,0 +1,93 @@
+//! Reads our render state out of the ECS (the values, in our terms) and hands it to `names`.
+
+use super::StateDump;
+use super::names::{self, Source, objects};
+use crate::convert;
+use crate::fidelity_mode::passdump::FrameInputs;
+use crate::fidelity_mode::sun::SunClock;
+use bevy::camera::visibility::RenderLayers;
+use bevy::prelude::*;
+use fidelity::state::{Material, StateFile, Texture};
+use std::collections::HashMap;
+
+impl StateDump<'_, '_> {
+    /// Ocean and RRP globals, the sun light, RenderSettings and the C# objects.
+    pub(super) fn collect_scene(&self, f: &mut StateFile, inputs: &FrameInputs, clock: &SunClock) {
+        if let Some(o) = self.ocean.describe() {
+            names::place(f, &o.globals, Source::Frame);
+        }
+        if let Some(r) = &self.rrp {
+            let p = &r.params;
+            let a = |v: Vec4| v.to_array();
+            names::rrp(f, a(p.sun_dir), a(p.sun_color), a(p.misc), a(p.shadow_fade));
+        }
+        let mut quality = objects::QualityState {
+            shadow_distance: None,
+            shadow_cascades: None,
+            msaa: self.fidelity.game.msaa,
+        };
+        let sun = self.sun.single().ok();
+        if let Some((_, _, Some(cascades))) = sun {
+            quality.shadow_distance = cascades.bounds.last().copied();
+            quality.shadow_cascades = Some(cascades.bounds.len());
+        }
+        f.objects.insert("QualitySettings".into(), objects::quality(&quality));
+        if let Ok((t, Projection::Perspective(p))) = self.camera.single() {
+            let (_, rot, pos) = t.to_scale_rotation_translation();
+            let run = &self.fidelity.run;
+            let cam = objects::CameraState {
+                fov_v: p.fov.to_degrees(),
+                near: p.near,
+                far: p.far,
+                aspect: p.aspect_ratio,
+                size: [run.width, run.height],
+                position: convert::position(pos.to_array()),
+                rotation: convert::rotation(rot.to_array()).to_array(),
+            };
+            f.objects.insert("Camera".into(), objects::camera(&cam));
+        }
+        let Some(now) = inputs.sky() else { return };
+        let frame = &now.frame;
+        f.objects.insert("TOD_Sky".into(), objects::tod_sky(frame, clock));
+        f.render_settings = objects::render_settings(frame);
+        if let Some((t, light, _)) = sun {
+            let (_, rot, _) = t.to_scale_rotation_translation();
+            let rotation = convert::rotation(rot.to_array()).to_array();
+            f.lights.push(objects::sun_light(frame, rotation, light.illuminance));
+        }
+    }
+
+    /// Every material a camera-visible draw renders, once, sorted by name.
+    pub(super) fn collect_materials(&self) -> Vec<Material> {
+        let mut seen = HashMap::new();
+        for (m, inherited, view, layers) in &self.draws {
+            let camera_layer = layers.is_none_or(|l| l.intersects(&RenderLayers::layer(0)));
+            if !inherited.get() || !view.get() || !camera_layer {
+                continue;
+            }
+            let id = m.0.id();
+            if seen.contains_key(&id) {
+                continue;
+            }
+            let (Some(info), Some(mat)) = (self.infos.0.get(&id), self.materials.get(id)) else {
+                continue;
+            };
+            seen.insert(id, names::material::material(info, mat, &|h| self.texture(h)));
+        }
+        let mut out: Vec<Material> = seen.into_values().collect();
+        out.sort_by(|a, b| (&a.name, &a.shader).cmp(&(&b.name, &b.shader)));
+        out
+    }
+
+    fn texture(&self, h: &Handle<Image>) -> Option<Texture> {
+        let img = self.images.get(h)?;
+        let layers = img.texture_descriptor.size.depth_or_array_layers;
+        Some(Texture {
+            name: None,
+            width: img.width(),
+            height: img.height(),
+            format: Some(format!("{:?}", img.texture_descriptor.format)),
+            dim: Some(if layers > 1 { "2d_array" } else { "2d" }.into()),
+        })
+    }
+}

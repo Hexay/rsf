@@ -7,7 +7,7 @@
 //! `cirrus_prev:`) feed the four weather maps the WeatherLerp kernel fades, `name#i` keys are
 //! matrix columns.
 
-mod kernel;
+pub(crate) mod kernel;
 
 use super::camera::{CameraMats, inverse};
 use super::globals::SceneGlobals;

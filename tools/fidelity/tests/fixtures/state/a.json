@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "source": "vanilla-objects",
+  "build": "26140533",
+  "scene": "beach_noon",
+  "t_ms": 1000,
+  "globals": {
+    "TOD_Fogginess": { "type": "float", "value": 0.25, "by": "TOD_Sky.UpdateShaderProperties" },
+    "TOD_Brightness": { "type": "float", "value": 1.5 },
+    "TOD_Contrast": { "type": "float", "value": 1.2 },
+    "TOD_FogColor": { "type": "vector", "value": [0.5, 0.6, 0.7, 1.0] },
+    "TOD_SunDirection": { "type": "vector", "value": [0.3, 0.8, 0.52, 0.0] },
+    "_StepCount": { "type": "int", "value": 64 },
+    "_VanillaOnly": { "type": "float", "value": 3.0 }
+  },
+  "keywords": ["SHADOWS_SCREEN", "LIGHTPROBE_SH"],
+  "materials": [
+    { "name": "Leaves (Instance)", "shader": "Core/Foliage", "keywords": ["_OPACITYMASK_ON"], "queue": 2450,
+      "props": { "_BaseColor": { "type": "vector", "value": [0.2, 0.4, 0.6, 0.0] },
+                 "_Roughness": { "type": "float", "value": 0.7 } } },
+    { "name": "Grass", "shader": "Core/Foliage", "keywords": [], "queue": 2450,
+      "props": { "_BaseColor": { "type": "vector", "value": [0.1, 0.3, 0.5, 0.0] } } },
+    { "name": "Rock", "shader": "Rust/Standard", "keywords": [], "props": {} }
+  ],
+  "compute": { "VolumeCloudsMarch": { "_Coverage": { "type": "float", "value": 0.5 } } },
+  "lights": [ { "name": "Directional Light", "type": "Directional", "color": [1, 0.95, 0.9, 1], "intensity": 6.0 } ],
+  "render_settings": { "reflectionIntensity": 1.0 },
+  "objects": { "TOD_Sky": { "LerpValue": 1.0, "IsDay": true } },
+  "draws": [
+    { "seq": 0, "kind": "draw", "shader": "Core/Foliage", "pass": "Deferred", "keywords": ["B", "A"],
+      "stage": "ps", "cbuffers": { "_BaseColor": [0.2, 0.4, 0.6, 0.0] } },
+    { "seq": 1, "kind": "draw", "shader": "Rust/Standard", "pass": "Deferred", "keywords": [], "stage": "ps" }
+  ]
+}

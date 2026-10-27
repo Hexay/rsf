@@ -34,6 +34,7 @@ pub struct MaterialReady {
     pub material: RustMaterial,
     /// Its images, so a replaced (re-streamed) image can re-prepare it.
     pub images: Vec<Handle<Image>>,
+    pub info: std::sync::Arc<crate::material::MaterialInfo>,
 }
 
 /// One decoded texture with what residency tracking needs.

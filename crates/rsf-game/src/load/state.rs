@@ -154,6 +154,7 @@ impl LoadState {
             handle: handle.clone(),
             material,
             images,
+            info: Arc::new(material::MaterialInfo::of(entry)),
         });
         self.material_handles.insert(i, handle.clone());
         Some(handle)

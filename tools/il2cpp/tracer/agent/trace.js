@@ -1,6 +1,6 @@
-// Frida agent for tools/il2cpp/tracer/trace.py: once Unity fills an icall slot, replaces the
-// native function it points to with a logging wrapper; aggregates in-process (last value, count,
-// callers per setter/object/property) and hands snapshots to the host over RPC.
+// Setter tracer: replaces each target icall's native function with a logging wrapper the moment
+// il2cpp resolves it (so its first call is seen), or once its slot is filled when attached later;
+// aggregates in-process (last value, count, callers per setter/object/property).
 'use strict';
 
 const TYPES = { id: 'int', i: 'int', sub: 'int', f: 'float', v4: 'pointer', m4: 'pointer',
@@ -9,7 +9,6 @@ const MAX_CALLERS = 4;
 const MAX_SERIES = 50000;
 
 let cfg = null;
-let refused = null;
 // Names to look up with the original PropertyToID on the game's main thread (from inside a
 // hooked setter): ids registered before attach get their names this way.
 let toResolve = [];
@@ -19,7 +18,10 @@ const names = {};
 const entries = new Map();
 const series = new Map();
 const hookedFns = new Map();
+const targetsByIcall = new Map();
+let mainPumps = 0;
 const t0 = Date.now();
+const gameAssembly = () => Process.findModuleByName('GameAssembly.dll');
 
 function where(addr) {
     const m = Process.findModuleByAddress(addr);
@@ -56,18 +58,26 @@ function decode(t, a, r) {
     return d;
 }
 
-function resolveSome() {
+function propertyId(nm) {
     const span = Memory.alloc(16);
-    for (const nm of toResolve.splice(0, RESOLVE_PER_CALL)) {
-        const s = Memory.allocUtf16String(nm);
-        span.writePointer(s);
-        span.add(8).writeS32(nm.length);
-        names[propertyToId(span)] = nm;
-    }
+    const s = Memory.allocUtf16String(nm);
+    span.writePointer(s);
+    span.add(8).writeS32(nm.length);
+    const id = propertyToId(span);
+    names[id] = nm;
+    return id;
+}
+
+function resolveSome() {
+    for (const nm of toResolve.splice(0, RESOLVE_PER_CALL)) propertyId(nm);
 }
 
 function record(t, a, r, ctx) {
-    if (toResolve.length > 0 && propertyToId !== null && t.kind === 'global') resolveSome();
+    if (t.kind === 'global' && Process.getCurrentThreadId() === mainThreadId()) {
+        mainPumps++;
+        if (toResolve.length > 0 && propertyToId !== null) resolveSome();
+        pumpState();
+    }
     const d = decode(t, a, r);
     if (t.kind === 'name') {
         names[r] = d.id;
@@ -83,6 +93,7 @@ function record(t, a, r, ctx) {
     }
     const changed = JSON.stringify(e.value) !== JSON.stringify(d.value);
     e.value = d.value;
+    e.fn = t.name;
     e.count++;
     if (e.callers.size < MAX_CALLERS) e.callers.add(where(ctx.returnAddress));
     const nm = typeof d.id === 'number' ? names[d.id] : d.id;
@@ -94,6 +105,7 @@ function record(t, a, r, ctx) {
 }
 
 function hook(t, fn) {
+    t.done = true;
     const prior = hookedFns.get(fn.toString());
     if (prior !== undefined) {
         send({ type: 'alias', name: t.name, of: prior });
@@ -117,16 +129,42 @@ function hook(t, fn) {
     send({ type: 'hooked', name: t.name, at: where(fn) });
 }
 
+// il2cpp_resolve_icall is a jmp to the resolver every icall wrapper calls (targets.py checks).
+function resolverFn() {
+    let fn = gameAssembly().getExportByName('il2cpp_resolve_icall');
+    const ins = Instruction.parse(fn);
+    if (ins.mnemonic === 'jmp') fn = ptr(ins.opStr);
+    return fn;
+}
+
+// The wrapper stores the resolved pointer and calls it right after this returns, so the replace
+// must be committed (flush) before onLeave ends.
+function hookResolver() {
+    for (const t of cfg.targets) targetsByIcall.set(t.icall, t);
+    Interceptor.attach(resolverFn(), {
+        onEnter(args) { this.name = args[0]; },
+        onLeave(ret) {
+            if (ret.isNull()) return;
+            try {
+                const t = targetsByIcall.get(this.name.readCString());
+                if (t !== undefined && !t.done) {
+                    hook(t, ret);
+                    Interceptor.flush();
+                }
+            } catch (e) {
+                send({ type: 'resolver_error', error: String(e) });
+            }
+        },
+    });
+}
+
 function installPending() {
-    const ga = Process.findModuleByName('GameAssembly.dll');
+    const ga = gameAssembly();
     if (ga === null) return;
     for (const t of cfg.targets) {
         if (t.done) continue;
         const fn = ga.base.add(t.slot_rva).readPointer();
-        if (!fn.isNull()) {
-            t.done = true;
-            hook(t, fn);
-        }
+        if (!fn.isNull()) hook(t, fn);
     }
 }
 
@@ -142,21 +180,6 @@ function snapshot() {
     const errors = {};
     for (const t of cfg.targets) if (t.errors) errors[t.name] = t.errors;
     return { ms: Date.now() - t0, names, entries: out, series: s, errors,
-        pending: cfg.targets.filter(t => !t.done).map(t => t.name) };
+        pending: cfg.targets.filter(t => !t.done).map(t => t.name), main_thread_pumps: mainPumps,
+        dumps_pending: dumpQueue.length + (job === null ? 0 : 1) };
 }
-
-rpc.exports = {
-    init(c) {
-        cfg = c;
-        const eac = Process.enumerateModules().map(m => m.name).filter(n => /anticheat/i.test(n));
-        if (eac.length > 0) {
-            refused = eac;
-            return { refused: eac };
-        }
-        toResolve = c.candidates || [];
-        installPending();
-        setInterval(installPending, 200);
-        return { refused: null };
-    },
-    snapshot,
-};

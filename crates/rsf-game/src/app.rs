@@ -164,6 +164,7 @@ pub fn run(opts: Options) -> AppExit {
         .init_resource::<LoadStats>()
         .init_resource::<Tints>()
         .init_resource::<LoadGate>()
+        .init_resource::<crate::material::MaterialInfos>()
         .add_systems(
             Startup,
             (require_gpu_features, spawn_camera_and_lights).chain(),

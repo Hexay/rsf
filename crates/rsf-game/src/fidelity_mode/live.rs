@@ -6,6 +6,7 @@
 use super::passdump::{FrameInputs, PassDump, SceneDraws, write_inputs};
 use super::ready::Readiness;
 use super::shot::Grab;
+use super::statedump::StateDump;
 use super::sun::SunClock;
 use super::{Fidelity, day_of_year};
 use crate::net::entities::EntityFeed;
@@ -73,7 +74,7 @@ fn capture_on_signal(
     feed: Option<Res<EntityFeed>>,
     lp: Option<Res<LocalPlayer>>,
     readiness: Readiness,
-    dump: Option<Res<PassDump>>,
+    (dump, state): (Option<Res<PassDump>>, StateDump),
     inputs: FrameInputs,
     draws: SceneDraws,
     mut exit: MessageWriter<AppExit>,
@@ -143,6 +144,7 @@ fn capture_on_signal(
         draws.write(&dir);
         d.request(dir);
     }
+    state.write(&scene, &inputs, &clock);
     let path = f.out.join(format!("{scene}.png"));
     info!("fidelity: {scene} -> {} (pose {pose:?})", path.display());
     lc.grabs.push(Grab::send(&mut commands, path, t));

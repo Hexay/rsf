@@ -12,6 +12,7 @@
 //!                      [--ours-inputs <shot-dir>/passes/<scene>/inputs.json] [--warp] [--out DIR]
 //! shader-oracle scan --export <rdc-export> [--consts] [--shader <substr>] [--field _A,_B] [--reg ps:cb0:299]
 //! shader-oracle runtime --export <rdc-export>[,<rdc-export>...] [--out summary.md] [--json values.json]
+//! shader-oracle gputap <raw dir>[,<raw dir>...] [--build B] [--out state.json|DIR]
 //! shader-oracle oursinfo --drawlist <shot-dir>/passes/<scene>/drawlist.json [--out ours-info.json]
 //! shader-oracle reference --passes <shot-dir>/passes/<scene> [--out DIR] [--near 0.2] [--far 1500]
 //!                         [--sun-scale K] [--raw-color _BaseColor] [--warp]
@@ -25,6 +26,7 @@ mod capture;
 mod d3d;
 mod diff;
 mod gbuffer;
+mod gputap;
 mod layouts;
 mod material;
 mod ours;
@@ -128,6 +130,16 @@ fn run() -> assets::Res<bool> {
         );
         let default = dl.with_file_name(fidelity::oursinfo::FILE);
         return capture::oursinfo::run(&dl, flag(&args, "--out").map_or(default, PathBuf::from).as_path());
+    }
+    if cmd == "gputap" {
+        let dirs: Vec<PathBuf> = args
+            .get(1)
+            .filter(|a| !a.starts_with("--"))
+            .ok_or("gputap needs <raw dir>[,<raw dir>...]")?
+            .split(',')
+            .map(PathBuf::from)
+            .collect();
+        return gputap::cli(&dirs, flag(&args, "--build"), flag(&args, "--out").map(Path::new));
     }
     if cmd == "runtime" {
         let exports: Vec<PathBuf> = flag(&args, "--export")

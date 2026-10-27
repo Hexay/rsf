@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "source": "rsf",
+  "build": "26140533",
+  "scene": "beach_noon",
+  "t_ms": 2000,
+  "globals": {
+    "TOD_Fogginess": { "type": "float", "value": 0.25001 },
+    "TOD_Brightness": { "type": "float", "value": 3.0 },
+    "TOD_Contrast": { "type": "float", "value": 2.4 },
+    "TOD_FogColor": { "type": "vector", "value": [0.21404114, 0.31854678, 0.44798842, 1.0] },
+    "TOD_SunDirection": { "type": "vector", "value": [0.3, 0.8, -0.52, 0.0] },
+    "_StepCount": { "type": "vector", "value": [64, 0, 0, 0] },
+    "rsf:near": { "type": "float", "value": 0.1 }
+  },
+  "keywords": ["LIGHTPROBE_SH"],
+  "materials": [
+    { "name": "Leaves", "shader": "Core/Foliage", "keywords": [], "queue": 2450,
+      "props": { "_BaseColor": { "type": "vector", "value": [0.1, 0.2, 0.3, 0.0], "space": "linear" },
+                 "_Roughness": { "type": "float", "value": 0.7 } } },
+    { "name": "Grass", "shader": "Core/Foliage", "keywords": [], "queue": 2450,
+      "props": { "_BaseColor": { "type": "vector", "value": [0.05, 0.15, 0.25, 0.0] } } }
+  ],
+  "compute": { "rust_clouds_march": { "_Coverage": { "type": "float", "value": 0.5 },
+                                      "_Absorption": { "type": "float", "value": 1.0 } } },
+  "lights": [ { "name": "Sun", "type": "Directional", "color": [1, 0.95, 0.9, 1], "intensity": 5.0 } ],
+  "render_settings": { "reflectionIntensity": 1.0 },
+  "objects": { "TOD_Sky": { "LerpValue": 0.9, "IsDay": true } },
+  "draws": [
+    { "seq": 0, "kind": "draw", "shader": "Core/Foliage", "pass": "Deferred", "keywords": ["A", "B"],
+      "stage": "ps", "cbuffers": { "_BaseColor": [0.2, 0.4, 0.6, 0.0] } }
+  ]
+}

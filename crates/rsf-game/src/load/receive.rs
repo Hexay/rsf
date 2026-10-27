@@ -4,6 +4,7 @@
 
 use super::jobs::{Loaded, mesh_bytes};
 use super::{LoaderLink, Request};
+use crate::material::MaterialInfos;
 use crate::material::gpu::RustMaterial;
 use crate::prefab::PrefabDef;
 use crate::spawn::SpawnOptions;
@@ -61,6 +62,7 @@ pub struct Stores<'w> {
     meshes: ResMut<'w, Assets<Mesh>>,
     images: ResMut<'w, Assets<Image>>,
     materials: ResMut<'w, Assets<RustMaterial>>,
+    infos: ResMut<'w, MaterialInfos>,
     terrain: Res<'w, TerrainBinding>,
 }
 
@@ -76,6 +78,7 @@ pub fn receive_loaded_assets(
         mut meshes,
         mut images,
         mut materials,
+        mut infos,
         terrain,
     } = stores;
     let strip_colors = opts.placeholder && !opts.vertex_colors;
@@ -129,6 +132,7 @@ pub fn receive_loaded_assets(
                 let mut material = m.material;
                 // The loader's binding copy predates the terrain arrays (terrain::binding).
                 terrain.bind(&mut material.extension);
+                infos.0.insert(m.handle.id(), m.info);
                 _ = materials.insert(&m.handle, material);
             }
             Loaded::Failed(e) => {

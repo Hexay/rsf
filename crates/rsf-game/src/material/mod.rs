@@ -4,7 +4,7 @@
 //! (texture, role) is loaded once.
 
 mod blend;
-mod ext;
+pub(crate) mod ext;
 mod fallback;
 pub mod family;
 mod foliage;
@@ -34,10 +34,39 @@ use surface::{Family, Surface};
 
 pub struct SceneMaterial {
     pub name: String,
+    pub shader: String,
+    /// The material's enabled keywords as serialized.
+    pub keywords: Vec<String>,
     pub surface: Surface,
     /// What `--tree` prints: family, unconsumed properties/keywords.
     pub note: String,
 }
+
+/// What a loaded Bevy material stands for in the install (the fidelity state dump names it so).
+#[derive(Debug, Clone)]
+pub struct MaterialInfo {
+    pub name: String,
+    pub shader: String,
+    pub keywords: Vec<String>,
+    pub family: Family,
+    pub queue: i32,
+}
+
+impl MaterialInfo {
+    pub fn of(m: &SceneMaterial) -> Self {
+        Self {
+            name: m.name.clone(),
+            shader: m.shader.clone(),
+            keywords: m.keywords.clone(),
+            family: m.surface.family,
+            queue: m.surface.queue,
+        }
+    }
+}
+
+/// [`MaterialInfo`] by the Bevy material it was loaded into.
+#[derive(bevy::prelude::Resource, Default)]
+pub struct MaterialInfos(pub HashMap<bevy::asset::AssetId<gpu::RustMaterial>, Arc<MaterialInfo>>);
 
 /// A Texture2D a material samples, with the handle its image will be inserted under once
 /// decoded (`load::jobs`).
@@ -133,9 +162,9 @@ impl Library {
         if mapped.surface.family == Family::Fallback {
             *self.unmapped.entry(shader_name.clone()).or_default() += 1;
         }
-        let shader_name = shader_name.as_str();
         Ok(SceneMaterial {
             name: m.name.to_string(),
+            keywords: m.valid_keywords.iter().map(|k| k.to_string()).collect(),
             note: format!(
                 "{} ({}); keywords [{}]; unconsumed [{}]",
                 shader_name,
@@ -144,6 +173,7 @@ impl Library {
                 mapped.unconsumed.join(" ")
             ),
             surface: mapped.surface,
+            shader: shader_name,
         })
     }
 

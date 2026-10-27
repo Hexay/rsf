@@ -137,18 +137,35 @@ fn grading(m: &mut BTreeMap<&'static str, [f32; 4]>, p: &RustPost) {
 /// Face size of `sky_cube.exr`: the client's reflection probe.
 const SKY_CUBE_FACE: u32 = crate::sky::envmap::VANILLA_PROBE_FACE as u32;
 
+impl FrameInputs<'_, '_> {
+    /// [`Self::values`] plus this frame's cloud globals (`sky::clouds::globals` keys).
+    pub fn all(&self, clock: &SunClock) -> BTreeMap<String, [f32; 4]> {
+        let mut all: BTreeMap<String, [f32; 4]> =
+            self.values(clock).into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+        if let Some(c) = self.cloud_globals() {
+            all.extend(c.iter().map(|(k, v)| (k.clone(), *v)));
+        }
+        all
+    }
+
+    /// This frame's cloud globals; None without the clouds feature or before they evaluate.
+    pub fn cloud_globals(&self) -> Option<&BTreeMap<String, [f32; 4]>> {
+        #[cfg(feature = "clouds")]
+        return self.clouds.as_ref().map(|c| &c.0).filter(|g| !g.is_empty());
+        #[cfg(not(feature = "clouds"))]
+        None
+    }
+
+    pub fn sky(&self) -> Option<&SkyNow> {
+        self.sky.as_deref()
+    }
+}
+
 /// `inputs.json`, plus `sky_cube.exr`: our sky reflection cubemap in Unity axes, D3D face order,
 /// faces stacked top to bottom (the reference renderer's `global_SkyReflection`).
 pub fn write_inputs(dir: &Path, inputs: &FrameInputs, clock: &SunClock) {
     let path = dir.join("inputs.json");
-    #[allow(unused_mut, reason = "the clouds feature adds its globals")]
-    let mut all: BTreeMap<String, [f32; 4]> =
-        inputs.values(clock).into_iter().map(|(k, v)| (k.to_string(), v)).collect();
-    #[cfg(feature = "clouds")]
-    if let Some(c) = &inputs.clouds {
-        all.extend(c.0.iter().map(|(k, v)| (k.clone(), *v)));
-    }
-    let json = serde_json::to_string_pretty(&all).unwrap_or_default();
+    let json = serde_json::to_string_pretty(&inputs.all(clock)).unwrap_or_default();
     let res = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&path, json));
     if let Err(e) = res {
         warn!("fidelity: {}: {e}", path.display());

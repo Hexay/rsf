@@ -208,6 +208,10 @@ tasks:
     desc: 'rendering fidelity CLI, e.g. task fidelity -- compare data/fidelity/tier1.toml out/fidelity/<run> (docs/client/FIDELITY.md)'
     cmds: ['cargo run -q --release -p fidelity -- {{.CLI_ARGS}}']
 
+  fidelity:statediff:
+    desc: 'graphics state diff by name, e.g. task fidelity:statediff -- out/state/<build>/<label>/vanilla-objects/<scene>.json out/state/<build>/<label>/rsf/<scene>.json (docs/client/STATE-DUMP.md)'
+    cmds: ['cargo run -q --release -p fidelity -- statediff --allow data/fidelity/state-allow.toml {{.CLI_ARGS}}']
+
   fidelity:selftest:
     desc: rsf-game vs itself plus perturbations; each must be caught by its metric (slow; background it)
     cmds: [pwsh -NoProfile -File tools/fidelity/selftest.ps1]
@@ -227,6 +231,18 @@ tasks:
   il2cpp:trace:
     desc: 'runtime trace of the vanilla client''s shader globals; start RustClient.exe directly (EAC-disabled) after this; e.g. task il2cpp:trace -- --label spawn --seconds 60 (background it)'
     cmds: ['out/tools/frida/venv/Scripts/python.exe -u tools/il2cpp/tracer/trace.py {{.CLI_ARGS}}']
+
+  il2cpp:gputap:
+    desc: 'one armed frame of every D3D11 draw of the vanilla client per director capture (or per Enter with --arm); start RustClient.exe directly after this; e.g. task il2cpp:gputap -- --label run1 --signals out/fidelity/signal.jsonl --decode (background it; tools/il2cpp/gputap/README.md)'
+    cmds: ['out/tools/frida/venv/Scripts/python.exe -u tools/il2cpp/gputap/gputap.py {{.CLI_ARGS}}']
+
+  il2cpp:state:
+    desc: 'vanilla state dumps (docs/client/STATE-DUMP.md) on each director capture in out/fidelity/signal.jsonl, plus the trace; start RustClient.exe directly after this; e.g. task il2cpp:state -- --label beach --dump-every 30 (background it)'
+    cmds: ['out/tools/frida/venv/Scripts/python.exe -u tools/il2cpp/tracer/trace.py --signals out/fidelity/signal.jsonl {{.CLI_ARGS}}']
+
+  il2cpp:state:check:
+    desc: 'offline check of the tracer''s icall slots, getters, exports and state_config types for a build, e.g. task il2cpp:state:check -- --build 26140533'
+    cmds: ['out/tools/frida/venv/Scripts/python.exe tools/il2cpp/tracer/check.py {{.CLI_ARGS}}']
 
   bench:monument:
     desc: 'Facepunch Monument benchmark scene in rsf-game, report under out/bench/ (docs/client/BENCH.md); e.g. task bench:monument -- --bench-secs 2 --bench-only harbor (background it)'

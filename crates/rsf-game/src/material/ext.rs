@@ -9,7 +9,7 @@ use super::surface::{
 };
 use bevy::math::Vec4;
 
-mod flag {
+pub(crate) mod flag {
     pub const NORMAL_MAP: u32 = 1;
     pub const MASK_MAP: u32 = 1 << 1;
     pub const SPECULAR: u32 = 1 << 2;

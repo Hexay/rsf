@@ -47,10 +47,18 @@ passes to the decrypt helpers (shader property names, convar names); `.cctor`s t
 server. It refuses while Rust.exe (the EAC launcher), EasyAntiCheat or start_protected_game runs,
 or if the client loaded an anti-cheat module, and never launches the client itself.
 
-- `targets.py` resolves each Unity setter's icall slot (31: Shader/CommandBuffer globals,
-  compute and material params, keywords, Light, RenderSettings, PropertyToID). `agent.js`
-  (Frida) hooks the native function a slot points to once Unity fills it, so inlined call sites
-  are caught; ids get names from PropertyToID. A slot's first call is missed (it fills the slot).
+- `targets.py` resolves each Unity setter's icall slot and icall name. There are 31: the
+  Shader/CommandBuffer globals, compute and material params, keywords, Light, RenderSettings
+  and PropertyToID.
+- The Frida agent is `agent/*.js`, which `trace.py` concatenates. It hooks
+  il2cpp_resolve_icall: every wrapper calls the function that export jumps to, and `check.py`
+  verifies that. Each target is replaced as it resolves, so its first call is seen. If the
+  agent attaches later, it hooks the native function once the slot is filled, which also
+  catches inlined call sites. Ids get names from PropertyToID.
+- State dumps (`task il2cpp:state`, docs/client/STATE-DUMP.md § Layer A usage): the getter
+  icalls are in `getters.py`. A getter that IL2CPP stripped is resolved by
+  `UnityEngine.Type::Method` name. The C# types are in `state_config.py`, read by reflection
+  through the GameAssembly exports. `task il2cpp:state:check` checks all of it offline.
 - Output `out/il2cpp/<build>/runtime/<label>/`: `latest.json` / `latest.tsv` (per setter, object
   and property: last value, call count, up to 4 calling methods, one backtrace), `snapshot-N.json`,
   `series` for `--series` names (every change, ms since attach).

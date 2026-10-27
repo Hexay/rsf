@@ -20,7 +20,7 @@ pub const USAGE: &str = "usage: rsf-game [--prefab <path>] [--list <substr>] [--
                          [--placement-check] [--map-prefabs <substr>]] \
                          [--eye <x,z|x,y,z>] [--look <x,z|x,y,z>] \
                          [--fidelity <scenes.toml> [--perturb <spec>] [--presets <toml>] \
-                         [--dump-passes] [--signals] [--scenes <a,b>] [--watch]] \
+                         [--dump-passes] [--dump-state <dir>] [--signals] [--scenes <a,b>] [--watch]] \
                          [--replay-capture <vanilla run>[/<scene>]] \
                          [--lighting rrp|pbr] [--no-sun-shadows] [--terrain-forward] [--gpu-timings] \
                          [--no-clouds] \
@@ -202,6 +202,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             "--perturb" => out.perturb = value()?,
             "--presets" => out.presets = PathBuf::from(value()?),
             "--dump-passes" => out.fidelity_outputs.dump_passes = true,
+            "--dump-state" => out.fidelity_outputs.dump_state = Some(PathBuf::from(value()?)),
             "--signals" => out.fidelity_outputs.signals = true,
             "--scenes" => out.fidelity_outputs.only = Some(value()?),
             "--watch" => out.fidelity_outputs.watch = true,
@@ -246,22 +247,9 @@ mod tests {
         assert!(args(&["--material-report"])?.material_report);
         assert!(!args(&["--no-stream"])?.stream);
         let a = args(&[
-            "--prefab",
-            "Assets\\Prefabs\\X.prefab",
-            "--screenshot",
-            "o.png",
-            "--frames",
-            "5",
-            "--yaw",
-            "-90",
-            "--zoom",
-            "0.5",
-            "--distance",
-            "120",
-            "--replay",
-            "cap.jsonl",
-            "--replay-conn",
-            "7",
+            "--prefab", "Assets\\Prefabs\\X.prefab", "--screenshot", "o.png", "--frames", "5",
+            "--yaw", "-90", "--zoom", "0.5", "--distance", "120", "--replay", "cap.jsonl",
+            "--replay-conn", "7",
         ])?;
         assert_eq!(a.prefab, "assets/prefabs/x.prefab");
         assert_eq!(a.frames, 5);
@@ -288,6 +276,8 @@ mod tests {
         assert_eq!(a.fidelity, Some(PathBuf::from("s.toml")));
         assert_eq!((a.perturb.as_str(), a.fov_given), ("fov=2", None));
         assert_eq!(args(&["--fov", "90"])?.fov_given, Some(90.0));
+        let dump = args(&["--dump-state", "out/state/b/l"])?.fidelity_outputs.dump_state;
+        assert_eq!(dump, Some(PathBuf::from("out/state/b/l")));
         Ok(())
     }
 

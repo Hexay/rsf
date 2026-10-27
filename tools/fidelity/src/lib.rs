@@ -13,6 +13,7 @@ pub mod oursinfo;
 pub mod preset;
 pub mod scenes;
 pub mod signal;
+pub mod state;
 
 #[cfg(feature = "compare")]
 pub mod align;
@@ -42,6 +43,8 @@ pub mod report;
 pub mod run;
 #[cfg(feature = "compare")]
 pub mod ssim;
+#[cfg(feature = "compare")]
+pub mod statediff;
 
 #[cfg(all(windows, feature = "capture"))]
 pub mod capture;

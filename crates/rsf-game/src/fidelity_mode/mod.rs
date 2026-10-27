@@ -12,6 +12,7 @@ pub mod ready;
 pub mod capture_replay;
 mod shot;
 mod signals;
+pub mod statedump;
 pub mod sun;
 mod watch;
 
@@ -40,6 +41,8 @@ pub struct Fidelity {
     pub fov_source: &'static str,
     /// `--dump-passes`: pass targets beside each frame (`passdump`).
     pub dump_passes: bool,
+    /// `--dump-state <dir>`: our render state per frame as a state file (`statedump`).
+    pub dump_state: Option<PathBuf>,
     /// `--signals` (offline): write the director's signal file (`signals`).
     pub signals: bool,
     /// `--watch` (offline): stay up and re-render on shader changes (`watch`).
@@ -52,6 +55,7 @@ pub struct Fidelity {
 #[derive(Debug, Clone, Default)]
 pub struct Outputs {
     pub dump_passes: bool,
+    pub dump_state: Option<PathBuf>,
     pub signals: bool,
     pub watch: bool,
     /// `--scenes a,b`: render only these scenes of the file.
@@ -121,6 +125,7 @@ pub fn load_fidelity(
         perturb,
         out,
         dump_passes: outputs.dump_passes,
+        dump_state: outputs.dump_state.clone(),
         signals: outputs.signals,
         watch: outputs.watch,
         capture_replay: None,

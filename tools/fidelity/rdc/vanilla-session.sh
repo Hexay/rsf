@@ -6,12 +6,14 @@
 #
 #   tools/fidelity/rdc/vanilla-session.sh [--run DIR] [--scenes FILE] [--port N] [--fov DEG]
 #     [--hold-ms MS] [--target DIR] [--keep-rdc] [--skip-vanilla] [--skip-ours] [--stand-in]
-#     [--replay]
+#     [--replay] [--dump-state]
 #
 # --stand-in: rsf-game under renderdoccmd plays the vanilla client (pipeline dry run, no user).
 # --skip-vanilla / --skip-ours reuse an earlier --run's captures / dump (re-processing only).
 # --replay: our side renders offline from the captures' inputs (rsf-game --replay-capture) into
 #   <run>/ours-replay, diffs in export/<scene>/passdiff-replay (FIDELITY.md § Capture replay).
+# --dump-state: our render steps also write out/state/<build>/<run name>/rsf/<scene>.json
+#   (docs/client/STATE-DUMP.md).
 set -u
 cd "$(dirname "$0")/../../.." || exit 2
 RUN=out/fidelity/vanilla-$(date +%Y%m%d-%H%M)
@@ -20,7 +22,7 @@ PORT=28015
 TARGET=target-capture
 # Holds after each capture: a RenderDoc capture freezes the real client for many seconds.
 HOLD_MS=20000
-FOV="" KEEP_RDC=0 SKIP_VANILLA=0 SKIP_OURS=0 STAND_IN=0 REPLAY=0
+FOV="" KEEP_RDC=0 SKIP_VANILLA=0 SKIP_OURS=0 STAND_IN=0 REPLAY=0 STATE_ARGS=()
 while [ $# -gt 0 ]; do
   case $1 in
     --run) RUN=$2; shift ;;
@@ -34,11 +36,16 @@ while [ $# -gt 0 ]; do
     --skip-ours) SKIP_OURS=1 ;;
     --stand-in) STAND_IN=1 ;;
     --replay) REPLAY=1 ;;
+    --dump-state) STATE_ARGS=(--dump-state) ;;
     *) echo "unknown option $1"; exit 2 ;;
   esac
   shift
 done
 RUST_DIR="C:/Program Files (x86)/Steam/steamapps/common/Rust"
+if [ ${#STATE_ARGS[@]} -gt 0 ]; then
+  BUILD=$(grep -E '"buildid"' "$RUST_DIR/../../appmanifest_252490.acf" 2>/dev/null | tr -dc 0-9)
+  STATE_ARGS=(--dump-state "out/state/${BUILD:-unknown}/$(basename "$RUN")")
+fi
 RUST_ARGS="-logfile output_log.txt -timestamps -disable-gpu-skinning -rrp.enabled 1 +effects.antialiasing 0 +effects.sharpen False +graphics.hud False"
 RDOC_DIR="${RENDERDOC_DIR:-/c/Program Files/RenderDoc}"
 MAP=out/m2-26139947/proceduralmap.1000.12345.289.map
@@ -180,7 +187,7 @@ ours_phase() {
   rm -rf "$RUN/ours"
   start_server server-ours.log
   timeout $((600 + NSCENES * 90)) "$BIN/rsf-game.exe" --connect "127.0.0.1:$PORT" --auth dev \
-    --fidelity "$RUN/scenes.toml" --shot-dir "$RUN/ours" --dump-passes --fov "$FOV" \
+    --fidelity "$RUN/scenes.toml" --shot-dir "$RUN/ours" --dump-passes "${STATE_ARGS[@]}" --fov "$FOV" \
     > "$RUN/game.log" 2>&1 || echo "warning: rsf-game exit $? (see $RUN/game.log)"
   stop_server
 }
@@ -190,7 +197,7 @@ replay_phase() {
   say "ours: rsf-game replaying the captures' inputs (--replay-capture)"
   rm -rf "$RUN/ours-replay"
   timeout $((600 + NSCENES * 90)) "$BIN/rsf-game.exe" --map "$MAP" --replay-capture "$RUN" \
-    --shot-dir "$RUN/ours-replay" --dump-passes > "$RUN/game-replay.log" 2>&1 \
+    --shot-dir "$RUN/ours-replay" --dump-passes "${STATE_ARGS[@]}" > "$RUN/game-replay.log" 2>&1 \
     || echo "warning: rsf-game exit $? (see $RUN/game-replay.log)"
 }
 

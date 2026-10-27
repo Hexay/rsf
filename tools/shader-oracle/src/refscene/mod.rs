@@ -7,7 +7,7 @@
 mod analysis;
 mod bind;
 mod camera;
-mod clouds;
+pub(crate) mod clouds;
 mod export;
 mod gbuffer;
 mod globals;

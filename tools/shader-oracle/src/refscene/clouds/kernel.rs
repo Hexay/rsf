@@ -14,7 +14,7 @@ use rsf_assets::{Resolver, dxbc};
 use std::collections::HashMap;
 use windows::Win32::Graphics::Direct3D11::{ID3D11ShaderResourceView, ID3D11UnorderedAccessView};
 
-const CLASS_COMPUTE: i32 = 72;
+pub(crate) const CLASS_COMPUTE: i32 = 72;
 
 /// A resource slot: name, register, and (textures) the paired sampler register.
 pub struct Slot {
@@ -50,7 +50,7 @@ fn ty(t: i64) -> ParamType {
     }
 }
 
-fn cbuffer(v: &Value<'_>) -> CBuffer {
+pub(crate) fn cbuffer(v: &Value<'_>) -> CBuffer {
     let fields = v
         .get("params")
         .and_then(Value::as_array)
@@ -73,7 +73,7 @@ fn cbuffer(v: &Value<'_>) -> CBuffer {
     }
 }
 
-fn slots(v: Option<&Value<'_>>) -> Vec<Slot> {
+pub(crate) fn slots(v: Option<&Value<'_>>) -> Vec<Slot> {
     v.and_then(Value::as_array)
         .unwrap_or_default()
         .iter()

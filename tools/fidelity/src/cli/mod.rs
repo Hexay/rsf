@@ -7,6 +7,7 @@ mod drawmatch;
 mod passes;
 mod rdc;
 mod settings;
+mod statediff;
 
 use std::collections::HashMap;
 
@@ -73,6 +74,7 @@ pub fn run(args: &[String]) -> Result<u8, String> {
         "drawmatch" => drawmatch::drawmatch(&a),
         "attrib" => attrib::attrib(&a),
         "rdc" => rdc::rdc(&a),
+        "statediff" => statediff::statediff(&a),
         "-h" | "--help" | "help" => Err("help".into()),
         other => Err(format!("unknown command {other}")),
     }

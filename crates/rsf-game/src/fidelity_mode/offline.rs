@@ -6,6 +6,7 @@ use super::passdump::{FrameInputs, PassDump, SceneDraws, write_inputs};
 use super::ready::Readiness;
 use super::shot::Grab;
 use super::signals::OfflineSignals;
+use super::statedump::StateDump;
 use super::sun::{SceneEngineTime, SceneWeather, SunClock};
 use super::{Fidelity, day_of_year};
 use crate::convert;
@@ -97,7 +98,7 @@ fn run_offline_scenes(
     mut signals: ResMut<OfflineSignals>,
     world: Option<Res<WorldMap>>,
     readiness: Readiness,
-    dump: Option<Res<PassDump>>,
+    (dump, state): (Option<Res<PassDump>>, StateDump),
     inputs: FrameInputs,
     draws: SceneDraws,
     perf: Res<crate::perf::Perf>,
@@ -184,6 +185,7 @@ fn run_offline_scenes(
         draws.write(&dir);
         d.request(dir);
     }
+    state.write(&scene.name, &inputs, &clock);
     signals.emit(Event::Capture, &scene.name, f.run.hold_ms);
     if signals.enabled() {
         sl.hold_until = t + f.run.hold_ms as f32 / 1000.0;
