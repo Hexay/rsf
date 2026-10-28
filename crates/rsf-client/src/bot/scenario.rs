@@ -33,7 +33,8 @@ const KIT: [(i32, i32); 12] = [
 const ROAM: f32 = 12.0;
 
 pub async fn run_bot(mut bot: Bot, deadline: Instant) {
-    tokio::time::sleep(Duration::from_millis(1500 * bot.idx as u64)).await;
+    // Vanilla's RakNet refuses a second connect from one address inside a short window.
+    tokio::time::sleep(Duration::from_millis(2500 * bot.idx as u64)).await;
     let mut joins = 0;
     while Instant::now() < deadline {
         if !bot.connected() {
@@ -61,7 +62,10 @@ async fn join(bot: &mut Bot) -> Result<()> {
     bot.connect().await?;
     bot.note("setup", "join", json!({"userid": bot.userid}), &Outcome::default());
     let v = bot.view();
-    if bot.idx == 0 {
+    let given = bot.sh.cfg.rally.or_else(|| bot.sh.open_ground()).map(|(x, z)| Vector3 { x, y: bot.sh.ground(x, z).unwrap_or(v.pos.y), z });
+    if let Some(r) = &given {
+        bot.sh.board.borrow_mut().rally.get_or_insert(r.clone());
+    } else if bot.idx == 0 {
         bot.sh.board.borrow_mut().rally.get_or_insert(v.pos.clone());
     }
     for _ in 0..60 {
@@ -72,7 +76,7 @@ async fn join(bot: &mut Bot) -> Result<()> {
     }
     let rally = bot.sh.board.borrow().rally.clone();
     if let Some(r) = rally
-        && bot.idx != 0
+        && (bot.idx != 0 || given.is_some())
     {
         let a = bot.idx as f32 * 1.3;
         bot.teleport(r.x + 4.0 * a.cos(), r.y, r.z + 4.0 * a.sin()).await?;

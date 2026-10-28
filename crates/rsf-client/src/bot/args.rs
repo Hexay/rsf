@@ -4,6 +4,7 @@
 
 use rsf_net::Vector3;
 use rsf_proto::Message;
+use rsf_proto::generated::protobuf::PlayerAttack;
 use serde_json::{Value, json};
 
 use super::rng::Rng;
@@ -90,8 +91,8 @@ fn near_pos(cx: &Ctx, rng: &mut Rng) -> Vector3 {
     }
 }
 
-/// One `msg.read.<read>` named `name`.
-fn one(e: &mut Encoded, read: &str, name: &str, cx: &Ctx, rng: &mut Rng) {
+/// One `msg.read.<read>`, its value steered by `name`; false when it cannot be built.
+fn one(e: &mut Encoded, read: &str, name: &str, cx: &Ctx, rng: &mut Rng) -> bool {
     let (read, name) = (read.to_ascii_lowercase(), name.to_ascii_lowercase());
     let amount = name.contains("amount") || name.contains("count");
     match read.as_str() {
@@ -125,7 +126,7 @@ fn one(e: &mut Encoded, read: &str, name: &str, cx: &Ctx, rng: &mut Rng) {
             e.bytes.extend(v.to_le_bytes());
             e.json.push(json!(v));
         }
-        "string" | "stringraw" => {
+        "string" | "stringraw" | "stringmultiline" => {
             let s = if name.contains("code") || name.contains("pass") {
                 "1234"
             } else if name.contains("cmd") || name.contains("command") {
@@ -143,6 +144,16 @@ fn one(e: &mut Encoded, read: &str, name: &str, cx: &Ctx, rng: &mut Rng) {
             e.vector3(&from);
             e.vector3(&d);
         }
+        "color" => {
+            for f in [rng.f32(), rng.f32(), rng.f32(), 1.0] {
+                e.bytes.extend(f.to_le_bytes());
+            }
+            e.json.push(json!("color"));
+        }
+        "color32" => {
+            e.bytes.extend([rng.below(256) as u8, rng.below(256) as u8, rng.below(256) as u8, 255]);
+            e.json.push(json!("color32"));
+        }
         "itemcontainerid" => e.u64(container_uid(cx, rng)),
         "itemid" => e.u64(item_uid(cx, rng)),
         "entityid" | "networkableid" => e.u64(entity_id(cx, rng)),
@@ -156,12 +167,14 @@ fn one(e: &mut Encoded, read: &str, name: &str, cx: &Ctx, rng: &mut Rng) {
             };
             e.u64(v);
         }
-        r if r.starts_with("bytes") => {
+        r if r.contains("byteswithsize") => {
             e.bytes.extend(0u32.to_le_bytes());
             e.json.push(json!("bytes[0]"));
         }
-        _ => e.json.push(json!(format!("?{read}"))),
+        // `"?"` (a helper the surface walker did not enter) or a type we cannot build.
+        _ => return false,
     }
+    true
 }
 
 /// A `PlayerAttack` at `aim` from our eyes, 0.3 m short of its centre.
@@ -182,22 +195,40 @@ pub fn melee_hit(cx: &Ctx) -> Option<MeleeHit> {
     })
 }
 
+/// `StringPool.Get("spine2")`: a player hit needs a valid bone (MeleeHack "Bone is invalid").
+const SPINE2: u32 = 1_547_307_668;
+
+/// The `PlayerAttack` for a swing at `aim`, with a bone when it is a player.
+pub fn melee_attack(cx: &Ctx) -> Option<PlayerAttack> {
+    let hit = melee_hit(cx)?;
+    let mut pa = player_attack(&hit, cx.aim_pose);
+    if cx.aim.is_some_and(|a| a.player.is_some())
+        && let Some(a) = pa.attack.as_mut()
+    {
+        a.hit_bone = SPINE2;
+    }
+    Some(pa)
+}
+
 /// The entry's arguments; `None` when one cannot be generated (an unknown proto).
 pub fn generate(entry: &RpcEntry, cx: &Ctx, rng: &mut Rng) -> Option<Encoded> {
     let mut e = Encoded::new();
     if let Some(proto) = &entry.proto {
         match proto.rsplit('.').next().unwrap_or(proto) {
             "PlayerAttack" => {
-                let hit = melee_hit(cx)?;
-                e.bytes = player_attack(&hit, cx.aim_pose).to_bytes().ok()?;
-                e.json.push(json!({"PlayerAttack": {"hit": hit.target}}));
+                e.bytes = melee_attack(cx)?.to_bytes().ok()?;
+                e.json.push(json!({"PlayerAttack": {"hit": cx.aim?.id}}));
             }
             _ => return None,
         }
         return Some(e);
     }
     for a in &entry.args {
-        one(&mut e, &a.read, &a.name, cx, rng);
+        // The surface names most args "?": the method name carries the hint (UnlockWithCode).
+        let hint = format!("{} {}", entry.name, a.name);
+        if !one(&mut e, &a.read, &hint, cx, rng) {
+            return None;
+        }
     }
     Some(e)
 }

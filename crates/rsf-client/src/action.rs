@@ -120,6 +120,17 @@ impl Client {
             .ok_or(ClientError::Protocol("not spawned".into()))
     }
 
+    /// [`Action::Attack`] with a caller-built `PlayerAttack` (a bone on a player hit): FIRE_PRIMARY
+    /// on the next tick, then the RPC to the held entity.
+    pub fn attack_with(&mut self, held: u64, attack: &rsf_proto::generated::protobuf::PlayerAttack) -> Result<()> {
+        let args = attack
+            .to_bytes()
+            .map_err(|e| ClientError::Protocol(format!("encoding PlayerAttack: {e}")))?;
+        self.pending.press(buttons::FIRE_PRIMARY);
+        self.pending.after_tick.push(rpc_packet(held, gather_ids::PLAYER_ATTACK, args)?);
+        Ok(())
+    }
+
     pub fn act(&mut self, a: Action) -> Result<()> {
         match a {
             Action::Hold(item) => {

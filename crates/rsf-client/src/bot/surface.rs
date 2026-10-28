@@ -76,11 +76,18 @@ impl RpcEntry {
         self.guard(name).is_some()
     }
 
-    /// How close the bot stands: inside every distance guard, 3 m when unguarded.
+    /// How close the bot stands: inside every distance guard (`MaxDistance`, `IsVisible*`),
+    /// 3 m when unguarded.
     pub fn reach(&self) -> f32 {
-        ["MaxDistance", "IsVisible"]
+        self.guards
             .iter()
-            .filter_map(|g| self.guard(g))
+            .filter(|g| {
+                g.first()
+                    .and_then(Value::as_str)
+                    .is_some_and(|n| n == "MaxDistance" || n.starts_with("IsVisible"))
+            })
+            .filter_map(|g| g.get(1)?.as_f64())
+            .map(|d| d as f32)
             .filter(|d| *d > 0.0)
             .fold(3.0_f32, f32::min)
     }

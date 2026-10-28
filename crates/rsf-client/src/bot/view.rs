@@ -91,6 +91,10 @@ impl View {
         v.belt_uid = inv.container_uid(BELT).unwrap_or(0);
         for e in c.cache.iter() {
             // A child's position is parent-local: place it at the parent (rotation ignored).
+            // Global-group managers sit at the origin and are not things to act on.
+            if e.group == 0 && e.parent == 0 && e.player.is_none() {
+                continue;
+            }
             let parent = (e.parent != 0).then(|| c.cache.get(e.parent)).flatten();
             if parent.is_some_and(|p| p.player.is_some() && p.id != v.own_id) {
                 continue;

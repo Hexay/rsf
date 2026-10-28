@@ -11,6 +11,9 @@ use super::truth::Truth;
 use super::view::View;
 use crate::rpc::ids as rpc_ids;
 
+/// Periodic RPCs that say nothing about the intent.
+const NOISE: [&str; 2] = ["updatemetabolism", "updaterichpresencestate"];
+
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Outcome {
     /// Server→client RPCs to us, our held items or the target, by name → count.
@@ -101,6 +104,7 @@ pub fn drain(
                     o.corrections += 1
                 }
                 id if truth.name(id).contains("toast") => o.toasts.push(toast_text(&m.args)),
+                id if NOISE.contains(&truth.name(id).as_str()) => {}
                 id => *o.rpcs.entry(truth.name(id)).or_default() += 1,
             },
             Packet::ConsoleMessage(c) => o.console.push(c.0),
@@ -108,11 +112,20 @@ pub fn drain(
             Packet::ConsoleCommandS2C(c) if c.0.starts_with("gametip.showtoast") => {
                 o.toasts.push(c.0.split('"').nth(3).unwrap_or(&c.0).to_owned())
             }
+            // Chat is every bot's setup gift broadcast, not a reply to this intent.
+            Packet::ConsoleCommandS2C(c) if c.0.starts_with("chat.add") => {}
             Packet::ConsoleCommandS2C(c) => o.console.push(c.0),
             _ => {}
         }
     }
-    let ids = |v: &View| v.near.iter().map(|n| (n.id, n.prefab)).collect::<BTreeMap<_, _>>();
+    // Our own held entities come and go with the inventory; that is the `inventory` flag.
+    let ids = |v: &View| {
+        v.near
+            .iter()
+            .filter(|n| n.parent != v.own_id)
+            .map(|n| (n.id, n.prefab))
+            .collect::<BTreeMap<_, _>>()
+    };
     let (was, now) = (ids(before), ids(after));
     o.spawned = now
         .iter()

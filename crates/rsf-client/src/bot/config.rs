@@ -7,7 +7,7 @@ use super::shared::BotConfig;
 
 pub const USAGE: &str = "usage: rsf-client bot --server 127.0.0.1:PORT [--bots N] [--scenario auto|<template>] \
 [--seed S] [--surface surface.json] [--coverage coverage.json] [--auth dev|loopback|steam] \
-[--duration SECS] [--out DIR] [--truth out/truth/<build>] [--map F.map] [--explore 0.15] [-v]\n\
+[--duration SECS] [--out DIR] [--truth out/truth/<build>] [--map F.map] [--explore 0.15] [--rally x,z] [-v]\n\
 templates: box_loot lock_box try_lock craft melee shoot duel_revive sleep loot_sleeper deploy_pickup";
 
 fn num<T: std::str::FromStr>(s: &str) -> Result<T, String> {
@@ -22,7 +22,7 @@ pub fn parse(mut it: impl Iterator<Item = String>) -> Result<(BotConfig, bool), 
         bots: 1,
         scenario: "auto".into(),
         seed: 1,
-        surface: None,
+        surface: Some(PathBuf::from("data/surface/26139947/surface.json")),
         coverage: None,
         auth: "dev".into(),
         duration: Duration::from_secs(120),
@@ -30,6 +30,7 @@ pub fn parse(mut it: impl Iterator<Item = String>) -> Result<(BotConfig, bool), 
         truth: PathBuf::from("out/truth/26139947"),
         map: None,
         explore: 0.15,
+        rally: None,
     };
     let mut verbose = false;
     while let Some(flag) = it.next() {
@@ -47,6 +48,11 @@ pub fn parse(mut it: impl Iterator<Item = String>) -> Result<(BotConfig, bool), 
             "--truth" => cfg.truth = val()?.into(),
             "--map" => cfg.map = Some(val()?.into()),
             "--explore" => cfg.explore = num(&val()?)?,
+            "--rally" => {
+                let v = val()?;
+                let (x, z) = v.split_once(',').ok_or(format!("--rally wants x,z: {v}"))?;
+                cfg.rally = Some((num(x)?, num(z)?));
+            }
             "-v" => verbose = true,
             other => return Err(format!("unknown flag {other}\n{USAGE}")),
         }

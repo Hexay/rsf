@@ -45,7 +45,13 @@ async fn loot_shuffle(bot: &mut Bot, target: &Near) -> Result<()> {
     let Some(&into) = v.loot_containers.first() else {
         return bot.end_loot().await.map(|_| ());
     };
-    let ours: Vec<u64> = v.items.iter().filter(|i| i.uid != v.active_item).map(|i| i.uid).collect();
+    // Only resources go in: tools moved into a box would starve the other templates.
+    let ours: Vec<u64> = v
+        .items
+        .iter()
+        .filter(|i| [item::WOOD, item::STONES, item::CLOTH].contains(&i.itemid))
+        .map(|i| i.uid)
+        .collect();
     if let Some(&uid) = bot.rng.pick(&ours) {
         bot.move_item(uid, into).await?;
     }

@@ -30,6 +30,9 @@ pub struct BotConfig {
     pub map: Option<PathBuf>,
     /// Share of picks made uniformly instead of by coverage.
     pub explore: f32,
+    /// Where the bots gather (teleported there at setup); unset: open beach from the map,
+    /// else bot 0's spawn.
+    pub rally: Option<(f32, f32)>,
 }
 
 /// A code-locked box another bot may try.
@@ -77,6 +80,32 @@ impl Shared {
     /// Terrain height at (x, z), if a map was given.
     pub fn ground(&self, x: f32, z: f32) -> Option<f32> {
         self.terrain.as_ref().map(|t| t.height(x, z))
+    }
+
+    /// A flat stretch of beach (1.5-5 m above sea level, under 1 m of relief within 10 m) nearest
+    /// the map centre: trees and rocks rarely stand there, and they are not in the entity cache
+    /// (trees come as tree-manager cells), so walking elsewhere trips NoClip.
+    pub fn open_ground(&self) -> Option<(f32, f32)> {
+        let h = |x: f32, z: f32| self.ground(x, z);
+        let mut best: Option<(f32, f32, f32)> = None;
+        for i in -18..=18 {
+            for j in -18..=18 {
+                let (x, z) = (i as f32 * 25.0, j as f32 * 25.0);
+                let h0 = h(x, z)?;
+                if !(1.5..=5.0).contains(&h0) {
+                    continue;
+                }
+                let flat = (0..8).all(|k| {
+                    let a = k as f32 * std::f32::consts::FRAC_PI_4;
+                    h(x + 10.0 * a.cos(), z + 10.0 * a.sin()).is_some_and(|y| (y - h0).abs() < 1.0)
+                });
+                let d = x.hypot(z);
+                if flat && best.is_none_or(|b| d < b.2) {
+                    best = Some((x, z, d));
+                }
+            }
+        }
+        best.map(|(x, z, _)| (x, z))
     }
 
     pub fn times_exercised(&self, key: &str) -> u64 {

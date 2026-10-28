@@ -6,9 +6,8 @@ use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{Attack, PlayerAttack, PlayerProjectileAttack, ProjectileShoot, ProjectileShootProjectile};
 use serde_json::{Value, json};
 
-use crate::action::Action;
 use crate::bot::agent::Bot;
-use crate::bot::args::{Ctx, melee_hit};
+use crate::bot::args::{Ctx, melee_attack};
 use crate::bot::observe::Outcome;
 use crate::bot::steps::{eye, item, v3};
 use crate::bot::view::{NEARBY, Near, View};
@@ -59,11 +58,11 @@ pub async fn swing_at(bot: &mut Bot, held: u64, target: &Near) -> Result<Outcome
     let v = bot.view();
     let pose = bot.client()?.cache.get(target.id).cloned();
     let cx = Ctx { view: &v, target: None, aim: Some(target), aim_pose: pose.as_ref() };
-    let Some(hit) = melee_hit(&cx) else {
+    let Some(pa) = melee_attack(&cx) else {
         return Ok(Outcome::failed("no hit"));
     };
     bot.intent("rpc", "BaseMelee.PlayerAttack", json!({"hit": target.id}), held, 900, |c| {
-        c.act(Action::Attack(hit))
+        c.attack_with(held, &pa)
     })
     .await
 }
