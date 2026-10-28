@@ -108,6 +108,10 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
   - `fireballs` (`fire.rs`), `bodies` + `fixed_grid` (`bodies.rs`): fireball rest/first `Think`
     and lifetime; the falls of explosives knocked loose after their first contact, and vanilla's
     `FixedUpdate` phase per body — docs/server/COMBAT.md.
+  - `inventory_ticks` (`ticks.rs`): when vanilla's `InventoryUpdate` invoke ran (its
+    `note.craft_start`/`craft_done` and own `UpdatedItemContainer`s no client packet caused); the
+    server's next run snaps to the recorded one within half a period (`entity::inventory`), as the
+    invoke's period is `0.1 × Random.Range(0.99, 1.01)` per wake and server hitches shift it.
   - `impacts` (`impacts.rs` → `gather::stream_pins`): each fresh dropped item's spawn and its
     `PhysImpact` signals (time, argument); a dropped item of ours matching it (prefab, ±0.5 s,
     ≤ 1 m) sends exactly those — its tumbles and pile-ups are no sphere's

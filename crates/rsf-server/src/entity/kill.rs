@@ -12,21 +12,27 @@ pub fn kill(world: &mut World, e: Entity) {
     kill_mode(world, e, DestroyMode::NONE);
 }
 
-/// port: BaseNetworkable.Kill — children first (a player's held entities), then
+/// port: BaseNetworkable.Kill — children first (a player's held entities); `DoServerDestroy`'s
+/// `SetParent(null)` runs `UpdateNetworkGroup` (a moved entity, e.g. a sunk junk pile, changes
+/// cell first: its lost viewers get one EntityDestroy, the new cell's the pair below); then
 /// `TerminateOnClient(mode)` (EntityDestroy to the group's subscribers), then `TerminateOnServer`:
 /// `Networkable.Destroy` → `SwitchGroup(null)` → `OnNetworkSubscribersLeave` sends the same
 /// subscribers a second EntityDestroy, mode 0 (Networkable.cs:62-73, BaseNetworkable.cs:1451-1462;
 /// vanilla captures carry both). Queued snapshots of it are skipped when flushed.
 pub fn kill_mode(world: &mut World, e: Entity, mode: DestroyMode) {
+    let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
+        return;
+    };
+    for child in super::held::children_of(world, id) {
+        kill(world, child);
+    }
+    for child in crate::base::slots::children_of(world, id) {
+        kill(world, child);
+    }
+    super::regroup::update_world_entity_group(world, e);
     let Some(net) = world.get::<Networkable>(e).cloned() else {
         return;
     };
-    for child in super::held::children_of(world, net.id) {
-        kill(world, child);
-    }
-    for child in crate::base::slots::children_of(world, net.id) {
-        kill(world, child);
-    }
     if let Some(g) = net.group {
         let subs = world.resource::<Groups>().subscribers(g).to_vec();
         for mode in [mode, DestroyMode::NONE] {

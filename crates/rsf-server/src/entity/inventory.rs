@@ -20,7 +20,7 @@ use crate::truth::ItemDefinitions;
 
 pub const UPDATED_ITEM_CONTAINER: u32 = 1_571_447_769;
 /// `InvokeRepeating(InventoryUpdate, 1f, 0.1f * Random.Range(0.99f, 1.01f))`: the jitter is
-/// dropped for determinism.
+/// dropped for determinism; a replay follows the recorded runs (`pinned_tick`).
 const INVENTORY_UPDATE_DELAY: f32 = 1.0;
 const INVENTORY_UPDATE_PERIOD: f32 = 0.1;
 
@@ -152,12 +152,13 @@ fn held_entity(world: &World, id: u64) -> Option<Entity> {
 /// port: BasePlayer.EndSleeping's `InvokeRepeating(InventoryUpdate, 1f, …)`.
 pub fn start_inventory_updates(world: &mut World, player: Entity) {
     let now = world.resource::<SimTime>().seconds();
+    let first = pinned_tick(world, now + INVENTORY_UPDATE_DELAY);
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
-        inv.next_update = Some(now + INVENTORY_UPDATE_DELAY);
+        inv.next_update = Some(first);
     }
 }
 
-/// port: BasePlayer.InventoryUpdate (the invoke) → PlayerInventory.ServerUpdate(0.1).
+/// port: BasePlayer.InventoryUpdate (the invoke, every frame: Inbound) → PlayerInventory.ServerUpdate(0.1).
 pub fn inventory_update(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     for e in super::network::subscribers_in_order(world) {
@@ -171,14 +172,46 @@ pub fn inventory_update(world: &mut World) {
         if !due {
             continue;
         }
+        // InvokeHandlerBase.DoTick: the next run stays on the invoke's grid.
+        let next = world
+            .get::<PlayerInventory>(e)
+            .and_then(|i| i.next_update)
+            .map(|t| pinned_tick(world, now + INVENTORY_UPDATE_PERIOD - (now - t) % INVENTORY_UPDATE_PERIOD));
         if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
-            inv.next_update = inv.next_update.map(|t| t + INVENTORY_UPDATE_PERIOD);
+            inv.next_update = next;
         }
         if alive {
             server_update_by(world, e, INVENTORY_UPDATE_PERIOD);
         }
     }
 }
+
+/// The recorded run nearest `next` (within half a period), when the replay pins vanilla's
+/// (`inventory_ticks`: its period is drawn per wake and hitches shift it); else `next`.
+fn pinned_tick(world: &World, next: f32) -> f32 {
+    let (Some(clock), Some(pins)) = (
+        crate::populate::pinned::clock(world),
+        world.get_resource::<crate::gather::pins::SpawnPins>(),
+    ) else {
+        return next;
+    };
+    let now = world.resource::<SimTime>().seconds();
+    let offset = f64::from(now) - clock;
+    let target = f64::from(next) - offset;
+    let ticks = &pins.inventory_ticks;
+    let i = ticks.partition_point(|&t| t < target);
+    let half = f64::from(INVENTORY_UPDATE_PERIOD) / 2.0;
+    [i.checked_sub(1), Some(i)]
+        .into_iter()
+        .flatten()
+        .filter_map(|j| ticks.get(j).copied())
+        .filter(|&t| (t - target).abs() <= half && t + offset > f64::from(now))
+        .min_by(|a, b| (a - target).abs().total_cmp(&(b - target).abs()))
+        .map_or(next, |t| (t + offset) as f32 - SEND_LAG)
+}
+
+/// A recorded send trails its frame's start by about this much.
+const SEND_LAG: f32 = 0.002;
 
 /// port: PlayerInventory.ServerUpdate(0f): containers take the temperature, nothing cooks.
 pub fn server_update(world: &mut World, player: Entity) {

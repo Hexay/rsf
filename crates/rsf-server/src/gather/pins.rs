@@ -110,6 +110,8 @@ struct Full {
     bodies: Vec<crate::weapons::body_pins::BodyPin>,
     #[serde(default)]
     fixed_grid: Vec<[f64; 2]>,
+    #[serde(default)]
+    inventory_ticks: Vec<f64>,
 }
 
 #[derive(Deserialize)]
@@ -144,6 +146,8 @@ pub struct SpawnPins {
     /// Where the recording's `FixedUpdate` grid lay on the pins' clock, (seconds, phase) per
     /// moving body (`weapons::body_pins`).
     pub fixed_grid: Vec<[f64; 2]>,
+    /// When vanilla's `InventoryUpdate` ran, pin-clock seconds (`entity::inventory`).
+    pub inventory_ticks: Vec<f64>,
 }
 
 /// The recording's products for the next `itemcmd "consume"`, consumed; `None` when unpinned.
@@ -221,6 +225,7 @@ impl SpawnPins {
             stream: f.stream,
             bodies: f.bodies,
             fixed_grid: f.fixed_grid,
+            inventory_ticks: f.inventory_ticks,
         })
     }
 

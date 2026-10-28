@@ -21,6 +21,7 @@ pub mod life_story;
 pub mod loading;
 pub mod network;
 pub mod player;
+pub mod regroup;
 pub mod respawn;
 pub mod rpc;
 pub mod rpc_inventory;

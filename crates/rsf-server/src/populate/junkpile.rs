@@ -1,5 +1,6 @@
 //! `JunkPile.SinkAndDestroy`: the pile's spawn groups are cleared, it is flagged `Reserved8`,
-//! told to `CLIENT_StartSink`, dropped 5 m and killed 22 s later. Its trigger, `TimeOut`
+//! told to `CLIENT_StartSink`, dropped 5 m and killed 22 s later (the kill moves it to the sunk
+//! position's cell first: `entity::kill`). Its trigger, `TimeOut`
 //! (1800 ± 30 s after `ServerInit`, re-tried every 30 s while a player is within 15 m) or
 //! `CheckEmpty`, is not run here: a replay pins when vanilla's pile sank (`gather::pins`).
 // TODO: JunkPile.StartTimeout / CheckEmpty / KillIfOnSleepingBag for unpinned runs.
