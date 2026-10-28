@@ -2,6 +2,8 @@
 //! impact strength, which the client turns into an impact sound. The component's tuning is not in
 //! the truth dump; these are its field defaults [inferred: generic_world keeps them].
 
+use std::collections::VecDeque;
+
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
 
@@ -60,6 +62,27 @@ pub fn on_contact(fx: &mut PhysicsEffects, now: f32, contact: bool, impact: PVec
 /// `entity.SignalBroadcast(Signal.PhysImpact, magnitude.ToString())`.
 pub fn broadcast(world: &mut World, e: Entity, arg: &str) {
     crate::entity::rpc::signal_broadcast(world, e, PHYS_IMPACT, arg, 0);
+}
+
+/// A replay's recorded `PhysImpact` signals of this body (pins' clock, argument), in time order
+/// (`stream_pins` `impacts`): sent when due, in place of our contacts' for the body's whole life,
+/// even once all are sent (docs/server/METABOLISM.md § Dropped items).
+#[derive(Component, Debug, Clone, Default, PartialEq)]
+pub struct PinnedImpacts(pub VecDeque<(f64, String)>);
+
+/// Broadcasts the pinned impacts due by the pins' clock.
+pub fn fire_pinned(world: &mut World) {
+    let Some(now) = crate::populate::pinned::clock(world) else { return };
+    let mut due = Vec::new();
+    let mut q = world.query::<(Entity, &mut PinnedImpacts)>();
+    for (e, mut pin) in q.iter_mut(world) {
+        while pin.0.front().is_some_and(|(t, _)| *t <= now) {
+            due.extend(pin.0.pop_front().map(|(_, arg)| (e, arg)));
+        }
+    }
+    for (e, arg) in due {
+        broadcast(world, e, &arg);
+    }
 }
 
 #[cfg(test)]

@@ -17,6 +17,7 @@ mod drive;
 mod draws;
 mod events;
 mod fast;
+mod impacts;
 mod inject;
 mod pins;
 mod plan;
@@ -226,6 +227,7 @@ fn replay_life(cx: &LifeCx, life: &plan::Life, until: Option<f64>) -> Result<ali
         "animals": animals::animals(plan, life, names),
         "lookups": pins::lookups(plan, life, names),
         "despawns": pins::despawns(plan, life),
+        "impacts": impacts::impacts(plan, life, names),
         "inventory_ticks": ticks::inventory_ticks(plan, life, names),
     });
     let pins_path = out.join(format!("life{}-pins.json", life.index));

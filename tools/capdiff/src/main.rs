@@ -4,6 +4,7 @@
 //! ```text
 //! capdiff <vanilla.jsonl> <ours.jsonl> [--vanilla first|last|#N|<conn>] [--ours ...] [--allow FILE] [--names FILE]
 //! capdiff dump <capture.jsonl> [--session first|last|#N|<conn>] [--limit N] [--names FILE]
+//! capdiff items <capture.jsonl> [--session …] [--ids A,B,…] [--names FILE]
 //! capdiff blocks <capture.jsonl> [--session …] [--names FILE]
 //! capdiff sessions <capture.jsonl>
 //! ```
@@ -15,6 +16,7 @@ mod blocks;
 mod dump;
 mod fields;
 mod flatten;
+mod items;
 mod report;
 mod seq;
 
@@ -114,6 +116,14 @@ fn run(args: &[String]) -> Result<bool, String> {
             let names = o.names()?;
             let s = session::select(&recs, o.select("session")?, &names)?;
             blocks::print(&s, &names);
+            Ok(true)
+        }
+        [cmd, path] if cmd == "items" => {
+            let recs = session::load(path)?;
+            let names = o.names()?;
+            let s = session::select(&recs, o.select("session")?, &names)?;
+            let only = o.flag("ids").map_or(Ok(Vec::new()), |ids| ids.split(',').map(str::parse).collect());
+            items::print(&s, &names, &only.map_err(|e| format!("--ids: {e}"))?);
             Ok(true)
         }
         [cmd, path] if cmd == "dump" => {

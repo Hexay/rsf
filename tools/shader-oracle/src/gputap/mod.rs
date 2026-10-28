@@ -4,6 +4,7 @@
 //! identified shader, pass, keywords and named constants, plus the frame's `globals` and
 //! `compute` values. Default output: `<raw>/../../vanilla-gpu/<scene>.json`.
 
+mod cache;
 mod decode;
 mod index;
 
@@ -191,7 +192,7 @@ pub fn cli(dirs: &[PathBuf], build: Option<&str>, out: Option<&Path>) -> Res<boo
     let caps = dirs.iter().map(|d| load(d)).collect::<Res<Vec<_>>>()?;
     let programs = shader_codes(&caps)?;
     println!("gputap: {} captures, {} distinct programs; identifying", caps.len(), programs.codes.len());
-    let ids = index::identify(&programs.codes)?;
+    let ids = cache::identify(&programs.codes, caps.first().and_then(|c| cache::path_for(&c.dir)).as_deref())?;
     let mut any = false;
     for cap in &caps {
         let d = decode_capture(cap, &ids, &programs)?;

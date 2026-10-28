@@ -12,6 +12,7 @@ pub const MARCH: Handle<Shader> = uuid_handle!("6f1f8f4e-3c55-4b8a-9c39-5b2b8f0f
 pub const SHADOW: Handle<Shader> = uuid_handle!("6f1f8f4e-3c55-4b8a-9c39-5b2b8f0f7a45");
 pub const FAR_FIELD: Handle<Shader> = uuid_handle!("6f1f8f4e-3c55-4b8a-9c39-5b2b8f0f7a46");
 pub const LERP: Handle<Shader> = uuid_handle!("6f1f8f4e-3c55-4b8a-9c39-5b2b8f0f7a48");
+pub const UPSCALE: Handle<Shader> = uuid_handle!("6f1f8f4e-3c55-4b8a-9c39-5b2b8f0f7a49");
 
 macro_rules! module {
     ($h:expr, $stem:literal) => {
@@ -23,7 +24,8 @@ macro_rules! module {
     };
 }
 
-const SHADERS: [(Handle<Shader>, &str, &str); 8] = [
+const SHADERS: [(Handle<Shader>, &str, &str); 9] = [
+    module!(UPSCALE, "rust_clouds_upscale"),
     module!(COMMON, "rust_clouds_common"),
     module!(WEATHER, "rust_clouds_weather"),
     module!(AMBIENT, "rust_clouds_ambient"),

@@ -175,7 +175,8 @@ order):
 3. **UpscalePass** (event 8, sub 3): "Volume Clouds Upscale" → "Volume Clouds Upscaled Image",
    with `_SizeDivisor`, `_FirstFrame`, block offsets, `_ReprojectionMatrix`, `_PrevOutputImage`,
    `_LowResBuffer` and `_FrameCount`. This is temporal reprojection: the full-res history is
-   updated where the block was marched and reprojected elsewhere.
+   updated where the block was marched and reprojected elsewhere. Kernel maths: see
+   `clouds-upscale-kernel.md`.
 4. **AtmosphericScatteringPass** (event 8, sub 4): far-field haze texture.
 
 Weather maps (`VolumeClouds.d2ddf9e6` 0x18239cf00, a command buffer called at the end of
@@ -229,8 +230,9 @@ These are deltas against `crates/rsf-game/src/sky/clouds`:
    `VolumeCloudsStormLayers` (radial weather), which we don't render yet.
 6. Apply the post-lerp convar colour-scale override (`weather.vclouds_sun/moon_color_scale` ≥0),
    the OverrideCloudConfig index and the override-preset config (t = 1).
-7. Optional: 4×4 temporal reprojection with the offset table (our port marches every pixel, which
-   matches vanilla's converged frame).
+7. Done (2026-10-28): 4×4 temporal reprojection with the offset table (`temporal.rs`,
+   `rust_clouds_upscale.wesl`; clouds-temporal.md). The shadow matrices follow the capture-fitted
+   convention in `globals.rs::shadow`.
 
 ## Open questions
 

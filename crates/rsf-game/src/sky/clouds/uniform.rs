@@ -35,6 +35,30 @@ pub struct CloudsUniform {
     pub block: IVec4,
 }
 
+/// `rust_clouds_upscale.wesl`'s uniform.
+#[derive(Clone, Copy, Default, ShaderType)]
+pub struct UpscaleUniform {
+    pub reprojection: Mat4,
+    /// The upscale's `_CamProjInv`: inverse GPU projection only (the march's includes the view).
+    pub cam_proj_inv: Mat4,
+    pub cam_inv_view: Mat4,
+    /// _OutputImageSize.xy
+    pub size: Vec4,
+    /// _SizeDivisor, _CurrBlockOffsetX, _CurrBlockOffsetY, _FirstFrame
+    pub block: IVec4,
+}
+
+pub fn upscale(g: &Globals, proj: Mat4) -> UpscaleUniform {
+    let i = |k: &str| x(g, k) as i32;
+    UpscaleUniform {
+        reprojection: matrix(g, "_ReprojectionMatrix"),
+        cam_proj_inv: proj.inverse(),
+        cam_inv_view: matrix(g, "_CamInvViewMatrix"),
+        size: Vec4::from_array(get(g, "_OutputImageSize")),
+        block: IVec4::new(i("_SizeDivisor"), i("_CurrBlockOffsetX"), i("_CurrBlockOffsetY"), i("_FirstFrame")),
+    }
+}
+
 #[derive(Clone, Copy, Default, ShaderType)]
 pub struct TodUniform {
     pub sun_sky_color: Vec4,

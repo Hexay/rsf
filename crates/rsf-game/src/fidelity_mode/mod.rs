@@ -62,6 +62,10 @@ pub struct Outputs {
     pub only: Option<String>,
     /// `--replay-capture`: the vanilla run whose runtime.json drives the scenes (`capture_replay`).
     pub capture_replay: Option<PathBuf>,
+    /// `--settle-ms`: every scene's settle instead of the file's. The file's settle is sized for
+    /// vanilla's easing; offline we only wait for exposure and the temporal history (readiness
+    /// still gates loading and streaming).
+    pub settle_ms: Option<u64>,
 }
 
 impl Fidelity {
@@ -115,6 +119,9 @@ pub fn load_fidelity(
             return Err(format!("--scenes: no scene {missing} in {}", scenes_path.display()));
         }
         scenes.retain(|s| names.contains(&s.name.as_str()));
+    }
+    if let Some(ms) = outputs.settle_ms {
+        scenes.iter_mut().for_each(|s| s.settle_ms = ms);
     }
     let mut f = Fidelity {
         scenes,

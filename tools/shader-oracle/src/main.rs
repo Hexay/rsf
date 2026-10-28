@@ -3,6 +3,7 @@
 //!
 //! shader-oracle selftest [--warp] [--out DIR]
 //! shader-oracle layouts [--shader <name>] [--sample N]
+//! shader-oracle kernels [--shader <substr>] [--out DIR]   (ComputeShader kernels, annotated asm)
 //! shader-oracle run --material <name|section:pathid> [--variant KW,-KW] [--size N] [--warp] [--out DIR]
 //! shader-oracle sweep --family <shader name> [--sample N] [--size N] [--warp] [--out DIR]
 //! shader-oracle devices --material <name>          (reference on hardware vs WARP)
@@ -174,6 +175,7 @@ fn run() -> assets::Res<bool> {
             flag(&args, "--shader"),
             flag(&args, "--sample").and_then(|s| s.parse().ok()).unwrap_or(0),
         ),
+        "kernels" => refscene::clouds::kernel::cli(&res, flag(&args, "--shader"), flag(&args, "--out").map(Path::new)),
         "run" => {
             let name = flag(&args, "--material").ok_or("run needs --material")?;
             let opts = run::Options {

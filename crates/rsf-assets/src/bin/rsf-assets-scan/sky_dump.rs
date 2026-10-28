@@ -10,6 +10,9 @@ pub fn run(dir: &Path) -> Result<(), Box<dyn Error>> {
     let data = sky::load(&res)?;
     println!("{:#?}", data.tod);
     println!("day length: {:?} min", data.day_length_minutes);
+    if let Some(t) = &data.time {
+        println!("{t:?}\ntime curve samples {:?}", t.samples());
+    }
     println!("{:#?}", data.climate);
     for p in &data.presets {
         println!("{p:#?}");

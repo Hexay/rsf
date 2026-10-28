@@ -1,18 +1,6 @@
 //! `System.DateTime.ToBinary` values, as `ProtoBuf.Environment.dateTime` carries the TOD clock:
-//! 100 ns ticks since 0001-01-01 in the low 62 bits, `DateTimeKind` in the top two.
-//!
-//! The client's handling of a sync (port: EnvSync.Update): each EnvSync sets a pending offset
-//! (server − client); each frame the client applies `offset × 0.2 × dt` of it, or all of it when it
-//! is 60 game minutes or more, while its own TOD clock runs at the client's day length. Under a
-//! time re-sent every P seconds the client settles [`client_lead_seconds`] ahead of it (runtime
-//! trace 2: drift after a snap decays as e^(−0.2 t)). research/il2cpp/sky-environment.md.
-
-/// Fraction of the pending offset the client applies per second.
-pub const SYNC_APPROACH_PER_SECOND: f64 = 0.2;
-/// An offset this large (game minutes, either sign) is applied at once.
-pub const SYNC_SNAP_MINUTES: f64 = 60.0;
-/// The client's `TOD_Time.DayLengthInMinutes` (client data, build 26140533; not sent by servers).
-pub const CLIENT_DAY_LENGTH_MINUTES: f64 = 80.0;
+//! 100 ns ticks since 0001-01-01 in the low 62 bits, `DateTimeKind` in the top two. How the
+//! client follows a synced time: `client_clock`.
 
 const TICKS_PER_DAY: i64 = 864_000_000_000;
 const TICKS_PER_HOUR: f64 = 36_000_000_000.0;
@@ -55,34 +43,6 @@ pub fn seconds_between(a: i64, b: i64) -> f64 {
     ((a & TICKS_MASK) - (b & TICKS_MASK)) as f64 / 1e7
 }
 
-/// Game seconds per real second at a day length.
-pub fn game_rate(day_length_minutes: f64) -> f64 {
-    86_400.0 / (day_length_minutes * 60.0)
-}
-
-/// How far ahead of a time re-sent every `period` real seconds the client settles: per period it
-/// drifts `rate × period` and is pulled back `lead × (1 − e^(−0.2 period))`.
-pub fn client_lead_seconds(period: f64) -> f64 {
-    game_rate(CLIENT_DAY_LENGTH_MINUTES) * period / (1.0 - (-SYNC_APPROACH_PER_SECOND * period).exp())
-}
-
-/// port: EnvSync.Update's pending sync offset, in game seconds.
-#[derive(Debug, Default, Clone, Copy, PartialEq)]
-pub struct PendingSync(pub f64);
-
-impl PendingSync {
-    /// This frame's correction (game seconds), taken off the pending offset.
-    pub fn step(&mut self, dt: f64) -> f64 {
-        let step = if self.0.abs() < SYNC_SNAP_MINUTES * 60.0 {
-            self.0 * SYNC_APPROACH_PER_SECOND * dt
-        } else {
-            self.0
-        };
-        self.0 -= step;
-        step
-    }
-}
-
 /// Day of year (1..366) of a `ToBinary` value.
 pub fn day_of_year(binary: i64) -> u32 {
     let days = (binary & TICKS_MASK).div_euclid(TICKS_PER_DAY) - EPOCH_DAYS;
@@ -117,41 +77,5 @@ mod tests {
         assert_eq!(day_of_year(b), 153);
         assert_eq!(day_of_year(to_binary([2023, 1, 1], 0.0, 0)), 1);
         assert_eq!(day_of_year(to_binary([2024, 12, 31], 23.0, 0)), 366);
-    }
-
-    /// The client at 60 fps, its clock at `start`, the server sending `sent` every second.
-    fn simulate(start: f64, sent: f64, seconds: f64) -> (f64, f64) {
-        let (dt, rate) = (1.0 / 60.0, game_rate(CLIENT_DAY_LENGTH_MINUTES));
-        let (mut client, mut pending, mut lo, mut hi) = (start, PendingSync::default(), f64::MAX, f64::MIN);
-        for frame in 0..(seconds / dt) as u32 {
-            if frame % 60 == 0 {
-                pending.0 = sent - client;
-            }
-            client += pending.step(dt) + rate * dt;
-            if f64::from(frame) * dt > seconds - 2.0 {
-                (lo, hi) = (lo.min(client), hi.max(client));
-            }
-        }
-        (lo, hi)
-    }
-
-    #[test]
-    fn sending_time_minus_lead_holds_the_client_still() {
-        let (lo, hi) = simulate(0.0, -client_lead_seconds(1.0), 10.0);
-        assert!(lo > -1.5 && hi < 1.5, "{lo}..{hi}");
-    }
-
-    #[test]
-    fn pinned_time_leaves_the_client_ahead() {
-        // trace 2's settle: about 1.3 game minutes ahead after 8 s
-        let (lo, _) = simulate(0.0, 0.0, 8.0);
-        assert!((60.0..100.0).contains(&lo), "{lo}");
-    }
-
-    #[test]
-    fn far_offsets_snap() {
-        let mut p = PendingSync(-3600.0);
-        assert_eq!(p.step(0.016), -3600.0);
-        assert_eq!(p.0, 0.0);
     }
 }

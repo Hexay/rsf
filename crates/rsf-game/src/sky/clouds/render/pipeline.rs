@@ -2,7 +2,7 @@
 //! WESL module), the samplers vanilla's textures use, and the queued pipeline ids.
 
 use super::super::shaders;
-use super::super::uniform::{CloudsUniform, TodUniform, WeatherUniform};
+use super::super::uniform::{CloudsUniform, TodUniform, UpscaleUniform, WeatherUniform};
 use bevy::prelude::*;
 use bevy::render::render_resource::binding_types::{
     sampler, storage_buffer_read_only_sized, storage_buffer_sized, texture_2d, texture_3d,
@@ -23,6 +23,8 @@ pub enum Kernel {
     Shadow,
     FarField,
     March,
+    /// Runs after the history copy (render/mod.rs).
+    Upscale,
 }
 
 impl Kernel {
@@ -46,6 +48,7 @@ pub struct CloudPipelines {
     pub shadow: BindGroupLayoutDescriptor,
     pub far_field: BindGroupLayoutDescriptor,
     pub march: BindGroupLayoutDescriptor,
+    pub upscale: BindGroupLayoutDescriptor,
     pub linear_repeat: Sampler,
     pub mip_repeat: Sampler,
     pub point_repeat: Sampler,
@@ -144,6 +147,20 @@ pub fn init(mut commands: Commands, device: Res<RenderDevice>, cache: Res<Pipeli
             ),
         ),
     );
+    let upscale = layout(
+        "clouds_upscale",
+        &BindGroupLayoutEntries::sequential(
+            c,
+            (
+                uniform_buffer::<UpscaleUniform>(false),
+                texture_2d(TextureSampleType::Float { filterable: false }),
+                texture_2d(f),
+                texture_2d(f),
+                sampler(SamplerBindingType::Filtering),
+                texture_storage_2d(HALF, write),
+            ),
+        ),
+    );
     let queue = |k: Kernel, l: &BindGroupLayoutDescriptor, shader: Handle<Shader>, entry: &'static str| {
         let id = cache.queue_compute_pipeline(ComputePipelineDescriptor {
             label: Some(format!("clouds_{entry}").into()),
@@ -165,6 +182,7 @@ pub fn init(mut commands: Commands, device: Res<RenderDevice>, cache: Res<Pipeli
         queue(Kernel::Shadow, &shadow, shaders::SHADOW, "shadow_march"),
         queue(Kernel::FarField, &far_field, shaders::FAR_FIELD, "far_field"),
         queue(Kernel::March, &march, shaders::MARCH, "march"),
+        queue(Kernel::Upscale, &upscale, shaders::UPSCALE, "upscale"),
     ];
     commands.insert_resource(CloudPipelines {
         weather,
@@ -173,6 +191,7 @@ pub fn init(mut commands: Commands, device: Res<RenderDevice>, cache: Res<Pipeli
         shadow,
         far_field,
         march,
+        upscale,
         linear_repeat: sampler_of(&device, FilterMode::Linear, false, AddressMode::Repeat),
         mip_repeat: sampler_of(&device, FilterMode::Linear, true, AddressMode::Repeat),
         point_repeat: sampler_of(&device, FilterMode::Nearest, false, AddressMode::Repeat),

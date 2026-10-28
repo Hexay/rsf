@@ -4,8 +4,8 @@
 //! entities its spawn populations placed, with their net ids, which replace ours
 //! (`populate::pinned`); `gone`: saved uids it had destroyed; `gives`: its `note.inv` per client
 //! action on a node, which decide the coin flips (`ActionGives`); `consumes`, `launches` and
-//! `fireballs` likewise for food products, launcher aim cones and impact fireballs (`lookups` and
-//! `despawns`: `stream_pins`), read off
+//! `fireballs` likewise for food products, launcher aim cones and impact fireballs (`lookups`,
+//! `despawns` and `impacts`: `stream_pins`), read off
 //! snapshots for recordings without `draws`: vanilla's Random.State around each call of a curated
 //! method (`crate::rand`); `animals`: what its animals did (`crate::animal::pins`). A bare list
 //! is `spots` alone.

@@ -6,3 +6,18 @@
 # kind = "value"      # optional: value | type | only_a | only_b | keywords
 # scene = "*"         # optional
 # reason = "why this difference is expected"
+
+[[allow]]
+key = "compute.CloudMarch._BlueNoiseOffset"
+kind = "value"
+reason = "per-frame xorshift of a per-launch Random.Range seed: unreproducible, ours runs the same generator"
+
+[[allow]]
+key = "compute.CloudMarch._CurrBlockOffset*"
+kind = "value"
+reason = "phase of the 16-frame 4x4 block cycle at the captured frame; ours runs the same table"
+
+[[allow]]
+key = "globals._Time"
+kind = "value"
+reason = "offline renders pause time; vanilla's is seconds since level load"
