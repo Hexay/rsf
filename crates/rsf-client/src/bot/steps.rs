@@ -67,9 +67,8 @@ impl Bot {
         };
         if h.container != BELT {
             let v = self.view();
-            let Some(slot) = v.belt_free_slot() else {
-                return Ok(None);
-            };
+            // A full belt: MoveItem onto the last slot swaps its item out to where ours was.
+            let slot = v.belt_free_slot().unwrap_or(5);
             let (uid, belt) = (h.uid, v.belt_uid);
             let args = json!([uid, belt, slot, 0, 0]);
             self.intent("rpc", "PlayerInventory.MoveItem", args, v.own_id, 600, |c| {
@@ -174,7 +173,12 @@ impl Bot {
         };
         let before = self.view();
         let at = self.ground_ahead(2.0);
-        self.place_on_ground(h.entity, prefab::WOODBOX, &at).await?;
+        let o = self.place_on_ground(h.entity, prefab::WOODBOX, &at).await?;
+        // "Cannot build this close to Harbor" (vanilla's text) / `error_buildingblocked`-style tokens.
+        if o.toasts.iter().any(|t| t.contains("close to") || t.contains("monument")) {
+            let a = self.rng.range_f32(0.0, std::f32::consts::TAU);
+            self.sh.relocate_rally(a);
+        }
         Ok(self.new_entity(&before, prefab::WOODBOX, 6.0))
     }
 

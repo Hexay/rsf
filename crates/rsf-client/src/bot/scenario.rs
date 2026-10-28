@@ -9,7 +9,6 @@ use tracing::warn;
 
 use super::agent::Bot;
 use super::catalog::{self, Choice};
-use super::ground::dry_spot;
 use super::observe::Outcome;
 use super::steps::item;
 use super::templates::Template;
@@ -64,8 +63,9 @@ async fn join(bot: &mut Bot) -> Result<()> {
     bot.note("setup", "join", json!({"userid": bot.userid}), &Outcome::default());
     let v = bot.view();
     if bot.idx == 0 || bot.sh.cfg.rally.is_some() {
-        let (x, z) = bot.sh.cfg.rally.unwrap_or((v.pos.x, v.pos.z));
-        let (x, z) = bot.sh.terrain.as_ref().and_then(|t| dry_spot(t, x, z)).unwrap_or((x, z));
+        let spawn = (v.pos.x, v.pos.z);
+        let near = || bot.sh.ground.as_ref().and_then(|g| g.rally_near(spawn.0, spawn.1));
+        let (x, z) = bot.sh.cfg.rally.or_else(near).unwrap_or(spawn);
         let y = bot.sh.ground(x, z).unwrap_or(v.pos.y);
         bot.sh.board.borrow_mut().rally.get_or_insert(Vector3 { x, y, z });
     }
@@ -94,10 +94,16 @@ async fn join(bot: &mut Bot) -> Result<()> {
 /// One decision: recover if needed, else roam or run a picked action.
 async fn step(bot: &mut Bot) -> Result<()> {
     let v = bot.view();
+    let rally = bot.sh.board.borrow().rally.clone();
     if v.dead {
         bot.intent("setup", "global.respawn", Value::Null, 0, 3000, |c| c.console("respawn")).await?;
         bot.resync()?;
-        return bot.wake().await;
+        bot.wake().await?;
+        // Vanilla respawns on a random beach.
+        return match rally {
+            Some(r) => bot.teleport(r.x + 2.0, r.y, r.z + 2.0).await.map(|_| ()),
+            None => Ok(()),
+        };
     }
     if v.sleeping() {
         bot.resync()?;
@@ -107,10 +113,9 @@ async fn step(bot: &mut Bot) -> Result<()> {
     if held || v.wounded() {
         return bot.idle(500).await;
     }
-    let rally = bot.sh.board.borrow().rally.clone();
     if let Some(r) = rally {
         let away = (v.pos.x - r.x).hypot(v.pos.z - r.z);
-        if away > 4.0 * ROAM {
+        if away > 2.0 * ROAM {
             bot.teleport(r.x + 2.0, r.y, r.z + 2.0).await?;
             return Ok(());
         }
@@ -135,6 +140,10 @@ async fn roam(bot: &mut Bot, r: &Vector3) -> Result<()> {
     let corrections = (bot.client()?.corrections() - seen) as u32;
     let o = Outcome { corrections, error: (!reached).then(|| "stopped short".into()), ..Outcome::default() };
     bot.note("move", "walk", json!([to.x, to.z]), &o);
+    // A corrected walk is a bad spot (a rock, a ledge); go back rather than retry into it.
+    if corrections > 0 {
+        bot.teleport(r.x, r.y, r.z).await?;
+    }
     Ok(())
 }
 

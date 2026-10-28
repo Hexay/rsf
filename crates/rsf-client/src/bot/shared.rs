@@ -72,14 +72,26 @@ pub struct Shared {
     /// Intents this process already sent, by surface key: steers away from repeats.
     pub local: RefCell<HashMap<String, u64>>,
     pub log: SharedLog,
-    pub terrain: Option<rsf_physics::Terrain>,
+    pub ground: Option<super::ground::Ground>,
     pub board: RefCell<Board>,
 }
 
 impl Shared {
     /// Terrain height at (x, z), if a map was given.
     pub fn ground(&self, x: f32, z: f32) -> Option<f32> {
-        self.terrain.as_ref().map(|t| t.height(x, z))
+        self.ground.as_ref().map(|g| g.height(x, z))
+    }
+
+    /// Moves the rally ~200 m away (towards `angle`, radians) to standable ground: the server said
+    /// nothing can be built here (a monument's no-build zone, which the `.map` does not mark).
+    /// Every bot finds itself far from the new rally and teleports there.
+    pub fn relocate_rally(&self, angle: f32) {
+        let Some(old) = self.board.borrow().rally.clone() else { return };
+        let (x, z) = (old.x + 200.0 * angle.cos(), old.z + 200.0 * angle.sin());
+        let (x, z) = self.ground.as_ref().and_then(|g| g.rally_near(x, z)).unwrap_or((x, z));
+        let y = self.ground(x, z).unwrap_or(old.y);
+        tracing::info!(from = ?(old.x, old.z), to = ?(x, z), "no building here: rally moved");
+        self.board.borrow_mut().rally = Some(Vector3 { x, y, z });
     }
 
     pub fn times_exercised(&self, key: &str) -> u64 {

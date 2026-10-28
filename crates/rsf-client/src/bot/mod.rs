@@ -33,7 +33,7 @@ pub async fn run(cfg: BotConfig) -> Result<()> {
     let surface = surface::Surface::load(cfg.surface.as_deref())?;
     let coverage = surface::Coverage::load(cfg.coverage.as_deref())?;
     let truth = truth::Truth::load(&cfg.truth)?;
-    let terrain = match &cfg.map {
+    let ground = match &cfg.map {
         Some(p) => Some(ground::load(p)?),
         None => None,
     };
@@ -42,7 +42,7 @@ pub async fn run(cfg: BotConfig) -> Result<()> {
         console = surface.console.len(),
         covered = coverage.0.len(),
         prefabs = truth.prefabs.len(),
-        terrain = terrain.is_some(),
+        terrain = ground.is_some(),
         "bot data loaded"
     );
     let log = log::IntentLog::open(cfg.out.as_deref())?;
@@ -53,7 +53,7 @@ pub async fn run(cfg: BotConfig) -> Result<()> {
         coverage,
         local: RefCell::new(HashMap::new()),
         log: log.clone(),
-        terrain,
+        ground,
         board: RefCell::new(shared::Board::default()),
         cfg,
     });

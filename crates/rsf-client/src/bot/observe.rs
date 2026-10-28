@@ -40,6 +40,17 @@ pub struct Outcome {
     pub error: Option<String>,
 }
 
+/// `gametip.showtoast_translated <style> "<token>" "<english>" …` (the style quoted or not):
+/// the first quoted argument that is not a number, else the whole line.
+fn toast_token(line: &str) -> String {
+    line.split('"')
+        .skip(1)
+        .step_by(2)
+        .find(|s| !s.is_empty() && s.parse::<i32>().is_err())
+        .unwrap_or(line)
+        .to_owned()
+}
+
 /// `Client_ShowFormattedErrorToast(string token, string arg)`: the token.
 fn toast_text(args: &[u8]) -> String {
     NetReader::new(args).string().unwrap_or_default()
@@ -108,9 +119,8 @@ pub fn drain(
                 id => *o.rpcs.entry(truth.name(id)).or_default() += 1,
             },
             Packet::ConsoleMessage(c) => o.console.push(c.0),
-            // `gametip.showtoast_translated "<style>" "<token>" "<english>" …`
             Packet::ConsoleCommandS2C(c) if c.0.starts_with("gametip.showtoast") => {
-                o.toasts.push(c.0.split('"').nth(3).unwrap_or(&c.0).to_owned())
+                o.toasts.push(toast_token(&c.0))
             }
             // Chat is every bot's setup gift broadcast, not a reply to this intent.
             Packet::ConsoleCommandS2C(c) if c.0.starts_with("chat.add") => {}
