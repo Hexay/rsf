@@ -25,15 +25,9 @@ fn prefab(world: &World, e: Entity) -> u32 {
     world.get::<Networkable>(e).map_or(0, |n| n.prefab_id)
 }
 
-/// port: ItemContainer.Load — the saved shape and items (unknown definitions dropped).
+/// port: ItemContainer.Load (`item::save::load_container`).
 pub fn container(world: &World, p: &rsf_proto::generated::protobuf::ItemContainer, accept: Accept) -> ItemContainer {
-    let mut c = ItemContainer::server_initialize(p.uid.0, p.slots, p.flags, p.volume, accept);
-    c.allowed_contents = p.allowed_contents;
-    c.max_stack_size = p.max_stack_size;
-    c.temperature = p.temperature;
-    let defs = world.resource::<ItemDefinitions>();
-    c.items = p.contents.iter().filter_map(|i| load_item(i, defs)).collect();
-    c
+    crate::item::save::load_container(p, world.resource::<ItemDefinitions>(), accept)
 }
 
 /// port: DecayEntity.Load + BuildingBlock.Load (fromDisk) for a prefab the server builds:

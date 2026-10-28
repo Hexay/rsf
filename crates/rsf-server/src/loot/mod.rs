@@ -139,6 +139,8 @@ fn spawn_into(world: &mut World, spawn: &LootSpawn, c: &mut ItemContainer) {
     }
 }
 
+/// `ItemManager.CreateByName`. TODO `OnItemCreated`'s held entity and contents and
+/// `OnVirginSpawn` (`item_create`): each takes a net id, shifting every later spawn's.
 fn create(world: &mut World, shortname: &str, amount: i32) -> Option<Item> {
     let def = world
         .resource::<ItemDefinitions>()

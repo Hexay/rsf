@@ -34,6 +34,13 @@ pub struct ItemContainer {
     pub items: Vec<Item>,
     pub dirty: bool,
     pub accept: Accept,
+    /// `onlyAllowedItems` itemids (`SetOnlyAllowedItem`); empty: any.
+    pub allowed_items: Vec<i32>,
+    /// `availableSlots` (`ItemSlot` bits): an attachment container's slots.
+    pub available_slots: Vec<i32>,
+    pub allow_items_to_increase_to_max_stack_size: bool,
+    /// An item container's `canAcceptItem` whitelist (`ItemModContainer.validItemWhitelist`).
+    pub whitelist: Vec<i32>,
 }
 
 impl ItemContainer {
@@ -56,6 +63,10 @@ impl ItemContainer {
             items: Vec::new(),
             dirty: true,
             accept,
+            allowed_items: Vec::new(),
+            available_slots: Vec::new(),
+            allow_items_to_increase_to_max_stack_size: false,
+            whitelist: Vec::new(),
         }
     }
 
@@ -100,10 +111,17 @@ impl ItemContainer {
         }
     }
 
-    /// port: ItemContainer.CanAcceptItem — the callback and contents type. No player container
-    /// has availableSlots, onlyAllowedItems or blockedItems, and every item's volume is 0
-    /// (items.json), never above a container's.
+    /// port: ItemContainer.CanAcceptItem — the callback and contents type, an item container's
+    /// whitelist and `onlyAllowedItems`. Attachment slots (`availableSlots`) refuse everything:
+    /// TODO `ItemDefinition.occupySlots` is not in the dump. No blockedItems; every item's volume
+    /// is 0 (items.json), never above a container's.
     pub fn can_accept_item(&self, defs: &ItemDefinitions, item: &Item, target: i32) -> bool {
+        if !self.whitelist.is_empty() && !self.whitelist.contains(&item.itemid)
+            || !self.available_slots.is_empty()
+            || !self.allowed_items.is_empty() && !self.allowed_items.contains(&item.itemid)
+        {
+            return false;
+        }
         let Some(def) = defs.get(item.itemid) else {
             return false;
         };

@@ -17,6 +17,8 @@ namespace Rsf.Truth
                 d["researchCost"] = Game.Try(() => ResearchTable.ScrapForResearch(def));
                 d["hasBlueprint"] = ItemManager.FindBlueprint(def) != null;
                 d["components"] = Components(ser, def.gameObject);
+                // "components" is sorted; itemMods' own order decides which mod takes a uid first.
+                d["itemModOrder"] = def.itemMods?.Where(m => m != null).Select(m => (object)m.GetType().Name).ToList();
                 var held = Linked<HeldEntity>(def.GetComponent<ItemModEntity>()?.entityPrefab);
                 if (held != null) d["heldEntity"] = held;
                 var projectile = Linked<Projectile>(def.GetComponent<ItemModProjectile>()?.projectileObject);

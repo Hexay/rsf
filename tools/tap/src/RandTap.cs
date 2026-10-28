@@ -29,6 +29,7 @@ namespace Rsf.Tap
         {
             "AimConeUtil.GetModifiedAimConeDirection", "BaseLauncher.SV_Launch",
             "ItemModCookable.CycleCooking", "BaseOven.ConsumeFuel", "KeyLock.OnDeployed",
+            "ItemModContainerArmorSlot.GetRandomSlotCount",
             "GrowableGenes.GenerateRandom", "PlayerBelt.DropActive",
             "BasePlayer.GoToCrawling", "BasePlayer.GoToIncapacitated", "BasePlayer.StartWoundedTick", "BasePlayer.WoundingTick",
             "BasePlayer.RecoverFromWounded", "BasePlayer.CreateWorldProjectile",

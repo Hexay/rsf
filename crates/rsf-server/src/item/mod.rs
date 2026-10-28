@@ -3,6 +3,8 @@
 //! The player-side wiring (uids, held entities, RPCs, network updates) is `entity::inventory`.
 
 pub mod container;
+pub mod contents;
+pub mod cooking;
 mod give;
 pub mod moves;
 pub mod save;
@@ -62,8 +64,10 @@ pub struct Item {
     /// `Item.Save`'s `ammoCount`: a gun's magazine contents + 1 (`guns::magazine`), else 0.
     pub ammo_count: i32,
     /// What a loaded item carries that the server does not simulate (`name`, `text`,
-    /// `removetime`, `contents` …), written back by `Item.Save` (`item::save`).
+    /// `removetime` …), written back by `Item.Save` (`item::save`).
     pub unmodelled: Option<Box<ProtoItem>>,
+    /// `contents`: the item's own container (`ItemModContainer`, `item::contents`).
+    pub contents: Option<Box<ItemContainer>>,
     /// `cookTimeLeft` (ItemModCookable.OnItemCreated: the cook time; saved as `cooktime`).
     pub cook_time: f32,
     /// `fuel` (ItemModBurnable.OnItemCreated: the fuel amount; not saved).
@@ -95,6 +99,7 @@ impl Item {
             }),
             ammo_count: 0,
             unmodelled: None,
+            contents: None,
             cook_time: def
                 .base
                 .as_ref()

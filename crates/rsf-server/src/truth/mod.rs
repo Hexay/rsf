@@ -10,6 +10,7 @@ pub mod consume;
 pub mod debris;
 pub mod fields;
 pub mod fireball;
+pub mod item_container;
 pub mod items;
 pub mod loot;
 pub mod medical;

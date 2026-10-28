@@ -33,13 +33,14 @@ pub fn run(world: &mut World, caller: Entity, sub: &str, args: &str) -> Option<O
 }
 
 /// port: ItemManager.CreateByItemID(itemid, amount, skin) — `None` for an unknown id or an
-/// amount below 1 (ItemManager.Create).
+/// amount below 1 (ItemManager.Create) — then the commands' `OnVirginSpawn()` (no creator).
 fn create_item(world: &mut World, itemid: i32, amount: i32, skin: u64) -> Option<Item> {
     if amount <= 0 {
         return None;
     }
     let mut item = create(world, itemid, amount)?;
     item.skin = skin;
+    crate::item_create::virgin_spawn(world, &mut item, false);
     Some(item)
 }
 
@@ -85,8 +86,8 @@ fn announce(world: &mut World, player: Entity, n: i32, name: &str, silent: bool)
 }
 
 /// port: ConVar.Inventory.give — `{item} {amount} {condition} {skin} {container} {slot}`, with
-/// `--silent`. Items have no nested contents here, so a slot never redirects into one; no
-/// ItemModContainer default contents (`OnVirginSpawn`) yet.
+/// `--silent`. TODO a slot into a nested container (vanilla redirects into the slot item's
+/// contents).
 fn give(world: &mut World, player: Entity, args: &mut Args) -> Option<String> {
     let silent = args.has_arg("--silent", true);
     let Some(mut item) = create_by_partial_name(world, args.get(0), args.uint64(3, 0)) else {

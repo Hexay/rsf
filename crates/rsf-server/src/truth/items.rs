@@ -64,6 +64,10 @@ pub struct ItemDefinition {
     pub ammo: Option<Box<super::projectile::AmmoDef>>,
     /// `ItemModCookable` / `ItemModBurnable` (`truth::base_items`).
     pub base: Option<Box<super::base_items::BaseItemDef>>,
+    /// `ItemModContainer` (`truth::item_container`).
+    pub container: Option<Box<super::item_container::ContainerDef>>,
+    /// Has an `ItemModConsumeContents` (the "consumecontents" command drinks from `contents`).
+    pub consume_contents: bool,
 }
 
 impl ItemDefinition {
@@ -102,6 +106,8 @@ struct Raw {
     display_name: String,
     #[serde(default)]
     projectile: serde_json::Value,
+    #[serde(rename = "itemModOrder", default)]
+    item_mod_order: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -180,6 +186,8 @@ impl ItemDefinitions {
                 consumable: super::consume::consumable_effects(&r.components),
                 ammo: super::projectile::ammo(&r.components, &r.projectile).map(Box::new),
                 base: super::base_items::parse(&r.components).map(Box::new),
+                container: super::item_container::parse(&r.components, &r.item_mod_order).map(Box::new),
+                consume_contents: has("ItemModConsumeContents"),
                 stackable: r.stackable,
                 shortname: r.shortname,
                 category: r.category,

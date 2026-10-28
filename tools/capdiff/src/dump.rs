@@ -101,6 +101,14 @@ fn details(p: &Pkt) -> Vec<String> {
                 w.0.prefabs.len()
             )];
         }
+        Some(Packet::RpcMessage(r)) if p.label.contains("updateditemcontainer") => {
+            let rd = rsf_net::NetReader::new(&r.args)
+                .proto::<rsf_proto::generated::protobuf::UpdateItemContainer>(rsf_proto::Limits::NONE);
+            match rd {
+                Ok(u) => flatten(&u),
+                Err(e) => return vec![format!("entity {} undecoded: {e}", r.entity)],
+            }
+        }
         Some(Packet::RpcMessage(r)) => {
             let hex: String = r.args.iter().map(|b| format!("{b:02x}")).collect();
             return vec![format!("entity {} args {hex}", r.entity)];
