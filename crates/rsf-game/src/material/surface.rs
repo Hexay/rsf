@@ -191,8 +191,10 @@ pub struct Surface {
     pub env_occlusion: f32,
     /// Fades reflections that point below the geometric surface (`_EnvReflHorizonFade`).
     pub horizon_fade: f32,
-    /// Linear HDR emission colour; `None` without `_EMISSION`.
+    /// Emission colour as uploaded; `None` without `_EMISSION`.
     pub emission: Option<[f32; 3]>,
+    /// `emission` is the serialized [HDR] value, not sRGB-decoded (`standard::emission_color`).
+    pub emission_raw: bool,
     pub emission_map: Option<Tex>,
     /// Rust's `_EmissionMask` (r).
     pub emission_mask: Option<Tex>,
@@ -215,6 +217,10 @@ pub struct Surface {
 }
 
 impl Surface {
+    pub fn specular(&self) -> bool {
+        matches!(self.workflow, Workflow::Specular { .. })
+    }
+
     pub fn new(family: Family) -> Self {
         Self {
             family,
@@ -236,6 +242,7 @@ impl Surface {
             env_occlusion: 0.0,
             horizon_fade: 0.0,
             emission: None,
+            emission_raw: false,
             emission_map: None,
             emission_mask: None,
             emission_uv1: false,

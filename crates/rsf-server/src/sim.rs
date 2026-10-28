@@ -137,7 +137,9 @@ impl Sim {
         world.insert_resource(content.truth.loot);
         world.insert_resource(content.truth.blueprints);
         world.insert_resource(content.truth.decay);
-        world.insert_resource(content.pins);
+        let mut pins = content.pins;
+        world.insert_resource(crate::rand::Draws::new(std::mem::take(&mut pins.draws)));
+        world.insert_resource(pins);
         world.insert_resource(content.blocks);
         world.insert_resource(content.building);
         world.init_resource::<crate::building::BuildingManager>();

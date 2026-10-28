@@ -12,7 +12,7 @@ use crate::entity::rpc::{SIGNAL_GESTURE, signal_broadcast};
 use crate::gather::give::{GiveReason, create, give_item};
 use crate::item::Item;
 use crate::math::curve;
-use crate::sim::{SimRng, SimTime};
+use crate::sim::SimTime;
 use crate::truth::ItemDefinitions;
 use crate::truth::consume::ConsumeDef;
 
@@ -87,7 +87,7 @@ fn do_action(world: &mut World, player: Entity, uid: u64, def: &ConsumeDef, pinn
         let n = match pinned {
             Some(g) => g.iter().find(|&&(i, _)| Some(i) == id).map_or(0, |&(_, n)| n),
             None => {
-                let roll = world.resource_mut::<SimRng>().range(0.0, 1.0);
+                let roll = crate::rand::range(world, "ItemModConsume.DoAction", 0.0, 1.0);
                 let random = curve::evaluate(&p.curve, roll).round_ties_even();
                 (random * fraction).round_ties_even() as i32
             }

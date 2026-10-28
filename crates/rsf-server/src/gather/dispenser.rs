@@ -4,7 +4,7 @@
 
 use bevy_ecs::prelude::Component;
 
-use crate::sim::SimRng;
+use crate::rand::Draw;
 use crate::truth::ItemDefinitions;
 use crate::truth::components::{DispenserInfo, GatherType};
 
@@ -87,7 +87,7 @@ impl Dispenser {
     #[allow(clippy::too_many_arguments)]
     pub fn give_resources(
         &mut self,
-        rng: &mut SimRng,
+        rng: &mut impl Draw,
         pinned: Option<&[(i32, i32)]>,
         gather_damage: f32,
         destroy_fraction: f32,
@@ -156,7 +156,7 @@ impl Dispenser {
 #[allow(clippy::too_many_arguments)]
 fn give_from_item(
     item: &mut ItemAmount,
-    rng: &mut SimRng,
+    rng: &mut impl Draw,
     coin: Option<bool>,
     starting_item_counts: f32,
     gather_damage: f32,

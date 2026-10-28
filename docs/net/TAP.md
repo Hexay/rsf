@@ -67,11 +67,23 @@ A multi-recipient write is one line (`conn` = first recipient). Writing stops at
 start it closes the file and writes `done.json` (per-type counts). Gotcha: `Message.Type.Last` aliases
 28, so the type name is special-cased to `PackedSyncVar`.
 
+Random draws (`RandTap.cs`; off with `RSF_TAP_RAND=0`): `UnityEngine.Random`'s draws are
+InternalCalls Harmony can't patch, so a prefix/finalizer on a curated list of vanilla methods (the
+sites rsf-server ports, `RandTap.Sites`; missing ones are logged) reads `Random.state` around each
+main-thread call and writes `HarmonyMods/rsf-tap/rand.jsonl` beside `tap.jsonl` (the packet format
+is untouched): `{"t":<unix s>,"site":"Type.Method","depth":<open recorded calls>,"s0":[4 u32],
+"s1":[4 u32]}` per call that drew. At server start one `{"t",…,"cal":[{"op","v":[f32 bits],"s"}]}`
+line holds seeded outputs of every Random API (state saved and restored), the test vectors for
+`rsf_server::rand::unity`. `rand-done.json`: calls, records, ms spent. Replay: docs/net/REPLAY.md
+§ Pins `draws`. Cost (staging 26139947, M2 save, relay, boot + 120 s): 1,768 calls, 1,484 records,
+9.6 ms total.
+
 Runner `tools/tap-run.ps1` (truth-run pattern): staging default, identity `rsf-tap`, ports
 28945/28946/28947, `+server.encryption 0 +server.seed 1 +server.worldsize 1000`; refuses if a server
 from that exe runs; clears the previous capture; builds per install into `out/tap-bin/<build>/`;
 always undeploys the DLL, `HarmonyMods/rsf-tap` and `server/rsf-tap` in `finally`; copies
-`tap.jsonl`, `done.json`, `relay-status.txt`, `server.log` to `out/tap/<build>/` (gitignored).
+`tap.jsonl`, `rand.jsonl`, `done.json`, `relay-status.txt`, `server.log` to `out/tap/<build>/`
+(gitignored).
 
 ## Traffic without a client: RustRelay fake spectator
 

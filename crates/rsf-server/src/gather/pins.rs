@@ -4,8 +4,9 @@
 //! entities its spawn populations placed, with their net ids, which replace ours
 //! (`populate::pinned`); `gone`: saved uids it had destroyed; `gives`: its `note.inv` per client
 //! action on a node, which decide the coin flips (`ActionGives`); `consumes`, `launches` and
-//! `fireballs` likewise for food products, launcher aim cones and impact fireballs. A bare list
-//! is `spots` alone.
+//! `fireballs` likewise for food products, launcher aim cones and impact fireballs, read off
+//! snapshots for recordings without `draws`: vanilla's Random.State around each call of a curated
+//! method (`crate::rand`). A bare list is `spots` alone.
 
 use std::collections::{HashMap, VecDeque};
 use std::path::Path;
@@ -97,6 +98,8 @@ struct Full {
     launches: Vec<[f32; 3]>,
     #[serde(default)]
     fireballs: Option<Vec<FirePin>>,
+    #[serde(default)]
+    draws: HashMap<String, Vec<[u32; 8]>>,
 }
 
 #[derive(Deserialize)]
@@ -120,6 +123,8 @@ pub struct SpawnPins {
     /// The recording's fireballs not yet matched to an impact of ours; `Some` (even empty) means
     /// impact spawns are pinned: no fireball without a match (see `weapons::fireball`).
     pub fireballs: Option<Vec<FirePin>>,
+    /// Vanilla's Random.State per call of each site, for `rand::Draws` (taken at startup).
+    pub draws: HashMap<String, Vec<[u32; 8]>>,
 }
 
 /// The recording's products for the next `itemcmd "consume"`, consumed; `None` when unpinned.
@@ -192,6 +197,7 @@ impl SpawnPins {
             gone: f.gone,
             launches: f.launches.into(),
             fireballs: f.fireballs,
+            draws: f.draws,
         })
     }
 

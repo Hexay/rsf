@@ -8,7 +8,7 @@ use rsf_assets::upload::Role;
 
 pub fn map(p: &mut Props<'_, '_, '_>, specular_setup: bool) -> Surface {
     let mut s = base(p, Family::Standard, specular_setup);
-    s.detail = detail(p);
+    s.detail = detail(p, s.specular());
     s
 }
 
@@ -79,8 +79,7 @@ fn emission(p: &mut Props<'_, '_, '_>, s: &mut Surface) {
     if !p.keyword("_EMISSION") {
         return;
     }
-    let [r, g, b, _] = p.color("_EmissionColor");
-    s.emission = Some([r, g, b].map(srgb_to_linear));
+    emission_color(p, s);
     s.emission_map = p.texture("_EmissionMap", Role::Color);
     // The map shares the main tiling unless Rust's independent-tiling keyword is on.
     if !p.keyword("_INDEPENDENT_EMISSION_TILING_OFFSET")
@@ -99,12 +98,22 @@ fn emission(p: &mut Props<'_, '_, '_>, s: &mut Surface) {
     }
 }
 
-/// Unity's sRGB transfer, extended past 1 for HDR colours.
+/// `_EmissionColor` as uploaded: Unity sends [HDR] colours unconverted
+/// (foliage::base_color_multiplier's capture), others sRGB-decoded.
+pub fn emission_color(p: &mut Props<'_, '_, '_>, s: &mut Surface) {
+    let [r, g, b, _] = p.color("_EmissionColor");
+    s.emission_raw = p.sh.and_then(|sh| sh.prop("_EmissionColor")).is_some_and(|q| q.is_hdr());
+    s.emission = Some(if s.emission_raw { [r, g, b] } else { [r, g, b].map(srgb_to_linear) });
+}
+
+/// Unity's Mathf.GammaToLinearSpace: the sRGB curve below 1, pow 2.2 from 1 up.
 pub fn srgb_to_linear(c: f32) -> f32 {
     if c <= 0.04045 {
         c / 12.92
-    } else {
+    } else if c < 1.0 {
         ((c + 0.055) / 1.055).powf(2.4)
+    } else {
+        c.powf(2.2)
     }
 }
 
@@ -129,18 +138,14 @@ fn reflection_occlusion(p: &mut Props<'_, '_, '_>, s: &mut Surface) {
 /// Rust's detail layer (`_DETAILLAYER_ON`): tinted albedo (MULX2 or LERP), normal, occlusion and
 /// metallic/smoothness overlay under `_DetailMask` (see `rust_surface_layers.wesl`). This is the
 /// sedan's paint: `_DetailColor` under the body's mask. `_DETAIL_MATGLOSSMAP` is not modelled.
-pub fn detail(p: &mut Props<'_, '_, '_>) -> Option<Detail> {
+pub fn detail(p: &mut Props<'_, '_, '_>, specular: bool) -> Option<Detail> {
     if !p.keyword("_DETAILLAYER_ON") {
         return None;
     }
     let lerp = p.float("_DetailBlendType") > 0.5;
-    // Only LERP reads the flags; -1 sets every bit.
-    let blend_flags = if lerp {
-        p.float("_DetailBlendFlags") as i32 as u32
-    } else {
-        p.mark(&["_DetailBlendFlags"]);
-        0
-    };
+    // Uploaded as serialized in either mode (vanilla's GPU frames: -1 under MULX2); only LERP
+    // reads it. -1 sets every bit.
+    let blend_flags = p.float("_DetailBlendFlags") as i32 as u32;
     let occlusion = p
         .texture("_DetailOcclusionMap", Role::Color)
         .map(|t| t.image);
@@ -154,7 +159,8 @@ pub fn detail(p: &mut Props<'_, '_, '_>) -> Option<Detail> {
         lerp,
         blend_flags,
         uv1: p.float("_UVSec") > 0.5,
-        overlay_metallic: if p.declared("_DetailOverlaySpecular") {
+        // Shaders can declare both; the workflow picks (train_track: metallic, Specular 0).
+        overlay_metallic: if specular && p.declared("_DetailOverlaySpecular") {
             p.float("_DetailOverlaySpecular")
         } else {
             p.float("_DetailOverlayMetallic")
