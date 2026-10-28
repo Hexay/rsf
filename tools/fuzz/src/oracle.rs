@@ -10,6 +10,7 @@ use rsf_server::entity::world_item::WorldItem;
 use rsf_server::entity::{NetIndex, Networkable, Transform};
 use rsf_server::item::{Item, ItemContainer};
 use rsf_server::loot::LootInventory;
+use rsf_server::physics::Physics;
 use rsf_server::truth::prefabs::Prefabs;
 
 use crate::failure::Failure;
@@ -17,15 +18,23 @@ use crate::failure::Failure;
 /// Entities a run may add over its warm world before it counts as unbounded.
 const GROWTH: usize = 50_000;
 
+/// Dynamic colliders past the entity count's own growth before they count as leaked.
+const COLLIDER_SLACK: usize = 1000;
+
 #[derive(Debug, Default, Clone)]
 pub struct Baseline {
     pub entities: usize,
+    pub colliders: usize,
 }
 
 impl Baseline {
     pub fn take(world: &mut World) -> Self {
-        Self { entities: world.entities().len() as usize }
+        Self { entities: world.entities().len() as usize, colliders: colliders(world) }
     }
+}
+
+fn colliders(world: &World) -> usize {
+    world.get_resource::<Physics>().map_or(0, |p| p.world.dynamic_count())
 }
 
 /// The first breach of each invariant, so an allowed one does not hide the others.
@@ -35,6 +44,13 @@ pub fn check(world: &mut World, base: &Baseline) -> Vec<Failure> {
     let n = world.entities().len() as usize;
     if n > base.entities + GROWTH {
         v.push(Failure::Growth { what: "entities".into(), detail: format!("{} → {n}", base.entities) });
+    }
+    let c = colliders(world);
+    if c.saturating_sub(base.colliders) > n.saturating_sub(base.entities) + COLLIDER_SLACK {
+        v.push(Failure::Growth {
+            what: "dynamic-colliders".into(),
+            detail: format!("colliders {} → {c} while entities {} → {n}", base.colliders, base.entities),
+        });
     }
     v
 }

@@ -48,8 +48,12 @@ impl World0 {
         }
     }
 
-    /// A fresh Sim, past its first step (the Network/Housekeeping runs due at 0).
+    /// A fresh Sim, past its first step (the Network/Housekeeping runs due at 0). One at a
+    /// time: Sims share the physics world, whose dynamic colliders this clears.
     pub fn sim(&self) -> Sim {
+        if let Some(p) = &self.content.physics {
+            p.world.clear_dynamics();
+        }
         let mut sim = Sim::new(self.cfg.clone(), self.map.clone(), Box::new(DevAuth::default()), self.content.clone());
         sim.world_mut().insert_resource(self.combat.clone());
         sim.step(Duration::ZERO, Vec::new());

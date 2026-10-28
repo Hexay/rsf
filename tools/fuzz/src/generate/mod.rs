@@ -140,14 +140,29 @@ impl Gen {
 
     /// Admin gives so the junk has items to move, split, drop and use.
     pub fn setup(&self, rng: &mut Rng, conn: u64) -> Vec<Op> {
-        let mut v = Vec::new();
+        let mut lines: Vec<String> = (0..rng.range(1, 4))
+            .filter_map(|_| rng.pick(&self.items).map(|id| format!("inventory.giveid {id} {}", rng.range(1, 1000))))
+            .collect();
         for _ in 0..rng.range(1, 4) {
-            let Some(id) = rng.pick(&self.items) else { break };
-            let line = format!("inventory.giveid {id} {}", rng.range(1, 1000));
-            if let Ok(p) = rsf_net::Payload::encode(&rsf_net::ConsoleCommandC2S(line.clone())) {
-                v.push(Op::send(conn, &p, format!("setup:{line}")));
+            if let Some(name) = rng.pick(KIT) {
+                lines.push(format!("inventory.give {name} {}", rng.range(1, 500)));
             }
         }
-        v
+        lines
+            .into_iter()
+            .filter_map(|line| {
+                let p = rsf_net::Payload::encode(&rsf_net::ConsoleCommandC2S(line.clone())).ok()?;
+                Some(Op::send(conn, &p, format!("setup:{line}")))
+            })
+            .collect()
     }
 }
+
+/// Items whose held entities and deployables have the RPC handlers our server implements.
+const KIT: &[&str] = &[
+    "building.planner", "hammer", "rifle.ak", "ammo.rifle", "pistol.revolver", "ammo.pistol", "bow.hunting",
+    "arrow.wooden", "wood", "stones", "metal.fragments", "box.wooden", "box.wooden.large", "furnace",
+    "door.hinged.wood", "lock.code", "lock.key", "sleepingbag", "cupboard.tool", "bandage", "syringe.medical",
+    "largemedkit", "waterjug", "hatchet", "pickaxe", "spear.wooden", "grenade.f1", "explosive.timed",
+    "torch", "campfire", "backpack", "rock", "seed.hemp", "planter.small",
+];

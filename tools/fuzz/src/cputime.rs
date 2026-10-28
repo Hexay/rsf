@@ -1,5 +1,5 @@
-//! This thread's CPU time: the slow-step oracle measures work, not wall time, which other
-//! processes on a busy machine inflate tenfold. Wall time off Windows.
+//! This thread's user-mode CPU time: the slow-step oracle measures work, not wall time, which
+//! other processes on a busy machine inflate tenfold. Wall time off Windows.
 
 use std::time::Duration;
 
@@ -18,14 +18,14 @@ mod imp {
         fn GetThreadTimes(t: isize, create: *mut FileTime, exit: *mut FileTime, kernel: *mut FileTime, user: *mut FileTime) -> i32;
     }
 
-    /// Kernel + user time in 100 ns units.
+    /// User time in 100 ns units. Kernel time is left out: under memory pressure page-fault
+    /// handling alone made a 30 ms step read 1.5 s.
     pub fn now() -> Option<u64> {
         let (mut c, mut e, mut k, mut u) = Default::default();
         // SAFETY: the pseudo-handle is always valid for the calling thread, and the four
         // pointers are to live locals of the declared layout.
         let ok = unsafe { GetThreadTimes(GetCurrentThread(), &mut c, &mut e, &mut k, &mut u) };
-        let t = |f: &FileTime| (u64::from(f.high) << 32) | u64::from(f.low);
-        (ok != 0).then(|| t(&k) + t(&u))
+        (ok != 0).then(|| (u64::from(u.high) << 32) | u64::from(u.low))
     }
 }
 

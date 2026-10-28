@@ -33,6 +33,14 @@ pub fn junk(world: &mut World, conn: u64, view: &View, rng: &mut Rng) -> Option<
     t.position = here.clone();
     t.eye_pos = Vector3 { y: pos.y + 1.5, ..here.clone() };
     let mut fields = Vec::new();
+    // A valid tick that equips one of our items, so held-entity RPCs have a held entity.
+    if rng.chance(0.3)
+        && let Some(&id) = rng.pick(&view.items)
+    {
+        t.active_item = ItemId(id);
+        let raw = Tick::encode(&t, Some(&base)).ok()?;
+        return Some((raw, "tick:equip".into()));
+    }
     for _ in 0..rng.range(1, 4) {
         let f = rng.below(10);
         fields.push(f);

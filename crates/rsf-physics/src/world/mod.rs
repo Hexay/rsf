@@ -181,6 +181,16 @@ impl PhysicsWorld {
         self.write_dynamic(|set| set.remove(handle))
     }
 
+    /// Drops every dynamic collider. Sims share a loaded world through an `Arc`, so one sim
+    /// after another in a process (tools/fuzz) must start from none.
+    pub fn clear_dynamics(&self) {
+        self.write_dynamic(|set| *set = DynamicSet::default());
+    }
+
+    pub fn dynamic_count(&self) -> usize {
+        self.read_dynamic().len()
+    }
+
     pub fn dynamic(&self, handle: DynamicHandle) -> Option<Collider> {
         self.read_dynamic().get(handle).cloned()
     }
