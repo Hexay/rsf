@@ -192,9 +192,7 @@ pub fn change_grade_and_skin(world: &mut World, block: Entity, to: i32, skin: u6
         }
         start_being_rotatable(world, block);
     }
-    if to != before.grade || skin != before.skin {
-        super::spawn::change_skin(world, block);
-    }
+    super::skin::update_skin(world, block, false);
     world.entity_mut(block).insert(NetworkDirty);
     crate::privilege::decay::reset_upkeep_time(world, block);
     if world.get::<crate::stability::Stability>(block).is_some() {
@@ -253,7 +251,8 @@ pub fn do_rotation(world: &mut World, player: Entity, block: Entity) {
     if world.get::<crate::stability::Stability>(block).is_some() {
         crate::stability::update_surrounding_entities(world, block);
     }
-    super::spawn::change_skin(world, block);
+    super::skin::update_skin(world, block, true);
+    super::skin::refresh_neighbours(world, block, false);
     crate::entity::network::send_network_update_immediate(world, block);
     let name = world
         .resource::<crate::truth::StringPool>()

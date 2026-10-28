@@ -183,5 +183,6 @@ pub fn refresh_entity_links(world: &mut World, e: Entity) {
 /// `StabilityEntity.DoServerDestroy`'s `UpdateSurroundingEntities` (`super::queue`).
 fn free_on_remove(mut world: DeferredWorld, ctx: bevy_ecs::lifecycle::HookContext) {
     super::queue::update_surrounding_entities_deferred(&mut world, ctx.entity);
+    crate::building::skin::queue_neighbours_on_destroy(&mut world, ctx.entity);
     clear_links(&mut world, ctx.entity);
 }

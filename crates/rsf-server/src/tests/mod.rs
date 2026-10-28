@@ -30,6 +30,8 @@ mod gather;
 mod guns;
 mod guns_fixture;
 mod hammer;
+mod skin_fixture;
+mod wall_skin;
 mod hammer_vanilla;
 mod handshake;
 mod harness;

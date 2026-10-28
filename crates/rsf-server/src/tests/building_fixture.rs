@@ -138,6 +138,7 @@ fn pool(f: &Value) -> HashMap<String, u32> {
         "doupgradeeffect".into(),
         "refreshskin".into(),
     ]);
+    names.extend(super::skin_fixture::names());
     names
         .into_iter()
         .enumerate()
@@ -197,8 +198,8 @@ fn truth_files(f: &Value, pool: &HashMap<String, u32>) -> Vec<String> {
     files
 }
 
-/// Box skin colliders on the Construction layer per grade skin prefab, a player capsule, and
-/// optional static World boxes `(center, size)`.
+/// Box skin colliders on the Construction layer per grade skin prefab (a wall's on its `full`
+/// variant, `super::skin_fixture`), a player capsule, and optional static World boxes `(center, size)`.
 fn physics(pool: &HashMap<String, u32>, rocks: &[([f32; 3], [f32; 3])]) -> Physics {
     let bx = |layer: u8, c: [f32; 3], s: [f32; 3]| Part {
         layer,
@@ -217,7 +218,8 @@ fn physics(pool: &HashMap<String, u32>, rocks: &[([f32; 3], [f32; 3])]) -> Physi
             skin("foundation"),
             vec![bx(21, [0.0, -1.4, 0.0], [3.0, 2.8, 3.0])],
         );
-        prefabs.insert(skin("wall"), vec![bx(21, [0.0, 1.5, 0.0], [0.2, 3.0, 3.0])]);
+        let full = pool[&super::skin_fixture::wall_full(grade)];
+        prefabs.insert(full, vec![bx(21, [0.0, 1.5, 0.0], [0.2, 3.0, 3.0])]);
         prefabs.insert(
             skin("wall.doorway"),
             vec![
@@ -283,6 +285,7 @@ pub fn content(rocks: &[([f32; 3], [f32; 3])]) -> Content {
         crate::building::load::item_deployables(&truth_files(&f, &pool)[3], &truth.prefabs)
             .unwrap();
     building.extra = super::base_fixture::extra(&truth.items);
+    building.conditional = super::skin_fixture::conditional(&truth.pool);
     let blocks =
         crate::stability::BlockDefs::from_source(&src, &Value::Array(entities(&f)).to_string())
             .unwrap();

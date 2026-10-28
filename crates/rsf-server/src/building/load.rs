@@ -64,6 +64,7 @@ pub fn load_both(
     }
     let mut building = defs(&src, &truth.items);
     building.item_deployables = item_deployables(&read_items(truth_dir)?, &truth.prefabs)?;
+    building.conditional = super::skin::ConditionalDefs::load(truth_dir, &truth.pool)?;
     if let Some(p) = placement {
         building.extra = crate::base::defs::BaseDefs::read_beside(p, &truth.items)?;
     }
@@ -239,5 +240,6 @@ pub fn defs(src: &BuildingSource, items: &ItemDefinitions) -> BuildingDefs {
         grades,
         item_deployables: HashMap::new(),
         extra: Default::default(),
+        conditional: Default::default(),
     }
 }

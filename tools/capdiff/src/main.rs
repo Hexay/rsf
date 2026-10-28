@@ -4,12 +4,14 @@
 //! ```text
 //! capdiff <vanilla.jsonl> <ours.jsonl> [--vanilla first|last|#N|<conn>] [--ours ...] [--allow FILE] [--names FILE]
 //! capdiff dump <capture.jsonl> [--session first|last|#N|<conn>] [--limit N] [--names FILE]
+//! capdiff blocks <capture.jsonl> [--session …] [--names FILE]
 //! capdiff sessions <capture.jsonl>
 //! ```
 //! Exit 0 when every difference is allow-listed, 1 otherwise, 2 on usage or input errors.
 
 mod allow;
 mod cadence;
+mod blocks;
 mod dump;
 mod fields;
 mod flatten;
@@ -105,6 +107,13 @@ fn run(args: &[String]) -> Result<bool, String> {
             for (conn, a, b) in session::player_sessions(&recs) {
                 println!("{conn} {:.3}s", b - a);
             }
+            Ok(true)
+        }
+        [cmd, path] if cmd == "blocks" => {
+            let recs = session::load(path)?;
+            let names = o.names()?;
+            let s = session::select(&recs, o.select("session")?, &names)?;
+            blocks::print(&s, &names);
             Ok(true)
         }
         [cmd, path] if cmd == "dump" => {

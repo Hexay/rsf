@@ -57,7 +57,6 @@ pub fn construction(world: &mut World, e: Entity, rec: &ProtoEntity) {
             model_state: b.model,
         };
         world.entity_mut(e).insert(block);
-        crate::building::spawn::add_skin_colliders(world, e, &c, block.grade, block.skin);
     }
     let decay = world
         .resource::<Prefabs>()

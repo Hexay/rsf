@@ -1,0 +1,181 @@
+//! `BuildingBlock`'s server skin: `ChangeSkin`'s conditional model state (which variant prefabs
+//! the block's neighbours call for — a wall's full/left/right, a roof's edges), the colliders that
+//! come with it (the skin's own plus each set, server-side model's: a wall skin has none of its
+//! own), and the neighbour refresh queue (`BuildingBlock.updateSkinQueueServer`).
+
+pub mod conditions;
+pub mod defs;
+
+use std::collections::{HashSet, VecDeque};
+
+use bevy_ecs::prelude::*;
+use bevy_ecs::world::DeferredWorld;
+
+pub use defs::ConditionalDefs;
+
+use super::{Block, Placed};
+use crate::entity::bounds::rotation_of;
+use crate::entity::colliders::{EntityColliders, owner, remove_colliders};
+use crate::entity::{NetworkDirty, Networkable, Transform};
+use crate::physics::Physics;
+use crate::stability::Links;
+use crate::stability::links::{LoadingSave, entity_links};
+use crate::truth::StringPool;
+
+/// `lastGrade`, `lastSkinID`, `lastModelState`: what the current skin was built for.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct Skin {
+    grade: i32,
+    skin: u64,
+    model_state: u64,
+}
+
+/// `updateSkinQueueServer` (ObjectWorkQueue: FIFO, each block once until it runs).
+#[derive(Resource, Debug, Default)]
+pub struct SkinQueue {
+    queue: VecDeque<Entity>,
+    queued: HashSet<Entity>,
+}
+
+impl SkinQueue {
+    fn add(&mut self, e: Entity) {
+        if self.queued.insert(e) {
+            self.queue.push_back(e);
+        }
+    }
+}
+
+/// port: BuildingBlock.UpdateSkin (server: no deferred change) — `NeedsSkinChange`, then ChangeSkin.
+pub fn update_skin(world: &mut World, e: Entity, force: bool) {
+    let Some(b) = world.get::<Block>(e).copied() else {
+        return;
+    };
+    let current = world.get::<Skin>(e).copied();
+    if !force && current == Some(Skin { grade: b.grade, skin: b.skin, model_state: b.model_state }) {
+        return;
+    }
+    change_skin(world, e, force);
+}
+
+/// port: BuildingBlock.ChangeSkin — the grade's `skinObject` (else the default grade's), its
+/// `DetermineConditionalModelState`, a `Refresh` (colliders) when anything changed, the neighbours
+/// refreshed on a new skin, a network update on a new state.
+fn change_skin(world: &mut World, e: Entity, force: bool) {
+    let (Some(c), Some(b)) = (world.get::<Placed>(e).map(|p| p.construction.clone()), world.get::<Block>(e).copied())
+    else {
+        return;
+    };
+    let Some(path) = c
+        .grade(b.grade, b.skin)
+        .and_then(|g| g.skin_prefab.clone())
+        .or_else(|| c.default_grade().and_then(|g| g.skin_prefab.clone()))
+    else {
+        return;
+    };
+    let skin_id = world.resource::<StringPool>().get(&path);
+    let last = world.get::<Skin>(e).copied();
+    let new_skin = last.is_none_or(|l| l.grade != b.grade || l.skin != b.skin);
+    let models = world
+        .get_resource::<super::BuildingDefs>()
+        .and_then(|d| d.conditional.0.get(&skin_id).cloned());
+    let state = match &models {
+        Some(m) => (0..m.len().min(64))
+            .filter(|&i| conditions::run_tests(world, e, m, i))
+            .fold(0u64, |s, i| s | (1 << i)),
+        None => 0,
+    };
+    if let Some(mut bl) = world.get_mut::<Block>(e) {
+        bl.model_state = state;
+    }
+    let new_state = last.map_or(0, |l| l.model_state) != state;
+    world.entity_mut(e).insert(Skin { grade: b.grade, skin: b.skin, model_state: state });
+    if new_skin || new_state || force {
+        rebuild_colliders(world, e, skin_id, models.as_deref().map(Vec::as_slice), state);
+    }
+    if new_skin {
+        refresh_neighbours(world, e, true);
+    }
+    if new_state {
+        world.entity_mut(e).insert(NetworkDirty);
+    }
+}
+
+/// The skin's colliders plus every set model's that exists on the server
+/// (`ConditionalModel.InstantiateSkin`: `onServer`, at its pose under the block).
+fn rebuild_colliders(world: &mut World, e: Entity, skin_id: u32, models: Option<&[defs::Model]>, state: u64) {
+    remove_colliders(world, e);
+    let (Some(phys), Some(net), Some(tf)) = (
+        world.get_resource::<Physics>().cloned(),
+        world.get::<Networkable>(e).cloned(),
+        world.get::<Transform>(e).copied(),
+    ) else {
+        return;
+    };
+    let (pos, rot) = (rsf_physics::Vec3::from(tf.position), rotation_of(world, e));
+    let mut parts = Vec::new();
+    phys.library.instantiate(skin_id, pos, rot, rsf_physics::Vec3::ONE, owner(net.id), &mut parts);
+    for (i, m) in models.unwrap_or_default().iter().enumerate().take(64) {
+        if state & (1 << i) != 0 && m.on_server {
+            let (p, r) = (pos + rot.rotate(m.position), rot.mul_native(m.rotation));
+            phys.library.instantiate(m.prefab_id, p, r, rsf_physics::Vec3::ONE, owner(net.id), &mut parts);
+        }
+    }
+    let handles: Vec<_> = parts.into_iter().map(|p| phys.world.add_dynamic(p)).collect();
+    if !handles.is_empty() {
+        world.entity_mut(e).insert(EntityColliders(handles));
+    }
+}
+
+/// port: BuildingBlock.RefreshNeighbours — every linked block re-skins: at once while a save
+/// loads, else through the queue.
+pub fn refresh_neighbours(world: &mut World, e: Entity, link_to_neighbours: bool) {
+    entity_links(world, e, link_to_neighbours);
+    let neighbours = linked_blocks(world, e);
+    if world.contains_resource::<LoadingSave>() {
+        for n in neighbours {
+            update_skin(world, n, true);
+        }
+    } else if let Some(mut q) = world.get_resource_mut::<SkinQueue>() {
+        neighbours.into_iter().for_each(|n| q.add(n));
+    }
+}
+
+fn linked_blocks(world: &World, e: Entity) -> Vec<Entity> {
+    let Some(l) = world.get::<Links>(e) else {
+        return Vec::new();
+    };
+    l.links
+        .iter()
+        .flat_map(|link| link.connections.iter().map(|&(o, _)| o))
+        .filter(|&o| world.get::<Block>(o).is_some())
+        .collect()
+}
+
+/// port: BuildingBlock.DestroyShared's `RefreshNeighbours(false)`, from the links' removal hook
+/// (before they are freed).
+pub fn queue_neighbours_on_destroy(world: &mut DeferredWorld, e: Entity) {
+    if world.get::<Block>(e).is_none() {
+        return;
+    }
+    let neighbours = linked_blocks(world, e);
+    if let Some(mut q) = world.get_resource_mut::<SkinQueue>() {
+        neighbours.into_iter().for_each(|n| q.add(n));
+    }
+}
+
+/// port: ServerBuildingManager.Cycle's `updateSkinQueueServer.RunQueue` — each queued block that
+/// still exists (`ShouldAdd`: IsValid) re-skins with force.
+pub fn run_skin_queue(world: &mut World) {
+    loop {
+        let Some(e) = world.get_resource_mut::<SkinQueue>().and_then(|mut q| {
+            let e = q.queue.pop_front()?;
+            q.queued.remove(&e);
+            Some(e)
+        }) else {
+            return;
+        };
+        if world.get_entity(e).is_ok() && world.get::<Networkable>(e).is_some() {
+            update_skin(world, e, true);
+        }
+    }
+}

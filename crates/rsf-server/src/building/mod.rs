@@ -24,6 +24,7 @@ pub mod placement;
 pub mod planner;
 pub mod proximity;
 pub mod rays;
+pub mod skin;
 pub mod socket;
 pub mod socket_def;
 pub mod socket_mod;
