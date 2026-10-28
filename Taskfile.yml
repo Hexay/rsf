@@ -101,6 +101,12 @@ tasks:
     desc: 'replay the 2026-10-27 M5 session (console gives via its server.log, moderator); lockstep, RT=1 for real time'
     cmds: ['cargo run -q --profile sim -p replay -- out/corpus/2026-10-27-vanilla-m5-realclient-1/tap.jsonl --out out/replay/m5-1 --server "+rsf.moderators 76561199362959075" --server-log out/corpus/2026-10-27-vanilla-m5-realclient-1/server.log {{if not .RT}}--fast{{end}} {{.CLI_ARGS}}']
 
+  botfarm:
+    desc: 'bot scenarios on local staging vanilla, each replayed against ours, until out/botfarm/STOP (docs/net/BOTFARM-RUN.md), e.g. task botfarm -- --bots 3 --max-scenarios 5 (background)'
+    cmds:
+      - cargo build -q --profile sim -p botfarm -p replay -p rsf-client
+      - cargo run -q --profile sim -p botfarm -- {{.CLI_ARGS}}
+
   gate:
     desc: 'server gate: four corpus replays in parallel + tests + clippy (sim profile); TAG names out/replay/gate-TAG-*'
     cmds: ['sh tools/replay-gate.sh {{.TAG | default "main"}}']
