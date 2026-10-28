@@ -20,6 +20,7 @@ namespace Rsf.Tap
         private const string HarmonyId = "dev.rsf.tap";
         private static Harmony _harmony;
         private static TapWriter _tap;
+        private static CoverageLog _coverage;
         private static bool _started;
         private static float _stopAt = -1f;
         private static float _nextFlush;
@@ -46,6 +47,13 @@ namespace Rsf.Tap
                     _harmony.Patch(AccessTools.Method(typeof(RustRelay), nameof(RustRelay.EnqueuePacket)),
                         prefix: new HarmonyMethod(self, nameof(RelayEnqueuePrefix)));
                 if (Environment.GetEnvironmentVariable("RSF_TAP_RAND") != "0") RandTap.Arm(_harmony, _dir);
+                if (Environment.GetEnvironmentVariable("RSF_TAP_COVERAGE") != "0")
+                {
+                    _coverage = new CoverageLog(Path.Combine(_dir, "coverage.jsonl"));
+                    CoverageHooks.Arm(_harmony, _coverage);
+                }
+                LoopbackAuth.Arm(_harmony);
+                Commands.Arm(_harmony, _tap);
                 Debug.Log("[rsf-tap] armed -> " + _dir);
             }
             catch (Exception ex) { Debug.LogError("[rsf-tap] load failed: " + ex); }
@@ -57,6 +65,7 @@ namespace Rsf.Tap
             {
                 _harmony?.UnpatchAll(HarmonyId);
                 _tap?.Close();
+                _coverage?.Close();
                 RandTap.Close();
             }
             catch (Exception ex) { Debug.LogError("[rsf-tap] unload failed: " + ex); }
@@ -97,6 +106,7 @@ namespace Rsf.Tap
                 {
                     _nextFlush = Time.realtimeSinceStartup + 1f;
                     _tap.Flush();
+                    _coverage?.Flush();
                     RandTap.Flush();
                 }
                 if (_stopAt > 0 && Time.realtimeSinceStartup >= _stopAt)
@@ -104,9 +114,11 @@ namespace Rsf.Tap
                     _stopAt = -1f;
                     var summary = _tap.Close();
                     var rand = RandTap.Close();
+                    var coverage = _coverage?.Close() ?? "{}";
                     File.WriteAllText(Path.Combine(_dir, "rand-done.json"), rand);
+                    File.WriteAllText(Path.Combine(_dir, "coverage-done.json"), coverage);
                     File.WriteAllText(Path.Combine(_dir, "done.json"), summary);
-                    Debug.Log("[rsf-tap] done: " + summary + " rand " + rand);
+                    Debug.Log("[rsf-tap] done: " + summary + " rand " + rand + " coverage " + coverage);
                 }
             }
             catch (Exception ex) { Debug.LogError("[rsf-tap] update failed: " + ex); }
