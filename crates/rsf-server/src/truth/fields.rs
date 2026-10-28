@@ -151,6 +151,7 @@ pub struct Fields {
     pub base: super::base_fields::BaseFields,
     /// `MedicalTool` fields (`truth::medical`).
     pub medical: Option<super::medical::MedicalFields>,
+    pub fireball: Option<super::fireball::FireBallFields>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -284,6 +285,7 @@ impl Fields {
             weapon: super::weapon::WeaponPrefab::parse(v, chain),
             base: super::base_fields::BaseFields::parse(v, chain),
             medical: super::medical::parse(v, chain),
+            fireball: super::fireball::parse(v, chain),
         }
     }
 }

@@ -7,6 +7,7 @@ pub mod bow;
 pub mod data;
 pub mod effects;
 pub mod explosive;
+pub mod fireball;
 pub mod flight;
 pub mod launcher;
 pub mod throw;
@@ -86,10 +87,12 @@ pub fn on_weapon_rpc(
     Ok(true)
 }
 
-/// Every frame (Inbound): the bodies' fixed steps, then the fuses due, then what lost its parent.
+/// Every frame (Inbound): the bodies' fixed steps, the fuses due, the fireballs' `Think`s, then
+/// what lost its parent.
 pub fn frame(world: &mut World) {
     flight::tick(world);
     explosive::tick(world);
+    fireball::tick(world);
     orphans(world);
 }
 
