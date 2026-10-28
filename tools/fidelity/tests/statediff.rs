@@ -103,6 +103,17 @@ fn globs_tolerances_and_reports() -> Result<(), String> {
     assert!(!allow::glob("a*a", "a") && !allow::glob("a", "ab") && allow::glob("*x*", "axb"));
     let sh = statediff::value::numeric(&[0.0, 0.0, 0.0, 0.0328], &[0.0, 0.0, 0.0, 0.0229], Tol::default());
     assert!(sh.is_some_and(|d| d.flags.iter().all(|f| !f.contains("colour space"))), "zero rgb is no evidence");
+    let m = |noise: f64, x: f64| {
+        let mut v = [0.0; 16];
+        v[0] = x;
+        v[1] = noise;
+        v[2] = 17411.8;
+        v[15] = 1.0;
+        v
+    };
+    let num = statediff::value::numeric;
+    assert!(num(&m(0.000447, -24430.08), &m(0.0, -24430.08), Tol::default()).is_none(), "noise beside 1e4 in a column");
+    assert!(num(&m(0.0, -24430.08), &m(0.0, 27047.6), Tol::default()).is_some(), "a real matrix difference");
     let t = Tol::parse("rel=1e-2")?;
     assert_eq!((t.rel, t.abs), (1e-2, Tol::default().abs));
     assert!(Tol::parse("bogus=1").is_err());
