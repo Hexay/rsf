@@ -27,8 +27,6 @@ const PROJECTILE_MASK: i32 = 1_237_003_025;
 /// What a thrown body collides with: the projectile mask without other physics projectiles
 /// [inferred: the layer collision matrix is not in the dump].
 const BODY_MASK: i32 = PROJECTILE_MASK & !(1 << 20);
-/// `TimedExplosive.DoBounceEffect`'s spacing.
-const BOUNCE_SPACING: f32 = 0.2;
 
 /// A moving explosive's velocity and step clock.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
@@ -225,7 +223,7 @@ fn rigidbody_step(world: &mut World, e: Entity, mut b: Body, pos: PVec3) {
         world.entity_mut(e).insert(b);
         return set_pose(world, e, pos + b.velocity * FIXED_DT, None);
     };
-    if b.unstuck && super::body_pins::start(world, e, pos) {
+    if b.unstuck && super::body_pins::start(world, e, pos, b.next_step - FIXED_DT) {
         world.entity_mut(e).insert(b);
         return super::body_pins::advance(world, e);
     }
@@ -236,37 +234,8 @@ fn rigidbody_step(world: &mut World, e: Entity, mut b: Body, pos: PVec3) {
     b.moving = h.normal.y < 0.5;
     world.entity_mut(e).insert(b);
     set_pose(world, e, at, None);
-    on_collision(world, e, &h, speed, b.last_bounce);
-}
-
-/// port: TimedExplosive.OnCollision — stick (`CanStickTo`; terrain and world meshes have no
-/// entity: no stick), a contact explosion 15 ms later, else the bounce effect.
-fn on_collision(world: &mut World, e: Entity, h: &rsf_physics::Hit, speed: f32, last_bounce: f32) {
-    let Some(f) = fields(world, e) else {
-        return;
-    };
-    let target = hit_entity(world, h);
-    if f.can_stick
-        && world.get::<Parented>(e).is_none()
-        && let Some(t) = target.filter(|&t| stick::can_stick_to(world, e, t))
-    {
-        stick::do_stick(world, e, h.point, h.normal, t);
-    }
-    let now = world.resource::<SimTime>().seconds();
-    if f.explode_on_contact {
-        if let Some(mut x) = world.get_mut::<Explosive>(e) {
-            x.hit_normal = Some(h.normal);
-            x.explode_at = Some(now + 0.015);
-        }
-        return;
-    }
-    if let Some(fx) = f.bounce_effect.filter(|_| now - last_bounce >= BOUNCE_SPACING && speed >= 1.0) {
-        let at: PVec3 = world.get::<Transform>(e).map_or(h.point, |t| t.position.into());
-        super::effects::run_broadcast(world, &fx, at, PVec3::UP);
-        if let Some(mut b) = world.get_mut::<Body>(e) {
-            b.last_bounce = now;
-        }
-    }
+    let target = hit_entity(world, &h);
+    stick::on_collision(world, e, &h, target, speed, b.last_bounce);
 }
 
 fn set_pose(world: &mut World, e: Entity, at: PVec3, rotation: Option<PVec3>) {

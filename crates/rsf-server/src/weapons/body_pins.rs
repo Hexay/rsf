@@ -86,15 +86,17 @@ pub fn next_fixed_step(world: &World) -> f32 {
     }
 }
 
-/// The recorded fall of this prefab whose last free-fall step is nearest `pos`, now: it takes
-/// over the body (consumed). `false` when unpinned or nothing matches.
-pub fn start(world: &mut World, e: Entity, pos: PVec3) -> bool {
-    let (Some(t), Some(prefab)) = (
-        clock(world),
+/// The recorded fall of this prefab whose last free-fall step is nearest `pos`, at the step due
+/// at sim second `step`: it takes over the body (consumed). `false` when unpinned or nothing
+/// matches.
+pub fn start(world: &mut World, e: Entity, pos: PVec3, step: f32) -> bool {
+    let (Some(origin), Some(prefab)) = (
+        world.get_resource::<FinishLoaded>().map(|f| f.0),
         world.get::<Networkable>(e).map(|n| n.prefab_id),
     ) else {
         return false;
     };
+    let t = f64::from(step - origin);
     let Some(mut pins) = world.get_resource_mut::<SpawnPins>() else {
         return false;
     };

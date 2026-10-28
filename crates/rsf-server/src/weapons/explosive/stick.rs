@@ -80,6 +80,38 @@ pub fn do_stick(world: &mut World, e: Entity, position: PVec3, normal: PVec3, ta
     }
 }
 
+/// `TimedExplosive.DoBounceEffect`'s spacing.
+const BOUNCE_SPACING: f32 = 0.2;
+
+/// port: TimedExplosive.OnCollision — stick (`CanStickTo`; terrain and world meshes have no
+/// entity: no stick), a contact explosion 15 ms later, else the bounce effect.
+pub fn on_collision(world: &mut World, e: Entity, h: &rsf_physics::Hit, target: Option<Entity>, speed: f32, last_bounce: f32) {
+    let Some(f) = fields(world, e) else {
+        return;
+    };
+    if f.can_stick
+        && world.get::<Parented>(e).is_none()
+        && let Some(t) = target.filter(|&t| can_stick_to(world, e, t))
+    {
+        do_stick(world, e, h.point, h.normal, t);
+    }
+    let now = world.resource::<crate::sim::SimTime>().seconds();
+    if f.explode_on_contact {
+        if let Some(mut x) = world.get_mut::<Explosive>(e) {
+            x.hit_normal = Some(h.normal);
+            x.explode_at = Some(now + 0.015);
+        }
+        return;
+    }
+    if let Some(fx) = f.bounce_effect.filter(|_| now - last_bounce >= BOUNCE_SPACING && speed >= 1.0) {
+        let at: PVec3 = world.get::<Transform>(e).map_or(h.point, |t| t.position.into());
+        super::super::effects::run_broadcast(world, &fx, at, PVec3::UP);
+        if let Some(mut b) = world.get_mut::<Body>(e) {
+            b.last_bounce = now;
+        }
+    }
+}
+
 /// port: TimedExplosive.UnStick (OnParentRemoved) — unparented where it is, motion back on.
 pub fn unstick(world: &mut World, e: Entity) {
     if world.entity_mut(e).take::<Parented>().is_none() {

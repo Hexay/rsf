@@ -30,8 +30,8 @@ fn ticks(b: &Builder, out: &[Packet], id: u64) -> Vec<Tick> {
     found
 }
 
-/// A C4 placed on the stone wall, then the wall killed (with `pin` recorded, its `at` counted
-/// from the kill): the C4's ticks over the next 2 s.
+/// A C4 placed on the stone wall, then the wall killed (with `pin` recorded for its prefab, its
+/// `at` counted from the kill): the C4's ticks over the next 2 s.
 fn knock_loose(pin: Option<BodyPin>) -> Vec<Tick> {
     let (mut b, _, wall) = base();
     let (mut s, held, at) = take(&mut b, "explosive.timed", 1.8, 0.0);
@@ -42,6 +42,7 @@ fn knock_loose(pin: Option<BodyPin>) -> Vec<Tick> {
     if let Some(mut p) = pin {
         let w = b.h.sim.world_mut();
         p.at += crate::weapons::body_pins::clock(w).expect("in game");
+        p.prefab = w.get::<crate::entity::Networkable>(c4).unwrap().prefab_id;
         let mut pins = crate::gather::pins::SpawnPins::default();
         pins.bodies.push(p);
         w.insert_resource(pins);
@@ -82,7 +83,7 @@ fn a_recorded_fall_takes_over_at_the_first_contact() {
         ang,
     };
     let pin = BodyPin {
-        prefab: 3_898_309_212,
+        prefab: 0,
         at: 0.0625 * n as f64,
         from,
         track: vec![step(0.1, -0.2, [1.5, -0.7, -1.0], [-2.0, 0.1, -3.4]), step(0.2, -0.25, [0.0; 3], [0.0; 3])],
