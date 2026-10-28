@@ -124,6 +124,7 @@ namespace Rsf.Tap
         private static void GuardPostfix(bool __result, MethodBase __originalMethod)
         {
             if (_kind != "rpc" || !Main) return;
+            _log.GuardTests++;
             if (--_guardDepth == 0 && !__result) _verdict ??= __originalMethod.DeclaringType?.Name;
         }
 
@@ -141,8 +142,17 @@ namespace Rsf.Tap
             try
             {
                 _handled = true;
-                _name = __result.Command?.FullName ?? FirstToken(strCommand);
-                _verdict = __result.Result == ConsoleSystem.CommandResultType.Success ? null : __result.Result.ToString();
+                if (__result.Result == ConsoleSystem.CommandResultType.Success)
+                {
+                    _name = __result.Command?.FullName;
+                    _verdict = null;
+                    return;
+                }
+                // A failed run returns no Command and reports an unknown command as PermissionDenied
+                // (ConsoleSystem.RunWithResult); re-resolve the name to tell the two apart.
+                var cmd = new ConsoleSystem.Arg(ConsoleSystem.Option.Server, strCommand).cmd;
+                _name = cmd?.FullName ?? FirstToken(strCommand);
+                _verdict = cmd == null ? "CommandNotFound" : __result.Result.ToString();
             }
             catch (Exception ex) { Fail(ex); }
         }

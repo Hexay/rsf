@@ -107,6 +107,8 @@ namespace Rsf.Tap
                     _nextFlush = Time.realtimeSinceStartup + 1f;
                     _tap.Flush();
                     _coverage?.Flush();
+                    // Refreshed every second: a stop-file run kills the server before the close below.
+                    if (_coverage != null) File.WriteAllText(Path.Combine(_dir, "coverage-done.json"), _coverage.Summary());
                     RandTap.Flush();
                 }
                 if (_stopAt > 0 && Time.realtimeSinceStartup >= _stopAt)

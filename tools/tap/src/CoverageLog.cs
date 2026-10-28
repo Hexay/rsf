@@ -18,6 +18,9 @@ namespace Rsf.Tap
         private StreamWriter _out;
         private long _lines, _rejects;
 
+        /// RPC guard tests seen inside handled messages (main thread only); proves the guard patches fire.
+        public long GuardTests;
+
         public CoverageLog(string path)
         {
             _out = new StreamWriter(new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read), new UTF8Encoding(false), 1 << 16);
@@ -57,9 +60,11 @@ namespace Rsf.Tap
             {
                 _out?.Dispose();
                 _out = null;
-                return $"{{\"lines\":{_lines},\"rejects\":{_rejects}}}";
+                return Summary();
             }
         }
+
+        public string Summary() => $"{{\"lines\":{_lines},\"rejects\":{_rejects},\"guard_tests\":{GuardTests}}}";
 
         private static StringBuilder Str(StringBuilder sb, string s)
         {
