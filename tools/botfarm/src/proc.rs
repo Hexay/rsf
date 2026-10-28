@@ -26,7 +26,11 @@ impl std::fmt::Display for Outcome {
 pub fn spawn_logged(cmd: &mut Command, log: &Path) -> Result<Child, String> {
     let out = File::create(log).map_err(|e| format!("{}: {e}", log.display()))?;
     let err = out.try_clone().map_err(|e| e.to_string())?;
-    cmd.stdin(Stdio::null()).stdout(out).stderr(err).spawn().map_err(|e| format!("{cmd:?}: {e}"))
+    cmd.stdin(Stdio::null())
+        .stdout(out)
+        .stderr(err)
+        .spawn()
+        .map_err(|e| format!("{cmd:?}: {e}"))
 }
 
 /// Waits for `child` until `deadline`, killing it then.

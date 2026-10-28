@@ -107,7 +107,11 @@ impl Coverage {
 
     /// Surface entries no run got accepted, by group.
     pub fn gaps<'a>(&self, surface: &'a Surface) -> Vec<(&'a EntryKey, &'a String)> {
-        surface.entries.iter().filter(|(k, _)| !self.accepted(k)).collect()
+        surface
+            .entries
+            .iter()
+            .filter(|(k, _)| !self.accepted(k))
+            .collect()
     }
 }
 
@@ -135,8 +139,16 @@ impl Totals {
 pub fn totals<'a>(
     surface: &Surface,
     stat: impl Fn(&EntryKey) -> Option<&'a Stat>,
-) -> (Totals, BTreeMap<&'static str, Totals>, BTreeMap<String, Totals>) {
-    let (mut all, mut by_section, mut by_group) = (Totals::default(), BTreeMap::new(), BTreeMap::<String, Totals>::new());
+) -> (
+    Totals,
+    BTreeMap<&'static str, Totals>,
+    BTreeMap<String, Totals>,
+) {
+    let (mut all, mut by_section, mut by_group) = (
+        Totals::default(),
+        BTreeMap::new(),
+        BTreeMap::<String, Totals>::new(),
+    );
     for (k, group) in &surface.entries {
         let s = stat(k);
         all.add(s);

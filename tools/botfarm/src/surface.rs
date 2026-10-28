@@ -67,7 +67,8 @@ pub struct Surface {
 impl Surface {
     pub fn load(path: &Path, hierarchy: HashMap<String, String>) -> Result<Self, String> {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        let raw: Raw = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+        let raw: Raw =
+            serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
         let mut entries = BTreeMap::new();
         let mut rpc_by_id: HashMap<u32, Vec<(String, String)>> = HashMap::new();
         for r in raw.rpcs {
@@ -77,14 +78,24 @@ impl Surface {
         }
         let mut console_args = HashMap::new();
         for c in raw.console {
-            let group = if c.admin { "console (admin)" } else { "console" };
+            let group = if c.admin {
+                "console (admin)"
+            } else {
+                "console"
+            };
             entries.insert((CONSOLE, c.name.clone()), group.into());
             console_args.insert(c.name, c.args);
         }
         for m in raw.messages {
             entries.insert((MESSAGE, m.ty), "messages".into());
         }
-        Ok(Self { build: raw.build, entries, console_args, rpc_by_id, parent: hierarchy })
+        Ok(Self {
+            build: raw.build,
+            entries,
+            console_args,
+            rpc_by_id,
+            parent: hierarchy,
+        })
     }
 
     /// The entry key of RPC `id` for a target of runtime class `ty` (the surface's spelling: the
@@ -106,13 +117,19 @@ impl Surface {
     pub fn resolve(&self, c: &CovLine) -> Option<EntryKey> {
         let name = c.name.clone().unwrap_or_default();
         match c.kind.as_str() {
-            "rpc" => Some(match c.id.and_then(|id| self.rpc_entry(c.ty.as_deref(), id)) {
-                Some(key) => (RPC, key.to_owned()),
-                None => (RPC, format!("?{}.{name}", c.ty.as_deref().unwrap_or("?"))),
-            }),
+            "rpc" => Some(
+                match c.id.and_then(|id| self.rpc_entry(c.ty.as_deref(), id)) {
+                    Some(key) => (RPC, key.to_owned()),
+                    None => (RPC, format!("?{}.{name}", c.ty.as_deref().unwrap_or("?"))),
+                },
+            ),
             "console" => {
                 let key = (CONSOLE, name.to_lowercase());
-                Some(if self.entries.contains_key(&key) { key } else { (CONSOLE, format!("?{}", key.1)) })
+                Some(if self.entries.contains_key(&key) {
+                    key
+                } else {
+                    (CONSOLE, format!("?{}", key.1))
+                })
             }
             _ => None,
         }
@@ -132,18 +149,30 @@ struct SubRow {
 /// is missing: RPC ids declared by several classes then stay unresolved (`?`).
 pub fn hierarchy(rsre: &Path, build: u32, root: &Path) -> HashMap<String, String> {
     let cache = root.join(format!("hierarchy-{build}.json"));
-    if let Some(h) = std::fs::read_to_string(&cache).ok().and_then(|s| serde_json::from_str(&s).ok()) {
+    if let Some(h) = std::fs::read_to_string(&cache)
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+    {
         return h;
     }
     let mut out = HashMap::new();
     for root_type in ["BaseNetworkable", "EntityComponentBase"] {
         let rows = Command::new(rsre)
-            .args(["xref", &build.to_string(), "subclasses", root_type, "--json"])
+            .args([
+                "xref",
+                &build.to_string(),
+                "subclasses",
+                root_type,
+                "--json",
+            ])
             .output()
             .ok()
             .and_then(|o| serde_json::from_slice::<Vec<SubRow>>(&o.stdout).ok());
         let Some(rows) = rows else {
-            eprintln!("botfarm: no class hierarchy from {} (rpc owners resolve by id only)", rsre.display());
+            eprintln!(
+                "botfarm: no class hierarchy from {} (rpc owners resolve by id only)",
+                rsre.display()
+            );
             return HashMap::new();
         };
         out.extend(rows.into_iter().filter_map(|r| Some((r.ty, r.base?))));

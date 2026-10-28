@@ -82,7 +82,7 @@ replay <tap.jsonl> --fast --session all [--from-mark <start> --to-mark <end>] --
 `actions` = `[conn, n]`), most frequent first. Exit 0 = no connection diverged. Exact shape:
 docs/net/REPLAY.md § Several sessions.
 
-### coverage.json (orchestrator → bots, `out/botfarm/coverage.json`)
+### coverage.json (written by the orchestrator, `out/botfarm/coverage.json`; read by the bots, § coverage.json (bot input))
 ```json
 { "build": 26139947, "scenarios": 12,
   "rpc":     { "StorageContainer.RPC_OpenLoot": { "count": 3, "exercised": 4, "verified": 2, "diverged": 1,

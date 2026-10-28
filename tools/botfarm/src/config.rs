@@ -45,7 +45,8 @@ impl Config {
     }
 
     pub fn exe(&self, name: &str) -> PathBuf {
-        self.bin_dir.join(format!("{name}{}", std::env::consts::EXE_SUFFIX))
+        self.bin_dir
+            .join(format!("{name}{}", std::env::consts::EXE_SUFFIX))
     }
 }
 
@@ -54,12 +55,17 @@ fn num<T: std::str::FromStr>(s: &str) -> Result<T, String> {
 }
 
 fn default_run() -> String {
-    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
     format!("run-{secs}")
 }
 
 pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
-    let bin_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(PathBuf::from)).unwrap_or_default();
+    let bin_dir = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(PathBuf::from))
+        .unwrap_or_default();
     let mut c = Config {
         run: default_run(),
         root: PathBuf::from("out/botfarm"),

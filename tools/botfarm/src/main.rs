@@ -73,7 +73,10 @@ fn run(cfg: &Config) -> Result<PathBuf, String> {
         _ = std::fs::remove_file(&cfg.stop_file);
     }
     let build = surface_build(&cfg.surface)?;
-    let surface = Surface::load(&cfg.surface, surface::hierarchy(&cfg.rsre, build, &cfg.root))?;
+    let surface = Surface::load(
+        &cfg.surface,
+        surface::hierarchy(&cfg.rsre, build, &cfg.root),
+    )?;
     let coverage_path = cfg.root.join("coverage.json");
     let mut coverage = Coverage::load(&coverage_path)?;
     coverage.build = surface.build;
@@ -85,23 +88,43 @@ fn run(cfg: &Config) -> Result<PathBuf, String> {
             break;
         }
         if !server.v.alive() || tap_full(cfg, &server) {
-            eprintln!("botfarm: restarting vanilla {} ({})", server.k, if server.v.alive() { "capture near its cap" } else { "died" });
+            eprintln!(
+                "botfarm: restarting vanilla {} ({})",
+                server.k,
+                if server.v.alive() {
+                    "capture near its cap"
+                } else {
+                    "died"
+                }
+            );
             let next = server.k + 1;
             server.v.stop();
             server = reboot(cfg, next)?;
         }
         let name = &cfg.scenarios[(n as usize - 1) % cfg.scenarios.len()];
-        let mut cx = scenario::Ctx { cfg, surface: &surface, coverage: &mut coverage, coverage_path: &coverage_path, map: server.map.as_deref() };
+        let mut cx = scenario::Ctx {
+            cfg,
+            surface: &surface,
+            coverage: &mut coverage,
+            coverage_path: &coverage_path,
+            map: server.map.as_deref(),
+        };
         let r = scenario::run(&mut cx, &mut server.v, server.k, n, name);
         let (acts, diff) = r.replay.as_ref().map_or((0, 0), |x| {
-            (x.connections.iter().map(|c| c.actions).sum::<usize>(), x.connections.iter().map(|c| c.differ).sum::<usize>())
+            (
+                x.connections.iter().map(|c| c.actions).sum::<usize>(),
+                x.connections.iter().map(|c| c.differ).sum::<usize>(),
+            )
         });
         println!(
             "s{n} {name}: {} — {} coverage lines, {} new entries, {diff}/{acts} actions differ{}",
             r.status,
             r.coverage_lines,
             r.new_keys.len(),
-            r.error.as_deref().map(|e| format!(" ({e})")).unwrap_or_default()
+            r.error
+                .as_deref()
+                .map(|e| format!(" ({e})"))
+                .unwrap_or_default()
         );
         if let Err(e) = report::write(&run_dir, &cfg.root, &surface) {
             eprintln!("botfarm: report: {e}");
@@ -115,8 +138,12 @@ fn run(cfg: &Config) -> Result<PathBuf, String> {
 
 fn surface_build(p: &Path) -> Result<u32, String> {
     let s = std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?;
-    let v: serde_json::Value = serde_json::from_str(&s).map_err(|e| format!("{}: {e}", p.display()))?;
-    v["build"].as_u64().map(|b| b as u32).ok_or_else(|| format!("{}: no build", p.display()))
+    let v: serde_json::Value =
+        serde_json::from_str(&s).map_err(|e| format!("{}: {e}", p.display()))?;
+    v["build"]
+        .as_u64()
+        .map(|b| b as u32)
+        .ok_or_else(|| format!("{}: no build", p.display()))
 }
 
 fn main() -> ExitCode {
@@ -128,7 +155,8 @@ fn main() -> ExitCode {
             (Some(dir), Ok(cfg)) => {
                 let dir = PathBuf::from(dir);
                 let root = dir.parent().map_or(cfg.root.clone(), Path::to_path_buf);
-                Surface::load(&cfg.surface, std::collections::HashMap::new()).and_then(|s| report::write(&dir, &root, &s))
+                Surface::load(&cfg.surface, std::collections::HashMap::new())
+                    .and_then(|s| report::write(&dir, &root, &s))
             }
             (None, _) => Err(config::USAGE.into()),
             (_, Err(e)) => Err(e),

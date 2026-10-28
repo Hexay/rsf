@@ -39,11 +39,32 @@ fn surface() -> Surface {
 fn rpc_lines_resolve_up_the_base_chain_or_by_a_unique_id() {
     let s = surface();
     let key = |l: &CovLine| s.resolve(l).map(|k| (k.0, k.1));
-    assert_eq!(key(&line("rpc", Some("BoxStorage"), "rpc_openloot", Some(5), 0.0)), Some((RPC, "StorageContainer.RPC_OpenLoot".into())));
-    assert_eq!(key(&line("rpc", Some("Sign"), "RPC_OpenLoot", Some(5), 0.0)), Some((RPC, "?Sign.RPC_OpenLoot".into())));
-    assert_eq!(key(&line("rpc", None, "RPC_OpenDoor", Some(9), 0.0)), Some((RPC, "Door.RPC_OpenDoor".into())));
-    assert_eq!(key(&line("console", None, "chat.say", None, 0.0)), Some((CONSOLE, "chat.say".into())));
-    assert_eq!(key(&line("console", None, "nope.nope", None, 0.0)), Some((CONSOLE, "?nope.nope".into())));
+    assert_eq!(
+        key(&line(
+            "rpc",
+            Some("BoxStorage"),
+            "rpc_openloot",
+            Some(5),
+            0.0
+        )),
+        Some((RPC, "StorageContainer.RPC_OpenLoot".into()))
+    );
+    assert_eq!(
+        key(&line("rpc", Some("Sign"), "RPC_OpenLoot", Some(5), 0.0)),
+        Some((RPC, "?Sign.RPC_OpenLoot".into()))
+    );
+    assert_eq!(
+        key(&line("rpc", None, "RPC_OpenDoor", Some(9), 0.0)),
+        Some((RPC, "Door.RPC_OpenDoor".into()))
+    );
+    assert_eq!(
+        key(&line("console", None, "chat.say", None, 0.0)),
+        Some((CONSOLE, "chat.say".into()))
+    );
+    assert_eq!(
+        key(&line("console", None, "nope.nope", None, 0.0)),
+        Some((CONSOLE, "?nope.nope".into()))
+    );
     assert_eq!(key(&line("kick", None, "x", None, 0.0)), None);
 }
 
@@ -75,5 +96,8 @@ fn coverage_lines_match_replayed_actions_by_label_and_time() {
         line("console", None, "chat.say", None, 113.1),
         line("rpc", Some("Door"), "RPC_OpenDoor", Some(9), 140.0),
     ];
-    assert_eq!(crate::replay::verify(&report, &lines), vec![Some(true), Some(false), Some(true), None]);
+    assert_eq!(
+        crate::replay::verify(&report, &lines),
+        vec![Some(true), Some(false), Some(true), None]
+    );
 }

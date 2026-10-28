@@ -29,7 +29,8 @@ impl Offsets {
             let mut buf = Vec::new();
             if let Ok(mut f) = std::fs::File::open(p) {
                 f.seek(SeekFrom::Start(*off)).map_err(|e| e.to_string())?;
-                f.read_to_end(&mut buf).map_err(|e| format!("{}: {e}", p.display()))?;
+                f.read_to_end(&mut buf)
+                    .map_err(|e| format!("{}: {e}", p.display()))?;
             }
             let end = buf.iter().rposition(|&b| b == b'\n').map_or(0, |i| i + 1);
             let name = p.file_name().ok_or("no file name")?;

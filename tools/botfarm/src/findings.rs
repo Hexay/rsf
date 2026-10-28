@@ -41,7 +41,10 @@ fn cause_id(kind: &str, target: &str, reason: &str) -> String {
 pub type History = BTreeMap<String, Vec<String>>;
 
 pub fn load_history(p: &Path) -> History {
-    std::fs::read_to_string(p).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
+    std::fs::read_to_string(p)
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default()
 }
 
 /// Ranks this run's causes against the history of other runs, and records this run in it.
@@ -83,7 +86,11 @@ pub fn rank(records: &[Record], history: &mut History, run: &str) -> Vec<RankedC
             c
         })
         .collect();
-    out.sort_by(|a, b| b.score.total_cmp(&a.score).then_with(|| b.count.cmp(&a.count)));
+    out.sort_by(|a, b| {
+        b.score
+            .total_cmp(&a.score)
+            .then_with(|| b.count.cmp(&a.count))
+    });
     out
 }
 
@@ -93,11 +100,22 @@ pub fn candidates(records: &[Record]) -> Vec<Candidate> {
         .iter()
         .filter(|r| r.status == "ok" && !r.new_keys.is_empty())
         .flat_map(|r| {
-            r.replay.iter().flat_map(|x| &x.connections).filter(|c| {
-                c.actions > 0 && c.differ == 0 && c.kicked.is_none() && c.first_divergence.is_none()
-            }).map(
-                |c| Candidate { scenario: r.n, conn: c.conn, userid: c.userid, actions: c.actions, new_keys: r.new_keys.len() },
-            )
+            r.replay
+                .iter()
+                .flat_map(|x| &x.connections)
+                .filter(|c| {
+                    c.actions > 0
+                        && c.differ == 0
+                        && c.kicked.is_none()
+                        && c.first_divergence.is_none()
+                })
+                .map(|c| Candidate {
+                    scenario: r.n,
+                    conn: c.conn,
+                    userid: c.userid,
+                    actions: c.actions,
+                    new_keys: r.new_keys.len(),
+                })
         })
         .collect()
 }

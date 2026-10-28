@@ -11,13 +11,21 @@ use crate::proc::{self, Outcome};
 /// Vanilla's RakNet answers ID_IP_RECENTLY_CONNECTED to a second loopback connect sooner.
 const JOIN_GAP: Duration = Duration::from_secs(2);
 /// Commands a stub must not type: they end the life, leave the server or call out.
-const DENY: [&str; 6] = ["global.kill", "global.respawn", "debug.starttutorial", "debug.quittutorial", "app.pair", "app.regeneratetoken"];
+const DENY: [&str; 6] = [
+    "global.kill",
+    "global.respawn",
+    "debug.starttutorial",
+    "debug.quittutorial",
+    "app.pair",
+    "app.regeneratetoken",
+];
 
 pub struct Plan<'a> {
     pub scenario: &'a str,
     pub seed: u64,
     pub dir: &'a Path,
     pub coverage: &'a Path,
+    pub map: Option<&'a Path>,
     /// Uncovered user console commands with their argument types (stub only).
     pub gaps: Vec<(String, Vec<String>)>,
 }
@@ -47,17 +55,37 @@ pub fn run(cfg: &Config, p: &Plan) -> Outcome {
         return Outcome::Failed(e.to_string());
     }
     let server = format!("127.0.0.1:{}", cfg.port);
-    let deadline = Instant::now() + Duration::from_secs(u64::from(cfg.duration) + 2 * u64::from(cfg.bots) + 120);
+    let deadline = Instant::now()
+        + Duration::from_secs(u64::from(cfg.duration) + 2 * u64::from(cfg.bots) + 120);
     if !cfg.stub {
         let mut cmd = Command::new(cfg.exe("rsf-client"));
-        cmd.args(["bot", "--server", &server, "--bots", &cfg.bots.to_string(), "--scenario", p.scenario])
-            .args(["--seed", &p.seed.to_string(), "--auth", "loopback", "--duration", &cfg.duration.to_string()])
-            .arg("--surface")
-            .arg(&cfg.surface)
-            .arg("--coverage")
-            .arg(p.coverage)
-            .arg("--out")
-            .arg(&dir);
+        cmd.args([
+            "bot",
+            "--server",
+            &server,
+            "--bots",
+            &cfg.bots.to_string(),
+            "--scenario",
+            p.scenario,
+        ])
+        .args([
+            "--seed",
+            &p.seed.to_string(),
+            "--auth",
+            "loopback",
+            "--duration",
+            &cfg.duration.to_string(),
+        ])
+        .arg("--surface")
+        .arg(&cfg.surface)
+        .arg("--coverage")
+        .arg(p.coverage)
+        .arg("--out")
+        .arg(&dir);
+        // Without the server's .map the bots can't follow the terrain or find dry ground.
+        if let Some(m) = p.map {
+            cmd.arg("--map").arg(m);
+        }
         return match proc::spawn_logged(&mut cmd, &dir.join("bot.log")) {
             Ok(mut c) => proc::wait_until(&mut c, deadline),
             Err(e) => Outcome::Failed(e),
@@ -70,9 +98,18 @@ pub fn run(cfg: &Config, p: &Plan) -> Outcome {
             std::thread::sleep(JOIN_GAP);
         }
         let mut cmd = Command::new(cfg.exe("rsf-client"));
-        cmd.args(["join", &server, "--auth", "dev", "--userid", &id.to_string(), "--name", &format!("bot{i}")])
-            // No --items: it needs the default loadout, and a bot rejoining its sleeper has another.
-            .args(["--walk", "6", "--idle", &(cfg.duration / 2).to_string()]);
+        cmd.args([
+            "join",
+            &server,
+            "--auth",
+            "dev",
+            "--userid",
+            &id.to_string(),
+            "--name",
+            &format!("bot{i}"),
+        ])
+        // No --items: it needs the default loadout, and a bot rejoining its sleeper has another.
+        .args(["--walk", "6", "--idle", &(cfg.duration / 2).to_string()]);
         if !cmds.is_empty() {
             for k in 0..3 {
                 cmd.args(["--cmd", &cmds[(p.seed as usize + i * 3 + k) % cmds.len()]]);

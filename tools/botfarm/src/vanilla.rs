@@ -38,7 +38,10 @@ pub fn running(server_dir: &Path) -> Result<Vec<u32>, String> {
         ps_quote(&exe.display().to_string())
     );
     let out = pwsh(&script).output().map_err(|e| format!("pwsh: {e}"))?;
-    Ok(String::from_utf8_lossy(&out.stdout).lines().filter_map(|l| l.trim().parse().ok()).collect())
+    Ok(String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .filter_map(|l| l.trim().parse().ok())
+        .collect())
 }
 
 fn mtime(p: &Path) -> Option<SystemTime> {
@@ -54,7 +57,10 @@ impl Vanilla {
             let free = running(&cfg.server_dir).ok().filter(Vec::is_empty);
             if free.is_none() {
                 if !waited {
-                    eprintln!("botfarm: a RustDedicated from {} is running; waiting for it", cfg.server_dir.display());
+                    eprintln!(
+                        "botfarm: a RustDedicated from {} is running; waiting for it",
+                        cfg.server_dir.display()
+                    );
                     waited = true;
                 }
                 std::thread::sleep(Duration::from_secs(10));
@@ -62,7 +68,10 @@ impl Vanilla {
             free
         });
         if free.is_none() {
-            return Err(format!("a RustDedicated from {} ran for 30 min; not deploying under it", cfg.server_dir.display()));
+            return Err(format!(
+                "a RustDedicated from {} ran for 30 min; not deploying under it",
+                cfg.server_dir.display()
+            ));
         }
         let dir = cfg.run_dir().join(format!("vanilla-{k}"));
         std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
@@ -84,7 +93,12 @@ impl Vanilla {
             owners.join(","),
         );
         let child = proc::spawn_logged(&mut pwsh(&script), &dir.with_extension("log"))?;
-        let mut v = Self { child, dir, stop, server_dir: cfg.server_dir.clone() };
+        let mut v = Self {
+            child,
+            dir,
+            stop,
+            server_dir: cfg.server_dir.clone(),
+        };
         v.wait_ready()?;
         Ok(v)
     }
@@ -94,14 +108,20 @@ impl Vanilla {
         let end = Instant::now() + Duration::from_secs(1200);
         while Instant::now() < end {
             if !self.alive() {
-                return Err(format!("tap-run exited during boot; see {}", self.dir.with_extension("log").display()));
+                return Err(format!(
+                    "tap-run exited during boot; see {}",
+                    self.dir.with_extension("log").display()
+                ));
             }
             if std::fs::read_to_string(&log).is_ok_and(|s| s.contains("Server startup complete")) {
                 return Ok(());
             }
             std::thread::sleep(Duration::from_secs(1));
         }
-        Err(format!("no 'Server startup complete' in {} after 20 min", log.display()))
+        Err(format!(
+            "no 'Server startup complete' in {} after 20 min",
+            log.display()
+        ))
     }
 
     pub fn alive(&mut self) -> bool {
@@ -110,7 +130,10 @@ impl Vanilla {
 
     /// The mod's live output (`tap.jsonl`, `rand.jsonl`, `coverage.jsonl`).
     pub fn live(&self, name: &str) -> PathBuf {
-        self.server_dir.join("HarmonyMods").join("rsf-tap").join(name)
+        self.server_dir
+            .join("HarmonyMods")
+            .join("rsf-tap")
+            .join(name)
     }
 
     fn identity_file(&self, ext: &str) -> Option<PathBuf> {
@@ -130,13 +153,22 @@ impl Vanilla {
 
     pub fn console(&self, line: &str) -> Result<(), String> {
         let out = Command::new("pwsh")
-            .args(["-NoProfile", "-NonInteractive", "-File", "tools/vanilla-console.ps1", "-ServerDir"])
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-File",
+                "tools/vanilla-console.ps1",
+                "-ServerDir",
+            ])
             .arg(&self.server_dir)
             .arg(line)
             .output()
             .map_err(|e| format!("vanilla-console: {e}"))?;
         if !out.status.success() {
-            return Err(format!("vanilla-console '{line}': {}", String::from_utf8_lossy(&out.stderr).trim()));
+            return Err(format!(
+                "vanilla-console '{line}': {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            ));
         }
         Ok(())
     }
@@ -158,7 +190,8 @@ impl Vanilla {
             stable.then_some(p)
         })
         .ok_or("server.save wrote no new .sav within 120 s")?;
-        std::fs::copy(&sav, dest).map_err(|e| format!("{} → {}: {e}", sav.display(), dest.display()))?;
+        std::fs::copy(&sav, dest)
+            .map_err(|e| format!("{} → {}: {e}", sav.display(), dest.display()))?;
         Ok(())
     }
 

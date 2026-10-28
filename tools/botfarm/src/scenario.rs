@@ -40,7 +40,11 @@ pub struct Record {
 
 impl Record {
     pub fn diverged(&self) -> bool {
-        self.replay.as_ref().is_some_and(|r| r.connections.iter().any(|c| c.differ > 0 || c.kicked.is_some() || c.first_divergence.is_some()))
+        self.replay.as_ref().is_some_and(|r| {
+            r.connections
+                .iter()
+                .any(|c| c.differ > 0 || c.kicked.is_some() || c.first_divergence.is_some())
+        })
     }
 
     pub fn load(path: &Path) -> Option<Self> {
@@ -73,7 +77,11 @@ fn record_window(cx: &Ctx, v: &Vanilla, n: u32, plan: &bots::Plan) -> Result<Rec
     // The mod flushes tap/coverage every second.
     std::thread::sleep(Duration::from_millis(1500));
     offsets.slice_into(plan.dir)?;
-    Ok(((t0, t1), bots, capture::coverage_lines(&plan.dir.join("coverage.jsonl"), (t0, t1))))
+    Ok((
+        (t0, t1),
+        bots,
+        capture::coverage_lines(&plan.dir.join("coverage.jsonl"), (t0, t1)),
+    ))
 }
 
 pub fn run(cx: &mut Ctx, v: &mut Vanilla, vanilla_k: u32, n: u32, scenario: &str) -> Record {
@@ -81,19 +89,54 @@ pub fn run(cx: &mut Ctx, v: &mut Vanilla, vanilla_k: u32, n: u32, scenario: &str
     _ = std::fs::create_dir_all(&dir);
     let seed = cx.cfg.seed + u64::from(n);
     let gaps = cx.coverage.gaps(cx.surface);
-    let mut rec = Record { n, scenario: scenario.into(), seed, vanilla: vanilla_k, gaps_before: gaps.len(), ..Record::default() };
-    let gap_list: Vec<_> = gaps.iter().take(500).map(|(k, g)| (k.0, k.1.as_str(), g.as_str())).collect();
-    _ = std::fs::write(dir.join("gaps.json"), serde_json::to_string_pretty(&gap_list).unwrap_or_default());
+    let mut rec = Record {
+        n,
+        scenario: scenario.into(),
+        seed,
+        vanilla: vanilla_k,
+        gaps_before: gaps.len(),
+        ..Record::default()
+    };
+    let gap_list: Vec<_> = gaps
+        .iter()
+        .take(500)
+        .map(|(k, g)| (k.0, k.1.as_str(), g.as_str()))
+        .collect();
+    _ = std::fs::write(
+        dir.join("gaps.json"),
+        serde_json::to_string_pretty(&gap_list).unwrap_or_default(),
+    );
     let stub_gaps = gaps
         .iter()
         .filter(|(k, g)| k.0 == CONSOLE && g.as_str() == "console")
-        .map(|(k, _)| (k.1.clone(), cx.surface.console_args.get(&k.1).cloned().unwrap_or_default()))
+        .map(|(k, _)| {
+            (
+                k.1.clone(),
+                cx.surface
+                    .console_args
+                    .get(&k.1)
+                    .cloned()
+                    .unwrap_or_default(),
+            )
+        })
         .collect();
-    let plan = bots::Plan { scenario, seed, dir: &dir, coverage: cx.coverage_path, gaps: stub_gaps };
+    let plan = bots::Plan {
+        scenario,
+        seed,
+        dir: &dir,
+        coverage: cx.coverage_path,
+        map: cx.map,
+        gaps: stub_gaps,
+    };
     let (window, bots, lines) = match record_window(cx, v, n, &plan) {
         Ok(x) => x,
         Err(e) => {
-            rec.status = if v.alive() { "setup-failed" } else { "vanilla-died" }.into();
+            rec.status = if v.alive() {
+                "setup-failed"
+            } else {
+                "vanilla-died"
+            }
+            .into();
             rec.error = Some(e);
             return finish(cx, rec, &dir, &Stats::new());
         }
@@ -118,7 +161,8 @@ pub fn run(cx: &mut Ctx, v: &mut Vanilla, vanilla_k: u32, n: u32, scenario: &str
             ids: &cx.cfg.ids(),
             timeout: Duration::from_secs(u64::from(cx.cfg.replay_timeout)),
         };
-        match replay::run(&job).and_then(|_| replay::load(&dir.join("replay").join("report.json"))) {
+        match replay::run(&job).and_then(|_| replay::load(&dir.join("replay").join("report.json")))
+        {
             Ok(report) => {
                 verdicts = replay::verify(&report, &lines);
                 rec.replay = Some(replay::summarize(&report));
@@ -129,19 +173,35 @@ pub fn run(cx: &mut Ctx, v: &mut Vanilla, vanilla_k: u32, n: u32, scenario: &str
             }
         }
     }
-    let stats = stats(cx.surface, &lines, &verdicts, &capture::inbound(&dir.join("tap.jsonl"), window));
+    let stats = stats(
+        cx.surface,
+        &lines,
+        &verdicts,
+        &capture::inbound(&dir.join("tap.jsonl"), window),
+    );
     finish(cx, rec, &dir, &stats)
 }
 
-fn stats(surface: &Surface, lines: &[CovLine], verdicts: &[Option<bool>], inbound: &[(u64, String)]) -> Stats {
+fn stats(
+    surface: &Surface,
+    lines: &[CovLine],
+    verdicts: &[Option<bool>],
+    inbound: &[(u64, String)],
+) -> Stats {
     let mut out = Stats::new();
     for (l, v) in lines.iter().zip(verdicts) {
-        let Some(key) = surface.resolve(l) else { continue };
+        let Some(key) = surface.resolve(l) else {
+            continue;
+        };
         let s = out.entry(key).or_default();
         s.exercised += 1;
         match &l.reject {
             None if l.ok => s.count += 1,
-            r => *s.rejects.entry(r.clone().unwrap_or_else(|| "?".into())).or_default() += 1,
+            r => {
+                *s.rejects
+                    .entry(r.clone().unwrap_or_else(|| "?".into()))
+                    .or_default() += 1
+            }
         }
         match v {
             Some(true) => s.verified += 1,
@@ -161,16 +221,31 @@ fn stats(surface: &Surface, lines: &[CovLine], verdicts: &[Option<bool>], inboun
 }
 
 /// Big files of a scenario that neither diverged nor added coverage.
-const PRUNE: [&str; 7] =
-    ["tap.jsonl", "rand.jsonl", "window.sav", "replay/ours.jsonl", "replay/server.log", "replay/pins.json", "replay/report.json"];
+const PRUNE: [&str; 7] = [
+    "tap.jsonl",
+    "rand.jsonl",
+    "window.sav",
+    "replay/ours.jsonl",
+    "replay/server.log",
+    "replay/pins.json",
+    "replay/report.json",
+];
 
 fn finish(cx: &mut Ctx, mut rec: Record, dir: &Path, stats: &Stats) -> Record {
     let origin = format!("{}/s{}", cx.cfg.run, rec.n);
-    rec.new_keys = cx.coverage.merge(stats, &origin).into_iter().map(|k| format!("{}:{}", k.0, k.1)).collect();
+    rec.new_keys = cx
+        .coverage
+        .merge(stats, &origin)
+        .into_iter()
+        .map(|k| format!("{}:{}", k.0, k.1))
+        .collect();
     if let Err(e) = cx.coverage.save(cx.coverage_path) {
         eprintln!("botfarm: {e}");
     }
-    rec.stats = stats.iter().map(|(k, s)| (k.0.to_owned(), k.1.clone(), s.clone())).collect();
+    rec.stats = stats
+        .iter()
+        .map(|(k, s)| (k.0.to_owned(), k.1.clone(), s.clone()))
+        .collect();
     rec.kept = rec.status != "ok" || rec.diverged() || !rec.new_keys.is_empty();
     if !rec.kept {
         for f in PRUNE {

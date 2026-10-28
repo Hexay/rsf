@@ -1,0 +1,109 @@
+# botfarm — running the farm, reading its report
+
+`tools/botfarm` is the orchestrator of docs/design/BOTFARM.md: bot scenarios on a local staging
+vanilla server, each scenario's window replayed against rsf-server, coverage of
+`data/surface/<build>/surface.json` accumulated, divergences ranked. It runs scenarios until the
+stop file appears.
+
+```
+task botfarm -- [--run NAME] [--bots 3] [--scenarios auto,<template>,…] [--duration 90]
+    [--max-scenarios N] [--stub] [--seed 1] [--server-dir C:\rust-builds\staging-26139947]
+    [--port 28955] [--world-seed 12345] [--stop-file out/botfarm/STOP] [--surface F] [--rsre EXE]
+    [--bin-dir DIR] [--replay-timeout 900] [--tap-mb 2048]          # background; stop: touch out/botfarm/STOP
+botfarm report out/botfarm/<run>                                   # rebuild report.md + summary.json
+```
+The task builds `botfarm`, `replay` and `rsf-client` with `--profile sim`; botfarm runs the other two
+from its own directory (`--bin-dir`). Run it from the repo root. A run boots a server, so keep it
+in the background and never run two at once.
+
+## What one run does
+
+1. **Boot** (`vanilla.rs`): `pwsh -Command tools/tap-run.ps1 -LoopbackAuth -Owners <bot ids> -Relay $false
+   -Seed 12345 -Size 1000 -Port 28955 -StopFile <run>/vanilla-<k>/stop.flag -Out <run>/vanilla-<k>`, which builds
+   and deploys the tap mod and undeploys it on exit. `-Command`, not `-File`: with `-File` the owner
+   list arrives as one string. Seed 12345 is the world `out/m2-26139947` and the collider bake are of.
+   Before deploying, botfarm waits (up to 30 min) while any RustDedicated from that install runs:
+   the install is shared with other sessions. Ready = `Server startup complete` in its server.log.
+   The world's `.map` is copied to `vanilla-<k>/` under its own name (rsf-server reads the seed
+   from it) for the bots' `--map` and the replays.
+2. **Per scenario `s<n>`** (`scenario.rs`), round-robin over `--scenarios`, seed = `--seed + n`:
+   - gaps = surface entries no run got accepted (`gaps.json`, first 500);
+   - byte offsets of the mod's live `tap.jsonl`, `rand.jsonl`, `coverage.jsonl`;
+   - `server.save` typed into the server console (`tools/vanilla-console.ps1`; no extra player in
+     the capture), the new `.sav` copied to `window.sav` once its size holds still;
+   - `rsf.mark start-<n>`, the bots, `rsf.mark end-<n>` (each marker waited for in tap.jsonl);
+   - each live file's bytes past its offset sliced into `s<n>/`;
+   - `replay s<n>/tap.jsonl --fast --session all --from-mark start-<n> --to-mark end-<n> --save
+     s<n>/window.sav --map <world> --server "+rsf.moderators <bot ids>" --out s<n>/replay`;
+   - coverage lines of the window resolved to surface entries and merged into
+     `out/botfarm/coverage.json`; `s<n>/scenario.json` written; `report.md` rewritten.
+3. **Bots** (`bots.rs`): `rsf-client bot --server 127.0.0.1:28955 --bots N --scenario S --seed S
+   --auth loopback --duration D --surface … --coverage out/botfarm/coverage.json --map <world>
+   --out s<n>/bots` (bots join 2.5 s apart on their own and steer by coverage.json's `count`).
+   `--stub` instead starts N plain `rsf-client join … --auth dev --cmd …` clients 2 s apart, each
+   typing three uncovered user console commands (placeholder arguments; kill/respawn/tutorial/app
+   commands excluded): for testing the farm without the engine.
+4. **Stop**: the stop file is checked between scenarios; vanilla is stopped through tap-run's stop
+   file, the full capture copies in `vanilla-<k>/` are deleted (the scenarios hold their slices) and
+   the stop file is removed.
+
+## Robustness
+
+- Bots past `duration + 2·bots + 120 s` are killed: `bots-hung`; a nonzero exit is `bots-crashed`.
+  Either is recorded (its coverage still counts: vanilla handled those calls) and not replayed.
+- A replay that exits 2, crashes or passes `--replay-timeout`: `replay-failed`, with the error.
+- A setup step that fails (save, marker): `setup-failed`, or `vanilla-died` when the server is gone.
+- Vanilla is restarted (next `vanilla-<k>`) when tap-run has exited or the live tap.jsonl passes
+  3/4 of `--tap-mb` (the mod stops writing at the cap). Three failed boots in a row end the run.
+- Disk: a scenario that is `ok`, fully equal and adds no new coverage loses `tap.jsonl`,
+  `rand.jsonl`, `window.sav` and the replay's `ours.jsonl`, `server.log`, `pins.json`, `report.json`
+  (`kept: false`). Divergent, failed and new-coverage scenarios keep everything (~10 MB per 60 s
+  scenario of 3 bots).
+
+## Outputs
+
+`out/botfarm/` (gitignored):
+
+| Path | What |
+|---|---|
+| `coverage.json` | accumulated per-entry stats across runs (format: docs/design/BOTFARM.md § coverage.json) |
+| `causes.json` | cause id (`kind \| target \| reason`) → runs that hit it, for novelty |
+| `hierarchy-<build>.json` | class → base class, from `rsre xref <build> subclasses BaseNetworkable` and `EntityComponentBase` (cached; without rsre an RPC id declared by several classes stays `?`) |
+| `<run>/report.md`, `summary.json` | the report (below); summary.json has the same numbers and every cause |
+| `<run>/s<n>/scenario.json` | status, window, bots outcome, per-entry stats, new entries, replay summary (totals, connections, causes with an example action) |
+| `<run>/s<n>/` | `tap.jsonl`, `rand.jsonl`, `coverage.jsonl` (the window's slices), `window.sav`, `gaps.json`, `bots/` (bot.log, bot.jsonl), `replay/` (report.txt/json, ours.jsonl, server.log, pins.json), `replay.log` |
+| `<run>/vanilla-<k>/` | tap-run's server.log and coverage copy, the world `.map`; `vanilla-<k>.log` = tap-run's output |
+
+**Coverage mapping** (`surface.rs`): an RPC coverage line names the target's runtime class; its
+entry is the first class up the base chain that declares that RPC id in surface.json, else the
+only declarer of the id, else an off-surface `?Type.name` key. Console lines map by full name.
+Message entries count client→server packet types in the window's tap. **Verified** (`replay.rs`):
+each coverage line is matched to the replayed action of the same connection with the same label
+(`rpc <name>`, or `ConsoleCommand`) whose vanilla time (`start + window[0] + vanilla_t` from
+report.json) is nearest, within 0.5 s; equal responses = verified, different = diverged. Lines
+before FinishLoading or on unmapped targets stay unmatched. Message entries are never verified.
+
+**report.md**: scenario table; coverage (entries exercised / accepted / verified, this run and all
+runs, per section and per declaring type); divergences by cause (report.json causes merged across
+scenarios, score = count × 1 / (1 + earlier runs with the cause), top 40, each with a link to an
+example scenario's `report.txt` and action `conn #n label @t`); regression candidates = sessions
+replayed fully equal (no differing action, correction or kick) in scenarios that added coverage,
+whose captures are kept; failed scenarios.
+
+## Verified (2026-10-28, staging 26139947)
+
+- `--stub --bots 3 --duration 40`, 3 scenarios: s1 replayed (3 conns, 3/12 actions differ, 17 new
+  entries); s2/s3 `replay-failed` ("life 1: no RespawnAt snapshot": a stub bot that died in s1
+  rejoined awake as a new player; recorded and skipped).
+- `rsf-client bot`, `--bots 3 --duration 60 --scenarios auto,craft,auto`, 3 scenarios, all `ok`:
+  129/113/111 coverage lines, 56/117, 12/110, 42/109 actions differ, 27 new entries; 73 causes
+  (top: `ConsoleCommand missing destroy pistol_revolver.entity` ×9, `… missing rpc
+  client_recievelocalrelationships` ×5; AntiHack NoClip / tick-rejected and DoPlace rejections
+  are our first validate reasons in many); no regression candidate (every session diverges).
+  Run dir 23 MB.
+- `--bots 2 --duration 30 --tap-mb 4`, stopped by `out/botfarm/STOP` after s4: vanilla restarted
+  after s2 ("capture near its cap"), all 4 `ok`, causes seen in the previous run ranked at novelty
+  0.5; the mod was undeployed and the stop file removed. Cumulative after these runs: 99 of 3041
+  entries exercised, 76 accepted, 43 verified (rpc 53 / 30 / 28 of 638).
+- Not exercised for real yet: a bot hang/crash under the engine and vanilla dying mid-run (the
+  paths are the recorded statuses above).

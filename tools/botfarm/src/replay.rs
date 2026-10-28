@@ -23,11 +23,21 @@ pub struct Job<'a> {
 
 /// Runs the replay; `Ok(code)` for 0 (all equal) and 1 (diverged), else the failure.
 pub fn run(j: &Job) -> Result<i32, String> {
-    let mods = j.ids.iter().map(u64::to_string).collect::<Vec<_>>().join(",");
+    let mods = j
+        .ids
+        .iter()
+        .map(u64::to_string)
+        .collect::<Vec<_>>()
+        .join(",");
     let mut cmd = Command::new(j.exe);
     cmd.arg(j.dir.join("tap.jsonl"))
         .args(["--fast", "--session", "all"])
-        .args(["--from-mark", &format!("start-{}", j.n), "--to-mark", &format!("end-{}", j.n)])
+        .args([
+            "--from-mark",
+            &format!("start-{}", j.n),
+            "--to-mark",
+            &format!("end-{}", j.n),
+        ])
         .arg("--save")
         .arg(j.dir.join("window.sav"))
         .args(["--server", &format!("+rsf.moderators {mods}")])
@@ -95,15 +105,24 @@ pub fn summarize(r: &Value) -> Summary {
     let conns = r["connections"].as_array().map_or(&[][..], Vec::as_slice);
     let example = |conn: u64, n: usize| {
         let c = conns.iter().find(|c| c["conn"].as_u64() == Some(conn))?;
-        let a = actions(c).iter().find(|a| a["n"].as_u64() == Some(n as u64))?;
-        Some(Example { conn, n, label: a["label"].as_str()?.to_owned(), vanilla_t: a["vanilla_t"].as_f64()? })
+        let a = actions(c)
+            .iter()
+            .find(|a| a["n"].as_u64() == Some(n as u64))?;
+        Some(Example {
+            conn,
+            n,
+            label: a["label"].as_str()?.to_owned(),
+            vanilla_t: a["vanilla_t"].as_f64()?,
+        })
     };
     let causes = r["causes"]
         .as_array()
         .map_or(&[][..], Vec::as_slice)
         .iter()
         .map(|c| {
-            let first = c["actions"].get(0).and_then(|a| Some((a.get(0)?.as_u64()?, a.get(1)?.as_u64()? as usize)));
+            let first = c["actions"]
+                .get(0)
+                .and_then(|a| Some((a.get(0)?.as_u64()?, a.get(1)?.as_u64()? as usize)));
             Cause {
                 kind: c["kind"].as_str().unwrap_or_default().into(),
                 target: c["target"].as_str().unwrap_or_default().into(),
@@ -124,7 +143,11 @@ pub fn summarize(r: &Value) -> Summary {
             first_divergence: c["first_divergence"]["what"].as_str().map(str::to_owned),
         })
         .collect();
-    Summary { totals: r["totals"].clone(), connections, causes }
+    Summary {
+        totals: r["totals"].clone(),
+        connections,
+        causes,
+    }
 }
 
 /// Max seconds between vanilla handling a message and the tap's record of its packet.
@@ -149,7 +172,9 @@ pub fn verify(r: &Value, lines: &[CovLine]) -> Vec<Option<bool>> {
             let (i, a) = actions(c)
                 .iter()
                 .enumerate()
-                .filter(|(i, a)| !used.contains(&(l.conn, *i)) && a["label"].as_str().is_some_and(fits))
+                .filter(|(i, a)| {
+                    !used.contains(&(l.conn, *i)) && a["label"].as_str().is_some_and(fits)
+                })
                 .filter_map(|(i, a)| Some((i, a, (base + a["vanilla_t"].as_f64()? - l.t).abs())))
                 .filter(|x| x.2 <= MATCH_SLACK)
                 .min_by(|x, y| x.2.total_cmp(&y.2))
