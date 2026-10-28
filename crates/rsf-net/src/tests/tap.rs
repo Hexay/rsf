@@ -1,4 +1,22 @@
-use crate::tap::{format_line, parse};
+use crate::tap::{Line, format_line, parse, parse_line};
+
+#[test]
+fn marks_and_unknown_kinds_are_not_packets() -> Result<(), String> {
+    assert_eq!(
+        parse_line(r#"{"t":12.5,"kind":"mark","label":"scenario 3 start"}"#)?,
+        Line::Mark {
+            t: 12.5,
+            label: "scenario 3 start".into()
+        }
+    );
+    assert_eq!(parse_line(r#"{"t":1.0,"kind":"later","x":1}"#)?, Line::Other);
+    assert!(parse(r#"{"t":12.5,"kind":"mark","label":"x"}"#).is_err());
+    assert!(matches!(
+        parse_line(r#"{"t":1,"conn":7,"dir":"in","type":"Tick","len":1,"to":1,"raw":"8f"}"#)?,
+        Line::Packet(_)
+    ));
+    Ok(())
+}
 
 #[test]
 fn parses_a_vanilla_tap_line() -> Result<(), String> {

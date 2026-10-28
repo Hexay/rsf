@@ -26,7 +26,11 @@ param(
     [int]$RconPort = 28946,
     [int]$QueryPort = 28947,
     # SteamIDs written to the identity's users.cfg as moderators (auth level 1: admin console).
-    [string[]]$Moderators = @()
+    [string[]]$Moderators = @(),
+    # SteamIDs written to users.cfg as owners (auth level 2), e.g. the botfarm's fake bot IDs.
+    [string[]]$Owners = @(),
+    # rsf.loopbackauth 1: 127.0.0.1 connections skip the Steam ticket check (botfarm; local only).
+    [switch]$LoopbackAuth
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -74,9 +78,10 @@ if ($Relay) {
         ConvertTo-Json | Set-Content -Encoding utf8NoBOM (Join-Path $identityDir 'cfg\relay_cfg.json')
 }
 
-if ($Moderators.Count) {
+if ($Moderators.Count -or $Owners.Count) {
     New-Item -ItemType Directory -Force (Join-Path $identityDir 'cfg') | Out-Null
-    $Moderators | ForEach-Object { "moderatorid $_ `"rsf`" `"tap session`"" } |
+    @($Moderators | ForEach-Object { "moderatorid $_ `"rsf`" `"tap session`"" }) +
+    @($Owners | ForEach-Object { "ownerid $_ `"rsf`" `"tap session`"" }) |
         Set-Content -Encoding utf8NoBOM (Join-Path $identityDir 'cfg\users.cfg')
 }
 
@@ -93,6 +98,8 @@ $arguments = @('-batchmode', '-nographics', '-logfile', "`"$log`"",
     '+server.identity', $identity, '+server.seed', "$Seed", '+server.worldsize', "$Size", '+server.encryption', '0',
     # Off the default 28015 so the run never collides with another server on this machine.
     '+server.port', "$Port", '+server.queryport', "$QueryPort", '+rcon.port', "$RconPort")
+# Every bot connects from 127.0.0.1; vanilla allows 5 connections per IP.
+if ($LoopbackAuth) { $arguments += @('+rsf.loopbackauth', '1', '+server.maxconnectionsperip', '64') }
 $env:RSF_TAP = '1'
 $env:RSF_TAP_SECONDS = "$CaptureSeconds"
 $env:RSF_TAP_MAX_MB = "$MaxMB"

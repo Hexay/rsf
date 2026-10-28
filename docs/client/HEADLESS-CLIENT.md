@@ -15,6 +15,9 @@ up the nearest hemp, swing the rock at the tree and the ore (approach by telepor
 bounds centre), log every `note.inv` and print them in the report. Script used for the W5
 vanilla-vs-ours run (docs/server/GATHER.md).
 
+`--cmd LINE` (repeatable): after waking, send each client console command, one second apart.
+`--auth dev --userid N` joins vanilla only with the tap's `rsf.loopbackauth` on (docs/net/TAP.md).
+
 ## Policy: loopback only
 
 `target::check_target` runs inside `Connection::open`, and `resolve_target` (CLI) requires every
