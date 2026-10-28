@@ -30,13 +30,20 @@ Decisions (2026-10-28, with the user):
 ### surface.json
 ```json
 { "build": 26139947,
-  "rpcs": [ { "type": "BoxStorage", "method": "RPC_OpenLoot", "name": "RPC_OpenLoot",
+  "summary": { "rpcs": 638, "rpcs_static": 632, "rpcs_static_pct": 99.1, "console": 2394, … },
+  "messages": [ { "type": "Tick", "id": 15, "wire": 155, "handler": "ServerMgr::OnPlayerTick(Network.Message)",
+                  "args": [ {"read": "Proto", "name": "?", "proto": "PlayerTick"} ], "proto": "PlayerTick" } ],
+  "rpcs": [ { "type": "RepairBench", "method": "ChangeSkin", "name": "ChangeSkin",
               "id": 1234567, "guards": [["IsVisible", 3.0], ["MaxDistance", 3.0]],
-              "args": [ {"read": "UInt32", "name": "?"} ], "proto": null } ],
-  "console": [ { "name": "inventory.giveid", "admin": true, "args": ["int","int"] } ] }
+              "args": [ {"read": "Int32", "name": "inventoryId"}, {"read": "UInt64", "name": "?", "dynamic": true} ] } ],
+  "console": [ { "name": "inventory.giveid", "admin": true, "var": false, "args": ["int","int"],
+                 "method": "ConVar.Inventory::giveid(ConsoleSystem/Arg)" } ] }
 ```
-`args` is the ordered sequence of `msg.read.*` calls the handler makes (or `proto` = the ProtoBuf
-message type it parses), statically extracted. Unknown or branchy reads are marked `"dynamic": true`.
+`args` is the ordered sequence of `msg.read.*` calls the handler makes (`proto` on an arg and on the
+rpc = the ProtoBuf message type it parses, schema.json's name), statically extracted. Unknown or
+branchy reads are marked `"dynamic": true`; `"read": "?"` + `via` = a helper the walker did not enter.
+Null/false fields are omitted. Console: `var` = a convar (one optional value arg), `dynamic` = args
+not positional-constant, `global` = owns its bare short name. Exact rules: tools/rsre/README.md § surface.
 
 ### coverage.jsonl (vanilla side, one line per handled client message)
 ```json
