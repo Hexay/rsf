@@ -107,4 +107,12 @@ bytes (DevAuth's; vanilla kicks an empty one at OnGiveUserInformation and one un
 ConnectionAuth). Join bots ~2 s apart: vanilla's RakNet answers ID_IP_RECENTLY_CONNECTED to a
 second connect from 127.0.0.1 inside a short window. Bots are admins (the orchestrator puts their
 IDs in the server's users.cfg: `tap-run.ps1 -LoopbackAuth -Owners …`) so setup can use console
-commands.
+commands. Also: `--auth dev` (rsf-server, `+rsf.moderators <ids>`), `--map F.map` (terrain; needed
+to keep feet on the ground), `--rally x,z`, `--truth`, `--explore`; the surface defaults to
+`data/surface/26139947/surface.json`. Details and `bot.jsonl`: docs/client/HEADLESS-CLIENT.md § Bots.
+
+### coverage.json (bot input)
+Times each surface key was exercised; key = `<rpc type>.<rpc name>` (surface.json `type`/`name`)
+or the console command's full name. The bot reads `{"key": n}`, `{"key": {"count": n}}`,
+`["key", …]` (each listing = 1), or any of those nested under one level (`{"rpc": {…},
+"console": {…}}`). Missing or 0 = unexercised.

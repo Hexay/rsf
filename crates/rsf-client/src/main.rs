@@ -167,15 +167,28 @@ fn load_terrain(path: &str) -> rsf_client::Result<rsf_physics::Terrain> {
     rsf_physics::Terrain::from_map(&map).map_err(err)
 }
 
+enum Command {
+    Join(Args),
+    Bot(rsf_client::bot::BotConfig),
+}
+
 fn main() -> ExitCode {
-    let a = match parse() {
-        Ok(a) => a,
+    let parsed = if std::env::args().nth(1).as_deref() == Some("bot") {
+        rsf_client::bot::parse(std::env::args().skip(2)).map(|(c, v)| (Command::Bot(c), v))
+    } else {
+        parse().map(|a| {
+            let v = a.verbose;
+            (Command::Join(a), v)
+        })
+    };
+    let (cmd, verbose) = match parsed {
+        Ok(p) => p,
         Err(e) => {
             eprintln!("{e}");
             return ExitCode::from(2);
         }
     };
-    let level = if a.verbose {
+    let level = if verbose {
         tracing::Level::DEBUG
     } else {
         tracing::Level::INFO
@@ -194,7 +207,11 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    match rt.block_on(run(a)) {
+    let result = match cmd {
+        Command::Join(a) => rt.block_on(run(a)),
+        Command::Bot(c) => rt.block_on(rsf_client::bot::run(c)),
+    };
+    match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             error!("{e}");

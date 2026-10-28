@@ -4839,6 +4839,8 @@ dependencies = [
  "rsf-proto",
  "rsf-raknet",
  "rustmap-format",
+ "serde",
+ "serde_json",
  "steamworks",
  "tokio",
  "tracing",
