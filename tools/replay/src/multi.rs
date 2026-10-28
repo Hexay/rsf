@@ -50,9 +50,10 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
     }
     let mut text = String::new();
     for m in &g.members {
+        let unsaved = m.preconnected && !m.plan.session.own_id.is_some_and(|u| saved.contains(&u));
         _ = writeln!(
             text,
-            "conn {} (ours {}, user {}): {:.3}..{:.3}s{}{}, {} spawns pinned",
+            "conn {} (ours {}, user {}): {:.3}..{:.3}s{}{}{}, {} spawns pinned",
             m.plan.session.conn,
             m.guid,
             m.plan.session.userid,
@@ -60,6 +61,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
             m.life.end,
             if m.preconnected { ", in game at the window's start" } else { "" },
             if m.awake { " (awake)" } else { "" },
+            if unsaved { " — its player is NOT in the save: it joins as a new one (wrong --save?)" } else { "" },
             m.spawns.len()
         );
     }
