@@ -98,11 +98,17 @@ function startJob(req) {
     const j = { id: req.id, scene: req.scene, t_ms: Date.now() - t0, tasks: [], i: 0, errors: [], work_ms: 0,
         windows: 0, max_task_ms: 0,
         out: { globals: {}, keywords: [], materials: [], compute: {}, lights: [], render_settings: {}, objects: {} } };
+    // A dump spans several frames and the director moves on after hold_ms: scene-dependent state
+    // first, the big and mostly static material/light sets last.
     const add = (label, f) => j.tasks.push([label, f]);
+    // Batches of an expanding task run next, in order, not after every queued task.
+    let at = 0;
+    const sub = (label, f) => j.tasks.splice(at++, 0, [label, f]);
     add('globals', () => {
         const list = globalList();
+        at = j.i;
         for (let k = 0; k < list.length; k += GLOBAL_BATCH) {
-            add(`globals@${k}`, () => {
+            sub(`globals@${k}`, () => {
                 for (const [nm, g] of list.slice(k, k + GLOBAL_BATCH)) {
                     const v = globalState(g.id, g.type, g.by);
                     if (v !== undefined) j.out.globals[nm] = v;
@@ -113,9 +119,13 @@ function startJob(req) {
     add('keywords', () => {
         const n = call('GlobalKeyword.GetGlobalKeywordCount') || 0;
         if (!has('Shader.IsKeywordEnabledFast_Injected')) return;
-        for (let k = 0; k < n; k += KW_BATCH) add(`keywords@${k}`, () => keywordRange(k, Math.min(n, k + KW_BATCH), j.out.keywords));
+        at = j.i;
+        for (let k = 0; k < n; k += KW_BATCH) sub(`keywords@${k}`, () => keywordRange(k, Math.min(n, k + KW_BATCH), j.out.keywords));
     });
-    add('materials', () => materialTasks(j));
+    add('camera', () => { j.out.objects.Camera = cameraState(); });
+    add('render_settings', () => { j.out.render_settings = renderSettingsState(); });
+    for (const [type, fields] of Object.entries(UNITY_OBJECTS)) add(type, () => { j.out.objects[type] = staticObject(type, fields); });
+    for (const row of stateCfg.objects) add(row.type, () => Object.assign(j.out.objects, dumpManagedType(row)));
     add('compute', () => { j.out.compute = computeState(); });
     add('lights', () => {
         const arr = findObjects('UnityEngine', 'Light', true);
@@ -124,10 +134,7 @@ function startJob(req) {
             if (!l.isNull()) j.out.lights.push(lightState(l));
         }
     });
-    add('render_settings', () => { j.out.render_settings = renderSettingsState(); });
-    add('camera', () => { j.out.objects.Camera = cameraState(); });
-    for (const [type, fields] of Object.entries(UNITY_OBJECTS)) add(type, () => { j.out.objects[type] = staticObject(type, fields); });
-    for (const row of stateCfg.objects) add(row.type, () => Object.assign(j.out.objects, dumpManagedType(row)));
+    add('materials', () => materialTasks(j));
     job = j;
 }
 

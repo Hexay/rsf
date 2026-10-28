@@ -208,7 +208,13 @@ fn lights(c: &mut Ctx, a: &[Light], b: &[Light]) {
         let (la, lb) = (&a[i], &b[j]);
         let id = if la.name == lb.name { la.name.clone() } else { format!("{}~{}", la.name, lb.name) };
         c.count("lights");
-        c.fields("lights", &format!("lights.{id}."), &la.fields, &lb.fields);
+        let mut bf = lb.fields.clone();
+        if let (Some(qa), Some(qb)) = (la.fields.get("rotation").and_then(value::nums), bf.get("rotation").and_then(value::nums)) {
+            let mut qb = qb;
+            value::same_hemisphere(&qa, &mut qb);
+            bf.insert("rotation".into(), json!(qb));
+        }
+        c.fields("lights", &format!("lights.{id}."), &la.fields, &bf);
     }
     for lb in b.iter().zip(&used).filter(|(_, u)| !**u).map(|(l, _)| l) {
         c.only(format!("lights.{}", lb.name), Kind::OnlyB, Some(json!(lb.ty)));

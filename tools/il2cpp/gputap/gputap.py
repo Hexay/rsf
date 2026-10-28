@@ -155,16 +155,24 @@ def main():
         threading.Thread(target=stdin_arms, args=(host, script), daemon=True).start()
         print('gputap: press Enter to capture a frame', flush=True)
     tail = Tail(a.signals) if a.signals else None
+    # Stays attached across director re-runs (decoding after each `done`) until the stop file.
     start, done = time.time(), False
+    guard.take_stop('gputap')
     try:
         while not a.seconds or time.time() - start < a.seconds:
+            if guard.take_stop('gputap'):
+                print('gputap: stop file seen; detaching', flush=True)
+                break
             for ev in tail.poll() if tail else []:
                 if ev.get('event') == 'capture':
                     host.arm(script, ev.get('scene') or 'frame')
                 elif ev.get('event') == 'done':
                     done = True
             if done and host.pending <= 0:
-                break
+                done = False
+                if a.decode and host.scenes:
+                    decode(a, host.scenes)
+                host.scenes = []
             time.sleep(0.02)
     except (KeyboardInterrupt, frida.InvalidOperationError):
         pass
@@ -173,7 +181,7 @@ def main():
             session.detach()
         except frida.InvalidOperationError:
             pass
-    print(f'gputap: done; {len(host.scenes)} frames under {host.root}')
+    print(f'gputap: detached; frames under {host.root}')
     if a.decode and host.scenes:
         decode(a, host.scenes)
 

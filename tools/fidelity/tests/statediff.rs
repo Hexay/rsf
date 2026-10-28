@@ -50,6 +50,7 @@ fn materials_match_instances_and_flag_shared_factors() -> Result<(), String> {
     assert!(has_flag(leaves, "x0.50000 (all components)"), "{:?}", leaves.flags);
     assert!(has_flag(leaves, "shared by 2 in material_props-prop:_BaseColor"), "{:?}", leaves.flags);
     assert!(has_flag(leaves, "b uploaded as linear"), "{:?}", leaves.flags);
+    assert!(has_flag(leaves, "compared in linear"), "{:?}", leaves.flags);
     let grass = find(&r, "materials.Grass|Core/Foliage.props._BaseColor", Kind::Value)?;
     assert!(has_flag(grass, "shared by 2 in material_props-prop:_BaseColor"), "{:?}", grass.flags);
     find(&r, "materials.Leaves|Core/Foliage.keywords", Kind::Keywords)?;

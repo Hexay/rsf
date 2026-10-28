@@ -4,8 +4,24 @@ import csv
 import io
 import re
 import subprocess
+from pathlib import Path
 
 CLIENT = 'RustClient.exe'
+STOP_DIR = Path(__file__).resolve().parents[2] / 'out' / 'il2cpp'
+
+
+def stop_file(tool):
+    """`touch` it to stop `tool` (trace, gputap) cleanly. Never kill an injector's Python: the
+    client then crashes in frida-agent.dll (its hooks outlive the host)."""
+    return STOP_DIR / f'{tool}.stop'
+
+
+def take_stop(tool):
+    try:
+        stop_file(tool).unlink()
+        return True
+    except FileNotFoundError:
+        return False
 EAC = re.compile(r'easyanticheat|start_protected_game|^rust\.exe$|anticheat', re.I)
 
 

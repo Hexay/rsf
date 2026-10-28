@@ -96,9 +96,21 @@ fn compatible(a: &str, b: &str) -> bool {
 pub fn compare(a: &Entry, b: &Entry, tol: Tol) -> Outcome {
     let type_note = (!compatible(&a.ty, &b.ty)).then(|| format!("{} vs {}", a.ty, b.ty));
     let diff = match (nums(&a.value), nums(&b.value)) {
-        (Some(x), Some(y)) => {
+        (Some(mut x), Some(mut y)) => {
             let n = x.len().min(y.len());
-            numeric(&x[..n], &y[..n], tol)
+            let linear = |e: &Entry| e.space.as_deref() == Some("linear");
+            // One side uploads converted colours (`space: linear`), the other reports stored ones.
+            let converted = match (linear(a), linear(b)) {
+                (false, true) => to_linear(&mut x),
+                (true, false) => to_linear(&mut y),
+                _ => false,
+            };
+            numeric(&x[..n], &y[..n], tol).map(|mut d| {
+                if converted {
+                    d.flags.push("compared in linear (stored side converted)".into());
+                }
+                d
+            })
         }
         _ if a.ty == "texture" || b.ty == "texture" => texture(&a.value, &b.value),
         _ => (a.value != b.value).then(whole),
@@ -115,6 +127,15 @@ fn whole() -> Diff {
     }
 }
 
+/// rgb of a colour to linear (alpha kept); false when it is not 3-4 components.
+fn to_linear(v: &mut [f64]) -> bool {
+    if !(3..=4).contains(&v.len()) {
+        return false;
+    }
+    v[..3].iter_mut().for_each(|c| *c = gamma_to_linear(*c));
+    true
+}
+
 /// Size (and the name when both sides have one); formats differ by API and are not compared.
 fn texture(a: &Value, b: &Value) -> Option<Diff> {
     let field = |v: &Value, k: &str| v.get(k).cloned();
@@ -124,7 +145,23 @@ fn texture(a: &Value, b: &Value) -> Option<Diff> {
     let named = |v: &Value| field(v, "name").filter(|n| !n.is_null());
     let names_differ = matches!((named(a), named(b)), (Some(x), Some(y)) if x != y);
     let size_differs = ["width", "height"].iter().any(|k| field(a, k) != field(b, k));
-    (names_differ || size_differs).then(whole)
+    if !(names_differ || size_differs) {
+        return None;
+    }
+    let mut d = whole();
+    let dim = |v: &Value, k: &str| v.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+    let (wa, ha, wb, hb) = (dim(a, "width"), dim(a, "height"), dim(b, "width"), dim(b, "height"));
+    if !names_differ && wb > 0.0 && wb < wa && (wa / wb - ha / hb.max(1.0)).abs() < 1e-6 {
+        d.flags.push(format!("lower mip resident? b is 1/{} size (streaming)", wa / wb));
+    }
+    Some(d)
+}
+
+/// q and -q are one rotation: b's sign flipped to a's hemisphere.
+pub fn same_hemisphere(a: &[f64], b: &mut [f64]) {
+    if a.len() == 4 && b.len() == 4 && a.iter().zip(b.iter()).map(|(x, y)| x * y).sum::<f64>() < 0.0 {
+        b.iter_mut().for_each(|v| *v = -*v);
+    }
 }
 
 pub fn numeric(a: &[f64], b: &[f64], tol: Tol) -> Option<Diff> {

@@ -10,8 +10,9 @@ cd "$(dirname "$0")/../.." || exit 2
 LABEL=${1:-$(date +%Y%m%d-%H%M)}
 SCENES=${2:-data/fidelity/state.toml}
 PY=out/tools/frida/venv/Scripts/python.exe
-SERVER=target-capture/release/rsf-server.exe
-ORACLE=target-gputap/release/shader-oracle.exe
+# Own target dir: other sessions clean target-capture. Build: CARGO_TARGET_DIR=target-state cargo build -p rsf-server --release
+SERVER=${RSF_SERVER:-target-state/release/rsf-server.exe}
+ORACLE=${RSF_ORACLE:-target-state/release/shader-oracle.exe}
 DIR=out/state/session-$LABEL
 SIG=$(sed -nE 's/^signal_file = "(.*)"/\1/p' "$SCENES")
 PIDS=()
@@ -20,7 +21,8 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM
 say() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 
-for f in "$SERVER" "$ORACLE" "$PY" "$SCENES"; do [ -f "$f" ] || { echo "missing $f"; exit 2; }; done
+for f in "$SERVER" "$PY" "$SCENES"; do [ -f "$f" ] || { echo "missing $f"; exit 2; }; done
+[ -f "$ORACLE" ] || echo "warning: $ORACLE missing; gputap decodes on exit, build it before then (state-build.sh)"
 tasklist //fo csv //nh //fi "imagename eq RustClient.exe" | grep -qi rustclient \
   && { echo "RustClient.exe is already running: close it (gputap must attach before it creates shaders)"; exit 2; }
 mkdir -p "$DIR" "$(dirname "$SIG")"

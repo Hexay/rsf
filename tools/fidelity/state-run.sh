@@ -5,12 +5,14 @@
 set -u
 cd "$(dirname "$0")/../.." || exit 2
 BUILD=$1 LABEL=$2 SCENES=$3
-GAME=${4:-target-statedump/iter/rsf-game.exe}
-FID=${5:-target-statedump/debug/fidelity.exe}
+GAME=${4:-target-state/iter/rsf-game.exe}
+FID=${5:-target-state/debug/fidelity.exe}
 MAP=out/m2-26139947/proceduralmap.1000.12345.289.map
 OUT=out/state/$BUILD/$LABEL
-"$GAME" --map "$MAP" --fidelity "$SCENES" --shot-dir "$OUT/ours-shots" --dump-state "$OUT" > "$OUT/ours.log" 2>&1 \
-  || { echo "rsf-game failed: $(tail -n 3 "$OUT/ours.log")"; exit 1; }
+if [ "${NO_RENDER:-0}" != 1 ]; then  # NO_RENDER=1: re-diff the existing dumps only
+  "$GAME" --map "$MAP" --fidelity "$SCENES" --shot-dir "$OUT/ours-shots" --dump-state "$OUT" > "$OUT/ours.log" 2>&1 \
+    || { echo "rsf-game failed: $(tail -n 3 "$OUT/ours.log")"; exit 1; }
+fi
 grep -lq '"compute": {}' "$OUT"/rsf/*.json 2>/dev/null \
   && echo "warning: our dumps have no cloud compute values: build rsf-game with --features clouds"
 for f in "$OUT"/vanilla-objects/*.json; do

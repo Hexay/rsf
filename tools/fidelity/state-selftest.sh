@@ -5,7 +5,7 @@
 #   tools/fidelity/state-selftest.sh [rsf-game.exe]
 set -u
 cd "$(dirname "$0")/../.." || exit 2
-GAME=${1:-target-statedump/iter/rsf-game.exe}
+GAME=${1:-target-state/iter/rsf-game.exe}
 SCENES=data/fidelity/state.toml
 DIR=out/state/selftest
 SIG=$(sed -nE 's/^signal_file = "(.*)"/\1/p' "$SCENES")
@@ -13,7 +13,7 @@ mkdir -p "$DIR"
 rm -f "$SIG" "$SIG.rerun"
 PIDS=()
 trap 'for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null; done' EXIT
-target-capture/release/rsf-server.exe +rsf.map out/m2-26139947/proceduralmap.1000.12345.289.map \
+"${RSF_SERVER:-target-state/release/rsf-server.exe}" +rsf.map out/m2-26139947/proceduralmap.1000.12345.289.map \
   +rsf.save out/m2-26139947/proceduralmap.1000.12345.289.sav +server.ip 127.0.0.1 +server.port 28015 \
   +rsf.director "$SCENES" > "$DIR/server.log" 2>&1 &
 PIDS+=("$!")

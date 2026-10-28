@@ -16,7 +16,7 @@
   "keywords": ["LIGHTPROBE_SH"],
   "materials": [
     { "name": "Leaves", "shader": "Core/Foliage", "keywords": [], "queue": 2450,
-      "props": { "_BaseColor": { "type": "vector", "value": [0.1, 0.2, 0.3, 0.0], "space": "linear" },
+      "props": { "_BaseColor": { "type": "vector", "value": [0.0165525, 0.066434, 0.1592735, 0.0], "space": "linear" },
                  "_Roughness": { "type": "float", "value": 0.7 } } },
     { "name": "Grass", "shader": "Core/Foliage", "keywords": [], "queue": 2450,
       "props": { "_BaseColor": { "type": "vector", "value": [0.05, 0.15, 0.25, 0.0] } } }

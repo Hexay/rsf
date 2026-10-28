@@ -21,7 +21,7 @@ import getters  # noqa: E402
 import state_config  # noqa: E402
 import state_host  # noqa: E402
 import targets  # noqa: E402
-from attach_guard import CLIENT, client_eac_modules, client_pid, eac_processes  # noqa: E402
+from attach_guard import CLIENT, client_eac_modules, client_pid, eac_processes, take_stop  # noqa: E402
 from decomp_core import MethodIndex  # noqa: E402
 
 AGENT_ORDER = ['trace.js', 'il2cpp.js', 'objects.js', 'unity_state.js', 'dump.js', 'main.js']
@@ -137,9 +137,13 @@ def main():
     start, n = time.time(), 0
     next_snap = start + a.every
     triggers = state_host.Triggers(a.signals, a.dump_every, start)
+    take_stop('trace')
     try:
         while not a.seconds or time.time() - start < a.seconds:
             time.sleep(0.2)
+            if take_stop('trace'):
+                print(f'trace: stop file seen; detaching', flush=True)
+                break
             now = time.time()
             for scene in triggers.due(now):
                 print(f'trace: state dump {scene} requested (#{script.exports_sync.dump(scene)})', flush=True)
