@@ -91,6 +91,8 @@ pub struct AmmoDef {
     pub projectile_object: String,
     pub attack_effect_override: Option<String>,
     pub projectile: ProjectileDef,
+    pub impact_spawn: Option<super::projectile_mods::ImpactSpawn>,
+    pub radial: Vec<super::projectile_mods::RadialDamage>,
 }
 
 impl AmmoDef {
@@ -241,10 +243,12 @@ fn projectile(p: &Value) -> ProjectileDef {
 
 /// An item's `ItemModProjectile` and the `projectile` the dump resolved for it.
 pub fn ammo(components: &[Map<String, Value>], projectile_json: &Value) -> Option<AmmoDef> {
-    let c = components
-        .iter()
-        .find(|c| c.get("$type").and_then(Value::as_str) == Some("ItemModProjectile"))?;
-    let c = Value::Object(c.clone());
+    let m = super::projectile_mods::projectile_component(components)?;
+    let (impact_spawn, radial) = (
+        super::projectile_mods::impact_spawn(m),
+        super::projectile_mods::radial(components, m),
+    );
+    let c = Value::Object(m.clone());
     Some(AmmoDef {
         ammo_type: c
             .get("ammoType")
@@ -259,5 +263,7 @@ pub fn ammo(components: &[Map<String, Value>], projectile_json: &Value) -> Optio
         projectile_object: s(&c, "projectileObject").unwrap_or_default(),
         attack_effect_override: s(&c, "attackEffectOverride"),
         projectile: projectile(projectile_json),
+        impact_spawn,
+        radial,
     })
 }

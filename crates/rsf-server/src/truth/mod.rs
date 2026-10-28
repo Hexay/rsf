@@ -14,6 +14,7 @@ pub mod loot;
 pub mod medical;
 pub mod prefabs;
 pub mod projectile;
+pub mod projectile_mods;
 pub mod protection;
 pub mod spawns;
 pub mod weapon;
