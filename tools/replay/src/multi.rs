@@ -113,6 +113,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         conns_json.push(json!({
             "conn": m.plan.session.conn,
             "userid": m.plan.session.userid,
+            "start": m.plan.session.start,
             "ours_conn": m.guid,
             "preconnected": m.preconnected,
             "first_divergence": r.first_divergence,

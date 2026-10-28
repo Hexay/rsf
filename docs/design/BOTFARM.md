@@ -24,7 +24,7 @@ Decisions (2026-10-28, with the user):
 | Vanilla mod: loopback auth, handler coverage, markers | `tools/tap` (RsfTap) | `coverage.jsonl` beside `tap.jsonl`; `rsf.mark` markers in the tap stream |
 | Bot engine | `crates/rsf-client` (`bot/`), `rsf-client bot …` | client sessions; `bot.jsonl` (intent log) |
 | Multi-session replay from any save | `tools/replay` | one report per run, all sessions in one lockstep sim |
-| Orchestrator + report | `tools/botfarm` | `out/botfarm/<run>/…`, `report.md`, `coverage.json` |
+| Orchestrator + report | `tools/botfarm` (docs/net/BOTFARM-RUN.md) | `out/botfarm/<run>/…`, `report.md`, `coverage.json` |
 | Robustness fuzzer (ours only) | `tools/fuzz` | crash/panic/hang cases under `out/fuzz/` |
 
 ### surface.json
@@ -77,10 +77,24 @@ each such line to every session in game.
 replay <tap.jsonl> --fast --session all [--from-mark <start> --to-mark <end>] --save <window .sav>
     --server "+rsf.moderators <bot ids>" --out DIR
 ```
-`DIR/report.json`: `totals`, `connections[]` (`conn`, `userid`, `first_divergence`,
+`DIR/report.json`: `totals`, `connections[]` (`conn`, `userid`, `start`, `first_divergence`,
 `first_cause`, `report` with every action), `causes[]` (`kind`, `target`, `reason`, `count`,
 `actions` = `[conn, n]`), most frequent first. Exit 0 = no connection diverged. Exact shape:
 docs/net/REPLAY.md § Several sessions.
+
+### coverage.json (written by the orchestrator, `out/botfarm/coverage.json`; read by the bots, § coverage.json (bot input))
+```json
+{ "build": 26139947, "scenarios": 12,
+  "rpc":     { "StorageContainer.RPC_OpenLoot": { "count": 3, "exercised": 4, "verified": 2, "diverged": 1,
+                                                  "rejects": {"IsVisible": 1}, "first": "<run>/s3" } },
+  "console": { "chat.say": { … } },
+  "message": { "Tick": { … } } }
+```
+Keys are surface.json's: `Type.Name` (the declaring type, found up the target's base-class chain)
+and the command's full name. `count` = calls vanilla accepted, what the bots steer by (the gap set
+is every surface entry with `count` 0); `verified` / `diverged` = calls whose replayed action got
+equal / different responses from ours. Off-surface calls get `?`-prefixed keys. Accumulates across
+runs; details in docs/net/BOTFARM-RUN.md.
 
 ### Bot CLI
 ```

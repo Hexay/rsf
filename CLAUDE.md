@@ -58,6 +58,10 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
 - `tools/fuzz` — robustness fuzzer, ours only: junk/adversarial input into the in-process Sim and
   rsf-raknet's state machine; minimized cases in `out/fuzz/<sig>/`, `task fuzz -- --seconds N`,
   `fuzz repro <case.json>`; allow-list `data/fuzz-allow.toml` — see `docs/server/FUZZ.md`.
+- `tools/botfarm` — bot scenarios on local staging vanilla (loopback auth), each window replayed
+  against ours; coverage of surface.json + ranked divergences in `out/botfarm/<run>/report.md`,
+  until `out/botfarm/STOP` (`task botfarm`, background) — see `docs/net/BOTFARM-RUN.md`
+  (design: `docs/design/BOTFARM.md`).
 - `tools/il2cpp/` — client `GameAssembly.dll` decompiler (Ghidra headless, on-demand functions,
   raw xrefs, literal decryption): `task il2cpp:setup -- <build>`, `task il2cpp:serve`
   (background), `task il2cpp -- decomp|find|refs|sym|sig`. Read client formulas here instead of

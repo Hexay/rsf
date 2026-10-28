@@ -1,0 +1,115 @@
+//! `botfarm` flags (docs/net/BOTFARM-RUN.md).
+
+use std::path::PathBuf;
+
+pub const USAGE: &str = "usage: botfarm [--run NAME] [--bots N] [--scenarios auto,<template>,…] [--duration SECS]
+    [--max-scenarios N] [--stub] [--seed S] [--server-dir DIR] [--port P] [--world-seed S]
+    [--stop-file F] [--surface F] [--rsre EXE] [--bin-dir DIR] [--replay-timeout SECS] [--tap-mb MB]
+botfarm report <out/botfarm/RUN>      rebuild report.md + summary.json from a run's scenario.json files";
+
+/// First fake SteamID; bot i is `BOT_BASE + i` (BOTFARM.md "Bot CLI").
+pub const BOT_BASE: u64 = 76_561_190_000_000_000;
+
+#[derive(Debug, Clone)]
+pub struct Config {
+    pub run: String,
+    pub root: PathBuf,
+    pub bots: u32,
+    pub scenarios: Vec<String>,
+    pub duration: u32,
+    pub max_scenarios: Option<u32>,
+    /// Plain `rsf-client join … --cmd` clients instead of `rsf-client bot`.
+    pub stub: bool,
+    pub seed: u64,
+    pub server_dir: PathBuf,
+    pub port: u16,
+    /// 12345 = the world `out/m2-26139947` and the collider bake are of.
+    pub world_seed: u32,
+    pub stop_file: PathBuf,
+    pub surface: PathBuf,
+    pub rsre: PathBuf,
+    /// Where `rsf-client.exe` and `replay.exe` are (default: beside this exe, i.e. `<target>/sim`).
+    pub bin_dir: PathBuf,
+    pub replay_timeout: u32,
+    /// The mod stops writing at `RSF_TAP_MAX_MB`; vanilla is restarted at 3/4 of it.
+    pub tap_mb: u64,
+}
+
+impl Config {
+    pub fn ids(&self) -> Vec<u64> {
+        (0..u64::from(self.bots)).map(|i| BOT_BASE + i).collect()
+    }
+
+    pub fn run_dir(&self) -> PathBuf {
+        self.root.join(&self.run)
+    }
+
+    pub fn exe(&self, name: &str) -> PathBuf {
+        self.bin_dir
+            .join(format!("{name}{}", std::env::consts::EXE_SUFFIX))
+    }
+}
+
+fn num<T: std::str::FromStr>(s: &str) -> Result<T, String> {
+    s.parse().map_err(|_| format!("not a number: {s}"))
+}
+
+fn default_run() -> String {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    format!("run-{secs}")
+}
+
+pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
+    let bin_dir = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(PathBuf::from))
+        .unwrap_or_default();
+    let mut c = Config {
+        run: default_run(),
+        root: PathBuf::from("out/botfarm"),
+        bots: 3,
+        scenarios: vec!["auto".into()],
+        duration: 90,
+        max_scenarios: None,
+        stub: false,
+        seed: 1,
+        server_dir: PathBuf::from(r"C:\rust-builds\staging-26139947"),
+        port: 28955,
+        world_seed: 12345,
+        stop_file: PathBuf::from("out/botfarm/STOP"),
+        surface: PathBuf::from("data/surface/26139947/surface.json"),
+        rsre: PathBuf::from("tools/rsre/bin/Release/net9.0/rsre.exe"),
+        bin_dir,
+        replay_timeout: 900,
+        tap_mb: 2048,
+    };
+    let mut it = args;
+    while let Some(flag) = it.next() {
+        let mut val = || it.next().ok_or_else(|| format!("{flag} needs a value"));
+        match flag.as_str() {
+            "--run" => c.run = val()?,
+            "--bots" => c.bots = num(&val()?)?,
+            "--scenarios" => c.scenarios = val()?.split(',').map(str::to_owned).collect(),
+            "--duration" => c.duration = num(&val()?)?,
+            "--max-scenarios" => c.max_scenarios = Some(num(&val()?)?),
+            "--stub" => c.stub = true,
+            "--seed" => c.seed = num(&val()?)?,
+            "--server-dir" => c.server_dir = val()?.into(),
+            "--port" => c.port = num(&val()?)?,
+            "--world-seed" => c.world_seed = num(&val()?)?,
+            "--stop-file" => c.stop_file = val()?.into(),
+            "--surface" => c.surface = val()?.into(),
+            "--rsre" => c.rsre = val()?.into(),
+            "--bin-dir" => c.bin_dir = val()?.into(),
+            "--replay-timeout" => c.replay_timeout = num(&val()?)?,
+            "--tap-mb" => c.tap_mb = num(&val()?)?,
+            other => return Err(format!("unknown flag {other}\n{USAGE}")),
+        }
+    }
+    if c.bots == 0 || c.scenarios.is_empty() {
+        return Err(format!("need at least one bot and one scenario\n{USAGE}"));
+    }
+    Ok(c)
+}

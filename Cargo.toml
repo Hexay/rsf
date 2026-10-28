@@ -5,7 +5,7 @@ members = [
     "crates/rsf-client", "crates/rsf-server", "crates/rsf-physics", "crates/rsf-antihack",
     "crates/rsf-assets", "crates/rsf-game", "mods/hello", "tools/protogen", "tools/capdiff",
     "tools/replay", "tools/fidelity", "tools/shader-oracle", "tools/placebake", "tools/bench",
-    "tools/fuzz",
+    "tools/fuzz", "tools/botfarm",
 ]
 # Mods only build for wasm32-wasip2 (`task mods`).
 default-members = [
@@ -14,6 +14,7 @@ default-members = [
     "crates/rsf-assets", "tools/protogen",
     "tools/capdiff",
     "tools/replay",
+    "tools/botfarm",
 ]
 
 [workspace.package]

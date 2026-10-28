@@ -172,10 +172,11 @@ unchanged (the gate's).
   on another bot and what it sees of them (`(other)` keys) compare. `--server-log` gives are
   matched per member.
 - **report.json**: `{mode:"multi", window{start,end,from_mark,to_mark,origin,ours_origin},
-  totals{connections,actions,differ,unmapped,kicked}, connections:[{conn,userid,ours_conn,
+  totals{connections,actions,differ,unmapped,kicked}, connections:[{conn,userid,start,ours_conn,
   preconnected,first_divergence,first_cause,report}], causes:[{kind,target,reason,count,actions}]}`.
   `report` is the life report above (per-action `vanilla`/`ours`/`missing`/`extra`/`log`, now
-  with the target's vanilla id). A cause (`causes.rs`) groups differing actions by `<action>
+  with the target's vanilla id). `start` = the session's unix start: an action happened at
+  `start + report.window[0] + vanilla_t` on the tap clock. A cause (`causes.rs`) groups differing actions by `<action>
   missing|extra <first key's message kind>`, the target's prefab (`player` for players) and our
   first `rsf_server::validate` line in the window, digits masked; most frequent first.
 
