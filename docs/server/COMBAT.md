@@ -342,7 +342,10 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   tick — no throttle). Pins `fireballs`: its first stationary `Think` is the periodic
   `Client_SetJustAttacked` series in the stationary snapshot's lag window (the snapshot trails
   it by up to a Network run), timed from the impact's client packet (the spawn snapshot trails
-  that too).
+  that too). M5 (2026-10-27): the raid's C4 fall (8853: 25 body velocities, rest pose and blast
+  point up to the stick offset below), both fireballs' ticks and the rocket all match vanilla.
+  Open: our C4 sticks ~0.14 m off vanilla's spot — `DoThrow`'s `estimatedVelocity × 0.5` differs
+  by ~(1.3, 0, 0.4) m/s at the throw (lockstep frame times feed `UpdateEstimatedVelocity`).
 - `Explode`: own collider off, the explosion effect broadcast to the global group (local or world
   offset, normal: forward/orientation/up, the hit normal for rockets), damage around its bounds
   centre, `Kill(Gib)`. `onlyDamageParent` (satchel, C4): `RadiusDamage` on 166144 (Deployed, AI,

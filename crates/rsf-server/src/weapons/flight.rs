@@ -9,7 +9,7 @@ use rsf_physics::Vec3 as PVec3;
 use rsf_physics::math::unity::normalized_managed as normalized;
 
 use super::data::BodyDef;
-use super::explosive::{Explosive, fields, stick};
+use super::explosive::{Explosive, stick};
 use super::world_object::{Parented, look_euler};
 use crate::combat::data::CombatData;
 use crate::entity::rpc::{client_rpc, vector_arg};
