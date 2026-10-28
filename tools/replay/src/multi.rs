@@ -1,0 +1,145 @@
+//! Several sessions in one lockstep sim (`--session all|<list>`, `--from-mark`/`--to-mark`):
+//! one server, one capture, each connection diffed against vanilla's replies to it, one report
+//! with per-connection results, totals and grouped causes. See docs/net/REPLAY.md § Several sessions.
+
+use std::collections::{HashMap, HashSet};
+use std::fmt::Write as _;
+use std::path::Path;
+
+use capdiff::names::Names;
+use capdiff::session::{self, Mark, Select};
+use rsf_net::tap::Record;
+use serde_json::json;
+
+use crate::server::{LogSink, ServerOpts};
+use crate::{align, allow, causes, draws, group, inject, marks, multi_drive, multi_pins, report, server};
+
+pub struct Cx<'a> {
+    pub names: &'a Names,
+    pub allow: &'a allow::AllowList,
+    pub opts: &'a ServerOpts,
+    pub out: &'a Path,
+    pub sink: &'a LogSink,
+    pub pins: bool,
+    /// `--server-log` and the item ids: server-console gives, per member (`inject.rs`).
+    pub console: Option<&'a (String, HashMap<String, Vec<i32>>)>,
+}
+
+pub struct Selection<'a> {
+    pub which: &'a str,
+    pub from: Option<&'a str>,
+    pub to: Option<&'a str>,
+    /// Seconds after the window's start (or the lead's FinishLoading) to stop at.
+    pub until: Option<f64>,
+}
+
+/// Returns whether no connection diverged.
+pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: &Selection) -> Result<bool, String> {
+    let saved: HashSet<u64> = rsf_server::world::sav::load(&cx.opts.save)
+        .map_err(|e| e.to_string())?
+        .entities
+        .iter()
+        .filter_map(|e| e.base_networkable.as_ref().map(|n| n.uid.0))
+        .collect();
+    let mut window = marks::window(marks_, sel.from, sel.to)?;
+    let conns = group::conns(recs, sel.which)?;
+    let mut g = group::build(recs, &conns, window, &saved, cx.names)?;
+    if let Some(u) = sel.until {
+        window.1 = Some(window.1.map_or(g.origin() + u, |e| e.min(g.origin() + u)));
+        g = group::build(recs, &conns, window, &saved, cx.names)?;
+    }
+    let mut text = String::new();
+    for m in &g.members {
+        let unsaved = m.preconnected && !m.plan.session.own_id.is_some_and(|u| saved.contains(&u));
+        _ = writeln!(
+            text,
+            "conn {} (ours {}, user {}): {:.3}..{:.3}s{}{}{}, {} spawns pinned",
+            m.plan.session.conn,
+            m.guid,
+            m.plan.session.userid,
+            m.life.finish_loading,
+            m.life.end,
+            if m.preconnected { ", in game at the window's start" } else { "" },
+            if m.awake { " (awake)" } else { "" },
+            if unsaved { " — its player is NOT in the save: it joins as a new one (wrong --save?)" } else { "" },
+            m.spawns.len()
+        );
+    }
+    tracing::info!("{} sessions, pins' clock origin {:.3}", g.members.len(), g.origin());
+    let capture = cx.out.join("ours.jsonl");
+    let mut opts = cx.opts.clone();
+    if cx.pins {
+        let pins_path = cx.out.join("pins.json");
+        let pins = multi_pins::build(&g, &saved, rand, cx.names);
+        write(&pins_path, &serde_json::to_string_pretty(&pins).map_err(|e| e.to_string())?)?;
+        opts.extra.extend(["+rsf.pins".into(), pins_path.display().to_string()]);
+    }
+    cx.sink.take();
+    let started = std::time::Instant::now();
+    let injects: Vec<Vec<inject::Inject>> = g
+        .members
+        .iter()
+        .map(|m| cx.console.map_or(Vec::new(), |(log, ids)| inject::from_server_log(log, ids, &m.plan, &m.life)))
+        .collect();
+    let cfg = server::config(&opts, None, &capture)?;
+    let outcome = multi_drive::run(cfg, &g, &injects, cx.names, cx.sink)?;
+    tracing::info!("{} sessions replayed in {:.1}s", g.members.len(), started.elapsed().as_secs_f64());
+    let logs = cx.sink.take();
+    let log_text: String = logs.iter().map(|l| format!("{:.6} {} {}: {}\n", l.t, l.level, l.target, l.message)).collect();
+    write(&cx.out.join("server.log"), &log_text)?;
+    let ours_recs = session::load(&capture.display().to_string())?;
+    let mut reports = Vec::new();
+    let mut prefabs = Vec::new();
+    for (m, out) in g.members.iter().zip(&outcome.seats) {
+        let ours = session::select(&ours_recs, Select::Conn(m.guid), cx.names)?;
+        let ours_start = if m.preconnected { outcome.origin } else { None };
+        let sides = align::Sides { plan: &m.plan, ours: &ours, names: cx.names, logs: &logs, allow: cx.allow, ours_start };
+        reports.push(align::life_report(&sides, &m.life, out, None)?);
+        prefabs.push(causes::prefabs(&m.plan.session, cx.names));
+    }
+    let rows: Vec<_> = g.members.iter().zip(&reports).zip(&prefabs).map(|((m, r), p)| (m.plan.session.conn, r, p)).collect();
+    let grouped = causes::group(&rows);
+    let mut clean = true;
+    let mut conns_json = Vec::new();
+    let (mut actions, mut differ, mut unmapped) = (0, 0, 0);
+    for ((m, r), p) in g.members.iter().zip(&reports).zip(&prefabs) {
+        let first_cause = r.actions.iter().find(|a| a.differs()).map(|a| causes::key(a, p));
+        clean &= r.first_divergence.is_none() && r.kicked.is_none();
+        actions += r.actions.len();
+        differ += r.actions.iter().filter(|a| a.differs()).count();
+        unmapped += r.actions.iter().filter(|a| a.unmapped.is_some()).count();
+        _ = writeln!(text, "\n#### conn {} (user {}, ours {})", m.plan.session.conn, m.plan.session.userid, m.guid);
+        text.push_str(&report::text(r));
+        conns_json.push(json!({
+            "conn": m.plan.session.conn,
+            "userid": m.plan.session.userid,
+            "ours_conn": m.guid,
+            "preconnected": m.preconnected,
+            "first_divergence": r.first_divergence,
+            "first_cause": first_cause,
+            "report": r,
+        }));
+    }
+    let kicked = reports.iter().filter(|r| r.kicked.is_some()).count();
+    _ = writeln!(text, "\n== totals: {} connections, {actions} actions, {differ} differ, {unmapped} unmapped, {kicked} kicked", reports.len());
+    for c in grouped.iter().take(20) {
+        _ = writeln!(text, "  {}× {} on {} — {}", c.count, c.key.kind, c.key.target, c.key.reason);
+    }
+    let json = json!({
+        "mode": "multi",
+        "window": { "start": window.0, "end": window.1, "from_mark": sel.from, "to_mark": sel.to,
+                    "origin": g.origin(), "ours_origin": outcome.origin },
+        "totals": { "connections": reports.len(), "actions": actions, "differ": differ, "unmapped": unmapped, "kicked": kicked },
+        "connections": conns_json,
+        "causes": grouped,
+    });
+    write(&cx.out.join("report.json"), &serde_json::to_string_pretty(&json).map_err(|e| e.to_string())?)?;
+    write(&cx.out.join("report.txt"), &text)?;
+    print!("{text}");
+    println!("report: {}", cx.out.join("report.txt").display());
+    Ok(clean)
+}
+
+fn write(p: &Path, s: &str) -> Result<(), String> {
+    std::fs::write(p, s).map_err(|e| format!("{}: {e}", p.display()))
+}

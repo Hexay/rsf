@@ -17,6 +17,8 @@ pub struct PlayerInfo {
     pub name: String,
     pub flags: i32,
     pub health: f32,
+    /// `BaseCombatEntity.LifeState`: 0 alive, 1 dead.
+    pub lifestate: i32,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -114,11 +116,13 @@ impl EntityCache {
         self.stats.snapshots += 1;
         let id = net.uid.0;
         let base = e.base_entity.as_deref();
+        let combat = e.base_combat.as_deref();
         let player = e.base_player.as_deref().map(|p| PlayerInfo {
             userid: p.userid,
             name: p.name.clone().unwrap_or_default(),
             flags: p.player_flags,
-            health: p.health,
+            health: combat.map_or(p.health, |c| c.health),
+            lifestate: combat.map_or(0, |c| c.state),
         });
         if player.as_ref().is_some_and(|p| p.userid == self.own_userid) {
             self.own = Some(id);

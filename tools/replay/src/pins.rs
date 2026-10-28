@@ -58,7 +58,12 @@ fn note_inv(cmd: &str) -> Option<[i32; 2]> {
 /// Per client action on a node in the life, what vanilla gave (rsf_server::gather::pins `gives`):
 /// the coin flips of that action, read back by the server.
 pub fn gives(plan: &Plan, life: &Life, names: &Names) -> Vec<Give> {
-    let mut out: Vec<Give> = Vec::new();
+    gives_at(plan, life, names).into_iter().map(|(_, g)| g).collect()
+}
+
+/// `gives` with each action's session time.
+pub fn gives_at(plan: &Plan, life: &Life, names: &Names) -> Vec<(f64, Give)> {
+    let mut out: Vec<(f64, Give)> = Vec::new();
     let mut open = None;
     for p in plan.session.packets.iter().filter(|p| p.t >= life.finish_loading && p.t < life.end) {
         let Some(packet) = &p.packet else { continue };
@@ -66,7 +71,7 @@ pub fn gives(plan: &Plan, life: &Life, names: &Names) -> Vec<Give> {
             Direction::ClientToServer => {
                 if let Some(node) = action_node(packet, names) {
                     open = node.map(|node| {
-                        out.push(Give { node, items: Vec::new() });
+                        out.push((p.t, Give { node, items: Vec::new() }));
                         out.len() - 1
                     });
                 }
@@ -75,7 +80,7 @@ pub fn gives(plan: &Plan, life: &Life, names: &Names) -> Vec<Give> {
                 if let (Packet::ConsoleCommandS2C(c), Some(i)) = (packet, open)
                     && let Some(g) = note_inv(&c.0)
                 {
-                    out[i].items.push(g);
+                    out[i].1.items.push(g);
                 }
             }
         }
@@ -86,7 +91,12 @@ pub fn gives(plan: &Plan, life: &Life, names: &Names) -> Vec<Give> {
 /// Per client `itemcmd "consume"` in the life, in order, what vanilla gave (`note.inv` with a
 /// positive amount): the `ItemModConsume` products it rolled (rsf_server::gather::pins `consumes`).
 pub fn consumes(plan: &Plan, life: &Life, names: &Names) -> Vec<Vec<[i32; 2]>> {
-    let mut out: Vec<Vec<[i32; 2]>> = Vec::new();
+    consumes_at(plan, life, names).into_iter().map(|(_, c)| c).collect()
+}
+
+/// `consumes` with each `itemcmd`'s session time.
+pub fn consumes_at(plan: &Plan, life: &Life, names: &Names) -> Vec<(f64, Vec<[i32; 2]>)> {
+    let mut out: Vec<(f64, Vec<[i32; 2]>)> = Vec::new();
     let mut open = false;
     for p in plan.session.packets.iter().filter(|p| p.t >= life.finish_loading && p.t < life.end) {
         match (&p.packet, p.dir) {
@@ -95,12 +105,12 @@ pub fn consumes(plan: &Plan, life: &Life, names: &Names) -> Vec<Vec<[i32; 2]>> {
                 open = matches!(packet, Packet::RpcMessage(r)
                     if names.get(r.name_id) == "itemcmd" && r.args.get(12..) == Some(b"consume".as_slice()));
                 if open {
-                    out.push(Vec::new());
+                    out.push((p.t, Vec::new()));
                 }
             }
             (Some(Packet::ConsoleCommandS2C(c)), Direction::ServerToClient) if open => {
                 if let (Some(g), Some(entry)) = (note_inv(&c.0).filter(|g| g[1] > 0), out.last_mut()) {
-                    entry.push(g);
+                    entry.1.push(g);
                 }
             }
             _ => {}

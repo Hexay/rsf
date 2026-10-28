@@ -10,6 +10,7 @@ task replay -- --life all                       # out/replay/gather/{report.txt,
 cargo run -p replay -- <vanilla tap.jsonl> [--out DIR] [--life N|all] [--until SECONDS]
     [--session first|last|#N|<conn>] [--map F] [--save F] [--truth DIR] [--colliders F|none]
     [--allow data/replay-allow.toml] [--pins false] [--server "+k v …"] [--server-log F] [--fast]
+    [--session all|<list>] [--from-mark L] [--to-mark L]     # several sessions: § Several sessions
 ```
 
 **Modes.** `--fast` (the tasks' default; `RT=1` for real time) is lockstep (`fast.rs`): the
@@ -129,6 +130,62 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
 - **Allow-list** `data/replay-allow.toml`: differences accepted per key (and optionally per
   action), each with a one-line reason; actions whose target is unmapped are shown (`~`), not
   counted.
+
+## Several sessions, marker windows (botfarm)
+
+```
+cargo run -p replay -- <tap.jsonl> --fast --session all|<conn,#N,…> [--from-mark L] [--to-mark L]
+    [--save <window's .sav>] [--server "+rsf.moderators <ids>"] [--server-log F] [--out DIR]
+```
+`--session all` (or a list), or any marker flag, replays every selected connection into ONE
+lockstep sim (`multi.rs`, `multi_drive.rs`; lockstep only), each as its own connection
+(ours: 1, 2, … in the order of their first FinishLoading), and writes `report.txt`,
+`report.json`, `ours.jsonl`, `server.log`, `pins.json`. The single-session path above is
+unchanged (the gate's).
+
+- **Members** (`group.rs`): each session's cut of the window — from its first FinishLoading in
+  it (or the window's start, for one in game then: *preconnected*) to its last packet or the
+  window's end. A session that ends earlier sends its disconnect at vanilla's time, so the others
+  see it become a sleeper.
+- **One clock.** The lead (first FinishLoading) joins at 0 and its FinishLoading is the origin;
+  later joiners connect so their Ready lands at vanilla's offset from the lead's, and every life
+  packet goes out at `origin + (vanilla t − vanilla origin)`, never before its own FinishLoading.
+  For a window the origin is the moment every preconnected member has rejoined (their join
+  packets back to back): the server's pins clock is held until then (`hold_clock`,
+  `populate::pinned::start_clock`) and the members vanilla had awake are woken (`end_sleeping`).
+- **Window from a save** (`marks.rs`): `--from-mark` opens at the first marker with that label
+  (`rsf_net::tap::parse_line` → `Line::Mark`), `--to-mark` closes at the first one after.
+  `--save` is the `.sav` the orchestrator copied right before the start marker: preconnected
+  players come back from it as sleepers (`SpawnPlayerSleeping`), and the runtime-world pins only
+  add what the save lacks. A preconnected player missing from the save is flagged in the report
+  (it joins as a new one).
+- **Pins** (`multi_pins.rs`): what vanilla rolled for everyone — world, gone, spots, launches,
+  fireballs, lookups, despawns, impacts, bodies, fixed grid, animal tracks and the `draws` — is
+  read once off the whole capture (`session::global`: every line, each send once) on the pins'
+  clock. Per member, moved onto it and merged in vanilla's order: gives, consumes, the bites it
+  took (`userid`), its InventoryUpdate runs (`inventory_ticks_by_user`) and each `RespawnAt`
+  (`spawns`, per userid, in place of `rsf.spawnpoint`; a rejoin into a sleeper has none).
+- **Per-connection diff.** Each member is diffed with `align::life_report` against vanilla's
+  replies to that connection: its own lines plus multi-recipient lines listing it (`conns`,
+  docs/design/BOTFARM.md); a capture without recipient lists attributes every such line in the
+  member's time span to it (`Shared::All`). Other players map by userid (`remap.rs`), so actions
+  on another bot and what it sees of them (`(other)` keys) compare. `--server-log` gives are
+  matched per member.
+- **report.json**: `{mode:"multi", window{start,end,from_mark,to_mark,origin,ours_origin},
+  totals{connections,actions,differ,unmapped,kicked}, connections:[{conn,userid,ours_conn,
+  preconnected,first_divergence,first_cause,report}], causes:[{kind,target,reason,count,actions}]}`.
+  `report` is the life report above (per-action `vanilla`/`ours`/`missing`/`extra`/`log`, now
+  with the target's vanilla id). A cause (`causes.rs`) groups differing actions by `<action>
+  missing|extra <first key's message kind>`, the target's prefab (`player` for players) and our
+  first `rsf_server::validate` line in the window, digits masked; most frequent first.
+
+Checked 2026-10-28: the M5 capture's two sessions (same user: a 24 s session, then the 737 s one
+waking its sleeper) in one sim with `--server-log`: 0/5 and 2/509 differ, 0 corrections (single
+session: 0/509; the two left are a lock's `update` and a belt `UpdatedItemContainer` one
+InventoryUpdate apart). Synthetic markers in a copy of the M5-2 capture: a window from before the
+join to mid-session, 0/7; one opening with the player in game (default save, so it rejoins as a
+new player: the flag above), the rejoin, wake and clock hold run, 5/13 differ on its missing
+inventory. No capture yet has two players in game at once; the botfarm's are the first.
 
 ## Status (2026-10-24, out/corpus/2026-10-24-vanilla-build-realclient-2, moderator session)
 

@@ -1,0 +1,99 @@
+//! What the bots know about the build: prefab id → class chain (truth `entities.json`) and
+//! StringPool id → name (truth `stringpool.json`), for targeting and for naming outcomes.
+
+use std::collections::HashMap;
+use std::path::Path;
+
+use serde::Deserialize;
+
+use crate::error::{ClientError, Result};
+
+#[derive(Debug, Clone, Default)]
+pub struct Prefab {
+    /// File name without `.prefab`, e.g. `woodbox_deployed`.
+    pub short: String,
+    /// Concrete class first, `BaseEntity` last.
+    pub chain: Vec<String>,
+}
+
+#[derive(Debug, Default)]
+pub struct Truth {
+    pub prefabs: HashMap<u32, Prefab>,
+    pub names: HashMap<u32, String>,
+    /// Every class some prefab derives from; anything else in the surface is a component.
+    classes: std::collections::HashSet<String>,
+}
+
+#[derive(Deserialize)]
+struct RawEntity {
+    #[serde(rename = "prefabID")]
+    prefab_id: u32,
+    path: String,
+    #[serde(rename = "typeChain", default)]
+    type_chain: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct RawPool {
+    #[serde(rename = "byName")]
+    by_name: HashMap<String, u32>,
+}
+
+fn read(path: &Path) -> Result<String> {
+    std::fs::read_to_string(path)
+        .map_err(|e| ClientError::Protocol(format!("{}: {e}", path.display())))
+}
+
+impl Truth {
+    /// `dir` = `out/truth/<build>`; a missing file leaves that half empty (warned).
+    pub fn load(dir: &Path) -> Result<Self> {
+        let mut t = Self::default();
+        match read(&dir.join("entities.json")) {
+            Ok(text) => {
+                let raw: Vec<RawEntity> = serde_json::from_str(&text)
+                    .map_err(|e| ClientError::Protocol(format!("entities.json: {e}")))?;
+                for e in raw {
+                    let short = e
+                        .path
+                        .rsplit('/')
+                        .next()
+                        .unwrap_or_default()
+                        .trim_end_matches(".prefab")
+                        .to_owned();
+                    t.classes.extend(e.type_chain.iter().cloned());
+                    t.prefabs.insert(e.prefab_id, Prefab { short, chain: e.type_chain });
+                }
+            }
+            Err(e) => tracing::warn!("{e}: bots cannot type nearby entities"),
+        }
+        match read(&dir.join("stringpool.json")) {
+            Ok(text) => {
+                let raw: RawPool = serde_json::from_str(&text)
+                    .map_err(|e| ClientError::Protocol(format!("stringpool.json: {e}")))?;
+                t.names = raw.by_name.into_iter().map(|(k, v)| (v, k)).collect();
+            }
+            Err(e) => tracing::warn!("{e}: outcomes show RPC ids, not names"),
+        }
+        Ok(t)
+    }
+
+    pub fn is(&self, prefab: u32, class: &str) -> bool {
+        self.prefabs
+            .get(&prefab)
+            .is_some_and(|p| p.chain.iter().any(|c| c == class))
+    }
+
+    pub fn is_entity_class(&self, class: &str) -> bool {
+        self.classes.contains(class)
+    }
+
+    pub fn short(&self, prefab: u32) -> String {
+        self.prefabs
+            .get(&prefab)
+            .map_or_else(|| prefab.to_string(), |p| p.short.clone())
+    }
+
+    pub fn name(&self, id: u32) -> String {
+        self.names.get(&id).cloned().unwrap_or_else(|| id.to_string())
+    }
+}

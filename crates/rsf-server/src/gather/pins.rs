@@ -7,8 +7,9 @@
 //! `fireballs` likewise for food products, launcher aim cones and impact fireballs (`lookups`,
 //! `despawns` and `impacts`: `stream_pins`), read off
 //! snapshots for recordings without `draws`: vanilla's Random.State around each call of a curated
-//! method (`crate::rand`); `animals`: what its animals did (`crate::animal::pins`). A bare list
-//! is `spots` alone.
+//! method (`crate::rand`); `animals`: what its animals did (`crate::animal::pins`); `spawns`,
+//! `inventory_ticks_by_user` and `hold_clock` for several replayed players. A bare list is
+//! `spots` alone.
 
 use std::collections::{HashMap, VecDeque};
 use std::path::Path;
@@ -112,6 +113,13 @@ struct Full {
     fixed_grid: Vec<[f64; 2]>,
     #[serde(default)]
     inventory_ticks: Vec<f64>,
+    // Gotcha: string keys — `flatten` above buffers the map, and u64 keys then fail to parse.
+    #[serde(default)]
+    inventory_ticks_by_user: HashMap<String, Vec<f64>>,
+    #[serde(default)]
+    spawns: HashMap<String, Vec<[f32; 4]>>,
+    #[serde(default)]
+    hold_clock: bool,
 }
 
 #[derive(Deserialize)]
@@ -148,6 +156,14 @@ pub struct SpawnPins {
     pub fixed_grid: Vec<[f64; 2]>,
     /// When vanilla's `InventoryUpdate` ran, pin-clock seconds (`entity::inventory`).
     pub inventory_ticks: Vec<f64>,
+    /// The same per player (userid), when several replayed players are pinned.
+    pub inventory_ticks_by_user: HashMap<u64, Vec<f64>>,
+    /// Per userid, each next `RespawnAt`'s point `[x, y, z, yaw]` (several replayed players;
+    /// `rsf.spawnpoint` is one point for everyone).
+    spawns: HashMap<u64, VecDeque<[f32; 4]>>,
+    /// The pins' clock waits for the replay's `populate::pinned::start_clock` instead of starting
+    /// with the first player in game (a replayed window's players join before it opens).
+    pub hold_clock: bool,
 }
 
 /// The recording's products for the next `itemcmd "consume"`, consumed; `None` when unpinned.
@@ -189,6 +205,12 @@ pub fn end_action(world: &mut bevy_ecs::world::World) {
     world.insert_resource(ActionGives(None));
 }
 
+fn by_user<T>(m: HashMap<String, T>) -> Result<HashMap<u64, T>, String> {
+    m.into_iter()
+        .map(|(k, v)| k.parse().map(|u| (u, v)).map_err(|e| format!("userid {k:?}: {e}")))
+        .collect()
+}
+
 impl SpawnPins {
     pub fn load(path: &Path) -> Result<Self, String> {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -226,7 +248,27 @@ impl SpawnPins {
             bodies: f.bodies,
             fixed_grid: f.fixed_grid,
             inventory_ticks: f.inventory_ticks,
+            inventory_ticks_by_user: by_user(f.inventory_ticks_by_user)?,
+            spawns: by_user(f.spawns)?.into_iter().map(|(u, v)| (u, v.into())).collect(),
+            hold_clock: f.hold_clock,
         })
+    }
+
+    /// The pinned point of `userid`'s next `RespawnAt`.
+    pub fn spawn_of(&self, userid: u64) -> Option<[f32; 4]> {
+        self.spawns.get(&userid)?.front().copied()
+    }
+
+    /// `userid`'s next `RespawnAt` happened: its pinned point is used up.
+    pub fn spawned(&mut self, userid: u64) {
+        if let Some(q) = self.spawns.get_mut(&userid) {
+            q.pop_front();
+        }
+    }
+
+    /// The `InventoryUpdate` runs pinned for `userid`.
+    pub fn inventory_ticks_of(&self, userid: u64) -> &[f64] {
+        self.inventory_ticks_by_user.get(&userid).unwrap_or(&self.inventory_ticks)
     }
 
     /// The next pinned launch rotation, consumed.
@@ -241,6 +283,6 @@ impl SpawnPins {
 
     /// The recording's world replaces the spawn populations' rolls.
     pub fn pins_world(&self) -> bool {
-        !self.world.is_empty() || !self.gone.is_empty()
+        !self.world.is_empty() || !self.gone.is_empty() || self.hold_clock
     }
 }

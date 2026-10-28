@@ -47,6 +47,9 @@ pub struct Bite {
     pub attacker: u64,
     /// 0: the own player.
     pub target: u64,
+    /// With `target` 0 and several replayed players: whose.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub userid: u64,
     pub damage: f32,
     pub damage_type: usize,
 }
@@ -72,6 +75,10 @@ const BITE_MONTAGE_WINDOW: f64 = 1.0;
 const DEFAULT_BITE_DAMAGE: f32 = 20.0;
 /// `DirectionalDamage` and `TakeDamageHit` of one hit go out in the same frame.
 const SAME_FRAME: f64 = 0.05;
+
+fn is_zero(v: &u64) -> bool {
+    *v == 0
+}
 
 fn is_animal(path: &str) -> bool {
     path.starts_with(AGENTS) && !path.contains("corpse")
@@ -217,7 +224,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
                     let prefab = seen[&attacker].prefab;
                     bite_damage.entry(prefab).or_insert((amount as f32, kind));
                     if bite_in_life(p.t) {
-                        player_bites.push(Bite { t: p.t - t0, attacker, target: 0, damage: amount as f32, damage_type: kind });
+                        player_bites.push(Bite { t: p.t - t0, attacker, target: 0, userid: 0, damage: amount as f32, damage_type: kind });
                     }
                 } else if name == "client_setjustattacked"
                     && bite_in_life(p.t)
@@ -237,12 +244,12 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
             .get(&seen[&attacker].prefab)
             .copied()
             .unwrap_or((DEFAULT_BITE_DAMAGE, BITE));
-        bites.push(Bite { t, attacker, target: 0, damage, damage_type });
+        bites.push(Bite { t, attacker, target: 0, userid: 0, damage, damage_type });
     }
     for (t, target, attacker) in jumps {
         let (damage, damage_type) = bite_damage.get(&seen[&attacker].prefab).copied().unwrap_or((0.0, BITE));
         if damage > 0.0 {
-            bites.push(Bite { t, attacker, target, damage, damage_type });
+            bites.push(Bite { t, attacker, target, userid: 0, damage, damage_type });
         }
     }
     bites.sort_by(|a, b| a.t.total_cmp(&b.t));

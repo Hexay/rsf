@@ -1,0 +1,62 @@
+//! `rsf.pins` for several replayed players in one server. Vanilla state everyone shares — its
+//! runtime world, effects, animals, fireballs, bodies and the `Random` draws — is read once off the
+//! whole capture (`Group::merged`) on the pins' clock; what one player's actions rolled (gives,
+//! consumes, its InventoryUpdate runs, the bites it took) per member, moved onto that clock and
+//! merged in vanilla's order. See docs/net/REPLAY.md § Several sessions.
+
+use std::collections::{BTreeMap, HashSet};
+
+use capdiff::names::Names;
+use serde_json::{Value, json};
+
+use crate::group::{Group, Member};
+use crate::{animals, bodies, draws, fire, impacts, pins, ticks, world};
+
+/// Seconds after `m`'s life start → seconds on the pins' clock.
+fn shift(g: &Group, m: &Member) -> f64 {
+    m.unix(m.life.finish_loading) - g.origin()
+}
+
+pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names) -> Value {
+    let (plan, span) = (&g.merged, &g.span);
+    let w = world::runtime_world(plan, span, saved, names);
+    let mut gives = Vec::new();
+    let mut consumes = Vec::new();
+    let mut by_user: BTreeMap<String, Vec<f64>> = BTreeMap::new();
+    let mut spawns: BTreeMap<String, Vec<[f32; 4]>> = BTreeMap::new();
+    let mut a = animals::animals(plan, span, names);
+    for m in &g.members {
+        let at = |t: f64| m.unix(t);
+        gives.extend(pins::gives_at(&m.plan, &m.life, names).into_iter().map(|(t, x)| (at(t), x)));
+        consumes.extend(pins::consumes_at(&m.plan, &m.life, names).into_iter().map(|(t, x)| (at(t), x)));
+        let d = shift(g, m);
+        let user = m.plan.session.userid;
+        let ticks = ticks::inventory_ticks(&m.plan, &m.life, names).into_iter().map(|t| t + d);
+        by_user.entry(user.to_string()).or_default().extend(ticks);
+        spawns.entry(user.to_string()).or_default().extend(&m.spawns);
+        let own = animals::animals(&m.plan, &m.life, names).bites.into_iter().filter(|b| b.target == 0);
+        a.bites.extend(own.map(|b| animals::Bite { t: b.t + d, userid: user, ..b }));
+    }
+    a.bites.sort_by(|x, y| x.t.total_cmp(&y.t));
+    gives.sort_by(|x, y| x.0.total_cmp(&y.0));
+    consumes.sort_by(|x, y| x.0.total_cmp(&y.0));
+    json!({
+        "spots": pins::bonus_spots(plan, span, names),
+        "world": w.world,
+        "gone": w.gone,
+        "gives": gives.into_iter().map(|x| x.1).collect::<Vec<_>>(),
+        "consumes": consumes.into_iter().map(|x| x.1).collect::<Vec<_>>(),
+        "launches": pins::launches(plan, span, names),
+        "fireballs": fire::fireballs(plan, span, names),
+        "draws": draws::for_life(rand, plan, span),
+        "animals": a,
+        "lookups": pins::lookups(plan, span, names),
+        "despawns": pins::despawns(plan, span),
+        "impacts": impacts::impacts(plan, span, names),
+        "bodies": bodies::bodies(plan, span, names),
+        "fixed_grid": bodies::fixed_grid(plan, span, names),
+        "inventory_ticks_by_user": by_user,
+        "spawns": spawns,
+        "hold_clock": true,
+    })
+}

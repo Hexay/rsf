@@ -15,6 +15,87 @@ up the nearest hemp, swing the rock at the tree and the ore (approach by telepor
 bounds centre), log every `note.inv` and print them in the report. Script used for the W5
 vanilla-vs-ours run (docs/server/GATHER.md).
 
+`--cmd LINE` (repeatable): after waking, send each client console command, one second apart.
+`--auth dev --userid N` joins vanilla only with the tap's `rsf.loopbackauth` on (docs/net/TAP.md).
+
+## Bots: `rsf-client bot` (botfarm, docs/design/BOTFARM.md)
+
+```
+rsf-client bot --server 127.0.0.1:PORT --bots N --scenario auto|<template> --seed S \
+    [--surface data/surface/26139947/surface.json] [--coverage coverage.json] [--auth dev|loopback|steam] \
+    [--duration SECS] [--out DIR] [--truth out/truth/26139947] [--map F.map] [--rally x,z] [--explore 0.15] [-v]
+```
+
+N bots in one process (`tokio` `LocalSet`), one connection each, joined 2.5 s apart (vanilla's RakNet
+refuses a quick second connect from 127.0.0.1). Bot `i` is SteamID `76561190000000000 + i`, name
+`rsfbotI`. `--auth dev` is for rsf-server (start it with `+rsf.moderators <the ids>`); `--auth
+loopback` is for vanilla booted with `tools/tap-run.ps1 -LoopbackAuth -Owners <ids>` (pass the ids
+from `pwsh -Command`; `-File` hands `a,b` over as one string). Both send DevAuth's 32 zero bytes.
+`--map` is the server's `.map`: without it the bots cannot follow the terrain or find dry ground.
+
+Code: `crates/rsf-client/src/bot/`.
+
+| Module | Role |
+|---|---|
+| `view.rs` | state model per bot, from the client's cache and `PlayerState`: pose, health, life, flags, inventory and belt, active item, nearby entities (prefab, class chain, world position, flags; parent-local children placed at their parent), the open loot panel |
+| `surface.rs` | surface.json (or the built-in `fallback-surface.json`, same schema) and coverage.json |
+| `truth.rs` | prefab id → class chain (`entities.json` `typeChain`), StringPool id → name |
+| `catalog.rs` | the action catalog: a surface RPC is available when an entity of its handler's class is near, held or is us (a class no prefab has, like `PlayerInventory`, targets us); console commands minus a deny list; the templates whose board state allows them. Coverage-weighted pick, ~10% deliberately invalid calls (`invalid_far` skips the approach, `invalid_wrong` aims at another class) |
+| `args.rs` | typed argument generators per `read`: item uids (ours or the open loot's), container uids, nearby entity ids, positions near the target, `1234` for codes, ItemCmd verbs; `Proto` only for a melee `PlayerAttack` (with a `spine2` bone on players). An entry with an unknown read (`"?"`) is skipped |
+| `agent.rs`, `steps.rs` | one bot: join/re-join, `intent` (send, tick for a settle time, diff the state, log), terrain-following walk at 2.5 m/s that steers 1.2 m around world entities, admin `teleportpos`, wield (belt swap), place on terrain (terrain normal, a clear spot) |
+| `observe.rs` | the outcome: S2C RPCs to us/our held items/the target, toasts (`gametip.showtoast*` and the `*Toast` RPCs), console replies, spawned/destroyed entities, inventory and loot changes, corrections, kick |
+| `scenario.rs` | life of a bot: join, rally, kit (`inventory.giveid`), then pick-and-run until `--duration`; respawn after death, wake, hold still when a duel holds it, roam within 12 m of the rally |
+| `templates/` | `box_loot`, `lock_box`, `try_lock`, `craft`, `melee`, `shoot`, `duel_revive`, `sleep`, `loot_sleeper`, `deploy_pickup` |
+| `log.rs` | `bot.jsonl` and the action × outcome histogram printed at the end |
+
+**Pick.** A kind first (RPC 55 %, template 30 %, console 15 %: the surface has ~4x more console
+commands than RPCs), then within it by coverage: a key never exercised (in coverage.json or by this
+process) weighs 8, else `1/sqrt(1+n)`; `--explore` of the picks are uniform. Every choice comes
+from one SplitMix64 stream per bot, so a `--seed` repeats the same decisions for the same states.
+
+**Rally.** `--rally x,z`, else bot 0's spawn moved to the nearest dry, gentle, not dead-flat ground
+(`ground.rs`: vanilla's beach spawns stand in water, and an idle bot drowns; dead flat is a
+monument pad). When a placement says "Cannot build this close to …" the rally moves ~200 m and
+every bot teleports there. Bots far from the rally (respawn) teleport back; a walk the server
+corrects ends in a teleport back rather than a retry.
+
+**Movement stays AntiHack-clean** by construction: ticks at 32 Hz from `Mover`, 2.5 m/s, feet on
+the `.map` height, no walking into cached entities. Monument and rock meshes are invisible to the
+client, so a corrected walk is logged (`move:walk`, `corrections`) and abandoned.
+
+**bot.jsonl**, one line per intent:
+`{"t": s, "bot": i, "kind": "rpc|invalid_far|invalid_wrong|console|template|setup|move", "action":
+"Type.Name|command|template", "args": …, "outcome": "kicked|error|corrected|toast|loot|world|inventory|reply|silent", "detail": {…}}`
+(`detail` = the Outcome fields that are set; `template` lines mark a template's start, or its
+`error` when it could not go on).
+
+### Verified (2026-10-28)
+
+- **rsf-server**, `+rsf.moderators` the two ids, `--rally -43.5,-31`, 2 bots, `auto`, 120 s, seed 7:
+  122 intents, no panic, no kick, no AntiHack line in the server log, ForcePosition only from the
+  teleports and respawns. Boxes placed, opened, items moved in and out, a code lock deployed, coded and
+  locked, a box picked up with the hammer, a revolver shot and reloaded, a duel to death and respawn.
+- **Vanilla 26139947** (staging, `tap-run.ps1 -LoopbackAuth -Owners`, seed 12345, 6 runs of 2 bots ×
+  120 s): both join without Steam ("loopback auth: … approved", auth level 2), the kit arrives
+  (`[ServerVar] giving …`). No movement kick in any run. Works on vanilla: teleport, giveid,
+  `craft.add`, MoveItem, `BaseMelee.PlayerAttack` (players killed: "was killed by rsfbot1"),
+  `CLProject` + `OnProjectileAttack` + reload, `RPC_Assist`, respawn, `RPC_OpenLoot` on world
+  containers, `RPC_PickupStart`, `WorldItem.Pickup`, ~40 generic `BasePlayer`/item RPCs, console
+  commands. The one kick is a finding: `RPC Error in Server_RequestLootCountdowns` (random args); the
+  bot re-joins.
+
+### Open (vanilla follow-up)
+
+- **Placement** (`box_loot`, `lock_box`, `try_lock`, `deploy_pickup` hang on it): the spawn-side rally
+  sits in no-build zones ("Cannot build this close to Harbor", `error_tooclosetoroad`). The rally now
+  moves on those toasts (verified for the harbor: it moved; the new spot was near a road, which the
+  last change also handles, unverified). On rsf-server the same flow places, loots, locks and picks up.
+- **Wounding**: vanilla killed outright in every duel ("victim never wounded"); `RPC_Assist` was sent
+  but never on a wounded player. rsf-server does not handle `RPC_Assist`.
+- **sleep / loot_sleeper** ran on rsf-server only (`RPC_LootPlayer` reply); not yet seen on vanilla.
+- No colliders on the client: rocks and monument meshes are found by being corrected (logged as
+  `move:walk` with `corrections`; the bot teleports back).
+
 ## Policy: loopback only
 
 `target::check_target` runs inside `Connection::open`, and `resolve_target` (CLI) requires every
@@ -25,7 +106,7 @@ is deliberately no override flag (M1.md, "Client vs vanilla"). It makes one conn
 
 | Module | Role |
 |---|---|
-| `auth/` | `Auth` trait (`begin` → `Credentials`, `pump`, `end`). `SteamAuth` uses the session ticket from the running Steam client as app 252490 (feature `steam`, on by default). `DevAuth` uses a 32-byte zero token for our own server. |
+| `auth/` | `Auth` trait (`begin` → `Credentials`, `pump`, `end`). `SteamAuth` uses the session ticket from the running Steam client as app 252490 (feature `steam`, on by default). `DevAuth` uses a 32-byte zero token for our own server. `LoopbackAuth`: a fake SteamID with the same token, for vanilla's loopback-auth mod. |
 | `target.rs` | loopback policy |
 | `conn.rs` | rsf-raknet `ClientHandle` on `Profile::RUST`; one game packet per RakNet message |
 | `join.rs` | pure handshake state machine: `AwaitingRequest → Authenticating → [Queued] → [LoadingWorld] → Spawning → InGame` |

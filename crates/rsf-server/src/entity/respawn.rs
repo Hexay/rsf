@@ -18,6 +18,7 @@ use super::player::{
 use super::visibility::LIMBO_GROUP;
 use super::{NetIds, NetIndex, NetworkDirty, Networkable, Transform, loading};
 use crate::config::ServerConfig;
+use crate::gather::pins::SpawnPins;
 use crate::math::Vec3;
 use crate::net::ConnId;
 use crate::sim::{SimRng, SimTime};
@@ -34,9 +35,13 @@ pub struct SpawnPoint {
     pub yaw: f32,
 }
 
-/// port: ServerMgr.FindSpawnPoint — position from `world::spawn` (or `rsf.spawnpoint`), yaw
-/// `Random.Range(0, 360)` as SpawnDistribution.Sample's.
-pub fn find_spawn(world: &mut World) -> SpawnPoint {
+/// port: ServerMgr.FindSpawnPoint — position from `world::spawn` (or `rsf.spawnpoint`, or the
+/// user's pinned `spawns`), yaw `Random.Range(0, 360)` as SpawnDistribution.Sample's.
+pub fn find_spawn(world: &mut World, userid: u64) -> SpawnPoint {
+    let pinned = world.get_resource::<SpawnPins>().and_then(|p| p.spawn_of(userid));
+    if let Some([x, y, z, yaw]) = pinned {
+        return SpawnPoint { pos: Vec3::new(x, y, z), yaw };
+    }
     let cfg = world.resource::<ServerConfig>();
     let (hint, forced) = (cfg.spawn_hint, cfg.spawn_point);
     let pos = match forced {
@@ -56,7 +61,7 @@ pub fn find_spawn(world: &mut World) -> SpawnPoint {
 /// for that cell's viewers before PlayerInit's switch to Limbo destroys it on them; M1 spawns
 /// straight into Limbo, so other players never see the dead body.
 pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) -> Entity {
-    let point = find_spawn(world);
+    let point = find_spawn(world, who.userid);
     let (id, inventory) = {
         let mut ids = world.resource_mut::<NetIds>();
         let id = ids.take();
@@ -112,7 +117,8 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
 
 /// port: BasePlayer.Respawn
 pub fn respawn(world: &mut World, e: Entity) {
-    let point = find_spawn(world);
+    let userid = world.get::<Player>(e).map_or(0, |p| p.userid);
+    let point = find_spawn(world, userid);
     respawn_at(world, e, point);
 }
 
@@ -127,6 +133,10 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
     p.set(flags::RECEIVING_SNAPSHOT, true);
     p.transform_yaw = point.yaw;
     p.last_tick_time = None;
+    let userid = p.userid;
+    if let Some(mut pins) = world.get_resource_mut::<SpawnPins>() {
+        pins.spawned(userid);
+    }
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
         tf.position = point.pos;
     }

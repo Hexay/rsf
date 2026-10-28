@@ -1,4 +1,29 @@
-use crate::tap::{format_line, parse};
+use crate::tap::{Line, format_line, parse, parse_line};
+
+#[test]
+fn marks_and_unknown_kinds_are_not_packets() -> Result<(), String> {
+    assert_eq!(
+        parse_line(r#"{"t":12.5,"kind":"mark","label":"scenario 3 start"}"#)?,
+        Line::Mark {
+            t: 12.5,
+            label: "scenario 3 start".into()
+        }
+    );
+    assert_eq!(parse_line(r#"{"t":1.0,"kind":"later","x":1}"#)?, Line::Other);
+    assert!(parse(r#"{"t":12.5,"kind":"mark","label":"x"}"#).is_err());
+    assert!(matches!(
+        parse_line(r#"{"t":1,"conn":7,"dir":"in","type":"Tick","len":1,"to":1,"raw":"8f"}"#)?,
+        Line::Packet(_)
+    ));
+    Ok(())
+}
+
+#[test]
+fn reads_every_recipient_of_a_broadcast() -> Result<(), String> {
+    let r = parse(r#"{"t":2,"conn":5,"dir":"out","type":"Effect","len":1,"to":3,"fake":true,"conns":[5,61, 7],"raw":"9f"}"#)?;
+    assert_eq!((r.conns, r.raw), (vec![5, 61, 7], vec![0x9f]));
+    Ok(())
+}
 
 #[test]
 fn parses_a_vanilla_tap_line() -> Result<(), String> {

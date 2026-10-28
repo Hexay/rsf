@@ -10,7 +10,7 @@ use rsf_net::Vector3;
 use tracing::{error, info};
 
 const USAGE: &str = "usage: rsf-client join <127.0.0.1:port> [--walk METRES] [--idle SECS] \
-[--auth steam|dev] [--userid N] [--name NAME] [--no-world] [--items] [--changeset N] [--build-time N] \
+[--auth steam|dev] [--userid N] [--name NAME] [--no-world] [--items] [--cmd LINE]... [--changeset N] [--build-time N] \
 [--gather] [--map F.map] [--start x,y,z] [--tree UID] [--ore UID] [--swings N] [--hemp-wait SECS] [-v]";
 
 struct Args {
@@ -24,6 +24,8 @@ struct Args {
     verbose: bool,
     /// After waking: hold the rock, move the torch to main, holster (`Client::exercise_items`).
     items: bool,
+    /// After waking: client console commands, one second apart.
+    cmds: Vec<String>,
     /// After waking: the hemp → tree → ore session (`Client::gather_session`).
     gather: Option<GatherPlan>,
     /// A `.map` for terrain heights at teleport destinations.
@@ -62,6 +64,7 @@ fn parse() -> Result<Args, String> {
         opts: ClientOptions::default(),
         verbose: false,
         items: false,
+        cmds: Vec::new(),
         gather: None,
         map: None,
     };
@@ -91,6 +94,7 @@ fn parse() -> Result<Args, String> {
             "--build-time" => a.opts.join.client_build_time = num(&val()?)?,
             "--no-world" => a.opts.join.request_world = false,
             "--items" => a.items = true,
+            "--cmd" => a.cmds.push(val()?),
             "-v" => a.verbose = true,
             other => return Err(format!("unknown flag {other}\n{USAGE}")),
         }
@@ -124,6 +128,10 @@ async fn run(a: Args) -> rsf_client::Result<()> {
     client.wake(Duration::from_secs(5)).await?;
     if a.items {
         client.exercise_items().await?;
+    }
+    for line in &a.cmds {
+        client.console(line)?;
+        client.idle(Duration::from_secs(1)).await?;
     }
     if let Some(plan) = &a.gather {
         let terrain = match &a.map {
@@ -159,15 +167,28 @@ fn load_terrain(path: &str) -> rsf_client::Result<rsf_physics::Terrain> {
     rsf_physics::Terrain::from_map(&map).map_err(err)
 }
 
+enum Command {
+    Join(Args),
+    Bot(rsf_client::bot::BotConfig),
+}
+
 fn main() -> ExitCode {
-    let a = match parse() {
-        Ok(a) => a,
+    let parsed = if std::env::args().nth(1).as_deref() == Some("bot") {
+        rsf_client::bot::parse(std::env::args().skip(2)).map(|(c, v)| (Command::Bot(c), v))
+    } else {
+        parse().map(|a| {
+            let v = a.verbose;
+            (Command::Join(a), v)
+        })
+    };
+    let (cmd, verbose) = match parsed {
+        Ok(p) => p,
         Err(e) => {
             eprintln!("{e}");
             return ExitCode::from(2);
         }
     };
-    let level = if a.verbose {
+    let level = if verbose {
         tracing::Level::DEBUG
     } else {
         tracing::Level::INFO
@@ -186,7 +207,11 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    match rt.block_on(run(a)) {
+    let result = match cmd {
+        Command::Join(a) => rt.block_on(run(a)),
+        Command::Bot(c) => rt.block_on(rsf_client::bot::run(c)),
+    };
+    match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             error!("{e}");
