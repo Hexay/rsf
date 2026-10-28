@@ -60,6 +60,8 @@ pub enum PartShape {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Part {
     pub layer: Layer,
+    /// `Collider.excludeLayers` (`m_ExcludeLayers.m_Bits`); 0 in pre-03 libraries.
+    pub exclude_layers: i32,
     /// Local TRS of each GameObject from the root's child down to the collider's own; empty when
     /// the collider sits on the root. The root's TRS is the placement's.
     pub chain: Vec<Trs>,
@@ -99,6 +101,18 @@ impl ColliderLibrary {
 
     pub fn prefab(&self, id: u32) -> Option<&[Part]> {
         self.prefabs.get(&id).map(Vec::as_slice)
+    }
+
+    /// Whether any collider of prefab `id` has an `excludeLayers` bit.
+    pub fn has_excludes(&self, id: u32) -> bool {
+        self.prefab(id).into_iter().flatten().any(|p| p.exclude_layers != 0)
+    }
+
+    /// Whether every collider of prefab `id` on `layer` excludes all of `layers`
+    /// (`Collider.excludeLayers`); false when it has none there.
+    pub fn excludes(&self, id: u32, layer: Layer, layers: i32) -> bool {
+        let mut on_layer = self.prefab(id).into_iter().flatten().filter(|p| p.layer == layer).peekable();
+        on_layer.peek().is_some() && on_layer.all(|p| p.exclude_layers & layers == layers)
     }
 
     pub fn prefab_count(&self) -> usize {

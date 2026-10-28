@@ -133,6 +133,30 @@ fn walking_through_a_wall_is_noclip() {
     assert!(s.pos.x < 19.6, "held outside the wall at {:?}", s.pos);
 }
 
+/// An entity whose colliders exclude the player layer (`excludeLayers` bit 12).
+struct ExcludesPlayer;
+
+impl crate::env::Env for ExcludesPlayer {
+    fn collider_excludes(&self, owner: rsf_physics::shape::Owner, _layer: u8, layers: i32) -> bool {
+        owner == 5 && layers == 0x1000
+    }
+}
+
+#[test]
+fn an_entity_collider_excluding_the_player_layer_never_blocks() {
+    let wall = Collider {
+        geom: Geom::Box(Obb { center: v3(0.0, 1.0, 0.0), rotation: Quat::IDENTITY, half: v3(0.5, 1.0, 2.0) }),
+        layer: layer::DEPLOYED,
+        owner: 5,
+    };
+    let world = PhysicsWorld::new(None, vec![wall]);
+    let game = GamePhysics::new(&world);
+    let cfg = Config::default();
+    let (from, to) = (v3(-2.0, 0.1, 0.0), v3(2.0, 0.1, 0.0));
+    assert!(crate::noclip::test_no_clipping(&cfg, &game, &OceanOnly, from, to).is_some());
+    assert!(crate::noclip::test_no_clipping(&cfg, &game, &ExcludesPlayer, from, to).is_none());
+}
+
 #[test]
 fn climbing_into_the_air_is_flyhack() {
     let mut s = Sim::new();

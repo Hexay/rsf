@@ -1,6 +1,6 @@
 //! `colliders.bin`: a little-endian dump of a `ColliderLibrary`. Rebuilt per game build by
 //! `rsf-physics bake`, never edited, so there is no versioning beyond the magic: 02 appends the
-//! destruction stages; 01 files (none) still load.
+//! destruction stages, 03 each part's `excludeLayers`; 01 and 02 files still load.
 
 use std::collections::HashMap;
 use std::io;
@@ -10,7 +10,8 @@ use super::{ColliderLibrary, Part, PartShape, Trs};
 use crate::math::{Quat, Vec3, quat, v3};
 use crate::mesh::TriMesh;
 
-const MAGIC: &[u8; 8] = b"RSFPHY02";
+const MAGIC: &[u8; 8] = b"RSFPHY03";
+const MAGIC_V2: &[u8; 8] = b"RSFPHY02";
 const MAGIC_V1: &[u8; 8] = b"RSFPHY01";
 
 pub(super) fn encode(lib: &ColliderLibrary) -> Vec<u8> {
@@ -39,6 +40,7 @@ pub(super) fn encode(lib: &ColliderLibrary) -> Vec<u8> {
         put_u32(&mut w, parts.len() as u32);
         for part in parts {
             w.push(part.layer);
+            put_u32(&mut w, part.exclude_layers as u32);
             put_u32(&mut w, part.chain.len() as u32);
             for trs in &part.chain {
                 put_v3(&mut w, trs.position);
@@ -92,9 +94,10 @@ pub(super) fn encode(lib: &ColliderLibrary) -> Vec<u8> {
 
 pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
     let mut r = Reader { bytes, at: 0 };
-    let v2 = match r.take(8)? {
-        m if m == MAGIC => true,
-        m if m == MAGIC_V1 => false,
+    let (v2, v3) = match r.take(8)? {
+        m if m == MAGIC => (true, true),
+        m if m == MAGIC_V2 => (true, false),
+        m if m == MAGIC_V1 => (false, false),
         _ => return Err(bad("not a colliders.bin (bad magic)")),
     };
     let build = r.string()?;
@@ -117,6 +120,7 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
         let mut parts = Vec::new();
         for _ in 0..r.u32()? {
             let layer = r.u8()?;
+            let exclude_layers = if v3 { r.u32()? as i32 } else { 0 };
             let chain = (0..r.u32()?)
                 .map(|_| {
                     Ok(Trs {
@@ -155,6 +159,7 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
             };
             parts.push(Part {
                 layer,
+                exclude_layers,
                 chain,
                 shape,
             });

@@ -17,6 +17,7 @@ const PLAYER: u32 = 4_108_440_852;
 fn bx(layer: u8, c: [f32; 3], s: [f32; 3]) -> Part {
     Part {
         layer,
+        exclude_layers: 0,
         chain: Vec::new(),
         shape: PartShape::Box {
             center: v3(c[0], c[1], c[2]),
@@ -54,6 +55,7 @@ pub fn physics(pool: &HashMap<String, u32>, rocks: &[([f32; 3], [f32; 3])]) -> P
         PLAYER,
         vec![Part {
             layer: 17,
+            exclude_layers: 0,
             chain: Vec::new(),
             shape: PartShape::Capsule {
                 center: v3(0.0, 0.9, 0.0),

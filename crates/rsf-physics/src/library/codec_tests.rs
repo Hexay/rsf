@@ -21,6 +21,7 @@ fn parts() -> Vec<Part> {
     vec![
         Part {
             layer: 16,
+            exclude_layers: 0,
             chain: vec![],
             shape: PartShape::Mesh {
                 mesh: 0,
@@ -29,6 +30,7 @@ fn parts() -> Vec<Part> {
         },
         Part {
             layer: 0,
+            exclude_layers: 0,
             chain: vec![trs],
             shape: PartShape::Box {
                 center: v3(0.5, 0.0, 0.0),
@@ -37,6 +39,7 @@ fn parts() -> Vec<Part> {
         },
         Part {
             layer: 30,
+            exclude_layers: 0,
             chain: vec![trs, trs],
             shape: PartShape::Capsule {
                 center: Vec3::ZERO,
@@ -47,6 +50,7 @@ fn parts() -> Vec<Part> {
         },
         Part {
             layer: 8,
+            exclude_layers: 0x1000,
             chain: vec![],
             shape: PartShape::Sphere {
                 center: Vec3::ZERO,
@@ -75,6 +79,7 @@ fn a_library_round_trips() {
     assert_eq!(back.meshes()[0].vertices(), lib.meshes()[0].vertices());
     assert_eq!(back.stages(42), lib.stages(42));
     assert!(decode(&encode(&lib)[..20]).is_err());
+    assert!(back.excludes(42, 8, 0x1000) && !back.excludes(42, 16, 0x1000) && !back.excludes(42, 9, 0x1000));
 }
 
 #[test]

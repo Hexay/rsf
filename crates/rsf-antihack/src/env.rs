@@ -110,6 +110,12 @@ pub trait Env {
         false
     }
 
+    /// Whether an entity collider (its owner and layer) has every bit of `layers` in its
+    /// `Collider.excludeLayers`.
+    fn collider_excludes(&self, _owner: Owner, _layer: rsf_physics::layers::Layer, _layers: i32) -> bool {
+        false
+    }
+
     /// A player-layer collider's owner, for the flyhack ground probe.
     fn player_below(&self, _owner: Owner) -> PlayerBelow {
         PlayerBelow::Itself

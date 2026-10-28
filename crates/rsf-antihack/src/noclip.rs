@@ -15,6 +15,8 @@ use crate::state::AntiHackState;
 const NO_VEHICLE_MASK: i32 = 1_369_506_049;
 /// Vehicle layers `forceCastVehicles` defers to the casts: VehicleDetailed | VehicleLarge.
 const VEHICLE_LAYERS: i32 = 0x0800_2000;
+/// `IsColliderBlocking`'s `excludeLayers & 0x1000`: colliders excluding layer 12 never block.
+const EXCLUDES_PLAYER: i32 = 0x1000;
 
 /// port: BasePlayer.NoClipOffset (BasePlayer.cs:17153): the ducked capsule's top sphere centre.
 pub fn noclip_offset() -> Vec3 {
@@ -50,7 +52,10 @@ fn is_collider_blocking(
     let Some((lay, owner)) = game.world.describe(c) else {
         return false;
     };
-    // TODO: Collider.excludeLayers (bit 12) is not baked; every collider counts.
+    // TODO: static map colliders' excludeLayers (owner 0) are not consulted.
+    if owner != 0 && env.collider_excludes(owner, lay, EXCLUDES_PLAYER) {
+        return false;
+    }
     if force_cast_vehicles && bit(lay) & VEHICLE_LAYERS != 0 {
         r.any = true;
         return false;

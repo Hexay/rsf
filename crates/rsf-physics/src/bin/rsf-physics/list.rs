@@ -1,6 +1,7 @@
 //! `rsf-physics list --library <colliders.bin> --stringpool <stringpool.json> [--prefix <path>]
 //! [--detail]`: every pooled `.prefab` under the prefix with its baked part count (0 = absent
-//! from the library); `--detail` prints each part's layer, shape and transform chain.
+//! from the library); `--detail` prints each part's layer, excluded layers, shape and transform
+//! chain.
 
 use rsf_physics::library::read_stringpool;
 
@@ -28,7 +29,10 @@ pub fn run(argv: &[String]) -> Result<(), String> {
         println!("{n:4}  {p}");
         if detail {
             for part in library.prefab(ids[p]).unwrap_or_default() {
-                println!("        layer {:?} {:?} chain {:?}", part.layer, part.shape, part.chain);
+                println!(
+                    "        layer {:?} exclude {:#x} {:?} chain {:?}",
+                    part.layer, part.exclude_layers, part.shape, part.chain
+                );
             }
         }
     }

@@ -116,6 +116,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
             report.layers[(raw.layer & 31) as usize] += 1;
             parts.push(Part {
                 layer: raw.layer,
+                exclude_layers: raw.exclude_layers,
                 chain: raw.chain,
                 shape,
             });

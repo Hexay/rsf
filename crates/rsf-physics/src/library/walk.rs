@@ -48,6 +48,7 @@ pub(super) struct Sources {
 /// A collider found by the walk; meshes still name their asset rather than a library index.
 pub(super) struct RawPart {
     pub layer: u8,
+    pub exclude_layers: i32,
     pub chain: Vec<Trs>,
     pub shape: PartShape,
     pub mesh: Option<Site>,
@@ -278,10 +279,16 @@ impl Sources {
                         (PartShape::Mesh { mesh: 0, convex }, Some(site))
                     }
                 };
+                let exclude_layers = v
+                    .get("m_ExcludeLayers")
+                    .and_then(|b| b.get("m_Bits"))
+                    .and_then(Value::as_i64)
+                    .unwrap_or(0) as i32;
                 out.push((
                     comp,
                     RawPart {
                         layer,
+                        exclude_layers,
                         chain: own_chain.clone(),
                         shape,
                         mesh,

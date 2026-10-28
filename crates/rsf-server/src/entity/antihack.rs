@@ -5,7 +5,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_antihack::{
-    AntiHackState, Config, ForceRpc, MoveContext, OceanOnly, PositionChange, Receipt, Subject,
+    AntiHackState, Config, ForceRpc, MoveContext, PositionChange, Receipt, Subject,
     TickInput, terrain_due,
 };
 use rsf_proto::generated::global::PlayerTick;
@@ -134,6 +134,7 @@ pub fn antihack_frame(world: &mut World) {
     let cfg = world.get_resource_or_init::<AntiHackConfig>().0.clone();
     let phys = world.resource::<Physics>().clone();
     let game = phys.game();
+    let env = super::antihack_env::ServerEnv::snapshot(world);
     let mut players: Vec<(u64, Entity)> = world
         .query::<(Entity, &Networkable, &AntiHack)>()
         .iter(world)
@@ -173,11 +174,11 @@ pub fn antihack_frame(world: &mut World) {
                 who,
                 ..MoveContext::default()
             };
-            ah.state.finalize(&cfg, &game, &OceanOnly, &ctx, pos, now)
+            ah.state.finalize(&cfg, &game, &env, &ctx, pos, now)
         });
         let terrain = (terrain_due(&cfg, time.frame, id)
             && !ah.state.should_ignore(&cfg, &who, now))
-        .then(|| ah.state.terrain_check(&cfg, &game, &OceanOnly, pos, now))
+        .then(|| ah.state.terrain_check(&cfg, &game, &env, pos, now))
         .flatten();
         let kick_reason = ah.state.enforce(&cfg);
         world.entity_mut(e).insert(ah);
