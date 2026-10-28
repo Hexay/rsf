@@ -157,7 +157,7 @@ pub fn start_inventory_updates(world: &mut World, player: Entity) {
     }
 }
 
-/// port: BasePlayer.InventoryUpdate (the invoke) → PlayerInventory.ServerUpdate(0.1).
+/// port: BasePlayer.InventoryUpdate (the invoke, every frame: Inbound) → PlayerInventory.ServerUpdate(0.1).
 pub fn inventory_update(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     for e in super::network::subscribers_in_order(world) {
@@ -171,8 +171,11 @@ pub fn inventory_update(world: &mut World) {
         if !due {
             continue;
         }
+        // InvokeHandlerBase.DoTick: the next run stays on the invoke's grid.
         if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
-            inv.next_update = inv.next_update.map(|t| t + INVENTORY_UPDATE_PERIOD);
+            inv.next_update = inv
+                .next_update
+                .map(|t| now + INVENTORY_UPDATE_PERIOD - (now - t) % INVENTORY_UPDATE_PERIOD);
         }
         if alive {
             server_update_by(world, e, INVENTORY_UPDATE_PERIOD);

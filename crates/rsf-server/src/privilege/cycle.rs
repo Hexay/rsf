@@ -6,11 +6,9 @@ use bevy_ecs::prelude::*;
 use super::decay::{DecayState, decay_tick};
 use crate::building::BuildingManager;
 use crate::entity::Networkable;
+use crate::sim::SERVER_FPS;
 
 const PER_FRAME: i32 = 5;
-/// `ConVar.FPS.limit`'s default: vanilla's server frame rate, which paces the cycle (its captures
-/// send on ~4 ms frame boundaries).
-const SERVER_FPS: f32 = 240.0;
 /// A stall replays at most this many frames.
 const MAX_FRAMES: i32 = 2400;
 

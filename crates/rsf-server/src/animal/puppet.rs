@@ -12,15 +12,14 @@ use bevy_ecs::prelude::*;
 use super::pins::{AnimalPin, BitePin, RpcPin, Step, hex};
 use crate::entity::groups::switch_group;
 use crate::entity::network::{send_network_group_change, send_network_update_position};
+use crate::entity::regroup::grid_group;
 use crate::entity::rpc::rpc_to_group;
 use crate::entity::saved::LimitNetworking;
-use crate::entity::visibility::{LIMBO_GROUP, VisibilityGrid};
+use crate::entity::visibility::LIMBO_GROUP;
 use crate::entity::{NetId, NetIndex, NetworkDirty, Networkable, Transform, colliders};
 use crate::gather::pins::SpawnPins;
 use crate::math::Vec3;
 use crate::sim::SimTime;
-use crate::truth::Prefabs;
-use crate::world::WorldInfo;
 
 enum Event {
     Step(Step),
@@ -177,12 +176,3 @@ fn hide(world: &mut World, e: Entity) {
     }
 }
 
-fn grid_group(world: &World, e: Entity) -> u32 {
-    let pos = world.get::<Transform>(e).map_or(Vec3::ZERO, |t| t.position);
-    let range = world
-        .get::<Networkable>(e)
-        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
-        .map_or(crate::entity::visibility::NetworkRange::Medium, crate::entity::spawn::network_range);
-    let terrain = world.resource::<WorldInfo>().height.height(pos.x, pos.z);
-    world.resource::<VisibilityGrid>().group_id(pos, terrain, range)
-}

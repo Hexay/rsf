@@ -23,6 +23,11 @@ use crate::truth::Truth;
 use crate::world::WorldInfo;
 use crate::world::sav::SavFile;
 
+/// `ConVar.FPS.limit`'s default: vanilla's server frame rate. Per-frame work (invokes, the oven
+/// queue, the decay cycle, the inventory invoke) runs on the frame after it is due, as vanilla's.
+pub const SERVER_FPS: f32 = 240.0;
+const FRAME: Duration = Duration::from_nanos(1_000_000_000 / SERVER_FPS as u64);
+
 /// Time since the sim started, as of the current step.
 #[derive(Resource, Debug, Default, Clone, Copy)]
 pub struct SimTime {
@@ -198,10 +203,12 @@ impl Sim {
         out
     }
 
-    /// When the next fixed-rate schedule is due; the runtime sleeps until then or a packet.
+    /// The next frame (or a sooner fixed-rate schedule or pinned event); the runtime sleeps until
+    /// then or a packet.
     pub fn next_deadline(&self) -> Duration {
         let pinned = crate::animal::puppet::next_due(&self.world).unwrap_or(Duration::MAX);
-        self.network.next().min(self.housekeeping.next()).min(pinned)
+        let frame = self.world.resource::<SimTime>().now + FRAME;
+        self.network.next().min(self.housekeeping.next()).min(pinned).min(frame)
     }
 
     pub fn world(&self) -> &World {
