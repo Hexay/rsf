@@ -26,6 +26,9 @@ pub enum Op {
     Kill { conn: u64, wounded: bool },
     Advance { ms: u64 },
     Disconnect { conn: u64 },
+    /// `server.save` to bytes, read back, and a fresh Sim restored from it. Last in a case: the
+    /// restored Sim resets the shared physics world's dynamic colliders.
+    SaveLoad,
 }
 
 impl Op {
@@ -61,7 +64,7 @@ pub fn hex(b: &[u8]) -> String {
 }
 
 pub fn unhex(s: &str) -> Result<Vec<u8>, String> {
-    if s.len() % 2 != 0 {
+    if !s.len().is_multiple_of(2) {
         return Err(format!("odd hex length {}", s.len()));
     }
     (0..s.len())

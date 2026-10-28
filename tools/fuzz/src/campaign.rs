@@ -92,8 +92,13 @@ pub fn batch(w: &World0, g: &Gen, seed: u64, slow_ms: u128, stats: &mut Stats, l
             }
         }
     }
+    if let Some(p) = log {
+        append(p, &Op::SaveLoad);
+    }
+    let r = runner.exec(&Op::SaveLoad);
+    case.ops.push(Op::SaveLoad);
     tally(stats, &runner);
-    None
+    r.err().map(|failure| Found { failure, case })
 }
 
 fn tally(stats: &mut Stats, runner: &Runner) {

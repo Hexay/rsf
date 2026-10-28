@@ -38,7 +38,8 @@ pub struct Limits {
     pub warm_steps: u64,
 }
 
-pub struct Runner {
+pub struct Runner<'w> {
+    w: &'w World0,
     pub sim: Sim,
     pub now: Duration,
     pub steps: u64,
@@ -53,10 +54,11 @@ pub struct Runner {
     op_label: String,
 }
 
-impl Runner {
-    pub fn new(w: &World0, limits: Limits) -> Result<Self, Failure> {
+impl<'w> Runner<'w> {
+    pub fn new(w: &'w World0, limits: Limits) -> Result<Self, Failure> {
         let sim = catch_unwind(AssertUnwindSafe(|| w.sim())).map_err(|_| take_panic())?;
         let mut r = Self {
+            w,
             sim,
             now: Duration::from_millis(1),
             steps: 0,
@@ -100,9 +102,28 @@ impl Runner {
                 self.now += PACKET_GAP;
                 self.step(vec![NetEvent::Disconnected { conn: ConnId(*conn), reason: "ClientClosed".into() }])
             }
+            Op::SaveLoad => self.save_load(),
         }
         .or_else(|f| if matches!(f, Failure::KickOnValid { .. }) && allowed(&f.signature()) { Ok(()) } else { Err(f) })?;
         match oracle::check(self.sim.world_mut(), &self.base).into_iter().find(|f| !allowed(&f.signature())) {
+            Some(f) => Err(f),
+            None => Ok(()),
+        }
+    }
+
+    /// What the junk left behind must save, read back and load (`persist`).
+    fn save_load(&mut self) -> Result<(), Failure> {
+        let world = self.sim.world();
+        let (bytes, _) =
+            catch_unwind(AssertUnwindSafe(|| rsf_server::persist::write::to_bytes(world))).map_err(|_| take_panic())?;
+        let sav = rsf_server::world::sav::from_bytes(&bytes)
+            .map_err(|e| Failure::Invariant { what: "save-unreadable".into(), detail: e.to_string() })?;
+        let w = self.w;
+        let mut loaded = catch_unwind(AssertUnwindSafe(|| w.sim_with_save(sav))).map_err(|_| take_panic())?;
+        let no_growth = oracle::Baseline { entities: usize::MAX / 4, colliders: usize::MAX / 4 };
+        let bad = oracle::check(loaded.world_mut(), &no_growth).into_iter().find(|f| !allowed(&f.signature()));
+        match bad {
+            Some(Failure::Invariant { what, detail }) => Err(Failure::Invariant { what: format!("after-load-{what}"), detail }),
             Some(f) => Err(f),
             None => Ok(()),
         }

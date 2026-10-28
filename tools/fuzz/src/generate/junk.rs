@@ -147,10 +147,11 @@ impl Gen {
 
     /// Our entity matching the seed's vanilla target: own player, same prefab, same id.
     fn target(&self, rng: &mut Rng, s: &Seed, raw: &[u8], view: &View) -> u64 {
-        if s.own && rng.chance(0.85) {
-            if let Some(own) = view.own {
-                return own;
-            }
+        if s.own
+            && rng.chance(0.85)
+            && let Some(own) = view.own
+        {
+            return own;
         }
         if let Some(v) = s.prefab.and_then(|p| view.by_prefab.get(&p))
             && rng.chance(0.8)

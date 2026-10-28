@@ -160,9 +160,8 @@ pub fn run(seconds: f64, seed0: u64, out: &Path) -> Result<bool, String> {
             eprintln!("fuzz raknet: seed {seed}: {}", f.detail());
             let mut finding = Finding { sig: sig.clone(), detail: f.detail(), count: 1, seeds: vec![seed], ops_full: ops.len(), ops_min: ops.len(), reproduced: false };
             if !found.contains_key(&sig) {
-                let same = |o: &[ROp]| rig::replay(o, SLOW_MS).is_some_and(|g| format!("raknet-{}", g.signature()) == sig);
-                finding.reproduced = same(&ops);
-                let min = if finding.reproduced { ddmin(&ops, Duration::from_secs(30), same) } else { ops.clone() };
+                finding.reproduced = fails_as(&ops, &sig);
+                let min = if finding.reproduced { ddmin(&ops, Duration::from_secs(30), |o| fails_as(o, &sig)) } else { ops.clone() };
                 finding.ops_min = min.len();
                 save(out, &sig, &f, &RCase { seed, ops: min })?;
             }
@@ -175,6 +174,10 @@ pub fn run(seconds: f64, seed0: u64, out: &Path) -> Result<bool, String> {
     std::fs::write(out.join("report-raknet.md"), &md).map_err(|e| e.to_string())?;
     print!("{md}");
     Ok(found.is_empty())
+}
+
+fn fails_as(ops: &[ROp], sig: &str) -> bool {
+    rig::replay(ops, SLOW_MS).is_some_and(|g| format!("raknet-{}", g.signature()) == sig)
 }
 
 fn save(out: &Path, sig: &str, f: &Failure, c: &RCase) -> Result<(), String> {

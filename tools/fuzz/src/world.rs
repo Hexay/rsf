@@ -8,6 +8,7 @@ use rsf_server::conn::auth::DevAuth;
 use rsf_server::config::{DEFAULT_COLLIDERS, DEFAULT_TRUTH};
 use rsf_server::sim::Content;
 use rsf_server::world::WorldInfo;
+use rsf_server::world::sav::SavFile;
 use rsf_server::{ServerConfig, Sim};
 
 pub const MAP: &str = "out/m2-26139947/proceduralmap.1000.12345.289.map";
@@ -51,10 +52,19 @@ impl World0 {
     /// A fresh Sim, past its first step (the Network/Housekeeping runs due at 0). One at a
     /// time: Sims share the physics world, whose dynamic colliders this clears.
     pub fn sim(&self) -> Sim {
+        self.sim_from(self.content.clone())
+    }
+
+    /// A fresh Sim restored from `save` (one of ours) instead of the vanilla one.
+    pub fn sim_with_save(&self, save: SavFile) -> Sim {
+        self.sim_from(Content { save: Some(save), ..self.content.clone() })
+    }
+
+    fn sim_from(&self, content: Content) -> Sim {
         if let Some(p) = &self.content.physics {
             p.world.clear_dynamics();
         }
-        let mut sim = Sim::new(self.cfg.clone(), self.map.clone(), Box::new(DevAuth::default()), self.content.clone());
+        let mut sim = Sim::new(self.cfg.clone(), self.map.clone(), Box::new(DevAuth::default()), content);
         sim.world_mut().insert_resource(self.combat.clone());
         sim.step(Duration::ZERO, Vec::new());
         sim

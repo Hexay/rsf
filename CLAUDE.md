@@ -55,6 +55,9 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
 - `tools/replay` — re-sends a real client's vanilla corpus session to rsf-server on its original
   timeline and diffs our responses per action, with our rejection reasons; allow-list
   `data/replay-allow.toml` — see `docs/net/REPLAY.md`. Corpus index: `docs/corpus/CORPUS.md`.
+- `tools/fuzz` — robustness fuzzer, ours only: junk/adversarial input into the in-process Sim and
+  rsf-raknet's state machine; minimized cases in `out/fuzz/<sig>/`, `task fuzz -- --seconds N`,
+  `fuzz repro <case.json>`; allow-list `data/fuzz-allow.toml` — see `docs/server/FUZZ.md`.
 - `tools/il2cpp/` — client `GameAssembly.dll` decompiler (Ghidra headless, on-demand functions,
   raw xrefs, literal decryption): `task il2cpp:setup -- <build>`, `task il2cpp:serve`
   (background), `task il2cpp -- decomp|find|refs|sym|sig`. Read client formulas here instead of
