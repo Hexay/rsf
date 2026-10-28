@@ -113,6 +113,7 @@ pub fn add_schedules(world: &mut World) {
         (
             housekeeping::kick_unresponsive,
             housekeeping::log_status,
+            crate::item::removes::heartbeat,
             crate::populate::spawn_tick,
             crate::persist::save_regularly,
         )
