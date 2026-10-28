@@ -43,6 +43,10 @@ fn surface_layers_follow_the_range() {
         g.position_to_layer(Vec3::new(0.0, 1150.0, 0.0), 0.0, NetworkRange::Medium),
         11
     );
+    // Past i32/usize range: the top dungeon layer, not an overflow (tools/fuzz).
+    for y in [1e30, f32::MAX] {
+        assert_eq!(g.position_to_layer(Vec3::new(0.0, y, 0.0), 0.0, NetworkRange::Medium), 14);
+    }
 }
 
 #[test]

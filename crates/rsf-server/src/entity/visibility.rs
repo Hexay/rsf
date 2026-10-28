@@ -110,10 +110,12 @@ impl VisibilityGrid {
     }
 
     /// port: NetworkVisibilityGrid.PositionToLayer — no deep sea or cave-layer overrides yet (TODO).
+    /// Gotcha: past `int` range vanilla's `FloorToInt` wraps negative and the layer lookup
+    /// throws; here the top dungeon layer takes it (tools/fuzz: a tick at y = 1e30).
     pub fn position_to_layer(&self, pos: Vec3, terrain_y: f32, range: NetworkRange) -> usize {
         if pos.y >= self.dungeons_threshold {
             let n = ((pos.y - self.dungeons_threshold) / self.dungeons_interval).floor() as usize;
-            return (DUNGEON_LAYER + n).min(LAYERS - 1);
+            return DUNGEON_LAYER.saturating_add(n).min(LAYERS - 1);
         }
         let depth = pos.y - terrain_y;
         if depth < self.tunnels_threshold {

@@ -1,0 +1,40 @@
+//! Regressions for what tools/fuzz found (docs/server/FUZZ.md): each is the minimized case's
+//! packets on the synthetic world.
+
+use std::time::Duration;
+
+use super::harness::{Harness, NET, kicked, tick};
+use crate::entity::Transform;
+use crate::entity::groups::SubscriberIndex;
+use crate::math::Vec3;
+use crate::net::ConnId;
+
+const USER: u64 = 76_561_190_000_000_004;
+
+/// Joined, loaded and awake at the spawn point; returns the tick stream.
+fn awake(h: &mut Harness) -> rsf_net::TickStream {
+    h.join(1, USER);
+    for _ in 0..20 {
+        h.advance(NET);
+    }
+    let e = h.sim.world().resource::<SubscriberIndex>().0[&ConnId(1)];
+    let at = h.sim.world().get::<Transform>(e).map(|t| t.position).unwrap_or(Vec3::ZERO);
+    let (s, _) = h.wake(1, at);
+    h.advance(NET);
+    s
+}
+
+/// fuzz `panic-entity-visibility-rs-116`: an admin (AntiHack ignores admins) ticked to y = 1e30,
+/// whose network group overflowed the dungeon layer index.
+#[test]
+fn a_tick_far_above_the_dungeon_layers_does_not_overflow() {
+    let mut h = Harness::with(|c| c.moderators = vec![USER]);
+    let mut s = awake(&mut h);
+    let out = h.send(1, tick(&mut s, Vec3::new(0.0, 1e30, -1e30), Vec3::ZERO));
+    assert_eq!(kicked(&out, 1), None);
+    for _ in 0..50 {
+        h.advance(Duration::from_millis(100));
+    }
+    let e = h.sim.world().resource::<SubscriberIndex>().0[&ConnId(1)];
+    assert_eq!(h.sim.world().get::<Transform>(e).map(|t| t.position.y), Some(1e30));
+}

@@ -30,6 +30,7 @@ mod director;
 mod disconnect;
 mod explosive_fall;
 mod explosives;
+mod fuzz;
 mod gather;
 mod ground_watch;
 mod guns;
