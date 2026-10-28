@@ -99,6 +99,22 @@ impl Player {
     }
 }
 
+/// port: BasePlayer.IsGod — an admin or developer, connected, whose client info has
+/// `global.god` on (ClientReady's info, `BasePlayer.SetGod`'s "1"/"0"; ToBool [inferred: "1" or
+/// "true" in any case]).
+pub fn is_god(world: &World, e: Entity) -> bool {
+    let Some(p) = world.get::<Player>(e) else {
+        return false;
+    };
+    if !(p.has(flags::IS_ADMIN) || p.has(flags::IS_DEVELOPER)) {
+        return false;
+    }
+    p.owner
+        .and_then(|c| crate::conn::connection(world, c))
+        .and_then(|c| c.info.get("global.god"))
+        .is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+}
+
 /// `BaseNetworkable.networkRange` for players.
 pub const PLAYER_RANGE: NetworkRange = NetworkRange::Medium;
 

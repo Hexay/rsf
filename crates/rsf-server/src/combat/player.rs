@@ -118,7 +118,7 @@ fn flinch(world: &mut World, e: Entity, info: &HitInfo) {
     signal_broadcast(world, e, s, "", 0);
 }
 
-/// port: BasePlayer.Hurt — `Died` handling is `BasePlayer.Die` (wounding). No god mode, PvE,
+/// port: BasePlayer.Hurt — `Died` handling is `BasePlayer.Die` (wounding). No PvE,
 /// water guns, bee stings, modifiers, safe zones, restraints or spectators.
 pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) {
     let total = info.damage_types.total();
