@@ -129,11 +129,12 @@ async fn step(bot: &mut Bot) -> Result<()> {
     }
     if let Some(r) = rally {
         let away = (v.pos.x - r.x).hypot(v.pos.z - r.z);
-        if away > 2.0 * ROAM {
+        // Back by teleport (~0.3 s) rather than a walk of several seconds.
+        if away > ROAM {
             bot.teleport(r.x + 2.0, r.y, r.z + 2.0).await?;
             return Ok(());
         }
-        if away > ROAM || bot.rng.chance(ROAM_SHARE) {
+        if bot.rng.chance(ROAM_SHARE) {
             return roam(bot, &r).await;
         }
     }
@@ -154,8 +155,9 @@ async fn roam(bot: &mut Bot, r: &rsf_net::Vector3) -> Result<()> {
     let corrections = (bot.client()?.corrections() - seen) as u32;
     let o = Outcome { corrections, error: (!reached).then(|| "stopped short".into()), ..Outcome::default() };
     bot.note("move", "walk", json!([to.x, to.z]), &o);
-    // A corrected walk is a bad spot (a rock, a ledge); go back rather than retry into it.
-    if corrections > 0 {
+    // A corrected walk is a bad spot (a rock, a ledge), a short one is boxed in (every heading
+    // blocked by entities): go back rather than retry into it.
+    if corrections > 0 || !reached {
         bot.teleport(r.x, r.y, r.z).await?;
     }
     Ok(())

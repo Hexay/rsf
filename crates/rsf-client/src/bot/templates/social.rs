@@ -61,14 +61,14 @@ async fn duel(bot: &mut Bot, userid: u64) -> Result<()> {
             break;
         }
         if p.dist > 2.2 {
-            bot.walk_to(&p.pos, 1.6).await?;
+            bot.go_to(&p.pos, 1.6).await?;
         }
         swing_at(bot, spear.entity, &p).await?;
     }
     let Some(p) = wounded else {
         return skipped(bot, "duel_revive", "victim never wounded");
     };
-    bot.walk_to(&p.pos, 1.4).await?;
+    bot.go_to(&p.pos, 1.4).await?;
     bot.face(&Vector3 { y: p.pos.y + 0.3, ..p.pos.clone() })?;
     bot.rpc_named(("BasePlayer", "RPC_Assist", RPC_ASSIST), p.id, Vec::new(), Value::Null, 1000)
         .await?;
@@ -104,7 +104,7 @@ pub async fn loot_sleeper(bot: &mut Bot) -> Result<()> {
     let Some(s) = bot.rng.pick(&sleepers).cloned() else {
         return skipped(bot, "loot_sleeper", "no sleeper");
     };
-    bot.walk_to(&s.pos, 1.4).await?;
+    bot.go_to(&s.pos, 1.4).await?;
     let Some(p) = find_player(bot, s.userid) else {
         return skipped(bot, "loot_sleeper", "sleeper not in view");
     };

@@ -27,7 +27,7 @@ async fn some_box(bot: &mut Bot) -> Result<Option<Near>> {
 }
 
 async fn approach(bot: &mut Bot, at: &Near, stand: f32) -> Result<bool> {
-    let ok = bot.walk_to(&at.pos, stand).await?;
+    let ok = bot.go_to(&at.pos, stand).await?;
     let aim = rsf_net::Vector3 { y: at.pos.y + 0.4, ..at.pos.clone() };
     bot.face(&aim)?;
     Ok(ok)

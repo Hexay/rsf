@@ -31,10 +31,11 @@ pub fn pick_target(bot: &mut Bot) -> Option<Near> {
     if let Some(p) = bot.rng.pick(&players) {
         return Some(p.clone());
     }
+    // Close ones only: the walk there is the template's main cost (2.5 m/s).
     let things: Vec<Near> = v
         .near
         .iter()
-        .filter(|n| n.parent == 0 && n.player.is_none() && n.dist < 25.0 && bot.sh.truth.is(n.prefab, "BaseCombatEntity"))
+        .filter(|n| n.parent == 0 && n.player.is_none() && n.dist < 12.0 && bot.sh.truth.is(n.prefab, "BaseCombatEntity"))
         .take(6)
         .cloned()
         .collect();
@@ -75,7 +76,7 @@ pub async fn melee(bot: &mut Bot) -> Result<()> {
         bot.note("template", "melee", json!("no target"), &Outcome::failed("no target"));
         return Ok(());
     };
-    bot.walk_to(&t.pos, 1.6).await?;
+    bot.go_to(&t.pos, 1.6).await?;
     for _ in 0..3 {
         swing_at(bot, h.entity, &t).await?;
     }
@@ -92,7 +93,7 @@ pub async fn shoot(bot: &mut Bot) -> Result<()> {
         return bot.holster().await;
     };
     if t.dist > 12.0 {
-        bot.walk_to(&t.pos, 8.0).await?;
+        bot.go_to(&t.pos, 8.0).await?;
     }
     let aim = Vector3 { y: t.pos.y + 1.0, ..t.pos.clone() };
     bot.face(&aim)?;

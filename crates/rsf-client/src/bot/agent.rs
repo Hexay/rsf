@@ -33,6 +33,8 @@ pub struct Bot {
 const QUIET: Duration = Duration::from_millis(150);
 /// …or when none came at all in this long (a silent handler, a rejected call).
 const SILENT: Duration = Duration::from_millis(300);
+/// Longer approaches teleport instead ([`Bot::go_to`]), m.
+const MAX_WALK: f32 = 8.0;
 /// How far a walk keeps from an obstacle's origin, m.
 const CLEARANCE: f32 = 1.2;
 /// Classes a player walks through or over.
@@ -267,6 +269,20 @@ impl Bot {
             warn!(bot = self.idx, ?to, "walk stopped short");
         }
         Ok(reached)
+    }
+
+    /// Gets within `stand` m of `to`: a walk when it is short, else an admin teleport to the
+    /// near side (a 40 m walk is 16 s of a bot doing nothing else).
+    pub async fn go_to(&mut self, to: &Vector3, stand: f32) -> Result<bool> {
+        let from = self.view().pos;
+        let (dx, dz) = (from.x - to.x, from.z - to.z);
+        let far = dx.hypot(dz);
+        if far - stand <= MAX_WALK {
+            return self.walk_to(to, stand).await;
+        }
+        let k = (stand * 0.8) / far;
+        let o = self.teleport(to.x + dx * k, to.y, to.z + dz * k).await?;
+        Ok(o.corrections > 0)
     }
 
     /// World entities a walk steers around (trees, rocks, boxes …), as (x, z); the target and

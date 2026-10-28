@@ -165,7 +165,7 @@ pub async fn run_rpc(bot: &mut Bot, entry: usize, targets: &[Near]) -> Result<()
     }
     let world = t.id != v.own_id && held.is_none() && t.parent != v.own_id;
     let reach = e.reach();
-    if world && t.dist > reach * 0.8 && t.dist < NEARBY && !bot.walk_to(&t.pos, (reach * 0.6).max(1.0)).await? {
+    if world && t.dist > reach * 0.8 && t.dist < NEARBY && !bot.go_to(&t.pos, (reach * 0.6).max(1.0)).await? {
         return Ok(());
     }
     if world {
@@ -175,7 +175,7 @@ pub async fn run_rpc(bot: &mut Bot, entry: usize, targets: &[Near]) -> Result<()
     let melee = e.proto.as_deref().is_some_and(is_melee);
     let aim = if melee { super::templates::nearest_hittable(bot, &v) } else { Some(t.clone()) };
     if melee && let Some(a) = &aim && a.dist > 2.0 {
-        bot.walk_to(&a.pos, 1.5).await?;
+        bot.go_to(&a.pos, 1.5).await?;
     }
     let v = bot.view();
     let pose = aim.as_ref().and_then(|a| bot.client().ok()?.cache.get(a.id).cloned());
