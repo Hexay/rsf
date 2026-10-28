@@ -96,6 +96,11 @@ impl Draws {
     }
 }
 
+/// Whether the recording has calls of `site` (its draws replay; snapshot pins are then moot).
+pub fn recorded(world: &World, site: &str) -> bool {
+    world.get_resource::<Draws>().is_some_and(|d| d.sites.contains_key(site))
+}
+
 fn pinned<R>(world: &mut World, site: &str, f: impl FnOnce(&mut UnityRandom) -> R) -> Option<R> {
     world.get_resource_mut::<Draws>()?.draw(site, f)
 }

@@ -1,9 +1,10 @@
 //! `FireBall` (explosive 5.56's `fireball_small`, from `ItemModProjectileSpawn`): created where a
 //! projectile landed, it falls to rest (`item_physics`), then every `tickRate` its `Think` heats
-//! what is within its radius until its lifetime ends. Under a replay its rolls — whether an impact
-//! spawns one, when and where it rests, its lifetime — are the recording's (`gather::pins`
-//! `fireballs`); otherwise `SimRng`, not Unity's draws. TODO: `WaterFactor`/splash extinguish;
-//! `TryToSpread` and `CanMerge` (fireball_small has no spread entity and `canMerge` off).
+//! what is within its radius until its lifetime ends. Its rolls go through `crate::rand`; a
+//! recording without draws pins them from its snapshots instead (`gather::pins` `fireballs`:
+//! whether an impact spawns one, when and where it rests, its lifetime). TODO: `WaterFactor`/
+//! splash extinguish; `TryToSpread`'s spawn and `CanMerge` (fireball_small has no spread entity
+//! and `canMerge` off — only the spread roll is drawn).
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
@@ -19,7 +20,8 @@ use crate::entity::player::{Player, life};
 use crate::entity::{Transform, kill, network, spawn};
 use crate::gather::pins::{FirePin, SpawnPins};
 use crate::physics::Physics;
-use crate::sim::{SimRng, SimTime};
+use crate::rand;
+use crate::sim::SimTime;
 use crate::truth::Prefabs;
 use crate::truth::fireball::FireBallFields;
 use crate::truth::projectile_mods::ImpactSpawn;
@@ -37,12 +39,17 @@ const PIN_MATCH: f32 = 0.25;
 /// `Vis.Entities` in `DoRadialDamage` adds layer 15 (Player Server) to `AttackLayers`.
 const PLAYER_SERVER: i32 = 0x8000;
 const FIRE_EFFECT: &str = "assets/bundled/prefabs/fx/impacts/additive/fire.prefab";
+const SPAWN_SITE: &str = "ItemModProjectileSpawn.ServerProjectileHit";
+const INIT_SITE: &str = "FireBall.ServerInit";
 
 #[derive(Component, Debug, Clone)]
 pub struct FireBall {
     fields: FireBallFields,
     next_think: f32,
     die_at: f32,
+    /// `Invoke(TryToSpread, …)`; `None` once run or for a pinned one.
+    spread_at: Option<f32>,
+    generation: f32,
     /// Pinned: when its `Think` first finds it stationary, and where it lies then.
     rest: Option<(f32, PVec3)>,
     last_pos: PVec3,
@@ -53,8 +60,11 @@ fn v3(a: [f32; 3]) -> PVec3 {
 }
 
 /// The recording's fireball spawned at `at`, removed from the unmatched ones; `None` under a
-/// replay without one there, `Some(None)` when nothing is pinned (roll for it).
+/// snapshot-pinned replay without one there, `Some(None)` when its draws decide (roll for it).
 fn pinned(world: &mut World, at: PVec3) -> Option<Option<FirePin>> {
+    if rand::recorded(world, SPAWN_SITE) {
+        return Some(None);
+    }
     let Some(mut pins) = world.get_resource_mut::<SpawnPins>() else {
         return Some(None);
     };
@@ -78,7 +88,7 @@ pub fn create_on_impact(world: &mut World, s: &ImpactSpawn, info: &HitInfo) {
         let pin = match pinned(world, at) {
             None => continue,
             Some(Some(p)) => Some(p),
-            Some(None) if world.resource_mut::<SimRng>().range(0.0, 1.0) < s.chance => None,
+            Some(None) if rand::range(world, SPAWN_SITE, 0.0, 1.0) < s.chance => None,
             Some(None) => continue,
         };
         let game = world.resource::<Physics>().game();
@@ -88,7 +98,7 @@ pub fn create_on_impact(world: &mut World, s: &ImpactSpawn, info: &HitInfo) {
         let Some(e) = spawn_fireball(world, &s.prefab, at, pin) else { continue };
         if s.spread_angle > 0.0 && pin.is_none() {
             let cone = super::launcher::aim_cone_direction(world, s.spread_angle, normalized(info.hit_normal_world));
-            let speed = world.resource_mut::<SimRng>().range(s.velocity.0, s.velocity.1);
+            let speed = rand::range(world, SPAWN_SITE, s.velocity.0, s.velocity.1);
             crate::item_physics::launch(world, e, cone * speed);
         }
     }
@@ -102,23 +112,29 @@ fn spawn_fireball(world: &mut World, path: &str, at: PVec3, pin: Option<FirePin>
     let e = spawn::create_prefab(world, prefab, at.into(), crate::math::Vec3::ZERO, one)?;
     let now = world.resource::<SimTime>().seconds();
     let tick = fields.tick_rate;
-    let (phase, life) = match pin {
+    let (phase, life, spread) = match pin {
         Some(p) => {
             let first = p.rest_after.map_or(tick, |r| r - (r / tick).floor() * tick);
-            (first, p.life.unwrap_or(f32::INFINITY))
+            (first, p.life.unwrap_or(f32::INFINITY), None)
         }
         None => {
-            let mut rng = world.resource_mut::<SimRng>();
-            let phase = rng.range(0.0, 1.0);
-            let num = rng.range(fields.life_time.0, fields.life_time.1);
-            (phase, num * rng.range(0.9, 1.1))
+            let phase = rand::range(world, INIT_SITE, 0.0, 1.0);
+            let num = rand::range(world, INIT_SITE, fields.life_time.0, fields.life_time.1);
+            let life = num * rand::range(world, INIT_SITE, 0.9, 1.1);
+            (phase, life, Some(num * rand::range(world, INIT_SITE, 0.3, 0.5)))
         }
     };
     let rest = pin.and_then(|p| Some((now + p.rest_after?, v3(p.rest?))));
-    world.entity_mut(e).insert((
-        FireBall { fields, next_think: now + phase, die_at: now + life, rest, last_pos: at },
-        EntityFlags(ON_FIRE),
-    ));
+    let fb = FireBall {
+        fields,
+        next_think: now + phase,
+        die_at: now + life,
+        spread_at: spread.map(|s| now + s),
+        generation: 0.0,
+        rest,
+        last_pos: at,
+    };
+    world.entity_mut(e).insert((fb, EntityFlags(ON_FIRE)));
     if pin.is_none() {
         crate::item_physics::launch(world, e, PVec3::ZERO);
     }
@@ -126,22 +142,35 @@ fn spawn_fireball(world: &mut World, path: &str, at: PVec3, pin: Option<FirePin>
     Some(e)
 }
 
-/// Every frame: each fireball's `Think`s due, then its `Extinguish`.
+/// Every frame: each fireball's `Think`s and `TryToSpread` due, then its `Extinguish`.
 pub fn tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let due: Vec<Entity> = world
         .query::<(Entity, &FireBall)>()
         .iter(world)
-        .filter(|(_, f)| f.next_think <= now || f.die_at <= now)
+        .filter(|(_, f)| f.next_think <= now || f.die_at <= now || f.spread_at.is_some_and(|t| t <= now))
         .map(|(e, _)| e)
         .collect();
     for e in due {
         while world.get::<FireBall>(e).is_some_and(|f| f.next_think <= now && f.next_think < f.die_at) {
             think(world, e);
         }
+        try_to_spread(world, e, now);
         if world.get::<FireBall>(e).is_some_and(|f| f.die_at <= now) {
             kill::kill(world, e);
         }
+    }
+}
+
+/// port: FireBall.TryToSpread — the roll against `0.9 − generation × 0.1`; fireball_small has no
+/// `spreadSubEntity`, so nothing spawns either way.
+fn try_to_spread(world: &mut World, e: Entity, now: f32) {
+    let Some(f) = world.get::<FireBall>(e).filter(|f| f.spread_at.is_some_and(|t| t <= now)).cloned() else {
+        return;
+    };
+    let _won = rand::range(world, "FireBall.TryToSpread", 0.0, 1.0) < 0.9 - f.generation * 0.1;
+    if let Some(mut fb) = world.get_mut::<FireBall>(e) {
+        fb.spread_at = None;
     }
 }
 
