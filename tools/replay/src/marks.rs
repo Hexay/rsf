@@ -1,7 +1,7 @@
 //! The replayed window from `rsf.mark` markers (docs/design/BOTFARM.md § Markers): `--from-mark`
 //! opens it at the first marker with that label, `--to-mark` closes it at the first one after.
 
-use rsf_net::tap::Mark;
+use capdiff::session::Mark;
 
 /// `(start, end)` unix seconds; `None` for an open side.
 pub fn window(marks: &[Mark], from: Option<&str>, to: Option<&str>) -> Result<(Option<f64>, Option<f64>), String> {

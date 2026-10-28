@@ -1,9 +1,9 @@
 //! The tap's JSONL record (tools/tap/src/TapWriter.cs), one line per packet:
 //! `{"t":<unix s>,"conn":<guid>,"dir":"out"|"in","type":"Entities","len":N,"to":<recipients>,"fake":true?,"conns":[<guid>,…]?,"raw":"<hex>"}`
-//! (`conns`: every recipient of a multi-recipient packet, in captures since the botfarm), and
-//! `rsf.mark` marker lines (`parse_mark`).
+//! (`conns`: every recipient of a multi-recipient packet, in captures since the botfarm).
 //! Vanilla's tap and rsf-server's `--capture` both write it; capcheck and capdiff read it.
-//! Values are strings without escapes, numbers or booleans; that is all the format holds.
+//! Values are strings without escapes, numbers, booleans or flat number arrays; that is all the
+//! format holds.
 
 use std::fmt::Write as _;
 
@@ -20,26 +20,9 @@ pub struct Record {
     /// Addressed to the RustRelay fake spectator.
     pub fake: bool,
     pub raw: Vec<u8>,
-    /// Every recipient's guid of a multi-recipient packet (`"conns":[…]`), when the tap wrote
-    /// them; empty otherwise (the line is under its first recipient only).
+    /// Every recipient's guid of a multi-recipient packet, when the tap wrote them; empty
+    /// otherwise (the line is under its first recipient only).
     pub conns: Vec<u64>,
-}
-
-/// A `rsf.mark <label>` record (docs/design/BOTFARM.md § Markers).
-#[derive(Debug, Clone, PartialEq)]
-pub struct Mark {
-    pub t: f64,
-    pub label: String,
-}
-
-/// A marker line — the tap's `{"t":…,"kind":"mark","label":"<label>"}` (also `{"t":…,"mark":…}`
-/// or `type`/`dir` `mark`) — else `None` (packet lines included).
-pub fn parse_mark(line: &str) -> Option<Mark> {
-    let fields = fields(line).ok()?;
-    let get = |k: &str| fields.iter().find(|f| f.0 == k).map(|f| f.1);
-    let typed = [get("kind"), get("type"), get("dir")].iter().any(|v| v.is_some_and(|v| v.eq_ignore_ascii_case("mark")));
-    let label = get("mark").or_else(|| get("label").filter(|_| typed))?;
-    Some(Mark { t: get("t")?.parse().ok()?, label: label.to_owned() })
 }
 
 /// The tap's type name: `Message.Type` with `PackedSyncVar` (alias `Last`) named, `id<byte>`
@@ -74,15 +57,46 @@ pub fn format_line(t: f64, conn: u64, dir: &str, to: u32, raw: &[u8]) -> Option<
     Some(s)
 }
 
-/// The object's `(key, value)` pairs; a string value without its quotes, an array (`[…]`, no
-/// nesting) with its brackets.
+/// One line of the tap stream. Packet lines have no `kind`; other records do:
+/// `{"t":<unix s>,"kind":"mark","label":"<text>"}` from the vanilla mod's `rsf.mark`
+/// (docs/design/BOTFARM.md). Readers skip kinds they don't know (`Other`).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Line {
+    Packet(Record),
+    Mark { t: f64, label: String },
+    Other,
+}
+
+pub fn parse_line(line: &str) -> Result<Line, String> {
+    let fields = fields(line)?;
+    let get = |k: &str| fields.iter().find(|f| f.0 == k).map(|f| f.1);
+    match get("kind") {
+        None => record(&fields).map(Line::Packet),
+        Some("mark") => Ok(Line::Mark {
+            t: get("t")
+                .ok_or("mark without t")?
+                .parse()
+                .map_err(|e| format!("t: {e}"))?,
+            label: get("label").unwrap_or_default().to_owned(),
+        }),
+        Some(_) => Ok(Line::Other),
+    }
+}
+
+/// A packet line; any other record is an error (see `parse_line`).
+pub fn parse(line: &str) -> Result<Record, String> {
+    record(&fields(line)?)
+}
+
+/// The object's `key: value` pairs, values unquoted; an array (`[…]`, no nesting) keeps its
+/// brackets.
 fn fields(line: &str) -> Result<Vec<(&str, &str)>, String> {
     let body = line
         .trim()
         .strip_prefix('{')
         .and_then(|s| s.strip_suffix('}'))
         .ok_or("not an object")?;
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(8);
     let mut rest = body;
     while !rest.is_empty() {
         let (key, after) = quoted(rest)?;
@@ -100,7 +114,7 @@ fn fields(line: &str) -> Result<Vec<(&str, &str)>, String> {
     Ok(out)
 }
 
-pub fn parse(line: &str) -> Result<Record, String> {
+fn record(fields: &[(&str, &str)]) -> Result<Record, String> {
     let mut r = Record {
         t: 0.0,
         conn: 0,
@@ -112,7 +126,7 @@ pub fn parse(line: &str) -> Result<Record, String> {
         conns: Vec::new(),
     };
     let (mut conn, mut raw) = (false, false);
-    for (key, value) in fields(line)? {
+    for &(key, value) in fields {
         let num = |e: std::num::ParseIntError| format!("{key}: {e}");
         match key {
             "t" => r.t = value.parse().map_err(|e| format!("t: {e}"))?,
@@ -129,8 +143,9 @@ pub fn parse(line: &str) -> Result<Record, String> {
                 raw = true;
             }
             "conns" => {
-                let list = value.trim_start_matches('[').trim_end_matches(']');
-                r.conns = list
+                r.conns = value
+                    .trim_start_matches('[')
+                    .trim_end_matches(']')
                     .split(',')
                     .map(str::trim)
                     .filter(|s| !s.is_empty())

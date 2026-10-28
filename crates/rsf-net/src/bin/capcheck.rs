@@ -45,11 +45,15 @@ fn run(path: &str) -> Result<bool, String> {
     let mut lines = 0u64;
     for (i, line) in BufReader::new(file).lines().enumerate() {
         let line = line.map_err(|e| format!("line {}: {e}", i + 1))?;
-        if line.trim().is_empty() || rsf_net::tap::parse_mark(&line).is_some() {
+        if line.trim().is_empty() {
             continue;
         }
+        let rsf_net::tap::Line::Packet(rec) =
+            rsf_net::tap::parse_line(&line).map_err(|e| format!("line {}: {e}", i + 1))?
+        else {
+            continue;
+        };
         lines += 1;
-        let rec = rsf_net::tap::parse(&line).map_err(|e| format!("line {}: {e}", i + 1))?;
         let dir = match rec.dir.as_str() {
             "out" => Direction::ServerToClient,
             "in" => Direction::ClientToServer,

@@ -59,7 +59,7 @@ namespace Rsf.Tap
                 : id < (int)Message.Type.PackedSyncVar ? ((Message.Type)id).ToString()
                 : "id" + buf[0];
             var sb = new StringBuilder(96 + len * 2);
-            sb.Append("{\"t\":").Append((DateTime.UtcNow - DateTime.UnixEpoch).TotalSeconds.ToString("F6", CultureInfo.InvariantCulture))
+            sb.Append("{\"t\":").Append(Now())
               .Append(",\"conn\":").Append(conn)
               .Append(",\"dir\":\"").Append(dir)
               .Append("\",\"type\":\"").Append(type)
@@ -85,6 +85,28 @@ namespace Rsf.Tap
                 _out.Write('\n');
             }
         }
+
+        /// A `{"t","kind":"mark","label"}` record (rsf.mark); returns its t, or null once closed.
+        /// Not counted against maxBytes: a scenario boundary must never be dropped.
+        public string Mark(string label)
+        {
+            var t = Now();
+            var line = "{\"t\":" + t + ",\"kind\":\"mark\",\"label\":\"" + label + "\"}";
+            lock (_gate)
+            {
+                if (_out == null) return null;
+                _counts["mark"] = _counts.TryGetValue("mark", out var n) ? n + 1 : 1;
+                _bytes += line.Length + 1;
+                _out.Write(line);
+                _out.Write('\n');
+                _out.Flush();
+            }
+            return t;
+        }
+
+        /// The tap stream's clock (unix seconds); coverage.jsonl shares it.
+        internal static string Now() =>
+            (DateTime.UtcNow - DateTime.UnixEpoch).TotalSeconds.ToString("F6", CultureInfo.InvariantCulture);
 
         public void Fail(Exception ex)
         {

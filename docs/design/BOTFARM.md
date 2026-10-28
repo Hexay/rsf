@@ -30,24 +30,39 @@ Decisions (2026-10-28, with the user):
 ### surface.json
 ```json
 { "build": 26139947,
-  "rpcs": [ { "type": "BoxStorage", "method": "RPC_OpenLoot", "name": "RPC_OpenLoot",
+  "summary": { "rpcs": 638, "rpcs_static": 632, "rpcs_static_pct": 99.1, "console": 2394, … },
+  "messages": [ { "type": "Tick", "id": 15, "wire": 155, "handler": "ServerMgr::OnPlayerTick(Network.Message)",
+                  "args": [ {"read": "Proto", "name": "?", "proto": "PlayerTick"} ], "proto": "PlayerTick" } ],
+  "rpcs": [ { "type": "RepairBench", "method": "ChangeSkin", "name": "ChangeSkin",
               "id": 1234567, "guards": [["IsVisible", 3.0], ["MaxDistance", 3.0]],
-              "args": [ {"read": "UInt32", "name": "?"} ], "proto": null } ],
-  "console": [ { "name": "inventory.giveid", "admin": true, "args": ["int","int"] } ] }
+              "args": [ {"read": "Int32", "name": "inventoryId"}, {"read": "UInt64", "name": "?", "dynamic": true} ] } ],
+  "console": [ { "name": "inventory.giveid", "admin": true, "var": false, "args": ["int","int"],
+                 "method": "ConVar.Inventory::giveid(ConsoleSystem/Arg)" } ] }
 ```
-`args` is the ordered sequence of `msg.read.*` calls the handler makes (or `proto` = the ProtoBuf
-message type it parses), statically extracted. Unknown or branchy reads are marked `"dynamic": true`.
+`args` is the ordered sequence of `msg.read.*` calls the handler makes (`proto` on an arg and on the
+rpc = the ProtoBuf message type it parses, schema.json's name), statically extracted. Unknown or
+branchy reads are marked `"dynamic": true`; `"read": "?"` + `via` = a helper the walker did not enter.
+Null/false fields are omitted. Console: `var` = a convar (one optional value arg), `dynamic` = args
+not positional-constant, `global` = owns its bare short name. Exact rules: tools/rsre/README.md § surface.
 
 ### coverage.jsonl (vanilla side, one line per handled client message)
 ```json
-{"t": 12.345, "conn": 3, "kind": "rpc", "type": "BoxStorage", "name": "RPC_OpenLoot", "ent": 8853,
- "ok": true, "reject": null}
+{"t": 12.345, "conn": 3, "user": 76561190000000000, "kind": "rpc", "type": "BoxStorage",
+ "name": "RPC_OpenLoot", "id": 1234567, "ent": 8853, "ok": true, "reject": null}
 ```
-`kind` is `rpc` or `console`. `ok` is false when a guard or the handler rejected the call;
-`reject` gives the guard name or the kick/AntiHack reason. `t` is on the tap stream's clock.
+`kind` is `rpc` or `console`; a kick or AntiHack event outside any handled message gets a line
+of its own with `kind` `kick` / `antihack`. `conn` is the connection guid (tap.jsonl's `conn`),
+`user` the SteamID. RPC: `type` = the target entity's runtime class, `id` = the RPC name id
+(surface.json `id`), `name` = `StringPool` name. Console: `name` = the command's full name, `type`/
+`id`/`ent` null. `ok` is false when a guard or the handler rejected the call; `reject` gives the
+guard (`IsVisible`, `MaxDistance`, `CallsPerSecond`, …), `no-entity`, `unhandled`,
+`PermissionDenied` / `CommandNotFound` / `dropped`, `exception: <T>`, `kick: <msg>` or
+`antihack: <Type>…`. `t` is on the tap stream's clock. Details: docs/net/TAP.md § Handler coverage.
 
 ### Markers
-The `rsf.mark <label>` server console command writes a marker record into the tap stream. The
+The `rsf.mark <label>` server console command writes a marker record into the tap stream,
+`{"t":…,"kind":"mark","label":"…"}` (label without quotes, backslashes or control characters);
+readers use `rsf_net::tap::parse_line`, which skips kinds it doesn't know. The
 orchestrator marks each scenario's start and end, and saves the world (`server.save`, then copies
 the `.sav`) right before the start marker. The replay replays exactly that window from that save.
 
@@ -57,5 +72,9 @@ rsf-client bot --server 127.0.0.1:PORT --bots N --scenario <name|auto> --seed S
     --surface data/surface/<build>/surface.json [--coverage coverage.json] [--auth steam|loopback]
     [--duration SECS] [--out DIR]
 ```
-`--auth loopback` sends a fake SteamID (76561190000000000 + i) with an empty ticket. Bots are
-admins (the orchestrator puts their IDs in the server's users.cfg) so setup can use console commands.
+`--auth loopback` sends a fake SteamID (76561190000000000 + i) with a placeholder ticket of 32 zero
+bytes (DevAuth's; vanilla kicks an empty one at OnGiveUserInformation and one under 32 bytes at
+ConnectionAuth). Join bots ~2 s apart: vanilla's RakNet answers ID_IP_RECENTLY_CONNECTED to a
+second connect from 127.0.0.1 inside a short window. Bots are admins (the orchestrator puts their
+IDs in the server's users.cfg: `tap-run.ps1 -LoopbackAuth -Owners …`) so setup can use console
+commands.

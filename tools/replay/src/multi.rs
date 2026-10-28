@@ -7,8 +7,8 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use capdiff::names::Names;
-use capdiff::session::{self, Select};
-use rsf_net::tap::{Mark, Record};
+use capdiff::session::{self, Mark, Select};
+use rsf_net::tap::Record;
 use serde_json::json;
 
 use crate::server::{LogSink, ServerOpts};

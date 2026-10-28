@@ -9,7 +9,7 @@
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 
-use rsf_net::tap::{self, Mark, Record};
+use rsf_net::tap::{self, Record};
 use rsf_net::{Direction, Packet};
 
 use crate::names::Names;
@@ -60,6 +60,13 @@ impl Select {
     }
 }
 
+/// A `rsf.mark` marker record (`rsf_net::tap::Line::Mark`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Mark {
+    pub t: f64,
+    pub label: String,
+}
+
 pub fn load(path: &str) -> Result<Vec<Record>, String> {
     load_with_marks(path).map(|(recs, _)| recs)
 }
@@ -73,9 +80,11 @@ pub fn load_with_marks(path: &str) -> Result<(Vec<Record>, Vec<Mark>), String> {
         if line.trim().is_empty() {
             continue;
         }
-        match tap::parse_mark(&line) {
-            Some(m) => marks.push(m),
-            None => out.push(tap::parse(&line).map_err(|e| format!("{path}:{}: {e}", i + 1))?),
+        // Records of other kinds (rsf_net::tap::Line::Other) are not traffic.
+        match tap::parse_line(&line).map_err(|e| format!("{path}:{}: {e}", i + 1))? {
+            tap::Line::Packet(r) => out.push(r),
+            tap::Line::Mark { t, label } => marks.push(Mark { t, label }),
+            tap::Line::Other => {}
         }
     }
     Ok((out, marks))
