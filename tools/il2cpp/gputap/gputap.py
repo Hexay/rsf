@@ -114,12 +114,36 @@ def stdin_arms(host, script):
         host.arm(script, f'manual-{n}')
 
 
-def decode(a, scenes):
-    exe = Path(a.oracle)
-    if not exe.exists():
-        print(f'gputap: no {exe}; decode later with shader-oracle gputap (README.md)')
-        return
-    subprocess.run([str(exe), 'gputap', ','.join(str(s) for s in scenes), '--build', a.build], check=False)
+class Decoder:
+    """shader-oracle gputap in the background at below-normal priority, one at a time: a decode
+    must not hold up arming the next pass's captures, nor take CPU from the client."""
+
+    def __init__(self, a):
+        self.a, self.proc, self.queue = a, None, []
+
+    def start(self, scenes):
+        exe = Path(self.a.oracle)
+        if not exe.exists():
+            print(f'gputap: no {exe}; decode later with shader-oracle gputap (README.md)', flush=True)
+            return
+        self.queue.append(list(scenes))
+        self.poll()
+
+    def poll(self):
+        if self.proc is not None and self.proc.poll() is None:
+            return
+        self.proc = None
+        if self.queue:
+            scenes = self.queue.pop(0)
+            flags = getattr(subprocess, 'BELOW_NORMAL_PRIORITY_CLASS', 0)
+            self.proc = subprocess.Popen([self.a.oracle, 'gputap', ','.join(str(s) for s in scenes),
+                                          '--build', self.a.build], creationflags=flags)
+
+    def wait(self):
+        while self.proc is not None or self.queue:
+            if self.proc is not None:
+                self.proc.wait()
+            self.poll()
 
 
 def main():
@@ -157,6 +181,7 @@ def main():
     tail = Tail(a.signals) if a.signals else None
     # Stays attached across director re-runs (decoding after each `done`) until the stop file.
     start, done = time.time(), False
+    decoder = Decoder(a)
     guard.take_stop('gputap')
     try:
         while not a.seconds or time.time() - start < a.seconds:
@@ -171,8 +196,9 @@ def main():
             if done and host.pending <= 0:
                 done = False
                 if a.decode and host.scenes:
-                    decode(a, host.scenes)
+                    decoder.start(host.scenes)
                 host.scenes = []
+            decoder.poll()
             time.sleep(0.02)
     except (KeyboardInterrupt, frida.InvalidOperationError):
         pass
@@ -183,7 +209,8 @@ def main():
             pass
     print(f'gputap: detached; frames under {host.root}')
     if a.decode and host.scenes:
-        decode(a, host.scenes)
+        decoder.start(host.scenes)
+    decoder.wait()
 
 
 if __name__ == '__main__':
