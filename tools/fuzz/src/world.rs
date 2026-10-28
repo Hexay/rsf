@@ -1,0 +1,70 @@
+//! The world, loaded once per process and cloned into every fresh [`Sim`]: the staging build's
+//! map + vanilla save + truth + colliders (`real`), or the unit tests' synthetic one.
+
+use std::time::Duration;
+
+use rsf_server::combat::data::CombatData;
+use rsf_server::conn::auth::DevAuth;
+use rsf_server::config::{DEFAULT_COLLIDERS, DEFAULT_TRUTH};
+use rsf_server::sim::Content;
+use rsf_server::world::WorldInfo;
+use rsf_server::{ServerConfig, Sim};
+
+pub const MAP: &str = "out/m2-26139947/proceduralmap.1000.12345.289.map";
+pub const SAVE: &str = "out/m2-26139947/proceduralmap.1000.12345.289.sav";
+
+pub struct World0 {
+    pub name: String,
+    cfg: ServerConfig,
+    map: WorldInfo,
+    content: Content,
+    combat: CombatData,
+}
+
+impl World0 {
+    pub fn load(name: &str, moderators: &[u64]) -> Result<Self, String> {
+        let mods = moderators.iter().map(u64::to_string).collect::<Vec<_>>().join(",");
+        match name {
+            "real" => {
+                let args = [
+                    "+rsf.map", MAP, "+rsf.save", SAVE, "+rsf.truth", DEFAULT_TRUTH, "+rsf.colliders",
+                    DEFAULT_COLLIDERS, "+server.port", "0", "+rsf.query", "false", "+rsf.moderators", &mods,
+                ];
+                let cfg = ServerConfig::from_args(args.iter().map(|s| (*s).to_owned()))?;
+                let (map, content, combat) =
+                    rsf_server::runtime::load_world(&cfg).map_err(|e| format!("load world: {e}"))?;
+                Ok(Self { name: name.into(), cfg, map, content, combat })
+            }
+            "synthetic" => {
+                use rsf_server::testing::{synthetic_map, synthetic_truth};
+                let args = ["+rsf.map", "synthetic.map", "+rsf.moderators", &mods];
+                let cfg = ServerConfig::from_args(args.iter().map(|s| (*s).to_owned()))?;
+                let map = rsf_server::world::map::from_bytes(&synthetic_map(1000, -20.0, 30.0), 4242)
+                    .map_err(|e| e.to_string())?;
+                let content = Content { truth: synthetic_truth(), ..Default::default() };
+                Ok(Self { name: name.into(), cfg, map, content, combat: CombatData::default() })
+            }
+            _ => Err(format!("unknown world {name:?} (real|synthetic)")),
+        }
+    }
+
+    /// A fresh Sim, past its first step (the Network/Housekeeping runs due at 0).
+    pub fn sim(&self) -> Sim {
+        let mut sim = Sim::new(self.cfg.clone(), self.map.clone(), Box::new(DevAuth::default()), self.content.clone());
+        sim.world_mut().insert_resource(self.combat.clone());
+        sim.step(Duration::ZERO, Vec::new());
+        sim
+    }
+
+    pub fn item_ids(&self) -> Vec<i32> {
+        let mut v: Vec<i32> = self.content.truth.items.iter().map(|d| d.itemid).collect();
+        v.sort_unstable();
+        v
+    }
+
+    pub fn shortnames(&self) -> Vec<String> {
+        let mut v: Vec<String> = self.content.truth.items.iter().map(|d| d.shortname.clone()).collect();
+        v.sort_unstable();
+        v
+    }
+}

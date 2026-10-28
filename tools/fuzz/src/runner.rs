@@ -1,0 +1,215 @@
+//! Runs ops against one in-process [`Sim`] on a virtual clock (no RakNet), as tools/replay's
+//! lockstep mode does: every step is caught for panics and timed, every server→client
+//! DisconnectReason is noted as a kick.
+
+use std::collections::{HashMap, HashSet};
+use std::net::SocketAddr;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::time::{Duration, Instant};
+
+use bytes::Bytes;
+use rsf_net::{DisconnectReason, GiveUserInformation, MessageType, PROTOCOL, Payload, Ready, packet_type};
+use rsf_proto::generated::protobuf::ClientReady;
+use rsf_server::Sim;
+use rsf_server::net::{ConnId, NetCommand, NetEvent};
+
+use crate::case::{Op, unhex};
+use crate::failure::{Failure, take_panic};
+use crate::oracle;
+use crate::probe;
+use crate::world::World0;
+
+/// Gap between consecutive packet ops.
+const PACKET_GAP: Duration = Duration::from_millis(5);
+/// Loading time between Ready and the wake tick.
+const LOAD: Duration = Duration::from_millis(1500);
+/// Responses gathered after a probe before it counts as accepted.
+const PROBE_WAIT: Duration = Duration::from_millis(200);
+/// One step's outbound bytes past which the server is flooding.
+const OUT_BYTES_LIMIT: usize = 64 << 20;
+
+pub struct Limits {
+    pub slow_ms: u128,
+    /// Steps exempt from the slow oracle (at least the Sim's first second).
+    pub warm_steps: u64,
+}
+
+pub struct Runner {
+    pub sim: Sim,
+    pub now: Duration,
+    pub steps: u64,
+    pub kicked: HashMap<u64, String>,
+    /// Connections we dropped or the server closed.
+    pub gone: HashSet<u64>,
+    pub base: oracle::Baseline,
+    limits: Limits,
+    op_label: String,
+}
+
+impl Runner {
+    pub fn new(w: &World0, limits: Limits) -> Result<Self, Failure> {
+        let sim = catch_unwind(AssertUnwindSafe(|| w.sim())).map_err(|_| take_panic())?;
+        let mut r = Self {
+            sim,
+            now: Duration::from_millis(1),
+            steps: 0,
+            kicked: HashMap::new(),
+            gone: HashSet::new(),
+            base: oracle::Baseline::default(),
+            limits,
+            op_label: "start".into(),
+        };
+        r.advance(Duration::from_secs(1))?;
+        r.limits.warm_steps = r.limits.warm_steps.max(r.steps);
+        r.base = oracle::Baseline::take(r.sim.world_mut());
+        Ok(r)
+    }
+
+    pub fn exec(&mut self, op: &Op) -> Result<(), Failure> {
+        self.op_label = label(op);
+        match op {
+            Op::Connect { conn } => self.connect(*conn),
+            Op::Join { conn, userid } => self.join(*conn, *userid),
+            Op::Send { conn, hex, .. } => {
+                let data = unhex(hex).unwrap_or_default();
+                self.send(*conn, vec![data])
+            }
+            Op::Flood { conn, hex, n, .. } => {
+                let data = unhex(hex).unwrap_or_default();
+                self.send(*conn, vec![data; *n as usize])
+            }
+            Op::Probe { conn } => self.probe(*conn),
+            Op::Kill { conn, wounded } => {
+                let (conn, wounded) = (*conn, *wounded);
+                let w = self.sim.world_mut();
+                catch_unwind(AssertUnwindSafe(|| probe::kill(w, conn, wounded))).map_err(|_| take_panic())?;
+                self.advance(PACKET_GAP)
+            }
+            Op::Advance { ms } => self.advance(Duration::from_millis(*ms)),
+            Op::Disconnect { conn } => {
+                self.gone.insert(*conn);
+                self.now += PACKET_GAP;
+                self.step(vec![NetEvent::Disconnected { conn: ConnId(*conn), reason: "ClientClosed".into() }])
+            }
+        }?;
+        oracle::check(self.sim.world_mut(), &self.base)
+    }
+
+    fn connect(&mut self, conn: u64) -> Result<(), Failure> {
+        let addr = SocketAddr::from(([127, 0, (conn >> 8) as u8, conn as u8], 40_000 + (conn % 20_000) as u16));
+        self.now += PACKET_GAP;
+        self.step(vec![NetEvent::Connected { conn: ConnId(conn), addr }])
+    }
+
+    fn join(&mut self, conn: u64, userid: u64) -> Result<(), Failure> {
+        self.connect(conn)?;
+        let info = GiveUserInformation {
+            userid,
+            protocol: PROTOCOL,
+            os: "windows".into(),
+            username: format!("fuzz{conn}"),
+            token: vec![7; 4],
+            language: "en".into(),
+            ..Default::default()
+        };
+        let ready = Ready(ClientReady { global_networking: true, ..Default::default() });
+        for p in [info.encode(), ready.encode()] {
+            self.send(conn, vec![p.unwrap_or_default()])?;
+        }
+        self.advance(LOAD)?;
+        if let Some(tick) = probe::tick(self.sim.world_mut(), conn, true) {
+            self.send(conn, vec![tick])?;
+        }
+        self.advance(Duration::from_millis(100))
+    }
+
+    fn send(&mut self, conn: u64, packets: Vec<Vec<u8>>) -> Result<(), Failure> {
+        self.now += PACKET_GAP;
+        let c = ConnId(conn);
+        let events = packets.into_iter().map(|d| NetEvent::Message { conn: c, data: Bytes::from(d) }).collect();
+        self.step(events)
+    }
+
+    /// A kick between the probe and [`PROBE_WAIT`] later is the failure; a connection the junk
+    /// already got kicked has nothing to probe.
+    fn probe(&mut self, conn: u64) -> Result<(), Failure> {
+        if self.gone.contains(&conn) {
+            return Ok(());
+        }
+        let Some(tick) = probe::tick(self.sim.world_mut(), conn, false) else {
+            return Ok(());
+        };
+        self.send(conn, vec![tick])?;
+        self.advance(PROBE_WAIT)?;
+        match self.kicked.get(&conn) {
+            Some(reason) => Err(Failure::KickOnValid { reason: reason.clone() }),
+            None => Ok(()),
+        }
+    }
+
+    /// Steps through every sim deadline up to `now + dt`.
+    pub fn advance(&mut self, dt: Duration) -> Result<(), Failure> {
+        let end = self.now + dt;
+        loop {
+            let next = self.sim.next_deadline().max(self.now);
+            if next > end {
+                break;
+            }
+            self.now = next;
+            self.step(Vec::new())?;
+            if next == end {
+                break;
+            }
+        }
+        self.now = end;
+        Ok(())
+    }
+
+    fn step(&mut self, events: Vec<NetEvent>) -> Result<(), Failure> {
+        let now = self.now;
+        let t0 = Instant::now();
+        let sim = &mut self.sim;
+        let out = catch_unwind(AssertUnwindSafe(|| sim.step(now, events))).map_err(|_| take_panic())?;
+        let ms = t0.elapsed().as_millis();
+        self.steps += 1;
+        if ms > self.limits.slow_ms && self.steps > self.limits.warm_steps {
+            return Err(Failure::Slow { ms, op: self.op_label.clone() });
+        }
+        self.absorb(out)
+    }
+
+    fn absorb(&mut self, out: Vec<NetCommand>) -> Result<(), Failure> {
+        let mut bytes = 0;
+        for cmd in out {
+            match cmd {
+                NetCommand::Send { conn, data, .. } => {
+                    bytes += data.len();
+                    if packet_type(&data).ok() == Some(MessageType::DisconnectReason) {
+                        let reason = DisconnectReason::decode(&data).map_or_else(|e| format!("<{e}>"), |r| r.0);
+                        self.kicked.entry(conn.0).or_insert(reason);
+                    }
+                }
+                NetCommand::Close { conn } => {
+                    self.gone.insert(conn.0);
+                }
+            }
+        }
+        if bytes > OUT_BYTES_LIMIT {
+            return Err(Failure::Growth { what: "outbound-bytes".into(), detail: format!("{bytes} bytes in one step") });
+        }
+        Ok(())
+    }
+}
+
+/// The op's kind (and RPC name id), for the slow oracle's signature.
+fn label(op: &Op) -> String {
+    match op {
+        Op::Send { note, .. } | Op::Flood { note, .. } if !note.is_empty() => {
+            note.split(':').next().unwrap_or("send").to_owned()
+        }
+        _ => serde_json::to_value(op)
+            .ok()
+            .and_then(|v| v.get("op").and_then(|s| s.as_str().map(str::to_owned)))
+            .unwrap_or_default(),
+    }
+}
