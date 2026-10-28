@@ -19,6 +19,8 @@ pub enum Invoke {
     SendItemUpdate,
     /// `TorchWeapon.UseFuel` (repeating every second)
     UseFuel,
+    /// `GroundWatch.OnPhysicsNeighbourChanged` (a retry)
+    GroundWatch,
 }
 
 impl Invoke {

@@ -202,6 +202,8 @@ pub struct BuildingDefs {
     pub extra: crate::base::defs::BaseDefs,
     /// The grade skins' conditional models (conditional.json).
     pub conditional: super::skin::ConditionalDefs,
+    /// `GroundWatch` / `DestroyOnGroundMissing` per prefab id (placement.json).
+    pub ground: HashMap<u32, Arc<super::ground_watch::GroundWatchSet>>,
 }
 
 impl BuildingDefs {

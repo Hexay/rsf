@@ -100,17 +100,30 @@ pub fn cycle(world: &mut World) {
     }
 }
 
+/// `NotifyNeighbours`' `Vis.Entities` layer mask.
+const NEIGHBOUR_MASK: i32 = -2_010_478_334;
+
 /// port: StabilityEntity.UpdateSurroundingsQueue.NotifyNeighbours — `OnPhysicsNeighbourChanged`
-/// (a direct `StabilityCheck`) on every stability entity within `|extents| + 1` of the centre.
-/// Other entities' `OnPhysicsNeighbourChanged` (deployable ground checks) are not ported.
+/// on every entity within `|extents| + 1` of the centre: a stability entity's `StabilityCheck`,
+/// the others' `GroundWatch` (stability entities first; vanilla interleaves in overlap order).
 pub fn notify_neighbours(world: &mut World, b: Bounds) {
     if !world.resource::<ServerConfig>().stability.enabled {
         return;
     }
-    let near = super::links::socketed_in_sphere(world, b.center, b.extents.length() + 1.0);
+    let radius = b.extents.length() + 1.0;
+    let near = super::links::socketed_in_sphere(world, b.center, radius);
     for e in near {
         if world.get::<Stability>(e).is_some() {
             stability_check(world, e);
+        }
+    }
+    let Some(phys) = world.get_resource::<crate::physics::Physics>() else {
+        return;
+    };
+    let others = crate::building::vis::entities(world, phys, b.center, radius, NEIGHBOUR_MASK);
+    for e in others {
+        if world.get_entity(e).is_ok() && world.get::<Stability>(e).is_none() {
+            crate::building::ground_watch::on_physics_neighbour_changed(world, e);
         }
     }
 }

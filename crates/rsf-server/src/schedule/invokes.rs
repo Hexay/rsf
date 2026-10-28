@@ -18,6 +18,7 @@ pub fn run_invokes(world: &mut World) {
             Invoke::RespawnBonus => ore::respawn_bonus(world, e),
             Invoke::UpdateNetworkStage => stage::update_network_stage(world, e),
             Invoke::SendItemUpdate => world_item::send_item_update(world, e),
+            Invoke::GroundWatch => crate::building::ground_watch::on_physics_neighbour_changed(world, e),
             Invoke::UseFuel => {
                 torch::use_fuel(world, e);
                 // InvokeRepeating keeps its own period, not the frame it ran on.

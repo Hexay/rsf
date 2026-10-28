@@ -134,7 +134,8 @@ fn run() -> Result<(), String> {
             Err(e) => failed.push(format!("{path}: {e}")),
         }
     }
-    let doc = json!({ "bundles": bundles.display().to_string(), "prefabs": prefabs });
+    let ground = ground_prefabs(&cx);
+    let doc = json!({ "bundles": bundles.display().to_string(), "prefabs": prefabs, "ground": ground });
     write(&out, &doc)?;
     if let Some(path) = &combat_out {
         let (skeletons, armor, damage) = combat::assets(&res);
@@ -175,6 +176,43 @@ fn attr(cx: &Cx<'_, '_>, ty: &str, node: &Node<'_>, at: rsf_assets::Located<'_>)
     j
 }
 
+/// Non-construction prefabs whose `GroundWatch` the server runs (debris on a dead block's edge).
+const GROUND_PREFIXES: &[&str] = &["assets/prefabs/debris/", "assets/prefabs/misc/item drop/"];
+
+/// A prefab's `GroundWatch` components (root-space pose, fields, node scale) and whether it has
+/// `DestroyOnGroundMissing`.
+fn ground_watch(cx: &Cx<'_, '_>, nodes: &[Node<'_>]) -> (Vec<Json>, bool) {
+    let mut watches = Vec::new();
+    let mut destroy = false;
+    for n in nodes {
+        for (ty, at) in &n.behaviours {
+            if ty == "GroundWatch" {
+                let mut g = attr(cx, ty, n, *at);
+                g["scale"] = json!(n.pose.scale);
+                watches.push(g);
+            }
+            destroy |= ty == "DestroyOnGroundMissing";
+        }
+    }
+    (watches, destroy)
+}
+
+/// `{path, groundWatch, destroyOnGroundMissing}` of every `GROUND_PREFIXES` prefab with a watch.
+fn ground_prefabs(cx: &Cx<'_, '_>) -> Vec<Json> {
+    let mut out = Vec::new();
+    for (path, root) in &cx.cat.entries {
+        if !GROUND_PREFIXES.iter().any(|p| path.starts_with(p)) {
+            continue;
+        }
+        let Ok(nodes) = walk(cx.res, *root) else { continue };
+        let (watches, destroy) = ground_watch(cx, &nodes);
+        if !watches.is_empty() {
+            out.push(json!({ "path": path, "groundWatch": watches, "destroyOnGroundMissing": destroy }));
+        }
+    }
+    out
+}
+
 fn prefab(cx: &Cx<'_, '_>, path: &str, id: u64, nodes: &[Node<'_>]) -> Json {
     let mut sockets = Vec::new();
     let mut volumes = Vec::new();
@@ -182,6 +220,7 @@ fn prefab(cx: &Cx<'_, '_>, path: &str, id: u64, nodes: &[Node<'_>]) -> Json {
     let mut shell = Json::Null;
     let mut deployable = Json::Null;
     let mut entity = Json::Null;
+    let (ground_watch, destroy_on_ground_missing) = ground_watch(cx, nodes);
     for (i, n) in nodes.iter().enumerate() {
         for (ty, at) in &n.behaviours {
             let ty = ty.as_str();
@@ -212,6 +251,7 @@ fn prefab(cx: &Cx<'_, '_>, path: &str, id: u64, nodes: &[Node<'_>]) -> Json {
     json!({
         "path": path, "prefabID": id, "entity": entity, "sockets": sockets, "volumes": volumes,
         "proximities": proximities, "shell": shell, "deployable": deployable,
+        "groundWatch": ground_watch, "destroyOnGroundMissing": destroy_on_ground_missing,
     })
 }
 

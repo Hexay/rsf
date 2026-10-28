@@ -12,6 +12,7 @@ pub mod defs;
 pub mod demolish;
 pub mod errors;
 pub mod geom;
+pub mod ground_watch;
 pub mod growable;
 pub mod hammer;
 mod json;
