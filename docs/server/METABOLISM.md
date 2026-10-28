@@ -107,10 +107,35 @@ We have no rigid-body sim, so:
   the death drop = `BasePlayer.Die`'s `(x, 0.2, z).normalized × 3` from its two draws, loot
   (`DropUtil.DropItems`) from rest; vanilla's `Vector3Ex.Range(-0.5, 0.5)` noise is left out (its
   mean; no RNG draw).
-- **Networking**: nothing while it moves. The corpus has no `EntityPosition` for a falling dropped
-  item (2026-10-19 cloth 7101: spawn snapshot at the eyes only, picked up 2 s later; 2026-10-24-1
-  barrel drops: the spawn snapshot and one full update 42 ms later); clients simulate the fall
-  themselves. Later snapshots carry the resting position.
+- **Networking**: nothing while it moves. The 2026-10-19/24 captures have no `EntityPosition`
+  for a falling dropped item (cloth 7101: spawn snapshot at the eyes only; barrel drops: the spawn
+  snapshot and one full update 42 ms later), but the 2026-10-27 M5 capture does: ~10 Hz
+  `EntityPosition`s stamped with `Time.fixedTime` while the rigidbody is awake
+  (`DroppedItem.ShouldUpdateNetworkPosition` = not kinematic). Not ported; the replay diff does
+  not compare positions.
+- **Impacts** (`effects`): `PhysicsEffects.OnCollisionEnter` ported (enableDelay 0.1,
+  minTimeBetweenEffects 0.25, minDistBetweenEffects 0.1, `|relativeVelocity| × 0.055 ×
+  hardnessScale` > 0.02 as the argument; its lowMed/medHard thresholds only pick the client's
+  sound). Our sphere gives each item its first landing at vanilla's time, but not what follows:
+  in vanilla a box world model landing on a corner tumbles and lifts off (a second, weaker impact
+  0.1–0.2 s later: M5 8638, 8640, 8822), bounces down rock faces (8876: 7 impacts in 1.7 s), and
+  items dropped onto each other collide pairwise (both bodies signal the same magnitude: 8904/8905,
+  8906/8907) and wake when the pile shifts or their support is destroyed (8795 fell 45 s after
+  landing when the C4 removed the box under it). PhysX's default material has bounciness 0, so
+  `bounceThreshold` never applies: none of this is restitution, it is rotation, contact geometry
+  and item-item contacts — a rigid-body solver, not tunable on a sphere. **Pinned instead**: a
+  replay's `impacts` (`stream_pins`, tools/replay `impacts.rs`) lists every fresh `generic_world`
+  (or any entity that signalled) with its spawn and its `PhysImpact` signals; `launch` matches
+  ours by prefab, ±0.5 s and ≤ 1 m (nearest in time) and gives the item `PinnedImpacts`, which
+  sends the recorded arguments at their recorded times for the item's whole life in place of our
+  contacts'. Unmatched or unpinned items keep `PhysicsEffects`.
+- Trajectory oracle: `capdiff items <tap.jsonl> --session last [--ids A,B]` prints each impacting
+  entity's snapshots, positions and signals; `tests::item_physics_vanilla::m5_item_trajectories`
+  (ignored, needs the M5 corpus and the 26139947 world) integrates our sphere from vanilla's
+  first two fixed-step positions and prints both paths and both impact lists. Its 2026-10-28
+  result: free flight matches to centimetres and the first landing to one fixed step; after it,
+  on the rock slope below the M5 base (8876, 8904, 8912) our sphere stops within ~0.5 m where the
+  box tumbles on 1–2 m; 8638/8822 land on the player's base, which the static world lacks.
 - Oracle: the 2026-10-19 life-2 cloth drop (thrown at 4 m/s along yaw 196°, pitch 11° from
   (−171.6, 28.0, 53.2)) now lands within `IsVisible(3)` of where vanilla's player picked it up
   2 s later — the pickup that failed with the item hanging at eye height matches.

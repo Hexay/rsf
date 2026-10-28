@@ -103,6 +103,10 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     above still apply to those.
   - `animals` (`animals.rs`): each animal's poses, viewer losses, animation RPCs and the bites
     that landed, replayed by `animal::puppet` — docs/server/ANIMALS.md.
+  - `impacts` (`impacts.rs` → `gather::stream_pins`): each fresh dropped item's spawn and its
+    `PhysImpact` signals (time, argument); a dropped item of ours matching it (prefab, ±0.5 s,
+    ≤ 1 m) sends exactly those — its tumbles and pile-ups are no sphere's
+    (docs/server/METABOLISM.md § Dropped items).
 - **Diff** (`events.rs`, `align.rs`): each non-tick client packet is an action; its window runs
   to the next action or 1.5 s. Keys per side: RPCs (minus per-frame noise), `note.inv` toasts,
   effects, spawns within 12 m, updates of the action's target, destroys (`destroy <prefab>` when

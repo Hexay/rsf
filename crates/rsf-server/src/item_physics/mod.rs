@@ -49,22 +49,32 @@ const MAX_STEPS: u32 = 50;
 #[derive(Resource, Debug, Default, Clone, Copy)]
 pub struct PhysicsClock(pub f32);
 
-/// `SetVelocity` on a new world item: it falls from its transform.
+/// `SetVelocity` on a new world item: it falls from its transform. A replay's recorded impacts
+/// of the item (`effects::PinnedImpacts`) replace its `PhysicsEffects`.
 pub fn launch(world: &mut World, e: Entity, velocity: PVec3) {
     let now = world.get_resource_or_init::<PhysicsClock>().0;
-    world.entity_mut(e).insert((
-        ItemBody {
-            velocity,
-            radius: ITEM_RADIUS,
-            drag: AIR_DRAG,
-            resting: 0.0,
-        },
-        effects::PhysicsEffects::new(now),
-    ));
+    world.entity_mut(e).insert(ItemBody {
+        velocity,
+        radius: ITEM_RADIUS,
+        drag: AIR_DRAG,
+        resting: 0.0,
+    });
+    if world.get::<effects::PinnedImpacts>(e).is_some() {
+        return;
+    }
+    match crate::populate::pinned::impacts(world, e) {
+        Some(signals) => world.entity_mut(e).insert(effects::PinnedImpacts(signals.into_iter().collect())),
+        None => world.entity_mut(e).insert(effects::PhysicsEffects::new(now)),
+    };
 }
 
-/// Runs the fixed steps due by now (Inbound, every loop).
+/// Runs the fixed steps due by now (Inbound, every loop), then the pinned impacts due.
 pub fn step_bodies(world: &mut World) {
+    step_fixed(world);
+    effects::fire_pinned(world);
+}
+
+fn step_fixed(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let mut done = world.get_resource_or_init::<PhysicsClock>().0;
     let mut steps = 0;

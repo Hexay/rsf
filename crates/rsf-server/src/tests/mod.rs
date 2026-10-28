@@ -44,6 +44,7 @@ mod item_actions;
 mod liquids;
 mod items;
 mod item_physics;
+mod item_physics_vanilla;
 mod join;
 mod medical;
 mod metabolism;
