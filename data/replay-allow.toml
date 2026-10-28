@@ -132,7 +132,3 @@ reason = "the laser sight on the scientist NPC's pistol; NPCs are not simulated"
 [[allow]]
 key = "destroy boar(other)"
 reason = "a boar dying or leaving range (rockets, wandering); animals are not simulated"
-
-[[allow]]
-key = "destroy fireball_small(other)"
-reason = "explosive 5.56's impact fireball going out (FireBall.Extinguish); FireBall is not ported (guns/impact.rs TODO)"

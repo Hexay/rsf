@@ -174,18 +174,30 @@ pub(crate) fn move_to(world: &World, c: &mut ItemContainer, mut item: Item) {
     }
 }
 
-/// port: StorageContainer.OnDied → DropItems → DropUtil.DropItems (`server.dropitems`): each item
-/// at the drop position (+1 m, ±0.25 m), falling from rest (the throw's draws are not made).
+/// port: StorageContainer.OnDied → DropItems: a `LootContainer` (`ShouldDropItemsIndividually`)
+/// or a single item goes through DropUtil.DropItems (`server.dropitems`) — each item at the drop
+/// position (+1 m, ±0.25 m), falling from rest (the throw's draws are not made); more items go
+/// into an `item_drop` at `GetDropPosition` (`combat::drop_container`).
 pub fn on_died(world: &mut World, e: Entity, _initiator: Option<Entity>) {
-    let drops = world
+    let info = world
         .get::<Networkable>(e)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
-        .and_then(|p| p.fields.storage.clone())
-        .is_some_and(|s| s.drops_loot);
+        .cloned();
+    let storage = info.as_ref().and_then(|p| p.fields.storage.clone());
+    let drops = storage.as_ref().is_some_and(|s| s.drops_loot);
     let Some(LootInventory(c)) = world.entity_mut(e).take::<LootInventory>() else {
         return;
     };
     if !drops {
+        return;
+    }
+    let individually = info.is_some_and(|p| p.is("LootContainer"));
+    if !individually && c.items.len() > 1 {
+        let local = storage.map_or([0.0; 3], |s| s.drop_position);
+        let tf = world.get::<crate::entity::Transform>(e).copied().unwrap_or_default();
+        let q = crate::building::geom::euler(tf.rotation.into());
+        let at = rsf_physics::Vec3::from(tf.position) + crate::building::geom::rot(q, rsf_physics::v3(local[0], local[1], local[2]));
+        crate::combat::drop_container::drop(world, c.items, c.volume, at.into(), tf.rotation);
         return;
     }
     let at = position(world, e).unwrap_or_default();

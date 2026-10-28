@@ -108,6 +108,8 @@ pub struct StorageFields {
     pub base_protection: Option<String>,
     pub sends_hit_notification: bool,
     pub sends_melee_hit_notification: bool,
+    /// `BaseEntity.dropPosition` (local).
+    pub drop_position: [f32; 3],
 }
 
 /// `BaseCombatEntity` (+ `BaseMelee.damageProperties`, `DecayEntity` debris) fields.
@@ -151,6 +153,7 @@ pub struct Fields {
     pub base: super::base_fields::BaseFields,
     /// `MedicalTool` fields (`truth::medical`).
     pub medical: Option<super::medical::MedicalFields>,
+    pub fireball: Option<super::fireball::FireBallFields>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -252,6 +255,7 @@ impl Fields {
             base_protection: s(v, "baseProtection").map(|p| ref_name(&p).to_owned()),
             sends_hit_notification: b(v, "sendsHitNotification", false),
             sends_melee_hit_notification: b(v, "sendsMeleeHitNotification", false),
+            drop_position: ["x", "y", "z"].map(|k| v.get("dropPosition").map_or(0.0, |d| f(d, k, 0.0))),
         });
         let combat = (is("BaseCombatEntity") || is("BaseMelee")).then(|| {
             let rot = |k: &str| v.get("debrisRotationOffset").map_or(0.0, |o| f(o, k, 0.0));
@@ -284,6 +288,7 @@ impl Fields {
             weapon: super::weapon::WeaponPrefab::parse(v, chain),
             base: super::base_fields::BaseFields::parse(v, chain),
             medical: super::medical::parse(v, chain),
+            fireball: super::fireball::parse(v, chain),
         }
     }
 }

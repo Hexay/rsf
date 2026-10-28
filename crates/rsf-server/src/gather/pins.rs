@@ -3,8 +3,10 @@
 //! X markers (OreResourceEntity.SpawnBonusSpot, TreeMarkerData.GetNearbyPoint). `world`: the
 //! entities its spawn populations placed, with their net ids, which replace ours
 //! (`populate::pinned`); `gone`: saved uids it had destroyed; `gives`: its `note.inv` per client
-//! action on a node, which decide the coin flips (`ActionGives`); `draws`: vanilla's Random.State
-//! around each call of a curated method (`crate::rand`). A bare list is `spots` alone.
+//! action on a node, which decide the coin flips (`ActionGives`); `consumes`, `launches` and
+//! `fireballs` likewise for food products, launcher aim cones and impact fireballs, read off
+//! snapshots for recordings without `draws`: vanilla's Random.State around each call of a curated
+//! method (`crate::rand`). A bare list is `spots` alone.
 
 use std::collections::{HashMap, VecDeque};
 use std::path::Path;
@@ -65,26 +67,46 @@ pub struct GivePin {
     pub items: Vec<[i32; 2]>,
 }
 
+/// A `FireBall` the recording spawned: its spawn position (which impact it came from), when its
+/// `Think` first found it stationary and where (rest), and its lifetime — its rolls.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct FirePin {
+    pub pos: [f32; 3],
+    /// Seconds after spawn; `None`: never at rest in the recording.
+    #[serde(default)]
+    pub rest_after: Option<f32>,
+    #[serde(default)]
+    pub rest: Option<[f32; 3]>,
+    /// Seconds from spawn to its destroy; `None`: outlived the recording.
+    #[serde(default)]
+    pub life: Option<f32>,
+}
+
+#[derive(Deserialize, Default)]
+struct Full {
+    #[serde(default)]
+    spots: Vec<Pin>,
+    #[serde(default)]
+    world: Vec<WorldPin>,
+    #[serde(default)]
+    gone: Vec<u64>,
+    #[serde(default)]
+    gives: Vec<GivePin>,
+    #[serde(default)]
+    consumes: Vec<Vec<[i32; 2]>>,
+    #[serde(default)]
+    launches: Vec<[f32; 3]>,
+    #[serde(default)]
+    fireballs: Option<Vec<FirePin>>,
+    #[serde(default)]
+    draws: HashMap<String, Vec<[u32; 8]>>,
+}
+
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum File {
     Spots(Vec<Pin>),
-    Full {
-        #[serde(default)]
-        spots: Vec<Pin>,
-        #[serde(default)]
-        world: Vec<WorldPin>,
-        #[serde(default)]
-        gone: Vec<u64>,
-        #[serde(default)]
-        gives: Vec<GivePin>,
-        #[serde(default)]
-        consumes: Vec<Vec<[i32; 2]>>,
-        #[serde(default)]
-        launches: Vec<[f32; 3]>,
-        #[serde(default)]
-        draws: HashMap<String, Vec<[u32; 8]>>,
-    },
+    Full(Full),
 }
 
 #[derive(Resource, Debug, Clone, Default)]
@@ -98,6 +120,9 @@ pub struct SpawnPins {
     /// Each launched server projectile's spawn rotation (euler degrees), in launch order: the
     /// recording's `AimConeUtil` draw (see `weapons::launcher`).
     launches: VecDeque<[f32; 3]>,
+    /// The recording's fireballs not yet matched to an impact of ours; `Some` (even empty) means
+    /// impact spawns are pinned: no fireball without a match (see `weapons::fireball`).
+    pub fireballs: Option<Vec<FirePin>>,
     /// Vanilla's Random.State per call of each site, for `rand::Draws` (taken at startup).
     pub draws: HashMap<String, Vec<[u32; 8]>>,
 }
@@ -146,26 +171,34 @@ impl SpawnPins {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let file: File =
             serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-        let (list, world, gone, give_list, consume_list, launches, draws) = match file {
-            File::Spots(s) => (s, Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), HashMap::new()),
-            File::Full { spots, world, gone, gives, consumes, launches, draws } => {
-                (spots, world, gone, gives, consumes, launches, draws)
-            }
+        let f = match file {
+            File::Spots(spots) => Full { spots, ..Default::default() },
+            File::Full(f) => f,
         };
-        let consumes = consume_list
+        let consumes = f
+            .consumes
             .into_iter()
             .map(|g| g.iter().map(|&[i, a]| (i, a)).collect())
             .collect();
         let mut spots: HashMap<u64, VecDeque<Pin>> = HashMap::new();
-        for p in list {
+        for p in f.spots {
             spots.entry(p.node).or_default().push_back(p);
         }
         let mut gives: HashMap<u64, VecDeque<Vec<(i32, i32)>>> = HashMap::new();
-        for g in give_list {
+        for g in f.gives {
             let items = g.items.iter().map(|&[i, a]| (i, a)).collect();
             gives.entry(g.node).or_default().push_back(items);
         }
-        Ok(Self { spots, gives, consumes, world, gone, launches: launches.into(), draws })
+        Ok(Self {
+            spots,
+            gives,
+            consumes,
+            world: f.world,
+            gone: f.gone,
+            launches: f.launches.into(),
+            fireballs: f.fireballs,
+            draws: f.draws,
+        })
     }
 
     /// The next pinned launch rotation, consumed.

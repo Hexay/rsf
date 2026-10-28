@@ -1,7 +1,6 @@
 //! `ItemModProjectile.ServerProjectileHit` where an accepted projectile hit stops (or reaches the
-//! impact-spawn depth): the ammo's `mods` — `ItemModProjectileRadialDamage` (explosive 5.56).
-//! TODO: `ItemModProjectileSpawn`'s impact spawn (explosive 5.56's 5% `fireball_small`) needs a
-//! `FireBall` port; until then it is skipped, roll included.
+//! impact-spawn depth): `ItemModProjectileSpawn`'s impact spawn (explosive 5.56's 5%
+//! `fireball_small`, `weapons::fireball`), then the ammo's `mods` — `ItemModProjectileRadialDamage`.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
@@ -31,8 +30,11 @@ pub fn calls_impact(integrity: f32, hits: i32) -> bool {
     }
 }
 
-/// port: ItemModProjectile.ServerProjectileHit — each mod in order.
+/// port: ItemModProjectile.ServerProjectileHit — the subclass's spawn first, then each mod.
 pub fn server_projectile_hit(world: &mut World, ammo: &AmmoDef, info: &HitInfo) {
+    if let Some(s) = &ammo.impact_spawn {
+        crate::weapons::fireball::create_on_impact(world, s, info);
+    }
     for r in &ammo.radial {
         radial_damage(world, r, info);
     }

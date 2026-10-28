@@ -48,6 +48,7 @@ pub struct ExplosiveFields {
     pub bounce_effect: Option<String>,
     pub damage_types: Vec<(usize, f32)>,
     pub player_damage: Vec<(usize, f32)>,
+    pub splash_wallpaper_through_walls: bool,
     /// `DudTimedExplosive`: `dudChance`, `fizzleEffect`, `itemToGive` (shortname).
     pub dud: Option<DudFields>,
 }
@@ -146,6 +147,7 @@ impl WeaponPrefab {
             bounce_effect: s(v, "bounceEffect"),
             damage_types: damage_list(v, "damageTypes"),
             player_damage: damage_list(v, "playerDamage"),
+            splash_wallpaper_through_walls: b(v, "splashWallpaperThroughWalls", false),
             dud,
         });
         Self {
