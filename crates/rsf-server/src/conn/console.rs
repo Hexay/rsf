@@ -46,6 +46,10 @@ pub fn on_client_command(world: &mut World, conn: ConnId, data: &[u8]) {
         ("global", "respawn_sleepingbag_remove") => {
             crate::base::respawn::respawn_sleepingbag_remove(world, player, args)
         }
+        ("global" | "server", "combatlog" | "combatlog_outgoing") => match combatlog(world, player, args, admin) {
+            Some(reply) => Some(reply),
+            None => return not_handled(conn, cmd),
+        },
         ("inventory", "endloot") => {
             end_loot(world, player);
             None
@@ -86,6 +90,32 @@ fn set_upkeep_convar(world: &mut World, name: &str, args: &str) -> Option<String
     let value = args.trim().trim_matches('"');
     let cfg = &mut world.resource_mut::<crate::config::ServerConfig>().upkeep;
     (!value.is_empty() && cfg.set(name, value).is_ok()).then(|| format!("{name}: \"{value}\""))
+}
+
+/// port: ConVar.Server.combatlog — an admin's argument names another player or sleeper
+/// (`GetPlayerOrSleeper`); none is "invalid player". `None`: a found player's log, which needs
+/// `PlayerStatistics.combat`.
+// TODO: CombatLog.Get for the caller's or the named player's log.
+fn combatlog(world: &mut World, caller: Entity, args: &str, admin: bool) -> Option<String> {
+    let name = args.split_whitespace().next().map(|a| a.trim_matches('"'));
+    let target = match name {
+        Some(n) if admin => player_or_sleeper(world, n),
+        _ => Some(caller),
+    };
+    target.is_none().then(|| "invalid player".to_owned())
+}
+
+/// port: ConsoleSystem.Arg.GetPlayerOrSleeper — by SteamID, else a name starting with `s`.
+fn player_or_sleeper(world: &mut World, s: &str) -> Option<Entity> {
+    let id = s.parse::<u64>().ok();
+    let lower = s.to_lowercase();
+    let mut q = world.query::<(Entity, &Player)>();
+    let players: Vec<(Entity, u64, String)> = q.iter(world).map(|(e, p)| (e, p.userid, p.name.to_lowercase())).collect();
+    players
+        .iter()
+        .find(|(_, u, _)| Some(*u) == id)
+        .or_else(|| players.iter().find(|(_, _, n)| n.starts_with(&lower)))
+        .map(|(e, _, _)| *e)
 }
 
 /// port: ConVar.Global.teleportpos — `x,y,z` (quotes and ", " allowed) for an alive caller.
