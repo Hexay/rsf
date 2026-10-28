@@ -18,8 +18,8 @@ their due time with a fixed 1 ms one-way delay, the sim steps through every dead
 and the capture and log lines are stamped `epoch0 + sim time`. It is load-independent (run it
 alongside builds, or several at once) and takes seconds — against 3–13 min real time, with the
 same results (2026-10-27 check: equal everywhere but one M5 door `update` count that real time's
-jitter moved). Build it with `--profile sim` (the tasks do): the M5 session replays in 10 s there
-vs 105 s in dev. `task gate TAG=x` (`tools/replay-gate.sh`) builds once, runs the four corpus
+jitter moved). Build it with `--profile sim` (the tasks do): the M5 session replays in ~20 s there
+(240 fps frame stepping) vs several minutes in dev. `task gate TAG=x` (`tools/replay-gate.sh`) builds once, runs the four corpus
 replays in parallel next to tests and clippy: ~45 s warm after an rsf-server edit, ~20 s with
 `REPLAYS_ONLY=1`. A fresh target dir builds the sim profile's dependencies once (~15 min). It does not exercise RakNet (framing, splits,
 ordering, resends, the driver's `+rsf.capture` path): run real time for those, and before

@@ -36,8 +36,8 @@ debug = false
 # unwind, not abort: every export relies on catch_unwind to keep a panic out of Mono.
 panic = "unwind"
 
-# Server edit-replay loop (replays, server tests, tools/replay-gate.sh): the M5 lockstep replay
-# takes 10 s here vs 105 s in dev, and an rsf-server edit still rebuilds in ~5 s. Binaries in
+# Server edit-replay loop (replays, server tests, tools/replay-gate.sh): lockstep replays run
+# ~10x faster than in dev (docs/net/REPLAY.md), and an rsf-server edit still rebuilds in ~5 s. Binaries in
 # <target>/sim/. Debug assertions and overflow checks stay on.
 [profile.sim]
 inherits = "dev"
