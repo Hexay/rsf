@@ -10,7 +10,7 @@ use super::oven::{
 pub use super::oven_items::{mark_looters, move_into, on_added, on_removed, touch};
 use super::oven_items::with_items;
 use crate::entity::Networkable;
-use crate::item::Item;
+use crate::item::cooking;
 use crate::loot::LootInventory;
 use crate::sim::{SimRng, SimTime};
 use crate::truth::ItemDefinitions;
@@ -108,43 +108,24 @@ fn cycle_cooking(world: &mut World, e: Entity, f: &OvenFields, uid: u64, delta: 
     else {
         return;
     };
-    let set = |world: &mut World, f: &dyn Fn(&mut Item)| {
-        with_items(world, e, |items, _| items.iter_mut().filter(|i| i.uid == uid).for_each(f));
-    };
-    if !c.can_be_cooked_at(temp) || item.cook_time < 0.0 {
-        if c.set_cooking_flag && item.has_flag(ITEM_COOKING) {
-            set(world, &|i| i.flags &= !ITEM_COOKING);
-            touch(world, e);
+    let s = cooking::step(&c, &item, temp, delta);
+    let applied = with_items(world, e, |items, _| {
+        let i = items.iter().position(|i| i.uid == uid)?;
+        let out = cooking::apply(&mut items[i], s);
+        if items[i].amount <= 0 {
+            items.remove(i);
         }
+        Some(out)
+    });
+    let Some((dirty, cooked)) = applied.flatten() else {
         return;
-    }
-    if c.set_cooking_flag && !item.has_flag(ITEM_COOKING) {
-        set(world, &|i| i.flags |= ITEM_COOKING);
+    };
+    if dirty {
         touch(world, e);
     }
-    let left = item.cook_time - delta;
-    if left > 0.0 {
-        set(world, &|i| i.cook_time = left);
-        if (item.cook_time / 5.0).floor() != (left / 5.0).floor() {
-            touch(world, e);
-        }
+    let Some(a) = cooked else {
         return;
-    }
-    let over = -left;
-    let mut a = 1 + (over / c.cook_time).floor() as i32;
-    a = a.min(item.amount);
-    let next = c.cook_time - over % c.cook_time;
-    with_items(world, e, |items, _| {
-        if item.amount > a {
-            if let Some(i) = items.iter_mut().find(|i| i.uid == uid) {
-                i.amount -= a;
-                i.cook_time = next;
-            }
-        } else {
-            items.retain(|i| i.uid != uid);
-        }
-    });
-    touch(world, e);
+    };
     if item.amount <= a {
         on_removed(world, e);
     }
@@ -155,11 +136,7 @@ fn cycle_cooking(world: &mut World, e: Entity, f: &OvenFields, uid: u64, delta: 
     else {
         return;
     };
-    let total = c.amount_of_become * a as f32;
-    let mut n = total.floor() as i32;
-    if total != n as f32 && world.resource_mut::<SimRng>().value() < total - n as f32 {
-        n += 1;
-    }
+    let n = cooking::become_amount(&c, a, || world.resource_mut::<SimRng>().value());
     if n > 0 {
         add_product(world, e, f, become_id, n);
     }

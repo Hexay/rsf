@@ -192,6 +192,7 @@ pub fn server_update(world: &mut World, player: Entity) {
 /// (`inventory_cook`).
 fn server_update_by(world: &mut World, player: Entity, delta: f32) {
     crate::craft::inventory_tick(world, player);
+    super::inventory_cook::update(world, player, delta);
     let (Some(owner), Some(net)) = (
         world.get::<Player>(player).and_then(|p| p.owner),
         world.get::<Networkable>(player).cloned(),

@@ -4,6 +4,7 @@
 
 pub mod container;
 pub mod contents;
+pub mod cooking;
 mod give;
 pub mod moves;
 pub mod save;
