@@ -71,8 +71,10 @@ impl Plugin for WorldPlugin {
             let prefabs = WorldPrefabs::resolve(&opts.map, &db, radius);
             info!("{}", prefabs.summary());
             println!("{}", prefabs.summary());
+            // After the spawner: a root despawned while its parts spawn in the same frame must take
+            // them with it; the other order leaves the parts as orphans at their local transforms.
             app.insert_resource(prefabs)
-                .add_systems(Update, stream_world_prefabs);
+                .add_systems(Update, stream_world_prefabs.after(crate::spawn::spawn_pending_prefabs));
         }
     }
 }
