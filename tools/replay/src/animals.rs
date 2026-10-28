@@ -66,6 +66,12 @@ const ATTACKER_RANGE: f32 = 3.0;
 const RESPONSE_TAIL: f64 = 3.0;
 /// A `Client_SetJustAttacked` this soon after a client attack on the same entity is that attack's.
 const CLIENT_ATTACK_WINDOW: f64 = 1.0;
+/// `State_AnimalBite.DoDamage` lands ~0.53 s after its `CL_PlayMontage*` (clip fraction + delay).
+const BITE_MONTAGE_WINDOW: f64 = 1.0;
+/// `State_AnimalBite.Damage`'s default, for a species the session never bit a mortal player with.
+const DEFAULT_BITE_DAMAGE: f32 = 20.0;
+/// `DirectionalDamage` and `TakeDamageHit` of one hit go out in the same frame.
+const SAME_FRAME: f64 = 0.05;
 
 fn is_animal(path: &str) -> bool {
     path.starts_with(AGENTS) && !path.contains("corpse")
@@ -123,6 +129,9 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
     let mut player_bites = Vec::new();
     let mut jumps = Vec::new();
     let mut client_attacked: HashMap<u64, f64> = HashMap::new();
+    let mut last_directional = f64::NEG_INFINITY;
+    let mut last_montage: Option<(f64, u64)> = None;
+    let mut immortal_bites = Vec::new();
     for p in &plan.session.packets {
         let Some(packet) = &p.packet else { continue };
         if p.dir == Direction::ClientToServer {
@@ -185,11 +194,24 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
             Packet::RpcMessage(r) => {
                 let name = names.get(r.name_id);
                 if name.starts_with("cl_") && seen.contains_key(&r.entity) {
+                    if name.starts_with("cl_playmontage") {
+                        last_montage = Some((p.t, r.entity));
+                    }
                     if let Some(a) = out.get_mut(&r.entity).filter(|_| in_life(p.t)) {
                         let args = r.args.iter().map(|b| format!("{b:02x}")).collect();
                         a.rpcs.push(Rpc { t: p.t - t0, name: r.name_id, args });
                     }
+                } else if name == "takedamagehit"
+                    && Some(r.entity) == own
+                    && p.t - last_directional > SAME_FRAME
+                    && bite_in_life(p.t)
+                    && let Some((_, attacker)) = last_montage.filter(|&(t, _)| p.t - t <= BITE_MONTAGE_WINDOW)
+                {
+                    // An immortal (god) player's Hurt returns before DirectionalDamage; OnAttacked
+                    // still sends TakeDamageHit, right after the biter's montage.
+                    immortal_bites.push((p.t - t0, attacker));
                 } else if name == "directionaldamage" && Some(r.entity) == own {
+                    last_directional = p.t;
                     let Some((at, kind, amount)) = directional(&r.args) else { continue };
                     let Some(attacker) = nearest(&seen, at, 0, ATTACKER_RANGE) else { continue };
                     let prefab = seen[&attacker].prefab;
@@ -210,6 +232,13 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
         }
     }
     let mut bites = player_bites;
+    for (t, attacker) in immortal_bites {
+        let (damage, damage_type) = bite_damage
+            .get(&seen[&attacker].prefab)
+            .copied()
+            .unwrap_or((DEFAULT_BITE_DAMAGE, BITE));
+        bites.push(Bite { t, attacker, target: 0, damage, damage_type });
+    }
     for (t, target, attacker) in jumps {
         let (damage, damage_type) = bite_damage.get(&seen[&attacker].prefab).copied().unwrap_or((0.0, BITE));
         if damage > 0.0 {

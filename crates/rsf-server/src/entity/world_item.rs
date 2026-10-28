@@ -100,6 +100,31 @@ pub fn drop_moving(
     Some(e)
 }
 
+/// port: ItemPickup.Spawn — a spawned (not loaded) pickup creates its item (`itemDef`, `amount`,
+/// `skinOverride`) and `InitializeItem`s it. `GetDespawnDuration` is infinite: no IdleDestroy.
+pub fn spawn_pickup(world: &mut World, e: Entity) {
+    if world.contains_resource::<crate::stability::LoadingSave>() || world.get::<WorldItem>(e).is_some() {
+        return;
+    }
+    let Some(f) = world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .and_then(|p| p.fields.item_pickup.clone())
+    else {
+        return;
+    };
+    let Some(id) = world.resource::<crate::truth::ItemDefinitions>().by_name(&f.item).map(|d| d.itemid) else {
+        return;
+    };
+    let Some(mut item) = crate::item_create::create(world, id, f.amount) else {
+        return;
+    };
+    item.skin = f.skin;
+    // Spawn's snapshot went out itemless; vanilla's next network tick carries one with the item.
+    world.entity_mut(e).insert((WorldItem(item), super::NetworkDirty));
+    schedule(world, e, Invoke::SendItemUpdate, 0.1);
+}
+
 /// `Item.Save` of a world item: `worldEntity` is its WorldItem (`Item.SetWorldEntity`).
 fn saved(world: &World, e: Entity) -> Option<rsf_proto::generated::protobuf::Item> {
     let mut item = save_item(&world.get::<WorldItem>(e)?.0);
