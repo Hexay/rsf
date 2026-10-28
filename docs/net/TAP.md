@@ -10,6 +10,7 @@ Step 3a of the parity tooling (research/11-parity-tooling.md §6). Three pieces:
 
 ```
 pwsh -File tools/tap-run.ps1 [-ServerDir <install>] [-CaptureSeconds 120] [-MaxMB 256] [-Relay $true]
+    [-LoopbackAuth] [-Owners <steamid>,…] [-Port 28945] [-StopFile <path>]
 cargo run -p rsf-net --bin capcheck -- out/tap/<build>/tap.jsonl
 ```
 
@@ -78,12 +79,74 @@ line holds seeded outputs of every Random API (state saved and restored), the te
 § Pins `draws`. Cost (staging 26139947, M2 save, relay, boot + 120 s): 1,768 calls, 1,484 records,
 9.6 ms total.
 
+### Handler coverage (`CoverageHooks.cs`, `CoverageLog.cs`; off with `RSF_TAP_COVERAGE=0`)
+
+`HarmonyMods/rsf-tap/coverage.jsonl`, one line per client RPC / console command the server
+handled, format in docs/design/BOTFARM.md § coverage.jsonl. `coverage-done.json` (`lines`,
+`rejects`, `guard_tests`) is refreshed every second. A message is open from its handler's prefix
+to its finalizer (main thread only); guard, kick and AntiHack hooks inside that window set its
+first `reject`. Hook points (build 26139947), each chosen as the narrowest method every message
+of its kind passes through once:
+
+- **RPC:** prefix/finalizer on `ServerMgr.OnRPCMessage` (private) — every RPCMessage, including
+  ones for a missing entity (`no-entity`), which never reach `BaseEntity.SV_RPCMessage`. Entity id
+  and name id are read from the packet buffer (bytes 1..13), not via `NetRead`, so the read
+  position is untouched.
+- **Handled:** prefix on `Analytics.Azure.ShouldLogRPC` and `OnServerRPC`. `SV_RPCMessage` calls one
+  of them exactly when an `OnRpcMessage` override (entity or component) returned true; neither →
+  `unhandled` (id not handled by that entity, invalid or stalled player). Patching the
+  ~hundreds of `OnRpcMessage` overrides instead would cost a hook per base call per RPC.
+- **Guards:** prefix/postfix on every static `Test` of the `BaseEntity.RPC_Server.Conditional`
+  subclasses (12 methods: MaxDistance, IsVisible(TwoWay), FromOwner, IsActiveItem, FromMounted,
+  FromOwnerOrMounted, CallsPerSecond, InputValidation overloads). Generated `OnRpcMessage` code
+  calls them before the handler and returns on false; a depth counter keeps only the outermost
+  (FromOwnerOrMounted calls FromOwner/FromMounted).
+- **Console:** prefix/finalizer on `ConsoleNetwork.OnClientCommand`, postfix on
+  `ConsoleSystem.RunWithResult` (its last call inside the window is the client's command; nested
+  runs finish first). Gotcha: an unknown command comes back as `PermissionDenied` with no
+  `Command`; the postfix re-resolves the name (`new ConsoleSystem.Arg`, failure path only) to
+  report `CommandNotFound`.
+- **Kicks:** prefix on `Facepunch.Network.Raknet.Server.Kick` — every kick (auth rejects, packet
+  floods, `BasePlayer.Kick`, `RPC Error in …`). **AntiHack:** prefixes on `AntiHack.Log` and
+  `AntiHack.AddViolation` (amount > 0). Outside an open message they get `kick`/`antihack` lines.
+
+Cost: a static-field check per hook outside messages; per handled message one dictionary lookup
+(entity), one `StringPool` lookup and one ~200-byte line. Not covered: a handler's own early
+returns inside the RPC body (`ok` stays true) and Tick/voice/other message types.
+
+### Loopback auth (`LoopbackAuth.cs`) and `rsf.*` commands (`Commands.cs`)
+
+`rsf.loopbackauth` (server convar, default 0; `+rsf.loopbackauth 1` works on the command line):
+a prefix on `Auth_Steam.Run` (an iterator) returns an empty enumerator for a connection whose
+`IPAddressWithoutPort()` is `127.0.0.1`, after setting `authStatusSteam = "ok"` and `ownerid =
+userid` — what `Auth_Steam.ValidateConnecting` sets for `AuthResponse.OK`. `BeginPlayerSession` is
+never called. Every other address goes through vanilla's auth. EAC needs no patch: with
+`server.encryption 0` the server is insecure (`ServerMgr.OpenConnection`), and `EACServer.OnJoinGame`
+then approves locally. The token checks before it still apply: `GiveUserInformation` needs 1..512
+bytes, `ConnectionAuth.OnNewConnection` ≥ 32 (rsf-client's DevAuth sends 32 zero bytes).
+
+`rsf.mark <label>` (admin) appends `{"t","kind":"mark","label"}` to tap.jsonl (flushed at once,
+not subject to `RSF_TAP_MAX_MB`) and replies with its `t`. capcheck and capdiff (hence replay)
+read lines through `rsf_net::tap::parse_line` and skip non-packet records. Commands are added to
+`ConsoleSystem.Index.Server.Dict` in a postfix of `ConsoleSystem.Index.Initialize`, because mods
+load before `Bootstrap.Init_Tier0` rebuilds the index.
+
 Runner `tools/tap-run.ps1` (truth-run pattern): staging default, identity `rsf-tap`, ports
 28945/28946/28947, `+server.encryption 0 +server.seed 1 +server.worldsize 1000`; refuses if a server
 from that exe runs; clears the previous capture; builds per install into `out/tap-bin/<build>/`;
 always undeploys the DLL, `HarmonyMods/rsf-tap` and `server/rsf-tap` in `finally`; copies
-`tap.jsonl`, `rand.jsonl`, `done.json`, `relay-status.txt`, `server.log` to `out/tap/<build>/`
-(gitignored).
+`tap.jsonl`, `rand.jsonl`, `coverage.jsonl`, `done.json`, `relay-status.txt`, `server.log` to
+`out/tap/<build>/` (gitignored). Botfarm options: `-LoopbackAuth` (`+rsf.loopbackauth 1
++server.maxconnectionsperip 64`; vanilla allows 5 per IP), `-Owners`/`-Moderators <steamids>`
+(users.cfg `ownerid`/`moderatorid`), `-Port`/`-RconPort`/`-QueryPort`, `-StopFile`.
+
+Verified 2026-10-28 (staging 26139947, `-LoopbackAuth -Owners 76561190000000000 -StopFile`): two
+DevAuth `rsf-client join … --userid 7656119000000000{0,1}` sessions 2 s apart overlapped (19.8 s /
+21.3 s, `capdiff sessions`), walked with 0 / 1 corrections and no kick; a third client reusing
+bot0's ID was kicked "You are already connected as a player!". coverage.jsonl: 11 lines, 3 rejects
+(`PermissionDenied` for the non-owner's `inventory.giveid`, `CommandNotFound`, the duplicate's
+`kick`), 4 guard tests; the owner's `inventory.giveid`, `rsf.loopbackauth` and two `rsf.mark`s ok;
+both markers in tap.jsonl; capcheck on that capture 14592/14592 exact.
 
 ## Traffic without a client: RustRelay fake spectator
 
