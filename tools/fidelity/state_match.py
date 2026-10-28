@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 EYE_HEIGHT = 1.5  # PlayerEyes.EyeOffset (rsf_client::movement::EYE_HEIGHT)
+MAX_CAMERA_DRIFT = 0.5  # metres between the object dump's camera and its GPU frame's
 
 
 def vanilla_poses(dump_dir):
@@ -37,20 +38,26 @@ def vanilla_poses(dump_dir):
     return out
 
 
-def scroll_clocks(gpu_dir):
-    """{scene: seconds} from the GPU dumps' cloud detail scroll over the wind (larger wind axis)."""
+def gpu_frames(gpu_dir):
+    """{scene: {'cam': [x, y, z], 'engine_time': s}} from the GPU dumps; the scroll clock is the
+    cloud detail scroll over the wind (larger wind axis)."""
     out = {}
     for p in Path(gpu_dir).glob('*.json'):
         if p.name.endswith('.meta.json'):
             continue
         d = json.loads(p.read_text(encoding='utf-8'))
+        frame = {}
+        cam = d.get('globals', {}).get('_WorldSpaceCameraPos', {}).get('value')
+        if cam:
+            frame['cam'] = cam[:3]
         march = d.get('compute', {}).get('CloudMarch', {})
         detail = march.get('_DetailScrollOffset', {}).get('value')
         wind = march.get('_VolumeCloudsWindVector', {}).get('value')
         if detail and wind:
             i = 0 if abs(wind[0]) >= abs(wind[1]) else 1
             if abs(wind[i]) > 1e-6:
-                out[p.stem] = detail[i] / wind[i]
+                frame['engine_time'] = detail[i] / wind[i]
+        out[p.stem] = frame
     return out
 
 
@@ -84,9 +91,16 @@ def rewrite(text, poses):
 def main():
     scenes, dumps, dest = sys.argv[1:4]
     poses = vanilla_poses(dumps)
-    if len(sys.argv) > 4:
-        for scene, t in scroll_clocks(sys.argv[4]).items():
-            poses.setdefault(scene, {})['engine_time'] = t
+    for scene, frame in (gpu_frames(sys.argv[4]) if len(sys.argv) > 4 else {}).items():
+        pose = poses.setdefault(scene, {})
+        pos, cam = pose.get('pos'), frame.get('cam')
+        # A late object dump (queued into the next scene) poses the wrong moment: keep the scene file's.
+        if pos and cam and math.dist([pos[0], pos[1] + EYE_HEIGHT, pos[2]], cam) > MAX_CAMERA_DRIFT:
+            print(f'state_match: {scene}: object dump camera {pos} is not the GPU frame\'s {cam}; not matched')
+            poses[scene] = {}
+            continue
+        if 'engine_time' in frame:
+            pose['engine_time'] = frame['engine_time']
     Path(dest).write_text(rewrite(Path(scenes).read_text(encoding='utf-8'), poses), encoding='utf-8')
     n = lambda k: sum(k in p for p in poses.values())
     print(f"state_match: {n('time')} hours, {n('pos')} positions, {n('yaw')} view angles, {n('engine_time')} scroll clocks from vanilla -> {dest}")

@@ -1,6 +1,8 @@
 # State-dump runs (docs/client/STATE-DUMP.md): tier1's scenes on build 26139947's world, timed for
-# value dumps, not screenshots: a dump spans ~3 s, a GPU frame <0.1 s. Settle stays 5 s (vanilla
-# eases fog at ~exp(-0.5 t)). Re-run on the connected client: tools/fidelity/state-vanilla.sh.
+# value dumps, not screenshots: an object dump spans ~10 s of wall time (3.5 s of work over ~350
+# frames), so hold outlasts it or later dumps queue into the next scene (run3 spawn_square caught
+# beach_evening's transition). Settle 10 s: vanilla eases fog/light at ~exp(-0.5 t) (5 s left 8%).
+# Re-run on the connected client: tools/fidelity/state-vanilla.sh.
 
 [run]
 map = "out/m2-26139947/proceduralmap.1000.12345.289.map"
@@ -11,12 +13,12 @@ width = 1366
 height = 768
 signal_file = "out/state/signal.jsonl"
 start_delay_ms = 10000
-hold_ms = 4000
+hold_ms = 12000
 
 [defaults]
 time = 12.0
 date = [2024, 6, 1]
-settle_ms = 5000
+settle_ms = 10000
 # Every override pinned (-1 = vanilla's "no override"); chances 0 so nothing random starts.
 weather = { rain = 0, fog = 0, wind = 0, thunder = 0, rainbow = 0, cloud_coverage = 0, clear_chance = 1, dust_chance = 0, fog_chance = 0, overcast_chance = 0, storm_chance = 0, rain_chance = 0 }
 # Vanilla HUD, as fractions of the frame (measured on 1366x768; Unity's UI scales with the frame
