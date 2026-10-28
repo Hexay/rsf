@@ -19,8 +19,9 @@ and sends, at two layers, and diff them by name against the values our client se
    RustClient.exe directly and connect once. The tracer attaches when the player wakes.
 2. Each vanilla pass: `tools/fidelity/state-vanilla.sh` (~48 s, no restart, no reconnect). The
    director re-runs on `<signal_file>.rerun` and reloads the scene file, so scene edits apply.
-3. Each change on our side: build rsf-game with `--features clouds`, then
-   `tools/fidelity/state-run.sh <build> <label> data/fidelity/state.toml` (~25 s: render + diff).
+3. Each change on our side: `tools/fidelity/state-build.sh rsf-game` (~10 s for a one-file
+   edit), then `tools/fidelity/state-run.sh <build> <label> data/fidelity/state.toml` (render
+   with a 2 s settle (`SETTLE_MS`) + all statediffs in parallel; `NO_RENDER=1` re-diffs only).
 
 Requirements:
 - gputap must attach before the client creates its shaders, or no draw is named.
@@ -95,10 +96,11 @@ task il2cpp:state -- --label <label> [--dump-every S] [--signals F]   # backgrou
   - lights carry `position`, `shadows`, `shadowStrength`, `bounceIntensity`, `range` and
     `cullingMask`;
   - texture `format` is the GraphicsFormat name and `dim` is the TextureDimension name.
-- Frame cost: the work is split into small tasks (4 materials, 64 globals or 512 keywords
-  each). They run at most 4 ms per 16 ms window, so a dump spans several frames and its values
-  are not from a single frame. Single calls can exceed the budget: the first
-  `FindObjectsOfTypeAll(Material)`, each `state_config` type. The live cost is in the meta file.
+- Frame cost: by default a dump runs in one go on the main thread (one hitch of its work time,
+  ~3.5 s in run3 before the speedups in research/16-iteration-speed.md), so its values are one
+  frame's. `--dump-budget-ms N` spreads it over frames instead: small tasks (4 materials, 64
+  globals or 512 keywords each) at most N ms per 16 ms window (run3 used 4: ~10 s of wall per
+  dump). `--runtime v8` runs the agent on V8 instead of QuickJS. The live cost is in the meta file.
 
 ## Layer B usage
 
@@ -110,7 +112,9 @@ shader-oracle gputap out/state/<build>/<label>/gputap-raw/<scene>[,...] [--build
 
 - Same attach rules as Layer A. Start it before the client: a shader created before attach can't
   be identified (`"shader": null`, `"unknown"`). Hooks, cost and limits: tools/il2cpp/gputap/README.md.
-- Raw capture: `gputap-raw/<scene>/`; decoded: `vanilla-gpu/<scene>.json`.
+- Raw capture: `gputap-raw/<scene>/`; decoded: `vanilla-gpu/<scene>.json`. `--decode` decodes
+  in the background after each `done`. Program identification is cached per install build in
+  `out/state/<build>/gputap-ident.json` (delete it to rescan).
 - `draws`: one entry per bound stage of each draw/dispatch, in call order (`seq`). `cbuffers` are
   named by the identified variant's layout. Int fields are integers. Arrays are lists, cut at 64
   elements. Vectors have their declared width (a float3 has 3 numbers).
