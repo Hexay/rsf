@@ -68,6 +68,10 @@ pub struct ItemDefinition {
     pub container: Option<Box<super::item_container::ContainerDef>>,
     /// Has an `ItemModConsumeContents` (the "consumecontents" command drinks from `contents`).
     pub consume_contents: bool,
+    /// `quickDespawn`.
+    pub quick_despawn: bool,
+    /// `Item.despawnMultiplier`: from `despawnRarity`, else `rarity` (the redirect target's).
+    pub despawn_multiplier: i32,
 }
 
 impl ItemDefinition {
@@ -108,6 +112,12 @@ struct Raw {
     projectile: serde_json::Value,
     #[serde(rename = "itemModOrder", default)]
     item_mod_order: Vec<String>,
+    #[serde(rename = "quickDespawn", default)]
+    quick_despawn: bool,
+    #[serde(default)]
+    rarity: String,
+    #[serde(rename = "despawnRarity", default)]
+    despawn_rarity: String,
 }
 
 #[derive(Deserialize)]
@@ -141,6 +151,7 @@ impl ItemDefinitions {
             if let Some(to) = r.is_redirect_of.as_deref() {
                 redirects.push((r.itemid, super::fields::ref_name(to).to_owned()));
             }
+            let despawn = super::rarity::despawn_multiplier(&r.despawn_rarity, &r.rarity);
             let has = |t: &str| r.components.iter().any(|c| kind(c) == t);
             let holdable = has("ItemModEntity");
             let usable = holdable || has("ItemModConsume");
@@ -188,6 +199,8 @@ impl ItemDefinitions {
                 base: super::base_items::parse(&r.components).map(Box::new),
                 container: super::item_container::parse(&r.components, &r.item_mod_order).map(Box::new),
                 consume_contents: has("ItemModConsumeContents"),
+                quick_despawn: r.quick_despawn,
+                despawn_multiplier: despawn,
                 stackable: r.stackable,
                 shortname: r.shortname,
                 category: r.category,
@@ -201,8 +214,10 @@ impl ItemDefinitions {
         let mut out = Self::new(defs);
         for (id, to) in redirects {
             let to = out.by_name.get(&to).copied();
+            let mult = to.and_then(|t| out.by_id.get(&t)).map(|d| d.despawn_multiplier);
             if let Some(def) = out.by_id.get_mut(&id) {
                 def.redirect_of = to;
+                def.despawn_multiplier = mult.unwrap_or(def.despawn_multiplier);
             }
         }
         Ok(out)
@@ -279,18 +294,5 @@ fn parse_flags(s: &str) -> u32 {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A real client NREs in ItemModFoodSpoiling on a food item without `instanceData`
-    /// (out/corpus/2026-10-19-ours-gather-realclient-2, eating a mushroom).
-    #[test]
-    fn food_items_are_created_and_saved_with_spoil_instance_data() {
-        let json = r#"[{"itemid":-1962971928,"shortname":"mushroom","stackable":10,
-            "components":[{"$type":"ItemModFoodSpoiling","TotalSpoilTimeHours":2.0}]}]"#;
-        let defs = ItemDefinitions::from_json(json, &Prefabs::default()).unwrap_or_default();
-        let def = defs.by_name("mushroom").cloned().unwrap_or_default();
-        let saved = crate::item::save::save_item(&crate::item::Item::new(1, &def, 1, 0));
-        assert_eq!(saved.instance_data.map(|d| d.data_float), Some(7200.0));
-    }
-}
+#[path = "items_tests.rs"]
+mod tests;

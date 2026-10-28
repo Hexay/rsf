@@ -53,7 +53,7 @@ pub fn euler_of(q: Quat) -> PVec3 {
 
 /// port: Item.CreateWorldObject — a `generic_world` DroppedItem holding `item` with the world
 /// pose `pos`/`rot` (Euler degrees); parented, it joins the parent's network group. Callers
-/// give a loose one its rigidbody (`item_physics::launch`); no `IdleDestroy` yet.
+/// give a loose one its rigidbody (`item_physics::launch`).
 pub fn create_world_object(
     world: &mut World,
     item: Item,
@@ -93,6 +93,7 @@ pub fn create_world_object(
     }
     switch_group(world, e, group);
     schedule(world, e, Invoke::SendItemUpdate, 0.1);
+    crate::entity::world_item::start_despawn(world, e);
     Some(e)
 }
 

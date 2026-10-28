@@ -54,7 +54,8 @@ pub fn on_pickup(world: &mut World, player: Entity, target: Entity) -> bool {
         if is_visible(world, target, player, 3.0) && can_interact(world, player) {
             world_item_pickup(world, player, target);
         } else {
-            tracing::debug!(target: "rsf_server::validate", "Pickup: IsVisible(3)/CanInteract failed");
+            let at = |e| world.get::<crate::entity::Transform>(e).map(|t| t.position);
+            tracing::debug!(target: "rsf_server::validate", "Pickup: IsVisible(3)/CanInteract failed (item at {:?}, player at {:?})", at(target), at(player));
         }
         return true;
     }

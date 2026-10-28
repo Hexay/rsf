@@ -21,6 +21,8 @@ pub enum Invoke {
     UseFuel,
     /// `GroundWatch.OnPhysicsNeighbourChanged` (a retry)
     GroundWatch,
+    /// `DroppedItem.IdleDestroy`
+    IdleDestroy,
 }
 
 impl Invoke {

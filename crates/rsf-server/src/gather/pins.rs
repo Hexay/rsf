@@ -4,7 +4,8 @@
 //! entities its spawn populations placed, with their net ids, which replace ours
 //! (`populate::pinned`); `gone`: saved uids it had destroyed; `gives`: its `note.inv` per client
 //! action on a node, which decide the coin flips (`ActionGives`); `consumes`, `launches` and
-//! `fireballs` likewise for food products, launcher aim cones and impact fireballs, read off
+//! `fireballs` likewise for food products, launcher aim cones and impact fireballs (`lookups` and
+//! `despawns`: `stream_pins`), read off
 //! snapshots for recordings without `draws`: vanilla's Random.State around each call of a curated
 //! method (`crate::rand`); `animals`: what its animals did (`crate::animal::pins`). A bare list
 //! is `spots` alone.
@@ -103,6 +104,8 @@ struct Full {
     draws: HashMap<String, Vec<[u32; 8]>>,
     #[serde(default)]
     animals: crate::animal::pins::AnimalPins,
+    #[serde(flatten)]
+    stream: super::stream_pins::StreamPins,
 }
 
 #[derive(Deserialize)]
@@ -130,6 +133,8 @@ pub struct SpawnPins {
     pub draws: HashMap<String, Vec<[u32; 8]>>,
     /// The recording's animals (`crate::animal::puppet`), taken at startup.
     pub animals: crate::animal::pins::AnimalPins,
+    /// Effect variants and despawn times read off the recording's stream.
+    pub stream: super::stream_pins::StreamPins,
 }
 
 /// The recording's products for the next `itemcmd "consume"`, consumed; `None` when unpinned.
@@ -204,6 +209,7 @@ impl SpawnPins {
             fireballs: f.fireballs,
             draws: f.draws,
             animals: f.animals,
+            stream: f.stream,
         })
     }
 

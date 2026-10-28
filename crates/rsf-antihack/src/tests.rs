@@ -158,6 +158,21 @@ fn an_entity_collider_excluding_the_player_layer_never_blocks() {
 }
 
 #[test]
+fn a_static_collider_excluding_the_player_layer_never_blocks() {
+    let wall = Collider {
+        geom: Geom::Box(Obb { center: v3(0.0, 1.0, 0.0), rotation: Quat::IDENTITY, half: v3(0.5, 1.0, 2.0) }),
+        layer: layer::WORLD,
+        owner: 0,
+    };
+    let mut world = PhysicsWorld::new(None, vec![wall]);
+    let cfg = Config::default();
+    let (from, to) = (v3(-2.0, 0.1, 0.0), v3(2.0, 0.1, 0.0));
+    assert!(crate::noclip::test_no_clipping(&cfg, &GamePhysics::new(&world), &OceanOnly, from, to).is_some());
+    world.set_static_excludes(0, 0x1000);
+    assert!(crate::noclip::test_no_clipping(&cfg, &GamePhysics::new(&world), &OceanOnly, from, to).is_none());
+}
+
+#[test]
 fn climbing_into_the_air_is_flyhack() {
     let mut s = Sim::new();
     let mut hit = None;

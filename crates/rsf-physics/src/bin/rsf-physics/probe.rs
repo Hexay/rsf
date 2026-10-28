@@ -24,6 +24,8 @@ pub(crate) fn run(argv: &[String]) -> Result<(), String> {
     let (world, _) = PhysicsWorld::from_map(&map, &library)?;
     let to = from + dir * (len / dir.length());
     println!("terrain height at start {:.3}, at end {:.3}", world.terrain_height(from.x, from.z), world.terrain_height(to.x, to.z));
+    let ignored = |p| world.terrain_ignored(p, 0.01);
+    println!("terrain ignored at start {}, at end {} ({} volumes)", ignored(from), ignored(to), world.terrain_ignore_count());
     let mut hits = Vec::new();
     world.raycast_all(from, dir, len, &QueryFilter::mask(mask), &mut hits);
     hits.sort_by(|a, b| a.distance.total_cmp(&b.distance));
@@ -31,6 +33,32 @@ pub(crate) fn run(argv: &[String]) -> Result<(), String> {
         println!(
             "{:7.3} m  layer {:2}  owner {}  at ({:.3}, {:.3}, {:.3})  {:?}",
             h.distance, h.layer, h.owner, h.point.x, h.point.y, h.point.z, h.collider
+        );
+    }
+    if let Some(r) = flag(argv, "--near").and_then(|s| s.parse::<f32>().ok()) {
+        near(argv, &map, &library, from, r)?;
+    }
+    Ok(())
+}
+
+/// The map's placements within `r` m (horizontally) of `at`: prefab, position, baked parts and
+/// terrain-ignore volumes; names with `--stringpool`.
+fn near(argv: &[String], map: &rustmap_format::Map, library: &rsf_physics::library::ColliderLibrary, at: rsf_physics::Vec3, r: f32) -> Result<(), String> {
+    let names = match flag(argv, "--stringpool") {
+        Some(p) => rsf_physics::library::read_stringpool(&std::fs::read_to_string(&p).map_err(|e| format!("{p}: {e}"))?)
+            .map_err(|e| e.to_string())?,
+        None => Default::default(),
+    };
+    for p in &map.world.prefabs {
+        let (dx, dz) = (p.position.x - at.x, p.position.z - at.z);
+        if dx * dx + dz * dz > r * r {
+            continue;
+        }
+        let parts = library.prefab(p.id).map_or(0, <[_]>::len);
+        let name = names.get(&p.id).map_or("?", String::as_str);
+        println!(
+            "  {:>10} ({:.2}, {:.2}, {:.2})  parts {parts}  ignores {}  {name}",
+            p.id, p.position.x, p.position.y, p.position.z, library.ignores(p.id).len()
         );
     }
     Ok(())

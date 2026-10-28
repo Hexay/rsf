@@ -176,6 +176,81 @@ pub fn launches(plan: &Plan, life: &Life, names: &Names) -> Vec<[f32; 3]> {
     out
 }
 
+/// An impact effect vanilla sent (rsf_server::gather::pins `LookupPin`).
+#[derive(Debug, Serialize)]
+pub struct Lookup {
+    /// Seconds after the life's FinishLoading.
+    pub at: f64,
+    pub name: String,
+}
+
+/// Each impact particle and decal vanilla sent in the life, in order: its
+/// `EffectDictionary.LookupEffect` roll of the variant.
+pub fn lookups(plan: &Plan, life: &Life, names: &Names) -> Vec<Lookup> {
+    let mut out = Vec::new();
+    for p in plan.session.packets.iter().filter(|p| p.t >= life.finish_loading && p.t < life.end) {
+        let (Some(Packet::Effect(e)), Direction::ServerToClient) = (&p.packet, p.dir) else {
+            continue;
+        };
+        let name = names.get(e.0.pooledstringid);
+        let fx = ["assets/bundled/prefabs/fx/decals/", "assets/bundled/prefabs/fx/impacts/"];
+        if fx.iter().any(|f| name.starts_with(f)) {
+            out.push(Lookup { at: p.t - life.finish_loading, name: name.to_string() });
+        }
+    }
+    out
+}
+
+/// A runtime entity vanilla spawned and destroyed in the life (rsf_server::gather::stream_pins
+/// `DespawnPin`).
+#[derive(Debug, Serialize)]
+pub struct Despawn {
+    pub prefab: u32,
+    pub pos: [f32; 3],
+    pub at: f64,
+    pub life: f64,
+}
+
+/// Each entity first seen in the life with a uid above every one seen before (a fresh spawn),
+/// with its time to the last destroy that no later snapshot undid (leaving range is not death).
+pub fn despawns(plan: &Plan, life: &Life) -> Vec<Despawn> {
+    let mut max_uid = 0;
+    let mut out: Vec<(Despawn, bool)> = Vec::new();
+    let mut index: HashMap<u64, usize> = HashMap::new();
+    for p in plan.session.packets.iter().filter(|p| p.t < life.end) {
+        match (&p.packet, p.dir) {
+            (Some(Packet::Entities(e)), Direction::ServerToClient) => {
+                let Some(n) = &e.entity.base_networkable else { continue };
+                let uid = n.uid.0;
+                if let Some(&i) = index.get(&uid) {
+                    out[i].1 = false;
+                    continue;
+                }
+                if uid <= max_uid {
+                    continue;
+                }
+                max_uid = uid;
+                let Some(b) = e.entity.base_entity.as_deref().filter(|_| p.t >= life.finish_loading) else {
+                    continue;
+                };
+                let at = p.t - life.finish_loading;
+                let pos = [b.pos.x, b.pos.y, b.pos.z];
+                index.insert(uid, out.len());
+                out.push((Despawn { prefab: n.prefab_id, pos, at, life: 0.0 }, false));
+            }
+            (Some(Packet::EntityDestroy(d)), Direction::ServerToClient) => {
+                if let Some(&i) = index.get(&d.id) {
+                    let (x, dead) = &mut out[i];
+                    x.life = p.t - life.finish_loading - x.at;
+                    *dead = true;
+                }
+            }
+            _ => {}
+        }
+    }
+    out.into_iter().filter(|(_, dead)| *dead).map(|(d, _)| d).collect()
+}
+
 pub fn bonus_spots(plan: &Plan, life: &Life, names: &Names) -> Vec<Pin> {
     let mut seen = HashSet::new();
     let mut owner: HashMap<u64, u64> = HashMap::new();

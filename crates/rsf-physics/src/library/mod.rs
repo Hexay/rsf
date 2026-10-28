@@ -3,11 +3,14 @@
 //! (`codec`), and instantiated at a placement's transform.
 
 mod bake;
+mod behaviours;
 mod codec;
 mod components;
 mod names;
+mod place;
 mod stages;
 mod walk;
+mod walk_prefab;
 
 pub use bake::{BakeInput, BakeReport, bake};
 pub use names::read_stringpool;
@@ -17,11 +20,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use crate::layers::Layer;
-use crate::math::unity::{normalize_on_store, transform_point_native};
-use crate::math::{Quat, Vec3, v3};
+use crate::math::unity::normalize_on_store;
+use crate::math::{Quat, Vec3};
 use crate::mesh::TriMesh;
-use crate::narrow::gjk::Obb;
-use crate::shape::{Collider, Geom, Owner};
+use crate::shape::{Collider, Owner};
 
 /// A Transform's serialized local position, rotation and scale.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -78,6 +80,8 @@ pub struct ColliderLibrary {
     meshes: Vec<Arc<TriMesh>>,
     /// Staged prefabs: per destruction stage, the mesh index of each stage collider (`NO_MESH`).
     stages: HashMap<u32, Vec<Vec<u32>>>,
+    /// Per prefab, its `TerrainCollisionTrigger` volumes (triggers, not in `prefabs`).
+    ignores: HashMap<u32, Vec<Part>>,
 }
 
 impl ColliderLibrary {
@@ -91,6 +95,7 @@ impl ColliderLibrary {
             prefabs,
             meshes,
             stages: HashMap::new(),
+            ignores: HashMap::new(),
         }
     }
 
@@ -164,6 +169,35 @@ impl ColliderLibrary {
         stage: usize,
         out: &mut Vec<Collider>,
     ) {
+        self.instantiate_parts(id, position, rotation, scale, owner, stage, out, None);
+    }
+
+    /// `instantiate` that also pushes each placed collider's `excludeLayers` to `excludes`, in
+    /// step with `out` (map statics, which have no entity to look them up by).
+    pub fn instantiate_static(
+        &self,
+        id: u32,
+        position: Vec3,
+        rotation: Quat,
+        scale: Vec3,
+        out: &mut Vec<Collider>,
+        excludes: &mut Vec<i32>,
+    ) {
+        self.instantiate_parts(id, position, rotation, scale, 0, 0, out, Some(excludes));
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn instantiate_parts(
+        &self,
+        id: u32,
+        position: Vec3,
+        rotation: Quat,
+        scale: Vec3,
+        owner: Owner,
+        stage: usize,
+        out: &mut Vec<Collider>,
+        mut excludes: Option<&mut Vec<i32>>,
+    ) {
         let Some(parts) = self.prefabs.get(&id) else {
             return;
         };
@@ -195,70 +229,40 @@ impl ColliderLibrary {
                 }
                 _ => part,
             };
-            if let Some(geom) = self.place(part, &root) {
+            if let Some(geom) = place::place(&self.meshes, part, &root) {
                 out.push(Collider {
                     geom,
                     layer: part.layer,
                     owner,
                 });
+                if let Some(x) = excludes.as_deref_mut() {
+                    x.push(part.exclude_layers);
+                }
             }
         }
     }
 
-    fn place(&self, part: &Part, root: &Trs) -> Option<Geom> {
-        // Child-upward, as Transform.position / .rotation walk the hierarchy natively.
-        let levels: Vec<&Trs> = std::iter::once(root).chain(part.chain.iter()).collect();
-        let (mut p, mut q) = (Vec3::ZERO, Quat::IDENTITY);
-        let mut lossy = Vec3::ONE;
-        for (k, level) in levels.iter().enumerate().rev() {
-            if k == levels.len() - 1 {
-                (p, q) = (level.position, level.rotation);
-            } else {
-                p = transform_point_native(level.rotation, level.position, level.scale, p);
-                q = level.rotation.mul_native(q);
+    /// Prefab `id`'s `TerrainCollisionTrigger` volumes at a placement, as `instantiate` places
+    /// colliders (owner 0).
+    pub fn instantiate_ignores(&self, id: u32, position: Vec3, rotation: Quat, scale: Vec3, out: &mut Vec<Collider>) {
+        let root = Trs {
+            position,
+            rotation: normalize_on_store(rotation),
+            scale,
+        };
+        for part in self.ignores.get(&id).into_iter().flatten() {
+            if let Some(geom) = place::place(&self.meshes, part, &root) {
+                out.push(Collider { geom, layer: part.layer, owner: 0 });
             }
-            // lossyScale ignores the shear a rotated child under a non-uniform parent has.
-            lossy = lossy.mul_elem(level.scale);
         }
-        let offset = |center: Vec3| p + q.rotate(center.mul_elem(lossy));
-        let s = lossy.abs();
-        Some(match part.shape {
-            PartShape::Box { center, size } => Geom::Box(Obb {
-                center: offset(center),
-                rotation: q,
-                half: size.mul_elem(s) * 0.5,
-            }),
-            PartShape::Sphere { center, radius } => Geom::Sphere {
-                center: offset(center),
-                radius: radius * s.max_element(),
-            },
-            PartShape::Capsule {
-                center,
-                radius,
-                height,
-                direction,
-            } => {
-                let (axis, along, across) = match direction {
-                    0 => (v3(1.0, 0.0, 0.0), s.x, s.y.max(s.z)),
-                    1 => (v3(0.0, 1.0, 0.0), s.y, s.x.max(s.z)),
-                    _ => (v3(0.0, 0.0, 1.0), s.z, s.x.max(s.y)),
-                };
-                let r = radius * across;
-                let half = (height * along * 0.5 - r).max(0.0);
-                let (c, a) = (offset(center), q.rotate(axis) * half);
-                Geom::Capsule {
-                    a: c - a,
-                    b: c + a,
-                    radius: r,
-                }
-            }
-            PartShape::Mesh { mesh, convex } => Geom::Mesh {
-                mesh: self.meshes.get(mesh as usize)?.clone(),
-                position: p,
-                rotation: q,
-                scale: lossy,
-                convex,
-            },
-        })
+    }
+
+    /// Prefab `id`'s terrain-ignore volumes.
+    pub fn ignores(&self, id: u32) -> &[Part] {
+        self.ignores.get(&id).map_or(&[], Vec::as_slice)
+    }
+
+    pub fn ignore_count(&self) -> usize {
+        self.ignores.values().map(Vec::len).sum()
     }
 }

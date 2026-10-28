@@ -60,6 +60,31 @@ fn start(world: &mut World, now: f32) -> Option<f32> {
     Some(now)
 }
 
+/// Seconds on the pins' clock (since the first player was in game); `None` before or unpinned.
+pub fn clock(world: &World) -> Option<f64> {
+    let start = world.get_resource::<Delayed>()?.start?;
+    Some(f64::from(world.resource::<SimTime>().seconds() - start))
+}
+
+/// The recorded variant among `options` for an effect sent now (`stream_pins` `lookups`).
+pub fn lookup(world: &mut World, window: f64, options: &[String]) -> Option<String> {
+    let t = clock(world)?;
+    world.get_resource_mut::<SpawnPins>()?.stream.take_lookup(t, window, options)
+}
+
+/// The recorded lifetime of entity `e`, spawned now, in place of its `nominal` despawn delay
+/// (`stream_pins` `despawns`).
+pub fn despawn_after(world: &mut World, e: Entity, nominal: f32) -> f32 {
+    let (Some(t), Some(n), Some(tf)) = (clock(world), world.get::<crate::entity::Networkable>(e), world.get::<Transform>(e)) else {
+        return nominal;
+    };
+    let (prefab, p) = (n.prefab_id, tf.position);
+    world
+        .get_resource_mut::<SpawnPins>()
+        .and_then(|mut s| s.stream.take_despawn(prefab, [p.x, p.y, p.z], t, nominal))
+        .unwrap_or(nominal)
+}
+
 /// Each spawn tick: the delayed pins whose time has come.
 pub fn tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
@@ -82,10 +107,13 @@ pub fn tick(world: &mut World) {
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     super::junkpile::tick(world, now);
-    if world.get_resource::<Delayed>().is_none_or(|d| d.sinks.is_empty()) {
+    if world.get_resource::<Delayed>().is_none() {
         return;
     }
     let Some(start) = start(world, now) else { return };
+    if world.resource::<Delayed>().sinks.is_empty() {
+        return;
+    }
     let mut sinking = Vec::new();
     let mut d = world.resource_mut::<Delayed>();
     while d.sinks.last().is_some_and(|p| p.sink.unwrap_or(0.0) as f32 <= now - start) {

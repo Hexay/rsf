@@ -145,8 +145,8 @@ tools/antihack/hyp.sh "" "HYP_SLOPE_ALLOWANCE=1" "AH_CONVAR_noclip_margin=0.2"
   Needs the ore/tree/entity prefabs in the collider bake plus entity placement (W1's `.sav`, or the
   fuzzer logging snapshot entities into the trace) as `PhysicsWorld::add_dynamic`.
 - Not modelled: water waves and the `.map` water layer (`Env::water_valid` is ocean-at-rest),
-  elevators, terrain ignore volumes, `Collider.excludeLayers`, `ShouldUseCastNoClipChecks`
-  entities, parented/mounted paths (parent matrices), `IsInsideMesh` (`terrain_check_geometry`,
+  elevators, `ShouldUseCastNoClipChecks` entities (terrain-ignore volumes and
+  `Collider.excludeLayers` are baked: docs/physics/PHYSICS.md), parented/mounted paths (parent matrices), `IsInsideMesh` (`terrain_check_geometry`,
   off by default), `SampleTerrainMeshHeight` (a ray on the heightfield stands in).
 - Eye checks are attack-time, not per tick: `AttackEntity.ValidateEyePos` (eye_protection 4) and
   `AntiHack.ValidateEyeHistory` (only fed at eye_protection ≥ 5) belong with W5's melee path.

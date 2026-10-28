@@ -119,6 +119,9 @@ fn simulate(world: &mut World, now: f32) {
         effects::broadcast(world, e, &arg);
     }
     for e in asleep {
+        if let (Some(n), Some(t)) = (world.get::<crate::entity::Networkable>(e), world.get::<Transform>(e)) {
+            tracing::debug!("item_physics: {} at rest at {:?}", n.id.0, t.position);
+        }
         world.entity_mut(e).remove::<ItemBody>();
     }
 }

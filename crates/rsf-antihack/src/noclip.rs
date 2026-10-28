@@ -35,8 +35,8 @@ enum Overlap {
     Recheck(Recheck),
 }
 
-/// port: AntiHack.IsColliderBlocking (AntiHack.cs:280). Static map colliders have no entity, so
-/// the entity branches only see dynamic colliders through `env`.
+/// port: AntiHack.IsColliderBlocking (AntiHack.cs:280). Static map colliders have no entity: their
+/// `excludeLayers` comes from the world, the entity branches see dynamic colliders through `env`.
 fn is_collider_blocking(
     game: &GamePhysics,
     env: &dyn Env,
@@ -52,8 +52,11 @@ fn is_collider_blocking(
     let Some((lay, owner)) = game.world.describe(c) else {
         return false;
     };
-    // TODO: static map colliders' excludeLayers (owner 0) are not consulted.
-    if owner != 0 && env.collider_excludes(owner, lay, EXCLUDES_PLAYER) {
+    let excludes = match c {
+        ColliderRef::Static(i) if owner == 0 => game.world.static_excludes(i) & EXCLUDES_PLAYER == EXCLUDES_PLAYER,
+        _ => owner != 0 && env.collider_excludes(owner, lay, EXCLUDES_PLAYER),
+    };
+    if excludes {
         return false;
     }
     if force_cast_vehicles && bit(lay) & VEHICLE_LAYERS != 0 {

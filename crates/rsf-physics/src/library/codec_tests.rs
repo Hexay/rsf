@@ -83,6 +83,18 @@ fn a_library_round_trips() {
 }
 
 #[test]
+fn terrain_ignore_volumes_ride_in_a_trailing_section() {
+    let mut lib = library();
+    let plain = encode(&lib);
+    lib.ignores = HashMap::from([(42, parts()[..1].to_vec())]);
+    let bytes = encode(&lib);
+    assert_eq!(&bytes[..plain.len()], plain.as_slice(), "a pre-volume reader sees the same library");
+    let back = decode(&bytes).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(back.ignores(42), &parts()[..1]);
+    assert!(decode(&plain).is_ok_and(|l| l.ignore_count() == 0));
+}
+
+#[test]
 fn stages_swap_and_disable_the_resource_mesh_collider() {
     let lib = library();
     let mesh_of = |stage| {

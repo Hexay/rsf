@@ -33,6 +33,8 @@ pub struct BakeReport {
     pub broken_meshes: usize,
     /// Prefabs with destruction-stage collider meshes.
     pub staged: usize,
+    /// `TerrainCollisionTrigger` volumes.
+    pub terrain_ignores: usize,
     pub skipped: Skipped,
     /// Layer → part count.
     pub layers: [usize; 32],
@@ -65,6 +67,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
 
     let mut prefabs = HashMap::new();
     let mut stages = HashMap::new();
+    let mut ignores = HashMap::new();
     let mut mesh_index: HashMap<Site, Option<u32>> = HashMap::new();
     let mut meshes = Vec::new();
     for (id, full, stem) in &keys {
@@ -75,9 +78,10 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         };
         let mut best: Vec<RawPart> = Vec::new();
         let mut best_site = sites[0];
+        let solid = |parts: &[RawPart]| parts.iter().filter(|p| !p.terrain_ignore).count();
         for &site in sites {
             let found = sources.walk(site, &mut report.skipped);
-            if found.len() > best.len() {
+            if solid(&found) > solid(&best) || (best.is_empty() && !found.is_empty()) {
                 best = found;
                 best_site = site;
             }
@@ -95,6 +99,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
             stages.insert(*id, staged);
         }
         let mut parts = Vec::with_capacity(best.len());
+        let mut volumes = Vec::new();
         for raw in best {
             let shape = match (raw.shape, raw.mesh) {
                 (PartShape::Mesh { convex, .. }, Some(site)) => {
@@ -106,6 +111,11 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
                 }
                 (shape, _) => shape,
             };
+            if raw.terrain_ignore {
+                report.terrain_ignores += 1;
+                volumes.push(Part { layer: raw.layer, exclude_layers: 0, chain: raw.chain, shape });
+                continue;
+            }
             let kind = match shape {
                 PartShape::Box { .. } => 0,
                 PartShape::Sphere { .. } => 1,
@@ -120,6 +130,9 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
                 chain: raw.chain,
                 shape,
             });
+        }
+        if !volumes.is_empty() {
+            ignores.insert(*id, volumes);
         }
         if parts.is_empty() {
             report.without_colliders += 1;
@@ -136,6 +149,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     report.staged = stages.len();
     let mut lib = ColliderLibrary::new(input.build.clone(), prefabs, meshes);
     lib.stages = stages;
+    lib.ignores = ignores;
     Ok((lib, report))
 }
 

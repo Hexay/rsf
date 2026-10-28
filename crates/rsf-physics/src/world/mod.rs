@@ -3,6 +3,7 @@
 
 mod build;
 mod dynamic;
+mod ignores;
 mod query;
 
 pub use build::MapBuild;
@@ -80,6 +81,9 @@ pub struct PhysicsWorld {
     terrain: Option<Terrain>,
     statics: Vec<Collider>,
     static_bvh: Bvh,
+    /// `Collider.excludeLayers` of the statics that have any, by index.
+    static_excludes: std::collections::HashMap<u32, i32>,
+    ignores: ignores::TerrainIgnores,
     dynamic: RwLock<DynamicSet>,
 }
 
@@ -100,7 +104,37 @@ impl PhysicsWorld {
             terrain,
             statics,
             static_bvh,
+            static_excludes: Default::default(),
+            ignores: ignores::TerrainIgnores::new(Vec::new()),
             dynamic: RwLock::default(),
+        }
+    }
+
+    /// Sets the terrain-ignore volumes (`TerrainCollisionTrigger`s).
+    pub fn set_terrain_ignores(&mut self, volumes: Vec<Collider>) {
+        self.ignores = ignores::TerrainIgnores::new(volumes);
+    }
+
+    pub fn terrain_ignore_count(&self) -> usize {
+        self.ignores.len()
+    }
+
+    /// port: TerrainCollision.GetIgnore(pos, radius) — inside a terrain-ignore volume, where the
+    /// terrain collider does not collide.
+    pub fn terrain_ignored(&self, pos: Vec3, radius: f32) -> bool {
+        self.ignores.touches(pos, radius)
+    }
+
+    /// A static collider's `Collider.excludeLayers` (0 when none).
+    pub fn static_excludes(&self, index: u32) -> i32 {
+        self.static_excludes.get(&index).copied().unwrap_or(0)
+    }
+
+    pub fn set_static_excludes(&mut self, index: u32, layers: i32) {
+        if layers == 0 {
+            self.static_excludes.remove(&index);
+        } else {
+            self.static_excludes.insert(index, layers);
         }
     }
 
