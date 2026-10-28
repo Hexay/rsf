@@ -6,7 +6,8 @@
 //! action on a node, which decide the coin flips (`ActionGives`); `consumes`, `launches` and
 //! `fireballs` likewise for food products, launcher aim cones and impact fireballs, read off
 //! snapshots for recordings without `draws`: vanilla's Random.State around each call of a curated
-//! method (`crate::rand`). A bare list is `spots` alone.
+//! method (`crate::rand`); `animals`: what its animals did (`crate::animal::pins`). A bare list
+//! is `spots` alone.
 
 use std::collections::{HashMap, VecDeque};
 use std::path::Path;
@@ -108,7 +109,7 @@ struct Full {
 #[serde(untagged)]
 enum File {
     Spots(Vec<Pin>),
-    Full(Full),
+    Full(Box<Full>),
 }
 
 #[derive(Resource, Debug, Clone, Default)]
@@ -177,7 +178,7 @@ impl SpawnPins {
             serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
         let f = match file {
             File::Spots(spots) => Full { spots, ..Default::default() },
-            File::Full(f) => f,
+            File::Full(f) => *f,
         };
         let consumes = f
             .consumes

@@ -31,29 +31,16 @@ action = "rpc rpc_requestqualityupdate"
 reason = "container temperature refresh, not modelled"
 
 [[allow]]
-key = "rpc signalfromserverex(own)"
-action = "rpc rpc_requestqualityupdate"
-reason = "vanilla's player was hit by a bear in this window; animals are not simulated"
-
-[[allow]]
 key = "rpc client_setjustattacked(own)"
-reason = "vanilla's player was attacked by a bear; animals (BaseNPC2) are not simulated"
+reason = "vanilla's player took metabolism damage (cold: temperature -2.7 / 2.7 °C in these sessions) every metabolism tick, whose Hurt calls SetJustAttacked; ours does not (not animals: bites are pinned and matched)"
 
 [[allow]]
 key = "rpc takedamagehit(own)"
-reason = "vanilla's player was attacked by a bear; animals are not simulated"
-
-[[allow]]
-key = "rpc directionaldamage(own)"
-reason = "vanilla's player was attacked by a bear; animals are not simulated"
+reason = "M5 86.9 s: vanilla's player took a hit with no attacker position (no DirectionalDamage, so no animal bite); its source is not identified"
 
 [[allow]]
 key = "rpc cl_stopmontage(other)"
-reason = "animal animation RPCs; animals are not simulated"
-
-[[allow]]
-key = "rpc cl_playmontage*"
-reason = "animal animation RPCs; animals are not simulated"
+reason = "an animal's pinned animation RPC our copy sent unseen: its visibility (vanilla's group switches between snapshots) is only approximated by the pins (docs/server/ANIMALS.md)"
 
 [[allow]]
 key = "rpc client_receiveaimdir(other)"
@@ -131,7 +118,7 @@ reason = "the laser sight on the scientist NPC's pistol; NPCs are not simulated"
 
 [[allow]]
 key = "destroy boar(other)"
-reason = "a boar dying or leaving range (rockets, wandering); animals are not simulated"
+reason = "a pinned boar leaving a viewer our copy had already lost: its visibility between vanilla's snapshots is approximated by the pins (docs/server/ANIMALS.md)"
 
 [[allow]]
 key = "destroy junkpile_f(other)"

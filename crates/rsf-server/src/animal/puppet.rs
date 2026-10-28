@@ -98,11 +98,13 @@ fn puppet(p: AnimalPin) -> Puppet {
 }
 
 /// When the next pinned event is due, as a loop deadline (`Sim::next_deadline`): vanilla's
-/// server frames are finer than our Network rate.
+/// server frames are finer than our Network rate. `EntityPosition` steps ride the next frame
+/// instead (deadlines for them would multiply a replay's frames for traffic nothing compares).
 pub fn next_due(world: &World) -> Option<Duration> {
     let p = world.get_resource::<Puppets>()?;
     let start = p.start?;
-    let fronts = p.list.iter().filter_map(|a| a.events.front().map(|(t, _)| *t));
+    let timed = |ev: &Event| !matches!(ev, Event::Step(s) if s.group.is_none());
+    let fronts = p.list.iter().filter_map(|a| a.events.iter().find(|(_, ev)| timed(ev)).map(|(t, _)| *t));
     let t = fronts.chain(p.bites.front().map(|b| b.t)).min_by(f64::total_cmp)?;
     Some(at(start, t))
 }

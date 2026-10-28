@@ -62,6 +62,8 @@ const AGENTS: &str = "assets/rust.ai/agents/";
 const BITE: usize = 14;
 /// `PointStart` is the attacker's position; ours is its last pose seen, which may lag.
 const ATTACKER_RANGE: f32 = 3.0;
+/// How long after a life's end the replay still collects responses (`fast.rs` / `drive.rs`).
+const RESPONSE_TAIL: f64 = 3.0;
 /// A `Client_SetJustAttacked` this soon after a client attack on the same entity is that attack's.
 const CLIENT_ATTACK_WINDOW: f64 = 1.0;
 
@@ -111,8 +113,10 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
     let own = plan.session.own_id;
     let t0 = life.finish_loading;
     // The join's snapshots share FinishLoading's timestamp: at `t0` is still the start. The
-    // life's last frame (its wounding bite) is in.
-    let in_life = |t: f64| t > t0 && t <= life.end;
+    // life's last frame (its wounding bite) is in; poses and RPCs run on through the replay's
+    // response tail.
+    let in_life = |t: f64| t > t0 && t <= life.end + RESPONSE_TAIL;
+    let bite_in_life = |t: f64| t > t0 && t <= life.end;
     let mut seen: HashMap<u64, Seen> = HashMap::new();
     let mut out: HashMap<u64, Animal> = HashMap::new();
     let mut bite_damage: HashMap<u32, (f32, usize)> = HashMap::new();
@@ -190,11 +194,11 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
                     let Some(attacker) = nearest(&seen, at, 0, ATTACKER_RANGE) else { continue };
                     let prefab = seen[&attacker].prefab;
                     bite_damage.entry(prefab).or_insert((amount as f32, kind));
-                    if in_life(p.t) {
+                    if bite_in_life(p.t) {
                         player_bites.push(Bite { t: p.t - t0, attacker, target: 0, damage: amount as f32, damage_type: kind });
                     }
                 } else if name == "client_setjustattacked"
-                    && in_life(p.t)
+                    && bite_in_life(p.t)
                     && client_attacked.get(&r.entity).is_none_or(|&t| p.t - t > CLIENT_ATTACK_WINDOW)
                     && let Some(s) = seen.get(&r.entity)
                     && let Some(attacker) = nearest(&seen, s.pos, r.entity, ATTACKER_RANGE + 1.0)

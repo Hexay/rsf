@@ -125,7 +125,7 @@ cancellation equates `(held)`/`(target)` roles); still 0/116.
 1 life, 144 actions: 0 differ (was 17), none unmapped, `note.inv` equal to vanilla's (55), 0
 corrections. Ported for it: torch Ignite/fuel/heat (the `fire` impact), eating, the hammer,
 `UpdateItem` after a drop, the collectibles' worm rolls and the tree's last-hit coin (pinned).
-What the allow-list still takes: animals and NPCs — the bears, a Halloween scarecrow with its
+What the allow-list still takes: the player's cold damage ticks, the bandit camp's turrets, NPCs — a Halloween scarecrow with its
 chainsaw/beancan (spawns and destroys), a scientist's m92 and chatter, a horse's saddles —,
 `updatemodifiers`, `client_clearteam`, the DoPlace/quality-update container refreshes.
 
@@ -138,4 +138,6 @@ cloth → bandage/gloves crafts included), and so do the seed and foundation DoP
 foundation's DoUpgradeToGrade (docs/server/BUILDING.md). The differing rest: animals/NPCs (a boar's destroy, the bear's
 `client_setjustattacked(other)`, an NPC's flashlight/m92, the bear's wounding), and the bandage's
 `UseSelf` missing vanilla's second belt UpdatedItemContainer 0.38 s later (item temperature
-refresh). The dropped cloth's pickup and the respawn's containers now match.
+refresh). The dropped cloth's pickup and the respawn's containers now match. Since the animal
+pins (docs/server/ANIMALS.md): life 1 1/64 (the NPC's flashlight), life 2 0/139 — the bear's
+bites on the player (its wounding) and on a squirrel, the montages and the boar's destroys match.

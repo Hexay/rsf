@@ -27,8 +27,10 @@ are lootable); SyncVars (`PackedSyncVar`, critters).
 
 Vanilla's animal AI rolls with `UnityEngine.Random` on a navmesh we lack, so a replay pins what
 it did (`tools/replay/src/animals.rs` → `animal::pins`), on a clock that starts at the first
-player's FinishLoading (`puppet::on_enter_game`); each pending pin time is a loop deadline
-(`Sim::next_deadline`), so they land on vanilla's timeline, not the 16 Hz Network rate.
+player's FinishLoading (`puppet::on_enter_game`); each pending pin time but an `EntityPosition`
+step is a loop deadline (`Sim::next_deadline`), so they land on vanilla's timeline, not the 16 Hz
+Network rate (vanilla's frames are finer: at the Network rate ~70 ms of lag pushed montage RPCs
+across action windows).
 
 - `pins[]` per animal uid (`assets/rust.ai/agents/*`, corpses excluded):
   - `start`: its pose and group at FinishLoading if a viewer saw it then, else it hides;
@@ -41,7 +43,7 @@ player's FinishLoading (`puppet::on_enter_game`); each pending pin time is a loo
 - `bites[]`: landed bites `{t, attacker, target (0 = the player), damage, damage_type}`. On the
   player they are its `DirectionalDamage` (attacker = the animal nearest `PointStart`, ≤ 3 m;
   damage = the RPC's amount, i.e. after the player's protection — exact for a naked player); on
-  another animal a `Client_SetJustAttacked` no client attack explains (≤ 1 s), attacker = the
+  another animal a `Client_SetJustAttacked` no client attack on it explains (≤ 1 s), attacker = the
   nearest other animal (≤ 4 m), damage = that species' bite on the player elsewhere in the
   session (none known: not pinned).
 
