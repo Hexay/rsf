@@ -1,5 +1,6 @@
-//! `rsf-physics list --library <colliders.bin> --stringpool <stringpool.json> [--prefix <path>]`:
-//! every pooled `.prefab` under the prefix with its baked part count (0 = absent from the library).
+//! `rsf-physics list --library <colliders.bin> --stringpool <stringpool.json> [--prefix <path>]
+//! [--detail]`: every pooled `.prefab` under the prefix with its baked part count (0 = absent
+//! from the library); `--detail` prints each part's layer, shape and transform chain.
 
 use rsf_physics::library::read_stringpool;
 
@@ -21,8 +22,15 @@ pub fn run(argv: &[String]) -> Result<(), String> {
         .collect();
     rows.sort();
     let empty = rows.iter().filter(|r| r.1 == 0).count();
+    let detail = argv.iter().any(|a| a == "--detail");
+    let ids: std::collections::HashMap<String, u32> = paths.iter().map(|(id, p)| (p.to_lowercase(), *id)).collect();
     for (p, n) in &rows {
         println!("{n:4}  {p}");
+        if detail {
+            for part in library.prefab(ids[p]).unwrap_or_default() {
+                println!("        layer {:?} {:?} chain {:?}", part.layer, part.shape, part.chain);
+            }
+        }
     }
     println!("{} prefabs, {empty} without colliders", rows.len());
     Ok(())
