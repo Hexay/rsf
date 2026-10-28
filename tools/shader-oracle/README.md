@@ -15,6 +15,7 @@ Build and run in the background with the oracle's own target dir:
 |---|---|
 | `selftest [--warp]` | HLSL compiled by d3dcompiler_47 vs a hand-written WGSL twin through the full path (quad, column-major cbuffer, texture, 2 MRTs); must agree to 2e-6, plus a negative control that must fail |
 | `layouts [--shader <name>] [--sample N]` | decodes every variant's parameter blob (exact byte consumption) and checks N variants per pass stage against the disassembly; exit 1 on any problem |
+| `kernels [--shader <substr>] [--out DIR]` | lists the install's ComputeShaders and kernels; with `--out`, writes each kernel's disassembly annotated with cbuffer field names, resource slots and inline sampler states |
 | `run --material <name\|cab:pathid> [--variant KW,-KW] [--size N] [--warp] [--override f.wgsl] [--raw-color _A,_B] [--set _P=v,...] [--out DIR]` | one material at its DEFERRED pass; `report.md`, annotated `ps.asm`/`vs.asm`, per-term `-ref/-ours/-heat.png`. `--set` forces reference-side property values (Terrain Blend: `_TerrainLayer_BlendFactor=-1` turns the terrain meld off, which `run` cannot feed) |
 | `sweep --family <shader name> [--sample N] ...` | `run` over an even sample of the materials on that shader; `summary.md` |
 | `devices --material <name>` | the reference on the hardware adapter vs WARP |
