@@ -7,6 +7,13 @@ mod social;
 
 pub use fight::nearest_hittable;
 
+/// Logs a template that could not go on, and ends it.
+fn skipped(bot: &Bot, template: &str, why: &str) -> Result<()> {
+    let o = super::observe::Outcome::failed(why);
+    bot.note("template", template, serde_json::json!(why), &o);
+    Ok(())
+}
+
 use super::agent::Bot;
 use super::shared::Shared;
 use super::view::View;

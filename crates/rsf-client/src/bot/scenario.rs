@@ -9,6 +9,7 @@ use tracing::warn;
 
 use super::agent::Bot;
 use super::catalog::{self, Choice};
+use super::ground::dry_spot;
 use super::observe::Outcome;
 use super::steps::item;
 use super::templates::Template;
@@ -62,11 +63,11 @@ async fn join(bot: &mut Bot) -> Result<()> {
     bot.connect().await?;
     bot.note("setup", "join", json!({"userid": bot.userid}), &Outcome::default());
     let v = bot.view();
-    let given = bot.sh.cfg.rally.map(|(x, z)| Vector3 { x, y: bot.sh.ground(x, z).unwrap_or(v.pos.y), z });
-    if let Some(r) = &given {
-        bot.sh.board.borrow_mut().rally.get_or_insert(r.clone());
-    } else if bot.idx == 0 {
-        bot.sh.board.borrow_mut().rally.get_or_insert(v.pos.clone());
+    if bot.idx == 0 || bot.sh.cfg.rally.is_some() {
+        let (x, z) = bot.sh.cfg.rally.unwrap_or((v.pos.x, v.pos.z));
+        let (x, z) = bot.sh.terrain.as_ref().and_then(|t| dry_spot(t, x, z)).unwrap_or((x, z));
+        let y = bot.sh.ground(x, z).unwrap_or(v.pos.y);
+        bot.sh.board.borrow_mut().rally.get_or_insert(Vector3 { x, y, z });
     }
     for _ in 0..60 {
         if bot.sh.board.borrow().rally.is_some() {
@@ -75,11 +76,12 @@ async fn join(bot: &mut Bot) -> Result<()> {
         bot.idle(500).await?;
     }
     let rally = bot.sh.board.borrow().rally.clone();
-    if let Some(r) = rally
-        && (bot.idx != 0 || given.is_some())
-    {
+    if let Some(r) = rally {
         let a = bot.idx as f32 * 1.3;
-        bot.teleport(r.x + 4.0 * a.cos(), r.y, r.z + 4.0 * a.sin()).await?;
+        let (x, z) = (r.x + 4.0 * a.cos(), r.z + 4.0 * a.sin());
+        if (v.pos.x - x).hypot(v.pos.z - z) > 3.0 {
+            bot.teleport(x, r.y, z).await?;
+        }
     }
     for (id, n) in KIT {
         let line = format!("inventory.giveid {id} {n}");

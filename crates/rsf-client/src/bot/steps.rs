@@ -178,12 +178,10 @@ impl Bot {
         Ok(self.new_entity(&before, prefab::WOODBOX, 6.0))
     }
 
-    /// Sends a surface RPC by name (the fallback's id when the surface lacks it).
+    /// Sends the surface RPC `(type, name, id)` (`id` when the surface lacks the name).
     pub async fn rpc_named(
         &mut self,
-        ty: &str,
-        name: &str,
-        fallback_id: u32,
+        (ty, name, fallback_id): (&str, &str, u32),
         target: u64,
         args: Vec<u8>,
         json_args: serde_json::Value,

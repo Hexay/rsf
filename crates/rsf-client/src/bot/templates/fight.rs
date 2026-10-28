@@ -112,7 +112,7 @@ pub async fn shoot(bot: &mut Bot) -> Result<()> {
         }],
     };
     let bytes = shot.to_bytes().unwrap_or_default();
-    bot.rpc_named("BaseProjectile", "CLProject", CL_PROJECT, h.entity, bytes, json!({"projectile": id, "target": t.id}), 200)
+    bot.rpc_named(("BaseProjectile", "CLProject", CL_PROJECT), h.entity, bytes, json!({"projectile": id, "target": t.id}), 200)
         .await?;
     let hit = Vector3 { x: aim.x - dir.x * 0.2, y: aim.y - dir.y * 0.2, z: aim.z - dir.z * 0.2 };
     let attack = PlayerProjectileAttack {
@@ -133,11 +133,11 @@ pub async fn shoot(bot: &mut Bot) -> Result<()> {
     };
     let own = bot.view().own_id;
     let bytes = attack.to_bytes().unwrap_or_default();
-    bot.rpc_named("BasePlayer", "OnProjectileAttack", ON_PROJECTILE_ATTACK, own, bytes, json!({"projectile": id, "hit": t.id}), 800)
+    bot.rpc_named(("BasePlayer", "OnProjectileAttack", ON_PROJECTILE_ATTACK), own, bytes, json!({"projectile": id, "hit": t.id}), 800)
         .await?;
-    bot.rpc_named("BaseProjectile", "StartReload", START_RELOAD, h.entity, Vec::new(), Value::Null, 1800)
+    bot.rpc_named(("BaseProjectile", "StartReload", START_RELOAD), h.entity, Vec::new(), Value::Null, 1800)
         .await?;
-    bot.rpc_named("BaseProjectile", "Reload", RELOAD, h.entity, Vec::new(), Value::Null, 600)
+    bot.rpc_named(("BaseProjectile", "Reload", RELOAD), h.entity, Vec::new(), Value::Null, 600)
         .await?;
     bot.holster().await
 }

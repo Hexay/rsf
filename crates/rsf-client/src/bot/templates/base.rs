@@ -2,8 +2,8 @@
 
 use serde_json::{Value, json};
 
+use super::skipped;
 use crate::bot::agent::Bot;
-use crate::bot::observe::Outcome;
 use crate::bot::shared::LockedBox;
 use crate::bot::steps::{eye, item, prefab, str_arg};
 use crate::bot::view::{NEARBY, Near};
@@ -16,9 +16,6 @@ const TRY_LOCK: u32 = 2_626_067_433;
 const UNLOCK_WITH_CODE: u32 = 418_605_506;
 const RPC_PICKUP_START: u32 = 1_191_093_595;
 
-fn skipped(bot: &Bot, template: &str, why: &str) {
-    bot.note("template", template, json!(why), &Outcome::failed(why));
-}
 
 /// A box we just placed, else the nearest storage container around.
 async fn some_box(bot: &mut Bot) -> Result<Option<Near>> {
@@ -39,7 +36,7 @@ async fn approach(bot: &mut Bot, at: &Near, stand: f32) -> Result<bool> {
 /// Opens `target`'s loot, moves one of our items in and one item out, closes.
 async fn loot_shuffle(bot: &mut Bot, target: &Near) -> Result<()> {
     approach(bot, target, 1.5).await?;
-    bot.rpc_named("StorageContainer", "RPC_OpenLoot", RPC_OPEN_LOOT, target.id, Vec::new(), Value::Null, 900)
+    bot.rpc_named(("StorageContainer", "RPC_OpenLoot", RPC_OPEN_LOOT), target.id, Vec::new(), Value::Null, 900)
         .await?;
     let v = bot.view();
     let Some(&into) = v.loot_containers.first() else {
@@ -65,16 +62,16 @@ async fn loot_shuffle(bot: &mut Bot, target: &Near) -> Result<()> {
 pub async fn box_loot(bot: &mut Bot) -> Result<()> {
     match some_box(bot).await? {
         Some(b) => loot_shuffle(bot, &b).await,
-        None => Ok(skipped(bot, "box_loot", "no box placed or near")),
+        None => skipped(bot, "box_loot", "no box placed or near"),
     }
 }
 
 pub async fn lock_box(bot: &mut Bot) -> Result<()> {
     let Some(b) = bot.place_box().await? else {
-        return Ok(skipped(bot, "lock_box", "box not placed"));
+        return skipped(bot, "lock_box", "box not placed");
     };
     let Some(h) = bot.wield(item::CODE_LOCK, 1).await? else {
-        return Ok(skipped(bot, "lock_box", "no code lock in hand"));
+        return skipped(bot, "lock_box", "no code lock in hand");
     };
     approach(bot, &b, 1.5).await?;
     let v = bot.view();
@@ -84,17 +81,17 @@ pub async fn lock_box(bot: &mut Bot) -> Result<()> {
         args.extend(f.to_le_bytes());
     }
     args.extend(b.id.to_le_bytes());
-    bot.rpc_named("Deployer", "DoDeploy", DO_DEPLOY, h.entity, args, json!({"target": b.id}), 1000)
+    bot.rpc_named(("Deployer", "DoDeploy", DO_DEPLOY), h.entity, args, json!({"target": b.id}), 1000)
         .await?;
     let Some(lock) = bot.new_entity(&v, prefab::CODE_LOCK, 8.0) else {
-        return Ok(skipped(bot, "lock_box", "no lock appeared"));
+        return skipped(bot, "lock_box", "no lock appeared");
     };
     let code = format!("{:04}", bot.rng.below(10_000));
     let mut a = str_arg(&code);
     a.push(0);
-    bot.rpc_named("CodeLock", "RPC_ChangeCode", RPC_CHANGE_CODE, lock.id, a, json!([code, false]), 700)
+    bot.rpc_named(("CodeLock", "RPC_ChangeCode", RPC_CHANGE_CODE), lock.id, a, json!([code, false]), 700)
         .await?;
-    bot.rpc_named("CodeLock", "TryLock", TRY_LOCK, lock.id, Vec::new(), Value::Null, 700)
+    bot.rpc_named(("CodeLock", "TryLock", TRY_LOCK), lock.id, Vec::new(), Value::Null, 700)
         .await?;
     bot.sh.board.borrow_mut().locks.push(LockedBox {
         owner: bot.idx,
@@ -109,15 +106,15 @@ pub async fn lock_box(bot: &mut Bot) -> Result<()> {
 pub async fn try_lock(bot: &mut Bot) -> Result<()> {
     let locks: Vec<LockedBox> = bot.sh.board.borrow().locks.iter().filter(|l| l.owner != bot.idx).cloned().collect();
     let Some(l) = bot.rng.pick(&locks).cloned() else {
-        return Ok(skipped(bot, "try_lock", "no foreign lock"));
+        return skipped(bot, "try_lock", "no foreign lock");
     };
     let at = Near { id: l.box_id, prefab: prefab::WOODBOX, pos: l.pos.clone(), flags: 0, dist: 0.0, parent: 0, player: None };
     if !approach(bot, &at, 1.5).await? {
-        return Ok(skipped(bot, "try_lock", "lock out of reach"));
+        return skipped(bot, "try_lock", "lock out of reach");
     }
     let wrong = if l.code == "0000" { "1111" } else { "0000" };
     for code in [wrong, l.code.as_str()] {
-        bot.rpc_named("CodeLock", "UnlockWithCode", UNLOCK_WITH_CODE, l.lock_id, str_arg(code), json!([code]), 800)
+        bot.rpc_named(("CodeLock", "UnlockWithCode", UNLOCK_WITH_CODE), l.lock_id, str_arg(code), json!([code]), 800)
             .await?;
     }
     loot_shuffle(bot, &at).await
@@ -137,11 +134,11 @@ pub async fn craft(bot: &mut Bot) -> Result<()> {
 
 pub async fn deploy_pickup(bot: &mut Bot) -> Result<()> {
     let Some(b) = bot.place_box().await? else {
-        return Ok(skipped(bot, "deploy_pickup", "box not placed"));
+        return skipped(bot, "deploy_pickup", "box not placed");
     };
     bot.wield(item::HAMMER, 1).await?;
     approach(bot, &b, 1.5).await?;
-    bot.rpc_named("BaseCombatEntity", "RPC_PickupStart", RPC_PICKUP_START, b.id, Vec::new(), Value::Null, 1000)
+    bot.rpc_named(("BaseCombatEntity", "RPC_PickupStart", RPC_PICKUP_START), b.id, Vec::new(), Value::Null, 1000)
         .await?;
     bot.holster().await
 }

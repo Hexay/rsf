@@ -68,3 +68,7 @@ pub async fn run(cfg: BotConfig) -> Result<()> {
     println!("{}", l.summary());
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "../tests/bot.rs"]
+mod tests;
