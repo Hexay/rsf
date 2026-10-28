@@ -30,8 +30,9 @@ enum Logged {
     Convar(String),
 }
 
-/// `ItemDefinition.displayName.english` → itemid, from the truth dump's items.json.
-pub fn item_ids(items_json: &str) -> Result<HashMap<String, i32>, String> {
+/// `ItemDefinition.displayName.english` → its itemids, from the truth dump's items.json; a name can
+/// be several items' ("Wood Storage Box": box.wooden and component.box.wood.large).
+pub fn item_ids(items_json: &str) -> Result<HashMap<String, Vec<i32>>, String> {
     #[derive(Deserialize)]
     struct Raw {
         itemid: i32,
@@ -39,7 +40,11 @@ pub fn item_ids(items_json: &str) -> Result<HashMap<String, i32>, String> {
         display_name: String,
     }
     let raw: Vec<Raw> = serde_json::from_str(items_json).map_err(|e| format!("items.json: {e}"))?;
-    Ok(raw.into_iter().map(|r| (r.display_name, r.itemid)).collect())
+    let mut ids: HashMap<String, Vec<i32>> = HashMap::new();
+    for r in raw {
+        ids.entry(r.display_name).or_default().push(r.itemid);
+    }
+    Ok(ids)
 }
 
 fn parse_log(text: &str) -> Vec<Logged> {
@@ -66,7 +71,7 @@ fn note_inv(cmd: &str) -> Option<(i32, i32)> {
 }
 
 /// The server-console commands of `life`, in time order.
-pub fn from_server_log(log: &str, ids: &HashMap<String, i32>, plan: &Plan, life: &Life) -> Vec<Inject> {
+pub fn from_server_log(log: &str, ids: &HashMap<String, Vec<i32>>, plan: &Plan, life: &Life) -> Vec<Inject> {
     let in_life = |t: f64| t >= life.finish_loading && t < life.end;
     let mut notes = Vec::new();
     let mut own_gives = Vec::new();
@@ -94,11 +99,12 @@ pub fn from_server_log(log: &str, ids: &HashMap<String, i32>, plan: &Plan, life:
                 None => pending.push(cmd),
             },
             Logged::Give { amount, display } => {
-                let Some(&itemid) = ids.get(&display) else { continue };
-                let Some(k) = notes[cursor..].iter().position(|&(_, n)| n == (itemid, amount)) else {
+                let Some(candidates) = ids.get(&display) else { continue };
+                let hit = |&(_, (id, n)): &(f64, (i32, i32))| n == amount && candidates.contains(&id);
+                let Some(k) = notes[cursor..].iter().position(hit) else {
                     continue;
                 };
-                let t = notes[cursor + k].0;
+                let (t, (itemid, _)) = notes[cursor + k];
                 cursor += k + 1;
                 for cmd in pending.drain(..) {
                     out.push(Inject { t: t - CONVAR_NUDGE, command: cmd });
