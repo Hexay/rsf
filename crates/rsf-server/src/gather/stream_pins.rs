@@ -2,7 +2,8 @@
 //! read off a recording's stream (tools/replay `pins.rs`): `lookups`, each impact particle and
 //! decal vanilla sent (`EffectDictionary.LookupEffect`'s roll of the variant); `despawns`, each
 //! runtime entity vanilla spawned and later destroyed, with its lifetime (an `Invoke` timer run on
-//! vanilla's game clock, which falls behind the wall clock in a hitch).
+//! vanilla's game clock, which falls behind the wall clock in a hitch); `impacts`, each dropped
+//! item's `PhysImpact` signals (its rigidbody's tumbles, bounces and pile-ups; `item_physics`).
 
 use std::collections::VecDeque;
 
@@ -25,12 +26,35 @@ pub struct DespawnPin {
     pub life: f64,
 }
 
+/// A physics entity the recording spawned and the `PhysImpact` signals it sent.
+#[derive(Debug, Clone, Deserialize)]
+pub struct ImpactPin {
+    pub prefab: u32,
+    pub pos: [f32; 3],
+    /// Spawn time on the pins' clock.
+    pub at: f64,
+    /// (time on the pins' clock, the signal's argument).
+    pub signals: Vec<(f64, String)>,
+}
+
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct StreamPins {
     #[serde(default)]
     lookups: VecDeque<LookupPin>,
     #[serde(default)]
     despawns: Vec<DespawnPin>,
+    #[serde(default)]
+    impacts: Vec<ImpactPin>,
+}
+
+/// How far (seconds) a recorded impact body's spawn may lie from ours.
+const IMPACT_WINDOW: f64 = 0.5;
+/// How far (metres) a recorded impact body's spawn may lie from ours.
+const IMPACT_RANGE: f32 = 1.0;
+
+fn distance(a: [f32; 3], b: [f32; 3]) -> f32 {
+    let d = [0, 1, 2].map(|i| a[i] - b[i]);
+    (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt()
 }
 
 /// How far (seconds) a recorded spawn may lie from ours.
@@ -60,10 +84,7 @@ impl StreamPins {
     /// lifetime of at least `nominal` counts: the game clock only falls behind, and a shorter one
     /// ended some other way.
     pub fn take_despawn(&mut self, prefab: u32, pos: [f32; 3], t: f64, nominal: f32) -> Option<f32> {
-        let dist = |p: &DespawnPin| {
-            let d = [0, 1, 2].map(|i| p.pos[i] - pos[i]);
-            (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt()
-        };
+        let dist = |p: &DespawnPin| distance(p.pos, pos);
         let i = self
             .despawns
             .iter()
@@ -73,6 +94,19 @@ impl StreamPins {
             .0;
         let p = self.despawns.swap_remove(i);
         (p.life as f32 >= nominal - 0.05).then_some(p.life as f32)
+    }
+
+    /// The recorded signals (maybe none) of the `prefab` body spawned nearest `t` within range of
+    /// `pos`, consumed; `None` when no recorded body matches.
+    pub fn take_impacts(&mut self, prefab: u32, pos: [f32; 3], t: f64) -> Option<Vec<(f64, String)>> {
+        let impacts = &mut self.impacts;
+        let i = impacts
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.prefab == prefab && (p.at - t).abs() <= IMPACT_WINDOW && distance(p.pos, pos) <= IMPACT_RANGE)
+            .min_by(|a, b| (a.1.at - t).abs().total_cmp(&(b.1.at - t).abs()))?
+            .0;
+        Some(impacts.swap_remove(i).signals)
     }
 }
 
@@ -104,5 +138,19 @@ mod tests {
         assert_eq!(p.take_despawn(7, [0.3, 0.0, 0.0], 10.2, 30.0), Some(32.0));
         assert_eq!(p.take_despawn(7, [5.0, 0.0, 0.0], 10.0, 30.0), None, "died early some other way");
         assert_eq!(p.take_despawn(7, [0.0, 0.0, 0.0], 10.0, 30.0), None, "consumed");
+    }
+
+    #[test]
+    fn an_impact_pin_matches_the_spawn_nearest_in_time() {
+        let mut p: StreamPins = serde_json::from_str(
+            r#"{"impacts":[{"prefab":7,"pos":[0,0,0],"at":10.0,"signals":[[10.3,"0.34"]]},
+                           {"prefab":7,"pos":[0.3,0,0],"at":10.3,"signals":[]}]}"#,
+        )
+        .unwrap();
+        assert_eq!(p.take_impacts(7, [0.2, 0.0, 0.0], 10.25), Some(vec![]));
+        assert_eq!(p.take_impacts(8, [0.0, 0.0, 0.0], 10.0), None, "other prefab");
+        assert_eq!(p.take_impacts(7, [5.0, 0.0, 0.0], 10.0), None, "out of range");
+        assert_eq!(p.take_impacts(7, [0.0, 0.0, 0.0], 10.01), Some(vec![(10.3, "0.34".to_string())]));
+        assert_eq!(p.take_impacts(7, [0.0, 0.0, 0.0], 10.0), None, "consumed");
     }
 }
