@@ -55,6 +55,10 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
 - `tools/replay` — re-sends a real client's vanilla corpus session to rsf-server on its original
   timeline and diffs our responses per action, with our rejection reasons; allow-list
   `data/replay-allow.toml` — see `docs/net/REPLAY.md`. Corpus index: `docs/corpus/CORPUS.md`.
+- `tools/botfarm` — bot scenarios on local staging vanilla (loopback auth), each window replayed
+  against ours; coverage of surface.json + ranked divergences in `out/botfarm/<run>/report.md`,
+  until `out/botfarm/STOP` (`task botfarm`, background) — see `docs/net/BOTFARM-RUN.md`
+  (design: `docs/design/BOTFARM.md`).
 - `tools/il2cpp/` — client `GameAssembly.dll` decompiler (Ghidra headless, on-demand functions,
   raw xrefs, literal decryption): `task il2cpp:setup -- <build>`, `task il2cpp:serve`
   (background), `task il2cpp -- decomp|find|refs|sym|sig`. Read client formulas here instead of

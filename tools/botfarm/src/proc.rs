@@ -13,15 +13,6 @@ pub enum Outcome {
     Failed(String),
 }
 
-impl Outcome {
-    pub fn code(&self) -> Option<i32> {
-        match self {
-            Self::Exited(c) => Some(*c),
-            _ => None,
-        }
-    }
-}
-
 impl std::fmt::Display for Outcome {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {

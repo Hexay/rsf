@@ -1,7 +1,7 @@
 //! One scenario: save + start marker, the bots, end marker, the window cut out of the live
 //! capture, its replay against ours, coverage merged; `s<n>/scenario.json` records it all.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -56,8 +56,11 @@ pub struct Ctx<'a> {
     pub map: Option<&'a Path>,
 }
 
-/// Window, bots outcome and the scenario's coverage lines; `Err` = the setup broke.
-fn record_window(cx: &Ctx, v: &Vanilla, n: u32, plan: &bots::Plan) -> Result<((f64, f64), Outcome, Vec<CovLine>), String> {
+/// Window, bots outcome and the scenario's coverage lines.
+type Recorded = ((f64, f64), Outcome, Vec<CovLine>);
+
+/// `Err` = the setup broke.
+fn record_window(cx: &Ctx, v: &Vanilla, n: u32, plan: &bots::Plan) -> Result<Recorded, String> {
     let tap = v.live("tap.jsonl");
     let offsets = Offsets::take(&[tap.clone(), v.live("rand.jsonl"), v.live("coverage.jsonl")]);
     let from = capture::len(&tap);
@@ -161,7 +164,7 @@ fn stats(surface: &Surface, lines: &[CovLine], verdicts: &[Option<bool>], inboun
 const PRUNE: [&str; 7] =
     ["tap.jsonl", "rand.jsonl", "window.sav", "replay/ours.jsonl", "replay/server.log", "replay/pins.json", "replay/report.json"];
 
-fn finish(cx: &mut Ctx, mut rec: Record, dir: &PathBuf, stats: &Stats) -> Record {
+fn finish(cx: &mut Ctx, mut rec: Record, dir: &Path, stats: &Stats) -> Record {
     let origin = format!("{}/s{}", cx.cfg.run, rec.n);
     rec.new_keys = cx.coverage.merge(stats, &origin).into_iter().map(|k| format!("{}:{}", k.0, k.1)).collect();
     if let Err(e) = cx.coverage.save(cx.coverage_path) {

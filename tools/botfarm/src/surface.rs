@@ -59,7 +59,8 @@ pub struct Surface {
     pub entries: BTreeMap<EntryKey, String>,
     /// Console command → its argument types.
     pub console_args: HashMap<String, Vec<String>>,
-    rpc_by_id: HashMap<u32, Vec<String>>,
+    /// RPC id → (declaring type, entry key).
+    rpc_by_id: HashMap<u32, Vec<(String, String)>>,
     parent: HashMap<String, String>,
 }
 
@@ -68,10 +69,11 @@ impl Surface {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let raw: Raw = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
         let mut entries = BTreeMap::new();
-        let mut rpc_by_id: HashMap<u32, Vec<String>> = HashMap::new();
+        let mut rpc_by_id: HashMap<u32, Vec<(String, String)>> = HashMap::new();
         for r in raw.rpcs {
-            entries.insert((RPC, format!("{}.{}", r.ty, r.name)), r.ty.clone());
-            rpc_by_id.entry(r.id).or_default().push(r.ty);
+            let key = format!("{}.{}", r.ty, r.name);
+            entries.insert((RPC, key.clone()), r.ty.clone());
+            rpc_by_id.entry(r.id).or_default().push((r.ty, key));
         }
         let mut console_args = HashMap::new();
         for c in raw.console {
@@ -85,17 +87,18 @@ impl Surface {
         Ok(Self { build: raw.build, entries, console_args, rpc_by_id, parent: hierarchy })
     }
 
-    /// The declaring type of RPC `id` for a target of runtime class `ty`.
-    fn rpc_owner(&self, ty: Option<&str>, id: u32) -> Option<&str> {
+    /// The entry key of RPC `id` for a target of runtime class `ty` (the surface's spelling: the
+    /// mod's names are StringPool's, lower-case).
+    fn rpc_entry(&self, ty: Option<&str>, id: u32) -> Option<&str> {
         let owners = self.rpc_by_id.get(&id)?;
         let mut t = ty;
         while let Some(cur) = t {
-            if let Some(o) = owners.iter().find(|o| *o == cur) {
-                return Some(o);
+            if let Some((_, key)) = owners.iter().find(|o| o.0 == cur) {
+                return Some(key);
             }
             t = self.parent.get(cur).map(String::as_str);
         }
-        (owners.len() == 1).then(|| owners[0].as_str())
+        (owners.len() == 1).then(|| owners[0].1.as_str())
     }
 
     /// The surface entry a coverage line exercised; `None` for kick/AntiHack lines. Off-surface
@@ -103,8 +106,8 @@ impl Surface {
     pub fn resolve(&self, c: &CovLine) -> Option<EntryKey> {
         let name = c.name.clone().unwrap_or_default();
         match c.kind.as_str() {
-            "rpc" => Some(match c.id.and_then(|id| self.rpc_owner(c.ty.as_deref(), id)) {
-                Some(owner) => (RPC, format!("{owner}.{name}")),
+            "rpc" => Some(match c.id.and_then(|id| self.rpc_entry(c.ty.as_deref(), id)) {
+                Some(key) => (RPC, key.to_owned()),
                 None => (RPC, format!("?{}.{name}", c.ty.as_deref().unwrap_or("?"))),
             }),
             "console" => {

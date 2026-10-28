@@ -10,7 +10,6 @@ fn line(kind: &str, ty: Option<&str>, name: &str, id: Option<u32>, t: f64) -> Co
     CovLine {
         t,
         conn: 7,
-        user: 1,
         kind: kind.into(),
         ty: ty.map(Into::into),
         name: Some(name.into()),
@@ -40,7 +39,7 @@ fn surface() -> Surface {
 fn rpc_lines_resolve_up_the_base_chain_or_by_a_unique_id() {
     let s = surface();
     let key = |l: &CovLine| s.resolve(l).map(|k| (k.0, k.1));
-    assert_eq!(key(&line("rpc", Some("BoxStorage"), "RPC_OpenLoot", Some(5), 0.0)), Some((RPC, "StorageContainer.RPC_OpenLoot".into())));
+    assert_eq!(key(&line("rpc", Some("BoxStorage"), "rpc_openloot", Some(5), 0.0)), Some((RPC, "StorageContainer.RPC_OpenLoot".into())));
     assert_eq!(key(&line("rpc", Some("Sign"), "RPC_OpenLoot", Some(5), 0.0)), Some((RPC, "?Sign.RPC_OpenLoot".into())));
     assert_eq!(key(&line("rpc", None, "RPC_OpenDoor", Some(9), 0.0)), Some((RPC, "Door.RPC_OpenDoor".into())));
     assert_eq!(key(&line("console", None, "chat.say", None, 0.0)), Some((CONSOLE, "chat.say".into())));

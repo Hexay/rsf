@@ -63,8 +63,6 @@ pub fn wait_mark(tap: &Path, from: u64, label: &str) -> Result<f64, String> {
 pub struct CovLine {
     pub t: f64,
     pub conn: u64,
-    #[serde(default)]
-    pub user: u64,
     pub kind: String,
     #[serde(rename = "type")]
     pub ty: Option<String>,

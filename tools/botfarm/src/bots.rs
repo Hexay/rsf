@@ -71,7 +71,8 @@ pub fn run(cfg: &Config, p: &Plan) -> Outcome {
         }
         let mut cmd = Command::new(cfg.exe("rsf-client"));
         cmd.args(["join", &server, "--auth", "dev", "--userid", &id.to_string(), "--name", &format!("bot{i}")])
-            .args(["--items", "--walk", "6", "--idle", &(cfg.duration / 2).to_string()]);
+            // No --items: it needs the default loadout, and a bot rejoining its sleeper has another.
+            .args(["--walk", "6", "--idle", &(cfg.duration / 2).to_string()]);
         if !cmds.is_empty() {
             for k in 0..3 {
                 cmd.args(["--cmd", &cmds[(p.seed as usize + i * 3 + k) % cmds.len()]]);

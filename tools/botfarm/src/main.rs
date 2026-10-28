@@ -37,7 +37,8 @@ struct Server {
 fn boot(cfg: &Config, k: u32) -> Result<Server, String> {
     let v = Vanilla::boot(cfg, k)?;
     let map = v.map().and_then(|m| {
-        let dest = v.dir.join("world.map");
+        // The server reads the seed and size from the file name.
+        let dest = v.dir.join(m.file_name()?);
         std::fs::copy(&m, &dest).ok().map(|_| dest)
     });
     if map.is_none() {
