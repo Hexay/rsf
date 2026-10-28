@@ -156,11 +156,21 @@ fn a_thrown_satchel_sticks_to_the_wall_and_deals_its_stone_damage() {
     let (mut b, _, wall) = base();
     let wall_e = entity(&b, wall).unwrap();
     let (mut s, held, at) = take(&mut b, "explosive.satchel", 1.8, 0.0);
-    throw_rpc(&mut b, &mut s, at, held, DO_THROW, pv3(2.5, h(4.0) + 1.0, 0.0), Some(1.0));
-    wait(&mut b, &mut s, at, 1);
+    let mut out = throw_rpc(&mut b, &mut s, at, held, DO_THROW, pv3(2.5, h(4.0) + 1.0, 0.0), Some(1.0));
+    out.extend(wait(&mut b, &mut s, at, 1));
     let stuck = explosives(&mut b);
     assert_eq!(stuck.len(), 1);
     assert_eq!(stuck[0].1, Some(wall_e), "it flew onto the wall and stuck");
+    let body_velocity = b.h.sim.world().resource::<crate::truth::StringPool>().get("Client_BodyVelocity");
+    let zero = [0u8; 24];
+    let velocities: Vec<&[u8]> = out
+        .iter()
+        .filter_map(|p| match p {
+            rsf_net::Packet::RpcMessage(r) if r.name_id == body_velocity => Some(r.args.as_slice()),
+            _ => None,
+        })
+        .collect();
+    assert!(!velocities.contains(&zero.as_slice()), "none once stuck: its Rigidbody is gone");
     // ForceExplode's dud chance: none.
     b.h.sim.world_mut().get_mut::<Explosive>(stuck[0].0).unwrap().dud_chance = 0.0;
     wait(&mut b, &mut s, at, 37);
