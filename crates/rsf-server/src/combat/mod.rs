@@ -9,6 +9,7 @@ pub mod corpse;
 pub mod data;
 pub mod death;
 pub mod direction;
+pub mod drop_container;
 pub mod effects;
 pub mod hit;
 pub mod hurt;
