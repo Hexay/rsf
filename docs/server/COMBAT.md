@@ -318,10 +318,31 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   `Explode`). A thrown charge is a swept sphere under gravity (PhysX damping) on that mask
   without layer 20 [inferred]; on contact `OnCollision`: `DoStick` onto an entity
   (`CanStickTo`: a dud only while burning), bounce effect; unstuck it stops (on a floor) or drops
-  (off a wall) — a stand-in for PhysX until W4. Moving bodies send `EntityPosition` and
-  `Client_BodyVelocity` to the predicted thrower each step.
+  (off a wall) — a stand-in for PhysX until W4. Each step of a free body is
+  `NetworkPositionTick` → `TransformChanged`: `EntityPosition` and `Client_BodyVelocity(linear,
+  angular)` to the predicted thrower, and after it stops six more (`ticksSinceStopped`).
 - `DoStick`: parented with the `closest` bone, facing the surface normal, `SetJustAttacked`, the
-  stick effect (broadcast). A parent that dies `UnStick`s it (falls again).
+  stick effect (broadcast); `SetMotionEnabled(false)` destroys the Rigidbody (no body velocity
+  while stuck). A parent that dies (`DoServerDestroy` → children's `OnParentRemoved`) `UnStick`s
+  it: unparented in place, `SetMotionEnabled(true)` adds a fresh Rigidbody that is the
+  `predictedBody` again, so it falls from rest under our gravity, sending as above.
+- Replays: PhysX's contact response (bounce, box tumble, where it settles) is not ported. Pins
+  `bodies` (tools/replay `bodies.rs` → `weapons::body_pins`) record each fall vanilla sent after
+  an unstick from its first non-free-fall step to its standstill; at our first contact the
+  matching pin (prefab, last free-fall step within 0.5 s / 0.5 m) plays those steps, shifted by
+  our position minus vanilla's, so the explosion lands where vanilla's did. `fixed_grid`: vanilla
+  steps every body on one `FixedUpdate` grid (the explosives' `EntityPosition.time` is
+  `fixedTime`); the nearest recorded body's phase places a new or unstuck body's first step.
+  Gotcha: the grid moves over a life (the game clock falls behind in hitches) — one phase per body.
+- Deadlines: `weapons::NextDue` (fuses, body steps, fireball `Think`s) feeds `Sim::next_deadline`,
+  so they run on their own time, not the next packet's.
+- `FireBall` (`fireball`, explosive 5.56's `fireball_small`): `InvokeRepeating(Think,
+  Random(0, 1), tickRate)` from its spawn, `Think` stationary when it has not moved, then
+  `DoRadialDamage` (heat `damagePerSecond × tickRate`, `SetJustAttacked` on every target each
+  tick — no throttle). Pins `fireballs`: its first stationary `Think` is the periodic
+  `Client_SetJustAttacked` series in the stationary snapshot's lag window (the snapshot trails
+  it by up to a Network run), timed from the impact's client packet (the spawn snapshot trails
+  that too).
 - `Explode`: own collider off, the explosion effect broadcast to the global group (local or world
   offset, normal: forward/orientation/up, the hit normal for rockets), damage around its bounds
   centre, `Kill(Gib)`. `onlyDamageParent` (satchel, C4): `RadiusDamage` on 166144 (Deployed, AI,
@@ -349,7 +370,7 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   wallpaper, AI blinding/noise, seismic sensors, `ItemOwnershipShare`, beancan tumble (no angular
   velocity), `ServerThrow` (NPCs), splash (`DoSplash`), DecorDeployable stick refusal.
 
-### Tests (`tests::weapons`, `tests::explosives`, fixture `tests::weapons_fixture`)
+### Tests (`tests::weapons`, `tests::explosives`, `tests::explosive_fall`, fixture `tests::weapons_fixture`)
 
 Bow reload (1 arrow from 10) and an arrow at 0.7 m into B's chest: 55 → 5, the arrow parented to
 B's bone (snapshot `parent`, local pose, Reserved1); an arrow in the ground stays at the hit and
@@ -359,6 +380,8 @@ a 40 m/s rock is refused but gone; the spear on a jacket 15. C4 on a stone wall 
 broken; a thrown satchel flies onto the wall, sticks, 51.5; a dud fizzles, refuses pickup while
 burning, comes back after; a satchel at the thrower's feet kills (no wounding); C4 on a twig
 foundation breaks it and its wall collapses; a rocket flies 4.5 m into the wall: 139.
+`tests::explosive_fall`: C4 whose wall dies falls from rest (v.y = −9.81/16 per step), then the
+rest tick and six more; a pinned fall takes over at the first contact.
 
 ### What the big real-client recording must contain (W2)
 

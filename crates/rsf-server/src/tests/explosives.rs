@@ -90,7 +90,7 @@ fn eye(at: crate::math::Vec3) -> Vec3 {
 }
 
 /// `name(eye, dir[, scale], id)` from the held thrown weapon.
-fn throw_rpc(b: &mut Builder, s: &mut rsf_net::TickStream, at: crate::math::Vec3, held: u64, name: u32, aim: Vec3, scale: Option<f32>) -> Vec<rsf_net::Packet> {
+pub(super) fn throw_rpc(b: &mut Builder, s: &mut rsf_net::TickStream, at: crate::math::Vec3, held: u64, name: u32, aim: Vec3, scale: Option<f32>) -> Vec<rsf_net::Packet> {
     let o = eye(at);
     let d = (aim - o).normalize_or_zero();
     let mut args = Vec::new();
@@ -109,14 +109,14 @@ fn throw_rpc(b: &mut Builder, s: &mut rsf_net::TickStream, at: crate::math::Vec3
 }
 
 /// Every explosive alive, with its parent.
-fn explosives(b: &mut Builder) -> Vec<(Entity, Option<Entity>)> {
+pub(super) fn explosives(b: &mut Builder) ->Vec<(Entity, Option<Entity>)> {
     let w = b.h.sim.world_mut();
     let found: Vec<Entity> = w.query::<(Entity, &Explosive)>().iter(w).map(|(e, _)| e).collect();
     found.into_iter().map(|e| (e, w.get::<Parented>(e).map(|p| p.parent))).collect()
 }
 
 /// Ticks for `secs` (the player keeps holding what it holds).
-fn wait(b: &mut Builder, s: &mut rsf_net::TickStream, at: crate::math::Vec3, secs: u32) -> Vec<rsf_net::Packet> {
+pub(super) fn wait(b: &mut Builder, s: &mut rsf_net::TickStream, at: crate::math::Vec3, secs: u32) -> Vec<rsf_net::Packet> {
     let mut out = Vec::new();
     for _ in 0..secs {
         let uid = b.h.sim.world().get::<crate::entity::inventory::PlayerInventory>(b.player()).map_or(0, |i| i.active_item);

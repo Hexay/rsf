@@ -84,6 +84,59 @@ fn close(t: &mut Track, out: &mut Vec<BodyPin>) {
     }
 }
 
+/// Where vanilla's `FixedUpdate` grid lay on the life's clock, per body that moved: (life
+/// seconds, grid phase mod `FIXED_DT`). A `TimedExplosive`'s position ticks carry
+/// `Time.fixedTime` (`GetNetworkTime`) and go out in the frame that ran that step, never before
+/// it — the smallest send-minus-fixedTime is the grid's offset. Gotcha: one phase per body, not
+/// per life — the game clock falls behind the wall clock in a hitch, moving the grid.
+pub fn fixed_grid(plan: &Plan, life: &Life, names: &Names) -> Vec<[f64; 2]> {
+    let packets = || plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t < life.end);
+    // Thrown charges (their body velocity) and server projectiles (rockets, under ammo/).
+    let bodies: std::collections::HashSet<u64> = packets()
+        .filter_map(|p| match &p.packet {
+            Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "client_bodyvelocity" => Some(r.entity),
+            Some(Packet::Entities(e)) => e
+                .entity
+                .base_networkable
+                .as_ref()
+                .filter(|n| names.get(n.prefab_id).starts_with("assets/prefabs/ammo/"))
+                .map(|n| n.uid.0),
+            _ => None,
+        })
+        .collect();
+    // Per body, runs of consecutive ticks (a stuck one's ticks stop for seconds).
+    let mut runs: Vec<Vec<(f64, f64)>> = Vec::new();
+    let mut open: HashMap<u64, usize> = HashMap::new();
+    for p in packets() {
+        let Some(Packet::EntityPosition(e)) = &p.packet else { continue };
+        if !bodies.contains(&e.id) {
+            continue;
+        }
+        let i = match open.get(&e.id) {
+            Some(&i) if runs[i].last().is_some_and(|l| p.t - l.0 < 0.5) => i,
+            _ => {
+                runs.push(Vec::new());
+                open.insert(e.id, runs.len() - 1);
+                runs.len() - 1
+            }
+        };
+        runs[i].push((p.t, f64::from(e.time)));
+    }
+    let mut out: Vec<[f64; 2]> = runs
+        .iter()
+        .filter_map(|s| {
+            let offset = s.iter().map(|(t, f)| t - f).min_by(f64::total_cmp)?;
+            let (t, f) = s[0];
+            let at = t - life.finish_loading;
+            (at >= 0.0).then(|| [at, (f + offset - life.finish_loading).rem_euclid(FIXED_DT)])
+        })
+        .collect();
+    out.sort_by(|a, b| a[0].total_cmp(&b[0]));
+    out
+}
+
+const FIXED_DT: f64 = 0.0625;
+
 /// Each fall in the life, in order.
 pub fn bodies(plan: &Plan, life: &Life, names: &Names) -> Vec<BodyPin> {
     let mut tracks: HashMap<u64, Track> = HashMap::new();

@@ -48,11 +48,49 @@ fn v3(a: [f32; 3]) -> PVec3 {
     rsf_physics::v3(a[0], a[1], a[2])
 }
 
+/// The first player's FinishLoading (sim seconds): these pins' clock origin, as the recording's
+/// (`populate::pinned::clock` starts a frame later, too late for a fixed-step grid).
+#[derive(Resource, Debug, Clone, Copy)]
+struct FinishLoaded(f32);
+
+/// `BasePlayer.EnterGame` sent FinishLoading.
+pub fn on_enter_game(world: &mut World) {
+    if world.get_resource::<FinishLoaded>().is_none() {
+        let now = world.resource::<crate::sim::SimTime>().seconds();
+        world.insert_resource(FinishLoaded(now));
+    }
+}
+
+pub(crate) fn clock(world: &World) -> Option<f64> {
+    let start = world.get_resource::<FinishLoaded>()?.0;
+    Some(f64::from(world.resource::<crate::sim::SimTime>().seconds() - start))
+}
+
+/// The first fixed step after now: on the recording's `FixedUpdate` grid when pinned (vanilla
+/// steps every rigidbody on one global grid; the nearest recorded sample in time places it), else
+/// one step from now.
+pub fn next_fixed_step(world: &World) -> f32 {
+    let now = world.resource::<crate::sim::SimTime>().seconds();
+    let dt = super::flight::FIXED_DT;
+    let clock = clock(world);
+    let phase = world.get_resource::<SpawnPins>().zip(clock).and_then(|(p, c)| {
+        let near = p.fixed_grid.iter().min_by(|a, b| (a[0] - c).abs().total_cmp(&(b[0] - c).abs()))?;
+        Some(near[1])
+    });
+    match (phase, clock) {
+        (Some(phase), Some(clock)) => {
+            let grid = now - clock as f32 + phase as f32;
+            grid + ((now - grid) / dt).floor() * dt + dt
+        }
+        _ => now + dt,
+    }
+}
+
 /// The recorded fall of this prefab whose last free-fall step is nearest `pos`, now: it takes
 /// over the body (consumed). `false` when unpinned or nothing matches.
 pub fn start(world: &mut World, e: Entity, pos: PVec3) -> bool {
     let (Some(t), Some(prefab)) = (
-        crate::populate::pinned::clock(world),
+        clock(world),
         world.get::<Networkable>(e).map(|n| n.prefab_id),
     ) else {
         return false;

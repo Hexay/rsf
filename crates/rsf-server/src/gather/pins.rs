@@ -108,6 +108,8 @@ struct Full {
     stream: super::stream_pins::StreamPins,
     #[serde(default)]
     bodies: Vec<crate::weapons::body_pins::BodyPin>,
+    #[serde(default)]
+    fixed_grid: Vec<[f64; 2]>,
 }
 
 #[derive(Deserialize)]
@@ -139,6 +141,9 @@ pub struct SpawnPins {
     pub stream: super::stream_pins::StreamPins,
     /// Falls of explosives knocked loose, after their first contact (`weapons::body_pins`).
     pub bodies: Vec<crate::weapons::body_pins::BodyPin>,
+    /// Where the recording's `FixedUpdate` grid lay on the pins' clock, (seconds, phase) per
+    /// moving body (`weapons::body_pins`).
+    pub fixed_grid: Vec<[f64; 2]>,
 }
 
 /// The recording's products for the next `itemcmd "consume"`, consumed; `None` when unpinned.
@@ -215,6 +220,7 @@ impl SpawnPins {
             animals: f.animals,
             stream: f.stream,
             bodies: f.bodies,
+            fixed_grid: f.fixed_grid,
         })
     }
 

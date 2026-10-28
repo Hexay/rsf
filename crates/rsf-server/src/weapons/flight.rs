@@ -63,7 +63,7 @@ impl Body {
         Self {
             velocity,
             moving: velocity != PVec3::ZERO || def.server_projectile.is_none(),
-            next_step: now + FIXED_DT,
+            next_step: super::body_pins::next_fixed_step(world),
             def,
             forward: normalized(velocity),
             last_bounce: now,

@@ -51,8 +51,10 @@ pub fn fireballs(plan: &Plan, life: &Life, names: &Names) -> Vec<Fire> {
         .map(|p| p.t)
         .collect();
     let mut out: Vec<(f64, u64, Fire)> = Vec::new();
+    let mut last_action = f64::NEG_INFINITY;
     for p in in_life() {
         match (&p.packet, p.dir) {
+            (Some(Packet::RpcMessage(_)), Direction::ClientToServer) => last_action = p.t,
             (Some(Packet::Entities(e)), Direction::ServerToClient) => {
                 let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else {
                     continue;
@@ -62,7 +64,11 @@ pub fn fireballs(plan: &Plan, life: &Life, names: &Names) -> Vec<Fire> {
                 }
                 let pos = [b.pos.x, b.pos.y, b.pos.z];
                 match out.iter_mut().find(|(_, uid, _)| *uid == n.uid.0) {
-                    None => out.push((p.t, n.uid.0, Fire { pos, rest_after: None, rest: None, life: None })),
+                    None => {
+                        // Spawned in the impact's frame; its snapshot trails it.
+                        let born = if p.t - last_action <= SNAPSHOT_LAG { last_action } else { p.t };
+                        out.push((born, n.uid.0, Fire { pos, rest_after: None, rest: None, life: None }));
+                    }
                     Some((t0, _, f)) if f.rest.is_none() && b.flags & STATIONARY != 0 => {
                         let think = first_think(p.t, &hits).unwrap_or(p.t);
                         f.rest_after = Some(think - *t0);
