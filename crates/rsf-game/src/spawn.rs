@@ -89,7 +89,16 @@ pub fn spawn_pending_prefabs(
         commands
             .entity(e)
             .remove::<PendingPrefab>()
-            .insert(PrefabInstance);
+            .insert(PrefabInstance)
+            .queue(mark_transform_changed);
+    }
+}
+
+/// Bevy's transform propagation only walks trees marked dirty; a root whose own Transform never
+/// changes leaves a subtree spawned under it later at GlobalTransform::IDENTITY.
+fn mark_transform_changed(mut e: EntityWorldMut) {
+    if let Some(mut t) = e.get_mut::<Transform>() {
+        t.set_changed();
     }
 }
 

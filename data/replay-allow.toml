@@ -35,10 +35,6 @@ key = "rpc client_setjustattacked(own)"
 reason = "vanilla's player took metabolism damage (cold: temperature -2.7 / 2.7 °C in these sessions) every metabolism tick, whose Hurt calls SetJustAttacked; ours does not (not animals: bites are pinned and matched)"
 
 [[allow]]
-key = "rpc takedamagehit(own)"
-reason = "M5 45/48/70.9 s: OnAttacked with no Initiator (no PointStart: no DirectionalDamage, so no bite or snake), health still rising: most likely a map-decor hurt trigger (cactus TriggerHurtNotChild), not simulated"
-
-[[allow]]
 key = "rpc cl_stopmontage(other)"
 reason = "an animal's pinned animation RPC our copy sent unseen: its visibility (vanilla's group switches between snapshots) is only approximated by the pins (docs/server/ANIMALS.md)"
 
@@ -115,6 +111,10 @@ reason = "a scientist NPC's held pistol streamed in with it; NPCs are not simula
 [[allow]]
 key = "spawn lasersight.entity"
 reason = "the laser sight on the scientist NPC's pistol; NPCs are not simulated"
+
+[[allow]]
+key = "spawn flashlight.entity"
+reason = "gather 72.5 s: the weapon-mod flashlight on a junkpile scientist's m92 (scientistnpc_junkpile_pistol), streamed in with it on a group change, not a light toggle; NPCs are not simulated"
 
 [[allow]]
 key = "destroy boar(other)"

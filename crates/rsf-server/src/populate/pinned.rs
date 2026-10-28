@@ -157,8 +157,10 @@ fn spawn(world: &mut World, pins: &[WorldPin]) -> usize {
     for p in pins {
         let pops = &s.handler.populations;
         let pop = pops.iter().position(|q| q.prefabs.iter().any(|e| e.id == p.prefab));
-        // A junkpile's spawn groups place simulated types no population has (crates, vehicle parts).
-        if pop.is_none() && !super::simulated(world, p.prefab) && !crate::animal::is_animal(world, p.prefab) {
+        // A junkpile's spawn groups place simulated types no population has (crates, vehicle parts);
+        // a monument's, item pickups (keycards).
+        let pickup = world.resource::<crate::truth::Prefabs>().get(p.prefab).is_some_and(|i| i.fields.item_pickup.is_some());
+        if pop.is_none() && !pickup && !super::simulated(world, p.prefab) && !crate::animal::is_animal(world, p.prefab) {
             continue;
         }
         if world.resource::<NetIndex>().0.contains_key(&NetId(p.uid)) {

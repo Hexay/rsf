@@ -73,8 +73,10 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     that the .sav lacks and that is alive at the life's start or appears during it — collectibles,
     barrels, crates, ore and trees its SpawnHandler placed. An entity is *fresh* (`at`, seconds
     after FinishLoading) when its uid exceeds every uid seen before and no GroupEnter came in the
-    2 s before (vanilla's ids only grow; group snapshots trail a GroupEnter). The server
-    (`populate::pinned`) spawns the ones whose prefab a run population has, with vanilla's uid, at
+    2 s before (vanilla's ids only grow; group snapshots trail a GroupEnter), or when its first
+    snapshot lacked the `worldItem` a later one has (`ItemPickup.Spawn` sends before
+    `InitializeItem`). The server (`populate::pinned`) spawns the ones whose prefab a run
+    population has (or that are animals or `ItemPickup`s: monument keycards), with vanilla's uid, at
     startup or `at` after its first player is in game (1 Hz; vanilla's population ticks land
     every ~60 s), and runs no population fill or tick of its own. Every pinned uid is reserved
     first, so ours allocates above them; nothing else depends on vanilla's id sequence (craft
