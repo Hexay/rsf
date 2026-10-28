@@ -1,0 +1,61 @@
+# Botfarm — generated vanilla sessions, replayed against rsf-server
+
+Hand-recorded corpus sessions cover only what a person did. The botfarm generates sessions
+instead: headless bots play on a **local** vanilla server (tap + RandTap recording, Steam auth
+skipped for loopback), and every session is replayed against rsf-server with `tools/replay` for
+the per-action diff. Coverage of vanilla's client→server surface steers what the bots do next.
+
+Decisions (2026-10-28, with the user):
+- **Multi-bot:** the vanilla-side mod skips Steam ticket checks for loopback connections on our
+  local staging server only (convar-gated), so N bots join with fake SteamIDs. Never used on
+  any public server. The headless client's loopback-only rule still applies.
+- **Generator:** hybrid. Admin commands set up a situation; a randomized loop picks valid
+  actions for that state, biased to surface entries no session has exercised. Short templates cover
+  multi-step flows (raid, revive, trade, sleeper loot).
+- **Runs:** continuous batches, one vanilla server at a time, stopped by a stop file.
+- **Findings:** a ranked report grouped by cause; the user/main session triages and dispatches
+  ports. Each kept session becomes a regression case.
+
+## Pieces and contracts
+
+| Piece | Where | Output |
+|---|---|---|
+| Wire surface | `rsre surface <build>` | `data/surface/<build>/surface.json` (checked in: names, types, guards; no code) |
+| Vanilla mod: loopback auth, handler coverage, markers | `tools/tap` (RsfTap) | `coverage.jsonl` beside `tap.jsonl`; `rsf.mark` markers in the tap stream |
+| Bot engine | `crates/rsf-client` (`bot/`), `rsf-client bot …` | client sessions; `bot.jsonl` (intent log) |
+| Multi-session replay from any save | `tools/replay` | one report per run, all sessions in one lockstep sim |
+| Orchestrator + report | `tools/botfarm` | `out/botfarm/<run>/…`, `report.md`, `coverage.json` |
+| Robustness fuzzer (ours only) | `tools/fuzz` | crash/panic/hang cases under `out/fuzz/` |
+
+### surface.json
+```json
+{ "build": 26139947,
+  "rpcs": [ { "type": "BoxStorage", "method": "RPC_OpenLoot", "name": "RPC_OpenLoot",
+              "id": 1234567, "guards": [["IsVisible", 3.0], ["MaxDistance", 3.0]],
+              "args": [ {"read": "UInt32", "name": "?"} ], "proto": null } ],
+  "console": [ { "name": "inventory.giveid", "admin": true, "args": ["int","int"] } ] }
+```
+`args` is the ordered sequence of `msg.read.*` calls the handler makes (or `proto` = the ProtoBuf
+message type it parses), statically extracted. Unknown or branchy reads are marked `"dynamic": true`.
+
+### coverage.jsonl (vanilla side, one line per handled client message)
+```json
+{"t": 12.345, "conn": 3, "kind": "rpc", "type": "BoxStorage", "name": "RPC_OpenLoot", "ent": 8853,
+ "ok": true, "reject": null}
+```
+`kind` is `rpc` or `console`. `ok` is false when a guard or the handler rejected the call;
+`reject` gives the guard name or the kick/AntiHack reason. `t` is on the tap stream's clock.
+
+### Markers
+The `rsf.mark <label>` server console command writes a marker record into the tap stream. The
+orchestrator marks each scenario's start and end, and saves the world (`server.save`, then copies
+the `.sav`) right before the start marker. The replay replays exactly that window from that save.
+
+### Bot CLI
+```
+rsf-client bot --server 127.0.0.1:PORT --bots N --scenario <name|auto> --seed S
+    --surface data/surface/<build>/surface.json [--coverage coverage.json] [--auth steam|loopback]
+    [--duration SECS] [--out DIR]
+```
+`--auth loopback` sends a fake SteamID (76561190000000000 + i) with an empty ticket. Bots are
+admins (the orchestrator puts their IDs in the server's users.cfg) so setup can use console commands.
