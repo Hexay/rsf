@@ -27,6 +27,7 @@ fn item_of(world: &World, player: Entity, uid: u64) -> Option<Item> {
 /// port: Item.ServerCommand — the item mods' half: `ItemModMenuOption.ServerCommand` (the
 /// option's `commandName`, then its target's `CanDoAction` / `DoAction`).
 pub fn server_command(world: &mut World, player: Entity, uid: u64, command: &str) {
+    let pinned = if command == "consume" { crate::gather::pins::take_consume(world) } else { None };
     let Some(itemid) = item_of(world, player, uid).map(|i| i.itemid) else {
         return;
     };
@@ -38,7 +39,7 @@ pub fn server_command(world: &mut World, player: Entity, uid: u64, command: &str
         return;
     };
     if command == def.command && can_consume(world, player) {
-        do_action(world, player, uid, &def);
+        do_action(world, player, uid, &def, pinned.as_deref());
     }
 }
 
@@ -53,8 +54,9 @@ fn can_consume(world: &World, player: Entity) -> bool {
 
 /// port: ItemModConsume.DoAction — the consume effect over the player's head, the consumable's
 /// effects (`metabolism::consume`), the products, then the item used (or its condition lost).
-/// No missions or modifiers.
-fn do_action(world: &mut World, player: Entity, uid: u64, def: &ConsumeDef) {
+/// No missions or modifiers. `pinned`: a replay's products for this action (`gather::pins`),
+/// which replace the `Random.Range` rolls.
+fn do_action(world: &mut World, player: Entity, uid: u64, def: &ConsumeDef, pinned: Option<&[(i32, i32)]>) {
     let Some(Item { amount, condition, .. }) = item_of(world, player, uid) else {
         return;
     };
@@ -81,10 +83,15 @@ fn do_action(world: &mut World, player: Entity, uid: u64, def: &ConsumeDef) {
     let scale = used / per * fraction;
     crate::metabolism::consume::apply_consumable(world, player, &def.effects, scale);
     for p in &def.product {
-        let roll = world.resource_mut::<SimRng>().range(0.0, 1.0);
-        let random = curve::evaluate(&p.curve, roll).round_ties_even();
-        let n = (random * fraction).round_ties_even() as i32;
         let id = world.resource::<ItemDefinitions>().by_name(&p.item).map(|d| d.itemid);
+        let n = match pinned {
+            Some(g) => g.iter().find(|&&(i, _)| Some(i) == id).map_or(0, |&(_, n)| n),
+            None => {
+                let roll = world.resource_mut::<SimRng>().range(0.0, 1.0);
+                let random = curve::evaluate(&p.curve, roll).round_ties_even();
+                (random * fraction).round_ties_even() as i32
+            }
+        };
         if let Some(item) = id.filter(|_| n > 0).and_then(|id| create(world, id, n)) {
             give_item(world, player, item, GiveReason::Generic);
         }

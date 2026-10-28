@@ -77,6 +77,8 @@ enum File {
         gone: Vec<u64>,
         #[serde(default)]
         gives: Vec<GivePin>,
+        #[serde(default)]
+        consumes: Vec<Vec<[i32; 2]>>,
     },
 }
 
@@ -84,8 +86,15 @@ enum File {
 pub struct SpawnPins {
     spots: HashMap<u64, VecDeque<Pin>>,
     gives: HashMap<u64, VecDeque<Vec<(i32, i32)>>>,
+    /// Per client `itemcmd "consume"`, in order: the products vanilla gave.
+    consumes: VecDeque<Vec<(i32, i32)>>,
     pub world: Vec<WorldPin>,
     pub gone: Vec<u64>,
+}
+
+/// The recording's products for the next `itemcmd "consume"`, consumed; `None` when unpinned.
+pub fn take_consume(world: &mut bevy_ecs::world::World) -> Option<Vec<(i32, i32)>> {
+    world.get_resource_mut::<SpawnPins>()?.consumes.pop_front()
 }
 
 /// The recording's `note.inv` for the client action being handled, when pinned: the coin flips
@@ -127,10 +136,14 @@ impl SpawnPins {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let file: File =
             serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-        let (list, world, gone, give_list) = match file {
-            File::Spots(s) => (s, Vec::new(), Vec::new(), Vec::new()),
-            File::Full { spots, world, gone, gives } => (spots, world, gone, gives),
+        let (list, world, gone, give_list, consume_list) = match file {
+            File::Spots(s) => (s, Vec::new(), Vec::new(), Vec::new(), Vec::new()),
+            File::Full { spots, world, gone, gives, consumes } => (spots, world, gone, gives, consumes),
         };
+        let consumes = consume_list
+            .into_iter()
+            .map(|g| g.iter().map(|&[i, a]| (i, a)).collect())
+            .collect();
         let mut spots: HashMap<u64, VecDeque<Pin>> = HashMap::new();
         for p in list {
             spots.entry(p.node).or_default().push_back(p);
@@ -140,7 +153,7 @@ impl SpawnPins {
             let items = g.items.iter().map(|&[i, a]| (i, a)).collect();
             gives.entry(g.node).or_default().push_back(items);
         }
-        Ok(Self { spots, gives, world, gone })
+        Ok(Self { spots, gives, consumes, world, gone })
     }
 
     /// The next pinned spot of `node`, consumed.

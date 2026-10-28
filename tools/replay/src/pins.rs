@@ -83,6 +83,32 @@ pub fn gives(plan: &Plan, life: &Life, names: &Names) -> Vec<Give> {
     out
 }
 
+/// Per client `itemcmd "consume"` in the life, in order, what vanilla gave (`note.inv` with a
+/// positive amount): the `ItemModConsume` products it rolled (rsf_server::gather::pins `consumes`).
+pub fn consumes(plan: &Plan, life: &Life, names: &Names) -> Vec<Vec<[i32; 2]>> {
+    let mut out: Vec<Vec<[i32; 2]>> = Vec::new();
+    let mut open = false;
+    for p in plan.session.packets.iter().filter(|p| p.t >= life.finish_loading && p.t < life.end) {
+        match (&p.packet, p.dir) {
+            (Some(Packet::Tick(_)), _) => {}
+            (Some(packet), Direction::ClientToServer) => {
+                open = matches!(packet, Packet::RpcMessage(r)
+                    if names.get(r.name_id) == "itemcmd" && r.args.get(12..) == Some(b"consume".as_slice()));
+                if open {
+                    out.push(Vec::new());
+                }
+            }
+            (Some(Packet::ConsoleCommandS2C(c)), Direction::ServerToClient) if open => {
+                if let (Some(g), Some(entry)) = (note_inv(&c.0).filter(|g| g[1] > 0), out.last_mut()) {
+                    entry.push(g);
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
 pub fn bonus_spots(plan: &Plan, life: &Life, names: &Names) -> Vec<Pin> {
     let mut seen = HashSet::new();
     let mut owner: HashMap<u64, u64> = HashMap::new();
