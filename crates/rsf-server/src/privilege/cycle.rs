@@ -22,13 +22,14 @@ pub struct DecayCursor {
     frames_until: Option<f32>,
 }
 
-/// One `cycle` per vanilla frame since the last step, at least one: our steps are far sparser
-/// than vanilla's frames, and five entities a frame sets when each is visited.
+/// One `cycle` per vanilla frame since the last one: a packet's extra step between frames runs
+/// none, as five entities a frame sets when each is visited.
 pub fn frames(world: &mut World) {
     let now = world.resource::<crate::sim::SimTime>().seconds();
     let mut cur = *world.get_resource_or_init::<DecayCursor>();
-    let since = cur.frames_until.unwrap_or(now);
-    let n = (((now - since) * SERVER_FPS) as i32).clamp(1, MAX_FRAMES);
+    let since = cur.frames_until.unwrap_or(now - 1.0 / SERVER_FPS);
+    // The epsilon keeps a frame-long step from flooring to 0 on f32 rounding.
+    let n = (((now - since) * SERVER_FPS + 1e-3) as i32).clamp(0, MAX_FRAMES);
     cur.frames_until = Some(if n == MAX_FRAMES { now } else { since + n as f32 / SERVER_FPS });
     world.insert_resource(cur);
     for _ in 0..n {
