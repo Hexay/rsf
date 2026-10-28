@@ -143,7 +143,8 @@ fn cycle_cooking(world: &mut World, e: Entity, f: &OvenFields, uid: u64, delta: 
 }
 
 /// A cooked product or byproduct: onto the first same-item stack with room (`amount + n <
-/// stackable`), else a new item moved in (twice), else dropped and `OvenFull`.
+/// stackable`), else a new item moved in (twice), else `OvenFull` and dropped at the
+/// container's drop point.
 fn add_product(world: &mut World, e: Entity, f: &OvenFields, (itemid, stackable): (i32, i32), n: i32) {
     let stacked = with_items(world, e, |items, _| {
         let s = items.iter_mut().find(|i| i.itemid == itemid && i.amount + n < stackable)?;
@@ -162,8 +163,8 @@ fn add_product(world: &mut World, e: Entity, f: &OvenFields, (itemid, stackable)
     };
     if let Err(item) = rest {
         stop_cooking(world, e);
-        let at = crate::entity::bounds::position(world, e).unwrap_or_default() + rsf_physics::v3(0.0, 1.0, 0.0);
-        crate::entity::world_item::drop(world, item, at.into());
+        let (at, velocity) = crate::loot::drop_point(world, e);
+        crate::entity::world_item::drop_moving(world, item, at.into(), velocity);
     }
 }
 
