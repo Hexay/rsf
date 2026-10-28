@@ -118,20 +118,15 @@ fn player_or_sleeper(world: &mut World, s: &str) -> Option<Entity> {
         .map(|(e, _, _)| *e)
 }
 
-/// port: ConVar.Global.teleportpos — `x,y,z` (quotes and ", " allowed) for an alive caller.
+/// port: ConVar.Global.teleportpos — `x,y,z` (quotes and ", " allowed) for an alive caller;
+/// a malformed position is the origin (`ToVector3`). TODO: the top-of-base/underground flags.
 fn teleportpos(world: &mut World, player: Entity, args: &str) {
     let alive = world
         .get::<Player>(player)
         .is_some_and(|p| p.lifestate == life::ALIVE);
-    let s = args.replace(", ", ",");
-    let v: Vec<f32> = s
-        .trim()
-        .trim_matches('"')
-        .split(',')
-        .filter_map(|t| t.trim().parse().ok())
-        .collect();
-    if let (true, [x, y, z]) = (alive, v.as_slice()) {
-        crate::entity::antihack::teleport(world, player, Vec3::new(*x, *y, *z));
+    if alive {
+        let [x, y, z] = crate::console_args::to_vector3(args.replace(", ", ",").trim().trim_matches('"'));
+        crate::entity::antihack::teleport(world, player, Vec3::new(x, y, z));
     }
 }
 

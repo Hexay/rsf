@@ -24,6 +24,24 @@ fn awake(h: &mut Harness) -> rsf_net::TickStream {
     s
 }
 
+fn position(h: &Harness) -> Option<Vec3> {
+    let e = h.sim.world().resource::<SubscriberIndex>().0[&ConnId(1)];
+    h.sim.world().get::<Transform>(e).map(|t| t.position)
+}
+
+/// fuzz `invariant-non-finite-transform-baseplayer`: teleportpos took "NaN" (ToVector3 parses
+/// through decimal, which has none).
+#[test]
+fn teleportpos_never_makes_a_non_finite_position() {
+    let mut h = Harness::with(|c| c.moderators = vec![USER]);
+    awake(&mut h);
+    let cmd = |s: &str| rsf_net::Payload::encode(&rsf_net::ConsoleCommandC2S(s.into())).unwrap();
+    h.send(1, cmd("global.teleportpos 1e38,1e38,1e38 NaN,NaN,NaN 0"));
+    assert_eq!(position(&h), Some(Vec3::ZERO));
+    h.send(1, cmd("teleportpos \"10, 20, 30\""));
+    assert_eq!(position(&h), Some(Vec3::new(10.0, 20.0, 30.0)));
+}
+
 /// fuzz `panic-entity-visibility-rs-116`: an admin (AntiHack ignores admins) ticked to y = 1e30,
 /// whose network group overflowed the dungeon layer index.
 #[test]
@@ -35,6 +53,5 @@ fn a_tick_far_above_the_dungeon_layers_does_not_overflow() {
     for _ in 0..50 {
         h.advance(Duration::from_millis(100));
     }
-    let e = h.sim.world().resource::<SubscriberIndex>().0[&ConnId(1)];
-    assert_eq!(h.sim.world().get::<Transform>(e).map(|t| t.position.y), Some(1e30));
+    assert_eq!(position(&h).map(|p| p.y), Some(1e30));
 }

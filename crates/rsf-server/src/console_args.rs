@@ -72,9 +72,59 @@ impl Args {
     }
 }
 
+/// port: StringExtensions.ToVector3(StringView) — `x,y,z` or `x y z` (parentheses trimmed);
+/// fewer than three parts is the zero vector. Each part is [`to_float`].
+pub fn to_vector3(s: &str) -> [f32; 3] {
+    let seps: &[char] = &[' ', ','];
+    let s = s.trim_matches(&['(', ')', ' '][..]);
+    let Some((x, rest)) = s.split_once(seps) else {
+        return [0.0; 3];
+    };
+    let rest = rest.trim_matches(seps);
+    let Some((y, z)) = rest.split_once(seps) else {
+        return [0.0; 3];
+    };
+    [x, y, z].map(|p| to_float(p.trim_matches(seps)))
+}
+
+/// port: StringExtensions.ToFloat(StringView) — through `decimal.TryParse` (`NumberStyles.Number`):
+/// surrounding white space, one leading or trailing sign, thousands commas before the point, no
+/// exponent, NaN or infinity; anything else, or past decimal's range, is 0.
+pub fn to_float(s: &str) -> f32 {
+    const DECIMAL_MAX: f64 = 7.922_816_251_426_434e28;
+    let s = s.trim();
+    let (neg, body) = match s.strip_prefix('-').or_else(|| s.strip_suffix('-')) {
+        Some(b) => (true, b),
+        None => (false, s.strip_prefix('+').or_else(|| s.strip_suffix('+')).unwrap_or(s)),
+    };
+    let (int, frac) = body.split_once('.').unwrap_or((body, ""));
+    let digits: String = int.chars().filter(|&c| c != ',').collect();
+    let ok = |d: &str| d.chars().all(|c| c.is_ascii_digit());
+    if digits.is_empty() && frac.is_empty() || !ok(&digits) || !ok(frac) || int.starts_with(',') {
+        return 0.0;
+    }
+    match format!("{digits}.{frac}0").parse::<f64>() {
+        Ok(v) if v <= DECIMAL_MAX => (if neg { -v } else { v }) as f32,
+        _ => 0.0,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn to_vector3_parses_like_decimal_try_parse() {
+        assert_eq!(to_vector3("1,2.5,-3"), [1.0, 2.5, -3.0]);
+        assert_eq!(to_vector3("(1 2 3)"), [1.0, 2.0, 3.0]);
+        assert_eq!(to_vector3("1,2"), [0.0; 3]);
+        // tools/fuzz: no NaN, infinity or exponent gets through; the third part is the rest.
+        assert_eq!(to_vector3("1e38,1e38,1e38 NaN,NaN,NaN 0"), [0.0; 3]);
+        assert_eq!(to_vector3("NaN,inf,5"), [0.0, 0.0, 5.0]);
+        assert_eq!(to_vector3("1,2,3,4"), [1.0, 2.0, 34.0]);
+        assert_eq!(to_float("99999999999999999999999999999"), 0.0);
+        assert_eq!(to_float(" 7- "), -7.0);
+    }
 
     #[test]
     fn quoted_arguments_group_and_lose_their_quotes() {
