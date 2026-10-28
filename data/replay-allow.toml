@@ -132,3 +132,7 @@ reason = "the laser sight on the scientist NPC's pistol; NPCs are not simulated"
 [[allow]]
 key = "destroy boar(other)"
 reason = "a boar dying or leaving range (rockets, wandering); animals are not simulated"
+
+[[allow]]
+key = "destroy junkpile_f(other)"
+reason = "JunkPile.CheckEmpty/TimeOut (randomized invokes, SinkAndDestroy + 22 s) despawned it; junk-pile lifecycles are not ported"

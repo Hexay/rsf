@@ -238,6 +238,17 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         amount.clamp(1, item.amount)
     };
     let left = item.amount - take;
+    let to = world
+        .get::<PlayerInventory>(player)
+        .and_then(|inv| inv.containers.container_of_uid(container));
+    if left == 0
+        && let Some(to) = to
+        && super::swap::from_loot(world, player, src, uid, to, slot)
+    {
+        crate::base::storage::after_take(world, src);
+        server_update(world, player);
+        return Ok(true);
+    }
     item.amount = take;
     if left > 0 {
         // Item.SplitItem: the part taken is a new item.
@@ -245,9 +256,6 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
     }
     crate::base::storage::taken_out(world, src, &mut item, left > 0);
     let moved_uid = item.uid;
-    let to = world
-        .get::<PlayerInventory>(player)
-        .and_then(|inv| inv.containers.container_of_uid(container));
     let rest = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         let mut inv = world.get_mut::<PlayerInventory>(player)?;
         let res = match to {
