@@ -122,8 +122,9 @@ drop's `UpdateItem` 0.12 s late (cook-step phase); #420 → #458/#459 the AK dro
 
 Later 2026-10-28: 25 → 19. The sim loops at 240 fps (SERVER.md § Architecture), so the upkeep
 payment (#192), the overflow drop (#313) and a give's container update (#325) land on vanilla's
-frame; a kill regroups first (`entity::regroup`), so a sunk junk pile sends its out-of-sight viewer
-one EntityDestroy (#43). Left in this area: #26 a hit with no initiator (likely a cactus decor
+frame, and `InventoryUpdate` follows vanilla's recorded runs (REPLAY.md `inventory_ticks`); a
+kill regroups first (`entity::regroup`), so a sunk junk pile sends its out-of-sight viewer one
+EntityDestroy (#43). Left in this area: #26 a hit with no initiator (likely a cactus decor
 hurt trigger, not simulated); #27 a monument's `keycard_green_pickup` respawning far away, never
 pinned (no population places it), so its `UpdateItem` is missing. Vanilla's own `Time.time` lags
 after server hitches (`Time.maximumDeltaTime` 0.125, Bootstrap; e.g. `inventory.endloot` at
