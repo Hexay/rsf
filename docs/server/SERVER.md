@@ -220,7 +220,7 @@ Saved Limbo members and held entities are `limitNetworking` (ShouldNetworkTo: pa
 `ServerMgr.CreateImportantEntity` makes `net_global` only if the save had none.
 
 Deferred (uid reserved, not spawned), from the 1000/12345 save (`tools/map-sav.ps1`, 989
-records, 916 restored): BasePlayer NPCs 4, animals (BaseNPC2) 8, vehicles + modules 18, hot air
+records, 916 restored; animals (BaseNPC2) are restored since, docs/server/ANIMALS.md): BasePlayer NPCs 4, vehicles + modules 18, hot air
 balloon 1, HackableLockedCrate 2 (rigidbody), and 40 children of those (seats, saddles, engine
 storage, chairs). Vanilla collectibles (hemp etc.) are not in a save: SpawnHandler respawns them
 (not ported). Check: `tests::vanilla_world` (ignored; out/m2, out/tap/m2-vanilla from

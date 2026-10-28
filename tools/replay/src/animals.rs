@@ -6,6 +6,8 @@ use std::collections::HashMap;
 
 use capdiff::names::Names;
 use rsf_net::{Direction, NetReader, Packet};
+use rsf_proto::Limits;
+use rsf_proto::generated::protobuf::{PlayerAttack, PlayerProjectileAttack};
 use serde::Serialize;
 
 use crate::plan::{Life, Plan};
@@ -60,7 +62,7 @@ const AGENTS: &str = "assets/rust.ai/agents/";
 const BITE: usize = 14;
 /// `PointStart` is the attacker's position; ours is its last pose seen, which may lag.
 const ATTACKER_RANGE: f32 = 3.0;
-/// A `Client_SetJustAttacked` this soon after a client attack is that attack's.
+/// A `Client_SetJustAttacked` this soon after a client attack on the same entity is that attack's.
 const CLIENT_ATTACK_WINDOW: f64 = 1.0;
 
 fn is_animal(path: &str) -> bool {
@@ -76,6 +78,17 @@ fn directional(args: &[u8]) -> Option<([f32; 3], usize, i32)> {
     let mut r = NetReader::new(args);
     let p = [r.f32().ok()?, r.f32().ok()?, r.f32().ok()?];
     Some((p, r.i32().ok()? as usize, r.i32().ok()?))
+}
+
+/// The entity a client `PlayerAttack` / `OnProjectileAttack` hit.
+fn hit_id(name: &str, args: &[u8]) -> Option<u64> {
+    let r = NetReader::new(args);
+    let attack = match name {
+        "playerattack" => r.proto::<PlayerAttack>(Limits::rpc()).ok()?.attack,
+        "onprojectileattack" => r.proto::<PlayerProjectileAttack>(Limits::rpc()).ok()?.player_attack?.attack,
+        _ => None,
+    };
+    attack.map(|a| a.hit_id.0).filter(|&h| h != 0)
 }
 
 #[derive(Default)]
@@ -97,21 +110,22 @@ fn nearest(seen: &HashMap<u64, Seen>, p: [f32; 3], not: u64, range: f32) -> Opti
 pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
     let own = plan.session.own_id;
     let t0 = life.finish_loading;
-    // The join's snapshots share FinishLoading's timestamp: at `t0` is still the start.
-    let in_life = |t: f64| t > t0 && t < life.end;
+    // The join's snapshots share FinishLoading's timestamp: at `t0` is still the start. The
+    // life's last frame (its wounding bite) is in.
+    let in_life = |t: f64| t > t0 && t <= life.end;
     let mut seen: HashMap<u64, Seen> = HashMap::new();
     let mut out: HashMap<u64, Animal> = HashMap::new();
     let mut bite_damage: HashMap<u32, (f32, usize)> = HashMap::new();
     let mut player_bites = Vec::new();
     let mut jumps = Vec::new();
-    let mut last_client_attack = f64::NEG_INFINITY;
+    let mut client_attacked: HashMap<u64, f64> = HashMap::new();
     for p in &plan.session.packets {
         let Some(packet) = &p.packet else { continue };
         if p.dir == Direction::ClientToServer {
             if let Packet::RpcMessage(r) = packet
-                && matches!(names.get(r.name_id).as_str(), "playerattack" | "onprojectileattack")
+                && let Some(hit) = hit_id(&names.get(r.name_id), &r.args)
             {
-                last_client_attack = p.t;
+                client_attacked.insert(hit, p.t);
             }
             continue;
         }
@@ -181,7 +195,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
                     }
                 } else if name == "client_setjustattacked"
                     && in_life(p.t)
-                    && p.t - last_client_attack > CLIENT_ATTACK_WINDOW
+                    && client_attacked.get(&r.entity).is_none_or(|&t| p.t - t > CLIENT_ATTACK_WINDOW)
                     && let Some(s) = seen.get(&r.entity)
                     && let Some(attacker) = nearest(&seen, s.pos, r.entity, ATTACKER_RANGE + 1.0)
                 {
