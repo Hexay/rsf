@@ -59,7 +59,8 @@ function bindGetters(spec) {
             gettersMissing.push(nm);
             continue;
         }
-        G[nm] = new NativeFunction(fn, NF_RET[g.ret], g.args.map(a => NF_ARGS[a]));
+        // Exclusive: keep the JS lock across the call; dumps make ~10^5 of these per scene.
+        G[nm] = new NativeFunction(fn, NF_RET[g.ret], g.args.map(a => NF_ARGS[a]), { scheduling: 'exclusive' });
     }
 }
 
@@ -134,9 +135,16 @@ function findObjects(ns, name, scene) {
         : G['ResourcesAPIInternal.FindObjectsOfTypeAll'](typeObject(k));
 }
 
+// Per state dump (dump.js sets it): materials share textures, and a texture's info is fixed
+// within one dump.
+let texCache = null;
+
 function texInfo(native) {
     if (native.isNull()) return null;
+    const key = native.toString();
+    if (texCache !== null && texCache.has(key)) return texCache.get(key);
     const t = { name: objName(native) };
+    if (texCache !== null) texCache.set(key, t);
     if (has('Texture.GetDataWidth_Injected')) t.width = G['Texture.GetDataWidth_Injected'](native);
     if (has('Texture.GetDataHeight_Injected')) t.height = G['Texture.GetDataHeight_Injected'](native);
     if (has('GraphicsFormatUtility.GetFormat_Injected')) t.format = G['GraphicsFormatUtility.GetFormat_Injected'](native);

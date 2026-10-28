@@ -96,6 +96,9 @@ def main():
     ap.add_argument('--series', default='', help='property names to record every change of')
     ap.add_argument('--signals', default='', help='director signal.jsonl: a state dump per capture')
     ap.add_argument('--dump-every', type=float, default=0.0, help='also a state dump every S seconds')
+    ap.add_argument('--dump-budget-ms', type=float, default=0.0,
+                    help='main-thread ms per 16 ms window a dump may take (0 = the whole dump in one frame)')
+    ap.add_argument('--runtime', choices=['qjs', 'v8'], default='qjs', help='Frida JS runtime of the agent')
     a = ap.parse_args()
     import frida
 
@@ -121,12 +124,13 @@ def main():
         refuse(f'{CLIENT} has {", ".join(bad)} loaded')
 
     session = frida.attach(pid)
-    script = session.create_script(agent_source())
+    script = session.create_script(agent_source(), runtime=a.runtime)
     script.on('message', on_message(sink))
     script.load()
     r = script.exports_sync.init({
         'targets': tlist, 'series': [s for s in a.series.split(',') if s], 'candidates': known_names(a.build),
-        'state': {'getters': gspec, 'objects': state_config.rows(), 'global_types': state_host.global_types(a.build)}})
+        'state': {'getters': gspec, 'objects': state_config.rows(), 'global_types': state_host.global_types(a.build),
+                  'budget_ms': a.dump_budget_ms}})
     if r['refused']:
         session.detach()
         refuse(f'{CLIENT} has {", ".join(r["refused"])} loaded')

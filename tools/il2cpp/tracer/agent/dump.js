@@ -1,8 +1,8 @@
 // State dump jobs: queued by RPC, run as small tasks inside hooked main-thread setters (Unity's
-// API is main-thread only) under a per-frame budget, then stringified and sent off-thread.
+// API is main-thread only), then stringified and sent off-thread. stateCfg.budget_ms per 16 ms
+// window spreads a dump over frames; 0 runs it in one go (one frame's values, one hitch).
 'use strict';
 
-const BUDGET_MS = 4;
 const WINDOW_MS = 16;
 const CHUNK_CHARS = 1 << 20;
 const MAT_BATCH = 4, KW_BATCH = 512, GLOBAL_BATCH = 64;
@@ -98,6 +98,7 @@ function startJob(req) {
     const j = { id: req.id, scene: req.scene, t_ms: Date.now() - t0, tasks: [], i: 0, errors: [], work_ms: 0,
         windows: 0, max_task_ms: 0,
         out: { globals: {}, keywords: [], materials: [], compute: {}, lights: [], render_settings: {}, objects: {} } };
+    texCache = new Map();
     // A dump spans several frames and the director moves on after hold_ms: scene-dependent state
     // first, the big and mostly static material/light sets last.
     const add = (label, f) => j.tasks.push([label, f]);
@@ -141,6 +142,7 @@ function startJob(req) {
 function finishJob() {
     const j = job;
     job = null;
+    texCache = null;
     j.out.meta = { id: j.id, scene: j.scene, t_ms: j.t_ms, t_end_ms: Date.now() - t0, work_ms: j.work_ms,
         windows: j.windows, max_task_ms: j.max_task_ms, errors: j.errors, getters_missing: gettersMissing };
     setTimeout(() => {
@@ -164,8 +166,9 @@ function pumpState() {
         spent = 0;
         job.windows++;
     }
+    const budget = stateCfg.budget_ms || Infinity;
     const loopStart = Date.now();
-    while (job.i < job.tasks.length && spent + (Date.now() - loopStart) < BUDGET_MS) {
+    while (job.i < job.tasks.length && spent + (Date.now() - loopStart) < budget) {
         const [label, f] = job.tasks[job.i++];
         const start = Date.now();
         try {
