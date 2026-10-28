@@ -93,14 +93,42 @@ impl Bot {
         self.idle(300).await
     }
 
-    /// A ground point `ahead` m in front of us (terrain height when a map is loaded).
-    pub fn ground_ahead(&mut self, ahead: f32, side: f32) -> Vector3 {
+    /// A ground point `ahead` m from us in a random direction with no entity within 2 m (deploy
+    /// volumes overlap bushes and boxes: "error_notenoughspace"), on the terrain when a map is
+    /// loaded.
+    pub fn ground_ahead(&mut self, ahead: f32) -> Vector3 {
         let v = self.view();
-        let yaw = self.rng.range_f32(0.0, 360.0).to_radians();
-        let (s, c) = yaw.sin_cos();
-        let (x, z) = (v.pos.x + s * ahead + c * side, v.pos.z + c * ahead - s * side);
-        let y = self.sh.ground(x, z).unwrap_or(v.pos.y);
+        let mut at = (v.pos.x, v.pos.z + ahead);
+        for _ in 0..12 {
+            let yaw = self.rng.range_f32(0.0, 360.0).to_radians();
+            at = (v.pos.x + yaw.sin() * ahead, v.pos.z + yaw.cos() * ahead);
+            let clear = v
+                .near
+                .iter()
+                .filter(|n| n.parent == 0)
+                .all(|n| (n.pos.x - at.0).hypot(n.pos.z - at.1) > 2.0);
+            if clear {
+                break;
+            }
+        }
+        let (x, z) = at;
+        // Gotcha: 2 cm over the heightmap; 0 overlaps the terrain ("error_notenoughspace") and
+        // 5 cm floats ("error_notstable").
+        let y = self.sh.ground(x, z).unwrap_or(v.pos.y) + 0.02;
         Vector3 { x, y, z }
+    }
+
+    /// The terrain's surface normal at (x, z) (up without a map): a terrain hit's normal, which
+    /// `Socket_Free` aligns the deployable to.
+    fn terrain_normal(&self, x: f32, z: f32) -> PVec3 {
+        let e = 0.5;
+        let h = |x, z| self.sh.ground(x, z);
+        let (Some(xp), Some(xm), Some(zp), Some(zm)) = (h(x + e, z), h(x - e, z), h(x, z + e), h(x, z - e)) else {
+            return PVec3 { x: 0.0, y: 1.0, z: 0.0 };
+        };
+        let (nx, nz) = (-(xp - xm) / (2.0 * e), -(zp - zm) / (2.0 * e));
+        let l = (nx * nx + 1.0 + nz * nz).sqrt();
+        PVec3 { x: nx / l, y: 1.0 / l, z: nz / l }
     }
 
     /// Planner `DoPlace` of `block` (a deployable prefab) on the terrain at `at`.
@@ -115,7 +143,7 @@ impl Bot {
             block_id: block,
             onterrain: true,
             position: v3(at),
-            normal: PVec3 { x: 0.0, y: 1.0, z: 0.0 },
+            normal: self.terrain_normal(at.x, at.z),
             ray: Ray {
                 origin: v3(&from),
                 direction: PVec3 { x: d.x / l, y: d.y / l, z: d.z / l },
@@ -145,7 +173,7 @@ impl Bot {
             return Ok(None);
         };
         let before = self.view();
-        let at = self.ground_ahead(2.0, 0.0);
+        let at = self.ground_ahead(2.0);
         self.place_on_ground(h.entity, prefab::WOODBOX, &at).await?;
         Ok(self.new_entity(&before, prefab::WOODBOX, 6.0))
     }

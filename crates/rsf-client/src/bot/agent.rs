@@ -27,6 +27,11 @@ pub struct Bot {
     rx: Option<UnboundedReceiver<Packet>>,
 }
 
+/// How far a walk keeps from an obstacle's origin, m.
+const CLEARANCE: f32 = 1.2;
+/// Classes a player walks through or over.
+const PASSABLE: [&str; 4] = ["CollectibleEntity", "DroppedItem", "WorldItem", "BaseCorpse"];
+
 fn not_connected() -> ClientError {
     ClientError::Protocol("bot not connected".into())
 }
@@ -179,6 +184,7 @@ impl Bot {
         let max_ticks = ((far / per_tick) * 1.5) as u64 + 20;
         let sh = self.sh.clone();
         let target = to.clone();
+        let obstacles = self.obstacles(to, stand);
         let c = self.client()?;
         let seen = c.corrections();
         let mut reached = false;
@@ -194,9 +200,20 @@ impl Bot {
                     reached = true;
                     return None;
                 }
-                m.yaw = dx.atan2(dz).to_degrees();
+                let step = per_tick.min(left - stand);
+                let want = dx.atan2(dz).to_degrees();
+                let (px, pz) = (m.pos.x, m.pos.z);
+                let clear = |yaw: f32| {
+                    let r = yaw.to_radians();
+                    let (x, z) = (px + r.sin() * step, pz + r.cos() * step);
+                    obstacles.iter().all(|o| (o.0 - x).hypot(o.1 - z) > CLEARANCE)
+                };
+                m.yaw = [0.0, 30.0, -30.0, 60.0, -60.0, 90.0, -90.0]
+                    .into_iter()
+                    .map(|d| want + d)
+                    .find(|y| clear(*y))?;
                 m.pitch = 0.0;
-                m.step(per_tick.min(left - stand));
+                m.step(step);
                 if let Some(y) = sh.ground(m.pos.x, m.pos.z) {
                     m.pos.y = y;
                 }
@@ -208,6 +225,20 @@ impl Bot {
             warn!(bot = self.idx, ?to, "walk stopped short");
         }
         Ok(reached)
+    }
+
+    /// World entities a walk steers around (trees, rocks, boxes …), as (x, z); the target and
+    /// anything at it are left out.
+    fn obstacles(&self, to: &Vector3, stand: f32) -> Vec<(f32, f32)> {
+        let v = self.view();
+        let t = &self.sh.truth;
+        v.near
+            .iter()
+            .filter(|n| n.parent == 0 && n.player.is_none())
+            .filter(|n| !PASSABLE.iter().any(|c| t.is(n.prefab, c)))
+            .filter(|n| (n.pos.x - to.x).hypot(n.pos.z - to.z) > stand + CLEARANCE)
+            .map(|n| (n.pos.x, n.pos.z))
+            .collect()
     }
 
     /// Admin `teleportpos` to (x, z) on the ground (or `y` without a map); the server's

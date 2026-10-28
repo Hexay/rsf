@@ -62,7 +62,7 @@ async fn join(bot: &mut Bot) -> Result<()> {
     bot.connect().await?;
     bot.note("setup", "join", json!({"userid": bot.userid}), &Outcome::default());
     let v = bot.view();
-    let given = bot.sh.cfg.rally.or_else(|| bot.sh.open_ground()).map(|(x, z)| Vector3 { x, y: bot.sh.ground(x, z).unwrap_or(v.pos.y), z });
+    let given = bot.sh.cfg.rally.map(|(x, z)| Vector3 { x, y: bot.sh.ground(x, z).unwrap_or(v.pos.y), z });
     if let Some(r) = &given {
         bot.sh.board.borrow_mut().rally.get_or_insert(r.clone());
     } else if bot.idx == 0 {

@@ -5,6 +5,7 @@ mod agent;
 mod args;
 mod catalog;
 mod config;
+mod ground;
 mod log;
 mod observe;
 mod rng;
@@ -24,14 +25,7 @@ use std::time::Instant;
 pub use config::{USAGE, parse};
 pub use shared::BotConfig;
 
-use crate::error::{ClientError, Result};
-
-fn load_terrain(path: &std::path::Path) -> Result<rsf_physics::Terrain> {
-    let err = |e: String| ClientError::Protocol(format!("{}: {e}", path.display()));
-    let bytes = std::fs::read(path).map_err(|e| err(e.to_string()))?;
-    let map = rustmap_format::parse(&bytes).map_err(|e| err(format!("{e:?}")))?;
-    rsf_physics::Terrain::from_map(&map).map_err(err)
-}
+use crate::error::Result;
 
 /// Runs every bot until `duration`, then prints the action × outcome histogram.
 pub async fn run(cfg: BotConfig) -> Result<()> {
@@ -40,7 +34,7 @@ pub async fn run(cfg: BotConfig) -> Result<()> {
     let coverage = surface::Coverage::load(cfg.coverage.as_deref())?;
     let truth = truth::Truth::load(&cfg.truth)?;
     let terrain = match &cfg.map {
-        Some(p) => Some(load_terrain(p)?),
+        Some(p) => Some(ground::load(p)?),
         None => None,
     };
     tracing::info!(
