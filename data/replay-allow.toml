@@ -128,3 +128,11 @@ reason = "a scientist NPC's held pistol streamed in with it; NPCs are not simula
 [[allow]]
 key = "spawn lasersight.entity"
 reason = "the laser sight on the scientist NPC's pistol; NPCs are not simulated"
+
+[[allow]]
+key = "destroy boar(other)"
+reason = "a boar dying or leaving range (rockets, wandering); animals are not simulated"
+
+[[allow]]
+key = "destroy fireball_small(other)"
+reason = "explosive 5.56's impact fireball going out (FireBall.Extinguish); FireBall is not ported (guns/impact.rs TODO)"
