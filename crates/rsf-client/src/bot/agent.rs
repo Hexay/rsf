@@ -1,17 +1,18 @@
 //! One bot: its connection (re-joined after a kick or a sleeper break), its RNG stream, and the
 //! primitives every action is built from — observe an intent, walk, teleport, face.
 
+use std::cell::RefCell;
 use std::rc::Rc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use rsf_net::{Packet, Vector3};
 use serde_json::Value;
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 use tracing::{info, warn};
 
-use super::observe::{Outcome, drain};
+use super::observe::{Outcome, Watch, drain};
 use super::rng::Rng;
-use super::shared::Shared;
+use super::shared::{Board, Shared};
 use super::view::View;
 use crate::auth::{Auth, DevAuth, LoopbackAuth};
 use crate::client::{Client, ClientOptions};
@@ -27,6 +28,11 @@ pub struct Bot {
     rx: Option<UnboundedReceiver<Packet>>,
 }
 
+/// An intent's answer is complete once related packets stop for this long (loopback: vanilla
+/// answers within a frame or two)…
+const QUIET: Duration = Duration::from_millis(150);
+/// …or when none came at all in this long (a silent handler, a rejected call).
+const SILENT: Duration = Duration::from_millis(300);
 /// How far a walk keeps from an obstacle's origin, m.
 const CLEARANCE: f32 = 1.2;
 /// Classes a player walks through or over.
@@ -64,8 +70,14 @@ impl Bot {
         self.client.is_some()
     }
 
-    /// Joins and wakes up.
+    /// This bot's group blackboard.
+    pub fn board(&self) -> &RefCell<Board> {
+        self.sh.board_of(self.idx)
+    }
+
+    /// Joins (in its turn: see [`Shared::join_slot`]) and wakes up.
     pub async fn connect(&mut self) -> Result<()> {
+        self.sh.join_slot().await;
         let (tx, rx) = unbounded_channel();
         let opts = ClientOptions {
             packet_tap: Some(tx),
@@ -75,7 +87,7 @@ impl Bot {
         self.userid = client.cache.own_userid();
         client.wake(Duration::from_secs(5)).await?;
         info!(bot = self.idx, userid = self.userid, "bot in game");
-        self.sh.board.borrow_mut().userids.insert(self.idx, self.userid);
+        self.board().borrow_mut().userids.insert(self.idx, self.userid);
         self.client = Some(client);
         self.rx = Some(rx);
         Ok(())
@@ -112,30 +124,60 @@ impl Bot {
         r
     }
 
-    /// Sends one intent with `send`, ticks for `settle_ms`, and logs what came back.
+    /// Keeps ticking until the server has answered: related packets ([`Watch`]) went quiet for
+    /// [`QUIET`], or none came for [`SILENT`]; never past `cap_ms`. Returns what arrived.
+    async fn settle(&mut self, cap_ms: u64, watch: &Watch) -> (Result<()>, Vec<Packet>) {
+        let mut got = Vec::new();
+        let sh = self.sh.clone();
+        let (Some(c), Some(rx)) = (self.client.as_mut(), self.rx.as_mut()) else {
+            return (Err(not_connected()), got);
+        };
+        let start = Instant::now();
+        let cap = Duration::from_millis(cap_ms);
+        let mut last: Option<Instant> = None;
+        let r = c
+            .drive(|_, _| {
+                while let Ok(p) = rx.try_recv() {
+                    if watch.related(&p, &sh.truth) {
+                        last = Some(Instant::now());
+                    }
+                    got.push(p);
+                }
+                let now = Instant::now();
+                let done = now - start >= cap
+                    || match last {
+                        Some(t) => now - t >= QUIET,
+                        None => now - start >= SILENT,
+                    };
+                (!done).then_some((0, 0.0))
+            })
+            .await;
+        (self.on_result(r), got)
+    }
+
+    /// Sends one intent with `send`, waits for the server's answer (at most `cap_ms`), and logs
+    /// what came back.
     pub async fn intent(
         &mut self,
         kind: &str,
         action: &str,
         args: Value,
         target: u64,
-        settle_ms: u64,
+        cap_ms: u64,
         send: impl FnOnce(&mut Client) -> Result<()>,
     ) -> Result<Outcome> {
         if let Some(rx) = &mut self.rx {
             while rx.try_recv().is_ok() {}
         }
         let before = self.view();
+        let watch = Watch::new(&before, target);
         let sent = send(self.client()?);
-        let settled = match sent {
-            Ok(()) => self.idle(settle_ms).await,
-            Err(e) => Err(e),
+        let (settled, packets) = match sent {
+            Ok(()) => self.settle(cap_ms, &watch).await,
+            Err(e) => (Err(e), Vec::new()),
         };
         let after = self.view();
-        let mut o = match &mut self.rx {
-            Some(rx) => drain(rx, &self.sh.truth, &before, &after, target),
-            None => Outcome::default(),
-        };
+        let mut o = drain(packets, &self.sh.truth, &before, &after, target);
         match &settled {
             Err(ClientError::Kicked(r)) => o.kicked = Some(r.clone()),
             Err(e) => o.error = Some(e.to_string()),

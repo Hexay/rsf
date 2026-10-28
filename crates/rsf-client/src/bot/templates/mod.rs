@@ -93,14 +93,16 @@ impl Template {
 
     /// Whether the state and the board allow it now.
     pub fn ready(self, sh: &Shared, v: &View, me: usize) -> bool {
-        let board = sh.board.borrow();
+        let board = sh.board_of(me).borrow();
         let others_awake = v.other_players().any(|p| p.player.is_some_and(|(_, f)| f & 0x10 == 0));
+        let can_place = board.no_place_until.is_none_or(|t| t <= std::time::Instant::now());
         match self {
             Self::TryLock => board.locks.iter().any(|l| l.owner != me),
             Self::LootSleeper => board.sleepers.iter().any(|s| s.bot != me),
-            // One sleeper at a time, never the rally bot, and someone must stay to loot it.
-            Self::Sleep => me != 0 && sh.cfg.bots > 1 && board.sleepers.is_empty(),
+            // One sleeper at a time, never the group's first bot, and someone must stay to loot it.
+            Self::Sleep => sh.member(me) != 0 && sh.cfg.bots > 1 && board.sleepers.is_empty(),
             Self::Duel => others_awake && !board.hold.contains_key(&me),
+            Self::BoxLoot | Self::LockBox | Self::DeployPickup => can_place,
             _ => true,
         }
     }

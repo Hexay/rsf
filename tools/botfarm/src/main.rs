@@ -14,6 +14,7 @@ mod scenario;
 mod surface;
 #[cfg(test)]
 mod tests;
+mod throughput;
 mod vanilla;
 
 use std::path::{Path, PathBuf};
@@ -31,10 +32,14 @@ struct Server {
     v: Vanilla,
     k: u32,
     map: Option<PathBuf>,
+    rallies: Option<PathBuf>,
+    /// Wall seconds the boot took, charged to the next scenario.
+    boot_s: f64,
 }
 
 /// Boots vanilla number `k` and keeps a copy of its `.map` for the replays.
 fn boot(cfg: &Config, k: u32) -> Result<Server, String> {
+    let started = std::time::Instant::now();
     let v = Vanilla::boot(cfg, k)?;
     let map = v.map().and_then(|m| {
         // The server reads the seed and size from the file name.
@@ -44,7 +49,27 @@ fn boot(cfg: &Config, k: u32) -> Result<Server, String> {
     if map.is_none() {
         eprintln!("botfarm: no .map in the identity; replays use their default world");
     }
-    Ok(Server { v, k, map })
+    let rallies = map.as_deref().and_then(|m| rallies(cfg, m));
+    let boot_s = started.elapsed().as_secs_f64();
+    Ok(Server { v, k, map, rallies, boot_s })
+}
+
+/// The map's rally spots (`rsf-client rallies`), computed once per map under the farm's root.
+fn rallies(cfg: &Config, map: &Path) -> Option<PathBuf> {
+    let out = cfg.root.join(format!("rallies-{}.json", map.file_stem()?.to_string_lossy()));
+    if out.exists() {
+        return Some(out);
+    }
+    let mut cmd = std::process::Command::new(cfg.exe("rsf-client"));
+    cmd.arg("rallies").arg("--map").arg(map).arg("--colliders").arg(&cfg.colliders).arg("--out").arg(&out);
+    let log = cfg.run_dir().join("rallies.log");
+    match proc::run_logged(&mut cmd, &log, std::time::Duration::from_secs(600)) {
+        proc::Outcome::Exited(0) => Some(out),
+        o => {
+            eprintln!("botfarm: rallies {o} (see {}); bots pick spots near their spawn", log.display());
+            None
+        }
+    }
 }
 
 fn reboot(cfg: &Config, k: u32) -> Result<Server, String> {
@@ -108,6 +133,8 @@ fn run(cfg: &Config) -> Result<PathBuf, String> {
             coverage: &mut coverage,
             coverage_path: &coverage_path,
             map: server.map.as_deref(),
+            rallies: server.rallies.as_deref(),
+            boot_s: std::mem::take(&mut server.boot_s),
         };
         let r = scenario::run(&mut cx, &mut server.v, server.k, n, name);
         let (acts, diff) = r.replay.as_ref().map_or((0, 0), |x| {

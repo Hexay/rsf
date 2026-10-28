@@ -2,7 +2,8 @@
 
 use std::path::PathBuf;
 
-pub const USAGE: &str = "usage: botfarm [--run NAME] [--bots N] [--scenarios auto,<template>,…] [--duration SECS]
+pub const USAGE: &str = "usage: botfarm [--run NAME] [--bots N] [--groups G] [--scenarios auto,<template>,…] [--duration SECS]
+    [--colliders out/physics/<build>/colliders.bin]
     [--max-scenarios N] [--stub] [--seed S] [--server-dir DIR] [--port P] [--world-seed S]
     [--stop-file F] [--surface F] [--rsre EXE] [--bin-dir DIR] [--replay-timeout SECS] [--tap-mb MB]
 botfarm report <out/botfarm/RUN>      rebuild report.md + summary.json from a run's scenario.json files";
@@ -14,7 +15,12 @@ pub const BOT_BASE: u64 = 76_561_190_000_000_000;
 pub struct Config {
     pub run: String,
     pub root: PathBuf,
+    /// Bots per group.
     pub bots: u32,
+    /// Isolated bot groups per scenario, each at its own rally spot (docs/net/BOTFARM-RUN.md).
+    pub groups: u32,
+    /// The collider bake `rsf-client rallies` reads monument no-build volumes and rocks from.
+    pub colliders: PathBuf,
     pub scenarios: Vec<String>,
     pub duration: u32,
     pub max_scenarios: Option<u32>,
@@ -36,8 +42,9 @@ pub struct Config {
 }
 
 impl Config {
+    /// Every bot of every group.
     pub fn ids(&self) -> Vec<u64> {
-        (0..u64::from(self.bots)).map(|i| BOT_BASE + i).collect()
+        (0..u64::from(self.bots * self.groups)).map(|i| BOT_BASE + i).collect()
     }
 
     pub fn run_dir(&self) -> PathBuf {
@@ -70,6 +77,8 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
         run: default_run(),
         root: PathBuf::from("out/botfarm"),
         bots: 3,
+        groups: 1,
+        colliders: PathBuf::from("out/physics/26139947/colliders.bin"),
         scenarios: vec!["auto".into()],
         duration: 90,
         max_scenarios: None,
@@ -91,6 +100,8 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
         match flag.as_str() {
             "--run" => c.run = val()?,
             "--bots" => c.bots = num(&val()?)?,
+            "--groups" => c.groups = num(&val()?)?,
+            "--colliders" => c.colliders = val()?.into(),
             "--scenarios" => c.scenarios = val()?.split(',').map(str::to_owned).collect(),
             "--duration" => c.duration = num(&val()?)?,
             "--max-scenarios" => c.max_scenarios = Some(num(&val()?)?),
@@ -108,8 +119,8 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
             other => return Err(format!("unknown flag {other}\n{USAGE}")),
         }
     }
-    if c.bots == 0 || c.scenarios.is_empty() {
-        return Err(format!("need at least one bot and one scenario\n{USAGE}"));
+    if c.bots == 0 || c.groups == 0 || c.scenarios.is_empty() {
+        return Err(format!("need at least one bot, group and scenario\n{USAGE}"));
     }
     Ok(c)
 }

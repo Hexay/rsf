@@ -1,9 +1,8 @@
 //! One bot's life: join, admin setup (rally, kit), then the coverage-guided loop until the
 //! deadline — re-joining after a kick, respawning after a death, standing still when held.
 
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
-use rsf_net::Vector3;
 use serde_json::{Value, json};
 use tracing::warn;
 
@@ -31,10 +30,10 @@ const KIT: [(i32, i32); 12] = [
 ];
 /// Bots wander inside this radius of the rally point.
 const ROAM: f32 = 12.0;
+/// Share of steps spent walking somewhere near the rally instead of acting.
+const ROAM_SHARE: f32 = 0.06;
 
 pub async fn run_bot(mut bot: Bot, deadline: Instant) {
-    // Vanilla's RakNet refuses a second connect from one address inside a short window.
-    tokio::time::sleep(Duration::from_millis(2500 * bot.idx as u64)).await;
     let mut joins = 0;
     while Instant::now() < deadline {
         if !bot.connected() {
@@ -45,7 +44,6 @@ pub async fn run_bot(mut bot: Bot, deadline: Instant) {
             }
             if let Err(e) = join(&mut bot).await {
                 bot.note("setup", "join", Value::Null, &Outcome::failed(e.to_string()));
-                tokio::time::sleep(Duration::from_secs(3)).await;
             }
             continue;
         }
@@ -60,41 +58,57 @@ pub async fn run_bot(mut bot: Bot, deadline: Instant) {
 
 async fn join(bot: &mut Bot) -> Result<()> {
     bot.connect().await?;
-    bot.note("setup", "join", json!({"userid": bot.userid}), &Outcome::default());
+    bot.note("setup", "join", json!({"userid": bot.userid, "group": bot.sh.group(bot.idx)}), &Outcome::default());
     let v = bot.view();
-    if bot.idx == 0 || bot.sh.cfg.rally.is_some() {
-        let spawn = (v.pos.x, v.pos.z);
-        let near = || bot.sh.ground.as_ref().and_then(|g| g.rally_near(spawn.0, spawn.1));
-        let (x, z) = bot.sh.cfg.rally.or_else(near).unwrap_or(spawn);
-        let y = bot.sh.ground(x, z).unwrap_or(v.pos.y);
-        bot.sh.board.borrow_mut().rally.get_or_insert(Vector3 { x, y, z });
+    // Without precomputed spots the group's first bot picks a spot near its spawn.
+    if bot.sh.member(bot.idx) == 0 && bot.board().borrow().rally.is_none() {
+        let (x, z) = bot.sh.ground.as_ref().and_then(|g| g.rally_near(v.pos.x, v.pos.z)).unwrap_or((v.pos.x, v.pos.z));
+        bot.board().borrow_mut().rally = Some(bot.sh.rally_at(x, z, v.pos.y));
     }
     for _ in 0..60 {
-        if bot.sh.board.borrow().rally.is_some() {
+        if bot.board().borrow().rally.is_some() {
             break;
         }
         bot.idle(500).await?;
     }
-    let rally = bot.sh.board.borrow().rally.clone();
+    let rally = bot.board().borrow().rally.clone();
+    // The kit does not depend on where we stand: it goes out before the teleport.
+    kit(bot).await?;
     if let Some(r) = rally {
-        let a = bot.idx as f32 * 1.3;
+        let a = bot.sh.member(bot.idx) as f32 * 1.3;
         let (x, z) = (r.x + 4.0 * a.cos(), r.z + 4.0 * a.sin());
         if (v.pos.x - x).hypot(v.pos.z - z) > 3.0 {
             bot.teleport(x, r.y, z).await?;
         }
     }
-    for (id, n) in KIT {
-        let line = format!("inventory.giveid {id} {n}");
-        bot.intent("setup", "inventory.giveid", json!([id, n]), 0, 250, |c| c.console(&line))
-            .await?;
+    Ok(())
+}
+
+/// Every kit `inventory.giveid` at once (vanilla runs a connection's commands in order), then
+/// one check that the inventory holds them all.
+async fn kit(bot: &mut Bot) -> Result<()> {
+    let lines: Vec<String> = KIT.iter().map(|(id, n)| format!("inventory.giveid {id} {n}")).collect();
+    bot.intent("setup", "inventory.giveid", json!(KIT), 0, 2000, |c| {
+        lines.iter().try_for_each(|l| c.console(l))
+    })
+    .await?;
+    for _ in 0..10 {
+        let v = bot.view();
+        let missing: Vec<i32> = KIT.iter().map(|k| k.0).filter(|id| v.item(*id).is_none()).collect();
+        if missing.is_empty() {
+            return Ok(());
+        }
+        bot.idle(100).await?;
     }
+    let o = Outcome::failed("kit incomplete");
+    bot.note("setup", "kit", Value::Null, &o);
     Ok(())
 }
 
 /// One decision: recover if needed, else roam or run a picked action.
 async fn step(bot: &mut Bot) -> Result<()> {
     let v = bot.view();
-    let rally = bot.sh.board.borrow().rally.clone();
+    let rally = bot.board().borrow().rally.clone();
     if v.dead {
         bot.intent("setup", "global.respawn", Value::Null, 0, 3000, |c| c.console("respawn")).await?;
         bot.resync()?;
@@ -109,9 +123,9 @@ async fn step(bot: &mut Bot) -> Result<()> {
         bot.resync()?;
         return bot.wake().await;
     }
-    let held = bot.sh.board.borrow().hold.get(&bot.idx).is_some_and(|t| *t > Instant::now());
+    let held = bot.board().borrow().hold.get(&bot.idx).is_some_and(|t| *t > Instant::now());
     if held || v.wounded() {
-        return bot.idle(500).await;
+        return bot.idle(300).await;
     }
     if let Some(r) = rally {
         let away = (v.pos.x - r.x).hypot(v.pos.z - r.z);
@@ -119,7 +133,7 @@ async fn step(bot: &mut Bot) -> Result<()> {
             bot.teleport(r.x + 2.0, r.y, r.z + 2.0).await?;
             return Ok(());
         }
-        if away > ROAM || bot.rng.chance(0.12) {
+        if away > ROAM || bot.rng.chance(ROAM_SHARE) {
             return roam(bot, &r).await;
         }
     }
@@ -127,14 +141,14 @@ async fn step(bot: &mut Bot) -> Result<()> {
         Some(t) => t.run(bot).await?,
         None => pick_and_run(bot).await?,
     }
-    let pause = 200 + bot.rng.below(500) as u64;
+    let pause = bot.rng.below(120) as u64;
     bot.idle(pause).await
 }
 
-async fn roam(bot: &mut Bot, r: &Vector3) -> Result<()> {
+async fn roam(bot: &mut Bot, r: &rsf_net::Vector3) -> Result<()> {
     let a = bot.rng.range_f32(0.0, std::f32::consts::TAU);
     let d = bot.rng.range_f32(2.0, ROAM * 0.8);
-    let to = Vector3 { x: r.x + d * a.cos(), y: r.y, z: r.z + d * a.sin() };
+    let to = rsf_net::Vector3 { x: r.x + d * a.cos(), y: r.y, z: r.z + d * a.sin() };
     let seen = bot.client()?.corrections();
     let reached = bot.walk_to(&to, 0.5).await?;
     let corrections = (bot.client()?.corrections() - seen) as u32;
@@ -151,7 +165,7 @@ async fn pick_and_run(bot: &mut Bot) -> Result<()> {
     let v = bot.view();
     let cands = catalog::candidates(&bot.sh, &v, bot.idx);
     let Some(i) = catalog::pick(bot, &cands) else {
-        return bot.idle(500).await;
+        return bot.idle(300).await;
     };
     match cands[i].choice.clone() {
         Choice::Rpc { entry, targets } => catalog::run_rpc(bot, entry, &targets).await,

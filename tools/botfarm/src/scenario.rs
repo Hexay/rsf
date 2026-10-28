@@ -13,6 +13,7 @@ use crate::coverage::{Coverage, Stat, Stats};
 use crate::proc::Outcome;
 use crate::replay;
 use crate::surface::{CONSOLE, MESSAGE, Surface};
+use crate::throughput::{self, Phases, timed};
 use crate::vanilla::Vanilla;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -36,6 +37,13 @@ pub struct Record {
     pub replay: Option<replay::Summary>,
     /// Capture, save and replay outputs kept (divergent or new coverage).
     pub kept: bool,
+    #[serde(default)]
+    pub phases: Phases,
+    /// Bots in the scenario (groups × bots per group) and the game actions they logged.
+    #[serde(default)]
+    pub bots_total: u32,
+    #[serde(default)]
+    pub bot_actions: usize,
 }
 
 impl Record {
@@ -58,25 +66,33 @@ pub struct Ctx<'a> {
     pub coverage: &'a mut Coverage,
     pub coverage_path: &'a Path,
     pub map: Option<&'a Path>,
+    pub rallies: Option<&'a Path>,
+    /// Seconds the vanilla boot before this scenario took (0 when it reused the server).
+    pub boot_s: f64,
 }
 
 /// Window, bots outcome and the scenario's coverage lines.
 type Recorded = ((f64, f64), Outcome, Vec<CovLine>);
 
 /// `Err` = the setup broke.
-fn record_window(cx: &Ctx, v: &Vanilla, n: u32, plan: &bots::Plan) -> Result<Recorded, String> {
+fn record_window(cx: &Ctx, v: &Vanilla, n: u32, plan: &bots::Plan, ph: &mut Phases) -> Result<Recorded, String> {
     let tap = v.live("tap.jsonl");
     let offsets = Offsets::take(&[tap.clone(), v.live("rand.jsonl"), v.live("coverage.jsonl")]);
     let from = capture::len(&tap);
-    v.save_to(&plan.dir.join("window.sav"))?;
-    v.console(&format!("rsf.mark start-{n}"))?;
-    let t0 = capture::wait_mark(&tap, from, &format!("start-{n}"))?;
-    let bots = bots::run(cx.cfg, plan);
-    v.console(&format!("rsf.mark end-{n}"))?;
-    let t1 = capture::wait_mark(&tap, from, &format!("end-{n}"))?;
-    // The mod flushes tap/coverage every second.
-    std::thread::sleep(Duration::from_millis(1500));
-    offsets.slice_into(plan.dir)?;
+    timed(&mut ph.save, || v.save_to(&plan.dir.join("window.sav")))?;
+    let t0 = timed(&mut ph.capture, || {
+        v.console(&format!("rsf.mark start-{n}"))?;
+        capture::wait_mark(&tap, from, &format!("start-{n}"))
+    })?;
+    let bots = timed(&mut ph.play, || bots::run(cx.cfg, plan));
+    let t1 = timed(&mut ph.capture, || -> Result<f64, String> {
+        v.console(&format!("rsf.mark end-{n}"))?;
+        let t1 = capture::wait_mark(&tap, from, &format!("end-{n}"))?;
+        // The mod flushes tap/coverage every second.
+        std::thread::sleep(Duration::from_millis(1500));
+        offsets.slice_into(plan.dir)?;
+        Ok(t1)
+    })?;
     Ok((
         (t0, t1),
         bots,
@@ -95,8 +111,10 @@ pub fn run(cx: &mut Ctx, v: &mut Vanilla, vanilla_k: u32, n: u32, scenario: &str
         seed,
         vanilla: vanilla_k,
         gaps_before: gaps.len(),
+        bots_total: cx.cfg.bots * cx.cfg.groups,
         ..Record::default()
     };
+    rec.phases.boot = std::mem::take(&mut cx.boot_s);
     let gap_list: Vec<_> = gaps
         .iter()
         .take(500)
@@ -126,9 +144,12 @@ pub fn run(cx: &mut Ctx, v: &mut Vanilla, vanilla_k: u32, n: u32, scenario: &str
         dir: &dir,
         coverage: cx.coverage_path,
         map: cx.map,
+        rallies: cx.rallies,
         gaps: stub_gaps,
     };
-    let (window, bots, lines) = match record_window(cx, v, n, &plan) {
+    let recorded = record_window(cx, v, n, &plan, &mut rec.phases);
+    rec.bot_actions = throughput::count_actions(&dir.join("bots").join("bot.jsonl"));
+    let (window, bots, lines) = match recorded {
         Ok(x) => x,
         Err(e) => {
             rec.status = if v.alive() {
@@ -161,8 +182,10 @@ pub fn run(cx: &mut Ctx, v: &mut Vanilla, vanilla_k: u32, n: u32, scenario: &str
             ids: &cx.cfg.ids(),
             timeout: Duration::from_secs(u64::from(cx.cfg.replay_timeout)),
         };
-        match replay::run(&job).and_then(|_| replay::load(&dir.join("replay").join("report.json")))
-        {
+        let replayed = timed(&mut rec.phases.replay, || {
+            replay::run(&job).and_then(|_| replay::load(&dir.join("replay").join("report.json")))
+        });
+        match replayed {
             Ok(report) => {
                 verdicts = replay::verify(&report, &lines);
                 rec.replay = Some(replay::summarize(&report));

@@ -93,7 +93,7 @@ pub async fn lock_box(bot: &mut Bot) -> Result<()> {
         .await?;
     bot.rpc_named(("CodeLock", "TryLock", TRY_LOCK), lock.id, Vec::new(), Value::Null, 700)
         .await?;
-    bot.sh.board.borrow_mut().locks.push(LockedBox {
+    bot.board().borrow_mut().locks.push(LockedBox {
         owner: bot.idx,
         box_id: b.id,
         lock_id: lock.id,
@@ -104,7 +104,7 @@ pub async fn lock_box(bot: &mut Bot) -> Result<()> {
 }
 
 pub async fn try_lock(bot: &mut Bot) -> Result<()> {
-    let locks: Vec<LockedBox> = bot.sh.board.borrow().locks.iter().filter(|l| l.owner != bot.idx).cloned().collect();
+    let locks: Vec<LockedBox> = bot.board().borrow().locks.iter().filter(|l| l.owner != bot.idx).cloned().collect();
     let Some(l) = bot.rng.pick(&locks).cloned() else {
         return skipped(bot, "try_lock", "no foreign lock");
     };
