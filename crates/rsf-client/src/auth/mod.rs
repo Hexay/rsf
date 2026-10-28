@@ -68,3 +68,32 @@ impl Auth for DevAuth {
         })
     }
 }
+
+/// A fake SteamID with a 32-byte zero ticket: only our local staging server's loopback-auth mod
+/// (docs/design/BOTFARM.md) accepts it. Gotcha: not empty — vanilla's
+/// `ConnectionAuth.OnNewConnection` rejects a ticket under 32 bytes ("Invalid Token") before
+/// the Steam check the mod skips.
+#[derive(Debug, Clone)]
+pub struct LoopbackAuth {
+    pub userid: u64,
+    pub username: String,
+}
+
+impl LoopbackAuth {
+    /// `76561190000000000 + i`: bot `i`'s SteamID (BOTFARM.md "Bot CLI").
+    pub const BASE_ID: u64 = 76_561_190_000_000_000;
+}
+
+impl Auth for LoopbackAuth {
+    fn kind(&self) -> &'static str {
+        "loopback"
+    }
+
+    fn begin(&mut self) -> Result<Credentials> {
+        Ok(Credentials {
+            userid: self.userid,
+            username: self.username.clone(),
+            token: DevAuth::TOKEN.to_vec(),
+        })
+    }
+}

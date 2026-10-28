@@ -9,6 +9,7 @@
 pub mod action;
 pub mod attack;
 pub mod auth;
+pub mod bot;
 mod client;
 pub mod conn;
 mod dispatch;
@@ -25,7 +26,7 @@ pub mod world;
 
 pub use action::Action;
 pub use attack::MeleeHit;
-pub use auth::{Auth, Credentials, DevAuth};
+pub use auth::{Auth, Credentials, DevAuth, LoopbackAuth};
 pub use client::{Client, ClientOptions, Report};
 pub use error::{ClientError, Result};
 pub use join::{JoinOptions, Phase};

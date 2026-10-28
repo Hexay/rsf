@@ -1,0 +1,138 @@
+//! What the server did after an intent: drained from the client's packet tap and diffed against
+//! the state model from before it.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use rsf_net::{NetReader, Packet};
+use serde::Serialize;
+use tokio::sync::mpsc::UnboundedReceiver;
+
+use super::truth::Truth;
+use super::view::View;
+use crate::rpc::ids as rpc_ids;
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct Outcome {
+    /// Server→client RPCs to us, our held items or the target, by name → count.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub rpcs: BTreeMap<String, u32>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub toasts: Vec<String>,
+    /// ConsoleMessage replies and server console commands (note.inv, chat.add, …).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub console: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub spawned: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub destroyed: Vec<String>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub inventory: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub loot: Option<String>,
+    #[serde(skip_serializing_if = "is_zero")]
+    pub corrections: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kicked: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+/// `Client_ShowFormattedErrorToast(string token, string arg)`: the token.
+fn toast_text(args: &[u8]) -> String {
+    NetReader::new(args).string().unwrap_or_default()
+}
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
+}
+
+impl Outcome {
+    /// The coarse class the histogram counts.
+    pub fn label(&self) -> &'static str {
+        if self.kicked.is_some() {
+            "kicked"
+        } else if self.error.is_some() {
+            "error"
+        } else if self.corrections > 0 {
+            "corrected"
+        } else if !self.toasts.is_empty() {
+            "toast"
+        } else if self.loot.is_some() {
+            "loot"
+        } else if !self.spawned.is_empty() || !self.destroyed.is_empty() {
+            "world"
+        } else if self.inventory {
+            "inventory"
+        } else if !self.rpcs.is_empty() || !self.console.is_empty() {
+            "reply"
+        } else {
+            "silent"
+        }
+    }
+
+    pub fn failed(reason: impl Into<String>) -> Self {
+        Self {
+            error: Some(reason.into()),
+            ..Self::default()
+        }
+    }
+}
+
+/// Collects one intent's server traffic.
+pub fn drain(
+    rx: &mut UnboundedReceiver<Packet>,
+    truth: &Truth,
+    before: &View,
+    after: &View,
+    target: u64,
+) -> Outcome {
+    let mut o = Outcome::default();
+    let mine: BTreeSet<u64> = after
+        .near
+        .iter()
+        .filter(|n| n.parent == after.own_id)
+        .map(|n| n.id)
+        .chain([after.own_id, target])
+        .collect();
+    while let Ok(p) = rx.try_recv() {
+        match p {
+            Packet::RpcMessage(m) if mine.contains(&m.entity) => match m.name_id {
+                rpc_ids::FORCE_POSITION_TO | rpc_ids::FORCE_POSITION_TO_PARENT_OFFSET => {
+                    o.corrections += 1
+                }
+                id if truth.name(id).contains("toast") => o.toasts.push(toast_text(&m.args)),
+                id => *o.rpcs.entry(truth.name(id)).or_default() += 1,
+            },
+            Packet::ConsoleMessage(c) => o.console.push(c.0),
+            // `gametip.showtoast_translated "<style>" "<token>" "<english>" …`
+            Packet::ConsoleCommandS2C(c) if c.0.starts_with("gametip.showtoast") => {
+                o.toasts.push(c.0.split('"').nth(3).unwrap_or(&c.0).to_owned())
+            }
+            Packet::ConsoleCommandS2C(c) => o.console.push(c.0),
+            _ => {}
+        }
+    }
+    let ids = |v: &View| v.near.iter().map(|n| (n.id, n.prefab)).collect::<BTreeMap<_, _>>();
+    let (was, now) = (ids(before), ids(after));
+    o.spawned = now
+        .iter()
+        .filter(|(id, _)| !was.contains_key(id))
+        .map(|(_, p)| truth.short(*p))
+        .collect();
+    o.destroyed = was
+        .iter()
+        .filter(|(id, _)| !now.contains_key(id) && before.near.iter().any(|n| n.id == **id && n.dist < 10.0))
+        .map(|(_, p)| truth.short(*p))
+        .collect();
+    let inv = |v: &View| v.items.iter().map(|i| (i.uid, i.amount, i.container, i.slot)).collect::<Vec<_>>();
+    o.inventory = inv(before) != inv(after);
+    o.loot = match (before.loot_entity, after.loot_entity) {
+        (0, 0) => None,
+        (0, e) => Some(format!("opened {e}")),
+        (_, 0) => Some("closed".into()),
+        (a, b) if a != b => Some(format!("switched to {b}")),
+        _ if before.loot_items != after.loot_items => Some("changed".into()),
+        _ => None,
+    };
+    o
+}
