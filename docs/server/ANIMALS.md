@@ -42,7 +42,11 @@ across action windows).
   A player's own `GroupLeave` of the animal's group only marks it unseen for `start`.
 - `bites[]`: landed bites `{t, attacker, target (0 = the player), damage, damage_type}`. On the
   player they are its `DirectionalDamage` (attacker = the animal nearest `PointStart`, ≤ 3 m;
-  damage = the RPC's amount, i.e. after the player's protection — exact for a naked player); on
+  damage = the RPC's amount, i.e. after the player's protection — exact for a naked player). An
+  immortal (`global.god`) player's `Hurt` returns before `DirectionalDamage`, but `OnAttacked`
+  still sends `TakeDamageHit` and a flinch: a lone `TakeDamageHit` ≤ 1 s after an animal's
+  `CL_PlayMontage*` is that animal's bite (damage: the species' bite seen elsewhere, else
+  `State_AnimalBite.Damage`'s default 20 — immaterial to an immortal target); on
   another animal a `Client_SetJustAttacked` no client attack on it explains (≤ 1 s), attacker = the
   nearest other animal (≤ 4 m), damage = that species' bite on the player elsewhere in the
   session (none known: not pinned).

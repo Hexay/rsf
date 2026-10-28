@@ -66,6 +66,28 @@ fn runtime_world_keeps_unsaved_roots_alive_at_the_life_and_times_fresh_ones() {
 }
 
 #[test]
+fn a_pickup_spawned_itemless_inside_a_group_window_is_fresh() {
+    let with_item = |e: &mut Entity| e.world_item = Some(Box::default());
+    let packets = vec![
+        ent(1.0, 100, |_| {}),
+        pkt(6.0, Packet::GroupEnter(Box::new(GroupEnter(9)))),
+        ent(7.0, 300, with_item),
+        ent(7.5, 400, |_| {}),
+        ent(7.53, 400, with_item),
+    ];
+    let plan = Plan {
+        session: Session { conn: 1, start: 0.0, userid: 1, own_id: Some(500), packets, notes: Vec::new() },
+        ready: 0.0,
+        join: Vec::new(),
+        lives: Vec::new(),
+    };
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test" };
+    let w = runtime_world(&plan, &life, &HashSet::new(), &Names::default());
+    let got: Vec<(u64, Option<f64>)> = w.world.iter().map(|p| (p.uid, p.at)).collect();
+    assert_eq!(got, vec![(100, None), (300, None), (400, Some(2.5))]);
+}
+
+#[test]
 fn a_junkpile_sink_pins_its_time_and_the_group_cleared_in_that_frame() {
     let sink_rpc = |t: f64, entity: u64| {
         pkt(t, Packet::RpcMessage(Box::new(rsf_net::RpcMessage { entity, name_id: 77, args: Vec::new() })))

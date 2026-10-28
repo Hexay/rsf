@@ -122,7 +122,10 @@ pub fn spawn_pickup(world: &mut World, e: Entity) {
     item.skin = f.skin;
     // Spawn's snapshot went out itemless; vanilla's next network tick carries one with the item.
     world.entity_mut(e).insert((WorldItem(item), super::NetworkDirty));
-    schedule(world, e, Invoke::SendItemUpdate, 0.1);
+    // At startup the update can reach no one; our first frames run only once a player joins.
+    if world.query::<&super::player::Player>().iter(world).any(|p| p.owner.is_some()) {
+        schedule(world, e, Invoke::SendItemUpdate, 0.1);
+    }
 }
 
 /// `Item.Save` of a world item: `worldEntity` is its WorldItem (`Item.SetWorldEntity`).
