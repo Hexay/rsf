@@ -16,6 +16,8 @@ use crate::sim::SimTime;
 pub struct Delayed {
     start: Option<f32>,
     queue: Vec<WorldPin>,
+    /// Pins with a `sink`, latest first.
+    sinks: Vec<WorldPin>,
 }
 
 /// Startup: the saved entities the recording had destroyed are killed, every pinned uid is
@@ -31,7 +33,9 @@ pub fn init(world: &mut World) {
         world.resource_mut::<NetIds>().register(NetId(max));
     }
     let (mut later, now): (Vec<WorldPin>, Vec<WorldPin>) =
-        pins.world.iter().partition(|p| p.at.is_some());
+        pins.world.iter().cloned().partition(|p| p.at.is_some());
+    let mut sinks: Vec<WorldPin> = pins.world.iter().filter(|p| p.sink.is_some()).cloned().collect();
+    sinks.sort_by(|a, b| b.sink.unwrap_or(0.0).total_cmp(&a.sink.unwrap_or(0.0)));
     let placed = spawn(world, &now);
     tracing::info!(
         "pins: {placed}/{} recorded entities placed, {} later, {} saved ones removed",
@@ -40,7 +44,20 @@ pub fn init(world: &mut World) {
         pins.gone.len()
     );
     later.sort_by(|a, b| b.at.unwrap_or(0.0).total_cmp(&a.at.unwrap_or(0.0)));
-    world.insert_resource(Delayed { start: None, queue: later });
+    world.insert_resource(Delayed { start: None, queue: later, sinks });
+}
+
+/// The pins' clock origin: set once a player is in game.
+fn start(world: &mut World, now: f32) -> Option<f32> {
+    if let Some(t) = world.resource::<Delayed>().start {
+        return Some(t);
+    }
+    let mut q = world.query::<&Player>();
+    if !q.iter(world).any(|p| !p.has(flags::RECEIVING_SNAPSHOT)) {
+        return None;
+    }
+    world.resource_mut::<Delayed>().start = Some(now);
+    Some(now)
 }
 
 /// Each spawn tick: the delayed pins whose time has come.
@@ -49,17 +66,7 @@ pub fn tick(world: &mut World) {
     if world.get_resource::<Delayed>().is_none_or(|d| d.queue.is_empty()) {
         return;
     }
-    let start = match world.resource::<Delayed>().start {
-        Some(t) => t,
-        None => {
-            let mut q = world.query::<&Player>();
-            if !q.iter(world).any(|p| !p.has(flags::RECEIVING_SNAPSHOT)) {
-                return;
-            }
-            world.resource_mut::<Delayed>().start = Some(now);
-            now
-        }
-    };
+    let Some(start) = start(world, now) else { return };
     let mut due = Vec::new();
     let mut d = world.resource_mut::<Delayed>();
     while d.queue.last().is_some_and(|p| p.at.unwrap_or(0.0) as f32 <= now - start) {
@@ -68,6 +75,30 @@ pub fn tick(world: &mut World) {
     let placed = spawn(world, &due);
     if placed > 0 {
         tracing::debug!("pins: {placed}/{} recorded entities placed at {:.1}s", due.len(), now - start);
+    }
+}
+
+/// Each frame: pinned junkpile sinks whose time has come, and sinking piles' `KillMe`.
+pub fn frame(world: &mut World) {
+    let now = world.resource::<SimTime>().seconds();
+    super::junkpile::tick(world, now);
+    if world.get_resource::<Delayed>().is_none_or(|d| d.sinks.is_empty()) {
+        return;
+    }
+    let Some(start) = start(world, now) else { return };
+    let mut sinking = Vec::new();
+    let mut d = world.resource_mut::<Delayed>();
+    while d.sinks.last().is_some_and(|p| p.sink.unwrap_or(0.0) as f32 <= now - start) {
+        sinking.extend(d.sinks.pop());
+    }
+    for p in sinking {
+        let index = &world.resource::<NetIndex>().0;
+        let Some(pile) = index.get(&NetId(p.uid)).copied() else {
+            tracing::debug!("pins: sink of {} not placed", p.uid);
+            continue;
+        };
+        let group: Vec<Entity> = p.sink_group.iter().filter_map(|u| index.get(&NetId(*u)).copied()).collect();
+        super::junkpile::sink_and_destroy(world, pile, &group);
     }
 }
 
@@ -88,18 +119,22 @@ fn spawn(world: &mut World, pins: &[WorldPin]) -> usize {
     let mut placed = 0;
     for p in pins {
         let pops = &s.handler.populations;
-        let Some(i) = pops.iter().position(|q| q.prefabs.iter().any(|e| e.id == p.prefab)) else {
+        let pop = pops.iter().position(|q| q.prefabs.iter().any(|e| e.id == p.prefab));
+        // A junkpile's spawn groups place simulated types no population has (crates, vehicle parts).
+        if pop.is_none() && !super::simulated(world, p.prefab) {
             continue;
-        };
+        }
         if world.resource::<NetIndex>().0.contains_key(&NetId(p.uid)) {
             tracing::warn!("pins: uid {} is taken; not placed", p.uid);
             continue;
         }
         let (position, rotation) = p.pose();
         let tf = Transform { position, rotation };
-        let id = pops[i].def.filename_string_id;
+        let id = pop.map_or(0, |i| pops[i].def.filename_string_id);
         if place(world, Some(NetId(p.uid)), p.prefab, tf, id, &w) {
-            s.handler.add_instance(i, p.prefab, position);
+            if let Some(i) = pop {
+                s.handler.add_instance(i, p.prefab, position);
+            }
             placed += 1;
         }
     }

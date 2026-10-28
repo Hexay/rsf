@@ -5,6 +5,7 @@
 //! world (`rsf.pins`) replaces the fill and the ticks (`pinned`).
 
 mod env;
+pub mod junkpile;
 pub mod pinned;
 
 use bevy_ecs::prelude::*;
@@ -31,7 +32,16 @@ const SIMULATED: &[&str] = &[
     "ResourceEntity",
     "BushEntity",
     "LootContainer",
+    "JunkPile",
 ];
+
+/// Whether the prefab is an entity type in [`SIMULATED`].
+fn simulated(world: &World, prefab: u32) -> bool {
+    world
+        .resource::<Prefabs>()
+        .get(prefab)
+        .is_some_and(|info| SIMULATED.iter().any(|t| info.is(t)))
+}
 
 #[derive(Resource)]
 pub struct Spawner {

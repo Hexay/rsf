@@ -83,6 +83,7 @@ pub fn add_schedules(world: &mut World) {
             crate::combat::tick::combat_tick,
             crate::weapons::frame,
             crate::loot::panel::loot_tick,
+            crate::populate::pinned::frame,
             network::send_network_positions,
             trees::send_pending_trees,
         )

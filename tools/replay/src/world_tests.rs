@@ -64,3 +64,31 @@ fn runtime_world_keeps_unsaved_roots_alive_at_the_life_and_times_fresh_ones() {
     assert_eq!(got, vec![(200, None), (650, None), (800, Some(5.0))]);
     assert_eq!(w.gone, vec![100]);
 }
+
+#[test]
+fn a_junkpile_sink_pins_its_time_and_the_group_cleared_in_that_frame() {
+    let sink_rpc = |t: f64, entity: u64| {
+        pkt(t, Packet::RpcMessage(Box::new(rsf_net::RpcMessage { entity, name_id: 77, args: Vec::new() })))
+    };
+    let packets = vec![
+        ent(1.0, 300, |_| {}),
+        ent(1.0, 301, |_| {}),
+        ent(1.0, 302, |_| {}),
+        destroy(7.0, 302),
+        destroy(9.0, 301),
+        destroy(9.0, 301),
+        sink_rpc(9.0, 300),
+        destroy(31.0, 300),
+    ];
+    let plan = Plan {
+        session: Session { conn: 1, start: 0.0, userid: 1, own_id: Some(500), packets, notes: Vec::new() },
+        ready: 0.0,
+        join: Vec::new(),
+        lives: Vec::new(),
+    };
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 40.0, end_reason: "test" };
+    let names = Names::from_pairs([(77, "client_startsink".to_owned())]);
+    let w = runtime_world(&plan, &life, &HashSet::new(), &names);
+    let pile = w.world.iter().find(|p| p.uid == 300).map(|p| (p.sink, p.sink_group.clone()));
+    assert_eq!(pile, Some((Some(4.0), vec![301])));
+}

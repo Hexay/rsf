@@ -19,6 +19,10 @@ impl Names {
         Ok(Self(pool.by_id.into_iter().collect()))
     }
 
+    pub fn from_pairs(pairs: impl IntoIterator<Item = (u32, String)>) -> Self {
+        Self(pairs.into_iter().collect())
+    }
+
     pub fn get(&self, id: u32) -> String {
         self.0.get(&id).cloned().unwrap_or_else(|| format!("#{id}"))
     }

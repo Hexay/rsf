@@ -33,7 +33,7 @@ impl Pin {
 }
 
 /// A population-spawned entity of the recording, spawned with its net id.
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct WorldPin {
     pub uid: u64,
     pub prefab: u32,
@@ -42,6 +42,12 @@ pub struct WorldPin {
     /// Seconds after the first player's FinishLoading; `None`: at startup.
     #[serde(default)]
     pub at: Option<f64>,
+    /// A junkpile's `SinkAndDestroy`, on the same clock: its `TimeOut` jitter is rolled.
+    #[serde(default)]
+    pub sink: Option<f64>,
+    /// The uids its spawn groups held at the sink.
+    #[serde(default)]
+    pub sink_group: Vec<u64>,
 }
 
 impl WorldPin {

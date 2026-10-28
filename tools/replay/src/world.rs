@@ -23,6 +23,12 @@ pub struct WorldPin {
     /// Seconds after the life's FinishLoading vanilla spawned it; absent: it exists at boot.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub at: Option<f64>,
+    /// A junkpile's `SinkAndDestroy` (its randomized `TimeOut`), seconds after FinishLoading.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sink: Option<f64>,
+    /// What its spawn groups held then (`SpawnGroup.Clear`): the uids destroyed in that frame.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub sink_group: Vec<u64>,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -34,6 +40,8 @@ pub struct World {
 
 /// How long after a GroupEnter vanilla's snapshots of the group's entities keep arriving.
 const GROUP_SNAPSHOT: f64 = 2.0;
+/// Destroys this close before a `CLIENT_StartSink` are the same server frame's group clear.
+const SAME_FRAME: f64 = 0.001;
 
 struct Seen {
     pin: WorldPin,
@@ -49,6 +57,8 @@ pub fn runtime_world(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Nam
     let mut destroyed: HashMap<u64, f64> = HashMap::new();
     let mut max_uid = 0;
     let mut entered = f64::NEG_INFINITY;
+    let mut frame_destroys: Vec<(f64, u64)> = Vec::new();
+    let mut sinks: HashMap<u64, (f64, Vec<u64>)> = HashMap::new();
     for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
         if p.t >= life.end {
             break;
@@ -77,10 +87,21 @@ pub fn runtime_world(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Nam
                     pos: v(|b| [b.pos.x, b.pos.y, b.pos.z]),
                     rot: v(|b| [b.rot.x, b.rot.y, b.rot.z]),
                     at: None,
+                    sink: None,
+                    sink_group: Vec::new(),
                 };
                 seen.insert(uid, Seen { pin, fresh_at: fresh.then_some(p.t), destroyed_at: None });
             }
+            Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "client_startsink" && seen.contains_key(&r.entity) => {
+                let group = frame_destroys.iter().filter(|&&(t, _)| p.t - t < SAME_FRAME).map(|&(_, u)| u);
+                let mut group: Vec<u64> = group.collect();
+                group.sort_unstable();
+                group.dedup();
+                sinks.entry(r.entity).or_insert((p.t, group));
+            }
             Some(Packet::EntityDestroy(d)) => {
+                frame_destroys.retain(|&(t, _)| p.t - t < SAME_FRAME);
+                frame_destroys.push((p.t, d.id));
                 if let Some(s) = seen.get_mut(&d.id) {
                     s.destroyed_at = Some(p.t);
                 } else if saved.contains(&d.id) {
@@ -96,6 +117,10 @@ pub fn runtime_world(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Nam
         .filter(|s| s.destroyed_at.is_none_or(|t| t >= start))
         .map(|mut s| {
             s.pin.at = s.fresh_at.filter(|&t| t > start).map(|t| t - start);
+            if let Some((t, group)) = sinks.remove(&s.pin.uid).filter(|&(t, _)| t >= start) {
+                s.pin.sink = Some(t - start);
+                s.pin.sink_group = group;
+            }
             s.pin
         })
         .collect();
