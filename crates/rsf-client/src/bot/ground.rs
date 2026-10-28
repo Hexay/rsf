@@ -23,14 +23,17 @@ impl Ground {
         self.terrain.height(x, z)
     }
 
-    /// Dry and gentle: 1.5 m over the sea, under 1.5 m of relief within 8 m.
+    /// Dry and gentle: 1.5 m over the sea, 2 cm to 1.5 m of relief within 8 m. Dead flat is a
+    /// monument's or road's levelled pad, whose meshes the walk cannot see.
     fn standable(&self, x: f32, z: f32) -> bool {
         let h0 = self.height(x, z);
-        (1.5..=40.0).contains(&h0)
-            && (0..8).all(|k| {
+        let relief = (0..8)
+            .map(|k| {
                 let a = k as f32 * std::f32::consts::FRAC_PI_4;
-                (self.height(x + 8.0 * a.cos(), z + 8.0 * a.sin()) - h0).abs() < 1.5
+                (self.height(x + 8.0 * a.cos(), z + 8.0 * a.sin()) - h0).abs()
             })
+            .fold(0.0_f32, f32::max);
+        (1.5..=40.0).contains(&h0) && (0.02..1.5).contains(&relief)
     }
 
     /// The nearest standable spot to (x, z) within 300 m, on rings 10 m apart.

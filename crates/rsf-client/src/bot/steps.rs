@@ -174,8 +174,8 @@ impl Bot {
         let before = self.view();
         let at = self.ground_ahead(2.0);
         let o = self.place_on_ground(h.entity, prefab::WOODBOX, &at).await?;
-        // "Cannot build this close to Harbor" (vanilla's text) / `error_buildingblocked`-style tokens.
-        if o.toasts.iter().any(|t| t.contains("close to") || t.contains("monument")) {
+        // "Cannot build this close to Harbor" (vanilla's text), `error_tooclosetoroad`.
+        if o.toasts.iter().any(|t| t.contains("close to") || t.contains("toclose") || t.contains("tooclose")) {
             let a = self.rng.range_f32(0.0, std::f32::consts::TAU);
             self.sh.relocate_rally(a);
         }
