@@ -48,7 +48,7 @@ fn detailed(p: &Pkt) -> bool {
                 | Packet::WorldData(_)
         )
     ) || p.label.starts_with("out Entities")
-        || matches!(p.packet, Some(Packet::EntityDestroy(_)))
+        || matches!(p.packet, Some(Packet::EntityDestroy(_) | Packet::Effect(_)))
         || p.label.contains("RPCMessage")
         || matches!(
             p.packet,
@@ -61,6 +61,13 @@ fn details(p: &Pkt) -> Vec<String> {
         Some(Packet::Approved(a)) => flatten(&a.0),
         Some(Packet::Ready(r)) => flatten(&r.0),
         Some(Packet::EntityDestroy(d)) => return vec![format!("id {}", d.id)],
+        Some(Packet::Effect(fx)) => {
+            let e = &fx.0;
+            return vec![format!(
+                "fx {} origin ({}, {}, {}) normal ({}, {}, {}) entity {}",
+                e.pooledstringid, e.origin.x, e.origin.y, e.origin.z, e.normal.x, e.normal.y, e.normal.z, e.entity.0
+            )];
+        }
         Some(Packet::Entities(e)) if p.label.contains("(other)") => {
             let n = e.entity.base_networkable.as_ref();
             let pos = e.entity.base_entity.as_ref().map(|b| (b.pos.x, b.pos.y, b.pos.z));

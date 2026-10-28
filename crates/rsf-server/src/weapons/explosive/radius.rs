@@ -24,6 +24,8 @@ use crate::weapons::world_object::Parented;
 const FULL_SPLASH: i32 = 1_210_222_849;
 const PARENT_ONLY_SPLASH: i32 = 166_144;
 const CONSTRUCTION: i32 = 2_097_152;
+/// `Explode`'s `splashWallpaperThroughWalls` radius around a parent-only blast.
+const WALLPAPER_SPLASH: f32 = 3.4;
 
 /// port: Vis.Entities — the entities owning a collider on `mask` within `radius`, once each (by
 /// net id: the overlap order is not Unity's).
@@ -67,9 +69,20 @@ fn hit(world: &World, e: Entity, damage: &[(usize, f32)], scale: f32) -> HitInfo
     h
 }
 
-/// port: DamageUtil.RadiusDamage — `useLineOfSight` on, no AI, the attacker not spared. TODO:
-/// the ducked-player head check (collider bounds), boat pieces, wallpaper.
-fn radius_damage(world: &mut World, e: Entity, f: &ExplosiveFields, pos: PVec3, mask: i32, ignore: Option<Entity>) {
+/// port: BuildingBlock.RemoveWallpaper(0) and (1) — our blocks never carry wallpaper, so only
+/// what each side sends remains: `SendNetworkUpdateImmediate` and `RefreshSkin` to the group.
+fn remove_wallpaper(world: &mut World, block: Entity) {
+    let name = world.resource::<crate::truth::StringPool>().get("RefreshSkin");
+    for _side in 0..2 {
+        crate::entity::network::send_network_update_immediate(world, block);
+        crate::entity::rpc::rpc_to_group(world, block, name, Vec::new());
+    }
+}
+
+/// port: DamageUtil.RadiusDamage — `useLineOfSight` on, no AI, the attacker not spared;
+/// `removeWallpaper` strips every block in range, seen or not. TODO: the ducked-player head check
+/// (collider bounds), boat pieces.
+fn radius_damage(world: &mut World, e: Entity, f: &ExplosiveFields, pos: PVec3, mask: i32, ignore: Option<Entity>, wallpaper: bool) {
     let (min_r, r) = (f.min_explosion_radius, f.explosion_radius);
     let mut hits = Vec::new();
     for t in vis_entities(world, pos, r, mask) {
@@ -79,6 +92,9 @@ fn radius_damage(world: &mut World, e: Entity, f: &ExplosiveFields, pos: PVec3, 
         let closest = closest_point(world, t, pos);
         let d = crate::entity::tick_history::magnitude(closest - pos);
         let falloff = ((d - min_r) / (r - min_r)).clamp(0.0, 1.0);
+        if wallpaper && world.get::<Block>(t).is_some() {
+            remove_wallpaper(world, t);
+        }
         if !is_visible_from(world, t, pos, f32::INFINITY) {
             continue;
         }
@@ -120,14 +136,15 @@ pub fn damage(world: &mut World, e: Entity, f: &ExplosiveFields) {
     let center = center_point(world, e);
     let only_parent = world.get::<Explosive>(e).is_some_and(|x| x.only_damage_parent);
     if !only_parent {
-        return radius_damage(world, e, f, center, FULL_SPLASH, None);
+        let wallpaper = f.splash_wallpaper_through_walls;
+        return radius_damage(world, e, f, center, FULL_SPLASH, None, wallpaper);
     }
     let parent = world
         .get::<Parented>(e)
         .map(|p| p.parent)
         .filter(|&p| world.get_entity(p).is_ok());
     let combat_parent = parent.filter(|&p| is_combat(world, p));
-    radius_damage(world, e, f, center, PARENT_ONLY_SPLASH, combat_parent);
+    radius_damage(world, e, f, center, PARENT_ONLY_SPLASH, combat_parent, false);
     if !parent.is_some_and(|p| world.get::<Block>(p).is_some()) {
         closest_block_damage(world, e, f, center);
     }
@@ -135,6 +152,13 @@ pub fn damage(world: &mut World, e: Entity, f: &ExplosiveFields) {
         let mut h = hit(world, e, &damage_list(world, f, Some(p)), 1.0);
         h.hit_entity = Some(p);
         hurt(world, p, &mut h);
+    }
+    if f.splash_wallpaper_through_walls {
+        for b in vis_entities(world, center, WALLPAPER_SPLASH, CONSTRUCTION) {
+            if world.get::<Block>(b).is_some() {
+                remove_wallpaper(world, b);
+            }
+        }
     }
 }
 
