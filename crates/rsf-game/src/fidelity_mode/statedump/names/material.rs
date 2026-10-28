@@ -1,7 +1,8 @@
 //! A loaded material's uploaded values under the Unity property names its family's mapping read
 //! them from (`material::standard`, `material::foliage`). Values are what the GPU gets: colours
-//! after our sRGB decode carry `space: linear`; Foliage `_BaseColor` is the shader multiplier
-//! (`material::base_color_multiplier`), not the serialized colour. Layer, terrain-layer and
+//! after our sRGB decode carry `space: linear`; Foliage `_BaseColor` is mapped back from the
+//! shader multiplier we upload (`material::base_color_multiplier`) to the serialized colour vanilla
+//! uploads. Layer, terrain-layer and
 //! secondary-detail lanes have no one vanilla property and keep `rsf:` names.
 
 use crate::material::MaterialInfo;
@@ -28,7 +29,13 @@ pub fn material(info: &MaterialInfo, m: &RustMaterial, tex: &dyn Fn(&Handle<Imag
     let (b, u) = (&m.base, &m.extension.params);
     let mut p = Props::new();
     let c = b.base_color.to_linear();
-    put(&mut p, name("_Color", "_BaseColor"), Entry::vector([c.red, c.green, c.blue, c.alpha]).linear());
+    if foliage {
+        // We upload the shader's multiplier, vanilla the serialized [HDR] colour it derives it from.
+        let s = |m: f32| crate::material::standard::srgb_to_linear(m);
+        put(&mut p, "_BaseColor", Entry::vector([s(c.red), s(c.green), s(c.blue), c.alpha]));
+    } else {
+        put(&mut p, "_Color", Entry::vector([c.red, c.green, c.blue, c.alpha]).linear());
+    }
     let st = b.uv_transform;
     let main_st = [st.matrix2.x_axis.x, st.matrix2.y_axis.y, st.translation.x, st.translation.y];
     put(&mut p, name("_MainTex_ST", "_BaseColorMap_ST"), Entry::vector(main_st));
@@ -44,7 +51,7 @@ pub fn material(info: &MaterialInfo, m: &RustMaterial, tex: &dyn Fn(&Handle<Imag
         let t = u.translucency;
         put(&mut p, "_Translucency", Entry::vector([t.x, t.y, t.z, 1.0]));
     } else {
-        standard(&mut p, u);
+        standard(&mut p, u, info.emission_raw);
     }
     rsf_lanes(&mut p, u);
     let mask = if u.flags & flag::SPECULAR != 0 { "_SpecGlossMap" } else { "_MetallicGlossMap" };
@@ -76,7 +83,7 @@ pub fn material(info: &MaterialInfo, m: &RustMaterial, tex: &dyn Fn(&Handle<Imag
 }
 
 /// Rust/Standard and the blend families' base inputs.
-fn standard(p: &mut Props, u: &crate::material::gpu::RustSurfaceUniform) {
+fn standard(p: &mut Props, u: &crate::material::gpu::RustSurfaceUniform, emission_raw: bool) {
     put(p, "_Glossiness", Entry::float(u.smoothness));
     if u.flags & flag::SPECULAR != 0 {
         put(p, "_SpecColor", v(u.spec_color).linear());
@@ -94,7 +101,8 @@ fn standard(p: &mut Props, u: &crate::material::gpu::RustSurfaceUniform) {
     put(p, "_EnvReflHorizonFade", Entry::float(u.misc.w));
     let em = u.emission;
     if u.flags & flag::EMISSION != 0 {
-        put(p, "_EmissionColor", Entry::vector([em.x, em.y, em.z, 1.0]).linear());
+        let e = Entry::rgb([em.x, em.y, em.z]);
+        put(p, "_EmissionColor", if emission_raw { e } else { e.linear() });
     }
     if u.flags & flag::EMISSION_FRESNEL != 0 {
         put(p, "_EmissionFresnelPower", Entry::float(em.w));

@@ -82,6 +82,12 @@ impl Property {
             .any(|a| a.split('(').next() == Some(name))
     }
 
+    /// `[HDR]`, as an attribute or as the serialized flag (ShaderPropertyFlags.HDR = 16, how
+    /// compiled shaders carry it).
+    pub fn is_hdr(&self) -> bool {
+        self.flags & 16 != 0 || self.has_attribute("HDR")
+    }
+
     /// Keywords this property switches: `Toggle(KW)` gives `KW` (bare `Toggle` gives
     /// `<NAME>_ON`), `KeywordEnum(A, B)` gives `<NAME>_A`, `<NAME>_B`.
     pub fn keywords(&self) -> Vec<String> {

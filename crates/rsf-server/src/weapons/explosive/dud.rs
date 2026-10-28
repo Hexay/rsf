@@ -8,7 +8,8 @@ use super::{Explosive, fields, has_flag, set_flag, set_fuse};
 use crate::entity::guards::max_distance;
 use crate::entity::kill;
 use crate::gather::give::{GiveReason, create, give_item};
-use crate::sim::{SimRng, SimTime};
+use crate::rand;
+use crate::sim::SimTime;
 use crate::truth::ItemDefinitions;
 use crate::weapons::world_object::{Parented, flags};
 
@@ -22,7 +23,7 @@ const DUD_LIFETIME: f32 = 1200.0;
 pub fn explode(world: &mut World, e: Entity) {
     let chance = world.get::<Explosive>(e).map_or(0.0, |x| x.dud_chance);
     let is_dud = fields(world, e).is_some_and(|f| f.dud.is_some());
-    if is_dud && world.resource_mut::<SimRng>().range(0.0, 1.0) < chance {
+    if is_dud && rand::range(world, "DudTimedExplosive.Explode", 0.0, 1.0) < chance {
         return become_dud(world, e);
     }
     super::explode(world, e);
@@ -52,9 +53,9 @@ pub fn rpc_pickup(world: &mut World, player: Entity, e: Entity) {
     if has_flag(world, e, flags::ON) {
         return;
     }
-    let coin = world.resource_mut::<SimRng>().range(0.0, 1.0);
+    let coin = rand::range(world, "DudTimedExplosive.RPC_Pickup", 0.0, 1.0);
     if coin >= 0.5 && world.get::<Parented>(e).is_some() {
-        let fuse = world.resource_mut::<SimRng>().range(2.5, 3.0);
+        let fuse = rand::range(world, "DudTimedExplosive.RPC_Pickup", 2.5, 3.0);
         return set_fuse(world, e, fuse);
     }
     let Some(name) = fields(world, e).and_then(|f| f.dud).and_then(|d| d.item_to_give) else {

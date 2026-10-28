@@ -2,9 +2,9 @@
 //! property names most shaders share.
 
 use super::props::Props;
-use super::standard::srgb_to_linear;
+use super::standard::emission_color;
 use super::state;
-use super::surface::{Alpha, Family, Surface};
+use super::surface::{Alpha, Family, Surface, Workflow};
 use rsf_assets::material::{ALBEDO_SLOTS, NORMAL_SLOTS, TINT_SLOTS};
 use rsf_assets::upload::Role;
 
@@ -25,10 +25,16 @@ pub fn map(p: &mut Props<'_, '_, '_>) -> Surface {
     {
         s.tint = p.color(tint);
     }
+    if p.declared("_Glossiness") || p.declared("_Metallic") {
+        let workflow = Workflow::Metallic {
+            metallic: if p.declared("_Metallic") { p.float("_Metallic") } else { 0.0 },
+            smoothness: if p.declared("_Glossiness") { p.float("_Glossiness") } else { 0.5 },
+        };
+        s.workflow = workflow;
+    }
     if p.m.valid_keywords.iter().any(|k| k == "_EMISSION") {
-        let [r, g, b, _] = p.color("_EmissionColor");
         p.mark(&["_EMISSION"]);
-        s.emission = Some([r, g, b].map(srgb_to_linear));
+        emission_color(p, &mut s);
         s.emission_map = p
             .texture("_EmissionMap", Role::Color)
             .map(|t| super::surface::Tex { st: s.main_st, ..t });

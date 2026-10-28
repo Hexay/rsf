@@ -10,7 +10,6 @@ use crate::entity::NetworkDirty;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::player::{Player, life};
 use crate::net::ConnId;
-use crate::sim::SimRng;
 use crate::truth::ItemDefinitions;
 use crate::truth::blueprints::Blueprints;
 
@@ -68,7 +67,7 @@ pub fn has_lock_permission(world: &World, l: Entity, player: Entity) -> bool {
 
 /// port: KeyLock.OnDeployed — `keyCode = Random.Range(1, 100000)`, then `Lock(deployedBy)`.
 pub fn on_deployed(world: &mut World, l: Entity, player: Entity) {
-    let code = world.resource_mut::<SimRng>().range_int(1, 100_000);
+    let code = crate::rand::range_int(world, "KeyLock.OnDeployed", 1, 100_000);
     if let Some(mut s) = world.get_mut::<LockState>(l)
         && let Kind::Key(k) = &mut s.kind
     {

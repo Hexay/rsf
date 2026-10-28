@@ -12,16 +12,14 @@ use crate::entity::inventory::PlayerInventory;
 use crate::entity::player::Player;
 use crate::entity::{Networkable, held_parent, network, rpc, world_item};
 use crate::item::moves::BELT;
-use crate::sim::{SimRng, SimTime};
+use crate::sim::SimTime;
 use crate::truth::{Prefabs, StringPool};
 
 /// port: PlayerBelt.DropActive — the active item thrown from the eyes (BasePlayer.Die's
 /// velocity), `svActiveItemID` cleared. No shields or boomerangs.
 pub fn drop_active(world: &mut World, e: Entity) {
-    let (x, z) = {
-        let mut rng = world.resource_mut::<SimRng>();
-        (rng.range(-2.0, 2.0), rng.range(-2.0, 2.0))
-    };
+    let x = crate::rand::range(world, "PlayerBelt.DropActive", -2.0, 2.0);
+    let z = crate::rand::range(world, "PlayerBelt.DropActive", -2.0, 2.0);
     let velocity = crate::item_physics::velocity::death_throw(x, z);
     let Some(uid) = world
         .get::<PlayerInventory>(e)

@@ -45,6 +45,7 @@ namespace Rsf.Tap
                 if (Environment.GetEnvironmentVariable("RSF_TAP_RELAY") == "1")
                     _harmony.Patch(AccessTools.Method(typeof(RustRelay), nameof(RustRelay.EnqueuePacket)),
                         prefix: new HarmonyMethod(self, nameof(RelayEnqueuePrefix)));
+                if (Environment.GetEnvironmentVariable("RSF_TAP_RAND") != "0") RandTap.Arm(_harmony, _dir);
                 Debug.Log("[rsf-tap] armed -> " + _dir);
             }
             catch (Exception ex) { Debug.LogError("[rsf-tap] load failed: " + ex); }
@@ -56,6 +57,7 @@ namespace Rsf.Tap
             {
                 _harmony?.UnpatchAll(HarmonyId);
                 _tap?.Close();
+                RandTap.Close();
             }
             catch (Exception ex) { Debug.LogError("[rsf-tap] unload failed: " + ex); }
         }
@@ -87,6 +89,7 @@ namespace Rsf.Tap
                     var seconds = EnvLong("RSF_TAP_SECONDS", 120);
                     _stopAt = Time.realtimeSinceStartup + seconds;
                     if (RustRelay.HasActiveFakeConnection) RespawnFakePlayer();
+                    RandTap.Calibrate();
                     File.WriteAllText(Path.Combine(_dir, "relay-status.txt"), RustRelay.GetStatusReport() + RustRelayFakePlayer.GetStatusReport());
                     Debug.Log($"[rsf-tap] server started; capturing {seconds}s, relay enabled={RustRelay.Config.Enabled} fake={RustRelay.HasActiveFakeConnection}");
                 }
@@ -94,13 +97,16 @@ namespace Rsf.Tap
                 {
                     _nextFlush = Time.realtimeSinceStartup + 1f;
                     _tap.Flush();
+                    RandTap.Flush();
                 }
                 if (_stopAt > 0 && Time.realtimeSinceStartup >= _stopAt)
                 {
                     _stopAt = -1f;
                     var summary = _tap.Close();
+                    var rand = RandTap.Close();
+                    File.WriteAllText(Path.Combine(_dir, "rand-done.json"), rand);
                     File.WriteAllText(Path.Combine(_dir, "done.json"), summary);
-                    Debug.Log("[rsf-tap] done: " + summary);
+                    Debug.Log("[rsf-tap] done: " + summary + " rand " + rand);
                 }
             }
             catch (Exception ex) { Debug.LogError("[rsf-tap] update failed: " + ex); }

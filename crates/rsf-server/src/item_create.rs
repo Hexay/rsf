@@ -6,7 +6,6 @@ use bevy_ecs::prelude::*;
 use crate::entity::{NetIds, held};
 use crate::item::Item;
 use crate::item::contents::{self, armor_slot_count, created_capacity};
-use crate::sim::SimRng;
 use crate::truth::ItemDefinitions;
 use crate::truth::item_container::ContainerKind;
 
@@ -42,8 +41,7 @@ fn add_contents(world: &mut World, item: &mut Item, capacity: Option<i32>) {
 
 /// port: Item.OnVirginSpawn(creatingPlayer) — `ItemModContainer.OnVirginItem`: each default
 /// content created and moved in; an armour-slot item made by a player first rolls its slot count
-/// (`Crafting_Quality` modifiers are not modelled: improve chance 0). TODO the slot-count roll is
-/// not pinned for replays.
+/// (`Crafting_Quality` modifiers are not modelled: improve chance 0).
 pub fn virgin_spawn(world: &mut World, item: &mut Item, crafted: bool) {
     let Some(c) = world.resource::<ItemDefinitions>().get(item.itemid).and_then(|d| d.container.clone()) else {
         return;
@@ -53,7 +51,7 @@ pub fn virgin_spawn(world: &mut World, item: &mut Item, crafted: bool) {
             return;
         }
         let cap = if crafted {
-            let roll = world.resource_mut::<SimRng>().range(0.0, 1.0);
+            let roll = crate::rand::range(world, "ItemModContainerArmorSlot.GetRandomSlotCount", 0.0, 1.0);
             armor_slot_count(roll, 0.0, min_slots, max_slots)
         } else {
             0

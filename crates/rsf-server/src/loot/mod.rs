@@ -13,7 +13,10 @@ use crate::entity::{NetIds, Networkable, world_item};
 use crate::item::container::Accept;
 use crate::item::container_flags::NO_ITEM_INPUT;
 use crate::item::{Item, ItemContainer};
-use crate::sim::SimRng;
+use crate::rand;
+
+const SPAWN_INTO: &str = "LootSpawn.SpawnIntoContainer";
+const DROP_ITEMS: &str = "DropUtil.DropItems";
 use crate::truth::loot::{LootSpawn, LootTables};
 use crate::truth::{ItemDefinitions, Prefabs};
 
@@ -72,7 +75,7 @@ fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) {
     if !t.slots.is_empty() {
         for slot in &t.slots {
             for _ in 0..slot.number_to_spawn {
-                if world.resource_mut::<SimRng>().range(0.0, 1.0) <= slot.probability {
+                if rand::range(world, "LootContainer.PopulateLoot", 0.0, 1.0) <= slot.probability {
                     spawn_into(world, &slot.definition, c);
                 }
             }
@@ -94,7 +97,7 @@ fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) {
 fn spawn_into(world: &mut World, spawn: &LootSpawn, c: &mut ItemContainer) {
     if !spawn.sub.is_empty() {
         let mut total: i32 = spawn.sub.iter().map(|s| s.0).sum();
-        let r = world.resource_mut::<SimRng>().range_int(0, total);
+        let r = rand::range_int(world, SPAWN_INTO, 0, total);
         for (weight, extra, cat) in &spawn.sub {
             total -= weight;
             if r >= total {
@@ -108,9 +111,7 @@ fn spawn_into(world: &mut World, spawn: &LootSpawn, c: &mut ItemContainer) {
     }
     for ri in &spawn.items {
         let mut n = if ri.max_amount > ri.amount {
-            world
-                .resource_mut::<SimRng>()
-                .range(ri.amount, ri.max_amount) as i32
+            rand::range(world, SPAWN_INTO, ri.amount, ri.max_amount) as i32
         } else {
             ri.amount as i32
         };
@@ -189,11 +190,9 @@ pub fn on_died(world: &mut World, e: Entity, _initiator: Option<Entity>) {
     }
     let at = position(world, e).unwrap_or_default();
     for item in c.items {
-        let (dx, dz) = {
-            let mut rng = world.resource_mut::<SimRng>();
-            let _ = rng.range_int(0, 2);
-            (rng.range(-0.25, 0.25), rng.range(-0.25, 0.25))
-        };
+        let _ = rand::range_int(world, DROP_ITEMS, 0, 2);
+        let dx = rand::range(world, DROP_ITEMS, -0.25, 0.25);
+        let dz = rand::range(world, DROP_ITEMS, -0.25, 0.25);
         let p = at + rsf_physics::v3(dx, 1.0, dz);
         world_item::drop(world, item, p.into());
     }

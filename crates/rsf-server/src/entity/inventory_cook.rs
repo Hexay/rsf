@@ -7,7 +7,6 @@ use bevy_ecs::prelude::*;
 use super::inventory::PlayerInventory;
 use crate::item::cooking;
 use crate::item::moves::{MoveOpts, Moving};
-use crate::sim::SimRng;
 use crate::truth::ItemDefinitions;
 use crate::truth::base_items::Cookable;
 
@@ -71,7 +70,7 @@ fn cycle(world: &mut World, player: Entity, ty: usize, uid: u64, c: &Cookable, d
     else {
         return;
     };
-    let n = cooking::become_amount(c, count, || world.resource_mut::<SimRng>().value());
+    let n = cooking::become_amount(c, count, || crate::rand::value(world, "ItemModCookable.CycleCooking"));
     if n == 0 {
         return;
     }

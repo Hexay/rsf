@@ -5,7 +5,9 @@
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, GrowableEntity as ProtoGrowable};
 
-use crate::sim::SimRng;
+use crate::rand::{self, Draw};
+
+const GENERATE_RANDOM: &str = "GrowableGenes.GenerateRandom";
 
 /// `PlantProperties.State.Seed`.
 pub const STATE_SEED: i32 = 0;
@@ -30,7 +32,7 @@ fn set_gene(storage: i32, slot: i32, value: i32) -> i32 {
 
 /// port: GrowableGenes.GenerateRandom — six slots, previous = current (`firstSet`).
 // TODO: the weights are `PlantProperties.Genes` (base + per-slot), not baked; uniform here.
-pub fn generate_random(rng: &mut SimRng) -> i32 {
+pub fn generate_random(rng: &mut impl Draw) -> i32 {
     (0..6).fold(0, |g, slot| set_gene(g, slot, rng.range_int(0, GENE_TYPES)))
 }
 
@@ -45,7 +47,9 @@ pub fn from_instance_data(data_int: i32) -> Growable {
 
 /// port: GrowableEntity.ServerInit (the state part) — Seed, random genes.
 pub fn server_init(world: &mut World) -> Growable {
-    let genes = generate_random(&mut world.resource_mut::<SimRng>());
+    let mut rng = rand::take(world, GENERATE_RANDOM);
+    let genes = generate_random(&mut rng);
+    rand::put(world, GENERATE_RANDOM, rng);
     Growable {
         state: STATE_SEED,
         genes,
