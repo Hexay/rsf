@@ -131,9 +131,12 @@ pub fn register_hit(
         let pickup = p.pickup_item.take();
         crate::weapons::world_projectile::create(world, &info, p.ammo_itemid, &def, pickup);
     }
-    // TODO ItemModProjectileMod hits (`ServerProjectileHit`: explosive/incendiary ammo).
     let hits = p.hits;
+    let ammo = super::impact::calls_impact(p.integrity, hits).then(|| p.ammo.clone());
     fired::put(world, player, id, p);
+    if let Some(ammo) = ammo {
+        super::impact::server_projectile_hit(world, &ammo, &info);
+    }
     Ok(Some(ProjectileStrike {
         info,
         projectile: def,

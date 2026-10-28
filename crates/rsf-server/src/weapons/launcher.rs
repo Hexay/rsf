@@ -94,7 +94,12 @@ pub fn sv_launch(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> R
         return Ok(());
     };
     let cone = weapon_fields(world, w).map_or(0.0, |f| f.aim_cone) + ammo.projectile_spread;
-    if cone > 0.0 {
+    let pinned = world
+        .get_resource_mut::<crate::gather::pins::SpawnPins>()
+        .and_then(|mut p| p.take_launch());
+    if let Some(r) = pinned {
+        dir = rot(euler(rsf_physics::v3(r[0], r[1], r[2])), rsf_physics::v3(0.0, 0.0, 1.0));
+    } else if cone > 0.0 {
         dir = aim_cone_direction(world, cone, dir);
     }
     let mut ahead = 1.0;

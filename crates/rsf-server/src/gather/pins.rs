@@ -79,6 +79,8 @@ enum File {
         gives: Vec<GivePin>,
         #[serde(default)]
         consumes: Vec<Vec<[i32; 2]>>,
+        #[serde(default)]
+        launches: Vec<[f32; 3]>,
     },
 }
 
@@ -90,6 +92,9 @@ pub struct SpawnPins {
     consumes: VecDeque<Vec<(i32, i32)>>,
     pub world: Vec<WorldPin>,
     pub gone: Vec<u64>,
+    /// Each launched server projectile's spawn rotation (euler degrees), in launch order: the
+    /// recording's `AimConeUtil` draw (see `weapons::launcher`).
+    launches: VecDeque<[f32; 3]>,
 }
 
 /// The recording's products for the next `itemcmd "consume"`, consumed; `None` when unpinned.
@@ -136,9 +141,11 @@ impl SpawnPins {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let file: File =
             serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-        let (list, world, gone, give_list, consume_list) = match file {
-            File::Spots(s) => (s, Vec::new(), Vec::new(), Vec::new(), Vec::new()),
-            File::Full { spots, world, gone, gives, consumes } => (spots, world, gone, gives, consumes),
+        let (list, world, gone, give_list, consume_list, launches) = match file {
+            File::Spots(s) => (s, Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new()),
+            File::Full { spots, world, gone, gives, consumes, launches } => {
+                (spots, world, gone, gives, consumes, launches)
+            }
         };
         let consumes = consume_list
             .into_iter()
@@ -153,7 +160,12 @@ impl SpawnPins {
             let items = g.items.iter().map(|&[i, a]| (i, a)).collect();
             gives.entry(g.node).or_default().push_back(items);
         }
-        Ok(Self { spots, gives, consumes, world, gone })
+        Ok(Self { spots, gives, consumes, world, gone, launches: launches.into() })
+    }
+
+    /// The next pinned launch rotation, consumed.
+    pub fn take_launch(&mut self) -> Option<[f32; 3]> {
+        self.launches.pop_front()
     }
 
     /// The next pinned spot of `node`, consumed.

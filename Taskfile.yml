@@ -144,7 +144,7 @@ tasks:
 
   physics:bake:
     desc: bake prefab + server-entity colliders for the test map from the install's bundles (slow first time; ~9 GB cache)
-    cmds: ['cargo run -q -p rsf-physics --release -- bake --install "{{.RUST_SERVER_DIR}}" --map {{.MAP}} --stringpool out/truth/{{.PROTO_BUILD}}/stringpool.json --out out/physics/{{.PROTO_BUILD}}/colliders.bin --entity-prefixes "assets/bundled/prefabs/autospawn/,assets/bundled/prefabs/radtown/,assets/prefabs/player/player.prefab,assets/prefabs/misc/burlap sack/,assets/prefabs/misc/orebonus/,assets/prefabs/building core/,assets/prefabs/building/door.hinged/,assets/prefabs/deployable/tier 1 workbench/,assets/prefabs/plants/"']
+    cmds: ['cargo run -q -p rsf-physics --release -- bake --install "{{.RUST_SERVER_DIR}}" --map {{.MAP}} --stringpool out/truth/{{.PROTO_BUILD}}/stringpool.json --out out/physics/{{.PROTO_BUILD}}/colliders.bin --entity-prefixes "assets/bundled/prefabs/autospawn/,assets/bundled/prefabs/radtown/,assets/prefabs/player/player.prefab,assets/prefabs/misc/burlap sack/,assets/prefabs/misc/orebonus/,assets/prefabs/building core/,assets/prefabs/building/,assets/prefabs/deployable/,assets/prefabs/plants/"']
 
   building:bake:
     desc: bake construction placement attributes (socket mods, deploy volumes) from the install's bundles (docs/server/BUILDING.md)
