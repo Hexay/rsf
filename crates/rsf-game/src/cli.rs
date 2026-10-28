@@ -20,7 +20,8 @@ pub const USAGE: &str = "usage: rsf-game [--prefab <path>] [--list <substr>] [--
                          [--placement-check] [--map-prefabs <substr>]] \
                          [--eye <x,z|x,y,z>] [--look <x,z|x,y,z>] \
                          [--fidelity <scenes.toml> [--perturb <spec>] [--presets <toml>] \
-                         [--dump-passes] [--dump-state <dir>] [--signals] [--scenes <a,b>] [--watch]] \
+                         [--dump-passes] [--dump-state <dir>] [--signals] [--scenes <a,b>] \
+                         [--settle-ms <n>] [--watch]] \
                          [--replay-capture <vanilla run>[/<scene>]] \
                          [--lighting rrp|pbr] [--no-sun-shadows] [--terrain-forward] [--gpu-timings] \
                          [--no-clouds] \
@@ -205,6 +206,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             "--dump-state" => out.fidelity_outputs.dump_state = Some(PathBuf::from(value()?)),
             "--signals" => out.fidelity_outputs.signals = true,
             "--scenes" => out.fidelity_outputs.only = Some(value()?),
+            "--settle-ms" => out.fidelity_outputs.settle_ms = Some(number(&flag, &value()?)?),
             "--watch" => out.fidelity_outputs.watch = true,
             "--replay-capture" => crate::fidelity_mode::capture_replay::set_cli(&value()?, &mut out.fidelity_outputs, &mut out.fidelity)?,
             "--lighting" => out.lighting = crate::rrp::RenderPath::parse(&value()?)?,
@@ -278,6 +280,7 @@ mod tests {
         assert_eq!(args(&["--fov", "90"])?.fov_given, Some(90.0));
         let dump = args(&["--dump-state", "out/state/b/l"])?.fidelity_outputs.dump_state;
         assert_eq!(dump, Some(PathBuf::from("out/state/b/l")));
+        assert_eq!(args(&["--settle-ms", "2000"])?.fidelity_outputs.settle_ms, Some(2000));
         Ok(())
     }
 

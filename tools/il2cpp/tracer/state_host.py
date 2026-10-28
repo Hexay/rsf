@@ -122,7 +122,10 @@ class Sink:
                'render_settings': raw['render_settings'], 'objects': raw['objects']}
         self.dir.mkdir(parents=True, exist_ok=True)
         path = self.dir / f'{scene_name(scene)}.json'
-        path.write_text(json.dumps(doc, indent=1), encoding='utf-8')
+        # Streamed: json.dumps of a ~60 MB dump builds every chunk in memory first (MemoryError
+        # next to the client).
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(doc, f, indent=1)
         (self.dir / f'{scene_name(scene)}.meta.json').write_text(json.dumps(meta, indent=1), encoding='utf-8')
         self.written.append(path)
         print(f"state: {scene}: {len(doc['materials'])} materials, {len(doc['globals'])} globals, "

@@ -1,16 +1,22 @@
 //! The camera as vanilla's cloud kernels see it: Unity world space and the render-texture
 //! projection (Y flipped, reversed Z, row 0 = scene bottom), as `shader-oracle reference` builds
-//! it (its refscene/camera.rs), with vanilla's clip planes (data/fidelity/passes.toml).
+//! it (its refscene/camera.rs), with vanilla's clip planes.
 
 use crate::convert;
 use bevy::math::{Mat4, Quat, Vec3};
 use bevy::prelude::GlobalTransform;
 
-pub const VANILLA_NEAR: f32 = 0.2;
-pub const VANILLA_FAR: f32 = 1500.0;
+/// The main camera's clip planes in the 26140533 state capture (`Camera.nearClipPlane` /
+/// `farClipPlane`; far follows the client's draw distance setting).
+pub const VANILLA_NEAR: f32 = 0.05;
+pub const VANILLA_FAR: f32 = 1222.0;
 
 pub struct UnityCamera {
     pub pos: Vec3,
+    /// GPU projection (`GL.GetGPUProjectionMatrix(proj, true)`).
+    pub proj: Mat4,
+    /// `worldToCameraMatrix` (looks down -z).
+    pub view: Mat4,
     pub view_proj: Mat4,
 }
 
@@ -31,6 +37,8 @@ impl UnityCamera {
         ]);
         Self {
             pos,
+            proj,
+            view,
             view_proj: proj * view,
         }
     }

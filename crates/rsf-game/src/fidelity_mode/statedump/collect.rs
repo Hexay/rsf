@@ -74,9 +74,12 @@ impl StateDump<'_, '_> {
             };
             seen.insert(id, names::material::material(info, mat, &|h| self.texture(h)));
         }
-        let mut out: Vec<Material> = seen.into_values().collect();
-        out.sort_by(|a, b| (&a.name, &a.shader).cmp(&(&b.name, &b.shader)));
-        out
+        // Distinct materials can share (name, shader) (LOD variants): their full text breaks the
+        // tie, else HashMap order makes the file and statediff's pairing vary run to run.
+        let mut out: Vec<(String, Material)> =
+            seen.into_values().map(|m| (serde_json::to_string(&m).unwrap_or_default(), m)).collect();
+        out.sort_by(|(ta, a), (tb, b)| (&a.name, &a.shader, ta).cmp(&(&b.name, &b.shader, tb)));
+        out.into_iter().map(|(_, m)| m).collect()
     }
 
     fn texture(&self, h: &Handle<Image>) -> Option<Texture> {

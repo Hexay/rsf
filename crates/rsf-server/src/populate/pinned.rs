@@ -85,6 +85,15 @@ pub fn despawn_after(world: &mut World, e: Entity, nominal: f32) -> f32 {
         .unwrap_or(nominal)
 }
 
+/// The recorded `PhysImpact` signals (pins' clock, argument) of physics body `e`, spawned now
+/// (`stream_pins` `impacts`); `None` when unpinned or unmatched.
+pub fn impacts(world: &mut World, e: Entity) -> Option<Vec<(f64, String)>> {
+    let t = clock(world)?;
+    let prefab = world.get::<crate::entity::Networkable>(e)?.prefab_id;
+    let p = world.get::<Transform>(e)?.position;
+    world.get_resource_mut::<SpawnPins>()?.stream.take_impacts(prefab, [p.x, p.y, p.z], t)
+}
+
 /// Each spawn tick: the delayed pins whose time has come.
 pub fn tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();

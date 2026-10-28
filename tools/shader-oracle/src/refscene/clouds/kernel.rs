@@ -8,7 +8,7 @@ use crate::d3d::device::Dx;
 use crate::d3d::resources::{constant_buffer, texture_sampler};
 use crate::values;
 use rsf_assets::object::{self, Value};
-use rsf_assets::shader::params::{CBuffer, Field, ParamType};
+use rsf_assets::shader::params::{CBuffer, Field, Layout, ParamType};
 use rsf_assets::typed::TextureSettings;
 use rsf_assets::{Resolver, dxbc};
 use std::collections::HashMap;
@@ -31,6 +31,60 @@ pub struct Kernel {
     pub in_buffers: Vec<Slot>,
     pub out: Vec<Slot>,
     pub group: [u32; 3],
+    /// Inline sampler states: (Unity sampler-state word, s register).
+    pub builtin_samplers: Vec<(i64, i64)>,
+}
+
+impl Kernel {
+    /// Disassembly annotated with cbuffer field names, then the resource slots and group size.
+    pub fn asm(&self) -> Res<String> {
+        let layout = Layout {
+            cbuffers: self.cbuffers.iter().map(|(reg, c)| CBuffer { slot: *reg as i32, ..c.clone() }).collect(),
+            ..Layout::default()
+        };
+        let mut text = crate::report::annotate(&crate::d3d::fxc::disassemble(&self.code)?, &layout);
+        for (kind, list) in [("t", &self.textures), ("t buffer", &self.in_buffers), ("u", &self.out)] {
+            for s in list {
+                text.push_str(&format!("// {kind}{} s{} = {}\n", s.reg, s.sampler, s.name));
+            }
+        }
+        for c in &layout.cbuffers {
+            for f in &c.fields {
+                text.push_str(&format!("// cb{} +{} {}x{} = {}\n", c.slot, f.offset, f.rows, f.cols, f.name));
+            }
+        }
+        for (state, reg) in &self.builtin_samplers {
+            text.push_str(&format!("// s{reg} = inline sampler state {state:#x}\n"));
+        }
+        text.push_str(&format!("// group {:?}\n", self.group));
+        Ok(text)
+    }
+}
+
+/// `kernels [--shader <substr>] [--out DIR]`: lists the client's ComputeShaders and their
+/// kernels; with --out, writes `<shader>.<kernel>.asm` for each.
+pub fn cli(res: &Resolver<'_>, filter: Option<&str>, out: Option<&std::path::Path>) -> Res<bool> {
+    for (shader, ks) in all(res) {
+        if filter.is_some_and(|f| !shader.contains(f)) {
+            continue;
+        }
+        let ks = match ks {
+            Ok(k) => k,
+            Err(e) => {
+                println!("{shader}: {e}");
+                continue;
+            }
+        };
+        println!("{shader}: {}", ks.iter().map(|k| k.name.as_str()).collect::<Vec<_>>().join(", "));
+        if let Some(dir) = out {
+            std::fs::create_dir_all(dir)?;
+            for k in &ks {
+                let file = dir.join(format!("{}.{}.asm", crate::slug(&shader), crate::slug(&k.name)));
+                std::fs::write(file, k.asm()?)?;
+            }
+        }
+    }
+    Ok(true)
 }
 
 fn int(v: &Value<'_>, k: &str) -> i64 {
@@ -87,80 +141,103 @@ pub(crate) fn slots(v: Option<&Value<'_>>) -> Vec<Slot> {
 
 /// Every kernel of the ComputeShader named `shader` (first D3D11 variant).
 pub fn load(res: &Resolver<'_>, shader: &str) -> Res<Vec<Kernel>> {
+    let mut found = None;
+    each_shader(res, |name, full| {
+        if found.is_none() && name == shader {
+            found = Some(kernels(full));
+        }
+    });
+    found.ok_or_else(|| format!("no ComputeShader {shader:?} in the client bundles"))?
+}
+
+/// Every ComputeShader in the client bundles with its kernels: (name, kernels).
+pub fn all(res: &Resolver<'_>) -> Vec<(String, Res<Vec<Kernel>>)> {
+    let mut out = Vec::new();
+    each_shader(res, |name, full| out.push((name.to_string(), kernels(full))));
+    out
+}
+
+fn each_shader(res: &Resolver<'_>, mut f: impl FnMut(&str, &Value<'_>)) {
     for id in res.ids() {
         let Ok(s) = res.section(id) else { continue };
         for o in s.sf.objects.iter().filter(|o| o.class_id == CLASS_COMPUTE) {
-            let Ok(full) = object::read(&s.data, &s.sf, o) else {
-                continue;
-            };
-            if full.get("m_Name").and_then(Value::as_str) != Some(shader) {
-                continue;
+            if let Ok(full) = object::read(&s.data, &s.sf, o) {
+                f(full.get("m_Name").and_then(Value::as_str).unwrap_or(""), &full);
             }
-            let var = full
-                .get("variants")
-                .and_then(Value::as_array)
-                .and_then(|a| a.first())
-                .ok_or("compute shader without variants")?;
-            let layouts: Vec<CBuffer> = var
-                .get("constantBuffers")
+        }
+    }
+}
+
+fn kernels(full: &Value<'_>) -> Res<Vec<Kernel>> {
+    let var = full
+        .get("variants")
+        .and_then(Value::as_array)
+        .and_then(|a| a.first())
+        .ok_or("compute shader without variants")?;
+    let layouts: Vec<CBuffer> = var
+        .get("constantBuffers")
+        .and_then(Value::as_array)
+        .unwrap_or_default()
+        .iter()
+        .map(cbuffer)
+        .collect();
+    let mut out = Vec::new();
+    for k in var.get("kernels").and_then(Value::as_array).unwrap_or_default() {
+        let uv = k
+            .get("uniqueVariants")
+            .and_then(Value::as_array)
+            .and_then(|a| a.first())
+            .ok_or("kernel without variants")?;
+        let code = uv
+            .get("code")
+            .and_then(Value::as_bytes)
+            .and_then(dxbc::find_container)
+            .ok_or("kernel without DXBC")?;
+        // Kernels share buffer names ("$Globals") with different layouts: cbVariantIndices
+        // picks each bound buffer's layout.
+        let picks: Vec<usize> = uv
+            .get("cbVariantIndices")
+            .and_then(Value::as_array)
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|x| x.as_i64().map(|x| x as usize))
+            .collect();
+        let cbuffers = slots(uv.get("cbs"))
+            .into_iter()
+            .enumerate()
+            .filter_map(|(i, s)| {
+                let l = match picks.get(i) {
+                    Some(&p) => layouts.get(p)?,
+                    None => layouts.iter().find(|c| c.name == s.name)?,
+                };
+                Some((s.reg, l.clone()))
+            })
+            .collect();
+        let g: Vec<u32> = uv
+            .get("threadGroupSize")
+            .and_then(Value::as_array)
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|x| x.as_i64().map(|x| x as u32))
+            .collect();
+        out.push(Kernel {
+            name: name(k),
+            code: code.to_vec(),
+            cbuffers,
+            textures: slots(uv.get("textures")),
+            in_buffers: slots(uv.get("inBuffers")),
+            out: slots(uv.get("outBuffers")),
+            group: [0, 1, 2].map(|i| g.get(i).copied().unwrap_or(1).max(1)),
+            builtin_samplers: uv
+                .get("builtinSamplers")
                 .and_then(Value::as_array)
                 .unwrap_or_default()
                 .iter()
-                .map(cbuffer)
-                .collect();
-            let mut out = Vec::new();
-            for k in var.get("kernels").and_then(Value::as_array).unwrap_or_default() {
-                let uv = k
-                    .get("uniqueVariants")
-                    .and_then(Value::as_array)
-                    .and_then(|a| a.first())
-                    .ok_or("kernel without variants")?;
-                let code = uv
-                    .get("code")
-                    .and_then(Value::as_bytes)
-                    .and_then(dxbc::find_container)
-                    .ok_or("kernel without DXBC")?;
-                // Kernels share buffer names ("$Globals") with different layouts: cbVariantIndices
-                // picks each bound buffer's layout.
-                let picks: Vec<usize> = uv
-                    .get("cbVariantIndices")
-                    .and_then(Value::as_array)
-                    .unwrap_or_default()
-                    .iter()
-                    .filter_map(|x| x.as_i64().map(|x| x as usize))
-                    .collect();
-                let cbuffers = slots(uv.get("cbs"))
-                    .into_iter()
-                    .enumerate()
-                    .filter_map(|(i, s)| {
-                        let l = match picks.get(i) {
-                            Some(&p) => layouts.get(p)?,
-                            None => layouts.iter().find(|c| c.name == s.name)?,
-                        };
-                        Some((s.reg, l.clone()))
-                    })
-                    .collect();
-                let g: Vec<u32> = uv
-                    .get("threadGroupSize")
-                    .and_then(Value::as_array)
-                    .unwrap_or_default()
-                    .iter()
-                    .filter_map(|x| x.as_i64().map(|x| x as u32))
-                    .collect();
-                out.push(Kernel {
-                    name: name(k),
-                    code: code.to_vec(),
-                    cbuffers,
-                    textures: slots(uv.get("textures")),
-                    in_buffers: slots(uv.get("inBuffers")),
-                    out: slots(uv.get("outBuffers")),
-                    group: [0, 1, 2].map(|i| g.get(i).copied().unwrap_or(1).max(1)),
-                });
-            }
-            return Ok(out);
-        }
+                .map(|s| (int(s, "sampler"), int(s, "bindPoint")))
+                .collect(),
+        });
     }
-    Err(format!("no ComputeShader {shader:?} in the client bundles").into())
+    Ok(out)
 }
 
 /// What a dispatch reads and writes, by resource name.

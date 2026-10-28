@@ -6,6 +6,7 @@
 pub mod clouds;
 pub mod gradient;
 pub mod post;
+pub mod time;
 pub mod tod;
 pub mod weather;
 
@@ -27,6 +28,7 @@ pub struct SkyData {
     pub tod: TodSky,
     /// TOD_Time.DayLengthInMinutes (the client's clock between EnvSync updates).
     pub day_length_minutes: Option<f32>,
+    pub time: Option<time::TodTime>,
     pub climate: Option<Climate>,
     /// Climate.WeatherPresets in list order (the order weather selection indexes).
     pub presets: Vec<WeatherPreset>,
@@ -51,9 +53,8 @@ pub fn load<B: AsRef<[u8]>>(res: &Resolver<'_, B>) -> io::Result<SkyData> {
             .transpose()
     };
     let (tod, _) = field("TOD_Sky")?.ok_or_else(|| bad(format!("{SCENE}: no TOD_Sky")))?;
-    let day_length_minutes = field("TOD_Time")?
-        .and_then(|(v, _)| v.get("DayLengthInMinutes").and_then(Value::as_f64))
-        .map(|m| m as f32);
+    let time = field("TOD_Time")?.map(|(v, _)| time::TodTime::read(&v));
+    let day_length_minutes = time.as_ref().map(|t| t.day_length_minutes);
     let climate_v = field("Climate")?;
     let mut presets = Vec::new();
     if let Some((v, section)) = &climate_v
@@ -68,6 +69,7 @@ pub fn load<B: AsRef<[u8]>>(res: &Resolver<'_, B>) -> io::Result<SkyData> {
     Ok(SkyData {
         tod: TodSky::read(&tod),
         day_length_minutes,
+        time,
         climate: climate_v.as_ref().map(|(v, _)| Climate::read(v)),
         presets,
         volumes: post::scene_volumes(res, id)?,

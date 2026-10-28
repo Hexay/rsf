@@ -44,7 +44,14 @@ pub fn dump(mut commands: Commands, set: Option<Res<CloudImageSet>>, images: Res
     let dir = PathBuf::from(dir);
     let _ = std::fs::create_dir_all(&dir);
     let h = &set.handles;
-    for (name, handle) in [("cloud", &h.cloud), ("far_field", &h.far_field), ("weather", &h.weather), ("shadow", &h.shadow)] {
+    let targets = [
+        ("cloud", &h.upscaled),
+        ("cloud_low", &h.cloud),
+        ("far_field", &h.far_field),
+        ("weather", &h.weather),
+        ("shadow", &h.shadow),
+    ];
+    for (name, handle) in targets {
         let Some(img) = images.get(handle) else { continue };
         let (w, ht) = (img.width(), img.height());
         let path = dir.join(format!("{name}.exr"));

@@ -116,15 +116,21 @@ LateUpdate):
    - **Each frame:** if `|offset| < 60 min`, the client adds `FromHours(offset_h × dt × 0.2)` to
      `TOD_Cycle.DateTime` and takes it off the offset. Otherwise it applies the whole offset at
      once.
-   - **Meanwhile:** TOD_Time keeps running at the client's `DayLengthInMinutes` (80).
+   - **Meanwhile:** TOD_Time keeps running: `1440 / DayLengthInMinutes` (80 → 18) linear seconds
+     per real second, mapped through `TimeCurve` (`UseTimeCurve` on). The curve keys are (0,0),
+     (3.3,9), (21.7,18) and (24,24), sampled hourly and interpolated linearly, so hours run about
+     0.5× between 09:00 and 18:00 and 1.1–5× at night (`rsf-assets-scan --sky`).
    - **Override:** a client-only float (≥ 0) overrides the hour every frame (whole minutes); it is
      not server-settable.
    - **Trace 2 check:** after a snap, the drift rate decayed −40 → −8 mdeg/s over 8 s
      (e^(−1.6) ≈ 0.2); a re-sent pinned noon then pulled the client back smoothly.
    - **Consequence:** under a time pinned and re-sent every P s, the client sits
-     `rate × P / (1 − e^(−0.2 P))` game seconds ahead: 99 s for P = 1.
-   - **Fix:** the director now sends a 70 min detour, then T, then T − lead; `fidelity::clock`
-     models it. rsf-game's live clock eases the same way.
+     `rate(T) × P / (1 − e^(−0.2 P))` game seconds ahead: 50 s at noon, 265 s at 05:30–07:30,
+     435 s at 20:30, for P = 1.
+   - **Trace 3 check (2026-10-28):** a flat 99 s lead was subtracted. The client then sat 49 s
+     behind at noon, 0.46° ahead at dawn and 0.92° ahead at 20:30, matching the curve's rates.
+   - **Fix:** the director now sends a 70 min detour, then T, then T − lead(T).
+     `fidelity::client_clock` models this, and rsf-game's live clock follows the same curve.
 
 ## Evidence
 

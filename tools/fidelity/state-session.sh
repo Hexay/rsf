@@ -32,7 +32,9 @@ say "server + director ($SCENES, signals $SIG)"
   +rsf.save out/m2-26139947/proceduralmap.1000.12345.289.sav +server.ip 127.0.0.1 +server.port 28015 \
   +rsf.director "$SCENES" > "$DIR/server.log" 2>&1 &
 PIDS+=("$!")
-until grep -q "director: [0-9]* scenes" "$DIR/server.log" 2>/dev/null; do sleep 0.5; done
+SERVER_PID=$!
+server_alive() { kill -0 "$SERVER_PID" 2>/dev/null || { echo "server exited:"; tail -n 5 "$DIR/server.log"; exit 1; }; }
+until grep -q "director: [0-9]* scenes" "$DIR/server.log" 2>/dev/null; do server_alive; sleep 0.5; done
 
 say "gputap (label $LABEL)"
 "$PY" -u tools/il2cpp/gputap/gputap.py --label "$LABEL" --signals "$SIG" --decode --oracle "$ORACLE" \
@@ -40,7 +42,7 @@ say "gputap (label $LABEL)"
 PIDS+=("$!")
 
 say "YOUR TURN: start RustClient.exe directly (not Steam), F1: connect 127.0.0.1:28015, Space, hands off"
-until grep -q "join: woke up" "$DIR/server.log" 2>/dev/null; do sleep 1; done
+until grep -q "join: woke up" "$DIR/server.log" 2>/dev/null; do server_alive; sleep 1; done
 
 say "player awake: attaching the object tracer"
 "$PY" -u tools/il2cpp/tracer/trace.py --label "$LABEL" --signals "$SIG" > "$DIR/state.log" 2>&1 &

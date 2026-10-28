@@ -19,6 +19,7 @@ mod draws;
 mod events;
 mod fast;
 mod fire;
+mod impacts;
 mod inject;
 mod pins;
 mod plan;
@@ -227,6 +228,7 @@ fn replay_life(cx: &LifeCx, life: &plan::Life, until: Option<f64>) -> Result<ali
         "animals": animals::animals(plan, life, names),
         "lookups": pins::lookups(plan, life, names),
         "despawns": pins::despawns(plan, life),
+        "impacts": impacts::impacts(plan, life, names),
         "bodies": bodies::bodies(plan, life, names),
         "fixed_grid": bodies::fixed_grid(plan, life, names),
     });

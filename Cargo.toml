@@ -36,6 +36,18 @@ debug = false
 # unwind, not abort: every export relies on catch_unwind to keep a panic out of Mono.
 panic = "unwind"
 
+# Server edit-replay loop (replays, server tests, tools/replay-gate.sh): the M5 lockstep replay
+# takes 10 s here vs 105 s in dev, and an rsf-server edit still rebuilds in ~5 s. Binaries in
+# <target>/sim/. Debug assertions and overflow checks stay on.
+[profile.sim]
+inherits = "dev"
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.sim.package."*"]
+opt-level = 2
+debug = false
+
 # Optimised binaries for edit-run loops (rsf-game, fidelity, shader-oracle): workspace crates
 # rebuild incrementally in small codegen units, dependencies stay fully optimised.
 [profile.iter]
