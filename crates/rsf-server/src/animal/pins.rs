@@ -51,6 +51,9 @@ pub struct BitePin {
     pub attacker: u64,
     /// Net id of the target; 0: the player (vanilla's player ids are not ours).
     pub target: u64,
+    /// With `target` 0: the player with this userid (several replayed players); 0: the first.
+    #[serde(default)]
+    pub userid: u64,
     pub damage: f32,
     pub damage_type: usize,
 }

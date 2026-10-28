@@ -11,7 +11,7 @@ using UnityEngine;
 namespace Rsf.Tap
 {
     /// <summary>
-    /// JSONL sink, one line per packet: {t, conn, dir, type, len, to, fake?, raw}. Called from the
+    /// JSONL sink, one line per packet: {t, conn, dir, type, len, to, fake?, conns?, raw}. Called from the
     /// network write thread and the main thread, hence the lock. Stops (never throws) at maxBytes.
     /// </summary>
     internal sealed class TapWriter
@@ -38,16 +38,18 @@ namespace Rsf.Tap
             var (buf, len) = write.GetBuffer();
             var conns = write.connections;
             var first = conns != null && conns.Count > 0 ? conns[0] : null;
-            Record("out", buf, len, first?.guid ?? 0, conns?.Count ?? 0, first != null && RustRelay.IsFakeConnection(first));
+            // Every recipient, so a broadcast can be attributed to each player (several replayed together).
+            var all = conns != null && conns.Count > 1 ? string.Join(",", conns.Select(c => c.guid)) : null;
+            Record("out", buf, len, first?.guid ?? 0, conns?.Count ?? 0, first != null && RustRelay.IsFakeConnection(first), all);
         }
 
         public void In(NetRead read)
         {
             var (buf, len) = read.GetBuffer();
-            Record("in", buf, len, read.connection?.guid ?? read.guid, 1, false);
+            Record("in", buf, len, read.connection?.guid ?? read.guid, 1, false, null);
         }
 
-        private void Record(string dir, byte[] buf, int len, ulong conn, int to, bool fake)
+        private void Record(string dir, byte[] buf, int len, ulong conn, int to, bool fake, string conns)
         {
             // Ids below 140 are RakNet's own (NEW_INCOMING_CONNECTION etc.), consumed by the transport.
             if (buf == null || len < 1 || buf[0] < LowestUserPacket) return;
@@ -64,6 +66,7 @@ namespace Rsf.Tap
               .Append("\",\"len\":").Append(len)
               .Append(",\"to\":").Append(to);
             if (fake) sb.Append(",\"fake\":true");
+            if (conns != null) sb.Append(",\"conns\":[").Append(conns).Append(']');
             sb.Append(",\"raw\":\"");
             for (var i = 0; i < len; i++) sb.Append(Hex[buf[i]]);
             sb.Append("\"}");

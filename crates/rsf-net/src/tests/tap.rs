@@ -1,4 +1,21 @@
-use crate::tap::{format_line, parse};
+use crate::tap::{Mark, format_line, parse, parse_mark};
+
+#[test]
+fn reads_every_recipient_of_a_broadcast() -> Result<(), String> {
+    let r = parse(r#"{"t":2,"conn":5,"dir":"out","type":"Effect","len":1,"to":3,"fake":true,"conns":[5,61, 7],"raw":"9f"}"#)?;
+    assert_eq!((r.conns, r.raw), (vec![5, 61, 7], vec![0x9f]));
+    Ok(())
+}
+
+#[test]
+fn tells_markers_from_packets() {
+    let m = |label: &str, t| Some(Mark { t, label: label.into() });
+    assert_eq!(parse_mark(r#"{"t":1793200000.125,"kind":"mark","label":"s1:start"}"#), m("s1:start", 1793200000.125));
+    assert_eq!(parse_mark(r#"{"t":3.5,"mark":"scenario-1:start"}"#), m("scenario-1:start", 3.5));
+    assert_eq!(parse_mark(r#"{"t":4,"conn":0,"dir":"mark","type":"mark","label":"end"}"#), m("end", 4.0));
+    assert_eq!(parse_mark(r#"{"t":1,"conn":1,"dir":"in","type":"Tick","len":1,"to":1,"raw":"a8"}"#), None);
+    assert!(parse(r#"{"t":3.5,"mark":"x"}"#).is_err(), "a marker is no packet");
+}
 
 #[test]
 fn parses_a_vanilla_tap_line() -> Result<(), String> {

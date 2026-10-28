@@ -9,6 +9,20 @@ fn load(json: &str) -> SpawnPins {
 }
 
 #[test]
+fn several_players_spawn_and_tick_on_their_own_pins() {
+    let mut p = load(
+        r#"{"spawns":{"11":[[1,2,3,90],[4,5,6,0]]},"inventory_ticks":[1.0],
+            "inventory_ticks_by_user":{"11":[2.0]},"hold_clock":true}"#,
+    );
+    assert!(p.pins_world(), "a held clock pins the world");
+    assert_eq!(p.spawn_of(11), Some([1.0, 2.0, 3.0, 90.0]));
+    p.spawned(11);
+    assert_eq!(p.spawn_of(11), Some([4.0, 5.0, 6.0, 0.0]));
+    assert_eq!(p.spawn_of(12), None);
+    assert_eq!((p.inventory_ticks_of(11), p.inventory_ticks_of(12)), (&[2.0][..], &[1.0][..]));
+}
+
+#[test]
 fn pins_bare_list_is_spots_only() {
     let mut p = load(r#"[{"node":7,"pos":[1,2,3],"rot":[0,90,0]},{"node":7,"pos":[4,5,6],"rot":[0,0,0]}]"#);
     assert!(!p.pins_world());

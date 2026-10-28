@@ -45,7 +45,7 @@ fn run(path: &str) -> Result<bool, String> {
     let mut lines = 0u64;
     for (i, line) in BufReader::new(file).lines().enumerate() {
         let line = line.map_err(|e| format!("line {}: {e}", i + 1))?;
-        if line.trim().is_empty() {
+        if line.trim().is_empty() || rsf_net::tap::parse_mark(&line).is_some() {
             continue;
         }
         lines += 1;

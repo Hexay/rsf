@@ -15,6 +15,8 @@ use crate::sim::SimTime;
 #[derive(Resource, Debug, Default)]
 pub struct Delayed {
     start: Option<f32>,
+    /// `SpawnPins::hold_clock`: no start until `start_clock`.
+    held: bool,
     queue: Vec<WorldPin>,
     /// Pins with a `sink`, latest first.
     sinks: Vec<WorldPin>,
@@ -44,13 +46,26 @@ pub fn init(world: &mut World) {
         pins.gone.len()
     );
     later.sort_by(|a, b| b.at.unwrap_or(0.0).total_cmp(&a.at.unwrap_or(0.0)));
-    world.insert_resource(Delayed { start: None, queue: later, sinks });
+    world.insert_resource(Delayed { start: None, held: pins.hold_clock, queue: later, sinks });
+}
+
+/// A replay starts the pins' clock now (pins with `hold_clock`); a no-op when unpinned.
+pub fn start_clock(world: &mut World) {
+    let now = world.resource::<SimTime>().seconds();
+    if let Some(mut d) = world.get_resource_mut::<Delayed>() {
+        d.start = Some(now);
+        d.held = false;
+    }
 }
 
 /// The pins' clock origin: set once a player is in game.
 fn start(world: &mut World, now: f32) -> Option<f32> {
-    if let Some(t) = world.resource::<Delayed>().start {
+    let d = world.resource::<Delayed>();
+    if let Some(t) = d.start {
         return Some(t);
+    }
+    if d.held {
+        return None;
     }
     let mut q = world.query::<&Player>();
     if !q.iter(world).any(|p| !p.has(flags::RECEIVING_SNAPSHOT)) {
