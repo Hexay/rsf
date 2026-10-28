@@ -100,6 +100,8 @@ struct Full {
     fireballs: Option<Vec<FirePin>>,
     #[serde(default)]
     draws: HashMap<String, Vec<[u32; 8]>>,
+    #[serde(default)]
+    animals: crate::animal::pins::AnimalPins,
 }
 
 #[derive(Deserialize)]
@@ -125,6 +127,8 @@ pub struct SpawnPins {
     pub fireballs: Option<Vec<FirePin>>,
     /// Vanilla's Random.State per call of each site, for `rand::Draws` (taken at startup).
     pub draws: HashMap<String, Vec<[u32; 8]>>,
+    /// The recording's animals (`crate::animal::puppet`), taken at startup.
+    pub animals: crate::animal::pins::AnimalPins,
 }
 
 /// The recording's products for the next `itemcmd "consume"`, consumed; `None` when unpinned.
@@ -198,6 +202,7 @@ impl SpawnPins {
             launches: f.launches.into(),
             fireballs: f.fireballs,
             draws: f.draws,
+            animals: f.animals,
         })
     }
 

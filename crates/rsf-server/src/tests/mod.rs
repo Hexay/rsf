@@ -1,5 +1,6 @@
 //! Headless in-process tests: decoded packets in, outgoing packets asserted. See `harness`.
 
+mod animals;
 mod building;
 mod building_deploy;
 mod building_fixture;

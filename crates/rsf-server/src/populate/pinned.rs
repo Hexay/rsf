@@ -121,7 +121,7 @@ fn spawn(world: &mut World, pins: &[WorldPin]) -> usize {
         let pops = &s.handler.populations;
         let pop = pops.iter().position(|q| q.prefabs.iter().any(|e| e.id == p.prefab));
         // A junkpile's spawn groups place simulated types no population has (crates, vehicle parts).
-        if pop.is_none() && !super::simulated(world, p.prefab) {
+        if pop.is_none() && !super::simulated(world, p.prefab) && !crate::animal::is_animal(world, p.prefab) {
             continue;
         }
         if world.resource::<NetIndex>().0.contains_key(&NetId(p.uid)) {

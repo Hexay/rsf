@@ -1,0 +1,86 @@
+//! An animal's corpse (`BaseCorpse` with its `ResourceDispenser`): dropped where it died,
+//! gathered like a tree or ore node (`gather::resource::do_gather`, `Flesh`), removed after
+//! `server.corpsedespawn` from its last hit. No ragdoll physics: it stays where it spawned.
+
+use bevy_ecs::prelude::*;
+use rsf_proto::generated::global::NetworkableId;
+use rsf_proto::generated::protobuf::Corpse;
+
+use crate::combat::corpse::reset_removal_time;
+use crate::combat::hit::HitInfo;
+use crate::combat::hurt::{self, Outcome};
+use crate::entity::bounds::center_point;
+use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::saved::Restored;
+use crate::entity::{Networkable, Transform};
+use crate::gather::dispenser::Dispenser;
+use crate::math::Vec3;
+use crate::truth::{ItemDefinitions, Prefabs};
+
+/// Marks an animal corpse (its `ResourceDispenser` is a `Dispenser` component).
+#[derive(Component, Debug, Clone, Copy)]
+pub struct AnimalCorpse;
+
+/// `State_Dead.CorpsePrefab`: the prefab beside the animal's, `<name>.corpse.prefab` (Bear →
+/// Bear.Corpse, PolarBear → PolarBear.Corpse, Boar → Boar.Corpse) [inferred from the names].
+fn corpse_prefab(world: &World, animal: u32) -> Option<u32> {
+    let prefabs = world.resource::<Prefabs>();
+    let path = prefabs.get(animal)?.path.to_ascii_lowercase();
+    prefabs.id_of(&format!("{}.corpse.prefab", path.strip_suffix(".prefab")?))
+}
+
+/// port: State_Dead.StartRagdoll — `DropCorpse` (BaseEntity.DropCorpse →
+/// BaseCorpse.ServerInitCorpse: the animal's centre and rotation, `parentEnt`), `Spawn`, then
+/// the animal's `KillMessage` 0.5 s later. `false` when its type has no corpse. The corpse is not
+/// a `LootableCorpse` for the types here, so no inventory or `LootSpawnSlots`.
+pub fn start_ragdoll(world: &mut World, e: Entity) -> bool {
+    if !crate::combat::convars::CORPSES {
+        return false;
+    }
+    let (Some(net), Some(tf)) = (world.get::<Networkable>(e).cloned(), world.get::<Transform>(e).copied()) else {
+        return false;
+    };
+    let Some(prefab) = corpse_prefab(world, net.prefab_id) else {
+        return false;
+    };
+    let at: Vec3 = center_point(world, e).into();
+    let Some(c) = crate::entity::spawn::create_prefab(world, prefab, at, tf.rotation, Vec3::new(1.0, 1.0, 1.0)) else {
+        return false;
+    };
+    if let Some(mut r) = world.get_mut::<Restored>(c) {
+        r.0.corpse = Some(Box::new(Corpse { parent_id: NetworkableId(net.id.0) }));
+    }
+    server_init(world, c, prefab);
+    crate::entity::network::send_network_update_immediate(world, c);
+    schedule(world, e, Invoke::Kill, 0.5);
+    true
+}
+
+/// port: BaseCorpse.ServerInit — `ResetRemovalTime`, the `ResourceDispenser`; no rigidbody.
+fn server_init(world: &mut World, c: Entity, prefab: u32) {
+    crate::lifecycle::server_init(world, c);
+    let dispenser = world
+        .resource::<Prefabs>()
+        .get(prefab)
+        .and_then(|p| p.components.dispenser.clone())
+        .and_then(|d| Dispenser::new(&d, world.resource::<ItemDefinitions>()));
+    let mut ent = world.entity_mut(c);
+    ent.insert(AnimalCorpse);
+    if let Some(d) = dispenser {
+        ent.insert(d);
+    }
+    reset_removal_time(world, c);
+}
+
+/// port: BaseCorpse.OnAttacked — `ResetRemovalTime`, the dispenser gathers, and a hit that
+/// gathered nothing is a plain `BaseCombatEntity.OnAttacked` (its death: `Kill(Gib)`).
+/// `blockDamageIfNotGather` is false on every animal corpse; no ragdoll push.
+pub fn on_attacked(world: &mut World, c: Entity, info: &mut HitInfo) {
+    reset_removal_time(world, c);
+    if world.get::<Dispenser>(c).is_some() {
+        crate::gather::resource::do_gather(world, c, info);
+    }
+    if !info.did_gather && hurt::on_attacked(world, c, info) == Outcome::Died {
+        crate::melee::on_died(world, c, info);
+    }
+}

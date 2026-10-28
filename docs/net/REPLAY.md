@@ -94,6 +94,8 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     call to the last pinned draw's state when that lies ahead on its path (nested sites). Unpinned
     sites, and every pre-rand capture, draw from `SimRng` exactly as before; the per-feature pins
     above still apply to those.
+  - `animals` (`animals.rs`): each animal's poses, viewer losses, animation RPCs and the bites
+    that landed, replayed by `animal::puppet` — docs/server/ANIMALS.md.
 - **Diff** (`events.rs`, `align.rs`): each non-tick client packet is an action; its window runs
   to the next action or 1.5 s. Keys per side: RPCs (minus per-frame noise), `note.inv` toasts,
   effects, spawns within 12 m, updates of the action's target, destroys (`destroy <prefab>` when

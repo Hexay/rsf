@@ -1,0 +1,70 @@
+//! The `animals` section of `rsf.pins` (gather::pins): what a recording's animals did, read off
+//! vanilla's stream by tools/replay (`animals.rs`). Times are seconds after the first player's
+//! FinishLoading (`puppet::on_enter_game`).
+
+use serde::Deserialize;
+
+/// One animal's pinned life: its brain (`FSMComponent`, `RustNavMeshAgent`) rolls with
+/// `UnityEngine.Random`, so where it went and what it played are replayed, not simulated.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct AnimalPin {
+    pub uid: u64,
+    /// Its pose and group when the life began; `None`: no viewer saw it then (it waits in Limbo).
+    #[serde(default)]
+    pub start: Option<Step>,
+    /// Every pose vanilla sent after that, in time order.
+    #[serde(default)]
+    pub track: Vec<Step>,
+    /// When vanilla's viewers lost it (`EntityDestroy` from a group switch): it goes to Limbo.
+    #[serde(default)]
+    pub leaves: Vec<f64>,
+    /// Animation RPCs (`RootMotionPlayer`'s `CL_PlayMontage*` / `CL_StopMontage`).
+    #[serde(default)]
+    pub rpcs: Vec<RpcPin>,
+}
+
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+pub struct Step {
+    pub t: f64,
+    pub pos: [f32; 3],
+    pub rot: [f32; 3],
+    /// From a snapshot (`Entities`): its group then, and a `SendNetworkUpdate`; else an
+    /// `EntityPosition`.
+    #[serde(default)]
+    pub group: Option<u32>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct RpcPin {
+    pub t: f64,
+    /// StringPool id, as sent.
+    pub name: u32,
+    /// Hex.
+    #[serde(default)]
+    pub args: String,
+}
+
+/// `State_AnimalBite.DoDamage`: `target.OnAttacked(Damage, DamageType, owner)`.
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+pub struct BitePin {
+    pub t: f64,
+    pub attacker: u64,
+    /// Net id of the target; 0: the player (vanilla's player ids are not ours).
+    pub target: u64,
+    pub damage: f32,
+    pub damage_type: usize,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct AnimalPins {
+    #[serde(default)]
+    pub pins: Vec<AnimalPin>,
+    #[serde(default)]
+    pub bites: Vec<BitePin>,
+}
+
+pub fn hex(s: &str) -> Vec<u8> {
+    (0..s.len() / 2)
+        .filter_map(|i| u8::from_str_radix(s.get(2 * i..2 * i + 2)?, 16).ok())
+        .collect()
+}

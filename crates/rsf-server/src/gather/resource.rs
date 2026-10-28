@@ -121,8 +121,9 @@ fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
 
 /// port: ResourceDispenser.DoGather — the tool's `GatherPropertyEntry` for this resource type
 /// (gather damage × `gatherScale`), its punch and condition loss, the resources given, then
-/// the fraction taken applied back as one Generic hit (the finish bonus when emptied).
-fn do_gather(world: &mut World, e: Entity, info: &mut HitInfo) {
+/// the fraction taken applied back as one Generic hit (the finish bonus when emptied). The
+/// dispenser's entity is a `ResourceEntity` or a combat entity (an animal corpse).
+pub(crate) fn do_gather(world: &mut World, e: Entity, info: &mut HitInfo) {
     if !info.can_gather || info.did_gather {
         return;
     }
@@ -153,7 +154,8 @@ fn do_gather(world: &mut World, e: Entity, info: &mut HitInfo) {
         }
         _ => (info.damage_types.total(), 0.5),
     };
-    let health = world.get::<Resource>(e).map_or(0.0, |r| r.health);
+    let resource = world.get::<Resource>(e).map(|r| r.health);
+    let health = resource.unwrap_or_else(|| crate::combat::state::health(world, e));
     let max = max_health(world, e);
     let before = d.fraction_remaining;
     let mut d = d;
@@ -195,5 +197,9 @@ fn do_gather(world: &mut World, e: Entity, info: &mut HitInfo) {
     hit.gather_scale = 0.0;
     hit.point_end = info.point_end;
     hit.weapon = info.weapon;
-    on_attacked(world, e, &mut hit);
+    if resource.is_some() {
+        on_attacked(world, e, &mut hit);
+    } else {
+        crate::melee::on_attacked(world, e, &mut hit);
+    }
 }

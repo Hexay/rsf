@@ -51,8 +51,7 @@ impl LoadReport {
 /// Base classes the server cannot run yet: their state goes stale (or wrong) without the sim.
 const DEFERRED: &[(&str, &str)] = &[
     ("BasePlayer", "NPC players and bots: no AI (sleepers: persist)"),
-    ("BaseNPC2", "animals: no AI"),
-    ("BaseNpc", "animals: no AI"),
+    ("BaseNpc", "Gen1 animals: no AI"),
     ("BaseVehicle", "vehicles: no physics"),
     ("HotAirBalloon", "physics"),
     ("HackableLockedCrate", "rigidbody: settles after load"),

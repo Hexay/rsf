@@ -1,0 +1,110 @@
+//! Animals (`crate::animal`) on the damage fixture: a pinned bite lands on the player through
+//! `BasePlayer.OnAttacked`; an animal hurt to death drops its corpse, dies 0.5 s later, and the
+//! corpse gives its dispenser's resources until it is gibbed.
+
+use bevy_ecs::prelude::Entity;
+use rsf_net::Packet;
+use serde_json::{Value, json};
+
+use super::damage_fixture::{Fight, player, truth_files};
+use super::harness::{A_ID, packets};
+use crate::animal::corpse::AnimalCorpse;
+use crate::animal::pins::BitePin;
+use crate::combat::hit::HitInfo;
+use crate::combat::{damage, hurt::Combat};
+use crate::entity::{NetId, NetIndex, Networkable, Transform};
+use crate::gather::dispenser::Dispenser;
+use crate::math::Vec3;
+use crate::sim::Content;
+use crate::truth::StringPool;
+
+const BEAR: u32 = 1_799_741_974;
+const BEAR_CORPSE: u32 = 4_102_891_990;
+
+fn content() -> Content {
+    let mut files = truth_files();
+    let mut e: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
+    e.push(json!({"prefabID": BEAR, "path": "assets/rust.ai/agents/bear/bear.prefab", "type": "Bear",
+        "typeChain": ["Bear", "BaseNPC2", "BaseCombatEntity", "BaseEntity"],
+        "fields": {"startHealth": 30.0, "sendsHitNotification": true}}));
+    e.push(json!({"prefabID": BEAR_CORPSE, "path": "assets/rust.ai/agents/bear/bear.corpse.prefab",
+        "type": "BaseCorpse", "typeChain": ["BaseCorpse", "BaseCombatEntity", "BaseEntity"],
+        "fields": {"startHealth": 100.0}}));
+    files[1] = Value::Array(e).to_string();
+    let mut c: Value = serde_json::from_str(&files[2]).unwrap();
+    c["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": BEAR_CORPSE,
+        "bounds": {"center": {"x": 0.0, "y": 0.0, "z": 0.0}, "extents": {"x": 3.0, "y": 3.0, "z": 3.0}},
+        "components": [{"$type": "ResourceDispenser", "$path": "", "gatherType": "Flesh",
+            "containedItems": [{"amount": 100.0, "itemDef": "item:wood"}], "finishBonus": [],
+            "maxDestroyFractionForFinishBonus": 0.2, "forceFullFinishBonus": false}]}));
+    files[2] = c.to_string();
+    Content {
+        truth: crate::truth::parse(&files).unwrap(),
+        ..Default::default()
+    }
+}
+
+fn bear(f: &mut Fight) -> (Entity, u64) {
+    let at = Vec3::new(f.a_pos.x + 2.0, f.a_pos.y, f.a_pos.z);
+    let w = f.h.sim.world_mut();
+    let e = crate::entity::spawn::spawn_prefab(w, BEAR, at, Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).unwrap();
+    crate::lifecycle::server_init(w, e);
+    (e, w.get::<Networkable>(e).unwrap().id.0)
+}
+
+fn by_id(f: &Fight, id: u64) -> Option<Entity> {
+    f.h.sim.world().resource::<NetIndex>().0.get(&NetId(id)).copied()
+}
+
+fn rpc_named(ps: &[Packet], pool: &StringPool, name: &str) -> usize {
+    let id = pool.get(name);
+    ps.iter().filter(|p| matches!(p, Packet::RpcMessage(r) if r.name_id == id)).count()
+}
+
+#[test]
+fn a_pinned_bite_hurts_the_player_with_its_direction() {
+    let mut f = Fight::with(content());
+    let (_, bear_id) = bear(&mut f);
+    let a = player(&f.h, 1);
+    let before = f.h.sim.world().get::<crate::entity::player::Player>(a).unwrap().health;
+    let b = BitePin { t: 0.0, attacker: bear_id, target: 0, damage: 20.0, damage_type: damage::BITE };
+    crate::animal::bite::bite(f.h.sim.world_mut(), &b);
+    let after = f.h.sim.world().get::<crate::entity::player::Player>(a).unwrap().health;
+    assert!(after < before && after >= before - 20.0, "{before} → {after}");
+    let out = packets(&f.wait(0.1), 1);
+    let pool = f.h.sim.world().resource::<StringPool>().clone();
+    assert_eq!(rpc_named(&out, &pool, "DirectionalDamage"), 1);
+    assert_eq!(rpc_named(&out, &pool, "TakeDamageHit"), 1);
+}
+
+#[test]
+fn an_animal_killed_drops_its_corpse_which_is_gathered_then_gibbed() {
+    let mut f = Fight::with(content());
+    let (bear_e, bear_id) = bear(&mut f);
+    let a = player(&f.h, 1);
+    let w = f.h.sim.world_mut();
+    let at = w.get::<Transform>(bear_e).unwrap().position.into();
+    let mut hit = HitInfo::new_damage(Some(a), bear_e, damage::BULLET, 50.0, at, at);
+    crate::melee::on_attacked(w, bear_e, &mut hit);
+    assert!(w.get::<Combat>(bear_e).unwrap().dead);
+    let mut q = w.query_filtered::<(Entity, &Networkable), bevy_ecs::query::With<AnimalCorpse>>();
+    let (corpse, corpse_net) = q.iter(w).next().map(|(e, n)| (e, n.clone())).expect("a corpse");
+    assert_eq!(corpse_net.prefab_id, BEAR_CORPSE);
+    assert!(w.get::<Dispenser>(corpse).is_some());
+    f.wait(0.6);
+    assert!(by_id(&f, bear_id).is_none(), "the bear is killed 0.5 s after its corpse drops");
+    let mut gathers = 0;
+    while by_id(&f, corpse_net.id.0).is_some() && gathers < 20 {
+        let w = f.h.sim.world_mut();
+        let mut hit = HitInfo::new_damage(Some(a), corpse, damage::SLASH, 25.0, at, at);
+        hit.can_gather = true;
+        crate::melee::on_attacked(w, corpse, &mut hit);
+        gathers += 1;
+        f.wait(0.1);
+    }
+    assert!(by_id(&f, corpse_net.id.0).is_none(), "the corpse stands after {gathers} gathers");
+    assert!(gathers >= 2, "{gathers}");
+    let w = f.h.sim.world();
+    let wood = w.resource::<crate::truth::ItemDefinitions>().by_name("wood").unwrap().itemid;
+    assert!(crate::building::pay::get_amount(w, a, wood) > 0, "the corpse gave its wood to {A_ID}");
+}

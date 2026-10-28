@@ -148,6 +148,7 @@ impl Sim {
         if let (Some(spawns), Some(layers)) = (content.spawns, content.layers) {
             crate::populate::init(&mut world, spawns, layers, content.save.is_some());
         }
+        crate::animal::puppet::init(&mut world);
         global::create_if_missing(&mut world);
         trees::init_tree_grid(&mut world);
         add_schedules(&mut world);
@@ -199,7 +200,8 @@ impl Sim {
 
     /// When the next fixed-rate schedule is due; the runtime sleeps until then or a packet.
     pub fn next_deadline(&self) -> Duration {
-        self.network.next().min(self.housekeeping.next())
+        let pinned = crate::animal::puppet::next_due(&self.world).unwrap_or(Duration::MAX);
+        self.network.next().min(self.housekeeping.next()).min(pinned)
     }
 
     pub fn world(&self) -> &World {

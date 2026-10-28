@@ -57,7 +57,7 @@ reason = "animal animation RPCs; animals are not simulated"
 
 [[allow]]
 key = "rpc client_receiveaimdir(other)"
-reason = "the bear's aim direction (BaseNPC2); animals are not simulated"
+reason = "the bandit camp sentries' aim direction (NPCAutoTurret sentry.bandit.static, not an animal); auto turrets are not simulated"
 
 [[allow]]
 key = "spawn smallboat*"

@@ -28,7 +28,9 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   Metabolism, medical tools, dropped-item physics (`metabolism/`, `item_physics/`; heat sources =
   `TemperatureTrigger`/`ComfortTrigger` components): `docs/server/METABOLISM.md`. Base life
   (`base/`: doors, code/key locks in entity slots, boxes, bags/respawn, ovens; extra data =
-  `out/building/<build>/extra.json` from `placebake --extra`): `docs/server/BASE.md`.
+  `out/building/<build>/extra.json` from `placebake --extra`): `docs/server/BASE.md`. Animals
+  (`animal/`: BaseNPC2 damage, corpse + gather, bites; no AI — replays pin movement/montages/bites,
+  `rsf.pins` `animals`): `docs/server/ANIMALS.md`.
 - `crates/rsf-server/src/building` — planner `DoPlace` placement (sockets, socket mods, deploy
   volumes, proximity), blocks/deployables/seeds, `BuildingManager`, the hammer (upgrade, rotate,
   demolish); data = truth building.json (parsed once, `building::source`, sockets shared with

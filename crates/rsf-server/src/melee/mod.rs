@@ -242,8 +242,8 @@ pub fn toggle_light(world: &mut World, player: Entity, weapon: Entity, on: bool)
 }
 
 /// `HitEntity.OnAttacked`, by type: resources gather; players take damage (`combat::player`);
-/// an ore hotspot takes the hit then passes it to its node; other combat entities are hurt and
-/// may die. The projectile path (W2) hands its validated hits here too.
+/// an ore hotspot takes the hit then passes it to its node; an animal corpse is gathered
+/// (`animal::corpse`); other combat entities are hurt and may die. The projectile path (W2) hands its validated hits here too.
 pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
     if prefab_is(world, target, "ResourceEntity") {
         return resource::on_attacked(world, target, info);
@@ -254,6 +254,9 @@ pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
     if world.get::<hurt::Combat>(target).is_none() {
         return;
     }
+    if world.get::<crate::animal::corpse::AnimalCorpse>(target).is_some() {
+        return crate::animal::corpse::on_attacked(world, target, info);
+    }
     let node = world.get::<HotspotOwner>(target).map(|h| h.0);
     if hurt::on_attacked(world, target, info) == Outcome::Died {
         on_died(world, target, info);
@@ -263,10 +266,13 @@ pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
     }
 }
 
-/// `BaseCombatEntity.OnDied` by type: a hotspot fires its finish effect, a loot container drops
+/// `BaseCombatEntity.OnDied` by type: an animal drops its corpse (`animal::on_died`), a hotspot fires its finish effect, a loot container drops
 /// its contents, a decay entity its debris (`DecayEntity.OnDied`); then `Kill(Gib)`, whose
 /// removal hooks re-check stability and the building split.
 pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
+    if crate::animal::is(world, e) {
+        return crate::animal::on_died(world, e, info);
+    }
     if world.get::<HotspotOwner>(e).is_some() {
         ore::hotspot_died(world, e);
     }

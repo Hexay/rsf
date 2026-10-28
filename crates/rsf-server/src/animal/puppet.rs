@@ -1,0 +1,186 @@
+//! Pinned animals (`rsf.pins` `animals`): each moves, plays and bites as the recording's did.
+//! Vanilla's AI rolls with `UnityEngine.Random` and steers on a navmesh we do not have, so the
+//! poses come from vanilla's stream; what they cause (group switches, the bite's damage) is ours.
+//! Hidden = what no vanilla viewer could see: `limitNetworking` in Limbo, as vanilla parks such
+//! entities, until its next pose.
+
+use std::collections::VecDeque;
+use std::time::Duration;
+
+use bevy_ecs::prelude::*;
+
+use super::pins::{AnimalPin, BitePin, RpcPin, Step, hex};
+use crate::entity::groups::switch_group;
+use crate::entity::network::{send_network_group_change, send_network_update_position};
+use crate::entity::rpc::rpc_to_group;
+use crate::entity::saved::LimitNetworking;
+use crate::entity::visibility::{LIMBO_GROUP, VisibilityGrid};
+use crate::entity::{NetId, NetIndex, NetworkDirty, Networkable, Transform, colliders};
+use crate::gather::pins::SpawnPins;
+use crate::math::Vec3;
+use crate::sim::SimTime;
+use crate::truth::Prefabs;
+use crate::world::WorldInfo;
+
+enum Event {
+    Step(Step),
+    Leave,
+    Rpc(RpcPin),
+}
+
+struct Puppet {
+    uid: u64,
+    /// Time order.
+    events: VecDeque<(f64, Event)>,
+}
+
+#[derive(Resource, Default)]
+pub struct Puppets {
+    list: Vec<Puppet>,
+    bites: VecDeque<BitePin>,
+    /// The pins' clock origin: the first player's FinishLoading.
+    start: Option<Duration>,
+}
+
+/// `BasePlayer.EnterGame` sent FinishLoading: the first one starts the pins' clock.
+pub fn on_enter_game(world: &mut World) {
+    let now = world.resource::<SimTime>().now;
+    if let Some(mut p) = world.get_resource_mut::<Puppets>() {
+        p.start.get_or_insert(now);
+    }
+}
+
+/// Pin time `t` on the sim clock; the one conversion both `next_due` and `frame` use, so a
+/// deadline it names is due when the loop steps to it.
+fn at(start: Duration, t: f64) -> Duration {
+    start + Duration::from_secs_f64(t.max(0.0))
+}
+
+fn vec3(a: [f32; 3]) -> Vec3 {
+    Vec3::new(a[0], a[1], a[2])
+}
+
+fn entity(world: &World, uid: u64) -> Option<Entity> {
+    world.resource::<NetIndex>().0.get(&NetId(uid)).copied()
+}
+
+/// Startup, after the pinned world is placed: every pinned animal takes its pose at the life's
+/// start, or hides.
+pub fn init(world: &mut World) {
+    let Some(pins) = world.get_resource_mut::<SpawnPins>().map(|mut p| std::mem::take(&mut p.animals)) else {
+        return;
+    };
+    if pins.pins.is_empty() {
+        return;
+    }
+    let mut list = Vec::new();
+    for p in pins.pins {
+        if let Some(e) = entity(world, p.uid) {
+            match &p.start {
+                Some(s) => pose(world, e, s, false),
+                None => hide(world, e),
+            }
+        }
+        list.push(puppet(p));
+    }
+    let mut bites: Vec<BitePin> = pins.bites;
+    bites.sort_by(|a, b| a.t.total_cmp(&b.t));
+    tracing::info!("pins: {} animals, {} bites", list.len(), bites.len());
+    world.insert_resource(Puppets { list, bites: bites.into(), start: None });
+}
+
+fn puppet(p: AnimalPin) -> Puppet {
+    let mut events: Vec<(f64, Event)> = p.track.into_iter().map(|s| (s.t, Event::Step(s))).collect();
+    events.extend(p.leaves.into_iter().map(|t| (t, Event::Leave)));
+    events.extend(p.rpcs.into_iter().map(|r| (r.t, Event::Rpc(r))));
+    events.sort_by(|a, b| a.0.total_cmp(&b.0));
+    Puppet { uid: p.uid, events: events.into() }
+}
+
+/// When the next pinned event is due, as a loop deadline (`Sim::next_deadline`): vanilla's
+/// server frames are finer than our Network rate.
+pub fn next_due(world: &World) -> Option<Duration> {
+    let p = world.get_resource::<Puppets>()?;
+    let start = p.start?;
+    let fronts = p.list.iter().filter_map(|a| a.events.front().map(|(t, _)| *t));
+    let t = fronts.chain(p.bites.front().map(|b| b.t)).min_by(f64::total_cmp)?;
+    Some(at(start, t))
+}
+
+/// Each frame (Inbound): the pinned events now due, in time order per animal, then the bites.
+pub fn frame(world: &mut World) {
+    let Some(start) = world.get_resource::<Puppets>().and_then(|p| p.start) else {
+        return;
+    };
+    let now = world.resource::<SimTime>().now;
+    let mut due: Vec<(u64, Event)> = Vec::new();
+    let mut bites = Vec::new();
+    {
+        let mut p = world.resource_mut::<Puppets>();
+        for a in &mut p.list {
+            while a.events.front().is_some_and(|(t, _)| at(start, *t) <= now) {
+                due.extend(a.events.pop_front().map(|(_, ev)| (a.uid, ev)));
+            }
+        }
+        while p.bites.front().is_some_and(|b| at(start, b.t) <= now) {
+            bites.extend(p.bites.pop_front());
+        }
+    }
+    for (uid, ev) in due {
+        let Some(e) = entity(world, uid) else { continue };
+        match ev {
+            Event::Step(s) => pose(world, e, &s, true),
+            Event::Leave => hide(world, e),
+            Event::Rpc(r) => rpc_to_group(world, e, r.name, hex(&r.args)),
+        }
+    }
+    for b in bites {
+        super::bite::bite(world, &b);
+    }
+}
+
+/// A pinned pose: moved there; out of hiding into its group (vanilla's when the step came from
+/// a snapshot, else the grid's); a snapshot step is a `SendNetworkUpdate`, an `EntityPosition`
+/// one a `SendNetworkUpdate_Position`.
+fn pose(world: &mut World, e: Entity, s: &Step, send: bool) {
+    let hidden = world.get::<LimitNetworking>(e).is_some();
+    if let Some(mut tf) = world.get_mut::<Transform>(e) {
+        tf.position = vec3(s.pos);
+        tf.rotation = vec3(s.rot);
+    }
+    colliders::move_colliders(world, e);
+    let group = s.group.unwrap_or_else(|| grid_group(world, e));
+    if hidden {
+        world.entity_mut(e).remove::<LimitNetworking>();
+    }
+    let was = world.get::<Networkable>(e).and_then(|n| n.group);
+    if (hidden || s.group.is_some()) && switch_group(world, e, group) && was.is_some() {
+        send_network_group_change(world, e);
+    }
+    if !send {
+        return;
+    }
+    if s.group.is_some() {
+        world.entity_mut(e).insert(NetworkDirty);
+    } else {
+        send_network_update_position(world, e);
+    }
+}
+
+/// Out of every viewer's sight: the viewers losing it get its `EntityDestroy`.
+fn hide(world: &mut World, e: Entity) {
+    world.entity_mut(e).insert(LimitNetworking);
+    if switch_group(world, e, LIMBO_GROUP) {
+        send_network_group_change(world, e);
+    }
+}
+
+fn grid_group(world: &World, e: Entity) -> u32 {
+    let pos = world.get::<Transform>(e).map_or(Vec3::ZERO, |t| t.position);
+    let range = world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .map_or(crate::entity::visibility::NetworkRange::Medium, crate::entity::spawn::network_range);
+    let terrain = world.resource::<WorldInfo>().height.height(pos.x, pos.z);
+    world.resource::<VisibilityGrid>().group_id(pos, terrain, range)
+}

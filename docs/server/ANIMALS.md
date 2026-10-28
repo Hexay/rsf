@@ -1,0 +1,53 @@
+# Animals
+
+`crates/rsf-server/src/animal/`. Vanilla (build 26139947, `Rust.Ai.Gen2/`): BaseNPC2.cs,
+State_Dead.cs, State_AnimalBite.cs, BaseCorpse.cs, BaseCombatEntity.cs (OnAttacked overloads,
+Hurt, OnDied), BaseEntity.cs (DropCorpse).
+
+Animals are `BaseNPC2` (Bear, PolarBear, Boar, Stag, Wolf2, Chicken, Squirrel, Crabs, Jellyfish …;
+Gen1 `BaseNpc` stays deferred). Saved ones are restored like any world entity
+(`entity::saved`); a replay's pinned world places the rest (`populate::pinned`, which places
+animals although no run population has them — animal populations themselves are not run: there
+is no AI to move what they would spawn).
+
+| Piece | Where |
+|---|---|
+| Damage: `BaseCombatEntity.OnAttacked` → `DoHitNotify` → `Hurt` (their `baseProtection`, `SetJustAttacked`) | generic `combat::hurt` / `combat::structure` (nothing animal-specific; `SenseComponent.NoteAttacker` and `LifeStoryShotHit` are not ported) |
+| Death: `FSMComponent.OnDied` keeps the entity for `State_Dead` → `StartRagdoll`: `DropCorpse` at its centre, corpse `parentID`, the animal's `Kill` 0.5 s later | `animal::on_died`, `animal::corpse::start_ragdoll` |
+| Corpse: `BaseCorpse.ServerInit` (dispenser, `ResetRemovalTime` = `server.corpsedespawn`), `OnAttacked` (gather via `ResourceDispenser.DoGather`, else plain damage → `Kill(Gib)`) | `animal::corpse` (+ `gather::resource::do_gather`, which takes a combat entity's health) |
+| Bite: `State_AnimalBite.DoDamage` → `target.OnAttacked(Damage, DamageType, owner)` (`HitInfo.Init`: target position, `PointStart` the attacker's) | `animal::bite` |
+| Movement, animations, bite timing | pinned: `animal::puppet` |
+
+Not ported: the FSM, navmesh, senses, mounting; the death clip (its length is FSM data not in
+the truth dump — the corpse drops at once) [gap]; ragdoll physics (the corpse stays where it
+spawned); `LootableCorpse` animal corpses and `LootSpawnSlots` (none of the corpse prefabs here
+are lootable); SyncVars (`PackedSyncVar`, critters).
+
+## Pins (`rsf.pins` → `animals`)
+
+Vanilla's animal AI rolls with `UnityEngine.Random` on a navmesh we lack, so a replay pins what
+it did (`tools/replay/src/animals.rs` → `animal::pins`), on a clock that starts at the first
+player's FinishLoading (`puppet::on_enter_game`); each pending pin time is a loop deadline
+(`Sim::next_deadline`), so they land on vanilla's timeline, not the 16 Hz Network rate.
+
+- `pins[]` per animal uid (`assets/rust.ai/agents/*`, corpses excluded):
+  - `start`: its pose and group at FinishLoading if a viewer saw it then, else it hides;
+  - `track`: every later pose — an `Entities` snapshot (with its group: the animal switches to
+    it, `SendNetworkUpdate`) or an `EntityPosition` (`SendNetworkUpdate_Position`);
+  - `leaves`: vanilla `EntityDestroy`s of it (its group switch away from the viewer) → it hides;
+  - `rpcs`: its `CL_*` animation RPCs, re-sent to its group.
+  Hidden = `limitNetworking` in Limbo (no viewer); the next pose brings it back into a group.
+  A player's own `GroupLeave` of the animal's group only marks it unseen for `start`.
+- `bites[]`: landed bites `{t, attacker, target (0 = the player), damage, damage_type}`. On the
+  player they are its `DirectionalDamage` (attacker = the animal nearest `PointStart`, ≤ 3 m;
+  damage = the RPC's amount, i.e. after the player's protection — exact for a naked player); on
+  another animal a `Client_SetJustAttacked` no client attack explains (≤ 1 s), attacker = the
+  nearest other animal (≤ 4 m), damage = that species' bite on the player elsewhere in the
+  session (none known: not pinned).
+
+## Replay status
+
+See the commit and docs/net/REPLAY.md. The `client_receiveaimdir(other)` RPCs the allow-list
+once blamed on bears are the bandit camp's `NPCAutoTurret` sentries; the many
+`signalfromserverex(other)` misses in the M5 session are `PhysImpact` (signal 13) on dropped
+`generic_world` items (dropped-item physics), not animals.

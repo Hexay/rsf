@@ -1,0 +1,81 @@
+use capdiff::names::Names;
+use capdiff::session::{Pkt, Session};
+use rsf_net::{DestroyMode, Direction, Entities, EntityDestroy, Packet, RpcMessage};
+use rsf_proto::generated::global::NetworkableId;
+use rsf_proto::generated::protobuf::{BaseEntity, BaseNetworkable, Entity};
+use rsf_proto::generated::unityengine::Vector3;
+
+use super::animals;
+use crate::plan::{Life, Plan};
+
+const BEAR: u32 = 1;
+const SQUIRREL: u32 = 2;
+const OWN: u64 = 500;
+
+fn pkt(t: f64, packet: Packet) -> Pkt {
+    Pkt {
+        t,
+        dir: Direction::ServerToClient,
+        ty: String::new(),
+        len: 0,
+        raw: Vec::new(),
+        packet: Some(packet),
+        shared: false,
+        label: String::new(),
+    }
+}
+
+fn ent(t: f64, uid: u64, prefab: u32, x: f32) -> Pkt {
+    let e = Entity {
+        base_networkable: Some(Box::new(BaseNetworkable { uid: NetworkableId(uid), group: 42, prefab_id: prefab })),
+        base_entity: Some(Box::new(BaseEntity { pos: Vector3 { x, y: 0.0, z: 0.0 }, ..Default::default() })),
+        ..Default::default()
+    };
+    pkt(t, Packet::Entities(Box::new(Entities { num: 0, entity: e })))
+}
+
+fn rpc(t: f64, entity: u64, name_id: u32, args: Vec<u8>) -> Pkt {
+    pkt(t, Packet::RpcMessage(Box::new(RpcMessage { entity, name_id, args })))
+}
+
+fn directional(x: f32, kind: i32, amount: i32) -> Vec<u8> {
+    [x, 0.0, 0.0].iter().flat_map(|f| f.to_le_bytes()).chain(kind.to_le_bytes()).chain(amount.to_le_bytes()).collect()
+}
+
+#[test]
+fn animals_pin_start_track_leaves_montages_and_bites() {
+    let packets = vec![
+        ent(1.0, 10, BEAR, 0.0),
+        ent(1.0, 11, SQUIRREL, 2.0),
+        ent(1.0, 12, BEAR, 50.0),
+        pkt(2.0, Packet::EntityDestroy(Box::new(EntityDestroy { id: 12, mode: DestroyMode::NONE }))),
+        ent(6.0, 10, BEAR, 0.5),
+        rpc(7.0, 10, 100, vec![0xab]),
+        rpc(8.0, OWN, 101, directional(0.5, 14, 35)),
+        rpc(9.0, 11, 102, Vec::new()),
+        pkt(10.0, Packet::EntityDestroy(Box::new(EntityDestroy { id: 10, mode: DestroyMode::NONE }))),
+    ];
+    let plan = Plan {
+        session: Session { conn: 1, start: 0.0, userid: 1, own_id: Some(OWN), packets, notes: Vec::new() },
+        ready: 0.0,
+        join: Vec::new(),
+        lives: Vec::new(),
+    };
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test" };
+    let names = Names::from_pairs([
+        (BEAR, "assets/rust.ai/agents/bear/bear.prefab".to_owned()),
+        (SQUIRREL, "assets/rust.ai/agents/squirrel/squirrel.prefab".to_owned()),
+        (100, "cl_playmontagedelayed".to_owned()),
+        (101, "directionaldamage".to_owned()),
+        (102, "client_setjustattacked".to_owned()),
+    ]);
+    let a = animals(&plan, &life, &names);
+    let bear = &a.pins[0];
+    assert_eq!(bear.start.map(|s| (s.t, s.group)), Some((-4.0, Some(42))));
+    assert_eq!(bear.track.iter().map(|s| s.t).collect::<Vec<_>>(), vec![1.0]);
+    assert_eq!(bear.leaves, vec![5.0]);
+    assert_eq!(bear.rpcs.iter().map(|r| (r.t, r.args.as_str())).collect::<Vec<_>>(), vec![(2.0, "ab")]);
+    assert!(a.pins[2].start.is_none(), "destroyed before the life");
+    let bites: Vec<(f64, u64, u64, f32)> = a.bites.iter().map(|b| (b.t, b.attacker, b.target, b.damage)).collect();
+    assert_eq!(bites, vec![(3.0, 10, 0, 35.0), (4.0, 10, 11, 35.0)]);
+}
