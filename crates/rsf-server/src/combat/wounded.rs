@@ -56,9 +56,9 @@ fn wounding_causing_immortality(world: &World, e: Entity, info: Option<&HitInfo>
         && info.is_none_or(|i| i.damage_types.majority() != damage::FALL)
 }
 
-/// port: BasePlayer.IsImmortalTo — no god mode, vehicles or tutorials.
+/// port: BasePlayer.IsImmortalTo — no vehicles or tutorials.
 pub fn is_immortal_to(world: &World, e: Entity, info: &HitInfo) -> bool {
-    wounding_causing_immortality(world, e, Some(info))
+    crate::entity::player::is_god(world, e) || wounding_causing_immortality(world, e, Some(info))
 }
 
 /// port: BasePlayer.CheckDeathCondition — `metabolism.ShouldDie` (health ≤ 0).

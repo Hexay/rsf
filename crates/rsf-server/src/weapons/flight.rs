@@ -230,11 +230,16 @@ fn set_pose(world: &mut World, e: Entity, at: PVec3, rotation: Option<PVec3>) {
     }
 }
 
-/// `TransformChanged`: the colliders follow, the position goes out, and the predicted thrower
-/// gets `Client_BodyVelocity(linear, angular)` (no angular velocity is simulated).
+/// port: TimedExplosive.TransformChanged — the colliders follow, the position goes out, and the
+/// predicted thrower gets `Client_BodyVelocity(linear, angular)` (no angular velocity is
+/// simulated) while `predictedBody` lives: a stuck one's Rigidbody is destroyed
+/// (`DoStick` → `SetMotionEnabled(false)`).
 fn moved(world: &mut World, e: Entity) {
     colliders::move_colliders(world, e);
     network::send_network_update_position(world, e);
+    if world.get::<Parented>(e).is_some() {
+        return;
+    }
     let Some(thrower) = world.get::<Explosive>(e).and_then(|x| x.predicted_thrower) else {
         return;
     };

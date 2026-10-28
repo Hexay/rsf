@@ -92,6 +92,7 @@ pub fn use_items(world: &mut World, player: Entity, uid: u64, n: i32) {
         inv.active_item = 0;
     }
     remove_item(world, &item);
+    crate::item::removes::queue(world, player, c);
 }
 
 /// port: Planner.CanAffordToPlace — deployables always (the item is the cost).

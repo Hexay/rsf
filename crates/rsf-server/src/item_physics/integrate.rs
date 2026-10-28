@@ -25,6 +25,8 @@ pub struct Body {
 pub struct Step {
     /// The surface normal touched this step.
     pub contact: Option<PVec3>,
+    /// The velocity going into that contact (`Collision.relativeVelocity` off static ground).
+    pub impact: PVec3,
 }
 
 fn dot(a: PVec3, b: PVec3) -> f32 {
@@ -66,11 +68,13 @@ pub fn step(
     let motion = v * dt;
     let dist = length(motion);
     let mut contact = None;
+    let mut impact = PVec3::ZERO;
     if dist > 0.0 {
         let dir = motion * (1.0 / dist);
         match world.spherecast(body.position, dir, body.radius, dist + SKIN, filter) {
             Some(hit) => {
                 body.position = body.position + dir * (hit.distance - SKIN).max(0.0);
+                impact = v;
                 v = respond(v, hit.normal);
                 contact = Some(hit.normal);
             }
@@ -81,9 +85,12 @@ pub fn step(
     if body.position.y < ground {
         body.position.y = ground;
         let n = world.terrain_normal(body.position.x, body.position.z);
+        if contact.is_none() {
+            impact = v;
+        }
         v = respond(v, n);
         contact = contact.or(Some(n));
     }
     body.velocity = v;
-    Step { contact }
+    Step { contact, impact }
 }

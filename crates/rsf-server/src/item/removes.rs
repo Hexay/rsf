@@ -1,0 +1,59 @@
+//! `ItemManager.DoRemoves`: `Item.Remove` only queues an item, and its container is marked dirty
+//! again when `Item.DoRemove` → `RemoveFromContainer` runs — on `ServerMgr.DoHeartbeat` (1 s),
+//! or at once after `ItemCmd`/`MoveItem`, which call `DoRemoves` themselves (one send then). Ours
+//! drops the item at once; the queue keeps the heartbeat's second send.
+
+use bevy_ecs::prelude::*;
+
+use crate::entity::inventory::PlayerInventory;
+
+/// `ItemManager.ItemRemoves`: the player container each queued item still sits in.
+#[derive(Resource, Debug, Default)]
+pub struct ItemRemoves(pub Vec<(Entity, usize)>);
+
+/// port: ItemManager.RemoveItem — an item of `player`'s container `container`, removed now.
+pub fn queue(world: &mut World, player: Entity, container: usize) {
+    world.get_resource_or_init::<ItemRemoves>().0.push((player, container));
+}
+
+/// port: ItemManager.Heartbeat
+pub fn heartbeat(world: &mut World) {
+    do_removes(world);
+}
+
+/// port: ItemManager.DoRemoves — each queued item's container `MarkDirty`.
+pub fn do_removes(world: &mut World) {
+    let due = std::mem::take(&mut world.get_resource_or_init::<ItemRemoves>().0);
+    for (player, c) in due {
+        if let Some(mut inv) = world.get_mut::<PlayerInventory>(player)
+            && let Some(cont) = inv.containers.0.get_mut(c)
+        {
+            cont.dirty = true;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::entity::NetIds;
+
+    #[test]
+    fn the_heartbeat_marks_a_removed_items_container_dirty_once() {
+        let mut world = World::new();
+        let mut ids = NetIds::default();
+        let mut inv = PlayerInventory::server_init(&mut ids);
+        for c in &mut inv.containers.0 {
+            c.dirty = false;
+        }
+        let p = world.spawn(inv).id();
+        queue(&mut world, p, 1);
+        let dirty = |w: &World| w.get::<PlayerInventory>(p).unwrap().containers.0.each_ref().map(|c| c.dirty);
+        assert_eq!(dirty(&world), [false; 3], "not before the heartbeat");
+        heartbeat(&mut world);
+        assert_eq!(dirty(&world), [false, true, false]);
+        world.get_mut::<PlayerInventory>(p).unwrap().containers.0[1].dirty = false;
+        heartbeat(&mut world);
+        assert_eq!(dirty(&world), [false; 3], "the queue drained");
+    }
+}

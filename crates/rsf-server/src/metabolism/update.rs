@@ -96,9 +96,10 @@ fn set_no_sprint(world: &mut World, e: Entity, on: bool) {
     }
 }
 
-/// port: PlayerMetabolism.RunMetabolism — no game modes, tutorial, god mode, modifiers, rain,
-/// snow or water (`WaterFactor` 0, `AirFactor` 1); workbench flags are `craft::workbench`'s.
+/// port: PlayerMetabolism.RunMetabolism — no game modes, tutorial, modifiers, rain, snow or
+/// water (`WaterFactor` 0, `AirFactor` 1); workbench flags are `craft::workbench`'s.
 fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
+    let god = crate::entity::player::is_god(world, e);
     let env = current_temperature(world, e);
     let mut comfort_target = current_comfort(world, e);
     let (cold, waterproof) = clothing(world, e);
@@ -143,12 +144,14 @@ fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
     let effort = speed_2d / MAX_SPEED * 0.75;
     m.heartrate
         .move_towards((0.05 + effort).clamp(0.0, 1.0), delta * 0.1);
-    let burn = m.heartrate.fraction() * 0.375;
-    m.calories.move_towards(0.0, delta * burn);
-    let thirst = 1.0 / 120.0
-        + inverse_lerp(40.0, 60.0, m.temperature.value) * (1.0 / 12.0)
-        + m.heartrate.value * (1.0 / 15.0);
-    m.hydration.move_towards(0.0, delta * thirst);
+    if !god {
+        let burn = m.heartrate.fraction() * 0.375;
+        m.calories.move_towards(0.0, delta * burn);
+        let thirst = 1.0 / 120.0
+            + inverse_lerp(40.0, 60.0, m.temperature.value) * (1.0 / 12.0)
+            + m.heartrate.value * (1.0 / 15.0);
+        m.hydration.move_towards(0.0, delta * thirst);
+    }
     let no_sprint = m.hydration.fraction() <= 0.0 || m.radiation_poison.value >= 100.0;
     if m.temperature.value > 40.0 {
         let t = m.temperature.value;
@@ -176,20 +179,28 @@ fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
         heal(world, e, healed);
     }
     set_no_sprint(world, e, no_sprint);
-    run_radiation_and_recovery(world, e, delta);
+    run_radiation_and_recovery(world, e, delta, god);
 }
 
 /// The tail of RunMetabolism: `radiation_level` from the zones (`server.radiation` on, no
-/// modifiers), `pending_health` healing 1 hp/s, oxygen towards `AirFactor` 1.
-fn run_radiation_and_recovery(world: &mut World, e: Entity, delta: f32) {
-    let level = radiation_level(world, e);
-    let mut m = super::get_mut(world, e);
-    m.radiation_level.value = level;
-    if m.radiation_level.value > 0.0 {
-        let v = m.radiation_level.value;
-        m.radiation_poison.add(v * delta);
+/// modifiers; a god's is cleared), `pending_health` healing 1 hp/s, oxygen towards `AirFactor` 1.
+fn run_radiation_and_recovery(world: &mut World, e: Entity, delta: f32, god: bool) {
+    if god {
+        let mut m = super::get_mut(world, e);
+        if m.radiation_level.value > 0.0 {
+            m.radiation_level.value = 0.0;
+            m.radiation_poison.value = 0.0;
+        }
+    } else {
+        let level = radiation_level(world, e);
+        let mut m = super::get_mut(world, e);
+        m.radiation_level.value = level;
+        if m.radiation_level.value > 0.0 {
+            let v = m.radiation_level.value;
+            m.radiation_poison.add(v * delta);
+        }
     }
-    let pending = m.pending_health.value;
+    let pending = value(world, e, |m| m.pending_health.value);
     if pending > 0.0 {
         let amount = (delta * 1.0).min(pending);
         heal(world, e, amount);
@@ -222,10 +233,11 @@ fn value(world: &World, e: Entity, f: impl Fn(&Metabolism) -> f32) -> f32 {
 }
 
 /// port: PlayerMetabolism.DoMetabolismDamage + BaseMetabolism.DoMetabolismDamage — hunger,
-/// thirst, cold, heat, bleeding, poison and radiation while connected; drowning always (no god
-/// mode).
+/// thirst, cold, heat, bleeding, poison and radiation while connected (a god skips bleeding and
+/// poison; the rest it is immortal to); drowning always.
 fn do_metabolism_damage(world: &mut World, e: Entity, delta: f32) {
     let connected = world.get::<Player>(e).is_some_and(|p| p.owner.is_some());
+    let god = crate::entity::player::is_god(world, e);
     if connected {
         let calories = value(world, e, |m| m.calories.value);
         if calories <= 20.0 {
@@ -249,13 +261,13 @@ fn do_metabolism_damage(world: &mut World, e: Entity, delta: f32) {
         if t > 60.0 {
             hurt(world, e, damage::HEAT, inverse_lerp(60.0, 200.0, t) * delta * 5.0, true);
         }
-        if value(world, e, |m| m.bleeding.value) > 0.0 {
+        if !god && value(world, e, |m| m.bleeding.value) > 0.0 {
             let a = delta * (1.0 / 3.0);
             hurt(world, e, damage::BLEEDING, a, true);
             super::get_mut(world, e).bleeding.subtract(a);
         }
         let poison = value(world, e, |m| m.poison.value);
-        if poison > 0.0 {
+        if !god && poison > 0.0 {
             hurt(world, e, damage::POISON, poison * delta * 0.1, true);
         }
         let rads = value(world, e, |m| m.radiation_poison.value);

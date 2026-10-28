@@ -126,6 +126,35 @@ fn a_fed_player_heals_while_its_calories_pay() {
 }
 
 #[test]
+fn a_god_admin_takes_no_poison_damage_and_burns_no_calories() {
+    let mut f = fight();
+    let a = player(&f.h, 1);
+    let w = f.h.sim.world_mut();
+    w.get_mut::<Player>(a).unwrap().flags |= crate::entity::player::flags::IS_ADMIN;
+    // The 2026-10-27 session's ClientReady info.
+    let conn = crate::net::ConnId(1);
+    crate::conn::connection_mut(w, conn).unwrap().info.insert("global.god".into(), "True".into());
+    edit(&mut f.h, a, |m| {
+        m.poison.value = 20.0;
+        m.since_tick = 1.0;
+        m.skip_next = false;
+    });
+    let (h0, m0) = (health(&f.h, a), metabolism(&f.h, a));
+    let out = f.h.advance(PERIOD);
+    let m = metabolism(&f.h, a);
+    assert!(health(&f.h, a) >= h0, "no poison hurt");
+    assert!(m.calories.value >= m0.calories.value - cost_of_regen(&m0), "no calorie burn");
+    assert!(m.poison.value < 20.0, "poison still wears off");
+    let just_attacked = f.h.sim.world().resource::<crate::truth::StringPool>().get("Client_SetJustAttacked");
+    assert!(!rpc_ids(&out, 1).contains(&just_attacked), "Hurt never ran");
+}
+
+/// RunMetabolism's regen cost a tick (it runs for a god too).
+fn cost_of_regen(m0: &Metabolism) -> f32 {
+    5.0 * 100.0 * 0.8 / 600.0 * (1.0 + m0.calories.value / 500.0 * 0.5) * 1.0625
+}
+
+#[test]
 fn eating_applies_the_consumable_and_sends_a_full_update() {
     let mut f = fight();
     let a = player(&f.h, 1);

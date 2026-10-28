@@ -7,6 +7,7 @@ pub mod contents;
 pub mod cooking;
 mod give;
 pub mod moves;
+pub mod removes;
 pub mod save;
 pub mod take;
 
