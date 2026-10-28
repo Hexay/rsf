@@ -78,12 +78,13 @@ impl Plugin for WaterPlugin {
     }
 }
 
-/// The look between the two Beaufort steps around `beaufort`.
+/// The look between the two Beaufort steps around `beaufort`, linear. Vanilla lerps the authored
+/// (gamma) colours and Unity linearises the result: matches `_Water_OceanColor` exactly.
 fn blended_look(spectra: &[(f32, OceanLook)], beaufort: f32) -> OceanLook {
     let b: Vec<f32> = spectra.iter().map(|s| s.0).collect();
     let (i, j, t) = sim::pick(&b, beaufort);
     match (spectra.get(i), spectra.get(j)) {
-        (Some(a), Some(c)) => a.1.lerp(&c.1, t),
+        (Some(a), Some(c)) => a.1.lerp(&c.1, t).linear(),
         _ => OceanLook::default(),
     }
 }
@@ -246,7 +247,23 @@ mod tests {
             ..Default::default()
         };
         let spectra = [(0.0, look(0.0)), (5.0, look(1.0)), (10.0, look(3.0))];
-        assert!((blended_look(&spectra, 1.0).color[0] - 0.2).abs() < 1e-6);
-        assert!((blended_look(&spectra, 7.5).color[0] - 2.0).abs() < 1e-6);
+        let at1 = blended_look(&spectra, 1.0).color;
+        assert!((at1[0] - crate::material::srgb_to_linear(0.2)).abs() < 1e-6);
+        assert!((at1[3] - 0.2).abs() < 1e-6);
+        assert!((blended_look(&spectra, 7.5).color[0] - 2f32.powf(2.2)).abs() < 1e-5);
+    }
+
+    #[test]
+    fn clear_ocean_colour_matches_vanilla_upload() {
+        let look = |c: [f32; 3]| OceanLook {
+            color: [c[0], c[1], c[2], 1.0],
+            ..Default::default()
+        };
+        // beaufort_0 / beaufort_5 mainland colours; vanilla's _Water_OceanColor at OceanScale 1 (26140533)
+        let spectra = [(0.0, look([0.226486, 0.3049366, 0.403])), (5.0, look([0.136152, 0.1840869, 0.248]))];
+        let c = blended_look(&spectra, CLEAR_BEAUFORT).color;
+        for (got, want) in c.iter().zip([0.0357889, 0.0640744, 0.114083]) {
+            assert!((got - want).abs() < 2e-6, "{c:?}");
+        }
     }
 }

@@ -18,7 +18,7 @@ use std::time::Instant;
 
 const SCENE: &str = "BuildPlayer-Procedural Map";
 
-/// One Beaufort step's mainland look; colours linear (Unity sends `Color`s linearised).
+/// One Beaufort step's mainland look; colours as authored (gamma) until `linear`.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct OceanLook {
     pub color: [f32; 4],
@@ -45,6 +45,18 @@ impl OceanLook {
             foam_scale: f(self.foam_scale, o.foam_scale),
             foam_color: mix(self.foam_color, o.foam_color, t),
             base_foam_color: mix(self.base_foam_color, o.base_foam_color, t),
+        }
+    }
+
+    /// The look as Unity uploads it (`Color`s linearised, alpha untouched).
+    pub fn linear(&self) -> Self {
+        let c = |[r, g, b, a]: [f32; 4]| [srgb_to_linear(r), srgb_to_linear(g), srgb_to_linear(b), a];
+        Self {
+            color: c(self.color),
+            spec: self.spec.map(srgb_to_linear),
+            foam_color: c(self.foam_color),
+            base_foam_color: c(self.base_foam_color),
+            ..*self
         }
     }
 }
@@ -83,7 +95,7 @@ fn float(v: &Value<'_>, path: &str) -> Option<f32> {
 fn color(v: &Value<'_>, name: &str) -> Option<[f32; 4]> {
     let c = v.get(name)?;
     let [r, g, b, a] = ["r", "g", "b", "a"].map(|k| float(c, k));
-    Some([srgb_to_linear(r?), srgb_to_linear(g?), srgb_to_linear(b?), a?])
+    Some([r?, g?, b?, a?])
 }
 
 fn look(m: &Value<'_>) -> Option<OceanLook> {
