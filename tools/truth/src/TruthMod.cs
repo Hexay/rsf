@@ -59,6 +59,7 @@ namespace Rsf.Truth
             o.Run("blueprints", ItemDump.Blueprints);
             o.Run("building", BuildingDump.Building);
             o.Run("decay", BuildingDump.Decay);
+            o.Run("conditional", BuildingDump.Conditional);
             o.Run("stringpool", PrefabDump.StringPoolTable);
             o.Run("prefabs", PrefabDump.Manifest);
             o.Run("entities", PrefabDump.Entities);

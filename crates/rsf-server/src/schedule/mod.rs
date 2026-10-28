@@ -75,6 +75,7 @@ pub fn add_schedules(world: &mut World) {
             crate::entity::antihack::antihack_frame,
             housekeeping::apply_pending_kicks,
             crate::stability::cycle,
+            crate::building::skin::run_skin_queue,
             crate::privilege::frame,
             crate::base::frame,
             crate::building::block::placed_timers,

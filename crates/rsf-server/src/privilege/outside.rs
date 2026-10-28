@@ -53,6 +53,13 @@ fn block_is_outside(world: &World, phys: &Physics, e: Entity) -> bool {
     })
 }
 
+/// `BaseEntity.IsOutside(Vector3)` for `e` at `p`; outside without physics.
+pub fn is_outside_at_point(world: &World, e: Entity, p: Vec3) -> bool {
+    world
+        .get_resource::<Physics>()
+        .is_none_or(|phys| is_outside_at(world, phys, e, p))
+}
+
 /// port: BaseEntity.IsOutside(Vector3) — a linecast down from 100 m above (at least 1 m over the
 /// terrain); a hit on anything but the entity itself is a roof.
 fn is_outside_at(world: &World, phys: &Physics, e: Entity, p: Vec3) -> bool {

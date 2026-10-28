@@ -1,6 +1,6 @@
 //! `Planner.SpawnConstruction` and `OnConstructionBuilt`: the accepted placement becomes an
-//! entity — grade, health, owner, building, timers, colliders (a block's are its grade skin's) —
-//! is spawned, announced with its effects, and paid for.
+//! entity — grade, health, owner, building, timers (a block's skin and colliders come with its
+//! ServerInit, `super::skin`) — is spawned, announced with its effects, and paid for.
 
 use std::sync::Arc;
 
@@ -12,11 +12,8 @@ use super::defs::Construction;
 use super::geom::euler_angles;
 use super::growable::{Growable, from_instance_data};
 use crate::combat::hurt::Combat;
-use crate::entity::colliders::{EntityColliders, owner};
-use crate::entity::{Networkable, Transform};
-use crate::physics::Physics;
 use crate::sim::SimTime;
-use crate::truth::{Prefabs, StringPool};
+use crate::truth::Prefabs;
 
 /// `frame_place`, a block's place effect when its construction names none.
 const FRAME_PLACE: &str = "assets/bundled/prefabs/fx/build/frame_place.prefab";
@@ -31,55 +28,6 @@ pub struct Builder {
     /// `ownerItem.conditionNormalized` when it has a condition.
     pub condition: Option<f32>,
     pub instance_data: Option<i32>,
-}
-
-/// port: BuildingBlock.ChangeSkin (colliders) — the old skin's colliders go, the current
-/// grade's `skinObject` colliders come at the entity's current pose.
-pub fn change_skin(world: &mut World, e: Entity) {
-    let (Some(p), Some(b)) = (
-        world.get::<Placed>(e).map(|p| p.construction.clone()),
-        world.get::<Block>(e).copied(),
-    ) else {
-        return;
-    };
-    crate::entity::colliders::remove_colliders(world, e);
-    add_skin_colliders(world, e, &p, b.grade, b.skin);
-}
-
-/// A block's colliders are its `ConstructionGrade.skinObject`'s (`BuildingBlock.ChangeSkin`).
-pub(crate) fn add_skin_colliders(world: &mut World, e: Entity, c: &Construction, grade: i32, skin: u64) {
-    let Some(path) = c.grade(grade, skin).and_then(|g| g.skin_prefab.clone()) else {
-        return;
-    };
-    let skin_id = world.resource::<StringPool>().get(&path);
-    let (Some(phys), Some(net), Some(tf)) = (
-        world.get_resource::<Physics>().cloned(),
-        world.get::<Networkable>(e).cloned(),
-        world.get::<Transform>(e).copied(),
-    ) else {
-        return;
-    };
-    let mut parts = Vec::new();
-    phys.library.instantiate(
-        skin_id,
-        tf.position.into(),
-        crate::entity::bounds::rotation_of(world, e),
-        rsf_physics::Vec3::ONE,
-        owner(net.id),
-        &mut parts,
-    );
-    let mut handles: Vec<_> = parts
-        .into_iter()
-        .map(|p| phys.world.add_dynamic(p))
-        .collect();
-    if handles.is_empty() {
-        return;
-    }
-    if let Some(mut existing) = world.get_mut::<EntityColliders>(e) {
-        existing.0.append(&mut handles);
-    } else {
-        world.entity_mut(e).insert(EntityColliders(handles));
-    }
 }
 
 fn is(world: &World, prefab: u32, t: &str) -> bool {
@@ -140,7 +88,6 @@ pub fn spawn_construction(
     });
     if let Some(bl) = block {
         world.entity_mut(e).insert(bl);
-        add_skin_colliders(world, e, c, bl.grade, bl.skin);
     }
     if decay {
         world.entity_mut(e).insert(Decay {

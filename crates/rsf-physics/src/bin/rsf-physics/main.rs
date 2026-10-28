@@ -5,8 +5,10 @@
 //!   rsf-physics bench --map <f.map> --library <colliders.bin> [--rays N] [--seed S]
 //!   rsf-physics sample --map <f.map> --library <colliders.bin> --out <probes.bin> [--rays N]
 //!   rsf-physics compare --map <f.map> --library <colliders.bin> --probes <probes.bin> --answers <answers.bin>
+//!   rsf-physics list --library <colliders.bin> --stringpool <stringpool.json> [--prefix <path>]
 
 mod bench;
+mod list;
 mod oracle;
 
 use std::path::{Path, PathBuf};
@@ -22,6 +24,7 @@ fn main() -> ExitCode {
         Some("bench") => bench::run(&argv),
         Some("sample") => bench::sample(&argv),
         Some("compare") => oracle::compare(&argv),
+        Some("list") => list::run(&argv),
         _ => {
             Err("usage: rsf-physics <bake|bench|sample> … (see src/bin/rsf-physics/main.rs)".into())
         }

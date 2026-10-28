@@ -57,6 +57,51 @@ namespace Rsf.Truth
             o.Write("decay.json", list, list.Count);
         }
 
+        /// <summary>
+        /// conditional.json: every grade skin's server ConditionalModels (ConstructionSkin's model
+        /// state bits, in FindAll order = bit order) with their prefab, pose and condition tests.
+        /// A skin is not an entity, so its attributes only exist once FindPrefab has processed it.
+        /// </summary>
+        public static void Conditional(Out o)
+        {
+            var ser = new Ser(maxDepth: 3);
+            var skins = new SortedSet<string>(System.StringComparer.Ordinal);
+            foreach (var e in Game.Entities())
+            {
+                var c = PrefabAttribute.server.Find<Construction>(e.Value);
+                foreach (var g in c?.grades ?? new ConstructionGrade[0])
+                    if (g?.skinObject != null && !string.IsNullOrEmpty(g.skinObject.resourcePath)) skins.Add(g.skinObject.resourcePath);
+            }
+            var list = new List<object>();
+            foreach (var path in skins)
+            {
+                if (Game.Prefab(path) == null) continue;
+                var models = PrefabAttribute.server.FindAll<ConditionalModel>(StringPool.Get(path)) ?? new ConditionalModel[0];
+                var d = Out.Obj();
+                d["skin"] = path;
+                d["models"] = models.Select(m =>
+                {
+                    var md = Out.Obj();
+                    md["name"] = Ser.Ref(m);
+                    md["prefab"] = m.prefab != null ? m.prefab.resourcePath : null;
+                    md["onServer"] = m.onServer;
+                    md["position"] = ser.Value(m.worldPosition);
+                    md["rotation"] = ser.Value(m.worldRotation);
+                    md["conditions"] = (m.conditions ?? new ModelConditionTest[0]).Select(t =>
+                    {
+                        var td = ser.Expand(t);
+                        td["$type"] = t.GetType().Name;
+                        td["$position"] = ser.Value(t.worldPosition);
+                        td["$rotation"] = ser.Value(t.worldRotation);
+                        return (object)td;
+                    }).ToList();
+                    return (object)md;
+                }).ToList();
+                list.Add(d);
+            }
+            o.Write("conditional.json", list, list.Count);
+        }
+
         private static object Grade(ConstructionGrade g)
         {
             var d = Out.Obj();

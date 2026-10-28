@@ -200,6 +200,8 @@ pub struct BuildingDefs {
     pub item_deployables: HashMap<i32, u32>,
     /// placebake `--extra` (extra.json beside placement.json): lock deployables, key blueprint.
     pub extra: crate::base::defs::BaseDefs,
+    /// The grade skins' conditional models (conditional.json).
+    pub conditional: super::skin::ConditionalDefs,
 }
 
 impl BuildingDefs {
