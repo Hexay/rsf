@@ -14,7 +14,9 @@ use crate::entity::{NetId, Networkable, spawn};
 use crate::math::Vec3;
 use crate::math::rot::{euler_angles, look_rotation};
 use crate::physics::Physics;
-use crate::sim::SimRng;
+use crate::rand;
+
+const BONUS_SPOT: &str = "OreResourceEntity.SpawnBonusSpot";
 use crate::truth::Prefabs;
 use crate::truth::fields::ResourceFields;
 
@@ -119,20 +121,15 @@ pub(super) fn spawn_bonus_spot(
         } else {
             0.5
         };
-        let a = world
-            .resource_mut::<SimRng>()
-            .range(0.0, std::f32::consts::TAU);
+        let a = rand::range(world, BONUS_SPOT, 0.0, std::f32::consts::TAU);
         let dir = rot.rotate(rsf_physics::v3(a.cos(), 0.0, a.sin()));
         s.last_node_dir = dir;
         pos + up * (center.y + h) + normalized(dir) * 5.0
     } else {
         let side = s.last_node_dir.cross(PVec3::UP);
-        let (amount, sign, lift) = {
-            let mut rng = world.resource_mut::<SimRng>();
-            let amount = rng.range(0.25, 0.5) + s.stage as f32 * 0.25;
-            let sign = if rng.range_int(0, 2) == 0 { -1.0 } else { 1.0 };
-            (amount, sign, rng.range(1.0, 1.5))
-        };
+        let amount = rand::range(world, BONUS_SPOT, 0.25, 0.5) + s.stage as f32 * 0.25;
+        let sign = if rand::range_int(world, BONUS_SPOT, 0, 2) == 0 { -1.0 } else { 1.0 };
+        let lift = rand::range(world, BONUS_SPOT, 1.0, 1.5);
         s.last_node_dir = normalized(s.last_node_dir + side * (amount * sign));
         pos + rot.rotate(s.last_node_dir) * 2.0 + up * (center.y + lift)
     };

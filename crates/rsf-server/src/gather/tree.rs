@@ -32,7 +32,7 @@ pub struct TreeState {
 
 /// port: TreeEntity.ServerInit — `lastDirection` ±1 at random (tree additions: TODO).
 pub fn server_init(world: &mut World, e: Entity) {
-    let dir = if world.resource_mut::<SimRng>().range_int(0, 2) != 0 {
+    let dir = if crate::rand::range_int(world, "TreeEntity.ServerInit", 0, 2) != 0 {
         1.0
     } else {
         -1.0

@@ -13,7 +13,6 @@ use crate::entity::groups::Groups;
 use crate::entity::visibility::{NetworkRange, VisibilityGrid};
 use crate::entity::{Networkable, Transform};
 use crate::net::{Outbox, SendInfo, encode};
-use crate::sim::SimRng;
 use crate::truth::{EffectDictionary, Prefabs, StringPool};
 use crate::world::WorldInfo;
 
@@ -118,9 +117,7 @@ fn lookup(world: &mut World, category: &str, damage_type: usize, material: &str)
         return String::new();
     };
     let list = list.clone();
-    let i = world
-        .resource_mut::<SimRng>()
-        .range_int(0, list.len() as i32) as usize;
+    let i = crate::rand::range_int(world, "EffectDictionary.LookupEffect", 0, list.len() as i32) as usize;
     list.get(i).cloned().unwrap_or_default()
 }
 

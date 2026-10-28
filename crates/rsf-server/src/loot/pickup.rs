@@ -12,7 +12,6 @@ use crate::entity::world_item::WorldItem;
 use crate::entity::{Networkable, kill};
 use crate::gather::give::{GiveReason, create, give_item};
 use crate::gather::pins;
-use crate::sim::SimRng;
 use crate::truth::{ItemDefinitions, Prefabs, StringPool};
 
 /// The RPC both share: `CollectibleEntity.Pickup` / `WorldItem.Pickup`.
@@ -113,7 +112,7 @@ fn distribute_items(world: &mut World, player: Entity, e: Entity) {
             continue;
         };
         let won = pins::action_win(world, id, c.amount)
-            .unwrap_or_else(|| c.chance >= world.resource_mut::<SimRng>().range(0.0, 1.0));
+            .unwrap_or_else(|| c.chance >= crate::rand::range(world, "RandomItemDispenser.DistributeItems", 0.0, 1.0));
         if !won {
             continue;
         }
