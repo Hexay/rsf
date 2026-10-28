@@ -83,6 +83,27 @@ pub fn gives(plan: &Plan, life: &Life, names: &Names) -> Vec<Give> {
     out
 }
 
+/// Each server projectile vanilla launched in the life (a prefab under `assets/prefabs/ammo/`,
+/// e.g. a rocket), its first snapshot's rotation, in spawn order: the launch direction after
+/// `AimConeUtil`'s draw.
+pub fn launches(plan: &Plan, life: &Life, names: &Names) -> Vec<[f32; 3]> {
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    for p in plan.session.packets.iter().filter(|p| p.t >= life.finish_loading && p.t < life.end) {
+        let (Some(Packet::Entities(e)), Direction::ServerToClient) = (&p.packet, p.dir) else {
+            continue;
+        };
+        let Some(n) = &e.entity.base_networkable else { continue };
+        if !names.get(n.prefab_id).starts_with("assets/prefabs/ammo/") || !seen.insert(n.uid.0) {
+            continue;
+        }
+        if let Some(b) = e.entity.base_entity.as_deref() {
+            out.push([b.rot.x, b.rot.y, b.rot.z]);
+        }
+    }
+    out
+}
+
 pub fn bonus_spots(plan: &Plan, life: &Life, names: &Names) -> Vec<Pin> {
     let mut seen = HashSet::new();
     let mut owner: HashMap<u64, u64> = HashMap::new();

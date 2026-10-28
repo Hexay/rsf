@@ -71,6 +71,8 @@ enum File {
         gone: Vec<u64>,
         #[serde(default)]
         gives: Vec<GivePin>,
+        #[serde(default)]
+        launches: Vec<[f32; 3]>,
     },
 }
 
@@ -80,6 +82,9 @@ pub struct SpawnPins {
     gives: HashMap<u64, VecDeque<Vec<(i32, i32)>>>,
     pub world: Vec<WorldPin>,
     pub gone: Vec<u64>,
+    /// Each launched server projectile's spawn rotation (euler degrees), in launch order: the
+    /// recording's `AimConeUtil` draw (see `weapons::launcher`).
+    launches: VecDeque<[f32; 3]>,
 }
 
 /// The recording's `note.inv` for the client action being handled, when pinned: the coin flips
@@ -121,9 +126,9 @@ impl SpawnPins {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let file: File =
             serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-        let (list, world, gone, give_list) = match file {
-            File::Spots(s) => (s, Vec::new(), Vec::new(), Vec::new()),
-            File::Full { spots, world, gone, gives } => (spots, world, gone, gives),
+        let (list, world, gone, give_list, launches) = match file {
+            File::Spots(s) => (s, Vec::new(), Vec::new(), Vec::new(), Vec::new()),
+            File::Full { spots, world, gone, gives, launches } => (spots, world, gone, gives, launches),
         };
         let mut spots: HashMap<u64, VecDeque<Pin>> = HashMap::new();
         for p in list {
@@ -134,7 +139,12 @@ impl SpawnPins {
             let items = g.items.iter().map(|&[i, a]| (i, a)).collect();
             gives.entry(g.node).or_default().push_back(items);
         }
-        Ok(Self { spots, gives, world, gone })
+        Ok(Self { spots, gives, world, gone, launches: launches.into() })
+    }
+
+    /// The next pinned launch rotation, consumed.
+    pub fn take_launch(&mut self) -> Option<[f32; 3]> {
+        self.launches.pop_front()
     }
 
     /// The next pinned spot of `node`, consumed.
