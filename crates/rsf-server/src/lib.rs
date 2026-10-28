@@ -31,6 +31,7 @@ pub mod persist;
 pub mod physics;
 pub mod populate;
 pub mod privilege;
+pub mod rand;
 pub mod rpc_router;
 pub mod runtime;
 pub mod schedule;

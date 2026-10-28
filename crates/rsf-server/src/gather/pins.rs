@@ -3,7 +3,8 @@
 //! X markers (OreResourceEntity.SpawnBonusSpot, TreeMarkerData.GetNearbyPoint). `world`: the
 //! entities its spawn populations placed, with their net ids, which replace ours
 //! (`populate::pinned`); `gone`: saved uids it had destroyed; `gives`: its `note.inv` per client
-//! action on a node, which decide the coin flips (`ActionGives`). A bare list is `spots` alone.
+//! action on a node, which decide the coin flips (`ActionGives`); `draws`: vanilla's Random.State
+//! around each call of a curated method (`crate::rand`). A bare list is `spots` alone.
 
 use std::collections::{HashMap, VecDeque};
 use std::path::Path;
@@ -81,6 +82,8 @@ enum File {
         consumes: Vec<Vec<[i32; 2]>>,
         #[serde(default)]
         launches: Vec<[f32; 3]>,
+        #[serde(default)]
+        draws: HashMap<String, Vec<[u32; 8]>>,
     },
 }
 
@@ -95,6 +98,8 @@ pub struct SpawnPins {
     /// Each launched server projectile's spawn rotation (euler degrees), in launch order: the
     /// recording's `AimConeUtil` draw (see `weapons::launcher`).
     launches: VecDeque<[f32; 3]>,
+    /// Vanilla's Random.State per call of each site, for `rand::Draws` (taken at startup).
+    pub draws: HashMap<String, Vec<[u32; 8]>>,
 }
 
 /// The recording's products for the next `itemcmd "consume"`, consumed; `None` when unpinned.
@@ -141,10 +146,10 @@ impl SpawnPins {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let file: File =
             serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-        let (list, world, gone, give_list, consume_list, launches) = match file {
-            File::Spots(s) => (s, Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new()),
-            File::Full { spots, world, gone, gives, consumes, launches } => {
-                (spots, world, gone, gives, consumes, launches)
+        let (list, world, gone, give_list, consume_list, launches, draws) = match file {
+            File::Spots(s) => (s, Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), HashMap::new()),
+            File::Full { spots, world, gone, gives, consumes, launches, draws } => {
+                (spots, world, gone, gives, consumes, launches, draws)
             }
         };
         let consumes = consume_list
@@ -160,7 +165,7 @@ impl SpawnPins {
             let items = g.items.iter().map(|&[i, a]| (i, a)).collect();
             gives.entry(g.node).or_default().push_back(items);
         }
-        Ok(Self { spots, gives, consumes, world, gone, launches: launches.into() })
+        Ok(Self { spots, gives, consumes, world, gone, launches: launches.into(), draws })
     }
 
     /// The next pinned launch rotation, consumed.

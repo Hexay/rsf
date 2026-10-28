@@ -20,7 +20,7 @@ use crate::guns::magazine::{Magazine, ammo_def, modify_ammo_count, weapon_fields
 use crate::guns::reload::{ReloadState, has_reload_cooldown};
 use crate::guns::verify::{log, short_name, verify_client_attack};
 use crate::physics::Physics;
-use crate::sim::SimRng;
+use crate::rand;
 use crate::truth::Prefabs;
 
 /// `BaseLauncher.SV_Launch`.
@@ -29,21 +29,11 @@ pub const SV_LAUNCH: u32 = 853_319_324;
 const SIGNAL_ATTACK: i32 = 0;
 const SPAWN_MASK: i32 = 1_237_003_025;
 
-/// `Random.insideUnitCircle` (rejection-sampled: the draws are not Unity's).
-fn inside_unit_circle(rng: &mut SimRng) -> (f32, f32) {
-    loop {
-        let (x, y) = (rng.range(-1.0, 1.0), rng.range(-1.0, 1.0));
-        if x * x + y * y <= 1.0 {
-            return (x, y);
-        }
-    }
-}
-
 /// port: AimConeUtil.GetModifiedAimConeDirection (anywhere inside the cone)
 pub fn aim_cone_direction(world: &mut World, cone: f32, dir: PVec3) -> PVec3 {
     let q = look_rotation(dir, PVec3::UP);
     let cone = cone.max(0.0);
-    let (x, y) = inside_unit_circle(&mut world.resource_mut::<SimRng>());
+    let (x, y) = rand::inside_unit_circle(world, "AimConeUtil.GetModifiedAimConeDirection");
     let spread = euler(rsf_physics::v3(x * cone * 0.5, y * cone * 0.5, 0.0));
     rot(mul(q, spread), rsf_physics::v3(0.0, 0.0, 1.0))
 }
@@ -113,7 +103,7 @@ pub fn sv_launch(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> R
     let delay = weapon_fields(world, w).map_or(0.0, |f| f.repeat_delay);
     start_attack_cooldown(world, w, Some(player), delay);
     if !infinite {
-        let loss = world.resource_mut::<SimRng>().range(1.0, 2.0);
+        let loss = rand::range(world, "BaseLauncher.SV_Launch", 1.0, 2.0);
         owner_item_lose_condition(world, w, loss);
     }
     Ok(())
