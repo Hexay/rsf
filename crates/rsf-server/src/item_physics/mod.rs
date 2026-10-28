@@ -5,6 +5,7 @@
 //! carry only the spawn snapshot of a falling item. Deviation and tuning:
 //! docs/server/METABOLISM.md § Dropped items.
 
+pub mod effects;
 pub mod integrate;
 pub mod velocity;
 
@@ -50,12 +51,16 @@ pub struct PhysicsClock(pub f32);
 
 /// `SetVelocity` on a new world item: it falls from its transform.
 pub fn launch(world: &mut World, e: Entity, velocity: PVec3) {
-    world.entity_mut(e).insert(ItemBody {
-        velocity,
-        radius: ITEM_RADIUS,
-        drag: AIR_DRAG,
-        resting: 0.0,
-    });
+    let now = world.get_resource_or_init::<PhysicsClock>().0;
+    world.entity_mut(e).insert((
+        ItemBody {
+            velocity,
+            radius: ITEM_RADIUS,
+            drag: AIR_DRAG,
+            resting: 0.0,
+        },
+        effects::PhysicsEffects::new(now),
+    ));
 }
 
 /// Runs the fixed steps due by now (Inbound, every loop).
@@ -64,8 +69,8 @@ pub fn step_bodies(world: &mut World) {
     let mut done = world.get_resource_or_init::<PhysicsClock>().0;
     let mut steps = 0;
     while done + FIXED_DT <= now && steps < MAX_STEPS {
-        simulate(world);
         done += FIXED_DT;
+        simulate(world, done);
         steps += 1;
     }
     if steps == MAX_STEPS {
@@ -74,14 +79,16 @@ pub fn step_bodies(world: &mut World) {
     world.resource_mut::<PhysicsClock>().0 = done;
 }
 
-fn simulate(world: &mut World) {
+/// One fixed step ending at physics time `now`.
+fn simulate(world: &mut World, now: f32) {
     let physics = world.resource::<Physics>().clone();
     let filter = QueryFilter::mask(MASK);
     let mut asleep = Vec::new();
+    let mut impacts = Vec::new();
     world.resource_scope(|world, info: Mut<WorldInfo>| {
         let floor = |x: f32, z: f32| info.height.height(x, z);
-        let mut q = world.query::<(Entity, &mut ItemBody, &mut Transform)>();
-        for (e, mut b, mut tf) in q.iter_mut(world) {
+        let mut q = world.query::<(Entity, &mut ItemBody, &mut Transform, Option<&mut effects::PhysicsEffects>)>();
+        for (e, mut b, mut tf, fx) in q.iter_mut(world) {
             let mut body = integrate::Body {
                 position: tf.position.into(),
                 velocity: b.velocity,
@@ -91,6 +98,11 @@ fn simulate(world: &mut World) {
             let step = integrate::step(&physics.world, &filter, floor, &mut body, FIXED_DT);
             tf.position = body.position.into();
             b.velocity = body.velocity;
+            if let Some(mut fx) = fx
+                && let Some(arg) = effects::on_contact(&mut fx, now, step.contact.is_some(), step.impact, body.position)
+            {
+                impacts.push((e, arg));
+            }
             let v = body.velocity;
             let energy = 0.5 * (v.x * v.x + v.y * v.y + v.z * v.z);
             if step.contact.is_some() && energy < SLEEP_ENERGY {
@@ -103,6 +115,9 @@ fn simulate(world: &mut World) {
             }
         }
     });
+    for (e, arg) in impacts {
+        effects::broadcast(world, e, &arg);
+    }
     for e in asleep {
         world.entity_mut(e).remove::<ItemBody>();
     }
