@@ -183,12 +183,11 @@ fn think(world: &mut World, e: Entity) {
     let pos: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |x| x.position.into());
     let stationary = match f.rest {
         Some((at, rest)) => {
-            if t + 1e-3 >= at {
-                if let Some(mut x) = world.get_mut::<Transform>(e) {
-                    x.position = rest.into();
-                }
+            let resting = t + 1e-3 >= at;
+            if resting && let Some(mut x) = world.get_mut::<Transform>(e) {
+                x.position = rest.into();
             }
-            t + 1e-3 >= at
+            resting
         }
         None => world.get::<crate::item_physics::ItemBody>(e).is_none() && pos == f.last_pos,
     };
