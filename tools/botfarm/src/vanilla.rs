@@ -48,8 +48,21 @@ fn mtime(p: &Path) -> Option<SystemTime> {
 impl Vanilla {
     /// Boots vanilla number `k` of the run; its tap-run output goes to `<run>/vanilla-<k>/`.
     pub fn boot(cfg: &Config, k: u32) -> Result<Self, String> {
-        if !running(&cfg.server_dir)?.is_empty() {
-            return Err(format!("a RustDedicated from {} is running; not deploying under it", cfg.server_dir.display()));
+        // The install is shared (other sessions boot it too): wait for it rather than give up.
+        let mut waited = false;
+        let free = proc::poll(Duration::from_secs(1800), || {
+            let free = running(&cfg.server_dir).ok().filter(Vec::is_empty);
+            if free.is_none() {
+                if !waited {
+                    eprintln!("botfarm: a RustDedicated from {} is running; waiting for it", cfg.server_dir.display());
+                    waited = true;
+                }
+                std::thread::sleep(Duration::from_secs(10));
+            }
+            free
+        });
+        if free.is_none() {
+            return Err(format!("a RustDedicated from {} ran for 30 min; not deploying under it", cfg.server_dir.display()));
         }
         let dir = cfg.run_dir().join(format!("vanilla-{k}"));
         std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
