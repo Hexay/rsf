@@ -95,7 +95,13 @@ fn radius_damage(world: &mut World, e: Entity, f: &ExplosiveFields, pos: PVec3, 
         if wallpaper && world.get::<Block>(t).is_some() {
             remove_wallpaper(world, t);
         }
-        if !is_visible_from(world, t, pos, f32::INFINITY) {
+        let seen = is_visible_from(world, t, pos, f32::INFINITY);
+        tracing::debug!(
+            "radius {pos:?}: {:?} closest {closest:?} d {d:.3} scale {:.3} visible {seen}",
+            world.get::<crate::entity::Networkable>(t).map(|n| n.id.0),
+            1.0 - falloff
+        );
+        if !seen {
             continue;
         }
         let mut h = hit(world, e, &damage_list(world, f, Some(t)), 1.0 - falloff);

@@ -3,6 +3,7 @@
 mod building;
 mod building_deploy;
 mod building_fixture;
+mod building_physics_fixture;
 mod building_harness;
 mod building_vanilla;
 mod admin_give;
