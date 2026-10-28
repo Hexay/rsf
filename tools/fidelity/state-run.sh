@@ -15,9 +15,13 @@ if [ "${NO_RENDER:-0}" != 1 ]; then  # NO_RENDER=1: re-diff the existing dumps o
 fi
 grep -lq '"compute": {}' "$OUT"/rsf/*.json 2>/dev/null \
   && echo "warning: our dumps have no cloud compute values: build rsf-game with --features clouds"
-for f in "$OUT"/vanilla-objects/*.json; do
-  case $f in *.meta.json|*/manual-*) continue ;; esac
-  s=$(basename "$f" .json)
-  [ -f "$OUT/rsf/$s.json" ] || { echo "$s: no rsf dump"; continue; }
-  "$FID" statediff "$f" "$OUT/rsf/$s.json" --allow data/fidelity/state-allow.toml --out "$OUT/diff/$s" 2>&1 | tail -n 1
+for layer in objects gpu; do
+  for f in "$OUT"/vanilla-$layer/*.json; do
+    [ -f "$f" ] || continue
+    case $f in *.meta.json|*/manual-*) continue ;; esac
+    s=$(basename "$f" .json)
+    [ -f "$OUT/rsf/$s.json" ] || { echo "$s: no rsf dump"; continue; }
+    out=$OUT/diff/$s; [ $layer = gpu ] && out=$OUT/diff-gpu/$s
+    "$FID" statediff "$f" "$OUT/rsf/$s.json" --allow data/fidelity/state-allow.toml --out "$out" 2>&1 | tail -n 1
+  done
 done

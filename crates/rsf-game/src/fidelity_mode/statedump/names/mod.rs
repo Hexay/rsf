@@ -63,7 +63,7 @@ pub fn rsf_name(k: &str) -> Option<String> {
 
 fn typed(name: &str, v: [f32; 4], src: Source) -> Entry {
     let float = match src {
-        Source::Frame => FRAME_FLOATS.contains(&name) || (name.starts_with("rsf") && name != "rsf.light_final"),
+        Source::Frame => FRAME_FLOATS.contains(&name) || name.starts_with("rsf"),
         Source::Clouds => !(CLOUD_VECTORS.contains(&name) || name.contains("ParamsA")),
     };
     if src == Source::Clouds && CLOUD_INTS.contains(&name) {
@@ -97,8 +97,22 @@ fn matrices(values: &BTreeMap<String, [f32; 4]>) -> BTreeMap<String, [[f32; 4]; 
     m
 }
 
+/// inputs.json keys whose vanilla meaning lives under another key: vanilla's `_LightColor0` is
+/// Unity's finalColor (w = intensity) = our `rsf.light_final`; inputs.json's `_LightColor0` is
+/// our normalized sun (`lighting::sun_linear`, the shader-oracle feeds it with w = 1).
+const FRAME_RENAMES: &[(&str, &str)] = &[("rsf.light_final", "_LightColor0"), ("_LightColor0", "rsf:sun_linear")];
+
 /// Frame or cloud globals into `globals` / `compute`, typed and renamed.
 pub fn place(f: &mut StateFile, values: &BTreeMap<String, [f32; 4]>, src: Source) {
+    let renamed = |k: &str| (src == Source::Frame).then(|| FRAME_RENAMES.iter().find(|(from, _)| *from == k)).flatten();
+    for (k, v) in values {
+        if let Some((_, to)) = renamed(k) {
+            f.globals.insert((*to).to_string(), Entry::vector(*v));
+        }
+    }
+    let values: BTreeMap<String, [f32; 4]> =
+        values.iter().filter(|(k, _)| renamed(k).is_none()).map(|(k, v)| (k.clone(), *v)).collect();
+    let values = &values;
     for (name, cols) in matrices(values) {
         let e = Entry::matrix(cols);
         match src {
