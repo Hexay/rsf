@@ -116,21 +116,33 @@ fn base_name(n: &str) -> &str {
     n.strip_suffix(" (Instance)").unwrap_or(n)
 }
 
+/// Props of `a` whose value `b` contradicts (same name, different value).
+fn disagreements(a: &Material, b: &Material, tol: Tol) -> usize {
+    a.props.iter().filter(|(k, va)| b.props.get(*k).is_some_and(|vb| value::compare(va, vb, tol).diff.is_some())).count()
+}
+
 fn materials(c: &mut Ctx, a: &[Material], b: &[Material]) {
-    let index = |v: &[Material]| -> BTreeMap<(String, String), usize> {
-        let mut m = BTreeMap::new();
+    // Asset names repeat (two different "train_track" materials): every candidate is kept and the
+    // one closest to the other side pairs.
+    let index = |v: &[Material]| -> BTreeMap<(String, String), Vec<usize>> {
+        let mut m: BTreeMap<_, Vec<usize>> = BTreeMap::new();
         for (i, x) in v.iter().enumerate() {
-            m.entry((base_name(&x.name).to_string(), x.shader.clone())).or_insert(i);
+            m.entry((base_name(&x.name).to_string(), x.shader.clone())).or_default().push(i);
         }
         m
     };
     let (ia, ib) = (index(a), index(b));
-    for (k, &i) in &ia {
+    for (k, ca) in &ia {
         let id = format!("materials.{}|{}", k.0, k.1);
-        let Some(&j) = ib.get(k) else {
-            c.only(id, Kind::OnlyA, Some(json!(a[i].keywords)));
+        let Some(cb) = ib.get(k) else {
+            c.only(id, Kind::OnlyA, Some(json!(a[ca[0]].keywords)));
             continue;
         };
+        let (i, j) = ca
+            .iter()
+            .flat_map(|&i| cb.iter().map(move |&j| (i, j)))
+            .min_by_key(|&(i, j)| disagreements(&a[i], &b[j], c.tol))
+            .unwrap_or((ca[0], cb[0]));
         let (ma, mb) = (&a[i], &b[j]);
         c.count("materials");
         c.keywords(format!("{id}.keywords"), &ma.keywords, &mb.keywords);
@@ -139,8 +151,8 @@ fn materials(c: &mut Ctx, a: &[Material], b: &[Material]) {
         }
         c.props("material_props", &format!("{id}.props."), &ma.props, &mb.props, Some(&id));
     }
-    for (k, &j) in ib.iter().filter(|(k, _)| !ia.contains_key(*k)) {
-        c.only(format!("materials.{}|{}", k.0, k.1), Kind::OnlyB, Some(json!(b[j].keywords)));
+    for (k, cb) in ib.iter().filter(|(k, _)| !ia.contains_key(*k)) {
+        c.only(format!("materials.{}|{}", k.0, k.1), Kind::OnlyB, Some(json!(b[cb[0]].keywords)));
     }
 }
 

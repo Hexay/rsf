@@ -44,6 +44,11 @@ impl Entry {
         Self::new("vector", json!(v))
     }
 
+    /// A colour whose alpha we don't use: the diff then compares rgb only.
+    pub fn rgb(v: [f32; 3]) -> Self {
+        Self::new("vector", json!(v))
+    }
+
     /// 16 numbers, column-major.
     pub fn matrix(cols: [[f32; 4]; 4]) -> Self {
         Self::new("matrix", json!(cols.concat()))

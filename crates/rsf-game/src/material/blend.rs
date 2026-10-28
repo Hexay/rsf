@@ -41,7 +41,7 @@ pub fn four_way(p: &mut Props<'_, '_, '_>, specular_setup: bool) -> Surface {
         l.tint_mask = p.flag(&k("AlbedoTintMask"));
         s.layers.push(l);
     }
-    s.detail = detail(p);
+    s.detail = detail(p, s.specular());
     if let Some(d) = s.detail.as_mut() {
         d.four_way = Some(FourWayDetail {
             mask_st: p.st("_DetailMask"),
@@ -96,7 +96,7 @@ pub fn blend_layer(p: &mut Props<'_, '_, '_>, specular_setup: bool) -> Surface {
 pub fn terrain_blend(p: &mut Props<'_, '_, '_>, specular_setup: bool) -> Surface {
     let mut s = base(p, Family::TerrainBlend, specular_setup);
     p.mark(&["_DetailAlbedoMapScroll"]);
-    s.detail = detail(p).map(|mut d| {
+    s.detail = detail(p, s.specular()).map(|mut d| {
         d.occlusion = d.albedo.map(|t| t.image);
         d.occlusion_alpha = true;
         d

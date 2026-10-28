@@ -11,7 +11,7 @@ mod foliage;
 pub mod gpu;
 mod props;
 pub mod report;
-mod standard;
+pub(crate) mod standard;
 mod state;
 pub mod surface;
 mod terrain_layer;
@@ -50,6 +50,7 @@ pub struct MaterialInfo {
     pub keywords: Vec<String>,
     pub family: Family,
     pub queue: i32,
+    pub emission_raw: bool,
 }
 
 impl MaterialInfo {
@@ -60,6 +61,7 @@ impl MaterialInfo {
             keywords: m.keywords.clone(),
             family: m.surface.family,
             queue: m.surface.queue,
+            emission_raw: m.surface.emission_raw,
         }
     }
 }
