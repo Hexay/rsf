@@ -3,6 +3,7 @@
 //! the signal file, clock and angle conversions): rsf-server's director and rsf-game use that.
 
 pub mod angles;
+pub mod client_clock;
 pub mod clientcfg;
 pub mod clock;
 pub mod drawlist;

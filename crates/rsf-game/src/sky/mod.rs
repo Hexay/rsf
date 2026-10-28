@@ -61,10 +61,10 @@ pub struct SkyNow {
 #[derive(Resource)]
 struct SkyState {
     opts: SkyOptions,
-    /// EnvSync messages applied; the clock runs at the client's day length and eases toward the
-    /// latest (`pending`, fidelity::clock).
+    /// EnvSync messages applied; the clock runs on TOD_Time's curve and eases toward the latest
+    /// (`pending`, fidelity::client_clock).
     synced: u64,
-    pending: fidelity::clock::PendingSync,
+    pending: fidelity::client_clock::PendingSync,
 }
 
 pub struct SkyPlugin(pub SkyOptions);
@@ -107,6 +107,10 @@ fn load_sky(mut commands: Commands, db: Res<AssetDb>) {
                 data.presets.len(),
                 data.volumes.len()
             );
+            let curve = data.time.as_ref().map(|t| t.samples());
+            if curve.is_some_and(|c| c.iter().zip(fidelity::client_clock::CLIENT_TIME_CURVE).any(|(a, b)| (a - b).abs() > 1e-3)) {
+                warn!("sky: this install's TOD_Time curve {curve:?} differs from fidelity::client_clock's; the director's sync lead is off");
+            }
             commands.insert_resource(SkyAssets(Arc::new(data)));
         }
         Err(e) => warn!("sky: no TOD data ({e}); sky and lighting stay at their defaults"),
@@ -127,13 +131,15 @@ fn advance_clock(
             st.synced = n;
             st.pending.0 = fidelity::clock::seconds_between(b, clock.ticks);
         }
-        let minutes = sky
-            .and_then(|s| s.0.day_length_minutes)
-            .filter(|m| *m > 0.0)
-            .unwrap_or(30.0);
+        use fidelity::client_clock::{CLIENT_DAY_LENGTH_MINUTES, CLIENT_TIME_CURVE, curve_step, linear_rate};
+        let tod = sky.as_ref().and_then(|s| s.0.time.as_ref()).filter(|t| t.progress_time && t.day_length_minutes > 0.0);
+        let minutes = tod.map_or(CLIENT_DAY_LENGTH_MINUTES, |t| f64::from(t.day_length_minutes));
+        let identity = std::array::from_fn(|i| i as f32);
+        let curve = tod.map_or(CLIENT_TIME_CURVE, |t| if t.use_time_curve { t.samples() } else { identity });
         let dt = f64::from(time.delta_secs());
-        let seconds = st.pending.step(dt) + dt * fidelity::clock::game_rate(f64::from(minutes));
-        clock.advance_hours(seconds / 3600.0);
+        let synced = st.pending.step(dt) / 3600.0;
+        let progressed = curve_step(&curve, f64::from(clock.date().3), dt * linear_rate(minutes) / 3600.0);
+        clock.advance_hours(synced + progressed);
         return;
     }
     if let Some(f) = fidelity.filter(|f| f.is_changed()) {

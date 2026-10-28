@@ -1,7 +1,7 @@
 //! Time of day and weather for a scene. Time: EnvSync's `environment.dateTime` (`TOD_Sky` clock,
 //! `DateTime.ToBinary`) and `engineTime` (the clouds' scroll clock), re-sent as a snapshot
 //! (EnvSync.Save writes it; vanilla every 5 s). The client eases toward a synced time unless it
-//! is 60+ min off (`fidelity::clock`), so a scene's syncs are: a detour 70 min to the far side of
+//! is 60+ min off (`fidelity::client_clock`), so a scene's syncs are: a detour 70 min to the far side of
 //! the scene's time from the last one sent (a snap; the margin covers the client's lead), the
 //! scene's time (a second snap, exact), then the time minus the client's lead, which holds its
 //! running clock still at the scene's time.
@@ -46,12 +46,14 @@ pub fn send_clock(world: &mut World, s: &Scene, n: u32) {
     if let Some(mut r) = world.get_mut::<Restored>(e)
         && let Some(env) = r.0.environment.as_mut()
     {
-        use fidelity::clock::{add_seconds, client_lead_seconds, seconds_between, to_binary};
+        use fidelity::client_clock::client_lead_seconds;
+        use fidelity::clock::{add_seconds, seconds_between, to_binary};
         let at = to_binary(s.date, s.time, env.date_time);
+        let lead = client_lead_seconds(s.time.into(), super::ENV_RESEND_SECONDS.into());
         env.date_time = match n {
             0 => add_seconds(at, -DETOUR_SECONDS.copysign(seconds_between(env.date_time, at))),
             1 => at,
-            _ => add_seconds(at, -client_lead_seconds(super::ENV_RESEND_SECONDS.into())),
+            _ => add_seconds(at, -lead),
         };
     }
     world
