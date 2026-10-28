@@ -162,7 +162,7 @@ impl DynamicSet {
         let (mut cx, mut cz) = (cell_of(start.x), cell_of(start.z));
         let axis = |d: f32, p: f32, c: i32| -> (i32, f32, f32) {
             if d > 0.0 {
-                (1, ((c + 1) as f32 * CELL - p) / d, CELL / d)
+                (1, (c.saturating_add(1) as f32 * CELL - p) / d, CELL / d)
             } else if d < 0.0 {
                 (-1, (c as f32 * CELL - p) / d, -CELL / d)
             } else {
@@ -173,10 +173,12 @@ impl DynamicSet {
         let (sz, mut tz, dtz) = axis(dir.z, start.z, cz);
         let span = far - enter;
         let mut ids = Vec::new();
+        // Saturating: an entity far out (a client can put one at 1e30) puts the walk at the edge
+        // of i32 cell space (tools/fuzz).
         for _ in 0..MAX_CELLS {
             for dz in -ring..=ring {
                 for dx in -ring..=ring {
-                    if let Some(list) = self.grid.get(&(cx + dx, cz + dz)) {
+                    if let Some(list) = self.grid.get(&(cx.saturating_add(dx), cz.saturating_add(dz))) {
                         ids.extend_from_slice(list);
                     }
                 }
@@ -185,9 +187,9 @@ impl DynamicSet {
                 break;
             }
             if tx < tz {
-                (cx, tx) = (cx + sx, tx + dtx);
+                (cx, tx) = (cx.saturating_add(sx), tx + dtx);
             } else {
-                (cz, tz) = (cz + sz, tz + dtz);
+                (cz, tz) = (cz.saturating_add(sz), tz + dtz);
             }
         }
         self.resolve(ids, |_| true)

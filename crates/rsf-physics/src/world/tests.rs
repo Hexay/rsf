@@ -197,6 +197,24 @@ fn dynamic_colliders_move_and_vanish_and_respect_ignore() {
     assert_eq!(w.describe(ColliderRef::Dynamic(h)), None);
 }
 
+/// tools/fuzz `panic-world-dynamic-rs-179`: a collider at 1e30 stretches the extent to the edge
+/// of i32 cell space, where the ray walk's cell steps overflowed.
+#[test]
+fn dynamic_rays_survive_a_collider_at_the_edge_of_cell_space() {
+    let w = world();
+    let players = QueryFilter::mask(bit(layer::PLAYER_SERVER));
+    for x in [1e30, -1e30] {
+        w.add_dynamic(Collider {
+            geom: Geom::Sphere { center: v3(x, 0.0, x), radius: 1.0 },
+            layer: layer::PLAYER_SERVER,
+            owner: 9,
+        });
+    }
+    for (o, d) in [(v3(1e30, 0.0, 1e30), v3(1.0, 0.0, 0.0)), (v3(-1e30, 0.0, -1e30), v3(-1.0, 0.0, 0.0))] {
+        let _ = w.spherecast(o, d, 1.0, 100.0, &players);
+    }
+}
+
 #[test]
 fn the_world_is_send_and_sync_for_parallel_queries() {
     fn assert_send_sync<T: Send + Sync>() {}

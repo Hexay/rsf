@@ -68,6 +68,9 @@ pub fn install_panic_hook() {
             let short = file.rsplit("/src/").next().unwrap_or(&file).to_owned();
             format!("{short}:{}", l.line())
         });
+        if std::env::var_os("FUZZ_TRACE").is_some() {
+            eprintln!("panic at {at}: {msg}\n{}", std::backtrace::Backtrace::force_capture());
+        }
         if let Ok(mut g) = LAST_PANIC.lock() {
             *g = Some((msg, at));
         }
