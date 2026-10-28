@@ -119,7 +119,8 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
 - **Diff** (`events.rs`, `align.rs`): each non-tick client packet is an action; its window runs
   to the next action or 1.5 s. Keys per side: RPCs (minus per-frame noise), `note.inv` toasts,
   effects, spawns within 12 m, updates of the action's target, destroys (`destroy <prefab>` when
-  its spawn was seen) — with roles (own, held, target, other). Responses landing in the neighbouring window cancel out. Over the tick stream,
+  its spawn was seen), each fresh dropped item's first `EntityPosition` (`position
+  generic_world`: networked while it falls; later ones follow rigid-body tumbling) — with roles (own, held, target, other). Responses landing in the neighbouring window cancel out. Over the tick stream,
   own ForcePosition* RPCs on each side, matched within 1 s. The first divergence (action or
   correction) comes with our server's log lines from that window; enforced-check rejections log
   at debug under target `rsf_server::validate` (melee, AntiHack movement/kicks, pickups, effects).

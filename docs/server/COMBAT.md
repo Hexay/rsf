@@ -328,8 +328,9 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   `predictedBody` again, so it falls from rest under our gravity, sending as above.
 - Replays: PhysX's contact response (bounce, box tumble, where it settles) is not ported. Pins
   `bodies` (tools/replay `bodies.rs` → `weapons::body_pins`) record each fall vanilla sent after
-  an unstick from its first non-free-fall step to its standstill; at our first contact the
-  matching pin (prefab, last free-fall step within 0.5 s / 0.5 m) plays those steps, shifted by
+  an unstick from its first non-free-fall step to its standstill; at the step after vanilla's
+  last free-fall step (±½ step), or else at our first contact, the matching pin (prefab, last
+  free-fall step within 0.5 s / 0.5 m) plays those steps, shifted by
   our position minus vanilla's, so the explosion lands where vanilla's did. `fixed_grid`: vanilla
   steps every body on one `FixedUpdate` grid (the explosives' `EntityPosition.time` is
   `fixedTime`); the nearest recorded body's phase places a new or unstuck body's first step.
@@ -344,8 +345,16 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   it by up to a Network run), timed from the impact's client packet (the spawn snapshot trails
   that too). M5 (2026-10-27): the raid's C4 fall (8853: 25 body velocities, rest pose and blast
   point up to the stick offset below), both fireballs' ticks and the rocket all match vanilla.
-  Open: our C4 sticks ~0.14 m off vanilla's spot — `DoThrow`'s `estimatedVelocity × 0.5` differs
-  by ~(1.3, 0, 0.4) m/s at the throw (lockstep frame times feed `UpdateEstimatedVelocity`).
+  `estimatedVelocity` (2026-10-28): every tick, unmoved ones included, enters the tick path and
+  finalizes (`UpdatePositionFromTick`/`UpdateRotationFromTick` set `TickNeedsFinalizing`), so a
+  player standing still has 0 — ours skipped ticks without a new position and kept the last
+  stride's (−1.27, 0, −0.41) m/s. Both M5 throws' `Client_ThrowResult` velocities now equal
+  vanilla's bit for bit, as does the first flight step. Open: the stick point is still ~0.1 m
+  off (8853: (−82.468, −100.054) vs (−82.424, −99.955)) — vanilla's is PhysX's contact point of
+  the C4's box collider, ours the swept sphere's. A pinned fall therefore takes over at the step
+  vanilla's last free-fall step was recorded (±½ step), not only at our first contact: off by
+  those centimetres our sweep missed the ledge vanilla's box caught and the blast went 0.35 m
+  lower (#394: 2 `RefreshSkin`s missing).
 - `Explode`: own collider off, the explosion effect broadcast to the global group (local or world
   offset, normal: forward/orientation/up, the hit normal for rockets), damage around its bounds
   centre, `Kill(Gib)`. `onlyDamageParent` (satchel, C4): `RadiusDamage` on 166144 (Deployed, AI,
