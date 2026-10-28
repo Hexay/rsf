@@ -154,6 +154,7 @@ pub struct Fields {
     /// `MedicalTool` fields (`truth::medical`).
     pub medical: Option<super::medical::MedicalFields>,
     pub fireball: Option<super::fireball::FireBallFields>,
+    pub item_pickup: Option<super::item_pickup::ItemPickupFields>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -289,6 +290,7 @@ impl Fields {
             base: super::base_fields::BaseFields::parse(v, chain),
             medical: super::medical::parse(v, chain),
             fireball: super::fireball::parse(v, chain),
+            item_pickup: super::item_pickup::parse(v, chain),
         }
     }
 }

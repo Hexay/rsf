@@ -47,6 +47,9 @@ struct Seen {
     pin: WorldPin,
     /// Vanilla's net ids only grow: a uid above every one seen before was just allocated.
     fresh_at: Option<f64>,
+    /// A new uid's first snapshot without its item: an `ItemPickup.Spawn` sends one before
+    /// `InitializeItem` (a group snapshot of a standing one has it), so the next with it confirms.
+    itemless_at: Option<f64>,
     destroyed_at: Option<f64>,
 }
 
@@ -68,11 +71,15 @@ pub fn runtime_world(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Nam
             Some(Packet::Entities(e)) => {
                 let Some(n) = &e.entity.base_networkable else { continue };
                 let uid = n.uid.0;
-                let fresh = uid > max_uid && max_uid != 0 && p.t - entered > GROUP_SNAPSHOT;
+                let new_uid = uid > max_uid && max_uid != 0;
+                let fresh = new_uid && p.t - entered > GROUP_SNAPSHOT;
                 max_uid = max_uid.max(uid);
                 destroyed.remove(&uid);
                 if let Some(s) = seen.get_mut(&uid) {
                     s.destroyed_at = None;
+                    if e.entity.world_item.is_some() && s.fresh_at.is_none() {
+                        s.fresh_at = s.itemless_at.take();
+                    }
                     continue;
                 }
                 if saved.contains(&uid) || e.entity.base_player.is_some() || e.entity.parent.as_ref().is_some_and(|p| p.uid.0 != 0) {
@@ -90,7 +97,8 @@ pub fn runtime_world(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Nam
                     sink: None,
                     sink_group: Vec::new(),
                 };
-                seen.insert(uid, Seen { pin, fresh_at: fresh.then_some(p.t), destroyed_at: None });
+                let itemless_at = (new_uid && e.entity.world_item.is_none()).then_some(p.t);
+                seen.insert(uid, Seen { pin, fresh_at: fresh.then_some(p.t), itemless_at, destroyed_at: None });
             }
             Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "client_startsink" && seen.contains_key(&r.entity) => {
                 let group = frame_destroys.iter().filter(|&&(t, _)| p.t - t < SAME_FRAME).map(|&(_, u)| u);
