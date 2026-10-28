@@ -75,19 +75,26 @@ client, so a corrected walk is logged (`move:walk`, `corrections`) and abandoned
   122 intents, no panic, no kick, no AntiHack line in the server log, ForcePosition only from the
   teleports and respawns. Boxes placed, opened, items moved in and out, a code lock deployed, coded and
   locked, a box picked up with the hammer, a revolver shot and reloaded, a duel to death and respawn.
-- **Vanilla 26139947** (staging, `tap-run.ps1 -LoopbackAuth -Owners`), 2 bots, `auto`, 120 s: both
-  joined without Steam ("loopback auth: … approved"), auth level 2, the kit given (`[ServerVar] giving
-  …`), melee/shoot/duel kills logged by the server. No movement kick. Kicks seen, both real
-  findings for the report: `RPC Error in Server_RequestLootCountdowns` (random args to a
-  `BasePlayer` RPC); the bot re-joins.
+- **Vanilla 26139947** (staging, `tap-run.ps1 -LoopbackAuth -Owners`, seed 12345, 6 runs of 2 bots ×
+  120 s): both join without Steam ("loopback auth: … approved", auth level 2), the kit arrives
+  (`[ServerVar] giving …`). No movement kick in any run. Works on vanilla: teleport, giveid,
+  `craft.add`, MoveItem, `BaseMelee.PlayerAttack` (players killed: "was killed by rsfbot1"),
+  `CLProject` + `OnProjectileAttack` + reload, `RPC_Assist`, respawn, `RPC_OpenLoot` on world
+  containers, `RPC_PickupStart`, `WorldItem.Pickup`, ~40 generic `BasePlayer`/item RPCs, console
+  commands. The one kick is a finding: `RPC Error in Server_RequestLootCountdowns` (random args); the
+  bot re-joins.
 
-### Open
+### Open (vanilla follow-up)
 
-- Wounding: vanilla kills outright more often than it wounds; `duel_revive` reaches `RPC_Assist`
-  only sometimes. rsf-server does not handle `RPC_Assist`.
-- Placement still fails on part of the terrain (deploy volumes against rocks/bushes the client
-  cannot see); the outcome says why (`toast`).
-- No colliders on the client: rocks and monument meshes are found by being corrected.
+- **Placement** (`box_loot`, `lock_box`, `try_lock`, `deploy_pickup` hang on it): the spawn-side rally
+  sits in no-build zones ("Cannot build this close to Harbor", `error_tooclosetoroad`). The rally now
+  moves on those toasts (verified for the harbor: it moved; the new spot was near a road, which the
+  last change also handles, unverified). On rsf-server the same flow places, loots, locks and picks up.
+- **Wounding**: vanilla killed outright in every duel ("victim never wounded"); `RPC_Assist` was sent
+  but never on a wounded player. rsf-server does not handle `RPC_Assist`.
+- **sleep / loot_sleeper** ran on rsf-server only (`RPC_LootPlayer` reply); not yet seen on vanilla.
+- No colliders on the client: rocks and monument meshes are found by being corrected (logged as
+  `move:walk` with `corrections`; the bot teleports back).
 
 ## Policy: loopback only
 
