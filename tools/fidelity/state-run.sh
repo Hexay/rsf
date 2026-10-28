@@ -11,7 +11,7 @@ MAP=out/m2-26139947/proceduralmap.1000.12345.289.map
 OUT=out/state/$BUILD/$LABEL
 # Render at the hour and camera position vanilla actually had (see state_match.py).
 if ls "$OUT"/vanilla-objects/*.json > /dev/null 2>&1; then
-  py -3 tools/fidelity/state_match.py "$SCENES" "$OUT/vanilla-objects" "$OUT/scenes-vanilla.toml" \
+  py -3 tools/fidelity/state_match.py "$SCENES" "$OUT/vanilla-objects" "$OUT/scenes-vanilla.toml" "$OUT/vanilla-gpu" \
     && SCENES=$OUT/scenes-vanilla.toml
 fi
 if [ "${NO_RENDER:-0}" != 1 ]; then  # NO_RENDER=1: re-diff the existing dumps only

@@ -7,6 +7,7 @@
 
 use super::camera::UnityCamera;
 use super::scroll::Scroll;
+use super::temporal::TemporalFrame;
 use super::{CloudSchedule, CloudSettings, weather_params};
 use crate::sky::state::SkyFrame;
 use bevy::math::{Mat4, Vec3};
@@ -151,12 +152,12 @@ fn shadow(g: &mut Globals, cam_pos: Vec3, light: Vec3, radius: f32) {
     g.insert("rsfCloudShadowSteps".into(), s(super::SHADOW_STEPS as f32));
 }
 
-/// Every cloud global for one frame. `size` = the march output (the screen in fidelity runs).
+/// Every cloud global for one frame. `size` = the full cloud image (`temporal::full_size`).
 pub fn evaluate(
     sch: &CloudSchedule,
     sky: &SkyFrame,
     cam: &UnityCamera,
-    size: (u32, u32),
+    (size, temporal): ((u32, u32), &TemporalFrame),
     time: f32,
     scroll: Scroll,
 ) -> Globals {
@@ -188,12 +189,17 @@ pub fn evaluate(
     put("TOD_LocalLightDirection", [sky.light_dir[0], sky.light_dir[1], sky.light_dir[2], 0.0]);
     put("_StepCount", s(super::STEP_COUNT as f32));
     put("_StepCountLow", s(super::STEP_COUNT_LOW as f32));
-    put("_SizeDivisor", s(1.0));
+    put("_SizeDivisor", s(super::temporal::BLOCKS as f32));
+    put("_CurrBlockOffsetX", s(temporal.block.x as f32));
+    put("_CurrBlockOffsetY", s(temporal.block.y as f32));
+    put("_FirstFrame", s(if temporal.first { 1.0 } else { 0.0 }));
     put("_RenderType", s(0.0));
-    put("_BlueNoiseOffset", [0.0; 4]);
+    put("_BlueNoiseOffset", [temporal.blue_noise.x, temporal.blue_noise.y, 0.0, 0.0]);
     put("_OutputImageSize", [size.0 as f32, size.1 as f32, 0.0, 0.0]);
     put("_Time", [time / 20.0, time, time * 2.0, time * 3.0]);
     shadow(&mut g, cam.pos, Vec3::from_array(sky.light_dir), radius);
+    put_matrix(&mut g, "_ReprojectionMatrix", temporal.reprojection);
+    put_matrix(&mut g, "_CamInvViewMatrix", cam.view.inverse());
     g
 }
 

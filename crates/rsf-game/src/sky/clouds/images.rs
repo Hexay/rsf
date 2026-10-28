@@ -1,9 +1,10 @@
 //! The clouds' GPU images: the install's noise volumes (read at run time, never stored), the
-//! kernels' storage targets, and the march output kept at the camera's size.
+//! kernels' storage targets, and the march / upscale targets kept at the camera's cloud sizes
+//! (`temporal::full_size`).
 
 use super::render::CloudImages;
-use super::{FAR_FIELD_SIZE, SHADOW_SIZE, WEATHER_SIZE, march_divisor};
-use crate::fidelity_mode::Fidelity;
+use super::temporal::{full_size, low_size};
+use super::{FAR_FIELD_SIZE, SHADOW_SIZE, WEATHER_SIZE};
 use bevy::asset::RenderAssetUsages;
 use bevy::image::{ImageSampler, ImageSamplerDescriptor};
 use bevy::prelude::*;
@@ -15,16 +16,21 @@ use rsf_assets::sky::clouds::{CloudData, noise_texture};
 pub struct CloudImageSet {
     pub handles: CloudImages,
     pub ambient: Handle<ShaderBuffer>,
-    /// March output size.
+    /// March output size (one texel per block).
     pub size: UVec2,
+    /// Upscaled image size.
+    pub full: UVec2,
 }
 
-/// A storage target the kernels write and the composite samples (bilinear, clamped).
+/// A storage target the kernels write and the composite samples (bilinear, clamped); also a copy
+/// source/destination for the upscale history.
 fn storage(w: u32, h: u32, format: TextureFormat) -> Image {
     let size = Extent3d { width: w.max(1), height: h.max(1), depth_or_array_layers: 1 };
     let mut img = Image::new_uninit(size, TextureDimension::D2, format, RenderAssetUsages::RENDER_WORLD);
-    img.texture_descriptor.usage =
-        TextureUsages::TEXTURE_BINDING | TextureUsages::STORAGE_BINDING | TextureUsages::COPY_SRC;
+    img.texture_descriptor.usage = TextureUsages::TEXTURE_BINDING
+        | TextureUsages::STORAGE_BINDING
+        | TextureUsages::COPY_SRC
+        | TextureUsages::COPY_DST;
     img.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor::linear());
     img
 }
@@ -49,17 +55,18 @@ pub fn load_images(res: &rsf_assets::Resolver<'_>, data: &CloudData, images: &mu
         far_field: images.add(storage(FAR_FIELD_SIZE, FAR_FIELD_SIZE, half)),
         cloud: images.add(storage(8, 8, half)),
         depth: images.add(storage(8, 8, TextureFormat::R32Float)),
+        upscaled: images.add(storage(8, 8, half)),
+        prev: images.add(storage(8, 8, half)),
         detail_noise: images.add(noise(res, data.detail_noise, "DetailNoise")?),
         blue_noise: images.add(noise(res, data.blue_noise, "BlueNoise")?),
     };
-    Ok(CloudImageSet { handles, ambient: Handle::default(), size: UVec2::splat(8) })
+    Ok(CloudImageSet { handles, ambient: Handle::default(), size: UVec2::splat(2), full: UVec2::splat(8) })
 }
 
-/// Keeps the march output at the camera's viewport size (divided per `march_divisor`); the
-/// ambient buffer is the dome's (`dome::spawn_dome`), so both read what the kernel writes.
+/// Keeps the march and upscale targets at the camera viewport's cloud sizes; the ambient buffer
+/// is the dome's (`dome::spawn_dome`), so both read what the kernel writes.
 pub fn fit_images(
     set: Option<ResMut<CloudImageSet>>,
-    fidelity: Option<Res<Fidelity>>,
     cams: Query<&Camera, With<Camera3d>>,
     domes: Query<&MeshMaterial3d<crate::sky::dome::SkyMaterial>>,
     materials: Res<Assets<crate::sky::dome::SkyMaterial>>,
@@ -72,11 +79,16 @@ pub fn fit_images(
         set.ambient = m.cloud_ambient.clone();
     }
     let Some(vp) = cams.iter().next().and_then(|c| c.physical_viewport_size()) else { return };
-    let size = (vp / march_divisor(fidelity.as_deref())).max(UVec2::ONE);
-    if size == set.size {
+    let full = full_size(vp);
+    if full == set.full {
         return;
     }
-    set.size = size;
-    let _ = images.insert(&set.handles.cloud, storage(size.x, size.y, TextureFormat::Rgba16Float));
-    let _ = images.insert(&set.handles.depth, storage(size.x, size.y, TextureFormat::R32Float));
+    let low = low_size(full);
+    (set.full, set.size) = (full, low);
+    let h = set.handles.clone();
+    let half = TextureFormat::Rgba16Float;
+    let _ = images.insert(&h.cloud, storage(low.x, low.y, half));
+    let _ = images.insert(&h.depth, storage(low.x, low.y, TextureFormat::R32Float));
+    let _ = images.insert(&h.upscaled, storage(full.x, full.y, half));
+    let _ = images.insert(&h.prev, storage(full.x, full.y, half));
 }

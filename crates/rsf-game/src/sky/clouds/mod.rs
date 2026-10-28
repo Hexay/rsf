@@ -2,8 +2,8 @@
 //! presets' cloud configs and the scene component's settings (`rsf_assets::sky::clouds`), the
 //! noise volumes from the player's install, ports of the client's compute kernels
 //! (`rust_clouds_*.wesl`) and the TOD Scattering composite in the sky dome
-//! (`sky::cloud_composite`). The march runs at full resolution in one pass where vanilla
-//! reprojects 4x4 blocks over frames. docs/client/SKY.md § Volumetric clouds.
+//! (`sky::cloud_composite`). As vanilla, the march covers one texel per 4x4 block per frame and
+//! an upscale reprojects the rest (`temporal`). docs/client/SKY.md § Volumetric clouds.
 
 mod camera;
 mod composite;
@@ -13,13 +13,13 @@ mod images;
 mod render;
 mod scroll;
 mod shaders;
+mod temporal;
 mod uniform;
 mod weather_params;
 
 pub use globals::Globals;
 
 use crate::assets::AssetDb;
-use crate::fidelity_mode::Fidelity;
 use crate::fidelity_mode::sun::{SceneEngineTime, SceneWeather};
 use crate::net::entities::EntityFeed;
 use crate::sky::clock::SkyClock;
@@ -183,6 +183,7 @@ fn update_clouds(
     imgs: Option<Res<images::CloudImageSet>>,
     cams: Query<(&GlobalTransform, &Projection), With<Camera3d>>,
     mut scroll: Local<scroll::ScrollState>,
+    mut history: Local<Option<temporal::Temporal>>,
     mut out: ResMut<CloudGlobals>,
 ) {
     let (Some(data), Some(sky), Some(now), Some(imgs)) = (data, sky, now, imgs) else { return };
@@ -201,8 +202,9 @@ fn update_clouds(
     let clocks = (real.elapsed_secs(), time.elapsed_secs());
     let scroll = scroll.advance(feed.as_deref(), pin.map(|p| p.0), clocks, wind);
     let cam = camera::UnityCamera::new(t, p.fov, p.aspect_ratio);
-    let size = imgs.size;
-    let g = globals::evaluate(&sch, &now.frame, &cam, (size.x, size.y), time.elapsed_secs(), scroll);
+    let full = imgs.full;
+    let frame = history.get_or_insert_with(|| temporal::Temporal::new(seed.0)).frame(full, cam.view_proj);
+    let g = globals::evaluate(&sch, &now.frame, &cam, ((full.x, full.y), &frame), time.elapsed_secs(), scroll);
     commands.insert_resource(render::CloudGpu {
         clouds: uniform::clouds(&g, cam.pos.to_array(), cam.clip_to_world(), SHADOW_STEPS),
         tod: uniform::tod(&now.frame),
@@ -211,12 +213,9 @@ fn update_clouds(
         weather_key: weather_key(&sch),
         images: imgs.handles.clone(),
         ambient: imgs.ambient.clone(),
-        size,
+        upscale: uniform::upscale(&g, cam.proj),
+        size: imgs.size,
+        full,
     });
     out.0 = g;
-}
-
-/// Full resolution in fidelity runs (deterministic, as vanilla's converged frame), half otherwise.
-pub fn march_divisor(fidelity: Option<&Fidelity>) -> u32 {
-    if fidelity.is_some() { 1 } else { 2 }
 }

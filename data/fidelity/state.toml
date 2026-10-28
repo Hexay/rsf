@@ -6,8 +6,9 @@
 map = "out/m2-26139947/proceduralmap.1000.12345.289.map"
 preset = "tier1"
 fov = 90
-width = 1280
-height = 720
+# The vanilla client's window (Screen 1366x768): screen-sized globals compare 1:1.
+width = 1366
+height = 768
 signal_file = "out/state/signal.jsonl"
 start_delay_ms = 10000
 hold_ms = 4000

@@ -21,7 +21,7 @@ pub fn update_material(
     }
     let x = |k: &str| g.get(k).map_or(0.0, |v| v[0]);
     let uniform = CloudCompositeUniform {
-        misc: Vec4::new(1.0, x("_TOD_LerpValue"), set.size.x as f32, set.size.y as f32),
+        misc: Vec4::new(1.0, x("_TOD_LerpValue"), set.full.x as f32, set.full.y as f32),
         scale: Vec4::new(
             x("_VolumeCloudsSunColorScale"),
             x("_VolumeCloudsMoonColorScale"),
@@ -33,7 +33,7 @@ pub fn update_material(
     for h in &domes {
         if let Some(mut m) = materials.get_mut(&h.0) {
             m.clouds = uniform;
-            m.cloud_tex = Some(set.handles.cloud.clone());
+            m.cloud_tex = Some(set.handles.upscaled.clone());
             m.far_field = Some(set.handles.far_field.clone());
         }
     }

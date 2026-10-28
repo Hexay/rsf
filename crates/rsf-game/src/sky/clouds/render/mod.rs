@@ -1,12 +1,13 @@
 //! Render-world half of the clouds: per frame the kernels' bind groups (`bind`) from the
 //! extracted uniforms and images, then one Core3d system before the forward opaque pass (where
 //! the sky dome composites them) dispatching the weather maps and their fade (when the inputs
-//! changed), ambient, cloud shadow, far-field atmosphere and the march.
+//! changed), ambient, cloud shadow, far-field atmosphere and the march, then the history copy
+//! and the temporal upscale (`temporal`).
 
 mod bind;
 mod pipeline;
 
-use super::uniform::{CloudsUniform, TodUniform, WeatherUniform};
+use super::uniform::{CloudsUniform, TodUniform, UpscaleUniform, WeatherUniform};
 use bevy::core_pipeline::core_3d::main_opaque_pass_3d;
 use bevy::core_pipeline::schedule::{Core3d, Core3dSystems};
 use bevy::prelude::*;
@@ -17,7 +18,7 @@ use bevy::render::renderer::RenderContext;
 use bevy::render::storage::ShaderBuffer;
 use bevy::render::{Render, RenderApp, RenderStartup, RenderSystems};
 use bind::CloudBindGroups;
-use pipeline::CloudPipelines;
+use pipeline::{CloudPipelines, Kernel};
 
 /// What the render world needs from the main world each frame.
 #[derive(Resource, Clone, ExtractResource)]
@@ -32,8 +33,11 @@ pub struct CloudGpu {
     pub weather_key: u64,
     pub images: CloudImages,
     pub ambient: Handle<ShaderBuffer>,
-    /// March output size (texels).
+    pub upscale: UpscaleUniform,
+    /// March output size (texels, one per block).
     pub size: UVec2,
+    /// The upscaled cloud image's size.
+    pub full: UVec2,
 }
 
 #[derive(Clone, Default)]
@@ -45,8 +49,12 @@ pub struct CloudImages {
     pub cirrus: Handle<Image>,
     pub shadow: Handle<Image>,
     pub far_field: Handle<Image>,
+    /// The march's low-res colour and depth.
     pub cloud: Handle<Image>,
     pub depth: Handle<Image>,
+    /// The upscaled image (persists between frames) and its snapshot of last frame.
+    pub upscaled: Handle<Image>,
+    pub prev: Handle<Image>,
     pub detail_noise: Handle<Image>,
     pub blue_noise: Handle<Image>,
 }
@@ -83,17 +91,39 @@ fn clouds_compute(
             label: Some("clouds"),
             timestamp_writes: None,
         });
-        let skip = std::env::var("RSF_CLOUDS_SKIP").unwrap_or_default();
-        for (k, group, n) in &bind.groups {
-            if (k.is_weather_map() && !maps) || skip.contains(&format!("{k:?}")) {
-                continue;
-            }
-            let Some(pipeline) = p.get(&cache, *k) else { continue };
-            pass.set_pipeline(pipeline);
-            pass.set_bind_group(0, group, &[]);
-            pass.dispatch_workgroups(n[0], n[1], n[2]);
-        }
+        dispatch(&mut pass, &bind, &p, &cache, |k| k != Kernel::Upscale && (maps || !k.is_weather_map()));
+    }
+    // Last frame's upscaled image becomes `_PrevOutputImage` before the upscale overwrites it.
+    if let Some((upscaled, prev, size)) = &bind.history {
+        encoder.copy_texture_to_texture(upscaled.as_image_copy(), prev.as_image_copy(), *size);
+    }
+    {
+        let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor {
+            label: Some("clouds upscale"),
+            timestamp_writes: None,
+        });
+        dispatch(&mut pass, &bind, &p, &cache, |k| k == Kernel::Upscale);
     }
     span.end(encoder);
     *done = Some(bind.weather_key);
+}
+
+/// The groups `want` keeps, in order; `RSF_CLOUDS_SKIP` names kernels to leave out (debugging).
+fn dispatch(
+    pass: &mut ComputePass,
+    bind: &CloudBindGroups,
+    p: &CloudPipelines,
+    cache: &PipelineCache,
+    want: impl Fn(Kernel) -> bool,
+) {
+    let skip = std::env::var("RSF_CLOUDS_SKIP").unwrap_or_default();
+    for (k, group, n) in &bind.groups {
+        if !want(*k) || skip.contains(&format!("{k:?}")) {
+            continue;
+        }
+        let Some(pipeline) = p.get(cache, *k) else { continue };
+        pass.set_pipeline(pipeline);
+        pass.set_bind_group(0, group, &[]);
+        pass.dispatch_workgroups(n[0], n[1], n[2]);
+    }
 }
