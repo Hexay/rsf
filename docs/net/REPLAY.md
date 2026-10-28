@@ -140,4 +140,5 @@ foundation's DoUpgradeToGrade (docs/server/BUILDING.md). The differing rest: ani
 `UseSelf` missing vanilla's second belt UpdatedItemContainer 0.38 s later (item temperature
 refresh). The dropped cloth's pickup and the respawn's containers now match. Since the animal
 pins (docs/server/ANIMALS.md): life 1 1/64 (the NPC's flashlight), life 2 0/139 — the bear's
-bites on the player (its wounding) and on a squirrel, the montages and the boar's destroys match.
+bites on the player (its wounding) and on a squirrel match; one boar destroy stays allow-listed
+(pinned visibility is approximate).
