@@ -72,6 +72,19 @@ Heat: the prefab's `TriggerTemperature`/`TriggerComfort` (extra.json) as the met
 Rates (furnace, smeltSpeed 3, one ore stack): 1.5 s of cook time a step → a metal fragment every
 6⅔ steps (3.33 s); a wood lasts 4 steps (2 s), 75 % charcoal.
 
+## Loot swaps and nested containers (`loot::swap`, `loot::nested`)
+
+- Swaps both ways (`Item.MoveToContainer`'s swap branch): a loot item dropped on an occupied
+  player slot (`swap::from_loot`), and a player item dropped on an occupied loot slot
+  (`swap::to_loot`): the occupant takes the incoming item's slot, `CanMoveTo` both ways first. A
+  partial amount is `MoveItem`'s split: the part first takes a free slot of its own container
+  (none: nothing moves) and swaps from there. No corpus covers either.
+- Item containers inside the looted one (a backpack's, a weapon's `contents`):
+  `PlayerLoot.FindContainer`/`FindItem` reach them for MoveItem in and out, and a change to one
+  (`ItemContainer.MarkDirty` → parent item → its container → `onDirty`) re-sends the panel once
+  (`nested::take_dirty` in `loot_tick`). Attachment slots still refuse every item
+  (`ItemContainer::can_accept_item`'s TODO).
+
 ## Tests (`tests::base_*`, fixture `tests/data/base_fixture.json`)
 
 The fixture is 26139947's records for the boxes, furnace, campfire, bag, bed, locks, door,
@@ -92,6 +105,9 @@ reading out/truth/26139947, placement.json and extra.json; the building fixture 
   the key opens and unlocks for another player.
 - Locked box: the stranger gets "Container locked", the owner the panel; pickup refused
   (`itemhaslock`). Locked cupboard: a stranger's AddAuthorize refused.
+- Loot items (`base_loot_items`): a player item, whole and split, dropped on an occupied box
+  slot swaps; a deposit into and a take from a container nested in the box re-send the panel; a
+  change inside it re-sends it once.
 - Boxes: deploy (150 hp, item used), panel `generic_resizable` 18 slots (large: 48, 300 hp),
   deposit, `requireEmptyInv` toast, withdraw, hammer pickup (`note.inv … "2"`).
 - Bags: deploy toast "1"/"15", snapshot (name, assigned, team label), options with ~300 s;
@@ -137,9 +153,8 @@ Door: wounded opens (`Server_NotifyWoundedOpen`: crawlers never open), delayed o
 links, vehicle push boxes, closers/knockers/upgrades, the leaf's open pose (no collider while
 open), `BuildingDecayTouch` (stamped only). Locks: the lock's world pose (its anchor bone),
 reskins, `DisplayingBoxStorage` updates, door group members for cupboard upkeep
-(`RefreshDoorGroupMembers`). Deployer: `DoDeploy_Regular`. Storage: swaps started from the
-player side (a player item dropped on an occupied loot slot; the loot side swaps, `loot::swap`), item
-filters/blacklists of other containers, `PickupVolume`s (not baked), entity `ItemOwnership`
+(`RefreshDoorGroupMembers`). Deployer: `DoDeploy_Regular`. Storage: swaps into an oven slot,
+item filters/blacklists of other containers, `PickupVolume`s (not baked), entity `ItemOwnership`
 carried into the picked-up item, deployable corpses (`spawnDeployableCorpseOnDeath`, corpse bags
 `Reserved14`). Bags: teams/friends/clans (`bagassignmode` is 0), word filter, static respawn
 areas, tutorial bags, mobile/deep-sea, `clearHostile`, nexus, the relationship manager update.

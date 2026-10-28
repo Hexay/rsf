@@ -107,12 +107,17 @@ We have no rigid-body sim, so:
   the death drop = `BasePlayer.Die`'s `(x, 0.2, z).normalized × 3` from its two draws, loot
   (`DropUtil.DropItems`) from rest; vanilla's `Vector3Ex.Range(-0.5, 0.5)` noise is left out (its
   mean; no RNG draw).
-- **Networking**: nothing while it moves. The 2026-10-19/24 captures have no `EntityPosition`
-  for a falling dropped item (cloth 7101: spawn snapshot at the eyes only; barrel drops: the spawn
-  snapshot and one full update 42 ms later), but the 2026-10-27 M5 capture does: ~10 Hz
-  `EntityPosition`s stamped with `Time.fixedTime` while the rigidbody is awake
-  (`DroppedItem.ShouldUpdateNetworkPosition` = not kinematic). Not ported; the replay diff does
-  not compare positions.
+- **Networking** (`net_position`): `DroppedItem` has `syncPosition`, so `ServerInit` starts
+  `InvokeRandomized(NetworkPositionTick, 0.1, 0.095, 0.005)`; each run while the transform
+  changed (ours: an `ItemBody` stepped since the last run, as PhysX writes an awake body's pose
+  back), plus six more after it stops (`ticksSinceStopped`), is `TransformChanged`: the 5 s
+  `UpdateNetworkGroup` (`entity::regroup`) and an `EntityPosition` stamped with `Time.fixedTime`
+  (`GetNetworkTime`; the rigidbody is never kinematic unparented, so `ShouldUpdateNetworkPosition`
+  holds). The ±0.005 s draw is left out (its mean). 2026-10-27 M5 capture: first position 0.1 s
+  after the spawn, then every ~0.095 s — ours the same; vanilla's keep going while a box world
+  model tumbles, jitters awake or is woken by a pile shifting (8785: 1.9 s at rest; 8795 woke
+  45 s later), ours stop six ticks after the sphere sleeps. The replay counts each fresh dropped
+  item's first position (`position generic_world`, docs/net/REPLAY.md § Diff).
 - **Impacts** (`effects`): `PhysicsEffects.OnCollisionEnter` ported (enableDelay 0.1,
   minTimeBetweenEffects 0.25, minDistBetweenEffects 0.1, `|relativeVelocity| × 0.055 ×
   hardnessScale` > 0.02 as the argument; its lowMed/medHard thresholds only pick the client's
@@ -160,7 +165,9 @@ eating a large medkit. `tests::medical`: a bandage stops bleeding, heals 5, is u
 Client_OnPreDestroyViaItemSpent); the repeat delay; the medkit's pending health heals 1.0625 a
 tick; a syringe revives a crawling player (+15, pending 20); a downed player cannot bandage.
 `tests::item_physics`: a drop falls (½ g t (t + dt) at 0.5 s) to the terrain and sleeps; a 4 m/s
-throw lands 1.8–3.5 m ahead; an `ItemCmd` drop leaves along the view at 4 m/s.
+throw lands 1.8–3.5 m ahead; an `ItemCmd` drop leaves along the view at 4 m/s; a falling item's
+`EntityPosition`s start 0.1 s after the drop, every 0.095 s on `fixedTime`, six still ones after
+it rests, then none.
 
 ## Replays (2026-10-24)
 

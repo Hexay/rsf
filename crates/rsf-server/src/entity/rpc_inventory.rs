@@ -60,7 +60,7 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
         && modifier & MODIFIER_ALT == 0
         && let Some(src) = crate::loot::deposit::open_loot(world, player)
     {
-        crate::loot::deposit::move_to_loot(world, player, src, uid, -1, item.amount);
+        crate::loot::deposit::move_to_loot(world, player, src, 0, uid, -1, item.amount);
         server_update(world, player);
         return Ok(());
     }
@@ -75,7 +75,7 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
             .and_then(|i| i.containers.container_of_uid(container))
         else {
             if let Some(src) = crate::loot::deposit::looted_container(world, player, container) {
-                crate::loot::deposit::move_to_loot(world, player, src, uid, slot, amount);
+                crate::loot::deposit::move_to_loot(world, player, src, container, uid, slot, amount);
                 server_update(world, player);
             }
             return Ok(()); // TODO ShowToast(InvalidContainer)

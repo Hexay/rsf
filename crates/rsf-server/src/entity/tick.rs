@@ -23,10 +23,9 @@ pub fn on_player_tick(world: &mut World, conn: ConnId, packet: &[u8]) -> NetResu
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return Ok(());
     };
-    let previous = p.ticks.baseline.position.clone();
     let tick = p.ticks.decode(packet)?;
     p.last_tick_time = Some(now);
-    on_receive_tick(world, e, &tick, &previous, now);
+    on_receive_tick(world, e, &tick, now);
     Ok(())
 }
 
@@ -38,7 +37,6 @@ fn on_receive_tick(
     world: &mut World,
     e: Entity,
     tick: &PlayerTick,
-    previous: &rsf_proto::generated::unityengine::Vector3,
     now: f32,
 ) {
     let Some(mut p) = world.get_mut::<Player>(e) else {
@@ -76,11 +74,10 @@ fn on_receive_tick(
         p.view_angles = a;
         p.transform_yaw = 0.0;
     }
-    // Position is delta-encoded: only a tick that carries it moves the player — through the
-    // AntiHack tick path, finalized this frame (`antihack::antihack_frame`).
-    if tick.position != *previous {
-        super::antihack::receive_tick(world, e, tick, now);
-    }
+    // Every tick enters the AntiHack tick path, unmoved ones too: its finalize this frame
+    // (`antihack::antihack_frame`) is what zeroes `estimatedVelocity` once the player stands
+    // still (UpdatePositionFromTick / UpdateRotationFromTick set `TickNeedsFinalizing`).
+    super::antihack::receive_tick(world, e, tick, now);
     let Some(mut tf) = world.get_mut::<Transform>(e) else {
         return;
     };

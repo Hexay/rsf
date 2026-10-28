@@ -102,7 +102,7 @@ pub(crate) fn send_update(world: &mut World, player: Entity) {
         msg.entity_id = NetworkableId(world.get::<Networkable>(s).map_or(0, |n| n.id.0));
         if let Some(mut inv) = world.get_mut::<LootInventory>(s) {
             // Sent as it is now: earlier changes need no update of their own.
-            inv.0.dirty = false;
+            super::nested::take_dirty(&mut inv.0);
             msg.containers.push(save_container(&inv.0));
         }
         msg.containers
@@ -172,19 +172,20 @@ pub fn loot_tick(world: &mut World) {
         .collect();
     looters.sort_unstable();
     // ItemContainer.MarkDirty → onDirty → every looter's PlayerLoot.MarkDirty (an upkeep payment,
-    // an oven cycle): consumed once all looters of that container are marked.
-    let mut changed = Vec::new();
+    // an oven cycle, a backpack's contents inside it: `loot::nested`), once per container.
+    let mut dirty: Vec<(Entity, bool)> = Vec::new();
     for &(_, p) in &looters {
-        if let Some(src) = world.get::<Looting>(p).and_then(|l| l.source)
-            && world.get::<LootInventory>(src).is_some_and(|c| c.0.dirty)
-        {
+        let Some(src) = world.get::<Looting>(p).and_then(|l| l.source) else { continue };
+        let changed = match dirty.iter().find(|(s, _)| *s == src) {
+            Some(&(_, d)) => d,
+            None => {
+                let d = world.get_mut::<LootInventory>(src).is_some_and(|mut c| super::nested::take_dirty(&mut c.0));
+                dirty.push((src, d));
+                d
+            }
+        };
+        if changed {
             mark_dirty(world, p);
-            changed.push(src);
-        }
-    }
-    for src in changed {
-        if let Some(mut c) = world.get_mut::<LootInventory>(src) {
-            c.0.dirty = false;
         }
     }
     for (_, p) in looters {
@@ -221,17 +222,21 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         clear(world, player);
         return Ok(false);
     }
-    let Some(LootInventory(c)) = world.get::<LootInventory>(src).cloned() else {
+    let Some(LootInventory(mut c)) = world.get::<LootInventory>(src).cloned() else {
         let moved = crate::persist::sleeper_loot::move_from(world, player, src, uid, container, slot, amount);
         return Ok(moved);
     };
-    let Some(i) = c.find(uid) else {
+    let root_locked = c.is_locked();
+    // PlayerLoot.FindItem: nested contents too (an item in a backpack inside the box).
+    let Some(holder) = super::nested::holder_mut(&mut c, uid) else {
         return Ok(false);
     };
-    if slot < -1 || c.is_locked() {
+    let Some(mut item) = holder.find(uid).map(|i| holder.items[i].clone()) else {
+        return Ok(false);
+    };
+    if slot < -1 || root_locked || holder.is_locked() {
         return Ok(true);
     }
-    let mut item = c.items[i].clone();
     let take = if amount <= 0 {
         item.amount
     } else {
@@ -270,14 +275,15 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
     let given = take - rest.as_ref().map_or(0, |r| r.amount);
     if given > 0
         && let Some(mut inv) = world.get_mut::<LootInventory>(src)
-        && let Some(i) = inv.0.find(uid)
+        && let Some(h) = super::nested::holder_mut(&mut inv.0, uid)
+        && let Some(i) = h.find(uid)
     {
         if left + rest.map_or(0, |r| r.amount) == 0 {
-            inv.0.items.remove(i);
+            h.items.remove(i);
         } else {
-            inv.0.items[i].amount -= given;
+            h.items[i].amount -= given;
         }
-        inv.0.dirty = true;
+        h.dirty = true;
         mark_dirty(world, player);
         crate::entity::held_parent::on_given_to_player(world, player, moved_uid);
         crate::base::storage::after_take(world, src);

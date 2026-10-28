@@ -22,6 +22,11 @@ const NOISE: &[&str] = &[
 /// Spawns farther than this from the own player are streaming or populations, not responses.
 const NEAR_SPAWN: f32 = 12.0;
 
+/// `DroppedItem`'s prefab: only its first `NetworkPositionTick` position counts (that a fresh
+/// item is networked as it falls); the rest follow rigid-body tumbling, wakes and pile-ups no
+/// sphere reproduces (docs/server/METABOLISM.md § Dropped items).
+const DROPPED_ITEM: &str = "generic_world";
+
 #[derive(Debug, Clone)]
 pub struct Event {
     pub t: f64,
@@ -56,11 +61,17 @@ pub fn collect(s: &Session, names: &Names) -> Events {
     let mut held = HashSet::new();
     let mut events = Vec::new();
     let mut own_pos = [0.0f32; 3];
+    let mut moving = HashSet::new();
     for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
         let mut ev = |kind: String, entity: u64| events.push(Event { t: p.t, kind, entity, dist: 0.0 });
         match &p.packet {
             Some(Packet::EntityPosition(e)) if Some(e.id) == own => {
                 own_pos = [e.position.x, e.position.y, e.position.z];
+            }
+            Some(Packet::EntityPosition(e))
+                if prefab_of.get(&e.id).is_some_and(|p| p == DROPPED_ITEM) && moving.insert(e.id) =>
+            {
+                ev(format!("position {DROPPED_ITEM}"), e.id);
             }
             Some(Packet::Entities(e)) => {
                 let Some(n) = &e.entity.base_networkable else { continue };

@@ -40,8 +40,9 @@ pub struct BodyTrack {
     steps: VecDeque<TrackStep>,
 }
 
-/// How far (seconds, metres) a recorded fall's last free-fall step may lie from ours.
-const MATCH_WINDOW: f64 = 0.5;
+/// How far (seconds, metres) a recorded fall's last free-fall step may lie from ours at our
+/// first contact.
+pub const MATCH_WINDOW: f64 = 0.5;
 const MATCH_RANGE: f32 = 0.5;
 
 fn v3(a: [f32; 3]) -> PVec3 {
@@ -86,10 +87,10 @@ pub fn next_fixed_step(world: &World) -> f32 {
     }
 }
 
-/// The recorded fall of this prefab whose last free-fall step is nearest `pos`, at the step due
-/// at sim second `step`: it takes over the body (consumed). `false` when unpinned or nothing
-/// matches.
-pub fn start(world: &mut World, e: Entity, pos: PVec3, step: f32) -> bool {
+/// The recorded fall of this prefab whose last free-fall step is nearest `pos`, recorded within
+/// `window` seconds of sim second `step`: it takes over the body (consumed). `false` when
+/// unpinned or nothing matches.
+pub fn start(world: &mut World, e: Entity, pos: PVec3, step: f32, window: f64) -> bool {
     let (Some(origin), Some(prefab)) = (
         world.get_resource::<FinishLoaded>().map(|f| f.0),
         world.get::<Networkable>(e).map(|n| n.prefab_id),
@@ -105,7 +106,7 @@ pub fn start(world: &mut World, e: Entity, pos: PVec3, step: f32) -> bool {
         .bodies
         .iter()
         .enumerate()
-        .filter(|(_, p)| p.prefab == prefab && (p.at - t).abs() <= MATCH_WINDOW && dist(p) <= MATCH_RANGE)
+        .filter(|(_, p)| p.prefab == prefab && (p.at - t).abs() <= window && dist(p) <= MATCH_RANGE)
         .min_by(|a, b| dist(a.1).total_cmp(&dist(b.1)))
         .map(|(i, _)| i)
     else {

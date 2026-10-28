@@ -63,3 +63,74 @@ pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: u
     mark_dirty(world, player);
     true
 }
+
+/// port: Item.MoveToContainer (swap) from the player side — the player's item `uid` dropped on
+/// the occupied `slot` of the loot container `container` (the looted one or one nested in it):
+/// the occupant goes to the player item's slot. A partial `amount` is `PlayerInventory.MoveItem`'s
+/// split first: the part takes a free slot of its own container (no stacking, no swap; none free
+/// and it merges back) and swaps from there. `false` when it is no swap (a free slot, a stackable
+/// match); `true` when the swap ran or was refused.
+pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, uid: u64, slot: i32, amount: i32) -> bool {
+    let Some((from, item)) = world.get::<PlayerInventory>(player).and_then(|inv| {
+        let (c, i) = inv.containers.find(uid)?;
+        Some((c, inv.containers.0[c].items[i].clone()))
+    }) else {
+        return false;
+    };
+    let occupant = world.get::<LootInventory>(src).and_then(|l| {
+        let t = super::nested::container(&l.0, container)?;
+        t.slot(slot).map(|i| t.items[i].clone())
+    });
+    let Some(occupant) = occupant else { return false };
+    if occupant.itemid == item.itemid && occupant.stackable > 1 {
+        return false;
+    }
+    let split = amount.clamp(1, item.amount) < item.amount;
+    let free = world.get::<PlayerInventory>(player).and_then(|inv| {
+        let c = &inv.containers.0[from];
+        (0..c.capacity).find(|&s| !c.slot_taken(s))
+    });
+    let back_slot = match (split, free) {
+        (false, _) => item.position,
+        (true, Some(s)) => s,
+        (true, None) => return true,
+    };
+    let defs = world.resource::<ItemDefinitions>();
+    let back_ok = world
+        .get::<PlayerInventory>(player)
+        .is_some_and(|inv| inv.containers.0[from].can_accept_item(defs, &occupant, back_slot));
+    if !back_ok {
+        return true;
+    }
+    let mut part = item.clone();
+    if split {
+        part.amount = amount;
+        part.uid = world.resource_mut::<crate::entity::NetIds>().take().0;
+        part.held_entity = 0;
+    }
+    let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else { return true };
+    let c = &mut inv.containers.0[from];
+    if split {
+        if let Some(i) = c.find(uid) {
+            c.items[i].amount -= amount;
+        }
+    } else {
+        c.remove(uid);
+    }
+    let mut out = occupant;
+    out.position = back_slot;
+    let out_uid = out.uid;
+    _ = c.insert(out);
+    c.dirty = true;
+    part.position = slot;
+    on_left_player(world, &mut part);
+    if let Some(mut l) = world.get_mut::<LootInventory>(src)
+        && let Some(t) = super::nested::container_mut(&mut l.0, container)
+    {
+        t.remove(out_uid);
+        _ = t.insert(part);
+    }
+    on_given_to_player(world, player, out_uid);
+    mark_dirty(world, player);
+    true
+}

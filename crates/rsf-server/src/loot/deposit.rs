@@ -12,11 +12,12 @@ use crate::entity::inventory::PlayerInventory;
 use crate::item::Item;
 use crate::truth::ItemDefinitions;
 
-/// The open loot container if its uid is `container`.
+/// port: PlayerLoot.FindContainer — the open loot source if `container` is its container or one
+/// nested in its items (a backpack's, a weapon's contents).
 pub fn looted_container(world: &World, player: Entity, container: u64) -> Option<Entity> {
     let src = world.get::<Looting>(player)?.source?;
     let inv = world.get::<LootInventory>(src)?;
-    (inv.0.uid == container).then_some(src)
+    super::nested::container(&inv.0, container).map(|_| src)
 }
 
 /// The open loot panel's source, if it has a container.
@@ -25,12 +26,15 @@ pub fn open_loot(world: &World, player: Entity) -> Option<Entity> {
     world.get::<LootInventory>(src).is_some().then_some(src)
 }
 
-/// port: Item.MoveToContainer into the looted container — `amount` of the player's item `uid`
-/// (split off when partial) onto a stack of the same item with room, else into `slot` (or the
-/// first free one). An item the container refuses stays with the player. Not yet: swapping with
-/// a different item in `slot`, `maxStackSize` splits, the container's item filters.
-pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, uid: u64, slot: i32, amount: i32) {
-    if crate::base::storage::deposit(world, player, src, uid, slot, amount) {
+/// port: Item.MoveToContainer into the looted container or one nested in it (`container`; 0: the
+/// looted container itself) — `amount` of the player's item `uid` (split off when partial) onto a
+/// stack of the same item with room, else into `slot` (or the first free one); a different item
+/// in `slot` swaps (`swap::to_loot`). An item the container refuses stays with the player. Not
+/// yet: `maxStackSize` splits, the container's item filters.
+pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u64, uid: u64, slot: i32, amount: i32) {
+    let root = world.get::<LootInventory>(src).map(|c| c.0.uid);
+    let container = if container == 0 { root.unwrap_or(0) } else { container };
+    if Some(container) == root && crate::base::storage::deposit(world, player, src, uid, slot, amount) {
         return;
     }
     if world.get_entity(src).is_err() || distance(world, src, eyes_position(world, player)) > 3.0 {
@@ -45,11 +49,17 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, uid: u64, sl
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no item {uid}");
         return;
     };
-    let Some(LootInventory(target)) = world.get::<LootInventory>(src).cloned() else {
+    let Some(LootInventory(mut loot)) = world.get::<LootInventory>(src).cloned() else {
+        return;
+    };
+    let Some(target) = super::nested::container_mut(&mut loot, container) else {
         return;
     };
     if target.is_locked() || !target.can_accept_item(world.resource::<ItemDefinitions>(), &item, slot) {
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: refused item {}", item.itemid);
+        return;
+    }
+    if super::swap::to_loot(world, player, src, container, uid, slot, amount) {
         return;
     }
     let mut part = item.clone();
@@ -58,15 +68,16 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, uid: u64, sl
         part.uid = world.resource_mut::<NetIds>().take().0;
         part.held_entity = 0;
     }
-    let mut loot = target;
-    let placed = place(&mut loot, part.clone(), slot);
+    let placed = place(target, part.clone(), slot);
     if placed == 0 {
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no room for item {}", part.itemid);
         return;
     }
     take_from_player(world, player, uid, placed);
-    if let Some(i) = loot.find(uid) {
-        on_left_player(world, &mut loot.items[i]);
+    if let Some(h) = super::nested::holder_mut(&mut loot, uid)
+        && let Some(i) = h.find(uid)
+    {
+        on_left_player(world, &mut h.items[i]);
     }
     world.entity_mut(src).insert(LootInventory(loot));
     mark_dirty(world, player);

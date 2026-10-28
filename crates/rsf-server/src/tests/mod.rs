@@ -16,6 +16,7 @@ mod base_fixture;
 mod base_harness;
 mod base_key;
 mod base_lock;
+mod base_loot_items;
 mod base_oven;
 mod craft;
 mod craft_bench;

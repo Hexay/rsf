@@ -68,6 +68,47 @@ fn a_thrown_item_lands_ahead_and_comes_to_rest() {
     assert!(p.h.sim.world().get::<ItemBody>(e).is_none());
 }
 
+#[test]
+fn a_falling_item_sends_its_position_every_tick_until_six_after_it_rests() {
+    let mut p = player();
+    let start = Vec3::new(p.pos.x, ground(&p, p.pos) + 3.0, p.pos.z);
+    let w = p.h.sim.world_mut();
+    let item = create(w, SCRAP, 1).unwrap();
+    let e = drop(w, item, start).unwrap();
+    let id = w.get::<crate::entity::Networkable>(e).unwrap().id.0;
+    let t0 = w.resource::<crate::sim::SimTime>().seconds();
+    let mut sent = Vec::new();
+    for _ in 0..400 {
+        let out = p.h.advance(Duration::from_millis(5));
+        let now = p.h.sim.world().resource::<crate::sim::SimTime>().seconds() - t0;
+        for pk in packets(&out, 1) {
+            if let rsf_net::Packet::EntityPosition(m) = pk
+                && m.id == id
+            {
+                sent.push((now, m.time, Vec3::from_proto(&m.position)));
+            }
+        }
+    }
+    // InvokeRandomized(NetworkPositionTick, 0.1, 0.095, ±0.005): the mean period.
+    assert!((sent[0].0 - 0.1).abs() < 0.006, "{sent:?}");
+    for w in sent.windows(2) {
+        assert!((w[1].0 - w[0].0 - 0.095).abs() < 0.006, "{sent:?}");
+    }
+    for (_, fixed, _) in &sent {
+        let steps = fixed / crate::item_physics::FIXED_DT;
+        assert!((steps - steps.round()).abs() < 1e-3, "Time.fixedTime {fixed}");
+    }
+    let rest = at(&p, e);
+    let still = sent.iter().rev().take_while(|s| s.2 == rest).count();
+    assert!(still >= 6, "{sent:?}");
+    assert!(p.h.sim.world().get::<ItemBody>(e).is_none(), "asleep");
+    for _ in 0..20 {
+        let out = p.h.advance(Duration::from_millis(50));
+        let more = packets(&out, 1).into_iter().any(|pk| matches!(pk, rsf_net::Packet::EntityPosition(m) if m.id == id));
+        assert!(!more, "silent once stopped: {sent:?}");
+    }
+}
+
 fn drop_cmd(uid: u64) -> Vec<u8> {
     let mut args = uid.to_le_bytes().to_vec();
     args.extend(4u32.to_le_bytes());

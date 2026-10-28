@@ -2,6 +2,7 @@
 //! drops on death (barrels), the loot panel (`panel`), and pickups (`pickup`).
 
 pub mod deposit;
+pub mod nested;
 pub mod panel;
 pub mod pickup;
 pub mod swap;

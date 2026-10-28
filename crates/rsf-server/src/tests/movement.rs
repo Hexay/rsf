@@ -105,6 +105,24 @@ fn a_tick_without_position_keeps_the_player_in_place() {
 }
 
 #[test]
+fn standing_still_zeroes_the_estimated_velocity() {
+    let mut h = Harness::new();
+    let (spawn, mut a) = two_players(&mut h);
+    let velocity = |h: &Harness| {
+        let w = h.sim.world();
+        crate::entity::estimated::get(w, w.resource::<SubscriberIndex>().0[&ConnId(1)]).velocity
+    };
+    let to = Vec3::new(spawn.x + 0.1, spawn.y, spawn.z);
+    h.now += Duration::from_millis(31);
+    h.send(1, tick(&mut a, to, Vec3::ZERO));
+    assert!(velocity(&h).x > 0.0, "{:?}", velocity(&h));
+    // The 2026-10-27 M5 C4 throws: a still player's unmoved ticks finalize too.
+    h.now += Duration::from_millis(31);
+    h.send(1, tick(&mut a, to, Vec3::new(0.0, 10.0, 0.0)));
+    assert_eq!(velocity(&h), rsf_physics::Vec3::ZERO);
+}
+
+#[test]
 fn every_moving_tick_is_broadcast_not_the_player_tickrate() {
     let mut h = Harness::new();
     let (spawn, mut a) = two_players(&mut h);

@@ -1,12 +1,12 @@
 //! Dropped items fall and settle. Vanilla gives a `DroppedItem` a Rigidbody (drag 0.1,
 //! continuous speculative collisions, `sleepThreshold` 0.05); we have no rigid-body sim, so each
 //! [`ItemBody`] is a sphere integrated at a fixed step over rsf-physics sweeps (`integrate`) until
-//! it rests, then dropped from the sim. Nothing is networked while it moves: vanilla's captures
-//! carry only the spawn snapshot of a falling item. Deviation and tuning:
-//! docs/server/METABOLISM.md § Dropped items.
+//! it rests, then dropped from the sim. A world item's pose is networked by `net_position`.
+//! Deviation and tuning: docs/server/METABOLISM.md § Dropped items.
 
 pub mod effects;
 pub mod integrate;
+pub mod net_position;
 pub mod velocity;
 
 use bevy_ecs::prelude::*;
@@ -59,6 +59,10 @@ pub fn launch(world: &mut World, e: Entity, velocity: PVec3) {
         drag: AIR_DRAG,
         resting: 0.0,
     });
+    let is_item = world.get::<crate::entity::world_item::WorldItem>(e).is_some();
+    if is_item && world.get::<net_position::PositionTick>(e).is_none() {
+        net_position::start(world, e);
+    }
     if world.get::<effects::PinnedImpacts>(e).is_some() {
         return;
     }
@@ -72,6 +76,7 @@ pub fn launch(world: &mut World, e: Entity, velocity: PVec3) {
 pub fn step_bodies(world: &mut World) {
     step_fixed(world);
     effects::fire_pinned(world);
+    net_position::run(world);
 }
 
 fn step_fixed(world: &mut World) {
@@ -97,8 +102,11 @@ fn simulate(world: &mut World, now: f32) {
     let mut impacts = Vec::new();
     world.resource_scope(|world, info: Mut<WorldInfo>| {
         let floor = |x: f32, z: f32| info.height.height(x, z);
-        let mut q = world.query::<(Entity, &mut ItemBody, &mut Transform, Option<&mut effects::PhysicsEffects>)>();
-        for (e, mut b, mut tf, fx) in q.iter_mut(world) {
+        let mut q = world.query::<(Entity, &mut ItemBody, &mut Transform, Option<&mut effects::PhysicsEffects>, Option<&mut net_position::PositionTick>)>();
+        for (e, mut b, mut tf, fx, tick) in q.iter_mut(world) {
+            if let Some(mut tick) = tick {
+                tick.changed = true;
+            }
             let mut body = integrate::Body {
                 position: tf.position.into(),
                 velocity: b.velocity,

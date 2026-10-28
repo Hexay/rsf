@@ -44,7 +44,11 @@ pub fn update_network_groups(world: &mut World) {
     due.sort_by_key(|&(_, id)| id);
     for (e, _) in due {
         world.entity_mut(e).remove::<PendingGroupUpdate>();
-        update_network_group(world, e);
+        if world.get::<Player>(e).is_some() {
+            update_network_group(world, e);
+        } else {
+            super::regroup::update_world_entity_group(world, e);
+        }
     }
 }
 
@@ -182,15 +186,20 @@ pub fn send_network_positions(
 
 /// port: BaseNetworkable.SendNetworkUpdate_Position — one EntityPosition to the group, now.
 pub fn send_network_update_position(world: &mut World, e: Entity) {
+    let now = world.resource::<SimTime>().seconds();
+    send_position_at(world, e, now);
+}
+
+/// `SendNetworkUpdate_Position` with the entity's `GetNetworkTime`.
+pub fn send_position_at(world: &mut World, e: Entity, time: f32) {
     let (Some(net), Some(tf)) = (
         world.get::<Networkable>(e).cloned(),
         world.get::<Transform>(e).copied(),
     ) else {
         return;
     };
-    let now = world.resource::<SimTime>().seconds();
     world.resource_scope(|world, mut outbox: Mut<Outbox>| {
-        send_position(world.resource::<Groups>(), &mut outbox, &net, &tf, now);
+        send_position(world.resource::<Groups>(), &mut outbox, &net, &tf, time);
     });
 }
 
