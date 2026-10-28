@@ -65,8 +65,14 @@ pub fn load(path: &str) -> Result<Vec<Record>, String> {
     let mut out = Vec::new();
     for (i, line) in BufReader::new(file).lines().enumerate() {
         let line = line.map_err(|e| format!("{path}:{}: {e}", i + 1))?;
-        if !line.trim().is_empty() {
-            out.push(tap::parse(&line).map_err(|e| format!("{path}:{}: {e}", i + 1))?);
+        if line.trim().is_empty() {
+            continue;
+        }
+        // Markers and other non-packet records (rsf_net::tap::Line) are not traffic.
+        if let tap::Line::Packet(r) =
+            tap::parse_line(&line).map_err(|e| format!("{path}:{}: {e}", i + 1))?
+        {
+            out.push(r);
         }
     }
     Ok(out)
