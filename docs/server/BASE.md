@@ -111,20 +111,31 @@ regressions only: `task replay:new N=1` 0 of 144 differ; `N=2 MODS=7656119936295
 (a first run under load showed 2: one AK-shot belt update shifted a window, the known artefact);
 `task replay` (25675327) life 1 2 of 64, life 2 5 of 139 — the baselines.
 
+2026-10-28, M5 session (`tools/replay-gate.sh`): 51 → 36 of 509 differ. The furnace withdrawal
+onto an occupied slot now swaps (the sulfur ore goes back into the furnace), which fixed the
+furnace's later overflow drops and the inventory layout that made the large box's DoPlace fail
+("not the active item") and every box move after it. Loot-spawned items get their held entity and
+contents (`ItemManager.Create` + `OnVirginSpawn`). Left: #192 the cupboard's upkeep payment lands
+~0.1 s later than vanilla's (its UpdateLoot merges with the next move's); #313 an overflow
+drop's `UpdateItem` 0.12 s late (cook-step phase); #420 → #458/#459 the AK dropped at #418 rests
+3.5 m from the eyes (dropped-item physics), so its pickup and the later belt moves differ.
+
 ## Not ported / deviations
 
 Door: wounded opens (`Server_NotifyWoundedOpen`: crawlers never open), delayed opening, nav
 links, vehicle push boxes, closers/knockers/upgrades, the leaf's open pose (no collider while
 open), `BuildingDecayTouch` (stamped only). Locks: the lock's world pose (its anchor bone),
 reskins, `DisplayingBoxStorage` updates, door group members for cupboard upkeep
-(`RefreshDoorGroupMembers`). Deployer: `DoDeploy_Regular`. Storage: swaps into ovens, item
+(`RefreshDoorGroupMembers`). Deployer: `DoDeploy_Regular`. Storage: swaps started from the
+player side (a player item dropped on an occupied loot slot; the loot side swaps, `loot::swap`), item
 filters/blacklists of other containers, `PickupVolume`s (not baked), entity `ItemOwnership`
 carried into the picked-up item, deployable corpses (`spawnDeployableCorpseOnDeath`, corpse bags
 `Reserved14`). Bags: teams/friends/clans (`bagassignmode` is 0), word filter, static respawn
 areas, tutorial bags, mobile/deep-sea, `clearHostile`, nexus, the relationship manager update.
 Ovens: visual food (`baseOven.cookingItems` of campfires: empty), fire mods, splash, NPC fire
-manager, the work queue's ms budget, electric/always-on ovens, composters, dropping a product
-that does not fit (at the oven +1 m). Deployables other than the door have no baked colliders
+manager, the work queue's ms budget (the M5 overflow drops land 0.04–0.12 s after vanilla's),
+electric/always-on ovens, composters. A product that does not fit drops at the container's
+`dropPosition` with that vector as velocity (`loot::drop_point`). Deployables other than the door have no baked colliders
 (the physics bake's prefixes exclude `assets/prefabs/deployable/`).
 
 ## What the big real-client recording must contain (W1)

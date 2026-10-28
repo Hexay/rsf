@@ -9,10 +9,10 @@ GAME=${4:-target-state/iter/rsf-game.exe}
 FID=${5:-target-state/debug/fidelity.exe}
 MAP=out/m2-26139947/proceduralmap.1000.12345.289.map
 OUT=out/state/$BUILD/$LABEL
-# Render at the hour vanilla actually had (its clock lags the scene time at capture).
+# Render at the hour and camera position vanilla actually had (see state_match.py).
 if ls "$OUT"/vanilla-objects/*.json > /dev/null 2>&1; then
-  py -3 tools/fidelity/state_times.py "$SCENES" "$OUT/vanilla-objects" "$OUT/scenes-vanilla-time.toml" \
-    && SCENES=$OUT/scenes-vanilla-time.toml
+  py -3 tools/fidelity/state_match.py "$SCENES" "$OUT/vanilla-objects" "$OUT/scenes-vanilla.toml" \
+    && SCENES=$OUT/scenes-vanilla.toml
 fi
 if [ "${NO_RENDER:-0}" != 1 ]; then  # NO_RENDER=1: re-diff the existing dumps only
   "$GAME" --map "$MAP" --fidelity "$SCENES" --shot-dir "$OUT/ours-shots" --dump-state "$OUT" > "$OUT/ours.log" 2>&1 \

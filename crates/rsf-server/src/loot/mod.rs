@@ -4,6 +4,7 @@
 pub mod deposit;
 pub mod panel;
 pub mod pickup;
+pub mod swap;
 
 use bevy_ecs::prelude::*;
 
@@ -88,7 +89,7 @@ fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) {
     if t.scrap_amount > 0
         && let Some(item) = create(world, "scrap", t.scrap_amount)
     {
-        move_to(world, c, item);
+        move_or_remove(world, c, item);
     }
 }
 
@@ -134,25 +135,22 @@ fn spawn_into(world: &mut World, spawn: &LootSpawn, c: &mut ItemContainer) {
                 break;
             };
             n -= item.amount;
-            move_to(world, c, item);
+            move_or_remove(world, c, item);
         }
     }
 }
 
-/// `ItemManager.CreateByName`. TODO `OnItemCreated`'s held entity and contents and
-/// `OnVirginSpawn` (`item_create`): each takes a net id, shifting every later spawn's.
+/// `ItemManager.CreateByName` (`OnItemCreated`: held entity, contents) then `OnVirginSpawn`.
 fn create(world: &mut World, shortname: &str, amount: i32) -> Option<Item> {
-    let def = world
-        .resource::<ItemDefinitions>()
-        .by_name(shortname)?
-        .clone();
-    let uid = world.resource_mut::<NetIds>().take().0;
-    Some(Item::new(uid, &def, amount, 0))
+    let itemid = world.resource::<ItemDefinitions>().by_name(shortname)?.itemid;
+    let mut item = crate::item_create::create(world, itemid, amount)?;
+    crate::item_create::virgin_spawn(world, &mut item, false);
+    Some(item)
 }
 
 /// `Item.MoveToContainer(container)` for a loose item: onto a stack of the same item with room,
-/// else the first free slot; dropped (removed) when neither.
-pub(crate) fn move_to(world: &World, c: &mut ItemContainer, mut item: Item) {
+/// else the first free slot; the rest comes back when neither.
+pub(crate) fn move_to(world: &World, c: &mut ItemContainer, mut item: Item) -> Option<Item> {
     let max = c.max_stackable(&item);
     for s in c
         .items
@@ -164,14 +162,37 @@ pub(crate) fn move_to(world: &World, c: &mut ItemContainer, mut item: Item) {
         item.amount -= n;
         if item.amount == 0 {
             c.dirty = true;
-            return;
+            return None;
         }
     }
     let defs = world.resource::<ItemDefinitions>();
-    if c.can_accept_item(defs, &item, -1) {
-        item.position = -1;
-        _ = c.insert(item);
+    if !c.can_accept_item(defs, &item, -1) {
+        return Some(item);
     }
+    item.position = -1;
+    c.insert(item).err()
+}
+
+/// `MoveToContainer` or else `Item.Remove` (its held entity killed).
+fn move_or_remove(world: &mut World, c: &mut ItemContainer, item: Item) {
+    if let Some(rest) = move_to(world, c, item) {
+        crate::building::pay::remove_item(world, &rest);
+    }
+}
+
+/// port: StorageContainer.GetDropPosition / GetDropVelocity — the prefab's `dropPosition` in
+/// world space, and the same vector rotated as the velocity (vanilla reuses `dropPosition`; a
+/// static container inherits no velocity).
+pub fn drop_point(world: &World, e: Entity) -> (rsf_physics::Vec3, rsf_physics::Vec3) {
+    let local = world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .and_then(|p| p.fields.storage.as_ref().map(|s| s.drop_position))
+        .unwrap_or([0.0; 3]);
+    let tf = world.get::<crate::entity::Transform>(e).copied().unwrap_or_default();
+    let q = crate::building::geom::euler(tf.rotation.into());
+    let v = crate::building::geom::rot(q, rsf_physics::v3(local[0], local[1], local[2]));
+    (rsf_physics::Vec3::from(tf.position) + v, v)
 }
 
 /// port: StorageContainer.OnDied → DropItems: a `LootContainer` (`ShouldDropItemsIndividually`)
@@ -193,11 +214,9 @@ pub fn on_died(world: &mut World, e: Entity, _initiator: Option<Entity>) {
     }
     let individually = info.is_some_and(|p| p.is("LootContainer"));
     if !individually && c.items.len() > 1 {
-        let local = storage.map_or([0.0; 3], |s| s.drop_position);
-        let tf = world.get::<crate::entity::Transform>(e).copied().unwrap_or_default();
-        let q = crate::building::geom::euler(tf.rotation.into());
-        let at = rsf_physics::Vec3::from(tf.position) + crate::building::geom::rot(q, rsf_physics::v3(local[0], local[1], local[2]));
-        crate::combat::drop_container::drop(world, c.items, c.volume, at.into(), tf.rotation);
+        let (at, _) = drop_point(world, e);
+        let rot = world.get::<crate::entity::Transform>(e).map(|t| t.rotation).unwrap_or_default();
+        crate::combat::drop_container::drop(world, c.items, c.volume, at.into(), rot);
         return;
     }
     let at = position(world, e).unwrap_or_default();

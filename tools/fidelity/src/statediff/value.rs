@@ -40,6 +40,20 @@ impl Tol {
     fn all_close(&self, a: &[f64], b: &[f64]) -> bool {
         a.len() == b.len() && a.iter().zip(b).all(|(x, y)| self.close(*x, *y))
     }
+
+    /// 4x4 matrices: each element against its column's magnitude, so float noise on a ~0 entry
+    /// beside 1e4 ones is not a mismatch.
+    fn matrix_close(&self, a: &[f64], b: &[f64]) -> bool {
+        a.len() == 16
+            && b.len() == 16
+            && a.chunks(4).zip(b.chunks(4)).all(|(ca, cb)| {
+                let m = ca.iter().chain(cb).fold(0.0f64, |m, v| m.max(v.abs()));
+                ca.iter().zip(cb).all(|(x, y)| {
+                    let d = (x - y).abs();
+                    d <= self.abs || d <= self.rel * m
+                })
+            })
+    }
 }
 
 /// A number or an array of numbers; anything else is not numeric.
@@ -165,7 +179,7 @@ pub fn same_hemisphere(a: &[f64], b: &mut [f64]) {
 }
 
 pub fn numeric(a: &[f64], b: &[f64], tol: Tol) -> Option<Diff> {
-    if tol.all_close(a, b) {
+    if tol.all_close(a, b) || tol.matrix_close(a, b) {
         return None;
     }
     let (mut rel, mut abs) = (0.0f64, 0.0f64);

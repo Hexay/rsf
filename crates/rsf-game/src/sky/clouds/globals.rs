@@ -117,40 +117,34 @@ fn config(g: &mut Globals, sch: &CloudSchedule, sun_zenith_deg: f32) {
     g.insert("_VolumeCloudsAmbientColorScale".into(), s(cs[2]));
 }
 
-/// Where a ray from `o` along unit `l` leaves the origin-centred sphere of radius `r` (o inside).
-fn sphere_exit(o: Vec3, l: Vec3, r: f32) -> Vec3 {
+/// The nearer intersection (smaller root, may be behind `o`) of the ray `o + t l` with the
+/// origin-centred sphere of radius `r`.
+fn sphere_near_root(o: Vec3, l: Vec3, r: f32) -> Vec3 {
     let b = o.dot(l);
-    let t = -b + (b * b - (o.length_squared() - r * r)).max(0.0).sqrt();
+    let t = -b - (b * b - (o.length_squared() - r * r)).max(0.0).sqrt();
     o + l * t
 }
 
-/// The cloud shadow ortho box in the planet frame (world y + ground radius): the client's eye is
-/// where a ray from (cam.x, R, cam.z) towards the light meets the R + 2500 sphere, looking back
-/// along the light with near/far 0/2R (research/il2cpp/clouds.md; the light vector's sign is
-/// not settled against a capture).
-fn shadow(g: &mut Globals, cam: &UnityCamera, light: Vec3, radius: f32) {
+/// The cloud shadow ortho box in the planet frame (world y + ground radius), fitted to the
+/// captured `_CloudShadowViewProj` / `_ShadowInvViewProjMatrix` (26140533): the near plane is
+/// the smaller root of (cam.x, R, cam.z) + t·light on the R + 2500 sphere (the far side, behind
+/// the planet), the box runs 2R towards the light, reversed-Z (ndc z 1 = near), basis
+/// LookRotation(-light) with y flipped (GetGPUProjectionMatrix).
+fn shadow(g: &mut Globals, cam_pos: Vec3, light: Vec3, radius: f32) {
     let l = light.normalize_or(Vec3::Y);
-    let right = l.cross(Vec3::Z).try_normalize().unwrap_or(Vec3::X);
-    let up = right.cross(l);
-    let eye = sphere_exit(Vec3::new(cam.pos.x, radius, cam.pos.z), l, radius + SHADOW_EYE_ALTITUDE);
-    let centre = eye - l * radius;
-    let (h, d) = (SHADOW_HALF_EXTENT, radius);
+    let right = Vec3::Y.cross(-l).try_normalize().unwrap_or(Vec3::X);
+    let up = (-l).cross(right);
+    let near = sphere_near_root(Vec3::new(cam_pos.x, radius, cam_pos.z), l, radius + SHADOW_EYE_ALTITUDE);
+    let (h, depth) = (SHADOW_HALF_EXTENT, 2.0 * radius);
     let inv = Mat4::from_cols(
         (right * h).extend(0.0),
-        (up * h).extend(0.0),
-        (l * (-2.0 * d)).extend(0.0),
-        (centre + l * d).extend(1.0),
+        (-up * h).extend(0.0),
+        (l * -depth).extend(0.0),
+        (near + l * depth).extend(1.0),
     );
     put_matrix(g, "_ShadowInvViewProjMatrix", inv);
-    let rows = [right / h, up / h, -l / d];
-    let vp = Mat4::from_cols_array_2d(&[
-        [rows[0].x, rows[1].x, rows[2].x, 0.0],
-        [rows[0].y, rows[1].y, rows[2].y, 0.0],
-        [rows[0].z, rows[1].z, rows[2].z, 0.0],
-        [-rows[0].dot(centre), -rows[1].dot(centre), -rows[2].dot(centre), 1.0],
-    ]);
-    put_matrix(g, "_CloudShadowViewProj", vp);
-    g.insert("_CloudShadowNearFar".into(), [0.0, 2.0 * d, 0.0, 0.0]);
+    put_matrix(g, "_CloudShadowViewProj", inv.inverse());
+    g.insert("_CloudShadowNearFar".into(), [0.0, depth, 0.0, 0.0]);
     // Not vanilla globals: the oracle's shadow dispatch size and `_StepCount` (rsf.* keys are
     // dropped from its globals).
     g.insert("rsfCloudShadowSize".into(), s(super::SHADOW_SIZE as f32));
@@ -199,6 +193,30 @@ pub fn evaluate(
     put("_BlueNoiseOffset", [0.0; 4]);
     put("_OutputImageSize", [size.0 as f32, size.1 as f32, 0.0, 0.0]);
     put("_Time", [time / 20.0, time, time * 2.0, time * 3.0]);
-    shadow(&mut g, cam, Vec3::from_array(sky.light_dir), radius);
+    shadow(&mut g, cam.pos, Vec3::from_array(sky.light_dir), radius);
     g
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shadow_matrices_match_vanilla_capture() {
+        // beach_inland, 26140533: TOD_LocalLightDirection, _WorldSpaceCameraPos, GroundRadius.
+        let mut g = Globals::new();
+        shadow(&mut g, Vec3::new(-148.79895, 1.581835, 156.124069), Vec3::new(0.369808, 0.770725, 0.518869), 60000.0);
+        let want = [
+            [-24430.082, 0.0, 17411.814, 0.0],
+            [13419.721, -19115.035, 18828.879, 0.0],
+            [-44376.988, -92487.016, -62264.258, 0.0],
+            [8823.734, 78699.836, 12745.266, 1.0],
+        ];
+        for (i, w) in want.iter().enumerate() {
+            let got = g[&format!("_ShadowInvViewProjMatrix#{i}")];
+            for k in 0..4 {
+                assert!((got[k] - w[k]).abs() < 5.0, "col {i}: {got:?} vs {w:?}");
+            }
+        }
+    }
 }

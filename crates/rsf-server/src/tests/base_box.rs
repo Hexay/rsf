@@ -103,6 +103,26 @@ fn a_deposit_tops_up_a_stack_and_the_rest_takes_a_new_slot() {
 }
 
 #[test]
+fn a_loot_item_dropped_on_an_occupied_slot_swaps() {
+    let (mut b, f) = base(1.5, 0.0, 50);
+    let wood = b.give_main("wood", 100);
+    let stones = b.give_main("stones", 50);
+    let (bx, _) = deploy(&mut b, &f, "box.wooden", WOODBOX, origin_offset());
+    rpc(&mut b, id_of(&bx), RPC_OPEN_LOOT, Vec::new());
+    move_item(&mut b, 1, wood, 0, -1, 0);
+    let slot = |b: &Builder, uid: u64| {
+        let w = b.h.sim.world();
+        w.get::<PlayerInventory>(b.player()).unwrap().containers.item(uid).map(|i| i.position)
+    };
+    let to = slot(&b, stones).unwrap();
+    let main = main_uid(&b);
+    let ps = move_item(&mut b, 1, wood, main, to as i8, 100);
+    assert_eq!(slot(&b, wood), Some(to));
+    let c = &last_loot(&ps, &b).expect("the panel re-sent").containers[0].contents;
+    assert_eq!(c.iter().map(|i| (i.uid.0, i.slot)).collect::<Vec<_>>(), vec![(stones, 0)]);
+}
+
+#[test]
 fn a_box_deploys_takes_items_and_picks_up_empty() {
     let (mut b, f) = base(1.5, 0.0, 50);
     let wood = b.give_main("wood", 100);
