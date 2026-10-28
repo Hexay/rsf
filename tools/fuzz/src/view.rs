@@ -22,9 +22,15 @@ pub struct View {
     /// The player's own item uids, then any loot container's.
     pub items: Vec<u64>,
     pub containers: Vec<u64>,
+    /// The player's items with a held entity: `(item uid, held entity net id)`.
+    pub held: Vec<(u64, u64)>,
 }
 
 impl View {
+    pub fn prefab_of(&self, id: u64) -> Option<u32> {
+        self.by_prefab.iter().find(|(_, v)| v.binary_search(&id).is_ok()).map(|(p, _)| *p)
+    }
+
     pub fn read(world: &mut World, conn: u64) -> Self {
         let mut v = View::default();
         let player = world.resource::<SubscriberIndex>().0.get(&ConnId(conn)).copied();
@@ -35,6 +41,7 @@ impl View {
                 for c in &inv.containers.0 {
                     v.containers.push(c.uid);
                     v.items.extend(c.items.iter().map(|i| i.uid));
+                    v.held.extend(c.items.iter().filter(|i| i.held_entity != 0).map(|i| (i.uid, i.held_entity)));
                 }
             }
         }

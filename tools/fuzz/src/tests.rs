@@ -78,6 +78,15 @@ fn a_kick_on_the_probe_is_a_failure() {
 }
 
 #[test]
+fn a_join_ends_awake() {
+    let (w, _) = synthetic();
+    let mut r = crate::runner::Runner::new(&w, crate::campaign::limits(10_000)).unwrap();
+    r.exec(&Op::Join { conn: 1, userid: ADMINS[0] }).unwrap();
+    assert!(crate::probe::loaded(r.sim.world(), 1), "snapshot not through");
+    assert_eq!(r.awake, 1);
+}
+
+#[test]
 fn raknet_lost_message_is_caught() {
     use crate::raknet::rig::{ROp, replay};
     let f = replay(&[ROp::Mark, ROp::Expect { from: 1 }], 10_000);

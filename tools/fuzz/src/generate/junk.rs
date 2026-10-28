@@ -15,7 +15,8 @@ impl Gen {
         let one = |p: Vec<u8>, note: String| vec![Op::send(conn, &p, note)];
         match rng.below(100) {
             0..14 => self.seed(rng, view).map_or_else(Vec::new, |(p, n)| one(p, n)),
-            14..38 => {
+            30..40 => self.held(rng, world, view, conn),
+            14..30 | 40..42 => {
                 let Some((mut p, n)) = self.seed(rng, view) else { return Vec::new() };
                 let keep = if p.first() == Some(&MessageType::RPCMessage.wire()) { RPC_HEADER } else { 1 };
                 let other = self.any_seed(rng).map(Seed::raw);
@@ -25,7 +26,7 @@ impl Gen {
                 }
                 one(p, format!("{n} mut:{}", how.join("+")))
             }
-            38..46 => {
+            42..46 => {
                 let Some((mut p, n)) = self.rpc_seed(rng, view) else { return Vec::new() };
                 let pool: Vec<u64> = view.items.iter().chain(&view.containers).chain(&view.entities).copied().collect();
                 let k = swap_ids(rng, &mut p, RPC_HEADER, |r| {
@@ -89,6 +90,32 @@ impl Gen {
             }
             _ => self.oversized(rng, view).map_or_else(Vec::new, |(p, n)| one(p, n)),
         }
+    }
+
+    /// Equip one of our held items, then RPCs its type takes (surface-shaped or a corpus
+    /// sample on the same prefab), some mutated.
+    fn held(&self, rng: &mut Rng, world: &mut World, view: &View, conn: u64) -> Vec<Op> {
+        let Some(&(uid, held)) = rng.pick(&view.held) else { return Vec::new() };
+        let mut ops: Vec<Op> = super::tick::equip(world, conn, uid).map(|t| Op::send(conn, &t, "held:equip")).into_iter().collect();
+        let prefab = view.prefab_of(held);
+        let samples: Vec<&Seed> = self.seeds.iter().filter(|s| s.name.is_some() && s.prefab.is_some() && s.prefab == prefab).collect();
+        for _ in 0..rng.range(1, 4) {
+            let r = match rng.pick(&samples) {
+                Some(s) if rng.chance(0.5) => {
+                    let mut p = s.raw();
+                    set_entity(&mut p, held);
+                    Some((p, format!("rpc:{}", s.name.unwrap_or(0))))
+                }
+                _ => self.surface.rpc_on(rng, view, held),
+            };
+            if let Some((mut p, n)) = r {
+                if rng.chance(0.4) {
+                    mutate(rng, &mut p, RPC_HEADER, None);
+                }
+                ops.push(Op::send(conn, &p, format!("held:{n}")));
+            }
+        }
+        ops
     }
 
     fn any_seed(&self, rng: &mut Rng) -> Option<&Seed> {

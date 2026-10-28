@@ -65,6 +65,21 @@ impl Surface {
             Some(v) if rng.chance(0.85) => *rng.pick(v)?,
             _ => *rng.pick(&view.entities)?,
         };
+        self.encode(rng, view, r, entity)
+    }
+
+    /// An RPC declared on a type of `entity`'s chain, aimed at it.
+    pub fn rpc_on(&self, rng: &mut Rng, view: &View, entity: u64) -> Option<(Vec<u8>, String)> {
+        let fits: Vec<&Rpc> = self
+            .rpcs
+            .iter()
+            .filter(|r| view.by_type.get(&r.ty).is_some_and(|v| v.binary_search(&entity).is_ok()))
+            .collect();
+        let r = *rng.pick(&fits)?;
+        self.encode(rng, view, r, entity)
+    }
+
+    fn encode(&self, rng: &mut Rng, view: &View, r: &Rpc, entity: u64) -> Option<(Vec<u8>, String)> {
         let adversarial = rng.chance(0.5);
         let mut w = NetWriter::new(rsf_net::MessageType::RPCMessage);
         for a in &r.args {

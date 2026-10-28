@@ -48,6 +48,8 @@ pub fn run(o: &RunOpts) -> Result<BTreeMap<String, Finding>, String> {
                 stats.episodes += r.stats.episodes;
                 stats.ops += r.stats.ops;
                 stats.slow_noise += r.stats.slow_noise;
+                stats.joins += r.stats.joins;
+                stats.awake += r.stats.awake;
                 for (k, n) in r.stats.junk_kicks {
                     *stats.junk_kicks.entry(k).or_default() += n;
                 }

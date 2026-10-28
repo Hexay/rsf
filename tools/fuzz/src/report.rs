@@ -65,12 +65,14 @@ pub fn markdown(found: &BTreeMap<String, Finding>, stats: &Stats, secs: f64, mod
     _ = writeln!(s, "# fuzz report ({mode})\n");
     _ = writeln!(
         s,
-        "{:.0} s: {} sims, {} episodes, {} ops ({:.0} ops/s); {} signatures; {} slow steps dismissed as machine load\n",
+        "{:.0} s: {} sims, {} episodes, {} ops ({:.0} ops/s), {} of {} joins awake; {} signatures; {} slow steps dismissed as machine load\n",
         secs,
         stats.sims,
         stats.episodes,
         stats.ops,
         stats.ops as f64 / secs.max(1e-3),
+        stats.awake,
+        stats.joins,
         found.len(),
         stats.slow_noise
     );

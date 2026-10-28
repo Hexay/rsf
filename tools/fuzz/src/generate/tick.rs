@@ -2,13 +2,12 @@
 //! so exactly the mutated fields travel.
 
 use bevy_ecs::prelude::*;
-use rsf_net::Tick;
 use rsf_proto::generated::global::{InputMessage, ItemId, ModelState, NetworkableId, PlayerTick};
 use rsf_proto::generated::unityengine::Vector3;
 use rsf_server::entity::Transform;
 use rsf_server::entity::player::Player;
 
-use crate::probe::player;
+use crate::probe::{encode, player};
 use crate::rng::{FLOATS, Rng};
 use crate::view::View;
 
@@ -23,24 +22,37 @@ fn edge_vec(rng: &mut Rng, around: &Vector3) -> Vector3 {
     Vector3 { x: f(around.x), y: f(around.y), z: f(around.z) }
 }
 
-/// `None` without a player.
-pub fn junk(world: &mut World, conn: u64, view: &View, rng: &mut Rng) -> Option<(Vec<u8>, String)> {
+struct Standing {
+    base: PlayerTick,
+    first: bool,
+    t: PlayerTick,
+    here: Vector3,
+}
+
+/// The server's baseline and a copy standing at the player's server position.
+fn standing(world: &World, conn: u64) -> Option<Standing> {
     let e = player(world, conn)?;
     let pos = world.get::<Transform>(e)?.position;
-    let base = world.get::<Player>(e)?.ticks.baseline.clone();
-    let mut t: PlayerTick = base.clone();
+    let p = world.get::<Player>(e)?;
+    let base = p.ticks.baseline.clone();
+    let mut t = base.clone();
     let here = Vector3 { x: pos.x, y: pos.y, z: pos.z };
     t.position = here.clone();
     t.eye_pos = Vector3 { y: pos.y + 1.5, ..here.clone() };
+    Some(Standing { base, first: p.last_tick_time.is_none(), t, here })
+}
+
+/// A valid tick that makes item `uid` the active one, so its held entity takes RPCs.
+pub fn equip(world: &World, conn: u64, uid: u64) -> Option<Vec<u8>> {
+    let mut s = standing(world, conn)?;
+    s.t.active_item = ItemId(uid);
+    encode(&s.t, &s.base, s.first)
+}
+
+/// `None` without a player.
+pub fn junk(world: &mut World, conn: u64, view: &View, rng: &mut Rng) -> Option<(Vec<u8>, String)> {
+    let Standing { base, first, mut t, here } = standing(world, conn)?;
     let mut fields = Vec::new();
-    // A valid tick that equips one of our items, so held-entity RPCs have a held entity.
-    if rng.chance(0.3)
-        && let Some(&id) = rng.pick(&view.items)
-    {
-        t.active_item = ItemId(id);
-        let raw = Tick::encode(&t, Some(&base)).ok()?;
-        return Some((raw, "tick:equip".into()));
-    }
     for _ in 0..rng.range(1, 4) {
         let f = rng.below(10);
         fields.push(f);
@@ -90,6 +102,6 @@ pub fn junk(world: &mut World, conn: u64, view: &View, rng: &mut Rng) -> Option<
             }
         }
     }
-    let raw = Tick::encode(&t, Some(&base)).ok()?;
+    let raw = encode(&t, &base, first)?;
     Some((raw, format!("tick:{fields:?}")))
 }

@@ -35,6 +35,11 @@ pub struct Stats {
     /// Slow steps that did not reproduce twice (machine load).
     #[serde(default)]
     pub slow_noise: u64,
+    /// Joins, and those whose player woke up (junk only reaches gameplay handlers then).
+    #[serde(default)]
+    pub joins: u64,
+    #[serde(default)]
+    pub awake: u64,
     /// Kicks the junk earned, by reason (the server rejecting junk is fine; this is the census).
     pub junk_kicks: BTreeMap<String, u64>,
 }
@@ -81,15 +86,22 @@ pub fn batch(w: &World0, g: &Gen, seed: u64, slow_ms: u128, stats: &mut Stats, l
                 let r = runner.exec(&op);
                 case.ops.push(op);
                 if let Err(failure) = r {
+                    tally(stats, &runner);
                     return Some(Found { failure, case });
                 }
             }
         }
     }
+    tally(stats, &runner);
+    None
+}
+
+fn tally(stats: &mut Stats, runner: &Runner) {
+    stats.joins += runner.joins;
+    stats.awake += runner.awake;
     for reason in runner.kicked.values() {
         *stats.junk_kicks.entry(census_key(reason)).or_default() += 1;
     }
-    None
 }
 
 fn census_key(reason: &str) -> String {

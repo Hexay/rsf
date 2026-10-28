@@ -23,8 +23,9 @@ use crate::world::World0;
 
 /// Gap between consecutive packet ops.
 const PACKET_GAP: Duration = Duration::from_millis(5);
-/// Loading time between Ready and the wake tick.
-const LOAD: Duration = Duration::from_millis(1500);
+/// Loading time between Ready and the wake tick, then 100 ms waits until the snapshot is through.
+const LOAD: Duration = Duration::from_millis(500);
+const LOAD_POLLS: usize = 100;
 /// Responses gathered after a probe before it counts as accepted.
 const PROBE_WAIT: Duration = Duration::from_millis(200);
 const TIMER_SLACK: u128 = 5;
@@ -45,6 +46,9 @@ pub struct Runner {
     /// Connections we dropped or the server closed.
     pub gone: HashSet<u64>,
     pub base: oracle::Baseline,
+    /// Joins, and those that ended with the player awake (the junk's reach).
+    pub joins: u64,
+    pub awake: u64,
     limits: Limits,
     op_label: String,
 }
@@ -59,6 +63,8 @@ impl Runner {
             kicked: HashMap::new(),
             gone: HashSet::new(),
             base: oracle::Baseline::default(),
+            joins: 0,
+            awake: 0,
             limits,
             op_label: "start".into(),
         };
@@ -124,10 +130,19 @@ impl Runner {
             self.send(conn, vec![p.unwrap_or_default()])?;
         }
         self.advance(LOAD)?;
+        for _ in 0..LOAD_POLLS {
+            if probe::loaded(self.sim.world(), conn) || self.gone.contains(&conn) {
+                break;
+            }
+            self.advance(Duration::from_millis(100))?;
+        }
         if let Some(tick) = probe::tick(self.sim.world_mut(), conn, true) {
             self.send(conn, vec![tick])?;
         }
-        self.advance(Duration::from_millis(100))
+        self.advance(Duration::from_millis(100))?;
+        self.joins += 1;
+        self.awake += u64::from(probe::awake(self.sim.world(), conn));
+        Ok(())
     }
 
     fn send(&mut self, conn: u64, packets: Vec<Vec<u8>>) -> Result<(), Failure> {
