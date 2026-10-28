@@ -15,7 +15,8 @@ use super::flight::Body;
 use super::world_object::{EntityFlags, flags};
 use crate::entity::bounds::rotation_of;
 use crate::entity::{NetworkDirty, Networkable, Transform, kill};
-use crate::sim::{SimRng, SimTime};
+use crate::rand;
+use crate::sim::SimTime;
 use crate::truth::Prefabs;
 use crate::truth::weapon::ExplosiveFields;
 
@@ -98,14 +99,19 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// port: TimedExplosive.GetRandomTimerTime / DudTimedExplosive.GetRandomTimerTime — a dud's
 /// fuse is a third (15 %) or three times (15 % of the rest) as long.
 fn random_timer_time(world: &mut World, f: &ExplosiveFields) -> f32 {
-    let mut rng = world.resource_mut::<SimRng>();
-    let t = rng.range(f.timer_min, f.timer_max);
+    // The dud override wraps the base call, so its call spans both draws.
+    let site = if f.dud.is_some() {
+        "DudTimedExplosive.GetRandomTimerTime"
+    } else {
+        "TimedExplosive.GetRandomTimerTime"
+    };
+    let t = rand::range(world, site, f.timer_min, f.timer_max);
     if f.dud.is_none() {
         return t;
     }
-    let scale = if rng.range(0.0, 1.0) <= 0.15 {
+    let scale = if rand::range(world, site, 0.0, 1.0) <= 0.15 {
         0.334
-    } else if rng.range(0.0, 1.0) <= 0.15 {
+    } else if rand::range(world, site, 0.0, 1.0) <= 0.15 {
         3.0
     } else {
         1.0

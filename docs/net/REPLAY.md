@@ -84,6 +84,16 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     such RPC (`gather::pins::begin_action`) and decides its coin flips from it: the dispenser's
     `f < 1` coin and each `RandomItemDispenser` chance are won iff vanilla gave exactly that item
     and amount in that action.
+  - `draws` (`draws.rs`, captures with `rand.jsonl`, docs/net/TAP.md): site → vanilla's
+    `Random.State` `[s0, s1]` per call of a curated method in the life, same-site descendants
+    dropped (a recursing `LootSpawn.SpawnIntoContainer` is one call). Ported code draws through
+    `rsf_server::rand` (`rand::range(world, "Type.Method", a, b)`, `take`/`put` for functions
+    that take a generator): a pinned site re-runs Unity's xorshift128 from `s0` — bit-exact,
+    checked against vanilla's calibration block (`rand/unity_tests.rs`) — and opens the next
+    call once the generator reaches `s1`; vanilla's one global stream is followed by jumping a
+    call to the last pinned draw's state when that lies ahead on its path (nested sites). Unpinned
+    sites, and every pre-rand capture, draw from `SimRng` exactly as before; the per-feature pins
+    above still apply to those.
 - **Diff** (`events.rs`, `align.rs`): each non-tick client packet is an action; its window runs
   to the next action or 1.5 s. Keys per side: RPCs (minus per-frame noise), `note.inv` toasts,
   effects, spawns within 12 m, updates of the action's target, destroys (`destroy <prefab>` when

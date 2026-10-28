@@ -11,7 +11,9 @@ use crate::combat::hit::HitInfo;
 use crate::entity::bounds::position;
 use crate::entity::held::{owner_item_lose_condition, send_punch};
 use crate::entity::{Networkable, kill};
-use crate::sim::SimRng;
+use crate::rand;
+
+const GIVE_RESOURCES: &str = "ResourceDispenser.GiveResources";
 use crate::truth::{ItemDefinitions, PrefabInfo, Prefabs, Protections};
 
 /// `ResourceEntity.health` / `isKilled`.
@@ -139,10 +141,8 @@ fn do_gather(world: &mut World, e: Entity, info: &mut HitInfo) {
             if dmg == 0.0 {
                 return;
             }
-            let (x, y) = {
-                let mut rng = world.resource_mut::<SimRng>();
-                (rng.range(0.5, 1.0), rng.range(-0.25, -0.5))
-            };
+            let x = rand::range(world, "ResourceDispenser.DoGather", 0.5, 1.0);
+            let y = rand::range(world, "ResourceDispenser.DoGather", -0.25, -0.5);
             let punch = rsf_physics::v3(x, y, 0.0) * -30.0 * (entry.condition_lost / 6.0);
             send_punch(world, weapon, punch, 0.05);
             if owner_item_lose_condition(world, weapon, entry.condition_lost) {
@@ -160,9 +160,9 @@ fn do_gather(world: &mut World, e: Entity, info: &mut HitInfo) {
     let pinned = world
         .get_resource::<ActionGives>()
         .and_then(|g| g.pinned().map(<[_]>::to_vec));
-    let given = world.resource_scope(|_, mut rng: Mut<SimRng>| {
-        d.give_resources(&mut rng, pinned.as_deref(), gather_damage, destroy_fraction, health, max)
-    });
+    let mut rng = rand::take(world, GIVE_RESOURCES);
+    let given = d.give_resources(&mut rng, pinned.as_deref(), gather_damage, destroy_fraction, health, max);
+    rand::put(world, GIVE_RESOURCES, rng);
     let player = info.initiator;
     if let (Some(player), Some((itemid, n))) = (player, given)
         && let Some(item) = create(world, itemid, n)

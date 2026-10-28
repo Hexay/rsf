@@ -12,7 +12,7 @@ use super::oven_items::with_items;
 use crate::entity::Networkable;
 use crate::item::Item;
 use crate::loot::LootInventory;
-use crate::sim::{SimRng, SimTime};
+use crate::sim::SimTime;
 use crate::truth::ItemDefinitions;
 use crate::truth::base_fields::OvenFields;
 
@@ -157,7 +157,7 @@ fn cycle_cooking(world: &mut World, e: Entity, f: &OvenFields, uid: u64, delta: 
     };
     let total = c.amount_of_become * a as f32;
     let mut n = total.floor() as i32;
-    if total != n as f32 && world.resource_mut::<SimRng>().value() < total - n as f32 {
+    if total != n as f32 && crate::rand::value(world, "ItemModCookable.CycleCooking") < total - n as f32 {
         n += 1;
     }
     if n > 0 {
@@ -208,7 +208,7 @@ fn consume_fuel(world: &mut World, e: Entity, f: &OvenFields, uid: u64) {
         .as_deref()
         .and_then(|n| world.resource::<ItemDefinitions>().by_name(n).map(|d| (d.itemid, d.stackable)));
     if let Some(bp) = byproduct.filter(|_| f.allow_byproduct_creation)
-        && world.resource_mut::<SimRng>().range(0.0, 1.0) > b.byproduct_chance
+        && crate::rand::range(world, "BaseOven.ConsumeFuel", 0.0, 1.0) > b.byproduct_chance
     {
         add_product(world, e, f, bp, b.byproduct_amount);
     }

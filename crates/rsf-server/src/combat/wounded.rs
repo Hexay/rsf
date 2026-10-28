@@ -13,7 +13,8 @@ use super::state::{CombatState, set_any_health, state};
 use crate::entity::player::{Player, flags, life};
 use crate::entity::{NetworkDirty, Networkable, rpc};
 use crate::net::Outbox;
-use crate::sim::{SimRng, SimTime};
+use crate::rand;
+use crate::sim::SimTime;
 use crate::truth::StringPool;
 
 /// `BasePlayer.PlayerFlags.Wounded` / `Incapacitated`.
@@ -141,9 +142,8 @@ pub fn become_wounded(world: &mut World, e: Entity, info: Option<&HitInfo>) {
 /// port: BasePlayer.GoToCrawling — health `Random.Range(int crawlingminimumhealth, int
 /// crawlingmaximumhealth)`, bleeding stopped, 40–50 s.
 fn go_to_crawling(world: &mut World, e: Entity) {
-    let h = world
-        .resource_mut::<SimRng>()
-        .range_int(convars::CRAWLING_MIN_HEALTH, convars::CRAWLING_MAX_HEALTH);
+    let (min, max) = (convars::CRAWLING_MIN_HEALTH, convars::CRAWLING_MAX_HEALTH);
+    let h = rand::range_int(world, "BasePlayer.GoToCrawling", min, max);
     set_any_health(world, e, h as f32);
     super::metabolism::set_bleeding(world, e, 0.0);
     state(world, e).wounding.healing_while_crawling = 0.0;
@@ -158,7 +158,7 @@ fn go_to_incapacitated(world: &mut World, e: Entity) {
     if !has(world, e, WOUNDED) {
         wounded_start_shared(world, e);
     }
-    let h = world.resource_mut::<SimRng>().range(2.0, 6.0);
+    let h = rand::range(world, "BasePlayer.GoToIncapacitated", 2.0, 6.0);
     set_any_health(world, e, h);
     super::metabolism::set_bleeding(world, e, 0.0);
     state(world, e).wounding.healing_while_crawling = 0.0;
@@ -177,7 +177,7 @@ fn wounded_start_shared(world: &mut World, e: Entity) {
 /// port: BasePlayer.StartWoundedTick — `Random.Range(min, max + 1)` seconds, the first tick 1 s
 /// later.
 fn start_wounded_tick(world: &mut World, e: Entity, min: i32, max: i32) {
-    let d = world.resource_mut::<SimRng>().range_int(min, max + 1) as f32;
+    let d = rand::range_int(world, "BasePlayer.StartWoundedTick", min, max + 1) as f32;
     let t = now(world);
     let mut s = state(world, e);
     s.wounding.duration = d;
@@ -241,7 +241,7 @@ pub fn wounding_tick(world: &mut World, e: Entity) {
     }
     state(world, e).wounding.next_tick = None;
     let chance = recovery_chance(world, e);
-    if world.resource_mut::<SimRng>().value() < chance {
+    if rand::value(world, "BasePlayer.WoundingTick") < chance {
         return recover_from_wounded(world, e);
     }
     die(world, e, None);
@@ -250,7 +250,7 @@ pub fn wounding_tick(world: &mut World, e: Entity) {
 /// port: BasePlayer.RecoverFromWounded — a crawler gets 2–6 health plus what it healed.
 fn recover_from_wounded(world: &mut World, e: Entity) {
     if is_crawling(world, e) {
-        let h = world.resource_mut::<SimRng>().range(2.0, 6.0);
+        let h = rand::range(world, "BasePlayer.RecoverFromWounded", 2.0, 6.0);
         let healed = world
             .get::<CombatState>(e)
             .map_or(0.0, |s| s.wounding.healing_while_crawling);

@@ -13,7 +13,9 @@ use crate::entity::bounds::scale_of;
 use crate::entity::{NetIndex, Networkable, Transform, kill, spawn};
 use crate::math::Vec3;
 use crate::math::rot::{euler_angles, look_rotation_normal};
-use crate::sim::SimRng;
+use crate::rand;
+
+const NEARBY_POINT: &str = "TreeMarkerData.GetNearbyPoint";
 use crate::truth::Prefabs;
 
 const MARKER_PREFAB: &str =
@@ -102,7 +104,7 @@ pub fn spawn_marker(world: &mut World, e: Entity, from: PVec3) {
     }
     let local_from = local(from);
     let n = markers.len() as i32;
-    let mut i = world.resource_mut::<SimRng>().range_int(0, n);
+    let mut i = rand::range_int(world, NEARBY_POINT, 0, n);
     let (mut best, mut best_i) = (f32::MAX, -1);
     // Vanilla's loop neither advances past the ignored index nor past a too-low marker.
     for _ in 0..n {
@@ -113,7 +115,7 @@ pub fn spawn_marker(world: &mut World, e: Entity, from: PVec3) {
         if lp.y >= min_y {
             let mut p = lp;
             p.y += (local_from.y - p.y) * 0.5;
-            let jitter = world.resource_mut::<SimRng>().range(0.95, 1.05);
+            let jitter = rand::range(world, NEARBY_POINT, 0.95, 1.05);
             let d = (p - local_from).length_squared() * jitter;
             if d < best {
                 best = d;

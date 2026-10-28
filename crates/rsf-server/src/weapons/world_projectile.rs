@@ -13,7 +13,9 @@ use crate::combat::hit::HitInfo;
 use crate::entity::NetworkDirty;
 use crate::entity::bounds::rotation_of;
 use crate::item::Item;
-use crate::sim::SimRng;
+use crate::rand;
+
+const SITE: &str = "BasePlayer.CreateWorldProjectile";
 use crate::truth::projectile::ProjectileDef;
 
 /// port: BasePlayer.CreateWorldProjectile — `recycle` is the fired record's `pickupItem`, else a
@@ -29,7 +31,7 @@ pub fn create(world: &mut World, info: &HitInfo, itemid: i32, def: &ProjectileDe
     if !info.did_hit {
         return create_and_gib(world, item, at, facing);
     }
-    if def.break_probability > 0.0 && world.resource_mut::<SimRng>().value() <= def.break_probability {
+    if def.break_probability > 0.0 && rand::value(world, SITE) <= def.break_probability {
         return create_and_gib(world, item, at, facing);
     }
     if def.condition_loss > 0.0 {
@@ -39,7 +41,7 @@ pub fn create(world: &mut World, info: &HitInfo, itemid: i32, def: &ProjectileDe
         }
     }
     let stick = def.stick_probability > 0.0
-        && world.resource_mut::<SimRng>().value() <= def.stick_probability;
+        && rand::value(world, SITE) <= def.stick_probability;
     if !stick {
         // TODO `AddForce(dir × 200)`: the impulse needs `DroppedItem.UpdateItemMass`; it falls
         // from rest (item_physics).
