@@ -168,7 +168,7 @@ fn save_base_player(
         skin_tex: -1.0,
         skin_mesh: -1.0,
         model_state: Some(Box::new(update_model_state(p))),
-        inventory: inv.map(|i| Box::new(i.save(owner))),
+        inventory: inv.map(|i| Box::new(i.save(owner, info.for_disk))),
         held_entity: ItemId(inv.map_or(0, |i| i.active_item)),
         // `mortarCooldown.LeftFrom(time)` of a never-set cooldown: minus the snapshot time.
         mortar_cooldown: -info.time,

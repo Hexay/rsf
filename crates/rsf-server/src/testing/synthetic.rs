@@ -53,7 +53,7 @@ pub fn components_and_protection() -> (String, String) {
 
 /// stringpool.json `byName` entries the gather code looks up (vanilla ids).
 pub fn pool_entries() -> &'static str {
-    r#""cl_punch":471191426,"hotspothit":3363416995,"cracksound":1414662401,"treefall":2817179413,"playbonuslevelsound":3437749222,"hitnotify":3063539021,"client_setjustattacked":438642430,"pickupsound":1868777234,"signalfromserverex":2406343387,"rpc_openlootpanel":3394540410,"updateloot":1748134015,"wood":3642589474,"rock":2486181786,"assets/prefabs/weapons/rock/effects/strike.prefab":3788663834,"assets/bundled/prefabs/fx/collect/collect plant.prefab":3708768593,"updateitem":3559537971,"assets/bundled/prefabs/fx/gestures/eat_generic.prefab":3202306270"#
+    r#""cl_punch":471191426,"hotspothit":3363416995,"cracksound":1414662401,"treefall":2817179413,"playbonuslevelsound":3437749222,"hitnotify":3063539021,"client_setjustattacked":438642430,"pickupsound":1868777234,"signalfromserverex":2406343387,"rpc_openlootpanel":3394540410,"updateloot":1748134015,"wood":3642589474,"rock":2486181786,"assets/prefabs/weapons/rock/effects/strike.prefab":3788663834,"assets/bundled/prefabs/fx/collect/collect plant.prefab":3708768593,"updateitem":3559537971,"assets/bundled/prefabs/fx/gestures/eat_generic.prefab":3202306270,"assets/bundled/prefabs/fx/gestures/drink_generic.prefab":1520642403,"client_stopfillingsounds":1937391306,"dodrink":4013436649,"sendfilling":2781345828"#
 }
 
 /// items.json: a mushroom with 26139947's eat action (menu option → ItemModConsume).
@@ -62,6 +62,24 @@ pub fn mushroom_item() -> &'static str {
   {"$type":"ItemModConsumable","amountToConsume":1,"conditionFractionToLose":0.0,"effects":[{"amount":15.0,"onlyIfHealthLessThan":1.0,"time":0.0,"type":"Calories"}]},
   {"$type":"ItemModConsume","blockConsumeWhenCantWieldItems":true,"consumeEffect":"assets/bundled/prefabs/fx/gestures/eat_generic.prefab","eatGesture":"eat_2hand","primaryConsumable":null,"product":[]},
   {"$type":"ItemModMenuOption","actionTarget":"ItemModConsume:mushroom.item","commandName":"consume"}]}"#
+}
+
+/// items.json: water and the water jug (26139947: a Rads container of 500 water, drunk through
+/// `consumecontents`), with the jug's held entity.
+pub fn water_items() -> &'static str {
+    r#"{"itemid":-1779180711,"shortname":"water","stackable":2147483647,"flags":"NoDropping","itemType":"Liquid","condition":{"enabled":false,"max":0.0},"components":[
+  {"$type":"ItemModConsumable","amountToConsume":50,"conditionFractionToLose":0.0,"effects":[{"amount":30.0,"onlyIfHealthLessThan":1.0,"time":5.0,"type":"Hydration"}]},
+  {"$type":"ItemModConsume","blockConsumeWhenCantWieldItems":false,"consumeEffect":"assets/bundled/prefabs/fx/gestures/drink_generic.prefab","eatGesture":"eat_2hand","primaryConsumable":null,"product":[]}]},
+ {"itemid":-119235651,"shortname":"waterjug","stackable":1,"flags":"0","itemType":"Generic","condition":{"enabled":false,"max":0.0},"itemModOrder":["ItemModConsumeContents","ItemModContainerRads","ItemModEntity"],"components":[
+  {"$type":"ItemModConsumeContents","consumeEffect":null},
+  {"$type":"ItemModContainerRads","availableSlots":[],"capacity":1,"containerFlags":"SingleType","containerVolume":0,"defaultContents":[{"amount":500.0,"itemDef":"item:water"}],"maxStackSize":5000,"onlyAllowedContents":"Liquid","onlyAllowedItemType":null,"validItemWhitelist":[]},
+  {"$type":"ItemModEntity","entityPrefab":"assets/prefabs/food/water jug/waterjug.entity.prefab","playerOnlyEntity":false},
+  {"$type":"ItemModMenuOption","actionTarget":"ItemModConsumeContents:waterjug.item","commandName":"consumecontents"}]}"#
+}
+
+/// entities.json: the water jug's held entity.
+pub fn water_jug_entity() -> &'static str {
+    r#"{"prefabID":366999130,"path":"assets/prefabs/food/water jug/waterjug.entity.prefab","type":"BaseLiquidVessel","typeChain":["BaseLiquidVessel","AttackEntity","HeldEntity","BaseEntity"],"fields":{"hasLid":true}}"#
 }
 
 /// spawns.json: vanilla's handler settings, no populations.

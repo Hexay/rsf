@@ -36,6 +36,7 @@ mod harness;
 mod inventory;
 mod inventory_split;
 mod item_actions;
+mod liquids;
 mod items;
 mod item_physics;
 mod join;

@@ -47,21 +47,23 @@ fn of_type<'a>(comps: &'a [Map<String, Value>], t: &str) -> Option<&'a Map<Strin
     comps.iter().find(|c| c.get("$type").and_then(Value::as_str) == Some(t))
 }
 
-/// `None` unless a menu option targets the item's own `ItemModConsume` (subclasses such as
-/// ItemModConsumeContents are not ported). TODO `primaryConsumable` (always null in 26139947's
-/// food).
+/// `None` without an `ItemModConsume` + `ItemModConsumable`. `command` is the menu option's
+/// that targets it, "" for none (water: drunk only through a vessel's `consumecontents`). TODO
+/// `primaryConsumable` (always null in 26139947's food).
 pub fn parse(comps: &[Map<String, Value>]) -> Option<ConsumeDef> {
     let option = comps.iter().find(|c| {
         c.get("$type").and_then(Value::as_str) == Some("ItemModMenuOption")
             && c.get("actionTarget")
                 .and_then(Value::as_str)
                 .is_some_and(|t| t.split_once(':').is_some_and(|(ty, _)| ty == "ItemModConsume"))
-    })?;
+    });
     let consume = Value::Object(of_type(comps, "ItemModConsume")?.clone());
     let consumable = Value::Object(of_type(comps, "ItemModConsumable")?.clone());
     let list = |v: &Value, k: &str| v.get(k).and_then(Value::as_array).cloned().unwrap_or_default();
     Some(ConsumeDef {
-        command: s(&Value::Object(option.clone()), "commandName")?,
+        command: option
+            .and_then(|o| s(&Value::Object(o.clone()), "commandName"))
+            .unwrap_or_default(),
         consume_effect: s(&consume, "consumeEffect"),
         eat_gesture: s(&consume, "eatGesture").unwrap_or_default(),
         product: list(&consume, "product")

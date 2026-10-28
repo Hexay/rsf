@@ -1,0 +1,76 @@
+//! `ItemManager.Create` with the world: the item's uid, then `OnItemCreated`'s held entity and
+//! contents in `itemMods` order; `Item.OnVirginSpawn` for new stock (gives, crafts, loot).
+
+use bevy_ecs::prelude::*;
+
+use crate::entity::{NetIds, held};
+use crate::item::Item;
+use crate::item::contents::{self, armor_slot_count, created_capacity};
+use crate::sim::SimRng;
+use crate::truth::ItemDefinitions;
+use crate::truth::item_container::ContainerKind;
+
+/// `ItemManager.CreateByItemID(itemid, amount)` — a fresh uid, then `OnItemCreated`: the held
+/// entity of a holdable item (not a `playerOnlyEntity`) and an `ItemModContainer`'s contents,
+/// each taking an id in mod order.
+pub fn create(world: &mut World, itemid: i32, amount: i32) -> Option<Item> {
+    let def = world.resource::<ItemDefinitions>().get(itemid)?.clone();
+    let uid = world.resource_mut::<NetIds>().take().0;
+    let mut item = Item::new(uid, &def, amount, 0);
+    let capacity = def.container.as_deref().and_then(created_capacity);
+    let contents_first = def.container.as_deref().is_some_and(|c| c.before_entity);
+    if contents_first {
+        add_contents(world, &mut item, capacity);
+    }
+    if let Some(prefab) = def.held_entity.filter(|_| !def.player_only_entity) {
+        item.held_entity = held::spawn(world, prefab, uid).0;
+        item.ammo_count = crate::guns::magazine::item_ammo_count(world, item.held_entity);
+    }
+    if !contents_first {
+        add_contents(world, &mut item, capacity);
+    }
+    Some(item)
+}
+
+fn add_contents(world: &mut World, item: &mut Item, capacity: Option<i32>) {
+    let Some(capacity) = capacity else { return };
+    let uid = world.resource_mut::<NetIds>().take().0;
+    let defs = world.resource::<ItemDefinitions>();
+    let Some(def) = defs.get(item.itemid) else { return };
+    item.contents = Some(Box::new(contents::create(def, defs, capacity, uid)));
+}
+
+/// port: Item.OnVirginSpawn(creatingPlayer) — `ItemModContainer.OnVirginItem`: each default
+/// content created and moved in; an armour-slot item made by a player first rolls its slot count
+/// (`Crafting_Quality` modifiers are not modelled: improve chance 0). TODO the slot-count roll is
+/// not pinned for replays.
+pub fn virgin_spawn(world: &mut World, item: &mut Item, crafted: bool) {
+    let Some(c) = world.resource::<ItemDefinitions>().get(item.itemid).and_then(|d| d.container.clone()) else {
+        return;
+    };
+    if let ContainerKind::ArmorSlot { min_slots, max_slots, crafted_only } = c.kind {
+        if !crafted && crafted_only {
+            return;
+        }
+        let cap = if crafted {
+            let roll = world.resource_mut::<SimRng>().range(0.0, 1.0);
+            armor_slot_count(roll, 0.0, min_slots, max_slots)
+        } else {
+            0
+        };
+        if cap == 0 {
+            return;
+        }
+        add_contents(world, item, Some(cap));
+    }
+    for (name, amount) in &c.default_contents {
+        let Some(id) = world.resource::<ItemDefinitions>().by_name(name).map(|d| d.itemid) else {
+            continue;
+        };
+        let Some(content) = create(world, id, *amount) else { continue };
+        let defs = world.resource::<ItemDefinitions>();
+        if let Some(into) = item.contents.as_deref_mut() {
+            _ = contents::move_into(into, defs, content);
+        }
+    }
+}

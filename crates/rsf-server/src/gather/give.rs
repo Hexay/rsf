@@ -6,7 +6,7 @@ use bevy_ecs::prelude::*;
 use crate::entity::bounds::eyes_position;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::rpc::command;
-use crate::entity::{NetId, NetIds, NetIndex, held, kill, world_item};
+use crate::entity::{NetId, NetIndex, kill, world_item};
 use crate::item::Item;
 use crate::item::moves::Containers;
 use crate::truth::ItemDefinitions;
@@ -19,18 +19,7 @@ pub enum GiveReason {
     PickedUp = 2,
 }
 
-/// `ItemManager.CreateByItemID(itemid, amount)` — a fresh uid, then the held entity of a
-/// holdable item (a collectible's seed; ItemModEntity.OnItemCreated: not a `playerOnlyEntity`).
-pub fn create(world: &mut World, itemid: i32, amount: i32) -> Option<Item> {
-    let def = world.resource::<ItemDefinitions>().get(itemid)?.clone();
-    let uid = world.resource_mut::<NetIds>().take().0;
-    let mut item = Item::new(uid, &def, amount, 0);
-    if let Some(prefab) = def.held_entity.filter(|_| !def.player_only_entity) {
-        item.held_entity = held::spawn(world, prefab, uid).0;
-        item.ammo_count = crate::guns::magazine::item_ammo_count(world, item.held_entity);
-    }
-    Some(item)
-}
+pub use crate::item_create::create;
 
 /// The stacks `item` must be split into before `GiveItem` (`while amount > MaxStackable`).
 pub fn give_split(world: &mut World, player: Entity, mut item: Item, reason: GiveReason) {

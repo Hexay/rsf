@@ -31,21 +31,65 @@ pub fn server_command(world: &mut World, player: Entity, uid: u64, command: &str
     let Some(itemid) = item_of(world, player, uid).map(|i| i.itemid) else {
         return;
     };
-    let Some(def) = world
-        .resource::<ItemDefinitions>()
-        .get(itemid)
-        .and_then(|d| d.consume.clone())
-    else {
+    let def = world.resource::<ItemDefinitions>().get(itemid);
+    if command == "consumecontents" && def.is_some_and(|d| d.consume_contents) {
+        return crate::liquid::drink(world, player, uid);
+    }
+    let Some(def) = def.and_then(|d| d.consume.clone()) else {
         return;
     };
-    if command == def.command && can_consume(world, player) {
-        do_action(world, player, uid, &def, pinned.as_deref());
+    if !def.command.is_empty() && command == def.command && can_consume(world, player) {
+        let item = Target { parent: None, uid };
+        do_action(world, player, item, &def, pinned.as_deref());
     }
+}
+
+/// `item` of an `ItemModConsume`'s action, in `parent`'s contents when set.
+#[derive(Clone, Copy)]
+struct Target {
+    parent: Option<u64>,
+    uid: u64,
+}
+
+/// port: ItemModConsume.DoAction on an item in a vessel's contents (`liquid::drink`).
+pub fn consume_content(world: &mut World, player: Entity, parent: u64, uid: u64, def: &ConsumeDef) {
+    do_action(world, player, Target { parent: Some(parent), uid }, def, None);
+}
+
+fn target_item(world: &World, player: Entity, t: Target) -> Option<Item> {
+    let Some(parent) = t.parent else {
+        return item_of(world, player, t.uid);
+    };
+    let c = item_of(world, player, parent)?.contents?;
+    c.items.iter().find(|i| i.uid == t.uid).cloned()
+}
+
+/// port: Item.UseItem on a content item — the stack shrinks, an empty one is removed; the parent
+/// item's container is dirtied (`ItemContainer.MarkDirty` → `parent.MarkDirty`).
+fn use_content(world: &mut World, player: Entity, parent: u64, uid: u64, n: i32) {
+    let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
+        return;
+    };
+    let Some((c, i)) = inv.containers.find(parent) else {
+        return;
+    };
+    let top = &mut inv.containers.0[c];
+    let Some(contents) = top.items[i].contents.as_deref_mut() else {
+        return;
+    };
+    if let Some(k) = contents.find(uid) {
+        contents.items[k].amount -= n;
+        if contents.items[k].amount <= 0 {
+            contents.items.remove(k);
+        }
+        contents.dirty = true;
+    }
+    top.dirty = true;
 }
 
 /// port: ItemModConsume.CanDoAction — never mounted, so only `PlayerMetabolism.CanConsume`:
 /// more than a second since the last (no water: the head is never underwater).
-fn can_consume(world: &World, player: Entity) -> bool {
+pub fn can_consume(world: &World, player: Entity) -> bool {
     let now = world.resource::<SimTime>().seconds();
     world
         .get::<LastConsume>(player)
@@ -56,8 +100,8 @@ fn can_consume(world: &World, player: Entity) -> bool {
 /// effects (`metabolism::consume`), the products, then the item used (or its condition lost).
 /// No missions or modifiers. `pinned`: a replay's products for this action (`gather::pins`),
 /// which replace the `Random.Range` rolls.
-fn do_action(world: &mut World, player: Entity, uid: u64, def: &ConsumeDef, pinned: Option<&[(i32, i32)]>) {
-    let Some(Item { amount, condition, .. }) = item_of(world, player, uid) else {
+fn do_action(world: &mut World, player: Entity, t: Target, def: &ConsumeDef, pinned: Option<&[(i32, i32)]>) {
+    let Some(Item { amount, condition, .. }) = target_item(world, player, t) else {
         return;
     };
     if amount < 1 {
@@ -100,10 +144,12 @@ fn do_action(world: &mut World, player: Entity, uid: u64, def: &ConsumeDef, pinn
     if def.eat_gesture.is_empty() {
         signal_broadcast(world, player, SIGNAL_GESTURE, "", 0);
     }
-    if def.condition_fraction_to_lose > 0.0 {
-        lose_condition(world, player, uid, def.condition_fraction_to_lose);
-    } else {
-        use_items(world, player, uid, used as i32);
+    match t.parent {
+        Some(parent) => use_content(world, player, parent, t.uid, used as i32),
+        None if def.condition_fraction_to_lose > 0.0 => {
+            lose_condition(world, player, t.uid, def.condition_fraction_to_lose);
+        }
+        None => use_items(world, player, t.uid, used as i32),
     }
 }
 
