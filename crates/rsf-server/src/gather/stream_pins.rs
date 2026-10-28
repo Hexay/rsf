@@ -75,3 +75,34 @@ impl StreamPins {
         (p.life as f32 >= nominal - 0.05).then_some(p.life as f32)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn pins() -> StreamPins {
+        serde_json::from_str(
+            r#"{"lookups":[{"at":1.0,"name":"a"},{"at":1.05,"name":"b"},{"at":3.0,"name":"a"}],
+                "despawns":[{"prefab":7,"pos":[0,0,0],"at":10.0,"life":32.0},
+                            {"prefab":7,"pos":[5,0,0],"at":10.0,"life":0.01}]}"#,
+        )
+        .unwrap_or_default()
+    }
+
+    #[test]
+    fn a_lookup_takes_the_nearest_matching_effect_in_its_window() {
+        let mut p = pins();
+        let opts = ["a".to_string(), "c".to_string()];
+        assert_eq!(p.take_lookup(1.04, 0.1, &opts).as_deref(), Some("a"));
+        assert_eq!(p.take_lookup(1.04, 0.1, &opts), None, "b is no option, the next a is out of the window");
+        assert_eq!(p.take_lookup(3.0, 0.1, &["b".to_string(), "a".to_string()]).as_deref(), Some("a"));
+    }
+
+    #[test]
+    fn a_despawn_pin_only_lengthens_the_nominal_timer() {
+        let mut p = pins();
+        assert_eq!(p.take_despawn(7, [0.3, 0.0, 0.0], 10.2, 30.0), Some(32.0));
+        assert_eq!(p.take_despawn(7, [5.0, 0.0, 0.0], 10.0, 30.0), None, "died early some other way");
+        assert_eq!(p.take_despawn(7, [0.0, 0.0, 0.0], 10.0, 30.0), None, "consumed");
+    }
+}

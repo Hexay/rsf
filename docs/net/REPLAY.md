@@ -84,6 +84,13 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     such RPC (`gather::pins::begin_action`) and decides its coin flips from it: the dispenser's
     `f < 1` coin and each `RandomItemDispenser` chance are won iff vanilla gave exactly that item
     and amount in that action.
+  - `lookups` / `despawns` (`pins.rs` → `gather::stream_pins`, matched on the pins' clock,
+    `populate::pinned::clock`): every impact particle and decal vanilla sent, with its time — the
+    server's `EffectDictionary.LookupEffect` takes the recorded variant nearest its own time
+    (±0.1 s) among the folder's members, unless the recording has `draws` for that site; and every
+    fresh entity vanilla destroyed in the life (prefab, spawn position, lifetime) — a dropped item's
+    `IdleDestroy` or a debris' `RemoveCorpse` matching it (≤ 1 m, ±1 s) runs on vanilla's lifetime
+    when that is at least the nominal timer.
   - `draws` (`draws.rs`, captures with `rand.jsonl`, docs/net/TAP.md): site → vanilla's
     `Random.State` `[s0, s1]` per call of a curated method in the life, same-site descendants
     dropped (a recursing `LootSpawn.SpawnIntoContainer` is one call). Ported code draws through

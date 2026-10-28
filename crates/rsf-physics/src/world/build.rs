@@ -23,6 +23,7 @@ impl PhysicsWorld {
         let terrain = Terrain::from_map(map)?;
         let mut statics = Vec::new();
         let mut excludes = Vec::new();
+        let mut ignores = Vec::new();
         let mut report = MapBuild {
             placements: map.world.prefabs.len(),
             ..MapBuild::default()
@@ -37,6 +38,7 @@ impl PhysicsWorld {
                 v3(p.scale.x, p.scale.y, p.scale.z),
             );
             library.instantiate_static(p.id, pos, rotation, scale, &mut statics, &mut excludes);
+            library.instantiate_ignores(p.id, pos, rotation, scale, &mut ignores);
             report.with_colliders += usize::from(statics.len() > before);
         }
         report.colliders = statics.len();
@@ -44,6 +46,7 @@ impl PhysicsWorld {
         for (i, x) in (0u32..).zip(excludes) {
             world.set_static_excludes(i, x);
         }
+        world.set_terrain_ignores(ignores);
         Ok((world, report))
     }
 }

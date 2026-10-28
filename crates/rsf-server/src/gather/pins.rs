@@ -109,7 +109,7 @@ struct Full {
 #[serde(untagged)]
 enum File {
     Spots(Vec<Pin>),
-    Full(Full),
+    Full(Box<Full>),
 }
 
 #[derive(Resource, Debug, Clone, Default)]
@@ -178,7 +178,7 @@ impl SpawnPins {
             serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
         let f = match file {
             File::Spots(spots) => Full { spots, ..Default::default() },
-            File::Full(f) => f,
+            File::Full(f) => *f,
         };
         let consumes = f
             .consumes

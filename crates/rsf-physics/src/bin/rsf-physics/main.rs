@@ -139,6 +139,7 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
         r.meshes, r.triangles, r.broken_meshes
     );
     println!("staged        {} prefabs with destruction-stage colliders", r.staged);
+    println!("ignores       {} terrain-ignore volumes (TerrainCollisionTrigger)", r.terrain_ignores);
     println!(
         "skipped       {} inactive objects, {} disabled, {} triggers, {} null meshes, {} realmed server colliders",
         r.skipped.inactive_objects,

@@ -1,0 +1,160 @@
+//! The walk from a prefab root to its colliders and terrain-ignore volumes.
+
+use std::collections::HashSet;
+
+use rustmap_assets::object::Value;
+
+use super::PartShape;
+use super::Trs;
+use super::behaviours::{IgnoreTrigger, TerrainVolume, realmed_server_collider};
+use super::components::{
+    CLASS_BOX_COLLIDER, CLASS_CAPSULE_COLLIDER, CLASS_GAMEOBJECT, CLASS_MESH_COLLIDER,
+    CLASS_MONOBEHAVIOUR, CLASS_RECT_TRANSFORM, CLASS_SPHERE_COLLIDER, CLASS_TRANSFORM, primitive,
+    trs,
+};
+use super::walk::{RawPart, Site, Skipped, Sources};
+
+/// A cycle guard for malformed hierarchies, not a filter (rustmap-assets corpus.rs uses 24).
+const MAX_DEPTH: usize = 24;
+
+type Collider = (i64, i32, Value);
+
+impl Sources {
+    /// Every enabled, non-trigger collider under the GameObject at `root`, and every
+    /// `TerrainCollisionTrigger` volume (`terrain_ignore`), skipping inactive subtrees.
+    pub(super) fn walk(&mut self, root: Site, skipped: &mut Skipped) -> Vec<RawPart> {
+        let mut out = Vec::new();
+        let mut removed = HashSet::new();
+        let mut stack = vec![(root.path_id(), Vec::<Trs>::new(), 0usize)];
+        let mut seen = HashSet::new();
+        while let Some((id, chain, depth)) = stack.pop() {
+            if depth > MAX_DEPTH || !seen.insert(id) {
+                continue;
+            }
+            let go_site = root.with_path_id(id);
+            let Some((CLASS_GAMEOBJECT, go)) = self.read(go_site) else {
+                continue;
+            };
+            // Prefab roots are stored deactivated in the scene bundles; spawning activates them.
+            if depth > 0 && go.get("m_IsActive").and_then(Value::as_i64).unwrap_or(1) == 0 {
+                skipped.inactive_objects += 1;
+                continue;
+            }
+            let layer = go.get("m_Layer").and_then(Value::as_i64).unwrap_or(0) as u8;
+            let components: Vec<i64> = go
+                .get("m_Component")
+                .and_then(Value::as_array)
+                .unwrap_or(&[])
+                .iter()
+                .filter_map(|e| match e.get("component") {
+                    Some(Value::Pptr(0, id)) => Some(*id),
+                    _ => None,
+                })
+                .collect();
+            let mut own_chain = chain;
+            let mut colliders: Vec<Collider> = Vec::new();
+            let mut children = Vec::new();
+            let mut volume = TerrainVolume::default();
+            for comp in components {
+                let Some((class, v)) = self.read(root.with_path_id(comp)) else {
+                    continue;
+                };
+                match class {
+                    CLASS_TRANSFORM | CLASS_RECT_TRANSFORM => {
+                        if depth > 0 {
+                            own_chain.push(trs(&v));
+                        }
+                        for child in v.get("m_Children").and_then(Value::as_array).unwrap_or(&[]) {
+                            let Value::Pptr(0, t) = child else { continue };
+                            if let Some((_, tv)) = self.read(root.with_path_id(*t))
+                                && let Some(Value::Pptr(0, child_go)) = tv.get("m_GameObject")
+                            {
+                                children.push(*child_go);
+                            }
+                        }
+                    }
+                    CLASS_BOX_COLLIDER | CLASS_SPHERE_COLLIDER | CLASS_CAPSULE_COLLIDER | CLASS_MESH_COLLIDER => {
+                        colliders.push((comp, class, v))
+                    }
+                    CLASS_MONOBEHAVIOUR => {
+                        removed.extend(realmed_server_collider(&v));
+                        volume.note(&v);
+                    }
+                    _ => {}
+                }
+            }
+            stack.extend(children.into_iter().map(|c| (c, own_chain.clone(), depth + 1)));
+            let part = |shape, mesh, exclude_layers, terrain_ignore| RawPart {
+                layer,
+                exclude_layers,
+                chain: own_chain.clone(),
+                shape,
+                mesh,
+                terrain_ignore,
+            };
+            let trigger = volume.trigger(colliders.first().map(|(c, k, _)| (*c, *k)));
+            let trigger_comp = match trigger {
+                Some(IgnoreTrigger::Added(shape)) => {
+                    out.push((0, part(shape, None, 0, true)));
+                    None
+                }
+                Some(IgnoreTrigger::Resized(comp, shape)) => {
+                    out.push((comp, part(shape, None, 0, true)));
+                    Some(comp)
+                }
+                Some(IgnoreTrigger::Collider(comp)) => {
+                    if let Some((_, class, v)) = colliders.iter().find(|(c, _, _)| *c == comp)
+                        && let Some((shape, mesh)) = self.shape_of(go_site, *class, v, skipped)
+                    {
+                        out.push((comp, part(shape, mesh, 0, true)));
+                    }
+                    Some(comp)
+                }
+                None => None,
+            };
+            for (comp, class, v) in colliders {
+                if Some(comp) == trigger_comp {
+                    continue;
+                }
+                if v.get("m_Enabled").and_then(Value::as_i64).unwrap_or(1) == 0 {
+                    skipped.disabled += 1;
+                    continue;
+                }
+                if v.get("m_IsTrigger").and_then(Value::as_i64).unwrap_or(0) != 0 {
+                    skipped.triggers += 1;
+                    continue;
+                }
+                let Some((shape, mesh)) = self.shape_of(go_site, class, &v, skipped) else {
+                    continue;
+                };
+                let exclude_layers = v
+                    .get("m_ExcludeLayers")
+                    .and_then(|b| b.get("m_Bits"))
+                    .and_then(Value::as_i64)
+                    .unwrap_or(0) as i32;
+                out.push((comp, part(shape, mesh, exclude_layers, false)));
+            }
+        }
+        let before = out.len();
+        out.retain(|(comp, _)| !removed.contains(comp));
+        skipped.realmed += before - out.len();
+        out.into_iter().map(|(_, part)| part).collect()
+    }
+
+    /// A collider component's shape: a primitive's own, or a MeshCollider's mesh (by site).
+    fn shape_of(&mut self, go_site: Site, class: i32, v: &Value, skipped: &mut Skipped) -> Option<(PartShape, Option<Site>)> {
+        if let Some(shape) = primitive(class, v) {
+            return Some((shape, None));
+        }
+        let Some(site) = v
+            .get("m_Mesh")
+            .and_then(Value::as_asset_ref)
+            .and_then(|r| self.locate(go_site, r))
+        else {
+            skipped.null_meshes += 1;
+            return None;
+        };
+        let convex = v.get("m_Convex").and_then(Value::as_i64).unwrap_or(0) != 0;
+        Some((PartShape::Mesh { mesh: 0, convex }, Some(site)))
+    }
+}

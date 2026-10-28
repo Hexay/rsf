@@ -90,8 +90,14 @@ We have no rigid-body sim, so:
   (−9.81), PhysX linear damping `v /= 1 + dt·drag`, a sphere sweep (`PhysicsWorld::spherecast`,
   mask 1218511105 = `DroppedItem.SettleOnGround`'s) that stops a 1 cm skin short of the first
   hit, the contact's inward normal velocity removed (no restitution) and Coulomb friction 0.6
-  (the default PhysicMaterial) on the tangential rest from that normal impulse; a terrain-height
-  floor catches what the sweep misses (the heightfield has no thickness).
+  (the default PhysicMaterial) on the tangential rest from that normal impulse; the rest of the
+  step then moves on with that velocity (up to 3 sweeps; a sweep starting in contact first steps
+  1 skin off the surface), so a body slides down slopes steeper than tan⁻¹ 0.6 instead of sticking
+  where it first touched (2026-10-27 M5 #420: the AK dropped on a 47° rock now slides to the
+  player below and the pickup matches). A terrain-height floor catches what the sweep misses (the
+  heightfield has no thickness); inside a `TerrainCollisionTrigger` volume
+  (`PhysicsWorld::terrain_ignored`, docs/physics/PHYSICS.md) neither the terrain nor the floor
+  holds it.
 - The body is a sphere of radius 0.1 (generic_world.prefab's bounds extent) centred on the
   transform; no rotation, rolling or tumbling, no stacking merges (`OnDroppedOn`), no water
   drag/buoyancy, no waking once asleep (a body sleeps after 0.4 s in contact below the 0.05
@@ -108,8 +114,15 @@ We have no rigid-body sim, so:
 - Oracle: the 2026-10-19 life-2 cloth drop (thrown at 4 m/s along yaw 196°, pitch 11° from
   (−171.6, 28.0, 53.2)) now lands within `IsVisible(3)` of where vanilla's player picked it up
   2 s later — the pickup that failed with the item hanging at eye height matches.
-- Not ported: `IdleDestroy` despawn timer, `CheckValidPosition` (stuck-through-wall recovery),
-  `SettleOnGround` / `DropAtRest`, parenting, hoppers.
+- Despawn (`world_item::start_despawn`, every `DroppedItem` ServerInit): `IdleDestroy` after
+  `Item.GetDespawnDuration` — `server.itemdespawn_quick` 30 s for `quickDespawn` items (torches,
+  maps), else min(max(despawnMultiplier, contents' sum), 24) × 300 s, the multiplier from
+  `despawnRarity`/`rarity` (`truth::rarity`). A replay pins the timer to vanilla's observed
+  lifetime when that is longer (`stream_pins` `despawns`, docs/net/REPLAY.md): vanilla's Invoke
+  clock falls behind wall time in hitches (2026-10-27 M5: a torch and two debris lived 32.0 s).
+  Debris (`DebrisEntity.RemoveCorpse`, 30 s) is pinned the same way.
+- Not ported: `CheckValidPosition` (stuck-through-wall recovery), `SettleOnGround` /
+  `DropAtRest`, parenting, hoppers, `OnParentRemoved`'s re-arm, buried items.
 
 ## Tests
 

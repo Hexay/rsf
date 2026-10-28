@@ -1,6 +1,7 @@
 //! `colliders.bin`: a little-endian dump of a `ColliderLibrary`. Rebuilt per game build by
 //! `rsf-physics bake`, never edited, so there is no versioning beyond the magic: 02 appends the
-//! destruction stages, 03 each part's `excludeLayers`; 01 and 02 files still load.
+//! destruction stages, 03 each part's `excludeLayers`; 01 and 02 files still load. A 03 file may
+//! end in an `IGNR` section (terrain-ignore volumes), which pre-volume readers never reach.
 
 use std::collections::HashMap;
 use std::io;
@@ -13,6 +14,7 @@ use crate::mesh::TriMesh;
 const MAGIC: &[u8; 8] = b"RSFPHY03";
 const MAGIC_V2: &[u8; 8] = b"RSFPHY02";
 const MAGIC_V1: &[u8; 8] = b"RSFPHY01";
+const IGNORES: &[u8; 4] = b"IGNR";
 
 pub(super) fn encode(lib: &ColliderLibrary) -> Vec<u8> {
     let mut w = Vec::new();
@@ -37,46 +39,7 @@ pub(super) fn encode(lib: &ColliderLibrary) -> Vec<u8> {
     for id in ids {
         let parts = &lib.prefabs[id];
         put_u32(&mut w, *id);
-        put_u32(&mut w, parts.len() as u32);
-        for part in parts {
-            w.push(part.layer);
-            put_u32(&mut w, part.exclude_layers as u32);
-            put_u32(&mut w, part.chain.len() as u32);
-            for trs in &part.chain {
-                put_v3(&mut w, trs.position);
-                put_quat(&mut w, trs.rotation);
-                put_v3(&mut w, trs.scale);
-            }
-            match part.shape {
-                PartShape::Box { center, size } => {
-                    w.push(0);
-                    put_v3(&mut w, center);
-                    put_v3(&mut w, size);
-                }
-                PartShape::Sphere { center, radius } => {
-                    w.push(1);
-                    put_v3(&mut w, center);
-                    put_f32(&mut w, radius);
-                }
-                PartShape::Capsule {
-                    center,
-                    radius,
-                    height,
-                    direction,
-                } => {
-                    w.push(2);
-                    put_v3(&mut w, center);
-                    put_f32(&mut w, radius);
-                    put_f32(&mut w, height);
-                    w.push(direction);
-                }
-                PartShape::Mesh { mesh, convex } => {
-                    w.push(3);
-                    put_u32(&mut w, mesh);
-                    w.push(u8::from(convex));
-                }
-            }
-        }
+        put_parts(&mut w, parts);
     }
     let mut staged: Vec<&u32> = lib.stages.keys().collect();
     staged.sort_unstable();
@@ -89,7 +52,92 @@ pub(super) fn encode(lib: &ColliderLibrary) -> Vec<u8> {
             stage.iter().for_each(|&m| put_u32(&mut w, m));
         }
     }
+    if !lib.ignores.is_empty() {
+        w.extend_from_slice(IGNORES);
+        let mut ids: Vec<&u32> = lib.ignores.keys().collect();
+        ids.sort_unstable();
+        put_u32(&mut w, ids.len() as u32);
+        for id in ids {
+            put_u32(&mut w, *id);
+            put_parts(&mut w, &lib.ignores[id]);
+        }
+    }
     w
+}
+
+fn put_parts(w: &mut Vec<u8>, parts: &[Part]) {
+    put_u32(w, parts.len() as u32);
+    for part in parts {
+        w.push(part.layer);
+        put_u32(w, part.exclude_layers as u32);
+        put_u32(w, part.chain.len() as u32);
+        for trs in &part.chain {
+            put_v3(w, trs.position);
+            put_quat(w, trs.rotation);
+            put_v3(w, trs.scale);
+        }
+        match part.shape {
+            PartShape::Box { center, size } => {
+                w.push(0);
+                put_v3(w, center);
+                put_v3(w, size);
+            }
+            PartShape::Sphere { center, radius } => {
+                w.push(1);
+                put_v3(w, center);
+                put_f32(w, radius);
+            }
+            PartShape::Capsule { center, radius, height, direction } => {
+                w.push(2);
+                put_v3(w, center);
+                put_f32(w, radius);
+                put_f32(w, height);
+                w.push(direction);
+            }
+            PartShape::Mesh { mesh, convex } => {
+                w.push(3);
+                put_u32(w, mesh);
+                w.push(u8::from(convex));
+            }
+        }
+    }
+}
+
+fn read_parts(r: &mut Reader, v3: bool, meshes: usize) -> io::Result<Vec<Part>> {
+    let mut parts = Vec::new();
+    for _ in 0..r.u32()? {
+        let layer = r.u8()?;
+        let exclude_layers = if v3 { r.u32()? as i32 } else { 0 };
+        let chain = (0..r.u32()?)
+            .map(|_| {
+                Ok(Trs {
+                    position: r.v3()?,
+                    rotation: r.quat()?,
+                    scale: r.v3()?,
+                })
+            })
+            .collect::<io::Result<Vec<_>>>()?;
+        let shape = match r.u8()? {
+            0 => PartShape::Box { center: r.v3()?, size: r.v3()? },
+            1 => PartShape::Sphere { center: r.v3()?, radius: r.f32()? },
+            2 => PartShape::Capsule {
+                center: r.v3()?,
+                radius: r.f32()?,
+                height: r.f32()?,
+                direction: r.u8()?,
+            },
+            3 => {
+                let mesh = r.u32()?;
+                if mesh as usize >= meshes {
+                    return Err(bad("mesh index out of range"));
+                }
+                PartShape::Mesh { mesh, convex: r.u8()? != 0 }
+            }
+            tag => return Err(bad(&format!("unknown shape tag {tag}"))),
+        };
+        parts.push(Part { layer, exclude_layers, chain, shape });
+    }
+    Ok(parts)
 }
 
 pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
@@ -117,54 +165,7 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
     let mut prefabs = HashMap::new();
     for _ in 0..r.u32()? {
         let id = r.u32()?;
-        let mut parts = Vec::new();
-        for _ in 0..r.u32()? {
-            let layer = r.u8()?;
-            let exclude_layers = if v3 { r.u32()? as i32 } else { 0 };
-            let chain = (0..r.u32()?)
-                .map(|_| {
-                    Ok(Trs {
-                        position: r.v3()?,
-                        rotation: r.quat()?,
-                        scale: r.v3()?,
-                    })
-                })
-                .collect::<io::Result<Vec<_>>>()?;
-            let shape = match r.u8()? {
-                0 => PartShape::Box {
-                    center: r.v3()?,
-                    size: r.v3()?,
-                },
-                1 => PartShape::Sphere {
-                    center: r.v3()?,
-                    radius: r.f32()?,
-                },
-                2 => PartShape::Capsule {
-                    center: r.v3()?,
-                    radius: r.f32()?,
-                    height: r.f32()?,
-                    direction: r.u8()?,
-                },
-                3 => {
-                    let mesh = r.u32()?;
-                    if mesh as usize >= meshes.len() {
-                        return Err(bad("mesh index out of range"));
-                    }
-                    PartShape::Mesh {
-                        mesh,
-                        convex: r.u8()? != 0,
-                    }
-                }
-                tag => return Err(bad(&format!("unknown shape tag {tag}"))),
-            };
-            parts.push(Part {
-                layer,
-                exclude_layers,
-                chain,
-                shape,
-            });
-        }
-        prefabs.insert(id, parts);
+        prefabs.insert(id, read_parts(&mut r, v3, meshes.len())?);
     }
     let mut stages = HashMap::new();
     for _ in 0..if v2 { r.u32()? } else { 0 } {
@@ -184,11 +185,22 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
             .collect::<io::Result<Vec<_>>>()?;
         stages.insert(id, list);
     }
+    let mut ignores = HashMap::new();
+    if v3 && r.at < r.bytes.len() {
+        if r.take(4)? != IGNORES {
+            return Err(bad("unknown trailing section"));
+        }
+        for _ in 0..r.u32()? {
+            let id = r.u32()?;
+            ignores.insert(id, read_parts(&mut r, true, meshes.len())?);
+        }
+    }
     Ok(ColliderLibrary {
         build,
         prefabs,
         meshes,
         stages,
+        ignores,
     })
 }
 

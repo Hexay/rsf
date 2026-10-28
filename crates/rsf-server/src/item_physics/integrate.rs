@@ -11,6 +11,8 @@ pub const GRAVITY: f32 = -9.81;
 pub const FRICTION: f32 = 0.6;
 /// Gap kept to surfaces: a sweep starting in contact does not see that collider.
 pub const SKIN: f32 = 0.01;
+/// Sweeps per step: the free move, then slides along what it hit.
+const MAX_SWEEPS: usize = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Body {
@@ -54,7 +56,9 @@ fn respond(v: PVec3, n: PVec3) -> PVec3 {
 }
 
 /// `floor(x, z)`: a height the body never sinks below (the terrain), for the case the sweep
-/// misses (the terrain has no thickness).
+/// misses (the terrain has no thickness). Inside a terrain-ignore volume
+/// (`TerrainCollisionTrigger.OnTriggerEnter` → `IgnoreCollision` with the terrain) neither the
+/// terrain nor the floor holds it.
 pub fn step(
     world: &PhysicsWorld,
     filter: &QueryFilter,
@@ -62,27 +66,46 @@ pub fn step(
     body: &mut Body,
     dt: f32,
 ) -> Step {
+    let through_terrain = world.terrain_ignored(body.position, body.radius);
+    let filter = if through_terrain {
+        &QueryFilter { mask: filter.mask & !(1 << rsf_physics::layers::layer::TERRAIN), ..*filter }
+    } else {
+        filter
+    };
     let mut v = body.velocity;
     v.y += GRAVITY * dt;
     v = v * (1.0 / (1.0 + dt * body.drag));
-    let motion = v * dt;
-    let dist = length(motion);
     let mut contact = None;
     let mut impact = PVec3::ZERO;
-    if dist > 0.0 {
-        let dir = motion * (1.0 / dist);
-        match world.spherecast(body.position, dir, body.radius, dist + SKIN, filter) {
-            Some(hit) => {
-                body.position = body.position + dir * (hit.distance - SKIN).max(0.0);
-                impact = v;
-                v = respond(v, hit.normal);
-                contact = Some(hit.normal);
-            }
-            None => body.position = body.position + motion,
+    // A hit spends only part of the step: the rest moves on with the responded velocity, so a
+    // body on a slope slides along it rather than stopping against it.
+    let mut left = dt;
+    for _ in 0..MAX_SWEEPS {
+        let motion = v * left;
+        let dist = length(motion);
+        if dist <= 0.0 {
+            break;
         }
+        let dir = motion * (1.0 / dist);
+        let Some(hit) = world.spherecast(body.position, dir, body.radius, dist + SKIN, filter) else {
+            body.position = body.position + motion;
+            break;
+        };
+        let travel = (hit.distance - SKIN).max(0.0);
+        body.position = body.position + dir * travel;
+        if travel == 0.0 {
+            // Already touching: step off the surface, or the next sweep sees it again at 0.
+            body.position = body.position + hit.normal * SKIN;
+        }
+        if contact.is_none() {
+            impact = v;
+        }
+        v = respond(v, hit.normal);
+        contact = Some(hit.normal);
+        left *= 1.0 - (travel / dist).min(1.0);
     }
     let ground = floor(body.position.x, body.position.z) + body.radius + SKIN;
-    if body.position.y < ground {
+    if body.position.y < ground && !through_terrain && !world.terrain_ignored(body.position, body.radius) {
         body.position.y = ground;
         let n = world.terrain_normal(body.position.x, body.position.z);
         if contact.is_none() {

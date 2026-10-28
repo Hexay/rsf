@@ -17,9 +17,12 @@ pub struct GamePhysics<'w> {
     /// `ValidBounds.worldBounds` grown by the tutorial margin, as `IsInsideOuterBounds` tests it.
     /// `None` accepts every finite point above the terrain box.
     pub outer_bounds: Option<Aabb>,
-    // TODO: TerrainCollisionTrigger volumes come from monument prefabs (trigger layer 18); not baked yet.
+    /// Overrides the world's baked `TerrainCollisionTrigger` volumes (tests).
     pub terrain_ignore: Option<IgnoreVolumes<'w>>,
 }
+
+/// `TerrainCollision.IgnoreRadius`.
+const IGNORE_RADIUS: f32 = 0.01;
 
 impl<'w> GamePhysics<'w> {
     pub fn new(world: &'w PhysicsWorld) -> GamePhysics<'w> {
@@ -31,7 +34,7 @@ impl<'w> GamePhysics<'w> {
     }
 
     fn ignores_terrain(&self, p: Vec3) -> bool {
-        self.terrain_ignore.is_some_and(|f| f(p))
+        self.terrain_ignore.map_or_else(|| self.world.terrain_ignored(p, IGNORE_RADIUS), |f| f(p))
     }
 
     /// port: GamePhysics.HandleIgnoreCollision (GamePhysics.cs:1416). Water collision volumes are

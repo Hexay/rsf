@@ -63,6 +63,19 @@ colliders; rsf-server's bake passes them (docs/server/GATHER.md).
 - **Placement pose** is `Quaternion.Euler` (native ZXY), the Transform store-normalise, map scale
   replacing the root's `localScale` (GameManager.cs:82); children compose child-upward with Unity's
   native `CalculateGlobalPosition` spelling. `lossyScale` is the product of local scales (no shear).
+- **`Collider.excludeLayers`** is baked per part (colliders.bin `RSFPHY03`); map statics keep
+  theirs by collider index (`PhysicsWorld::static_excludes`), entity colliders through the
+  library by prefab. AntiHack's `IsColliderBlocking` skips either when it excludes layer 12.
+- **Terrain-ignore volumes.** A GameObject with a `TerrainCollisionTrigger` (serialized fields
+  exactly `Center`/`Size`; `EnvironmentVolume` has `Type`/`NetworkType` beside them — the walk
+  does not resolve `m_Script`) bakes its trigger collider — the GameObject's first collider, a box
+  resized to the volume's `Center`/`Size`, else an added box — into the library's `ignores`
+  (a trailing `IGNR` section of the 03 file: pre-volume readers stop before it), never into the
+  solid parts. `PhysicsWorld::terrain_ignored(pos, r)` = `TerrainCollision.GetIgnore`;
+  `GamePhysics` (HandleIgnoreCollision), the server's AntiHack `Env::terrain_ignore` and dropped
+  items use it. 26139947 bake: 2234 volumes, 93 placed on the 1000/12345 map (tunnels, caves).
+  `rsf-physics probe … --near R [--stringpool F]` lists the placements around a point with their
+  part and volume counts.
 - **Unity starting-inside rule.** A ray starting inside a collider, or a sweep starting in overlap,
   does not hit it. The terrain overlaps only where a volume meets its surface (no thickness).
 - **Narrowphase.** Mesh raycasts are the PhysX 4.1 BV4 port (bit-exact; ties on the lower

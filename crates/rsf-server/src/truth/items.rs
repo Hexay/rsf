@@ -120,26 +120,6 @@ struct Raw {
     despawn_rarity: String,
 }
 
-/// `Rarity` by name: None 0 … VeryRare 4.
-fn rarity(name: &str) -> i32 {
-    match name {
-        "Common" => 1,
-        "Uncommon" => 2,
-        "Rare" => 3,
-        "VeryRare" => 4,
-        _ => 0,
-    }
-}
-
-/// port: Item.despawnMultiplier (getter) — `despawnRarity`, else `rarity`; `(r - 1) * 4` in 1..=100.
-fn despawn_multiplier(r: &Raw) -> i32 {
-    let mut v = rarity(&r.despawn_rarity);
-    if v == 0 {
-        v = rarity(&r.rarity);
-    }
-    ((v - 1) * 4).clamp(1, 100)
-}
-
 #[derive(Deserialize)]
 struct RawCondition {
     enabled: bool,
@@ -171,7 +151,7 @@ impl ItemDefinitions {
             if let Some(to) = r.is_redirect_of.as_deref() {
                 redirects.push((r.itemid, super::fields::ref_name(to).to_owned()));
             }
-            let despawn = despawn_multiplier(&r);
+            let despawn = super::rarity::despawn_multiplier(&r.despawn_rarity, &r.rarity);
             let has = |t: &str| r.components.iter().any(|c| kind(c) == t);
             let holdable = has("ItemModEntity");
             let usable = holdable || has("ItemModConsume");
@@ -314,18 +294,5 @@ fn parse_flags(s: &str) -> u32 {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A real client NREs in ItemModFoodSpoiling on a food item without `instanceData`
-    /// (out/corpus/2026-10-19-ours-gather-realclient-2, eating a mushroom).
-    #[test]
-    fn food_items_are_created_and_saved_with_spoil_instance_data() {
-        let json = r#"[{"itemid":-1962971928,"shortname":"mushroom","stackable":10,
-            "components":[{"$type":"ItemModFoodSpoiling","TotalSpoilTimeHours":2.0}]}]"#;
-        let defs = ItemDefinitions::from_json(json, &Prefabs::default()).unwrap_or_default();
-        let def = defs.by_name("mushroom").cloned().unwrap_or_default();
-        let saved = crate::item::save::save_item(&crate::item::Item::new(1, &def, 1, 0));
-        assert_eq!(saved.instance_data.map(|d| d.data_float), Some(7200.0));
-    }
-}
+#[path = "items_tests.rs"]
+mod tests;
