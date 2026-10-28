@@ -22,6 +22,11 @@ tasks:
     deps: [rsre:build]
     cmds: ['tools/rsre/bin/Release/net9.0/rsre.exe {{.CLI_ARGS}}']
 
+  surface:
+    desc: 'client→server wire surface → data/surface/<build>/surface.json, checked against out/corpus (tools/rsre/README.md § surface)'
+    deps: [rsre:build]
+    cmds: ['tools/rsre/bin/Release/net9.0/rsre.exe surface {{.PROTO_BUILD}} --check']
+
   proto:schema:
     desc: extract the ProtoBuf schema of a build into data/schema/<build>/
     cmds: ['dotnet run --project tools/protoschema -c Release -- extract "{{.RUST_SERVER_DIR}}"']

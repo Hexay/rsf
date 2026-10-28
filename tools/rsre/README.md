@@ -10,6 +10,7 @@ rsre diff <old-build> <new-build> [--type <prefix>] [--generated] [--list]
 rsre show <build> <key-substring> [--il]
 rsre xref <build> <query> [arg] [--json]
 rsre ledger <build> [--since <old-build>] [--repo <path>] [--types]
+rsre surface <build> [--check] [--repo <path>]
 ```
 
 - `snapshot` writes `index.json` (Cecil, ~3 s for ~60k methods) and, unless `--no-source`, a full
@@ -70,6 +71,37 @@ re-checked first: a live install that has updated since the snapshot is refused,
 - `rpcs`: guards are the method's `RPC_Server.Conditional` attributes with their arguments. The wire
   id is `StringPool.Get(name)` = `StringEx.ManifestHash` (Rust.Global): MD5 of the lowercased UTF-8
   name, first 4 bytes LE. `!not-dispatched` marks a hash missing from the type's `OnRpcMessage`.
+
+## surface
+
+`surface` writes `<repo>/data/surface/<build>/surface.json` (checked in; format in
+`docs/design/BOTFARM.md` § surface.json) — the client→server wire surface, from IL only. `task surface`
+runs it with `--check` for `PROTO_BUILD`.
+
+- `messages`: the cases of `ServerMgr.OnNetworkMessage`'s switch (`beq` and `sub; switch` lowering),
+  each with the first callee taking the `Message` and that handler's reads (helpers 2 levels down,
+  virtual calls not followed: `RPCMessage`'s `SV_RPCMessage` → `OnRpcMessage` shows as `"?"` + `via`).
+- `rpcs`: `[RPC_Server]` methods (as `xref rpcs`), `guards` as `[attribute, ctor args…, "Prop=v"]`.
+  `args` = the `Network.NetRead` calls in IL order (`Read<T>` mapped to its named form, `Proto<T>` /
+  `ProtoDelta<T>` → `"Proto"` + `proto`, `BytesWithSize` followed by a static `T.Deserialize(byte[])` →
+  `proto` T), inlining callees that take `RPCMessage`/`NetRead`/`Message` up to 3 levels. Async/iterator
+  handlers are walked in their state machine's `MoveNext`. `name` = the field the value is stored to
+  (hoisted locals unwrapped) or the parameter it is passed as, else `"?"`.
+- `dynamic`: the read is skipped on a path that rejoins real work (a call or store), or sits in a loop
+  or handler (`Surface/Cfg.cs`). Paths that skip it and only return — guard exits, async completion —
+  do not count, since the payload layout is the same. Once one read is dynamic, every later one is.
+  A callvirt to an overridable helper marks its reads dynamic.
+- `console`: `ConsoleGen.All`'s `.cctor` object initializers; kept when `ServerAdmin` or `ServerUser`
+  and not `RconOnly` (`Arg.HasPermission`); `admin` = no `ServerUser`. Commands: `arg.GetX(i)` /
+  `ArgEx` getters with a constant index, in the `Call` delegate and callees taking the `Arg` (3 levels);
+  `dynamic` = non-constant index, `FullString`, `Args` or `GetPlayerArgs`. Vars: one optional arg, the
+  type `SetOveride` stores. `global` = owns the bare short name (`Index.Server.GlobalDict`, first wins).
+- `--check` replays every inbound record of `out/corpus/*/tap.jsonl` against the surface
+  (`Surface/Payload.cs`): message payloads through `messages`, RPC payloads (after the 13-byte
+  type + entity + rpc-id header) through every candidate with that id (`Exact` / `Short` /
+  `Trailing` / `Opaque`), console lines resolved as `ConsoleSystem` does and typed args parsed.
+  Dynamic reads are taken once each while they fit; `Proto` = generated `Deserialize`, fields until a
+  0 byte or the end.
 
 ## Port ledger
 

@@ -9,6 +9,7 @@ internal static class Program
         rsre show <build> <key-substring> [--il] [--out <dir>]
         rsre xref <build> <query> [arg] [--json] [--out <dir>]
         rsre ledger <build> [--since <old-build>] [--repo <path>] [--types] [--out <dir>]
+        rsre surface <build> [--check] [--repo <path>] [--out <dir>]
         """;
 
     public static int Main(string[] args)
@@ -30,6 +31,7 @@ internal static class Program
                 "xref" => XrefCommand.Run(Load(outRoot, opts.Positional(0)), opts),
                 "ledger" => Ledger.Run(Load(outRoot, opts.Positional(0)),
                     opts.Value("--since") is { } old ? Load(outRoot, old) : null, repo, opts.Flag("--types")),
+                "surface" => Surface.SurfaceCommand.Run(Load(outRoot, opts.Positional(0)), repo, opts.Flag("--check")),
                 _ => Fail(Usage),
             };
         }
