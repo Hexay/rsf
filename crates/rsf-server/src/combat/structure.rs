@@ -126,5 +126,6 @@ fn spawn_one(world: &mut World, e: Entity, prefab: u32, local: PVec3, rot: rsf_p
     };
     crate::lifecycle::server_init(world, d);
     crate::entity::network::send_network_update_immediate(world, d);
-    schedule(world, d, Invoke::Kill, super::convars::DEBRIS_DESPAWN);
+    let after = crate::populate::pinned::despawn_after(world, d, super::convars::DEBRIS_DESPAWN);
+    schedule(world, d, Invoke::Kill, after);
 }

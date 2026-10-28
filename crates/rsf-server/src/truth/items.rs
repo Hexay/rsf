@@ -68,6 +68,10 @@ pub struct ItemDefinition {
     pub container: Option<Box<super::item_container::ContainerDef>>,
     /// Has an `ItemModConsumeContents` (the "consumecontents" command drinks from `contents`).
     pub consume_contents: bool,
+    /// `quickDespawn`.
+    pub quick_despawn: bool,
+    /// `Item.despawnMultiplier`: from `despawnRarity`, else `rarity` (the redirect target's).
+    pub despawn_multiplier: i32,
 }
 
 impl ItemDefinition {
@@ -108,6 +112,32 @@ struct Raw {
     projectile: serde_json::Value,
     #[serde(rename = "itemModOrder", default)]
     item_mod_order: Vec<String>,
+    #[serde(rename = "quickDespawn", default)]
+    quick_despawn: bool,
+    #[serde(default)]
+    rarity: String,
+    #[serde(rename = "despawnRarity", default)]
+    despawn_rarity: String,
+}
+
+/// `Rarity` by name: None 0 … VeryRare 4.
+fn rarity(name: &str) -> i32 {
+    match name {
+        "Common" => 1,
+        "Uncommon" => 2,
+        "Rare" => 3,
+        "VeryRare" => 4,
+        _ => 0,
+    }
+}
+
+/// port: Item.despawnMultiplier (getter) — `despawnRarity`, else `rarity`; `(r - 1) * 4` in 1..=100.
+fn despawn_multiplier(r: &Raw) -> i32 {
+    let mut v = rarity(&r.despawn_rarity);
+    if v == 0 {
+        v = rarity(&r.rarity);
+    }
+    ((v - 1) * 4).clamp(1, 100)
 }
 
 #[derive(Deserialize)]
@@ -141,6 +171,7 @@ impl ItemDefinitions {
             if let Some(to) = r.is_redirect_of.as_deref() {
                 redirects.push((r.itemid, super::fields::ref_name(to).to_owned()));
             }
+            let despawn = despawn_multiplier(&r);
             let has = |t: &str| r.components.iter().any(|c| kind(c) == t);
             let holdable = has("ItemModEntity");
             let usable = holdable || has("ItemModConsume");
@@ -188,6 +219,8 @@ impl ItemDefinitions {
                 base: super::base_items::parse(&r.components).map(Box::new),
                 container: super::item_container::parse(&r.components, &r.item_mod_order).map(Box::new),
                 consume_contents: has("ItemModConsumeContents"),
+                quick_despawn: r.quick_despawn,
+                despawn_multiplier: despawn,
                 stackable: r.stackable,
                 shortname: r.shortname,
                 category: r.category,
@@ -201,8 +234,10 @@ impl ItemDefinitions {
         let mut out = Self::new(defs);
         for (id, to) in redirects {
             let to = out.by_name.get(&to).copied();
+            let mult = to.and_then(|t| out.by_id.get(&t)).map(|d| d.despawn_multiplier);
             if let Some(def) = out.by_id.get_mut(&id) {
                 def.redirect_of = to;
+                def.despawn_multiplier = mult.unwrap_or(def.despawn_multiplier);
             }
         }
         Ok(out)

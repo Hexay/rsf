@@ -117,8 +117,24 @@ fn lookup(world: &mut World, category: &str, damage_type: usize, material: &str)
         return String::new();
     };
     let list = list.clone();
-    let i = crate::rand::range_int(world, "EffectDictionary.LookupEffect", 0, list.len() as i32) as usize;
+    if let Some(name) = pinned_lookup(world, &list) {
+        return name;
+    }
+    let i = crate::rand::range_int(world, LOOKUP_SITE, 0, list.len() as i32) as usize;
     list.get(i).cloned().unwrap_or_default()
+}
+
+const LOOKUP_SITE: &str = "EffectDictionary.LookupEffect";
+/// How far (seconds) a recorded effect may lie from ours on the pins' clock.
+const LOOKUP_WINDOW: f64 = 0.1;
+
+/// A recording without `draws` pins the variant off vanilla's effect stream (`gather::pins`
+/// `lookups`). A one-member list needs no pin.
+fn pinned_lookup(world: &mut World, list: &[String]) -> Option<String> {
+    if list.len() < 2 || crate::rand::recorded(world, LOOKUP_SITE) {
+        return None;
+    }
+    crate::populate::pinned::lookup(world, LOOKUP_WINDOW, list)
 }
 
 /// port: Effect.server.IsLegalPlacement — the local hit point inside the entity's bounds grown
@@ -212,11 +228,14 @@ fn additive(world: &mut World, info: &HitInfo, d: &DamageTypes) {
             "assets/bundled/prefabs/fx/impacts/additive/fire.prefab",
         ),
     ];
+    let target = info
+        .hit_entity
+        .filter(|&e| world.get::<Networkable>(e).is_some());
     for (t, path) in fx {
         if !d.has(t) {
             continue;
         }
-        match info.hit_entity {
+        match target {
             Some(e) => run_on(
                 world,
                 path,

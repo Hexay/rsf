@@ -6,6 +6,7 @@ pub mod give;
 pub mod ore;
 mod ore_spot;
 pub mod pins;
+pub mod stream_pins;
 pub mod resource;
 pub mod stage;
 pub mod tree;

@@ -80,6 +80,8 @@ pub struct PhysicsWorld {
     terrain: Option<Terrain>,
     statics: Vec<Collider>,
     static_bvh: Bvh,
+    /// `Collider.excludeLayers` of the statics that have any, by index.
+    static_excludes: std::collections::HashMap<u32, i32>,
     dynamic: RwLock<DynamicSet>,
 }
 
@@ -100,7 +102,21 @@ impl PhysicsWorld {
             terrain,
             statics,
             static_bvh,
+            static_excludes: Default::default(),
             dynamic: RwLock::default(),
+        }
+    }
+
+    /// A static collider's `Collider.excludeLayers` (0 when none).
+    pub fn static_excludes(&self, index: u32) -> i32 {
+        self.static_excludes.get(&index).copied().unwrap_or(0)
+    }
+
+    pub fn set_static_excludes(&mut self, index: u32, layers: i32) {
+        if layers == 0 {
+            self.static_excludes.remove(&index);
+        } else {
+            self.static_excludes.insert(index, layers);
         }
     }
 

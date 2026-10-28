@@ -164,6 +164,35 @@ impl ColliderLibrary {
         stage: usize,
         out: &mut Vec<Collider>,
     ) {
+        self.instantiate_parts(id, position, rotation, scale, owner, stage, out, None);
+    }
+
+    /// `instantiate` that also pushes each placed collider's `excludeLayers` to `excludes`, in
+    /// step with `out` (map statics, which have no entity to look them up by).
+    pub fn instantiate_static(
+        &self,
+        id: u32,
+        position: Vec3,
+        rotation: Quat,
+        scale: Vec3,
+        out: &mut Vec<Collider>,
+        excludes: &mut Vec<i32>,
+    ) {
+        self.instantiate_parts(id, position, rotation, scale, 0, 0, out, Some(excludes));
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn instantiate_parts(
+        &self,
+        id: u32,
+        position: Vec3,
+        rotation: Quat,
+        scale: Vec3,
+        owner: Owner,
+        stage: usize,
+        out: &mut Vec<Collider>,
+        mut excludes: Option<&mut Vec<i32>>,
+    ) {
         let Some(parts) = self.prefabs.get(&id) else {
             return;
         };
@@ -201,6 +230,9 @@ impl ColliderLibrary {
                     layer: part.layer,
                     owner,
                 });
+                if let Some(x) = excludes.as_deref_mut() {
+                    x.push(part.exclude_layers);
+                }
             }
         }
     }

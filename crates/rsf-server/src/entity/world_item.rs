@@ -31,8 +31,43 @@ pub fn drop(world: &mut World, item: Item, pos: Vec3) -> Option<Entity> {
     drop_moving(world, item, pos, rsf_physics::Vec3::ZERO)
 }
 
+/// `server.itemdespawn`, `itemdespawn_quick`, `itemdespawn_container_max_multiplier`.
+const ITEM_DESPAWN: f32 = 300.0;
+const ITEM_DESPAWN_QUICK: f32 = 30.0;
+const CONTAINER_MAX_MULTIPLIER: i32 = 24;
+
+/// port: Item.GetDespawnDuration
+pub fn despawn_duration(world: &World, item: &Item) -> f32 {
+    let defs = world.resource::<crate::truth::ItemDefinitions>();
+    let mult = |i: &Item| defs.get(i.itemid).map_or(1, |d| d.despawn_multiplier.max(1));
+    if defs.get(item.itemid).is_some_and(|d| d.quick_despawn) {
+        return ITEM_DESPAWN_QUICK;
+    }
+    let contents: i32 = item.contents.iter().flat_map(|c| c.items.iter()).map(mult).sum();
+    mult(item).max(contents).min(CONTAINER_MAX_MULTIPLIER) as f32 * ITEM_DESPAWN
+}
+
+/// port: DroppedItem.ServerInit's `Invoke(IdleDestroy, GetDespawnDuration())`.
+pub fn start_despawn(world: &mut World, e: Entity) {
+    let Some(d) = world.get::<WorldItem>(e).map(|w| despawn_duration(world, &w.0)) else {
+        return;
+    };
+    let after = crate::populate::pinned::despawn_after(world, e, d);
+    schedule(world, e, Invoke::IdleDestroy, after);
+}
+
+/// port: DroppedItem.IdleDestroy — `DestroyItem` (its held entity goes: ItemModEntity.OnRemove),
+/// then `Kill`. No buried-items registry.
+pub fn idle_destroy(world: &mut World, e: Entity) {
+    let held = world.get::<WorldItem>(e).map_or(0, |w| w.0.held_entity);
+    if let Some(&h) = world.resource::<NetIndex>().0.get(&super::NetId(held)) {
+        super::kill::kill(world, h);
+    }
+    super::kill::kill(world, e);
+}
+
 /// port: Item.Drop → CreateWorldObject + SetVelocity — a DroppedItem holding `item` at `pos`,
-/// falling with `velocity` (`item_physics`). No despawn timer (`DroppedItem.IdleDestroy`, TODO).
+/// falling with `velocity` (`item_physics`).
 pub fn drop_moving(
     world: &mut World,
     item: Item,
@@ -60,6 +95,7 @@ pub fn drop_moving(
     switch_group(world, e, group);
     // WorldItem.InitializeItem → OnItemDirty → DoItemNetworking.
     schedule(world, e, Invoke::SendItemUpdate, 0.1);
+    start_despawn(world, e);
     crate::item_physics::launch(world, e, velocity);
     Some(e)
 }
