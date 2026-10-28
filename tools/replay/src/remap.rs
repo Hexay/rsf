@@ -1,5 +1,5 @@
 //! Vanilla ids → ours. World entities restored from the .sav keep their uid; the own player,
-//! its containers, items and held entities map by role; other runtime entities (ore hotspots,
+//! its containers, items and held entities map by role; other players by userid; other runtime entities (ore hotspots,
 //! dropped items — also by their item —, collectibles) by prefab and nearest position. See docs/net/REPLAY.md.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -85,6 +85,11 @@ impl Remap {
         let e = van.ents.get(&v)?;
         if ours.ents.get(&v).is_some_and(|o| o.prefab == e.prefab) {
             return Some(v);
+        }
+        if let Some((user, _)) = van.players.iter().find(|&(_, &id)| id == v)
+            && let Some(&o) = ours.players.get(user)
+        {
+            return Some(o);
         }
         let taken: HashSet<u64> = self.map.values().copied().collect();
         let near = if e.item.0 != 0 { NEAR_DROPPED } else { NEAR };

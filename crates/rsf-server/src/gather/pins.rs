@@ -113,10 +113,11 @@ struct Full {
     fixed_grid: Vec<[f64; 2]>,
     #[serde(default)]
     inventory_ticks: Vec<f64>,
+    // Gotcha: string keys — `flatten` above buffers the map, and u64 keys then fail to parse.
     #[serde(default)]
-    inventory_ticks_by_user: HashMap<u64, Vec<f64>>,
+    inventory_ticks_by_user: HashMap<String, Vec<f64>>,
     #[serde(default)]
-    spawns: HashMap<u64, Vec<[f32; 4]>>,
+    spawns: HashMap<String, Vec<[f32; 4]>>,
     #[serde(default)]
     hold_clock: bool,
 }
@@ -204,6 +205,12 @@ pub fn end_action(world: &mut bevy_ecs::world::World) {
     world.insert_resource(ActionGives(None));
 }
 
+fn by_user<T>(m: HashMap<String, T>) -> Result<HashMap<u64, T>, String> {
+    m.into_iter()
+        .map(|(k, v)| k.parse().map(|u| (u, v)).map_err(|e| format!("userid {k:?}: {e}")))
+        .collect()
+}
+
 impl SpawnPins {
     pub fn load(path: &Path) -> Result<Self, String> {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -241,8 +248,8 @@ impl SpawnPins {
             bodies: f.bodies,
             fixed_grid: f.fixed_grid,
             inventory_ticks: f.inventory_ticks,
-            inventory_ticks_by_user: f.inventory_ticks_by_user,
-            spawns: f.spawns.into_iter().map(|(u, v)| (u, v.into())).collect(),
+            inventory_ticks_by_user: by_user(f.inventory_ticks_by_user)?,
+            spawns: by_user(f.spawns)?.into_iter().map(|(u, v)| (u, v.into())).collect(),
             hold_clock: f.hold_clock,
         })
     }

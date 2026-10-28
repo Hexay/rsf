@@ -1,0 +1,218 @@
+//! Lockstep for several clients in one sim (`fast.rs` for one). Each member is its own
+//! connection; its life packets run on one clock shared by all, so their relative timing is
+//! vanilla's: the lead's FinishLoading (or, for a marker window, the moment every player already
+//! in game has rejoined) is the pins' clock origin. Later joiners connect so that their Ready
+//! lands at vanilla's offset from the lead's. See docs/net/REPLAY.md § Several sessions.
+
+use std::net::{Ipv4Addr, SocketAddr};
+use std::time::Duration;
+
+use bevy_ecs::prelude::Entity;
+use bytes::Bytes;
+use capdiff::names::Names;
+use rsf_server::ServerConfig;
+use rsf_server::entity::player::Player;
+use rsf_server::net::{ConnId, NetEvent};
+
+use crate::client::{Anchor, Client, Clock, Item, JOIN_TIMEOUT, LINGER, Outcome, queue};
+use crate::fast::{BYE_GAP, InFlight, LATENCY, Lockstep};
+use crate::group::{Group, Member};
+use crate::inject::Inject;
+use crate::server::LogSink;
+
+/// Our handshake (connect → Ready) takes this long: a joiner connects this much before its Ready
+/// is due.
+const HANDSHAKE: f64 = 0.004;
+
+struct Seat<'a> {
+    m: &'a Member,
+    c: Client<'a>,
+    queue: Vec<(Item, f64, Anchor)>,
+    injects: &'a [Inject],
+    next: usize,
+    conn: ConnId,
+    connected: bool,
+    /// Its disconnect is on the wire (or it was kicked).
+    gone: bool,
+}
+
+impl Seat<'_> {
+    fn due(&self) -> Option<f64> {
+        let (_, t, a) = *self.queue.get(self.next)?;
+        self.c.due(t, a, &self.m.life)
+    }
+
+    fn done(&self) -> bool {
+        self.gone || (self.next == self.queue.len() && self.m.leaves.is_none())
+    }
+}
+
+pub struct MultiOutcome {
+    /// Per member, in the group's order.
+    pub seats: Vec<Outcome>,
+    /// Unix seconds on our side of the pins' clock origin.
+    pub origin: Option<f64>,
+}
+
+/// `injects`: each member's server-console commands (`inject.rs`), in the group's order.
+pub fn run(cfg: ServerConfig, g: &Group, injects: &[Vec<Inject>], names: &Names, sink: &LogSink) -> Result<MultiOutcome, String> {
+    let mut ls = Lockstep::boot(cfg)?;
+    let mut seats: Vec<Seat> = g
+        .members
+        .iter()
+        .zip(injects)
+        .map(|(m, inj)| {
+            let mut c = Client::new(&m.plan, names);
+            c.shared = Clock::Pending;
+            c.compress_join = m.preconnected;
+            let queue = queue(&m.plan, &m.life, None, inj);
+            Seat { m, c, queue, injects: inj, next: 0, conn: ConnId(m.guid), connected: false, gone: false }
+        })
+        .collect();
+    let origin = drive(&mut ls, g, &mut seats, sink);
+    sink.set_clock(None);
+    let origin = origin?;
+    Ok(MultiOutcome { seats: seats.into_iter().map(|s| s.c.finish()).collect(), origin })
+}
+
+/// When `s` connects, sim seconds: at once for the lead and players already in game, else its
+/// vanilla Ready's offset from the reference Ready `(ours, vanilla unix)` once that is known.
+fn connect_at(s: &Seat, g: &Group, reference: Option<(f64, f64)>, lead: bool) -> Option<f64> {
+    if s.m.preconnected || (lead && !g.windowed) {
+        return Some(0.0);
+    }
+    let (ours, van) = reference?;
+    Some((ours + s.m.plan.session.start + s.m.plan.ready - van - HANDSHAKE).max(0.0))
+}
+
+fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink) -> Result<Option<f64>, String> {
+    let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, 50_000));
+    let secs = |s: f64| Duration::from_secs_f64(s.max(0.0));
+    let mut wire = InFlight::default();
+    let mut origin: Option<f64> = None;
+    let mut linger_until: Option<Duration> = None;
+    let mut idle_since = Duration::ZERO;
+    loop {
+        let reference = if g.windowed {
+            origin.map(|o| (o, g.origin()))
+        } else {
+            let lead = &seats[0];
+            lead.c.ready_at.map(|r| (r, lead.m.plan.session.start + lead.m.plan.ready))
+        };
+        // The earliest thing a client does next: (seat, connect?, due).
+        let mut due: Option<(usize, bool, f64)> = None;
+        for (i, s) in seats.iter().enumerate() {
+            let d = if !s.connected {
+                connect_at(s, g, reference, i == 0).map(|d| (i, true, d))
+            } else if s.gone {
+                None
+            } else if s.next < s.queue.len() {
+                s.due().map(|d| (i, false, d))
+            } else {
+                s.m.leaves.and_then(|t| s.c.due(t, Anchor::FinishLoading, &s.m.life)).map(|d| (i, false, d))
+            };
+            if let Some(d) = d.filter(|d| due.is_none_or(|e| d.2 < e.2)) {
+                due = Some(d);
+            }
+        }
+        if seats.iter().all(Seat::done) && linger_until.is_none() {
+            linger_until = Some(ls.now + secs(LINGER));
+        }
+        let step_at = wire.next().unwrap_or(Duration::MAX).min(ls.sim.next_deadline()).max(ls.now);
+        if let Some((i, connect, d)) = due.map(|(i, c, d)| (i, c, secs(d).max(ls.now))).filter(|x| x.2 <= step_at) {
+            ls.now = d;
+            idle_since = d;
+            let s = &mut seats[i];
+            if connect {
+                s.connected = true;
+                wire.push(d, NetEvent::Connected { conn: s.conn, addr });
+            } else if s.next < s.queue.len() {
+                if let Some(raw) = s.c.bytes(s.queue[s.next].0, s.injects, ls.unix()) {
+                    wire.push(d + LATENCY, NetEvent::Message { conn: s.conn, data: Bytes::from(raw) });
+                }
+                s.next += 1;
+            } else {
+                leave(&mut wire, s, d)?;
+            }
+            continue;
+        }
+        let end = match (due, linger_until) {
+            (Some(_), _) => Duration::MAX,
+            (None, Some(l)) => l,
+            (None, None) => idle_since + secs(JOIN_TIMEOUT),
+        };
+        if step_at > end {
+            for s in seats.iter_mut().filter(|s| !s.done()) {
+                s.c.out.errors.push(format!("stalled at queue item {} of {}", s.next, s.queue.len()));
+            }
+            break;
+        }
+        ls.now = step_at;
+        let (inbound, closed) = ls.step(sink, wire.take_until(step_at));
+        let arrive = step_at + LATENCY;
+        for (conn, b) in inbound {
+            let Some(s) = seats.iter_mut().find(|s| s.conn == conn) else { continue };
+            if let Some(reply) = s.c.on_packet(&b, arrive.as_secs_f64())? {
+                wire.push(arrive + LATENCY, NetEvent::Message { conn, data: Bytes::from(reply) });
+            }
+        }
+        for s in seats.iter_mut() {
+            // A close after its own disconnect is the goodbye, not a kick.
+            if closed.contains(&s.conn) && !s.gone {
+                s.c.out.kicked.get_or_insert("transport closed: by server".into());
+            }
+            s.gone |= s.c.out.kicked.is_some();
+        }
+        if origin.is_none() {
+            origin = open_window(ls, g, seats, step_at);
+        }
+    }
+    for s in seats.iter() {
+        if ls.is_open(s.conn) {
+            ls.bye(sink, s.conn)?;
+        }
+    }
+    ls.finish(sink);
+    Ok(origin.map(|o| ls.base + o))
+}
+
+/// Once the reference player is in game — the lead, or for a window every member already in
+/// game when it opened — starts the pins' clock and the shared one, and wakes the players who
+/// were awake then. Returns the origin, sim seconds.
+fn open_window(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], now: Duration) -> Option<f64> {
+    let (at, van) = if g.windowed {
+        let pre: Vec<&Seat> = seats.iter().filter(|s| s.m.preconnected && !s.gone).collect();
+        if pre.iter().any(|s| s.c.fl_at.is_none()) {
+            return None;
+        }
+        (now.as_secs_f64(), g.origin())
+    } else {
+        let lead = &seats[0];
+        (lead.c.fl_at?, lead.m.unix(lead.m.life.finish_loading))
+    };
+    let world = ls.sim.world_mut();
+    rsf_server::populate::pinned::start_clock(world);
+    for s in seats.iter().filter(|s| s.m.awake) {
+        let userid = s.m.plan.session.userid;
+        let mut q = world.query::<(Entity, &Player)>();
+        let found: Vec<Entity> = q.iter(world).filter(|(_, p)| p.userid == userid).map(|(e, _)| e).collect();
+        for e in found {
+            rsf_server::entity::player::end_sleeping(world, e);
+        }
+    }
+    for s in seats.iter_mut() {
+        s.c.shared = Clock::At(at, van);
+    }
+    tracing::info!("window open at {at:.3}s (vanilla {van:.3})");
+    Some(at)
+}
+
+/// A member's disconnect inside the window: its DisconnectReason, then the transport closing.
+fn leave(wire: &mut InFlight, s: &mut Seat, d: Duration) -> Result<(), String> {
+    use rsf_net::{DisconnectReason, Payload};
+    let bye = DisconnectReason("Disconnected".into()).encode().map_err(|e| e.to_string())?;
+    wire.push(d + LATENCY, NetEvent::Message { conn: s.conn, data: Bytes::from(bye) });
+    wire.push(d + LATENCY + BYE_GAP, NetEvent::Disconnected { conn: s.conn, reason: "Disconnected".into() });
+    s.gone = true;
+    Ok(())
+}

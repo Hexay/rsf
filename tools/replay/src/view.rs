@@ -38,6 +38,8 @@ pub struct View {
     pub items: HashMap<u64, ItemRole>,
     /// The open loot panel's container uids (the last `UpdateLoot`), in order.
     pub loot: Vec<u64>,
+    /// Every player seen, userid → net id (other replayed players map by userid).
+    pub players: HashMap<u64, u64>,
 }
 
 impl View {
@@ -107,6 +109,9 @@ impl View {
                 item,
             },
         );
+        if let Some(bp) = &e.base_player {
+            self.players.insert(bp.userid, n.uid.0);
+        }
         let Some(bp) = e.base_player.as_ref().filter(|b| b.userid == self.userid) else {
             return;
         };
