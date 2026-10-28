@@ -38,9 +38,11 @@ pub fn do_place(
     args: &[u8],
 ) -> Result<(), NetError> {
     if !crate::melee::is_active_item(world, player, planner) {
+        tracing::debug!(target: "rsf_server::validate", "DoPlace: not the active item");
         return Ok(());
     }
     if !crate::loot::pickup::can_interact(world, player) {
+        tracing::debug!(target: "rsf_server::validate", "DoPlace: cannot interact");
         return Ok(());
     }
     let msg = NetReader::new(args).proto::<CreateBuilding>(Limits::rpc())?;
@@ -113,6 +115,7 @@ pub fn do_build_msg(world: &mut World, planner: Entity, msg: &CreateBuilding) {
         instance_data,
     }) = owner_item(world, player, planner)
     else {
+        tracing::debug!(target: "rsf_server::validate", "DoPlace: the planner has no item");
         return;
     };
     let item_deploys = world
