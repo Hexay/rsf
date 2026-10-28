@@ -201,7 +201,8 @@ impl Sim {
     /// When the next fixed-rate schedule is due; the runtime sleeps until then or a packet.
     pub fn next_deadline(&self) -> Duration {
         let pinned = crate::animal::puppet::next_due(&self.world).unwrap_or(Duration::MAX);
-        self.network.next().min(self.housekeeping.next()).min(pinned)
+        let weapons = crate::weapons::next_due(&self.world).unwrap_or(Duration::MAX);
+        self.network.next().min(self.housekeeping.next()).min(pinned).min(weapons)
     }
 
     pub fn world(&self) -> &World {

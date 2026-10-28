@@ -142,6 +142,16 @@ fn spawn_fireball(world: &mut World, path: &str, at: PVec3, pin: Option<FirePin>
     Some(e)
 }
 
+/// The next `Think`, `TryToSpread` or `Extinguish` of any fireball.
+pub fn next_due(world: &mut World) -> Option<f32> {
+    world
+        .query::<&FireBall>()
+        .iter(world)
+        .flat_map(|f| [(f.next_think < f.die_at).then_some(f.next_think), Some(f.die_at), f.spread_at])
+        .flatten()
+        .min_by(f32::total_cmp)
+}
+
 /// Every frame: each fireball's `Think`s and `TryToSpread` due, then its `Extinguish`.
 pub fn tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();

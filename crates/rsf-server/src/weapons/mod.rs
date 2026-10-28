@@ -3,6 +3,7 @@
 //! thrown and dropped explosives (`thrown`), the rocket launcher (`launcher`), and the
 //! explosives themselves (`explosive`, flying by `flight`).
 
+pub mod body_pins;
 pub mod bow;
 pub mod data;
 pub mod effects;
@@ -94,6 +95,23 @@ pub fn frame(world: &mut World) {
     explosive::tick(world);
     fireball::tick(world);
     orphans(world);
+    let due = [flight::next_due(world), explosive::next_due(world), fireball::next_due(world)]
+        .into_iter()
+        .flatten()
+        .min_by(f32::total_cmp);
+    world.insert_resource(NextDue(due));
+}
+
+/// When `frame` next has work (sim seconds), as of its last run: a loop deadline
+/// (`Sim::next_deadline`), so a fuse, a `Think` or a fixed step runs on its own time rather than
+/// the next packet's. Gotcha: vanilla's server frames are far finer than our Network rate, and a
+/// fireball's damage ticks otherwise land in the wrong client action of a replay.
+#[derive(Resource, Debug, Clone, Copy, Default)]
+pub struct NextDue(pub Option<f32>);
+
+pub fn next_due(world: &World) -> Option<std::time::Duration> {
+    let t = world.get_resource::<NextDue>()?.0.filter(|t| t.is_finite())?;
+    Some(std::time::Duration::from_secs_f64(f64::from(t.max(0.0)) + 1e-6))
 }
 
 /// port: TimedExplosive.OnParentRemoved (`UnStick`) / DroppedItem.OnParentRemoved — unparented

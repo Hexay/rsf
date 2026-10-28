@@ -1,0 +1,140 @@
+//! Vanilla's falls of entities knocked loose (rsf_server::weapons::body_pins `BodyPin`): an
+//! entity whose position ticks went from parented to free with `Client_BodyVelocity` beside each
+//! — a stuck C4 whose block died. Its free fall is ours to compute; from the first step that
+//! is not plain gravity from rest (the contact) to the first standstill, the steps are pinned.
+
+use std::collections::HashMap;
+
+use capdiff::names::Names;
+use rsf_net::{Direction, NetReader, Packet};
+use serde::Serialize;
+
+use crate::plan::{Life, Plan};
+
+#[derive(Debug, Clone, Copy, Serialize)]
+pub struct Step {
+    pub pos: [f32; 3],
+    pub rot: [f32; 3],
+    pub vel: [f32; 3],
+    pub ang: [f32; 3],
+}
+
+#[derive(Debug, Serialize)]
+pub struct BodyPin {
+    pub prefab: u32,
+    pub at: f64,
+    pub from: [f32; 3],
+    pub track: Vec<Step>,
+}
+
+/// `Physics.gravity.y × Time.fixedDeltaTime`.
+const GRAVITY_STEP: f32 = -9.81 * 0.0625;
+const TOLERANCE: f32 = 0.01;
+/// A position tick and its RPC go out in the same `TransformChanged`.
+const SAME_TICK: f64 = 0.002;
+
+#[derive(Default)]
+struct Fall {
+    /// Each tick since the unstick: life seconds and the step.
+    steps: Vec<(f64, Step)>,
+    /// The last free position tick, waiting for its velocity.
+    pending: Option<(f64, [f32; 3], [f32; 3])>,
+}
+
+#[derive(Default)]
+struct Track {
+    prefab: u32,
+    stuck: bool,
+    fall: Option<Fall>,
+}
+
+fn f32s<const N: usize>(args: &[u8]) -> Option<[f32; N]> {
+    let mut r = NetReader::new(args);
+    let mut out = [0.0; N];
+    for v in &mut out {
+        *v = r.f32().ok()?;
+    }
+    Some(out)
+}
+
+fn free_fall(prev: [f32; 3], v: [f32; 3]) -> bool {
+    let want = [prev[0], prev[1] + GRAVITY_STEP, prev[2]];
+    (0..3).all(|i| (v[i] - want[i]).abs() <= TOLERANCE)
+}
+
+fn pin(prefab: u32, fall: Fall) -> Option<BodyPin> {
+    let s = &fall.steps;
+    let first = (0..s.len()).find(|&i| !free_fall(if i == 0 { [0.0; 3] } else { s[i - 1].1.vel }, s[i].1.vel))?;
+    if first == 0 {
+        return None;
+    }
+    let rest = |x: &Step| x.vel.iter().chain(&x.ang).all(|&c| c == 0.0);
+    let end = (first..s.len()).find(|&i| rest(&s[i].1)).map_or(s.len(), |i| i + 1);
+    Some(BodyPin {
+        prefab,
+        at: s[first - 1].0,
+        from: s[first - 1].1.pos,
+        track: s[first..end].iter().map(|x| x.1).collect(),
+    })
+}
+
+fn close(t: &mut Track, out: &mut Vec<BodyPin>) {
+    if let Some(f) = t.fall.take() {
+        out.extend(pin(t.prefab, f));
+    }
+}
+
+/// Each fall in the life, in order.
+pub fn bodies(plan: &Plan, life: &Life, names: &Names) -> Vec<BodyPin> {
+    let mut tracks: HashMap<u64, Track> = HashMap::new();
+    let mut out = Vec::new();
+    for p in plan.session.packets.iter().filter(|p| p.t < life.end) {
+        if p.dir != Direction::ServerToClient {
+            continue;
+        }
+        let t = p.t - life.finish_loading;
+        match &p.packet {
+            Some(Packet::Entities(e)) => {
+                if let Some(n) = &e.entity.base_networkable {
+                    tracks.entry(n.uid.0).or_default().prefab = n.prefab_id;
+                }
+            }
+            Some(Packet::EntityPosition(e)) => {
+                let tr = tracks.entry(e.id).or_default();
+                if e.parent.is_some_and(|p| p != 0) {
+                    close(tr, &mut out);
+                    tr.stuck = true;
+                } else if tr.stuck || tr.fall.is_some() {
+                    tr.stuck = false;
+                    let pose = ([e.position.x, e.position.y, e.position.z], [e.rotation.x, e.rotation.y, e.rotation.z]);
+                    tr.fall.get_or_insert_with(Fall::default).pending = Some((t, pose.0, pose.1));
+                }
+            }
+            Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "client_bodyvelocity" => {
+                let Some(fall) = tracks.get_mut(&r.entity).and_then(|tr| tr.fall.as_mut()) else {
+                    continue;
+                };
+                let (Some((pt, pos, rot)), Some(v)) = (fall.pending.take(), f32s::<6>(&r.args)) else {
+                    continue;
+                };
+                if (t - pt).abs() <= SAME_TICK {
+                    let step = Step { pos, rot, vel: [v[0], v[1], v[2]], ang: [v[3], v[4], v[5]] };
+                    fall.steps.push((pt, step));
+                }
+            }
+            Some(Packet::EntityDestroy(d)) => {
+                if let Some(tr) = tracks.get_mut(&d.id) {
+                    close(tr, &mut out);
+                    tr.stuck = false;
+                }
+            }
+            _ => {}
+        }
+    }
+    for tr in tracks.values_mut() {
+        close(tr, &mut out);
+    }
+    out.retain(|b| b.at >= 0.0);
+    out.sort_by(|a, b| a.at.total_cmp(&b.at));
+    out
+}

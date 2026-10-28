@@ -19,52 +19,6 @@ pub struct Pin {
     pub rot: [f32; 3],
 }
 
-/// A fireball vanilla spawned in the life (rsf_server::gather::pins `FirePin`).
-#[derive(Debug, Serialize)]
-pub struct Fire {
-    pub pos: [f32; 3],
-    pub rest_after: Option<f64>,
-    pub rest: Option<[f32; 3]>,
-    pub life: Option<f64>,
-}
-
-/// `FireBall.StationaryFlag` (`Reserved1`).
-const STATIONARY: i32 = 0x80;
-
-/// Each `FireBall` prefab vanilla spawned in the life, in spawn order: where it appeared, when its
-/// first stationary snapshot came and where, and when it was destroyed — its rolls.
-pub fn fireballs(plan: &Plan, life: &Life, names: &Names) -> Vec<Fire> {
-    let mut out: Vec<(f64, u64, Fire)> = Vec::new();
-    for p in plan.session.packets.iter().filter(|p| p.t >= life.finish_loading && p.t < life.end) {
-        match (&p.packet, p.dir) {
-            (Some(Packet::Entities(e)), Direction::ServerToClient) => {
-                let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else {
-                    continue;
-                };
-                if !names.get(n.prefab_id).starts_with("assets/bundled/prefabs/fireball") {
-                    continue;
-                }
-                let pos = [b.pos.x, b.pos.y, b.pos.z];
-                match out.iter_mut().find(|(_, uid, _)| *uid == n.uid.0) {
-                    None => out.push((p.t, n.uid.0, Fire { pos, rest_after: None, rest: None, life: None })),
-                    Some((t0, _, f)) if f.rest.is_none() && b.flags & STATIONARY != 0 => {
-                        f.rest_after = Some(p.t - *t0);
-                        f.rest = Some(pos);
-                    }
-                    Some(_) => {}
-                }
-            }
-            (Some(Packet::EntityDestroy(d)), Direction::ServerToClient) => {
-                if let Some((t0, _, f)) = out.iter_mut().find(|(_, uid, f)| *uid == d.id && f.life.is_none()) {
-                    f.life = Some(p.t - *t0);
-                }
-            }
-            _ => {}
-        }
-    }
-    out.into_iter().map(|(_, _, f)| f).collect()
-}
-
 /// Vanilla's `note.inv` (itemid, amount) in reply to one client action on `node`.
 #[derive(Debug, Serialize)]
 pub struct Give {

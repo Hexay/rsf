@@ -40,7 +40,16 @@ pub struct Body {
     /// `transform.forward` (a rocket moves along its last facing).
     pub forward: PVec3,
     pub last_bounce: f32,
+    /// `Rigidbody.angularVelocity` (only a pinned fall sets it: `body_pins`).
+    pub angular: PVec3,
+    /// `BaseEntity.ticksSinceStopped`: position ticks sent since it came to rest.
+    pub stopped_ticks: u8,
+    /// Knocked loose (`UnStick`): a recorded fall may take over at its first contact.
+    pub unstuck: bool,
 }
+
+/// `NetworkPositionTick` keeps calling `TransformChanged` this many ticks after a stop.
+const STOPPED_TICKS: u8 = 6;
 
 impl Body {
     /// `SetVelocity(v)` on a fresh entity (a rocket's `InitializeVelocity`).
@@ -58,6 +67,9 @@ impl Body {
             def,
             forward: normalized(velocity),
             last_bounce: now,
+            angular: PVec3::ZERO,
+            stopped_ticks: 0,
+            unstuck: false,
         }
     }
 
@@ -65,15 +77,36 @@ impl Body {
     pub fn stop(&mut self) {
         self.moving = false;
         self.velocity = PVec3::ZERO;
+        self.angular = PVec3::ZERO;
+        self.stopped_ticks = 0;
     }
 
-    /// `SetMotionEnabled(true)`: falls again from rest.
+    /// `SetMotionEnabled(true)` after `UnStick`: a fresh Rigidbody falls from rest.
     pub fn resume(&mut self) {
         self.moving = true;
+        self.unstuck = true;
+        self.stopped_ticks = 0;
+    }
+
+    /// Its position tick still runs (`syncPosition`): moving, or within `STOPPED_TICKS` of a stop.
+    fn ticking(&self) -> bool {
+        self.moving || self.stopped_ticks < STOPPED_TICKS
     }
 }
 
-/// Every due fixed step of every moving body, in net-id order.
+/// The next fixed step of a body whose position tick still runs (a loop deadline).
+pub fn next_due(world: &mut World) -> Option<f32> {
+    world
+        .query_filtered::<&Body, (With<Networkable>, Without<Parented>)>()
+        .iter(world)
+        .filter(|b| b.ticking())
+        .map(|b| b.next_step)
+        .min_by(f32::total_cmp)
+}
+
+/// Every due fixed step of every body, in net-id order: a moving one moves (its pinned fall
+/// first), a resting one sends its last `STOPPED_TICKS` position ticks
+/// (`BaseEntity.NetworkPositionTick`).
 pub fn tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let mut due: Vec<(u64, Entity)> = world
@@ -88,9 +121,20 @@ pub fn tick(world: &mut World) {
             if let Some(mut b) = world.get_mut::<Body>(e) {
                 b.next_step += FIXED_DT;
             }
-            let moving = world.get::<Body>(e).is_some_and(|b| b.moving);
-            if moving && world.get::<Parented>(e).is_none() {
+            if world.get::<Parented>(e).is_some() {
+                continue;
+            }
+            let Some(b) = world.get::<Body>(e).copied() else { break };
+            if world.get::<super::body_pins::BodyTrack>(e).is_some() {
+                super::body_pins::advance(world, e);
+                moved(world, e);
+            } else if b.moving {
                 step(world, e);
+            } else if b.stopped_ticks < STOPPED_TICKS {
+                if let Some(mut b) = world.get_mut::<Body>(e) {
+                    b.stopped_ticks += 1;
+                }
+                moved(world, e);
             }
         }
     }
@@ -181,6 +225,10 @@ fn rigidbody_step(world: &mut World, e: Entity, mut b: Body, pos: PVec3) {
         world.entity_mut(e).insert(b);
         return set_pose(world, e, pos + b.velocity * FIXED_DT, None);
     };
+    if b.unstuck && super::body_pins::start(world, e, pos) {
+        world.entity_mut(e).insert(b);
+        return super::body_pins::advance(world, e);
+    }
     let speed = crate::entity::tick_history::magnitude(b.velocity);
     let at = pos + dir * h.distance + h.normal * 0.005;
     b.stop();
@@ -231,9 +279,9 @@ fn set_pose(world: &mut World, e: Entity, at: PVec3, rotation: Option<PVec3>) {
 }
 
 /// port: TimedExplosive.TransformChanged — the colliders follow, the position goes out, and the
-/// predicted thrower gets `Client_BodyVelocity(linear, angular)` (no angular velocity is
-/// simulated) while `predictedBody` lives: a stuck one's Rigidbody is destroyed
-/// (`DoStick` → `SetMotionEnabled(false)`).
+/// predicted thrower gets `Client_BodyVelocity(linear, angular)` while `predictedBody` lives: a
+/// stuck one's Rigidbody is destroyed (`DoStick` → `SetMotionEnabled(false)`) and `UnStick`'s
+/// new one becomes it again.
 fn moved(world: &mut World, e: Entity) {
     colliders::move_colliders(world, e);
     network::send_network_update_position(world, e);
@@ -243,7 +291,7 @@ fn moved(world: &mut World, e: Entity) {
     let Some(thrower) = world.get::<Explosive>(e).and_then(|x| x.predicted_thrower) else {
         return;
     };
-    let velocity = world.get::<Body>(e).map_or(PVec3::ZERO, |b| b.velocity);
+    let (velocity, angular) = world.get::<Body>(e).map_or((PVec3::ZERO, PVec3::ZERO), |b| (b.velocity, b.angular));
     let (Some(conn), Some(id)) = (
         world
             .get::<crate::entity::player::Player>(thrower)
@@ -254,6 +302,6 @@ fn moved(world: &mut World, e: Entity) {
     };
     let name = world.resource::<StringPool>().get("Client_BodyVelocity");
     let mut args = vector_arg(velocity.into());
-    args.extend(vector_arg(crate::math::Vec3::ZERO));
+    args.extend(vector_arg(angular.into()));
     client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, name, args);
 }

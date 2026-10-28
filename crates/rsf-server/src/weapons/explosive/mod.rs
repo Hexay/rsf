@@ -137,6 +137,16 @@ pub fn set_fuse(world: &mut World, e: Entity, fuse: f32) {
     }
 }
 
+/// The next fuse or dud kill timer.
+pub fn next_due(world: &mut World) -> Option<f32> {
+    world
+        .query::<&Explosive>()
+        .iter(world)
+        .flat_map(|x| [x.explode_at, x.kill_at])
+        .flatten()
+        .min_by(f32::total_cmp)
+}
+
 /// The fuses and dud kill timers due now (the frame's `Invoke` pass).
 pub fn tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();

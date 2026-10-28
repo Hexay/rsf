@@ -46,7 +46,7 @@ fn protections(b: &mut Builder) {
     }
 }
 
-fn entity(b: &Builder, id: u64) -> Option<Entity> {
+pub(super) fn entity(b: &Builder, id: u64) -> Option<Entity> {
     b.h.sim.world().resource::<NetIndex>().0.get(&NetId(id)).copied()
 }
 
@@ -55,7 +55,7 @@ fn health(b: &Builder, id: u64) -> f32 {
 }
 
 /// A twig foundation 4 m east and a wall on its west edge (x = 2.5); the wall made stone (500).
-fn base() -> (Builder, u64, u64) {
+pub(super) fn base() -> (Builder, u64, u64) {
     let mut b = builder(0.0, 0.0, &[]);
     protections(&mut b);
     super::weapons_fixture::insert_bodies(b.h.sim.world_mut());
@@ -73,7 +73,7 @@ fn base() -> (Builder, u64, u64) {
 }
 
 /// `itemid` in the belt and held from `(x, h(x), z)` past its deploy delay; the item's held id.
-fn take(b: &mut Builder, shortname: &str, x: f32, z: f32) -> (rsf_net::TickStream, u64, crate::math::Vec3) {
+pub(super) fn take(b: &mut Builder, shortname: &str, x: f32, z: f32) -> (rsf_net::TickStream, u64, crate::math::Vec3) {
     let (uid, held) = b.give(shortname, 1, crate::item::moves::BELT);
     let p = b.player();
     let at = crate::math::Vec3::new(x, h(x), z);

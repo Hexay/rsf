@@ -106,6 +106,8 @@ struct Full {
     animals: crate::animal::pins::AnimalPins,
     #[serde(flatten)]
     stream: super::stream_pins::StreamPins,
+    #[serde(default)]
+    bodies: Vec<crate::weapons::body_pins::BodyPin>,
 }
 
 #[derive(Deserialize)]
@@ -135,6 +137,8 @@ pub struct SpawnPins {
     pub animals: crate::animal::pins::AnimalPins,
     /// Effect variants and despawn times read off the recording's stream.
     pub stream: super::stream_pins::StreamPins,
+    /// Falls of explosives knocked loose, after their first contact (`weapons::body_pins`).
+    pub bodies: Vec<crate::weapons::body_pins::BodyPin>,
 }
 
 /// The recording's products for the next `itemcmd "consume"`, consumed; `None` when unpinned.
@@ -210,6 +214,7 @@ impl SpawnPins {
             draws: f.draws,
             animals: f.animals,
             stream: f.stream,
+            bodies: f.bodies,
         })
     }
 
