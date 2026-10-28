@@ -56,7 +56,7 @@ impl Rig {
 
     /// Applies (and records) one op; `out` gets what a poll sent.
     pub fn apply(&mut self, op: ROp, out: &mut Vec<(SocketAddr, Bytes)>) -> Result<(), Failure> {
-        let t0 = Instant::now();
+        let t0 = crate::cputime::Stopwatch::start();
         let r = match &op {
             ROp::Datagram { from, at_us, hex } => {
                 let (now, data) = (self.at(*at_us), Bytes::from(unhex(hex).unwrap_or_default()));

@@ -85,6 +85,11 @@ impl Console {
             line.push(' ');
             line.push_str(&"A".repeat(rng.range(1000, 200_000)));
         }
+        // Vanilla's admin gives take a negative amount unchecked (ConVar.Inventory.give), so a
+        // negative stack from one is parity, and would mask a negative amount from an RPC.
+        if line.starts_with("inventory.give") {
+            line = line.replace('-', "");
+        }
         line
     }
 

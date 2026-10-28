@@ -10,8 +10,10 @@
 //! ```
 //! Exit 0: no failures; 1: failures (report in `<out>/report.md`); 2: bad input.
 
+mod allow;
 mod campaign;
 mod case;
+mod cputime;
 mod failure;
 mod generate;
 mod minimize;
@@ -23,6 +25,9 @@ mod report;
 mod rng;
 mod runner;
 mod seeds;
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests;
 mod view;
 mod worker;
 mod world;
@@ -100,6 +105,7 @@ fn load(a: &Args) -> Result<(World0, Gen), String> {
 /// `Ok(false)`: the fuzzer found failures.
 fn run() -> Result<bool, String> {
     let a = Args::parse()?;
+    allow::load(&a.path("allow", "data/fuzz-allow.toml"))?;
     let slow_ms: u128 = a.num("slow-ms", 100)?;
     let out = a.path("out", "out/fuzz");
     match a.cmd.as_str() {
@@ -151,6 +157,7 @@ fn run() -> Result<bool, String> {
             if let Some(f) = &found {
                 println!("{}: {}", f.failure.signature(), f.failure.detail());
             }
+            println!("{}", serde_json::to_string(&stats).unwrap_or_default());
             Ok(found.is_none())
         }
         "repro" => {

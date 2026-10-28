@@ -47,6 +47,7 @@ pub fn run(o: &RunOpts) -> Result<BTreeMap<String, Finding>, String> {
                 stats.sims += r.stats.sims;
                 stats.episodes += r.stats.episodes;
                 stats.ops += r.stats.ops;
+                stats.slow_noise += r.stats.slow_noise;
                 for (k, n) in r.stats.junk_kicks {
                     *stats.junk_kicks.entry(k).or_default() += n;
                 }

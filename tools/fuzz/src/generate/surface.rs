@@ -53,9 +53,13 @@ impl Surface {
         serde_json::from_str(&s).map_err(|e| format!("{}: {e}", p.display()))
     }
 
-    /// `(packet, note)`, or `None` with no RPCs.
-    pub fn rpc(&self, rng: &mut Rng, view: &View) -> Option<(Vec<u8>, String)> {
-        let r = rng.pick(&self.rpcs)?;
+    /// `(packet, note)`, or `None` with no RPCs. `hot`: indices of RPCs our server handles
+    /// (the corpus sent them), drawn most of the time.
+    pub fn rpc(&self, rng: &mut Rng, view: &View, hot: &[usize]) -> Option<(Vec<u8>, String)> {
+        let r = match rng.pick(hot) {
+            Some(&i) if rng.chance(0.7) => self.rpcs.get(i)?,
+            _ => rng.pick(&self.rpcs)?,
+        };
         let right = view.by_type.get(&r.ty).filter(|v| !v.is_empty());
         let entity = match right {
             Some(v) if rng.chance(0.85) => *rng.pick(v)?,

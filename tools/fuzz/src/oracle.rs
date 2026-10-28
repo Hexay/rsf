@@ -28,15 +28,15 @@ impl Baseline {
     }
 }
 
-pub fn check(world: &mut World, base: &Baseline) -> Result<(), Failure> {
-    positions(world)?;
-    items(world)?;
-    net_ids(world)?;
+/// The first breach of each invariant, so an allowed one does not hide the others.
+pub fn check(world: &mut World, base: &Baseline) -> Vec<Failure> {
+    let mut v: Vec<Failure> = [positions(world), net_ids(world)].into_iter().filter_map(Result::err).collect();
+    v.extend(items(world));
     let n = world.entities().len() as usize;
     if n > base.entities + GROWTH {
-        return Err(Failure::Growth { what: "entities".into(), detail: format!("{} → {n}", base.entities) });
+        v.push(Failure::Growth { what: "entities".into(), detail: format!("{} → {n}", base.entities) });
     }
-    Ok(())
+    v
 }
 
 fn type_name(world: &World, e: Entity) -> String {
@@ -62,17 +62,17 @@ fn positions(world: &mut World) -> Result<(), Failure> {
 }
 
 /// Every item uid in every container the server keeps, nested contents included.
-fn items(world: &mut World) -> Result<(), Failure> {
+fn items(world: &mut World) -> Vec<Failure> {
     let mut seen: HashMap<u64, String> = HashMap::new();
-    let mut err = None;
+    let (mut negative, mut twice) = (None, None);
     let mut visit = |item: &Item, place: &str| {
-        if err.is_some() {
-            return;
+        if item.amount < 0 && negative.is_none() {
+            negative = Some(format!("item {} ({}) amount {} in {place}", item.uid, item.itemid, item.amount));
         }
-        if item.amount < 0 {
-            err = Some(("negative-amount", format!("item {} ({}) amount {} in {place}", item.uid, item.itemid, item.amount)));
-        } else if let Some(prev) = seen.insert(item.uid, place.to_owned()) {
-            err = Some(("item-in-two-places", format!("item {} ({}) in {prev} and {place}", item.uid, item.itemid)));
+        if let Some(prev) = seen.insert(item.uid, place.to_owned())
+            && twice.is_none()
+        {
+            twice = Some(format!("item {} ({}) in {prev} and {place}", item.uid, item.itemid));
         }
     };
     let mut q = world.query::<(Entity, &PlayerInventory)>();
@@ -99,10 +99,10 @@ fn items(world: &mut World) -> Result<(), Failure> {
             walk(c, &place, &mut visit);
         }
     }
-    match err {
-        Some((what, detail)) => Err(Failure::Invariant { what: what.into(), detail }),
-        None => Ok(()),
-    }
+    [("negative-amount", negative), ("item-in-two-places", twice)]
+        .into_iter()
+        .filter_map(|(what, d)| d.map(|detail| Failure::Invariant { what: what.into(), detail }))
+        .collect()
 }
 
 fn walk(c: &ItemContainer, place: &str, visit: &mut impl FnMut(&Item, &str)) {

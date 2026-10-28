@@ -73,7 +73,7 @@ impl Gen {
                 }
                 burst.into_iter().map(|(p, n)| Op::send(conn, &p, format!("burst:{n}"))).collect()
             }
-            82..92 => match self.surface.rpc(rng, view) {
+            82..92 => match self.surface.rpc(rng, view, &self.hot) {
                 Some((p, n)) => one(p, n),
                 None => self.junk(rng, world, view, conn),
             },

@@ -15,7 +15,7 @@ use rsf_server::truth::prefabs::Prefabs;
 pub struct View {
     pub own: Option<u64>,
     pub own_pos: Option<[f32; 3]>,
-    /// Net ids by the prefab's entity type name, sorted for determinism.
+    /// Net ids by each type of the prefab's type chain, sorted for determinism.
     pub by_type: BTreeMap<String, Vec<u64>>,
     pub by_prefab: BTreeMap<u32, Vec<u64>>,
     pub entities: Vec<u64>,
@@ -44,8 +44,18 @@ impl View {
         for &(id, e) in &ids {
             v.entities.push(id);
             let prefab = world.get::<Networkable>(e).map_or(0, |n| n.prefab_id);
-            let ty = prefabs.and_then(|p| p.get(prefab)).map_or_else(|| "?".to_owned(), |p| p.type_name.clone());
-            v.by_type.entry(ty).or_default().push(id);
+            // Under every type of its chain: an RPC declared on a base type reaches subclasses.
+            match prefabs.and_then(|p| p.get(prefab)) {
+                Some(info) => {
+                    for ty in std::iter::once(&info.type_name).chain(&info.chain) {
+                        let ids = v.by_type.entry(ty.clone()).or_default();
+                        if ids.last() != Some(&id) {
+                            ids.push(id);
+                        }
+                    }
+                }
+                None => v.by_type.entry("?".into()).or_default().push(id),
+            }
             v.by_prefab.entry(prefab).or_default().push(id);
         }
         let mut q = world.query::<&LootInventory>();

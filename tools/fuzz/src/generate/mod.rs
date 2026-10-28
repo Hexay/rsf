@@ -41,6 +41,8 @@ pub struct Gen {
     pub by_name: BTreeMap<u32, Vec<usize>>,
     /// Those and every surface RPC id.
     pub names: Vec<u32>,
+    /// Surface RPCs the corpus has samples of: what our server handles.
+    pub hot: Vec<usize>,
     pub console: console::Console,
     pub surface: surface::Surface,
     pub items: Vec<i32>,
@@ -67,7 +69,8 @@ impl Gen {
         names.sort_unstable();
         names.dedup();
         let seed_names = by_name.keys().copied().collect();
-        Self { seeds, seed_names, by_name, names, console: console::Console::new(cmds), surface, items, shortnames }
+        let hot = (0..surface.rpcs.len()).filter(|&i| by_name.contains_key(&surface.rpcs[i].id)).collect();
+        Self { seeds, seed_names, by_name, names, hot, console: console::Console::new(cmds), surface, items, shortnames }
     }
 
     /// One episode on connection `conn` (and `conn + 1` for two-player episodes).

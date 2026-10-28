@@ -5,7 +5,7 @@
 use std::collections::{HashMap, HashSet};
 use std::net::SocketAddr;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use bytes::Bytes;
 use rsf_net::{DisconnectReason, GiveUserInformation, MessageType, PROTOCOL, Payload, Ready, packet_type};
@@ -13,7 +13,9 @@ use rsf_proto::generated::protobuf::ClientReady;
 use rsf_server::Sim;
 use rsf_server::net::{ConnId, NetCommand, NetEvent};
 
+use crate::allow::allowed;
 use crate::case::{Op, unhex};
+use crate::cputime::Stopwatch;
 use crate::failure::{Failure, take_panic};
 use crate::oracle;
 use crate::probe;
@@ -25,6 +27,7 @@ const PACKET_GAP: Duration = Duration::from_millis(5);
 const LOAD: Duration = Duration::from_millis(1500);
 /// Responses gathered after a probe before it counts as accepted.
 const PROBE_WAIT: Duration = Duration::from_millis(200);
+const TIMER_SLACK: u128 = 5;
 /// One step's outbound bytes past which the server is flooding.
 const OUT_BYTES_LIMIT: usize = 64 << 20;
 
@@ -91,8 +94,12 @@ impl Runner {
                 self.now += PACKET_GAP;
                 self.step(vec![NetEvent::Disconnected { conn: ConnId(*conn), reason: "ClientClosed".into() }])
             }
-        }?;
-        oracle::check(self.sim.world_mut(), &self.base)
+        }
+        .or_else(|f| if matches!(f, Failure::KickOnValid { .. }) && allowed(&f.signature()) { Ok(()) } else { Err(f) })?;
+        match oracle::check(self.sim.world_mut(), &self.base).into_iter().find(|f| !allowed(&f.signature())) {
+            Some(f) => Err(f),
+            None => Ok(()),
+        }
     }
 
     fn connect(&mut self, conn: u64) -> Result<(), Failure> {
@@ -165,14 +172,22 @@ impl Runner {
         Ok(())
     }
 
+    /// A step that handles client input must finish in `slow_ms`; a timer-only one gets
+    /// [`TIMER_SLACK`]× that, since periodic world work (the spawn populations' tick places
+    /// hundreds of entities) is not the junk's doing.
     fn step(&mut self, events: Vec<NetEvent>) -> Result<(), Failure> {
+        let limit = if events.is_empty() { self.limits.slow_ms * TIMER_SLACK } else { self.limits.slow_ms };
         let now = self.now;
-        let t0 = Instant::now();
+        let t0 = Stopwatch::start();
         let sim = &mut self.sim;
         let out = catch_unwind(AssertUnwindSafe(|| sim.step(now, events))).map_err(|_| take_panic())?;
         let ms = t0.elapsed().as_millis();
         self.steps += 1;
-        if ms > self.limits.slow_ms && self.steps > self.limits.warm_steps {
+        if trace() && ms >= 10 {
+            let ents = self.sim.world().entities().len();
+            eprintln!("step {} at {:.3}s during {}: {ms} ms ({ents} entities)", self.steps, now.as_secs_f64(), self.op_label);
+        }
+        if ms > limit && self.steps > self.limits.warm_steps {
             return Err(Failure::Slow { ms, op: self.op_label.clone() });
         }
         self.absorb(out)
@@ -199,6 +214,12 @@ impl Runner {
         }
         Ok(())
     }
+}
+
+/// `FUZZ_TRACE=1`: every step of 10 ms or more on stderr.
+fn trace() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("FUZZ_TRACE").is_some())
 }
 
 /// The op's kind (and RPC name id), for the slow oracle's signature.

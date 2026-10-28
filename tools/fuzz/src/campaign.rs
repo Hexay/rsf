@@ -32,6 +32,9 @@ pub struct Stats {
     pub sims: u64,
     pub ops: u64,
     pub episodes: u64,
+    /// Slow steps that did not reproduce twice (machine load).
+    #[serde(default)]
+    pub slow_noise: u64,
     /// Kicks the junk earned, by reason (the server rejecting junk is fine; this is the census).
     pub junk_kicks: BTreeMap<String, u64>,
 }

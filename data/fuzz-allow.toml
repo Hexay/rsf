@@ -1,0 +1,6 @@
+# tools/fuzz signatures that are vanilla's behaviour, not bugs (docs/server/FUZZ.md). One-line
+# reason each; panics and aborts can never be allowed.
+#
+# [[allow]]
+# sig = "kick-..."
+# reason = "..."

@@ -3,7 +3,7 @@
 //! get corrupted, plus crafted datagrams from it and from spoofed addresses.
 
 mod craft;
-mod rig;
+pub mod rig;
 
 use std::collections::BTreeMap;
 use std::path::Path;
