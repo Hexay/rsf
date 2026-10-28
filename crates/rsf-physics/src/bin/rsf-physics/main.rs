@@ -6,10 +6,12 @@
 //!   rsf-physics sample --map <f.map> --library <colliders.bin> --out <probes.bin> [--rays N]
 //!   rsf-physics compare --map <f.map> --library <colliders.bin> --probes <probes.bin> --answers <answers.bin>
 //!   rsf-physics list --library <colliders.bin> --stringpool <stringpool.json> [--prefix <path>]
+//!   rsf-physics probe --map <f.map> --library <colliders.bin> --from x,y,z --dir x,y,z [--len L] [--mask M]
 
 mod bench;
 mod list;
 mod oracle;
+mod probe;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -25,6 +27,7 @@ fn main() -> ExitCode {
         Some("sample") => bench::sample(&argv),
         Some("compare") => oracle::compare(&argv),
         Some("list") => list::run(&argv),
+        Some("probe") => probe::run(&argv),
         _ => {
             Err("usage: rsf-physics <bake|bench|sample> … (see src/bin/rsf-physics/main.rs)".into())
         }
