@@ -38,6 +38,7 @@ pub fn on_rpc_message(world: &mut World, conn: ConnId, data: &[u8]) -> Result<()
             if let Some((uid, cmd)) = cmd {
                 crate::item_mod::server_command(world, player, uid, &cmd);
                 crate::guns::server_command(world, player, uid, &cmd);
+                crate::item::removes::do_removes(world);
                 server_update(world, player);
             }
             return Ok(());

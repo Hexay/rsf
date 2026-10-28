@@ -1,6 +1,7 @@
-//! `ItemManager.DoRemoves` on `ServerMgr.DoHeartbeat` (1 s): `Item.Remove` only queues an item,
-//! and its container is marked dirty again when the heartbeat runs `Item.DoRemove` →
-//! `RemoveFromContainer`. Ours drops the item at once; the queue keeps that second send.
+//! `ItemManager.DoRemoves`: `Item.Remove` only queues an item, and its container is marked dirty
+//! again when `Item.DoRemove` → `RemoveFromContainer` runs — on `ServerMgr.DoHeartbeat` (1 s),
+//! or at once after `ItemCmd`/`MoveItem`, which call `DoRemoves` themselves (one send then). Ours
+//! drops the item at once; the queue keeps the heartbeat's second send.
 
 use bevy_ecs::prelude::*;
 
@@ -15,8 +16,13 @@ pub fn queue(world: &mut World, player: Entity, container: usize) {
     world.get_resource_or_init::<ItemRemoves>().0.push((player, container));
 }
 
-/// port: ItemManager.Heartbeat → DoRemoves — each queued item's container `MarkDirty`.
+/// port: ItemManager.Heartbeat
 pub fn heartbeat(world: &mut World) {
+    do_removes(world);
+}
+
+/// port: ItemManager.DoRemoves — each queued item's container `MarkDirty`.
+pub fn do_removes(world: &mut World) {
     let due = std::mem::take(&mut world.get_resource_or_init::<ItemRemoves>().0);
     for (player, c) in due {
         if let Some(mut inv) = world.get_mut::<PlayerInventory>(player)
