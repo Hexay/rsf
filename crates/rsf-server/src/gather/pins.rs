@@ -106,6 +106,8 @@ struct Full {
     animals: crate::animal::pins::AnimalPins,
     #[serde(flatten)]
     stream: super::stream_pins::StreamPins,
+    #[serde(default)]
+    inventory_ticks: Vec<f64>,
 }
 
 #[derive(Deserialize)]
@@ -135,6 +137,8 @@ pub struct SpawnPins {
     pub animals: crate::animal::pins::AnimalPins,
     /// Effect variants and despawn times read off the recording's stream.
     pub stream: super::stream_pins::StreamPins,
+    /// When vanilla's `InventoryUpdate` ran, pin-clock seconds (`entity::inventory`).
+    pub inventory_ticks: Vec<f64>,
 }
 
 /// The recording's products for the next `itemcmd "consume"`, consumed; `None` when unpinned.
@@ -210,6 +214,7 @@ impl SpawnPins {
             draws: f.draws,
             animals: f.animals,
             stream: f.stream,
+            inventory_ticks: f.inventory_ticks,
         })
     }
 

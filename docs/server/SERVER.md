@@ -50,7 +50,7 @@ Schedules (`schedule/mod.rs`), every system chained in written order, single-thr
 
 | Schedule | Rate | Systems |
 |---|---|---|
-| `Inbound` | every loop (= one frame, `SimTime::frame`) | `dispatch::on_network_message` (all events, arrival order) → `auth::auth_poll` → `antihack_frame` → `apply_pending_kicks` → `invokes::run_invokes` → `loot_tick` → `send_network_positions` |
+| `Inbound` | every loop (= one frame, `SimTime::frame`): a packet, or `sim::SERVER_FPS` (240, `fps.limit`) after the last loop | `dispatch::on_network_message` (all events, arrival order) → `auth::auth_poll` → `antihack_frame` → `apply_pending_kicks` → … → `invokes::run_invokes` → `inventory_update` (the `InventoryUpdate` invoke) → … → `loot_tick` → `send_network_positions` |
 | `Network` | `player.tickrate_sv` (16 Hz) | `update_network_groups` → `update_subscriptions` → `send_snapshot_queue` → `send_network_updates` → `loading::enter_game` → `life_story::update_time_category` → `respawn::server_fall` |
 
 The Network rate and order follow vanilla's per-player update (BasePlayer.ServerUpdateParallel,
@@ -62,7 +62,10 @@ replicated `player.tickrate_sv` is 16. EnterGame's flag change goes out one run 
 
 Same instant ⇒ Inbound → Network → Housekeeping. A late fixed-rate run does not queue a backlog
 (`FixedRate::due`). Iteration over players is sorted (by `ConnId` / `NetId`) wherever output order
-depends on it.
+depends on it. Per-frame work (invokes, the oven queue, the decay cycle, `InventoryUpdate`) runs
+on the first frame after it is due, as vanilla's; before the 240 fps loop (2026-10-28) the sim
+stepped only at packets and the 16 Hz Network runs, so it ran up to 62.5 ms late and the 5 s decay
+ticks drifted (the M5 cupboard's upkeep payment, oven overflow drops, give → container updates).
 
 Layers: `net` (transport bridge) → `conn` (connection entity, handshake, auth, Ready, World
 request, housekeeping) → `entity` (net ids, groups, visibility grid, player, snapshots, ticks) →

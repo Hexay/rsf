@@ -16,8 +16,9 @@ cargo run -p replay -- <vanilla tap.jsonl> [--out DIR] [--life N|all] [--until S
 server's `Sim` in-process on a virtual clock, no RakNet. Client packets enter as `NetEvent`s at
 their due time with a fixed 1 ms one-way delay, the sim steps through every deadline between,
 and the capture and log lines are stamped `epoch0 + sim time`. It is load-independent (run it
-alongside builds, or several at once) and takes seconds: the 2026-10-24 sessions 20 s / 13 s, the
-12-min M5 session 45 s, the gather session 21 s, ~9 s of each being the server boot — against
+alongside builds, or several at once) and takes minutes since the sim loops at 240 fps
+(2026-10-28; before, seconds): the 2026-10-24 sessions ~1.5 min / ~1 min, the 12-min M5 session
+~4 min, ~9 s of each being the server boot — against
 3–13 min real time, with the same results (2026-10-27 check: equal everywhere but one M5 door
 `update` count that real time's jitter moved). It does not exercise RakNet (framing, splits,
 ordering, resends, the driver's `+rsf.capture` path): run real time for those, and before
@@ -103,6 +104,10 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     above still apply to those.
   - `animals` (`animals.rs`): each animal's poses, viewer losses, animation RPCs and the bites
     that landed, replayed by `animal::puppet` — docs/server/ANIMALS.md.
+  - `inventory_ticks` (`ticks.rs`): when vanilla's `InventoryUpdate` invoke ran (its
+    `note.craft_start`/`craft_done` and own `UpdatedItemContainer`s no client packet caused); the
+    server's next run snaps to the recorded one within half a period (`entity::inventory`), as the
+    invoke's period is `0.1 × Random.Range(0.99, 1.01)` per wake and server hitches shift it.
 - **Diff** (`events.rs`, `align.rs`): each non-tick client packet is an action; its window runs
   to the next action or 1.5 s. Keys per side: RPCs (minus per-frame noise), `note.inv` toasts,
   effects, spawns within 12 m, updates of the action's target, destroys (`destroy <prefab>` when

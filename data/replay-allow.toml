@@ -36,7 +36,7 @@ reason = "vanilla's player took metabolism damage (cold: temperature -2.7 / 2.7 
 
 [[allow]]
 key = "rpc takedamagehit(own)"
-reason = "M5 86.9 s: vanilla's player took a hit with no attacker position (no DirectionalDamage, so no animal bite); its source is not identified"
+reason = "M5 45/48/70.9 s: OnAttacked with no Initiator (no PointStart: no DirectionalDamage, so no bite or snake), health still rising: most likely a map-decor hurt trigger (cactus TriggerHurtNotChild), not simulated"
 
 [[allow]]
 key = "rpc cl_stopmontage(other)"

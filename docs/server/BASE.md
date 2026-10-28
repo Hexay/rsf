@@ -120,6 +120,16 @@ contents (`ItemManager.Create` + `OnVirginSpawn`). Left: #192 the cupboard's upk
 drop's `UpdateItem` 0.12 s late (cook-step phase); #420 → #458/#459 the AK dropped at #418 rests
 3.5 m from the eyes (dropped-item physics), so its pickup and the later belt moves differ.
 
+Later 2026-10-28: 25 → 19. The sim loops at 240 fps (SERVER.md § Architecture), so the upkeep
+payment (#192), the overflow drop (#313) and a give's container update (#325) land on vanilla's
+frame; a kill regroups first (`entity::regroup`), so a sunk junk pile sends its out-of-sight viewer
+one EntityDestroy (#43). Left in this area: #26 a hit with no initiator (likely a cactus decor
+hurt trigger, not simulated); #27 a monument's `keycard_green_pickup` respawning far away, never
+pinned (no population places it), so its `UpdateItem` is missing. Vanilla's own `Time.time` lags
+after server hitches (`Time.maximumDeltaTime` 0.125, Bootstrap; e.g. `inventory.endloot` at
+438.9 s answered 110 ms late), which moves its invoke/cook grids against ours: a lockstep replay
+cannot follow that.
+
 ## Not ported / deviations
 
 Door: wounded opens (`Server_NotifyWoundedOpen`: crawlers never open), delayed opening, nav
@@ -133,7 +143,7 @@ carried into the picked-up item, deployable corpses (`spawnDeployableCorpseOnDea
 `Reserved14`). Bags: teams/friends/clans (`bagassignmode` is 0), word filter, static respawn
 areas, tutorial bags, mobile/deep-sea, `clearHostile`, nexus, the relationship manager update.
 Ovens: visual food (`baseOven.cookingItems` of campfires: empty), fire mods, splash, NPC fire
-manager, the work queue's ms budget (the M5 overflow drops land 0.04–0.12 s after vanilla's),
+manager, the work queue's ms budget (`server.ovencookbudgetms`; one oven per frame suffices),
 electric/always-on ovens, composters. A product that does not fit drops at the container's
 `dropPosition` with that vector as velocity (`loot::drop_point`). Deployables other than the door have no baked colliders
 (the physics bake's prefixes exclude `assets/prefabs/deployable/`).
