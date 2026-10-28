@@ -152,7 +152,7 @@ fn held_entity(world: &World, id: u64) -> Option<Entity> {
 /// port: BasePlayer.EndSleeping's `InvokeRepeating(InventoryUpdate, 1f, …)`.
 pub fn start_inventory_updates(world: &mut World, player: Entity) {
     let now = world.resource::<SimTime>().seconds();
-    let first = pinned_tick(world, now + INVENTORY_UPDATE_DELAY);
+    let first = pinned_tick(world, player, now + INVENTORY_UPDATE_DELAY);
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
         inv.next_update = Some(first);
     }
@@ -176,7 +176,7 @@ pub fn inventory_update(world: &mut World) {
         let next = world
             .get::<PlayerInventory>(e)
             .and_then(|i| i.next_update)
-            .map(|t| pinned_tick(world, now + INVENTORY_UPDATE_PERIOD - (now - t) % INVENTORY_UPDATE_PERIOD));
+            .map(|t| pinned_tick(world, e, now + INVENTORY_UPDATE_PERIOD - (now - t) % INVENTORY_UPDATE_PERIOD));
         if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
             inv.next_update = next;
         }
@@ -188,7 +188,7 @@ pub fn inventory_update(world: &mut World) {
 
 /// The recorded run nearest `next` (within half a period), when the replay pins vanilla's
 /// (`inventory_ticks`: its period is drawn per wake and hitches shift it); else `next`.
-fn pinned_tick(world: &World, next: f32) -> f32 {
+fn pinned_tick(world: &World, player: Entity, next: f32) -> f32 {
     let (Some(clock), Some(pins)) = (
         crate::populate::pinned::clock(world),
         world.get_resource::<crate::gather::pins::SpawnPins>(),
@@ -198,7 +198,7 @@ fn pinned_tick(world: &World, next: f32) -> f32 {
     let now = world.resource::<SimTime>().seconds();
     let offset = f64::from(now) - clock;
     let target = f64::from(next) - offset;
-    let ticks = &pins.inventory_ticks;
+    let ticks = pins.inventory_ticks_of(world.get::<Player>(player).map_or(0, |p| p.userid));
     let i = ticks.partition_point(|&t| t < target);
     let half = f64::from(INVENTORY_UPDATE_PERIOD) / 2.0;
     [i.checked_sub(1), Some(i)]

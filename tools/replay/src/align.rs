@@ -23,6 +23,8 @@ const FORCE_SLACK: f64 = 1.0;
 pub struct Action {
     pub n: usize,
     pub label: String,
+    /// Vanilla's id of the entity it acts on.
+    pub target: Option<u64>,
     /// Seconds after FinishLoading on each side.
     pub vanilla_t: f64,
     pub ours_t: f64,
@@ -108,18 +110,24 @@ pub struct Sides<'a> {
     pub names: &'a Names,
     pub logs: &'a [LogLine],
     pub allow: &'a crate::allow::AllowList,
+    /// Unix seconds our side's life starts at, when not at its first FinishLoading (a player
+    /// already in game when a replayed window opens).
+    pub ours_start: Option<f64>,
 }
 
 pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) -> Result<LifeReport, String> {
     let van = &s.plan.session;
     let (ve, oe) = (crate::events::collect(van, s.names), crate::events::collect(s.ours, s.names));
-    let fl_ours = s
-        .ours
-        .packets
-        .iter()
-        .find(|p| p.label == "out RPCMessage finishloading(own)")
-        .map(|p| p.t)
-        .ok_or("our capture has no FinishLoading")?;
+    let fl_ours = match s.ours_start {
+        Some(t) => t - s.ours.start,
+        None => s
+            .ours
+            .packets
+            .iter()
+            .find(|p| p.label == "out RPCMessage finishloading(own)")
+            .map(|p| p.t)
+            .ok_or("our capture has no FinishLoading")?,
+    };
     let fl_van = life.finish_loading;
     let end_van = until.map_or(life.end, |u| u.min(life.end));
     let ours_rel = |abs: f64| abs - s.ours.start - fl_ours;
@@ -149,6 +157,7 @@ pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) ->
         actions.push(Action {
             n: n + 1,
             label,
+            target: vtarget,
             vanilla_t: vt,
             ours_t: ot,
             missing: multiset_diff(&vk, &ok),

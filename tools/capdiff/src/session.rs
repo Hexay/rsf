@@ -60,22 +60,44 @@ impl Select {
     }
 }
 
+/// A `rsf.mark` marker record (`rsf_net::tap::Line::Mark`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Mark {
+    pub t: f64,
+    pub label: String,
+}
+
 pub fn load(path: &str) -> Result<Vec<Record>, String> {
+    load_with_marks(path).map(|(recs, _)| recs)
+}
+
+/// The packet records and the `rsf.mark` markers, each in file order.
+pub fn load_with_marks(path: &str) -> Result<(Vec<Record>, Vec<Mark>), String> {
     let file = File::open(path).map_err(|e| format!("{path}: {e}"))?;
-    let mut out = Vec::new();
+    let (mut out, mut marks) = (Vec::new(), Vec::new());
     for (i, line) in BufReader::new(file).lines().enumerate() {
         let line = line.map_err(|e| format!("{path}:{}: {e}", i + 1))?;
         if line.trim().is_empty() {
             continue;
         }
-        // Markers and other non-packet records (rsf_net::tap::Line) are not traffic.
-        if let tap::Line::Packet(r) =
-            tap::parse_line(&line).map_err(|e| format!("{path}:{}: {e}", i + 1))?
-        {
-            out.push(r);
+        // Records of other kinds (rsf_net::tap::Line::Other) are not traffic.
+        match tap::parse_line(&line).map_err(|e| format!("{path}:{}: {e}", i + 1))? {
+            tap::Line::Packet(r) => out.push(r),
+            tap::Line::Mark { t, label } => marks.push(Mark { t, label }),
+            tap::Line::Other => {}
         }
     }
-    Ok(out)
+    Ok((out, marks))
+}
+
+/// Which multi-recipient lines without a recipient list (`Record::conns`) a session takes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shared {
+    /// The fake spectator's lines in its time window, unless another player session overlaps.
+    Alone,
+    /// Every line under another recipient in its time window (several replayed sessions: what
+    /// went to whom is unknown, and players playing together mostly share their broadcasts).
+    All,
 }
 
 /// `(conn, first t, last t)` of every player session, in start order.
@@ -95,6 +117,11 @@ pub fn player_sessions(recs: &[Record]) -> Vec<(u64, f64, f64)> {
 }
 
 pub fn select(recs: &[Record], which: Select, names: &Names) -> Result<Session, String> {
+    select_shared(recs, which, names, Shared::Alone)
+}
+
+/// `select`, attributing recipient-less multi-recipient lines per `mode`.
+pub fn select_shared(recs: &[Record], which: Select, names: &Names, mode: Shared) -> Result<Session, String> {
     let sessions = player_sessions(recs);
     let found = match which {
         Select::Index(i) => sessions.get(i),
@@ -111,13 +138,20 @@ pub fn select(recs: &[Record], which: Select, names: &Names) -> Result<Session, 
         .iter()
         .any(|s| s.0 != conn && s.1 <= end && s.2 >= start);
     let mut notes = Vec::new();
-    if overlap {
+    if overlap && mode == Shared::Alone {
         notes.push("another player session overlaps: shared broadcasts not attributed".into());
     }
     let mut packets = Vec::new();
     for r in recs {
-        let mine = r.conn == conn && !r.fake;
-        let shared = !overlap && r.fake && r.to >= 2 && r.t >= start && r.t <= end;
+        let listed = r.conns.contains(&conn);
+        let mine = (r.conn == conn && !r.fake) || listed;
+        let unlisted = r.conns.is_empty() && r.to >= 2 && r.t >= start && r.t <= end;
+        let shared = !listed
+            && unlisted
+            && match mode {
+                Shared::Alone => !overlap && r.fake,
+                Shared::All => r.fake || r.conn != conn,
+            };
         if !(mine || shared) {
             continue;
         }
@@ -158,6 +192,32 @@ pub fn select(recs: &[Record], which: Select, names: &Names) -> Result<Session, 
         p.label = label(p, own, names);
     }
     Ok(s)
+}
+
+/// Every line of the capture as one stream, from its first line: what the server sent anyone
+/// (each send once: the tap writes a broadcast under its first recipient) and every client's
+/// packets. No own player.
+pub fn global(recs: &[Record], names: &Names) -> Session {
+    let start = recs.first().map_or(0.0, |r| r.t);
+    let packets = recs
+        .iter()
+        .map(|r| {
+            let dir = if r.dir == "in" { Direction::ClientToServer } else { Direction::ServerToClient };
+            let mut p = Pkt {
+                t: r.t - start,
+                dir,
+                ty: r.ty.clone(),
+                len: r.raw.len(),
+                packet: Packet::decode(dir, &r.raw).ok(),
+                raw: r.raw.clone(),
+                shared: r.to >= 2,
+                label: String::new(),
+            };
+            p.label = label(&p, None, names);
+            p
+        })
+        .collect();
+    Session { conn: 0, start, userid: 0, own_id: None, packets, notes: Vec::new() }
 }
 
 fn own_entity_id(p: &Pkt, userid: u64) -> Option<u64> {

@@ -1,7 +1,9 @@
 //! The tap's JSONL record (tools/tap/src/TapWriter.cs), one line per packet:
-//! `{"t":<unix s>,"conn":<guid>,"dir":"out"|"in","type":"Entities","len":N,"to":<recipients>,"fake":true?,"raw":"<hex>"}`.
+//! `{"t":<unix s>,"conn":<guid>,"dir":"out"|"in","type":"Entities","len":N,"to":<recipients>,"fake":true?,"conns":[<guid>,…]?,"raw":"<hex>"}`
+//! (`conns`: every recipient of a multi-recipient packet, in captures since the botfarm).
 //! Vanilla's tap and rsf-server's `--capture` both write it; capcheck and capdiff read it.
-//! Values are strings without escapes, numbers or booleans; that is all the format holds.
+//! Values are strings without escapes, numbers, booleans or flat number arrays; that is all the
+//! format holds.
 
 use std::fmt::Write as _;
 
@@ -18,6 +20,9 @@ pub struct Record {
     /// Addressed to the RustRelay fake spectator.
     pub fake: bool,
     pub raw: Vec<u8>,
+    /// Every recipient's guid of a multi-recipient packet, when the tap wrote them; empty
+    /// otherwise (the line is under its first recipient only).
+    pub conns: Vec<u64>,
 }
 
 /// The tap's type name: `Message.Type` with `PackedSyncVar` (alias `Last`) named, `id<byte>`
@@ -83,7 +88,8 @@ pub fn parse(line: &str) -> Result<Record, String> {
     record(&fields(line)?)
 }
 
-/// The object's `key: value` pairs, values unquoted.
+/// The object's `key: value` pairs, values unquoted; an array (`[…]`, no nesting) keeps its
+/// brackets.
 fn fields(line: &str) -> Result<Vec<(&str, &str)>, String> {
     let body = line
         .trim()
@@ -98,7 +104,8 @@ fn fields(line: &str) -> Result<Vec<(&str, &str)>, String> {
         let (value, after) = if after.starts_with('"') {
             quoted(after)?
         } else {
-            let end = after.find(',').unwrap_or(after.len());
+            let stop = if after.starts_with('[') { after.find(']').map(|i| i + 1) } else { after.find(',') };
+            let end = stop.unwrap_or(after.len());
             (&after[..end], &after[end..])
         };
         out.push((key, value));
@@ -116,6 +123,7 @@ fn record(fields: &[(&str, &str)]) -> Result<Record, String> {
         to: 0,
         fake: false,
         raw: Vec::new(),
+        conns: Vec::new(),
     };
     let (mut conn, mut raw) = (false, false);
     for &(key, value) in fields {
@@ -133,6 +141,16 @@ fn record(fields: &[(&str, &str)]) -> Result<Record, String> {
             "raw" => {
                 r.raw = unhex(value)?;
                 raw = true;
+            }
+            "conns" => {
+                r.conns = value
+                    .trim_start_matches('[')
+                    .trim_end_matches(']')
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(|s| s.parse().map_err(num))
+                    .collect::<Result<_, _>>()?;
             }
             _ => {}
         }

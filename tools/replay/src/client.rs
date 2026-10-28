@@ -49,9 +49,23 @@ pub struct Client<'a> {
     rw: Rewriter,
     /// Next vanilla packet index not yet fed to the vanilla view / tick baseline.
     cursor: usize,
-    ready_at: Option<f64>,
+    pub ready_at: Option<f64>,
     pub fl_at: Option<f64>,
     pub out: Outcome,
+    /// Life packets run on a clock shared with other clients (several sessions replayed
+    /// together): `Pending` until it is known, else its (our time, vanilla unix time) pair.
+    pub shared: Clock,
+    /// The join's packets go out back to back after our Ready (a player already in game when
+    /// the replayed window opens).
+    pub compress_join: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Clock {
+    /// Anchored at our own FinishLoading.
+    Own,
+    Pending,
+    At(f64, f64),
 }
 
 /// Join packets after our Ready, then the life's packets and injects in vanilla time order.
@@ -89,14 +103,23 @@ impl<'a> Client<'a> {
             ready_at: None,
             fl_at: None,
             out: Outcome { sent: Vec::new(), kicked: None, remap: Default::default(), errors: Vec::new() },
+            shared: Clock::Own,
+            compress_join: false,
         }
     }
 
     /// When vanilla packet time `t` is due on our clock; `None` until its anchor is known.
     pub fn due(&self, t: f64, a: Anchor, life: &Life) -> Option<f64> {
         let (anchor, base) = match a {
+            Anchor::Ready if self.compress_join => (self.ready_at.filter(|_| self.ours.own.is_some())?, t),
             Anchor::Ready => (self.ready_at.filter(|_| self.ours.own.is_some())?, self.plan.ready),
-            Anchor::FinishLoading => (self.fl_at?, life.finish_loading),
+            Anchor::FinishLoading => match self.shared {
+                Clock::Own => (self.fl_at?, life.finish_loading),
+                Clock::Pending => return None,
+                Clock::At(ours, van) => {
+                    return Some((ours + (self.plan.session.start + t - van)).max(self.fl_at?));
+                }
+            },
         };
         Some(anchor + (t - base).max(0.0))
     }

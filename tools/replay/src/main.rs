@@ -2,25 +2,33 @@
 //! docs/net/REPLAY.md.
 //!
 //! ```text
-//! replay <vanilla tap.jsonl> [--out DIR] [--life N|all] [--until SECONDS] [--session first|last|#N|<conn>]
+//! replay <vanilla tap.jsonl> [--out DIR] [--life N|all] [--until SECONDS] [--session first|last|#N|<conn>|all|<a,b,…>]
+//!        [--from-mark LABEL] [--to-mark LABEL]
 //!        [--map FILE] [--save FILE] [--truth DIR] [--colliders FILE|none] [--names FILE] [--server "+k v …"]
 //!        [--server-log <vanilla server.log>] [--fast]
 //! ```
 //! `--fast`: lockstep on a virtual clock, no RakNet (`fast.rs`); the default is real time.
+//! Several sessions or a marker window: one sim for all (`multi.rs`, lockstep only).
 //! Exit 0 when no life diverges, 1 otherwise, 2 on bad input.
 
 mod align;
 mod allow;
 mod animals;
 mod bodies;
+mod causes;
 mod client;
 mod drive;
 mod draws;
 mod events;
 mod fast;
 mod fire;
+mod group;
 mod impacts;
 mod inject;
+mod marks;
+mod multi;
+mod multi_drive;
+mod multi_pins;
 mod pins;
 mod plan;
 mod remap;
@@ -112,20 +120,9 @@ fn run(sink: &LogSink) -> Result<bool, String> {
         allow::AllowList::default()
     };
     let rand = draws::load(&a.capture)?;
-    let recs = session::load(&a.capture)?;
-    let which = Select::parse(a.get("session").unwrap_or("last"))?;
-    let plan = plan::build(session::select(&recs, which, &names)?, &names)?;
-    drop(recs);
+    let (recs, marks) = session::load_with_marks(&a.capture)?;
     let out = a.path("out", "out/replay/latest");
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
-    let census = report::census(&plan.session, &names);
-    let mut text = report::census_text(&census);
-    for l in &plan.lives {
-        _ = std::fmt::Write::write_fmt(
-            &mut text,
-            format_args!("life {}: spawn {:?} yaw {:.1}, {:.3}..{:.3}s ({})\n", l.index, l.spawn, l.yaw, l.finish_loading, l.end, l.end_reason),
-        );
-    }
     let colliders = a.get("colliders").unwrap_or(DEFAULT_COLLIDERS);
     let opts = ServerOpts {
         map: a.path("map", MAP),
@@ -135,6 +132,35 @@ fn run(sink: &LogSink) -> Result<bool, String> {
         extra: a.get("server").map_or(Vec::new(), |s| s.split_whitespace().map(str::to_owned).collect()),
     };
     let until = a.get("until").map(str::parse::<f64>).transpose().map_err(|e| format!("--until: {e}"))?;
+    let console = match a.get("server-log") {
+        Some(p) => {
+            let log = std::fs::read_to_string(p).map_err(|e| format!("{p}: {e}"))?;
+            let items = opts.truth.join("items.json");
+            let items = std::fs::read_to_string(&items).map_err(|e| format!("{}: {e}", items.display()))?;
+            Some((log, inject::item_ids(&items)?))
+        }
+        None => None,
+    };
+    let which = a.get("session").unwrap_or("last");
+    let (from, to) = (a.get("from-mark"), a.get("to-mark"));
+    if which == "all" || which.contains(',') || from.is_some() || to.is_some() {
+        if a.get("fast").is_none() {
+            return Err("several sessions or a marker window replay in lockstep only (--fast)".into());
+        }
+        let pins = a.get("pins") != Some("false");
+        let cx = multi::Cx { names: &names, allow: &allow, opts: &opts, out: &out, sink, pins, console: console.as_ref() };
+        return multi::run(&cx, &recs, &marks, &rand, &multi::Selection { which, from, to, until });
+    }
+    let plan = plan::build(session::select(&recs, Select::parse(which)?, &names)?, &names)?;
+    drop(recs);
+    let census = report::census(&plan.session, &names);
+    let mut text = report::census_text(&census);
+    for l in &plan.lives {
+        _ = std::fmt::Write::write_fmt(
+            &mut text,
+            format_args!("life {}: spawn {:?} yaw {:.1}, {:.3}..{:.3}s ({})\n", l.index, l.spawn, l.yaw, l.finish_loading, l.end, l.end_reason),
+        );
+    }
     let lives: Vec<_> = match a.get("life").unwrap_or("1") {
         "all" => plan.lives.clone(),
         n => {
@@ -148,15 +174,6 @@ fn run(sink: &LogSink) -> Result<bool, String> {
         .iter()
         .filter_map(|e| e.base_networkable.as_ref().map(|n| n.uid.0))
         .collect();
-    let console = match a.get("server-log") {
-        Some(p) => {
-            let log = std::fs::read_to_string(p).map_err(|e| format!("{p}: {e}"))?;
-            let items = opts.truth.join("items.json");
-            let items = std::fs::read_to_string(&items).map_err(|e| format!("{}: {e}", items.display()))?;
-            Some((log, inject::item_ids(&items)?))
-        }
-        None => None,
-    };
     let mut clean = true;
     let mut reports = Vec::new();
     for life in &lives {
@@ -243,7 +260,7 @@ fn replay_life(cx: &LifeCx, life: &plan::Life, until: Option<f64>) -> Result<ali
     sink.take();
     let started = std::time::Instant::now();
     let outcome = if cx.fast {
-        let cfg = server::config(&opts, life.spawn, life.yaw, &capture)?;
+        let cfg = server::config(&opts, Some((life.spawn, life.yaw)), &capture)?;
         fast::run(cfg, plan, life, until, names, cx.injects, sink)?
     } else {
         let srv = server::boot(&opts, life.spawn, life.yaw, &capture)?;
@@ -267,6 +284,6 @@ fn replay_life(cx: &LifeCx, life: &plan::Life, until: Option<f64>) -> Result<ali
         Select::Last,
         names,
     )?;
-    let sides = align::Sides { plan, ours: &ours, names, logs: &logs, allow };
+    let sides = align::Sides { plan, ours: &ours, names, logs: &logs, allow, ours_start: None };
     align::life_report(&sides, life, &outcome, until)
 }

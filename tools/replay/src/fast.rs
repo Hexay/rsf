@@ -4,6 +4,7 @@
 //! zero latency. The capture and the log lines are stamped `epoch0 + sim time`, so the aligner
 //! reads them as it reads a real-time run.
 
+use std::collections::HashSet;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::time::Duration;
 
@@ -21,72 +22,109 @@ use crate::plan::{Life, Plan};
 use crate::server::LogSink;
 
 const CONN: ConnId = ConnId(1);
-/// The capture's `conn` (vanilla's: the client's RakNet GUID).
-const GUID: u64 = 1;
 /// The real-time driver's wait between its DisconnectReason and closing the transport.
-const BYE_GAP: Duration = Duration::from_millis(300);
+pub const BYE_GAP: Duration = Duration::from_millis(300);
 /// One-way delay, each direction. Gotcha: with none, a reply is stamped at its request's send
 /// time, and the capture's microsecond rounding can drop it out of every action window; real
 /// time's (and vanilla's) delay also puts a reply after a send due in the same instant.
-const LATENCY: Duration = Duration::from_millis(1);
+pub const LATENCY: Duration = Duration::from_millis(1);
 
-struct Lockstep {
-    sim: Sim,
+/// The sim and what its clients exchanged with it. A connection's capture `conn` is its id
+/// (vanilla's: the client's RakNet GUID).
+pub struct Lockstep {
+    pub sim: Sim,
     capture: Option<Capture>,
     /// Unix seconds at sim time 0.
-    base: f64,
+    pub base: f64,
     /// Kept as a Duration: the sim's deadlines are, and a float round trip can land short of one.
-    now: Duration,
-    connected: bool,
+    pub now: Duration,
+    open: HashSet<ConnId>,
 }
 
+/// What one step sent: each packet with its connection, and the connections the server closed.
+pub type Sent = (Vec<(ConnId, Bytes)>, Vec<ConnId>);
+
 impl Lockstep {
+    /// The server for `cfg`, in-process at sim time 0.
+    pub fn boot(cfg: ServerConfig) -> Result<Self, String> {
+        let (map, content, combat) = rsf_server::runtime::load_world(&cfg).map_err(|e| format!("server: {e}"))?;
+        let capture = match &cfg.capture {
+            Some(p) => Some(Capture::create(p).map_err(|e| format!("{}: {e}", p.display()))?),
+            None => None,
+        };
+        let mut sim = Sim::new(cfg, map, Box::new(DevAuth::default()), content);
+        sim.world_mut().insert_resource(combat);
+        let base = sim.world().resource::<rsf_server::persist::Persist>().epoch0;
+        Ok(Self { sim, capture, base, now: Duration::ZERO, open: HashSet::new() })
+    }
+
     fn secs(&self) -> f64 {
         self.now.as_secs_f64()
     }
 
-    fn unix(&self) -> f64 {
+    pub fn unix(&self) -> f64 {
         self.base + self.secs()
     }
 
-    /// Steps at `now` with `events`; returns what the server sent the client and whether it
-    /// closed the connection.
-    fn step(&mut self, sink: &LogSink, events: Vec<NetEvent>) -> (Vec<Bytes>, bool) {
+    pub fn is_open(&self, c: ConnId) -> bool {
+        self.open.contains(&c)
+    }
+
+    /// Steps at `now` with `events`.
+    pub fn step(&mut self, sink: &LogSink, events: Vec<NetEvent>) -> Sent {
         let t = self.unix();
         sink.set_clock(Some(t));
         for ev in &events {
             match ev {
-                NetEvent::Message { data, .. } => self.record(t, "in", data),
-                NetEvent::Disconnected { .. } => self.connected = false,
-                NetEvent::Connected { .. } => {}
+                NetEvent::Message { conn, data } => self.record(t, *conn, "in", data),
+                NetEvent::Disconnected { conn, .. } => _ = self.open.remove(conn),
+                NetEvent::Connected { conn, .. } => _ = self.open.insert(*conn),
             }
         }
         let out = self.sim.step(self.now, events);
         self.deliver(t, out)
     }
 
-    fn deliver(&mut self, t: f64, out: Vec<NetCommand>) -> (Vec<Bytes>, bool) {
+    fn deliver(&mut self, t: f64, out: Vec<NetCommand>) -> Sent {
         let mut sent = Vec::new();
-        let mut closed = false;
+        let mut closed = Vec::new();
         for cmd in out {
             match cmd {
-                NetCommand::Send { conn: CONN, data, .. } if self.connected => {
-                    self.record(t, "out", &data);
-                    sent.push(data);
+                NetCommand::Send { conn, data, .. } if self.open.contains(&conn) => {
+                    self.record(t, conn, "out", &data);
+                    sent.push((conn, data));
                 }
-                NetCommand::Close { conn: CONN } if self.connected => {
-                    self.connected = false;
-                    closed = true;
-                }
+                NetCommand::Close { conn } if self.open.remove(&conn) => closed.push(conn),
                 _ => {}
             }
         }
         (sent, closed)
     }
 
-    fn record(&mut self, t: f64, dir: &str, data: &[u8]) {
+    fn record(&mut self, t: f64, conn: ConnId, dir: &str, data: &[u8]) {
         if let Some(c) = &mut self.capture {
-            c.record_at(t, GUID, dir, data);
+            c.record_at(t, conn.0, dir, data);
+        }
+    }
+
+    /// Says goodbye on `conn` at `now` (its DisconnectReason, then the transport closing).
+    pub fn bye(&mut self, sink: &LogSink, conn: ConnId) -> Result<(), String> {
+        let bye = DisconnectReason("Disconnected".into()).encode().map_err(|e| e.to_string())?;
+        self.now += LATENCY;
+        self.step(sink, vec![NetEvent::Message { conn, data: Bytes::from(bye) }]);
+        self.now += BYE_GAP;
+        self.step(sink, vec![NetEvent::Disconnected { conn, reason: "Disconnected".into() }]);
+        Ok(())
+    }
+
+    /// Shuts the server down at `now` and flushes the capture.
+    pub fn finish(&mut self, sink: &LogSink) {
+        let t = self.unix();
+        sink.set_clock(Some(t));
+        let out = self.sim.shutdown(self.now, Vec::new());
+        self.deliver(t, out);
+        if let Some(cap) = &mut self.capture {
+            cap.flush();
         }
     }
 }
@@ -100,15 +138,8 @@ pub fn run(
     injects: &[Inject],
     sink: &LogSink,
 ) -> Result<Outcome, String> {
-    let (map, content, combat) = rsf_server::runtime::load_world(&cfg).map_err(|e| format!("server: {e}"))?;
-    let capture = match &cfg.capture {
-        Some(p) => Some(Capture::create(p).map_err(|e| format!("{}: {e}", p.display()))?),
-        None => None,
-    };
-    let mut sim = Sim::new(cfg, map, Box::new(DevAuth::default()), content);
-    sim.world_mut().insert_resource(combat);
-    let base = sim.world().resource::<rsf_server::persist::Persist>().epoch0;
-    let mut ls = Lockstep { sim, capture, base, now: Duration::ZERO, connected: true };
+    let mut ls = Lockstep::boot(cfg)?;
+    ls.open.insert(CONN);
     let r = drive(&mut ls, plan, life, until, names, injects, sink);
     sink.set_clock(None);
     r
@@ -116,19 +147,19 @@ pub fn run(
 
 /// Packets on their way to the server, delivered in send order.
 #[derive(Default)]
-struct InFlight(Vec<(Duration, NetEvent)>);
+pub struct InFlight(Vec<(Duration, NetEvent)>);
 
 impl InFlight {
-    fn push(&mut self, at: Duration, ev: NetEvent) {
+    pub fn push(&mut self, at: Duration, ev: NetEvent) {
         let i = self.0.partition_point(|(t, _)| *t <= at);
         self.0.insert(i, (at, ev));
     }
 
-    fn next(&self) -> Option<Duration> {
+    pub fn next(&self) -> Option<Duration> {
         self.0.first().map(|(t, _)| *t)
     }
 
-    fn take_until(&mut self, now: Duration) -> Vec<NetEvent> {
+    pub fn take_until(&mut self, now: Duration) -> Vec<NetEvent> {
         let n = self.0.partition_point(|(t, _)| *t <= now);
         self.0.drain(..n).map(|(_, ev)| ev).collect()
     }
@@ -180,31 +211,21 @@ fn drive(
         ls.now = step_at;
         let (inbound, closed) = ls.step(sink, wire.take_until(step_at));
         let arrive = step_at + LATENCY;
-        for b in inbound {
+        for (_, b) in inbound {
             if let Some(reply) = c.on_packet(&b, arrive.as_secs_f64())? {
                 wire.push(arrive + LATENCY, msg(reply));
             }
         }
-        if closed {
+        if !closed.is_empty() {
             c.out.kicked.get_or_insert("transport closed: by server".into());
         }
         if c.out.kicked.is_some() {
             break;
         }
     }
-    if ls.connected {
-        let bye = DisconnectReason("Disconnected".into()).encode().map_err(|e| e.to_string())?;
-        ls.now += LATENCY;
-        ls.step(sink, vec![msg(bye)]);
-        ls.now += BYE_GAP;
-        ls.step(sink, vec![NetEvent::Disconnected { conn: CONN, reason: "Disconnected".into() }]);
+    if ls.is_open(CONN) {
+        ls.bye(sink, CONN)?;
     }
-    let t = ls.unix();
-    sink.set_clock(Some(t));
-    let out = ls.sim.shutdown(ls.now, Vec::new());
-    ls.deliver(t, out);
-    if let Some(cap) = &mut ls.capture {
-        cap.flush();
-    }
+    ls.finish(sink);
     Ok(c.finish())
 }

@@ -66,6 +66,22 @@ readers use `rsf_net::tap::parse_line`, which skips kinds it doesn't know. The
 orchestrator marks each scenario's start and end, and saves the world (`server.save`, then copies
 the `.sav`) right before the start marker. The replay replays exactly that window from that save.
 
+### Recipient lists (tap.jsonl)
+A packet with several recipients is written once, under its first; since the botfarm the line
+also lists every recipient's guid: `"conns":[g1,g2,…]` (`rsf_net::tap::Record::conns`), so each
+bot's replies can be cut out (`capdiff::session`). Older captures lack it; the replay then gives
+each such line to every session in game.
+
+### Replay CLI and report.json
+```
+replay <tap.jsonl> --fast --session all [--from-mark <start> --to-mark <end>] --save <window .sav>
+    --server "+rsf.moderators <bot ids>" --out DIR
+```
+`DIR/report.json`: `totals`, `connections[]` (`conn`, `userid`, `first_divergence`,
+`first_cause`, `report` with every action), `causes[]` (`kind`, `target`, `reason`, `count`,
+`actions` = `[conn, n]`), most frequent first. Exit 0 = no connection diverged. Exact shape:
+docs/net/REPLAY.md § Several sessions.
+
 ### Bot CLI
 ```
 rsf-client bot --server 127.0.0.1:PORT --bots N --scenario <name|auto> --seed S

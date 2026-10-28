@@ -95,12 +95,13 @@ pub struct ServerOpts {
 
 /// Boots the server for one life; its capture goes to `capture`.
 pub fn boot(o: &ServerOpts, spawn: [f32; 3], yaw: f32, capture: &Path) -> Result<RunningServer, String> {
-    RunningServer::spawn(config(o, spawn, yaw, capture)?, Box::new(DevAuth::default())).map_err(|e| format!("server: {e}"))
+    RunningServer::spawn(config(o, Some((spawn, yaw)), capture)?, Box::new(DevAuth::default())).map_err(|e| format!("server: {e}"))
 }
 
-/// The server settings for one life.
-pub fn config(o: &ServerOpts, spawn: [f32; 3], yaw: f32, capture: &Path) -> Result<ServerConfig, String> {
-    let mut args = vec![
+/// The server settings for one life (with its forced spawn) or for several players (whose
+/// spawns are pinned per player).
+pub fn config(o: &ServerOpts, spawn: Option<([f32; 3], f32)>, capture: &Path) -> Result<ServerConfig, String> {
+    let mut args: Vec<String> = vec![
         "+rsf.map".into(),
         o.map.display().to_string(),
         "+rsf.save".into(),
@@ -113,11 +114,11 @@ pub fn config(o: &ServerOpts, spawn: [f32; 3], yaw: f32, capture: &Path) -> Resu
         "0".into(),
         "+rsf.query".into(),
         "false".into(),
-        "+rsf.spawnpoint".into(),
-        format!("{},{},{},{yaw}", spawn[0], spawn[1], spawn[2]),
-        "+rsf.capture".into(),
-        capture.display().to_string(),
     ];
+    if let Some((p, yaw)) = spawn {
+        args.extend(["+rsf.spawnpoint".into(), format!("{},{},{},{yaw}", p[0], p[1], p[2])]);
+    }
+    args.extend(["+rsf.capture".into(), capture.display().to_string()]);
     if let Some(c) = &o.colliders {
         args.extend(["+rsf.colliders".into(), c.display().to_string()]);
     }

@@ -19,6 +19,13 @@ fn marks_and_unknown_kinds_are_not_packets() -> Result<(), String> {
 }
 
 #[test]
+fn reads_every_recipient_of_a_broadcast() -> Result<(), String> {
+    let r = parse(r#"{"t":2,"conn":5,"dir":"out","type":"Effect","len":1,"to":3,"fake":true,"conns":[5,61, 7],"raw":"9f"}"#)?;
+    assert_eq!((r.conns, r.raw), (vec![5, 61, 7], vec![0x9f]));
+    Ok(())
+}
+
+#[test]
 fn parses_a_vanilla_tap_line() -> Result<(), String> {
     let r = parse(
         r#"{"t":1.5,"conn":18446744072328424364,"dir":"out","type":"GroupEnter","len":5,"to":1,"fake":true,"raw":"9f01000000"}"#,
