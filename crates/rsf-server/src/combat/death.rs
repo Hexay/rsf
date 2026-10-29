@@ -176,8 +176,11 @@ fn death_line(world: &World, e: Entity, info: Option<&HitInfo>, last: usize) -> 
                 Some(p) => format!("You died: killed by {} ({})", p.name, p.userid),
                 None => format!("You died: killed by {}", categorize(world, a)),
             },
-            None if last == damage::FALL => "You died: killed by fall".to_owned(),
-            None => format!("You died: {}", name(i.damage_types.majority())),
+            None => match world.get::<super::npc_hits::NpcKiller>(e) {
+                Some(k) => format!("You died: killed by {}", k.0),
+                None if last == damage::FALL => "You died: killed by fall".to_owned(),
+                None => format!("You died: {}", name(i.damage_types.majority())),
+            },
         },
     }
 }

@@ -16,6 +16,10 @@ use crate::net::{ConnId, Outbox};
 /// `BasePlayer.FogImagesCount`: per fog mode (mainland, deep sea).
 const FOG_IMAGES: usize = 16;
 
+/// `BasePlayer.hasSentFogOfWar`: set by EnterGame, cleared by `OnDisconnected`.
+#[derive(Component, Debug)]
+pub struct FogSent;
+
 fn owner(world: &World, e: Entity) -> Option<(ConnId, NetId)> {
     Some((
         world.get::<Subscriber>(e)?.conn,
@@ -48,7 +52,8 @@ pub fn send_respawn_options(world: &mut World, e: Entity) {
 /// port: BasePlayer.EnterGame — once the snapshot queue is empty (EAC is always authenticated on
 /// an insecure server). Player state is always stale in M1 (no saved PlayerState), so missions
 /// are wiped (`active_mission` -1 from now on) and the fog lists reset to zeros
-/// (`OnFogOfWarStale`); `server.deepseafogofwar` is on by default, so they are sent. No pet:
+/// (`OnFogOfWarStale`); `server.deepseafogofwar` is on by default, so they are sent — once per
+/// connection (`hasSentFogOfWar`: a respawn's EnterGame sends none). No pet:
 /// `CLIENT_SetPetPrefabID(0, 0)`. The flag change goes out with the next run's updates.
 pub fn enter_game(world: &mut World) {
     for e in subscribers_in_order(world) {
@@ -65,11 +70,14 @@ pub fn enter_game(world: &mut World) {
         p.set(flags::RECEIVING_SNAPSHOT, false);
         p.missions = true;
         let yaw = p.transform_yaw.to_radians();
-        world.entity_mut(e).insert(super::NetworkDirty);
+        let send_fog = world.get::<FogSent>(e).is_none();
+        world.entity_mut(e).insert((super::NetworkDirty, FogSent));
         let mut out = world.resource_mut::<Outbox>();
         rpc::client_rpc(&mut out, conn, id, rpc::FINISH_LOADING, Vec::new());
-        let fog = rpc::u32_list_arg(&[0; FOG_IMAGES * 2]);
-        rpc::client_rpc(&mut out, conn, id, rpc::RECEIVE_FOG_OF_WAR_IMAGES, fog);
+        if send_fog {
+            let fog = rpc::u32_list_arg(&[0; FOG_IMAGES * 2]);
+            rpc::client_rpc(&mut out, conn, id, rpc::RECEIVE_FOG_OF_WAR_IMAGES, fog);
+        }
         let pet = [0u8; 12].to_vec();
         rpc::client_rpc(&mut out, conn, id, rpc::CLIENT_SET_PET_PREFAB_ID, pet);
         // `transform.forward` of a yaw-only rotation; y stays +0.0 as on the wire.

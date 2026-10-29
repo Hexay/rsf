@@ -62,6 +62,29 @@ fn an_npc_slash_kills_outright_and_a_bite_downs() {
     }
 }
 
+/// A pinned player-type NPC's lethal hit names it as vanilla's `BasePlayer` initiator.
+#[test]
+fn a_pinned_npc_kill_names_the_npc_in_the_death_line() {
+    let mut f = Fight::new();
+    let b = f.b();
+    f.h.sim.world_mut().get_mut::<Player>(b).unwrap().health = 5.0;
+    let at = rsf_physics::Vec3::from(f.b_pos);
+    let w = f.h.sim.world_mut();
+    w.entity_mut(b).insert(crate::combat::npc_hits::NpcKiller("6 (6)".into()));
+    let mut info = crate::combat::hit::HitInfo::new_damage(None, b, crate::combat::damage::SLASH, 16.0, at, at);
+    info.use_protection = false;
+    crate::combat::player::on_attacked(w, b, &mut info);
+    let out = f.h.advance(std::time::Duration::from_millis(50));
+    let echoes: Vec<String> = super::harness::packets(&out, 2)
+        .into_iter()
+        .filter_map(|p| match p {
+            rsf_net::Packet::ConsoleCommandS2C(c) if c.0.starts_with("echo") => Some(c.0),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(echoes, ["echo You died: killed by 6 (6)"]);
+}
+
 /// BasePlayer.OnPlayerLanded → ApplyFallDamageFromVelocity: −15 m/s is harmless; −57.5 m/s is
 /// 250 Fall, a fall wound (incapacitated, 2–6 health).
 #[test]
