@@ -46,6 +46,8 @@ const POOL: &[(&str, u32)] = &[
     ("sethostilelength", 2_932_979_989),
     ("client_getwoundedinformation", 337_840_744),
     ("ondied", 1_710_591_064),
+    ("flesh", 1_395_914_656),
+    ("assets/bundled/prefabs/fx/impacts/blunt/flesh/fleshbloodimpact.prefab", 225_032_726),
     ("assets/bundled/prefabs/fx/headshot.prefab", 2_911_953_017),
     ("assets/prefabs/player/player_corpse.prefab", CORPSE),
     (crate::combat::drop_container::ITEM_DROP_BACKPACK, BACKPACK),

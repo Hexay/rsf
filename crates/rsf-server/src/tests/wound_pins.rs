@@ -68,6 +68,12 @@ fn an_npc_slash_kills_outright_and_a_bite_downs() {
 fn a_pinned_npc_slash_plays_the_flesh_impact_a_bite_none() {
     for (kind, fx) in [(crate::combat::damage::SLASH, true), (crate::combat::damage::BITE, false)] {
         let mut f = Fight::new();
+        let path = "assets/bundled/prefabs/fx/impacts/blunt/flesh/fleshbloodimpact.prefab";
+        f.h.sim
+            .world_mut()
+            .resource_mut::<crate::truth::EffectDictionary>()
+            .0
+            .insert("assets/bundled/prefabs/fx/impacts/blunt/flesh".into(), vec![path.into()]);
         let b = f.b();
         let userid = f.h.sim.world().get::<Player>(b).unwrap().userid;
         let [x, y, z] = [f.b_pos.x + 1.0, f.b_pos.y, f.b_pos.z];
