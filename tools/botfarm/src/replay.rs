@@ -17,6 +17,7 @@ pub struct Job<'a> {
     pub dir: &'a Path,
     pub n: u32,
     pub map: Option<&'a Path>,
+    pub colliders: &'a Path,
     pub ids: &'a [u64],
     pub timeout: Duration,
 }
@@ -40,6 +41,8 @@ pub fn run(j: &Job) -> Result<i32, String> {
         ])
         .arg("--save")
         .arg(j.dir.join("window.sav"))
+        .arg("--colliders")
+        .arg(j.colliders)
         // tap-run's loopback-auth vanilla allows 64 connections per IP (ours defaults to 5).
         .args(["--server", &format!("+rsf.moderators {mods} +rsf.maxconnectionsperip 64")])
         .arg("--out")
