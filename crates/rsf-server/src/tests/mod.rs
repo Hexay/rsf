@@ -19,6 +19,7 @@ mod base_key;
 mod base_lock;
 mod base_loot_items;
 mod base_oven;
+mod children;
 mod craft;
 mod craft_bench;
 mod craft_data;

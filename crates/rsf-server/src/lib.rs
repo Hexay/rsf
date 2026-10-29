@@ -10,6 +10,7 @@
 pub mod animal;
 pub mod base;
 pub mod building;
+pub mod children;
 pub mod combat;
 pub mod config;
 pub mod conn;

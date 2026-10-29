@@ -34,8 +34,22 @@ namespace Rsf.Truth
             catch (Exception ex) { Debug.LogError("[rsf-truth] unload failed: " + ex); }
         }
 
+        private static Out _watching;
+        private static DateTime _started;
+
         private static void UpdatePostfix()
         {
+            if (_watching != null)
+            {
+                try
+                {
+                    if (!WatchDump.Tick(_watching)) return;
+                }
+                catch (Exception ex) { _watching.Errors["watch"] = ex.ToString(); }
+                Finish(_watching);
+                _watching = null;
+                return;
+            }
             if (_done || !Rust.Application.isServerStarted || Rust.Application.isLoading) return;
             _done = true;
             if (Environment.GetEnvironmentVariable("RSF_TRUTH") == "1")
@@ -52,7 +66,7 @@ namespace Rsf.Truth
 
         private static void Dump()
         {
-            var started = DateTime.UtcNow;
+            _started = DateTime.UtcNow;
             // HarmonyLoader loads from a byte array, so Assembly.Location is empty; cwd is the server root.
             var o = new Out(Path.Combine(Directory.GetCurrentDirectory(), "HarmonyMods", "rsf-truth"));
             o.Run("items", ItemDump.Items);
@@ -69,8 +83,25 @@ namespace Rsf.Truth
             o.Run("protection", WorldDataDump.Protection);
             o.Run("loot", WorldDataDump.Loot);
             o.Run("spawns", WorldDataDump.Spawns);
-            ManifestDump.Write(o, started);
-            Debug.Log($"[rsf-truth] dumped {o.Counts.Count} files, {o.Errors.Count} errors in {(DateTime.UtcNow - started).TotalSeconds:0.0}s");
+            // Last: it spawns and kills every entity prefab.
+            o.Run("children", ChildrenDump.Children);
+            // The manifest (the runner's done signal) waits for the watch's frames.
+            try
+            {
+                WatchDump.Start();
+                _watching = o;
+            }
+            catch (Exception ex)
+            {
+                o.Errors["watch"] = ex.ToString();
+                Finish(o);
+            }
+        }
+
+        private static void Finish(Out o)
+        {
+            ManifestDump.Write(o, _started);
+            Debug.Log($"[rsf-truth] dumped {o.Counts.Count} files, {o.Errors.Count} errors in {(DateTime.UtcNow - _started).TotalSeconds:0.0}s");
         }
     }
 }

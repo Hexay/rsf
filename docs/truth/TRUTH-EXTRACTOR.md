@@ -7,6 +7,8 @@ JSON. Run it with `pwsh -File tools/truth-run.ps1 [-ServerDir <install>]`. Outpu
 
 ## Runner (`tools/truth-run.ps1`)
 
+`-Dest <dir>` writes the dump elsewhere than `out/truth/<build>/` (copy single files over by hand).
+
 1. Refuses to start if a RustDedicated from the same exe path is already running.
 2. Reads the build id from the Steam library acf (`<install>\..\..\appmanifest_258550.acf`), and
    falls back to `<install>\steamapps\…`. On the steamcmd install, the copy inside the install
@@ -56,6 +58,8 @@ game code.
 | `loot.json` | Every entity prefab field of type `LootSpawn` or `LootSpawnSlot[]` (LootContainer, NPC corpses, crates), with the LootSpawn tree inlined, plus the LootContainer refresh/scrap settings. | 142 |
 | `spawns.json` | `SpawnHandler.SpawnPopulations` and `ConvarSpawnPopulations` (`SpawnHandler.cs:67,81`). | 114 |
 | `components.json` | Per entity prefab: `bounds`, `networkRange`, `impactEffect` (BaseEntity fields entities.json leaves out), `ResourceDispenser` / `Spawnable` components, `DecorComponent` / `TreeMarkerData` / `StagedDestructionEntityInfo` attributes, an `OreHotSpot`'s SphereColliders; plus `ResourceGatherItemConfig`. | 2408 |
+| `children.json` | Every entity prefab spawned as `entity.spawn` does (ConVar.Entity.svspawn) and killed in the same frame: the entities its spawn created (prefab, parent index + bone, pose, group, `enableSaving`, prefab-nested, disk save hex, died with the root). Runs last; docs/server/CHILDREN.md. | 361 |
+| `watch.json` | A few prefabs (cupboards, woodbox, vending machine, repair bench) spawned on terrain and left 10 s: when each destroyed itself. The manifest waits for it. | 5 |
 | `manifest.json` | The build id, `Rust.Protocol` read by reflection (these are consts, so compiled values would come from the build the mod was compiled against), `BuildInfo.Current`, Unity version, manifest CRC, worldsize/seed, per-file counts, errors, and UTC timestamps. | — |
 
 ## Serializer (`src/Ser.cs`)

@@ -13,6 +13,7 @@ cargo run -p capdiff -- out/tap/25675327-realclient/tap.jsonl out/capdiff/realcl
 cargo run -p capdiff -- dump <capture.jsonl> [--session …] [--limit N]   # read one session
 cargo run -p capdiff -- sessions <capture.jsonl>
 cargo run -p capdiff -- health <capture.jsonl> [--origin UNIX]   # every player's health/flags/lifestate changes + damage/death RPCs
+cargo run -p capdiff -- spawns <capture.jsonl> [--origin UNIX] [--prefab S]   # every entity: parent, first snapshot, destroy, children (docs/server/CHILDREN.md)
 ```
 `health` reads the whole capture (vanilla's or a replay's `ours.jsonl`); `--origin` = a replay
 report's `window.origin` (vanilla) or `ours_origin` (ours) puts both on the pins' clock.
