@@ -7,7 +7,7 @@ use crate::conn::Connections;
 use crate::entity::player::{Player, flags};
 use crate::entity::{NetId, NetIndex};
 
-fn admin() -> Crafter {
+pub fn admin() -> Crafter {
     let mut c = crafter();
     let w = c.h.sim.world_mut();
     let conns: Vec<_> = w.resource::<Connections>().0.values().copied().collect();
