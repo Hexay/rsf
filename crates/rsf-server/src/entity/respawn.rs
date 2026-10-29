@@ -181,8 +181,10 @@ pub fn start_sleeping(world: &mut World, e: Entity) {
 /// port: BasePlayer.ServerFall — invoked from the frame after `SetServerFall(true)`: a dead,
 /// awake or grounded player stops falling. Spawns stand on the terrain, so the first run lands:
 /// flag off (a queued network update) and `MovePosition` in place, whose `TransformChanged`
-/// sends one EntityPosition (vanilla's right after EnterGame). No physics yet (TODO).
+/// sends one EntityPosition (vanilla's right after EnterGame) and starts the 5 s group invoke
+/// (`TryScheduleUpdateNetworkGroup`). No physics yet (TODO).
 pub fn server_fall(world: &mut World) {
+    let now = world.resource::<crate::sim::SimTime>().seconds();
     for e in subscribers_in_order(world) {
         let Some(mut p) = world
             .get_mut::<Player>(e)
@@ -195,6 +197,11 @@ pub fn server_fall(world: &mut World) {
         world.entity_mut(e).insert(NetworkDirty);
         if grounded {
             send_network_update_position(world, e);
+            if world.get::<super::network::PendingGroupUpdate>(e).is_none() {
+                world.entity_mut(e).insert(super::network::PendingGroupUpdate {
+                    at: now + super::network::GROUP_UPDATE_DELAY,
+                });
+            }
         }
     }
 }

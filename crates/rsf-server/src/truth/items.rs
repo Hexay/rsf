@@ -72,6 +72,8 @@ pub struct ItemDefinition {
     pub quick_despawn: bool,
     /// `Item.despawnMultiplier`: from `despawnRarity`, else `rarity` (the redirect target's).
     pub despawn_multiplier: i32,
+    /// An `ItemModAssociatedEntity` (`entity::associated`).
+    pub associated: Option<super::associated::AssociatedDef>,
 }
 
 impl ItemDefinition {
@@ -162,6 +164,8 @@ impl ItemDefinitions {
                         .and_then(serde_json::Value::as_bool)
                         == Some(true)
             });
+            // The first ItemModEntity's OnItemCreated sets the held entity; later ones see it set
+            // (the mobile phone's second one names building_planner.entity).
             for c in r.components.iter().filter(|c| kind(c) == "ItemModEntity") {
                 let prefab = c.get("entityPrefab").and_then(serde_json::Value::as_str);
                 if let Some(path) = prefab.filter(|p| !p.is_empty()) {
@@ -171,6 +175,7 @@ impl ItemDefinitions {
                             r.shortname
                         )
                     })?);
+                    break;
                 }
             }
             defs.push(ItemDefinition {
@@ -201,6 +206,7 @@ impl ItemDefinitions {
                 consume_contents: has("ItemModConsumeContents"),
                 quick_despawn: r.quick_despawn,
                 despawn_multiplier: despawn,
+                associated: super::associated::parse(&r.components, prefabs),
                 stackable: r.stackable,
                 shortname: r.shortname,
                 category: r.category,

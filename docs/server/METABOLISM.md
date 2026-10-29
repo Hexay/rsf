@@ -86,7 +86,9 @@ PlayerInventory.cs (GetDropVelocity).
 
 Vanilla adds a Rigidbody to every `DroppedItem` (drag 0.1, angular drag 0.1, continuous
 speculative collisions, `sleepThreshold` max(0.05, `physics.sleepthreshold`)) and PhysX moves it.
-We have no rigid-body sim, so:
+Its network group is generic_world.prefab's `networkRange` Small (16 m cells, ±128 m view), not
+Medium: with Medium, players 130–250 m away saw drops vanilla never sent them (batch-2: ~3,200
+extra `position generic_world`). We have no rigid-body sim, so:
 
 - An `ItemBody` (velocity, radius, drag) on the world item, stepped at a fixed 0.02 s (Unity's
   default `fixedDeltaTime`) in the Inbound schedule (`step_bodies`, at most 50 steps a frame).

@@ -42,6 +42,13 @@ pub fn on_given_to_player(world: &mut World, player: Entity, item_uid: u64) {
     if held != 0 {
         set_owner_player(world, NetId(held), player);
     }
+    if let Some(item) = world
+        .get::<PlayerInventory>(player)
+        .and_then(|inv| inv.containers.item(item_uid))
+        .cloned()
+    {
+        super::associated::update_parent(world, &item, Some(player));
+    }
 }
 
 /// port: Item.SplitItem's new item into the player's inventory — `ItemManager.Create`
@@ -67,20 +74,19 @@ pub fn on_split_to_player(world: &mut World, player: Entity, item_uid: u64) {
 }
 
 /// port: ItemModEntity.OnParentChanged without an owner (`RemoveFromContainer`) — a
-/// player-only item's held entity is killed, any other is unparented (ClearOwnerPlayer).
+/// player-only item's held entity is killed, any other is unparented (ClearOwnerPlayer); then
+/// the associated entity's `UpdateParent` (later in `itemMods`).
 pub fn on_left_player(world: &mut World, item: &mut Item) {
-    if item.held_entity == 0 {
-        return;
-    }
     let id = NetId(item.held_entity);
-    if player_only(world, item.itemid) {
+    if id.0 != 0 && player_only(world, item.itemid) {
         if let Some(&e) = world.resource::<NetIndex>().0.get(&id) {
             kill::kill(world, e);
         }
         item.held_entity = 0;
-    } else {
+    } else if id.0 != 0 {
         clear_owner_player(world, id);
     }
+    super::associated::update_parent(world, item, None);
 }
 
 /// port: Item.MoveToContainer across the player's containers — `RemoveFromContainer` then

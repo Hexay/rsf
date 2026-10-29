@@ -1,0 +1,91 @@
+//! `ItemModAssociatedEntity<T>`: an entity created with an item (a phone's
+//! `mobileinventory.entity`), named by `instanceData.subEntity` and parented to whatever holds the
+//! item — its owner player, else unparented at the origin. Not limited: its parent's viewers see it.
+
+use bevy_ecs::prelude::*;
+use rsf_proto::generated::global::NetworkableId;
+use rsf_proto::generated::protobuf::ItemInstanceData;
+
+use super::groups::switch_group;
+use super::network::{send_network_group_change, send_network_update_immediate};
+use super::{NetId, NetIndex, Networkable};
+use crate::base::slots::Child;
+use crate::item::Item;
+use crate::math::Vec3;
+use crate::truth::ItemDefinitions;
+use crate::truth::associated::AssociatedDef;
+
+fn def(world: &World, itemid: i32) -> Option<AssociatedDef> {
+    world.resource::<ItemDefinitions>().get(itemid)?.associated
+}
+
+/// port: ItemModAssociatedEntity.OnItemCreated → CreateAssociatedEntity — none when the item
+/// already carries instance data; spawned at the origin, its id in `instanceData.subEntity`.
+pub fn on_item_created(world: &mut World, item: &mut Item) {
+    let Some(d) = def(world, item.itemid).filter(|d| d.auto_create) else {
+        return;
+    };
+    if item.instance_data.is_some() {
+        return;
+    }
+    let one = Vec3::new(1.0, 1.0, 1.0);
+    let Some(e) = super::spawn::spawn_prefab(world, d.prefab, Vec3::ZERO, Vec3::ZERO, one) else {
+        return;
+    };
+    let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
+    item.instance_data = Some(Box::new(ItemInstanceData {
+        sub_entity: NetworkableId(id),
+        ..Default::default()
+    }));
+}
+
+/// port: ItemModAssociatedEntity.GetAssociatedEntity
+pub fn entity_of(world: &World, item: &Item) -> Option<Entity> {
+    def(world, item.itemid)?;
+    let id = item.instance_data.as_ref()?.sub_entity.0;
+    world.resource::<NetIndex>().0.get(&NetId(id)).copied()
+}
+
+/// port: ItemModAssociatedEntity.UpdateParent — `parent` is `GetEntityForParenting` (the owner
+/// player); without one, `AllowNullParenting` unparents it. A parent not yet spawned (a corpse
+/// taking the items) counts as none.
+pub fn update_parent(world: &mut World, item: &Item, parent: Option<Entity>) {
+    let (Some(e), Some(d)) = (entity_of(world, item), def(world, item.itemid)) else {
+        return;
+    };
+    let parent = parent
+        .and_then(|p| world.get::<Networkable>(p))
+        .and_then(|n| Some((n.id, n.group?)));
+    match parent {
+        Some(p) => set_parent(world, e, Some(p)),
+        None if d.allow_null_parenting => set_parent(world, e, None),
+        None => {}
+    }
+}
+
+/// port: BaseEntity.SetParent(entity, worldPositionStays: false, sendImmediate: true) — the child
+/// keeps its zero local pose; `UpdateNetworkGroup` takes the parent's group (unparented: the
+/// origin's cell), then the snapshot goes out now.
+fn set_parent(world: &mut World, e: Entity, parent: Option<(NetId, u32)>) {
+    let group = match parent {
+        Some((id, group)) => {
+            world.entity_mut(e).insert(Child { parent: id, bone: 0 });
+            group
+        }
+        None => {
+            world.entity_mut(e).remove::<Child>();
+            super::regroup::grid_group(world, e)
+        }
+    };
+    if switch_group(world, e, group) {
+        send_network_group_change(world, e);
+    }
+    send_network_update_immediate(world, e);
+}
+
+/// port: ItemModAssociatedEntity.OnRemove — the entity dies with the item.
+pub fn on_remove(world: &mut World, item: &Item) {
+    if let Some(e) = entity_of(world, item) {
+        super::kill::kill(world, e);
+    }
+}
