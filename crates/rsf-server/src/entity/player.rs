@@ -147,7 +147,8 @@ pub fn update_network_group(world: &mut World, e: Entity) {
 
 /// port: BasePlayer.PlayerInit — owner, flags, a dead player to Limbo, subscriber
 /// (`net.StartSubscriber`: own group, then the near ring), own snapshot, `net_global`'s
-/// snapshot, RPC StartLoading, the admin UI commands. No ocean patrol path yet, so no
+/// snapshot, RPC StartLoading, the admin UI commands; `previousLifeStory` from the user's
+/// persistence (`combat::persistence`). No ocean patrol path yet, so no
 /// ReceiveCargoPatrolPath (TODO BaseBoat.GenerateOceanPatrolPath).
 pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdentity) {
     let Some(mut p) = world.get_mut::<Player>(e) else {
@@ -161,6 +162,8 @@ pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdent
     p.set(flags::RECEIVING_SNAPSHOT, true);
     p.set(flags::IS_ADMIN, who.auth_level != 0);
     let dead = p.lifestate == life::DEAD;
+    let previous = crate::combat::persistence::last_life_story(world, who.userid);
+    crate::combat::state::state(world, e).previous_life = previous;
     if dead && switch_group(world, e, LIMBO_GROUP) {
         super::network::send_network_group_change(world, e);
     }

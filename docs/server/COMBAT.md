@@ -83,13 +83,16 @@ field (BaseMelee's; set the projectile's when it differs — TODO for W2: `Proje
   second, then the recovery roll (0.2 + food bonus 0.075; incapacitated 0.1) or death.
 - `BasePlayer.OnDied`: `PlayerCorpse` (player_corpse.prefab at the centre, `eyes.bodyRotation`;
   main, wear, belt move into three new containers; `storageBox` = the wear container; removed
-  after `server.corpsedespawn` 300 s), `Strip`, the `echo You died: …` line, the dead snapshot,
-  the life story's end (death info: attacker, distance, weapon, bone), `OnRespawnInformation`
-  with the previous life, RPC `OnDied`. A crawler that dies gets 2–6 health back from
-  `StopWounded` (vanilla does too).
+  after `server.corpsedespawn` 300 s, its leftovers then dropped into an `item_drop_backpack` with
+  the dead player's name and id, `RemoveMe` after 9600 s: `combat::corpse::drop_items`,
+  `combat::drop_container`), `Strip`, the `echo You died: …` line, the dead snapshot, the life
+  story's end (death info: attacker, distance, weapon, bone; also kept per user,
+  `combat::persistence`), `OnRespawnInformation` with the previous life, RPC `OnDied`. A crawler
+  that dies gets 2–6 health back from `StopWounded` (vanilla does too).
 - Respawn: console `respawn` (`global.respawn`, 5 s cooldown) → `Respawn` → `RespawnAt`
   (`combat::respawn::on_respawn_at` clears the wound state, resets the metabolism, starts the
-  life story).
+  life story). A dead player that disconnects is killed; its user's next join is a new player
+  that stays dead on the death screen (it has a previous life) until `respawn`.
 - Metabolism: the full `PlayerMetabolism` (`crate::metabolism`, docs/server/METABOLISM.md);
   `combat::metabolism` is the damage model's handle on it (bleeding, `pending_health`, sends).
 
@@ -104,8 +107,11 @@ collapses.
 
 ### Not ported
 
-Corpse looting (`RPC_LootCorpse`: the loot panel holds one container) and the corpse's despawn
-backpack (`LootableCorpse.DropItems` → item_drop_backpack), `DropBackpackOnDeath`, corpse
+Server occlusion (`ServerOcclusion`, on by default: players more than 25 m apart whose 2 m
+sub-grid path is blocked are hidden from each other — `EntityDestroy` of the player and its held
+entities, a snapshot when seen again; the grid is vanilla's `<map>_occlusion_3.dat`; botfarm
+batch-1's `missing destroy player`), corpse and backpack looting (`RPC_LootCorpse`,
+`RPC_OpenLoot`), the persistence database file (life stories are in memory), `DropBackpackOnDeath`, corpse
 physics (corpses stay where spawned; dropped items fall, docs/server/METABOLISM.md), `RandomUsernames` (`streamerName` ""), the broken-headgear
 drop, armor slots, safe zones, PvE, god mode, game modes, modifiers, water guns, bee stings,
 wallpaper, `LifeStoryShotHit` weapon stats, the large medkit's auto-revive, sleeping-bag

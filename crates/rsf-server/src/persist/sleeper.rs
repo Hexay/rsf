@@ -119,7 +119,12 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
 }
 
 /// The end of the load: `BasePlayer.Load`'s `if (IsWounded()) Die()` for every loaded sleeper.
+/// Not in a replayed window (`SpawnPins::hold_clock`): its save is a snapshot of a server that
+/// kept running, where the wounded sleeper stayed wounded (and could rejoin so).
 pub fn post_load(world: &mut World, loaded: &[Entity]) {
+    if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.hold_clock) {
+        return;
+    }
     for &e in loaded {
         let wounded = world
             .get::<Player>(e)

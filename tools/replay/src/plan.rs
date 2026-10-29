@@ -22,6 +22,9 @@ pub struct Life {
     pub finish_loading: f64,
     pub end: f64,
     pub end_reason: &'static str,
+    /// A rejoin into a player that died before it disconnected: no RespawnAt, the client is
+    /// on its death screen (the `spawn` is where it lies) until it respawns (the next life).
+    pub dead: bool,
 }
 
 pub struct Plan {
@@ -83,18 +86,10 @@ pub fn build(session: Session, names: &Names) -> Result<Plan, String> {
     let mut lives = Vec::new();
     for (n, &fl) in fls.iter().enumerate() {
         let t = pk[fl].t;
-        let own = pk[..fl].iter().rev().filter_map(|p| own_entity(p, session.userid));
-        let Some(spawn) = own.clone().find(|e| {
-            let (flags, life) = state(e);
-            life != DEAD && flags & SLEEPING != 0
-        }) else {
-            // A rejoin into a player that died while asleep (killed by an animal, the cold):
-            // nothing to replay until its respawn, which is the next life.
-            if own.clone().next().is_some_and(|e| state(e).1 == DEAD) {
-                continue;
-            }
-            return Err(format!("life {}: no RespawnAt snapshot", n + 1));
-        };
+        let mut own = pk[..fl].iter().rev().filter_map(|p| own_entity(p, session.userid));
+        let dead = own.clone().next().is_some_and(|e| state(e).1 == DEAD);
+        let spawn = if dead { own.next() } else { own.find(|e| state(e).1 != DEAD && state(e).0 & SLEEPING != 0) }
+            .ok_or_else(|| format!("life {}: no RespawnAt snapshot", n + 1))?;
         let pos = spawn.base_entity.as_ref().map(|b| b.pos.clone()).unwrap_or_default();
         let yaw = pk[fl..]
             .iter()
@@ -109,7 +104,7 @@ pub fn build(session: Session, names: &Names) -> Result<Plan, String> {
             .unwrap_or_else(|| spawn.base_entity.as_ref().map_or(0.0, |b| b.rot.y));
         let next = fls.get(n + 1).map(|&i| pk[i].t);
         let mut end = (next.unwrap_or(f64::INFINITY), "next spawn");
-        if let Some(p) = pk[fl..].iter().find(|p| {
+        if let Some(p) = pk[fl..].iter().filter(|_| !dead).find(|p| {
             next.is_none_or(|nt| p.t < nt)
                 && own_entity(p, session.userid).is_some_and(|e| {
                     let (flags, life) = state(e);
@@ -128,6 +123,7 @@ pub fn build(session: Session, names: &Names) -> Result<Plan, String> {
             finish_loading: t,
             end: end.0,
             end_reason: end.1,
+            dead,
         });
     }
     Ok(Plan {

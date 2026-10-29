@@ -27,6 +27,7 @@ pub const L_KNEE: u32 = 3_892_428_003;
 pub const HELMET: i32 = -2_094_954_543;
 pub const JACKET: i32 = 418_081_930;
 pub const CORPSE: u32 = 2_604_534_927;
+pub const BACKPACK: u32 = 1_519_640_547;
 /// Player A's rock (item uid A+4, held entity A+5); B's rock likewise.
 pub const A_ROCK: u64 = A_ID + 4;
 pub const A_ROCK_HELD: u64 = A_ID + 5;
@@ -47,6 +48,7 @@ const POOL: &[(&str, u32)] = &[
     ("ondied", 1_710_591_064),
     ("assets/bundled/prefabs/fx/headshot.prefab", 2_911_953_017),
     ("assets/prefabs/player/player_corpse.prefab", CORPSE),
+    (crate::combat::drop_container::ITEM_DROP_BACKPACK, BACKPACK),
 ];
 
 pub const COMBAT: &str = r#"{"skeletons":[{"name":"Skeleton.Player","bones":[
@@ -91,6 +93,9 @@ pub fn truth_files() -> Vec<String> {
         "BaseCombatEntity", "BaseEntity"], "fields": {"startHealth": 100.0,
         "baseProtection": "ProtectionProperties:corpse_protection"}}),
     );
+    e.push(json!({"prefabID": BACKPACK, "path": crate::combat::drop_container::ITEM_DROP_BACKPACK,
+        "type": "DroppedItemContainer", "typeChain": ["DroppedItemContainer", "BaseCombatEntity",
+        "BaseEntity"], "fields": {}}));
     files[1] = Value::Array(e).to_string();
     let mut items: Vec<Value> = serde_json::from_str(&files[3]).unwrap();
     items.push(wearable(

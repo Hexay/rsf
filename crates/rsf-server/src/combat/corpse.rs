@@ -1,8 +1,8 @@
 //! `PlayerCorpse`: `BasePlayer.CreateCorpse` → `BaseEntity.DropCorpse` →
 //! `PlayerCorpse.ServerInitCorpse`, `LootableCorpse.TakeFrom` (the dead player's main, wear and
 //! belt move into three new containers), its network form and `RemoveCorpse` after
-//! `server.corpsedespawn`. Not yet: looting it (`RPC_LootCorpse`: the loot panel holds one
-//! container), the backpack its items drop into when it despawns (`DropItems`), physics.
+//! `server.corpsedespawn`, and the backpack its items drop into then (`DropItems`). Not yet:
+//! looting it (`RPC_LootCorpse`: the loot panel holds one container), physics.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::NetworkableId;
@@ -100,6 +100,24 @@ pub fn create(world: &mut World, player: Entity, _flags_on_death: i32) -> Option
 /// after `server.corpsedespawn`.
 pub fn reset_removal_time(world: &mut World, e: Entity) {
     schedule(world, e, Invoke::Kill, convars::CORPSE_DESPAWN);
+}
+
+/// port: LootableCorpse.DoServerDestroy → DropItems (`Kill`, after `RemoveCorpse`) — what the
+/// corpse still holds goes into an `item_drop_backpack` at its position, identity rotation, with
+/// the dead player's name and id (`ItemContainer.Drop`: none when empty).
+pub fn drop_items(world: &mut World, e: Entity) {
+    let Some(c) = world.get::<PlayerCorpse>(e).cloned() else {
+        return;
+    };
+    let pos = world.get::<crate::entity::Transform>(e).map_or(crate::math::Vec3::ZERO, |t| t.position);
+    let volume = c.containers.iter().map(|c| c.volume).max().unwrap_or(0);
+    let items = c.containers.into_iter().flat_map(|c| c.items).collect();
+    let owner = super::drop_container::DroppedItemContainer {
+        player_name: Some(c.player_name),
+        player_steam_id: c.player_steam_id,
+    };
+    let at = (pos, crate::math::Vec3::ZERO);
+    super::drop_container::drop_as(world, super::drop_container::ITEM_DROP_BACKPACK, items, volume, at, owner);
 }
 
 /// port: PlayerCorpse.Save + LootableCorpse.Save + BaseCorpse.Save (network): `corpse.parentID`,

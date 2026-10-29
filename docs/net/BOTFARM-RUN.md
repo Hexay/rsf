@@ -12,7 +12,10 @@ task botfarm -- [--run NAME] [--bots 3] [--groups 1] [--scenarios auto,<template
     [--port 28955] [--world-seed 12345] [--stop-file out/botfarm/STOP] [--surface F] [--rsre EXE]
     [--bin-dir DIR] [--replay-timeout 900] [--tap-mb 2048]          # background; stop: touch out/botfarm/STOP
 botfarm report out/botfarm/<run>                                   # rebuild report.md + summary.json
+[OUT=rereplay] sh tools/botfarm-replay.sh <run> [s1 s2 …]           # re-replay saved scenarios against this build
 ```
+`tools/botfarm-replay.sh` writes `<run>/<s>/$OUT/`; worktrees replaying the same run at once each
+set their own `OUT`.
 The task builds `botfarm`, `replay` and `rsf-client` with `--profile sim`; botfarm runs the other two
 from its own directory (`--bin-dir`). Run it from the repo root. A run boots a server, so keep it
 in the background and never run two at once.
@@ -107,7 +110,8 @@ whose captures are kept; failed scenarios.
 ## Verified (2026-10-28, staging 26139947)
 
 - `--stub --bots 3 --duration 40`, 3 scenarios: s1 replayed (3 conns, 3/12 actions differ, 17 new
-  entries); s2/s3 `replay-failed` ("life 1: no RespawnAt snapshot": a stub bot that died in s1
+  entries); s2/s3 `replay-failed` ("life 1: no RespawnAt snapshot", replayed since 2026-10-29 as a
+  dead life, docs/net/REPLAY.md: a stub bot that died in s1
   rejoined awake as a new player; recorded and skipped).
 - `rsf-client bot`, `--bots 3 --duration 60 --scenarios auto,craft,auto`, 3 scenarios, all `ok`:
   129/113/111 coverage lines, 56/117, 12/110, 42/109 actions differ, 27 new entries; 73 causes

@@ -56,7 +56,8 @@ pub fn find_spawn(world: &mut World, userid: u64) -> SpawnPoint {
 }
 
 /// port: ServerMgr.SpawnNewPlayer — created dead at a spawn point, PlayerInit (Limbo), then
-/// `Respawn` (no respawn options or previous life without persistence; no game mode). Gotcha:
+/// `Respawn` unless it has respawn options (bags) or a previous life (it died before: it waits
+/// dead on its death screen for the `respawn` command); no game mode. Gotcha:
 /// vanilla's `Spawn` first puts it in the spawn point's cell and `OnNetworkLimitEnd` queues it
 /// for that cell's viewers before PlayerInit's switch to Limbo destroys it on them; M1 spawns
 /// straight into Limbo, so other players never see the dead body.
@@ -101,7 +102,11 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
     world.resource_mut::<NetIndex>().0.insert(id, e);
     switch_group(world, e, LIMBO_GROUP);
     player_init(world, e, conn, &who);
-    respawn(world, e);
+    let options = !crate::base::respawn::spawn_options(world, who.userid).is_empty();
+    let previous = world.get::<crate::combat::state::CombatState>(e).is_some_and(|s| s.previous_life.is_some());
+    if !options && !previous {
+        respawn(world, e);
+    }
     let at = world
         .get::<Transform>(e)
         .map(|t| t.position)
