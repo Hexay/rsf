@@ -40,7 +40,8 @@ pub fn run(j: &Job) -> Result<i32, String> {
         ])
         .arg("--save")
         .arg(j.dir.join("window.sav"))
-        .args(["--server", &format!("+rsf.moderators {mods}")])
+        // tap-run's loopback-auth vanilla allows 64 connections per IP (ours defaults to 5).
+        .args(["--server", &format!("+rsf.moderators {mods} +rsf.maxconnectionsperip 64")])
         .arg("--out")
         .arg(j.dir.join("replay"));
     if let Some(m) = j.map {
