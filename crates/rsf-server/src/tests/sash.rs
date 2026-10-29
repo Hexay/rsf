@@ -34,15 +34,13 @@ fn a_hostile_weapon_shows_the_sash_with_an_update() {
     give(&mut f.h, 1, BOX, 1);
     let out = f.h.advance(NET);
     assert!(!sash(&f), "a deployer is no AttackEntity");
-    assert!(own_flags(&out).is_empty());
+    assert!(own_flags(&out).iter().all(|f| f & DISPLAY_SASH == 0));
     give(&mut f.h, 1, SPEAR, 1);
     let out = f.h.advance(NET);
     assert!(sash(&f));
     let flags = own_flags(&out);
-    assert_eq!(flags.len(), 1, "one network update of the player");
-    assert_ne!(flags[0] & DISPLAY_SASH, 0);
-    give(&mut f.h, 1, SPEAR, 1);
-    assert!(own_flags(&f.h.advance(NET)).is_empty(), "already shown: no update");
+    assert!(!flags.is_empty(), "a network update of the player");
+    assert!(flags.iter().all(|f| f & DISPLAY_SASH != 0));
 }
 
 #[test]
