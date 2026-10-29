@@ -32,6 +32,9 @@ const KIT: [(i32, i32); 12] = [
 const ROAM: f32 = 12.0;
 /// Share of steps spent walking somewhere near the rally instead of acting.
 const ROAM_SHARE: f32 = 0.06;
+/// In a template's scenario, the share of steps that run it (when it is ready); the rest pick
+/// as `auto` does, so no scenario spends its time on one flow.
+const THEME_SHARE: f32 = 0.5;
 
 pub async fn run_bot(mut bot: Bot, deadline: Instant) {
     let mut joins = 0;
@@ -148,9 +151,13 @@ async fn step(bot: &mut Bot) -> Result<()> {
             return roam(bot, &r).await;
         }
     }
-    match Template::by_name(&bot.sh.cfg.scenario) {
-        Some(t) => t.run(bot).await?,
-        None => pick_and_run(bot).await?,
+    let theme = Template::by_name(&bot.sh.cfg.scenario);
+    match theme {
+        Some(t) if bot.rng.chance(THEME_SHARE) && t.ready(&bot.sh, &bot.view(), bot.idx) => t.run(bot).await?,
+        _ => {
+            let shares = if bot.sh.cfg.scenario == "reach" { catalog::REACH } else { catalog::AUTO };
+            pick_and_run(bot, &shares).await?;
+        }
     }
     let pause = bot.rng.below(120) as u64;
     bot.idle(pause).await
@@ -179,10 +186,10 @@ async fn roam(bot: &mut Bot, r: &rsf_net::Vector3) -> Result<()> {
     Ok(())
 }
 
-async fn pick_and_run(bot: &mut Bot) -> Result<()> {
+async fn pick_and_run(bot: &mut Bot, shares: &catalog::Shares) -> Result<()> {
     let v = bot.view();
     let cands = catalog::candidates(&bot.sh, &v, bot.idx);
-    let Some(i) = catalog::pick(bot, &cands) else {
+    let Some(i) = catalog::pick(bot, &cands, shares) else {
         return bot.idle(300).await;
     };
     match cands[i].choice.clone() {
@@ -192,5 +199,6 @@ async fn pick_and_run(bot: &mut Bot) -> Result<()> {
             bot.note("template", t.name(), Value::Null, &Outcome::default());
             t.run(bot).await
         }
+        Choice::Reach(g) => super::reach::run(bot, g).await,
     }
 }

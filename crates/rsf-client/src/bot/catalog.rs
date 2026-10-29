@@ -1,33 +1,37 @@
 //! The action catalog: (surface entry, precondition on the state model, argument generator).
 //! A surface RPC is available when an entity of its handler's class is near (or held, or is us);
-//! a class no prefab derives from is a player component (`PlayerInventory`, …) and targets us.
+//! of the classes no prefab derives from, only the player's components target us. A gap group
+//! (`gaps.rs`) is a reach step: set up an entity of its class, then a burst of its RPCs.
 
 use serde_json::{Value, json};
 
 use super::agent::Bot;
 use super::args::{Ctx, generate};
 use super::shared::Shared;
-use super::surface::RpcEntry;
+use super::surface::{RpcEntry, is_melee};
 use super::templates::{self, Template};
 use super::view::{NEARBY, Near, View};
 use crate::action::Action;
 use crate::error::Result;
 
-/// Entries whose arguments only a template can build (structured protos, multi-step state).
-const TEMPLATE_ONLY: [&str; 4] = ["DoPlace", "CLProject", "OnProjectileAttack", "DoDeploy"];
 /// Console commands a bot never runs at random: they end the session, wreck the world or the
-/// run's setup, or are setup's own.
+/// run's setup, or are setup's own. Convar queries (no value) skip only the first five.
 const CONSOLE_DENY: [&str; 24] = [
-    "quit", "restart", "shutdown", "kick", "ban", "stop", "writecfg", "delete", "kill", "wipe",
+    "quit", "restart", "shutdown", "writecfg", "wipe", "kick", "ban", "stop", "delete", "kill",
     "reset", "clear", "disconnect", "teleport", "spawn", "give", "admin", "owner", "moderator",
     "server.", "god", "noclip", "env.", "debug",
 ];
+/// `BasePlayer` components with RPCs: the rest of the non-entity classes (an AI brain, the old
+/// mortar) are on entities the bots cannot target, and sent to us they are only `unhandled`.
+const SELF_COMPONENTS: [&str; 2] = ["PlayerInventory", "SteamInventory"];
 
 #[derive(Debug, Clone)]
 pub enum Choice {
     Rpc { entry: usize, targets: Vec<Near> },
     Console(usize),
     Template(Template),
+    /// A gap group (`Shared::gaps`).
+    Reach(usize),
 }
 
 #[derive(Debug, Clone)]
@@ -35,16 +39,13 @@ pub struct Candidate {
     pub choice: Choice,
     /// Surface keys this choice exercises.
     pub keys: Vec<String>,
-}
-
-/// The only proto a generic entry can build: a melee `PlayerAttack`.
-fn is_melee(proto: &str) -> bool {
-    proto.rsplit('.').next() == Some("PlayerAttack")
+    /// Its pick weight when not the keys' coverage (a gap group's).
+    pub weight: Option<f32>,
 }
 
 fn targets_for(sh: &Shared, v: &View, class: &str) -> Vec<Near> {
     if !sh.truth.is_entity_class(class) {
-        return vec![v.own()];
+        return if SELF_COMPONENTS.contains(&class) { vec![v.own()] } else { Vec::new() };
     }
     let mut out: Vec<Near> = v.held_of(&sh.truth, class).cloned().collect();
     if out.is_empty() && sh.truth.is(v.own_prefab, class) {
@@ -54,23 +55,27 @@ fn targets_for(sh: &Shared, v: &View, class: &str) -> Vec<Near> {
     out
 }
 
+/// Whether a random pick may run the command: a convar is only queried (no value), so the deny
+/// list keeps just its session-ending head for those.
+fn console_ok(name: &str, admin: bool, var: bool) -> bool {
+    match (admin, var) {
+        (_, true) => !CONSOLE_DENY[..5].iter().any(|d| name.contains(d)),
+        (false, false) => !CONSOLE_DENY.iter().any(|d| name.contains(d)),
+        (true, false) => false,
+    }
+}
+
 pub fn candidates(sh: &Shared, v: &View, me: usize) -> Vec<Candidate> {
     let mut out = Vec::new();
-    for (i, e) in sh.surface.rpcs.iter().enumerate() {
-        if TEMPLATE_ONLY.contains(&e.name.as_str()) {
-            continue;
-        }
-        if e.proto.as_deref().is_some_and(|p| !is_melee(p)) {
-            continue;
-        }
+    for (i, e) in sh.surface.rpcs.iter().enumerate().filter(|(_, e)| e.generic()) {
         let targets = targets_for(sh, v, &e.ty);
         if !targets.is_empty() {
-            out.push(Candidate { choice: Choice::Rpc { entry: i, targets }, keys: vec![e.key()] });
+            out.push(Candidate { choice: Choice::Rpc { entry: i, targets }, keys: vec![e.key()], weight: None });
         }
     }
     for (i, c) in sh.surface.console.iter().enumerate() {
-        if !c.admin && !CONSOLE_DENY.iter().any(|d| c.name.contains(d)) {
-            out.push(Candidate { choice: Choice::Console(i), keys: vec![c.name.clone()] });
+        if console_ok(&c.name, c.admin, c.var) {
+            out.push(Candidate { choice: Choice::Console(i), keys: vec![c.name.clone()], weight: None });
         }
     }
     for t in templates::ALL {
@@ -78,29 +83,39 @@ pub fn candidates(sh: &Shared, v: &View, me: usize) -> Vec<Candidate> {
             out.push(Candidate {
                 choice: Choice::Template(t),
                 keys: t.keys().iter().map(|k| (*k).to_owned()).collect(),
+                weight: None,
             });
         }
+    }
+    let group = sh.group(me);
+    for g in 0..sh.gaps.groups.len() {
+        let weight = Some(sh.gaps.weight(sh, g, group));
+        out.push(Candidate { choice: Choice::Reach(g), keys: sh.gaps.keys(&sh.surface, g), weight });
     }
     out
 }
 
-/// Share of picks per kind (rpc, template, console): the surface has ~4x more console commands
-/// than RPCs, mostly convars, so per-entry weights alone would drown the RPCs.
-const KIND_SHARE: [f32; 3] = [0.55, 0.3, 0.15];
+/// Share of picks per kind (rpc, template, console, reach): the surface has ~4x more console
+/// commands than RPCs, mostly convars, so per-entry weights alone would drown the RPCs.
+pub type Shares = [f32; 4];
+pub const AUTO: Shares = [0.35, 0.15, 0.15, 0.35];
+/// The `reach` scenario: mostly setups of unexercised classes.
+pub const REACH: Shares = [0.15, 0.05, 0.05, 0.75];
 
 fn kind(c: &Candidate) -> usize {
     match c.choice {
         Choice::Rpc { .. } => 0,
         Choice::Template(_) => 1,
         Choice::Console(_) => 2,
+        Choice::Reach(_) => 3,
     }
 }
 
-/// A kind by [`KIND_SHARE`], then within it: by coverage (never-exercised keys dominate,
-/// repeats fade), or uniformly for the `explore` share.
-pub fn pick(bot: &mut Bot, cands: &[Candidate]) -> Option<usize> {
-    let present: Vec<f32> = (0..3)
-        .map(|k| if cands.iter().any(|c| kind(c) == k) { KIND_SHARE[k] } else { 0.0 })
+/// A kind by `shares`, then within it: by coverage (never-exercised keys dominate, repeats fade)
+/// or the candidate's own weight, or uniformly for the `explore` share.
+pub fn pick(bot: &mut Bot, cands: &[Candidate], shares: &Shares) -> Option<usize> {
+    let present: Vec<f32> = (0..shares.len())
+        .map(|k| if cands.iter().any(|c| kind(c) == k) { shares[k] } else { 0.0 })
         .collect();
     let k = bot.rng.weighted(&present)?;
     let idx: Vec<usize> = (0..cands.len()).filter(|i| kind(&cands[*i]) == k).collect();
@@ -111,6 +126,9 @@ pub fn pick(bot: &mut Bot, cands: &[Candidate]) -> Option<usize> {
         .iter()
         .map(|i| &cands[*i])
         .map(|c| {
+            if let Some(w) = c.weight {
+                return w;
+            }
             let w = c
                 .keys
                 .iter()
@@ -208,7 +226,8 @@ pub async fn run_console(bot: &mut Bot, i: usize) -> Result<()> {
     let mut line = c.name.clone();
     let mut args = Vec::new();
     let v = bot.view();
-    for a in &c.args {
+    let values = if c.var { &[][..] } else { &c.args[..] };
+    for a in values {
         let v = match a.to_ascii_lowercase().as_str() {
             "int" | "int32" | "uint" | "uint32" | "long" => json!(bot.rng.below(4)),
             "float" | "single" => json!(bot.rng.f32()),

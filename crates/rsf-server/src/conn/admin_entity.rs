@@ -1,0 +1,89 @@
+//! Admin entity commands the botfarm's bots set up with: `entity.spawn` (any prefab, by file
+//! name) and `entid kill`.
+
+use bevy_ecs::prelude::*;
+use rsf_net::DestroyMode;
+
+use crate::entity::player::Player;
+use crate::entity::{NetId, NetIndex, Networkable};
+use crate::math::Vec3;
+use crate::truth::Prefabs;
+
+fn stem(path: &str) -> &str {
+    let file = path.rsplit('/').next().unwrap_or(path);
+    file.strip_suffix(".prefab").unwrap_or(file)
+}
+
+/// port: ConVar.Entity.GetSpawnEntityFromName — the prefab whose file name contains `name`
+/// (ignoring case); of several, the one it names exactly.
+fn prefab_by_name(prefabs: &Prefabs, name: &str) -> Result<u32, String> {
+    if name.is_empty() {
+        return Err("No entity name provided".into());
+    }
+    let lower = name.to_lowercase();
+    let mut found: Vec<(&str, u32)> = prefabs
+        .iter()
+        .filter(|p| stem(&p.path).to_lowercase().contains(&lower))
+        .map(|p| (stem(&p.path), p.id))
+        .collect();
+    found.sort_unstable();
+    match found.as_slice() {
+        [] => Err("Entity type not found".into()),
+        [(_, id)] => Ok(*id),
+        _ => found.iter().find(|(s, _)| s.eq_ignore_ascii_case(name)).map(|(_, id)| *id).ok_or_else(|| {
+            let names: Vec<&str> = found.iter().map(|(s, _)| *s).collect();
+            format!("Unknown entity - could be:\n\n{}", names.join("\n"))
+        }),
+    }
+}
+
+/// `Quaternion.LookRotation(dir, up)` as Euler degrees (no roll).
+fn look_rotation(d: [f32; 3]) -> Vec3 {
+    let l = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+    if l < 1e-6 {
+        return Vec3::new(0.0, 0.0, 0.0);
+    }
+    let yaw = d[0].atan2(d[2]).to_degrees();
+    let pitch = (-d[1] / l).asin().to_degrees();
+    Vec3::new(pitch.rem_euclid(360.0), yaw.rem_euclid(360.0), 0.0)
+}
+
+/// port: ConVar.Entity.svspawn — `name pos dir [forceUp=1]`; the reply names the entity and its
+/// position (`BaseEntity.ToString`, Unity's `Vector3.ToString`).
+pub fn spawn(world: &mut World, args: &str) -> String {
+    let mut a = args.split_whitespace().map(|s| s.trim_matches('"'));
+    let name = a.next().unwrap_or("");
+    let pos = crate::console_args::to_vector3(a.next().unwrap_or(""));
+    let dir = crate::console_args::to_vector3(a.next().unwrap_or(""));
+    let force_up = a.next().is_none_or(|s| s.parse::<i32>().ok() == Some(1));
+    let prefab = match prefab_by_name(world.resource::<Prefabs>(), name) {
+        Ok(p) => p,
+        Err(e) => return e,
+    };
+    let rotation = if force_up { look_rotation(dir) } else { Vec3::new(dir[0], dir[1], dir[2]) };
+    let position = Vec3::new(pos[0], pos[1], pos[2]);
+    let one = Vec3::new(1.0, 1.0, 1.0);
+    let Some(e) = crate::entity::spawn::create_prefab(world, prefab, position, rotation, one) else {
+        return format!("Couldn't spawn {name}");
+    };
+    crate::lifecycle::server_init(world, e);
+    crate::entity::network::send_network_update_immediate(world, e);
+    let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
+    let short = world.resource::<Prefabs>().get(prefab).map(|p| stem(&p.path).to_lowercase()).unwrap_or_default();
+    format!("spawned {short}[{id}] at ({:.2}, {:.2}, {:.2})", pos[0], pos[1], pos[2])
+}
+
+/// port: ConVar.Admin.entid — `kill <id>`: `AdminKill` (gibs) of any entity but a player; the
+/// other verbs (lock, open, debug …) are not run here.
+pub fn entid(world: &mut World, args: &str) {
+    let mut a = args.split_whitespace().map(|s| s.trim_matches('"'));
+    let (Some("kill"), Some(id)) = (a.next(), a.next().and_then(|s| s.parse::<u64>().ok())) else {
+        return;
+    };
+    let Some(&e) = world.resource::<NetIndex>().0.get(&NetId(id)) else {
+        return;
+    };
+    if world.get::<Player>(e).is_none() {
+        crate::entity::kill::kill_mode(world, e, DestroyMode::GIB);
+    }
+}

@@ -166,20 +166,44 @@ impl Bot {
             .find(|n| n.prefab == prefab && n.dist <= r && !before.near.iter().any(|b| b.id == n.id))
     }
 
-    /// Places a wooden box near us; its entity once the server spawned it.
+    /// Places a wooden box near us, or spawns one where nothing can be built; its entity once the
+    /// server spawned it.
     pub async fn place_box(&mut self) -> Result<Option<Near>> {
-        let Some(h) = self.wield(item::BOX, 1).await? else {
-            return Ok(None);
-        };
-        let before = self.view();
-        let at = self.ground_ahead(2.0);
-        let o = self.place_on_ground(h.entity, prefab::WOODBOX, &at).await?;
-        // "Cannot build this close to Harbor" (vanilla's text), `error_tooclosetoroad`.
-        if o.toasts.iter().any(|t| t.contains("close to") || t.contains("toclose") || t.contains("tooclose")) {
-            let a = self.rng.range_f32(0.0, std::f32::consts::TAU);
-            self.sh.relocate_rally(self.idx, a);
+        let paused = self.board().borrow().no_place_until.is_some_and(|t| t > std::time::Instant::now());
+        if !paused && let Some(h) = self.wield(item::BOX, 1).await? {
+            let before = self.view();
+            let at = self.ground_ahead(2.0);
+            let o = self.place_on_ground(h.entity, prefab::WOODBOX, &at).await?;
+            // "Cannot build this close to Harbor" (vanilla's text, no token).
+            if o.toasts.iter().any(|t| t.contains("close to")) {
+                let a = self.rng.range_f32(0.0, std::f32::consts::TAU);
+                self.sh.relocate_rally(self.idx, a);
+            }
+            if let Some(b) = self.new_entity(&before, prefab::WOODBOX, 6.0) {
+                return Ok(Some(b));
+            }
         }
-        Ok(self.new_entity(&before, prefab::WOODBOX, 6.0))
+        let at = self.ground_ahead(2.0);
+        self.spawn_entity(prefab::WOODBOX, &at).await
+    }
+
+    /// Admin `entity.spawn <prefab file name> <at> <dir>`, facing us; the new entity once it
+    /// arrived (`None` when the name is not one prefab's, or nothing came).
+    pub async fn spawn_entity(&mut self, prefab: u32, at: &Vector3) -> Result<Option<Near>> {
+        let before = self.view();
+        let stem = self.sh.truth.short(prefab);
+        let (dx, dz) = (before.pos.x - at.x, before.pos.z - at.z);
+        let l = dx.hypot(dz).max(1e-3);
+        let line = format!("entity.spawn {stem} {:.2},{:.2},{:.2} {:.3},0,{:.3}", at.x, at.y, at.z, dx / l, dz / l);
+        let args = json!([stem, [at.x, at.y, at.z]]);
+        self.intent("setup", "entity.spawn", args, 0, 1500, |c| c.console(&line)).await?;
+        Ok(self.new_entity(&before, prefab, 12.0))
+    }
+
+    /// Admin `entid kill <id>`: removes what a step spawned.
+    pub async fn kill_entity(&mut self, id: u64) -> Result<()> {
+        let line = format!("entid kill {id}");
+        self.intent("setup", "global.entid", json!(["kill", id]), 0, 600, |c| c.console(&line)).await.map(|_| ())
     }
 
     /// Sends the surface RPC `(type, name, id)` (`id` when the surface lacks the name).

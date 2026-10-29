@@ -92,9 +92,10 @@ pub struct Shared {
     pub ground: Option<super::ground::Ground>,
     /// One per group.
     pub boards: Vec<RefCell<Board>>,
-    /// Precomputed rally spots (`--rallies`) and those a group already stood on.
+    /// Precomputed rally spots (`--rallies`).
     pub spots: Vec<(f32, f32)>,
-    pub used_spots: RefCell<Vec<(f32, f32)>>,
+    /// The build's setup routes to each RPC class with surface entries (`gaps.rs`).
+    pub gaps: super::gaps::Gaps,
     /// The earliest instant the next connect may start.
     pub next_join: Cell<Instant>,
 }
@@ -132,7 +133,6 @@ impl Shared {
         for (g, b) in self.boards.iter().enumerate() {
             let at = if g == 0 { self.cfg.rally.or(spots.first().copied()) } else { spots.get(g).copied() };
             if let Some((x, z)) = at {
-                self.used_spots.borrow_mut().push((x, z));
                 b.borrow_mut().rally = Some(self.rally_at(x, z, 0.0));
             }
         }
@@ -146,31 +146,18 @@ impl Shared {
     }
 
     /// The server said nothing can be built at the rally of `idx`'s group (a monument's no-build
-    /// zone, a road): it moves to the unused spot farthest from the other groups, else ~200 m
-    /// (towards `angle`, radians) to standable ground. Every bot of the group finds itself far
-    /// from the new rally and teleports there.
+    /// zone): with `--rallies` (buildable spots first, but a small map may have none) placements
+    /// pause and boxes are spawned instead (`Bot::place_box`); without, the rally moves ~200 m
+    /// (towards `angle`, radians) to standable ground, and every bot of the group teleports there.
     pub fn relocate_rally(&self, idx: usize, angle: f32) {
         let g = self.group(idx);
         let Some(old) = self.boards[g].borrow().rally.clone() else { return };
-        let others: Vec<(f32, f32)> = (self.boards.iter().enumerate())
-            .filter(|(i, _)| *i != g)
-            .filter_map(|(_, b)| b.borrow().rally.as_ref().map(|r| (r.x, r.z)))
-            .collect();
-        let next = super::rally::next_free(&self.spots, &others, &self.used_spots.borrow());
-        let (x, z) = match next {
-            Some(s) => {
-                self.used_spots.borrow_mut().push(s);
-                s
-            }
-            None if !self.spots.is_empty() => {
-                self.boards[g].borrow_mut().no_place_until = Some(Instant::now() + Duration::from_secs(30));
-                return;
-            }
-            None => {
-                let (x, z) = (old.x + 200.0 * angle.cos(), old.z + 200.0 * angle.sin());
-                self.ground.as_ref().and_then(|g| g.rally_near(x, z)).unwrap_or((x, z))
-            }
-        };
+        if !self.spots.is_empty() {
+            self.boards[g].borrow_mut().no_place_until = Some(Instant::now() + Duration::from_secs(120));
+            return;
+        }
+        let (x, z) = (old.x + 200.0 * angle.cos(), old.z + 200.0 * angle.sin());
+        let (x, z) = self.ground.as_ref().and_then(|g| g.rally_near(x, z)).unwrap_or((x, z));
         tracing::info!(group = g, from = ?(old.x, old.z), to = ?(x, z), "no building here: rally moved");
         self.boards[g].borrow_mut().rally = Some(self.rally_at(x, z, old.y));
     }

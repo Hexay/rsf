@@ -2,7 +2,7 @@
 //! against vanilla's stream and re-encoded against ours (the delta baselines differ once ids do).
 
 use capdiff::names::Names;
-use rsf_net::{NetReader, Packet, Payload, RpcMessage, TickStream};
+use rsf_net::{ConsoleCommandC2S, NetReader, Packet, Payload, RpcMessage, TickStream};
 use rsf_proto::generated::protobuf::{Attack, CreateBuilding, PlayerAttack, PlayerProjectileAttack};
 use rsf_proto::{Limits, Message};
 
@@ -40,8 +40,25 @@ impl Rewriter {
                 self.our_ticks.encode(&t).map_err(|e| format!("tick: {e}"))
             }
             Some(Packet::RpcMessage(m)) => self.rpc(m, cx),
+            Some(Packet::ConsoleCommandC2S(c)) => match self.entid(&c.0, cx) {
+                Some(line) => ConsoleCommandC2S(line).encode().map_err(|e| e.to_string()),
+                None => Ok(raw.to_vec()),
+            },
             _ => Ok(raw.to_vec()),
         }
+    }
+
+    /// `entid <verb> <id>` (an admin's command on an entity it spawned) with the id remapped.
+    fn entid(&mut self, line: &str, cx: &Ctx) -> Option<String> {
+        let mut words = line.split_whitespace();
+        let cmd = words.next()?;
+        if !["entid", "global.entid"].contains(&cmd.to_ascii_lowercase().as_str()) {
+            return None;
+        }
+        let verb = words.next()?;
+        let id: u64 = words.next()?.trim_matches('"').parse().ok()?;
+        let ours = self.remap.id(id, cx.van, cx.ours);
+        Some(format!("{cmd} {verb} {ours}"))
     }
 
     fn rpc(&mut self, m: &RpcMessage, cx: &Ctx) -> Result<Vec<u8>, String> {
