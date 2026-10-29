@@ -42,12 +42,14 @@ pub fn console_respawn(world: &mut World, player: Entity) {
     crate::entity::respawn::respawn(world, player);
 }
 
-/// port: BasePlayer.RespawnAt (the damage part) — Wounded / Incapacitated cleared, `StopWounded`,
-/// `ResetWoundingVars`, `metabolism.Reset` + full snapshot, and the new life's `timeBorn`.
+/// port: BasePlayer.RespawnAt (the damage part) — Wounded / Incapacitated / DisplaySash cleared,
+/// `StopWounded`, `ResetWoundingVars`, `metabolism.Reset` + full snapshot, and the new life's
+/// `timeBorn`.
 pub fn on_respawn_at(world: &mut World, e: Entity) {
     if let Some(mut p) = world.get_mut::<Player>(e) {
         p.set(wounded::WOUNDED, false);
         p.set(wounded::INCAPACITATED, false);
+        p.set(crate::entity::sash::DISPLAY_SASH, false);
     }
     wounded::stop_wounded(world, e);
     if world.get::<CombatState>(e).is_some() {

@@ -50,7 +50,7 @@ fn take_container(world: &mut World, source: &ItemContainer) -> ItemContainer {
 
 /// port: BasePlayer.CreateCorpse (`physics.serversideragdolls` off: player_corpse.prefab) — at
 /// the player's centre, `eyes.bodyRotation`; the corpse takes main, wear and belt, then spawns
-/// (`Reserved5` = DisplaySash, never set here).
+/// (TODO `Reserved5` = the player's DisplaySash, `entity::sash`: the corpse carries no flags).
 pub fn create(world: &mut World, player: Entity, _flags_on_death: i32) -> Option<Entity> {
     if !convars::CORPSES {
         return None;

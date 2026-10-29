@@ -143,28 +143,29 @@ pub fn updated_visible_holstered_items(world: &mut World, player: Entity) {
 }
 
 /// The holdable items a player's containers held at the end of the last frame:
-/// `(container, item uid)`, sorted.
+/// `(container, item uid, itemid)`, sorted.
 #[derive(Component, Debug, Clone, Default, PartialEq)]
-pub struct Holdables(Vec<(usize, u64)>);
+pub struct Holdables(Vec<(usize, u64, i32)>);
 
-/// port: PlayerInventory.OnItemAddedOrRemoved's holster part — a holdable item entering or
-/// leaving main, belt or wear (re)schedules `UpdatedVisibleHolsteredItems` 0.1 s out. Detected
-/// at the end of each frame from the containers' contents; moves within one container are not
-/// add/removes. A player's first frame only records them (loaded and new inventories).
+/// port: PlayerInventory.OnItemAddedOrRemoved's holdable parts — a holdable item entering or
+/// leaving main, belt or wear (re)schedules `UpdatedVisibleHolsteredItems` 0.1 s out, and one
+/// entering shows the sash (`sash::on_item_added`). Detected at the end of each frame from the
+/// containers' contents; moves within one container are not add/removes. A player's first
+/// frame only records them (loaded and new inventories).
 pub fn watch_holdables(world: &mut World) {
     let mut q = world.query::<(Entity, &PlayerInventory, Option<&Holdables>)>();
     let defs = world.resource::<ItemDefinitions>();
     let now: Vec<(Entity, Holdables, Option<Holdables>)> = q
         .iter(world)
         .map(|(e, inv, old)| {
-            let mut v: Vec<(usize, u64)> = inv
+            let mut v: Vec<(usize, u64, i32)> = inv
                 .containers
                 .0
                 .iter()
                 .enumerate()
                 .flat_map(|(ci, c)| c.items.iter().map(move |i| (ci, i)))
                 .filter(|(_, i)| defs.get(i.itemid).is_some_and(|d| d.held_entity.is_some()))
-                .map(|(ci, i)| (ci, i.uid))
+                .map(|(ci, i)| (ci, i.uid, i.itemid))
                 .collect();
             v.sort_unstable();
             (e, Holdables(v), old.cloned())
@@ -172,9 +173,11 @@ pub fn watch_holdables(world: &mut World) {
         .filter(|(_, new, old)| old.as_ref() != Some(new))
         .collect();
     for (e, new, old) in now {
-        world.entity_mut(e).insert(new);
-        if old.is_some() {
-            invoke::schedule(world, e, Invoke::UpdatedVisibleHolsteredItems, UPDATE_DELAY);
+        world.entity_mut(e).insert(new.clone());
+        let Some(old) = old else { continue };
+        invoke::schedule(world, e, Invoke::UpdatedVisibleHolsteredItems, UPDATE_DELAY);
+        for &(_, _, itemid) in new.0.iter().filter(|x| !old.0.contains(x)) {
+            super::sash::on_item_added(world, e, itemid);
         }
     }
 }

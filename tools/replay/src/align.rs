@@ -148,7 +148,7 @@ pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) ->
             .get(n + 1)
             .map_or((f64::INFINITY, f64::INFINITY), |&(j, o)| (van.packets[j].t - fl_van, o));
         let vtarget = p.packet.as_ref().and_then(|q| target(q, van.own_id, s.names));
-        let otarget = vtarget.map(|v| out.remap.map.get(&v).copied().unwrap_or(v));
+        let otarget = vtarget.map(|v| out.remap.last(v).unwrap_or(v));
         let vk = ve.keys(vt + fl_van, vnext.min(vt + WINDOW) + fl_van, vtarget);
         let ok = oe.keys(ot + fl_ours, onext.min(ot + WINDOW) + fl_ours, otarget);
         let abs = ot + fl_ours + s.ours.start;
