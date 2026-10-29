@@ -58,7 +58,9 @@ visit (five world decay entities per frame: 0–0.9 s after spawn; confirmed by 
 
 ## Status (batch-3, 2026-10-29)
 
-See the final commit message for the numbers. Left: firework batches (`mortarpattern`,
+batch-3 8111 → 7560 of 14152 actions differ; gate unchanged (0 everywhere). Missing vending
+marker destroys 780 → ~50, crate markers 414 → ~90, vehicle/card-table storage and seats ~90%
+gone, cupboard destroys ~75% gone. Left: firework batches (`mortarpattern`,
 `confetticannon` killed together, mode 0 — firework runtime), heli-crash `fireball`s (vehicle
 death), held entities of other players (`missing destroy` without a prefab: the items area),
 woodbox/turret pickups and demolishes (RPC paths).
