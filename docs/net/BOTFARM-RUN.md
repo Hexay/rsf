@@ -125,3 +125,18 @@ whose captures are kept; failed scenarios.
   entries exercised, 76 accepted, 43 verified (rpc 53 / 30 / 28 of 638).
 - Not exercised for real yet: a bot hang/crash under the engine and vanilla dying mid-run (the
   paths are the recorded statuses above).
+
+## Throughput (2026-10-29, staging 26139947, seed 1, 5 × `auto`, `--duration 90`)
+
+| run | bots | wall | median intent gap | bot actions | replayed actions / min | verified / min | new entries / min |
+|---|---|---|---|---|---|---|---|
+| `speed-before` (master 2b37adb) | 3 | 597 s | 0.98 s | 649 | 74.9 | 36.4 | 1.31 |
+| `speed-after2` (`--groups 3 --bots 3`) | 9 | 617 s | 0.48 s | 2202 | 340.4 | 70.5 | 0.29 |
+
+After: boot 47 s (8%), save 8 s (1%), play 509 s (83%), capture 23 s (4%), replay 30 s (5%; 15–17
+sessions per window in ~3 s). Kit 12 commands in ~0.3 s (was ~3.6 s). The after run started from
+the coverage the before run had added, so fewer gaps were left (new entries / min is not
+comparable). 77% of replayed actions differ (51% before), mostly ours: the first tick after an
+admin `teleportpos` is rejected (`AntiHack tick rejected (too_far)`, vanilla accepts it) and now
+every long approach teleports; vanilla broadcasts `chat.add` to every bot; bears and polar bears
+(vanilla AI, none in ours) kill bots at the rally spots.
