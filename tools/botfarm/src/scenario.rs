@@ -179,6 +179,7 @@ pub fn run(cx: &mut Ctx, v: &mut Vanilla, vanilla_k: u32, n: u32, scenario: &str
             dir: &dir,
             n,
             map: cx.map,
+            colliders: &cx.cfg.colliders,
             ids: &cx.cfg.ids(),
             timeout: Duration::from_secs(u64::from(cx.cfg.replay_timeout)),
         };

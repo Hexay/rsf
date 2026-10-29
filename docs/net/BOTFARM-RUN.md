@@ -7,7 +7,7 @@ stop file appears.
 
 ```
 task botfarm -- [--run NAME] [--bots 3] [--groups 1] [--scenarios reach,auto,<template>,…] [--duration 90]
-    [--colliders out/physics/26139947/colliders.bin]
+    [--world default|bigmap] [--colliders out/physics/26139947/colliders.bin]
     [--max-scenarios N] [--stub] [--seed 1] [--server-dir C:\rust-builds\staging-26139947]
     [--port 28955] [--world-seed 12345] [--stop-file out/botfarm/STOP] [--surface F] [--rsre EXE]
     [--bin-dir DIR] [--replay-timeout 900] [--tap-mb 2048]          # background; stop: touch out/botfarm/STOP
@@ -26,9 +26,9 @@ in the background and never run two at once.
 ## What one run does
 
 1. **Boot** (`vanilla.rs`): `pwsh -Command tools/tap-run.ps1 -LoopbackAuth -Owners <bot ids> -Relay $false
-   -Seed 12345 -Size 1000 -Port 28955 -StopFile <run>/vanilla-<k>/stop.flag -Out <run>/vanilla-<k>`, which builds
-   and deploys the tap mod and undeploys it on exit. `-Command`, not `-File`: with `-File` the owner
-   list arrives as one string. Seed 12345 is the world `out/m2-26139947` and the collider bake are of.
+   -Seed <seed> -Size <size> [-Save <world .sav>] -Port 28955 -StopFile <run>/vanilla-<k>/stop.flag -Out <run>/vanilla-<k>`,
+   which builds and deploys the tap mod and undeploys it on exit (seed/size/save from `--world`, § Worlds).
+   `-Command`, not `-File`: with `-File` the owner list arrives as one string.
    Before deploying, botfarm waits (up to 30 min) while any RustDedicated from that install runs:
    the install is shared with other sessions. Ready = `Server startup complete` in its server.log.
    The world's `.map` is copied to `vanilla-<k>/` under its own name (rsf-server reads the seed
@@ -44,7 +44,7 @@ in the background and never run two at once.
    - `rsf.mark start-<n>`, the bots, `rsf.mark end-<n>` (each marker waited for in tap.jsonl);
    - each live file's bytes past its offset sliced into `s<n>/`;
    - `replay s<n>/tap.jsonl --fast --session all --from-mark start-<n> --to-mark end-<n> --save
-     s<n>/window.sav --map <world> --server "+rsf.moderators <bot ids> +rsf.maxconnectionsperip 64"
+     s<n>/window.sav --map <world> --colliders <--colliders> --server "+rsf.moderators <bot ids> +rsf.maxconnectionsperip 64"
      --out s<n>/replay` (64 = tap-run's loopback-auth vanilla; ours defaults to 5 and kicked the
      6th bot); a session the replay cannot plan is left out with a warning, not the window;
    - coverage lines of the window resolved to surface entries and merged into
@@ -61,6 +61,30 @@ in the background and never run two at once.
 4. **Stop**: the stop file is checked between scenarios; vanilla is stopped through tap-run's stop
    file, the full capture copies in `vanilla-<k>/` are deleted (the scenarios hold their slices) and
    the stop file is removed.
+
+## Worlds
+
+`--world` (`tools/botfarm/src/world.rs`; default `default`):
+
+| world | seed / size | vanilla boots | build-OK rally spots |
+|---|---|---|---|
+| `default` | 12345 / 1000 | a fresh world (no `-Save`) | 0 (Harbor's no-build volume covers what the road leaves) |
+| `bigmap` | 2026 / 2000 | `out/m2-26139947-2000/proceduralmap.2000.2026.289.sav` + its `.map` | 259 of 1006 grid points; 233 rally spots |
+
+Per-world data and where ours finds it — everything else (truth, placement.json, spawns.json) is per build:
+- `.map` + `.sav`: `pwsh tools/map-sav.ps1 -Seed S -Size N -OutDir out\m2-26139947-<size>` (then rename the
+  `.sav` to `proceduralmap.<size>.<seed>.289.sav`, the name tap-run's `-Save` wants). The replays get the
+  `.map` vanilla ran (copied per run) and each scenario's `window.sav`; topology, splat and spawn areas
+  come from the `.map`. Vanilla regenerates the identical `.map` (same hash) and loads the `.sav`.
+- Colliders: none per world. `task physics:bake` bakes every prefab's colliders (PRVB included) and the
+  `.map` places them at load: a bake against 2000/2026's `.map` is byte-identical to 12345's.
+- Occlusion grid: `pwsh tools/occlusion-grid.ps1 -Map <.map> -OutDir <scratch>`, then copy the `.dat`
+  into `out/occlusion/26139947/` (ours picks `<map stem>_occlusion_3.dat` by the map's name; a direct
+  `-OutDir` there would overwrite the default world's server.log).
+- Rally spots: `out/botfarm/rallies-<map stem>.json`, computed on the first run.
+
+A new world: generate it as above, check its spots (`rsf-client rallies --map … --colliders …` logs
+`buildable=`), add a `WORLDS` row.
 
 ## Robustness
 
@@ -176,3 +200,18 @@ never appeared (weapon mods, phones). Left unexercised: system managers (`ClanMa
 list keeps out (rentable shops, satellite computer, coaling tower, NPC talkers), proto-argument RPCs
 (markers, projectile updates, firework designs) and calls whose guards need state (mounted, a sell
 order, a wounded player).
+
+## bigmap (2026-10-29, staging 26139947, `--world bigmap --bots 3 --groups 2 --duration 60`)
+
+| run | scenarios | differ / actions | vanilla accepted (coverage `ok`) |
+|---|---|---|---|
+| `bigmap-smoke` | `auto` ×2 | 128/372, 87/341 | DoPlace 4/6, DoDeploy 3/3, ChangeCode 2, TryLock 3 |
+| `bigmap-build` | `deploy_pickup,lock_box,box_loot` | 142/358, 110/330, 116/404 | DoPlace 39/67, DoDeploy 45/45 (17 placed, 28 toasted `error_buildpermission`), ChangeCode 17, TryLock 17 |
+
+Batch-2 on 12345 placed almost nothing (4844 of 5882 DoPlace toasted Harbor/Substation). Vanilla's
+remaining DoPlace rejections: "Blocked by Wood Storage Box" (boxes re-placed on one spot), a road, a
+car lift, and Harbor where a group's spot lies late in the rally list. Ours, first divergences: AntiHack NoClip against layer-8 (Deployed)
+colliders at the rally spots (bots standing where a box was spawned), `RPC_ChangeCode`/`TryLock`
+`MaxDistance(CheckParent)` on locks in a box's slot, DoDeploy without vanilla's
+`gametip.showtoast_translated`, and a few DoPlace that ours rejects (road, box, Harbor volume) and
+vanilla accepts.

@@ -2,8 +2,10 @@
 
 use std::path::PathBuf;
 
+use crate::world::{self, World};
+
 pub const USAGE: &str = "usage: botfarm [--run NAME] [--bots N] [--groups G] [--scenarios reach,auto,<template>,…] [--duration SECS]
-    [--colliders out/physics/<build>/colliders.bin]
+    [--world default|bigmap] [--colliders out/physics/<build>/colliders.bin]
     [--max-scenarios N] [--stub] [--seed S] [--server-dir DIR] [--port P] [--world-seed S]
     [--stop-file F] [--surface F] [--rsre EXE] [--bin-dir DIR] [--replay-timeout SECS] [--tap-mb MB]
 botfarm report <out/botfarm/RUN>      rebuild report.md + summary.json from a run's scenario.json files";
@@ -19,7 +21,8 @@ pub struct Config {
     pub bots: u32,
     /// Isolated bot groups per scenario, each at its own rally spot (docs/net/BOTFARM-RUN.md).
     pub groups: u32,
-    /// The collider bake `rsf-client rallies` reads monument no-build volumes and rocks from.
+    /// The build's collider bake: `rsf-client rallies` reads monument no-build volumes and rocks
+    /// from it, the replays collide against it.
     pub colliders: PathBuf,
     pub scenarios: Vec<String>,
     pub duration: u32,
@@ -29,7 +32,8 @@ pub struct Config {
     pub seed: u64,
     pub server_dir: PathBuf,
     pub port: u16,
-    /// 12345 = the world `out/m2-26139947` and the collider bake are of.
+    pub world: &'static World,
+    /// `world.seed` unless `--world-seed` overrides it.
     pub world_seed: u32,
     pub stop_file: PathBuf,
     pub surface: PathBuf,
@@ -73,6 +77,8 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
         .ok()
         .and_then(|p| p.parent().map(PathBuf::from))
         .unwrap_or_default();
+    let w = world::find(world::DEFAULT)?;
+    let mut world_seed = None;
     let mut c = Config {
         run: default_run(),
         root: PathBuf::from("out/botfarm"),
@@ -86,7 +92,8 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
         seed: 1,
         server_dir: PathBuf::from(r"C:\rust-builds\staging-26139947"),
         port: 28955,
-        world_seed: 12345,
+        world: w,
+        world_seed: 0,
         stop_file: PathBuf::from("out/botfarm/STOP"),
         surface: PathBuf::from("data/surface/26139947/surface.json"),
         rsre: PathBuf::from("tools/rsre/bin/Release/net9.0/rsre.exe"),
@@ -101,6 +108,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
             "--run" => c.run = val()?,
             "--bots" => c.bots = num(&val()?)?,
             "--groups" => c.groups = num(&val()?)?,
+            "--world" => c.world = world::find(&val()?)?,
             "--colliders" => c.colliders = val()?.into(),
             "--scenarios" => c.scenarios = val()?.split(',').map(str::to_owned).collect(),
             "--duration" => c.duration = num(&val()?)?,
@@ -109,7 +117,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
             "--seed" => c.seed = num(&val()?)?,
             "--server-dir" => c.server_dir = val()?.into(),
             "--port" => c.port = num(&val()?)?,
-            "--world-seed" => c.world_seed = num(&val()?)?,
+            "--world-seed" => world_seed = Some(num(&val()?)?),
             "--stop-file" => c.stop_file = val()?.into(),
             "--surface" => c.surface = val()?.into(),
             "--rsre" => c.rsre = val()?.into(),
@@ -119,6 +127,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
             other => return Err(format!("unknown flag {other}\n{USAGE}")),
         }
     }
+    c.world_seed = world_seed.unwrap_or(c.world.seed);
     if c.bots == 0 || c.groups == 0 || c.scenarios.is_empty() {
         return Err(format!("need at least one bot, group and scenario\n{USAGE}"));
     }
