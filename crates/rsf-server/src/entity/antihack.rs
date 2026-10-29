@@ -36,32 +36,7 @@ pub struct AntiHack {
 #[derive(Resource, Debug, Default)]
 pub struct PendingKicks(pub Vec<(ConnId, String)>);
 
-/// port: BasePlayer.PlayerInit's AddToPlayerCache (AntiHack.OnPlayerAddedToCache) and
-/// `TickCache.Reset` — a fresh state where the player stands, once per connection.
-pub fn reset(world: &mut World, e: Entity) {
-    let (Some(pos), Some(model_flags)) = (
-        world.get::<Transform>(e).map(|t| t.position),
-        world.get::<Player>(e).map(|p| p.model_state.flags),
-    ) else {
-        return;
-    };
-    world.entity_mut(e).insert(AntiHack {
-        state: AntiHackState::new(pos.into()),
-        model_flags,
-    });
-}
-
-/// port: BasePlayer.RespawnAt's `TickCache.Reset(position)`: only the tick path restarts; the
-/// AntiHack states (violations, `LastAdminCheatTime`, flyhack) carry over within a connection.
-pub fn respawn(world: &mut World, e: Entity) {
-    let Some(pos) = world.get::<Transform>(e).map(|t| t.position) else {
-        return;
-    };
-    match world.get_mut::<AntiHack>(e) {
-        Some(mut ah) => ah.state.teleport(pos.into()),
-        None => reset(world, e),
-    }
-}
+pub use super::antihack_life::{on_end_sleeping, reset, respawn};
 
 /// `AntiHack.ShouldIgnore`'s view of the player, with `modelState.flags` = `model_flags`.
 fn subject(p: &Player, model_flags: i32) -> Subject {
@@ -128,12 +103,7 @@ pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, now: f32) {
     let Some(mut ah) = world.get_mut::<AntiHack>(e) else {
         return;
     };
-    let receipt = ah.state.receive_tick(&cfg, &input, now);
-    if std::env::var_os("RSF_AHTRACE").is_some() {
-        let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
-        tracing::debug!(target: "rsf_server::validate", "AHTRACE tick {:?} {receipt:?} [player {id}]", input.position);
-    }
-    match receipt {
+    match ah.state.receive_tick(&cfg, &input, now) {
         Receipt::Added | Receipt::Dropped => {}
         Receipt::Rejected { force_to, too_far } => {
             let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
@@ -217,9 +187,6 @@ pub fn antihack_frame(world: &mut World) {
             super::estimated::update(world, e, claimed.0, claimed.1, tick_dt);
         }
         if let Some(out) = outcome {
-            if std::env::var_os("RSF_AHTRACE").is_some() {
-                tracing::debug!(target: "rsf_server::validate", "AHTRACE fin {:?} {:?} -> {:?} cheat_t {:?} now {now} flags {model_flags:#x} [player {id}]", out.change, claimed.0, claimed.1, world.get::<AntiHack>(e).map(|a| a.state.player.last_admin_cheat_time));
-            }
             if out.change == PositionChange::Valid {
                 move_to(world, e, out.position, time.seconds());
             }

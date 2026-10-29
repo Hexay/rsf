@@ -207,7 +207,8 @@ pub fn spawn_player_sleeping(
     Some(e)
 }
 
-/// port: BasePlayer.EndSleeping (flags and network update; no colliders, triggers or invokes).
+/// port: BasePlayer.EndSleeping (flags, network update, the inventory invoke, the noclip test;
+/// no colliders, triggers or other invokes).
 pub fn end_sleeping(world: &mut World, e: Entity) {
     let Some(mut p) = world
         .get_mut::<Player>(e)
@@ -219,6 +220,7 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
     p.set(flags::SERVER_FALL, false);
     world.entity_mut(e).insert(NetworkDirty);
     super::inventory::start_inventory_updates(world, e);
+    super::antihack::on_end_sleeping(world, e);
     if let Some(conn) = world.get::<Player>(e).and_then(|p| p.owner) {
         tracing::info!("{conn:?} join: woke up (EndSleeping)");
     }

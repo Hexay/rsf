@@ -4,6 +4,7 @@
 
 pub mod antihack;
 pub mod antihack_env;
+mod antihack_life;
 pub mod attack;
 pub mod bounds;
 pub mod cast_noclip;

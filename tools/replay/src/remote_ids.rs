@@ -15,7 +15,9 @@ const NEAR: f32 = 2.0;
 /// Teaches `clients[i]` the mapping its next queue item `it` needs, when another client knows it.
 pub fn learn(clients: &mut [&mut Client], i: usize, it: Item, world: &mut World) {
     let Some(id) = clients[i].unmapped_entid(it) else { return };
-    let Some(ent) = clients.iter().find_map(|c| c.vanilla_entity(id).copied()) else { return };
+    let found = clients.iter().find_map(|c| c.vanilla_entity(id).copied());
+    eprintln!("REMOTE {id} found {found:?}");
+    let Some(ent) = found else { return };
     if let Some(ours) = nearest(world, &ent) {
         clients[i].learn(id, ours);
     }
