@@ -3,6 +3,8 @@
 //! dismounting seats, and, in a replay, the collisions vanilla's physics produced. Boundary and
 //! status: docs/server/VEHICLES.md.
 
+pub mod dismount;
+pub mod loot;
 pub mod mount;
 pub mod pins;
 pub mod track;
@@ -130,6 +132,9 @@ fn reschedule(world: &mut World, e: Entity, now: f32) {
 
 /// Client RPCs on vehicles and mountables; `false` when none takes it.
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
+    if loot::on_rpc(world, player, target, msg.name_id) {
+        return Ok(true);
+    }
     mount::on_rpc(world, player, target, msg.name_id)
 }
 

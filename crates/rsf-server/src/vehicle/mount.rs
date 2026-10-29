@@ -10,17 +10,14 @@ use rsf_proto::generated::protobuf::{BaseMountable as ProtoMountable, Entity as 
 
 use super::pins::{Outcome, outcome};
 use crate::base::flags::{self, BUSY, RESERVED11};
-use crate::entity::antihack::{AntiHack, FORCE_POSITION_TO};
+use crate::entity::antihack::AntiHack;
 use crate::entity::network::{GROUP_UPDATE_DELAY, PendingGroupUpdate, send_network_update_immediate};
 use crate::entity::player::Player;
-use crate::entity::rpc::{client_rpc, rpc_to_group, vector_arg};
 use crate::entity::rpc_server::RpcError;
 use crate::entity::save::SaveInfo;
 use crate::entity::{NetworkDirty, Networkable, PositionDirty, Transform, colliders, tick_history};
 use crate::math::Vec3;
-use crate::net::Outbox;
 use crate::sim::SimTime;
-use crate::truth::StringPool;
 
 pub const RPC_WANTS_MOUNT: u32 = 4_014_300_952;
 pub const RPC_WANTS_DISMOUNT: u32 = 1_735_799_362;
@@ -85,7 +82,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> R
         }
         wants_mount(world, player, target);
     } else {
-        rpc_wants_dismount(world, player, target);
+        super::dismount::rpc_wants_dismount(world, player, target);
     }
     Ok(true)
 }
@@ -125,7 +122,7 @@ fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> Option<Enti
 }
 
 /// A seat's world position: a child's pose is local to its parent.
-fn seat_position(world: &World, seat: Entity) -> rsf_physics::Vec3 {
+pub(super) fn seat_position(world: &World, seat: Entity) -> rsf_physics::Vec3 {
     let local: rsf_physics::Vec3 = world.get::<Transform>(seat).map_or(Vec3::ZERO, |t| t.position).into();
     let Some(ptf) = super::parent_of(world, seat).and_then(|p| world.get::<Transform>(p)) else {
         return local;
@@ -175,61 +172,12 @@ fn mount_player(world: &mut World, player: Entity, seat: Entity, anchor: Vec3) {
 /// port: BasePlayer.EnsureDismounted
 fn ensure_dismounted(world: &mut World, player: Entity) {
     if let Some(m) = world.get::<Mounted>(player).copied() {
-        dismount_player(world, player, m.seat, None);
+        super::dismount::dismount_player(world, player, m.seat, None);
     }
-}
-
-/// port: BaseMountable.RPC_WantsDismount + AttemptDismount — `HasValidDismountPosition` is the
-/// recording's call.
-fn rpc_wants_dismount(world: &mut World, player: Entity, seat: Entity) {
-    if world.get::<Mounted>(player).is_none_or(|m| m.seat != seat) {
-        return;
-    }
-    let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
-    let res = match outcome(world, userid, false) {
-        Outcome::Reject => {
-            tracing::debug!(target: "rsf_server::validate", "RPC_WantsDismount: no valid dismount position in the recording");
-            return;
-        }
-        Outcome::Accept { pos, .. } => Some(Vec3::new(pos[0], pos[1], pos[2])),
-        Outcome::Unpinned => None,
-    };
-    dismount_player(world, player, seat, res);
-}
-
-/// port: BaseMountable.DismountPlayer — to the dismount point (unpinned: a metre and a half to
-/// the seat's side), an immediate update, `ForcePositionTo` the owner and `ForceResetRotation` its
-/// group, then the mount flags.
-pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, res: Option<Vec3>) {
-    let res = res.unwrap_or_else(|| {
-        let s = seat_position(world, seat);
-        Vec3::new(s.x + 1.5, s.y, s.z)
-    });
-    world.entity_mut(player).remove::<Mounted>();
-    if let Ok(mut s) = world.get_entity_mut(seat) {
-        s.remove::<Rider>();
-    }
-    world.entity_mut(player).insert(NetworkDirty);
-    if let Some(mut p) = world.get_mut::<Player>(player) {
-        p.view_angles = Vec3::ZERO;
-    }
-    move_position(world, player, res);
-    send_network_update_immediate(world, player);
-    let (Some(conn), Some(id)) = (
-        world.get::<Player>(player).and_then(|p| p.owner),
-        world.get::<Networkable>(player).map(|n| n.id),
-    ) else {
-        return;
-    };
-    client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, FORCE_POSITION_TO, vector_arg(res));
-    let reset = world.resource::<StringPool>().get("ForceResetRotation");
-    rpc_to_group(world, player, reset, Vec::new());
-    update_mount_flags(world, seat);
-    world.entity_mut(seat).insert(NetworkDirty);
 }
 
 /// port: BasePlayer.MovePosition — the AntiHack tick path restarts there (`TickCache.Reset`).
-fn move_position(world: &mut World, player: Entity, to: Vec3) {
+pub(super) fn move_position(world: &mut World, player: Entity, to: Vec3) {
     let now = world.resource::<SimTime>().seconds();
     if let Some(mut ah) = world.get_mut::<AntiHack>(player) {
         ah.state.teleport(to.into());
@@ -247,7 +195,7 @@ fn move_position(world: &mut World, player: Entity, to: Vec3) {
 
 /// port: BaseMountable.UpdateMountFlags + BaseVehicle.UpdateMountFlags — the seat's `Busy`; the
 /// vehicle's `InUse` (anyone), `Reserved11` (full), `Reserved17` (a driver).
-fn update_mount_flags(world: &mut World, seat: Entity) {
+pub(super) fn update_mount_flags(world: &mut World, seat: Entity) {
     let busy = mounted_on(world, seat).is_some();
     flags::set(world, seat, BUSY, busy);
     let Some(v) = super::vehicle_of(world, seat).filter(|&v| v != seat) else { return };

@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Rsf.Truth
+{
+    /// <summary>
+    /// The vehicle parts of components.json, in prefab space: a mountable's <c>mountAnchor</c> and
+    /// <c>dismountPositions</c> (BaseMountable.MountPlayer / GetDismountPosition), and every
+    /// <c>TriggerHurtNotChild</c> (siege weapons, vehicles) with its collider.
+    /// </summary>
+    internal static class VehicleDump
+    {
+        public static void Add(Ser ser, GameObject go, BaseEntity ent, List<object> comps)
+        {
+            if (ent is BaseMountable m)
+            {
+                var d = Obj("MountPoints");
+                d["mountAnchor"] = m.mountAnchor != null ? Pose(ser, go.transform, m.mountAnchor) : null;
+                var dis = new List<object>();
+                foreach (var t in m.dismountPositions ?? new Transform[0])
+                    dis.Add(t != null ? ser.Value(go.transform.InverseTransformPoint(t.position)) : null);
+                d["dismountPositions"] = dis;
+                comps.Add(d);
+            }
+            foreach (var h in go.GetComponentsInChildren<TriggerHurtNotChild>(true))
+            {
+                var d = ser.Expand(h);
+                d["$path"] = Path(h.transform, go.transform);
+                var cols = new List<object>();
+                foreach (var c in h.GetComponents<Collider>()) cols.Add(Collider(ser, go.transform, c));
+                d["$colliders"] = cols;
+                comps.Add(d);
+            }
+        }
+
+        private static SortedDictionary<string, object> Obj(string type) =>
+            new SortedDictionary<string, object>(StringComparer.Ordinal) { ["$type"] = type };
+
+        private static SortedDictionary<string, object> Pose(Ser ser, Transform root, Transform t) =>
+            new SortedDictionary<string, object>(StringComparer.Ordinal)
+            {
+                ["position"] = ser.Value(root.InverseTransformPoint(t.position)),
+                ["rotation"] = ser.Value(Quaternion.Inverse(root.rotation) * t.rotation),
+                ["$path"] = Path(t, root),
+            };
+
+        private static SortedDictionary<string, object> Collider(Ser ser, Transform root, Collider c)
+        {
+            var d = Obj(c.GetType().Name);
+            d["isTrigger"] = c.isTrigger;
+            d["rotation"] = ser.Value(Quaternion.Inverse(root.rotation) * c.transform.rotation);
+            d["lossyScale"] = ser.Value(c.transform.lossyScale);
+            switch (c)
+            {
+                case BoxCollider b:
+                    d["center"] = ser.Value(root.InverseTransformPoint(b.transform.TransformPoint(b.center)));
+                    d["size"] = ser.Value(b.size);
+                    break;
+                case SphereCollider s:
+                    d["center"] = ser.Value(root.InverseTransformPoint(s.transform.TransformPoint(s.center)));
+                    d["radius"] = s.radius;
+                    break;
+                case CapsuleCollider k:
+                    d["center"] = ser.Value(root.InverseTransformPoint(k.transform.TransformPoint(k.center)));
+                    d["radius"] = k.radius;
+                    d["height"] = k.height;
+                    d["direction"] = k.direction;
+                    break;
+                default:
+                    d["boundsCenter"] = ser.Value(root.InverseTransformPoint(c.bounds.center));
+                    d["boundsSize"] = ser.Value(c.bounds.size);
+                    break;
+            }
+            return d;
+        }
+
+        private static string Path(Transform t, Transform root)
+        {
+            var parts = new List<string>();
+            for (; t != null && t != root; t = t.parent) parts.Add(t.name);
+            parts.Reverse();
+            return string.Join("/", parts);
+        }
+    }
+}

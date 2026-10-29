@@ -22,6 +22,9 @@ pub struct VehicleFields {
     pub can_sprint: bool,
     /// `Bike.sidecarPhysicsHinge != null` (`hasSidecar`).
     pub has_sidecar: bool,
+    /// The `*StoragePrefab` fields (`fuelStoragePrefab`, `rocketStoragePrefab`, …): field name →
+    /// child prefab, lowercase (a path, or `Type:name` for a prefab-nested one).
+    pub storages: Vec<(String, String)>,
 }
 
 fn v3(v: Option<&Value>) -> [f32; 3] {
@@ -54,5 +57,12 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
         max_mount_distance: v.get("maxMountDistance").and_then(Value::as_f64).unwrap_or(1.5) as f32,
         can_sprint: v.get("poweredBy").and_then(Value::as_str) == Some("Human"),
         has_sidecar: v.get("sidecarPhysicsHinge").is_some_and(|s| !s.is_null()),
+        storages: v
+            .as_object()
+            .into_iter()
+            .flatten()
+            .filter(|(k, _)| k.ends_with("StoragePrefab"))
+            .filter_map(|(k, p)| Some((k.clone(), p.as_str()?.to_lowercase())))
+            .collect(),
     })
 }

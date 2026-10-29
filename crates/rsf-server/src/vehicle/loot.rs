@@ -1,0 +1,144 @@
+//! Vehicle loot RPCs: each opens one of the vehicle's child storages through
+//! `StorageContainer.PlayerOpenLoot` (`loot::panel::player_open_loot`). `IsSafe` (a vendor-bought
+//! vehicle inside its safe area) is not ported: no vehicle here carries a safe area.
+
+use bevy_ecs::prelude::*;
+
+use super::mount::Mounted;
+use crate::base::flags::{self, ON, RESERVED11};
+use crate::entity::bounds::{distance, eyes_position};
+use crate::entity::guards::{is_visible, max_distance};
+use crate::entity::Networkable;
+use crate::loot::panel::player_open_loot;
+use crate::truth::{PrefabInfo, Prefabs, StringPool};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Rpc {
+    Fuel,
+    Storage,
+    ItemStorage,
+    TorpedoStorage,
+    Ammo,
+}
+
+fn rpc_of(world: &World, name: u32) -> Option<Rpc> {
+    let pool = world.resource::<StringPool>();
+    [
+        ("RPC_OpenFuel", Rpc::Fuel),
+        ("RPC_OpenStorage", Rpc::Storage),
+        ("RPC_OpenItemStorage", Rpc::ItemStorage),
+        ("RPC_OpenTorpedoStorage", Rpc::TorpedoStorage),
+        ("SERVER_OpenAmmo", Rpc::Ammo),
+    ]
+    .into_iter()
+    .find(|(n, _)| pool.get(n) == name)
+    .map(|(_, r)| r)
+}
+
+/// Which storage field a type's handler opens and its attribute guard (`IsVisible` /
+/// `MaxDistance` range); `None` when the type has no such RPC.
+fn handler(info: &PrefabInfo, rpc: Rpc) -> Option<(&'static str, Guard)> {
+    use Guard::*;
+    let is = |t| info.is(t);
+    match rpc {
+        Rpc::Fuel if is("PlayerHelicopter") => Some(("fuelStoragePrefab", Visible(6.0))),
+        Rpc::Fuel if ["Bike", "Snowmobile", "ModularCar", "BatteringRam", "BaseSubmarine", "DiverPropulsionVehicle", "MagnetCrane", "MotorRowboat", "HotAirBalloon"]
+            .into_iter()
+            .any(is) =>
+        {
+            Some(("fuelStoragePrefab", Free))
+        }
+        Rpc::Storage if is("AttackHelicopter") => Some(("rocketStoragePrefab", Visible(3.0))),
+        Rpc::Storage if is("PlayerHelicopterWithFlares") => Some(("flareStoragePrefab", Visible(6.0))),
+        Rpc::ItemStorage if is("Snowmobile") || is("BaseSubmarine") => Some(("itemStoragePrefab", Distance(3.0))),
+        Rpc::TorpedoStorage if is("BaseSubmarine") => Some(("torpedoStoragePrefab", Distance(3.0))),
+        Rpc::Ammo if is("Catapult") => Some(("ammoStoragePrefab", Visible(3.0))),
+        _ => None,
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Guard {
+    Free,
+    Visible(f32),
+    Distance(f32),
+}
+
+/// The vehicle loot RPCs; `false` when `name` is none of them.
+pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> bool {
+    let Some(rpc) = rpc_of(world, name) else { return false };
+    let Some(info) = super::prefab(world, target).cloned() else { return true };
+    let Some((field, guard)) = handler(&info, rpc) else { return true };
+    let passed = match guard {
+        Guard::Free => true,
+        Guard::Visible(r) => is_visible(world, target, player, r),
+        Guard::Distance(r) => max_distance(world, target, player, r),
+    };
+    if !passed {
+        tracing::debug!(target: "rsf_server::validate", "{field} loot RPC: attribute guard");
+        return true;
+    }
+    if !can_open(world, &info, rpc, player, target) {
+        tracing::debug!(target: "rsf_server::validate", "{field} loot RPC: vehicle refused");
+        return true;
+    }
+    let Some(storage) = child_storage(world, &info, target, field) else { return true };
+    // EntityFuelSystem.LootFuel: IsInFuelInteractionRange.
+    if rpc == Rpc::Fuel && distance(world, storage, eyes_position(world, player)) > 3.0 {
+        return true;
+    }
+    player_open_loot(world, player, storage);
+    true
+}
+
+/// port: the per-type RPC bodies' checks — `BaseVehicle.CanBeLooted` (a dead vehicle is already
+/// gone here), `Catapult.CanBeLooted`
+/// (not `Reserved11`), driver-only fuel (`Snowmobile`, `MotorRowboat`), a helicopter's driver or
+/// nobody, `PlayerHelicopterWithFlares` off and unmounted, `AttackHelicopter` unmounted, the
+/// submarine torpedo storage mounted.
+fn can_open(world: &mut World, info: &PrefabInfo, rpc: Rpc, player: Entity, vehicle: Entity) -> bool {
+    let mounted_here = world
+        .get::<Mounted>(player)
+        .is_some_and(|m| super::vehicle_of(world, m.seat) == Some(vehicle));
+    let mounted = world.get::<Mounted>(player).is_some();
+    let driver = driver_of(world, vehicle);
+    match rpc {
+        Rpc::Fuel if info.is("Snowmobile") || info.is("MotorRowboat") => driver == Some(player),
+        Rpc::Fuel if info.is("PlayerHelicopter") => driver.is_none_or(|d| d == player),
+        Rpc::Storage if info.is("AttackHelicopter") => !mounted && driver.is_none_or(|d| d == player),
+        Rpc::Storage => !flags::has(world, vehicle, ON) && !mounted && driver.is_none_or(|d| d == player),
+        Rpc::TorpedoStorage => mounted_here,
+        Rpc::Ammo => !flags::has(world, vehicle, RESERVED11),
+        _ => true,
+    }
+}
+
+/// port: BaseVehicle.GetDriver
+fn driver_of(world: &mut World, vehicle: Entity) -> Option<Entity> {
+    super::seats_of(world, vehicle)
+        .into_iter()
+        .filter(|&s| super::is_driver_seat(world, vehicle, s))
+        .find_map(|s| super::mount::mounted_on(world, s))
+}
+
+/// The vehicle's child spawned from `field`'s prefab (`fuelStorageInstance` and the like).
+fn child_storage(world: &mut World, info: &PrefabInfo, vehicle: Entity, field: &str) -> Option<Entity> {
+    let want = info.fields.vehicle.as_ref()?.storages.iter().find(|(k, _)| k == field)?.1.clone();
+    // A prefab-nested storage is dumped as `Type:name`.
+    let name = want.rsplit(':').next().unwrap_or(&want).to_owned();
+    let mut kids: Vec<(u64, Entity, u32)> = world
+        .query::<(Entity, &Networkable)>()
+        .iter(world)
+        .map(|(e, n)| (n.id.0, e, n.prefab_id))
+        .collect();
+    kids.sort_unstable();
+    let prefabs = world.resource::<Prefabs>();
+    let matches = |id: u32| {
+        prefabs.get(id).is_some_and(|p| {
+            let path = p.path.to_lowercase();
+            path == want || path.rsplit('/').next().and_then(|f| f.strip_suffix(".prefab")) == Some(name.as_str())
+        })
+    };
+    let hit: Vec<Entity> = kids.into_iter().filter(|&(_, _, p)| matches(p)).map(|(_, e, _)| e).collect();
+    hit.into_iter().find(|&e| super::parent_of(world, e) == Some(vehicle))
+}
