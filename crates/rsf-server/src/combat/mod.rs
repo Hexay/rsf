@@ -4,6 +4,7 @@
 //! `PlayerAttack` path is `melee`; the attack clock is `entity::attack`; gathering from what was
 //! hit is `gather`. Design and the projectile hand-off: docs/server/COMBAT.md.
 
+pub mod assist;
 pub mod convars;
 pub mod corpse;
 pub mod data;
