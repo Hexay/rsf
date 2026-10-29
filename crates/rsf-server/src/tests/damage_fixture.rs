@@ -165,6 +165,11 @@ impl Fight {
         h.sim.world_mut().insert_resource(combat);
         h.join(1, 7);
         h.join(2, 8);
+        // StartHealth's roll, fixed for the numbers the tests pin.
+        for conn in [1, 2] {
+            let p = player(&h, conn);
+            h.sim.world_mut().get_mut::<crate::entity::player::Player>(p).unwrap().health = 55.0;
+        }
         let a_pos = h
             .sim
             .world()

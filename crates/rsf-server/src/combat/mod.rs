@@ -16,6 +16,7 @@ pub mod hit;
 pub mod hurt;
 pub mod metabolism;
 pub mod persistence;
+pub mod pins;
 pub mod player;
 pub mod projectile;
 pub mod protection;

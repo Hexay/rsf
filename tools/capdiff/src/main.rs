@@ -6,6 +6,7 @@
 //! capdiff dump <capture.jsonl> [--session first|last|#N|<conn>] [--limit N] [--names FILE]
 //! capdiff items <capture.jsonl> [--session …] [--ids A,B,…] [--names FILE]
 //! capdiff blocks <capture.jsonl> [--session …] [--names FILE]
+//! capdiff health <capture.jsonl> [--origin UNIX] [--names FILE]
 //! capdiff sessions <capture.jsonl>
 //! ```
 //! Exit 0 when every difference is allow-listed, 1 otherwise, 2 on usage or input errors.
@@ -16,6 +17,7 @@ mod blocks;
 mod dump;
 mod fields;
 mod flatten;
+mod health;
 mod items;
 mod report;
 mod seq;
@@ -124,6 +126,11 @@ fn run(args: &[String]) -> Result<bool, String> {
             let s = session::select(&recs, o.select("session")?, &names)?;
             let only = o.flag("ids").map_or(Ok(Vec::new()), |ids| ids.split(',').map(str::parse).collect());
             items::print(&s, &names, &only.map_err(|e| format!("--ids: {e}"))?);
+            Ok(true)
+        }
+        [cmd, path] if cmd == "health" => {
+            let origin = o.flag("origin").map(str::parse).transpose().map_err(|e| format!("--origin: {e}"))?;
+            health::print(&session::load(path)?, &o.names()?, origin);
             Ok(true)
         }
         [cmd, path] if cmd == "dump" => {

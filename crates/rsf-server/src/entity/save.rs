@@ -73,7 +73,13 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     crate::base::save(world, e, info, &mut msg);
     if let Some(p) = world.get::<Player>(e) {
         save_base_combat(p, &mut msg);
-        save_base_player(p, world.get::<PlayerInventory>(e), info, &mut msg);
+        let viewer_admin = !info.for_disk
+            && world
+                .get_resource::<super::groups::SubscriberIndex>()
+                .and_then(|s| s.0.get(&info.for_connection))
+                .and_then(|&v| world.get::<Player>(v))
+                .is_some_and(|v| v.has(flags::IS_ADMIN));
+        save_base_player(p, world.get::<PlayerInventory>(e), info, viewer_admin, &mut msg);
         if let Some(bp) = msg.base_player.as_mut()
             && bp.metabolism.is_some()
         {
@@ -152,11 +158,13 @@ fn save_base_combat(p: &Player, msg: &mut ProtoEntity) {
 
 /// port: BasePlayer.Save — owner (`net.connection == info.forConnection`) gets metabolism,
 /// modifiers, the main container and the cached missions; everyone else gets the flag/health
-/// redactions. `heldEntity` is `svActiveItemID`.
+/// redactions (an admin viewer still sees health and the spectating flag). `heldEntity` is
+/// `svActiveItemID`.
 fn save_base_player(
     p: &Player,
     inv: Option<&PlayerInventory>,
     info: SaveInfo,
+    viewer_admin: bool,
     msg: &mut ProtoEntity,
 ) {
     let owner = p.owner == Some(info.for_connection);
@@ -190,7 +198,7 @@ fn save_base_player(
         });
     } else {
         bp.player_flags &= !(flags::IS_ADMIN | flags::IS_DEVELOPER);
-        if let Some(c) = msg.base_combat.as_mut() {
+        if let Some(c) = msg.base_combat.as_mut().filter(|_| !viewer_admin) {
             c.health = 100.0;
             bp.player_flags &= !flags::SPECTATING;
         }

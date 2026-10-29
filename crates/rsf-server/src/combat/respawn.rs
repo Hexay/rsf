@@ -53,6 +53,9 @@ pub fn on_respawn_at(world: &mut World, e: Entity) {
     if world.get::<CombatState>(e).is_some() {
         wounded::reset_wounding_vars(world, e);
     }
+    if let Some(userid) = world.get::<Player>(e).map(|p| p.userid) {
+        super::pins::forget_wound(world, userid);
+    }
     metabolism::reset(world, e);
     let now = world.resource::<SimTime>().seconds();
     if let Some(mut p) = world.get_mut::<Player>(e)
