@@ -67,6 +67,19 @@ fn check_triggers(cx: &Cx, v: &DeployVolume, vol: &Volume) -> Option<DeployHit> 
     })
 }
 
+/// port: ConstructionErrors.IsBuildBlockedByMonument — a 0.1 m sphere at `pos` inside a
+/// Prevent_Building collider tagged with a monument.
+pub fn build_blocked_by_monument(world: &World, pos: Vec3) -> bool {
+    let Some(phys) = world.get_resource::<crate::physics::Physics>() else {
+        return false;
+    };
+    let sphere = Volume::Sphere {
+        center: pos,
+        radius: 0.1,
+    };
+    phys.world.prevent_building(&sphere).iter().any(|m| !m.is_empty())
+}
+
 /// port: DeployVolume.CheckFlags (no type filter; `ignored` is `ignoredEntity`).
 fn check_flags(
     cx: &Cx,
