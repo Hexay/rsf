@@ -7,6 +7,7 @@ mod building_fixture;
 mod building_physics_fixture;
 mod building_harness;
 mod building_vanilla;
+mod building_volume;
 mod admin_give;
 mod antihack_admin;
 mod base_bag;

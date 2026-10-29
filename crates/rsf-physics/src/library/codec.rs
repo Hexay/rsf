@@ -1,7 +1,9 @@
 //! `colliders.bin`: a little-endian dump of a `ColliderLibrary`. Rebuilt per game build by
 //! `rsf-physics bake`, never edited, so there is no versioning beyond the magic: 02 appends the
 //! destruction stages, 03 each part's `excludeLayers`; 01 and 02 files still load. A 03 file may
-//! end in an `IGNR` section (terrain-ignore volumes), which pre-volume readers never reach.
+//! end in an `IGNR` section (terrain-ignore volumes), which pre-volume readers never reach, then a
+//! `PRVB` section (Prevent_Building triggers and their monument names), which pre-PRVB readers
+//! never reach.
 
 use std::collections::HashMap;
 use std::io;
@@ -15,6 +17,7 @@ const MAGIC: &[u8; 8] = b"RSFPHY03";
 const MAGIC_V2: &[u8; 8] = b"RSFPHY02";
 const MAGIC_V1: &[u8; 8] = b"RSFPHY01";
 const IGNORES: &[u8; 4] = b"IGNR";
+const PREVENT: &[u8; 4] = b"PRVB";
 
 pub(super) fn encode(lib: &ColliderLibrary) -> Vec<u8> {
     let mut w = Vec::new();
@@ -52,7 +55,8 @@ pub(super) fn encode(lib: &ColliderLibrary) -> Vec<u8> {
             stage.iter().for_each(|&m| put_u32(&mut w, m));
         }
     }
-    if !lib.ignores.is_empty() {
+    // IGNR stays first (even empty) so that pre-PRVB readers, which stop after it, still load.
+    if !lib.ignores.is_empty() || !lib.prevent.is_empty() {
         w.extend_from_slice(IGNORES);
         let mut ids: Vec<&u32> = lib.ignores.keys().collect();
         ids.sort_unstable();
@@ -60,6 +64,19 @@ pub(super) fn encode(lib: &ColliderLibrary) -> Vec<u8> {
         for id in ids {
             put_u32(&mut w, *id);
             put_parts(&mut w, &lib.ignores[id]);
+        }
+    }
+    if !lib.prevent.is_empty() {
+        w.extend_from_slice(PREVENT);
+        let mut ids: Vec<&u32> = lib.prevent.keys().collect();
+        ids.sort_unstable();
+        put_u32(&mut w, ids.len() as u32);
+        for id in ids {
+            let (parts, names): (Vec<Part>, Vec<&String>) =
+                lib.prevent[id].iter().map(|(p, n)| (p.clone(), n)).unzip();
+            put_u32(&mut w, *id);
+            put_parts(&mut w, &parts);
+            names.into_iter().for_each(|n| put_str(&mut w, n));
         }
     }
     w
@@ -186,13 +203,27 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
         stages.insert(id, list);
     }
     let mut ignores = HashMap::new();
-    if v3 && r.at < r.bytes.len() {
-        if r.take(4)? != IGNORES {
-            return Err(bad("unknown trailing section"));
-        }
-        for _ in 0..r.u32()? {
-            let id = r.u32()?;
-            ignores.insert(id, read_parts(&mut r, true, meshes.len())?);
+    let mut prevent = HashMap::new();
+    while v3 && r.at < r.bytes.len() {
+        match r.take(4)? {
+            t if t == IGNORES => {
+                for _ in 0..r.u32()? {
+                    let id = r.u32()?;
+                    ignores.insert(id, read_parts(&mut r, true, meshes.len())?);
+                }
+            }
+            t if t == PREVENT => {
+                for _ in 0..r.u32()? {
+                    let id = r.u32()?;
+                    let parts = read_parts(&mut r, true, meshes.len())?;
+                    let named = parts
+                        .into_iter()
+                        .map(|p| Ok((p, r.string()?)))
+                        .collect::<io::Result<Vec<_>>>()?;
+                    prevent.insert(id, named);
+                }
+            }
+            _ => return Err(bad("unknown trailing section")),
         }
     }
     Ok(ColliderLibrary {
@@ -201,6 +232,7 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
         meshes,
         stages,
         ignores,
+        prevent,
     })
 }
 

@@ -8,6 +8,7 @@ mod codec;
 mod components;
 mod names;
 mod place;
+mod prevent;
 mod stages;
 mod walk;
 mod walk_prefab;
@@ -82,6 +83,8 @@ pub struct ColliderLibrary {
     stages: HashMap<u32, Vec<Vec<u32>>>,
     /// Per prefab, its `TerrainCollisionTrigger` volumes (triggers, not in `prefabs`).
     ignores: HashMap<u32, Vec<Part>>,
+    /// Per prefab, its Prevent_Building triggers with their monument names (`prevent`).
+    prevent: HashMap<u32, Vec<(Part, String)>>,
 }
 
 impl ColliderLibrary {
@@ -96,6 +99,7 @@ impl ColliderLibrary {
             meshes,
             stages: HashMap::new(),
             ignores: HashMap::new(),
+            prevent: HashMap::new(),
         }
     }
 

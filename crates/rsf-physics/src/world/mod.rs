@@ -4,6 +4,7 @@
 mod build;
 mod dynamic;
 mod ignores;
+mod prevent;
 mod query;
 
 pub use build::MapBuild;
@@ -84,6 +85,7 @@ pub struct PhysicsWorld {
     /// `Collider.excludeLayers` of the statics that have any, by index.
     static_excludes: std::collections::HashMap<u32, i32>,
     ignores: ignores::TerrainIgnores,
+    prevent: prevent::PreventVolumes,
     dynamic: RwLock<DynamicSet>,
 }
 
@@ -106,6 +108,7 @@ impl PhysicsWorld {
             static_bvh,
             static_excludes: Default::default(),
             ignores: ignores::TerrainIgnores::new(Vec::new()),
+            prevent: Default::default(),
             dynamic: RwLock::default(),
         }
     }

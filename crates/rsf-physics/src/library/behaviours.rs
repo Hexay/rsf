@@ -1,7 +1,8 @@
 //! The MonoBehaviours the prefab walk reads, recognised by their serialized fields (the walk does
-//! not resolve `m_Script`): `RealmedCollider` and the terrain-ignore volumes.
+//! not resolve `m_Script`): `RealmedCollider`, the terrain-ignore volumes and
+//! `PreventBuildingMonumentTag`.
 
-use rustmap_assets::object::Value;
+use rustmap_assets::object::{AssetRef, Value};
 
 use super::PartShape;
 use super::components::{CLASS_BOX_COLLIDER, vec3};
@@ -63,6 +64,21 @@ impl TerrainVolume {
             None => IgnoreTrigger::Added(resized),
         })
     }
+}
+
+/// A `PreventBuildingMonumentTag` (serializes exactly `AttachedMonument` and `autoFindMonument`):
+/// its `AttachedMonument` reference, `None` when null.
+pub(super) fn monument_tag(v: &Value) -> Option<Option<AssetRef>> {
+    (own_fields(v) == ["AttachedMonument", "autoFindMonument"])
+        .then(|| v.get("AttachedMonument").and_then(Value::as_asset_ref))
+}
+
+/// A `MonumentInfo`'s `displayPhrase` English (`legacyEnglish`; what `translated` is on a server).
+pub(super) fn monument_name(v: &Value) -> Option<String> {
+    v.get("displayPhrase")?
+        .get("legacyEnglish")?
+        .as_str()
+        .map(str::to_owned)
 }
 
 /// Which collider a terrain-ignore volume is.

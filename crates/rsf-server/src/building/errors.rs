@@ -28,6 +28,9 @@ pub const TOO_CLOSE_TO_ROAD: Phrase = ("error_tooclosetoroad", "Placing too clos
 pub const TOO_FAR_AWAY: Phrase = ("error_toofar", "Too far away");
 pub const TOO_CLOSE_TO: Phrase = ("error_toocloseto", "Too close to {0}");
 pub const NOT_ENOUGH_SPACE: Phrase = ("error_notenoughspace", "Not enough space");
+pub const TOO_CLOSE_TO_MONUMENT: Phrase =
+    ("error_tooclosetomonument", "Cannot build this close to {0}");
+pub const BLOCKED_BY_TERRAIN: Phrase = ("error_blockedbyterrain", "Blocked by terrain");
 pub const NOT_STABLE_ENOUGH: Phrase = ("error_notstableenough", "Not stable enough");
 pub const MUST_PLACE_ON_CONSTRUCTION: Phrase = (
     "error_wantsconstruction",

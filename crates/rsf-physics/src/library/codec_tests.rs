@@ -95,6 +95,21 @@ fn terrain_ignore_volumes_ride_in_a_trailing_section() {
 }
 
 #[test]
+fn prevent_building_triggers_follow_an_ignore_section() {
+    let mut lib = library();
+    let plain = encode(&lib);
+    lib.prevent = HashMap::from([(42, vec![(parts()[0].clone(), "Harbor".to_owned()), (parts()[1].clone(), String::new())])]);
+    let bytes = encode(&lib);
+    assert_eq!(&bytes[..plain.len() + 8], [plain.as_slice(), b"IGNR", &[0; 4]].concat(), "an empty IGNR leads");
+    let back = decode(&bytes).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(back.prevent(42), lib.prevent(42));
+    assert_eq!(back.ignore_count(), 0);
+    let mut placed = Vec::new();
+    back.instantiate_prevent(42, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE, &mut placed);
+    assert_eq!(placed.iter().map(|(_, n)| n.as_str()).collect::<Vec<_>>(), ["Harbor", ""]);
+}
+
+#[test]
 fn stages_swap_and_disable_the_resource_mesh_collider() {
     let lib = library();
     let mesh_of = |stage| {

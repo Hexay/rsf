@@ -6,13 +6,16 @@ use rustmap_assets::object::Value;
 
 use super::PartShape;
 use super::Trs;
-use super::behaviours::{IgnoreTrigger, TerrainVolume, realmed_server_collider};
+use super::behaviours::{
+    IgnoreTrigger, TerrainVolume, monument_name, monument_tag, realmed_server_collider,
+};
 use super::components::{
     CLASS_BOX_COLLIDER, CLASS_CAPSULE_COLLIDER, CLASS_GAMEOBJECT, CLASS_MESH_COLLIDER,
     CLASS_MONOBEHAVIOUR, CLASS_RECT_TRANSFORM, CLASS_SPHERE_COLLIDER, CLASS_TRANSFORM, primitive,
     trs,
 };
-use super::walk::{RawPart, Site, Skipped, Sources};
+use super::walk::{RawKind, RawPart, Site, Skipped, Sources};
+use crate::layers::layer::PREVENT_BUILDING;
 
 /// A cycle guard for malformed hierarchies, not a filter (rustmap-assets corpus.rs uses 24).
 const MAX_DEPTH: usize = 24;
@@ -20,8 +23,9 @@ const MAX_DEPTH: usize = 24;
 type Collider = (i64, i32, Value);
 
 impl Sources {
-    /// Every enabled, non-trigger collider under the GameObject at `root`, and every
-    /// `TerrainCollisionTrigger` volume (`terrain_ignore`), skipping inactive subtrees.
+    /// Every enabled, non-trigger collider under the GameObject at `root`, every
+    /// `TerrainCollisionTrigger` volume and every enabled Prevent_Building collider (triggers
+    /// too), skipping inactive subtrees.
     pub(super) fn walk(&mut self, root: Site, skipped: &mut Skipped) -> Vec<RawPart> {
         let mut out = Vec::new();
         let mut removed = HashSet::new();
@@ -55,6 +59,7 @@ impl Sources {
             let mut colliders: Vec<Collider> = Vec::new();
             let mut children = Vec::new();
             let mut volume = TerrainVolume::default();
+            let mut tag = None;
             for comp in components {
                 let Some((class, v)) = self.read(root.with_path_id(comp)) else {
                     continue;
@@ -79,39 +84,48 @@ impl Sources {
                     CLASS_MONOBEHAVIOUR => {
                         removed.extend(realmed_server_collider(&v));
                         volume.note(&v);
+                        tag = tag.or_else(|| monument_tag(&v));
                     }
                     _ => {}
                 }
             }
             stack.extend(children.into_iter().map(|c| (c, own_chain.clone(), depth + 1)));
-            let part = |shape, mesh, exclude_layers, terrain_ignore| RawPart {
+            let part = |shape, mesh, exclude_layers, kind| RawPart {
                 layer,
                 exclude_layers,
                 chain: own_chain.clone(),
                 shape,
                 mesh,
-                terrain_ignore,
+                kind,
             };
             let trigger = volume.trigger(colliders.first().map(|(c, k, _)| (*c, *k)));
             let trigger_comp = match trigger {
                 Some(IgnoreTrigger::Added(shape)) => {
-                    out.push((0, part(shape, None, 0, true)));
+                    out.push((0, part(shape, None, 0, RawKind::TerrainIgnore)));
                     None
                 }
                 Some(IgnoreTrigger::Resized(comp, shape)) => {
-                    out.push((comp, part(shape, None, 0, true)));
+                    out.push((comp, part(shape, None, 0, RawKind::TerrainIgnore)));
                     Some(comp)
                 }
                 Some(IgnoreTrigger::Collider(comp)) => {
                     if let Some((_, class, v)) = colliders.iter().find(|(c, _, _)| *c == comp)
                         && let Some((shape, mesh)) = self.shape_of(go_site, *class, v, skipped)
                     {
-                        out.push((comp, part(shape, mesh, 0, true)));
+                        out.push((comp, part(shape, mesh, 0, RawKind::TerrainIgnore)));
                     }
                     Some(comp)
                 }
                 None => None,
             };
+            // TODO: autoFindMonument (a null AttachedMonument takes the closest map monument at
+            // runtime) — only offshore oil rigs and underwater labs use it.
+            let monument = tag
+                .flatten()
+                .and_then(|r| self.locate(go_site, r))
+                .and_then(|s| self.read(s))
+                .and_then(|(_, v)| monument_name(&v))
+                .unwrap_or_default();
             for (comp, class, v) in colliders {
                 if Some(comp) == trigger_comp {
                     continue;
@@ -120,19 +134,28 @@ impl Sources {
                     skipped.disabled += 1;
                     continue;
                 }
-                if v.get("m_IsTrigger").and_then(Value::as_i64).unwrap_or(0) != 0 {
+                let is_trigger = v.get("m_IsTrigger").and_then(Value::as_i64).unwrap_or(0) != 0;
+                // DeployVolume's overlaps collide with triggers; only Prevent_Building ones are kept.
+                if is_trigger && layer != PREVENT_BUILDING {
                     skipped.triggers += 1;
                     continue;
                 }
                 let Some((shape, mesh)) = self.shape_of(go_site, class, &v, skipped) else {
                     continue;
                 };
+                // Solid Prevent_Building colliders also carry the tag: they go in both lists.
+                if layer == PREVENT_BUILDING {
+                    out.push((comp, part(shape, mesh, 0, RawKind::PreventBuilding(monument.clone()))));
+                }
+                if is_trigger {
+                    continue;
+                }
                 let exclude_layers = v
                     .get("m_ExcludeLayers")
                     .and_then(|b| b.get("m_Bits"))
                     .and_then(Value::as_i64)
                     .unwrap_or(0) as i32;
-                out.push((comp, part(shape, mesh, exclude_layers, false)));
+                out.push((comp, part(shape, mesh, exclude_layers, RawKind::Solid)));
             }
         }
         let before = out.len();

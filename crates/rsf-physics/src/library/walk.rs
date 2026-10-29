@@ -50,8 +50,17 @@ pub(super) struct RawPart {
     pub chain: Vec<Trs>,
     pub shape: PartShape,
     pub mesh: Option<Site>,
-    /// A `TerrainCollisionTrigger` volume, not a solid collider.
-    pub terrain_ignore: bool,
+    pub kind: RawKind,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub(super) enum RawKind {
+    Solid,
+    /// A `TerrainCollisionTrigger` volume.
+    TerrainIgnore,
+    /// A Prevent_Building trigger; its `PreventBuildingMonumentTag`'s monument display name
+    /// ("" without a tag or an attached monument).
+    PreventBuilding(String),
 }
 
 #[derive(Default, Debug, Clone, Copy)]

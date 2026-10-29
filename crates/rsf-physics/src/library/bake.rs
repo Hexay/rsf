@@ -5,7 +5,7 @@ use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use super::walk::{RawPart, Site, Skipped, Sources};
+use super::walk::{RawKind, RawPart, Site, Skipped, Sources};
 use super::{ColliderLibrary, NO_MESH, Part, PartShape};
 use crate::mesh::TriMesh;
 
@@ -35,6 +35,9 @@ pub struct BakeReport {
     pub staged: usize,
     /// `TerrainCollisionTrigger` volumes.
     pub terrain_ignores: usize,
+    /// Prevent_Building triggers, and those naming their monument.
+    pub prevent_building: usize,
+    pub prevent_named: usize,
     pub skipped: Skipped,
     /// Layer → part count.
     pub layers: [usize; 32],
@@ -68,6 +71,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     let mut prefabs = HashMap::new();
     let mut stages = HashMap::new();
     let mut ignores = HashMap::new();
+    let mut prevent = HashMap::new();
     let mut mesh_index: HashMap<Site, Option<u32>> = HashMap::new();
     let mut meshes = Vec::new();
     for (id, full, stem) in &keys {
@@ -78,7 +82,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         };
         let mut best: Vec<RawPart> = Vec::new();
         let mut best_site = sites[0];
-        let solid = |parts: &[RawPart]| parts.iter().filter(|p| !p.terrain_ignore).count();
+        let solid = |parts: &[RawPart]| parts.iter().filter(|p| p.kind == RawKind::Solid).count();
         for &site in sites {
             let found = sources.walk(site, &mut report.skipped);
             if solid(&found) > solid(&best) || (best.is_empty() && !found.is_empty()) {
@@ -111,10 +115,19 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
                 }
                 (shape, _) => shape,
             };
-            if raw.terrain_ignore {
-                report.terrain_ignores += 1;
-                volumes.push(Part { layer: raw.layer, exclude_layers: 0, chain: raw.chain, shape });
-                continue;
+            match raw.kind {
+                RawKind::TerrainIgnore => {
+                    report.terrain_ignores += 1;
+                    volumes.push(Part { layer: raw.layer, exclude_layers: 0, chain: raw.chain, shape });
+                    continue;
+                }
+                RawKind::PreventBuilding(monument) => {
+                    report.prevent_building += 1;
+                    report.prevent_named += usize::from(!monument.is_empty());                    let part = Part { layer: raw.layer, exclude_layers: 0, chain: raw.chain, shape };
+                    prevent.entry(*id).or_insert_with(Vec::new).push((part, monument));
+                    continue;
+                }
+                RawKind::Solid => {}
             }
             let kind = match shape {
                 PartShape::Box { .. } => 0,
@@ -150,6 +163,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     let mut lib = ColliderLibrary::new(input.build.clone(), prefabs, meshes);
     lib.stages = stages;
     lib.ignores = ignores;
+    lib.prevent = prevent;
     Ok((lib, report))
 }
 

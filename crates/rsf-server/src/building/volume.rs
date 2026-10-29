@@ -1,19 +1,22 @@
-//! `DeployVolume.Check`: the construction's volumes against the colliders already there, with
-//! `CheckFlags`' entity filters. Collider metadata vanilla reads (`ColliderInfo` flags,
-//! `DeployVolumeIgnore` / `BlockPlacement` tags, `MonumentInfo`) is not baked: every collider
-//! counts as untagged and outside monuments.
+//! `DeployVolume.Check`: the construction's volumes against the colliders already there and the
+//! map's Prevent_Building triggers (with their `PreventBuildingMonumentTag` monument), with
+//! `CheckFlags`' entity filters. Other collider metadata vanilla reads (`ColliderInfo` flags,
+//! `DeployVolumeIgnore` / `BlockPlacement` tags, `MonumentInfo` of solids) is not baked: every
+//! solid counts as untagged and outside monuments.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3, Volume, v3};
 
-use super::Cx;
 use super::defs::{Construction, DeployVolume, VolumeShape};
+use super::{Cx, errors};
 use super::geom::{distance, magnitude, mul, obb_sized, obb_volume, rot};
 use super::vis;
 use crate::entity::Networkable;
 
 /// `ColliderInfo.Flags.OnlyEvaluatePreventBuildingInMonuments`.
 const ONLY_PREVENT_IN_MONUMENTS: i32 = 0x400;
+/// `ColliderInfo.Flags.Monument`.
+const MONUMENT: i32 = 0x40;
 /// `Layers.Mask.Prevent_Building`.
 const PREVENT_BUILDING: i32 = 0x2000_0000;
 
@@ -38,9 +41,44 @@ pub fn applies_to(v: &DeployVolume, prefab: Option<u32>) -> bool {
         || (!v.entity_list.is_empty() && check_entity_list(prefab, &v.entity_list, v.include_list))
 }
 
+/// `DeployVolume.LastDeployHit` of a blocking volume.
+#[derive(Debug, Clone, PartialEq)]
+pub enum DeployHit {
+    /// A Prevent_Building trigger, with its tag's monument name ("" without one).
+    PreventBuilding(String),
+    Collider(vis::Hit),
+    /// Another entity's volume (`DeployVolumeEntityBoundsReverse`): no collider.
+    Volume,
+}
+
+/// port: DeployVolume.CheckFlags for the Prevent_Building triggers the overlap collides with
+/// (`QueryTriggerInteraction.Collide`): no entity, a monument's when tagged, no `ColliderInfo`.
+// Gotcha: PhysX's order between triggers and solids is unknown; triggers go first, which the
+// botfarm captures agree with (monument toasts where a solid also overlapped).
+fn check_triggers(cx: &Cx, v: &DeployVolume, vol: &Volume) -> Option<DeployHit> {
+    if v.layers & PREVENT_BUILDING == 0 {
+        return None;
+    }
+    cx.phys.world.prevent_building(vol).into_iter().find_map(|monument| {
+        let in_monument = !monument.is_empty();
+        let skip = (in_monument && v.ignore & MONUMENT != 0)
+            || (!in_monument && v.ignore & ONLY_PREVENT_IN_MONUMENTS != 0);
+        (!skip && applies_to(v, None)).then(|| DeployHit::PreventBuilding(monument.to_owned()))
+    })
+}
+
 /// port: DeployVolume.CheckFlags (no type filter; `ignored` is `ignoredEntity`).
-fn check_flags(cx: &Cx, v: &DeployVolume, hits: &[vis::Hit], ignored: Option<Entity>) -> bool {
-    for h in hits {
+fn check_flags(
+    cx: &Cx,
+    v: &DeployVolume,
+    vol: Volume,
+    mask: i32,
+    ignored: Option<Entity>,
+) -> Option<DeployHit> {
+    if let Some(hit) = check_triggers(cx, v, &vol) {
+        return Some(hit);
+    }
+    for h in vis::colliders(cx.phys, &vol, v.layers & mask) {
         let e = vis::entity_of(cx.world, h.owner);
         if ignored.is_some() && e == ignored {
             continue;
@@ -55,10 +93,10 @@ fn check_flags(cx: &Cx, v: &DeployVolume, hits: &[vis::Hit], ignored: Option<Ent
             .and_then(|e| cx.world.get::<Networkable>(e))
             .map(|n| n.prefab_id);
         if applies_to(v, prefab) {
-            return true;
+            return Some(DeployHit::Collider(h));
         }
     }
-    false
+    None
 }
 
 /// One volume's `Check(position, rotation, mask)`.
@@ -70,27 +108,16 @@ fn check_one(
     q: Quat,
     mask: i32,
     ignored: Option<Entity>,
-) -> bool {
-    let layers = v.layers & mask;
-    let hits = |vol: Volume| vis::colliders(cx.phys, &vol, layers);
-    match &v.shape {
+) -> Option<DeployHit> {
+    let vol = match &v.shape {
         VolumeShape::Obb { center, size } => {
             let p = pos + rot(q, rot(v.rotation, *center) + v.position);
-            let o = obb_sized(p, *size, mul(q, v.rotation));
-            check_flags(cx, v, &hits(obb_volume(&o)), ignored)
+            obb_volume(&obb_sized(p, *size, mul(q, v.rotation)))
         }
-        VolumeShape::Sphere { center, radius } => {
-            let p = pos + rot(q, rot(v.rotation, *center) + v.position);
-            check_flags(
-                cx,
-                v,
-                &hits(Volume::Sphere {
-                    center: p,
-                    radius: *radius,
-                }),
-                ignored,
-            )
-        }
+        VolumeShape::Sphere { center, radius } => Volume::Sphere {
+            center: pos + rot(q, rot(v.rotation, *center) + v.position),
+            radius: *radius,
+        },
         VolumeShape::Capsule {
             center,
             radius,
@@ -98,20 +125,21 @@ fn check_one(
         } => {
             let p = pos + rot(q, rot(v.rotation, *center) + v.position);
             let axis = rot(mul(q, v.rotation), v3(0.0, 1.0, 0.0)) * (height * 0.5);
-            let vol = Volume::Capsule {
+            Volume::Capsule {
                 a: p + axis,
                 b: p - axis,
                 radius: *radius,
-            };
-            check_flags(cx, v, &hits(vol), ignored)
+            }
         }
         VolumeShape::EntityBounds => {
             let p = pos + rot(q, c.bounds.center);
-            let o = obb_sized(p, c.bounds.extents * 2.0, q);
-            check_flags(cx, v, &hits(obb_volume(&o)), ignored)
+            obb_volume(&obb_sized(p, c.bounds.extents * 2.0, q))
         }
-        VolumeShape::EntityBoundsReverse => reverse(cx, c, v, pos, q, mask),
-    }
+        VolumeShape::EntityBoundsReverse => {
+            return reverse(cx, c, v, pos, q, mask).then_some(DeployHit::Volume);
+        }
+    };
+    check_flags(cx, v, vol, mask, ignored)
 }
 
 /// port: DeployVolumeEntityBoundsReverse.Check — other placed entities' own volumes against
@@ -174,7 +202,34 @@ pub fn check(
     mask: i32,
     ignored: Option<Entity>,
 ) -> bool {
+    check_hit(cx, c, pos, q, mask, ignored).is_some()
+}
+
+/// port: ConstructionErrors.GetBlockedByErrorFromCollider — `None` leaves `NotEnoughSpace`.
+// TODO: GetBlockedByErrorFromEntity (players, trees, ores, building blocks, pickup items…) and
+// ColliderInfo_Pipe; entity hits fall back to NotEnoughSpace.
+pub fn blocked_by_error(hit: &DeployHit) -> Option<String> {
+    match hit {
+        DeployHit::PreventBuilding(m) if !m.is_empty() => {
+            Some(errors::TOO_CLOSE_TO_MONUMENT.1.replace("{0}", m))
+        }
+        DeployHit::Collider(h) if h.collider == rsf_physics::ColliderRef::Terrain => {
+            Some(errors::BLOCKED_BY_TERRAIN.1.to_owned())
+        }
+        _ => None,
+    }
+}
+
+/// `DeployVolume.Check` with `LastDeployHit`: the first blocking volume's hit.
+pub fn check_hit(
+    cx: &Cx,
+    c: &Construction,
+    pos: Vec3,
+    q: Quat,
+    mask: i32,
+    ignored: Option<Entity>,
+) -> Option<DeployHit> {
     c.volumes
         .iter()
-        .any(|v| check_one(cx, c, v, pos, q, mask, ignored))
+        .find_map(|v| check_one(cx, c, v, pos, q, mask, ignored))
 }

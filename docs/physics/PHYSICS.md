@@ -20,7 +20,8 @@ static prefab colliders in a BVH, dynamic entity colliders in a hash grid, Unity
 
 `PhysicsWorld` is `Send + Sync`: queries take `&self`; dynamic edits take a short `RwLock` write.
 `QueryFilter { mask, ignore_owner }` — `ignore_owner` is `GamePhysics.Verify`'s `ignoreEntity`.
-Triggers are never in the world (every vanilla gameplay query passes `QueryTriggerInteraction.Ignore`).
+Triggers are never in the world (every vanilla gameplay query passes `QueryTriggerInteraction.Ignore`),
+except two side lists: terrain-ignore volumes and Prevent_Building colliders (§ Semantics).
 
 ## Pipeline
 
@@ -76,6 +77,13 @@ colliders; rsf-server's bake passes them (docs/server/GATHER.md).
   items use it. 26139947 bake: 2234 volumes, 93 placed on the 1000/12345 map (tunnels, caves).
   `rsf-physics probe … --near R [--stringpool F]` lists the placements around a point with their
   part and volume counts.
+- **Prevent_Building colliders.** Every enabled layer-29 collider, trigger or solid (solids stay
+  in the world too), bakes into a `PRVB` section after `IGNR` (an empty `IGNR` is written so
+  pre-PRVB readers stop cleanly), each with its GameObject's `PreventBuildingMonumentTag`
+  monument name (`AttachedMonument` → `MonumentInfo.displayPhrase.legacyEnglish`; "" untagged;
+  `autoFindMonument` not resolved — oil rigs, underwater labs). `PhysicsWorld::prevent_building
+  (&Volume)` lists the ones a volume overlaps; `DeployVolume.Check` (Collide) reads it. 26139947
+  map: harbor_2, lighthouse, substation, fishing village and oil rig volumes.
 - **Unity starting-inside rule.** A ray starting inside a collider, or a sweep starting in overlap,
   does not hit it. The terrain overlaps only where a volume meets its surface (no thickness).
 - **Narrowphase.** Mesh raycasts are the PhysX 4.1 BV4 port (bit-exact; ties on the lower

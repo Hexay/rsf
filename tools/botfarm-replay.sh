@@ -6,7 +6,8 @@
 # Each replay loads the world (~1-2 GB commit): more than ~4 at once fails to fork on this machine.
 if [ "$1" = "--one" ]; then
   dir=$2; s=$3; n=${s#s}; bin=$4; map=$5; out=$6
-  mods="+rsf.moderators $(seq -s, 76561190000000000 76561190000000031)"
+  # as tools/botfarm/src/replay.rs: vanilla's loopback auth allows 64 connections per IP (ours 5).
+  mods="+rsf.moderators $(seq -s, 76561190000000000 76561190000000031) +rsf.maxconnectionsperip 64"
   $bin $dir/$s/tap.jsonl --fast --session all --from-mark start-$n --to-mark end-$n \
     --save $dir/$s/window.sav --server "$mods" ${map:+--map $map} --out $dir/$s/$out \
     >$dir/$s/$out.log 2>&1
