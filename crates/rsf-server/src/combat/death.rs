@@ -185,8 +185,9 @@ fn categorize(world: &World, e: Entity) -> String {
     short_prefab_name(world, n)
 }
 
-/// port: BasePlayer.LifeStoryEnd — the ended life kept as `previousLifeStory` for the respawn
-/// screen; `lifeStory` cleared. `secondsAlive` is now − born (LifeStoryUpdate adds every frame).
+/// port: BasePlayer.LifeStoryEnd — the ended life stored for the user (`AddLifeStory`) and kept
+/// as `previousLifeStory` for the respawn screen; `lifeStory` cleared. `secondsAlive` is now −
+/// born (LifeStoryUpdate adds every frame).
 fn life_story_end(world: &mut World, e: Entity, death: PlayerLifeStoryDeathInfo) {
     let t = now(world);
     let Some(story) = world
@@ -205,6 +206,9 @@ fn life_story_end(world: &mut World, e: Entity, death: PlayerLifeStoryDeathInfo)
         death_info: Some(Box::new(death)),
         ..Default::default()
     };
+    if let Some(userid) = world.get::<Player>(e).map(|p| p.userid) {
+        super::persistence::add_life_story(world, userid, life.clone());
+    }
     state(world, e).previous_life = Some(life);
 }
 

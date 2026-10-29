@@ -110,6 +110,8 @@ pub fn use_other(world: &mut World, player: Entity, tool: Entity, target: u64) {
         && near(world)
     {
         apply(world, player, to, tool);
+    } else {
+        tracing::debug!(target: "rsf_server::validate", "UseOther: refused (interact {}, amount {has_amount}, near {})", can_interact(world, player), near(world));
     }
 }
 

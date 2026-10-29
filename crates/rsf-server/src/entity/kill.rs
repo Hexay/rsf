@@ -59,5 +59,6 @@ pub fn kill_mode(world: &mut World, e: Entity, mode: DestroyMode) {
             .0
             .push(s);
     }
+    crate::combat::corpse::drop_items(world, e);
     world.despawn(e);
 }
