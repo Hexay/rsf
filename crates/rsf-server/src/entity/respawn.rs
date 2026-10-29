@@ -151,7 +151,7 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
     super::colliders::remove_colliders(world, e);
     super::colliders::add_colliders(world, e);
     super::tick_history::reset(world, e);
-    super::antihack::reset(world, e);
+    super::antihack::respawn(world, e);
     update_network_group(world, e);
     start_sleeping(world, e);
     let health = start_health(world, userid);

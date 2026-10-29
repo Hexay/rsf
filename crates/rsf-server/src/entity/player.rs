@@ -167,6 +167,7 @@ pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdent
     if dead && switch_group(world, e, LIMBO_GROUP) {
         super::network::send_network_group_change(world, e);
     }
+    super::antihack::reset(world, e);
     world.entity_mut(e).insert(Subscriber::new(conn));
     world.resource_mut::<SubscriberIndex>().0.insert(conn, e);
     on_subscription_change(world, e);

@@ -34,6 +34,7 @@ mod npc_hits;
 mod pins;
 mod plan;
 mod remap;
+mod remote_ids;
 mod report;
 mod rewrite;
 mod saved;

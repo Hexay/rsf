@@ -6,6 +6,7 @@ pub mod antihack;
 pub mod antihack_env;
 pub mod attack;
 pub mod bounds;
+pub mod cast_noclip;
 pub mod colliders;
 pub mod estimated;
 pub mod global;

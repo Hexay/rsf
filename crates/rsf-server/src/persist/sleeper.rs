@@ -163,11 +163,10 @@ pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
     true
 }
 
-/// ServerMgr.SpawnPlayerSleeping's `PlayerInit` resets (`tickHistory.Reset`, the tick cache)
-/// before it runs.
+/// ServerMgr.SpawnPlayerSleeping's `PlayerInit` resets `tickHistory` before it runs (the AntiHack
+/// state is `player_init`'s).
 pub fn before_resume(world: &mut World, e: Entity) {
     crate::entity::tick_history::reset(world, e);
-    crate::entity::antihack::reset(world, e);
 }
 
 /// port: PlayerInventory.SendSnapshot — every container as `UpdatedItemContainer` (main to the
