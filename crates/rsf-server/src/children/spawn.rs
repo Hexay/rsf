@@ -25,27 +25,30 @@ struct Made {
 /// The ServerInit spawns of `root`'s type (`entity.spawn`, a planner placement): every template
 /// child. Call after the root's own `ServerInit`.
 pub fn spawn_for(world: &mut World, root: Entity) {
-    spawn_filtered(world, root, |_| true);
+    spawn_filtered(world, root, |d| !d.skip);
 }
 
-/// `PostServerLoad` of restored roots: the unsaved template children (map markers) the save
-/// cannot carry; vanilla's types make them again on load. Saved children come with the save.
+fn restored_kept(d: &ChildDef) -> bool {
+    !d.skip && !d.saved && d.marker
+}
+
+/// `PostServerLoad` of restored roots: their map markers, which the save cannot carry (other
+/// unsaved children — monument spawn groups, NPC kits — come from systems not ported here).
 pub fn spawn_for_restored(world: &mut World) {
-    let roots: Vec<(u64, Entity)> = world
+    let mut roots: Vec<(u64, Entity)> = world
         .query::<(Entity, &Networkable)>()
         .iter(world)
         .filter(|(_, n)| {
             world
                 .get_resource::<ChildTemplates>()
                 .and_then(|t| t.get(n.prefab_id))
-                .is_some_and(|d| d.iter().any(|c| !c.saved))
+                .is_some_and(|d| d.iter().any(restored_kept))
         })
         .map(|(e, n)| (n.id.0, e))
         .collect();
-    let mut roots = roots;
     roots.sort_unstable();
     for (_, root) in roots {
-        spawn_filtered(world, root, |d| !d.saved);
+        spawn_filtered(world, root, restored_kept);
     }
 }
 

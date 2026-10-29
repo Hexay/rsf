@@ -111,7 +111,7 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     truth.blueprints = blueprints::Blueprints::from_json(&read("blueprints.json")?, &truth.items)?;
     truth.decay = crate::privilege::DecayDefs::from_json(&read("decay.json")?, &truth.pool)?;
     if let Ok(text) = read("children.json") {
-        truth.children = crate::children::ChildTemplates::from_json(&text)?;
+        truth.children = crate::children::ChildTemplates::from_json(&text, &truth.prefabs)?;
     }
     Ok(truth)
 }

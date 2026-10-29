@@ -12,6 +12,8 @@ use rsf_proto::{Limits, Reader};
 use serde::Deserialize;
 
 use crate::Error;
+use crate::entity::visibility::LIMBO_GROUP;
+use crate::truth::Prefabs;
 
 /// Where a child hangs: on the root or an earlier child, at `bone`; or loose (`None`), posed
 /// relative to the root.
@@ -30,10 +32,15 @@ pub struct ChildDef {
     pub rot: Quat,
     /// The network group vanilla gave it, when that is a special (non-grid) group.
     pub special_group: Option<u32>,
-    /// `enableSaving`: a saved child comes back with its parent's save; an unsaved one is made
-    /// again when the parent loads.
+    /// `enableSaving`: a saved child comes back with its parent's save.
     pub saved: bool,
     pub dies_with_root: bool,
+    /// A `MapMarker`: the one kind of unsaved child vanilla's types make again when their
+    /// parent loads (`PostServerLoad`; vending machines, hackable crates).
+    pub marker: bool,
+    /// Not spawned from the template: an item's held entity (Limbo, made by the item system when
+    /// loot fills a container or an NPC is kitted).
+    pub skip: bool,
     /// Its `Save(forDisk)`.
     pub disk: ProtoEntity,
 }
@@ -89,29 +96,32 @@ fn decode(hex: &str) -> Result<ProtoEntity, Error> {
     Ok(e)
 }
 
+fn child(c: RawChild, prefabs: &Prefabs) -> Result<ChildDef, Error> {
+    let info = prefabs.get(c.prefab_id);
+    Ok(ChildDef {
+        prefab: c.prefab_id,
+        attach: match c.parent {
+            i if i >= 0 => Attach::Parent { index: i as usize, bone: c.bone },
+            _ => Attach::Loose,
+        },
+        pos: rsf_physics::v3(c.pos[0], c.pos[1], c.pos[2]),
+        rot: rsf_physics::quat(c.rot[0], c.rot[1], c.rot[2], c.rot[3]),
+        special_group: c.group.filter(|&g| g < GRID_START),
+        saved: c.saved,
+        dies_with_root: c.dies_with_root,
+        marker: info.is_some_and(|p| p.is("MapMarker")),
+        skip: info.is_none_or(|p| p.is("HeldEntity")) || c.group == Some(LIMBO_GROUP),
+        disk: decode(&c.save)?,
+    })
+}
+
 impl ChildTemplates {
-    pub fn from_json(json: &str) -> Result<Self, Error> {
+    pub fn from_json(json: &str, prefabs: &Prefabs) -> Result<Self, Error> {
         let raw: Raw = serde_json::from_str(json).map_err(|e| format!("children.json: {e}"))?;
         let mut out = HashMap::new();
         for p in raw.prefabs {
-            let mut defs = Vec::with_capacity(p.children.len());
-            for c in p.children {
-                let attach = match c.parent {
-                    i if i >= 0 => Attach::Parent { index: i as usize, bone: c.bone },
-                    _ => Attach::Loose,
-                };
-                defs.push(ChildDef {
-                    prefab: c.prefab_id,
-                    attach,
-                    pos: rsf_physics::v3(c.pos[0], c.pos[1], c.pos[2]),
-                    rot: rsf_physics::quat(c.rot[0], c.rot[1], c.rot[2], c.rot[3]),
-                    special_group: c.group.filter(|&g| g < GRID_START),
-                    saved: c.saved,
-                    dies_with_root: c.dies_with_root,
-                    disk: decode(&c.save)?,
-                });
-            }
-            if !defs.is_empty() {
+            let defs = p.children.into_iter().map(|c| child(c, prefabs)).collect::<Result<Vec<_>, _>>()?;
+            if defs.iter().any(|d| !d.skip) {
                 out.insert(p.prefab_id, Arc::new(defs));
             }
         }
