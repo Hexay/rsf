@@ -1,0 +1,128 @@
+//! Spawning a root's template children (`templates`): each as a fresh entity of its prefab with
+//! vanilla's initial network state, world pose from the root's, the parent's network group (a loose
+//! one: its recorded special group, else its own cell) and its type's `ServerInit`.
+
+use bevy_ecs::prelude::*;
+use rsf_physics::{Quat, Vec3 as PVec3};
+
+use super::SpawnedBy;
+use super::templates::{Attach, ChildDef, ChildTemplates};
+use crate::building::geom::{mul, rot};
+use crate::entity::groups::switch_group;
+use crate::entity::saved::Restored;
+use crate::entity::{NetIds, NetIndex, Networkable, Transform};
+use crate::sim::SimTime;
+use crate::truth::Prefabs;
+use crate::weapons::world_object::{Parented, euler_of};
+
+#[derive(Clone, Copy)]
+struct Made {
+    e: Entity,
+    pos: PVec3,
+    rot: Quat,
+}
+
+/// The ServerInit spawns of `root`'s type (`entity.spawn`, a planner placement): every template
+/// child. Call after the root's own `ServerInit`.
+pub fn spawn_for(world: &mut World, root: Entity) {
+    spawn_filtered(world, root, |_| true);
+}
+
+/// `PostServerLoad` of restored roots: the unsaved template children (map markers) the save
+/// cannot carry; vanilla's types make them again on load. Saved children come with the save.
+pub fn spawn_for_restored(world: &mut World) {
+    let roots: Vec<(u64, Entity)> = world
+        .query::<(Entity, &Networkable)>()
+        .iter(world)
+        .filter(|(_, n)| {
+            world
+                .get_resource::<ChildTemplates>()
+                .and_then(|t| t.get(n.prefab_id))
+                .is_some_and(|d| d.iter().any(|c| !c.saved))
+        })
+        .map(|(e, n)| (n.id.0, e))
+        .collect();
+    let mut roots = roots;
+    roots.sort_unstable();
+    for (_, root) in roots {
+        spawn_filtered(world, root, |d| !d.saved);
+    }
+}
+
+fn spawn_filtered(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -> bool) {
+    let Some(prefab) = world.get::<Networkable>(root).map(|n| n.prefab_id) else {
+        return;
+    };
+    let Some(defs) = world.get_resource::<ChildTemplates>().and_then(|t| t.get(prefab)) else {
+        return;
+    };
+    let Some(pos) = world.get::<Transform>(root).map(|t| PVec3::from(t.position)) else {
+        return;
+    };
+    let base = Made { e: root, pos, rot: crate::entity::bounds::rotation_of(world, root) };
+    let mut made = vec![Some(base)];
+    for d in defs.iter() {
+        let parent = match d.attach {
+            Attach::Parent { index, bone } => match made.get(index).copied().flatten() {
+                Some(p) => Some((p, bone)),
+                None => {
+                    made.push(None);
+                    continue;
+                }
+            },
+            Attach::Loose => None,
+        };
+        if !keep(d) {
+            made.push(None);
+            continue;
+        }
+        let frame = parent.map_or(base, |(p, _)| p);
+        let at = Made { e: root, pos: frame.pos + rot(frame.rot, d.pos), rot: mul(frame.rot, d.rot) };
+        made.push(spawn_one(world, d, at, parent, root));
+    }
+}
+
+fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u32)>, root: Entity) -> Option<Made> {
+    let info = world.resource::<Prefabs>().get(d.prefab)?.clone();
+    let id = world.resource_mut::<NetIds>().take();
+    let mut disk = d.disk.clone();
+    disk.parent = None;
+    disk.storage_box = None;
+    let net = Networkable {
+        id,
+        prefab_id: d.prefab,
+        group: None,
+        creation_frame: world.resource::<SimTime>().frame,
+    };
+    let tf = Transform {
+        position: at.pos.into(),
+        rotation: euler_of(at.rot).into(),
+    };
+    let e = world
+        .spawn((net, tf, Restored(crate::entity::saved::network_form(&disk, &info))))
+        .id();
+    world.resource_mut::<NetIndex>().0.insert(id, e);
+    let group = match parent {
+        Some((p, _)) => world.get::<Networkable>(p.e).and_then(|n| n.group),
+        None => d.special_group,
+    }
+    .unwrap_or_else(|| crate::entity::regroup::grid_group(world, e));
+    switch_group(world, e, group);
+    match parent {
+        Some((p, bone)) => {
+            world.entity_mut(e).insert((
+                Parented { parent: p.e, bone, local_pos: d.pos, local_rot: d.rot },
+                SpawnedBy(p.e),
+            ));
+        }
+        None => {
+            if d.dies_with_root {
+                world.entity_mut(e).insert(SpawnedBy(root));
+            }
+            crate::entity::colliders::add_colliders(world, e);
+        }
+    }
+    crate::lifecycle::server_init(world, e);
+    crate::entity::network::send_network_update_immediate(world, e);
+    Some(Made { e, ..at })
+}

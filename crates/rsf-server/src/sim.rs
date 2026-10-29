@@ -143,6 +143,7 @@ impl Sim {
         world.insert_resource(content.truth.loot);
         world.insert_resource(content.truth.blueprints);
         world.insert_resource(content.truth.decay);
+        world.insert_resource(content.truth.children);
         let mut pins = content.pins;
         world.insert_resource(crate::rand::Draws::new(std::mem::take(&mut pins.draws)));
         world.insert_resource(pins);
@@ -154,6 +155,9 @@ impl Sim {
         if let (Some(spawns), Some(layers)) = (content.spawns, content.layers) {
             crate::populate::init(&mut world, spawns, layers, content.save.is_some());
         }
+        // After populate: its pins reserve vanilla's uids first.
+        crate::children::link_restored(&mut world);
+        crate::children::spawn_for_restored(&mut world);
         crate::animal::puppet::init(&mut world);
         global::create_if_missing(&mut world);
         trees::init_tree_grid(&mut world);

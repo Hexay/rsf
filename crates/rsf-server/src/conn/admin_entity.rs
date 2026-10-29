@@ -68,6 +68,7 @@ pub fn spawn(world: &mut World, args: &str) -> String {
     };
     crate::lifecycle::server_init(world, e);
     crate::entity::network::send_network_update_immediate(world, e);
+    crate::children::spawn_for(world, e);
     let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
     let short = world.resource::<Prefabs>().get(prefab).map(|p| stem(&p.path).to_lowercase()).unwrap_or_default();
     format!("spawned {short}[{id}] at ({:.2}, {:.2}, {:.2})", pos[0], pos[1], pos[2])
