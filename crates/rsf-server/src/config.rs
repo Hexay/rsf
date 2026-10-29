@@ -92,6 +92,8 @@ pub struct ServerConfig {
     pub save_interval: u32,
     /// `server.savebackupcount` (2; at least 2 are kept).
     pub save_backup_count: i32,
+    /// `antihack.server_occlusion_*`, `rsf.serverocclusion`, `rsf.occlusion <grid|none>`.
+    pub occlusion: crate::occlusion::OcclusionConvars,
 }
 
 impl ServerConfig {
@@ -132,6 +134,7 @@ impl ServerConfig {
             persist: None,
             save_interval: 600,
             save_backup_count: 2,
+            occlusion: Default::default(),
         }
     }
 
@@ -216,6 +219,9 @@ impl ServerConfig {
                 }
                 k if crate::privilege::UpkeepConvars::owns(k) => {
                     cfg.upkeep.set(k, &value).map_err(|e| bad(&e))?
+                }
+                k if crate::occlusion::OcclusionConvars::owns(k) => {
+                    cfg.occlusion.set(k, &value).map_err(|e| bad(&e))?
                 }
                 _ => return Err(format!("unknown setting {name}")),
             }

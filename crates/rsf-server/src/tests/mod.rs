@@ -57,6 +57,7 @@ mod medical;
 mod metabolism;
 mod metabolism_fixture;
 mod movement;
+mod occlusion;
 mod persist;
 mod persist_vanilla;
 mod pins;

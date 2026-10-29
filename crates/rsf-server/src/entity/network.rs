@@ -8,10 +8,11 @@ use rsf_net::{EntityPosition, GroupChange};
 
 use super::groups::{Groups, Subscriber, SubscriberIndex, diff, leave_visibility, subscribe};
 use super::player::{Player, flags, update_network_group};
-use super::save::send_snapshot;
+use super::save::{send_snapshot, should_network_to};
 use super::visibility::VisibilityGrid;
 use super::{NetIndex, NetworkDirty, Networkable, PositionDirty, Transform};
-use crate::net::{Outbox, SendInfo, encode};
+use crate::net::{ConnId, Outbox, SendInfo, encode};
+use crate::occlusion::Occlusion;
 use crate::sim::SimTime;
 
 /// `server.entitybatchtime`, seconds between subscription passes once loaded.
@@ -24,7 +25,7 @@ const UPDATE_BATCH: usize = 512;
 /// `BaseEntity.TryScheduleUpdateNetworkGroup` invokes `UpdateNetworkGroup` this long after a move.
 pub const GROUP_UPDATE_DELAY: f32 = 5.0;
 
-type MovedPlayer = (Entity, &'static Networkable, &'static Transform);
+type MovedPlayer = (Entity, &'static Networkable, &'static Transform, &'static Player);
 
 /// A scheduled `UpdateNetworkGroup`, due at `at` sim seconds.
 #[derive(Component, Debug)]
@@ -168,19 +169,26 @@ pub fn send_network_update_immediate(world: &mut World, e: Entity) {
 /// port: BasePlayer.NetworkPositionTick → SendNetworkPositions — every frame (Inbound), for
 /// players whose tick moved or turned them (FinalizeTickParallel's `toBroadcastIndices`, not
 /// gated on `serverTickInterval`), EntityPosition to the group's subscribers, the owner
-/// included, ReliableUnordered + Immediate.
+/// included (with server occlusion: its `unoccludedSubscribers`), ReliableUnordered + Immediate.
 pub fn send_network_positions(
     mut commands: Commands,
-    moved: Query<MovedPlayer, (With<Player>, With<PositionDirty>)>,
+    moved: Query<MovedPlayer, With<PositionDirty>>,
     groups: Res<Groups>,
+    occl: Option<Res<Occlusion>>,
     time: Res<SimTime>,
     mut outbox: ResMut<Outbox>,
 ) {
     let mut moved: Vec<_> = moved.iter().collect();
-    moved.sort_by_key(|(_, n, _)| n.id);
-    for (e, net, tf) in moved {
+    moved.sort_by_key(|(_, n, _, _)| n.id);
+    for (e, net, tf, p) in moved {
         commands.entity(e).remove::<PositionDirty>();
-        send_position(&groups, &mut outbox, net, tf, time.seconds());
+        let Some(g) = net.group else { continue };
+        let to = occl
+            .as_ref()
+            .filter(|_| crate::occlusion::supports(p))
+            .and_then(|o| o.unoccluded(net.id.0))
+            .unwrap_or(groups.subscribers(g));
+        send_position(&mut outbox, to, net, tf, time.seconds());
     }
 }
 
@@ -190,7 +198,8 @@ pub fn send_network_update_position(world: &mut World, e: Entity) {
     send_position_at(world, e, now);
 }
 
-/// `SendNetworkUpdate_Position` with the entity's `GetNetworkTime`.
+/// `SendNetworkUpdate_Position` with the entity's `GetNetworkTime` — to the subscribers it
+/// `ShouldNetworkTo` (server occlusion).
 pub fn send_position_at(world: &mut World, e: Entity, time: f32) {
     let (Some(net), Some(tf)) = (
         world.get::<Networkable>(e).cloned(),
@@ -198,19 +207,22 @@ pub fn send_position_at(world: &mut World, e: Entity, time: f32) {
     ) else {
         return;
     };
-    world.resource_scope(|world, mut outbox: Mut<Outbox>| {
-        send_position(world.resource::<Groups>(), &mut outbox, &net, &tf, time);
-    });
+    let Some(g) = net.group else { return };
+    let occluded = world.get::<Player>(e).is_some();
+    let to: Vec<ConnId> = {
+        let index = &world.resource::<SubscriberIndex>().0;
+        world
+            .resource::<Groups>()
+            .subscribers(g)
+            .iter()
+            .copied()
+            .filter(|c| !occluded || index.get(c).is_none_or(|&v| should_network_to(world, e, v)))
+            .collect()
+    };
+    send_position(&mut world.resource_mut::<Outbox>(), &to, &net, &tf, time);
 }
 
-fn send_position(
-    groups: &Groups,
-    outbox: &mut Outbox,
-    net: &Networkable,
-    tf: &Transform,
-    time: f32,
-) {
-    let Some(g) = net.group else { return };
+fn send_position(outbox: &mut Outbox, to: &[ConnId], net: &Networkable, tf: &Transform, time: f32) {
     let msg = EntityPosition {
         id: net.id.0,
         position: tf.position.proto(),
@@ -219,11 +231,7 @@ fn send_position(
         parent: None,
     };
     if let Some(data) = encode(&msg) {
-        outbox.broadcast(
-            groups.subscribers(g).iter().copied(),
-            &data,
-            SendInfo::IMMEDIATE_UNORDERED,
-        );
+        outbox.broadcast(to.iter().copied(), &data, SendInfo::IMMEDIATE_UNORDERED);
     }
 }
 
