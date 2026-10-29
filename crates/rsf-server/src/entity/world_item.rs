@@ -11,14 +11,12 @@ use super::groups::switch_group;
 use super::rpc::rpc_to_group;
 use super::invoke::{Invoke, schedule};
 use crate::truth::StringPool;
-use super::visibility::{NetworkRange, VisibilityGrid};
 use super::{NetIds, NetIndex, Networkable, Transform};
 use crate::item::Item;
 use crate::item::save::save_item;
 use crate::math::Vec3;
 use crate::sim::SimTime;
 use crate::truth::Prefabs;
-use crate::world::WorldInfo;
 
 pub const GENERIC_WORLD_PREFAB: &str = "assets/prefabs/misc/burlap sack/generic_world.prefab";
 
@@ -59,9 +57,8 @@ pub fn start_despawn(world: &mut World, e: Entity) {
 /// port: DroppedItem.IdleDestroy — `DestroyItem` (its held entity goes: ItemModEntity.OnRemove),
 /// then `Kill`. No buried-items registry.
 pub fn idle_destroy(world: &mut World, e: Entity) {
-    let held = world.get::<WorldItem>(e).map_or(0, |w| w.0.held_entity);
-    if let Some(&h) = world.resource::<NetIndex>().0.get(&super::NetId(held)) {
-        super::kill::kill(world, h);
+    if let Some(item) = world.get::<WorldItem>(e).map(|w| w.0.clone()) {
+        crate::building::pay::remove_item(world, &item);
     }
     super::kill::kill(world, e);
 }
@@ -86,13 +83,12 @@ pub fn drop_moving(
         position: pos,
         rotation: Vec3::ZERO,
     };
-    let e = world.spawn((net, tf, WorldItem(item))).id();
+    let e = world.spawn((net, tf, WorldItem(item.clone()))).id();
     world.resource_mut::<NetIndex>().0.insert(id, e);
-    let terrain = world.resource::<WorldInfo>().height.height(pos.x, pos.z);
-    let group = world
-        .resource::<VisibilityGrid>()
-        .group_id(pos, terrain, NetworkRange::Medium);
+    let group = super::regroup::grid_group(world, e);
     switch_group(world, e, group);
+    // SetWorldEntity → OnMovedToWorld.
+    super::associated::update_parent(world, &item, Some(e));
     // WorldItem.InitializeItem → OnItemDirty → DoItemNetworking.
     schedule(world, e, Invoke::SendItemUpdate, 0.1);
     start_despawn(world, e);

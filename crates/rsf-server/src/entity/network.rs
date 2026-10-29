@@ -25,7 +25,13 @@ const UPDATE_BATCH: usize = 512;
 /// `BaseEntity.TryScheduleUpdateNetworkGroup` invokes `UpdateNetworkGroup` this long after a move.
 pub const GROUP_UPDATE_DELAY: f32 = 5.0;
 
-type MovedPlayer = (Entity, &'static Networkable, &'static Transform, &'static Player);
+type MovedPlayer = (
+    Entity,
+    &'static Networkable,
+    &'static Transform,
+    &'static Player,
+    Has<PendingGroupUpdate>,
+);
 
 /// A scheduled `UpdateNetworkGroup`, due at `at` sim seconds.
 #[derive(Component, Debug)]
@@ -170,6 +176,7 @@ pub fn send_network_update_immediate(world: &mut World, e: Entity) {
 /// players whose tick moved or turned them (FinalizeTickParallel's `toBroadcastIndices`, not
 /// gated on `serverTickInterval`), EntityPosition to the group's subscribers, the owner
 /// included (with server occlusion: its `unoccludedSubscribers`), ReliableUnordered + Immediate.
+/// Each also `TryScheduleUpdateNetworkGroup`s — a turn alone starts the 5 s group invoke too.
 pub fn send_network_positions(
     mut commands: Commands,
     moved: Query<MovedPlayer, With<PositionDirty>>,
@@ -179,9 +186,14 @@ pub fn send_network_positions(
     mut outbox: ResMut<Outbox>,
 ) {
     let mut moved: Vec<_> = moved.iter().collect();
-    moved.sort_by_key(|(_, n, _, _)| n.id);
-    for (e, net, tf, p) in moved {
+    moved.sort_by_key(|(_, n, _, _, _)| n.id);
+    for (e, net, tf, p, scheduled) in moved {
         commands.entity(e).remove::<PositionDirty>();
+        if !scheduled {
+            commands.entity(e).insert(PendingGroupUpdate {
+                at: time.seconds() + GROUP_UPDATE_DELAY,
+            });
+        }
         let Some(g) = net.group else { continue };
         let to = occl
             .as_ref()

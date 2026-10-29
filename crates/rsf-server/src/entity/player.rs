@@ -137,7 +137,9 @@ pub fn update_network_group(world: &mut World, e: Entity) {
         let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
             return;
         };
-        for child in super::held::children_of(world, id) {
+        let mut children = super::held::children_of(world, id);
+        children.extend(crate::base::slots::children_of(world, id));
+        for child in children {
             if switch_group(world, child, group) {
                 super::network::send_network_group_change(world, child);
             }

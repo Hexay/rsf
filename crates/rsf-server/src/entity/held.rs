@@ -78,12 +78,25 @@ pub fn spawn(world: &mut World, prefab: u32, item_uid: u64) -> NetId {
     id
 }
 
+/// `ourEntity as HeldEntity` — an item entity that is no HeldEntity (a weapon mod) never parents
+/// to a player (`ItemModEntity.ParentToPlayer` fails): it stays limited and Disabled in Limbo.
+/// A prefab without a class chain (test fixtures) counts as one.
+pub fn is_held_entity(world: &World, e: Entity) -> bool {
+    world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .is_none_or(|p| p.chain.is_empty() || p.is("HeldEntity"))
+}
+
 /// port: HeldEntity.SetOwnerPlayer — parent to the player's hand bone (the child inherits the
 /// parent's group: `UpdateNetworkGroup` + GroupChange), then `SetHeld(false)`.
 pub fn set_owner_player(world: &mut World, held: NetId, player: Entity) {
     let Some(&e) = world.resource::<NetIndex>().0.get(&held) else {
         return;
     };
+    if !is_held_entity(world, e) {
+        return;
+    }
     let Some(owner) = world.get::<Networkable>(player).map(|n| (n.id, n.group)) else {
         return;
     };

@@ -61,7 +61,8 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   `fuzz repro <case.json>`; allow-list `data/fuzz-allow.toml` — see `docs/server/FUZZ.md`.
 - `tools/botfarm` — bot scenarios on local staging vanilla (loopback auth), each window replayed
   against ours; coverage of surface.json + ranked divergences in `out/botfarm/<run>/report.md`,
-  until `out/botfarm/STOP` (`task botfarm`, background) — see `docs/net/BOTFARM-RUN.md`
+  until `out/botfarm/STOP` (`task botfarm`, background; `--world bigmap` = 2000/2026, buildable
+  ground) — see `docs/net/BOTFARM-RUN.md`
   (design: `docs/design/BOTFARM.md`).
 - `tools/il2cpp/` — client `GameAssembly.dll` decompiler (Ghidra headless, on-demand functions,
   raw xrefs, literal decryption): `task il2cpp:setup -- <build>`, `task il2cpp:serve`
