@@ -11,14 +11,12 @@ use super::groups::switch_group;
 use super::rpc::rpc_to_group;
 use super::invoke::{Invoke, schedule};
 use crate::truth::StringPool;
-use super::visibility::{NetworkRange, VisibilityGrid};
 use super::{NetIds, NetIndex, Networkable, Transform};
 use crate::item::Item;
 use crate::item::save::save_item;
 use crate::math::Vec3;
 use crate::sim::SimTime;
 use crate::truth::Prefabs;
-use crate::world::WorldInfo;
 
 pub const GENERIC_WORLD_PREFAB: &str = "assets/prefabs/misc/burlap sack/generic_world.prefab";
 
@@ -88,10 +86,7 @@ pub fn drop_moving(
     };
     let e = world.spawn((net, tf, WorldItem(item))).id();
     world.resource_mut::<NetIndex>().0.insert(id, e);
-    let terrain = world.resource::<WorldInfo>().height.height(pos.x, pos.z);
-    let group = world
-        .resource::<VisibilityGrid>()
-        .group_id(pos, terrain, NetworkRange::Medium);
+    let group = super::regroup::grid_group(world, e);
     switch_group(world, e, group);
     // WorldItem.InitializeItem → OnItemDirty → DoItemNetworking.
     schedule(world, e, Invoke::SendItemUpdate, 0.1);
