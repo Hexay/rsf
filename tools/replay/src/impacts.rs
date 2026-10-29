@@ -13,6 +13,8 @@ use crate::plan::{Life, Plan};
 /// (rsf_server::item_physics::pins `ImpactPin`).
 #[derive(Debug, Serialize)]
 pub struct Impact {
+    /// Vanilla's uid (what `merges` names it by).
+    pub uid: u64,
     pub prefab: u32,
     pub pos: [f32; 3],
     /// Spawn, seconds after the life's FinishLoading.
@@ -26,7 +28,7 @@ pub struct Impact {
 /// with those signals.
 pub fn impacts(plan: &Plan, life: &Life, names: &Names) -> Vec<Impact> {
     let mut max_uid = 0;
-    let mut out: Vec<(u64, Impact)> = Vec::new();
+    let mut out: Vec<Impact> = Vec::new();
     // Signals after the life's end count: a death drop lands after it.
     let server = plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient);
     for p in server {
@@ -41,12 +43,12 @@ pub fn impacts(plan: &Plan, life: &Life, names: &Names) -> Vec<Impact> {
                     continue;
                 };
                 let at = p.t - life.finish_loading;
-                let impact = Impact { prefab: n.prefab_id, pos: [b.pos.x, b.pos.y, b.pos.z], at, signals: Vec::new() };
-                out.push((n.uid.0, impact));
+                let impact = Impact { uid: n.uid.0, prefab: n.prefab_id, pos: [b.pos.x, b.pos.y, b.pos.z], at, signals: Vec::new() };
+                out.push(impact);
             }
             Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "signalfromserverex" => {
                 let Some((PHYS_IMPACT, arg)) = signal_args(&r.args) else { continue };
-                if let Some((_, i)) = out.iter_mut().find(|(uid, _)| *uid == r.entity) {
+                if let Some(i) = out.iter_mut().find(|i| i.uid == r.entity) {
                     i.signals.push((p.t - life.finish_loading, arg.to_owned()));
                 }
             }
@@ -54,7 +56,6 @@ pub fn impacts(plan: &Plan, life: &Life, names: &Names) -> Vec<Impact> {
         }
     }
     out.into_iter()
-        .map(|(_, i)| i)
         .filter(|i| !i.signals.is_empty() || names.get(i.prefab).ends_with("/generic_world.prefab"))
         .collect()
 }

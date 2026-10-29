@@ -29,6 +29,9 @@ pub struct DespawnPin {
 /// A physics entity the recording spawned and the `PhysImpact` signals it sent.
 #[derive(Debug, Clone, Deserialize)]
 pub struct ImpactPin {
+    /// The recording's uid (`merges` name the body by it).
+    #[serde(default)]
+    pub uid: u64,
     pub prefab: u32,
     pub pos: [f32; 3],
     /// Spawn time on the pins' clock.
@@ -52,6 +55,20 @@ pub struct StreamPins {
     /// Saved entities whose despawn timer ran out in the recording (`populate::saved_timers`).
     #[serde(default)]
     pub saved_despawns: Vec<SavedDespawnPin>,
+    /// The recording's dropped-item merges, in time order (`item_physics::merge`).
+    #[serde(default)]
+    merges: VecDeque<MergePin>,
+}
+
+/// `from` landed on `into` and joined its stack (`DroppedItem.OnDroppedOn`), at `at` on the pins'
+/// clock. A fresh uid names an `impacts` body; any other a saved entity, whose uid ours keeps.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct MergePin {
+    pub at: f64,
+    pub from: u64,
+    pub into: u64,
+    pub from_fresh: bool,
+    pub into_fresh: bool,
 }
 
 /// A saved entity the recording destroyed with no client cause, at `at` on the pins' clock: its
@@ -115,9 +132,15 @@ impl StreamPins {
         (p.life as f32 >= nominal - 0.05).then_some(p.life as f32)
     }
 
-    /// The recorded signals (maybe none) of the `prefab` body spawned nearest `t` within range of
-    /// `pos`, consumed; `None` when no recorded body matches.
-    pub fn take_impacts(&mut self, prefab: u32, pos: [f32; 3], t: f64) -> Option<Vec<(f64, String)>> {
+    /// The recorded merges due by `t`, consumed.
+    pub fn take_merges(&mut self, t: f64) -> Vec<MergePin> {
+        let n = self.merges.iter().take_while(|m| m.at <= t).count();
+        self.merges.drain(..n).collect()
+    }
+
+    /// The recorded uid and signals (maybe none) of the `prefab` body spawned nearest `t` within
+    /// range of `pos`, consumed; `None` when no recorded body matches.
+    pub fn take_impacts(&mut self, prefab: u32, pos: [f32; 3], t: f64) -> Option<(u64, Vec<(f64, String)>)> {
         let impacts = &mut self.impacts;
         let i = impacts
             .iter()
@@ -125,7 +148,8 @@ impl StreamPins {
             .filter(|(_, p)| p.prefab == prefab && (p.at - t).abs() <= IMPACT_WINDOW && distance(p.pos, pos) <= IMPACT_RANGE)
             .min_by(|a, b| (a.1.at - t).abs().total_cmp(&(b.1.at - t).abs()))?
             .0;
-        Some(impacts.swap_remove(i).signals)
+        let p = impacts.swap_remove(i);
+        Some((p.uid, p.signals))
     }
 }
 
@@ -166,10 +190,10 @@ mod tests {
                            {"prefab":7,"pos":[0.3,0,0],"at":10.3,"signals":[]}]}"#,
         )
         .unwrap();
-        assert_eq!(p.take_impacts(7, [0.2, 0.0, 0.0], 10.25), Some(vec![]));
+        assert_eq!(p.take_impacts(7, [0.2, 0.0, 0.0], 10.25), Some((0, vec![])));
         assert_eq!(p.take_impacts(8, [0.0, 0.0, 0.0], 10.0), None, "other prefab");
         assert_eq!(p.take_impacts(7, [5.0, 0.0, 0.0], 10.0), None, "out of range");
-        assert_eq!(p.take_impacts(7, [0.0, 0.0, 0.0], 10.01), Some(vec![(10.3, "0.34".to_string())]));
+        assert_eq!(p.take_impacts(7, [0.0, 0.0, 0.0], 10.01), Some((0, vec![(10.3, "0.34".to_string())])));
         assert_eq!(p.take_impacts(7, [0.0, 0.0, 0.0], 10.0), None, "consumed");
     }
 }

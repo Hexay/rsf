@@ -124,13 +124,19 @@ pub fn despawn_after(world: &mut World, e: Entity, nominal: f32) -> f32 {
         .unwrap_or(nominal)
 }
 
-/// The recorded `PhysImpact` signals (pins' clock, argument) of physics body `e`, spawned now
-/// (`stream_pins` `impacts`); `None` when unpinned or unmatched.
-pub fn impacts(world: &mut World, e: Entity) -> Option<Vec<(f64, String)>> {
+/// The recorded uid and `PhysImpact` signals (pins' clock, argument) of physics body `e`, spawned
+/// now (`stream_pins` `impacts`); `None` when unpinned or unmatched.
+pub fn impacts(world: &mut World, e: Entity) -> Option<(u64, Vec<(f64, String)>)> {
     let t = clock(world)?;
     let prefab = world.get::<crate::entity::Networkable>(e)?.prefab_id;
     let p = world.get::<Transform>(e)?.position;
     world.get_resource_mut::<SpawnPins>()?.stream.take_impacts(prefab, [p.x, p.y, p.z], t)
+}
+
+/// The recorded dropped-item merges due by the pins' clock (`stream_pins` `merges`).
+pub fn merges_due(world: &mut World) -> Vec<crate::gather::stream_pins::MergePin> {
+    let Some(t) = clock(world) else { return Vec::new() };
+    world.get_resource_mut::<SpawnPins>().map_or_else(Vec::new, |mut s| s.stream.take_merges(t))
 }
 
 /// Each spawn tick: the delayed pins whose time has come.

@@ -73,17 +73,7 @@ impl Containers {
         b: &Item,
     ) -> bool {
         let max = a_parent.map_or(a.stackable, |c| self.0[c].max_stackable(a));
-        let full = |i: &Item| {
-            let max = defs.get(i.itemid).and_then(|d| d.max_condition);
-            i.condition.is_none_or(|(c, _)| Some(c) == max)
-        };
-        a.uid != b.uid
-            && max > 1
-            && b.stackable > 1
-            && a.itemid == b.itemid
-            && full(a)
-            && full(b)
-            && a.skin == b.skin
+        a.can_stack(defs, max, b)
     }
 
     /// port: Item.CanMoveTo — no item contents in M2, so never its own child container.

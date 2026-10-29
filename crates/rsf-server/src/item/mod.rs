@@ -188,4 +188,20 @@ impl Item {
         }
         self.ownership = Some(kept);
     }
+
+    /// port: Item.CanStack — `self` is the stack (its `MaxStackable()` = `max`), `b` the incoming
+    /// item.
+    pub fn can_stack(&self, defs: &crate::truth::ItemDefinitions, max: i32, b: &Item) -> bool {
+        let full = |i: &Item| {
+            let max = defs.get(i.itemid).and_then(|d| d.max_condition);
+            i.condition.is_none_or(|(c, _)| Some(c) == max)
+        };
+        self.uid != b.uid
+            && max > 1
+            && b.stackable > 1
+            && self.itemid == b.itemid
+            && full(self)
+            && full(b)
+            && self.skin == b.skin
+    }
 }

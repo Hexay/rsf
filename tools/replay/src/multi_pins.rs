@@ -10,7 +10,7 @@ use capdiff::names::Names;
 use serde_json::{Value, json};
 
 use crate::group::{Group, Member};
-use crate::{animals, bodies, draws, fire, impacts, npc_hits, pins, saved, ticks, world, wounds};
+use crate::{animals, bodies, draws, fire, impacts, merges, npc_hits, pins, saved, ticks, world, wounds};
 
 /// Seconds after `m`'s life start → seconds on the pins' clock.
 fn shift(g: &Group, m: &Member) -> f64 {
@@ -41,6 +41,8 @@ pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names
     a.bites.sort_by(|x, y| x.t.total_cmp(&y.t));
     let mut hits = npc_hits::npc_hits(g, names);
     npc_hits::split_with_bites(&mut hits, &mut a.bites);
+    let impacts = impacts::impacts(plan, span, names);
+    let merges = merges::merges(plan, span, names, &impacts.iter().map(|i| i.uid).collect());
     gives.sort_by(|x, y| x.0.total_cmp(&y.0));
     consumes.sort_by(|x, y| x.0.total_cmp(&y.0));
     json!({
@@ -55,7 +57,7 @@ pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names
         "animals": a,
         "lookups": pins::lookups(plan, span, names),
         "despawns": pins::despawns(plan, span),
-        "impacts": impacts::impacts(plan, span, names),
+        "impacts": impacts,
         "bodies": bodies::bodies(plan, span, names),
         "fixed_grid": bodies::fixed_grid(plan, span, names),
         "inventory_ticks_by_user": by_user,
@@ -67,5 +69,6 @@ pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names
         "start_health": wounds::start_health(g),
         "wounded_before": wounds::wounded_before(g),
         "npc_hits": hits,
+        "merges": merges,
     })
 }

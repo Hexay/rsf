@@ -6,6 +6,7 @@
 
 pub mod effects;
 pub mod integrate;
+pub mod merge;
 pub mod net_position;
 pub mod velocity;
 
@@ -50,7 +51,8 @@ const MAX_STEPS: u32 = 50;
 pub struct PhysicsClock(pub f32);
 
 /// `SetVelocity` on a new world item: it falls from its transform. A replay's recorded impacts
-/// of the item (`effects::PinnedImpacts`) replace its `PhysicsEffects`.
+/// of the item (`effects::PinnedImpacts`) replace its `PhysicsEffects`, and its recorded uid
+/// (`merge::PinnedBody`) names it in the recorded merges.
 pub fn launch(world: &mut World, e: Entity, velocity: PVec3) {
     let now = world.get_resource_or_init::<PhysicsClock>().0;
     world.entity_mut(e).insert(ItemBody {
@@ -67,15 +69,18 @@ pub fn launch(world: &mut World, e: Entity, velocity: PVec3) {
         return;
     }
     match crate::populate::pinned::impacts(world, e) {
-        Some(signals) => world.entity_mut(e).insert(effects::PinnedImpacts(signals.into_iter().collect())),
+        Some((uid, signals)) => {
+            world.entity_mut(e).insert((effects::PinnedImpacts(signals.into_iter().collect()), merge::PinnedBody(uid)))
+        }
         None => world.entity_mut(e).insert(effects::PhysicsEffects::new(now)),
     };
 }
 
-/// Runs the fixed steps due by now (Inbound, every loop), then the pinned impacts due.
+/// Runs the fixed steps due by now (Inbound, every loop), then the pinned impacts and merges due.
 pub fn step_bodies(world: &mut World) {
     step_fixed(world);
     effects::fire_pinned(world);
+    merge::fire_pinned(world);
     net_position::run(world);
 }
 
@@ -100,6 +105,7 @@ fn simulate(world: &mut World, now: f32) {
     let filter = QueryFilter::mask(MASK);
     let mut asleep = Vec::new();
     let mut impacts = Vec::new();
+    let mut moved = Vec::new();
     world.resource_scope(|world, info: Mut<WorldInfo>| {
         let floor = |x: f32, z: f32| info.height.height(x, z);
         let mut q = world.query::<(Entity, &mut ItemBody, &mut Transform, Option<&mut effects::PhysicsEffects>, Option<&mut net_position::PositionTick>)>();
@@ -116,6 +122,7 @@ fn simulate(world: &mut World, now: f32) {
             let step = integrate::step(&physics.world, &filter, floor, &mut body, FIXED_DT);
             tf.position = body.position.into();
             b.velocity = body.velocity;
+            moved.push((e, b.radius));
             if let Some(mut fx) = fx
                 && let Some(arg) = effects::on_contact(&mut fx, now, step.contact.is_some(), step.impact, body.position)
             {
@@ -136,10 +143,13 @@ fn simulate(world: &mut World, now: f32) {
     for (e, arg) in impacts {
         effects::broadcast(world, e, &arg);
     }
+    merge::on_contacts(world, &moved);
     for e in asleep {
         if let (Some(n), Some(t)) = (world.get::<crate::entity::Networkable>(e), world.get::<Transform>(e)) {
             tracing::debug!("item_physics: {} at rest at {:?}", n.id.0, t.position);
         }
-        world.entity_mut(e).remove::<ItemBody>();
+        if let Ok(mut e) = world.get_entity_mut(e) {
+            e.remove::<ItemBody>();
+        }
     }
 }

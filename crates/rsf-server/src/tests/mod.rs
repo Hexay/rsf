@@ -53,6 +53,7 @@ mod inventory_split;
 mod item_actions;
 mod liquids;
 mod items;
+mod item_merge;
 mod item_physics;
 mod item_physics_vanilla;
 mod join;

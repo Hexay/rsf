@@ -67,6 +67,12 @@ impl StringPool {
             .unwrap_or(0)
     }
 
+    #[cfg(test)]
+    pub fn insert(&mut self, name: &str, id: u32) {
+        self.by_name.insert(name.to_ascii_lowercase(), id);
+        self.by_id.insert(id, name.to_ascii_lowercase());
+    }
+
     /// port: StringPool.Get(uint) — "" for an unknown id.
     pub fn name(&self, id: u32) -> &str {
         self.by_id.get(&id).map_or("", String::as_str)

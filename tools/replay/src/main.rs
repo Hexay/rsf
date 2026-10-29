@@ -24,6 +24,7 @@ mod fast;
 mod fire;
 mod group;
 mod impacts;
+mod merges;
 mod inject;
 mod marks;
 mod multi;
@@ -237,6 +238,8 @@ fn replay_life(cx: &LifeCx, life: &plan::Life, until: Option<f64>) -> Result<ali
     let capture = out.join(format!("life{}-ours.jsonl", life.index));
     tracing::info!("life {}: booting rsf-server at {:?}", life.index, life.spawn);
     let world = world::runtime_world(plan, life, cx.saved, names);
+    let impacts = impacts::impacts(plan, life, names);
+    let merges = merges::merges(plan, life, names, &impacts.iter().map(|i| i.uid).collect());
     let pins = serde_json::json!({
         "spots": pins::bonus_spots(plan, life, names),
         "world": world.world,
@@ -249,11 +252,12 @@ fn replay_life(cx: &LifeCx, life: &plan::Life, until: Option<f64>) -> Result<ali
         "animals": animals::animals(plan, life, names),
         "lookups": pins::lookups(plan, life, names),
         "despawns": pins::despawns(plan, life),
-        "impacts": impacts::impacts(plan, life, names),
+        "impacts": impacts,
         "bodies": bodies::bodies(plan, life, names),
         "fixed_grid": bodies::fixed_grid(plan, life, names),
         "inventory_ticks": ticks::inventory_ticks(plan, life, names),
         "start_health": { (plan.session.userid.to_string()): [plan::spawn_health(plan, life).filter(|_| !life.dead)] },
+        "merges": merges,
     });
     let pins_path = out.join(format!("life{}-pins.json", life.index));
     write(&pins_path, &serde_json::to_string_pretty(&pins).map_err(|e| e.to_string())?)?;
