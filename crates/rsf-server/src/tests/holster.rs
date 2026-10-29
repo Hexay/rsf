@@ -14,11 +14,11 @@ use crate::entity::saved::LimitNetworking;
 use crate::entity::{NetId, NetIndex};
 use crate::sim::Content;
 
-const SPEAR: i32 = 1_540_934_679;
+pub(super) const SPEAR: i32 = 1_540_934_679;
 const HATCHET: i32 = -1_583_967_946;
 const SPINE3: u32 = 1_031_402_764;
 const R_PROP: u32 = 3_079_023_150;
-const BOX: i32 = -180_129_657;
+pub(super) const BOX: i32 = -180_129_657;
 
 fn weapon(id: u32, path: &str, score: f32) -> Value {
     json!({"prefabID": id, "path": path, "type": "BaseMelee",
@@ -33,7 +33,7 @@ fn item(id: i32, name: &str, held: &str) -> Value {
            "components": [{"$type": "ItemModEntity", "entityPrefab": held, "playerOnlyEntity": false}]})
 }
 
-fn content() -> Content {
+pub(super) fn content() -> Content {
     let mut files = fight_files();
     let deployer = "assets/prefabs/deployable/woodenbox/box_wooden.item.prefab";
     let spear = "assets/prefabs/weapons/wooden spear/spear_wooden.entity.prefab";

@@ -48,6 +48,7 @@ mod hammer_vanilla;
 mod handshake;
 mod harness;
 mod holster;
+mod sash;
 mod inventory;
 mod inventory_split;
 mod item_actions;
