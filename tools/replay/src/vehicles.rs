@@ -58,6 +58,35 @@ pub struct MountPin {
     pub seat_prefab: u32,
 }
 
+/// A `TriggerPlayerForce` push (`ApplyInheritedVelocity` → `SetInheritedVelocity`): pins'-clock
+/// seconds and the RPC's arguments (hex).
+#[derive(Debug, Serialize)]
+pub struct Push {
+    pub t: f64,
+    pub args: String,
+}
+
+/// Per userid, every `SetInheritedVelocity` vanilla sent the player: a vehicle's push-out trigger
+/// overlapping its capsule, which is physics.
+pub fn pushes(g: &Group, names: &Names) -> BTreeMap<String, Vec<Push>> {
+    let mut out: BTreeMap<String, Vec<Push>> = BTreeMap::new();
+    for m in &g.members {
+        let s = &m.plan.session;
+        for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
+            let Some(Packet::RpcMessage(r)) = &p.packet else { continue };
+            if p.t < m.life.finish_loading || p.t > m.life.end || names.get(r.name_id) != "setinheritedvelocity" {
+                continue;
+            }
+            let args = r.args.iter().map(|b| format!("{b:02x}")).collect();
+            out.entry(s.userid.to_string()).or_default().push(Push { t: m.unix(p.t) - g.origin(), args });
+        }
+    }
+    for v in out.values_mut() {
+        v.sort_by(|a, b| a.t.total_cmp(&b.t));
+    }
+    out
+}
+
 /// Per userid, every mount and dismount vanilla accepted in the window, in order.
 pub fn mounts(g: &Group) -> BTreeMap<String, Vec<MountPin>> {
     let mut out: BTreeMap<String, Vec<MountPin>> = BTreeMap::new();

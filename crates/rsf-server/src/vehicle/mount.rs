@@ -30,11 +30,34 @@ const RESERVED17: i32 = 0x2000_0000;
 /// `ModelState.Flag.Mounted`.
 const MODEL_MOUNTED: i32 = 0x200;
 
-/// `BasePlayer.mounted`: the seat the player sits on, and where its mount anchor holds it.
+/// `BasePlayer.mounted`: the seat the player sits on, and where its mount anchor holds it — in
+/// the frame of the seat's root (its vehicle, or itself), which may move.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct Mounted {
     pub seat: Entity,
-    pub anchor: Vec3,
+    pub root: Entity,
+    pub local: rsf_physics::Vec3,
+}
+
+fn root_frame(world: &World, root: Entity) -> (rsf_physics::Vec3, rsf_physics::Quat) {
+    let tf = world.get::<Transform>(root).copied().unwrap_or(Transform { position: Vec3::ZERO, rotation: Vec3::ZERO });
+    let r = tf.rotation;
+    (tf.position.into(), rsf_physics::math::unity::euler(r.x, r.y, r.z))
+}
+
+impl Mounted {
+    fn new(world: &World, seat: Entity, anchor: Vec3) -> Self {
+        let root = super::vehicle_of(world, seat).unwrap_or(seat);
+        let (p, q) = root_frame(world, root);
+        let a: rsf_physics::Vec3 = anchor.into();
+        Self { seat, root, local: q.rotate_inv(a - p) }
+    }
+
+    /// The anchor's world position now.
+    pub fn anchor(&self, world: &World) -> Vec3 {
+        let (p, q) = root_frame(world, self.root);
+        (p + q.rotate(self.local)).into()
+    }
 }
 
 /// `BaseMountable._mounted`: the player on this seat.
@@ -140,7 +163,8 @@ fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
 /// immediate update, then the seat's and its vehicle's mount flags.
 fn mount_player(world: &mut World, player: Entity, seat: Entity, anchor: Vec3) {
     ensure_dismounted(world, player);
-    world.entity_mut(player).insert(Mounted { seat, anchor });
+    let m = Mounted::new(world, seat, anchor);
+    world.entity_mut(player).insert(m);
     world.entity_mut(seat).insert(Rider(player));
     move_position(world, player, anchor);
     send_network_update_immediate(world, player);
@@ -252,8 +276,9 @@ pub fn sync(world: &mut World) {
             }
             continue;
         }
-        if world.get::<Transform>(player).is_some_and(|t| t.position != m.anchor) {
-            move_position(world, player, m.anchor);
+        let anchor = m.anchor(world);
+        if world.get::<Transform>(player).is_some_and(|t| t.position != anchor) {
+            move_position(world, player, anchor);
         }
     }
 }

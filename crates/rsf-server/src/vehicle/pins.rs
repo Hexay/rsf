@@ -29,6 +29,13 @@ pub struct MountPin {
     pub seat_prefab: u32,
 }
 
+/// A `TriggerPlayerForce` push vanilla sent the player (`SetInheritedVelocity` arguments, hex).
+#[derive(Debug, Clone, Deserialize)]
+pub struct PushPin {
+    pub t: f64,
+    pub args: String,
+}
+
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct VehiclePins {
     #[serde(default)]
@@ -36,6 +43,10 @@ pub struct VehiclePins {
     // Gotcha: string keys — the pins file is buffered through `flatten`.
     #[serde(default)]
     pub mounts: HashMap<String, VecDeque<MountPin>>,
+    #[serde(default)]
+    pub vehicle_pushes: HashMap<String, VecDeque<PushPin>>,
+    #[serde(default)]
+    pub vehicle_tracks: Vec<super::track::TrackPin>,
 }
 
 /// A vehicle of ours near the effect, as one of vanilla's played it (they rest where spawned).
@@ -48,30 +59,69 @@ fn clock(world: &World) -> Option<f64> {
     crate::populate::pinned::clock(world)
 }
 
-/// Per frame: the collision effects now due, each played where vanilla played it while a vehicle
-/// of ours is there.
+fn v(a: [f32; 3]) -> rsf_physics::Vec3 {
+    rsf_physics::v3(a[0], a[1], a[2])
+}
+
+fn vehicle_near(world: &mut World, at: rsf_physics::Vec3) -> bool {
+    world.query::<(&Transform, &Networkable, &Vehicle)>().iter(world).any(|(tf, _, _)| {
+        let p: rsf_physics::Vec3 = tf.position.into();
+        (p - at).length() <= NEAR_VEHICLE
+    })
+}
+
+fn pop_due<T>(q: &mut VecDeque<T>, t: f64, at: impl Fn(&T) -> f64) -> Vec<T> {
+    let mut due = Vec::new();
+    while q.front().is_some_and(|c| at(c) <= t) {
+        due.extend(q.pop_front());
+    }
+    due
+}
+
+/// Per frame: the collision effects and pushes now due, each played as vanilla played it while a
+/// vehicle of ours is there.
 pub fn frame(world: &mut World) {
     let Some(t) = clock(world) else { return };
-    let mut due = Vec::new();
-    if let Some(mut p) = world.get_resource_mut::<SpawnPins>() {
-        let q = &mut p.vehicles.vehicle_collisions;
-        while q.front().is_some_and(|c| c.t <= t) {
-            due.extend(q.pop_front());
-        }
-    }
-    let v = |a: [f32; 3]| rsf_physics::v3(a[0], a[1], a[2]);
-    for c in due {
-        let at = v(c.pos);
-        let near = world.query::<(&Transform, &Networkable, &Vehicle)>().iter(world).any(|(tf, _, _)| {
-            let p: rsf_physics::Vec3 = tf.position.into();
-            (p - at).length() <= NEAR_VEHICLE
-        });
-        if !near {
+    let Some(mut pins) = world.get_resource_mut::<SpawnPins>() else { return };
+    let hits = pop_due(&mut pins.vehicles.vehicle_collisions, t, |c| c.t);
+    let pushes: Vec<(u64, PushPin)> = pins
+        .vehicles
+        .vehicle_pushes
+        .iter_mut()
+        .flat_map(|(u, q)| {
+            let u = u.parse().unwrap_or(0);
+            pop_due(q, t, |p| p.t).into_iter().map(move |p| (u, p))
+        })
+        .collect();
+    for c in hits {
+        if vehicle_near(world, v(c.pos)) {
+            crate::combat::effects::run_at(world, &c.name, v(c.pos), v(c.normal), 0);
+        } else {
             tracing::debug!("pins: collision {} at {:?} has no vehicle near", c.name, c.pos);
-            continue;
         }
-        crate::combat::effects::run_at(world, &c.name, at, v(c.normal), 0);
     }
+    for (userid, p) in pushes {
+        push(world, userid, &p);
+    }
+}
+
+/// port: TriggerPlayerForce.ProcessContentsFixed → BasePlayer.ApplyInheritedVelocity — the
+/// recorded push, to the player's owner, while a vehicle of ours stands by it.
+fn push(world: &mut World, userid: u64, p: &PushPin) {
+    let mut q = world.query::<(&crate::entity::player::Player, &Networkable, &Transform)>();
+    let Some((conn, id, pos)) = q
+        .iter(world)
+        .find(|(pl, _, _)| pl.userid == userid)
+        .and_then(|(pl, n, tf)| Some((pl.owner?, n.id, tf.position)))
+    else {
+        return;
+    };
+    if !vehicle_near(world, pos.into()) {
+        return;
+    }
+    let name = world.resource::<crate::truth::StringPool>().get("SetInheritedVelocity");
+    let args = crate::animal::pins::hex(&p.args);
+    crate::entity::rpc::client_rpc(&mut world.resource_mut::<crate::net::Outbox>(), conn, id, name, args);
 }
 
 /// What the recording decided for a mount (`mounted`) or dismount request of `userid` now.

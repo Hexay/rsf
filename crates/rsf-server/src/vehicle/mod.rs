@@ -5,6 +5,7 @@
 
 pub mod mount;
 pub mod pins;
+pub mod track;
 pub mod update;
 
 use bevy_ecs::prelude::*;
@@ -95,6 +96,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     let now = world.resource::<SimTime>().seconds();
     let jitter = UnityRandom::init_state(net.id.0 as i32);
     world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter });
+    track::claim_fresh(world, e);
 }
 
 /// Per frame (Inbound): due `UpdateClients` invokes in net id order, then the replay's pinned
@@ -112,6 +114,7 @@ pub fn frame(world: &mut World) {
         update::update_clients(world, e);
         reschedule(world, e, now);
     }
+    track::frame(world);
     mount::sync(world);
     pins::frame(world);
 }
