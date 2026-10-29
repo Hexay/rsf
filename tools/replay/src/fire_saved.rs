@@ -196,7 +196,7 @@ mod tests {
         }
         let fire = |saved| Fire { pos: [0.0; 3], born: 0.0, die: Some(20.0), saved };
         let s = Stream { fires: HashMap::from([(1, fire(true)), (2, fire(true))]), order: vec![1, 2], hits, spreads: Vec::new() };
-        let mut t: Vec<f64> = assign(&s).iter().map(|f| f.think.unwrap().rem_euclid(0.5)).collect();
+        let mut t: Vec<f64> = assign(&s).iter().map(|f| f.think.map_or(-1.0, |t| t.rem_euclid(0.5))).collect();
         t.sort_by(f64::total_cmp);
         assert!((t[0] - 0.0).abs() < 1e-9 && (t[1] - 0.2).abs() < 1e-9, "{t:?}");
     }

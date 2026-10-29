@@ -396,6 +396,18 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   vanilla's last free-fall step was recorded (±½ step), not only at our first contact: off by
   those centimetres our sweep missed the ledge vanilla's box caught and the blast went 0.35 m
   lower (#394: 2 `RefreshSkin`s missing).
+- FireBall beyond impacts (`fireball`, `fire_pins`): `TryToSpread` spawns `spreadSubEntity`
+  0.25 m up, flung off a 45° cone at 5–8 m/s (generation never grows: vanilla's
+  `SendMessage("SetGeneration", float)` misses the `int` overload); `DoRadialDamage` skips
+  vehicles but siege weapons (×0.2) and NPCs when `ignoreNPC`. A fireball restored from the save
+  runs `ServerInit` again (`lifecycle::server_init`), as vanilla's load does. Botfarm windows pin
+  them (tools/replay `fire_saved`): `saved_fireballs` = per saved uid one `Think` (the strongest
+  0.5/0.3 s `Client_SetJustAttacked` grid among entities within 2 m, assigned greedily so
+  neighbours split a victim's grids) and the destroy time; `fireball_spreads` = fireballs born
+  0.25 m above a fireball older than 1 s, with their rest and lifetime. A hit player corpse
+  restarts its despawn clock (`BaseCorpse.OnAttacked`). Open: player corpses have no collider
+  (vanilla adds a BoxCollider from `player_corpse_ragdoll`'s primary body at runtime; size not
+  extracted), so fire and melee never reach them.
 - `Explode`: own collider off, the explosion effect broadcast to the global group (local or world
   offset, normal: forward/orientation/up, the hit normal for rockets), damage around its bounds
   centre, `Kill(Gib)`. `onlyDamageParent` (satchel, C4): `RadiusDamage` on 166144 (Deployed, AI,
