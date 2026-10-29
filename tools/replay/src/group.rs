@@ -91,7 +91,15 @@ pub fn build(
     let t1 = window.1.unwrap_or_else(|| first + merged.session.packets.last().map_or(0.0, |p| p.t));
     let mut members = Vec::new();
     for &c in conns {
-        let plan = plan::build(session::select_shared(recs, Select::Conn(c), names, Shared::All)?, names)?;
+        // One unplannable session (a rejoin whose own snapshot never showed it asleep) must not
+        // cost the window's other members their replay.
+        let plan = match plan::build(session::select_shared(recs, Select::Conn(c), names, Shared::All)?, names) {
+            Ok(p) => p,
+            Err(e) => {
+                tracing::warn!("conn {c} left out of the replay: {e}");
+                continue;
+            }
+        };
         if let Some(m) = member(plan, t0, t1) {
             members.push(m);
         }

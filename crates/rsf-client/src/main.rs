@@ -173,7 +173,17 @@ enum Command {
 }
 
 fn main() -> ExitCode {
-    let parsed = if std::env::args().nth(1).as_deref() == Some("bot") {
+    if std::env::args().nth(1).as_deref() == Some("rallies") {
+        tracing_subscriber::fmt().with_ansi(false).init();
+        return match rsf_client::bot::rally::main(std::env::args().skip(2)) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("{e}");
+                ExitCode::from(2)
+            }
+        };
+    }
+    let parsed =if std::env::args().nth(1).as_deref() == Some("bot") {
         rsf_client::bot::parse(std::env::args().skip(2)).map(|(c, v)| (Command::Bot(c), v))
     } else {
         parse().map(|a| {

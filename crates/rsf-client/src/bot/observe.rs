@@ -1,11 +1,10 @@
 //! What the server did after an intent: drained from the client's packet tap and diffed against
 //! the state model from before it.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use rsf_net::{NetReader, Packet};
 use serde::Serialize;
-use tokio::sync::mpsc::UnboundedReceiver;
 
 use super::truth::Truth;
 use super::view::View;
@@ -92,23 +91,64 @@ impl Outcome {
     }
 }
 
-/// Collects one intent's server traffic.
+/// Us, our held entities and the target.
+fn mine(v: &View, target: u64) -> BTreeSet<u64> {
+    v.near
+        .iter()
+        .filter(|n| n.parent == v.own_id)
+        .map(|n| n.id)
+        .chain([v.own_id, target])
+        .collect()
+}
+
+/// Which packets answer an intent: what [`drain`] counts, plus snapshots of entities that were
+/// not around before it. The settle wait ends once these go quiet.
+pub struct Watch {
+    mine: BTreeSet<u64>,
+    known: HashSet<u64>,
+    close: HashSet<u64>,
+}
+
+impl Watch {
+    pub fn new(before: &View, target: u64) -> Self {
+        Self {
+            mine: mine(before, target),
+            known: before.near.iter().map(|n| n.id).collect(),
+            close: before.near.iter().filter(|n| n.dist < 10.0).map(|n| n.id).collect(),
+        }
+    }
+
+    pub fn related(&self, p: &Packet, truth: &Truth) -> bool {
+        match p {
+            Packet::RpcMessage(m) => {
+                self.mine.contains(&m.entity) && !NOISE.contains(&truth.name(m.name_id).as_str())
+            }
+            Packet::ConsoleMessage(_) => true,
+            Packet::ConsoleCommandS2C(c) => !c.0.starts_with("chat.add"),
+            Packet::Entities(e) => e
+                .entity
+                .base_networkable
+                .as_deref()
+                .is_some_and(|n| self.mine.contains(&n.uid.0) || !self.known.contains(&n.uid.0)),
+            Packet::EntityDestroy(m) => self.mine.contains(&m.id) || self.close.contains(&m.id),
+            Packet::EntityFlags(m) => self.mine.contains(&m.id),
+            Packet::DisconnectReason(_) => true,
+            _ => false,
+        }
+    }
+}
+
+/// One intent's server traffic (`packets`, in arrival order) and the state change it made.
 pub fn drain(
-    rx: &mut UnboundedReceiver<Packet>,
+    packets: Vec<Packet>,
     truth: &Truth,
     before: &View,
     after: &View,
     target: u64,
 ) -> Outcome {
     let mut o = Outcome::default();
-    let mine: BTreeSet<u64> = after
-        .near
-        .iter()
-        .filter(|n| n.parent == after.own_id)
-        .map(|n| n.id)
-        .chain([after.own_id, target])
-        .collect();
-    while let Ok(p) = rx.try_recv() {
+    let mine = mine(after, target);
+    for p in packets {
         match p {
             Packet::RpcMessage(m) if mine.contains(&m.entity) => match m.name_id {
                 rpc_ids::FORCE_POSITION_TO | rpc_ids::FORCE_POSITION_TO_PARENT_OFFSET => {

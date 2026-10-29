@@ -55,6 +55,21 @@ fn move_item_args_take_our_item_and_container_in_netwrite_layout() {
 }
 
 #[test]
+fn groups_get_spots_far_apart_and_relocation_avoids_them() {
+    use super::rally::{GROUP_SEPARATION, assign, next_free};
+    let spots = [(0.0, 0.0), (40.0, 0.0), (400.0, 0.0), (0.0, 400.0), (380.0, 380.0)];
+    let g = assign(&spots, 3);
+    assert_eq!(g.len(), 3);
+    for (i, a) in g.iter().enumerate() {
+        for b in &g[i + 1..] {
+            assert!((a.0 - b.0).hypot(a.1 - b.1) >= GROUP_SEPARATION, "{a:?} {b:?}");
+        }
+    }
+    let n = next_free(&spots, &g[1..], &g).unwrap();
+    assert!(!g.contains(&n));
+}
+
+#[test]
 fn an_unenterable_read_skips_the_entry() {
     let s: Surface = serde_json::from_str(
         r#"{"rpcs":[{"type":"X","name":"Y","id":1,"args":[{"read":"?","via":"Helper"}]}]}"#,

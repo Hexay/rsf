@@ -89,7 +89,7 @@ impl Bot {
 
     pub async fn holster(&mut self) -> Result<()> {
         self.client()?.act(Action::Hold(0))?;
-        self.idle(300).await
+        self.idle(150).await
     }
 
     /// A ground point `ahead` m from us in a random direction with no entity within 2 m (deploy
@@ -177,7 +177,7 @@ impl Bot {
         // "Cannot build this close to Harbor" (vanilla's text), `error_tooclosetoroad`.
         if o.toasts.iter().any(|t| t.contains("close to") || t.contains("toclose") || t.contains("tooclose")) {
             let a = self.rng.range_f32(0.0, std::f32::consts::TAU);
-            self.sh.relocate_rally(a);
+            self.sh.relocate_rally(self.idx, a);
         }
         Ok(self.new_entity(&before, prefab::WOODBOX, 6.0))
     }

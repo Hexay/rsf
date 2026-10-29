@@ -98,10 +98,13 @@ runs; details in docs/net/BOTFARM-RUN.md.
 
 ### Bot CLI
 ```
-rsf-client bot --server 127.0.0.1:PORT --bots N --scenario <name|auto> --seed S
+rsf-client bot --server 127.0.0.1:PORT --bots N [--groups G] --scenario <name|auto> --seed S
     --surface data/surface/<build>/surface.json [--coverage coverage.json] [--auth steam|loopback]
-    [--duration SECS] [--out DIR]
+    [--duration SECS] [--out DIR] [--rallies rallies.json]
 ```
+`--groups G` (2026-10-29): G isolated groups of N bots, each at its own rally spot from
+`--rallies` (`rsf-client rallies --map F.map --out F`, JSON `[[x, z], …]`); bot `i` (0 ≤ i < G·N)
+is in group `i % G`, so every bot id the server must know is `76561190000000000 + i` for all G·N.
 `--auth loopback` sends a fake SteamID (76561190000000000 + i) with a placeholder ticket of 32 zero
 bytes (DevAuth's; vanilla kicks an empty one at OnGiveUserInformation and one under 32 bytes at
 ConnectionAuth). Join bots ~2 s apart: vanilla's RakNet answers ID_IP_RECENTLY_CONNECTED to a

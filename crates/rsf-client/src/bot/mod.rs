@@ -8,6 +8,7 @@ mod config;
 mod ground;
 mod log;
 mod observe;
+pub mod rally;
 mod rng;
 mod scenario;
 mod shared;
@@ -17,7 +18,7 @@ mod templates;
 mod truth;
 pub mod view;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Instant;
@@ -45,6 +46,15 @@ pub async fn run(cfg: BotConfig) -> Result<()> {
         terrain = ground.is_some(),
         "bot data loaded"
     );
+    // Spot heights come from the terrain: without a map the spots are useless.
+    let spots = match (&cfg.rallies, &ground) {
+        (Some(p), Some(_)) => rally::load(p)?,
+        (Some(_), None) => {
+            tracing::warn!("--rallies needs --map; ignored");
+            Vec::new()
+        }
+        _ => Vec::new(),
+    };
     let log = log::IntentLog::open(cfg.out.as_deref())?;
     let deadline = Instant::now() + cfg.duration;
     let sh = Rc::new(shared::Shared {
@@ -54,11 +64,15 @@ pub async fn run(cfg: BotConfig) -> Result<()> {
         local: RefCell::new(HashMap::new()),
         log: log.clone(),
         ground,
-        board: RefCell::new(shared::Board::default()),
+        boards: (0..cfg.groups.max(1)).map(|_| RefCell::default()).collect(),
+        spots,
+        used_spots: RefCell::default(),
+        next_join: Cell::new(Instant::now()),
         cfg,
     });
+    sh.assign_rallies();
     let set = tokio::task::LocalSet::new();
-    for i in 0..sh.cfg.bots {
+    for i in 0..sh.cfg.total() {
         let bot = agent::Bot::new(i, sh.clone());
         set.spawn_local(scenario::run_bot(bot, deadline));
     }

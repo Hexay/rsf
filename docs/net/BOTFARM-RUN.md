@@ -6,7 +6,8 @@ vanilla server, each scenario's window replayed against rsf-server, coverage of
 stop file appears.
 
 ```
-task botfarm -- [--run NAME] [--bots 3] [--scenarios auto,<template>,…] [--duration 90]
+task botfarm -- [--run NAME] [--bots 3] [--groups 1] [--scenarios auto,<template>,…] [--duration 90]
+    [--colliders out/physics/26139947/colliders.bin]
     [--max-scenarios N] [--stub] [--seed 1] [--server-dir C:\rust-builds\staging-26139947]
     [--port 28955] [--world-seed 12345] [--stop-file out/botfarm/STOP] [--surface F] [--rsre EXE]
     [--bin-dir DIR] [--replay-timeout 900] [--tap-mb 2048]          # background; stop: touch out/botfarm/STOP
@@ -28,7 +29,9 @@ in the background and never run two at once.
    Before deploying, botfarm waits (up to 30 min) while any RustDedicated from that install runs:
    the install is shared with other sessions. Ready = `Server startup complete` in its server.log.
    The world's `.map` is copied to `vanilla-<k>/` under its own name (rsf-server reads the seed
-   from it) for the bots' `--map` and the replays.
+   from it) for the bots' `--map` and the replays. Its rally spots are computed once per map
+   (`rsf-client rallies --map … --colliders …` → `out/botfarm/rallies-<map>.json`, log
+   `<run>/rallies.log`; docs/client/HEADLESS-CLIENT.md § Bots) and passed as `--rallies`.
 2. **Per scenario `s<n>`** (`scenario.rs`), round-robin over `--scenarios`, seed = `--seed + n`:
    - gaps = surface entries no run got accepted (`gaps.json`, first 500);
    - byte offsets of the mod's live `tap.jsonl`, `rand.jsonl`, `coverage.jsonl`;
@@ -37,12 +40,17 @@ in the background and never run two at once.
    - `rsf.mark start-<n>`, the bots, `rsf.mark end-<n>` (each marker waited for in tap.jsonl);
    - each live file's bytes past its offset sliced into `s<n>/`;
    - `replay s<n>/tap.jsonl --fast --session all --from-mark start-<n> --to-mark end-<n> --save
-     s<n>/window.sav --map <world> --server "+rsf.moderators <bot ids>" --out s<n>/replay`;
+     s<n>/window.sav --map <world> --server "+rsf.moderators <bot ids> +rsf.maxconnectionsperip 64"
+     --out s<n>/replay` (64 = tap-run's loopback-auth vanilla; ours defaults to 5 and kicked the
+     6th bot); a session the replay cannot plan is left out with a warning, not the window;
    - coverage lines of the window resolved to surface entries and merged into
      `out/botfarm/coverage.json`; `s<n>/scenario.json` written; `report.md` rewritten.
-3. **Bots** (`bots.rs`): `rsf-client bot --server 127.0.0.1:28955 --bots N --scenario S --seed S
-   --auth loopback --duration D --surface … --coverage out/botfarm/coverage.json --map <world>
-   --out s<n>/bots` (bots join 2.5 s apart on their own and steer by coverage.json's `count`).
+3. **Bots** (`bots.rs`): `rsf-client bot --server 127.0.0.1:28955 --bots N --groups G --scenario S
+   --seed S --auth loopback --duration D --surface … --coverage out/botfarm/coverage.json --map <world>
+   --rallies … --out s<n>/bots` (bots join 2.5 s apart on their own and steer by coverage.json's
+   `count`). `--groups G` puts G isolated groups of N in one window: G·N bot ids go to the server's
+   owners and the replay's moderators, and all G·N connections replay in the one lockstep sim
+   (15 sessions in ~3 s).
    `--stub` instead starts N plain `rsf-client join … --auth dev --cmd …` clients 2 s apart, each
    typing three uncovered user console commands (placeholder arguments; kill/respawn/tutorial/app
    commands excluded): for testing the farm without the engine.
@@ -86,7 +94,13 @@ each coverage line is matched to the replayed action of the same connection with
 report.json) is nearest, within 0.5 s; equal responses = verified, different = diverged. Lines
 before FinishLoading or on unmapped targets stay unmatched. Message entries are never verified.
 
-**report.md**: scenario table; coverage (entries exercised / accepted / verified, this run and all
+**Throughput** (`throughput.rs`; report.md § Throughput, summary.json `throughput`, per scenario
+`scenario.json` `phases`/`bots_total`/`bot_actions`): wall seconds by phase (boot — charged to the
+scenario after it —, save, play, capture = markers + flush + slices, replay), bot actions (bot.jsonl
+`rpc`/`console`/`invalid_*` lines) per bot-second of play, verified coverage lines and new entries
+per wall minute. Watch these for regressions.
+
+**report.md**: scenario table; throughput; coverage (entries exercised / accepted / verified, this run and all
 runs, per section and per declaring type); divergences by cause (report.json causes merged across
 scenarios, score = count × 1 / (1 + earlier runs with the cause), top 40, each with a link to an
 example scenario's `report.txt` and action `conn #n label @t`); regression candidates = sessions
@@ -111,3 +125,18 @@ whose captures are kept; failed scenarios.
   entries exercised, 76 accepted, 43 verified (rpc 53 / 30 / 28 of 638).
 - Not exercised for real yet: a bot hang/crash under the engine and vanilla dying mid-run (the
   paths are the recorded statuses above).
+
+## Throughput (2026-10-29, staging 26139947, seed 1, 5 × `auto`, `--duration 90`)
+
+| run | bots | wall | median intent gap | bot actions | replayed actions / min | verified / min | new entries / min |
+|---|---|---|---|---|---|---|---|
+| `speed-before` (master 2b37adb) | 3 | 597 s | 0.98 s | 649 | 74.9 | 36.4 | 1.31 |
+| `speed-after2` (`--groups 3 --bots 3`) | 9 | 617 s | 0.48 s | 2202 | 340.4 | 70.5 | 0.29 |
+
+After: boot 47 s (8%), save 8 s (1%), play 509 s (83%), capture 23 s (4%), replay 30 s (5%; 15–17
+sessions per window in ~3 s). Kit 12 commands in ~0.3 s (was ~3.6 s). The after run started from
+the coverage the before run had added, so fewer gaps were left (new entries / min is not
+comparable). 77% of replayed actions differ (51% before), mostly ours: the first tick after an
+admin `teleportpos` is rejected (`AntiHack tick rejected (too_far)`, vanilla accepts it) and now
+every long approach teleports; vanilla broadcasts `chat.add` to every bot; bears and polar bears
+(vanilla AI, none in ours) kill bots at the rally spots.

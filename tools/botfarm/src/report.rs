@@ -10,6 +10,7 @@ use crate::coverage::{self, Coverage, Stats, Totals};
 use crate::findings::{self, Candidate, RankedCause};
 use crate::scenario::Record;
 use crate::surface::{CONSOLE, MESSAGE, RPC, Surface};
+use crate::throughput;
 
 pub fn records(run_dir: &Path) -> Vec<Record> {
     let mut out: Vec<Record> = std::fs::read_dir(run_dir)
@@ -199,6 +200,7 @@ pub fn write(run_dir: &Path, root: &Path, surface: &Surface) -> Result<PathBuf, 
         by_status
     );
     scenarios_md(&mut md, &records);
+    throughput::md(&mut md, &records);
     coverage_md(&mut md, surface, &stats, &cumulative);
     causes_md(&mut md, &ranked);
     candidates_md(&mut md, &cands);
@@ -224,6 +226,7 @@ pub fn write(run_dir: &Path, root: &Path, surface: &Surface) -> Result<PathBuf, 
         "coverage": { "run": { "all": rt, "by_section": rs, "by_type": rg.iter().filter(|(_, t)| t.exercised > 0).collect::<BTreeMap<_, _>>() },
                       "cumulative": { "all": ct, "by_section": cs, "scenarios": cumulative.scenarios },
                       "new_entries": new },
+        "throughput": throughput::of(&records),
         "causes": ranked, "regression_candidates": cands,
     });
     let s = serde_json::to_string_pretty(&summary).map_err(|e| e.to_string())?;

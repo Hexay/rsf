@@ -21,14 +21,18 @@ vanilla-vs-ours run (docs/server/GATHER.md).
 ## Bots: `rsf-client bot` (botfarm, docs/design/BOTFARM.md)
 
 ```
-rsf-client bot --server 127.0.0.1:PORT --bots N --scenario auto|<template> --seed S \
+rsf-client bot --server 127.0.0.1:PORT --bots N [--groups G] --scenario auto|<template> --seed S \
     [--surface data/surface/26139947/surface.json] [--coverage coverage.json] [--auth dev|loopback|steam] \
-    [--duration SECS] [--out DIR] [--truth out/truth/26139947] [--map F.map] [--rally x,z] [--explore 0.15] [-v]
+    [--duration SECS] [--out DIR] [--truth out/truth/26139947] [--map F.map] [--rally x,z] \
+    [--rallies rallies.json] [--explore 0.15] [-v]
+rsf-client rallies --map F.map [--colliders out/physics/26139947/colliders.bin] --out rallies.json
 ```
 
-N bots in one process (`tokio` `LocalSet`), one connection each, joined 2.5 s apart (vanilla's RakNet
-refuses a quick second connect from 127.0.0.1). Bot `i` is SteamID `76561190000000000 + i`, name
-`rsfbotI`. `--auth dev` is for rsf-server (start it with `+rsf.moderators <the ids>`); `--auth
+G×N bots in one process (`tokio` `LocalSet`), one connection each; every connect (re-joins
+included) waits for its slot, 2.5 s after the previous one (vanilla's RakNet refuses a quick second
+connect from 127.0.0.1). Bot `i` is SteamID `76561190000000000 + i`, name `rsfbotI`, in group
+`i % G`, so the groups' first bots join first. Groups never interact: each has its own rally and
+blackboard (locks, sleepers, duels). `--auth dev` is for rsf-server (start it with `+rsf.moderators <the ids>`); `--auth
 loopback` is for vanilla booted with `tools/tap-run.ps1 -LoopbackAuth -Owners <ids>` (pass the ids
 from `pwsh -Command`; `-File` hands `a,b` over as one string). Both send DevAuth's 32 zero bytes.
 `--map` is the server's `.map`: without it the bots cannot follow the terrain or find dry ground.
@@ -42,9 +46,10 @@ Code: `crates/rsf-client/src/bot/`.
 | `truth.rs` | prefab id → class chain (`entities.json` `typeChain`), StringPool id → name |
 | `catalog.rs` | the action catalog: a surface RPC is available when an entity of its handler's class is near, held or is us (a class no prefab has, like `PlayerInventory`, targets us); console commands minus a deny list; the templates whose board state allows them. Coverage-weighted pick, ~10% deliberately invalid calls (`invalid_far` skips the approach, `invalid_wrong` aims at another class) |
 | `args.rs` | typed argument generators per `read`: item uids (ours or the open loot's), container uids, nearby entity ids, positions near the target, `1234` for codes, ItemCmd verbs; `Proto` only for a melee `PlayerAttack` (with a `spine2` bone on players). An entry with an unknown read (`"?"`) is skipped |
-| `agent.rs`, `steps.rs` | one bot: join/re-join, `intent` (send, tick for a settle time, diff the state, log), terrain-following walk at 2.5 m/s that steers 1.2 m around world entities, admin `teleportpos`, wield (belt swap), place on terrain (terrain normal, a clear spot) |
+| `agent.rs`, `steps.rs` | one bot: join/re-join, `intent` (send, wait for the answer, diff the state, log), terrain-following walk at 2.5 m/s that steers 1.2 m around world entities, `go_to` (walk up to 8 m, else admin `teleportpos` beside the target), wield (belt swap), place on terrain (terrain normal, a clear spot) |
+| `rally.rs`, `ground.rs` | rally spots (`rsf-client rallies`) and their assignment to groups; terrain heights |
 | `observe.rs` | the outcome: S2C RPCs to us/our held items/the target, toasts (`gametip.showtoast*` and the `*Toast` RPCs), console replies, spawned/destroyed entities, inventory and loot changes, corrections, kick |
-| `scenario.rs` | life of a bot: join, rally, kit (`inventory.giveid`), then pick-and-run until `--duration`; respawn after death, wake, hold still when a duel holds it, roam within 12 m of the rally |
+| `scenario.rs` | life of a bot: join (respawn first if its sleeper died), kit, rally, then pick-and-run until `--duration`; respawn after death (and before leaving, so the next scenario finds a live sleeper), wake, hold still when a duel holds it, roam within 12 m of the rally, teleport back when farther |
 | `templates/` | `box_loot`, `lock_box`, `try_lock`, `craft`, `melee`, `shoot`, `duel_revive`, `sleep`, `loot_sleeper`, `deploy_pickup` |
 | `log.rs` | `bot.jsonl` and the action × outcome histogram printed at the end |
 
@@ -53,14 +58,31 @@ commands than RPCs), then within it by coverage: a key never exercised (in cover
 process) weighs 8, else `1/sqrt(1+n)`; `--explore` of the picks are uniform. Every choice comes
 from one SplitMix64 stream per bot, so a `--seed` repeats the same decisions for the same states.
 
-**Rally.** `--rally x,z`, else bot 0's spawn moved to the nearest dry, gentle, not dead-flat ground
-(`ground.rs`: vanilla's beach spawns stand in water, and an idle bot drowns; dead flat is a
-monument pad). When a placement says "Cannot build this close to …" the rally moves ~200 m and
-every bot teleports there. Bots far from the rally (respawn) teleport back; a walk the server
-corrects ends in a teleport back rather than a retry.
+**Answer wait.** `intent` sends, then ticks until the server has answered: packets related to the
+intent (RPCs to us, our held items or the target, console replies, snapshots of entities that were
+not around, destroys within 10 m, our flags) went quiet for 150 ms, or none came in 300 ms; the
+intent's old fixed wait is now only the cap. Median gap between a bot's intents: 0.98 s → 0.39 s.
+The vanilla deploy delay after a wield (1.2 s) stays. The kit's 12 `inventory.giveid` go out at
+once (vanilla runs a connection's commands in order) and the inventory is checked once.
+
+**Rally.** Group 0: `--rally x,z`; every group: its spot from `--rallies` (farthest-point, so as far
+apart as the map allows, ≥130 m wanted: a bot acts within 40 m, and vanilla networks players to
+32 m cells within 2 of their own); without spots, the group's first bot's spawn moved to the
+nearest dry, gentle, not dead-flat ground (`ground.rs`: vanilla's beach spawns stand in water, and
+an idle bot drowns). When a placement says "Cannot build this close to …" the group moves to the
+unused spot farthest from the other groups (≥130 m), else placements pause 30 s; without spots it
+moves ~200 m. Bots farther than 12 m from the rally teleport back; a walk the server corrects or
+that cannot go on ends in a teleport back rather than a retry.
+
+**`rsf-client rallies`** grids the `.map` every 10 m and keeps points over the sea with < 3 m of
+relief within 8 m, no road/river/lake/beach/ocean/rail topology within 12 m (not Monument, Building
+or Cliff: they cover most of the 1000-size island), no monument Prevent_Building collider within
+20 m and no World/Default/Prevent_Movement mesh within 6 m (collider bake); best (most open) first,
+30 m apart; it logs how many points each check removed. Seed 12345: 6 spots, room for 3 groups
+130 m apart (the island is ~400 m across).
 
 **Movement stays AntiHack-clean** by construction: ticks at 32 Hz from `Mover`, 2.5 m/s, feet on
-the `.map` height, no walking into cached entities. Monument and rock meshes are invisible to the
+the `.map` height, no walking into cached entities; longer moves are admin teleports. Monument and rock meshes are invisible to the
 client, so a corrected walk is logged (`move:walk`, `corrections`) and abandoned.
 
 **bot.jsonl**, one line per intent:

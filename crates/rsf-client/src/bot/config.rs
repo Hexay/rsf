@@ -5,9 +5,10 @@ use std::time::Duration;
 
 use super::shared::BotConfig;
 
-pub const USAGE: &str = "usage: rsf-client bot --server 127.0.0.1:PORT [--bots N] [--scenario auto|<template>] \
+pub const USAGE: &str = "usage: rsf-client bot --server 127.0.0.1:PORT [--bots N] [--groups G] [--scenario auto|<template>] \
 [--seed S] [--surface surface.json] [--coverage coverage.json] [--auth dev|loopback|steam] \
-[--duration SECS] [--out DIR] [--truth out/truth/<build>] [--map F.map] [--explore 0.15] [--rally x,z] [-v]\n\
+[--duration SECS] [--out DIR] [--truth out/truth/<build>] [--map F.map] [--explore 0.15] [--rally x,z] \
+[--rallies rallies.json] [-v]\n\
 templates: box_loot lock_box try_lock craft melee shoot duel_revive sleep loot_sleeper deploy_pickup";
 
 fn num<T: std::str::FromStr>(s: &str) -> Result<T, String> {
@@ -20,6 +21,7 @@ pub fn parse(mut it: impl Iterator<Item = String>) -> Result<(BotConfig, bool), 
     let mut cfg = BotConfig {
         server: "127.0.0.1:28015".parse().map_err(|_| USAGE)?,
         bots: 1,
+        groups: 1,
         scenario: "auto".into(),
         seed: 1,
         surface: Some(PathBuf::from("data/surface/26139947/surface.json")),
@@ -31,6 +33,7 @@ pub fn parse(mut it: impl Iterator<Item = String>) -> Result<(BotConfig, bool), 
         map: None,
         explore: 0.15,
         rally: None,
+        rallies: None,
     };
     let mut verbose = false;
     while let Some(flag) = it.next() {
@@ -38,6 +41,8 @@ pub fn parse(mut it: impl Iterator<Item = String>) -> Result<(BotConfig, bool), 
         match flag.as_str() {
             "--server" => server = Some(val()?),
             "--bots" => cfg.bots = num(&val()?)?,
+            "--groups" => cfg.groups = num(&val()?)?,
+            "--rallies" => cfg.rallies = Some(val()?.into()),
             "--scenario" => cfg.scenario = val()?,
             "--seed" => cfg.seed = num(&val()?)?,
             "--surface" => cfg.surface = Some(val()?.into()),
@@ -63,7 +68,10 @@ pub fn parse(mut it: impl Iterator<Item = String>) -> Result<(BotConfig, bool), 
     if cfg.scenario != "auto" && super::templates::Template::by_name(&cfg.scenario).is_none() {
         return Err(format!("unknown scenario {}\n{USAGE}", cfg.scenario));
     }
-    if cfg.auth == "steam" && cfg.bots > 1 {
+    if cfg.groups == 0 {
+        return Err("--groups must be at least 1".into());
+    }
+    if cfg.auth == "steam" && cfg.total() > 1 {
         return Err("--auth steam has one identity: use --bots 1".into());
     }
     Ok((cfg, verbose))

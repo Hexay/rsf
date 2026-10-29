@@ -26,6 +26,8 @@ pub struct Plan<'a> {
     pub dir: &'a Path,
     pub coverage: &'a Path,
     pub map: Option<&'a Path>,
+    /// `rsf-client rallies` output for the map: the groups' build-OK spots.
+    pub rallies: Option<&'a Path>,
     /// Uncovered user console commands with their argument types (stub only).
     pub gaps: Vec<(String, Vec<String>)>,
 }
@@ -55,8 +57,8 @@ pub fn run(cfg: &Config, p: &Plan) -> Outcome {
         return Outcome::Failed(e.to_string());
     }
     let server = format!("127.0.0.1:{}", cfg.port);
-    let deadline = Instant::now()
-        + Duration::from_secs(u64::from(cfg.duration) + 2 * u64::from(cfg.bots) + 120);
+    let total = u64::from(cfg.bots * cfg.groups);
+    let deadline = Instant::now() + Duration::from_secs(u64::from(cfg.duration) + 3 * total + 120);
     if !cfg.stub {
         let mut cmd = Command::new(cfg.exe("rsf-client"));
         cmd.args([
@@ -65,6 +67,8 @@ pub fn run(cfg: &Config, p: &Plan) -> Outcome {
             &server,
             "--bots",
             &cfg.bots.to_string(),
+            "--groups",
+            &cfg.groups.to_string(),
             "--scenario",
             p.scenario,
         ])
@@ -85,6 +89,9 @@ pub fn run(cfg: &Config, p: &Plan) -> Outcome {
         // Without the server's .map the bots can't follow the terrain or find dry ground.
         if let Some(m) = p.map {
             cmd.arg("--map").arg(m);
+        }
+        if let Some(r) = p.rallies {
+            cmd.arg("--rallies").arg(r);
         }
         return match proc::spawn_logged(&mut cmd, &dir.join("bot.log")) {
             Ok(mut c) => proc::wait_until(&mut c, deadline),

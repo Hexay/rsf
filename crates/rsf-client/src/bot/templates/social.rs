@@ -30,7 +30,7 @@ fn flags(p: &Near) -> i32 {
 
 pub async fn duel_revive(bot: &mut Bot) -> Result<()> {
     let v = bot.view();
-    let board_ids = bot.sh.board.borrow().userids.clone();
+    let board_ids = bot.board().borrow().userids.clone();
     let victims: Vec<(usize, Near)> = v
         .other_players()
         .filter(|p| flags(p) & (SLEEPING | WOUNDED) == 0)
@@ -43,9 +43,9 @@ pub async fn duel_revive(bot: &mut Bot) -> Result<()> {
         return skipped(bot, "duel_revive", "no bot to duel");
     };
     let userid = victim.player.map_or(0, |p| p.0);
-    bot.sh.board.borrow_mut().hold.insert(vi, Instant::now() + Duration::from_secs(120));
+    bot.board().borrow_mut().hold.insert(vi, Instant::now() + Duration::from_secs(120));
     let result = duel(bot, userid).await;
-    bot.sh.board.borrow_mut().hold.remove(&vi);
+    bot.board().borrow_mut().hold.remove(&vi);
     result
 }
 
@@ -61,14 +61,14 @@ async fn duel(bot: &mut Bot, userid: u64) -> Result<()> {
             break;
         }
         if p.dist > 2.2 {
-            bot.walk_to(&p.pos, 1.6).await?;
+            bot.go_to(&p.pos, 1.6).await?;
         }
         swing_at(bot, spear.entity, &p).await?;
     }
     let Some(p) = wounded else {
         return skipped(bot, "duel_revive", "victim never wounded");
     };
-    bot.walk_to(&p.pos, 1.4).await?;
+    bot.go_to(&p.pos, 1.4).await?;
     bot.face(&Vector3 { y: p.pos.y + 0.3, ..p.pos.clone() })?;
     bot.rpc_named(("BasePlayer", "RPC_Assist", RPC_ASSIST), p.id, Vec::new(), Value::Null, 1000)
         .await?;
@@ -84,12 +84,13 @@ async fn duel(bot: &mut Bot, userid: u64) -> Result<()> {
 
 pub async fn sleep(bot: &mut Bot) -> Result<()> {
     let v = bot.view();
-    bot.sh.board.borrow_mut().sleepers.push(Sleeper { bot: bot.idx, userid: bot.userid, pos: v.pos.clone() });
-    let away = 25.0 + bot.rng.range_f32(0.0, 20.0);
+    bot.board().borrow_mut().sleepers.push(Sleeper { bot: bot.idx, userid: bot.userid, pos: v.pos.clone() });
+    // Long enough for a group mate to find and loot the sleeper; longer only idles the bot.
+    let away = 8.0 + bot.rng.range_f32(0.0, 6.0);
     bot.note("template", "sleep", json!({"away_s": away}), &Outcome::default());
     bot.disconnect().await?;
     tokio::time::sleep(Duration::from_secs_f32(away)).await;
-    bot.sh.board.borrow_mut().sleepers.retain(|s| s.bot != bot.idx);
+    bot.board().borrow_mut().sleepers.retain(|s| s.bot != bot.idx);
     let o = match bot.connect().await {
         Ok(()) => Outcome::default(),
         Err(e) => Outcome::failed(e.to_string()),
@@ -99,11 +100,11 @@ pub async fn sleep(bot: &mut Bot) -> Result<()> {
 }
 
 pub async fn loot_sleeper(bot: &mut Bot) -> Result<()> {
-    let sleepers: Vec<Sleeper> = bot.sh.board.borrow().sleepers.iter().filter(|s| s.bot != bot.idx).cloned().collect();
+    let sleepers: Vec<Sleeper> = bot.board().borrow().sleepers.iter().filter(|s| s.bot != bot.idx).cloned().collect();
     let Some(s) = bot.rng.pick(&sleepers).cloned() else {
         return skipped(bot, "loot_sleeper", "no sleeper");
     };
-    bot.walk_to(&s.pos, 1.4).await?;
+    bot.go_to(&s.pos, 1.4).await?;
     let Some(p) = find_player(bot, s.userid) else {
         return skipped(bot, "loot_sleeper", "sleeper not in view");
     };

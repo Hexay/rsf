@@ -1,11 +1,12 @@
 //! What the bots of one process share: the run config, the build's data, the intent log, the
-//! session's own coverage, and a blackboard for the multi-bot templates.
+//! session's own coverage, the join pacing, and one blackboard per bot group for the multi-bot
+//! templates (groups never interact).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::path::PathBuf;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use rsf_net::Vector3;
 
@@ -13,10 +14,16 @@ use super::log::SharedLog;
 use super::surface::{Coverage, Surface};
 use super::truth::Truth;
 
+/// Vanilla's RakNet answers ID_IP_RECENTLY_CONNECTED to a quicker second connect from 127.0.0.1.
+const JOIN_GAP: Duration = Duration::from_millis(2500);
+
 #[derive(Debug, Clone)]
 pub struct BotConfig {
     pub server: SocketAddr,
+    /// Bots per group.
     pub bots: usize,
+    /// Isolated groups, each at its own rally (bot `i` is in group `i % groups`).
+    pub groups: usize,
     pub scenario: String,
     pub seed: u64,
     pub surface: Option<PathBuf>,
@@ -30,9 +37,17 @@ pub struct BotConfig {
     pub map: Option<PathBuf>,
     /// Share of picks made uniformly instead of by coverage.
     pub explore: f32,
-    /// Where the bots gather (teleported there at setup); bot 0's spawn when unset. Pick open
-    /// ground: monument and road meshes are not entities, so the walk cannot steer around them.
+    /// Group 0's rally (teleported there at setup). Pick open ground: monument and road meshes
+    /// are not entities, so the walk cannot steer around them.
     pub rally: Option<(f32, f32)>,
+    /// `rsf-client rallies` output: build-OK spots the groups are spread over.
+    pub rallies: Option<PathBuf>,
+}
+
+impl BotConfig {
+    pub fn total(&self) -> usize {
+        self.bots * self.groups.max(1)
+    }
 }
 
 /// A code-locked box another bot may try.
@@ -54,14 +69,16 @@ pub struct Sleeper {
 
 #[derive(Debug, Default)]
 pub struct Board {
-    /// The common area every bot gathers around (bot 0's spawn).
+    /// The common area the group's bots gather around.
     pub rally: Option<Vector3>,
     pub locks: Vec<LockedBox>,
     pub sleepers: Vec<Sleeper>,
     /// Bots asked to stand still (a duel's victim) until the instant passes.
-    pub hold: HashMap<usize, std::time::Instant>,
+    pub hold: HashMap<usize, Instant>,
     /// userid per bot index, once joined.
     pub userids: HashMap<usize, u64>,
+    /// No placement templates until then: the rally had nowhere better to go after a no-build toast.
+    pub no_place_until: Option<Instant>,
 }
 
 pub struct Shared {
@@ -73,7 +90,13 @@ pub struct Shared {
     pub local: RefCell<HashMap<String, u64>>,
     pub log: SharedLog,
     pub ground: Option<super::ground::Ground>,
-    pub board: RefCell<Board>,
+    /// One per group.
+    pub boards: Vec<RefCell<Board>>,
+    /// Precomputed rally spots (`--rallies`) and those a group already stood on.
+    pub spots: Vec<(f32, f32)>,
+    pub used_spots: RefCell<Vec<(f32, f32)>>,
+    /// The earliest instant the next connect may start.
+    pub next_join: Cell<Instant>,
 }
 
 impl Shared {
@@ -82,16 +105,74 @@ impl Shared {
         self.ground.as_ref().map(|g| g.height(x, z))
     }
 
-    /// Moves the rally ~200 m away (towards `angle`, radians) to standable ground: the server said
-    /// nothing can be built here (a monument's no-build zone, which the `.map` does not mark).
-    /// Every bot finds itself far from the new rally and teleports there.
-    pub fn relocate_rally(&self, angle: f32) {
-        let Some(old) = self.board.borrow().rally.clone() else { return };
-        let (x, z) = (old.x + 200.0 * angle.cos(), old.z + 200.0 * angle.sin());
-        let (x, z) = self.ground.as_ref().and_then(|g| g.rally_near(x, z)).unwrap_or((x, z));
-        let y = self.ground(x, z).unwrap_or(old.y);
-        tracing::info!(from = ?(old.x, old.z), to = ?(x, z), "no building here: rally moved");
-        self.board.borrow_mut().rally = Some(Vector3 { x, y, z });
+    pub fn group(&self, idx: usize) -> usize {
+        idx % self.cfg.groups.max(1)
+    }
+
+    /// The bot's place within its group (0 = the group's first to join).
+    pub fn member(&self, idx: usize) -> usize {
+        idx / self.cfg.groups.max(1)
+    }
+
+    pub fn board_of(&self, idx: usize) -> &RefCell<Board> {
+        &self.boards[self.group(idx)]
+    }
+
+    pub fn rally_at(&self, x: f32, z: f32, fallback_y: f32) -> Vector3 {
+        Vector3 { x, y: self.ground(x, z).unwrap_or(fallback_y), z }
+    }
+
+    /// Gives every group its precomputed spot (`--rallies`), `--rally` for group 0.
+    pub fn assign_rallies(&self) {
+        let spots = super::rally::assign(&self.spots, self.boards.len());
+        let closest = super::rally::closest_pair(&spots);
+        if spots.len() < self.boards.len() || closest < super::rally::GROUP_SEPARATION {
+            tracing::warn!(groups = self.boards.len(), spots = spots.len(), closest, "not every group has its own spot far enough from the others");
+        }
+        for (g, b) in self.boards.iter().enumerate() {
+            let at = if g == 0 { self.cfg.rally.or(spots.first().copied()) } else { spots.get(g).copied() };
+            if let Some((x, z)) = at {
+                self.used_spots.borrow_mut().push((x, z));
+                b.borrow_mut().rally = Some(self.rally_at(x, z, 0.0));
+            }
+        }
+    }
+
+    /// Waits for this connect's slot: joins from one process start [`JOIN_GAP`] apart.
+    pub async fn join_slot(&self) {
+        let at = self.next_join.get().max(Instant::now());
+        self.next_join.set(at + JOIN_GAP);
+        tokio::time::sleep_until(at.into()).await;
+    }
+
+    /// The server said nothing can be built at the rally of `idx`'s group (a monument's no-build
+    /// zone, a road): it moves to the unused spot farthest from the other groups, else ~200 m
+    /// (towards `angle`, radians) to standable ground. Every bot of the group finds itself far
+    /// from the new rally and teleports there.
+    pub fn relocate_rally(&self, idx: usize, angle: f32) {
+        let g = self.group(idx);
+        let Some(old) = self.boards[g].borrow().rally.clone() else { return };
+        let others: Vec<(f32, f32)> = (self.boards.iter().enumerate())
+            .filter(|(i, _)| *i != g)
+            .filter_map(|(_, b)| b.borrow().rally.as_ref().map(|r| (r.x, r.z)))
+            .collect();
+        let next = super::rally::next_free(&self.spots, &others, &self.used_spots.borrow());
+        let (x, z) = match next {
+            Some(s) => {
+                self.used_spots.borrow_mut().push(s);
+                s
+            }
+            None if !self.spots.is_empty() => {
+                self.boards[g].borrow_mut().no_place_until = Some(Instant::now() + Duration::from_secs(30));
+                return;
+            }
+            None => {
+                let (x, z) = (old.x + 200.0 * angle.cos(), old.z + 200.0 * angle.sin());
+                self.ground.as_ref().and_then(|g| g.rally_near(x, z)).unwrap_or((x, z))
+            }
+        };
+        tracing::info!(group = g, from = ?(old.x, old.z), to = ?(x, z), "no building here: rally moved");
+        self.boards[g].borrow_mut().rally = Some(self.rally_at(x, z, old.y));
     }
 
     pub fn times_exercised(&self, key: &str) -> u64 {
