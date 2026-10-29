@@ -89,6 +89,7 @@ pub fn add_schedules(world: &mut World) {
             crate::animal::puppet::frame,
             network::send_network_positions,
             trees::send_pending_trees,
+            crate::entity::holster::watch_holdables,
         )
             .chain(),
     );

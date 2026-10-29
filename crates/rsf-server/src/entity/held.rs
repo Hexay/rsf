@@ -7,6 +7,7 @@ use rsf_proto::generated::protobuf::{
     BaseMelee, Entity as ProtoEntity, HeldEntity as ProtoHeld, ParentInfo,
 };
 
+pub use super::holster::Vis;
 use super::groups::{Groups, SubscriberIndex, destroy_on, queue_for, switch_group};
 use super::network::send_network_group_change;
 use super::save::should_network_to;
@@ -36,6 +37,10 @@ pub struct Held {
     pub flags: i32,
     /// `BaseMelee.canThrowAsProjectile` / `onlyThrowAsProjectile`, for melee prefabs.
     pub melee: Option<(bool, bool)>,
+    /// `currentVisState`.
+    pub vis: Vis,
+    /// `holsterVisible`.
+    pub holster_visible: bool,
 }
 
 /// port: ItemModEntity.OnItemCreated → CreateEntity + Spawn — `limitNetworking` from the start,
@@ -55,6 +60,8 @@ pub fn spawn(world: &mut World, prefab: u32, item_uid: u64) -> NetId {
         melee: info
             .is("BaseMelee")
             .then_some((info.can_throw_as_projectile, info.only_throw_as_projectile)),
+        vis: Vis::Invis,
+        holster_visible: false,
     };
     let net = Networkable {
         id,
@@ -80,8 +87,10 @@ pub fn set_owner_player(world: &mut World, held: NetId, player: Entity) {
     let Some(owner) = world.get::<Networkable>(player).map(|n| (n.id, n.group)) else {
         return;
     };
+    let hand = hand_bone(world, e);
     if let Some(mut h) = world.get_mut::<Held>(e) {
         h.owner = Some(owner.0);
+        h.bone = hand;
     }
     if let Some(g) = owner.1
         && switch_group(world, e, g)
@@ -114,9 +123,13 @@ pub fn clear_owner_player(world: &mut World, held: NetId) {
     }
 }
 
-/// port: HeldEntity.SetHeld —Reserved4 = held; not held is invisible (`UpdateVisiblity_Invis`:
-/// limitNetworking, Disabled); `SendNetworkUpdate`.
+/// port: HeldEntity.SetHeld — Reserved4 = held; not held is invisible (`UpdateVisiblity_Invis`:
+/// back to the hand bone, limitNetworking, Disabled); `SendNetworkUpdate`. Holding keeps the
+/// current bone: `UpdatedVisibleHolsteredItems` moves it to the hand.
 pub fn set_held(world: &mut World, e: Entity, held: bool) {
+    if !held {
+        super::holster::update_visibility_invis(world, e);
+    }
     let Some(mut h) = world.get_mut::<Held>(e) else {
         return;
     };
@@ -142,7 +155,7 @@ pub fn set_held(world: &mut World, e: Entity, held: bool) {
 
 /// port: BaseNetworkable.limitNetworking (setter) — OnNetworkLimitStart destroys it on the
 /// subscribers that may no longer see it; OnNetworkLimitEnd queues it for all of them.
-fn set_limit_networking(world: &mut World, e: Entity, on: bool) {
+pub(super) fn set_limit_networking(world: &mut World, e: Entity, on: bool) {
     if world.get::<LimitNetworking>(e).is_some() == on {
         return;
     }
@@ -195,6 +208,15 @@ pub fn save_held(h: &Held, msg: &mut ProtoEntity) {
             only_throw_as_projectile: only,
         })
     });
+}
+
+/// `HeldEntity.handBone` of `e`'s prefab.
+pub fn hand_bone(world: &World, e: Entity) -> u32 {
+    world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .and_then(|p| p.hand_bone)
+        .unwrap_or(0)
 }
 
 /// The owning player of a held entity.

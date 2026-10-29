@@ -38,7 +38,15 @@ pub fn do_place(
     args: &[u8],
 ) -> Result<(), NetError> {
     if !crate::melee::is_active_item(world, player, planner) {
-        tracing::debug!(target: "rsf_server::validate", "DoPlace: not the active item");
+        let inv = world.get::<PlayerInventory>(player);
+        tracing::debug!(
+            target: "rsf_server::validate",
+            "DoPlace: not the active item (planner {:?} owner {:?}, active item {:?} held {:?})",
+            world.get::<Networkable>(planner).map(|n| n.id.0),
+            world.get::<Held>(planner).and_then(|h| h.owner).map(|o| o.0),
+            inv.map(|i| i.active_item),
+            inv.and_then(|i| i.active()).map(|i| i.held_entity),
+        );
         return Ok(());
     }
     if !crate::loot::pickup::can_interact(world, player) {

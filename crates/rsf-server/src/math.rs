@@ -1,6 +1,7 @@
 //! A `Copy` vector for sim state; the generated proto `Vector3` is not `Copy`. Rotations: `rot`.
 
 pub mod curve;
+pub mod dotnet_sort;
 pub mod mathf;
 pub mod rot;
 
