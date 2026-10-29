@@ -55,13 +55,25 @@ pub struct ConsoleEntry {
     pub name: String,
     #[serde(default)]
     pub admin: bool,
+    /// A convar: one optional value; without it the server only prints the value.
+    #[serde(default)]
+    pub var: bool,
     #[serde(default)]
     pub args: Vec<String>,
 }
 
+/// Entries whose arguments only a template can build (structured protos, multi-step state).
+const TEMPLATE_ONLY: [&str; 4] = ["DoPlace", "CLProject", "OnProjectileAttack", "DoDeploy"];
+
 impl RpcEntry {
     pub fn key(&self) -> String {
         format!("{}.{}", self.ty, self.name)
+    }
+
+    /// Whether the generic argument generators can send it: no template-only flow, and no proto
+    /// but a melee `PlayerAttack`.
+    pub fn generic(&self) -> bool {
+        !TEMPLATE_ONLY.contains(&self.name.as_str()) && self.proto.as_deref().is_none_or(is_melee)
     }
 
     /// The guard's first numeric parameter, e.g. `MaxDistance`'s metres.
@@ -91,6 +103,11 @@ impl RpcEntry {
             .filter(|d| *d > 0.0)
             .fold(3.0_f32, f32::min)
     }
+}
+
+/// The only proto a generic entry can build: a melee `PlayerAttack`.
+pub fn is_melee(proto: &str) -> bool {
+    proto.rsplit('.').next() == Some("PlayerAttack")
 }
 
 impl Surface {

@@ -14,8 +14,14 @@ const NEAR_DROPPED: f32 = 8.0;
 #[derive(Debug, Default)]
 pub struct Remap {
     pub map: HashMap<u64, u64>,
+    /// The latest look-alike match of ids `map` does not hold yet (`find`), for reports.
+    pub weak: HashMap<u64, u64>,
     /// Vanilla ids nothing in ours matched, with what vanilla knew of them.
     pub unresolved: BTreeMap<u64, String>,
+}
+
+fn same_role(a: ItemRole, b: ItemRole) -> bool {
+    a.container == b.container && a.slot == b.slot && a.itemid == b.itemid
 }
 
 fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -31,10 +37,14 @@ impl Remap {
         if let Some(&o) = self.map.get(&v) {
             return Some(o);
         }
-        let found = self.find(v, van, ours);
+        let (found, sure) = self.find(v, van, ours);
         match found {
-            Some(o) => {
+            Some(o) if sure => {
                 self.map.insert(v, o);
+                self.weak.remove(&v);
+            }
+            Some(o) => {
+                self.weak.insert(v, o);
             }
             None => {
                 let what = van.ents.get(&v).map_or_else(
@@ -61,12 +71,32 @@ impl Remap {
         found
     }
 
+    /// What `v` was last resolved to, without resolving.
+    pub fn last(&self, v: u64) -> Option<u64> {
+        self.map.get(&v).or_else(|| self.weak.get(&v)).copied()
+    }
+
     /// Like `resolve`, falling back to the vanilla id.
     pub fn id(&mut self, v: u64, van: &View, ours: &View) -> u64 {
         self.resolve(v, van, ours).unwrap_or(v)
     }
 
-    fn find(&self, v: u64, van: &View, ours: &View) -> Option<u64> {
+    /// The match and whether it is final. An item matched off its exact role is not: ours may
+    /// not have sent that item yet (a give whose container update is still due), and caching the
+    /// look-alike would keep the uid on the wrong item after ours does.
+    fn find(&self, v: u64, van: &View, ours: &View) -> (Option<u64>, bool) {
+        if let Some(&role) = van.items.get(&v) {
+            let m = self.item(role, ours);
+            return (m.map(|(u, _)| u), m.is_some_and(|(_, r)| same_role(r, role)));
+        }
+        if let Some((_, role)) = van.item_holding(v) {
+            let m = self.item(role, ours).filter(|(_, r)| r.held != 0);
+            return (m.map(|(_, r)| r.held), m.is_some_and(|(_, r)| same_role(r, role)));
+        }
+        (self.find_entity(v, van, ours), true)
+    }
+
+    fn find_entity(&self, v: u64, van: &View, ours: &View) -> Option<u64> {
         if van.own == Some(v) {
             return ours.own;
         }
@@ -75,12 +105,6 @@ impl Remap {
         }
         if let Some(k) = van.loot.iter().position(|&c| c == v) {
             return ours.loot.get(k).copied();
-        }
-        if let Some(&role) = van.items.get(&v) {
-            return self.item(role, ours).map(|(u, _)| u);
-        }
-        if let Some((_, role)) = van.item_holding(v) {
-            return self.item(role, ours).map(|(_, r)| r.held).filter(|&h| h != 0);
         }
         let e = van.ents.get(&v)?;
         if ours.ents.get(&v).is_some_and(|o| o.prefab == e.prefab) {
@@ -107,8 +131,37 @@ impl Remap {
         let mut c: Vec<(u64, ItemRole)> = ours.items.iter().map(|(&u, &r)| (u, r)).collect();
         c.sort_unstable_by_key(|&(u, _)| u);
         let pick = |f: &dyn Fn(&ItemRole) -> bool| c.iter().copied().find(|(_, r)| f(r));
-        pick(&|r| r.container == role.container && r.slot == role.slot && r.itemid == role.itemid)
+        pick(&|r| same_role(*r, role))
             .or_else(|| pick(&|r| r.container == role.container && r.itemid == role.itemid))
             .or_else(|| pick(&|r| r.itemid == role.itemid))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const BOX: i32 = -180_129_657;
+
+    fn role(container: usize, slot: i32) -> ItemRole {
+        ItemRole { container, slot, itemid: BOX, held: 0 }
+    }
+
+    /// batch-2 s2: a give lands in main slot 8 while belt slot 2 holds the same item; vanilla's
+    /// client is told at once, ours a run later. The look-alike stands in meanwhile, not after.
+    #[test]
+    fn a_look_alike_item_is_not_kept_once_ours_sends_the_real_one() {
+        let (mut van, mut ours) = (View::new(1), View::new(1));
+        van.items.insert(4735, role(1, 2));
+        van.items.insert(5330, role(0, 8));
+        ours.items.insert(70, role(1, 2));
+        let mut r = Remap::default();
+        assert_eq!(r.resolve(4735, &van, &ours), Some(70));
+        assert_eq!(r.resolve(5330, &van, &ours), Some(70), "the belt stack, for now");
+        assert_eq!(r.last(5330), Some(70));
+        ours.items.insert(90, role(0, 8));
+        assert_eq!(r.resolve(5330, &van, &ours), Some(90));
+        ours.items.insert(91, role(0, 8));
+        assert_eq!(r.resolve(5330, &van, &ours), Some(90), "an exact match is kept");
     }
 }

@@ -5,11 +5,14 @@ mod agent;
 mod args;
 mod catalog;
 mod config;
+mod gaps;
 mod ground;
 mod log;
 mod observe;
 pub mod rally;
+mod reach;
 mod rng;
+mod routes;
 mod scenario;
 mod shared;
 mod steps;
@@ -34,6 +37,8 @@ pub async fn run(cfg: BotConfig) -> Result<()> {
     let surface = surface::Surface::load(cfg.surface.as_deref())?;
     let coverage = surface::Coverage::load(cfg.coverage.as_deref())?;
     let truth = truth::Truth::load(&cfg.truth)?;
+    let items = std::fs::read_to_string(cfg.truth.join("items.json")).ok();
+    let gaps = gaps::Gaps::build(&surface, &truth, items.as_deref());
     let ground = match &cfg.map {
         Some(p) => Some(ground::load(p)?),
         None => None,
@@ -43,6 +48,7 @@ pub async fn run(cfg: BotConfig) -> Result<()> {
         console = surface.console.len(),
         covered = coverage.0.len(),
         prefabs = truth.prefabs.len(),
+        gap_groups = gaps.groups.len(),
         terrain = ground.is_some(),
         "bot data loaded"
     );
@@ -66,7 +72,7 @@ pub async fn run(cfg: BotConfig) -> Result<()> {
         ground,
         boards: (0..cfg.groups.max(1)).map(|_| RefCell::default()).collect(),
         spots,
-        used_spots: RefCell::default(),
+        gaps,
         next_join: Cell::new(Instant::now()),
         cfg,
     });

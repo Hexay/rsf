@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use super::shared::BotConfig;
 
-pub const USAGE: &str = "usage: rsf-client bot --server 127.0.0.1:PORT [--bots N] [--groups G] [--scenario auto|<template>] \
+pub const USAGE: &str = "usage: rsf-client bot --server 127.0.0.1:PORT [--bots N] [--groups G] [--scenario auto|reach|<template>] \
 [--seed S] [--surface surface.json] [--coverage coverage.json] [--auth dev|loopback|steam] \
 [--duration SECS] [--out DIR] [--truth out/truth/<build>] [--map F.map] [--explore 0.15] [--rally x,z] \
 [--rallies rallies.json] [-v]\n\
@@ -65,7 +65,7 @@ pub fn parse(mut it: impl Iterator<Item = String>) -> Result<(BotConfig, bool), 
     if let Some(s) = server {
         cfg.server = crate::target::resolve_target(&s).map_err(|e| e.to_string())?;
     }
-    if cfg.scenario != "auto" && super::templates::Template::by_name(&cfg.scenario).is_none() {
+    if !["auto", "reach"].contains(&cfg.scenario.as_str()) && super::templates::Template::by_name(&cfg.scenario).is_none() {
         return Err(format!("unknown scenario {}\n{USAGE}", cfg.scenario));
     }
     if cfg.groups == 0 {

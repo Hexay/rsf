@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-pub const USAGE: &str = "usage: botfarm [--run NAME] [--bots N] [--groups G] [--scenarios auto,<template>,…] [--duration SECS]
+pub const USAGE: &str = "usage: botfarm [--run NAME] [--bots N] [--groups G] [--scenarios reach,auto,<template>,…] [--duration SECS]
     [--colliders out/physics/<build>/colliders.bin]
     [--max-scenarios N] [--stub] [--seed S] [--server-dir DIR] [--port P] [--world-seed S]
     [--stop-file F] [--surface F] [--rsre EXE] [--bin-dir DIR] [--replay-timeout SECS] [--tap-mb MB]
@@ -79,7 +79,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
         bots: 3,
         groups: 1,
         colliders: PathBuf::from("out/physics/26139947/colliders.bin"),
-        scenarios: vec!["auto".into()],
+        scenarios: vec!["reach".into(), "auto".into()],
         duration: 90,
         max_scenarios: None,
         stub: false,
