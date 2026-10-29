@@ -46,6 +46,7 @@ pub mod spawn;
 pub mod stability;
 pub mod testing;
 pub mod truth;
+pub mod vehicle;
 pub mod weapons;
 pub mod world;
 

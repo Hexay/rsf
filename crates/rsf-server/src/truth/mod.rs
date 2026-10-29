@@ -22,6 +22,7 @@ pub mod projectile_mods;
 pub mod protection;
 pub mod rarity;
 pub mod spawns;
+pub mod vehicle;
 pub mod weapon;
 
 use std::collections::HashMap;

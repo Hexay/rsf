@@ -10,7 +10,10 @@ use capdiff::names::Names;
 use serde_json::{Value, json};
 
 use crate::group::{Group, Member};
-use crate::{animals, bodies, draws, fire, impacts, merges, missions, npc_hits, pins, saved, ticks, world, wounds};
+use crate::{
+    animals, bodies, draws, fire, impacts, merges, missions, npc_hits, pins, saved, ticks,
+    vehicle_tracks, vehicles, world, wounds,
+};
 
 /// Seconds after `m`'s life start → seconds on the pins' clock.
 fn shift(g: &Group, m: &Member) -> f64 {
@@ -71,5 +74,9 @@ pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names
         "npc_hits": hits,
         "merges": merges,
         "missions": missions::missions(plan, names),
+        "vehicle_collisions": vehicles::collisions(plan, span, names),
+        "mounts": vehicles::mounts(g),
+        "vehicle_pushes": vehicles::pushes(g, names),
+        "vehicle_tracks": vehicle_tracks::tracks(plan, span, names, saved),
     })
 }

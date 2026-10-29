@@ -155,6 +155,8 @@ pub struct Fields {
     pub medical: Option<super::medical::MedicalFields>,
     pub fireball: Option<super::fireball::FireBallFields>,
     pub item_pickup: Option<super::item_pickup::ItemPickupFields>,
+    /// Vehicles and mountables (`truth::vehicle`).
+    pub vehicle: Option<super::vehicle::VehicleFields>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -291,6 +293,7 @@ impl Fields {
             medical: super::medical::parse(v, chain),
             fireball: super::fireball::parse(v, chain),
             item_pickup: super::item_pickup::parse(v, chain),
+            vehicle: super::vehicle::parse(v, chain),
         }
     }
 }

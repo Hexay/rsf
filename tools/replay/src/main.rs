@@ -40,6 +40,8 @@ mod rewrite;
 mod saved;
 mod server;
 mod ticks;
+mod vehicle_tracks;
+mod vehicles;
 mod view;
 mod world;
 mod wounds;
