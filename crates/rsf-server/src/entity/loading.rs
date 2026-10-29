@@ -7,7 +7,6 @@ use rsf_proto::Message;
 use rsf_proto::generated::protobuf::RespawnInformation;
 
 use super::groups::Subscriber;
-use super::network::subscribers_in_order;
 use super::player::{Player, flags};
 use super::{NetId, Networkable, rpc};
 use crate::math::Vec3;
@@ -54,18 +53,19 @@ pub fn send_respawn_options(world: &mut World, e: Entity) {
 /// are wiped (`active_mission` -1 from now on) and the fog lists reset to zeros
 /// (`OnFogOfWarStale`); `server.deepseafogofwar` is on by default, so they are sent — once per
 /// connection (`hasSentFogOfWar`: a respawn's EnterGame sends none). No pet:
-/// `CLIENT_SetPetPrefabID(0, 0)`. The flag change goes out with the next run's updates.
-pub fn enter_game(world: &mut World) {
-    for e in subscribers_in_order(world) {
+/// `CLIENT_SetPetPrefabID(0, 0)`. Runs at the player's update (`admission`); the flag change
+/// goes out with its viewers' next updates.
+pub fn enter_game_of(world: &mut World, e: Entity) {
+    {
         let ready = matches!(
             (world.get::<Player>(e), world.get::<Subscriber>(e)),
             (Some(p), Some(s)) if p.has(flags::RECEIVING_SNAPSHOT) && s.snapshot_queue.is_empty()
         );
         let Some((conn, id)) = owner(world, e).filter(|_| ready) else {
-            continue;
+            return;
         };
         let Some(mut p) = world.get_mut::<Player>(e) else {
-            continue;
+            return;
         };
         p.set(flags::RECEIVING_SNAPSHOT, false);
         p.missions = true;

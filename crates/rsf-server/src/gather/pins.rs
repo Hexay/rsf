@@ -1,15 +1,9 @@
 //! `rsf.pins <file>`: what a recording's server rolled with `UnityEngine.Random`, for a replay
-//! (docs/net/REPLAY.md). `spots`: bonus-spot poses per owner in spawn order — ore hotspots and tree
-//! X markers (OreResourceEntity.SpawnBonusSpot, TreeMarkerData.GetNearbyPoint). `world`: the
-//! entities its spawn populations placed, with their net ids, which replace ours
-//! (`populate::pinned`); `gone`: saved uids it had destroyed; `gives`: its `note.inv` per client
-//! action on a node, which decide the coin flips (`ActionGives`); `consumes`, `launches` and
-//! `fireballs` likewise for food products, launcher aim cones and impact fireballs (`lookups`,
-//! `despawns` and `impacts`: `stream_pins`), read off
-//! snapshots for recordings without `draws`: vanilla's Random.State around each call of a curated
-//! method (`crate::rand`); `animals`: what its animals did (`crate::animal::pins`); `spawns`,
-//! `inventory_ticks_by_user` and `hold_clock` for several replayed players. A bare list is
-//! `spots` alone.
+//! (docs/net/REPLAY.md § Pins, which lists every section). `spots`: ore hotspots and tree X markers
+//! per owner in spawn order; `world`/`gone`: its population's entities (`populate::pinned`);
+//! `gives`/`consumes`: its `note.inv` per action, deciding the coin flips (`ActionGives`);
+//! `stream_pins`, `animal::pins`, `combat::pins` and `draws` (`crate::rand`) the rest. A bare
+//! list is `spots` alone.
 
 use std::collections::{HashMap, VecDeque};
 use std::path::Path;
@@ -124,6 +118,8 @@ struct Full {
     live_save: bool,
     #[serde(flatten)]
     combat: crate::combat::pins::CombatPins,
+    #[serde(default)]
+    update_phases_by_user: HashMap<String, Vec<[f64; 2]>>,
 }
 
 #[derive(Deserialize)]
@@ -172,6 +168,8 @@ pub struct SpawnPins {
     /// held entities keep their saved holster visibility (`persist::rehydrate::held`).
     pub live_save: bool,
     pub combat: crate::combat::pins::CombatPins,
+    /// Per userid, `[from, phase]` on the pins' clock (`entity::admission`).
+    pub update_phases: HashMap<u64, Vec<[f64; 2]>>,
 }
 
 /// The recording's products for the next `itemcmd "consume"`, consumed; `None` when unpinned.
@@ -261,6 +259,7 @@ impl SpawnPins {
             hold_clock: f.hold_clock,
             live_save: f.live_save,
             combat: f.combat,
+            update_phases: by_user(f.update_phases_by_user)?,
         })
     }
 

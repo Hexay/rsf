@@ -31,6 +31,7 @@ mod multi;
 mod multi_drive;
 mod multi_pins;
 mod npc_hits;
+mod phases;
 mod pins;
 mod plan;
 mod remap;
@@ -258,6 +259,7 @@ fn replay_life(cx: &LifeCx, life: &plan::Life, until: Option<f64>) -> Result<ali
         "inventory_ticks": ticks::inventory_ticks(plan, life, names),
         "start_health": { (plan.session.userid.to_string()): [plan::spawn_health(plan, life).filter(|_| !life.dead)] },
         "merges": merges,
+        "update_phases_by_user": phases::by_user_of_life(plan, life),
     });
     let pins_path = out.join(format!("life{}-pins.json", life.index));
     write(&pins_path, &serde_json::to_string_pretty(&pins).map_err(|e| e.to_string())?)?;

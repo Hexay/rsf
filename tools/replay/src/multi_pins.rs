@@ -70,5 +70,6 @@ pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names
         "wounded_before": wounds::wounded_before(g),
         "npc_hits": hits,
         "merges": merges,
+        "update_phases_by_user": crate::phases::by_user_of_group(g),
     })
 }
