@@ -30,7 +30,8 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   (`base/`: doors, code/key locks in entity slots, boxes, bags/respawn, ovens; extra data =
   `out/building/<build>/extra.json` from `placebake --extra`): `docs/server/BASE.md`. Animals
   (`animal/`: BaseNPC2 damage, corpse + gather, bites; no AI — replays pin movement/montages/bites,
-  `rsf.pins` `animals`): `docs/server/ANIMALS.md`. Server occlusion (`occlusion/`; grid = vanilla's
+  `rsf.pins` `animals`): `docs/server/ANIMALS.md`. Vehicles and siege weapons (`vehicle/`: update
+  RPCs, mounting; replays pin poses, collisions, mount decisions): `docs/server/VEHICLES.md`. Server occlusion (`occlusion/`; grid = vanilla's
   `.dat` from `task occlusion:grid`, read not generated): `docs/server/OCCLUSION.md`.
 - `crates/rsf-server/src/building` — planner `DoPlace` placement (sockets, socket mods, deploy
   volumes, proximity), blocks/deployables/seeds, `BuildingManager`, the hammer (upgrade, rotate,
