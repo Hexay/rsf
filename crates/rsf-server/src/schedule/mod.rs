@@ -87,7 +87,7 @@ pub fn add_schedules(world: &mut World) {
             crate::loot::panel::loot_tick,
             crate::populate::pinned::frame,
             crate::animal::puppet::frame,
-            network::send_network_positions,
+            (crate::occlusion::update, network::send_network_positions).chain(),
             trees::send_pending_trees,
             crate::entity::holster::watch_holdables,
         )
@@ -100,6 +100,8 @@ pub fn add_schedules(world: &mut World) {
             crate::privilege::refresh_protected_minutes,
             network::update_network_groups,
             network::update_subscriptions,
+            // Vanilla's per-frame pass sits between UpdateSubscriptions and the queue flush.
+            crate::occlusion::update,
             network::send_snapshot_queue,
             network::send_network_updates,
             crate::combat::metabolism::server_update,

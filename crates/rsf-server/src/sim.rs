@@ -128,6 +128,7 @@ impl Sim {
         crate::persist::init(&mut world, &cfg, content.save.as_ref());
         world.insert_resource(cfg);
         world.insert_resource(map);
+        crate::occlusion::install(&mut world);
         world.insert_resource(content.physics.clone().unwrap_or_else(Physics::empty));
         if let Some(sav) = &content.save {
             let report = saved::load(&mut world, sav, &content.truth.prefabs);

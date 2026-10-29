@@ -124,10 +124,11 @@ fn save_base_entity(tf: &Transform, info: SaveInfo, msg: &mut ProtoEntity) {
     b.time = if info.for_disk { 0.0 } else { info.time };
 }
 
-/// port: BaseEntity.ShouldNetworkTo — a `limitNetworking` entity reaches only its parent player.
+/// port: BaseEntity.ShouldNetworkTo — a `limitNetworking` entity reaches only its parent player;
+/// players and what they hold go through server occlusion.
 pub fn should_network_to(world: &World, target: Entity, viewer: Entity) -> bool {
     if world.get::<LimitNetworking>(target).is_none() {
-        return true;
+        return crate::occlusion::network_to(world, target, viewer);
     }
     let parent = world
         .get::<Held>(target)
