@@ -58,7 +58,7 @@ pub fn on_dropped_on(world: &mut World, into: Entity, from: Entity) -> bool {
 /// offers itself to every world item it touches (`OnDroppedOn` on the one hit), until one takes
 /// it. Off in a replay with pins (`fire_pinned` applies the recording's).
 pub fn on_contacts(world: &mut World, moved: &[(Entity, f32)]) {
-    if world.contains_resource::<crate::gather::pins::SpawnPins>() {
+    if crate::populate::pinned::active(world) {
         return;
     }
     for &(e, radius) in moved {

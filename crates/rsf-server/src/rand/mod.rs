@@ -218,5 +218,19 @@ pub fn inside_unit_circle(world: &mut World, site: &str) -> (f32, f32) {
     }
 }
 
+/// `Random.insideUnitSphere` in `site` (unpinned: rejection-sampled over [`SimRng`]).
+pub fn inside_unit_sphere(world: &mut World, site: &str) -> [f32; 3] {
+    if let Some(p) = pinned(world, site, UnityRandom::inside_unit_sphere) {
+        return p;
+    }
+    let mut rng = world.resource_mut::<SimRng>();
+    loop {
+        let p = [rng.range(-1.0, 1.0), rng.range(-1.0, 1.0), rng.range(-1.0, 1.0)];
+        if p.iter().map(|c| c * c).sum::<f32>() <= 1.0 {
+            return p;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests;

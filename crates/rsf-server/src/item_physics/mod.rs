@@ -51,8 +51,8 @@ const MAX_STEPS: u32 = 50;
 pub struct PhysicsClock(pub f32);
 
 /// `SetVelocity` on a new world item: it falls from its transform. A replay's recorded impacts
-/// of the item (`effects::PinnedImpacts`) replace its `PhysicsEffects`, and its recorded uid
-/// (`merge::PinnedBody`) names it in the recorded merges.
+/// of the item (`effects::PinnedImpacts`) replace its `PhysicsEffects`, its recorded uid
+/// (`merge::PinnedBody`) names it in the recorded merges, and it starts at the recorded spawn.
 pub fn launch(world: &mut World, e: Entity, velocity: PVec3) {
     let now = world.get_resource_or_init::<PhysicsClock>().0;
     world.entity_mut(e).insert(ItemBody {
@@ -69,8 +69,12 @@ pub fn launch(world: &mut World, e: Entity, velocity: PVec3) {
         return;
     }
     match crate::populate::pinned::impacts(world, e) {
-        Some((uid, signals)) => {
-            world.entity_mut(e).insert((effects::PinnedImpacts(signals.into_iter().collect()), merge::PinnedBody(uid)))
+        Some(pin) => {
+            // A spill's scatter draw is unrecorded: the body starts where vanilla's did.
+            if let Some(mut tf) = world.get_mut::<Transform>(e) {
+                tf.position = crate::math::Vec3::new(pin.pos[0], pin.pos[1], pin.pos[2]);
+            }
+            world.entity_mut(e).insert((effects::PinnedImpacts(pin.signals.into_iter().collect()), merge::PinnedBody(pin.uid)))
         }
         None => world.entity_mut(e).insert(effects::PhysicsEffects::new(now)),
     };

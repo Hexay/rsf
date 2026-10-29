@@ -99,6 +99,11 @@ fn start(world: &mut World, now: f32) -> Option<f32> {
     Some(now)
 }
 
+/// A replay's recorded world is pinned (its clock may not have started yet).
+pub fn active(world: &World) -> bool {
+    world.contains_resource::<Delayed>()
+}
+
 /// Seconds on the pins' clock (since the first player was in game); `None` before or unpinned.
 pub fn clock(world: &World) -> Option<f64> {
     let start = world.get_resource::<Delayed>()?.start?;
@@ -124,13 +129,14 @@ pub fn despawn_after(world: &mut World, e: Entity, nominal: f32) -> f32 {
         .unwrap_or(nominal)
 }
 
-/// The recorded uid and `PhysImpact` signals (pins' clock, argument) of physics body `e`, spawned
-/// now (`stream_pins` `impacts`); `None` when unpinned or unmatched.
-pub fn impacts(world: &mut World, e: Entity) -> Option<(u64, Vec<(f64, String)>)> {
+/// The recorded body (uid, spawn, `PhysImpact` signals on the pins' clock) of physics body `e`,
+/// spawned now (`stream_pins` `impacts`); `None` when unpinned or unmatched.
+pub fn impacts(world: &mut World, e: Entity) -> Option<crate::gather::stream_pins::ImpactPin> {
     let t = clock(world)?;
     let prefab = world.get::<crate::entity::Networkable>(e)?.prefab_id;
     let p = world.get::<Transform>(e)?.position;
-    world.get_resource_mut::<SpawnPins>()?.stream.take_impacts(prefab, [p.x, p.y, p.z], t)
+    let itemid = world.get::<crate::entity::world_item::WorldItem>(e).map_or(0, |w| w.0.itemid);
+    world.get_resource_mut::<SpawnPins>()?.stream.take_impacts(prefab, itemid, [p.x, p.y, p.z], t)
 }
 
 /// The recorded dropped-item merges due by the pins' clock (`stream_pins` `merges`).

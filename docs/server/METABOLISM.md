@@ -103,7 +103,7 @@ We have no rigid-body sim, so:
   (`PhysicsWorld::terrain_ignored`, docs/physics/PHYSICS.md) neither the terrain nor the floor
   holds it.
 - The body is a sphere of radius 0.1 (generic_world.prefab's bounds extent) centred on the
-  transform; no rotation, rolling or tumbling, no stacking merges (`OnDroppedOn`), no water
+  transform; no rotation, rolling or tumbling, no water
   drag/buoyancy, no waking once asleep (a body sleeps after 0.4 s in contact below the 0.05
   energy threshold and loses its `ItemBody`).
 - Velocities: `ItemCmd` drop = `PlayerInventory.GetDropVelocity` (view forward turned by the
@@ -138,6 +138,22 @@ We have no rigid-body sim, so:
   ours by prefab, ±0.5 s and ≤ 1 m (nearest in time) and gives the item `PinnedImpacts`, which
   sends the recorded arguments at their recorded times for the item's whole life in place of our
   contacts'. Unmatched or unpinned items keep `PhysicsEffects`.
+- **Merges** (`merge`): `DroppedItem.OnCollision` → `OnDroppedOn` ported. A body whose item
+  stacks (`MaxStackable() > 1`) touching another world item (centres within the two radii +
+  1 cm, nearest first, every fixed step it moves) offers itself to it; the one hit takes it when
+  `Item.CanStack` holds and the sum is ≤ its `stackable` and ≠ 0: the lander is destroyed
+  (`DestroyItem` + `Kill`), ownership migrated, the stack's amount summed, its `UpdateItem` sent
+  0.1 s later (`MarkDirty` → `DoItemNetworking`), its `IdleDestroy` restarted with the new
+  amount's duration and `stack.world.fx` played on it. There is no merge cooldown in 26139947.
+  Not ported: the re-drop when the amount crosses a `worldModelOverrides` size (a new entity;
+  the overrides are not in the truth dump), `NeverCombine` (dug-up items), `DropReason`
+  (analytics). **Pinned in a replay**: which item touches which is PhysX's (a spill of 30 items
+  onto one spot merges in vanilla's contact order), so with a pinned world
+  (`populate::pinned::active`) contacts merge nothing and the recording's `merges`
+  (`stream_pins`, tools/replay `merges.rs`) apply at their time: each names vanilla's uids — a
+  fresh one is the `impacts` body ours matched at launch (`PinnedBody`; matching also requires
+  the same `itemid` when both are known), a saved one keeps its uid — and waits up to 0.5 s for
+  its items (ours may drop a frame later); unmatched ones are logged and dropped.
 - Trajectory oracle: `capdiff items <tap.jsonl> --session last [--ids A,B]` prints each impacting
   entity's snapshots, positions and signals; `tests::item_physics_vanilla::m5_item_trajectories`
   (ignored, needs the M5 corpus and the 26139947 world) integrates our sphere from vanilla's

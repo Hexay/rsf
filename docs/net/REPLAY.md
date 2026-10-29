@@ -138,8 +138,12 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     invoke's period is `0.1 × Random.Range(0.99, 1.01)` per wake and server hitches shift it.
   - `impacts` (`impacts.rs` → `gather::stream_pins`): each fresh dropped item's spawn and its
     `PhysImpact` signals (time, argument); a dropped item of ours matching it (prefab, ±0.5 s,
-    ≤ 1 m) sends exactly those — its tumbles and pile-ups are no sphere's
+    ≤ 1 m, same `itemid`) sends exactly those — its tumbles and pile-ups are no sphere's
     (docs/server/METABOLISM.md § Dropped items).
+  - `merges` (`merges.rs`): each `DroppedItem.OnDroppedOn` — a `generic_world` destroy followed
+    in the same frame (≤ 5 ms, no other destroy between) by `stack.world.fx` on the stack it
+    joined: time, both vanilla uids and whether each is fresh (an `impacts` body) or saved. The
+    server merges ours at that time in place of its contacts (docs/server/METABOLISM.md).
 - **Diff** (`events.rs`, `align.rs`): each non-tick client packet is an action; its window runs
   to the next action or 1.5 s. Keys per side: RPCs (minus per-frame noise), `note.inv` toasts,
   effects, spawns within 12 m, updates of the action's target, destroys (`destroy <prefab>` when
@@ -188,7 +192,7 @@ unchanged (the gate's).
   `live_save`: held entities keep their saved holster/hand visibility instead of vanilla's
   `PostServerLoad` hiding them (vanilla never reloaded).
 - **Pins** (`multi_pins.rs`): what vanilla rolled for everyone — world, gone, spots, launches,
-  fireballs, lookups, despawns, impacts, bodies, fixed grid, animal tracks and the `draws` — is
+  fireballs, lookups, despawns, impacts, merges, bodies, fixed grid, animal tracks and the `draws` — is
   read once off the whole capture (`session::global`: every line, each send once) on the pins'
   clock. Per member, moved onto it and merged in vanilla's order: gives, consumes, the bites it
   took (`userid`), its InventoryUpdate runs (`inventory_ticks_by_user`) and each `RespawnAt`

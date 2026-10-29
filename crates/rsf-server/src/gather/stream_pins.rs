@@ -33,6 +33,9 @@ pub struct ImpactPin {
     #[serde(default)]
     pub uid: u64,
     pub prefab: u32,
+    /// A dropped item's `itemid` (0: unknown).
+    #[serde(default)]
+    pub itemid: i32,
     pub pos: [f32; 3],
     /// Spawn time on the pins' clock.
     pub at: f64,
@@ -81,8 +84,11 @@ pub struct SavedDespawnPin {
 
 /// How far (seconds) a recorded impact body's spawn may lie from ours.
 const IMPACT_WINDOW: f64 = 0.5;
-/// How far (metres) a recorded impact body's spawn may lie from ours.
-const IMPACT_RANGE: f32 = 1.0;
+/// How far (metres) a recorded impact body's spawn may lie from ours: two of a spill's scatter
+/// (`ItemCrafter.CancelTask`: `Random.value` down + `insideUnitSphere`, up to 2 m each side).
+const IMPACT_RANGE: f32 = 4.0;
+/// Recorded spawns this close in time are one burst.
+const IMPACT_BURST: f64 = 0.05;
 
 fn distance(a: [f32; 3], b: [f32; 3]) -> f32 {
     let d = [0, 1, 2].map(|i| a[i] - b[i]);
@@ -138,18 +144,21 @@ impl StreamPins {
         self.merges.drain(..n).collect()
     }
 
-    /// The recorded uid and signals (maybe none) of the `prefab` body spawned nearest `t` within
-    /// range of `pos`, consumed; `None` when no recorded body matches.
-    pub fn take_impacts(&mut self, prefab: u32, pos: [f32; 3], t: f64) -> Option<(u64, Vec<(f64, String)>)> {
+    /// The recorded `prefab` body (holding `itemid`, when both are known) spawned nearest `t`
+    /// within range of `pos`, consumed; `None` when none matches. In a spill (a refund's items
+    /// spawned in one frame, scattered by an unrecorded `insideUnitSphere`) the earliest of the
+    /// burst goes first: ours spawn in vanilla's order.
+    pub fn take_impacts(&mut self, prefab: u32, itemid: i32, pos: [f32; 3], t: f64) -> Option<ImpactPin> {
         let impacts = &mut self.impacts;
+        let same_item = |p: &ImpactPin| p.itemid == 0 || itemid == 0 || p.itemid == itemid;
+        let key = |p: &ImpactPin| (((p.at - t).abs() / IMPACT_BURST).floor(), p.at);
         let i = impacts
             .iter()
             .enumerate()
-            .filter(|(_, p)| p.prefab == prefab && (p.at - t).abs() <= IMPACT_WINDOW && distance(p.pos, pos) <= IMPACT_RANGE)
-            .min_by(|a, b| (a.1.at - t).abs().total_cmp(&(b.1.at - t).abs()))?
+            .filter(|(_, p)| p.prefab == prefab && same_item(p) && (p.at - t).abs() <= IMPACT_WINDOW && distance(p.pos, pos) <= IMPACT_RANGE)
+            .min_by(|a, b| key(a.1).partial_cmp(&key(b.1)).unwrap_or(std::cmp::Ordering::Equal))?
             .0;
-        let p = impacts.swap_remove(i);
-        Some((p.uid, p.signals))
+        Some(impacts.remove(i))
     }
 }
 
@@ -190,10 +199,30 @@ mod tests {
                            {"prefab":7,"pos":[0.3,0,0],"at":10.3,"signals":[]}]}"#,
         )
         .unwrap();
-        assert_eq!(p.take_impacts(7, [0.2, 0.0, 0.0], 10.25), Some((0, vec![])));
-        assert_eq!(p.take_impacts(8, [0.0, 0.0, 0.0], 10.0), None, "other prefab");
-        assert_eq!(p.take_impacts(7, [5.0, 0.0, 0.0], 10.0), None, "out of range");
-        assert_eq!(p.take_impacts(7, [0.0, 0.0, 0.0], 10.01), Some((0, vec![(10.3, "0.34".to_string())])));
-        assert_eq!(p.take_impacts(7, [0.0, 0.0, 0.0], 10.0), None, "consumed");
+        let signals = |p: Option<ImpactPin>| p.map(|p| p.signals);
+        assert_eq!(signals(p.take_impacts(7, 0, [0.2, 0.0, 0.0], 10.25)), Some(vec![]));
+        assert!(p.take_impacts(8, 0, [0.0, 0.0, 0.0], 10.0).is_none(), "other prefab");
+        assert!(p.take_impacts(7, 0, [5.0, 0.0, 0.0], 10.0).is_none(), "out of range");
+        assert_eq!(signals(p.take_impacts(7, 0, [0.0, 0.0, 0.0], 10.01)), Some(vec![(10.3, "0.34".to_string())]));
+        assert!(p.take_impacts(7, 0, [0.0, 0.0, 0.0], 10.0).is_none(), "consumed");
+    }
+
+    #[test]
+    fn a_spill_matches_impact_bodies_by_item_in_order_and_merges_by_time() {
+        let mut p: StreamPins = serde_json::from_str(
+            r#"{"impacts":[{"uid":4,"prefab":7,"itemid":2,"pos":[1,0,0],"at":10.01,"signals":[]},
+                           {"uid":5,"prefab":7,"itemid":1,"pos":[0,0,0],"at":10.0,"signals":[]},
+                           {"uid":6,"prefab":7,"itemid":2,"pos":[0,1,0],"at":10.0,"signals":[]}],
+                "merges":[{"at":10.2,"from":6,"into":9,"from_fresh":true,"into_fresh":false},
+                          {"at":10.4,"from":5,"into":9,"from_fresh":true,"into_fresh":false}]}"#,
+        )
+        .unwrap();
+        let uid = |p: Option<ImpactPin>| p.map(|p| p.uid);
+        assert_eq!(uid(p.take_impacts(7, 2, [0.0, 0.0, 0.0], 10.03)), Some(6), "the burst's first");
+        assert_eq!(uid(p.take_impacts(7, 2, [0.0, 0.0, 0.0], 10.03)), Some(4));
+        assert!(p.take_impacts(7, 2, [0.0, 0.0, 0.0], 10.0).is_none(), "the other holds another item");
+        assert!(p.take_merges(10.1).is_empty());
+        assert_eq!(p.take_merges(10.3).iter().map(|m| m.from).collect::<Vec<_>>(), vec![6]);
+        assert_eq!(p.take_merges(11.0).iter().map(|m| m.from).collect::<Vec<_>>(), vec![5]);
     }
 }

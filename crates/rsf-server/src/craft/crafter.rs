@@ -217,7 +217,11 @@ fn refund_item(world: &mut World, player: Entity, item: Item) {
     });
     if let Some(item) = rest {
         let (itemid, amount) = (item.itemid, item.amount);
-        let at = eyes_position(world, player).into();
+        const SITE: &str = "ItemCrafter.CancelTask";
+        let down = crate::rand::value(world, SITE);
+        let s = crate::rand::inside_unit_sphere(world, SITE);
+        let eyes = eyes_position(world, player);
+        let at = crate::math::Vec3::new(eyes.x + s[0], eyes.y - down + s[1], eyes.z + s[2]);
         let v = crate::item_physics::velocity::player_drop(world, player);
         world_item::drop_moving(world, item, at, v);
         let args = [itemid.to_string(), (-amount).to_string()];

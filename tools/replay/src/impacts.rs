@@ -16,6 +16,8 @@ pub struct Impact {
     /// Vanilla's uid (what `merges` names it by).
     pub uid: u64,
     pub prefab: u32,
+    /// The dropped item's `itemid` (0: none in the spawn snapshot).
+    pub itemid: i32,
     pub pos: [f32; 3],
     /// Spawn, seconds after the life's FinishLoading.
     pub at: f64,
@@ -43,7 +45,9 @@ pub fn impacts(plan: &Plan, life: &Life, names: &Names) -> Vec<Impact> {
                     continue;
                 };
                 let at = p.t - life.finish_loading;
-                let impact = Impact { uid: n.uid.0, prefab: n.prefab_id, pos: [b.pos.x, b.pos.y, b.pos.z], at, signals: Vec::new() };
+                let itemid = e.entity.world_item.as_ref().and_then(|w| w.item.as_ref()).map_or(0, |i| i.itemid);
+                let pos = [b.pos.x, b.pos.y, b.pos.z];
+                let impact = Impact { uid: n.uid.0, prefab: n.prefab_id, itemid, pos, at, signals: Vec::new() };
                 out.push(impact);
             }
             Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "signalfromserverex" => {
