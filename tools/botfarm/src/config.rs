@@ -7,7 +7,7 @@ use crate::world::{self, World};
 pub const USAGE: &str = "usage: botfarm [--run NAME] [--bots N] [--groups G] [--scenarios reach,auto,<template>,…] [--duration SECS]
     [--world default|bigmap] [--colliders out/physics/<build>/colliders.bin]
     [--max-scenarios N] [--stub] [--seed S] [--server-dir DIR] [--port P] [--world-seed S]
-    [--stop-file F] [--surface F] [--rsre EXE] [--bin-dir DIR] [--replay-timeout SECS] [--tap-mb MB]
+    [--stop-file F] [--surface F] [--rsre EXE] [--bin-dir DIR] [--replay-timeout SECS] [--tap-mb MB] [--console]
 botfarm report <out/botfarm/RUN>      rebuild report.md + summary.json from a run's scenario.json files";
 
 /// First fake SteamID; bot i is `BOT_BASE + i` (BOTFARM.md "Bot CLI").
@@ -43,6 +43,8 @@ pub struct Config {
     pub replay_timeout: u32,
     /// The mod stops writing at `RSF_TAP_MAX_MB`; vanilla is restarted at 3/4 of it.
     pub tap_mb: u64,
+    /// Replays compare ConsoleMessage replies too (`replay --console`); their causes rank apart.
+    pub console: bool,
 }
 
 impl Config {
@@ -100,6 +102,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
         bin_dir,
         replay_timeout: 900,
         tap_mb: 2048,
+        console: false,
     };
     let mut it = args;
     while let Some(flag) = it.next() {
@@ -124,6 +127,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
             "--bin-dir" => c.bin_dir = val()?.into(),
             "--replay-timeout" => c.replay_timeout = num(&val()?)?,
             "--tap-mb" => c.tap_mb = num(&val()?)?,
+            "--console" => c.console = true,
             other => return Err(format!("unknown flag {other}\n{USAGE}")),
         }
     }

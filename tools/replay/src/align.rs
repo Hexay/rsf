@@ -13,9 +13,10 @@ use serde::Serialize;
 
 use crate::client::Outcome;
 use crate::plan::{Life, Plan, rpc_name};
+use crate::replies::Replies;
 use crate::server::LogLine;
 
-const WINDOW: f64 = 1.5;
+pub const WINDOW: f64 = 1.5;
 /// Actions this close on vanilla's clock form one burst for cancelling shifted responses.
 const BURST: f64 = 0.05;
 /// A correction on one side with none on the other within this many seconds diverges.
@@ -40,6 +41,9 @@ pub struct Action {
     /// elsewhere): its differences are reported, not counted.
     pub unmapped: Option<String>,
     pub log: Vec<String>,
+    /// `--console` only.
+    #[serde(skip_serializing_if = "Replies::is_empty")]
+    pub replies: Replies,
 }
 
 impl Action {
@@ -73,7 +77,7 @@ pub struct LifeReport {
     pub errors: Vec<String>,
 }
 
-fn multiset_diff(a: &[String], b: &[String]) -> Vec<String> {
+pub fn multiset_diff(a: &[String], b: &[String]) -> Vec<String> {
     let mut rest = b.to_vec();
     a.iter()
         .filter(|k| match rest.iter().position(|r| r == *k) {
@@ -115,6 +119,8 @@ pub struct Sides<'a> {
     /// Unix seconds our side's life starts at, when not at its first FinishLoading (a player
     /// already in game when a replayed window opens).
     pub ours_start: Option<f64>,
+    /// `--console`: compare ConsoleMessage replies too (`replies.rs`).
+    pub console: bool,
 }
 
 pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) -> Result<LifeReport, String> {
@@ -169,7 +175,11 @@ pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) ->
             log: logs_between(s.logs, abs - 0.02, abs + onext.min(ot + WINDOW) - ot),
             vanilla: vk,
             ours: ok,
+            replies: Replies::default(),
         });
+    }
+    if s.console {
+        crate::replies::attach(&mut actions, van, s.ours, fl_van, fl_ours);
     }
     shift_neighbours(&mut actions);
     for a in &mut actions {
@@ -228,6 +238,8 @@ fn cancel_pair(actions: &mut [Action], n: usize, m: usize) {
     let (prev, next) = (&mut a[n], &mut b[0]);
     cancel(&mut prev.extra, &mut next.missing);
     cancel(&mut prev.missing, &mut next.extra);
+    cancel(&mut prev.replies.extra, &mut next.replies.missing);
+    cancel(&mut prev.replies.missing, &mut next.replies.extra);
 }
 
 /// Gotcha: roles are relative to each window's target, so the gun a `CLProject` targets is the
@@ -302,6 +314,7 @@ mod tests {
             allowed: Vec::new(),
             unmapped: None,
             log: Vec::new(),
+            replies: Default::default(),
         }
     }
 

@@ -23,6 +23,8 @@ pub struct Cx<'a> {
     pub pins: bool,
     /// `--server-log` and the item ids: server-console gives, per member (`inject.rs`).
     pub console: Option<&'a (String, HashMap<String, Vec<i32>>)>,
+    /// `--console`: ConsoleMessage replies compared (`replies.rs`).
+    pub replies: bool,
 }
 
 pub struct Selection<'a> {
@@ -93,7 +95,8 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
     for (m, out) in g.members.iter().zip(&outcome.seats) {
         let ours = session::select(&ours_recs, Select::Conn(m.guid), cx.names)?;
         let ours_start = if m.preconnected { outcome.origin } else { None };
-        let sides = align::Sides { plan: &m.plan, ours: &ours, names: cx.names, logs: &logs, allow: cx.allow, ours_start };
+        let sides =
+            align::Sides { plan: &m.plan, ours: &ours, names: cx.names, logs: &logs, allow: cx.allow, ours_start, console: cx.replies };
         reports.push(align::life_report(&sides, &m.life, out, None)?);
         prefabs.push(causes::prefabs(&m.plan.session, cx.names));
     }
@@ -126,7 +129,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
     for c in grouped.iter().take(20) {
         _ = writeln!(text, "  {}× {} on {} — {}", c.count, c.key.kind, c.key.target, c.key.reason);
     }
-    let json = json!({
+    let mut json = json!({
         "mode": "multi",
         "window": { "start": window.0, "end": window.1, "from_mark": sel.from, "to_mark": sel.to,
                     "origin": g.origin(), "ours_origin": outcome.origin },
@@ -134,11 +137,27 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         "connections": conns_json,
         "causes": grouped,
     });
+    if cx.replies {
+        json["console"] = console_section(&mut text, &g.members.iter().map(|m| m.plan.session.conn).zip(&reports).collect::<Vec<_>>());
+    }
     write(&cx.out.join("report.json"), &serde_json::to_string_pretty(&json).map_err(|e| e.to_string())?)?;
     write(&cx.out.join("report.txt"), &text)?;
     print!("{text}");
     println!("report: {}", cx.out.join("report.txt").display());
     Ok(clean)
+}
+
+/// `--console`'s totals and causes: `{actions (with a reply on either side), differ, causes}`.
+fn console_section(text: &mut String, reports: &[(u64, &align::LifeReport)]) -> serde_json::Value {
+    let all = || reports.iter().flat_map(|(_, r)| &r.actions);
+    let replied = all().filter(|a| !a.replies.is_empty()).count();
+    let differ = all().filter(|a| a.replies.differs()).count();
+    let causes = crate::replies::causes(reports.iter().map(|(c, r)| (*c, r.actions.as_slice())));
+    _ = writeln!(text, "\n== console replies: {replied} actions with replies, {differ} differ");
+    for c in causes.iter().take(20) {
+        _ = writeln!(text, "  {}× {}", c.count, c.kind);
+    }
+    json!({ "actions": replied, "differ": differ, "causes": causes })
 }
 
 fn write(p: &Path, s: &str) -> Result<(), String> {
