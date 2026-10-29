@@ -27,10 +27,32 @@ const NEAR_SPAWN: f32 = 12.0;
 /// (streamed in on a join or group enter, or restored from a save), follow rigid-body tumbling,
 /// jitter, wakes and pile-ups no sphere reproduces (docs/server/METABOLISM.md § Dropped items).
 const DROPPED_ITEM: &str = "generic_world";
-/// A spawn this soon after a GroupEnter is that group's snapshot, not a fresh entity.
-const GROUP_SNAPSHOT: f64 = 2.0;
-/// A fresh item's first position follows its spawn by `NetworkPositionTick`'s 0.1 s.
-const FIRST_POSITION: f64 = 1.0;
+/// A fresh item's `InitializeItem` sends `UpdateItem` 0.1 s after its spawn (`DoItemNetworking`);
+/// a streamed-in or loaded one gets none.
+const FRESH_UPDATE: f64 = 0.5;
+
+/// The dropped items this session saw created: an `UpdateItem` within `FRESH_UPDATE` of the
+/// first snapshot.
+fn fresh_items(s: &Session, names: &Names) -> HashSet<u64> {
+    let mut spawned: HashMap<u64, f64> = HashMap::new();
+    let mut fresh = HashSet::new();
+    for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
+        match &p.packet {
+            Some(Packet::Entities(e)) => {
+                if let Some(n) = &e.entity.base_networkable {
+                    spawned.entry(n.uid.0).or_insert(p.t);
+                }
+            }
+            Some(Packet::RpcMessage(r)) if spawned.get(&r.entity).is_some_and(|&t| p.t - t <= FRESH_UPDATE) => {
+                if names.get(r.name_id) == "updateitem" {
+                    fresh.insert(r.entity);
+                }
+            }
+            _ => {}
+        }
+    }
+    fresh
+}
 
 #[derive(Debug, Clone)]
 pub struct Event {
@@ -67,29 +89,23 @@ pub fn collect(s: &Session, names: &Names) -> Events {
     let mut events = Vec::new();
     let mut own_pos = [0.0f32; 3];
     let mut moving = HashSet::new();
-    let mut fresh: HashMap<u64, f64> = HashMap::new();
-    let (mut max_uid, mut entered) = (0, f64::NEG_INFINITY);
+    let fresh = fresh_items(s, names);
     for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
         let mut ev = |kind: String, entity: u64| events.push(Event { t: p.t, kind, entity, dist: 0.0 });
         match &p.packet {
-            Some(Packet::GroupEnter(_)) => entered = p.t,
             Some(Packet::EntityPosition(e)) if Some(e.id) == own => {
                 own_pos = [e.position.x, e.position.y, e.position.z];
             }
             Some(Packet::EntityPosition(e))
                 if prefab_of.get(&e.id).is_some_and(|p| p == DROPPED_ITEM) && moving.insert(e.id) =>
             {
-                if fresh.get(&e.id).is_some_and(|&t| p.t - t <= FIRST_POSITION) {
+                if fresh.contains(&e.id) {
                     ev(format!("position {DROPPED_ITEM}"), e.id);
                 }
             }
             Some(Packet::Entities(e)) => {
                 let Some(n) = &e.entity.base_networkable else { continue };
                 let id = n.uid.0;
-                if id > max_uid && max_uid != 0 && p.t - entered > GROUP_SNAPSHOT {
-                    fresh.insert(id, p.t);
-                }
-                max_uid = max_uid.max(id);
                 let pos = e.entity.base_entity.as_ref().map_or([0.0; 3], |b| [b.pos.x, b.pos.y, b.pos.z]);
                 if Some(id) == own {
                     own_pos = pos;
