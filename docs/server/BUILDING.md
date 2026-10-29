@@ -16,6 +16,7 @@ ConstructionGrade.cs, ConVar/Decay.cs.
 | `<rsf.truth>/building.json` (truth extractor) | `Construction` fields, grades (health, `CostToBuild`, skin prefab), grade assets (`baseCost`, `alwaysUnlock`), sockets (every field) | `building::source` — parsed once for `BuildingDefs` and W3's `BlockDefs` |
 | `<rsf.truth>/items.json` | `ItemModDeployable.entityPrefab` per item | `load::item_deployables` |
 | `out/building/<build>/placement.json` (`task building:bake`, tools/placebake) | per construction prefab: each socket's `SocketMod`s (root-space pose, grouping; attached to building.json's socket of the same name), `DeployVolume`s (shape, layers, entity lists resolved to prefab ids), `BuildingProximity` points, `DeployShell`, `Deployable` (place effect, `setSocketParent`, `wantsInstanceData`), root entity (type, layer, `grounded`, bounds, door flags) | `building::load_bake` |
+| `out/physics/<build>/colliders.bin` `PRVB` section | the map's Prevent_Building (layer 29) colliders, triggers included, with their `PreventBuildingMonumentTag` monument name (docs/physics/PHYSICS.md) | `building::volume` via `PhysicsWorld::prevent_building` |
 | `out/physics/<build>/colliders.bin` | grade skin prefabs' colliders (e.g. `foundation.twig.prefab`): the bake's `--entity-prefixes` include `assets/prefabs/building core/`, `building/door.hinged/`, `deployable/tier 1 workbench/`, `plants/` | `building::spawn` |
 
 placebake reads the install's bundles with rsf-assets (`--bundles <install>/Bundles`): 582 of
@@ -64,7 +65,11 @@ whose `TestTarget` passes: `DoPlacement` (Socket_Terrain, Socket_Free(+Snappable
 with rotation steps and restricted angles, Socket_Specific, base), `CheckSocketMods` (TerrainCheck,
 Grouping, AngleCheck, SphereCheck, AreaCheck, InWater, PlantCheck, BuildingBlock, EntityCheck,
 Inside), `TestPlacingThroughRock`, through-wall / alternative LOS, `TestPlacingCloseToRoad`, door
-target, reach (`maxplaceDistance + 1`), `DeployVolume.Check`, `BuildingProximity.Check` → spawn
+target, reach (`maxplaceDistance + 1`), `DeployVolume.Check` (overlaps collide with triggers:
+the Prevent_Building list is checked before solids; `LastDeployHit` →
+`GetBlockedByErrorFromCollider`: a tagged one toasts `"" "Cannot build this close to {monument}"`
+— a detailed error is a plain string, so no token —, the terrain "Blocked by terrain", anything
+else `error_notenoughspace`), `BuildingProximity.Check` → spawn
 (`SpawnConstruction`: grade, health, owner, flags, `AttachToBuilding` + `CheckMerge`, W3's
 `server_init` + `UpdateSurroundingEntities`, frame_place / `Deployable.placeEffect`) →
 `PayForPlacement` (`Take` per cost with `note.inv itemid -amount`, or `UseItem` of the deployable).
@@ -138,8 +143,12 @@ resets the upkeep timer and dirties the building — see docs/server/PRIVILEGE.m
 upgrades (`DoUpgrade`), parenting deployables to their socket entity (`setSocketParent`),
 `Socket_Free_Snappable`'s shift snapping, `IPlacementDirectionProvider` snaps, `deployOffset`,
 `holdToPlaceDuration`, sleeping-bag limits, boats/deep sea/tutorial/creative branches, bones
-(`parentToBone`), ColliderInfo flags / tags / monument membership of colliders (DeployVolume and
-TerrainCheck treat every collider as untagged and outside monuments), water beyond the ocean at
+(`parentToBone`), ColliderInfo flags / tags / monument membership of solid colliders (DeployVolume
+and TerrainCheck treat every solid as untagged and outside monuments; Prevent_Building colliders
+carry their monument), `autoFindMonument` tags (oil rigs, underwater labs: untagged here),
+`GetBlockedByErrorFromEntity` ("Blocked by {entity}": entity hits toast Not enough space),
+runtime road meshes (not in physics: a box on a road fails its AreaChecks with Not stable enough
+where vanilla reaches Too close to road), water beyond the ocean at
 rest, conditional models (`modelState` 0), growable genes' plant weights and the quality/growth
 model, workbench upgrades and storage, high-wall nearby-block rule. Hammer: repair
 (`Hammer.DoAttackShared` → `DoRepair`), the teammate `BlockedByPlayer` toast (teams), timed

@@ -58,7 +58,7 @@ pub(super) enum RawKind {
     Solid,
     /// A `TerrainCollisionTrigger` volume.
     TerrainIgnore,
-    /// A Prevent_Building trigger; its `PreventBuildingMonumentTag`'s monument display name
+    /// A Prevent_Building collider (a trigger, or a copy of a solid); its `PreventBuildingMonumentTag`'s monument display name
     /// ("" without a tag or an attached monument).
     PreventBuilding(String),
 }

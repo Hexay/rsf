@@ -1,9 +1,7 @@
 //! `colliders.bin`: a little-endian dump of a `ColliderLibrary`. Rebuilt per game build by
 //! `rsf-physics bake`, never edited, so there is no versioning beyond the magic: 02 appends the
 //! destruction stages, 03 each part's `excludeLayers`; 01 and 02 files still load. A 03 file may
-//! end in an `IGNR` section (terrain-ignore volumes), which pre-volume readers never reach, then a
-//! `PRVB` section (Prevent_Building triggers and their monument names), which pre-PRVB readers
-//! never reach.
+//! end in trailing sections (`codec_sections`).
 
 use std::collections::HashMap;
 use std::io;
@@ -16,8 +14,6 @@ use crate::mesh::TriMesh;
 const MAGIC: &[u8; 8] = b"RSFPHY03";
 const MAGIC_V2: &[u8; 8] = b"RSFPHY02";
 const MAGIC_V1: &[u8; 8] = b"RSFPHY01";
-const IGNORES: &[u8; 4] = b"IGNR";
-const PREVENT: &[u8; 4] = b"PRVB";
 
 pub(super) fn encode(lib: &ColliderLibrary) -> Vec<u8> {
     let mut w = Vec::new();
@@ -55,34 +51,11 @@ pub(super) fn encode(lib: &ColliderLibrary) -> Vec<u8> {
             stage.iter().for_each(|&m| put_u32(&mut w, m));
         }
     }
-    // IGNR stays first (even empty) so that pre-PRVB readers, which stop after it, still load.
-    if !lib.ignores.is_empty() || !lib.prevent.is_empty() {
-        w.extend_from_slice(IGNORES);
-        let mut ids: Vec<&u32> = lib.ignores.keys().collect();
-        ids.sort_unstable();
-        put_u32(&mut w, ids.len() as u32);
-        for id in ids {
-            put_u32(&mut w, *id);
-            put_parts(&mut w, &lib.ignores[id]);
-        }
-    }
-    if !lib.prevent.is_empty() {
-        w.extend_from_slice(PREVENT);
-        let mut ids: Vec<&u32> = lib.prevent.keys().collect();
-        ids.sort_unstable();
-        put_u32(&mut w, ids.len() as u32);
-        for id in ids {
-            let (parts, names): (Vec<Part>, Vec<&String>) =
-                lib.prevent[id].iter().map(|(p, n)| (p.clone(), n)).unzip();
-            put_u32(&mut w, *id);
-            put_parts(&mut w, &parts);
-            names.into_iter().for_each(|n| put_str(&mut w, n));
-        }
-    }
+    super::codec_sections::encode(&mut w, lib);
     w
 }
 
-fn put_parts(w: &mut Vec<u8>, parts: &[Part]) {
+pub(super) fn put_parts(w: &mut Vec<u8>, parts: &[Part]) {
     put_u32(w, parts.len() as u32);
     for part in parts {
         w.push(part.layer);
@@ -120,7 +93,7 @@ fn put_parts(w: &mut Vec<u8>, parts: &[Part]) {
     }
 }
 
-fn read_parts(r: &mut Reader, v3: bool, meshes: usize) -> io::Result<Vec<Part>> {
+pub(super) fn read_parts(r: &mut Reader, v3: bool, meshes: usize) -> io::Result<Vec<Part>> {
     let mut parts = Vec::new();
     for _ in 0..r.u32()? {
         let layer = r.u8()?;
@@ -202,30 +175,11 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
             .collect::<io::Result<Vec<_>>>()?;
         stages.insert(id, list);
     }
-    let mut ignores = HashMap::new();
-    let mut prevent = HashMap::new();
-    while v3 && r.at < r.bytes.len() {
-        match r.take(4)? {
-            t if t == IGNORES => {
-                for _ in 0..r.u32()? {
-                    let id = r.u32()?;
-                    ignores.insert(id, read_parts(&mut r, true, meshes.len())?);
-                }
-            }
-            t if t == PREVENT => {
-                for _ in 0..r.u32()? {
-                    let id = r.u32()?;
-                    let parts = read_parts(&mut r, true, meshes.len())?;
-                    let named = parts
-                        .into_iter()
-                        .map(|p| Ok((p, r.string()?)))
-                        .collect::<io::Result<Vec<_>>>()?;
-                    prevent.insert(id, named);
-                }
-            }
-            _ => return Err(bad("unknown trailing section")),
-        }
-    }
+    let (ignores, prevent) = if v3 {
+        super::codec_sections::decode(&mut r, meshes.len())?
+    } else {
+        Default::default()
+    };
     Ok(ColliderLibrary {
         build,
         prefabs,
@@ -236,11 +190,11 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
     })
 }
 
-fn bad(msg: &str) -> io::Error {
+pub(super) fn bad(msg: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, msg.to_string())
 }
 
-fn put_u32(w: &mut Vec<u8>, v: u32) {
+pub(super) fn put_u32(w: &mut Vec<u8>, v: u32) {
     w.extend_from_slice(&v.to_le_bytes());
 }
 
@@ -256,18 +210,18 @@ fn put_quat(w: &mut Vec<u8>, q: Quat) {
     [q.x, q.y, q.z, q.w].into_iter().for_each(|c| put_f32(w, c));
 }
 
-fn put_str(w: &mut Vec<u8>, s: &str) {
+pub(super) fn put_str(w: &mut Vec<u8>, s: &str) {
     put_u32(w, s.len() as u32);
     w.extend_from_slice(s.as_bytes());
 }
 
-struct Reader<'a> {
-    bytes: &'a [u8],
-    at: usize,
+pub(super) struct Reader<'a> {
+    pub(super) bytes: &'a [u8],
+    pub(super) at: usize,
 }
 
 impl Reader<'_> {
-    fn take(&mut self, n: usize) -> io::Result<&[u8]> {
+    pub(super) fn take(&mut self, n: usize) -> io::Result<&[u8]> {
         let end = self
             .at
             .checked_add(n)
@@ -280,7 +234,7 @@ impl Reader<'_> {
     fn u8(&mut self) -> io::Result<u8> {
         Ok(self.take(1)?[0])
     }
-    fn u32(&mut self) -> io::Result<u32> {
+    pub(super) fn u32(&mut self) -> io::Result<u32> {
         let b = self.take(4)?;
         Ok(u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
     }
@@ -293,9 +247,9 @@ impl Reader<'_> {
     fn quat(&mut self) -> io::Result<Quat> {
         Ok(quat(self.f32()?, self.f32()?, self.f32()?, self.f32()?))
     }
-    fn string(&mut self) -> io::Result<String> {
+    pub(super) fn string(&mut self) -> io::Result<String> {
         let n = self.u32()? as usize;
-        String::from_utf8(self.take(n)?.to_vec()).map_err(|_| bad("build name is not UTF-8"))
+        String::from_utf8(self.take(n)?.to_vec()).map_err(|_| bad("string is not UTF-8"))
     }
 }
 

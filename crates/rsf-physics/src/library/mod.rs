@@ -5,6 +5,7 @@
 mod bake;
 mod behaviours;
 mod codec;
+mod codec_sections;
 mod components;
 mod names;
 mod place;
@@ -83,7 +84,7 @@ pub struct ColliderLibrary {
     stages: HashMap<u32, Vec<Vec<u32>>>,
     /// Per prefab, its `TerrainCollisionTrigger` volumes (triggers, not in `prefabs`).
     ignores: HashMap<u32, Vec<Part>>,
-    /// Per prefab, its Prevent_Building triggers with their monument names (`prevent`).
+    /// Per prefab, its Prevent_Building colliders with their monument names (`prevent`).
     prevent: HashMap<u32, Vec<(Part, String)>>,
 }
 

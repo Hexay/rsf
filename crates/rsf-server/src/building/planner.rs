@@ -41,7 +41,8 @@ pub fn do_place(
         let inv = world.get::<PlayerInventory>(player);
         tracing::debug!(
             target: "rsf_server::validate",
-            "DoPlace: not the active item (planner {:?} owner {:?}, active item {:?} held {:?})",
+            "DoPlace: not the active item (player {:?}, planner {:?} owner {:?}, active item {:?} held {:?})",
+            world.get::<Networkable>(player).map(|n| n.id.0),
             world.get::<Networkable>(planner).map(|n| n.id.0),
             world.get::<Held>(planner).and_then(|h| h.owner).map(|o| o.0),
             inv.map(|i| i.active_item),

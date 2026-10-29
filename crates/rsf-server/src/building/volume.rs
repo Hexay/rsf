@@ -1,5 +1,5 @@
 //! `DeployVolume.Check`: the construction's volumes against the colliders already there and the
-//! map's Prevent_Building triggers (with their `PreventBuildingMonumentTag` monument), with
+//! map's Prevent_Building colliders (with their `PreventBuildingMonumentTag` monument), with
 //! `CheckFlags`' entity filters. Other collider metadata vanilla reads (`ColliderInfo` flags,
 //! `DeployVolumeIgnore` / `BlockPlacement` tags, `MonumentInfo` of solids) is not baked: every
 //! solid counts as untagged and outside monuments.
@@ -51,10 +51,10 @@ pub enum DeployHit {
     Volume,
 }
 
-/// port: DeployVolume.CheckFlags for the Prevent_Building triggers the overlap collides with
+/// port: DeployVolume.CheckFlags for the Prevent_Building colliders the overlap collides with
 /// (`QueryTriggerInteraction.Collide`): no entity, a monument's when tagged, no `ColliderInfo`.
-// Gotcha: PhysX's order between triggers and solids is unknown; triggers go first, which the
-// botfarm captures agree with (monument toasts where a solid also overlapped).
+// Gotcha: PhysX's order between triggers and solids is unknown; triggers first matches the
+// botfarm captures (solids first turns 7 of batch-1's harbor toasts into Not enough space).
 fn check_triggers(cx: &Cx, v: &DeployVolume, vol: &Volume) -> Option<DeployHit> {
     if v.layers & PREVENT_BUILDING == 0 {
         return None;

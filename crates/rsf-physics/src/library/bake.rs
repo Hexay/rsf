@@ -35,7 +35,7 @@ pub struct BakeReport {
     pub staged: usize,
     /// `TerrainCollisionTrigger` volumes.
     pub terrain_ignores: usize,
-    /// Prevent_Building triggers, and those naming their monument.
+    /// Prevent_Building colliders (triggers too), and those naming their monument.
     pub prevent_building: usize,
     pub prevent_named: usize,
     pub skipped: Skipped,
