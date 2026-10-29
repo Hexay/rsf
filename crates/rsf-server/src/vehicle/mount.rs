@@ -295,6 +295,6 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     }
     let rider = mounted_on(world, e).and_then(|p| world.get::<Networkable>(p));
     if let (false, Some(n)) = (info.for_disk, rider) {
-        msg.base_mountable = Some(Box::new(ProtoMountable { mounted: NetworkableId(n.id.0), ..Default::default() }));
+        msg.base_mountable = Some(Box::new(ProtoMountable { mounted: NetworkableId(n.id.0) }));
     }
 }

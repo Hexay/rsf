@@ -140,9 +140,9 @@ pub fn outcome(world: &mut World, userid: u64, mounted: bool) -> Outcome {
     while q.front().is_some_and(|m| m.t < t - BEFORE) {
         q.pop_front();
     }
-    match q.front() {
+    match q.front().copied() {
         Some(m) if m.mounted == mounted && m.t <= t + AFTER => {
-            let m = q.pop_front().expect("front");
+            q.pop_front();
             Outcome::Accept { pos: m.pos, seat_prefab: m.seat_prefab }
         }
         _ => Outcome::Reject,

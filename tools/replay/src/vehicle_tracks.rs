@@ -54,13 +54,13 @@ pub fn tracks(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>) -> 
                 let fresh = uid > max_uid;
                 max_uid = max_uid.max(uid);
                 let (pos, rot) = pose(b);
-                if !index.contains_key(&uid) {
+                if let std::collections::hash_map::Entry::Vacant(slot) = index.entry(uid) {
                     let root = e.entity.parent.as_deref().is_none_or(|p| p.uid.0 == 0);
                     if !root || !is_vehicle(&names.get(n.prefab_id)) || !(saved.contains(&uid) || fresh) {
                         continue;
                     }
                     let at = (fresh && !saved.contains(&uid) && p.t >= fl).then_some(p.t - fl);
-                    index.insert(uid, out.len());
+                    slot.insert(out.len());
                     out.push(Track { uid, prefab: n.prefab_id, at, spawn: pos, steps: Vec::new() });
                     continue;
                 }

@@ -150,7 +150,7 @@ pub fn parent_of(world: &World, e: Entity) -> Option<Entity> {
     world.resource::<NetIndex>().0.get(&id).copied()
 }
 
-fn prefab<'a>(world: &'a World, e: Entity) -> Option<&'a PrefabInfo> {
+fn prefab(world: &World, e: Entity) -> Option<&PrefabInfo> {
     let id = world.get::<Networkable>(e)?.prefab_id;
     world.resource::<Prefabs>().get(id)
 }
