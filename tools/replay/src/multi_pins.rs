@@ -39,6 +39,8 @@ pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names
         a.bites.extend(own.map(|b| animals::Bite { t: b.t + d, userid: user, ..b }));
     }
     a.bites.sort_by(|x, y| x.t.total_cmp(&y.t));
+    let mut hits = npc_hits::npc_hits(g, names);
+    npc_hits::split_with_bites(&mut hits, &mut a.bites);
     gives.sort_by(|x, y| x.0.total_cmp(&y.0));
     consumes.sort_by(|x, y| x.0.total_cmp(&y.0));
     json!({
@@ -64,6 +66,6 @@ pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names
         "live_save": live_save,
         "start_health": wounds::start_health(g),
         "wounded_before": wounds::wounded_before(g),
-        "npc_hits": npc_hits::npc_hits(g, names),
+        "npc_hits": hits,
     })
 }

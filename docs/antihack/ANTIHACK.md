@@ -159,7 +159,11 @@ Owner bots (vanilla `ownerid`) and our `+rsf.moderators` are the same to AntiHac
   client's stale pre-teleport tick is rejected `too_far` in both (vanilla logs ~200 units).
 - MeleeHack (tick history) and CooldownHack rejections match vanilla's to the logged distance;
   the `missing client_setjustattacked` beside them is damage from other sources (cold
-  metabolism, sentries), not the rejected swing.
+  metabolism, sentries), not the rejected swing. Re-checked on botfarm batch-2 (3×3 bots,
+  2026-10-29) with per-user cooldown traces: the swings vanilla answered with a hit, ours
+  accepted too (spear repeatDelay 1.5 s, catch-up as vanilla's); the cause table's CooldownHack
+  is another bot's rejection in the same window. The hits that still differ are the victim's
+  health (an earlier death), not the cooldown.
 
 ## Open issues
 

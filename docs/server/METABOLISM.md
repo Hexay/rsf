@@ -56,7 +56,11 @@ PlayerInventory.cs (GetDropVelocity).
   base_comfort, min_comfort_range, offset, on }` (TriggerComfort) next to its `Transform`.
   Campfires/furnaces (W1) attach them with their prefab's trigger values and flip `on` with the
   fire. Overlap = within `trigger_size + 0.5` (the player capsule); triggers fold in entity order.
-- Not modelled: rain/snow and water (`WaterFactor` 0, `AirFactor` 1: no drowning), radiation zones
+- **Water**: `environment::water_factor` = `BasePlayer.GetUnmountedWaterFactor` against the
+  ocean at rest (level 0, no waves or water volumes; terrain from `WorldInfo.height`): wetness
+  jumps to it while in the sea, `AirFactor` 0 when fully under. Bots respawn on beaches knee-deep,
+  so their wet cores go cold within ticks (batch-2). Climate stays 15 °C (vanilla's ~9 there).
+- Not modelled: rain/snow, waves and water volumes, radiation zones
   (`TriggerRadiation` volumes are not in the baked data; rads come only from items), modifiers,
   god mode, safe zones, game modes, workbench flags (`craft::workbench` sets those), clothing
   move-speed reduction in `GetMaxSpeed`, offline metabolism for sleepers.

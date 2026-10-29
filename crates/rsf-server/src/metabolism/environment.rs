@@ -56,6 +56,27 @@ fn distance(a: PVec3, b: PVec3) -> f32 {
     (d.x * d.x + d.y * d.y + d.z * d.z).sqrt()
 }
 
+/// `WaterSystem.OceanLevel` at rest: no waves, water volumes or `WaterSystem.Collision` ignore volumes.
+const OCEAN_LEVEL: f32 = 0.0;
+/// The standing `playerCollider` (centre at half its height); a sleeper's is a sphere at that centre.
+const COLLIDER_HEIGHT: f32 = 1.8;
+
+/// port: BasePlayer.GetUnmountedWaterFactor — `WaterLevel.GetWaterInfo(start, end, radius)`
+/// (`InitialValidate` against the ocean at rest and the terrain height) and `WaterLevel.Factor`:
+/// how far up the player's capsule the water reaches. Never mounted or parented.
+pub fn water_factor(world: &World, e: Entity) -> f32 {
+    let p = position(world, e);
+    let sleeping = world.get::<Player>(e).is_some_and(|pl| pl.has(flags::SLEEPING));
+    let half = if sleeping { 0.0 } else { COLLIDER_HEIGHT * 0.5 - PLAYER_RADIUS };
+    let centre = p.y + COLLIDER_HEIGHT * 0.5;
+    let (min, max) = (centre - half - PLAYER_RADIUS, centre + half + PLAYER_RADIUS);
+    let terrain = world
+        .get_resource::<crate::world::WorldInfo>()
+        .map_or(0.0, |w| w.height.height(p.x, p.z));
+    let valid = min <= OCEAN_LEVEL && max >= terrain - 1.0 && terrain < OCEAN_LEVEL + 0.015;
+    if valid { inverse_lerp(min, max, OCEAN_LEVEL) } else { 0.0 }
+}
+
 /// port: TriggerTemperature.WorkoutTemperature (no sunlight blockers)
 pub fn workout_temperature(t: &TemperatureTrigger, center: PVec3, at: PVec3, old: f32) -> f32 {
     let f = inverse_lerp(t.trigger_size, t.min_size, distance(center, at));
