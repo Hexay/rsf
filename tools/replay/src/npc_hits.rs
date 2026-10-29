@@ -8,6 +8,7 @@ use capdiff::names::Names;
 use rsf_net::{Direction, NetReader, Packet};
 use serde::Serialize;
 
+use crate::animals::{BITE, Bite};
 use crate::group::{Group, Member};
 
 const NPCS: &str = "assets/prefabs/npc/";
@@ -15,6 +16,8 @@ const PLAYER: &str = "assets/prefabs/player/player.prefab";
 /// `PointStart` is the attacker's position (an NPC's root; a player's eyes).
 const ATTACKER_RANGE: f32 = 3.0;
 const EYE_HEIGHT: f32 = 1.5;
+/// Both pins read one `DirectionalDamage` onto the pins' clock (float shifts apart).
+const SAME_HIT: f64 = 0.01;
 
 #[derive(Debug, Clone, Copy, Serialize)]
 pub struct NpcHit {
@@ -37,6 +40,14 @@ pub fn npc_hits(g: &Group, names: &Names) -> Vec<NpcHit> {
     out.sort_by(|a, b| a.t.total_cmp(&b.t));
     out.dedup_by(|a, b| a.userid == b.userid && (a.t - b.t).abs() < 1e-6);
     out
+}
+
+/// The same `DirectionalDamage` within range of an NPC and an animal lands once: a Bite is the
+/// animal's (`State_AnimalBite`'s default type), anything else the NPC's (`ServerUse_Strike`'s Slash).
+pub fn split_with_bites(hits: &mut Vec<NpcHit>, bites: &mut Vec<Bite>) {
+    let same = |h: &NpcHit, b: &Bite| h.userid == b.userid && (h.t - b.t).abs() < SAME_HIT;
+    hits.retain(|h| h.damage_type != BITE || !bites.iter().any(|b| same(h, b)));
+    bites.retain(|b| b.userid == 0 || !hits.iter().any(|h| same(h, b)));
 }
 
 fn member_hits(g: &Group, m: &Member, names: &Names) -> Vec<NpcHit> {
