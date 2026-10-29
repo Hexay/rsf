@@ -78,7 +78,8 @@ field (BaseMelee's; set the projectile's when it differs — TODO for W2: `Proje
   `UpdateMetabolism`, `DirectionalDamage(pointStart, majority, ceil(total))`.
 - `BasePlayer.Die`: the active item drops at the eyes, then `EligibleForWounding` (melee always,
   a gun unless headshot, else fall/bite/bleeding/hunger/thirst/poison; not asleep, not within
-  `rewounddelay` 60 s) → crawling (health `Random.Range(int 7, int 12)`, 40–50 s) or
+  `rewounddelay` 60 s of the last wound start — which a botfarm window's save lacks: replays pin
+  it, `combat::pins` `wounded_before`, docs/net/REPLAY.md) → crawling (health `Random.Range(int 7, int 12)`, 40–50 s) or
   incapacitated (fall: 2–6 hp, 10–25 s), `CLIENT_GetWoundedInformation`; `WoundingTick` each
   second, then the recovery roll (0.2 + food bonus 0.075; incapacitated 0.1) or death.
 - `BasePlayer.OnDied`: `PlayerCorpse` (player_corpse.prefab at the centre, `eyes.bodyRotation`;
@@ -91,7 +92,16 @@ field (BaseMelee's; set the projectile's when it differs — TODO for W2: `Proje
   that dies gets 2–6 health back from `StopWounded` (vanilla does too).
 - Respawn: console `respawn` (`global.respawn`, 5 s cooldown) → `Respawn` → `RespawnAt`
   (`combat::respawn::on_respawn_at` clears the wound state, resets the metabolism, starts the
-  life story). A dead player that disconnects is killed; its user's next join is a new player
+  life story); health `StartHealth` = `Random.Range(50, 60)` (site `BasePlayer.StartHealth`, or
+  the replay's `start_health` pin).
+- Fall damage (`combat::fall`): `OnPlayerLanded(velocity)` → `ApplyFallDamageFromVelocity`:
+  `f = InverseLerp(−15, −100, v)`, bleeding `+ f × 0.5`, `Hurt(f × 500, Fall)`, the
+  `fx/player/fall-damage` effect above 20 [inferred path]. A fall wound incapacitates. The
+  server's own `ServerFall` (sleepers, incapacitated) still lands without damage. Admin
+  `teleportpos` sets no fall state: only the client's report hurts.
+- Snapshots (`entity::save`): another player's health reads 100 and its spectating flag is
+  cleared unless the viewer is an admin (`BasePlayer.Save`'s `flag3`) — botfarm bots are, so
+  they see each other's real health. A dead player that disconnects is killed; its user's next join is a new player
   that stays dead on the death screen (it has a previous life) until `respawn`.
 - Metabolism: the full `PlayerMetabolism` (`crate::metabolism`, docs/server/METABOLISM.md);
   `combat::metabolism` is the damage model's handle on it (bleeding, `pending_health`, sends).
@@ -117,6 +127,27 @@ drop, armor slots, safe zones, PvE, god mode, game modes, modifiers, water guns,
 wallpaper, `LifeStoryShotHit` weapon stats, the large medkit's auto-revive, sleeping-bag
 respawn options, the combat convars are constants
 (`combat::convars`), vanilla's cached clothing base protection (computed per hit here).
+
+### Botfarm wounding (2026-10-29, batch-1 + speed-after2)
+
+`capdiff health` per player, vanilla against ours. What made bots go down in one and not the
+other:
+- `rewounddelay` across the window's save (batch-1 s5): a bot that had been wounded and
+  recovered before the save died outright in vanilla; ours downed it, and its later swings were
+  refused as "Player down". Pinned (`wounded_before`, docs/net/REPLAY.md).
+- `MedicalTool` deploy cooldown (batch-1 s4): `AttackEntity.OnHeldChanged`'s `deployDelay × 0.9`
+  was skipped for medical tools, so ours accepted a `UseOther` vanilla refused and revived a
+  downed bot.
+- Scarecrows (speed-after2): vanilla's Halloween `scarecrow.prefab` NPCs slash (16 Slash every
+  ~3 s) and throw beancans at the bots; no NPC AI here, so replays pin their hits (`npc_hits`).
+  `BaseMelee.ServerUse_Strike`'s HitInfo has no weapon: a lethal NPC slash kills, never downs.
+  The bandit camp's sentries never fired at a bot (no Bullet damage in any window).
+- Bear bites landed ~0.5 s late in windowed replays (puppets' clock, docs/net/REPLAY.md).
+- Fall damage: bots never send `OnPlayerLanded` (and admin `teleportpos` hurts nobody); real
+  clients do (M5: 40 landings, none faster than −15 m/s). No drowning (no water) and no cold
+  damage diverged.
+- Left: hit timing shifts from AntiHack `MeleeHack: Line of sight player` / cooldown refusals
+  and player occlusion (other streams), which move who downs whom.
 
 ### What a vanilla PvP oracle session must contain
 

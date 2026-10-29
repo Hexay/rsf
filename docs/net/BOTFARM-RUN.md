@@ -15,7 +15,10 @@ botfarm report out/botfarm/<run>                                   # rebuild rep
 [OUT=rereplay] sh tools/botfarm-replay.sh <run> [s1 s2 …]           # re-replay saved scenarios against this build
 ```
 `tools/botfarm-replay.sh` writes `<run>/<s>/$OUT/`; worktrees replaying the same run at once each
-set their own `OUT`.
+set their own `OUT`. It passes the farm's `+rsf.maxconnectionsperip 64` (without it a 9-bot
+window lost its 6th connection: "no player session Conn(6)").
+Wounding/death per player, vanilla against ours: `capdiff health` (docs/net/CAPDIFF.md) on
+`<s>/tap.jsonl` and `<s>/$OUT/ours.jsonl` with the report's origins.
 The task builds `botfarm`, `replay` and `rsf-client` with `--profile sim`; botfarm runs the other two
 from its own directory (`--bin-dir`). Run it from the repo root. A run boots a server, so keep it
 in the background and never run two at once.

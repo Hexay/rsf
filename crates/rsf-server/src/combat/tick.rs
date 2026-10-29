@@ -1,4 +1,5 @@
-//! The damage model's timed calls, every frame (Inbound): due `WoundingTick` invokes.
+//! The damage model's timed calls, every frame (Inbound): due `WoundingTick` invokes, then the
+//! pinned NPC hits now due.
 
 use bevy_ecs::prelude::*;
 
@@ -6,7 +7,7 @@ use super::state::CombatState;
 use crate::entity::Networkable;
 use crate::sim::SimTime;
 
-/// Runs each player's due `WoundingTick`, in net id order.
+/// Runs each player's due `WoundingTick`, in net id order, then `npc_hits::frame`.
 pub fn combat_tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let mut due: Vec<(u64, Entity)> = world
@@ -19,4 +20,5 @@ pub fn combat_tick(world: &mut World) {
     for (_, e) in due {
         super::wounded::wounding_tick(world, e);
     }
+    super::npc_hits::frame(world);
 }

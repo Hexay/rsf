@@ -12,7 +12,10 @@ cargo run -p capdiff -- <vanilla.jsonl> <ours.jsonl> [--vanilla first|last|#N|<c
 cargo run -p capdiff -- out/tap/25675327-realclient/tap.jsonl out/capdiff/realclient.jsonl --vanilla last
 cargo run -p capdiff -- dump <capture.jsonl> [--session …] [--limit N]   # read one session
 cargo run -p capdiff -- sessions <capture.jsonl>
+cargo run -p capdiff -- health <capture.jsonl> [--origin UNIX]   # every player's health/flags/lifestate changes + damage/death RPCs
 ```
+`health` reads the whole capture (vanilla's or a replay's `ours.jsonl`); `--origin` = a replay
+report's `window.origin` (vanilla) or `ours_origin` (ours) puts both on the pins' clock.
 
 Exit 0 when every difference is allow-listed, 1 otherwise, 2 on bad input.
 

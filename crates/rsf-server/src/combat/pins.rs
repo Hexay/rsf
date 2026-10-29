@@ -19,6 +19,17 @@ pub struct CombatPins {
     /// recording: vanilla killed it outright within `server.rewounddelay` of that.
     #[serde(default)]
     wounded_before: HashMap<String, f64>,
+    /// The recording's NPC hits on players, in time order (`combat::npc_hits`).
+    #[serde(default)]
+    npc_hits: VecDeque<super::npc_hits::NpcHit>,
+}
+
+impl CombatPins {
+    /// The NPC hits due by pins'-clock `now`, consumed.
+    pub fn take_npc_hits(&mut self, now: f64) -> Vec<super::npc_hits::NpcHit> {
+        let n = self.npc_hits.iter().take_while(|h| h.t <= now).count();
+        self.npc_hits.drain(..n).collect()
+    }
 }
 
 fn pins(world: &mut World) -> Option<Mut<'_, CombatPins>> {
