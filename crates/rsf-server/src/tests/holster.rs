@@ -82,6 +82,7 @@ fn one_weapon_per_slot_the_held_one_moves_to_the_hand() {
     let mut f = Fight::with(content());
     let (_, hatchet) = give(&mut f.h, 1, HATCHET, 1);
     let (spear_uid, spear) = give(&mut f.h, 1, SPEAR, 1);
+    f.h.advance(Duration::from_millis(10));
     f.h.advance(Duration::from_millis(200));
     assert_eq!(state(&f, spear).0, Vis::Holster, "most hostile first");
     assert_eq!(state(&f, hatchet).0, Vis::Invis);

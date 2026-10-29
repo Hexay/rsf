@@ -100,14 +100,20 @@ pub fn set_owner_player(world: &mut World, held: NetId, player: Entity) {
     set_held(world, e, false);
 }
 
-/// port: HeldEntity.ClearOwnerPlayer — `SetHeld(false)`, then `SetParent(null)`: a limited
-/// entity is destroyed on its old parent player's client (`DestroyOnClient`), and limitNetworking
-/// puts it back in Limbo (BaseEntity.UpdateNetworkGroup).
+/// port: HeldEntity.ClearOwnerPlayer — `SetHeld(false)`, then `SetParent(null)` (`unparent`).
 pub fn clear_owner_player(world: &mut World, held: NetId) {
     let Some(&e) = world.resource::<NetIndex>().0.get(&held) else {
         return;
     };
     set_held(world, e, false);
+    unparent(world, e);
+}
+
+/// port: BaseEntity.SetParent(null) for a held entity — a limited one is destroyed on its old
+/// owner's client (`DestroyOnClient`), and limitNetworking moves it to Limbo
+/// (BaseEntity.UpdateNetworkGroup), destroying it on the old group's subscribers.
+pub fn unparent(world: &mut World, e: Entity) {
+    let held = world.get::<Networkable>(e).map_or(NetId(0), |n| n.id);
     let old = world.get_mut::<Held>(e).and_then(|mut h| h.owner.take());
     let owner_conn = old
         .and_then(|o| world.resource::<NetIndex>().0.get(&o).copied())
