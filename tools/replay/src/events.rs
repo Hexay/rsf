@@ -43,10 +43,11 @@ fn fresh_items(s: &Session, names: &Names) -> HashSet<u64> {
                     spawned.entry(n.uid.0).or_insert(p.t);
                 }
             }
-            Some(Packet::RpcMessage(r)) if spawned.get(&r.entity).is_some_and(|&t| p.t - t <= FRESH_UPDATE) => {
-                if names.get(r.name_id) == "updateitem" {
-                    fresh.insert(r.entity);
-                }
+            Some(Packet::RpcMessage(r))
+                if spawned.get(&r.entity).is_some_and(|&t| p.t - t <= FRESH_UPDATE)
+                    && names.get(r.name_id) == "updateitem" =>
+            {
+                fresh.insert(r.entity);
             }
             _ => {}
         }
