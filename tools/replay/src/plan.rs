@@ -83,15 +83,18 @@ pub fn build(session: Session, names: &Names) -> Result<Plan, String> {
     let mut lives = Vec::new();
     for (n, &fl) in fls.iter().enumerate() {
         let t = pk[fl].t;
-        let spawn = pk[..fl]
-            .iter()
-            .rev()
-            .filter_map(|p| own_entity(p, session.userid))
-            .find(|e| {
-                let (flags, life) = state(e);
-                life != DEAD && flags & SLEEPING != 0
-            })
-            .ok_or_else(|| format!("life {}: no RespawnAt snapshot", n + 1))?;
+        let own = pk[..fl].iter().rev().filter_map(|p| own_entity(p, session.userid));
+        let Some(spawn) = own.clone().find(|e| {
+            let (flags, life) = state(e);
+            life != DEAD && flags & SLEEPING != 0
+        }) else {
+            // A rejoin into a player that died while asleep (killed by an animal, the cold):
+            // nothing to replay until its respawn, which is the next life.
+            if own.clone().next().is_some_and(|e| state(e).1 == DEAD) {
+                continue;
+            }
+            return Err(format!("life {}: no RespawnAt snapshot", n + 1));
+        };
         let pos = spawn.base_entity.as_ref().map(|b| b.pos.clone()).unwrap_or_default();
         let yaw = pk[fl..]
             .iter()

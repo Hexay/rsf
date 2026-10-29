@@ -163,12 +163,12 @@ pub fn closest_pair(spots: &[(f32, f32)]) -> f32 {
     (0..spots.len()).map(|i| min_dist(spots[i], &spots[i + 1..])).fold(f32::INFINITY, f32::min)
 }
 
-/// The listed spot farthest from `taken` among those not in `used` (a group moving on after a
-/// no-build toast).
+/// The listed spot farthest from `taken` among those not in `used` and at least
+/// [`GROUP_SEPARATION`] from every taken one (a group moving on after a no-build toast).
 pub fn next_free(spots: &[(f32, f32)], taken: &[(f32, f32)], used: &[(f32, f32)]) -> Option<(f32, f32)> {
     spots
         .iter()
-        .filter(|s| !used.contains(s))
+        .filter(|s| !used.contains(s) && min_dist(**s, taken) >= GROUP_SEPARATION)
         .copied()
         .max_by(|a, b| min_dist(*a, taken).total_cmp(&min_dist(*b, taken)))
 }

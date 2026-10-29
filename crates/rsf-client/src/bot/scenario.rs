@@ -51,6 +51,14 @@ pub async fn run_bot(mut bot: Bot, deadline: Instant) {
             warn!(bot = bot.idx, "step: {e}");
         }
     }
+    // A player that leaves dead rejoins dead in the next scenario, which the replay cannot plan
+    // (no sleeping spawn snapshot): leave as a live sleeper.
+    if bot.connected()
+        && bot.view().dead
+        && let Err(e) = respawn(&mut bot).await
+    {
+        warn!(bot = bot.idx, "respawn before leaving: {e}");
+    }
     if let Err(e) = bot.disconnect().await {
         warn!(bot = bot.idx, "disconnect: {e}");
     }
@@ -59,6 +67,10 @@ pub async fn run_bot(mut bot: Bot, deadline: Instant) {
 async fn join(bot: &mut Bot) -> Result<()> {
     bot.connect().await?;
     bot.note("setup", "join", json!({"userid": bot.userid, "group": bot.sh.group(bot.idx)}), &Outcome::default());
+    // Its sleeper died since it left (bears, the cold): a dead player gets no kit.
+    if bot.view().dead {
+        respawn(bot).await?;
+    }
     let v = bot.view();
     // Without precomputed spots the group's first bot picks a spot near its spawn.
     if bot.sh.member(bot.idx) == 0 && bot.board().borrow().rally.is_none() {
@@ -110,9 +122,7 @@ async fn step(bot: &mut Bot) -> Result<()> {
     let v = bot.view();
     let rally = bot.board().borrow().rally.clone();
     if v.dead {
-        bot.intent("setup", "global.respawn", Value::Null, 0, 3000, |c| c.console("respawn")).await?;
-        bot.resync()?;
-        bot.wake().await?;
+        respawn(bot).await?;
         // Vanilla respawns on a random beach.
         return match rally {
             Some(r) => bot.teleport(r.x + 2.0, r.y, r.z + 2.0).await.map(|_| ()),
@@ -144,6 +154,12 @@ async fn step(bot: &mut Bot) -> Result<()> {
     }
     let pause = bot.rng.below(120) as u64;
     bot.idle(pause).await
+}
+
+async fn respawn(bot: &mut Bot) -> Result<()> {
+    bot.intent("setup", "global.respawn", Value::Null, 0, 3000, |c| c.console("respawn")).await?;
+    bot.resync()?;
+    bot.wake().await
 }
 
 async fn roam(bot: &mut Bot, r: &rsf_net::Vector3) -> Result<()> {
