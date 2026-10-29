@@ -62,7 +62,9 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
 - **Id remapping** (`remap.rs`, `view.rs`, `rewrite.rs`): both sides' server packets build a view
   (entities with prefab and position, the own player, its containers and items). Saved world
   entities and the pinned runtime world (below) keep their uid; the own player, containers, items
-  and held entities map by role (container, slot, itemid); other runtime entities (hotspots,
+  and held entities map by role (container, slot, itemid; else the same itemid in that container,
+  else anywhere — a look-alike that is not kept, so the uid moves to the exact item once ours has
+  sent it: a give ours has not yet told the client about); other runtime entities (hotspots,
   markers) by prefab and nearest position (≤ 2 m), dropped items also by itemid and amount
   (≤ 8 m: ours has no item physics). Rewritten: the RPC target, PlayerAttack/OnProjectileAttack
   `hitID`/parents, MoveItem item + container, ItemCmd item, the tick's `activeItem`/`parentID`.

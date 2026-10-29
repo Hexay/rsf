@@ -58,6 +58,12 @@ BasePlayer.cs:10916-10945, 11070-11119: players due every `Player.serverTickInte
 UpdateSubscriptions, SendEntityUpdates, EnterGame; positions are per frame). This replaces M1.md's
 "network send at server.tickrate": vanilla's own EntityPosition cadence is ~16/s and the
 replicated `player.tickrate_sv` is 16. EnterGame's flag change goes out one run later, as vanilla.
+Not ported (gotcha): vanilla admits each player only every second interval, at its own phase
+(`lastPlayerTick`, first set with a `Random.Range`; docs/server/METABOLISM.md), and a
+`SendNetworkUpdate` waits in each viewer's queue until that viewer's admission (0–125 ms); ours
+fans every update out at the next global 16 Hz run (0–62.5 ms). batch-2 s2's rejoined bots: the
+wake's queued own update reached vanilla's client 3 ms after the give burst (so it carried the
+new items), ours 40 ms before it.
 | `Housekeeping` | 1 Hz | `kick_unresponsive` → `log_status` → `spawn_tick` |
 
 Same instant ⇒ Inbound → Network → Housekeeping. A late fixed-rate run does not queue a backlog
@@ -266,6 +272,9 @@ hidden; `currentVisState` Invis/Hand/Holster as HeldEntity's. Killing a limited 
 leaves for Limbo (`DoServerDestroy`'s `SetParent(null)`): its owner gets two EntityDestroys, other
 viewers one. A MoveItem split into an occupied slot parks in the source container first, so a
 player-only part's held entity is created, killed and created again (Item.MoveToContainer's swap).
+The same per-frame watch ports `OnItemAddedOrRemoved`'s sash (`entity/sash.rs`): a hostile item
+(held entity an `AttackEntity` with `hostileScore > 0`) entering main/belt/wear sets
+`PlayerFlags.DisplaySash` (one `SendNetworkUpdate` of the player); `RespawnAt` clears it.
 `InventoryUpdate` runs 1 s after EndSleeping then every 0.1 s and after each item RPC:
 dirty containers as RPC UpdatedItemContainer (main → owner, belt → group, wear → owner + others).
 

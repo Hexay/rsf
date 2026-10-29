@@ -136,3 +136,32 @@ impl Remap {
             .or_else(|| pick(&|r| r.itemid == role.itemid))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const BOX: i32 = -180_129_657;
+
+    fn role(container: usize, slot: i32) -> ItemRole {
+        ItemRole { container, slot, itemid: BOX, held: 0 }
+    }
+
+    /// batch-2 s2: a give lands in main slot 8 while belt slot 2 holds the same item; vanilla's
+    /// client is told at once, ours a run later. The look-alike stands in meanwhile, not after.
+    #[test]
+    fn a_look_alike_item_is_not_kept_once_ours_sends_the_real_one() {
+        let (mut van, mut ours) = (View::new(1), View::new(1));
+        van.items.insert(4735, role(1, 2));
+        van.items.insert(5330, role(0, 8));
+        ours.items.insert(70, role(1, 2));
+        let mut r = Remap::default();
+        assert_eq!(r.resolve(4735, &van, &ours), Some(70));
+        assert_eq!(r.resolve(5330, &van, &ours), Some(70), "the belt stack, for now");
+        assert_eq!(r.last(5330), Some(70));
+        ours.items.insert(90, role(0, 8));
+        assert_eq!(r.resolve(5330, &van, &ours), Some(90));
+        ours.items.insert(91, role(0, 8));
+        assert_eq!(r.resolve(5330, &van, &ours), Some(90), "an exact match is kept");
+    }
+}
