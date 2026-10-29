@@ -104,6 +104,7 @@ fn is_numeric(s: &str) -> bool {
 /// port: CodeLock.RPC_ChangeCode — `String code, Bit guest`; the first code locks the lock.
 fn change_code(world: &mut World, player: Entity, l: Entity, r: &mut NetReader) -> NetResult<()> {
     if !crate::loot::pickup::can_interact(world, player) {
+        tracing::debug!(target: "rsf_server::validate", "RPC_ChangeCode: CanInteract failed");
         return Ok(());
     }
     let text = r.string()?;
@@ -112,7 +113,11 @@ fn change_code(world: &mut World, player: Entity, l: Entity, r: &mut NetReader) 
         return Ok(());
     };
     let len = text.encode_utf16().count();
-    if flags::has(world, l, LOCKED) || len != 4 || !is_numeric(&text) || (!c.has_code && guest) {
+    let locked = flags::has(world, l, LOCKED);
+    if locked || len != 4 || !is_numeric(&text) || (!c.has_code && guest) {
+        tracing::debug!(target: "rsf_server::validate",
+            "RPC_ChangeCode refused (locked {locked}, code {text:?}, guest {guest}, has code {})",
+            c.has_code);
         return Ok(());
     }
     if !c.has_code && !guest {
