@@ -50,6 +50,9 @@ namespace Rsf.Truth
             var before = MaxId();
             var root = GameManager.server.CreateEntity(path, origin, Quaternion.identity);
             if (root == null) return null;
+            // Entities nested in the prefab spawn after the root (BaseEntity.OnParentSpawning: Spawn,
+            // then SetParent), so their first snapshot has no parent.
+            var embedded = new HashSet<BaseEntity>(root.GetComponentsInChildren<BaseEntity>(true));
             root.Spawn();
             if (root.TryGetComponent<EntityParentSettings>(out var settings)) settings.TryDetachChildren(root);
             root.UpdateNetworkGroup();
@@ -66,7 +69,7 @@ namespace Rsf.Truth
             }
             var index = new Dictionary<BaseEntity, int> { [root] = 0 };
             for (var i = 0; i < made.Count; i++) index[made[i]] = i + 1;
-            var children = made.Select(c => Child(c, root, index)).ToList();
+            var children = made.Select(c => Child(c, root, index, embedded.Contains(c))).ToList();
             if (!rootGone) root.Kill();
             for (var i = 0; i < made.Count; i++)
             {
@@ -81,10 +84,11 @@ namespace Rsf.Truth
             return rec;
         }
 
-        private static object Child(BaseEntity c, BaseEntity root, Dictionary<BaseEntity, int> index)
+        private static object Child(BaseEntity c, BaseEntity root, Dictionary<BaseEntity, int> index, bool embedded)
         {
             var parent = c.GetParentEntity();
             var d = Out.Obj();
+            d["embedded"] = embedded;
             d["path"] = c.PrefabName;
             d["prefabID"] = c.prefabID;
             d["parent"] = parent != null && index.TryGetValue(parent, out var p) ? p : -1;

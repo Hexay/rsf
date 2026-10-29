@@ -111,12 +111,10 @@ fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u3
     }
     .unwrap_or_else(|| crate::entity::regroup::grid_group(world, e));
     switch_group(world, e, group);
-    match parent {
-        Some((p, bone)) => {
-            world.entity_mut(e).insert((
-                Parented { parent: p.e, bone, local_pos: d.pos, local_rot: d.rot },
-                SpawnedBy(p.e),
-            ));
+    let parented = parent.map(|(p, bone)| Parented { parent: p.e, bone, local_pos: d.pos, local_rot: d.rot });
+    match parented {
+        Some(p) => {
+            world.entity_mut(e).insert(SpawnedBy(p.parent));
         }
         None => {
             if d.dies_with_root {
@@ -126,6 +124,19 @@ fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u3
         }
     }
     crate::lifecycle::server_init(world, e);
-    crate::entity::network::send_network_update_immediate(world, e);
+    match parented {
+        Some(p) if d.embedded => {
+            // OnParentSpawning: Spawn's snapshot carries the prefab-local pose and no parent;
+            // SetParent's update follows.
+            world.entity_mut(e).insert(Transform { position: d.pos.into(), rotation: euler_of(d.rot).into() });
+            crate::entity::network::send_network_update_immediate(world, e);
+            world.entity_mut(e).insert((tf, p, crate::entity::NetworkDirty));
+        }
+        Some(p) => {
+            world.entity_mut(e).insert(p);
+            crate::entity::network::send_network_update_immediate(world, e);
+        }
+        None => crate::entity::network::send_network_update_immediate(world, e),
+    }
     Some(Made { e, ..at })
 }

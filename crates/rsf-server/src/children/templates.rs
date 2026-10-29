@@ -41,6 +41,9 @@ pub struct ChildDef {
     /// Not spawned from the template: an item's held entity (Limbo, made by the item system when
     /// loot fills a container or an NPC is kitted).
     pub skip: bool,
+    /// Nested in the root's prefab: spawned after the root and parented after its first snapshot
+    /// (`BaseEntity.OnParentSpawning`), which therefore has no parent but the local pose.
+    pub embedded: bool,
     /// Its `Save(forDisk)`.
     pub disk: ProtoEntity,
 }
@@ -67,6 +70,8 @@ struct RawChild {
     saved: bool,
     #[serde(rename = "diesWithRoot", default)]
     dies_with_root: bool,
+    #[serde(default)]
+    embedded: bool,
     save: String,
 }
 
@@ -111,6 +116,7 @@ fn child(c: RawChild, prefabs: &Prefabs) -> Result<ChildDef, Error> {
         dies_with_root: c.dies_with_root,
         marker: info.is_some_and(|p| p.is("MapMarker")),
         skip: info.is_none_or(|p| p.is("HeldEntity")) || c.group == Some(LIMBO_GROUP),
+        embedded: c.embedded,
         disk: decode(&c.save)?,
     })
 }

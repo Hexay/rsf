@@ -33,6 +33,18 @@ pub fn children_of(world: &mut World, e: Entity) -> Vec<Entity> {
     v.into_iter().map(|(_, c)| c).collect()
 }
 
+/// `GetParentEntity`: a template child's parent, or a restored child's (its record's `parent`).
+pub fn parent_of(world: &World, e: Entity) -> Option<Entity> {
+    if let Some(p) = crate::base::slots::parent_of(world, e) {
+        return Some(p);
+    }
+    if let Some(p) = world.get::<crate::weapons::world_object::Parented>(e) {
+        return Some(p.parent);
+    }
+    let uid = world.get::<Restored>(e)?.0.parent.as_deref()?.uid.0;
+    world.resource::<NetIndex>().0.get(&NetId(uid)).copied()
+}
+
 /// Saved children (a record whose `parent` is another loaded record) die with their parent.
 /// Held entities (`entity::held`), Limbo entities and world items stuck to something
 /// (`DroppedItem.OnParentRemoved` drops them) are left to their own paths.

@@ -87,6 +87,37 @@ pub fn entid(world: &mut World, args: &str) {
         return;
     };
     if world.get::<Player>(e).is_none() {
-        crate::entity::kill::kill_mode(world, e, DestroyMode::GIB);
+        admin_kill(world, e);
     }
+}
+
+/// port: BaseNetworkable.AdminKill (`Kill(Gib)`) with the overrides that redirect it: a vehicle
+/// module kills its vehicle (nothing off one), a car's or boat's part and an elevator lift their
+/// parent, monument islands and apartment rooms refuse.
+fn admin_kill(world: &mut World, e: Entity) {
+    let Some(info) = world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .cloned()
+    else {
+        return;
+    };
+    let parent = crate::children::parent_of(world, e);
+    if ["ApartmentRoom", "DeepSeaFloatingCity", "DeepSeaIsland", "NexusDockTerminal"].iter().any(|t| info.is(t)) {
+        return;
+    }
+    if ["BaseVehicleModule", "CookingWorkbenchBbq", "BoatBuildingBlock", "ElevatorLift"].iter().any(|t| info.is(t)) {
+        if let Some(p) = parent {
+            admin_kill(world, p);
+        } else if !info.is("BaseVehicleModule") && !info.is("CookingWorkbenchBbq") {
+            crate::entity::kill::kill_mode(world, e, DestroyMode::GIB);
+        }
+        return;
+    }
+    if info.is("MountedWeapon")
+        && let Some(p) = parent
+    {
+        admin_kill(world, p);
+    }
+    crate::entity::kill::kill_mode(world, e, DestroyMode::GIB);
 }
