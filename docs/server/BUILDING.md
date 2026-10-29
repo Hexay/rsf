@@ -135,6 +135,14 @@ resets the upkeep timer and dirties the building — see docs/server/PRIVILEGE.m
   every grade. `task replay -- --life all`: the corpus `DoUpgradeToGrade` (life 2, 122.2 s)
   matches vanilla (`note.inv -151838493 -200`, `doupgradeeffect`, belt update, update of the
   foundation); vanilla's tree population's `CLIENT_TreeSpawned` in that window is allow-listed.
+- Monument no-build volumes (2026-10-29, 26139947): `tests::building_volume` (a tagged
+  Prevent_Building box names its monument, an untagged one is Not enough space, outside both the
+  workbench deploys). Botfarm `DoPlace`s whose outcome differs from vanilla's: batch-1 43 → 14,
+  speed-after2 62 → 2 (vanilla's "Cannot build this close to Harbor/Lighthouse/Substation"; 52 of
+  speed-after2's were boxes we placed and vanilla refused). Left: Too close to road vs our Not
+  stable enough (road meshes), `error_insideobjects` vs our Line of sight blocked
+  (`TestIsBuildingInsideSomething`), our NoClip AntiHack refusals, and silent `IsActiveItem`
+  refusals after earlier inventory divergence.
 
 ## Not ported
 
