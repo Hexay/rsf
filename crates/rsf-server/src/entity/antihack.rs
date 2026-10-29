@@ -102,7 +102,7 @@ pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, now: f32) {
         position: rsf_physics::v3(tick.position.x, tick.position.y, tick.position.z),
         eye_pos: rsf_physics::v3(tick.eye_pos.x, tick.eye_pos.y, tick.eye_pos.z),
         parent_matches: tick.parent_id.0 == 0,
-        mounted: false,
+        mounted: world.get::<crate::vehicle::Mounted>(e).is_some(),
         stalled: false,
         has_parent: false,
         who,

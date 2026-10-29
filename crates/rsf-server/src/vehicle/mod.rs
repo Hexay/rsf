@@ -1,0 +1,194 @@
+//! Vehicles and siege weapons (`BaseVehicle`, `BaseMountable`): what runs without rigidbody
+//! physics — the per-vehicle `UpdateClients` RPCs on their invoke cadence, mounting and
+//! dismounting seats, and, in a replay, the collisions vanilla's physics produced. Boundary and
+//! status: docs/server/VEHICLES.md.
+
+pub mod mount;
+pub mod pins;
+pub mod update;
+
+use bevy_ecs::prelude::*;
+use rsf_net::RpcMessage;
+
+use crate::entity::rpc_server::RpcError;
+use crate::entity::save::SaveInfo;
+use crate::entity::saved::Restored;
+use crate::entity::{NetId, NetIndex, Networkable};
+use crate::rand::UnityRandom;
+use crate::sim::SimTime;
+use crate::truth::{PrefabInfo, Prefabs};
+
+pub use mount::Mounted;
+
+/// Which `UpdateClients` a vehicle sends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    BatteringRam,
+    Bike { sidecar: bool, sprint: bool },
+    Snowmobile,
+    Submarine,
+    ModularCar,
+    DiverPropulsion,
+    /// No client update of its own (yet).
+    Other,
+}
+
+impl Kind {
+    fn of(info: &PrefabInfo) -> Self {
+        let v = info.fields.vehicle.as_ref();
+        if info.is("BatteringRam") {
+            Self::BatteringRam
+        } else if info.is("Bike") {
+            Self::Bike { sidecar: v.is_some_and(|v| v.has_sidecar), sprint: v.is_some_and(|v| v.can_sprint) }
+        } else if info.is("Snowmobile") {
+            Self::Snowmobile
+        } else if info.is("BaseSubmarine") {
+            Self::Submarine
+        } else if info.is("ModularCar") {
+            Self::ModularCar
+        } else if info.is("DiverPropulsionVehicle") {
+            Self::DiverPropulsion
+        } else {
+            Self::Other
+        }
+    }
+
+    /// `ServerInit`'s `InvokeRandomized(UpdateClients, 0, repeat, random)`.
+    fn cadence(self) -> Option<(f32, f32)> {
+        match self {
+            Self::BatteringRam | Self::Bike { .. } => Some((0.1, 0.01)),
+            Self::Snowmobile | Self::Submarine | Self::ModularCar | Self::DiverPropulsion => Some((0.15, 0.02)),
+            Self::Other => None,
+        }
+    }
+}
+
+/// A vehicle's runtime state.
+#[derive(Component, Debug, Clone)]
+pub struct Vehicle {
+    pub kind: Kind,
+    /// When `UpdateClients` runs next (sim seconds).
+    next_update: f32,
+    /// The invoke's `Random.Range` jitter. Gotcha: vanilla draws it from the global stream; a
+    /// vehicle-local generator keeps it from shifting every other unpinned draw.
+    jitter: UnityRandom,
+}
+
+/// Types the runtime networks but whose movement is not simulated or pinned (AI-driven).
+fn excluded(info: &PrefabInfo) -> bool {
+    info.is("RidableHorse")
+}
+
+/// Whether the save's records of this type are restored (`entity::saved`).
+pub fn restorable(info: &PrefabInfo) -> bool {
+    info.is("BaseVehicle") && !excluded(info)
+}
+
+/// port: BaseVehicle.ServerInit — the `UpdateClients` invoke of the types that have one.
+pub fn server_init(world: &mut World, e: Entity) {
+    let Some(net) = world.get::<Networkable>(e).cloned() else { return };
+    let Some(info) = world.resource::<Prefabs>().get(net.prefab_id) else { return };
+    if !info.is("BaseVehicle") || excluded(info) {
+        return;
+    }
+    let kind = Kind::of(info);
+    let now = world.resource::<SimTime>().seconds();
+    let jitter = UnityRandom::init_state(net.id.0 as i32);
+    world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter });
+}
+
+/// Per frame (Inbound): due `UpdateClients` invokes in net id order, then the replay's pinned
+/// collisions.
+pub fn frame(world: &mut World) {
+    let now = world.resource::<SimTime>().seconds();
+    let mut due: Vec<(u64, Entity)> = world
+        .query::<(Entity, &Networkable, &Vehicle)>()
+        .iter(world)
+        .filter(|(_, _, v)| v.next_update <= now && v.kind.cadence().is_some())
+        .map(|(e, n, _)| (n.id.0, e))
+        .collect();
+    due.sort_unstable();
+    for (_, e) in due {
+        update::update_clients(world, e);
+        reschedule(world, e, now);
+    }
+    mount::sync(world);
+    pins::frame(world);
+}
+
+/// `InvokeHandlerBase`'s repeat: the next run keeps the period's phase, plus the jitter.
+fn reschedule(world: &mut World, e: Entity, now: f32) {
+    let Some(mut v) = world.get_mut::<Vehicle>(e) else { return };
+    let Some((repeat, random)) = v.kind.cadence() else { return };
+    let late = now - v.next_update;
+    let jitter = v.jitter.range(-random, random);
+    v.next_update = now + repeat - late % repeat + jitter;
+}
+
+/// Client RPCs on vehicles and mountables; `false` when none takes it.
+pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
+    mount::on_rpc(world, player, target, msg.name_id)
+}
+
+/// The vehicle and mountable parts of `Save`: who is mounted where.
+pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::generated::protobuf::Entity) {
+    mount::save(world, e, info, msg);
+}
+
+/// The entity's parent: a slot or spawned child's, else the one its save record names.
+pub fn parent_of(world: &World, e: Entity) -> Option<Entity> {
+    let id = world.get::<crate::base::slots::Child>(e).map(|c| c.parent).or_else(|| {
+        world
+            .get::<Restored>(e)
+            .and_then(|r| r.0.parent.as_deref())
+            .map(|p| NetId(p.uid.0))
+            .filter(|p| p.0 != 0)
+    })?;
+    world.resource::<NetIndex>().0.get(&id).copied()
+}
+
+fn prefab<'a>(world: &'a World, e: Entity) -> Option<&'a PrefabInfo> {
+    let id = world.get::<Networkable>(e)?.prefab_id;
+    world.resource::<Prefabs>().get(id)
+}
+
+/// The vehicle a mountable belongs to (`VehicleParent`; a vehicle is its own).
+pub fn vehicle_of(world: &World, e: Entity) -> Option<Entity> {
+    if world.get::<Vehicle>(e).is_some() {
+        return Some(e);
+    }
+    let p = parent_of(world, e)?;
+    world.get::<Vehicle>(p).is_some().then_some(p)
+}
+
+/// The vehicle's mount points (its seats), in net id order.
+pub fn seats_of(world: &mut World, vehicle: Entity) -> Vec<Entity> {
+    let mut v: Vec<(u64, Entity)> = world
+        .query::<(Entity, &Networkable)>()
+        .iter(world)
+        .map(|(e, n)| (n.id.0, e))
+        .collect();
+    v.sort_unstable();
+    v.into_iter()
+        .map(|(_, e)| e)
+        .filter(|&e| parent_of(world, e) == Some(vehicle) && prefab(world, e).is_some_and(|i| i.is("BaseMountable")))
+        .collect()
+}
+
+/// Whether `seat` is one of its vehicle's driver mount points (`MountPointInfo.isDriver`).
+pub fn is_driver_seat(world: &World, vehicle: Entity, seat: Entity) -> bool {
+    let (Some(v), Some(s)) = (prefab(world, vehicle), prefab(world, seat)) else {
+        return false;
+    };
+    let path = s.path.to_lowercase();
+    v.fields
+        .vehicle
+        .as_ref()
+        .is_some_and(|f| f.mount_points.iter().any(|m| m.is_driver && m.prefab == path))
+}
+
+/// port: BaseVehicle.HasDriver — a player mounted on a driver seat.
+pub fn has_driver(world: &mut World, vehicle: Entity) -> bool {
+    let seats = seats_of(world, vehicle);
+    seats.into_iter().any(|s| mount::mounted_on(world, s).is_some() && is_driver_seat(world, vehicle, s))
+}

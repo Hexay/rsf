@@ -55,6 +55,18 @@ key = "spawn fuel_storage"
 reason = "a vehicle's fuel storage coming into view; vehicles (and their children) from the save are deferred"
 
 [[allow]]
+key = "spawn 1module_*"
+reason = "a restored modular car's modules streaming in on a group change ours makes up to ~0.1 s off vanilla's (per-player admission phase, docs/server/SERVER.md): its parented parts count as near spawns"
+
+[[allow]]
+key = "spawn modular_car_*"
+reason = "a restored modular car's engine/fuel storage streaming in with it (group change timing, as 1module_*)"
+
+[[allow]]
+key = "spawn modularcar*"
+reason = "a restored modular car's seats streaming in with it (group change timing, as 1module_*)"
+
+[[allow]]
 key = "spawn butcherknife.entity"
 reason = "a scarecrow NPC's weapon coming into view; NPC players from the save are deferred"
 

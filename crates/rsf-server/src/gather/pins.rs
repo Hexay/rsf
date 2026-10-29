@@ -124,6 +124,8 @@ struct Full {
     live_save: bool,
     #[serde(flatten)]
     combat: crate::combat::pins::CombatPins,
+    #[serde(flatten)]
+    vehicles: crate::vehicle::pins::VehiclePins,
 }
 
 #[derive(Deserialize)]
@@ -172,6 +174,8 @@ pub struct SpawnPins {
     /// held entities keep their saved holster visibility (`persist::rehydrate::held`).
     pub live_save: bool,
     pub combat: crate::combat::pins::CombatPins,
+    /// Vehicle collisions and mount decisions (`crate::vehicle::pins`).
+    pub vehicles: crate::vehicle::pins::VehiclePins,
 }
 
 /// The recording's products for the next `itemcmd "consume"`, consumed; `None` when unpinned.
@@ -261,6 +265,7 @@ impl SpawnPins {
             hold_clock: f.hold_clock,
             live_save: f.live_save,
             combat: f.combat,
+            vehicles: f.vehicles,
         })
     }
 
