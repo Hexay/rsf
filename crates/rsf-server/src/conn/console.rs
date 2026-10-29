@@ -1,6 +1,6 @@
 //! Client console commands (`ConsoleNetwork.OnClientCommand`): the few M2 runs —
-//! `global.teleportpos` and `inventory.give*` (admin, `ServerVar`), `inventory.endloot` and
-//! `craft.*` (`ServerUserVar`). Others are ignored, as are commands from a connection without a
+//! `global.teleportpos` and `inventory.give*` (admin, `ServerVar`), `inventory.endloot`,
+//! `craft.*` and `chat.*say` (`ServerUserVar`). Others are ignored, as are commands from a connection without a
 //! player; an admin command from a non-admin is `PermissionDenied`, which replies nothing.
 
 use bevy_ecs::prelude::*;
@@ -28,6 +28,12 @@ pub fn on_client_command(world: &mut World, conn: ConnId, data: &[u8]) {
     let (parent, sub) = name.split_once('.').unwrap_or(("global", name.as_str()));
     let reply = match (parent, sub) {
         ("craft", sub) if crate::craft::console::run(world, conn, player, sub, args) => None,
+        ("chat", sub) if super::chat_say::channel(sub).is_some() => {
+            if let Some(Some(ch)) = super::chat_say::channel(sub) {
+                super::chat_say::say_impl(world, conn, player, ch, args);
+            }
+            None
+        }
         ("global", "teleportpos") if admin => {
             teleportpos(world, player, args);
             None

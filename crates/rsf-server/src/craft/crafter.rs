@@ -132,6 +132,24 @@ pub fn craft_item_with(
     true
 }
 
+/// port: ItemCrafter.SendToOwner — `note.craft_add` for every queued task, cancelled ones too.
+pub fn send_to_owner(world: &mut World, player: Entity) {
+    let connected = world
+        .get::<Player>(player)
+        .is_some_and(|p| p.owner.is_some());
+    let Some(c) = world.get::<ItemCrafter>(player).filter(|_| connected) else {
+        return;
+    };
+    let lines: Vec<[String; 4]> = c
+        .queue
+        .iter()
+        .map(|t| [t.task_uid, t.itemid, t.amount, t.skin_id].map(|v| v.to_string()))
+        .collect();
+    for args in lines {
+        command(world, player, "note.craft_add", &args);
+    }
+}
+
 /// port: ItemCrafter.CollectIngredients — `CollectedForCrafting` has no subject for the
 /// default blueprints' ingredients (TODO ItemModEntity/ItemModContainer ingredients).
 fn collect_ingredients(

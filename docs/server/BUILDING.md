@@ -68,8 +68,10 @@ Inside), `TestPlacingThroughRock`, through-wall / alternative LOS, `TestPlacingC
 target, reach (`maxplaceDistance + 1`), `DeployVolume.Check` (overlaps collide with triggers:
 the Prevent_Building list is checked before solids; `LastDeployHit` →
 `GetBlockedByErrorFromCollider`: a tagged one toasts `"" "Cannot build this close to {monument}"`
-— a detailed error is a plain string, so no token —, the terrain "Blocked by terrain", anything
-else `error_notenoughspace`), `BuildingProximity.Check` → spawn
+— a detailed error is a plain string, so no token —, an entity's collider "Blocked by {name}"
+(`building/blocked_by.rs`: Player {name}, Tree, Ore, Debris, Dropped item, a block's
+construction name, else its pickup/repair item's display name: "Blocked by Wood Storage Box"),
+the terrain "Blocked by terrain", anything else `error_notenoughspace`), `BuildingProximity.Check` → spawn
 (`SpawnConstruction`: grade, health, owner, flags, `AttachToBuilding` + `CheckMerge`, W3's
 `server_init` + `UpdateSurroundingEntities`, frame_place / `Deployable.placeEffect`) →
 `PayForPlacement` (`Take` per cost with `note.inv itemid -amount`, or `UseItem` of the deployable).
@@ -154,7 +156,8 @@ upgrades (`DoUpgrade`), parenting deployables to their socket entity (`setSocket
 (`parentToBone`), ColliderInfo flags / tags / monument membership of solid colliders (DeployVolume
 and TerrainCheck treat every solid as untagged and outside monuments; Prevent_Building colliders
 carry their monument), `autoFindMonument` tags (oil rigs, underwater labs: untagged here),
-`GetBlockedByErrorFromEntity` ("Blocked by {entity}": entity hits toast Not enough space),
+`GetBlockedByErrorFromEntity` for NPCs and animals (no display names: Not enough space),
+pipe colliders ("Blocked by industrial piping"),
 runtime road meshes (not in physics: a box on a road fails its AreaChecks with Not stable enough
 where vanilla reaches Too close to road), water beyond the ocean at
 rest, conditional models (`modelState` 0), growable genes' plant weights and the quality/growth

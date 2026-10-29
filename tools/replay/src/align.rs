@@ -16,6 +16,8 @@ use crate::plan::{Life, Plan, rpc_name};
 use crate::server::LogLine;
 
 const WINDOW: f64 = 1.5;
+/// Actions this close on vanilla's clock form one burst for cancelling shifted responses.
+const BURST: f64 = 0.05;
 /// A correction on one side with none on the other within this many seconds diverges.
 const FORCE_SLACK: f64 = 1.0;
 
@@ -203,15 +205,29 @@ pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) ->
     Ok(r)
 }
 
-/// A response that lands in the neighbouring action's window on one side (actions milliseconds
-/// apart) is not a difference: cancel extra(n)/missing(n±1) pairs.
+/// A response that lands in a neighbouring action's window on one side (actions milliseconds
+/// apart) is not a difference: cancel extra(n)/missing(n±1) pairs, then across a burst — every
+/// pair of actions within `BURST` of each other on vanilla's clock (a bot's back-to-back
+/// commands, which vanilla answers in one frame and ours over several).
 fn shift_neighbours(actions: &mut [Action]) {
     for n in 1..actions.len() {
-        let (a, b) = actions.split_at_mut(n);
-        let (prev, next) = (&mut a[n - 1], &mut b[0]);
-        cancel(&mut prev.extra, &mut next.missing);
-        cancel(&mut prev.missing, &mut next.extra);
+        cancel_pair(actions, n - 1, n);
     }
+    for n in 0..actions.len() {
+        for m in n + 2..actions.len() {
+            if actions[m].vanilla_t - actions[n].vanilla_t > BURST {
+                break;
+            }
+            cancel_pair(actions, n, m);
+        }
+    }
+}
+
+fn cancel_pair(actions: &mut [Action], n: usize, m: usize) {
+    let (a, b) = actions.split_at_mut(m);
+    let (prev, next) = (&mut a[n], &mut b[0]);
+    cancel(&mut prev.extra, &mut next.missing);
+    cancel(&mut prev.missing, &mut next.extra);
 }
 
 /// Gotcha: roles are relative to each window's target, so the gun a `CLProject` targets is the
@@ -269,5 +285,37 @@ mod tests {
         super::cancel(&mut missing, &mut extra);
         assert!(missing.is_empty());
         assert_eq!(extra, ["rpc x(own)"]);
+    }
+
+    fn act(t: f64, missing: &[&str], extra: &[&str]) -> super::Action {
+        let v = |s: &[&str]| s.iter().map(|k| (*k).to_owned()).collect();
+        super::Action {
+            n: 0,
+            label: "ConsoleCommand".into(),
+            target: None,
+            vanilla_t: t,
+            ours_t: t,
+            vanilla: Vec::new(),
+            ours: Vec::new(),
+            missing: v(missing),
+            extra: v(extra),
+            allowed: Vec::new(),
+            unmapped: None,
+            log: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_response_shifted_across_a_burst_cancels_but_not_beyond_it() {
+        let chat = "console chat.add";
+        let mut a = [
+            act(0.100, &[chat], &[]),
+            act(0.101, &[], &[]),
+            act(0.102, &[], &[chat]),
+            act(0.300, &[], &[chat]),
+        ];
+        super::shift_neighbours(&mut a);
+        assert!(a[0].missing.is_empty() && a[2].extra.is_empty());
+        assert_eq!(a[3].extra, [chat]);
     }
 }

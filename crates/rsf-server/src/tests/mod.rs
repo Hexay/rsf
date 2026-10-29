@@ -23,6 +23,8 @@ mod craft;
 mod craft_bench;
 mod craft_data;
 mod craft_fixture;
+mod craft_queue;
+mod chat_say;
 mod corpse_rejoin;
 mod damage;
 mod damage_fixture;
