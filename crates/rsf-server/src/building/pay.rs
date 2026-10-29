@@ -36,14 +36,13 @@ pub fn has_amounts(world: &World, player: Entity, cost: &[Cost]) -> bool {
         .all(|c| get_amount(world, player, c.itemid) as f32 >= c.amount)
 }
 
-/// port: Item.Remove (`ItemModEntity.OnRemove`: the held entity is killed).
+/// port: Item.Remove (`ItemModEntity.OnRemove`: the held entity is killed; then the associated
+/// entity's).
 pub fn remove_item(world: &mut World, item: &Item) {
-    if item.held_entity == 0 {
-        return;
-    }
-    if let Some(&e) = world.resource::<NetIndex>().0.get(&NetId(item.held_entity)) {
+    if let Some(&e) = world.resource::<NetIndex>().0.get(&NetId(item.held_entity)).filter(|_| item.held_entity != 0) {
         kill::kill(world, e);
     }
+    crate::entity::associated::on_remove(world, item);
 }
 
 /// port: PlayerInventory.Take(collect, itemid, amount)

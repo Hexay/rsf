@@ -148,20 +148,14 @@ fn strip(world: &mut World, e: Entity) {
     let Some(mut inv) = world.get_mut::<PlayerInventory>(e) else {
         return;
     };
-    let mut held = Vec::new();
+    let mut removed = Vec::new();
     for c in &mut inv.containers.0 {
-        held.extend(c.items.drain(..).map(|i| i.held_entity).filter(|&h| h != 0));
+        removed.extend(c.items.drain(..));
         c.dirty = true;
     }
     inv.active_item = 0;
-    for h in held {
-        if let Some(&he) = world
-            .resource::<crate::entity::NetIndex>()
-            .0
-            .get(&crate::entity::NetId(h))
-        {
-            crate::entity::kill::kill(world, he);
-        }
+    for item in &removed {
+        crate::building::pay::remove_item(world, item);
     }
 }
 

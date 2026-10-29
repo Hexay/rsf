@@ -28,6 +28,7 @@ pub fn create(world: &mut World, itemid: i32, amount: i32) -> Option<Item> {
     if !contents_first {
         add_contents(world, &mut item, capacity);
     }
+    crate::entity::associated::on_item_created(world, &mut item);
     Some(item)
 }
 

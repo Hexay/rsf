@@ -2,6 +2,7 @@
 //! it is read from `out/truth/<build>/` at startup (`rsf.truth`) and never checked in; a missing
 //! file is a startup error.
 
+pub mod associated;
 pub mod base_fields;
 pub mod base_items;
 pub mod blueprints;

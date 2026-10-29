@@ -4,6 +4,7 @@
 
 pub mod antihack;
 pub mod antihack_env;
+pub mod associated;
 pub mod attack;
 pub mod bounds;
 pub mod colliders;

@@ -148,7 +148,7 @@ pub fn update_active_item(world: &mut World, player: Entity, item_uid: u64) {
 
 fn held_entity(world: &World, id: u64) -> Option<Entity> {
     let e = *world.resource::<NetIndex>().0.get(&super::NetId(id))?;
-    world.get::<Held>(e).is_some().then_some(e)
+    (world.get::<Held>(e).is_some() && held::is_held_entity(world, e)).then_some(e)
 }
 
 /// port: BasePlayer.EndSleeping's `InvokeRepeating(InventoryUpdate, 1f, …)`.
