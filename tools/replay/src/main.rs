@@ -32,6 +32,7 @@ mod multi;
 mod multi_drive;
 mod multi_pins;
 mod npc_hits;
+mod fire_saved;
 mod pins;
 mod plan;
 mod remap;

@@ -48,6 +48,7 @@ pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names
     let merges = merges::merges(plan, span, names, &impacts.iter().map(|i| i.uid).collect());
     gives.sort_by(|x, y| x.0.total_cmp(&y.0));
     consumes.sort_by(|x, y| x.0.total_cmp(&y.0));
+    let (saved_fires, spreads) = crate::fire_saved::saved_fireballs(plan, span, names, saved);
     json!({
         "spots": pins::bonus_spots(plan, span, names),
         "world": w.world,
@@ -78,5 +79,7 @@ pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names
         "mounts": vehicles::mounts(g),
         "vehicle_pushes": vehicles::pushes(g, names),
         "vehicle_tracks": vehicle_tracks::tracks(plan, span, names, saved),
+        "saved_fireballs": saved_fires,
+        "fireball_spreads": spreads,
     })
 }
