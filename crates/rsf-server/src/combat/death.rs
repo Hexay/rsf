@@ -150,7 +150,7 @@ fn strip(world: &mut World, e: Entity) {
     };
     let mut removed = Vec::new();
     for c in &mut inv.containers.0 {
-        removed.extend(c.items.drain(..));
+        removed.append(&mut c.items);
         c.dirty = true;
     }
     inv.active_item = 0;
