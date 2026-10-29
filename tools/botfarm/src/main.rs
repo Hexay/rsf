@@ -96,7 +96,6 @@ fn tap_full(cfg: &Config, s: &Server) -> bool {
 fn run(cfg: &Config) -> Result<PathBuf, String> {
     let run_dir = cfg.run_dir();
     std::fs::create_dir_all(&run_dir).map_err(|e| format!("{}: {e}", run_dir.display()))?;
-    world::write_replay_args(&run_dir, &cfg.colliders)?;
     if cfg.stop_file.exists() {
         eprintln!("botfarm: removing a stale {}", cfg.stop_file.display());
         _ = std::fs::remove_file(&cfg.stop_file);

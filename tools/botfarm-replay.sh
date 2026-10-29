@@ -7,10 +7,8 @@
 if [ "$1" = "--one" ]; then
   dir=$2; s=$3; n=${s#s}; bin=$4; map=$5; out=$6
   mods="+rsf.moderators $(seq -s, 76561190000000000 76561190000000031) +rsf.maxconnectionsperip 64"
-  # The run's world flags (botfarm writes them; runs before --world have none: the default world).
-  extra=$(cat $dir/replay.args 2>/dev/null)
   $bin $dir/$s/tap.jsonl --fast --session all --from-mark start-$n --to-mark end-$n \
-    --save $dir/$s/window.sav --server "$mods" ${map:+--map $map} $extra --out $dir/$s/$out \
+    --save $dir/$s/window.sav --server "$mods" ${map:+--map $map} --out $dir/$s/$out \
     >$dir/$s/$out.log 2>&1
   t=$(grep -A6 '"totals"' $dir/$s/$out/report.json 2>/dev/null | grep -oE '"(actions|differ|kicked)": [0-9]+' | tr -d '"' | tr '\n' ' ')
   printf '%-4s %s\n' "$s" "${t:-replay failed (see $dir/$s/$out.log)}"

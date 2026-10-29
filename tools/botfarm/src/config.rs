@@ -21,7 +21,7 @@ pub struct Config {
     pub bots: u32,
     /// Isolated bot groups per scenario, each at its own rally spot (docs/net/BOTFARM-RUN.md).
     pub groups: u32,
-    /// The world's collider bake: `rsf-client rallies` reads monument no-build volumes and rocks
+    /// The build's collider bake: `rsf-client rallies` reads monument no-build volumes and rocks
     /// from it, the replays collide against it.
     pub colliders: PathBuf,
     pub scenarios: Vec<String>,
@@ -78,13 +78,13 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
         .and_then(|p| p.parent().map(PathBuf::from))
         .unwrap_or_default();
     let w = world::find(world::DEFAULT)?;
-    let (mut colliders, mut world_seed) = (None, None);
+    let mut world_seed = None;
     let mut c = Config {
         run: default_run(),
         root: PathBuf::from("out/botfarm"),
         bots: 3,
         groups: 1,
-        colliders: PathBuf::new(),
+        colliders: PathBuf::from("out/physics/26139947/colliders.bin"),
         scenarios: vec!["reach".into(), "auto".into()],
         duration: 90,
         max_scenarios: None,
@@ -109,7 +109,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
             "--bots" => c.bots = num(&val()?)?,
             "--groups" => c.groups = num(&val()?)?,
             "--world" => c.world = world::find(&val()?)?,
-            "--colliders" => colliders = Some(PathBuf::from(val()?)),
+            "--colliders" => c.colliders = val()?.into(),
             "--scenarios" => c.scenarios = val()?.split(',').map(str::to_owned).collect(),
             "--duration" => c.duration = num(&val()?)?,
             "--max-scenarios" => c.max_scenarios = Some(num(&val()?)?),
@@ -127,7 +127,6 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
             other => return Err(format!("unknown flag {other}\n{USAGE}")),
         }
     }
-    c.colliders = colliders.unwrap_or_else(|| c.world.colliders.into());
     c.world_seed = world_seed.unwrap_or(c.world.seed);
     if c.bots == 0 || c.groups == 0 || c.scenarios.is_empty() {
         return Err(format!("need at least one bot, group and scenario\n{USAGE}"));
