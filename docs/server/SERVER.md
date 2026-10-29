@@ -63,7 +63,11 @@ Not ported (gotcha): vanilla admits each player only every second interval, at i
 `SendNetworkUpdate` waits in each viewer's queue until that viewer's admission (0–125 ms); ours
 fans every update out at the next global 16 Hz run (0–62.5 ms). batch-2 s2's rejoined bots: the
 wake's queued own update reached vanilla's client 3 ms after the give burst (so it carried the
-new items), ours 40 ms before it.
+new items), ours 40 ms before it. The client's first MoveItem of a kit item then names a uid ours
+never sent, the replay maps a look-alike, and the session diverges (batch-2 s2/s3/s10/s19, batch-3
+s10 #6). Admissions are `lastPlayerTick` + `serverTickInterval` on a 62.5 ms grid, so in effect
+every 125 ms; a port needs the phase pinned per user from the capture (queued `Entities` sends
+cluster on it) and per-viewer update queues (vanilla's `networkQueue`, a HashSet).
 | `Housekeeping` | 1 Hz | `kick_unresponsive` → `log_status` → `spawn_tick` |
 
 Same instant ⇒ Inbound → Network → Housekeeping. A late fixed-rate run does not queue a backlog
@@ -203,8 +207,9 @@ chunk, a 65² sloped heightmap, two prefabs, one path).
   GroupEnter + member snapshots for added; after loading, once per `entitybatchtime` with
   vanilla's batch limits.
 - Server occlusion hides far players whose line of sight is blocked: docs/server/OCCLUSION.md.
-- Group moves: a moved player schedules `UpdateNetworkGroup` 5 s later
-  (`BaseEntity.TryScheduleUpdateNetworkGroup`); `SwitchGroup` queues it for gaining viewers,
+- Group moves: a moved or turned player (every `send_network_positions` entry, as vanilla's
+  `NetworkPositionTick`) and ServerFall's landing schedule `UpdateNetworkGroup` 5 s later unless
+  one is pending (`BaseEntity.TryScheduleUpdateNetworkGroup`); `SwitchGroup` queues it for gaining viewers,
   `EntityDestroy` for losing ones, `GroupChange` to the new group's subscribers.
 - Ticks: `TickStream` per player; a tick moves the player only when it carries a position (delta
   encoding), view angles become the network rotation (wrapped to [0,360)); the position goes
@@ -275,6 +280,17 @@ player-only part's held entity is created, killed and created again (Item.MoveTo
 The same per-frame watch ports `OnItemAddedOrRemoved`'s sash (`entity/sash.rs`): a hostile item
 (held entity an `AttackEntity` with `hostileScore > 0`) entering main/belt/wear sets
 `PlayerFlags.DisplaySash` (one `SendNetworkUpdate` of the player); `RespawnAt` clears it.
+The held entity is the first `ItemModEntity`'s (the phone's second names a planner). An item
+entity that is no `HeldEntity` (weapon mods: silencer, muzzle boost) never parents to a player
+(`ParentToPlayer` fails): it stays limited and Disabled in Limbo, networked to no one; not yet
+ported: `ParentToParent` (a mod inside a weapon shown on its held entity).
+`ItemModAssociatedEntity` (`entity/associated.rs`, defs `truth/associated.rs`: phone, cassettes,
+photo, head, paintable, RF listener): `OnItemCreated` spawns its prefab at the origin
+(`instanceData.subEntity`); `UpdateParent` on each parent change parents it (a `slots::Child`,
+bone 0, following the player's group moves) to the owner player or the `DroppedItem`, else
+unparents it at the origin (`AllowNullParenting`: a corpse taking the items is not spawned yet);
+`Item.Remove` (`building::pay::remove_item`, death strip, IdleDestroy) kills it. Loot-container
+parenting and `OwnedByParentPlayer` are not ported.
 `InventoryUpdate` runs 1 s after EndSleeping then every 0.1 s and after each item RPC:
 dirty containers as RPC UpdatedItemContainer (main → owner, belt → group, wear → owner + others).
 
