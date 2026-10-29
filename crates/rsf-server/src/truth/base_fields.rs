@@ -95,6 +95,8 @@ pub struct BaseFields {
     pub storage_lockable: bool,
     pub only_one_user: bool,
     pub needs_building_privilege_to_use: bool,
+    /// `Door.useCastNoClipChecks` / `BuildingBlock.useCastNoClipChecks`.
+    pub use_cast_noclip_checks: bool,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -203,6 +205,7 @@ impl BaseFields {
             storage_lockable: is("StorageContainer") && b(v, "isLockable", true),
             only_one_user: b(v, "onlyOneUser", false),
             needs_building_privilege_to_use: b(v, "needsBuildingPrivilegeToUse", false),
+            use_cast_noclip_checks: b(v, "useCastNoClipChecks", false),
         }
     }
 }

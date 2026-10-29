@@ -169,6 +169,7 @@ pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdent
     if dead && switch_group(world, e, LIMBO_GROUP) {
         super::network::send_network_group_change(world, e);
     }
+    super::antihack::reset(world, e);
     world.entity_mut(e).insert(Subscriber::new(conn));
     world.resource_mut::<SubscriberIndex>().0.insert(conn, e);
     on_subscription_change(world, e);
@@ -208,7 +209,8 @@ pub fn spawn_player_sleeping(
     Some(e)
 }
 
-/// port: BasePlayer.EndSleeping (flags and network update; no colliders, triggers or invokes).
+/// port: BasePlayer.EndSleeping (flags, network update, the inventory invoke; no colliders,
+/// triggers, other invokes or the `ForceCastNoClip` test: docs/antihack/ANTIHACK.md § batch-3).
 pub fn end_sleeping(world: &mut World, e: Entity) {
     let Some(mut p) = world
         .get_mut::<Player>(e)
