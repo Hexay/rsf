@@ -147,9 +147,9 @@ pub fn update_network_group(world: &mut World, e: Entity) {
 
 /// port: BasePlayer.PlayerInit — owner, flags, a dead player to Limbo, subscriber
 /// (`net.StartSubscriber`: own group, then the near ring), own snapshot, `net_global`'s
-/// snapshot, RPC StartLoading, the admin UI commands; `previousLifeStory` from the user's
-/// persistence (`combat::persistence`). No ocean patrol path yet, so no
-/// ReceiveCargoPatrolPath (TODO BaseBoat.GenerateOceanPatrolPath).
+/// snapshot, RPC StartLoading, the admin UI commands, the craft queue (`SendToOwner`);
+/// `previousLifeStory` from the user's persistence (`combat::persistence`). No ocean patrol path
+/// yet, so no ReceiveCargoPatrolPath (TODO BaseBoat.GenerateOceanPatrolPath).
 pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdentity) {
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
@@ -180,6 +180,7 @@ pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdent
         super::rpc::command(world, e, "debug.setcreative_ui", &off);
         super::rpc::command(world, e, "debug.setinvis_ui", &off);
     }
+    crate::craft::crafter::send_to_owner(world, e);
 }
 
 /// port: ServerMgr.SpawnPlayerSleeping — PlayerInit into this user's sleeper (`persist::sleeper`),

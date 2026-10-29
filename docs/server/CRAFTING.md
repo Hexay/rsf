@@ -50,10 +50,12 @@ DLC or researched blueprints). `+craft.instant true`: an admin's task ends 1 s a
   amount` (or dropped with `+n`/`-n` toasts); multiples restart per item.
 - `CancelTask`: `note.craft_done uid 0`, the remaining taken items `MoveToContainer(main)`
   (stacking), else dropped with `note.inv itemid -n`.
+- `CancelAll` on death (`OnDied`, after `StopWounded`: the refunds land in main, so the corpse
+  takes them). `SendToOwner` in `PlayerInit`: a rejoining player hears `note.craft_add` for every
+  queued task (the queue lives in the save, `persist/player_disk.rs`).
 - Not ported: workbench upgrades (speed, surplus, bonus items), skins, `instanceData`,
   `OnVirginSpawn` contents, `CollectedForCrafting` (held/container ingredients), missions,
-  achievements, the disk `ItemCrafter` proto (vanilla sends it only `forDisk`), `CancelAll`
-  callers (death, being looted).
+  achievements, `CancelAll` when a player is looted (`OnStartBeingLooted`).
 
 ## Workbench level (`craft/workbench.rs`)
 

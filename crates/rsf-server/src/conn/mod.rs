@@ -5,6 +5,7 @@
 pub mod admin_entity;
 pub mod auth;
 pub mod chat;
+pub mod chat_say;
 pub mod console;
 pub mod dispatch;
 pub mod give;

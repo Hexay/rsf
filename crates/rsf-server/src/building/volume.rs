@@ -8,7 +8,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3, Volume, v3};
 
 use super::defs::{Construction, DeployVolume, VolumeShape};
-use super::{Cx, errors};
+use super::Cx;
 use super::geom::{distance, magnitude, mul, obb_sized, obb_volume, rot};
 use super::vis;
 use crate::entity::Networkable;
@@ -203,21 +203,6 @@ pub fn check(
     ignored: Option<Entity>,
 ) -> bool {
     check_hit(cx, c, pos, q, mask, ignored).is_some()
-}
-
-/// port: ConstructionErrors.GetBlockedByErrorFromCollider — `None` leaves `NotEnoughSpace`.
-// TODO: GetBlockedByErrorFromEntity (players, trees, ores, building blocks, pickup items…) and
-// ColliderInfo_Pipe; entity hits fall back to NotEnoughSpace.
-pub fn blocked_by_error(hit: &DeployHit) -> Option<String> {
-    match hit {
-        DeployHit::PreventBuilding(m) if !m.is_empty() => {
-            Some(errors::TOO_CLOSE_TO_MONUMENT.1.replace("{0}", m))
-        }
-        DeployHit::Collider(h) if h.collider == rsf_physics::ColliderRef::Terrain => {
-            Some(errors::BLOCKED_BY_TERRAIN.1.to_owned())
-        }
-        _ => None,
-    }
 }
 
 /// `DeployVolume.Check` with `LastDeployHit`: the first blocking volume's hit.
