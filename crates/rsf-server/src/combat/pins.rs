@@ -22,6 +22,12 @@ pub struct CombatPins {
     /// The recording's NPC hits on players, in time order (`combat::npc_hits`).
     #[serde(default)]
     npc_hits: VecDeque<super::npc_hits::NpcHit>,
+    /// The window save's fireballs: when each thought and went out (`weapons::fire_pins`).
+    #[serde(default)]
+    pub saved_fireballs: Vec<crate::weapons::fire_pins::SavedFire>,
+    /// Fireballs the recording's fireballs spread, in time order (`weapons::fire_pins`).
+    #[serde(default)]
+    pub fireball_spreads: VecDeque<crate::weapons::fire_pins::FireSpread>,
 }
 
 impl CombatPins {

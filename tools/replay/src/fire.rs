@@ -25,7 +25,7 @@ const JITTER: f64 = 0.005;
 /// The first stationary `Think`: the stationary snapshot trails it, but the `Think` that set the
 /// flag also heated what lay around — a `Client_SetJustAttacked` in the snapshot's lag window
 /// that repeats on a fixed period (the tick rate) is it. `None` without such a series.
-fn first_think(snapshot: f64, hits: &[f64]) -> Option<f64> {
+pub fn first_think(snapshot: f64, hits: &[f64]) -> Option<f64> {
     let on_grid = |t: f64| hits.iter().any(|&h| (h - t).abs() <= JITTER);
     let score = |c: f64, p: f64| (1..=5).filter(|&k| on_grid(c + p * f64::from(k))).count();
     hits.iter()
