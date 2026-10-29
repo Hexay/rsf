@@ -1,0 +1,64 @@
+use std::collections::HashSet;
+
+use capdiff::names::Names;
+use capdiff::session::{Pkt, Session};
+use rsf_net::{DestroyMode, Direction, Entities, EntityDestroy, Packet, RpcMessage};
+use rsf_proto::generated::global::NetworkableId;
+use rsf_proto::generated::protobuf::{BaseNetworkable, Entity};
+
+use super::{SavedDespawn, saved_despawns};
+use crate::plan::{Life, Plan};
+
+const ITEM: u32 = 7;
+const BARREL: u32 = 8;
+
+fn pkt(t: f64, dir: Direction, packet: Packet) -> Pkt {
+    Pkt { t, dir, ty: String::new(), len: 0, raw: Vec::new(), packet: Some(packet), shared: false, label: String::new() }
+}
+
+fn ent(t: f64, uid: u64, prefab_id: u32) -> Pkt {
+    let e = Entity {
+        base_networkable: Some(Box::new(BaseNetworkable { uid: NetworkableId(uid), group: 0, prefab_id })),
+        ..Default::default()
+    };
+    pkt(t, Direction::ServerToClient, Packet::Entities(Box::new(Entities { num: 0, entity: e })))
+}
+
+fn destroy(t: f64, id: u64) -> Pkt {
+    pkt(t, Direction::ServerToClient, Packet::EntityDestroy(Box::new(EntityDestroy { id, mode: DestroyMode::NONE })))
+}
+
+#[test]
+fn a_saved_dropped_item_destroyed_untouched_in_the_window_is_a_timer_run_out() {
+    let pickup = RpcMessage { entity: 102, name_id: 1, args: Vec::new() };
+    let packets = vec![
+        ent(1.0, 100, ITEM),
+        ent(1.0, 101, ITEM),
+        ent(1.0, 102, ITEM),
+        ent(1.0, 103, BARREL),
+        ent(1.0, 104, ITEM),
+        destroy(2.0, 101),
+        pkt(6.0, Direction::ClientToServer, Packet::RpcMessage(Box::new(pickup))),
+        destroy(6.1, 102),
+        destroy(7.0, 103),
+        destroy(8.0, 100),
+        destroy(8.0, 100),
+        destroy(9.0, 104),
+        destroy(30.0, 100),
+    ];
+    let plan = Plan {
+        session: Session { conn: 1, start: 0.0, userid: 1, own_id: Some(500), packets, notes: Vec::new() },
+        ready: 0.0,
+        join: Vec::new(),
+        lives: Vec::new(),
+    };
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
+    let saved: HashSet<u64> = [100, 101, 102, 103].into();
+    let names = Names::from_pairs([
+        (ITEM, "assets/prefabs/misc/burlap sack/generic_world.prefab".to_owned()),
+        (BARREL, "assets/bundled/prefabs/radtown/loot_barrel_1.prefab".to_owned()),
+    ]);
+    let got = saved_despawns(&plan, &life, &saved, &names);
+    // 101 went before the window, 102 was picked up, 103 is no timed prefab, 104 is not saved.
+    assert_eq!(got, vec![SavedDespawn { uid: 100, at: 3.0 }]);
+}

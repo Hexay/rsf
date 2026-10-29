@@ -41,7 +41,10 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
 - **Session** (`plan.rs`): capdiff's session cut (`capdiff::session`, RustRelay-fake attribution).
   A *life* runs from a FinishLoading to the player's first wounded/dead snapshot, the next spawn,
   or the disconnect. Its spawn is RespawnAt's snapshot (position) and EnterGame's
-  ForceViewAnglesTo (yaw). Each life replays against a fresh server.
+  ForceViewAnglesTo (yaw). Each life replays against a fresh server. A *dead* life is a rejoin
+  whose own snapshot before FinishLoading is dead (the user died, left, and vanilla's
+  `SpawnNewPlayer` kept the new player dead: it had a previous life): no RespawnAt, it runs to the
+  next spawn (the `respawn` the client types).
 - **Spawn alignment**: ticks carry absolute positions, so the server starts with
   `+rsf.spawnpoint x,y,z,yaw` (every spawn exactly there; docs/server/SERVER.md).
 - **Handshake** (`client.rs`, shared by both modes; real time over `drive.rs`): a raw rsf-raknet connection (`rsf_client::conn`) answers
@@ -123,7 +126,10 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
   to the next action or 1.5 s. Keys per side: RPCs (minus per-frame noise), `note.inv` toasts,
   effects, spawns within 12 m, updates of the action's target, destroys (`destroy <prefab>` when
   its spawn was seen), each fresh dropped item's first `EntityPosition` (`position
-  generic_world`: networked while it falls; later ones follow rigid-body tumbling) — with roles (own, held, target, other). Responses landing in the neighbouring window cancel out. Over the tick stream,
+  generic_world`: networked while it falls; later ones follow rigid-body tumbling; *fresh* = an
+  `UpdateItem` within 0.5 s of its first snapshot, `InitializeItem`'s — an item already lying
+  there, streamed in by a join or group enter or restored from a save, gets none, and jitters in
+  vanilla's PhysX pile while it rests on ours) — with roles (own, held, target, other). Responses landing in the neighbouring window cancel out. Over the tick stream,
   own ForcePosition* RPCs on each side, matched within 1 s. The first divergence (action or
   correction) comes with our server's log lines from that window; enforced-check rejections log
   at debug under target `rsf_server::validate` (melee, AntiHack movement/kicks, pickups, effects).
@@ -161,15 +167,18 @@ unchanged (the gate's).
   (it joins as a new one). Such a save is a running server's state, so the pins carry
   `live_save`: held entities keep their saved holster/hand visibility instead of vanilla's
   `PostServerLoad` hiding them (vanilla never reloaded).
-- **Re-replaying a run**: `[OUT=dir] sh tools/botfarm-replay.sh <run> [s…]` replays each saved
-  scenario against the current build into `out/botfarm/<run>/<s>/$OUT` (default `rereplay`;
-  give each worktree its own `OUT`, or parallel runs overwrite each other's reports).
 - **Pins** (`multi_pins.rs`): what vanilla rolled for everyone — world, gone, spots, launches,
   fireballs, lookups, despawns, impacts, bodies, fixed grid, animal tracks and the `draws` — is
   read once off the whole capture (`session::global`: every line, each send once) on the pins'
   clock. Per member, moved onto it and merged in vanilla's order: gives, consumes, the bites it
   took (`userid`), its InventoryUpdate runs (`inventory_ticks_by_user`) and each `RespawnAt`
-  (`spawns`, per userid, in place of `rsf.spawnpoint`; a rejoin into a sleeper has none).
+  (`spawns`, per userid, in place of `rsf.spawnpoint`; a rejoin into a sleeper or a dead life has
+  none). What the window's save cannot carry (`saved.rs`): `previous_lives`, the members with a
+  dead life (vanilla's `UserPersistence` had their last life story: their new player waits dead,
+  rsf_server::combat::persistence), and `saved_despawns`, each saved `generic_world`,
+  `player_corpse`, `item_drop_backpack` or `item_drop` vanilla destroyed in the window with no
+  client RPC on it (its despawn timer, armed before the save and not in it, ran out): the server
+  re-arms its `IdleDestroy` / removal for that time when the pins' clock starts.
 - **Per-connection diff.** Each member is diffed with `align::life_report` against vanilla's
   replies to that connection: its own lines plus multi-recipient lines listing it (`conns`,
   docs/design/BOTFARM.md); a capture without recipient lists attributes every such line in the

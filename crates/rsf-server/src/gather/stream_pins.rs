@@ -45,6 +45,21 @@ pub struct StreamPins {
     despawns: Vec<DespawnPin>,
     #[serde(default)]
     impacts: Vec<ImpactPin>,
+    /// Users the recording's server had a life story of (they died before it): a rejoin as a new
+    /// player waits dead (`combat::persistence`).
+    #[serde(default)]
+    previous_lives: Vec<u64>,
+    /// Saved entities whose despawn timer ran out in the recording (`populate::saved_timers`).
+    #[serde(default)]
+    pub saved_despawns: Vec<SavedDespawnPin>,
+}
+
+/// A saved entity the recording destroyed with no client cause, at `at` on the pins' clock: its
+/// despawn timer, armed before the save and not in it, ran out then.
+#[derive(Debug, Clone, Deserialize)]
+pub struct SavedDespawnPin {
+    pub uid: u64,
+    pub at: f64,
 }
 
 /// How far (seconds) a recorded impact body's spawn may lie from ours.
@@ -63,6 +78,10 @@ const DESPAWN_WINDOW: f64 = 1.0;
 const DESPAWN_RANGE: f32 = 1.0;
 
 impl StreamPins {
+    pub fn died_before(&self, userid: u64) -> bool {
+        self.previous_lives.contains(&userid)
+    }
+
     /// The recorded effect nearest `t` (within `window` seconds) among `options`, consumed; ones
     /// older than the window are dropped.
     pub fn take_lookup(&mut self, t: f64, window: f64, options: &[String]) -> Option<String> {

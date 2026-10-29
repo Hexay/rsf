@@ -34,6 +34,7 @@ mod plan;
 mod remap;
 mod report;
 mod rewrite;
+mod saved;
 mod server;
 mod ticks;
 mod view;

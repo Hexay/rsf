@@ -10,7 +10,7 @@ use capdiff::names::Names;
 use serde_json::{Value, json};
 
 use crate::group::{Group, Member};
-use crate::{animals, bodies, draws, fire, impacts, pins, ticks, world};
+use crate::{animals, bodies, draws, fire, impacts, pins, saved, ticks, world};
 
 /// Seconds after `m`'s life start → seconds on the pins' clock.
 fn shift(g: &Group, m: &Member) -> f64 {
@@ -59,6 +59,8 @@ pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names
         "inventory_ticks_by_user": by_user,
         "spawns": spawns,
         "hold_clock": true,
+        "previous_lives": saved::previous_lives(g),
+        "saved_despawns": saved::saved_despawns(plan, span, saved, names),
         "live_save": live_save,
     })
 }
