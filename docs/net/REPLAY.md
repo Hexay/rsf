@@ -164,7 +164,9 @@ unchanged (the gate's).
   `--save` is the `.sav` the orchestrator copied right before the start marker: preconnected
   players come back from it as sleepers (`SpawnPlayerSleeping`), and the runtime-world pins only
   add what the save lacks. A preconnected player missing from the save is flagged in the report
-  (it joins as a new one).
+  (it joins as a new one). Such a save is a running server's state, so the pins carry
+  `live_save`: held entities keep their saved holster/hand visibility instead of vanilla's
+  `PostServerLoad` hiding them (vanilla never reloaded).
 - **Pins** (`multi_pins.rs`): what vanilla rolled for everyone — world, gone, spots, launches,
   fireballs, lookups, despawns, impacts, bodies, fixed grid, animal tracks and the `draws` — is
   read once off the whole capture (`session::global`: every line, each send once) on the pins'

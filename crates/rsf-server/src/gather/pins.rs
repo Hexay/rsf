@@ -120,6 +120,8 @@ struct Full {
     spawns: HashMap<String, Vec<[f32; 4]>>,
     #[serde(default)]
     hold_clock: bool,
+    #[serde(default)]
+    live_save: bool,
 }
 
 #[derive(Deserialize)]
@@ -164,6 +166,9 @@ pub struct SpawnPins {
     /// The pins' clock waits for the replay's `populate::pinned::start_clock` instead of starting
     /// with the first player in game (a replayed window's players join before it opens).
     pub hold_clock: bool,
+    /// The `.sav` is a running vanilla server's state (a botfarm window), not one vanilla loaded:
+    /// held entities keep their saved holster visibility (`persist::rehydrate::held`).
+    pub live_save: bool,
 }
 
 /// The recording's products for the next `itemcmd "consume"`, consumed; `None` when unpinned.
@@ -251,6 +256,7 @@ impl SpawnPins {
             inventory_ticks_by_user: by_user(f.inventory_ticks_by_user)?,
             spawns: by_user(f.spawns)?.into_iter().map(|(u, v)| (u, v.into())).collect(),
             hold_clock: f.hold_clock,
+            live_save: f.live_save,
         })
     }
 

@@ -119,8 +119,9 @@ pub fn create_item(world: &mut World, shortname: &str) -> Option<Item> {
 }
 
 /// port: BasePlayer.UpdateActiveItem — the old item's held entity holstered, the new one held,
-/// `SendNetworkUpdate` (`antihack.hotbar_network_mode` 0). The id is kept even when the belt
-/// has no such item (vanilla does: GetActiveItem then returns null).
+/// `SendNetworkUpdate` (`antihack.hotbar_network_mode` 0), then `UpdatedVisibleHolsteredItems`.
+/// The id is kept even when the belt has no such item (vanilla does: GetActiveItem then returns
+/// null).
 pub fn update_active_item(world: &mut World, player: Entity, item_uid: u64) {
     let Some(inv) = world.get::<PlayerInventory>(player) else {
         return;
@@ -142,6 +143,7 @@ pub fn update_active_item(world: &mut World, player: Entity, item_uid: u64) {
     if let Some(e) = new.and_then(|id| held_entity(world, id)) {
         held::set_held(world, e, true);
     }
+    super::holster::updated_visible_holstered_items(world, player);
 }
 
 fn held_entity(world: &World, id: u64) -> Option<Entity> {

@@ -19,6 +19,7 @@ pub fn run_invokes(world: &mut World) {
             Invoke::UpdateNetworkStage => stage::update_network_stage(world, e),
             Invoke::SendItemUpdate => world_item::send_item_update(world, e),
             Invoke::IdleDestroy => world_item::idle_destroy(world, e),
+            Invoke::UpdatedVisibleHolsteredItems => crate::entity::holster::updated_visible_holstered_items(world, e),
             Invoke::GroundWatch => crate::building::ground_watch::on_physics_neighbour_changed(world, e),
             Invoke::UseFuel => {
                 torch::use_fuel(world, e);

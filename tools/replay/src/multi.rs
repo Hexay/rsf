@@ -70,7 +70,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
     let mut opts = cx.opts.clone();
     if cx.pins {
         let pins_path = cx.out.join("pins.json");
-        let pins = multi_pins::build(&g, &saved, rand, cx.names);
+        let pins = multi_pins::build(&g, &saved, rand, cx.names, sel.from.is_some());
         write(&pins_path, &serde_json::to_string_pretty(&pins).map_err(|e| e.to_string())?)?;
         opts.extra.extend(["+rsf.pins".into(), pins_path.display().to_string()]);
     }

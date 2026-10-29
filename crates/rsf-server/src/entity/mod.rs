@@ -13,6 +13,7 @@ pub mod groups;
 pub mod guards;
 pub mod held;
 pub mod held_parent;
+pub mod holster;
 pub mod inventory;
 mod inventory_cook;
 pub mod invoke;

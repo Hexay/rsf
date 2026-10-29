@@ -72,8 +72,10 @@ fn details(p: &Pkt) -> Vec<String> {
             let n = e.entity.base_networkable.as_ref();
             let pos = e.entity.base_entity.as_ref().map(|b| (b.pos.x, b.pos.y, b.pos.z));
             let health = e.entity.base_combat.as_ref().map(|c| c.health);
+            let flags = e.entity.base_entity.as_ref().map_or(0, |b| b.flags);
+            let parent = e.entity.parent.as_ref().map(|p| (p.uid.0, p.bone));
             return vec![format!(
-                "id {} prefab {} pos {pos:?} health {health:?}",
+                "id {} prefab {} pos {pos:?} health {health:?} flags {flags:#x} parent {parent:?}",
                 n.map_or(0, |n| n.uid.0),
                 n.map_or(0, |n| n.prefab_id)
             )];

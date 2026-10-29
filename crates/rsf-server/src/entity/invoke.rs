@@ -23,6 +23,8 @@ pub enum Invoke {
     GroundWatch,
     /// `DroppedItem.IdleDestroy`
     IdleDestroy,
+    /// `PlayerInventory.UpdatedVisibleHolsteredItems` (on the player)
+    UpdatedVisibleHolsteredItems,
 }
 
 impl Invoke {
