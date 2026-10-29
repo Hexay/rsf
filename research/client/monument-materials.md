@@ -89,26 +89,20 @@ The component dump is `out/oracle/monument/harbor2.txt`, lines 20243–20385. Ea
 
 - **Vanilla**: draws LOD1 for all four pieces at 4.5–9.6 m (gputap seq 435/439/440: 48, 48, 120×2).
 - **Ours**: draws LOD0. LOD0's modelled protruding bricks are the red brick patches vanilla doesn't show.
-- **Likely cause (not traced)**: the user's `client.cfg:257` has `mesh.quality "11"`, while
-  `graphics.lodbias` is 1. If MeshLOD distances scale by mesh.quality/100, 35 m becomes 3.85 m,
-  and every piece is past it, as captured.
-- **Why it can't be confirmed**: the client's MeshLOD/LODComponent bodies are obfuscated, and
-  the server decompile's `LODUtil` is stripped.
-- **Our side**: `crates/rsf-game/src/lod.rs:123` divides by `--lod-bias` only.
-  `tools/fidelity/src/clientcfg.rs` maps `graphics.lodbias` and nothing maps `mesh.quality`.
+- **Cause (traced, research/il2cpp/lod-distance.md)**: the user's `client.cfg:257` has
+  `mesh.quality "11"`. MeshLOD states 0–1 switch at `distance × mesh.quality/100`, so 35 m
+  becomes 3.85 m. The cull state and MeshCull/HLOD distances never shrink. `graphics.lodbias`
+  only affects Unity LODGroups.
+- **Fixed**: rsf-game reads `graphics.lodbias`/`mesh.quality`/`tree.quality` from the client's
+  cfg (flags `--lod-bias`/`--mesh-quality`/`--tree-quality` override) and applies vanilla's
+  per-component factors (`crates/rsf-game/src/lod/scale.rs`). Crop vanilla / before / after:
+  `out/oracle/monument/wall_vanilla_before_after_meshquality_crop.png`.
 
-A global `--lod-bias 0.11` was tried
-(`out/oracle/monument/wall_vanilla_vs_lodbias011_crop.png`). It is too blunt:
-
-- The pieces switch, but our LOD1 draws come out **untextured flat grey**.
-- Grass and the wall cap disappear too, because the bias also scales LODGroups, MeshCull and grass.
-
-**Not changed.** Two things are needed first:
-1. A per-component `mesh.quality` factor applied to MeshLOD/RendererLOD only, which needs
-   confirming in the client.
-2. A fix for the LOD1 material/texture loss.
-
-A vanilla capture with `mesh.quality 100` settles (1): the pillar at 4.5 m should then draw 324 indices.
+The earlier `--lod-bias 0.11` test (`wall_vanilla_vs_lodbias011_crop.png`) showed "untextured
+grey LOD1" and lost grass and the wall cap. That was not a LOD1 material bug: the old global bias
+also scaled harbor_2's `LODMasterMesh` (120 m → 13 m), so the whole monument switched to its
+HLOD replacement (`harbor_2_root2_HLOD_material`, a 512² baked atlas), which also suppresses
+its child foliage and caps.
 
 ## Reproduce
 
