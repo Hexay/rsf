@@ -12,10 +12,11 @@ use rsf_proto::generated::protobuf::PlayerAttack;
 use crate::combat::effects::impact_effect;
 use crate::combat::hit::HitInfo;
 use crate::combat::hurt::{self, Outcome};
-use crate::entity::attack::{has_attack_cooldown, start_attack_cooldown};
+use crate::entity::attack::start_attack_cooldown;
 use crate::entity::held::{Held, owner_item_lose_condition, owner_player};
 use crate::entity::inventory::PlayerInventory;
-use crate::entity::player::{Player, flags, life};
+use crate::entity::player::Player;
+use crate::guns::verify::verify_client_attack;
 use crate::entity::{NetworkDirty, Networkable, kill, torch};
 use crate::gather::ore::{self, HotspotOwner};
 use crate::gather::pins;
@@ -48,47 +49,6 @@ pub fn is_active_item(world: &World, player: Entity, ent: Entity) -> bool {
 fn melee_fields(world: &World, weapon: Entity) -> Option<MeleeFields> {
     let id = world.get::<Networkable>(weapon)?.prefab_id;
     world.resource::<Prefabs>().get(id)?.fields.melee.clone()
-}
-
-/// port: AttackEntity.VerifyClientRPC + VerifyClientAttack — owner, alive, awake, not stalled,
-/// the item present and unbroken, no attack cooldown.
-fn verify_client_attack(world: &World, player: Entity, weapon: Entity) -> bool {
-    let fail = |why: &str| {
-        tracing::debug!(target: "rsf_server::validate", "AntiHack AttackHack: {why}");
-        false
-    };
-    match owner_player(world, weapon) {
-        None => return fail("Owner not found"),
-        Some(o) if o != player => return fail("Player mismatch"),
-        _ => {}
-    }
-    let Some(p) = world.get::<Player>(player) else {
-        return false;
-    };
-    if p.lifestate == life::DEAD {
-        return fail("Player dead");
-    }
-    if p.has(flags::SLEEPING) {
-        return fail("Player sleeping");
-    }
-    if crate::entity::attack::desync_raw(world, player)
-        .is_some_and(|d| d > crate::entity::attack::MAX_DESYNC)
-    {
-        return fail("Player stalled");
-    }
-    let uid = world.get::<Held>(weapon).map_or(0, |h| h.item_uid);
-    let item = world
-        .get::<PlayerInventory>(player)
-        .and_then(|i| i.containers.item(uid));
-    match item {
-        None => return fail("Item not found"),
-        Some(i) if i.is_broken() => return fail("Item broken"),
-        _ => {}
-    }
-    if has_attack_cooldown(world, weapon) {
-        return fail("attack_cooldown");
-    }
-    true
 }
 
 /// port: BaseMelee.PlayerAttack (guard `IsActiveItem`) — a decode failure is the handler

@@ -137,8 +137,11 @@ fn pinned_lookup(world: &mut World, list: &[String]) -> Option<String> {
     crate::populate::pinned::lookup(world, LOOKUP_WINDOW, list)
 }
 
+/// `antihack.impact_effect_distance_forgiveness`.
+const IMPACT_EFFECT_DISTANCE_FORGIVENESS: f32 = 0.45;
+
 /// port: Effect.server.IsLegalPlacement — the local hit point inside the entity's bounds grown
-/// by its AntiHack padding.
+/// by its AntiHack padding; only a player initiator past the forgiveness is logged.
 fn is_legal_placement(world: &World, info: &HitInfo, e: Entity) -> bool {
     let Some(b) = world
         .get::<Networkable>(e)
@@ -150,11 +153,17 @@ fn is_legal_placement(world: &World, info: &HitInfo, e: Entity) -> bool {
     let pad = antihack_padding(world, e);
     let p = info.hit_position_local - b.center;
     let ext = b.extents + rsf_physics::v3(pad, pad, pad);
-    let inside = p.x.abs() <= ext.x && p.y.abs() <= ext.y && p.z.abs() <= ext.z;
-    if !inside {
-        tracing::debug!(
-            target: "rsf_server::validate",
-            "AntiHack EffectHack: impact effect outside the entity's bounds"
+    let out = |d: f32, e: f32| (d.abs() - e).max(0.0);
+    let dist = (out(p.x, ext.x).powi(2) + out(p.y, ext.y).powi(2) + out(p.z, ext.z).powi(2)).sqrt();
+    let inside = dist == 0.0;
+    if !inside
+        && dist > IMPACT_EFFECT_DISTANCE_FORGIVENESS
+        && info.initiator.is_some_and(|i| world.get::<crate::entity::player::Player>(i).is_some())
+    {
+        let name = crate::guns::verify::short_name(world, e);
+        crate::guns::verify::log(
+            "EffectHack",
+            &format!("Tried to run an impact effect outside of entity '{name}' bounds by {dist}m"),
         );
     }
     inside
