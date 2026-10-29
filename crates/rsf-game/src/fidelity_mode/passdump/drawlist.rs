@@ -18,6 +18,7 @@ use std::collections::HashMap;
 use std::path::Path;
 
 type DrawItem = (
+    Entity,
     &'static DrawOrigin,
     &'static GlobalTransform,
     &'static InheritedVisibility,
@@ -29,6 +30,7 @@ type DrawItem = (
 #[derive(SystemParam)]
 pub struct SceneDraws<'w, 's> {
     draws: Query<'w, 's, DrawItem>,
+    probe_only: Option<Res<'w, crate::rrp::ProbeOnlyVisible>>,
     grass: GrassScene<'w, 's>,
     world: Option<Res<'w, WorldMap>>,
     terrain_deferred: Option<Res<'w, crate::rrp::TerrainInGBuffer>>,
@@ -121,10 +123,12 @@ impl SceneDraws<'_, '_> {
             });
         }
         // ViewVisibility also covers what only the sun's cascades see.
-        for (origin, t, inherited, view, layers, no_shadow) in &self.draws {
+        let probe_only = self.probe_only.as_deref();
+        for (e, origin, t, inherited, view, layers, no_shadow) in &self.draws {
             // The camera sees layer 0 only; `ShadowsOnly` draws live on another.
             let shadow_only = layers.is_some_and(|l| !l.intersects(&RenderLayers::layer(0)));
-            if !inherited.get() || !view.get() || (shadow_only && no_shadow) {
+            let seen = view.get() && !crate::rrp::ProbeOnlyVisible::contains(probe_only, e);
+            if !inherited.get() || !seen || (shadow_only && no_shadow) {
                 continue;
             }
             let Some(material) = &origin.0.material else {

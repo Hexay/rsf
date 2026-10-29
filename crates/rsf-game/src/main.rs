@@ -25,6 +25,8 @@ mod physics;
 mod play;
 mod player;
 mod prefab;
+#[cfg(feature = "probe")]
+mod probe;
 mod rrp;
 mod screenshot;
 mod shader_reload;

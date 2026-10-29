@@ -14,7 +14,7 @@ use bevy::prelude::*;
 use bevy::render::diagnostic::RecordDiagnostics;
 use bevy::render::extract_resource::ExtractResource;
 use bevy::render::render_resource::*;
-use bevy::render::renderer::RenderContext;
+use bevy::render::renderer::{RenderContext, ViewQuery};
 use bevy::render::storage::ShaderBuffer;
 use bevy::render::{Render, RenderApp, RenderStartup, RenderSystems};
 use bind::CloudBindGroups;
@@ -71,6 +71,7 @@ pub fn add_render_systems(app: &mut App) {
 }
 
 fn clouds_compute(
+    _view: ViewQuery<(), Without<crate::rrp::ProbeCamera>>,
     bind: Res<CloudBindGroups>,
     pipes: Option<Res<CloudPipelines>>,
     cache: Res<PipelineCache>,

@@ -21,6 +21,7 @@ use fidelity::state::{SCHEMA, StateFile};
 use names::Source;
 
 type DrawItem = (
+    Entity,
     &'static MeshMaterial3d<RustMaterial>,
     &'static InheritedVisibility,
     &'static ViewVisibility,
@@ -35,6 +36,7 @@ pub struct StateDump<'w, 's> {
     materials: Res<'w, Assets<RustMaterial>>,
     images: Res<'w, Assets<Image>>,
     draws: Query<'w, 's, DrawItem>,
+    probe_only: Option<Res<'w, crate::rrp::ProbeOnlyVisible>>,
     ocean: crate::water::dump::OceanScene<'w, 's>,
     rrp: Option<Res<'w, RrpInputs>>,
     sun: Query<'w, 's, (&'static GlobalTransform, &'static DirectionalLight, Option<&'static CascadeShadowConfig>), With<Sun>>,

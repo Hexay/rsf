@@ -6,10 +6,13 @@ version.workspace = true
 publish.workspace = true
 
 [features]
+default = ["probe"]
 # Tracy zones for every Bevy system and render pass (docs/client/BENCH.md).
 tracy = ["bevy/trace_tracy"]
 # Volumetric clouds (sky::clouds) while they are brought up; becomes default once landed.
 clouds = []
+# The reflection probe rendered from the scene (crate::probe) instead of the sky-only cube.
+probe = []
 
 [dependencies]
 # Matches rsf-server's bevy_ecs 0.20.0; a 3D viewer plus HUD/UI (picking for drag and drop) and

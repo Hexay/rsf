@@ -5,7 +5,7 @@
 //! Bevy's own deferred lighting is skipped for our camera.
 
 use super::inputs::RrpInputs;
-use super::{RrpCamera, shaders};
+use super::{ProbeCamera, RrpCamera, shaders};
 use bevy::core_pipeline::core_3d::main_opaque_pass_3d;
 use bevy::core_pipeline::schedule::{Core3d, Core3dSystems};
 use bevy::pbr::deferred::SkipDeferredLighting;
@@ -60,7 +60,9 @@ pub fn add_render_systems(app: &mut App) {
         );
 }
 
-fn skip_bevy_deferred_lighting(mut commands: Commands, cams: Extract<Query<RenderEntity, With<RrpCamera>>>) {
+type LitCamera = Or<(With<RrpCamera>, With<ProbeCamera>)>;
+
+fn skip_bevy_deferred_lighting(mut commands: Commands, cams: Extract<Query<RenderEntity, LitCamera>>) {
     for e in &cams {
         commands.entity(e).insert(SkipDeferredLighting);
     }
@@ -146,24 +148,30 @@ fn prepare_views(
     images: Res<RenderAssets<GpuImage>>,
     fallback: Res<FallbackImage>,
     device: Res<RenderDevice>,
-    views: Query<(Entity, &ExtractedView, &ViewDepthStencilTexture), With<RrpCamera>>,
+    views: Query<(Entity, &ExtractedView, &ViewDepthStencilTexture, Has<ProbeCamera>), LitCamera>,
 ) {
     let Some(inputs) = inputs else { return };
     let image = |h: &Option<Handle<Image>>| h.as_ref().and_then(|h| images.get(h));
     let pfgd = image(&inputs.pfgd).map_or(&fallback.d2.texture_view, |i| &i.texture_view);
     let brdf = image(&inputs.env_brdf).map_or(&fallback.d2.texture_view, |i| &i.texture_view);
     let cube = image(&inputs.sky_cube).map_or(&fallback.cube.texture_view, |i| &i.texture_view);
-    let mut bytes = encase::UniformBuffer::new(Vec::<u8>::new());
-    if bytes.write(&inputs.params).is_err() {
+    let Some(params) = params_buffer(&device, &inputs.params) else {
         return;
-    }
-    let params = device.create_buffer_with_data(&BufferInitDescriptor {
-        label: Some("rrp params"),
-        contents: bytes.as_ref(),
-        usage: BufferUsages::UNIFORM,
-    });
+    };
+    // Probe faces get no cascades of their own (`crate::probe` empties their caster lists).
+    let mut unshadowed = inputs.params;
+    unshadowed.sun_color.w = 0.0;
+    let probe_params = views
+        .iter()
+        .any(|v| v.3)
+        .then(|| params_buffer(&device, &unshadowed))
+        .flatten();
     let layout = cache.get_bind_group_layout(&pipeline.layout);
-    for (e, view, depth) in &views {
+    for (e, view, depth, probe) in &views {
+        let params = match (&probe_params, probe) {
+            (Some(p), true) => p,
+            _ => &params,
+        };
         let Some(&key) = keys.get(&view.retained_view_entity) else {
             continue;
         };
@@ -190,6 +198,16 @@ fn prepare_views(
             bind_group,
         });
     }
+}
+
+fn params_buffer(device: &RenderDevice, params: &super::inputs::RrpParams) -> Option<Buffer> {
+    let mut bytes = encase::UniformBuffer::new(Vec::<u8>::new());
+    bytes.write(params).ok()?;
+    Some(device.create_buffer_with_data(&BufferInitDescriptor {
+        label: Some("rrp params"),
+        contents: bytes.as_ref(),
+        usage: BufferUsages::UNIFORM,
+    }))
 }
 
 pub fn rrp_lighting(

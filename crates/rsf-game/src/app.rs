@@ -197,6 +197,12 @@ pub fn run(opts: Options) -> AppExit {
         crate::lighting::LightingPlugin,
         crate::biome_switch::BiomeSwitchPlugin,
     ));
+    #[cfg(feature = "probe")]
+    if deferred {
+        app.add_plugins(crate::probe::ProbePlugin {
+            every_frame: opts.fidelity.is_some(),
+        });
+    }
     let has_world = opts.world.is_some();
     if let Some(world) = opts.world {
         app.add_plugins(world);

@@ -60,9 +60,11 @@ impl StateDump<'_, '_> {
     /// Every material a camera-visible draw renders, once, sorted by name.
     pub(super) fn collect_materials(&self) -> Vec<Material> {
         let mut seen = HashMap::new();
-        for (m, inherited, view, layers) in &self.draws {
+        let probe_only = self.probe_only.as_deref();
+        for (e, m, inherited, view, layers) in &self.draws {
             let camera_layer = layers.is_none_or(|l| l.intersects(&RenderLayers::layer(0)));
-            if !inherited.get() || !view.get() || !camera_layer {
+            let visible = view.get() && !crate::rrp::ProbeOnlyVisible::contains(probe_only, e);
+            if !inherited.get() || !visible || !camera_layer {
                 continue;
             }
             let id = m.0.id();

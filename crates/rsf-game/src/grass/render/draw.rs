@@ -43,7 +43,7 @@ pub fn queue_grass(
     groups: Res<GrassBindGroups>,
     draws: Query<(Entity, &MainEntity, &GrassDraw), With<GrassBuffer>>,
     mut phases: ResMut<ViewSortedRenderPhases<Transparent3d>>,
-    views: Query<&ExtractedView, Without<crate::rrp::RrpCamera>>,
+    views: Query<&ExtractedView, (Without<crate::rrp::RrpCamera>, Without<crate::rrp::ProbeCamera>)>,
     view_keys: Res<ViewKeyCache>,
 ) {
     let draw = draw_functions.read().id::<DrawGrass>();

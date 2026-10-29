@@ -64,7 +64,7 @@ fn keep(i: usize, s: &[CascadeSphere; CASCADES], centre: Vec3, radius: f32) -> b
     i == 0 || centre.distance(s[i - 1].centre) + radius > BLEND_CULL_FACTOR * s[i - 1].radius
 }
 
-fn cull_casters(
+pub fn cull_casters(
     spheres: Res<CascadeSpheres>,
     mut counts: ResMut<CasterCounts>,
     mut sun: Query<&mut CascadesVisibleEntities, With<Sun>>,

@@ -25,8 +25,8 @@ use bevy::render::RenderApp;
 use bevy::render::render_resource::TextureUsages;
 use bevy::render::view::Msaa;
 
-pub use caster_cull::{CascadeSpheres, CasterCounts};
-pub use inputs::RrpInputs;
+pub use caster_cull::{CascadeSpheres, CasterCounts, cull_casters};
+pub use inputs::{RrpInputs, update_inputs};
 pub use lighting::rrp_lighting;
 pub use shaders::{CASTER as CASTER_SHADER, COPY as COPY_SHADER, insert_rrp_shaders};
 
@@ -55,6 +55,23 @@ impl RenderPath {
 #[extract_app(RenderApp)]
 pub struct RrpCamera;
 
+/// A reflection-probe face camera (`crate::probe`): lit by the RRP pass like `RrpCamera`, but
+/// without sun shadows, grass, clouds or the pass dump.
+#[derive(Component, Clone, Copy, ExtractComponent)]
+#[extract_app(RenderApp)]
+pub struct ProbeCamera;
+
+/// Meshes visible only to probe faces this frame. Bevy's ViewVisibility is set by any view, so
+/// consumers meaning "on screen or in the sun's cascades" (streaming, the dumps) skip these.
+#[derive(Resource, Default)]
+pub struct ProbeOnlyVisible(pub bevy::ecs::entity::EntityHashSet);
+
+impl ProbeOnlyVisible {
+    pub fn contains(set: Option<&Self>, e: Entity) -> bool {
+        set.is_some_and(|s| s.0.contains(&e))
+    }
+}
+
 /// Present when the terrain renders into the G-buffer (else forward bevy_pbr).
 #[derive(Resource)]
 pub struct TerrainInGBuffer;
@@ -77,6 +94,7 @@ impl Plugin for RrpPlugin {
             .insert_resource(RrpInputs::new(self.sun_shadows))
             .add_plugins((
                 ExtractComponentPlugin::<RrpCamera>::default(),
+                ExtractComponentPlugin::<ProbeCamera>::default(),
                 ExtractResourcePlugin::<RrpInputs>::default(),
             ))
             .add_systems(Startup, luts::load_luts)

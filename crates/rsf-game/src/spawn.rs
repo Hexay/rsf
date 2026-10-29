@@ -55,6 +55,15 @@ pub enum RootPose {
 #[derive(Component)]
 pub struct PrefabInstance;
 
+/// What decides whether a camera with a culling mask (the reflection probe) sees a draw.
+#[derive(Component, Clone, Copy)]
+pub struct UnityLayer {
+    /// The GameObject's Unity layer.
+    pub layer: u32,
+    /// Its GameObject carries a MeshLOD.
+    pub mesh_lod: bool,
+}
+
 /// The install mesh and material a draw entity renders.
 #[derive(Component, Clone)]
 pub struct DrawOrigin(pub Arc<DrawSource>);
@@ -128,10 +137,20 @@ fn spawn_def(
             ))
             .id();
         nodes.push(e);
+        let mesh_lod = def.lods.iter().any(|l| l.node == i && l.source == "MeshLOD");
         let ds: Vec<Option<Entity>> = node
             .draws
             .iter()
-            .map(|d| d.skipped.is_none().then(|| spawn_draw(c, e, d, opts, tint)))
+            .map(|d| {
+                d.skipped.is_none().then(|| {
+                    let draw = spawn_draw(c, e, d, opts, tint);
+                    c.entity(draw).insert(UnityLayer {
+                        layer: node.layer,
+                        mesh_lod,
+                    });
+                    draw
+                })
+            })
             .collect();
         draws.push(ds);
     }

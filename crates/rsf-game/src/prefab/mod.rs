@@ -67,6 +67,8 @@ pub struct Node {
     pub depth: usize,
     pub local: Transform,
     pub draws: Vec<Draw>,
+    /// The GameObject's Unity layer (`m_Layer`).
+    pub layer: u32,
     /// What `--tree` prints after the name.
     pub note: String,
 }

@@ -145,6 +145,7 @@ impl Walker<'_> {
             depth,
             local: Transform::IDENTITY,
             draws: Vec::new(),
+            layer: go.layer,
             note: String::new(),
         };
         let inherited = parent.is_some_and(|p| self.lod_suffix[p]);

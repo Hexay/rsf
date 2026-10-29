@@ -141,11 +141,13 @@ pub fn update_texture_residency(
     window: Query<&Window>,
     camera: Query<(&GlobalTransform, &Projection), With<Camera3d>>,
     draws: Query<(
+        Entity,
         &MeshMaterial3d<RustMaterial>,
         &GlobalTransform,
         &ViewVisibility,
         &Aabb,
     )>,
+    probe_only: Option<Res<crate::rrp::ProbeOnlyVisible>>,
 ) {
     res.since += time.delta_secs();
     if !res.settings.enabled || res.since < UPDATE_SECONDS {
@@ -162,8 +164,8 @@ pub fn update_texture_residency(
     let px_per_metre_at_1m = win.height() / (2.0 * (fov * 0.5).tan());
     let eye = cam.translation();
     let mut need: HashMap<AssetId<Image>, f32> = HashMap::new();
-    for (m, t, seen, aabb) in &draws {
-        if !seen.get() {
+    for (e, m, t, seen, aabb) in &draws {
+        if !seen.get() || crate::rrp::ProbeOnlyVisible::contains(probe_only.as_deref(), e) {
             continue;
         }
         let size = (Vec3::from(aabb.half_extents) * t.scale()).length() * 2.0;
