@@ -22,10 +22,15 @@ const NOISE: &[&str] = &[
 /// Spawns farther than this from the own player are streaming or populations, not responses.
 const NEAR_SPAWN: f32 = 12.0;
 
-/// `DroppedItem`'s prefab: only its first `NetworkPositionTick` position counts (that a fresh
-/// item is networked as it falls); the rest follow rigid-body tumbling, wakes and pile-ups no
-/// sphere reproduces (docs/server/METABOLISM.md § Dropped items).
+/// `DroppedItem`'s prefab: only a fresh item's first `NetworkPositionTick` position counts (that
+/// it is networked as it falls); the rest, and every position of an item already lying there
+/// (streamed in on a join or group enter, or restored from a save), follow rigid-body tumbling,
+/// jitter, wakes and pile-ups no sphere reproduces (docs/server/METABOLISM.md § Dropped items).
 const DROPPED_ITEM: &str = "generic_world";
+/// A spawn this soon after a GroupEnter is that group's snapshot, not a fresh entity.
+const GROUP_SNAPSHOT: f64 = 2.0;
+/// A fresh item's first position follows its spawn by `NetworkPositionTick`'s 0.1 s.
+const FIRST_POSITION: f64 = 1.0;
 
 #[derive(Debug, Clone)]
 pub struct Event {
@@ -62,20 +67,29 @@ pub fn collect(s: &Session, names: &Names) -> Events {
     let mut events = Vec::new();
     let mut own_pos = [0.0f32; 3];
     let mut moving = HashSet::new();
+    let mut fresh: HashMap<u64, f64> = HashMap::new();
+    let (mut max_uid, mut entered) = (0, f64::NEG_INFINITY);
     for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
         let mut ev = |kind: String, entity: u64| events.push(Event { t: p.t, kind, entity, dist: 0.0 });
         match &p.packet {
+            Some(Packet::GroupEnter(_)) => entered = p.t,
             Some(Packet::EntityPosition(e)) if Some(e.id) == own => {
                 own_pos = [e.position.x, e.position.y, e.position.z];
             }
             Some(Packet::EntityPosition(e))
                 if prefab_of.get(&e.id).is_some_and(|p| p == DROPPED_ITEM) && moving.insert(e.id) =>
             {
-                ev(format!("position {DROPPED_ITEM}"), e.id);
+                if fresh.get(&e.id).is_some_and(|&t| p.t - t <= FIRST_POSITION) {
+                    ev(format!("position {DROPPED_ITEM}"), e.id);
+                }
             }
             Some(Packet::Entities(e)) => {
                 let Some(n) = &e.entity.base_networkable else { continue };
                 let id = n.uid.0;
+                if id > max_uid && max_uid != 0 && p.t - entered > GROUP_SNAPSHOT {
+                    fresh.insert(id, p.t);
+                }
+                max_uid = max_uid.max(id);
                 let pos = e.entity.base_entity.as_ref().map_or([0.0; 3], |b| [b.pos.x, b.pos.y, b.pos.z]);
                 if Some(id) == own {
                     own_pos = pos;

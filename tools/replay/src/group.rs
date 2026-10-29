@@ -102,7 +102,7 @@ pub fn build(
     for (i, m) in members.iter_mut().enumerate() {
         m.guid = i as u64 + 1;
         let own = m.plan.session.own_id;
-        if !m.preconnected && own.is_some_and(|u| sleepers.contains(&u)) && !m.spawns.is_empty() {
+        if !m.preconnected && !m.life.dead && own.is_some_and(|u| sleepers.contains(&u)) && !m.spawns.is_empty() {
             m.spawns.remove(0);
         }
         sleepers.extend(own);
@@ -119,6 +119,7 @@ pub fn build(
         finish_loading: origin - first,
         end: t1 - first,
         end_reason: "window end",
+        dead: false,
     };
     Ok(Group { members, merged, span, windowed: window.0.is_some() })
 }
@@ -136,7 +137,7 @@ fn member(plan: Plan, t0: f64, t1: f64) -> Option<Member> {
     let inside: Vec<&Life> = plan.lives.iter().filter(|l| l.finish_loading >= rel0 && l.finish_loading < rel1).collect();
     let first = if preconnected { before.last() } else { inside.first() }.copied()?.clone();
     let fl = if preconnected { rel0 } else { first.finish_loading };
-    let spawns = inside.iter().map(|l| [l.spawn[0], l.spawn[1], l.spawn[2], l.yaw]).collect();
+    let spawns = inside.iter().filter(|l| !l.dead).map(|l| [l.spawn[0], l.spawn[1], l.spawn[2], l.yaw]).collect();
     let leaves = (last + LEFT_EARLY < rel1).then_some(last);
     let life = Life {
         index: 1,
