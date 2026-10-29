@@ -6,7 +6,7 @@ vanilla server, each scenario's window replayed against rsf-server, coverage of
 stop file appears.
 
 ```
-task botfarm -- [--run NAME] [--bots 3] [--groups 1] [--scenarios auto,<template>,…] [--duration 90]
+task botfarm -- [--run NAME] [--bots 3] [--groups 1] [--scenarios reach,auto,<template>,…] [--duration 90]
     [--colliders out/physics/26139947/colliders.bin]
     [--max-scenarios N] [--stub] [--seed 1] [--server-dir C:\rust-builds\staging-26139947]
     [--port 28955] [--world-seed 12345] [--stop-file out/botfarm/STOP] [--surface F] [--rsre EXE]
@@ -32,8 +32,9 @@ in the background and never run two at once.
    Before deploying, botfarm waits (up to 30 min) while any RustDedicated from that install runs:
    the install is shared with other sessions. Ready = `Server startup complete` in its server.log.
    The world's `.map` is copied to `vanilla-<k>/` under its own name (rsf-server reads the seed
-   from it) for the bots' `--map` and the replays. Its rally spots are computed once per map
-   (`rsf-client rallies --map … --colliders …` → `out/botfarm/rallies-<map>.json`, log
+   from it) for the bots' `--map` and the replays. Its rally spots are computed once per map and
+   collider bake (`rsf-client rallies --map … --colliders …` → `out/botfarm/rallies-<map>.json`,
+   redone when `--colliders` is newer; log
    `<run>/rallies.log`; docs/client/HEADLESS-CLIENT.md § Bots) and passed as `--rallies`.
 2. **Per scenario `s<n>`** (`scenario.rs`), round-robin over `--scenarios`, seed = `--seed + n`:
    - gaps = surface entries no run got accepted (`gaps.json`, first 500);
@@ -143,3 +144,35 @@ comparable). 77% of replayed actions differ (51% before), mostly ours: the first
 admin `teleportpos` is rejected (`AntiHack tick rejected (too_far)`, vanilla accepts it) and now
 every long approach teleports; vanilla broadcasts `chat.add` to every bot; bears and polar bears
 (vanilla AI, none in ours) kill bots at the rally spots.
+
+## Reach (2026-10-29, staging 26139947, `--groups 3 --bots 3 --duration 90`)
+
+Why batch-2 (24 scenarios) stopped finding surface (bot.jsonl + coverage.json): 4844 of 5882
+`DoPlace` toasted "Cannot build this close to Harbor/Substation" (the rally spots predate the PRVB
+bake; seed 12345 has no buildable spot at all), so `deploy_pickup`/`lock_box` failed 4763 times
+("box not placed") and `duel_revive` 2036 times ("no bot to duel") — a template scenario ran its
+template every step; ~390 calls went to us for classes no prefab has (`MortarEntityOld`,
+`BaseAIBrain`, `Rust.Ai.Gen2.Cow`, …: all `unhandled`); and the ~520 RPCs vanilla never accepted
+were on ~220 classes no entity of which ever stood near a bot, nor was their item in the kit. Console was
+saturated (40 of the 49 user commands; admin ones were never run).
+
+Now (docs/client/HEADLESS-CLIENT.md § Bots): gap groups with setup routes (wield the item, or
+admin `entity.spawn` the prefab and `entid kill` it after a burst of its class's RPCs), favoured
+by open entries and rotated by slice per scenario and group; admin convars queried; boxes spawned
+where nothing can be built; template scenarios run their template half the time. rsf-server runs
+`entity.spawn` and `entid kill`, and the replay remaps `entid`'s id (docs/net/REPLAY.md).
+
+| run | scenarios | wall | bot actions / bot-second | verified / min | new entries / min | RPCs exercised (all runs) | accepted | console exercised |
+|---|---|---|---|---|---|---|---|---|
+| `batch-2` | 24 (auto + 5 templates) | 2634 s | 1.01 | 233.1 | 0.09 | 116 / 638 | 100 | 40 |
+| `reach-1` | 8 (`reach,auto,reach,box_loot,reach,lock_box,reach,auto`, seed 201) | 959 s | 0.45 | 154.5 | 30.61 | 478 / 638 | 401 | 228 |
+
+New entries per scenario 129, 87, 62, 23, 46, 33, 47, 62 (`reach` and `auto` alike: both pick reach
+steps). Fewer actions per bot-second: a setup's spawn/kill lines are not counted, and bursts
+approach their target first. Reach steps that failed: "nothing spawned" when the snapshot came in
+after the console reply (fixed since: the step waits up to 1.2 s), and items whose held entity
+never appeared (weapon mods, phones). Left unexercised: system managers (`ClanManager` 21,
+`RelationshipManager` 5: global-group entities the view skips), monument/track machinery the deny
+list keeps out (rentable shops, satellite computer, coaling tower, NPC talkers), proto-argument RPCs
+(markers, projectile updates, firework designs) and calls whose guards need state (mounted, a sell
+order, a wounded player).

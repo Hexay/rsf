@@ -54,10 +54,12 @@ fn boot(cfg: &Config, k: u32) -> Result<Server, String> {
     Ok(Server { v, k, map, rallies, boot_s })
 }
 
-/// The map's rally spots (`rsf-client rallies`), computed once per map under the farm's root.
+/// The map's rally spots (`rsf-client rallies`), computed once per map and collider bake under
+/// the farm's root.
 fn rallies(cfg: &Config, map: &Path) -> Option<PathBuf> {
     let out = cfg.root.join(format!("rallies-{}.json", map.file_stem()?.to_string_lossy()));
-    if out.exists() {
+    let modified = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
+    if modified(&out).is_some_and(|o| modified(&cfg.colliders).is_none_or(|c| c <= o)) {
         return Some(out);
     }
     let mut cmd = std::process::Command::new(cfg.exe("rsf-client"));

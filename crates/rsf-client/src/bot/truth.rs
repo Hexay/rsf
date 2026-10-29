@@ -12,6 +12,8 @@ use crate::error::{ClientError, Result};
 pub struct Prefab {
     /// File name without `.prefab`, e.g. `woodbox_deployed`.
     pub short: String,
+    /// Full asset path, lowercase.
+    pub path: String,
     /// Concrete class first, `BaseEntity` last.
     pub chain: Vec<String>,
 }
@@ -61,7 +63,8 @@ impl Truth {
                         .trim_end_matches(".prefab")
                         .to_owned();
                     t.classes.extend(e.type_chain.iter().cloned());
-                    t.prefabs.insert(e.prefab_id, Prefab { short, chain: e.type_chain });
+                    let path = e.path.to_ascii_lowercase();
+                    t.prefabs.insert(e.prefab_id, Prefab { short, path, chain: e.type_chain });
                 }
             }
             Err(e) => tracing::warn!("{e}: bots cannot type nearby entities"),
@@ -81,6 +84,10 @@ impl Truth {
         self.prefabs
             .get(&prefab)
             .is_some_and(|p| p.chain.iter().any(|c| c == class))
+    }
+
+    pub fn chain(&self, prefab: u32) -> &[String] {
+        self.prefabs.get(&prefab).map_or(&[], |p| p.chain.as_slice())
     }
 
     pub fn is_entity_class(&self, class: &str) -> bool {

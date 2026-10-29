@@ -55,8 +55,8 @@ fn move_item_args_take_our_item_and_container_in_netwrite_layout() {
 }
 
 #[test]
-fn groups_get_spots_far_apart_and_relocation_avoids_them() {
-    use super::rally::{GROUP_SEPARATION, assign, next_free};
+fn groups_get_spots_far_apart() {
+    use super::rally::{GROUP_SEPARATION, assign};
     let spots = [(0.0, 0.0), (40.0, 0.0), (400.0, 0.0), (0.0, 400.0), (380.0, 380.0)];
     let g = assign(&spots, 3);
     assert_eq!(g.len(), 3);
@@ -65,8 +65,6 @@ fn groups_get_spots_far_apart_and_relocation_avoids_them() {
             assert!((a.0 - b.0).hypot(a.1 - b.1) >= GROUP_SEPARATION, "{a:?} {b:?}");
         }
     }
-    let n = next_free(&spots, &g[1..], &g).unwrap();
-    assert!(!g.contains(&n));
 }
 
 #[test]

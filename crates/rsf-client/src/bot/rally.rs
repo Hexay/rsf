@@ -1,12 +1,12 @@
-//! Rally spots: open, build-OK ground precomputed once per map (`rsf-client rallies`), so no bot
-//! time goes on no-build toasts, and the assignment of spots to bot groups at least
+//! Rally spots: open, walkable ground precomputed once per map (`rsf-client rallies`), buildable
+//! spots first, and the assignment of spots to bot groups at least
 //! [`GROUP_SEPARATION`] apart.
 
 use std::path::{Path, PathBuf};
 
 use rsf_physics::layers::{bit, layer};
 use rsf_physics::library::ColliderLibrary;
-use rsf_physics::{PhysicsWorld, QueryFilter, v3};
+use rsf_physics::{PhysicsWorld, QueryFilter, Volume, v3};
 
 use super::ground::Ground;
 use crate::error::{ClientError, Result};
@@ -18,27 +18,17 @@ pub const GROUP_SEPARATION: f32 = 130.0;
 /// Grid step of the search and the least spacing between listed spots, m.
 const STEP: f32 = 10.0;
 const SPACING: f32 = 30.0;
-/// No road, river, monument, water, cliff or rail texel this close (m): the roam radius plus
-/// a placement ahead (vanilla's own road check reaches 3 m past a deployable).
+/// No river, water or beach texel this close (m): the roam radius plus a placement ahead.
 const TOPOLOGY_CLEAR: f32 = 12.0;
-/// `TerrainTopology.Enum`: Beachside, Beach, Ocean, Oceanside, Road, Roadside, Swamp, River,
-/// Riverside, Lake, Lakeside, Offshore, Rail, Railside. Not Monument, Building or Cliff(side):
-/// they cover most of the test island; vanilla blocks building by the monuments'
-/// Prevent_Building colliders, and [`MAX_RELIEF`] keeps off steep ground.
-const BAD_TOPOLOGY: i32 = 0x8
-    | 0x10
-    | 0x80
-    | 0x100
-    | 0x800
-    | 0x1000
-    | 0x2000
-    | 0x4000
-    | 0x8000
-    | 0x1_0000
-    | 0x2_0000
-    | 0x4_0000
-    | 0x8_0000
-    | 0x10_0000;
+/// `TerrainTopology.Enum`: Beachside, Beach, Ocean, Oceanside, Swamp, River, Riverside, Lake,
+/// Lakeside, Offshore. Not Monument, Building or Cliff(side): they cover most of the test island;
+/// vanilla blocks building by the monuments' Prevent_Building colliders, and [`MAX_RELIEF`] keeps
+/// off steep ground.
+const BAD_TOPOLOGY: i32 = 0x8 | 0x10 | 0x80 | 0x100 | 0x2000 | 0x4000 | 0x8000 | 0x1_0000 | 0x2_0000 | 0x4_0000;
+/// Road and Rail texels only this close: vanilla's road check reaches 3 m past a deployable, and
+/// what is not Harbor's on the test island lies along its one road (Roadside covers it all).
+const ROAD_TOPOLOGY: i32 = 0x800 | 0x8_0000;
+const ROAD_CLEAR: f32 = 6.0;
 /// A monument's Prevent_Building volume this close fails every placement ("Cannot build this
 /// close to Harbor"); rocks and monument meshes (World/Default) this close get walks corrected.
 const PREVENT_CLEAR: f32 = 20.0;
@@ -101,7 +91,9 @@ pub fn find(map: &rustmap_format::Map, ground: &Ground, world: &PhysicsWorld) ->
             let h = ground.height(x, z);
             let fail = if !(1.5..=80.0).contains(&h) || ground.relief(x, z) >= MAX_RELIEF {
                 Some(0)
-            } else if topo.around(x, z, TOPOLOGY_CLEAR) & BAD_TOPOLOGY != 0 {
+            } else if topo.around(x, z, TOPOLOGY_CLEAR) & BAD_TOPOLOGY != 0
+                || topo.around(x, z, ROAD_CLEAR) & ROAD_TOPOLOGY != 0
+            {
                 Some(1)
             } else if world.check_sphere(v3(x, h, z), PREVENT_CLEAR, &prevent) {
                 Some(2)
@@ -113,9 +105,11 @@ pub fn find(map: &rustmap_format::Map, ground: &Ground, world: &PhysicsWorld) ->
             if let Some(i) = fail {
                 failed[i] += 1;
             } else {
-                // Roomier spots first: flags further out still count against a spot.
+                // Buildable first (seed 12345 has none: Harbor's volume covers what roads leave),
+                // then roomier: flags further out still count against a spot.
+                let buildable = world.prevent_building(&no_build(x, h, z)).is_empty();
                 let room = [60.0, 40.0, 25.0].iter().filter(|r| topo.around(x, z, **r) & BAD_TOPOLOGY == 0).count();
-                ok.push((room, x, z));
+                ok.push(((buildable, room), x, z));
             }
             z += STEP;
         }
@@ -123,9 +117,10 @@ pub fn find(map: &rustmap_format::Map, ground: &Ground, world: &PhysicsWorld) ->
     }
     tracing::info!(
         passed = ok.len(),
+        buildable = ok.iter().filter(|s| s.0.0).count(),
         not_standable = failed[0],
         topology = failed[1],
-        no_build_volume = failed[2],
+        solid_no_build = failed[2],
         meshes = failed[3],
         "rally grid"
     );
@@ -137,6 +132,12 @@ pub fn find(map: &rustmap_format::Map, ground: &Ground, world: &PhysicsWorld) ->
         }
     }
     out
+}
+
+/// The sphere a rally's placements fall in. Gotcha: most monument no-build volumes are triggers,
+/// which `check_sphere` skips; only the PRVB list (`prevent_building`) has them.
+fn no_build(x: f32, h: f32, z: f32) -> Volume {
+    Volume::Sphere { center: v3(x, h, z), radius: PREVENT_CLEAR }
 }
 
 fn min_dist(p: (f32, f32), others: &[(f32, f32)]) -> f32 {
@@ -161,16 +162,6 @@ pub fn assign(spots: &[(f32, f32)], groups: usize) -> Vec<(f32, f32)> {
 /// The least distance between two of `spots` (infinite for fewer than two).
 pub fn closest_pair(spots: &[(f32, f32)]) -> f32 {
     (0..spots.len()).map(|i| min_dist(spots[i], &spots[i + 1..])).fold(f32::INFINITY, f32::min)
-}
-
-/// The listed spot farthest from `taken` among those not in `used` and at least
-/// [`GROUP_SEPARATION`] from every taken one (a group moving on after a no-build toast).
-pub fn next_free(spots: &[(f32, f32)], taken: &[(f32, f32)], used: &[(f32, f32)]) -> Option<(f32, f32)> {
-    spots
-        .iter()
-        .filter(|s| !used.contains(s) && min_dist(**s, taken) >= GROUP_SEPARATION)
-        .copied()
-        .max_by(|a, b| min_dist(*a, taken).total_cmp(&min_dist(*b, taken)))
 }
 
 pub fn load(path: &Path) -> Result<Vec<(f32, f32)>> {
