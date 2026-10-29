@@ -24,6 +24,10 @@ pub fn on_rpc_message(world: &mut World, conn: ConnId, data: &[u8]) -> Result<()
     let Some(&player) = world.resource::<SubscriberIndex>().0.get(&conn) else {
         return Ok(());
     };
+    if msg.name_id == world.resource::<crate::truth::StringPool>().get("SV_RequestFile") {
+        return crate::entity::file_request::sv_request_file(world, conn, target, &msg)
+            .map_err(|_| RpcError::InHandler("SV_RequestFile"));
+    }
     if target == player {
         // An item from the open loot panel: PlayerInventory.FindItemByUID's loot branch.
         if msg.name_id == MOVE_ITEM
@@ -43,7 +47,10 @@ pub fn on_rpc_message(world: &mut World, conn: ConnId, data: &[u8]) -> Result<()
             }
             return Ok(());
         }
-        if crate::guns::on_player_rpc(world, player, &msg)? || on_player_rpc(world, player, &msg)? {
+        if crate::guns::on_player_rpc(world, player, &msg)?
+            || crate::notify::on_player_rpc(world, player, &msg)
+            || on_player_rpc(world, player, &msg)?
+        {
             return Ok(());
         }
     } else if msg.name_id == crate::entity::rpc_server::ids::BROADCAST_SIGNAL_FROM_CLIENT

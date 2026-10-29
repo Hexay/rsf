@@ -9,6 +9,7 @@ use rsf_proto::generated::protobuf::PlayerUpdateLoot;
 
 use super::LootInventory;
 use super::pickup::can_interact;
+use crate::building::errors::show_toast;
 use crate::entity::bounds::{distance, eyes_position};
 use crate::entity::guards::is_visible_two_way;
 use crate::entity::inventory::{PlayerInventory, server_update};
@@ -25,6 +26,9 @@ use crate::truth::{ItemDefinitions, Prefabs, StringPool};
 pub const RPC_OPEN_LOOT: u32 = 331_989_034;
 /// `BaseEntity.Flags.Open`.
 const OPEN: i32 = 8;
+/// `PlayerInventoryErrors.LootableDoesntExist`.
+const LOOTABLE_DOESNT_EXIST: crate::building::errors::Phrase =
+    ("error_lootabledoesntexist", "The lootable container no longer exists!");
 
 /// `BasePlayer.inventory.loot`: the entity being looted and when the debounced update is due.
 #[derive(Component, Debug, Clone)]
@@ -161,8 +165,9 @@ pub fn clear(world: &mut World, player: Entity) {
     }
 }
 
-/// port: PlayerLoot.Check, plus the debounced `SendUpdate` (every frame): the source gone or
-/// more than 3 m from the eyes ends the session.
+/// port: PlayerLoot.Check, plus the debounced `SendUpdate` (every frame): the source destroyed
+/// (with `PlayerInventoryErrors.LootableDoesntExist`), unlootable or more than 3 m from the eyes
+/// ends the session.
 pub fn loot_tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let mut looters: Vec<(u64, Entity)> = world
@@ -190,7 +195,11 @@ pub fn loot_tick(world: &mut World) {
     }
     for (_, p) in looters {
         if let Some(src) = world.get::<Looting>(p).and_then(|l| l.source) {
-            let gone = world.get_entity(src).is_err()
+            let destroyed = world.get_entity(src).is_err();
+            if destroyed {
+                show_toast(world, p, LOOTABLE_DOESNT_EXIST, &[]);
+            }
+            let gone = destroyed
                 || (world.get::<LootInventory>(src).is_none()
                     && !crate::persist::sleeper_loot::can_be_looted(world, src, p));
             if gone || distance(world, src, eyes_position(world, p)) > 3.0 {

@@ -1,6 +1,6 @@
 //! `Deployer.DoDeploy` (guard `IsActiveItem`): a held lock item deployed into a door's, box's or
 //! cupboard's lock slot (`DoDeploy_Slot`). `DoDeploy_Regular` has no subject (every in-scope
-//! deployer item goes to a slot) and is not ported.
+//! deployer item goes to a slot): only its no-permission toast is ported.
 
 use bevy_ecs::prelude::*;
 use rsf_net::{NetReader, NetResult};
@@ -73,11 +73,39 @@ fn do_deploy(world: &mut World, player: Entity, held: Entity, args: &[u8]) -> Ne
     let target = r.u64()?;
     if dep.to_slot {
         deploy_slot(world, player, uid, prefab, dep.slot, dep.place_effect.as_deref(), target);
+    } else {
+        deploy_regular(world, player, uid);
     }
     Ok(())
 }
 
-/// port: Deployer.DoDeploy_Slot — no monuments, tutorials or creative mode.
+/// port: Deployer.DoDeploy_Regular — only its `CanBuild` refusal. TODO: the placement (no
+/// in-scope deployer item lands here yet).
+fn deploy_regular(world: &mut World, player: Entity, uid: u64) {
+    let has_item = world
+        .get::<PlayerInventory>(player)
+        .and_then(|i| i.containers.item(uid))
+        .is_some_and(|i| i.amount > 0);
+    if has_item && !crate::privilege::lookup::can_build(world, player) {
+        show_toast(world, player, NO_PERMISSION, &[]);
+    }
+}
+
+/// port: BasePlayer.IsBuildBlockedByMonument — a 0.1 m sphere at the player's position inside a
+/// Prevent_Building trigger tagged with a monument.
+fn build_blocked_by_monument(world: &World, player: Entity) -> bool {
+    let (Some(phys), Some(tf)) = (
+        world.get_resource::<crate::physics::Physics>(),
+        world.get::<Transform>(player),
+    ) else {
+        return false;
+    };
+    let center: rsf_physics::Vec3 = tf.position.into();
+    let probe = rsf_physics::Volume::Sphere { center, radius: 0.1 };
+    phys.world.prevent_building(&probe).iter().any(|m| !m.is_empty())
+}
+
+/// port: Deployer.DoDeploy_Slot — no tutorials or creative mode.
 fn deploy_slot(
     world: &mut World,
     player: Entity,
@@ -95,7 +123,7 @@ fn deploy_slot(
     else {
         return;
     };
-    if !crate::privilege::lookup::can_build(world, player) {
+    if !crate::privilege::lookup::can_build(world, player) || build_blocked_by_monument(world, player) {
         return show_toast(world, player, NO_PERMISSION, &[]);
     }
     let Some(&parent) = world.resource::<NetIndex>().0.get(&crate::entity::NetId(target)) else {

@@ -30,6 +30,7 @@ pub mod math;
 pub mod melee;
 pub mod metabolism;
 pub mod net;
+pub mod notify;
 pub mod occlusion;
 pub mod persist;
 pub mod physics;
