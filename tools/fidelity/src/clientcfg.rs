@@ -35,7 +35,18 @@ pub enum Mapping {
 
 const MAPPED: &[(&str, Mapping)] = &[
     ("graphics.fov", Mapping::Flag("--fov (scene file run.fov)")),
-    ("graphics.lodbias", Mapping::Flag("--lod-bias")),
+    (
+        "graphics.lodbias",
+        Mapping::Flag("--lod-bias (default: this cfg)"),
+    ),
+    (
+        "mesh.quality",
+        Mapping::Flag("--mesh-quality (default: this cfg)"),
+    ),
+    (
+        "tree.quality",
+        Mapping::Flag("--tree-quality (default: this cfg)"),
+    ),
     (
         "effects.antialiasing",
         Mapping::Fixed("MSAA from the preset's game.msaa"),

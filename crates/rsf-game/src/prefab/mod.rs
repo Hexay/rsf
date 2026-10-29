@@ -96,12 +96,30 @@ pub enum LodKind {
     },
 }
 
+/// How a component's distances follow the quality convars; formulas in `lod::scale`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Scaling {
+    /// MeshLOD.
+    Mesh,
+    /// RendererLOD, floored at its `minDistanceMultiplier`.
+    Renderer(f32),
+    /// TreeLOD.
+    Tree,
+    /// MeshCull, LODMasterMesh: the distance only grows.
+    Grow,
+    /// GameObjectLOD.
+    Fixed,
+    /// Unity LODGroup: `graphics.lodbias` only.
+    Bias,
+}
+
 pub struct LodSpec {
     /// The node holding the component; distances are measured from it, plus `offset`.
     pub node: usize,
     pub offset: Vec3,
     pub mode: DistanceMode,
     pub kind: LodKind,
+    pub scaling: Scaling,
     /// Script or class, for `--tree`.
     pub source: &'static str,
 }
