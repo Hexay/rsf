@@ -79,14 +79,16 @@ impl Vanilla {
         let stop = dir.join("stop.flag");
         let owners: Vec<String> = cfg.ids().iter().map(|i| ps_quote(&i.to_string())).collect();
         let p = cfg.port;
+        let save = cfg.world.save.map(|s| format!(" -Save {}", ps_quote(s))).unwrap_or_default();
         let script = format!(
             "& tools/tap-run.ps1 -ServerDir {} -CaptureSeconds {FOREVER} -TimeoutSeconds {FOREVER} -MaxMB {} -Relay $false \
-             -StopFile {} -Seed {} -Size 1000 -Out {} -Identity {IDENTITY} -Port {p} -RconPort {} -QueryPort {} \
+             -StopFile {} -Seed {} -Size {}{save} -Out {} -Identity {IDENTITY} -Port {p} -RconPort {} -QueryPort {} \
              -LoopbackAuth -Owners {}",
             ps_quote(&cfg.server_dir.display().to_string()),
             cfg.tap_mb,
             ps_quote(&stop.display().to_string()),
             cfg.world_seed,
+            cfg.world.size,
             ps_quote(&dir.display().to_string()),
             p + 1,
             p + 2,

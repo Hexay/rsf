@@ -16,6 +16,7 @@ mod surface;
 mod tests;
 mod throughput;
 mod vanilla;
+mod world;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
