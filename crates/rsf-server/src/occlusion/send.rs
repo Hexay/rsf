@@ -43,12 +43,7 @@ fn destroy_on_client(world: &mut World, e: Entity, conn: ConnId) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
         return;
     };
-    let children = held::children_of(world, id);
-    if !children.is_empty() {
-        let ids: Vec<u64> = children.iter().filter_map(|&c| world.get::<Networkable>(c)).map(|n| n.id.0).collect();
-        tracing::debug!("occlusion: destroying {} with children {ids:?}", id.0);
-    }
-    for child in children {
+    for child in held::children_of(world, id) {
         destroy_on_client(world, child, conn);
     }
     let msg = EntityDestroy {

@@ -72,6 +72,11 @@ skips, `isInvisible`, transfer protection, relationship-manager occlusion
 (`allowRelationshipServerOcclusion`), the debug commands (`serverocclusiondebug`,
 `OcclusionValidateGroups`).
 
+Botfarm residue (`destroy player` still differing): a destroy one action early or late (the 2 s
+poll phase follows our `lastPlayerVisibility` times, not vanilla's) and pairs whose positions
+already diverged (AntiHack, combat); the children a destroy lists follow our inventory state.
+`rsf_server::occlusion::send` logs each hide at debug (`player X hidden from Y`).
+
 Tests: `occlusion::trace::tests`, `tests::occlusion` (wall → destroy children then player after the
 poll rate, hidden positions, re-sent when clear; close pairs never traced; disabled; vanilla file
 reads when present).
