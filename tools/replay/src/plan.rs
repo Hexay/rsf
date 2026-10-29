@@ -8,10 +8,10 @@ use rsf_net::{Direction, Packet};
 use rsf_proto::generated::protobuf::Entity;
 
 /// `BasePlayer.PlayerFlags`.
-const SLEEPING: i32 = 16;
-const WOUNDED: i32 = 64;
+pub const SLEEPING: i32 = 16;
+pub const WOUNDED: i32 = 64;
 /// `BaseCombatEntity.LifeState.Dead`.
-const DEAD: i32 = 1;
+pub const DEAD: i32 = 1;
 
 #[derive(Debug, Clone)]
 pub struct Life {
@@ -52,6 +52,25 @@ fn own_entity(p: &Pkt, userid: u64) -> Option<&Entity> {
             .then_some(&e.entity),
         _ => None,
     }
+}
+
+/// The own player's health in `life`'s RespawnAt snapshot (`BasePlayer.StartHealth`'s roll).
+pub fn spawn_health(plan: &Plan, life: &Life) -> Option<f32> {
+    let s = &plan.session;
+    let own: Vec<&Entity> = s.packets.iter().take_while(|p| p.t <= life.finish_loading).filter_map(|p| own_entity(p, s.userid)).collect();
+    let spawn = own.into_iter().rev().find(|e| state(e).1 != DEAD && state(e).0 & SLEEPING != 0)?;
+    spawn.base_combat.as_ref().map(|c| c.health)
+}
+
+/// Each own-player snapshot in `[from, to]` (session seconds): `(t, health, playerFlags, lifestate)`.
+pub fn own_states(plan: &Plan, from: f64, to: f64) -> Vec<(f64, f32, i32, i32)> {
+    let s = &plan.session;
+    s.packets
+        .iter()
+        .filter(|p| p.t >= from && p.t <= to)
+        .filter_map(|p| own_entity(p, s.userid).map(|e| (p.t, e)))
+        .map(|(t, e)| (t, e.base_combat.as_ref().map_or(0.0, |c| c.health), state(e).0, state(e).1))
+        .collect()
 }
 
 fn state(e: &Entity) -> (i32, i32) {

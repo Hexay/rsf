@@ -1,5 +1,5 @@
-//! Rust's LOD components and nested-prefab references, read from MonoBehaviour fields (the
-//! client's switching code is IL2CPP; only the serialized shape is known). Every `LODComponent`
+//! Rust's LOD components and nested-prefab references, read from MonoBehaviour fields (switch
+//! formulas traced in research/il2cpp/lod-distance.md). Every `LODComponent`
 //! measures the camera distance to its own transform per `DistanceMode`; states are sorted by
 //! `distance`, state `i` covering `[distance_i, distance_i+1)`, and a null renderer/mesh in a
 //! state means nothing draws there. `LODMasterMesh` is the monument HLOD: past its `Distance` it
@@ -21,6 +21,7 @@ pub enum Lod {
     Renderers {
         mode: DistanceMode,
         states: Vec<(f32, Option<AssetRef>)>,
+        quality: RendererQuality,
     },
     /// `MeshLOD`: the GameObject's own renderer draws a different mesh per state
     /// (distance, mesh, shadows off).
@@ -51,6 +52,15 @@ pub enum Lod {
         reference: [f32; 3],
         levels: Vec<(f32, Vec<AssetRef>)>,
     },
+}
+
+/// Which quality convar scales a renderer LOD's distances (research/il2cpp/lod-distance.md).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum RendererQuality {
+    /// `RendererLOD`: `mesh.quality`, floored at `minDistanceMultiplier`.
+    Mesh { min_multiplier: f32 },
+    /// `TreeLOD`: `tree.quality`.
+    Tree,
 }
 
 /// Scripts [`read`] understands.
@@ -117,6 +127,13 @@ pub fn read(script: &str, v: &Value<'_>) -> Option<Lod> {
                     .map(|s| (f32_of(s, "distance").unwrap_or(0.0), pptr(s, "renderer")))
                     .collect(),
             ),
+            quality: if script == "TreeLOD" {
+                RendererQuality::Tree
+            } else {
+                RendererQuality::Mesh {
+                    min_multiplier: f32_of(v, "minDistanceMultiplier").unwrap_or(0.0),
+                }
+            },
         },
         "MeshLOD" => {
             let mut s: Vec<_> = states(v)

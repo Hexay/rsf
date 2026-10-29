@@ -10,7 +10,8 @@ pub const USAGE: &str = "usage: rsf-game [--prefab <path>] [--list <substr>] [--
                          [--no-nested] [--material-report] [--vertex-colors] [--placeholder] \
                          [--screenshot <out.png> [--frames <n>]] \
                          [--yaw <deg>] [--pitch <deg>] [--zoom <f>] [--aim <0..1>] \
-                         [--distance <m>] [--fov <deg>] [--lod-bias <f>] [--time <hours>] \
+                         [--distance <m>] [--fov <deg>] [--time <hours>] \
+                         [--lod-bias <f>] [--mesh-quality <0..1000>] [--tree-quality <n>] \
                          [--start-dim <px>] [--vram-mb <n>] [--no-stream] \
                          [--replay <tap.jsonl> [--replay-speed <f>] [--replay-conn <id>]] \
                          [--connect <127.0.0.1:port> [--auth steam|dev] [--colliders <bin|none>] \
@@ -44,7 +45,8 @@ pub struct Args {
     pub screenshot: Option<PathBuf>,
     pub frames: u32,
     pub view: View,
-    pub lod_bias: f32,
+    /// `graphics.lodbias`, `mesh.quality`, `tree.quality`; unset = the client's cfg.
+    pub lod: [Option<f32>; 3],
     /// Streaming: initial texture size cap and VRAM budget; off loads full chains.
     pub stream: bool,
     pub start_dim: u32,
@@ -116,7 +118,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         screenshot: None,
         frames: 90,
         view: View::default(),
-        lod_bias: 1.0,
+        lod: [None; 3],
         stream: true,
         start_dim: 256,
         vram_mb: 1024,
@@ -172,7 +174,9 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
                 out.view.fov = number(&flag, &value()?)?;
                 out.fov_given = Some(out.view.fov);
             }
-            "--lod-bias" => out.lod_bias = number(&flag, &value()?)?,
+            "--lod-bias" => out.lod[0] = Some(number(&flag, &value()?)?),
+            "--mesh-quality" => out.lod[1] = Some(number(&flag, &value()?)?),
+            "--tree-quality" => out.lod[2] = Some(number(&flag, &value()?)?),
             "--time" => out.time = Some(number(&flag, &value()?)?),
             "--start-dim" => out.start_dim = number(&flag, &value()?)?,
             "--vram-mb" => out.vram_mb = number(&flag, &value()?)?,

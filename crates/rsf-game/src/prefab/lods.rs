@@ -4,10 +4,10 @@
 //! is only the fallback). See `rsf_assets::lod` for the component semantics.
 
 use super::walk::{Key, Walker};
-use super::{LodKind, LodSpec, Shadows, Target};
+use super::{LodKind, LodSpec, Scaling, Shadows, Target};
 use crate::convert;
 use bevy::prelude::Vec3;
-use rsf_assets::lod::{DistanceMode, Lod};
+use rsf_assets::lod::{DistanceMode, Lod, RendererQuality};
 use rsf_assets::{AssetRef, SectionId};
 use std::collections::HashMap;
 
@@ -20,14 +20,19 @@ pub(super) fn resolve(w: &mut Walker<'_>) {
     let mut masters: Vec<(usize, SectionId, Vec<AssetRef>)> = Vec::new();
     for f in &found {
         let at = |v: Vec3| (f.node, v);
+        let scaling = scaling_of(&f.lod);
         let (mode, kind, (node, offset), source) = match &f.lod {
-            Lod::Renderers { mode, states } => {
+            Lod::Renderers { mode, states, .. } => {
                 let levels = states
                     .iter()
                     .map(|(d, r)| (*d, r.map_or_else(Vec::new, |r| renderer(w, f.section, r))))
                     .collect();
                 let kind = LodKind::Distance(levels);
-                (*mode, kind, at(Vec3::ZERO), "RendererLOD/TreeLOD")
+                let source = match scaling {
+                    Scaling::Tree => "TreeLOD",
+                    _ => "RendererLOD",
+                };
+                (*mode, kind, at(Vec3::ZERO), source)
             }
             Lod::Meshes { mode, states } => {
                 let levels = mesh_states(w, f.node, states);
@@ -100,6 +105,7 @@ pub(super) fn resolve(w: &mut Walker<'_>) {
             offset,
             mode,
             kind,
+            scaling,
             source,
         });
     }
@@ -114,6 +120,19 @@ pub(super) fn resolve(w: &mut Walker<'_>) {
     }
     mark_controlled(w);
     skip_unclaimed(w);
+}
+
+fn scaling_of(lod: &Lod) -> Scaling {
+    match lod {
+        Lod::Renderers { quality, .. } => match quality {
+            RendererQuality::Mesh { min_multiplier } => Scaling::Renderer(*min_multiplier),
+            RendererQuality::Tree => Scaling::Tree,
+        },
+        Lod::Meshes { .. } => Scaling::Mesh,
+        Lod::Cull { .. } | Lod::Master { .. } => Scaling::Grow,
+        Lod::GameObject { .. } => Scaling::Fixed,
+        Lod::Group { .. } => Scaling::Bias,
+    }
 }
 
 fn key_of(w: &Walker<'_>, section: SectionId, r: AssetRef) -> Option<Key> {

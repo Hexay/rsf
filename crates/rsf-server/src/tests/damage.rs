@@ -196,7 +196,8 @@ fn a_lethal_hit_downs_the_next_kills_and_the_corpse_holds_the_items_until_respaw
         .unwrap();
     f.h.send(2, respawn);
     let p = f.h.sim.world().get::<Player>(b).unwrap();
-    assert_eq!((p.lifestate, p.health), (life::ALIVE, 55.0));
+    assert_eq!(p.lifestate, life::ALIVE);
+    assert!((50.0..=60.0).contains(&p.health), "StartHealth: {}", p.health);
     assert!(!p.has(WOUNDED));
     let inv = f.h.sim.world().get::<PlayerInventory>(b).unwrap();
     assert_eq!(inv.containers.0[1].items.len(), 2, "rock and torch again");

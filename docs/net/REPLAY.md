@@ -110,7 +110,20 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     sites, and every pre-rand capture, draw from `SimRng` exactly as before; the per-feature pins
     above still apply to those.
   - `animals` (`animals.rs`): each animal's poses, viewer losses, animation RPCs and the bites
-    that landed, replayed by `animal::puppet` — docs/server/ANIMALS.md.
+    that landed, replayed by `animal::puppet` — docs/server/ANIMALS.md. With `hold_clock` the
+    puppets start on the pins' clock (`populate::pinned::start_clock`), not at the first
+    FinishLoading: a window's rejoins took ~0.5 s, which every bite landed late by.
+  - `start_health` (`plan::spawn_health`, per userid): each `RespawnAt`'s health, vanilla's
+    `StartHealth` roll (`Random.Range(50, 60)`; unpinned, ours rolls its own).
+  - `wounded_before` (`wounds.rs`, several sessions): a user vanilla killed outright before any
+    wound or respawn in the window was wounded within `server.rewounddelay` before the save
+    (`lastWoundedStartTime` is not saved); the pin puts that wound 59.5 s before the death on
+    the pins' clock (`combat::pins`), forgotten at the next respawn.
+  - `npc_hits` (`npc_hits.rs`, several sessions): each `DirectionalDamage` on a replayed player
+    whose `PointStart` is nearest an `assets/prefabs/npc/` entity (scarecrows, scientists,
+    sentries: AI the server does not run): time, user, type, the post-armor amount; the server
+    lands it as an unprotected, weaponless `OnAttacked` (`combat::npc_hits`; an NPC's melee
+    `HitInfo` has no `WeaponPrefab`, so its lethal Slash kills outright, as vanilla's did).
   - `fireballs` (`fire.rs`), `bodies` + `fixed_grid` (`bodies.rs`): fireball rest/first `Think`
     and lifetime; the falls of explosives knocked loose after their first contact, and vanilla's
     `FixedUpdate` phase per body — docs/server/COMBAT.md.

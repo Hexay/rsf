@@ -122,6 +122,8 @@ struct Full {
     hold_clock: bool,
     #[serde(default)]
     live_save: bool,
+    #[serde(flatten)]
+    combat: crate::combat::pins::CombatPins,
 }
 
 #[derive(Deserialize)]
@@ -169,6 +171,7 @@ pub struct SpawnPins {
     /// The `.sav` is a running vanilla server's state (a botfarm window), not one vanilla loaded:
     /// held entities keep their saved holster visibility (`persist::rehydrate::held`).
     pub live_save: bool,
+    pub combat: crate::combat::pins::CombatPins,
 }
 
 /// The recording's products for the next `itemcmd "consume"`, consumed; `None` when unpinned.
@@ -257,6 +260,7 @@ impl SpawnPins {
             spawns: by_user(f.spawns)?.into_iter().map(|(u, v)| (u, v.into())).collect(),
             hold_clock: f.hold_clock,
             live_save: f.live_save,
+            combat: f.combat,
         })
     }
 

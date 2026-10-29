@@ -1,0 +1,92 @@
+//! What a replayed window pins about wounding (`combat::pins`), fall damage, and what an admin
+//! viewer sees of another player's health (BasePlayer.Save).
+
+use rsf_net::Payload;
+
+use super::damage_fixture::*;
+use crate::combat::wounded::WOUNDED;
+use crate::entity::player::{Player, flags, life};
+use crate::entity::save::{SaveInfo, save};
+use crate::net::ConnId;
+
+fn pins(json: &str) -> crate::gather::pins::SpawnPins {
+    let path = std::env::temp_dir().join(format!("rsf-wound-pins-{}.json", std::process::id()));
+    std::fs::write(&path, json).unwrap();
+    let pins = crate::gather::pins::SpawnPins::load(&path).unwrap();
+    _ = std::fs::remove_file(&path);
+    pins
+}
+
+/// EligibleForWounding's `rewounddelay`: a wound vanilla gave before the window's save (not in
+/// it) makes the lethal hit kill outright; the respawn forgets it and takes the pinned
+/// StartHealth.
+#[test]
+fn a_wound_pinned_before_the_window_kills_outright_until_the_respawn() {
+    let mut f = Fight::new();
+    f.h.sim.world_mut().insert_resource(pins(r#"{"wounded_before":{"8":-10.0},"start_health":{"8":[57.5]}}"#));
+    let b = f.b();
+    f.h.sim.world_mut().get_mut::<Player>(b).unwrap().health = 5.0;
+    f.swing(SPINE2, 1.2);
+    let p = f.h.sim.world().get::<Player>(b).unwrap();
+    assert!(p.lifestate == life::DEAD && !p.has(WOUNDED), "killed, not downed");
+    f.h.send(2, rsf_net::ConsoleCommandC2S("respawn".into()).encode().unwrap());
+    let p = f.h.sim.world().get::<Player>(b).unwrap();
+    assert_eq!((p.lifestate, p.health), (life::ALIVE, 57.5));
+    assert!(crate::combat::pins::wounded_before(f.h.sim.world(), 8).is_none());
+}
+
+/// Without the pin the same hit downs (the fixture's control case).
+#[test]
+fn an_unpinned_lethal_hit_downs() {
+    let mut f = Fight::new();
+    let b = f.b();
+    f.h.sim.world_mut().get_mut::<Player>(b).unwrap().health = 5.0;
+    f.swing(SPINE2, 1.2);
+    assert!(f.h.sim.world().get::<Player>(b).unwrap().has(WOUNDED));
+}
+
+/// A pinned NPC hit (`combat::npc_hits`): a scarecrow's weaponless Slash kills outright (vanilla
+/// speed-after2 s4: a fresh-spawned bot died, never downed); a bite still downs.
+#[test]
+fn an_npc_slash_kills_outright_and_a_bite_downs() {
+    for (kind, downed) in [(crate::combat::damage::SLASH, false), (crate::combat::damage::BITE, true)] {
+        let mut f = Fight::new();
+        let b = f.b();
+        f.h.sim.world_mut().get_mut::<Player>(b).unwrap().health = 5.0;
+        let at = rsf_physics::Vec3::from(f.b_pos);
+        let mut info = crate::combat::hit::HitInfo::new_damage(None, b, kind, 16.0, at, at);
+        info.use_protection = false;
+        crate::combat::player::on_attacked(f.h.sim.world_mut(), b, &mut info);
+        let p = f.h.sim.world().get::<Player>(b).unwrap();
+        assert_eq!((p.has(WOUNDED), p.lifestate == life::DEAD), (downed, !downed), "type {kind}");
+    }
+}
+
+/// BasePlayer.OnPlayerLanded → ApplyFallDamageFromVelocity: −15 m/s is harmless; −57.5 m/s is
+/// 250 Fall, a fall wound (incapacitated, 2–6 health).
+#[test]
+fn a_hard_landing_incapacitates_a_soft_one_does_nothing() {
+    let mut f = Fight::new();
+    let b = f.b();
+    crate::combat::fall::on_player_landed(f.h.sim.world_mut(), b, -15.0);
+    assert_eq!(f.b_health(), 55.0);
+    crate::combat::fall::on_player_landed(f.h.sim.world_mut(), b, -57.5);
+    let p = f.h.sim.world().get::<Player>(b).unwrap();
+    assert!(p.has(WOUNDED) && p.has(crate::combat::wounded::INCAPACITATED), "{:#x}", p.flags);
+    assert!((2.0..6.0).contains(&p.health), "{}", p.health);
+}
+
+/// BasePlayer.Save: other players' health reads 100 unless the viewer is an admin.
+#[test]
+fn only_an_admin_viewer_sees_another_players_health() {
+    let mut f = Fight::new();
+    let (a, b) = (player(&f.h, 1), f.b());
+    f.h.sim.world_mut().get_mut::<Player>(b).unwrap().health = 23.0;
+    let seen = |f: &Fight| {
+        let info = SaveInfo { for_connection: ConnId(1), time: 0.0, frame: 0, for_disk: false };
+        save(f.h.sim.world(), b, info).unwrap().base_combat.unwrap().health
+    };
+    assert_eq!(seen(&f), 100.0);
+    f.h.sim.world_mut().get_mut::<Player>(a).unwrap().set(flags::IS_ADMIN, true);
+    assert_eq!(seen(&f), 23.0);
+}
