@@ -9,7 +9,7 @@ use rsf_net::{NetReader, NetResult};
 use super::inventory::{PlayerInventory, server_update, update_active_item};
 use super::player::{Player, flags};
 use super::NetIds;
-use crate::item::item_flags;
+use crate::item::{Item, item_flags};
 use crate::item::moves::{BELT, MAIN, MoveOpts, Moving, WEAR};
 use crate::truth::ItemDefinitions;
 
@@ -84,6 +84,7 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
     };
     // SplitItem → CreateByItemID takes the next uid only when it splits.
     let split_uid = (item.amount > amount).then(|| world.resource_mut::<NetIds>().take().0);
+    let parked = split_uid.is_some() && split_parks(world, player, &item, from, to, slot);
     let before = item_places(world, player);
     world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
@@ -107,14 +108,34 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
         .map(|(i, _)| i)
         .collect();
     moved.sort_by_key(|&i| i == uid);
+    let split = split_uid.and_then(|s| after.iter().find(|a| a.0 == s).copied());
+    // A split parked in the source container first gets its held entity there, then swaps:
+    // MoveToContainer's RemoveFromContainer + insert re-parent it once more.
+    if let Some((s, _, _)) = split.filter(|_| parked) {
+        super::held_parent::on_split_to_player(world, player, s);
+    }
     for item in moved {
         super::held_parent::moved_within_player(world, player, item);
     }
-    if let Some(split) = split_uid.filter(|s| after.iter().any(|a| a.0 == *s)) {
-        super::held_parent::on_split_to_player(world, player, split);
+    match split {
+        Some((s, c, _)) if parked && c == to => super::held_parent::moved_within_player(world, player, s),
+        Some((s, _, _)) if !parked => super::held_parent::on_split_to_player(world, player, s),
+        _ => {}
     }
     server_update(world, player);
     Ok(())
+}
+
+/// MoveItem's split into an occupied slot it cannot stack onto: the part goes into the source
+/// container first (`move_within`).
+fn split_parks(world: &World, player: Entity, item: &Item, from: usize, to: usize, slot: i32) -> bool {
+    let (Some(inv), defs) = (world.get::<PlayerInventory>(player), world.resource::<ItemDefinitions>()) else {
+        return false;
+    };
+    let cs = &inv.containers;
+    cs.0[to]
+        .slot(slot)
+        .is_some_and(|s| !cs.can_stack(defs, item, Some(from), &cs.0[to].items[s]))
 }
 
 /// Each of the player's items with its container and slot.

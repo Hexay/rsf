@@ -113,7 +113,15 @@ pub fn held(world: &mut World, e: Entity, rec: &ProtoEntity) {
         melee: info
             .is("BaseMelee")
             .then_some((info.can_throw_as_projectile, info.only_throw_as_projectile)),
+        vis: crate::entity::holster::Vis::Invis,
+        holster_visible: false,
     });
+    let live = world
+        .get_resource::<crate::gather::pins::SpawnPins>()
+        .is_some_and(|p| p.live_save);
+    if live {
+        crate::entity::holster::restore_saved_visibility(world, e);
+    }
     crate::guns::magazine::server_init(world, e);
     let saved = rec
         .base_projectile

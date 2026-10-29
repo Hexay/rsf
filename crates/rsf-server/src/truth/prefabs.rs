@@ -27,6 +27,10 @@ pub struct PrefabInfo {
     pub only_throw_as_projectile: bool,
     /// `BushEntity.globalBillboard` (field default true).
     pub global_billboard: bool,
+    /// `HeldEntity.holsterInfo`, its bone as `StringPool.Get(bone)`.
+    pub holster: Option<HolsterInfo>,
+    /// `HeldEntity.hostileScore`.
+    pub hostile_score: f32,
     /// `BaseEntity.bounds` (components.json).
     pub bounds: Option<rsf_physics::vanilla::Bounds>,
     /// `BaseNetworkable.networkRange` ("Small"/"Medium"/"Large"; components.json).
@@ -37,6 +41,32 @@ pub struct PrefabInfo {
     pub fields: super::fields::Fields,
     /// Components besides the entity (components.json).
     pub components: super::components::Components,
+}
+
+/// `HeldEntity.HolsterInfo.HolsterSlot`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[allow(non_camel_case_types, clippy::upper_case_acronyms)]
+pub enum HolsterSlot {
+    BACK,
+    RIGHT_THIGH,
+    LEFT_THIGH,
+    BACK_SHIELD,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HolsterInfo {
+    pub slot: HolsterSlot,
+    pub display_when_holstered: bool,
+    pub bone: u32,
+}
+
+#[derive(Deserialize)]
+struct RawHolster {
+    slot: HolsterSlot,
+    #[serde(rename = "displayWhenHolstered", default)]
+    display_when_holstered: bool,
+    #[serde(rename = "holsterBone", default)]
+    holster_bone: String,
 }
 
 impl PrefabInfo {
@@ -80,6 +110,10 @@ struct RawFields {
     only_throw_as_projectile: bool,
     #[serde(rename = "globalBillboard")]
     global_billboard: Option<bool>,
+    #[serde(rename = "holsterInfo")]
+    holster_info: Option<serde_json::Value>,
+    #[serde(rename = "hostileScore", default)]
+    hostile_score: f32,
 }
 
 fn float(v: &serde_json::Value) -> Option<f32> {
@@ -97,11 +131,19 @@ impl Prefabs {
             serde_json::from_str(json).map_err(|e| format!("entities.json: {e}"))?;
         Ok(Self::new(raw.into_iter().map(|r| {
             let fields: RawFields = serde_json::from_value(r.fields.clone()).unwrap_or_default();
+            let bone = |b: &str| pool.get(&b.to_ascii_lowercase()).copied();
             PrefabInfo {
-                hand_bone: fields
-                    .hand_bone
-                    .as_deref()
-                    .and_then(|b| pool.get(&b.to_ascii_lowercase()).copied()),
+                holster: fields
+                    .holster_info
+                    .clone()
+                    .and_then(|v| serde_json::from_value::<RawHolster>(v).ok())
+                    .map(|h| HolsterInfo {
+                    slot: h.slot,
+                    display_when_holstered: h.display_when_holstered,
+                    bone: bone(&h.holster_bone).unwrap_or(0),
+                }),
+                hostile_score: fields.hostile_score,
+                hand_bone: fields.hand_bone.as_deref().and_then(bone),
                 can_throw_as_projectile: fields.can_throw_as_projectile,
                 only_throw_as_projectile: fields.only_throw_as_projectile,
                 global_billboard: fields.global_billboard.unwrap_or(true),

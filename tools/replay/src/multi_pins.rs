@@ -17,7 +17,8 @@ fn shift(g: &Group, m: &Member) -> f64 {
     m.unix(m.life.finish_loading) - g.origin()
 }
 
-pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names) -> Value {
+/// `live_save`: the `.sav` was copied from the running vanilla server at the window's start.
+pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names, live_save: bool) -> Value {
     let (plan, span) = (&g.merged, &g.span);
     let w = world::runtime_world(plan, span, saved, names);
     let mut gives = Vec::new();
@@ -60,5 +61,6 @@ pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names
         "hold_clock": true,
         "previous_lives": saved::previous_lives(g),
         "saved_despawns": saved::saved_despawns(plan, span, saved, names),
+        "live_save": live_save,
     })
 }

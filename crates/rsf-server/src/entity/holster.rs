@@ -1,0 +1,201 @@
+//! Weapons shown on the body while holstered: HeldEntity's visibility states and
+//! `PlayerInventory.UpdatedVisibleHolsteredItems` (`server.showHolsteredItems` true, vanilla's
+//! default). Shields and backpacks are not ported: no item here is ever `IsShield`.
+
+use bevy_ecs::prelude::*;
+
+use super::held::{Held, entity_flags, hand_bone, owner_player, set_limit_networking};
+use super::inventory::PlayerInventory;
+use super::invoke::{self, Invoke};
+use super::player::{Player, life};
+use super::{NetId, NetIndex, NetworkDirty, Networkable};
+use crate::truth::prefabs::{HolsterInfo, HolsterSlot};
+use crate::truth::{ItemDefinitions, Prefabs};
+
+/// `HeldEntity.heldEntityVisState` (no `GenericVis`: nothing calls `SetGenericVisible`; a new
+/// held entity leaves `UNSET` at once, `SetupHeldEntity` → `SetHeld(false)`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Vis {
+    Invis,
+    Hand,
+    Holster,
+}
+
+/// `OnItemAddedOrRemoved`'s `Invoke(UpdatedVisibleHolsteredItems, 0.1f)`.
+const UPDATE_DELAY: f32 = 0.1;
+
+fn set_state(world: &mut World, e: Entity, vis: Vis, bone: u32) -> bool {
+    let Some(mut h) = world.get_mut::<Held>(e) else {
+        return false;
+    };
+    if h.vis == vis {
+        return false;
+    }
+    h.vis = vis;
+    h.bone = bone;
+    let shown = vis != Vis::Invis;
+    if shown {
+        h.flags &= !entity_flags::DISABLED;
+    } else {
+        h.flags |= entity_flags::DISABLED;
+    }
+    set_limit_networking(world, e, !shown);
+    world.entity_mut(e).insert(NetworkDirty);
+    true
+}
+
+/// port: HeldEntity.UpdateVisiblity_Invis — back to the hand bone, limitNetworking, Disabled.
+pub fn update_visibility_invis(world: &mut World, e: Entity) -> bool {
+    let bone = hand_bone(world, e);
+    set_state(world, e, Vis::Invis, bone)
+}
+
+fn holster_info(world: &World, e: Entity) -> Option<HolsterInfo> {
+    let n = world.get::<Networkable>(e)?;
+    world.resource::<Prefabs>().get(n.prefab_id)?.holster
+}
+
+/// port: HeldEntity.UpdateHeldItemVisibility — in the owner's hand, on its holster bone, or
+/// hidden; the owner is `GetOwnerPlayer` (alive).
+pub fn update_held_item_visibility(world: &mut World, e: Entity) {
+    let owner = owner_player(world, e)
+        .filter(|&p| world.get::<Player>(p).is_some_and(|p| p.lifestate != life::DEAD));
+    let Some(p) = owner else {
+        update_visibility_invis(world, e);
+        return;
+    };
+    let in_hand = active_held(world, p) == Some(e);
+    let holstered = world.get::<Held>(e).is_some_and(|h| h.holster_visible);
+    if in_hand {
+        let bone = hand_bone(world, e);
+        set_state(world, e, Vis::Hand, bone);
+    } else if holstered {
+        let bone = holster_info(world, e).map_or(0, |h| h.bone);
+        set_state(world, e, Vis::Holster, bone);
+    } else {
+        update_visibility_invis(world, e);
+    }
+}
+
+/// port: HeldEntity.SetVisibleWhileHolstered
+fn set_visible_while_holstered(world: &mut World, e: Entity, visible: bool) {
+    if !holster_info(world, e).is_some_and(|h| h.display_when_holstered) {
+        return;
+    }
+    if let Some(mut h) = world.get_mut::<Held>(e) {
+        h.holster_visible = visible;
+    }
+    update_held_item_visibility(world, e);
+}
+
+/// `BasePlayer.GetHeldEntity`: the active item's held entity.
+fn active_held(world: &World, player: Entity) -> Option<Entity> {
+    let id = world.get::<PlayerInventory>(player)?.active()?.held_entity;
+    world.resource::<NetIndex>().0.get(&NetId(id)).copied()
+}
+
+/// port: PlayerInventory.UpdatedVisibleHolsteredItems — every holdable item's held entity
+/// (main, belt, wear in `itemList` order), most hostile first (`List.Sort`, unstable); per
+/// holster slot the first one not deployed is shown, the rest hidden.
+pub fn updated_visible_holstered_items(world: &mut World, player: Entity) {
+    let Some(inv) = world.get::<PlayerInventory>(player) else {
+        return;
+    };
+    let defs = world.resource::<ItemDefinitions>();
+    let index = &world.resource::<NetIndex>().0;
+    let prefabs = world.resource::<Prefabs>();
+    let mut held: Vec<(Entity, f32)> = inv
+        .containers
+        .0
+        .iter()
+        .flat_map(|c| &c.items)
+        .filter(|i| i.held_entity != 0 && defs.get(i.itemid).is_some_and(|d| d.held_entity.is_some()))
+        .filter_map(|i| index.get(&NetId(i.held_entity)).copied())
+        .filter(|&e| world.get::<Held>(e).is_some())
+        .map(|e| {
+            let score = world
+                .get::<Networkable>(e)
+                .and_then(|n| prefabs.get(n.prefab_id))
+                .map_or(0.0, |p| p.hostile_score);
+            (e, score)
+        })
+        .collect();
+    // CompareHostility: higher score first, ties equal.
+    crate::math::dotnet_sort::sort_by(&mut held, |a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+    let mut free = [true; 4];
+    for (e, _) in held {
+        let Some(info) = holster_info(world, e).filter(|h| h.display_when_holstered) else {
+            continue;
+        };
+        let deployed = world.get::<Held>(e).is_some_and(|h| h.flags & entity_flags::HELD != 0);
+        let slot = match info.slot {
+            HolsterSlot::BACK_SHIELD => 0,
+            HolsterSlot::BACK => 1,
+            HolsterSlot::RIGHT_THIGH => 2,
+            HolsterSlot::LEFT_THIGH => 3,
+        };
+        let show = free[slot] && !deployed;
+        if show {
+            free[slot] = false;
+        }
+        set_visible_while_holstered(world, e, show);
+    }
+}
+
+/// The holdable items a player's containers held at the end of the last frame:
+/// `(container, item uid)`, sorted.
+#[derive(Component, Debug, Clone, Default, PartialEq)]
+pub struct Holdables(Vec<(usize, u64)>);
+
+/// port: PlayerInventory.OnItemAddedOrRemoved's holster part — a holdable item entering or
+/// leaving main, belt or wear (re)schedules `UpdatedVisibleHolsteredItems` 0.1 s out. Detected
+/// at the end of each frame from the containers' contents; moves within one container are not
+/// add/removes. A player's first frame only records them (loaded and new inventories).
+pub fn watch_holdables(world: &mut World) {
+    let mut q = world.query::<(Entity, &PlayerInventory, Option<&Holdables>)>();
+    let defs = world.resource::<ItemDefinitions>();
+    let now: Vec<(Entity, Holdables, Option<Holdables>)> = q
+        .iter(world)
+        .map(|(e, inv, old)| {
+            let mut v: Vec<(usize, u64)> = inv
+                .containers
+                .0
+                .iter()
+                .enumerate()
+                .flat_map(|(ci, c)| c.items.iter().map(move |i| (ci, i)))
+                .filter(|(_, i)| defs.get(i.itemid).is_some_and(|d| d.held_entity.is_some()))
+                .map(|(ci, i)| (ci, i.uid))
+                .collect();
+            v.sort_unstable();
+            (e, Holdables(v), old.cloned())
+        })
+        .filter(|(_, new, old)| old.as_ref() != Some(new))
+        .collect();
+    for (e, new, old) in now {
+        world.entity_mut(e).insert(new);
+        if old.is_some() {
+            invoke::schedule(world, e, Invoke::UpdatedVisibleHolsteredItems, UPDATE_DELAY);
+        }
+    }
+}
+
+/// port: HeldEntity.PostServerLoad's state for a save of a running server (`SpawnPins::live_save`):
+/// the visibility the record shows instead of `InitOwnerPlayer`'s hidden one.
+pub fn restore_saved_visibility(world: &mut World, e: Entity) {
+    let hand = hand_bone(world, e);
+    let holster = holster_info(world, e).map(|h| h.bone);
+    let Some(mut h) = world.get_mut::<Held>(e) else {
+        return;
+    };
+    h.vis = if h.flags & entity_flags::DISABLED != 0 {
+        Vis::Invis
+    } else if Some(h.bone) == holster && h.bone != hand {
+        Vis::Holster
+    } else {
+        Vis::Hand
+    };
+    h.holster_visible = h.vis == Vis::Holster;
+    if h.vis != Vis::Invis {
+        world.entity_mut(e).remove::<super::saved::LimitNetworking>();
+    }
+}
