@@ -201,3 +201,27 @@ fn a_lethal_hit_downs_the_next_kills_and_the_corpse_holds_the_items_until_respaw
     let inv = f.h.sim.world().get::<PlayerInventory>(b).unwrap();
     assert_eq!(inv.containers.0[1].items.len(), 2, "rock and torch again");
 }
+
+/// AttackEntity.VerifyClientAttack, shared with guns: a second swing inside the repeat delay is
+/// a CooldownHack with the time left, and a downed attacker's swing is refused.
+#[test]
+fn a_swing_inside_the_cooldown_or_from_a_downed_player_is_refused_with_vanillas_reasons() {
+    let mut f = Fight::new();
+    f.swing(SPINE2, 1.2);
+    assert_eq!(f.b_health(), 45.0);
+    let (_, logs) = super::guns_fixture::validate_logs(|| f.swing(SPINE2, 1.2));
+    assert_eq!(f.b_health(), 45.0);
+    assert!(
+        logs.iter().any(|l| l.contains("CooldownHack: T-") && l.contains("s (rock.entity)")),
+        "{logs:?}"
+    );
+    f.wait(1.4);
+    let a = player(&f.h, 1);
+    f.h.sim.world_mut().get_mut::<Player>(a).unwrap().set(WOUNDED, true);
+    let (_, logs) = super::guns_fixture::validate_logs(|| f.swing(SPINE2, 1.2));
+    assert_eq!(f.b_health(), 45.0);
+    assert!(
+        logs.iter().any(|l| l.contains("AttackHack: Player down (rock.entity)")),
+        "{logs:?}"
+    );
+}

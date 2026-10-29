@@ -108,7 +108,8 @@ of its kind passes through once:
   report `CommandNotFound`.
 - **Kicks:** prefix on `Facepunch.Network.Raknet.Server.Kick` — every kick (auth rejects, packet
   floods, `BasePlayer.Kick`, `RPC Error in …`). **AntiHack:** prefixes on `AntiHack.Log` and
-  `AntiHack.AddViolation` (amount > 0). Outside an open message they get `kick`/`antihack` lines.
+  `AntiHack.AddViolation` (`<type> violation`, or `<type> rejection` at amount 0 — NoClip and
+  SpeedHack under the default penalties). Outside an open message they get `kick`/`antihack` lines.
 
 Cost: a static-field check per hook outside messages; per handled message one dictionary lookup
 (entity), one `StringPool` lookup and one ~200-byte line. Not covered: a handler's own early

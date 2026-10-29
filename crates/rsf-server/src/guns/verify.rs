@@ -1,4 +1,4 @@
-//! `AttackEntity.VerifyClientRPC` / `VerifyClientAttack` for guns, and the AntiHack log line
+//! `AttackEntity.VerifyClientRPC` / `VerifyClientAttack` for every attack entity, and the AntiHack log line
 //! every ProjectileHack / ReloadHack / EyeHack rejection writes (target `rsf_server::validate`).
 
 use bevy_ecs::prelude::*;
@@ -57,7 +57,8 @@ pub fn verify_client_rpc(world: &World, player: Entity, weapon: Entity) -> bool 
         return fail("Player sleeping");
     }
     if let Some(d) = desync_raw(world, player).filter(|&d| d > MAX_DESYNC) {
-        return fail(&format!("Player stalled with {d}s"));
+        log("AttackHack", &format!("Player stalled ({name} with {d}s)"));
+        return false;
     }
     let uid = world.get::<Held>(weapon).map_or(0, |h| h.item_uid);
     match world

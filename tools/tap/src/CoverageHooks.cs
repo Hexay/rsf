@@ -184,8 +184,9 @@ namespace Rsf.Tap
 
         private static void AddViolationPrefix(BasePlayer ply, AntiHackType type, float amount)
         {
-            if (amount <= 0f) return;
-            try { Attribute(ply?.net?.connection, "antihack", ply?.net?.ID.Value, $"antihack: {type} violation"); }
+            // NoClip and SpeedHack rejections add 0 under the default penalties: keep them visible.
+            var what = amount > 0f ? "violation" : "rejection";
+            try { Attribute(ply?.net?.connection, "antihack", ply?.net?.ID.Value, $"antihack: {type} {what}"); }
             catch (Exception ex) { Fail(ex); }
         }
 
