@@ -138,7 +138,13 @@ other:
   downed bot.
 - Scarecrows (speed-after2): vanilla's Halloween `scarecrow.prefab` NPCs slash (16 Slash every
   ~3 s) and throw beancans at the bots; no NPC AI here, so replays pin their hits (`npc_hits`).
-  `BaseMelee.ServerUse_Strike`'s HitInfo has no weapon: a lethal NPC slash kills, never downs.
+  `BaseMelee.ServerUse_Strike`'s HitInfo has no weapon: a lethal NPC slash kills, never downs;
+  its Flesh `ImpactEffect` (`fleshbloodimpact`) follows. batch-2: bears beside the scarecrow put
+  their bites in both pins, so they landed twice and bots died a bite early (now split by type).
+  With that, the strike effect and ocean wetness: batch-2 15,406 → 14,239 differing, batch-1
+  711 → 667 (2026-10-29). Left in the cluster: the scarecrow's own `Signal.Attack` and hurts
+  (no NPC entity), Climate (15 °C vs vanilla's ~9 °C at the beach), and dropped-item stacking
+  (`DroppedItem.OnDroppedOn`'s merge + `stack.world.fx`, ~3,000 destroys in s8/s16/s24).
   The bandit camp's sentries never fired at a bot (no Bullet damage in any window).
 - Bear bites landed ~0.5 s late in windowed replays (puppets' clock, docs/net/REPLAY.md).
 - Fall damage: bots never send `OnPlayerLanded` (and admin `teleportpos` hurts nobody); real

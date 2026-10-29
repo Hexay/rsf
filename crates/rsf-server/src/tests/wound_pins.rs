@@ -62,6 +62,37 @@ fn an_npc_slash_kills_outright_and_a_bite_downs() {
     }
 }
 
+/// ServerUse_Strike's ImpactEffect: a pinned NPC Slash plays the Flesh impact (`fleshbloodimpact`)
+/// on the victim for its viewers; a bite (State_AnimalBite.DoDamage) plays none.
+#[test]
+fn a_pinned_npc_slash_plays_the_flesh_impact_a_bite_none() {
+    for (kind, fx) in [(crate::combat::damage::SLASH, true), (crate::combat::damage::BITE, false)] {
+        let mut f = Fight::new();
+        let path = "assets/bundled/prefabs/fx/impacts/blunt/flesh/fleshbloodimpact.prefab";
+        f.h.sim
+            .world_mut()
+            .resource_mut::<crate::truth::EffectDictionary>()
+            .0
+            .insert("assets/bundled/prefabs/fx/impacts/blunt/flesh".into(), vec![path.into()]);
+        let b = f.b();
+        let userid = f.h.sim.world().get::<Player>(b).unwrap().userid;
+        let [x, y, z] = [f.b_pos.x + 1.0, f.b_pos.y, f.b_pos.z];
+        let hit = crate::combat::npc_hits::NpcHit { t: 0.0, userid, point_start: [x, y, z], damage_type: kind, damage: 16.0, killer: None };
+        crate::combat::npc_hits::land(f.h.sim.world_mut(), &hit);
+        let out = f.h.advance(std::time::Duration::from_millis(1));
+        let pool = f.h.sim.world().resource::<crate::truth::StringPool>();
+        let names: Vec<String> = super::harness::packets(&out, 1)
+            .iter()
+            .filter_map(|p| match p {
+                rsf_net::Packet::Effect(e) => Some(pool.name(e.0.pooledstringid).to_owned()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(names.iter().any(|n| n.ends_with("fleshbloodimpact.prefab")), fx, "type {kind}: {names:?}");
+        assert!(f.b_health() < 55.0, "type {kind} landed");
+    }
+}
+
 /// A pinned player-type NPC's lethal hit names it as vanilla's `BasePlayer` initiator.
 #[test]
 fn a_pinned_npc_kill_names_the_npc_in_the_death_line() {

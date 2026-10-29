@@ -5,7 +5,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
 
 use super::Metabolism;
-use super::environment::{clothing, current_comfort, current_temperature, radiation_level};
+use super::environment::{clothing, current_comfort, current_temperature, radiation_level, water_factor};
 use super::send::send_changes;
 use crate::combat::convars::METABOLISM_TICK;
 use crate::combat::damage;
@@ -96,8 +96,8 @@ fn set_no_sprint(world: &mut World, e: Entity, on: bool) {
     }
 }
 
-/// port: PlayerMetabolism.RunMetabolism — no game modes, tutorial, modifiers, rain, snow or
-/// water (`WaterFactor` 0, `AirFactor` 1); workbench flags are `craft::workbench`'s.
+/// port: PlayerMetabolism.RunMetabolism — no game modes, tutorial, modifiers, rain or snow; water
+/// is the ocean at rest (`environment::water_factor`); workbench flags are `craft::workbench`'s.
 fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
     let god = crate::entity::player::is_god(world, e);
     let env = current_temperature(world, e);
@@ -106,6 +106,7 @@ fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
     let since_attacked = seconds_since_attacked(world, e);
     let (speed, speed_2d) = speeds(world, e);
     let health_fraction = health(world, e) / PLAYER_MAX_HEALTH;
+    let water = water_factor(world, e);
     let mut m = super::get_mut(world, e);
     m.refresh_calorie_capacity();
     let core = env - m.wetness.value * 34.0;
@@ -162,10 +163,13 @@ fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
         m.heartrate
             .move_towards(lerp(0.2, 1.0, shiver), delta * 2.0 * shiver);
     }
+    if !waterproof && water > 0.0 {
+        m.wetness.value = m.wetness.value.max(water.clamp(m.wetness.min, m.wetness.max));
+    }
     let wet_target = m.wetness.value.max(0.0);
     let wet_target = if waterproof { 0.0 } else { wet_target };
     m.wetness.move_towards(wet_target, delta * 0.05);
-    if 0.0 < m.wetness.value {
+    if water < m.wetness.value {
         m.wetness
             .move_towards(0.0, delta * 0.2 * inverse_lerp(0.0, 100.0, env));
     }
@@ -183,7 +187,7 @@ fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
 }
 
 /// The tail of RunMetabolism: `radiation_level` from the zones (`server.radiation` on, no
-/// modifiers; a god's is cleared), `pending_health` healing 1 hp/s, oxygen towards `AirFactor` 1.
+/// modifiers; a god's is cleared), `pending_health` healing 1 hp/s, oxygen towards `AirFactor`.
 fn run_radiation_and_recovery(world: &mut World, e: Entity, delta: f32, god: bool) {
     if god {
         let mut m = super::get_mut(world, e);
@@ -212,8 +216,9 @@ fn run_radiation_and_recovery(world: &mut World, e: Entity, delta: f32, god: boo
             m.pending_health.subtract(amount);
         }
     }
+    // BasePlayer.AirFactor: fully under water, no air.
+    let air = if water_factor(world, e) >= 1.0 { 0.0 } else { 1.0 };
     let mut m = super::get_mut(world, e);
-    let air = 1.0;
     let rate = if air > m.oxygen.value { 1.0 } else { 0.1 };
     m.oxygen.move_towards(air, delta * rate);
 }

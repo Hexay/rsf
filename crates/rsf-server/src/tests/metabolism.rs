@@ -9,6 +9,7 @@ use crate::entity::player::Player;
 use crate::metabolism::Metabolism;
 use crate::metabolism::environment::ClimateTemperature;
 use crate::net::NetCommand;
+use crate::world::{HeightMap, WorldInfo};
 
 /// Climate temperature that holds vanilla's core at −2.64 with heartrate 0.351.
 const CLIMATE: f32 = -4.3972;
@@ -168,4 +169,33 @@ fn eating_applies_the_consumable_and_sends_a_full_update() {
     assert_eq!(health(&f.h, a), 40.0, "Health 10 straight on");
     assert_eq!(m.pending_health.value, 100.0, "HealthOverTime 100");
     assert!(m.dirty, "ApplyChange: a full Save on the next update");
+}
+
+/// GetUnmountedWaterFactor against the ocean at rest: feet 1 m under the surface wet the
+/// standing capsule to InverseLerp(−1, 0.8, 0) (wetness jumps to it, nothing dries it while
+/// still in), and the wet core targets 34 × wetness colder; out of the water the player stays dry.
+#[test]
+fn standing_in_the_ocean_wets_and_chills_the_player() {
+    let tick = |y: f32| {
+        let mut f = fight();
+        let a = player(&f.h, 1);
+        let w = f.h.sim.world_mut();
+        let size = w.resource::<WorldInfo>().size;
+        // A sea floor 5 m down: −500 + 16219 × 3.051944e-5 × 1000.
+        w.resource_mut::<WorldInfo>().height = HeightMap::new(size, 2, vec![16_219; 4]).unwrap();
+        w.get_mut::<crate::entity::Transform>(a).unwrap().position.y = y;
+        // Two ticks: the core moves on the wetness the previous tick left.
+        for _ in 0..2 {
+            edit(&mut f.h, a, |m| {
+                m.since_tick = 1.0;
+                m.skip_next = false;
+            });
+            f.h.advance(PERIOD);
+        }
+        metabolism(&f.h, a)
+    };
+    let (wet, dry) = (tick(-1.0), tick(5.0));
+    close(wet.wetness.value, 1.0 / 1.8, "wetness in the sea");
+    assert_eq!(dry.wetness.value, 0.0, "dry on land");
+    assert!(wet.temperature.value < dry.temperature.value, "{} vs {}", wet.temperature.value, dry.temperature.value);
 }

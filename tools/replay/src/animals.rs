@@ -62,7 +62,7 @@ pub struct Animals {
 
 const AGENTS: &str = "assets/rust.ai/agents/";
 /// `DamageType.Bite`.
-const BITE: usize = 14;
+pub const BITE: usize = 14;
 /// `PointStart` is the attacker's position; ours is its last pose seen, which may lag.
 const ATTACKER_RANGE: f32 = 3.0;
 /// How long after a life's end the replay still collects responses (`fast.rs` / `drive.rs`).
