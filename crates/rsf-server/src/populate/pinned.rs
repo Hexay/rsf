@@ -130,8 +130,9 @@ pub fn despawn_after(world: &mut World, e: Entity, nominal: f32) -> f32 {
 }
 
 /// The recorded body (uid, spawn, `PhysImpact` signals on the pins' clock) of physics body `e`,
-/// spawned now (`stream_pins` `impacts`); `None` when unpinned or unmatched.
-pub fn impacts(world: &mut World, e: Entity) -> Option<crate::gather::stream_pins::ImpactPin> {
+/// spawned now, and whether it matched as a spill's scattered item (`stream_pins` `impacts`);
+/// `None` when unpinned or unmatched.
+pub fn impacts(world: &mut World, e: Entity) -> Option<(crate::gather::stream_pins::ImpactPin, bool)> {
     let t = clock(world)?;
     let prefab = world.get::<crate::entity::Networkable>(e)?.prefab_id;
     let p = world.get::<Transform>(e)?.position;

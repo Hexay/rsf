@@ -84,9 +84,11 @@ pub struct SavedDespawnPin {
 
 /// How far (seconds) a recorded impact body's spawn may lie from ours.
 const IMPACT_WINDOW: f64 = 0.5;
-/// How far (metres) a recorded impact body's spawn may lie from ours: two of a spill's scatter
-/// (`ItemCrafter.CancelTask`: `Random.value` down + `insideUnitSphere`, up to 2 m each side).
-const IMPACT_RANGE: f32 = 4.0;
+/// How far (metres) a recorded impact body's spawn may lie from ours.
+const IMPACT_RANGE: f32 = 1.0;
+/// The same for a spill's item: twice its scatter (`ItemCrafter.CancelTask`: `Random.value` down
+/// + `insideUnitSphere`, up to 2 m each side).
+const SCATTER_RANGE: f32 = 4.0;
 /// Recorded spawns this close in time are one burst.
 const IMPACT_BURST: f64 = 0.05;
 
@@ -144,21 +146,33 @@ impl StreamPins {
         self.merges.drain(..n).collect()
     }
 
-    /// The recorded `prefab` body (holding `itemid`, when both are known) spawned nearest `t`
-    /// within range of `pos`, consumed; `None` when none matches. In a spill (a refund's items
-    /// spawned in one frame, scattered by an unrecorded `insideUnitSphere`) the earliest of the
-    /// burst goes first: ours spawn in vanilla's order.
-    pub fn take_impacts(&mut self, prefab: u32, itemid: i32, pos: [f32; 3], t: f64) -> Option<ImpactPin> {
+    /// The recorded `prefab` body spawned nearest `t` near `pos`, consumed, and whether it matched
+    /// as a spill's scattered item; `None` when none matches. In order: one within 1 m holding the
+    /// same item (or an unknown one); one of a spill (a refund's items spawned in one frame,
+    /// scattered by an unrecorded `insideUnitSphere`) holding the same item within
+    /// `SCATTER_RANGE`; any within 1 m (an inventory drift drops another item in the same throw).
+    /// Within a rank, the earliest of a burst first: ours spawn in vanilla's order.
+    pub fn take_impacts(&mut self, prefab: u32, itemid: i32, pos: [f32; 3], t: f64) -> Option<(ImpactPin, bool)> {
         let impacts = &mut self.impacts;
-        let same_item = |p: &ImpactPin| p.itemid == 0 || itemid == 0 || p.itemid == itemid;
-        let key = |p: &ImpactPin| (((p.at - t).abs() / IMPACT_BURST).floor(), p.at);
-        let i = impacts
+        let rank = |p: &ImpactPin| {
+            let (d, same) = (distance(p.pos, pos), itemid != 0 && p.itemid == itemid);
+            if p.prefab != prefab || (p.at - t).abs() > IMPACT_WINDOW {
+                None
+            } else if d <= IMPACT_RANGE && (same || p.itemid == 0 || itemid == 0) {
+                Some(0)
+            } else if same && d <= SCATTER_RANGE {
+                Some(1)
+            } else {
+                (d <= IMPACT_RANGE).then_some(2)
+            }
+        };
+        let key = |p: &ImpactPin| rank(p).map(|r| (r, ((p.at - t).abs() / IMPACT_BURST).floor() as i64, p.at));
+        let (i, (r, ..)) = impacts
             .iter()
             .enumerate()
-            .filter(|(_, p)| p.prefab == prefab && same_item(p) && (p.at - t).abs() <= IMPACT_WINDOW && distance(p.pos, pos) <= IMPACT_RANGE)
-            .min_by(|a, b| key(a.1).partial_cmp(&key(b.1)).unwrap_or(std::cmp::Ordering::Equal))?
-            .0;
-        Some(impacts.remove(i))
+            .filter_map(|(i, p)| key(p).map(|k| (i, k)))
+            .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))?;
+        Some((impacts.remove(i), r == 1))
     }
 }
 
@@ -199,7 +213,7 @@ mod tests {
                            {"prefab":7,"pos":[0.3,0,0],"at":10.3,"signals":[]}]}"#,
         )
         .unwrap();
-        let signals = |p: Option<ImpactPin>| p.map(|p| p.signals);
+        let signals = |p: Option<(ImpactPin, bool)>| p.map(|p| p.0.signals);
         assert_eq!(signals(p.take_impacts(7, 0, [0.2, 0.0, 0.0], 10.25)), Some(vec![]));
         assert!(p.take_impacts(8, 0, [0.0, 0.0, 0.0], 10.0).is_none(), "other prefab");
         assert!(p.take_impacts(7, 0, [5.0, 0.0, 0.0], 10.0).is_none(), "out of range");
@@ -210,17 +224,19 @@ mod tests {
     #[test]
     fn a_spill_matches_impact_bodies_by_item_in_order_and_merges_by_time() {
         let mut p: StreamPins = serde_json::from_str(
-            r#"{"impacts":[{"uid":4,"prefab":7,"itemid":2,"pos":[1,0,0],"at":10.01,"signals":[]},
-                           {"uid":5,"prefab":7,"itemid":1,"pos":[0,0,0],"at":10.0,"signals":[]},
-                           {"uid":6,"prefab":7,"itemid":2,"pos":[0,1,0],"at":10.0,"signals":[]}],
+            r#"{"impacts":[{"uid":4,"prefab":7,"itemid":2,"pos":[2,0,0],"at":10.01,"signals":[]},
+                           {"uid":5,"prefab":7,"itemid":1,"pos":[0,0,3],"at":10.0,"signals":[]},
+                           {"uid":6,"prefab":7,"itemid":2,"pos":[0,2,0],"at":10.0,"signals":[]},
+                           {"uid":3,"prefab":7,"pos":[0,3,0],"at":10.0,"signals":[]}],
                 "merges":[{"at":10.2,"from":6,"into":9,"from_fresh":true,"into_fresh":false},
                           {"at":10.4,"from":5,"into":9,"from_fresh":true,"into_fresh":false}]}"#,
         )
         .unwrap();
-        let uid = |p: Option<ImpactPin>| p.map(|p| p.uid);
-        assert_eq!(uid(p.take_impacts(7, 2, [0.0, 0.0, 0.0], 10.03)), Some(6), "the burst's first");
-        assert_eq!(uid(p.take_impacts(7, 2, [0.0, 0.0, 0.0], 10.03)), Some(4));
-        assert!(p.take_impacts(7, 2, [0.0, 0.0, 0.0], 10.0).is_none(), "the other holds another item");
+        let uid = |p: Option<(ImpactPin, bool)>| p.map(|p| (p.0.uid, p.1));
+        assert_eq!(uid(p.take_impacts(7, 2, [0.0, 0.0, 0.0], 10.03)), Some((6, true)), "the burst's first");
+        assert_eq!(uid(p.take_impacts(7, 2, [0.0, 0.0, 0.0], 10.03)), Some((4, true)));
+        assert!(p.take_impacts(7, 2, [0.0, 0.0, 1.8], 10.0).is_none(), "beyond 1 m: another item, or none known");
+        assert_eq!(uid(p.take_impacts(7, 3, [0.0, 0.0, 3.5], 10.0)), Some((5, false)), "within 1 m any item");
         assert!(p.take_merges(10.1).is_empty());
         assert_eq!(p.take_merges(10.3).iter().map(|m| m.from).collect::<Vec<_>>(), vec![6]);
         assert_eq!(p.take_merges(11.0).iter().map(|m| m.from).collect::<Vec<_>>(), vec![5]);

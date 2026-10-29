@@ -151,9 +151,14 @@ We have no rigid-body sim, so:
   onto one spot merges in vanilla's contact order), so with a pinned world
   (`populate::pinned::active`) contacts merge nothing and the recording's `merges`
   (`stream_pins`, tools/replay `merges.rs`) apply at their time: each names vanilla's uids — a
-  fresh one is the `impacts` body ours matched at launch (`PinnedBody`; matching also requires
-  the same `itemid` when both are known), a saved one keeps its uid — and waits up to 0.5 s for
-  its items (ours may drop a frame later); unmatched ones are logged and dropped.
+  fresh one is the `impacts` body ours matched at launch (`PinnedBody`), a saved one keeps its
+  uid — and waits up to 0.5 s for its items (ours may drop a frame later); unmatched ones are
+  logged and dropped. A spill's items (`ItemCrafter.CancelTask`'s refund overflow: dropped at
+  `dropPosition + Random.value × down + insideUnitSphere`, ported over `rand` site
+  `ItemCrafter.CancelTask`, unrecorded in the captures) land up to 2 m from the drop point, so
+  `impacts` matching ranks: within 1 m holding the same `itemid`, then within 4 m holding it (a
+  spill's: ours then starts at vanilla's spawn), then within 1 m holding another (an inventory
+  drift); within a rank the earliest of a burst first.
 - Trajectory oracle: `capdiff items <tap.jsonl> --session last [--ids A,B]` prints each impacting
   entity's snapshots, positions and signals; `tests::item_physics_vanilla::m5_item_trajectories`
   (ignored, needs the M5 corpus and the 26139947 world) integrates our sphere from vanilla's

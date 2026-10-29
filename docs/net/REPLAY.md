@@ -141,7 +141,7 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     invoke's period is `0.1 × Random.Range(0.99, 1.01)` per wake and server hitches shift it.
   - `impacts` (`impacts.rs` → `gather::stream_pins`): each fresh dropped item's spawn and its
     `PhysImpact` signals (time, argument); a dropped item of ours matching it (prefab, ±0.5 s,
-    ≤ 1 m, same `itemid`) sends exactly those — its tumbles and pile-ups are no sphere's
+    ≤ 1 m, or ≤ 4 m holding the same `itemid`: a spill's scatter) sends exactly those — its tumbles and pile-ups are no sphere's
     (docs/server/METABOLISM.md § Dropped items).
   - `merges` (`merges.rs`): each `DroppedItem.OnDroppedOn` — a `generic_world` destroy followed
     in the same frame (≤ 5 ms, no other destroy between) by `stack.world.fx` on the stack it
