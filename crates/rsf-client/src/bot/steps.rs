@@ -197,7 +197,14 @@ impl Bot {
         let line = format!("entity.spawn {stem} {:.2},{:.2},{:.2} {:.3},0,{:.3}", at.x, at.y, at.z, dx / l, dz / l);
         let args = json!([stem, [at.x, at.y, at.z]]);
         self.intent("setup", "entity.spawn", args, 0, 1500, |c| c.console(&line)).await?;
-        Ok(self.new_entity(&before, prefab, 12.0))
+        // The reply can end the intent's wait before the entity's snapshot is in.
+        for _ in 0..8 {
+            if let Some(n) = self.new_entity(&before, prefab, 12.0) {
+                return Ok(Some(n));
+            }
+            self.idle(150).await?;
+        }
+        Ok(None)
     }
 
     /// Admin `entid kill <id>`: removes what a step spawned.

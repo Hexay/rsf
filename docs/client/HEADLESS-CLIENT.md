@@ -21,7 +21,7 @@ vanilla-vs-ours run (docs/server/GATHER.md).
 ## Bots: `rsf-client bot` (botfarm, docs/design/BOTFARM.md)
 
 ```
-rsf-client bot --server 127.0.0.1:PORT --bots N [--groups G] --scenario auto|<template> --seed S \
+rsf-client bot --server 127.0.0.1:PORT --bots N [--groups G] --scenario auto|reach|<template> --seed S \
     [--surface data/surface/26139947/surface.json] [--coverage coverage.json] [--auth dev|loopback|steam] \
     [--duration SECS] [--out DIR] [--truth out/truth/26139947] [--map F.map] [--rally x,z] \
     [--rallies rallies.json] [--explore 0.15] [-v]
@@ -44,19 +44,25 @@ Code: `crates/rsf-client/src/bot/`.
 | `view.rs` | state model per bot, from the client's cache and `PlayerState`: pose, health, life, flags, inventory and belt, active item, nearby entities (prefab, class chain, world position, flags; parent-local children placed at their parent), the open loot panel |
 | `surface.rs` | surface.json (or the built-in `fallback-surface.json`, same schema) and coverage.json |
 | `truth.rs` | prefab id → class chain (`entities.json` `typeChain`), StringPool id → name |
-| `catalog.rs` | the action catalog: a surface RPC is available when an entity of its handler's class is near, held or is us (a class no prefab has, like `PlayerInventory`, targets us); console commands minus a deny list; the templates whose board state allows them. Coverage-weighted pick, ~10% deliberately invalid calls (`invalid_far` skips the approach, `invalid_wrong` aims at another class) |
+| `catalog.rs` | the action catalog: a surface RPC is available when an entity of its handler's class is near, held or is us (of the classes no prefab has, only `PlayerInventory` and `SteamInventory` target us; the rest — an AI brain, the old mortar — were only ever `unhandled`); user console commands minus a deny list, plus admin convars queried without a value; the templates whose board state allows them; one reach step per gap group. Coverage-weighted pick, ~10% deliberately invalid calls (`invalid_far` skips the approach, `invalid_wrong` aims at another class) |
+| `gaps.rs`, `routes.rs` | gap groups: the sendable surface RPCs by declaring class (~196 classes), each with its setup routes from truth `items.json` + the prefab chains — the item whose held entity is of the class (give, wield), else a prefab of it to spawn (an item's deployed prefab first; only file names one prefab has; never players, AI, traps, explosives, fire, monument/track machinery) |
+| `reach.rs` | a reach step: wield the item or admin `entity.spawn <file name> <pos> <dir>` 3 m ahead facing the bot (or reuse one within 15 m), run up to 6 RPCs its class chain declares (never-exercised first) through the generic `run_rpc`, then drop the item / `entid kill <id>` the spawn, so world and inventory stay small across scenarios |
 | `args.rs` | typed argument generators per `read`: item uids (ours or the open loot's), container uids, nearby entity ids, positions near the target, `1234` for codes, ItemCmd verbs; `Proto` only for a melee `PlayerAttack` (with a `spine2` bone on players). An entry with an unknown read (`"?"`) is skipped |
 | `agent.rs`, `steps.rs` | one bot: join/re-join, `intent` (send, wait for the answer, diff the state, log), terrain-following walk at 2.5 m/s that steers 1.2 m around world entities, `go_to` (walk up to 8 m, else admin `teleportpos` beside the target), wield (belt swap), place on terrain (terrain normal, a clear spot) |
 | `rally.rs`, `ground.rs` | rally spots (`rsf-client rallies`) and their assignment to groups; terrain heights |
 | `observe.rs` | the outcome: S2C RPCs to us/our held items/the target, toasts (`gametip.showtoast*` and the `*Toast` RPCs), console replies, spawned/destroyed entities, inventory and loot changes, corrections, kick |
-| `scenario.rs` | life of a bot: join (respawn first if its sleeper died), kit, rally, then pick-and-run until `--duration`; respawn after death (and before leaving, so the next scenario finds a live sleeper), wake, hold still when a duel holds it, roam within 12 m of the rally, teleport back when farther |
+| `scenario.rs` | life of a bot: join (respawn first if its sleeper died), kit, rally, then pick-and-run until `--duration`; respawn after death (and before leaving, so the next scenario finds a live sleeper), wake, hold still when a duel holds it, roam within 12 m of the rally, teleport back when farther. A template's scenario runs it on half the steps when it is ready, else picks as `auto` |
 | `templates/` | `box_loot`, `lock_box`, `try_lock`, `craft`, `melee`, `shoot`, `duel_revive`, `sleep`, `loot_sleeper`, `deploy_pickup` |
 | `log.rs` | `bot.jsonl` and the action × outcome histogram printed at the end |
 
-**Pick.** A kind first (RPC 55 %, template 30 %, console 15 %: the surface has ~4x more console
-commands than RPCs), then within it by coverage: a key never exercised (in coverage.json or by this
-process) weighs 8, else `1/sqrt(1+n)`; `--explore` of the picks are uniform. Every choice comes
-from one SplitMix64 stream per bot, so a `--seed` repeats the same decisions for the same states.
+**Pick.** A kind first — `auto`: RPC 35 %, template 15 %, console 15 %, reach 35 %; `reach`: 15 /
+5 / 5 / 75 % — then within it by coverage: a key never exercised (in coverage.json or by this
+process) weighs 8, else `1/sqrt(1+n)`; a gap group weighs 8 per open entry (0.2 when none is left),
+×3 for the groups in its bot group's slice: groups are dealt into 4 slices by class name, and
+group `g` of a scenario with seed `s` favours slice `(s + g) % 4`, so one window's groups and
+consecutive scenarios sweep different classes. `--explore` of the picks are uniform. Every choice
+comes from one SplitMix64 stream per bot, so a `--seed` repeats the same decisions for the same
+states.
 
 **Answer wait.** `intent` sends, then ticks until the server has answered: packets related to the
 intent (RPCs to us, our held items or the target, console replies, snapshots of entities that were
@@ -69,27 +75,32 @@ once (vanilla runs a connection's commands in order) and the inventory is checke
 apart as the map allows, ≥130 m wanted: a bot acts within 40 m, and vanilla networks players to
 32 m cells within 2 of their own); without spots, the group's first bot's spawn moved to the
 nearest dry, gentle, not dead-flat ground (`ground.rs`: vanilla's beach spawns stand in water, and
-an idle bot drowns). When a placement says "Cannot build this close to …" the group moves to the
-unused spot farthest from the other groups (≥130 m), else placements pause 30 s; without spots it
-moves ~200 m. Bots farther than 12 m from the rally teleport back; a walk the server corrects or
-that cannot go on ends in a teleport back rather than a retry.
+an idle bot drowns). When a placement says "Cannot build this close to …" placements pause 120 s
+(with `--rallies`) or the group moves ~200 m (without); a box a template needs is then spawned
+(`entity.spawn woodbox_deployed`) instead of placed. Bots farther than 12 m from the rally
+teleport back; a walk the server corrects or that cannot go on ends in a teleport back rather
+than a retry.
 
 **`rsf-client rallies`** grids the `.map` every 10 m and keeps points over the sea with < 3 m of
-relief within 8 m, no road/river/lake/beach/ocean/rail topology within 12 m (not Monument, Building
-or Cliff: they cover most of the 1000-size island), no monument Prevent_Building collider within
-20 m and no World/Default/Prevent_Movement mesh within 6 m (collider bake); best (most open) first,
-30 m apart; it logs how many points each check removed. Seed 12345: 6 spots, room for 3 groups
-130 m apart (the island is ~400 m across).
+relief within 8 m, no river/lake/beach/ocean topology within 12 m and no road/rail within 6 m (not
+Monument, Building or Cliff: they cover most of the 1000-size island), no solid Prevent_Building
+collider within 20 m and no World/Default/Prevent_Movement mesh within 6 m (collider bake). Spots
+outside every monument no-build volume (the PRVB triggers, `PhysicsWorld::prevent_building`, 20 m)
+come first, then the most open; 30 m apart; it logs how many points each check removed. Seed
+12345 has no buildable spot: Harbor's volume covers what the road leaves (that is why batch-2's
+placements were 4000 "Cannot build this close to Harbor/Substation" toasts).
 
 **Movement stays AntiHack-clean** by construction: ticks at 32 Hz from `Mover`, 2.5 m/s, feet on
 the `.map` height, no walking into cached entities; longer moves are admin teleports. Monument and rock meshes are invisible to the
 client, so a corrected walk is logged (`move:walk`, `corrections`) and abandoned.
 
 **bot.jsonl**, one line per intent:
-`{"t": s, "bot": i, "kind": "rpc|invalid_far|invalid_wrong|console|template|setup|move", "action":
-"Type.Name|command|template", "args": …, "outcome": "kicked|error|corrected|toast|loot|world|inventory|reply|silent", "detail": {…}}`
+`{"t": s, "bot": i, "kind": "rpc|invalid_far|invalid_wrong|console|template|reach|setup|move", "action":
+"Type.Name|command|template|class", "args": …, "outcome": "kicked|error|corrected|toast|loot|world|inventory|reply|silent", "detail": {…}}`
 (`detail` = the Outcome fields that are set; `template` lines mark a template's start, or its
-`error` when it could not go on).
+`error` when it could not go on; `reach` lines a reach step's start (`{"hold": itemid}` or
+`{"spawn": file name}`) or its `error`; spawns and kills are `setup` `entity.spawn` /
+`global.entid`).
 
 ### Verified (2026-10-28)
 
@@ -108,10 +119,10 @@ client, so a corrected walk is logged (`move:walk`, `corrections`) and abandoned
 
 ### Open (vanilla follow-up)
 
-- **Placement** (`box_loot`, `lock_box`, `try_lock`, `deploy_pickup` hang on it): the spawn-side rally
-  sits in no-build zones ("Cannot build this close to Harbor", `error_tooclosetoroad`). The rally now
-  moves on those toasts (verified for the harbor: it moved; the new spot was near a road, which the
-  last change also handles, unverified). On rsf-server the same flow places, loots, locks and picks up.
+- **Placement**: seed 12345 has no buildable rally spot (Harbor's no-build volume), so on vanilla
+  `DoPlace` mostly toasts and the box templates run on spawned boxes. A bigger world would give
+  buildable spots (`rsf-client rallies` lists them first). On rsf-server the same flow places,
+  loots, locks and picks up.
 - **Wounding**: vanilla killed outright in every duel ("victim never wounded"); `RPC_Assist` was sent
   but never on a wounded player. rsf-server does not handle `RPC_Assist`.
 - **sleep / loot_sleeper** ran on rsf-server only (`RPC_LootPlayer` reply); not yet seen on vanilla.

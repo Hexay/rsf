@@ -55,10 +55,10 @@ pub async fn run_bot(mut bot: Bot, deadline: Instant) {
         }
     }
     // A player that leaves dead rejoins dead in the next scenario, which the replay cannot plan
-    // (no sleeping spawn snapshot): leave as a live sleeper.
+    // (no sleeping spawn snapshot): leave as a live sleeper, on dry ground.
     if bot.connected()
         && bot.view().dead
-        && let Err(e) = respawn(&mut bot).await
+        && let Err(e) = respawn_at_rally(&mut bot).await
     {
         warn!(bot = bot.idx, "respawn before leaving: {e}");
     }
@@ -125,12 +125,7 @@ async fn step(bot: &mut Bot) -> Result<()> {
     let v = bot.view();
     let rally = bot.board().borrow().rally.clone();
     if v.dead {
-        respawn(bot).await?;
-        // Vanilla respawns on a random beach.
-        return match rally {
-            Some(r) => bot.teleport(r.x + 2.0, r.y, r.z + 2.0).await.map(|_| ()),
-            None => Ok(()),
-        };
+        return respawn_at_rally(bot).await;
     }
     if v.sleeping() {
         bot.resync()?;
@@ -167,6 +162,17 @@ async fn respawn(bot: &mut Bot) -> Result<()> {
     bot.intent("setup", "global.respawn", Value::Null, 0, 3000, |c| c.console("respawn")).await?;
     bot.resync()?;
     bot.wake().await
+}
+
+/// Vanilla respawns on a random beach, knee-deep in the sea (soaked, then cold damage): back to
+/// the rally's dry ground at once.
+async fn respawn_at_rally(bot: &mut Bot) -> Result<()> {
+    respawn(bot).await?;
+    let rally = bot.board().borrow().rally.clone();
+    match rally {
+        Some(r) => bot.teleport(r.x + 2.0, r.y, r.z + 2.0).await.map(|_| ()),
+        None => Ok(()),
+    }
 }
 
 async fn roam(bot: &mut Bot, r: &rsf_net::Vector3) -> Result<()> {

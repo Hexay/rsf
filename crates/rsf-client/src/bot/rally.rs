@@ -1,5 +1,5 @@
-//! Rally spots: open, build-OK ground precomputed once per map (`rsf-client rallies`), so no bot
-//! time goes on no-build toasts, and the assignment of spots to bot groups at least
+//! Rally spots: open, walkable ground precomputed once per map (`rsf-client rallies`), buildable
+//! spots first, and the assignment of spots to bot groups at least
 //! [`GROUP_SEPARATION`] apart.
 
 use std::path::{Path, PathBuf};

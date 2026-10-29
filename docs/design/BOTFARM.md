@@ -98,7 +98,7 @@ runs; details in docs/net/BOTFARM-RUN.md.
 
 ### Bot CLI
 ```
-rsf-client bot --server 127.0.0.1:PORT --bots N [--groups G] --scenario <name|auto> --seed S
+rsf-client bot --server 127.0.0.1:PORT --bots N [--groups G] --scenario <name|auto|reach> --seed S
     --surface data/surface/<build>/surface.json [--coverage coverage.json] [--auth steam|loopback]
     [--duration SECS] [--out DIR] [--rallies rallies.json]
 ```
@@ -113,6 +113,10 @@ IDs in the server's users.cfg: `tap-run.ps1 -LoopbackAuth -Owners …`) so setup
 commands. Also: `--auth dev` (rsf-server, `+rsf.moderators <ids>`), `--map F.map` (terrain; needed
 to keep feet on the ground), `--rally x,z`, `--truth`, `--explore`; the surface defaults to
 `data/surface/26139947/surface.json`. Details and `bot.jsonl`: docs/client/HEADLESS-CLIENT.md § Bots.
+Setup commands (2026-10-29): besides `teleportpos` and `inventory.giveid`, bots run admin
+`entity.spawn <prefab file name> <x,y,z> <dir>` and `entid kill <id>` inside the window, and query
+admin convars (no value). rsf-server runs both commands (`conn/admin_entity.rs`) and the replay
+remaps `entid`'s id, so a spawn replays from the same save. Scenario `reach` = mostly reach steps.
 
 ### coverage.json (bot input)
 Times each surface key was exercised; key = `<rpc type>.<rpc name>` (surface.json `type`/`name`)
