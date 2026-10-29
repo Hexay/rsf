@@ -84,7 +84,12 @@ pub fn add_schedules(world: &mut World) {
             crate::item_physics::step_bodies,
             crate::combat::tick::combat_tick,
             crate::weapons::frame,
-            crate::loot::panel::loot_tick,
+            (
+                crate::loot::panel::loot_tick,
+                crate::entity::file_request::cycle,
+                crate::notify::missions::frame,
+            )
+                .chain(),
             crate::populate::pinned::frame,
             crate::animal::puppet::frame,
             (crate::occlusion::update, network::send_network_positions).chain(),

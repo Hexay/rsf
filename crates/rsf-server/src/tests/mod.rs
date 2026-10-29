@@ -34,6 +34,7 @@ mod damage_structure;
 mod decay;
 mod director;
 mod disconnect;
+mod notify;
 mod explosive_fall;
 mod explosives;
 mod fuzz;

@@ -25,6 +25,7 @@ mod fire;
 mod group;
 mod impacts;
 mod merges;
+mod missions;
 mod inject;
 mod marks;
 mod multi;

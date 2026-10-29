@@ -47,6 +47,8 @@ pub struct Truth {
     pub decay: crate::privilege::DecayDefs,
     /// children.json, optional (older dumps lack it: no spawn makes children).
     pub children: crate::children::ChildTemplates,
+    /// convars.json; read by [`load`] (empty from [`parse`]: no variable answers).
+    pub convars: crate::conn::convars::ConsoleVars,
 }
 
 /// `StringPool.Get`, both ways: lowercase name ↔ pooled id (effects and materials travel by it).
@@ -114,6 +116,7 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     if let Ok(text) = read("children.json") {
         truth.children = crate::children::ChildTemplates::from_json(&text, &truth.prefabs)?;
     }
+    truth.convars = crate::conn::convars::ConsoleVars::from_json(&read("convars.json")?)?;
     Ok(truth)
 }
 
@@ -137,6 +140,7 @@ pub fn parse(texts: &[String]) -> Result<Truth, Error> {
         blueprints: Default::default(),
         decay: Default::default(),
         children: Default::default(),
+        convars: Default::default(),
     })
 }
 

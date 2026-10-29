@@ -1,0 +1,35 @@
+//! Player-facing notifications that are not a gameplay system's own: gesture cancels, mission
+//! valid states, contacts (relationships).
+
+pub mod gesture;
+pub mod missions;
+
+use bevy_ecs::prelude::*;
+use rsf_net::RpcMessage;
+
+use crate::entity::Networkable;
+use crate::entity::player::Player;
+use crate::net::Outbox;
+
+/// The player RPCs of this module (`FromOwner`: the target is the sender's player); `false` when
+/// not one of them.
+pub fn on_player_rpc(world: &mut World, player: Entity, msg: &RpcMessage) -> bool {
+    match msg.name_id {
+        gesture::SERVER_CANCEL_GESTURE => gesture::rpc_cancel(world, player),
+        missions::SERVER_REQUEST_VALID_MISSIONS_UPDATE => missions::rpc_request(world, player),
+        _ => return false,
+    }
+    true
+}
+
+/// `entity.ClientRPC(RpcTarget.Player(name, player), args)`: to `player`'s connection, if any.
+fn rpc_to_player(world: &mut World, entity: Entity, player: Entity, name: &str, args: Vec<u8>) {
+    let (Some(conn), Some(id)) = (
+        world.get::<Player>(player).and_then(|p| p.owner),
+        world.get::<Networkable>(entity).map(|n| n.id),
+    ) else {
+        return;
+    };
+    let name_id = world.resource::<crate::truth::StringPool>().get(name);
+    crate::entity::rpc::client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, name_id, args);
+}

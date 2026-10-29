@@ -38,10 +38,6 @@ const IGNORED: &[(u32, &str)] = &[
         643_458_331,
         "UpdateSteamInventory (SteamInventory: skin ownership, no reply)",
     ),
-    (
-        3_637_080_058,
-        "Server_RequestValidMissionsUpdate (no mission providers)",
-    ),
     (1_872_774_636, "DoPlace (planner/deployable)"),
     (
         232_075_937,

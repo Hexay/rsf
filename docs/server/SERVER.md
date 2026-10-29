@@ -114,7 +114,18 @@ not handle kicks "Sent Unhandled Message". No flood limits yet. Client console c
 `craft.*`, `inventory.endloot` (ServerUserVar); for admins (auth level ≥ 1: `+rsf.moderators`)
 `global.teleportpos` and `inventory.give/giveid/giveto/giveall` (`conn/give.rs`: `note.inv`,
 `Chat.BroadcastPlayerAction`, `ReplyWith` errors); from a non-admin they reply nothing
-(PermissionDenied). `AdminUI_*` (admin-panel JSON) and the rest are logged and ignored.
+(PermissionDenied). Every `[ServerVar]` variable (`conn/convars.rs`, values from
+`<rsf.truth>/convars.json` `current`: 509 of 509 the botfarm queried equal vanilla's) answers an
+admin with `name: "value"` after an optional set (typed parse and print; RconOnly ones answer
+nothing); the stability/decay/upkeep/occlusion groups the server reads are applied live, the rest
+only change the reply (replicated vars are not re-broadcast). `AdminUI_*` (admin-panel JSON) and
+other commands are logged and ignored.
+
+Mission valid states (`notify/missions.rs`): EnterGame and the RPC run
+`PlayerRequestedValidStatesUpdate` — a running queue waits, a request 3 s after the last queue
+start runs one (answered one frame later to waiters awake and connected), else the table goes out
+at once. The providers (monument `NPCMissionProvider`s, not spawned) and validity are not ported:
+the botfarm replay pins vanilla's first list (`rsf.pins` `missions`); without it nothing is sent.
 
 ## Join order (what a client receives)
 
@@ -169,7 +180,10 @@ RPC Message"; on the sender's own player (`FromOwner`):
 | BowReload, CLProject (melee throws), DoThrow, DoDrop, SV_Launch, RPC_Pickup (duds) | M5 W2, `weapons/` — see COMBAT.md |
 | BroadcastSignalFromClient | CallsPerSecond(`server.maxpacketspersecond_rpc_signal` 30) → SignalFromServerEx(signal, arg, sender userid) to the group |
 | Ignite / Extinguish on a torch | `ToggleableLightWeapon` — see GATHER.md § Melee |
-| UpdateSteamInventory, Server_RequestValidMissionsUpdate, Ignite (other targets) | ignored, logged once (no missions) |
+| Server_CancelGesture | CallsPerSecond(10) → Client_RemoteCancelledGesture to the group (`notify::gesture`; also on every disconnect; nothing starts a gesture yet) |
+| Server_RequestValidMissionsUpdate | CallsPerSecond(1) → `BaseMission.PlayerRequestedValidStatesUpdate` (`notify::missions`, below) |
+| SV_RequestFile (any entity) | `ServerFileRequestQueue` byte budget; no FileStorage, so only `respondIfNotFound` gets an empty file on its response RPC (`entity::file_request`) |
+| UpdateSteamInventory, Ignite (other targets) | ignored, logged once |
 | anything else | ignored, logged once by id |
 
 ## World

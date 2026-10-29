@@ -1,7 +1,7 @@
 //! Client console commands (`ConsoleNetwork.OnClientCommand`): the few M2 runs —
 //! `global.teleportpos`, `inventory.give*`, `entity.spawn` and `entid kill` (admin,
-//! `ServerVar`), `inventory.endloot`, `craft.*` and `chat.*say` (`ServerUserVar`). Others are
-//! ignored, as are commands from a connection without a
+//! `ServerVar`), `inventory.endloot`, `craft.*` and `chat.*say` (`ServerUserVar`) — and every
+//! variable (`convars`). Other commands are ignored, as are commands from a connection without a
 //! player; an admin command from a non-admin is `PermissionDenied`, which replies nothing.
 
 use bevy_ecs::prelude::*;
@@ -66,14 +66,14 @@ pub fn on_client_command(world: &mut World, conn: ConnId, data: &[u8]) {
             end_loot(world, player);
             None
         }
-        ("decay", _) if admin && crate::privilege::UpkeepConvars::owns(&name) => {
-            set_upkeep_convar(world, &name, args)
-        }
         ("inventory", sub) if admin => match super::give::run(world, player, sub, args) {
             Some(reply) => reply,
             None => return not_handled(conn, cmd),
         },
-        _ => return not_handled(conn, cmd),
+        _ => match super::convars::run(world, &name, args, admin) {
+            Some(reply) => Some(reply),
+            None => return not_handled(conn, cmd),
+        },
     };
     if let Some(text) = reply.filter(|t| !t.is_empty()) {
         world
@@ -94,14 +94,6 @@ fn full_name(cmd: &str) -> String {
         Some(i) if i > 0 => cmd,
         _ => format!("global.{cmd}"),
     }
-}
-
-/// A `decay.*` `ServerVar` set: the reply is the convar line (`ConsoleSystem.Run`'s
-/// `name: "value"`, echoed as typed). A query (no value) or a bad value replies nothing here.
-fn set_upkeep_convar(world: &mut World, name: &str, args: &str) -> Option<String> {
-    let value = args.trim().trim_matches('"');
-    let cfg = &mut world.resource_mut::<crate::config::ServerConfig>().upkeep;
-    (!value.is_empty() && cfg.set(name, value).is_ok()).then(|| format!("{name}: \"{value}\""))
 }
 
 /// port: ConVar.Server.combatlog — an admin's argument names another player or sleeper
