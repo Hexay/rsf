@@ -57,10 +57,11 @@ pub fn update(world: &mut World) {
         .iter()
         .filter_map(|e| index.get(e).copied())
         .collect();
-    let mut occl = world.resource_mut::<Occlusion>();
-    occl.frame.clear();
-    occl.unoccluded.clear();
-    drop(occl);
+    {
+        let mut occl = world.resource_mut::<Occlusion>();
+        occl.frame.clear();
+        occl.unoccluded.clear();
+    }
     let (to_check, mut found) = gather_pairs(world, &infos, &observers, now);
     let mut lost = Vec::new();
     world.resource_scope(|_, mut occl: Mut<Occlusion>| {

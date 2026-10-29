@@ -107,10 +107,7 @@ collapses.
 
 ### Not ported
 
-Server occlusion (`ServerOcclusion`, on by default: players more than 25 m apart whose 2 m
-sub-grid path is blocked are hidden from each other — `EntityDestroy` of the player and its held
-entities, a snapshot when seen again; the grid is vanilla's `<map>_occlusion_3.dat`; botfarm
-batch-1's `missing destroy player`), corpse and backpack looting (`RPC_LootCorpse`,
+Corpse and backpack looting (`RPC_LootCorpse`,
 `RPC_OpenLoot`), the persistence database file (life stories are in memory), `DropBackpackOnDeath`, corpse
 physics (corpses stay where spawned; dropped items fall, docs/server/METABOLISM.md), `RandomUsernames` (`streamerName` ""), the broken-headgear
 drop, armor slots, safe zones, PvE, god mode, game modes, modifiers, water guns, bee stings,

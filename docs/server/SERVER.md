@@ -196,6 +196,7 @@ chunk, a 65² sloped heightmap, two prefabs, one path).
   0–2, radius 1 on caves), diffed against the current set; GroupLeave+GroupDestroy for removed,
   GroupEnter + member snapshots for added; after loading, once per `entitybatchtime` with
   vanilla's batch limits.
+- Server occlusion hides far players whose line of sight is blocked: docs/server/OCCLUSION.md.
 - Group moves: a moved player schedules `UpdateNetworkGroup` 5 s later
   (`BaseEntity.TryScheduleUpdateNetworkGroup`); `SwitchGroup` queues it for gaining viewers,
   `EntityDestroy` for losing ones, `GroupChange` to the new group's subscribers.
