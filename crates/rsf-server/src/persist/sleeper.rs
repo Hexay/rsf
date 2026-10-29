@@ -159,7 +159,7 @@ pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
         p.last_tick_time = None;
         p.buttons = (0, 0);
     }
-    world.entity_mut(e).insert(NetworkDirty);
+    world.entity_mut(e).insert(NetworkDirty).remove::<crate::entity::loading::FogSent>();
     true
 }
 

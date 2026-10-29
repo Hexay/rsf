@@ -18,7 +18,15 @@ pub struct NpcHit {
     pub damage_type: usize,
     /// Already after the player's protection (vanilla's `DirectionalDamage` amount).
     pub damage: f32,
+    /// A player-type NPC's `displayName (userID)`: the death line's killer.
+    #[serde(default)]
+    pub killer: Option<String>,
 }
+
+/// The pinned NPC whose hit is landing on this player: `OnDied` names it as vanilla's
+/// `BasePlayer` initiator ("You died: killed by {killer}").
+#[derive(Component, Debug)]
+pub struct NpcKiller(pub String);
 
 /// Lands every pinned hit now due (`OnAttacked` without protection: the amount is post-armor).
 /// No weapon: `BaseMelee.ServerUse_Strike`'s `HitInfo(owner, target, Slash, …)` has none, so an
@@ -50,8 +58,14 @@ pub fn land(world: &mut World, hit: &NpcHit) {
     let start = rsf_physics::v3(x, y, z);
     let mut info = HitInfo::new_damage(None, e, hit.damage_type, hit.damage, at, start);
     info.use_protection = false;
+    if let Some(k) = hit.killer.clone() {
+        world.entity_mut(e).insert(NpcKiller(k));
+    }
     super::player::on_attacked(world, e, &mut info);
-    if hit.damage_type == super::damage::SLASH {
+    if let Ok(mut em) = world.get_entity_mut(e) {
+        em.remove::<NpcKiller>();
+    }
+    if world.get_entity(e).is_ok() && hit.damage_type == super::damage::SLASH {
         strike_impact(world, e, at, start);
     }
 }

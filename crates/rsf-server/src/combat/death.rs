@@ -97,7 +97,8 @@ fn death_info(
 }
 
 /// port: BasePlayer.OnDied — no mounts, triggers, teams, game modes, backpacks (TODO
-/// `DropBackpackOnDeath`), crafting queue cancel or spectating: the corpse takes the inventory,
+/// `DropBackpackOnDeath`) or spectating; the craft queue is cancelled (refunds to main, so the
+/// corpse gets them): the corpse takes the inventory,
 /// the rest is stripped, the console line, the death snapshot, the life story's end, then
 /// `SendRespawnOptions` and `SendDeathInformation` (`OnDied`).
 pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
@@ -107,6 +108,7 @@ pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     crate::entity::colliders::remove_colliders(world, e);
     let was_wounded = flags_on_death & wounded::WOUNDED != 0;
     wounded::stop_wounded(world, e);
+    crate::craft::crafter::cancel_all(world, e);
     super::corpse::create(world, e, flags_on_death);
     strip(world, e);
     let (_, last_damage) = super::hurt::last_hit(world, e);
@@ -174,15 +176,58 @@ fn death_line(world: &World, e: Entity, info: Option<&HitInfo>, last: usize) -> 
                 Some(p) => format!("You died: killed by {} ({})", p.name, p.userid),
                 None => format!("You died: killed by {}", categorize(world, a)),
             },
-            None if last == damage::FALL => "You died: killed by fall".to_owned(),
-            None => format!("You died: {}", name(i.damage_types.majority())),
+            None => match world.get::<super::npc_hits::NpcKiller>(e) {
+                Some(k) => format!("You died: killed by {}", k.0),
+                None if last == damage::FALL => "You died: killed by fall".to_owned(),
+                None => format!("You died: {}", name(i.damage_types.majority())),
+            },
         },
     }
 }
 
+/// The `Categorize()` overrides by class; anything else is `BaseEntity`'s "entity".
+const CATEGORIES: &[(&str, &str)] = &[
+    ("PlayerCorpse", "playercorpse"),
+    ("BaseCorpse", "corpse"),
+    ("BasePlayer", "player"),
+    ("BuildingBlock", "building"),
+    ("CarvablePumpkin", "sign"),
+    ("PhotoFrame", "sign"),
+    ("Signage", "sign"),
+    ("DebrisEntity", "debris"),
+    ("GingerbreadNPC", "Gingerbread"),
+    ("GunTrap", "GunTrap"),
+    ("ScarecrowNPC", "Scarecrow"),
+    ("Zombie", "Zombie"),
+    ("SimpleShark", "Shark"),
+    ("PolarBear", "Polarbear"),
+    ("Bear", "Bear"),
+    ("Boar", "Boar"),
+    ("Chicken", "Chicken"),
+    ("Cow", "Cow"),
+    ("Crocodile", "Crocodile"),
+    ("Panther", "Panther"),
+    ("ScientistNPC2", "Scientist2"),
+    ("Sheep", "Sheep"),
+    ("Stag", "Stag"),
+    ("Tiger", "Tiger"),
+    ("Wolf2", "Wolf"),
+];
+
 fn categorize(world: &World, e: Entity) -> String {
-    let n = world.get::<Networkable>(e).map_or(0, |n| n.prefab_id);
-    short_prefab_name(world, n)
+    world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .map_or("entity", |p| category(&p.chain))
+        .to_owned()
+}
+
+/// port: BaseEntity.Categorize — the most derived override in a type chain.
+pub(crate) fn category(chain: &[String]) -> &'static str {
+    chain
+        .iter()
+        .find_map(|t| CATEGORIES.iter().find(|(c, _)| c == t).map(|(_, s)| *s))
+        .unwrap_or("entity")
 }
 
 /// port: BasePlayer.LifeStoryEnd — the ended life stored for the user (`AddLifeStory`) and kept

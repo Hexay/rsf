@@ -19,7 +19,7 @@ const EYE_HEIGHT: f32 = 1.5;
 /// Both pins read one `DirectionalDamage` onto the pins' clock (float shifts apart).
 const SAME_HIT: f64 = 0.01;
 
-#[derive(Debug, Clone, Copy, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct NpcHit {
     /// Pins'-clock seconds.
     pub t: f64,
@@ -29,6 +29,16 @@ pub struct NpcHit {
     pub damage_type: usize,
     /// `DirectionalDamage`'s amount: after the player's protection, rounded up.
     pub damage: f32,
+    /// A player-type NPC's `displayName (userID)` (its snapshot's `basePlayer`), as the death
+    /// line names it.
+    pub killer: Option<String>,
+}
+
+/// An NPC or player seen in the stream.
+struct Seen {
+    npc: bool,
+    pos: [f32; 3],
+    killer: Option<String>,
 }
 
 fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -52,8 +62,8 @@ pub fn split_with_bites(hits: &mut Vec<NpcHit>, bites: &mut Vec<Bite>) {
 
 fn member_hits(g: &Group, m: &Member, names: &Names) -> Vec<NpcHit> {
     let s = &m.plan.session;
-    // uid → (is an NPC, last position seen; a player's at eye height).
-    let mut seen: HashMap<u64, (bool, [f32; 3])> = HashMap::new();
+    // Last position seen: a player's at eye height.
+    let mut seen: HashMap<u64, Seen> = HashMap::new();
     let mut out = Vec::new();
     for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t <= m.life.end) {
         match &p.packet {
@@ -65,12 +75,16 @@ fn member_hits(g: &Group, m: &Member, names: &Names) -> Vec<NpcHit> {
                     continue;
                 }
                 let lift = if npc { 0.0 } else { EYE_HEIGHT };
-                seen.insert(n.uid.0, (npc, [b.pos.x, b.pos.y + lift, b.pos.z]));
+                let killer = e.entity.base_player.as_deref().map(|bp| {
+                    format!("{} ({})", bp.name.as_deref().unwrap_or_default(), bp.userid)
+                });
+                let pos = [b.pos.x, b.pos.y + lift, b.pos.z];
+                seen.insert(n.uid.0, Seen { npc, pos, killer });
             }
             Some(Packet::EntityPosition(e)) => {
                 if let Some(v) = seen.get_mut(&e.id) {
-                    let lift = if v.0 { 0.0 } else { EYE_HEIGHT };
-                    v.1 = [e.position.x, e.position.y + lift, e.position.z];
+                    let lift = if v.npc { 0.0 } else { EYE_HEIGHT };
+                    v.pos = [e.position.x, e.position.y + lift, e.position.z];
                 }
             }
             Some(Packet::RpcMessage(r))
@@ -81,11 +95,12 @@ fn member_hits(g: &Group, m: &Member, names: &Names) -> Vec<NpcHit> {
                 let at = [x, y, z];
                 let nearest = seen
                     .iter()
-                    .filter(|&(&u, v)| Some(u) != s.own_id && dist(v.1, at) <= ATTACKER_RANGE)
-                    .min_by(|a, b| dist(a.1.1, at).total_cmp(&dist(b.1.1, at)));
-                if let Some((&npc, &(true, _))) = nearest {
+                    .filter(|&(&u, v)| Some(u) != s.own_id && dist(v.pos, at) <= ATTACKER_RANGE)
+                    .min_by(|a, b| dist(a.1.pos, at).total_cmp(&dist(b.1.pos, at)));
+                if let Some((&npc, v)) = nearest.filter(|(_, v)| v.npc) {
                     let t = m.unix(p.t) - g.origin();
-                    out.push(NpcHit { t, userid: s.userid, npc, point_start: at, damage_type: kind as usize, damage: amount as f32 });
+                    let killer = v.killer.clone();
+                    out.push(NpcHit { t, userid: s.userid, npc, point_start: at, damage_type: kind as usize, damage: amount as f32, killer });
                 }
             }
             _ => {}
@@ -101,7 +116,7 @@ mod tests {
     const SLASH: usize = 10;
 
     fn hit(t: f64, userid: u64, damage_type: usize) -> NpcHit {
-        NpcHit { t, userid, npc: 2650, point_start: [0.0; 3], damage_type, damage: 16.0 }
+        NpcHit { t, userid, npc: 2650, point_start: [0.0; 3], damage_type, damage: 16.0, killer: None }
     }
 
     fn bite(t: f64, userid: u64, damage_type: usize) -> Bite {

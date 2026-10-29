@@ -121,7 +121,8 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     the pins' clock (`combat::pins`), forgotten at the next respawn.
   - `npc_hits` (`npc_hits.rs`, several sessions): each `DirectionalDamage` on a replayed player
     whose `PointStart` is nearest an `assets/prefabs/npc/` entity (scarecrows, scientists,
-    sentries: AI the server does not run): time, user, type, the post-armor amount; the server
+    sentries: AI the server does not run): time, user, type, the post-armor amount, a
+    player-type NPC's `displayName (userID)` (`killer`: the death line names it); the server
     lands it as an unprotected, weaponless `OnAttacked` (`combat::npc_hits`; an NPC's melee
     `HitInfo` has no `WeaponPrefab`, so its lethal Slash kills outright, as vanilla's did), a
     Slash followed by `ServerUse_Strike`'s Flesh `ImpactEffect`. A hit an animal's `bites` pin
@@ -146,7 +147,9 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
   generic_world`: networked while it falls; later ones follow rigid-body tumbling; *fresh* = an
   `UpdateItem` within 0.5 s of its first snapshot, `InitializeItem`'s — an item already lying
   there, streamed in by a join or group enter or restored from a save, gets none, and jitters in
-  vanilla's PhysX pile while it rests on ours) — with roles (own, held, target, other). Responses landing in the neighbouring window cancel out. Over the tick stream,
+  vanilla's PhysX pile while it rests on ours) — with roles (own, held, target, other). Responses landing in the neighbouring window cancel out, and so do those
+  shifted anywhere within a burst of actions ≤ 50 ms apart on vanilla's clock (a bot's
+  back-to-back gives: vanilla answers them in one frame, ours over several). Over the tick stream,
   own ForcePosition* RPCs on each side, matched within 1 s. The first divergence (action or
   correction) comes with our server's log lines from that window; enforced-check rejections log
   at debug under target `rsf_server::validate` (melee, AntiHack movement/kicks, pickups, effects).

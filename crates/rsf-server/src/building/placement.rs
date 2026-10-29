@@ -182,7 +182,7 @@ pub fn update_placement(cx: &Cx, c: &Construction, target: &mut Target) -> Optio
         }
         if let Some(hit) = super::volume::check_hit(cx, c, p.position, p.rotation, -1, None) {
             // A detailed error is a plain string: its phrase has no token.
-            match super::volume::blocked_by_error(&hit) {
+            match super::blocked_by::blocked_by_error(cx, &hit) {
                 Some(text) => cx.error.set_owned(String::new(), text),
                 None => cx.error.set(errors::NOT_ENOUGH_SPACE),
             }

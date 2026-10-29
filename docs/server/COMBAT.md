@@ -86,7 +86,8 @@ field (BaseMelee's; set the projectile's when it differs — TODO for W2: `Proje
   main, wear, belt move into three new containers; `storageBox` = the wear container; removed
   after `server.corpsedespawn` 300 s, its leftovers then dropped into an `item_drop_backpack` with
   the dead player's name and id, `RemoveMe` after 9600 s: `combat::corpse::drop_items`,
-  `combat::drop_container`), `Strip`, the `echo You died: …` line, the dead snapshot, the life
+  `combat::drop_container`), `Strip`, the `echo You died: …` line (a non-player killer named by
+  `Categorize()`: "Bear", "Polarbear", …, else "entity"), the dead snapshot, the life
   story's end (death info: attacker, distance, weapon, bone; also kept per user,
   `combat::persistence`), `OnRespawnInformation` with the previous life, RPC `OnDied`. A crawler
   that dies gets 2–6 health back from `StopWounded` (vanilla does too).

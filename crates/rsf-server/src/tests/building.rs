@@ -235,7 +235,9 @@ fn an_overlapping_foundation_is_refused() {
     );
     let ps = b.place(held, &m);
     assert!(snapshot(&ps, FOUNDATION).is_none());
-    assert!(toasted(&ps, "error_notenoughspace"), "{:?}", commands(&ps));
+    // GetBlockedByErrorFromEntity: a building block hit names its construction.
+    let want = "gametip.showtoast_translated \"5\" \"\" \"Blocked by Foundation\" \"False\"";
+    assert_eq!(commands(&ps), [want]);
     assert_eq!(b.amount(WOOD), 50);
 }
 
