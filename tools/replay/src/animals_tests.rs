@@ -61,7 +61,7 @@ fn animals_pin_start_track_leaves_montages_and_bites() {
         join: Vec::new(),
         lives: Vec::new(),
     };
-    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test" };
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
     let names = Names::from_pairs([
         (BEAR, "assets/rust.ai/agents/bear/bear.prefab".to_owned()),
         (SQUIRREL, "assets/rust.ai/agents/squirrel/squirrel.prefab".to_owned()),

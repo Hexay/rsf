@@ -22,10 +22,38 @@ const NOISE: &[&str] = &[
 /// Spawns farther than this from the own player are streaming or populations, not responses.
 const NEAR_SPAWN: f32 = 12.0;
 
-/// `DroppedItem`'s prefab: only its first `NetworkPositionTick` position counts (that a fresh
-/// item is networked as it falls); the rest follow rigid-body tumbling, wakes and pile-ups no
-/// sphere reproduces (docs/server/METABOLISM.md § Dropped items).
+/// `DroppedItem`'s prefab: only a fresh item's first `NetworkPositionTick` position counts (that
+/// it is networked as it falls); the rest, and every position of an item already lying there
+/// (streamed in on a join or group enter, or restored from a save), follow rigid-body tumbling,
+/// jitter, wakes and pile-ups no sphere reproduces (docs/server/METABOLISM.md § Dropped items).
 const DROPPED_ITEM: &str = "generic_world";
+/// A fresh item's `InitializeItem` sends `UpdateItem` 0.1 s after its spawn (`DoItemNetworking`);
+/// a streamed-in or loaded one gets none.
+const FRESH_UPDATE: f64 = 0.5;
+
+/// The dropped items this session saw created: an `UpdateItem` within `FRESH_UPDATE` of the
+/// first snapshot.
+fn fresh_items(s: &Session, names: &Names) -> HashSet<u64> {
+    let mut spawned: HashMap<u64, f64> = HashMap::new();
+    let mut fresh = HashSet::new();
+    for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
+        match &p.packet {
+            Some(Packet::Entities(e)) => {
+                if let Some(n) = &e.entity.base_networkable {
+                    spawned.entry(n.uid.0).or_insert(p.t);
+                }
+            }
+            Some(Packet::RpcMessage(r))
+                if spawned.get(&r.entity).is_some_and(|&t| p.t - t <= FRESH_UPDATE)
+                    && names.get(r.name_id) == "updateitem" =>
+            {
+                fresh.insert(r.entity);
+            }
+            _ => {}
+        }
+    }
+    fresh
+}
 
 #[derive(Debug, Clone)]
 pub struct Event {
@@ -62,6 +90,7 @@ pub fn collect(s: &Session, names: &Names) -> Events {
     let mut events = Vec::new();
     let mut own_pos = [0.0f32; 3];
     let mut moving = HashSet::new();
+    let fresh = fresh_items(s, names);
     for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
         let mut ev = |kind: String, entity: u64| events.push(Event { t: p.t, kind, entity, dist: 0.0 });
         match &p.packet {
@@ -71,7 +100,9 @@ pub fn collect(s: &Session, names: &Names) -> Events {
             Some(Packet::EntityPosition(e))
                 if prefab_of.get(&e.id).is_some_and(|p| p == DROPPED_ITEM) && moving.insert(e.id) =>
             {
-                ev(format!("position {DROPPED_ITEM}"), e.id);
+                if fresh.contains(&e.id) {
+                    ev(format!("position {DROPPED_ITEM}"), e.id);
+                }
             }
             Some(Packet::Entities(e)) => {
                 let Some(n) = &e.entity.base_networkable else { continue };

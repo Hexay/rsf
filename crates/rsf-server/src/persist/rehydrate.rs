@@ -127,13 +127,18 @@ pub fn held(world: &mut World, e: Entity, rec: &ProtoEntity) {
 }
 
 /// port: WorldItem.Load — the item it holds; a `DroppedItem`'s rigidbody starts at rest where it
-/// was saved (only the pose is saved) and settles (`item_physics`).
+/// was saved (only the pose is saved) and settles (`item_physics`), and its `ServerInit` arms a
+/// full `IdleDestroy` (the timer is not saved).
 pub fn world_item(world: &mut World, e: Entity, rec: &ProtoEntity) {
     let Some(p) = rec.world_item.as_ref().and_then(|w| w.item.as_deref()) else {
         return;
     };
     if let Some(item) = load_item(p, world.resource::<ItemDefinitions>()) {
         world.entity_mut(e).insert(WorldItem(item));
+        let dropped = world.resource::<Prefabs>().id_of(crate::entity::world_item::GENERIC_WORLD_PREFAB);
+        if dropped.is_some_and(|d| d == prefab(world, e)) {
+            crate::entity::world_item::start_despawn(world, e);
+        }
         if world.contains_resource::<crate::physics::Physics>() {
             crate::item_physics::launch(world, e, rsf_physics::Vec3::ZERO);
         }

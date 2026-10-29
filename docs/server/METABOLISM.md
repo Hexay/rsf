@@ -144,7 +144,8 @@ We have no rigid-body sim, so:
 - Oracle: the 2026-10-19 life-2 cloth drop (thrown at 4 m/s along yaw 196°, pitch 11° from
   (−171.6, 28.0, 53.2)) now lands within `IsVisible(3)` of where vanilla's player picked it up
   2 s later — the pickup that failed with the item hanging at eye height matches.
-- Despawn (`world_item::start_despawn`, every `DroppedItem` ServerInit): `IdleDestroy` after
+- Despawn (`world_item::start_despawn`, every `DroppedItem` ServerInit, a loaded one's too: the
+  timer is not saved, so a load restarts it): `IdleDestroy` after
   `Item.GetDespawnDuration` — `server.itemdespawn_quick` 30 s for `quickDespawn` items (torches,
   maps), else min(max(despawnMultiplier, contents' sum), 24) × 300 s, the multiplier from
   `despawnRarity`/`rarity` (`truth::rarity`). A replay pins the timer to vanilla's observed

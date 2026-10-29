@@ -6,6 +6,7 @@ use bevy_ecs::prelude::*;
 
 use super::{Env, Spawner, place};
 use crate::entity::player::{Player, flags};
+use crate::entity::invoke::{Invoke, schedule};
 use crate::entity::{NetId, NetIds, NetIndex, Transform, kill};
 use crate::gather::pins::{SpawnPins, WorldPin};
 use crate::physics::Physics;
@@ -52,9 +53,30 @@ pub fn init(world: &mut World) {
 /// A replay starts the pins' clock now (pins with `hold_clock`); a no-op when unpinned.
 pub fn start_clock(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    if let Some(mut d) = world.get_resource_mut::<Delayed>() {
-        d.start = Some(now);
-        d.held = false;
+    let Some(mut d) = world.get_resource_mut::<Delayed>() else {
+        return;
+    };
+    d.start = Some(now);
+    d.held = false;
+    arm_saved_despawns(world);
+}
+
+/// The saved entities whose despawn timer ran out in the recording (`stream_pins`
+/// `saved_despawns`, on the pins' clock, which starts now) get it re-armed for then: a dropped
+/// item's `IdleDestroy`, anything else's removal `Kill` (a corpse's `RemoveCorpse`, a bag's
+/// `RemoveMe`).
+fn arm_saved_despawns(world: &mut World) {
+    let Some(pins) = world.get_resource::<SpawnPins>().map(|p| p.stream.saved_despawns.clone()) else {
+        return;
+    };
+    for p in pins {
+        let Some(e) = world.resource::<NetIndex>().0.get(&NetId(p.uid)).copied() else {
+            tracing::debug!("pins: saved despawn of {} not found", p.uid);
+            continue;
+        };
+        let item = world.get::<crate::entity::world_item::WorldItem>(e).is_some();
+        let kind = if item { Invoke::IdleDestroy } else { Invoke::Kill };
+        schedule(world, e, kind, p.at as f32);
     }
 }
 
@@ -72,6 +94,7 @@ fn start(world: &mut World, now: f32) -> Option<f32> {
         return None;
     }
     world.resource_mut::<Delayed>().start = Some(now);
+    arm_saved_despawns(world);
     Some(now)
 }
 
