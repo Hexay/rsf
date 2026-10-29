@@ -123,7 +123,11 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     whose `PointStart` is nearest an `assets/prefabs/npc/` entity (scarecrows, scientists,
     sentries: AI the server does not run): time, user, type, the post-armor amount; the server
     lands it as an unprotected, weaponless `OnAttacked` (`combat::npc_hits`; an NPC's melee
-    `HitInfo` has no `WeaponPrefab`, so its lethal Slash kills outright, as vanilla's did).
+    `HitInfo` has no `WeaponPrefab`, so its lethal Slash kills outright, as vanilla's did), a
+    Slash followed by `ServerUse_Strike`'s Flesh `ImpactEffect`. A hit an animal's `bites` pin
+    also claims (both within range) lands once (`split_with_bites`): a Bite is the animal's,
+    anything else the NPC's — it landed twice before (batch-2: bears beside the scarecrow).
+    The NPC itself (its `Signal.Attack`, its own hurts) is not spawned.
   - `fireballs` (`fire.rs`), `bodies` + `fixed_grid` (`bodies.rs`): fireball rest/first `Think`
     and lifetime; the falls of explosives knocked loose after their first contact, and vanilla's
     `FixedUpdate` phase per body — docs/server/COMBAT.md.

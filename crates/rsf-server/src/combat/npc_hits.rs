@@ -31,15 +31,42 @@ pub fn frame(world: &mut World) {
         Some(mut p) => p.combat.take_npc_hits(now),
         None => return,
     };
-    for hit in due.into_iter().filter(|h| h.damage_type < crate::truth::fields::DAMAGE_TYPES) {
-        let mut q = world.query::<(Entity, &Player)>();
-        let Some(e) = q.iter(world).find(|(_, p)| p.userid == hit.userid).map(|(e, _)| e) else {
-            continue;
-        };
-        let [x, y, z] = hit.point_start;
-        let at = world.get::<crate::entity::Transform>(e).map_or(rsf_physics::Vec3::ZERO, |t| t.position.into());
-        let mut info = HitInfo::new_damage(None, e, hit.damage_type, hit.damage, at, rsf_physics::v3(x, y, z));
-        info.use_protection = false;
-        super::player::on_attacked(world, e, &mut info);
+    for hit in due {
+        land(world, &hit);
     }
+}
+
+/// One pinned hit on the player with its userid.
+pub fn land(world: &mut World, hit: &NpcHit) {
+    if hit.damage_type >= crate::truth::fields::DAMAGE_TYPES {
+        return;
+    }
+    let mut q = world.query::<(Entity, &Player)>();
+    let Some(e) = q.iter(world).find(|(_, p)| p.userid == hit.userid).map(|(e, _)| e) else {
+        return;
+    };
+    let [x, y, z] = hit.point_start;
+    let at = world.get::<crate::entity::Transform>(e).map_or(rsf_physics::Vec3::ZERO, |t| t.position.into());
+    let start = rsf_physics::v3(x, y, z);
+    let mut info = HitInfo::new_damage(None, e, hit.damage_type, hit.damage, at, start);
+    info.use_protection = false;
+    super::player::on_attacked(world, e, &mut info);
+    if hit.damage_type == super::damage::SLASH {
+        strike_impact(world, e, at, start);
+    }
+}
+
+/// port: BaseMelee.ServerUse_Strike — after the hit's `OnAttacked`, `Effect.server.ImpactEffect`
+/// of a bare HitInfo on the victim: material Flesh, no damage types, no weapon, no source.
+/// An NPC's strike is always Slash, so a pinned Slash hit is one (animal bites have no effect).
+fn strike_impact(world: &mut World, victim: Entity, at: rsf_physics::Vec3, from: rsf_physics::Vec3) {
+    let flesh = world.resource::<crate::truth::StringPool>().get("Flesh");
+    let info = HitInfo {
+        hit_entity: Some(victim),
+        hit_position_world: at,
+        hit_normal_world: rsf_physics::math::unity::normalized_managed(from - at),
+        hit_material: flesh,
+        ..Default::default()
+    };
+    super::effects::impact_effect(world, &info, None);
 }

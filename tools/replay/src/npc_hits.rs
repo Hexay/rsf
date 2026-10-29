@@ -93,3 +93,31 @@ fn member_hits(g: &Group, m: &Member, names: &Names) -> Vec<NpcHit> {
     }
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SLASH: usize = 10;
+
+    fn hit(t: f64, userid: u64, damage_type: usize) -> NpcHit {
+        NpcHit { t, userid, npc: 2650, point_start: [0.0; 3], damage_type, damage: 16.0 }
+    }
+
+    fn bite(t: f64, userid: u64, damage_type: usize) -> Bite {
+        Bite { t, attacker: 2695, target: 0, userid, damage: 35.0, damage_type }
+    }
+
+    /// batch-2 s2: a bear and the scarecrow both within 3 m of the same DirectionalDamage — the
+    /// bite went to both pins and landed twice. One hit each, by type; the rest untouched.
+    #[test]
+    fn one_directional_damage_lands_once_by_its_type() {
+        let mut hits = vec![hit(5.01, 1, BITE), hit(13.079, 4, SLASH), hit(67.08, 4, SLASH)];
+        let mut bites = vec![bite(5.010_001, 1, BITE), bite(67.080_002, 4, SLASH), bite(70.0, 7, BITE)];
+        split_with_bites(&mut hits, &mut bites);
+        let h: Vec<f64> = hits.iter().map(|h| h.t).collect();
+        let b: Vec<f64> = bites.iter().map(|b| b.t).collect();
+        assert_eq!(h, [13.079, 67.08], "the bite is the bear's");
+        assert_eq!(b, [5.010_001, 70.0], "the slash is the scarecrow's");
+    }
+}

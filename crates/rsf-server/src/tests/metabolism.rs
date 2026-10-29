@@ -169,3 +169,25 @@ fn eating_applies_the_consumable_and_sends_a_full_update() {
     assert_eq!(m.pending_health.value, 100.0, "HealthOverTime 100");
     assert!(m.dirty, "ApplyChange: a full Save on the next update");
 }
+
+/// GetUnmountedWaterFactor against the ocean at rest: feet 1 m under the surface wet the
+/// standing capsule to InverseLerp(−1, 0.8, 0) (wetness jumps to it, nothing dries it while
+/// still in), and the wet core targets 34 × wetness colder; on land the player stays dry.
+#[test]
+fn standing_in_the_ocean_wets_and_chills_the_player() {
+    let tick = |y: f32| {
+        let mut f = fight();
+        let a = player(&f.h, 1);
+        f.h.sim.world_mut().get_mut::<crate::entity::Transform>(a).unwrap().position.y = y;
+        edit(&mut f.h, a, |m| {
+            m.since_tick = 1.0;
+            m.skip_next = false;
+        });
+        f.h.advance(PERIOD);
+        metabolism(&f.h, a)
+    };
+    let (wet, dry) = (tick(-1.0), tick(5.0));
+    close(wet.wetness.value, 1.0 / 1.8, "wetness in the sea");
+    assert_eq!(dry.wetness.value, 0.0, "dry on land");
+    assert!(wet.temperature.value < dry.temperature.value, "{} vs {}", wet.temperature.value, dry.temperature.value);
+}
