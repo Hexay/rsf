@@ -41,8 +41,17 @@ pub struct Puppets {
     start: Option<Duration>,
 }
 
-/// `BasePlayer.EnterGame` sent FinishLoading: the first one starts the pins' clock.
+/// `BasePlayer.EnterGame` sent FinishLoading: the first one starts the pins' clock, unless the
+/// replay holds it (`start_clock`).
 pub fn on_enter_game(world: &mut World) {
+    if world.get_resource::<SpawnPins>().is_some_and(|p| p.hold_clock) {
+        return;
+    }
+    start_clock(world);
+}
+
+/// The pins' clock starts now (a replayed window opens: `populate::pinned::start_clock`).
+pub fn start_clock(world: &mut World) {
     let now = world.resource::<SimTime>().now;
     if let Some(mut p) = world.get_resource_mut::<Puppets>() {
         p.start.get_or_insert(now);

@@ -1,4 +1,4 @@
-use super::{DistanceMode, Lod, nested_guid, read, read_group};
+use super::{DistanceMode, Lod, RendererQuality, nested_guid, read, read_group};
 use crate::object::{AssetRef, Value};
 use std::collections::BTreeMap;
 
@@ -28,12 +28,18 @@ fn renderer_lod_states_sort_and_keep_null_renderers() {
     };
     let v = map(&[
         ("DistanceMode", Value::Int(1)),
+        ("minDistanceMultiplier", Value::Float(0.5)),
         (
             "States",
             Value::Array(vec![state(15.0, 9), state(0.0, 7), state(100.0, 0)]),
         ),
     ]);
-    let Some(Lod::Renderers { mode, states }) = read("RendererLOD", &v) else {
+    let Some(Lod::Renderers {
+        mode,
+        states,
+        quality,
+    }) = read("RendererLOD", &v)
+    else {
         panic!("not a renderer LOD");
     };
     assert_eq!(mode, DistanceMode::Xz);
@@ -41,6 +47,19 @@ fn renderer_lod_states_sort_and_keep_null_renderers() {
         states,
         vec![(0.0, Some(r(7))), (15.0, Some(r(9))), (100.0, None)]
     );
+    assert_eq!(
+        quality,
+        RendererQuality::Mesh {
+            min_multiplier: 0.5
+        }
+    );
+    assert!(matches!(
+        read("TreeLOD", &v),
+        Some(Lod::Renderers {
+            quality: RendererQuality::Tree,
+            ..
+        })
+    ));
     assert!(read("RendererBatch", &v).is_none());
 }
 

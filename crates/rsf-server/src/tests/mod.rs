@@ -78,4 +78,5 @@ mod vanilla_world;
 mod visibility;
 mod weapons;
 mod weapons_fixture;
+mod wound_pins;
 mod world;

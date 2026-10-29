@@ -32,6 +32,8 @@ pub struct Member {
     pub leaves: Option<f64>,
     /// Each `RespawnAt` in the window, `[x, y, z, yaw]` (rsf.pins `spawns`).
     pub spawns: Vec<[f32; 4]>,
+    /// Each one's health (rsf.pins `start_health`; NaN when the snapshot had none).
+    pub start_health: Vec<f32>,
 }
 
 impl Member {
@@ -112,6 +114,7 @@ pub fn build(
         let own = m.plan.session.own_id;
         if !m.preconnected && !m.life.dead && own.is_some_and(|u| sleepers.contains(&u)) && !m.spawns.is_empty() {
             m.spawns.remove(0);
+            m.start_health.remove(0);
         }
         sleepers.extend(own);
     }
@@ -146,6 +149,7 @@ fn member(plan: Plan, t0: f64, t1: f64) -> Option<Member> {
     let first = if preconnected { before.last() } else { inside.first() }.copied()?.clone();
     let fl = if preconnected { rel0 } else { first.finish_loading };
     let spawns = inside.iter().filter(|l| !l.dead).map(|l| [l.spawn[0], l.spawn[1], l.spawn[2], l.yaw]).collect();
+    let start_health = inside.iter().filter(|l| !l.dead).map(|l| plan::spawn_health(&plan, l).unwrap_or(f32::NAN)).collect();
     let leaves = (last + LEFT_EARLY < rel1).then_some(last);
     let life = Life {
         index: 1,
@@ -155,7 +159,7 @@ fn member(plan: Plan, t0: f64, t1: f64) -> Option<Member> {
         ..first
     };
     let awake = preconnected && !asleep_at(&plan, rel0);
-    Some(Member { plan, life, guid: 0, preconnected, awake, leaves, spawns })
+    Some(Member { plan, life, guid: 0, preconnected, awake, leaves, spawns, start_health })
 }
 
 /// Whether the own player's last snapshot before `t` had it asleep.

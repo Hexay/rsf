@@ -208,9 +208,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
             lods: !args.everything,
             nested: !args.no_nested,
         },
-        lod: lod::LodSettings {
-            bias: args.lod_bias,
-        },
+        lod: lod::LodSettings::resolve(args.lod, &dir),
         stream: stream::StreamSettings {
             enabled: args.stream,
             start_dim: args.start_dim,

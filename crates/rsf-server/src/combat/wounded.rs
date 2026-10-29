@@ -44,7 +44,10 @@ fn now(world: &World) -> f32 {
 }
 
 fn since_wounded(world: &World, e: Entity) -> f32 {
-    let started = world.get::<CombatState>(e).and_then(|s| s.wounding.started);
+    let started = world.get::<CombatState>(e).and_then(|s| s.wounding.started).or_else(|| {
+        let userid = world.get::<Player>(e)?.userid;
+        super::pins::wounded_before(world, userid)
+    });
     started.map_or(f32::INFINITY, |t| now(world) - t)
 }
 

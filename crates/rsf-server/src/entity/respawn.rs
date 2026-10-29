@@ -25,8 +25,11 @@ use crate::sim::{SimRng, SimTime};
 use crate::world::WorldInfo;
 use crate::world::spawn::find_spawn_point;
 
-/// `BasePlayer.StartHealth` is `Random.Range(50, 60)`; M1 uses the midpoint for determinism.
-const START_HEALTH: f32 = 55.0;
+/// port: BasePlayer.StartHealth — `Random.Range(50, 60)`, or the recording's (`combat::pins`).
+fn start_health(world: &mut World, userid: u64) -> f32 {
+    crate::combat::pins::take_start_health(world, userid)
+        .unwrap_or_else(|| crate::rand::range(world, "BasePlayer.StartHealth", 50.0, 60.0))
+}
 
 /// `BasePlayer.SpawnPoint`: position and yaw (degrees).
 #[derive(Debug, Clone, Copy)]
@@ -151,9 +154,10 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
     super::antihack::reset(world, e);
     update_network_group(world, e);
     start_sleeping(world, e);
+    let health = start_health(world, userid);
     if let Some(mut p) = world.get_mut::<Player>(e) {
         p.life_story = Some(LifeStory::default());
-        p.health = START_HEALTH;
+        p.health = health;
         p.lifestate = life::ALIVE;
     }
     crate::combat::respawn::on_respawn_at(world, e);

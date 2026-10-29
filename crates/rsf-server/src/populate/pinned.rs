@@ -59,6 +59,7 @@ pub fn start_clock(world: &mut World) {
     d.start = Some(now);
     d.held = false;
     arm_saved_despawns(world);
+    crate::animal::puppet::start_clock(world);
 }
 
 /// The saved entities whose despawn timer ran out in the recording (`stream_pins`

@@ -1,19 +1,17 @@
 //! Distance-based LOD selection for spawned prefabs, following Rust's components (semantics in
 //! `rsf_assets::lod`): each component's anchor measures the camera distance per its
-//! `DistanceMode`, divided by the LOD bias (`graphics.lodbias`, Unity's `QualitySettings.lodBias`
-//! [assumed to scale Rust's own components too; their code is IL2CPP]). Unity LODGroups use
-//! Unity's screen-relative height with the camera's vertical FOV. HLOD masters run first and
-//! switch their child components off past their distance.
+//! `DistanceMode` against level thresholds the quality convars move (`scale`). Unity LODGroups
+//! use Unity's screen-relative height with the camera's vertical FOV and `graphics.lodbias`.
+//! HLOD masters run first and switch their child components off past their distance.
 
-use crate::prefab::{LodKind, LodSpec, Target};
+mod scale;
+
+pub use scale::LodSettings;
+
+use crate::prefab::{LodKind, LodSpec, Scaling, Target};
 use bevy::camera::Projection;
 use bevy::prelude::*;
 use rsf_assets::lod::DistanceMode;
-
-#[derive(Resource, Clone, Copy)]
-pub struct LodSettings {
-    pub bias: f32,
-}
 
 pub enum Levels {
     /// (from distance, entities shown).
@@ -28,6 +26,7 @@ pub enum Levels {
 #[derive(Component)]
 pub struct LodGroup {
     pub mode: DistanceMode,
+    pub scaling: Scaling,
     pub levels: Levels,
     /// Level shown (None: culled); outer None until first evaluated.
     pub current: Option<Option<usize>>,
@@ -105,9 +104,10 @@ pub fn select_lods(
         Projection::Perspective(p) => p.fov,
         _ => 75f32.to_radians(),
     };
-    let bias = settings.bias.max(0.01);
+    let s = *settings;
     for (mut m, at) in &mut masters {
-        let far = distance(eye, at.translation(), m.mode) / bias >= m.distance;
+        let far = distance(eye, at.translation(), m.mode)
+            >= s.threshold(Scaling::Grow, 1, true, m.distance);
         if m.far == Some(far) {
             continue;
         }
@@ -120,13 +120,19 @@ pub fn select_lods(
         m.far = Some(far);
     }
     for (mut g, at) in &mut groups {
-        let d = distance(eye, at.translation(), g.mode) / bias;
+        let d = distance(eye, at.translation(), g.mode);
         let level = match (&g.levels, g.suppressed) {
             (_, true) => None,
-            (Levels::Distance(l), _) => Some(pick_distance(l.iter().map(|x| x.0), d)),
+            (Levels::Distance(l), _) => {
+                let from = |(i, (x, e)): (usize, &(f32, Vec<Entity>))| {
+                    s.threshold(g.scaling, i, e.is_empty(), *x)
+                };
+                Some(pick_distance(l.iter().enumerate().map(from), d))
+            }
             (Levels::Screen { size, levels }, _) => {
-                let s = at.scale().abs().max_element() * size;
-                pick_screen(levels.iter().map(|x| x.0), s, d, fov)
+                let size = at.scale().abs().max_element() * size;
+                let d = d / s.bias.max(0.01);
+                pick_screen(levels.iter().map(|x| x.0), size, d, fov)
             }
         };
         if g.current == Some(level) {
@@ -171,9 +177,9 @@ pub fn spawn_lod_components(
         let mut e = commands.entity(*anchor);
         let levels = |ls: &[(f32, Vec<Target>)]| ls.iter().map(|(x, t)| (*x, map(t))).collect();
         match &l.kind {
-            LodKind::Distance(ls) => e.insert(group(l.mode, Levels::Distance(levels(ls)))),
+            LodKind::Distance(ls) => e.insert(group(l, Levels::Distance(levels(ls)))),
             LodKind::ScreenHeight { size, levels: ls } => e.insert(group(
-                l.mode,
+                l,
                 Levels::Screen {
                     size: *size,
                     levels: levels(ls),
@@ -194,9 +200,10 @@ pub fn spawn_lod_components(
     }
 }
 
-fn group(mode: DistanceMode, levels: Levels) -> LodGroup {
+fn group(spec: &LodSpec, levels: Levels) -> LodGroup {
     LodGroup {
-        mode,
+        mode: spec.mode,
+        scaling: spec.scaling,
         levels,
         current: None,
         suppressed: false,

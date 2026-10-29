@@ -115,8 +115,7 @@ pub fn on_player_rpc(world: &mut World, e: Entity, msg: &RpcMessage) -> Result<b
         }
         ids::ON_PLAYER_LANDED => {
             let velocity = NetReader::new(&msg.args).f32()?;
-            // TODO ApplyFallDamageFromVelocity once there is a health model.
-            let _ = velocity;
+            crate::combat::fall::on_player_landed(world, e, velocity);
         }
         ids::BROADCAST_SIGNAL_FROM_CLIENT => broadcast_signal_from_client(world, e, e, msg)?,
         // RustEmojiLibrary.allServerEmoji is empty without server emoji files: no reply.
