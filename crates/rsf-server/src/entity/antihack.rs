@@ -36,7 +36,7 @@ pub struct AntiHack {
 #[derive(Resource, Debug, Default)]
 pub struct PendingKicks(pub Vec<(ConnId, String)>);
 
-pub use super::antihack_life::{on_end_sleeping, reset, respawn};
+pub use super::antihack_life::{reset, respawn};
 
 /// `AntiHack.ShouldIgnore`'s view of the player, with `modelState.flags` = `model_flags`.
 fn subject(p: &Player, model_flags: i32) -> Subject {

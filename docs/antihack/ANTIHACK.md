@@ -165,6 +165,47 @@ Owner bots (vanilla `ownerid`) and our `+rsf.moderators` are the same to AntiHac
   is another bot's rejection in the same window. The hits that still differ are the victim's
   health (an earlier death), not the cooldown.
 
+## Botfarm batch-3 (bots with entity.spawn, teleportpos, respawn; 2026-10-29)
+
+Ported for it (server side, `entity/antihack*.rs`, `entity/cast_noclip.rs`):
+
+- **State lifetime.** The AntiHack state is fresh per connection (`PlayerInit` →
+  `OnPlayerAddedToCache`, `antihack::reset` in `player_init`); `RespawnAt` only restarts the
+  tick path (`antihack::respawn`). Violations, flyhack state and `LastAdminCheatTime` carry over a
+  respawn — ours used to reset all of it, granting a fresh 2 s admin grace after every respawn.
+- **`ShouldIgnore` stamping.** `ValidateAgainstTerrain` runs over the whole `PlayerCache` (every
+  connected player: loading, asleep, dead), so an admin's `LastAdminCheatTime` is stamped at its
+  first terrain frame during the join, not at its first awake tick. Terrain checks and
+  enforcement now run for every connected player; the finalize stays alive/awake/loaded only.
+- **`ShouldUseCastNoClipChecks`** (`Env::uses_cast_noclip_checks`): always for VendingMachine,
+  ModularCarGarage, SleepingBag, JunkPile, SlidingProgressDoor and doors/blocks with
+  `useCastNoClipChecks`; doors (`AnimatedBuildingBlock`) while `Busy` or ≤ 10 s after a flags
+  change or spawn; other `DecayEntity`s ≤ 5 s after `timePlaced` (DoPlace, `ChangeSkin`). Not
+  stamped while loading a save (a replay window's save was live). Moving entities (velocity > 0)
+  are not modelled.
+- **`EndSleeping`'s `ForceCastNoClip` is NOT ported (tried, negative).** Vanilla tests the feet
+  sphere at wake and grants 1 s of cast-only noclip checks (`ForceCastTime`, counted down only in
+  `AreNoClipping`, i.e. while moves are validated). Ported, it explained 4 connections whose
+  first move walks out of a mortar/box at a spawn point (vanilla accepts) but broke 3 others where
+  the same user, waking at the same spot inside the same mortar, is rejected by vanilla —
+  batch-3 differ 8097 → 8131. The discriminator (how vanilla's countdown got consumed) is
+  unknown; check `TickDeltaTime` over idle `Same` frames with the oracle before retrying.
+- **Mounted ticks** (`modelState.mounted` finalized or on the tick) are dropped, as
+  `UpdatePositionFromTick` does.
+- Rejection log lines name the player (`[player N]`) and the blocking collider's prefab.
+
+Replay: an `entid kill <id>` on an entity the typing bot never saw is remapped through the other
+members' vanilla views and our world (`tools/replay/src/remote_ids.rs`); members already awake when
+a window opens get no `ForceCastNoClip` from the replay's wake.
+
+Remaining ForcePosition divergences in batch-3 (first one per connection):
+- Mount/dismount is not ported: vanilla dismounts a bot when its vehicle is killed
+  (`DismountPlayer` → `ForcePositionTo`), ours never mounted it, so every later tick is `too_far`.
+- Rigid bodies settle in vanilla (hackable crates, vehicles) and are cast-checked while moving;
+  ours keep the spawn pose. Needs pinned poses from vanilla's `EntityPosition` stream.
+- Kills the replay still cannot map (the entity is in no member's vanilla view) leave zombie
+  colliders in ours.
+
 ## Open issues
 
 - Entity colliders: ore nodes (and every other server entity) are absent from replay's world.

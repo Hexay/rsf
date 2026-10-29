@@ -196,12 +196,6 @@ impl AntiHackState {
         self.speed.pause_time = self.speed.pause_time.max(seconds);
     }
 
-    /// port: BasePlayer.ForceCastNoClip (BasePlayer.cs:4432). The countdown only runs while
-    /// the player's moves are validated (`noclip_check`).
-    pub fn force_cast_noclip(&mut self, seconds: f32) {
-        self.noclip.force_cast_time = self.noclip.force_cast_time.max(seconds);
-    }
-
     /// port: BasePlayer.PauseTickDistanceDetection (BasePlayer.cs:4423).
     pub fn pause_tick_distance(&mut self, seconds: f32) {
         self.player.tick_distance_pausetime = self.player.tick_distance_pausetime.max(seconds);
