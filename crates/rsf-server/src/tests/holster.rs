@@ -18,6 +18,7 @@ const SPEAR: i32 = 1_540_934_679;
 const HATCHET: i32 = -1_583_967_946;
 const SPINE3: u32 = 1_031_402_764;
 const R_PROP: u32 = 3_079_023_150;
+const BOX: i32 = -180_129_657;
 
 fn weapon(id: u32, path: &str, score: f32) -> Value {
     json!({"prefabID": id, "path": path, "type": "BaseMelee",
@@ -34,15 +35,22 @@ fn item(id: i32, name: &str, held: &str) -> Value {
 
 fn content() -> Content {
     let mut files = fight_files();
+    let deployer = "assets/prefabs/deployable/woodenbox/box_wooden.item.prefab";
     let spear = "assets/prefabs/weapons/wooden spear/spear_wooden.entity.prefab";
     let hatchet = "assets/prefabs/weapons/stone hatchet/stonehatchet.entity.prefab";
     let mut e: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
     e.push(weapon(2_828_546_575, spear, 4.0));
     e.push(weapon(1_000_001, hatchet, 1.0));
+    e.push(json!({"prefabID": 1_000_002, "path": deployer, "type": "Deployer",
+                  "typeChain": ["Deployer", "Planner", "HeldEntity", "BaseEntity"],
+                  "fields": {"handBone": "r_prop"}}));
     files[1] = Value::Array(e).to_string();
     let mut items: Vec<Value> = serde_json::from_str(&files[3]).unwrap();
     items.push(item(SPEAR, "spear.wooden", spear));
     items.push(item(HATCHET, "stonehatchet", hatchet));
+    items.push(json!({"itemid": BOX, "shortname": "box.wooden", "stackable": 3, "flags": "0",
+           "itemType": "Generic", "category": "Items", "condition": {"enabled": false, "max": 0.0},
+           "components": [{"$type": "ItemModEntity", "entityPrefab": deployer, "playerOnlyEntity": true}]}));
     files[3] = Value::Array(items).to_string();
     Content {
         truth: crate::truth::parse(&files).unwrap(),
@@ -75,6 +83,51 @@ fn a_given_spear_shows_on_the_back_after_the_invoke() {
         _ => false,
     });
     assert!(seen, "B gets the holstered spear on A's spine3");
+}
+
+#[test]
+fn killing_a_hidden_held_entity_destroys_it_twice_for_its_owner_once_for_others() {
+    let mut f = Fight::with(content());
+    let torch = A_ID + 7;
+    let w = f.h.sim.world_mut();
+    let e = w.resource::<NetIndex>().0[&NetId(torch)];
+    assert!(w.get::<LimitNetworking>(e).is_some());
+    crate::entity::kill::kill(w, e);
+    let out = f.h.advance(NET);
+    let destroys = |conn| {
+        packets(&out, conn)
+            .into_iter()
+            .filter(|p| matches!(p, rsf_net::Packet::EntityDestroy(d) if d.id == torch))
+            .count()
+    };
+    assert_eq!((destroys(1), destroys(2)), (2, 1));
+}
+
+#[test]
+fn a_split_onto_an_occupied_slot_parks_first_and_recreates_its_held_entity() {
+    let mut f = Fight::with(content());
+    let (stack, _) = give(&mut f.h, 1, BOX, 3);
+    let mut args = stack.to_le_bytes().to_vec();
+    args.extend((A_ID + 2).to_le_bytes());
+    args.push(0);
+    args.extend(1u32.to_le_bytes());
+    args.extend(0i32.to_le_bytes());
+    let msg = super::metabolism_fixture::rpc(A_ID, crate::entity::rpc_inventory::MOVE_ITEM, args);
+    let mut out = f.h.send(1, msg);
+    out.extend(f.h.advance(NET));
+    let w = f.h.sim.world();
+    let p = super::damage_fixture::player(&f.h, 1);
+    let belt = &w.get::<crate::entity::inventory::PlayerInventory>(p).unwrap().containers.0[crate::item::moves::BELT];
+    let part = &belt.items[belt.slot(0).unwrap()];
+    assert_eq!((part.itemid, part.amount), (BOX, 1));
+    // The part's uid, its parked held entity (killed in the swap), then the one it keeps.
+    assert_eq!(part.held_entity, part.uid + 2);
+    let parked = part.uid + 1;
+    let destroys = packets(&out, 1)
+        .into_iter()
+        .filter(|p| matches!(p, rsf_net::Packet::EntityDestroy(d) if d.id == parked))
+        .count();
+    assert_eq!(destroys, 2);
 }
 
 #[test]
