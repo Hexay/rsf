@@ -5,7 +5,7 @@ use bevy_ecs::prelude::*;
 
 use super::LootInventory;
 use super::panel::mark_dirty;
-use crate::entity::held_parent::{on_given_to_player, on_left_player};
+use crate::entity::held_parent::{on_entered_loot, on_given_to_player};
 use crate::entity::inventory::PlayerInventory;
 use crate::truth::ItemDefinitions;
 
@@ -47,7 +47,7 @@ pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: u
     crate::base::storage::taken_out(world, src, &mut moved, false);
     out.position = item.position;
     moved.position = slot;
-    on_left_player(world, &mut out);
+    on_entered_loot(world, &mut out, Some(src));
     let out_uid = out.uid;
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
         _ = inv.containers.0[to].insert(moved);
@@ -123,7 +123,8 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
     _ = c.insert(out);
     c.dirty = true;
     part.position = slot;
-    on_left_player(world, &mut part);
+    let root = world.get::<LootInventory>(src).is_some_and(|l| l.0.uid == container);
+    on_entered_loot(world, &mut part, root.then_some(src));
     if let Some(mut l) = world.get_mut::<LootInventory>(src)
         && let Some(t) = super::nested::container_mut(&mut l.0, container)
     {
