@@ -1,5 +1,5 @@
 //! Client console commands (`ConsoleNetwork.OnClientCommand`): the few M2 runs —
-//! `global.teleportpos`, `inventory.give*`, `entity.spawn` and `entid kill` (admin,
+//! `global.teleport*` (`teleport`), `inventory.give*`, `entity.spawn` and `entid kill` (admin,
 //! `ServerVar`), `inventory.endloot`, `craft.*` and `chat.*say` (`ServerUserVar`) — and every
 //! variable (`convars`). Other commands are ignored, as are commands from a connection without a
 //! player; an admin command from a non-admin is `PermissionDenied`, which replies nothing.
@@ -10,7 +10,6 @@ use rsf_net::{ConsoleCommandC2S, ConsoleMessage, Payload};
 use super::connection;
 use crate::entity::groups::SubscriberIndex;
 use crate::entity::player::{Player, life};
-use crate::math::Vec3;
 use crate::net::{ConnId, Outbox, SendInfo};
 
 /// port: ConsoleNetwork.OnClientCommand — a malformed packet is ignored; a non-empty
@@ -26,6 +25,9 @@ pub fn on_client_command(world: &mut World, conn: ConnId, data: &[u8]) {
     let (cmd, args) = line.split_once(' ').unwrap_or((line, ""));
     let admin = connection(world, conn).is_some_and(|c| c.auth_level > 0);
     let name = full_name(cmd);
+    if name.contains("teleport") || name.contains("noclip") {
+        tracing::debug!(target: "rsf_server::tpdbg", "{conn:?} console {line} admin {admin}");
+    }
     let (parent, sub) = name.split_once('.').unwrap_or(("global", name.as_str()));
     let reply = match (parent, sub) {
         ("craft", sub) if crate::craft::console::run(world, conn, player, sub, args) => None,
@@ -35,10 +37,10 @@ pub fn on_client_command(world: &mut World, conn: ConnId, data: &[u8]) {
             }
             None
         }
-        ("global", "teleportpos") if admin => {
-            teleportpos(world, player, args);
-            None
-        }
+        ("global", sub) if admin && sub.starts_with("teleport") => match super::teleport::run(world, player, sub, args) {
+            Some(reply) => Some(reply),
+            None => return not_handled(conn, cmd),
+        },
         ("global", "respawn") => {
             crate::combat::respawn::console_respawn(world, player);
             None
@@ -110,7 +112,7 @@ fn combatlog(world: &mut World, caller: Entity, args: &str, admin: bool) -> Opti
 }
 
 /// port: ConsoleSystem.Arg.GetPlayerOrSleeper — by SteamID, else a name starting with `s`.
-fn player_or_sleeper(world: &mut World, s: &str) -> Option<Entity> {
+pub(super) fn player_or_sleeper(world: &mut World, s: &str) -> Option<Entity> {
     let id = s.parse::<u64>().ok();
     let lower = s.to_lowercase();
     let mut q = world.query::<(Entity, &Player)>();
@@ -120,18 +122,6 @@ fn player_or_sleeper(world: &mut World, s: &str) -> Option<Entity> {
         .find(|(_, u, _)| Some(*u) == id)
         .or_else(|| players.iter().find(|(_, _, n)| n.starts_with(&lower)))
         .map(|(e, _, _)| *e)
-}
-
-/// port: ConVar.Global.teleportpos — `x,y,z` (quotes and ", " allowed) for an alive caller;
-/// a malformed position is the origin (`ToVector3`). TODO: the top-of-base/underground flags.
-fn teleportpos(world: &mut World, player: Entity, args: &str) {
-    let alive = world
-        .get::<Player>(player)
-        .is_some_and(|p| p.lifestate == life::ALIVE);
-    if alive {
-        let [x, y, z] = crate::console_args::to_vector3(args.replace(", ", ",").trim().trim_matches('"'));
-        crate::entity::antihack::teleport(world, player, Vec3::new(x, y, z));
-    }
 }
 
 /// port: ConVar.Inventory.endloot — not dead or sleeping: `loot.Clear()`.

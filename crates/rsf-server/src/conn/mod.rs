@@ -14,6 +14,7 @@ pub mod handshake;
 pub mod housekeeping;
 pub mod ready;
 pub mod replicated;
+pub mod teleport;
 pub mod world_transfer;
 
 use std::collections::{BTreeMap, HashMap};
