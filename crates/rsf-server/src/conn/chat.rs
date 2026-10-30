@@ -37,6 +37,22 @@ pub fn broadcast_player_action2(
     }
 }
 
+/// port: ConsoleNetwork.BroadcastToAllClients — to every `connected` connection, player or not.
+pub fn broadcast_to_all_clients(world: &mut World, cmd: &str, args: &[String]) {
+    let mut conns: Vec<_> = world
+        .query::<&super::Connection>()
+        .iter(world)
+        .filter(|c| c.connected)
+        .map(|c| c.id)
+        .collect();
+    conns.sort();
+    let line = rsf_net::ConsoleCommandS2C(crate::entity::rpc::build_command(cmd, args));
+    let mut out = world.resource_mut::<crate::net::Outbox>();
+    for conn in conns {
+        out.send_payload(conn, &line, crate::net::SendInfo::RELIABLE);
+    }
+}
+
 /// port: BasePlayer.ChatMessage — `chat.add 2 0 msg` to that player.
 pub fn chat_add(world: &mut World, player: Entity, msg: String) {
     command(world, player, "chat.add", &[CHANNEL_SERVER.into(), "0".into(), msg]);

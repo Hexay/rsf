@@ -69,8 +69,8 @@ tasks:
     cmds: [cargo test -q -p rsf-raknet --test interop -- --ignored --nocapture]
 
   server:
-    desc: run our server on the test map (args after --)
-    cmds: ['cargo run -q -p rsf-server -- +rsf.map {{.MAP}} {{.CLI_ARGS}}']
+    desc: 'run our server on the test map, dev auth (args after --; -- +rsf.auth steam for real tickets)'
+    cmds: ['cargo run -q -p rsf-server -- +rsf.map {{.MAP}} +rsf.auth dev {{.CLI_ARGS}}']
 
   server:test:
     desc: rsf-server unit + loopback tests

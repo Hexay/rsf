@@ -123,6 +123,7 @@ pub fn add_schedules(world: &mut World) {
     hk.add_systems(
         (
             housekeeping::kick_unresponsive,
+            auth::routine::kick_auth_timed_out,
             housekeeping::log_status,
             crate::item::removes::heartbeat,
             crate::populate::spawn_tick,

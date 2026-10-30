@@ -8,7 +8,7 @@ use rsf_net::{
 };
 use rsf_proto::generated::protobuf::Approval;
 
-use super::auth::AuthProvider;
+use super::auth::routine;
 use super::{ConnState, Connection, Connections, UserInfo, connection, connection_mut, kick};
 use crate::config::ServerConfig;
 use crate::net::{ConnId, Outbox, SendInfo};
@@ -16,7 +16,8 @@ use crate::world::WorldInfo;
 
 /// port: Network.Server.OnNewConnection(Connection) —per-IP limit, then RequestUserInformation.
 pub fn on_new_connection(world: &mut World, conn: ConnId, addr: SocketAddr) {
-    let e = world.spawn(Connection::new(conn, addr)).id();
+    let now = world.resource::<crate::sim::SimTime>().now;
+    let e = world.spawn(Connection::new(conn, addr, now)).id();
     world.resource_mut::<Connections>().0.insert(conn, e);
     let same_ip = world
         .query::<&Connection>()
@@ -97,26 +98,35 @@ pub fn on_give_user_information(world: &mut World, conn: ConnId, raw: &[u8]) {
     connection_auth_on_new_connection(world, conn);
 }
 
-/// port: ConnectionAuth.OnNewConnection — the synchronous checks; the ticket check belongs to
-/// the `Auth` provider (vanilla's 32-byte token minimum is a Steam-ticket property).
+/// port: ConnectionAuth.OnNewConnection — the synchronous checks, then `AuthorisationRoutine`
+/// (`auth::routine`).
 pub fn connection_auth_on_new_connection(world: &mut World, conn: ConnId) {
     let Some(mut c) = connection_mut(world, conn) else {
         return;
     };
     c.connected = false;
     let user = c.user.clone();
+    if user.token.len() < 32 {
+        return reject(world, conn, "Invalid Token");
+    }
     if user.userid == 0 {
         return reject(world, conn, "Invalid SteamID");
     }
     if user.protocol != PROTOCOL {
         return reject(world, conn, "Incompatible Version");
     }
-    // No ServerUsers/DeveloperList yet: everyone is auth level 0 (TODO bans and admins).
-    world.resource_mut::<AuthProvider>().0.begin(conn, &user);
+    // TODO users: ServerUsers ban check and owner/DeveloperList auth levels.
+    routine::begin(world, conn);
 }
 
 /// port: ConnectionAuth.Reject
 pub fn reject(world: &mut World, conn: ConnId, reason: &str) {
+    reject_private(world, conn, reason, None);
+}
+
+/// port: ConnectionAuth.Reject — `private` is logged instead of the reason the client gets.
+pub fn reject_private(world: &mut World, conn: ConnId, reason: &str, private: Option<&str>) {
+    tracing::info!("{conn:?} Rejecting connection - {}", private.unwrap_or(reason));
     kick(world, conn, reason);
 }
 

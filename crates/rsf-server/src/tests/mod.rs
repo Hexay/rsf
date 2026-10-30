@@ -10,6 +10,7 @@ mod building_vanilla;
 mod building_volume;
 mod admin_give;
 mod antihack_admin;
+mod auth_steam;
 mod base_bag;
 mod base_box;
 mod base_door;

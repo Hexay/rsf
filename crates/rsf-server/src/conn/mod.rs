@@ -18,6 +18,7 @@ pub mod world_transfer;
 
 use std::collections::{BTreeMap, HashMap};
 use std::net::SocketAddr;
+use std::time::Duration;
 
 use bevy_ecs::prelude::*;
 
@@ -58,6 +59,12 @@ pub struct Connection {
     /// Set by `JoinGame` once Approved is written.
     pub connected: bool,
     pub user: UserInfo,
+    /// `ownerid`: the licence owner Steam reported (family sharing); 0 until then.
+    pub owner_id: u64,
+    /// `authStatusSteam`: "" while waiting, "ok", or the failure (`auth::routine`).
+    pub auth_status_steam: String,
+    /// When the transport connected (`GetSecondsConnected`).
+    pub connected_at: Duration,
     pub auth_level: u32,
     pub encryption_level: u32,
     pub has_requested_world: bool,
@@ -67,19 +74,28 @@ pub struct Connection {
 }
 
 impl Connection {
-    pub fn new(id: ConnId, addr: SocketAddr) -> Self {
+    pub fn new(id: ConnId, addr: SocketAddr, connected_at: Duration) -> Self {
         Self {
             id,
             addr,
             state: ConnState::Unconnected,
             connected: false,
             user: UserInfo::default(),
+            owner_id: 0,
+            auth_status_steam: String::new(),
+            connected_at,
             auth_level: 0,
             encryption_level: 0,
             has_requested_world: false,
             global_networking: false,
             info: BTreeMap::new(),
         }
+    }
+
+    /// `isAuthenticated`: every auth stage "ok". Only Auth_Steam runs here; EAC, central bans,
+    /// Nexus and premium are vanilla's "ok" when disabled.
+    pub fn is_authenticated(&self) -> bool {
+        self.auth_status_steam == "ok"
     }
 }
 
@@ -114,14 +130,15 @@ pub fn kick(world: &mut World, conn: ConnId, reason: &str) {
     on_disconnected(world, conn, &format!("Kicked: {reason}"));
 }
 
-/// port: ServerMgr.OnDisconnected (+ Network.Server.RemoveConnection) — cancel auth, the
-/// player's `OnDisconnected`, forget the connection.
+/// port: ServerMgr.OnDisconnected (+ Network.Server.RemoveConnection) — leave auth (ending the
+/// Steam session if it was ok), the player's `OnDisconnected`, forget the connection.
 pub fn on_disconnected(world: &mut World, conn: ConnId, reason: &str) {
-    let Some(e) = world.resource_mut::<Connections>().0.remove(&conn) else {
+    let Some(&e) = world.resource::<Connections>().0.get(&conn) else {
         return;
     };
     tracing::info!("{conn:?} disconnected: {reason}");
-    world.resource_mut::<auth::AuthProvider>().0.cancel(conn);
+    auth::routine::on_disconnect(world, conn);
+    world.resource_mut::<Connections>().0.remove(&conn);
     player::on_disconnected(world, conn);
     world.despawn(e);
 }

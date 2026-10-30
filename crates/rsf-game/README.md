@@ -199,7 +199,7 @@ Loopback only (rsf-client refuses anything else). Build once: `cargo build -p rs
 ```
 cargo run -p rsf-server --release -- +rsf.map out/m2/proceduralmap.1000.12345.289.map \
     +rsf.save out/m2/proceduralmap.1000.12345.289.sav +server.ip 127.0.0.1 +server.port 28015 \
-    +rsf.moderators 76561197960265728
+    +rsf.moderators 76561197960265728 +rsf.auth dev
 ```
 
 then `cargo run -p rsf-game --release -- --connect 127.0.0.1:28015 --auth dev`.

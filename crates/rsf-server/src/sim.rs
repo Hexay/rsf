@@ -117,7 +117,7 @@ impl Sim {
         world.insert_resource(Inbox::default());
         world.insert_resource(Outbox::default());
         world.insert_resource(Connections::default());
-        world.insert_resource(AuthProvider(auth));
+        world.insert_resource(AuthProvider::new(auth));
         world.insert_resource(ReplicatedVars::new(&cfg));
         world.insert_resource(NetIds::default());
         world.insert_resource(NetIndex::default());
