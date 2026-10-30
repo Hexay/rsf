@@ -28,6 +28,9 @@ pub const BYE_GAP: Duration = Duration::from_millis(300);
 /// time, and the capture's microsecond rounding can drop it out of every action window; real
 /// time's (and vanilla's) delay also puts a reply after a send due in the same instant.
 pub const LATENCY: Duration = Duration::from_millis(1);
+/// Unix seconds at sim time 0. Gotcha: the wall clock here made runs differ, since stamps are
+/// rounded to microseconds at `EPOCH + t` and action windows cut on them.
+pub const EPOCH: f64 = 1_800_000_000.0;
 
 /// The sim and what its clients exchanged with it. A connection's capture `conn` is its id
 /// (vanilla's: the client's RakNet GUID).
@@ -45,8 +48,10 @@ pub struct Lockstep {
 pub type Sent = (Vec<(ConnId, Bytes)>, Vec<ConnId>);
 
 impl Lockstep {
-    /// The server for `cfg`, in-process at sim time 0.
-    pub fn boot(cfg: ServerConfig) -> Result<Self, String> {
+    /// The server for `cfg`, in-process at sim time 0, at a fixed epoch ([`EPOCH`]) unless
+    /// `cfg` sets one.
+    pub fn boot(mut cfg: ServerConfig) -> Result<Self, String> {
+        cfg.epoch.get_or_insert(EPOCH);
         let (map, content, combat) = rsf_server::runtime::load_world(&cfg).map_err(|e| format!("server: {e}"))?;
         let capture = match &cfg.capture {
             Some(p) => Some(Capture::create(p).map_err(|e| format!("{}: {e}", p.display()))?),

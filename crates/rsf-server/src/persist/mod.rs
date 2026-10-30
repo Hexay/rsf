@@ -53,24 +53,26 @@ fn unix_now() -> f64 {
         .map_or(0.0, |d| d.as_secs_f64())
 }
 
-/// port: SaveRestore.InitializeWipeId — `Guid.NewGuid().ToString("N")`: 32 hex digits.
-fn new_wipe_id(epoch: f64) -> String {
-    use std::hash::{BuildHasher, RandomState};
-    let s = RandomState::new();
-    format!(
-        "{:016x}{:016x}",
-        s.hash_one(epoch.to_bits()),
-        s.hash_one(std::process::id())
-    )
+/// port: SaveRestore.InitializeWipeId — `Guid.NewGuid().ToString("N")`: 32 hex digits. With a
+/// fixed `rsf.epoch` it is a function of the epoch alone.
+fn new_wipe_id(epoch: f64, fixed: bool) -> String {
+    use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher, RandomState};
+    let hash = |v: u64| match fixed {
+        true => BuildHasherDefault::<DefaultHasher>::default().hash_one(v),
+        false => RandomState::new().hash_one(v),
+    };
+    let salt = if fixed { 0 } else { std::process::id() };
+    format!("{:016x}{:016x}", hash(epoch.to_bits()), hash(u64::from(salt)))
 }
 
 /// port: SaveRestore.Load's header part — `WipeId`, specials and `SaveCreatedTime` from the
-/// loaded save (`UtcNow` without one). Inserts [`Persist`]; runs before any entity spawns.
+/// loaded save (`UtcNow` without one; `rsf.epoch` when set). Inserts [`Persist`]; runs before any
+/// entity spawns.
 pub fn init(world: &mut World, cfg: &ServerConfig, save: Option<&SavFile>) {
-    let epoch0 = unix_now();
+    let epoch0 = cfg.epoch.unwrap_or_else(unix_now);
     let mut extra = save.and_then(|s| s.extra.clone()).unwrap_or_default();
     if extra.wipe_id.is_none() {
-        extra.wipe_id = Some(new_wipe_id(epoch0));
+        extra.wipe_id = Some(new_wipe_id(epoch0, cfg.epoch.is_some()));
     }
     if extra.discovered_livestock_specials.is_none() {
         extra.discovered_livestock_specials = Some(Vec::new());
