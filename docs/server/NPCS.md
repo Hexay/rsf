@@ -17,7 +17,7 @@ and `Combat`, never `Player` (no connection, tick, AntiHack or metabolism).
 | Looting a corpse (player's or NPC's): `LootableCorpse.RPC_LootCorpse` (`IsVisible(3)`, an NPC's once lootable, its main only), MoveItem out, `PlayerStoppedLooting` (Open off, despawn clock restarted) | `combat::corpse_loot` (+ `loot::panel`) |
 | The player collider (`EnablePlayerCollider`'s capsule): explosions and LOS find NPCs | `entity::colliders` |
 | A projectile hit's bone check (`hitEntity as BasePlayer`): NPCs too | `guns::attack_check` |
-| Grenades the AI threw (`ThrownWeapon.ServerThrow`): spawned at vanilla's pose, flown along vanilla's track; fuse draw, blast and damage ours | pinned: `npc::throws` (`npc_throws`) |
+| Grenades the AI threw (`ThrownWeapon.ServerThrow`): spawned at vanilla's pose, flown along vanilla's track; fuse draw, blast and damage ours (a scarecrow's explosion on a player × `scarecrow_beancan_vs_player_dmg_modifier` 0.1, `BasePlayer.Hurt`) | pinned: `npc::throws` (`npc_throws`) |
 | Movement, look, flags, model state, held item, AI signals (`Signal.Attack` swings), strikes on players | pinned: `animal::puppet` (`npcs`), `combat::npc_hits` |
 
 Not ported: AI (brains, navigation, senses, target choice), worn-item condition loss (the

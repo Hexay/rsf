@@ -34,6 +34,15 @@ pub fn is(world: &World, e: Entity) -> bool {
     world.get::<Npc>(e).is_some()
 }
 
+/// A `ScarecrowNPC` (`AiStatistics.FamilyEnum.Murderer`).
+pub fn is_scarecrow(world: &World, e: Entity) -> bool {
+    is(world, e)
+        && world
+            .get::<Networkable>(e)
+            .and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id))
+            .is_some_and(|p| p.is("ScarecrowNPC"))
+}
+
 /// A saved NPC restored from the `.sav` (`entity::saved`); AI NPCs are never saved.
 pub fn restorable(info: &crate::truth::PrefabInfo) -> bool {
     info.is("NPCPlayer")
