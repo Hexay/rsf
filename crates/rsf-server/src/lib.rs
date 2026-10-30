@@ -16,6 +16,7 @@ pub mod config;
 pub mod conn;
 pub mod console_args;
 pub mod craft;
+pub mod deployable;
 pub mod director;
 pub mod entity;
 pub mod gather;
