@@ -162,6 +162,7 @@ pub fn antihack_frame(world: &mut World) {
         let now = time.seconds();
         let claimed = (ah.state.path.start(), ah.state.path.end());
         let (tick_dt, finalizing) = (ah.state.dt, ah.state.pending && active);
+        let cast_before = ah.state.noclip.force_cast_time;
         // port: BasePlayer.CheckModelState — the tick's model state becomes `modelState`.
         let outcome = finalizing.then(|| {
             ah.model_flags = model_flags;
@@ -195,7 +196,7 @@ pub fn antihack_frame(world: &mut World) {
                 let prefab = what.map_or("", |(_, owner)| owner_prefab(world, owner));
                 tracing::debug!(
                     target: "rsf_server::validate",
-                    "AntiHack {:?} {} (level {}), collider (layer, owner) {what:?} {prefab}, path {:?} -> {:?} [player {id}]",
+                    "AntiHack {:?} {} (level {}), collider (layer, owner) {what:?} {prefab}, path {:?} -> {:?}, dt {tick_dt} cast {cast_before} [player {id}]",
                     v.kind,
                     v.amount,
                     v.level,

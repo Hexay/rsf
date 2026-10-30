@@ -34,3 +34,28 @@ pub fn respawn(world: &mut World, e: Entity) {
         None => reset(world, e),
     }
 }
+
+/// port: BasePlayer.EndSleeping's `TestNoClipping(position, position)` → `ForceCastNoClip()`: a
+/// player waking inside a collider gets 1 s of cast-only noclip checks to walk out of it.
+pub fn on_end_sleeping(world: &mut World, e: Entity) {
+    let Some(pos) = world.get::<Transform>(e).map(|t| rsf_physics::Vec3::from(t.position)) else {
+        return;
+    };
+    let Some(phys) = world.get_resource::<crate::physics::Physics>().cloned() else {
+        return;
+    };
+    let cfg = world.get_resource_or_init::<super::antihack::AntiHackConfig>().0.clone();
+    let env = super::antihack_env::ServerEnv::snapshot(world);
+    let Some(c) = rsf_antihack::noclip::test_no_clipping(&cfg, &phys.game(), &env, pos, pos) else {
+        return;
+    };
+    let id = world.get::<super::Networkable>(e).map_or(0, |n| n.id.0);
+    if let Some(mut ah) = world.get_mut::<AntiHack>(e) {
+        ah.state.force_cast_noclip(1.0);
+        tracing::debug!(
+            target: "rsf_server::validate",
+            "AntiHack ForceCastNoClip at wake, inside {:?} [player {id}]",
+            phys.world.describe(c)
+        );
+    }
+}

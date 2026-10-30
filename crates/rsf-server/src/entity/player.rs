@@ -222,6 +222,7 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
     p.set(flags::SERVER_FALL, false);
     world.entity_mut(e).insert(NetworkDirty);
     super::inventory::start_inventory_updates(world, e);
+    super::antihack_life::on_end_sleeping(world, e);
     if let Some(conn) = world.get::<Player>(e).and_then(|p| p.owner) {
         tracing::info!("{conn:?} join: woke up (EndSleeping)");
     }

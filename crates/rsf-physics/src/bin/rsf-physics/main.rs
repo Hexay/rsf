@@ -2,6 +2,7 @@
 //!
 //!   rsf-physics bake --install <dir> --map <f.map> --stringpool <stringpool.json> --out <colliders.bin>
 //!                    [--cache <dir>] [--build <id>] [--entity-prefixes <path prefix,…>]
+//!                    [--entities <truth entities.json> [--skip-prefixes <path prefix,…>]]
 //!   rsf-physics bench --map <f.map> --library <colliders.bin> [--rays N] [--seed S]
 //!   rsf-physics sample --map <f.map> --library <colliders.bin> --out <probes.bin> [--rays N]
 //!   rsf-physics compare --map <f.map> --library <colliders.bin> --probes <probes.bin> --answers <answers.bin>
@@ -81,6 +82,19 @@ fn prefab_bundles(install: &Path) -> Result<Vec<PathBuf>, String> {
     Ok(out)
 }
 
+/// Every `"prefabID": N` of the truth dump's entities.json: the networked entity prefabs.
+fn entity_ids(path: &str) -> Result<Vec<u32>, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+    Ok(text
+        .split("\"prefabID\":")
+        .skip(1)
+        .filter_map(|rest| {
+            let digits: String = rest.trim_start().chars().take_while(char::is_ascii_digit).collect();
+            digits.parse().ok()
+        })
+        .collect())
+}
+
 fn run_bake(argv: &[String]) -> Result<(), String> {
     let install = PathBuf::from(required(argv, "--install")?);
     let map = load_map(&required(argv, "--map")?)?;
@@ -108,6 +122,17 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
             let p = p.to_lowercase();
             (p.ends_with(".prefab") && prefixes.iter().any(|x| p.starts_with(x))).then_some(*id)
         }));
+    }
+    if let Some(list) = flag(argv, "--entities") {
+        let skip: Vec<String> = flag(argv, "--skip-prefixes")
+            .map(|s| s.split(',').map(str::to_lowercase).collect())
+            .unwrap_or_default();
+        let skipped = |id: &u32| {
+            paths
+                .get(id)
+                .is_some_and(|p| skip.iter().any(|x| p.to_lowercase().starts_with(x)))
+        };
+        ids.extend(entity_ids(&list)?.into_iter().filter(|id| !skipped(id)));
     }
     for b in &bundles {
         println!("bundle        {}", b.display());
