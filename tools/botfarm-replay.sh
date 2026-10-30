@@ -26,4 +26,7 @@ bin=${CARGO_TARGET_DIR:-target}/sim/replay.exe
 map=$(ls $dir/vanilla-1/*.map 2>/dev/null | head -1)
 list=${*:-$(ls -d $dir/s[0-9]* | xargs -n1 basename)}
 for s in $list; do rm -f $dir/$s/$out/report.json; done
-printf '%s\n' $list | xargs -P "${JOBS:-4}" -I{} sh "$0" --one "$dir" {} "$bin" "$map" "$out" | sort -V
+# Gotcha: each --one re-reads its script; a snapshot keeps a mid-run edit (a merge) out of the batch.
+self=$(mktemp); cp "$0" "$self"
+printf '%s\n' $list | xargs -P "${JOBS:-4}" -I{} sh "$self" --one "$dir" {} "$bin" "$map" "$out" | sort -V
+rm -f "$self"

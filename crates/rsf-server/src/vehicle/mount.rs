@@ -165,29 +165,12 @@ fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
             return;
         }
         Outcome::Accept { pos, parent_prefab: 0, .. } => Vec3::new(pos[0], pos[1], pos[2]),
-        Outcome::Accept { pos, parent_prefab, .. } => pinned_local(world, seat, parent_prefab, pos).into(),
+        // Gotcha: a parented rider's recorded position is the pre-mount one, local to the seat
+        // (`SetParent(sendImmediate)` goes out before `localPosition = zero`): it sits on the seat.
+        Outcome::Accept { .. } => seat_position(world, seat).into(),
         Outcome::Unpinned => anchor_position(world, seat).into(),
     };
     mount_player(world, player, seat, pos);
-}
-
-/// A parented rider's recorded position is local to its parent (`MountPlayer` without
-/// `RepositionPerFrame` parents it to the seat): placed in the frame of the seat or the ancestor
-/// of that prefab, else at the seat itself (vanilla's `localPosition = zero`).
-fn pinned_local(world: &World, seat: Entity, parent_prefab: u32, local: [f32; 3]) -> rsf_physics::Vec3 {
-    let is = |e: Entity| world.get::<Networkable>(e).is_some_and(|n| n.prefab_id == parent_prefab);
-    let local = rsf_physics::v3(local[0], local[1], local[2]);
-    if is(seat) {
-        let (p, q) = seat_frame(world, seat);
-        return p + q.rotate(local);
-    }
-    match super::parent_of(world, seat).filter(|&p| is(p)) {
-        Some(p) => {
-            let (pp, pq) = root_frame(world, p);
-            pp + pq.rotate(local)
-        }
-        None => seat_position(world, seat),
-    }
 }
 
 /// port: BaseMountable.MountPlayer — `RepositionPerFrame`: the player moves to the anchor, an

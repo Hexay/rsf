@@ -57,7 +57,7 @@ pub struct MountPin {
     pub pos: [f32; 3],
     pub seat_prefab: u32,
     /// Non-zero: the player was parented (a seat that does not reposition per frame) and `pos` is
-    /// local to this prefab's entity (`u32::MAX` when the parent's prefab is unseen).
+    /// local to this prefab's entity, the seat (`u32::MAX` when the parent's prefab is unseen).
     pub parent_prefab: u32,
 }
 
