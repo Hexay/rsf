@@ -7,7 +7,7 @@ use super::LootInventory;
 use super::panel::{Looting, clear, mark_dirty};
 use crate::entity::NetIds;
 use crate::entity::bounds::{distance, eyes_position};
-use crate::entity::held_parent::on_left_player;
+use crate::entity::held_parent::on_entered_loot;
 use crate::entity::inventory::PlayerInventory;
 use crate::item::Item;
 use crate::truth::ItemDefinitions;
@@ -77,7 +77,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     if let Some(h) = super::nested::holder_mut(&mut loot, uid)
         && let Some(i) = h.find(uid)
     {
-        on_left_player(world, &mut h.items[i]);
+        on_entered_loot(world, &mut h.items[i], (Some(container) == root).then_some(src));
     }
     world.entity_mut(src).insert(LootInventory(loot));
     mark_dirty(world, player);

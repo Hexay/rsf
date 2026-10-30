@@ -105,9 +105,11 @@ fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u3
         .spawn((net, tf, Restored(crate::entity::saved::network_form(&disk, &info))))
         .id();
     world.resource_mut::<NetIndex>().0.insert(id, e);
-    let group = match parent {
-        Some((p, _)) => world.get::<Networkable>(p.e).and_then(|n| n.group),
-        None => d.special_group,
+    // A special group wins over the parent's: a map marker is global wherever its parent is.
+    let group = match (d.special_group, parent) {
+        (Some(g), _) => Some(g),
+        (None, Some((p, _))) => world.get::<Networkable>(p.e).and_then(|n| n.group),
+        (None, None) => None,
     }
     .unwrap_or_else(|| crate::entity::regroup::grid_group(world, e));
     switch_group(world, e, group);
