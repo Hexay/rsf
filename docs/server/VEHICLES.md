@@ -24,6 +24,15 @@ the shared `SimRng`, so other unpinned draws are not shifted. The animal bite pi
 whose Flesh impact sits at the player's local (0, 1, 0) in the same frame: that is a hurt
 trigger's (docs/server/ANIMALS.md).
 
+## Replay status (2026-10-30, on master 982ebf9)
+
+botfarm differ/actions: batch-3 6613 → 6431 of 14152, batch-2 11979 → 10929 of 26911,
+batch-1 540 → 541 of 2848 (noise). The siege-weapon trigger impacts went from 789 missing
+`fleshbloodimpact(other)` to ~240 missing and ~240 extra: vanilla's occupants enter and leave a
+box at physics moments ours places 0.5–1 s apart (bots pushed out of a fresh catapult).
+NoClip against settled hackable crates is left to AntiHack: their poses are now pinned, the
+noclips happen while the crate rests where vanilla's did (vanilla does not flag those).
+
 ## Not ported
 
 Engines, fuel burn, collision damage (`DoCollisionDamage`, `maxDamageThisTick`), `PlayerServerInput`
