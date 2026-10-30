@@ -1,19 +1,22 @@
 //! `BaseMission`'s valid-state broadcast (`Client_ReceiveValidMissionStates`), the part a join
 //! and a respawn show: the providers' missions and whether each can be accepted. The providers
-//! (monument NPCs: `NPCMissionProvider`), their conversation data and the validity checks
-//! (position generators, objectives, game mode) are not ported; the replay pins vanilla's list
-//! (`rsf.pins` `missions`). Without it nothing is sent — gotcha: vanilla always has providers, and
-//! with none it would answer only inside the cooldown, with an empty list.
+//! are the saved monument NPCs (`NPCMissionProvider`) and their missions come from missions.json
+//! (`truth::missions`), which also decides validity unless a position generator or a world
+//! objective does; those take vanilla's pinned state (`rsf.pins` `missions`), which is the whole
+//! list for an older dump. With neither nothing is sent — gotcha: vanilla always has providers,
+//! and with none it would answer only inside the cooldown, with an empty list.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::Message;
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{MissionAcceptState, MissionAcceptStatesList};
 
+use crate::entity::Networkable;
 use crate::entity::player::{Player, flags};
 use crate::entity::rpc_server::calls_per_second;
 use crate::gather::pins::SpawnPins;
 use crate::sim::SimTime;
+use crate::truth::missions::MissionData;
 
 /// `BasePlayer.Server_RequestValidMissionsUpdate` (`FromOwner`, `CallsPerSecond(1)`).
 pub const SERVER_REQUEST_VALID_MISSIONS_UPDATE: u32 = 3_637_080_058;
@@ -49,9 +52,37 @@ impl Missions {
             .iter()
             .map(|&[provider, mission, ok]| State { provider, mission: mission as u32, valid: ok != 0, updated: 0.0 })
             .collect();
+        Self::new(catalog)
+    }
+
+    fn new(catalog: Vec<State>) -> Option<Self> {
         // Gotcha: vanilla's server ran long before anyone joined, so the first request always
         // starts the queue; 0 (the C# default) would answer it from an empty table.
         (!catalog.is_empty()).then(|| Self { catalog, states: Vec::new(), pending: Vec::new(), waiters: Vec::new(), last_queue: f32::NEG_INFINITY })
+    }
+
+    /// The world's providers (saved NPCs of a provider prefab, in net id order as the save spawns
+    /// them: `NPCTalking.serverMissionProviders`) and their missions (missions.json); each one's
+    /// validity computed where no world decides it, else vanilla's pinned one, else valid.
+    fn from_world(world: &mut World, pins: &[[u64; 3]]) -> Option<Self> {
+        let data = world.get_resource::<MissionData>()?.clone();
+        let mut providers: Vec<(u64, u32)> = world
+            .query_filtered::<&Networkable, With<crate::npc::Npc>>()
+            .iter(world)
+            .filter(|n| data.providers.contains_key(&n.prefab_id))
+            .map(|n| (n.id.0, n.prefab_id))
+            .collect();
+        providers.sort_unstable();
+        let pinned = |p: u64, m: u32| pins.iter().find(|r| r[0] == p && r[1] == u64::from(m)).map(|r| r[2] != 0);
+        let catalog = providers
+            .into_iter()
+            .flat_map(|(provider, prefab)| data.providers[&prefab].iter().map(move |&m| (provider, m)))
+            .map(|(provider, mission)| {
+                let valid = data.validity(mission).or_else(|| pinned(provider, mission)).unwrap_or(true);
+                State { provider, mission, valid, updated: 0.0 }
+            })
+            .collect();
+        Self::new(catalog)
     }
 }
 
@@ -67,10 +98,11 @@ pub fn rpc_request(world: &mut World, player: Entity) {
 /// current states at once.
 pub fn player_requested_update(world: &mut World, player: Entity) {
     let now = world.resource::<SimTime>().seconds();
-    if !world.contains_resource::<Missions>()
-        && let Some(m) = world.get_resource::<SpawnPins>().and_then(|p| Missions::from_pins(&p.missions))
-    {
-        world.insert_resource(m);
+    if !world.contains_resource::<Missions>() {
+        let pins = world.get_resource::<SpawnPins>().map(|p| p.missions.clone()).unwrap_or_default();
+        if let Some(m) = Missions::from_world(world, &pins).or_else(|| Missions::from_pins(&pins)) {
+            world.insert_resource(m);
+        }
     }
     let Some(mut m) = world.get_resource_mut::<Missions>() else {
         return;
