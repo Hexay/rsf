@@ -24,7 +24,7 @@ const NPC_CORPSE_DESPAWN: f32 = 600.0;
 const RESERVED2: i32 = 256;
 const RESERVED5: i32 = 2048;
 /// `PlayerFlags.DisplaySash`.
-const DISPLAY_SASH: i32 = 4_194_304;
+const DISPLAY_SASH: i32 = crate::entity::sash::DISPLAY_SASH;
 const MAIN_SLOTS: i32 = 24;
 const BELT_SLOTS: i32 = 6;
 

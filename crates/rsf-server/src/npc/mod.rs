@@ -33,6 +33,19 @@ pub fn is(world: &World, e: Entity) -> bool {
     world.get::<Npc>(e).is_some()
 }
 
+/// A saved NPC restored from the `.sav` (`entity::saved`); AI NPCs are never saved.
+pub fn restorable(info: &crate::truth::PrefabInfo) -> bool {
+    info.is("NPCPlayer")
+}
+
+/// port: BasePlayer.Save's `mortarCooldown` (`-GetNetworkTime` for a player that never fired a
+/// mortar), on every NPC snapshot.
+pub fn save(world: &World, e: Entity, time: f32, msg: &mut ProtoEntity) {
+    if let Some(bp) = msg.base_player.as_mut().filter(|_| is(world, e)) {
+        bp.mortar_cooldown = -time;
+    }
+}
+
 /// Its children (held entities), in net id order.
 pub fn children(world: &mut World, e: Entity) -> Vec<Entity> {
     if !is(world, e) {

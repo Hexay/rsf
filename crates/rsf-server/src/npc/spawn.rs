@@ -3,7 +3,7 @@
 //! `UnityEngine.Random`) and held entities included — before anything else takes a net id.
 
 use bevy_ecs::prelude::*;
-use rsf_proto::generated::protobuf::Entity as ProtoEntity;
+use rsf_proto::generated::protobuf::{BasePlayer, Entity as ProtoEntity};
 
 use super::{Npc, decode};
 use crate::children::SpawnedBy;
@@ -41,8 +41,41 @@ pub fn init(world: &mut World) {
     }
 }
 
+/// A saved NPC (shopkeepers, mission providers) restored by `entity::saved`: its saved health.
+pub fn restored(world: &mut World, e: Entity) {
+    let (health, dead) = world
+        .get::<Restored>(e)
+        .and_then(|r| r.0.base_combat.as_deref())
+        .map_or((0.0, false), |c| (c.health, c.state != 0));
+    world.entity_mut(e).insert((Npc, Combat { health, dead, last_notify_frame: 0 }));
+}
+
+/// port: BasePlayer.Save for a viewer that is not its owner, from its disk record: name, userid,
+/// belt and wear (no main), model state, no skin overrides; `mortarCooldown` is stamped per send
+/// (`npc::save`). Metabolism, life stories, modifiers and the crafter are owner or disk only.
+pub fn network_player(e: &mut ProtoEntity) {
+    let Some(disk) = e.base_player.take() else { return };
+    let inventory = disk.inventory.map(|mut i| {
+        i.inv_main = None;
+        i
+    });
+    e.base_player = Some(Box::new(BasePlayer {
+        name: disk.name,
+        userid: disk.userid,
+        inventory,
+        model_state: disk.model_state,
+        player_flags: disk.player_flags,
+        held_entity: disk.held_entity,
+        skin_col: -1.0,
+        skin_tex: -1.0,
+        skin_mesh: -1.0,
+        respawn_id: Some(String::new()),
+        ..Default::default()
+    }));
+}
+
 /// One NPC (`parent` None) or child: networked as `msg`, in its group (a child in its NPC's).
-fn spawn(world: &mut World, uid: u64, prefab: u32, mut msg: ProtoEntity, parent: Option<Entity>) {
+pub fn spawn(world: &mut World, uid: u64, prefab: u32, mut msg: ProtoEntity, parent: Option<Entity>) {
     let id = NetId(uid);
     {
         let mut ids = world.resource_mut::<NetIds>();

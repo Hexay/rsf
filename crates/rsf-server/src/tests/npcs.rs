@@ -1,0 +1,106 @@
+//! NPCs (`crate::npc`) on the damage fixture: a pinned scarecrow spawned from its snapshot takes a
+//! player's hit scaled as `ScarecrowNPC.Hurt` does and flinches; killed, it drops its corpse with
+//! its clothes and is killed on the next frame with its held entity.
+
+use bevy_ecs::prelude::Entity;
+use rsf_proto::generated::global::{ItemContainerId, ItemId, NetworkableId};
+use rsf_proto::generated::protobuf::{
+    BaseCombat, BaseEntity, BaseNetworkable, BasePlayer, Entity as ProtoEntity, Item, ItemContainer, ParentInfo,
+    PlayerInventory,
+};
+use rsf_proto::generated::unityengine::Vector3;
+use serde_json::{Value, json};
+
+use super::damage_fixture::{Fight, player, truth_files};
+use super::harness::packets;
+use crate::combat::corpse::PlayerCorpse;
+use crate::combat::hit::HitInfo;
+use crate::combat::{damage, hurt::Combat};
+use crate::entity::{NetId, NetIndex, Networkable};
+use crate::sim::Content;
+use crate::truth::StringPool;
+
+const SCARECROW: u32 = 3_473_349_223;
+const CORPSE: u32 = 2_400_390_439;
+const SICKLE: u32 = 124_547_093;
+const NPC: u64 = 900_000;
+const HELD: u64 = 900_010;
+
+fn content() -> Content {
+    let mut files = truth_files();
+    let mut e: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
+    e.push(json!({"prefabID": SCARECROW, "path": "assets/prefabs/npc/scarecrow/scarecrow.prefab", "type": "ScarecrowNPC",
+        "typeChain": ["ScarecrowNPC", "NPCPlayer", "BasePlayer", "BaseCombatEntity", "BaseEntity"],
+        "fields": {"startHealth": 200.0, "sendsHitNotification": true}}));
+    e.push(json!({"prefabID": CORPSE, "path": "assets/prefabs/npc/murderer/murderer_corpse.prefab", "type": "NPCPlayerCorpse",
+        "typeChain": ["NPCPlayerCorpse", "PlayerCorpse", "LootableCorpse", "BaseCorpse", "BaseCombatEntity", "BaseEntity"],
+        "fields": {"startHealth": 100.0}}));
+    e.push(json!({"prefabID": SICKLE, "path": "assets/prefabs/weapons/sickle/sickle.entity.prefab", "type": "BaseMelee",
+        "typeChain": ["BaseMelee", "AttackEntity", "HeldEntity", "BaseEntity"], "fields": {}}));
+    files[1] = Value::Array(e).to_string();
+    Content { truth: crate::truth::parse(&files).unwrap(), ..Default::default() }
+}
+
+fn snapshot(f: &Fight, wood: i32) -> ProtoEntity {
+    let p = f.a_pos;
+    let wear = ItemContainer {
+        uid: ItemContainerId(NPC + 2),
+        slots: 8,
+        contents: vec![Item { uid: ItemId(NPC + 3), itemid: wood, amount: 1, ..Default::default() }],
+        ..Default::default()
+    };
+    ProtoEntity {
+        base_networkable: Some(Box::new(BaseNetworkable { uid: NetworkableId(NPC), group: 0, prefab_id: SCARECROW })),
+        base_entity: Some(Box::new(BaseEntity { pos: Vector3 { x: p.x + 2.0, y: p.y, z: p.z }, ..Default::default() })),
+        base_combat: Some(Box::new(BaseCombat { state: 0, health: 200.0, ..Default::default() })),
+        base_player: Some(Box::new(BasePlayer {
+            userid: 5,
+            name: Some("5".into()),
+            inventory: Some(Box::new(PlayerInventory { inv_wear: Some(Box::new(wear)), ..Default::default() })),
+            ..Default::default()
+        })),
+        ..Default::default()
+    }
+}
+
+fn by_id(f: &Fight, id: u64) -> Option<Entity> {
+    f.h.sim.world().resource::<NetIndex>().0.get(&NetId(id)).copied()
+}
+
+#[test]
+fn a_scarecrow_takes_scaled_hits_flinches_and_dies_into_its_corpse() {
+    let mut f = Fight::with(content());
+    let wood = f.h.sim.world().resource::<crate::truth::ItemDefinitions>().by_name("wood").unwrap().itemid;
+    let msg = snapshot(&f, wood);
+    let a = player(&f.h, 1);
+    let w = f.h.sim.world_mut();
+    let group = w.get::<Networkable>(a).unwrap().group;
+    let mut msg = msg;
+    msg.base_networkable.as_mut().unwrap().group = group.unwrap();
+    crate::npc::spawn::spawn(w, NPC, SCARECROW, msg, None);
+    let npc = w.resource::<NetIndex>().0[&NetId(NPC)];
+    let held = ProtoEntity {
+        parent: Some(Box::new(ParentInfo { uid: NetworkableId(NPC), bone: 1 })),
+        ..Default::default()
+    };
+    crate::npc::spawn::spawn(w, HELD, SICKLE, held, Some(npc));
+    let at = w.get::<crate::entity::Transform>(npc).unwrap().position.into();
+    let mut hit = HitInfo::new_damage(Some(a), npc, damage::BULLET, 100.0, at, at);
+    crate::melee::on_attacked(w, npc, &mut hit);
+    assert_eq!(w.get::<Combat>(npc).unwrap().health, 175.0, "a player's body hit × scarecrow_body_dmg_modifier");
+    let out = packets(&f.wait(0.1), 1);
+    let pool = f.h.sim.world().resource::<StringPool>().clone();
+    let signal = pool.get("SignalFromServerEx");
+    assert!(out.iter().any(|p| matches!(p, rsf_net::Packet::RpcMessage(r) if r.name_id == signal && r.entity == NPC)), "a flinch");
+    let w = f.h.sim.world_mut();
+    let mut hit = HitInfo::new_damage(Some(a), npc, damage::BULLET, 1000.0, at, at);
+    crate::melee::on_attacked(w, npc, &mut hit);
+    assert!(w.get::<Combat>(npc).unwrap().dead);
+    let mut q = w.query::<(&Networkable, &PlayerCorpse)>();
+    let (n, c) = q.iter(w).next().map(|(n, c)| (n.clone(), c.clone())).expect("a corpse");
+    assert_eq!(n.prefab_id, CORPSE);
+    assert_eq!((c.player_name.as_str(), c.player_steam_id, c.parent.0), ("Scarecrow", 5, NPC));
+    assert_eq!(c.containers[1].items.iter().map(|i| i.itemid).collect::<Vec<_>>(), vec![wood], "its clothes");
+    f.wait(0.1);
+    assert!(by_id(&f, NPC).is_none() && by_id(&f, HELD).is_none(), "killed with its held entity");
+}

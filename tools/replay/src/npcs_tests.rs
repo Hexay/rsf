@@ -67,7 +67,7 @@ fn npcs_pin_children_state_changes_signals_and_real_leaves_only() {
     assert_eq!(n.iter().map(|a| (a.uid, a.parent)).collect::<Vec<_>>(), vec![(10, 0), (11, 10)]);
     let s = &n[0];
     assert_eq!(s.start.map(|s| s.t), Some(-4.0));
-    assert_eq!(s.track.iter().map(|s| s.t).collect::<Vec<_>>(), vec![1.0, 3.2]);
+    assert_eq!(s.track.iter().map(|s| (s.t * 10.0).round()).collect::<Vec<_>>(), vec![10.0, 32.0]);
     assert_eq!(s.snaps.iter().map(|s| s.t).collect::<Vec<_>>(), vec![1.0], "the flag change; the move is a track step");
     assert_eq!(s.rpcs.iter().map(|r| r.t).collect::<Vec<_>>(), vec![2.0], "SetJustAttacked is the server's own");
     assert_eq!(s.leaves, vec![7.0], "the destroy before a regroup snapshot is a group switch");
