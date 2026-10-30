@@ -76,10 +76,11 @@ pub fn spawn(world: &mut World, args: &str) -> String {
     format!("spawned {name} at ({:.2}, {:.2}, {:.2})", pos[0], pos[1], pos[2])
 }
 
-/// port: BaseEntity.ToString — `short[id]`; a `WorldItem` adds its GameObject name (the path).
+/// port: BaseEntity.ToString — `short[id]`; a `WorldItem` adds its GameObject name (the
+/// pool's lowercase path).
 fn to_string(path: &str, id: u64, world_item: bool) -> String {
     let short = stem(path).to_lowercase();
-    if world_item { format!("{short}[{id}] {path}") } else { format!("{short}[{id}]") }
+    if world_item { format!("{short}[{id}] {}", path.to_lowercase()) } else { format!("{short}[{id}]") }
 }
 
 /// port: ConVar.Admin.entid — `kill <id>`: `AdminKill` (gibs) of any entity but a player; the
