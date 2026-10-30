@@ -50,6 +50,12 @@ const RESPONSE_TAIL: f64 = 3.0;
 const SWITCH: f64 = 0.5;
 /// What the server sends itself: its damage path's `SetJustAttacked`.
 const OURS: [&str; 1] = ["client_setjustattacked"];
+/// `Signal.Flinch_Head` ..= `Flinch_RearTorso`: `BasePlayer.OnAttacked`'s, ours too.
+const FLINCHES: std::ops::RangeInclusive<i32> = 5..=9;
+
+fn is_flinch(name: &str, args: &[u8]) -> bool {
+    name == "signalfromserverex" && args.get(..4).is_some_and(|b| FLINCHES.contains(&i32::from_le_bytes([b[0], b[1], b[2], b[3]])))
+}
 
 fn is_zero(v: &u64) -> bool {
     *v == 0
@@ -131,9 +137,10 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
             Some(Packet::EntityDestroy(d)) if out.get(&d.id).is_some_and(|a| a.parent == 0) => {
                 destroys.entry(d.id).or_default().push(p.t);
             }
-            Some(Packet::RpcMessage(r)) => {
+            // An NPC's owner RPCs (`SetHostileLength`, `UpdateMetabolism` …) reach no one.
+            Some(Packet::RpcMessage(r)) if !p.unheard => {
                 let name = names.get(r.name_id);
-                if OURS.contains(&name.as_str()) || !in_life(p.t) {
+                if OURS.contains(&name.as_str()) || is_flinch(&name, &r.args) || !in_life(p.t) {
                     continue;
                 }
                 if let Some(a) = out.get_mut(&r.entity) {

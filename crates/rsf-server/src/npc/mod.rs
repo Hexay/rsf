@@ -4,6 +4,8 @@
 //! (`animal::puppet`); what happens to them (damage, death, the corpse) is ours (`damage`).
 //! See docs/server/NPCS.md.
 
+pub mod corpse;
+pub mod damage;
 pub mod pins;
 pub mod spawn;
 
@@ -18,6 +20,10 @@ use crate::entity::groups::switch_group;
 use crate::entity::network::send_network_group_change;
 use crate::entity::saved::{LimitNetworking, Restored};
 use crate::entity::{NetworkDirty, Networkable};
+use crate::item::Item;
+use crate::item::container::Accept;
+use crate::item::save::load_container;
+use crate::truth::ItemDefinitions;
 
 /// A player-type NPC the server networks (no `Player`: no connection, tick or AntiHack).
 #[derive(Component, Debug, Clone, Copy)]
@@ -52,6 +58,18 @@ pub fn follow(world: &mut World, e: Entity) {
             send_network_group_change(world, c);
         }
     }
+}
+
+/// What it wears, as its snapshot carries it (`inventory.containerWear`).
+pub fn wear(world: &World, e: Entity) -> Vec<Item> {
+    let Some(c) = world
+        .get::<Restored>(e)
+        .filter(|_| is(world, e))
+        .and_then(|r| r.0.base_player.as_deref()?.inventory.as_deref()?.inv_wear.as_deref())
+    else {
+        return Vec::new();
+    };
+    load_container(c, world.resource::<ItemDefinitions>(), Accept::Any).items
 }
 
 pub fn decode(hex: &str) -> Option<ProtoEntity> {

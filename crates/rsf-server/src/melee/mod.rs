@@ -214,6 +214,9 @@ pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
     if world.get::<hurt::Combat>(target).is_none() {
         return;
     }
+    if crate::npc::is(world, target) {
+        return crate::npc::damage::on_attacked(world, target, info);
+    }
     if world.get::<crate::animal::corpse::AnimalCorpse>(target).is_some() {
         return crate::animal::corpse::on_attacked(world, target, info);
     }
