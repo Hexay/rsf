@@ -12,6 +12,9 @@ pub struct World {
 }
 
 pub const DEFAULT: &str = "default";
+/// The world without `--world`: every scenario places (`auto` and `reach` deploy, a template's
+/// scenario runs `auto` half the time), and seed 12345 has no buildable spot.
+pub const BUILD: &str = "bigmap";
 
 pub const WORLDS: &[World] = &[
     World { name: DEFAULT, seed: 12345, size: 1000, save: None },

@@ -76,26 +76,35 @@ async fn spawn(bot: &mut Bot, prefab: u32, class: &str) -> Result<()> {
     Ok(())
 }
 
-/// Up to [`BURST`] RPCs its class chain declares, sent at `t`: never-exercised ones first, then
-/// a random few of the rest.
+/// Up to [`BURST`] RPCs the class chains of `t` and its children (a table's seat, a car's
+/// modules) declare, each at the first of them that can pass its guards: never-exercised ones
+/// first, then a random few of the rest.
 async fn burst(bot: &mut Bot, t: &Near) -> Result<()> {
-    let chain = bot.sh.truth.chain(t.prefab).to_vec();
-    let rpcs = &bot.sh.surface.rpcs;
-    let (mut open, mut done): (Vec<usize>, Vec<usize>) = (0..rpcs.len())
-        .filter(|i| rpcs[*i].generic() && chain.contains(&rpcs[*i].ty))
-        .partition(|i| bot.sh.times_exercised(&rpcs[*i].key()) == 0);
+    let (sh, v) = (bot.sh.clone(), bot.view());
+    let mut on: Vec<Near> = vec![t.clone()];
+    on.extend(v.near.iter().filter(|n| n.parent == t.id && t.id != 0).cloned());
+    let rpcs = &sh.surface.rpcs;
+    let calls: Vec<(usize, Near)> = (0..rpcs.len())
+        .filter(|i| rpcs[*i].generic())
+        .filter_map(|i| {
+            let e = &rpcs[i];
+            let at = on.iter().find(|n| sh.truth.is(n.prefab, &e.ty) &&super::precond::fits(e, &sh.truth, &v, n))?;
+            Some((i, at.clone()))
+        })
+        .collect();
+    let (mut open, mut done): (Vec<_>, Vec<_>) = calls.into_iter().partition(|(i, _)| sh.times_exercised(&rpcs[*i].key()) == 0);
     shuffle(bot, &mut open);
     shuffle(bot, &mut done);
-    for i in open.into_iter().chain(done).take(BURST) {
+    for (i, at) in open.into_iter().chain(done).take(BURST) {
         if !bot.connected() || bot.view().dead {
             break;
         }
-        catalog::run_rpc(bot, i, std::slice::from_ref(t)).await?;
+        catalog::run_rpc(bot, i, std::slice::from_ref(&at)).await?;
     }
     Ok(())
 }
 
-fn shuffle(bot: &mut Bot, xs: &mut [usize]) {
+fn shuffle<T>(bot: &mut Bot, xs: &mut [T]) {
     for i in (1..xs.len()).rev() {
         xs.swap(i, bot.rng.below(i + 1));
     }

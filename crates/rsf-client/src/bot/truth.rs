@@ -41,6 +41,12 @@ struct RawPool {
     by_name: HashMap<String, u32>,
 }
 
+/// Gotcha: surface.json names classes with their namespace (`Rust.Ai.Gen2.Cow`), the truth chains
+/// without it (`Cow`).
+fn unqualified(class: &str) -> &str {
+    class.rsplit('.').next().unwrap_or(class)
+}
+
 fn read(path: &Path) -> Result<String> {
     std::fs::read_to_string(path)
         .map_err(|e| ClientError::Protocol(format!("{}: {e}", path.display())))
@@ -81,9 +87,13 @@ impl Truth {
     }
 
     pub fn is(&self, prefab: u32, class: &str) -> bool {
-        self.prefabs
-            .get(&prefab)
-            .is_some_and(|p| p.chain.iter().any(|c| c == class))
+        self.depth(prefab, class).is_some()
+    }
+
+    /// How far up `prefab`'s chain `class` sits (0 = its own type).
+    pub fn depth(&self, prefab: u32, class: &str) -> Option<usize> {
+        let class = unqualified(class);
+        self.chain(prefab).iter().position(|c| c == class)
     }
 
     pub fn chain(&self, prefab: u32) -> &[String] {
@@ -91,7 +101,7 @@ impl Truth {
     }
 
     pub fn is_entity_class(&self, class: &str) -> bool {
-        self.classes.contains(class)
+        self.classes.contains(unqualified(class))
     }
 
     pub fn short(&self, prefab: u32) -> String {

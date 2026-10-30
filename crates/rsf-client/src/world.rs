@@ -19,6 +19,8 @@ pub struct PlayerInfo {
     pub health: f32,
     /// `BaseCombatEntity.LifeState`: 0 alive, 1 dead.
     pub lifestate: i32,
+    /// The mountable it sits on, 0 when none.
+    pub mounted: u64,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -123,6 +125,7 @@ impl EntityCache {
             flags: p.player_flags,
             health: combat.map_or(p.health, |c| c.health),
             lifestate: combat.map_or(0, |c| c.state),
+            mounted: p.mounted.0,
         });
         if player.as_ref().is_some_and(|p| p.userid == self.own_userid) {
             self.own = Some(id);

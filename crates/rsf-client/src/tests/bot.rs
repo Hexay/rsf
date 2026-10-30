@@ -67,6 +67,47 @@ fn groups_get_spots_far_apart() {
     }
 }
 
+fn near(id: u64, prefab: u32, parent: u64) -> super::view::Near {
+    super::view::Near { id, prefab, pos: rsf_net::Vector3::default(), flags: 0, dist: 1.0, parent, player: None }
+}
+
+#[test]
+fn guards_pick_owned_and_mountable_targets() {
+    use super::precond::{fits, needs_mount};
+    use super::truth::{Prefab, Truth};
+    let s: Surface = serde_json::from_str(
+        r#"{"rpcs":[{"type":"A","name":"Own","id":1,"guards":[["FromOwner"]]},
+                    {"type":"A","name":"Seat","id":2,"guards":[["FromMounted"]]},
+                    {"type":"A","name":"Either","id":3,"guards":[["FromOwnerOrMounted"]]}]}"#,
+    )
+    .unwrap();
+    let mut truth = Truth::default();
+    let chain = |c: &[&str]| Prefab { chain: c.iter().map(|s| (*s).to_owned()).collect(), ..Prefab::default() };
+    truth.prefabs.insert(10, chain(&["Piano", "BaseMountable"]));
+    truth.prefabs.insert(11, chain(&["Box"]));
+    let (held, mod_on_held, seat, box_, child_of_seat) = (near(2, 11, 1), near(3, 11, 2), near(4, 10, 0), near(5, 11, 0), near(6, 11, 4));
+    let view = View { own_id: 1, near: vec![held.clone(), mod_on_held.clone(), seat.clone(), box_.clone()], ..View::default() };
+    let (own, sit, either) = (&s.rpcs[0], &s.rpcs[1], &s.rpcs[2]);
+    assert!(fits(own, &truth, &view, &held) && fits(own, &truth, &view, &mod_on_held));
+    assert!(!fits(own, &truth, &view, &box_) && !fits(sit, &truth, &view, &box_));
+    assert!(fits(sit, &truth, &view, &seat) && fits(sit, &truth, &view, &child_of_seat));
+    assert!(fits(either, &truth, &view, &held) && !needs_mount(either, &view, &held));
+    assert!(fits(either, &truth, &view, &seat) && needs_mount(either, &view, &seat));
+}
+
+#[test]
+fn protos_go_out_empty_and_byte_blobs_never_empty() {
+    let s: Surface = serde_json::from_str(
+        r#"{"rpcs":[{"type":"X","name":"Y","id":1,"proto":"ProtoBuf.MapNote","args":[{"read":"Proto"},{"read":"BytesWithSize"}]}]}"#,
+    )
+    .unwrap();
+    assert!(s.rpcs[0].generic());
+    let view = View::default();
+    let cx = Ctx { view: &view, target: None, aim: None, aim_pose: None };
+    let e = generate(&s.rpcs[0], &cx, &mut Rng::for_bot(1, 0)).unwrap();
+    assert_eq!(e.bytes, [0, 4, 0, 0, 0, 0, 0, 0, 0]);
+}
+
 #[test]
 fn an_unenterable_read_skips_the_entry() {
     let s: Surface = serde_json::from_str(

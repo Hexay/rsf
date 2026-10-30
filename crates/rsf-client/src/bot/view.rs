@@ -47,6 +47,10 @@ pub struct View {
     pub main_uid: u64,
     pub belt_uid: u64,
     pub near: Vec<Near>,
+    /// Global-group managers (clans, relationships): no position, reached from anywhere.
+    pub globals: Vec<Near>,
+    /// The mountable we sit on, 0 when none.
+    pub mounted: u64,
     pub loot_entity: u64,
     /// The open loot session's container uids.
     pub loot_containers: Vec<u64>,
@@ -68,6 +72,7 @@ impl View {
                 v.health = p.health;
                 v.player_flags = p.flags;
                 v.dead = p.lifestate != 0;
+                v.mounted = p.mounted;
             }
         }
         if let Some(m) = &c.mover {
@@ -91,8 +96,17 @@ impl View {
         v.belt_uid = inv.container_uid(BELT).unwrap_or(0);
         for e in c.cache.iter() {
             // A child's position is parent-local: place it at the parent (rotation ignored).
-            // Global-group managers sit at the origin and are not things to act on.
+            // Global-group managers sit at the origin: targets with no approach.
             if e.group == 0 && e.parent == 0 && e.player.is_none() {
+                v.globals.push(Near {
+                    id: e.id,
+                    prefab: e.prefab_id,
+                    pos: v.pos.clone(),
+                    flags: e.flags,
+                    dist: 0.0,
+                    parent: 0,
+                    player: None,
+                });
                 continue;
             }
             let parent = (e.parent != 0).then(|| c.cache.get(e.parent)).flatten();
