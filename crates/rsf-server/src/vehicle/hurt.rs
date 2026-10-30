@@ -1,0 +1,160 @@
+//! `TriggerHurtNotChild` on vehicles and siege weapons: the players inside a trigger's box take
+//! `DamagePerSecond / DamageTickRate` (× a ground vehicle's speed where the trigger asks) every
+//! tick, with the Flesh impact on them — a resting catapult's front trigger still plays it at
+//! zero damage. Boxes come from components.json (tools/truth `VehicleDump`).
+
+use std::collections::HashMap;
+
+use bevy_ecs::prelude::*;
+use rsf_physics::layers::mask::SERVER_PLAYERS;
+use rsf_physics::{Obb, QueryFilter, Volume};
+
+use super::track::Track;
+use crate::combat::effects::impact_effect;
+use crate::combat::hit::HitInfo;
+use crate::entity::bounds::rotation_of;
+use crate::entity::player::Player;
+use crate::entity::{Networkable, Transform};
+use crate::physics::Physics;
+use crate::sim::SimTime;
+use crate::truth::vehicle_parts::HurtTrigger;
+use crate::truth::{Prefabs, StringPool};
+
+/// Per trigger of the entity: the occupants' entry times and the repeating `OnTick`'s next run.
+#[derive(Component, Debug, Default)]
+pub struct HurtState(Vec<TriggerState>);
+
+#[derive(Debug, Default, Clone)]
+struct TriggerState {
+    entered: HashMap<Entity, f32>,
+    next_tick: Option<f32>,
+}
+
+/// The entity's hurt triggers; a toggled one is kept inactive (empty box) so indices stay stable.
+fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
+    let Some(p) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)) else {
+        return Vec::new();
+    };
+    // Bike / Snowmobile / ModularCar / TrainCar FixedUpdate: the front trigger only above
+    // `hurtTriggerMinSpeed` (1) forwards, the rear one only backwards; other owners never toggle.
+    let toggles = ["Bike", "Snowmobile", "ModularCar", "TrainCar"].iter().any(|c| p.is(c));
+    let v = if toggles { speed(world, e) } else { 0.0 };
+    p.components
+        .hurt_triggers
+        .iter()
+        .map(|t| {
+            let on = !toggles
+                || (t.path.ends_with("FrontTrigger") && v > 1.0)
+                || (t.path.ends_with("RearTrigger") && v < -1.0);
+            (t.clone(), on)
+        })
+        .collect()
+}
+
+fn obb(world: &World, e: Entity, t: &HurtTrigger) -> Option<Obb> {
+    let pos: rsf_physics::Vec3 = world.get::<Transform>(e)?.position.into();
+    let rot = rotation_of(world, e);
+    Some(Obb { center: pos + rot.rotate(t.center), rotation: rot.mul_native(t.rotation), half: t.size * 0.5 })
+}
+
+/// port: TriggerBase.OnEntityEnter/Leave + OnObjects/OnEmpty (`InvokeRepeating(OnTick, 0,
+/// 1 / DamageTickRate)` while occupied) + TriggerHurtNotChild.OnTick, every frame.
+pub fn frame(world: &mut World) {
+    let now = world.resource::<SimTime>().seconds();
+    let mut hosts: Vec<(u64, Entity)> = world
+        .query_filtered::<(Entity, &Networkable), With<super::Vehicle>>()
+        .iter(world)
+        .filter(|(e, _)| !triggers(world, *e).is_empty())
+        .map(|(e, n)| (n.id.0, e))
+        .collect();
+    hosts.sort_unstable();
+    for (_, host) in hosts {
+        let list = triggers(world, host);
+        let mut state = world.get_mut::<HurtState>(host).map(|mut s| std::mem::take(&mut s.0)).unwrap_or_default();
+        state.resize(list.len(), TriggerState::default());
+        for ((t, on), st) in list.iter().zip(state.iter_mut()) {
+            let inside = if *on { occupants(world, host, t) } else { Vec::new() };
+            st.entered.retain(|p, _| inside.contains(p));
+            for p in &inside {
+                st.entered.entry(*p).or_insert(now);
+            }
+            if st.entered.is_empty() {
+                st.next_tick = None;
+                continue;
+            }
+            let next = *st.next_tick.get_or_insert(now);
+            if next <= now {
+                st.next_tick = Some(next + 1.0 / t.tick_rate);
+                let mut who: Vec<(u64, Entity, f32)> = st
+                    .entered
+                    .iter()
+                    .filter_map(|(&p, &at)| Some((world.get::<Networkable>(p)?.id.0, p, at)))
+                    .collect();
+                who.sort_unstable_by_key(|w| w.0);
+                for (_, p, at) in who {
+                    tick(world, host, t, p, at, now);
+                }
+            }
+        }
+        if world.get_entity(host).is_ok() {
+            world.entity_mut(host).insert(HurtState(state));
+        }
+    }
+}
+
+/// The players whose server colliders overlap the trigger's box.
+fn occupants(world: &mut World, host: Entity, t: &HurtTrigger) -> Vec<Entity> {
+    let Some(b) = obb(world, host, t) else { return Vec::new() };
+    let phys = world.resource::<Physics>().clone();
+    let mut refs = Vec::new();
+    phys.world.overlap(&Volume::Box(b), &QueryFilter::mask(SERVER_PLAYERS), &mut refs);
+    let owners: Vec<u64> = refs.into_iter().filter_map(|r| phys.world.describe(r).map(|(_, o)| o)).collect();
+    let mut q = world.query_filtered::<(Entity, &Networkable), With<Player>>();
+    q.iter(world).filter(|(_, n)| owners.contains(&n.id.0)).map(|(e, _)| e).collect()
+}
+
+/// port: TriggerHurtNotChild.IsInterested + the OnTick body for one occupant.
+fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Entity, entered: f32, now: f32) {
+    let mounted_here = world
+        .get::<super::Mounted>(player)
+        .is_some_and(|m| super::vehicle_of(world, m.seat) == Some(host) || m.root == host);
+    let mounted_any = world.get::<super::Mounted>(player).is_some();
+    if mounted_here || (t.ignore_all_vehicle_mounted && mounted_any) {
+        return;
+    }
+    if t.damage_delay > 0.0 && entered + t.damage_delay > now {
+        return;
+    }
+    // A player stands upright: its up is world up.
+    let up = rotation_of(world, host).mul_native(t.rotation).rotate(rsf_physics::v3(0.0, 1.0, 0.0));
+    if t.require_up_axis && up.y < 0.0 {
+        return;
+    }
+    let mut amount = t.damage_per_second / t.tick_rate;
+    // `IHurtTriggerUser` (the multiplier, the driver as initiator) is GroundVehicle's.
+    if t.use_source_multiplier && super::prefab(world, host).is_some_and(|p| p.is("GroundVehicle")) {
+        amount *= speed(world, host).abs();
+    }
+    let Some(pos) = world.get::<Transform>(player).map(|tf| rsf_physics::Vec3::from(tf.position)) else { return };
+    let at = pos + rsf_physics::v3(0.0, 1.0, 0.0);
+    let flesh = world.resource::<StringPool>().get("Flesh");
+    let driver = super::seats_of(world, host)
+        .into_iter()
+        .filter(|&s| super::is_driver_seat(world, host, s))
+        .find_map(|s| super::mount::mounted_on(world, s));
+    let mut info = HitInfo::new_damage(Some(driver.unwrap_or(host)), player, t.damage_type, amount, at, rsf_physics::Vec3::ZERO);
+    info.hit_position_local = rsf_physics::v3(0.0, 1.0, 0.0);
+    info.hit_normal_world = rsf_physics::v3(0.0, 1.0, 0.0);
+    info.hit_material = flesh;
+    crate::combat::player::on_attacked(world, player, &mut info);
+    if t.hit_impacts && world.get_entity(player).is_ok() {
+        impact_effect(world, &info, None);
+    }
+}
+
+/// port: GroundVehicle.GetSpeed — the pinned body's velocity along its forward.
+fn speed(world: &World, e: Entity) -> f32 {
+    let Some(v) = world.get::<Track>(e).and_then(Track::velocity) else { return 0.0 };
+    let fwd = rotation_of(world, e).rotate(rsf_physics::v3(0.0, 0.0, 1.0));
+    v.dot(fwd)
+}

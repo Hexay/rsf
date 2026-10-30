@@ -4,6 +4,7 @@
 //! status: docs/server/VEHICLES.md.
 
 pub mod dismount;
+pub mod hurt;
 pub mod loot;
 pub mod mount;
 pub mod pins;
@@ -118,6 +119,7 @@ pub fn frame(world: &mut World) {
     }
     track::frame(world);
     mount::sync(world);
+    hurt::frame(world);
     pins::frame(world);
 }
 

@@ -1,8 +1,7 @@
-//! Mounting and dismounting (`BaseMountable`, `BaseVehicle`'s seat choice). Mount anchors,
-//! dismount points and the clip/visibility checks on them are prefab transforms and physics the
-//! server has no data for: in a replay the recording decides those checks and the positions
-//! (`super::pins::outcome`); unpinned, a mount anchor is the seat itself and a dismount point the
-//! seat's side.
+//! Mounting (`BaseMountable`, `BaseVehicle`'s seat choice); dismounting is `super::dismount`.
+//! The clip/visibility checks on mount anchors and dismount points are physics the server does
+//! not run: in a replay the recording decides them and the positions (`super::pins::outcome`);
+//! unpinned, the prefab's mount anchor and first dismount point (components.json) are used.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::NetworkableId;
@@ -116,20 +115,35 @@ fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> Option<Enti
     let aim = rsf_physics::v3(eyes.x + fwd.x, eyes.y + fwd.y, eyes.z + fwd.z);
     let free = super::seats_of(world, vehicle).into_iter().filter(|&s| mounted_on(world, s).is_none());
     free.min_by(|&a, &b| {
-        let d = |s| (seat_position(world, s) - aim).length();
+        let d = |s| (anchor_position(world, s) - aim).length();
         d(a).total_cmp(&d(b))
     })
 }
 
-/// A seat's world position: a child's pose is local to its parent.
+/// A seat's world pose: a child's pose is local to its parent.
+pub(super) fn seat_frame(world: &World, seat: Entity) -> (rsf_physics::Vec3, rsf_physics::Quat) {
+    let tf = world.get::<Transform>(seat).copied().unwrap_or(Transform { position: Vec3::ZERO, rotation: Vec3::ZERO });
+    let (local, lr) = (tf.position.into(), rsf_physics::math::unity::euler(tf.rotation.x, tf.rotation.y, tf.rotation.z));
+    match super::parent_of(world, seat).filter(|&p| world.get::<Transform>(p).is_some()) {
+        Some(p) => {
+            let (pp, pq) = root_frame(world, p);
+            (pp + pq.rotate(local), pq.mul_native(lr))
+        }
+        None => (local, lr),
+    }
+}
+
 pub(super) fn seat_position(world: &World, seat: Entity) -> rsf_physics::Vec3 {
-    let local: rsf_physics::Vec3 = world.get::<Transform>(seat).map_or(Vec3::ZERO, |t| t.position).into();
-    let Some(ptf) = super::parent_of(world, seat).and_then(|p| world.get::<Transform>(p)) else {
-        return local;
-    };
-    let r = ptf.rotation;
-    let p: rsf_physics::Vec3 = ptf.position.into();
-    p + rsf_physics::math::unity::euler(r.x, r.y, r.z).rotate(local)
+    seat_frame(world, seat).0
+}
+
+/// port: BaseMountable.GetMountedPosition — the mount anchor (components.json), else the seat.
+pub(super) fn anchor_position(world: &World, seat: Entity) -> rsf_physics::Vec3 {
+    let (p, q) = seat_frame(world, seat);
+    match super::prefab(world, seat).and_then(|i| i.components.mount.as_ref()?.anchor) {
+        Some((a, _)) => p + q.rotate(a),
+        None => p,
+    }
 }
 
 /// port: BaseMountable.AttemptMount — the checks with a subject here (seat taken, dead,
@@ -151,7 +165,7 @@ fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
             return;
         }
         Outcome::Accept { pos, .. } => Vec3::new(pos[0], pos[1], pos[2]),
-        Outcome::Unpinned => seat_position(world, seat).into(),
+        Outcome::Unpinned => anchor_position(world, seat).into(),
     };
     mount_player(world, player, seat, pos);
 }

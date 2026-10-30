@@ -2,7 +2,7 @@
 
 use bevy_ecs::prelude::*;
 
-use super::mount::{Mounted, Rider, mounted_on, move_position, seat_position, update_mount_flags};
+use super::mount::{Mounted, Rider, mounted_on, move_position, seat_frame, seat_position, update_mount_flags};
 use super::pins::{Outcome, outcome};
 use crate::entity::antihack::FORCE_POSITION_TO;
 use crate::entity::network::send_network_update_immediate;
@@ -43,14 +43,32 @@ pub fn on_destroy(world: &mut World, seat: Entity) {
     dismount_player(world, player, seat, res);
 }
 
-/// port: BaseMountable.DismountPlayer — to the dismount point (unpinned: a metre and a half to
-/// the seat's side), an immediate update, `ForcePositionTo` the owner and `ForceResetRotation` its
-/// group, then the mount flags.
+/// port: BaseMountable.GetDismountPosition / BaseVehicle.GetDismountPosition without the
+/// validity checks: the vehicle's first dismount point (a vehicle mount point defers to it), else
+/// the seat's, else a metre and a half to the seat's side.
+fn default_dismount(world: &World, seat: Entity) -> Vec3 {
+    let points = |e: Entity| {
+        super::prefab(world, e).and_then(|i| i.components.mount.as_ref()).and_then(|m| m.dismounts.first().copied())
+    };
+    let vehicle = super::vehicle_of(world, seat).filter(|&v| v != seat);
+    let hit = vehicle.and_then(|v| Some((v, points(v)?))).or_else(|| Some((seat, points(seat)?)));
+    match hit {
+        Some((e, local)) => {
+            let (p, q) = seat_frame(world, e);
+            (p + q.rotate(local)).into()
+        }
+        None => {
+            let s = seat_position(world, seat);
+            Vec3::new(s.x + 1.5, s.y, s.z)
+        }
+    }
+}
+
+/// port: BaseMountable.DismountPlayer — to the dismount point (unpinned: `default_dismount`),
+/// an immediate update, `ForcePositionTo` the owner and `ForceResetRotation` its group, then the
+/// mount flags.
 pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, res: Option<Vec3>) {
-    let res = res.unwrap_or_else(|| {
-        let s = seat_position(world, seat);
-        Vec3::new(s.x + 1.5, s.y, s.z)
-    });
+    let res = res.unwrap_or_else(|| default_dismount(world, seat));
     world.entity_mut(player).remove::<Mounted>();
     if let Ok(mut s) = world.get_entity_mut(seat) {
         s.remove::<Rider>();

@@ -33,9 +33,20 @@ pub struct TrackPin {
     pub steps: VecDeque<StepPin>,
 }
 
-/// The poses still to come, and when (pins' clock) the last one moved it.
+/// The poses still to come; the last one applied (pins' clock) and the velocity it implies.
 #[derive(Component, Debug, Clone, Default)]
-pub struct Track(VecDeque<StepPin>, Option<f64>);
+pub struct Track(VecDeque<StepPin>, Option<f64>, Option<StepPin>, Option<rsf_physics::Vec3>);
+
+impl Track {
+    fn new(steps: VecDeque<StepPin>) -> Self {
+        Self(steps, None, None, None)
+    }
+
+    /// The body's velocity while it moves (`None` at rest).
+    pub fn velocity(&self) -> Option<rsf_physics::Vec3> {
+        self.3
+    }
+}
 
 /// A pinned body whose last pose came this recently is moving (vanilla's rigidbody sends
 /// `EntityPosition` every network tick while awake, none once asleep).
@@ -77,7 +88,7 @@ pub fn claim_fresh(world: &mut World, e: Entity) {
     let pin = take(world, |k| k.prefab == prefab && k.at.is_none() && k.uid == uid)
         .or_else(|| take(world, |k| k.prefab == prefab && k.at.is_some_and(|a| (a - t).abs() <= SPAWN_TIME) && near(k.spawn)));
     if let Some(k) = pin {
-        world.entity_mut(e).insert(Track(k.steps, None));
+        world.entity_mut(e).insert(Track::new(k.steps));
     }
 }
 
@@ -96,7 +107,7 @@ fn claim_saved(world: &mut World) {
     for k in saved {
         match world.resource::<NetIndex>().0.get(&NetId(k.uid)).copied() {
             Some(e) if world.get::<Networkable>(e).is_some_and(|n| n.prefab_id == k.prefab) => {
-                world.entity_mut(e).insert(Track(k.steps, None));
+                world.entity_mut(e).insert(Track::new(k.steps));
             }
             _ => later.push(k),
         }
@@ -119,9 +130,15 @@ pub fn frame(world: &mut World) {
         while tr.0.front().is_some_and(|s| s.t <= t) {
             steps.extend(tr.0.pop_front());
         }
-        if !steps.is_empty() {
+        if let Some(&last) = steps.last() {
+            let p = |s: &StepPin| rsf_physics::v3(s.pos[0], s.pos[1], s.pos[2]);
+            let prev = if steps.len() > 1 { Some(steps[steps.len() - 2]) } else { tr.2 };
+            tr.3 = prev.filter(|q| last.t > q.t).map(|q| (p(&last) - p(&q)) * (1.0 / (last.t - q.t) as f32));
             tr.1 = Some(t);
+            tr.2 = Some(last);
             due.push((n.id.0, e, steps));
+        } else if tr.1.is_none_or(|m| t - m > MOVING_WINDOW) {
+            tr.3 = None;
         }
     }
     due.sort_unstable_by_key(|d| d.0);

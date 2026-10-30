@@ -1,0 +1,100 @@
+//! The vehicle parts of components.json (tools/truth `VehicleDump`), in prefab space: a
+//! mountable's mount anchor and dismount points, and its `TriggerHurtNotChild` volumes.
+
+use serde_json::Value;
+
+use rsf_physics::{Quat, Vec3};
+
+/// `BaseMountable.mountAnchor` / `dismountPositions`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct MountParts {
+    pub anchor: Option<(Vec3, Quat)>,
+    pub dismounts: Vec<Vec3>,
+}
+
+/// One `TriggerHurtNotChild` with its box collider.
+#[derive(Debug, Clone, PartialEq)]
+pub struct HurtTrigger {
+    pub damage_per_second: f32,
+    pub tick_rate: f32,
+    pub damage_delay: f32,
+    pub damage_type: usize,
+    pub ignore_npc: bool,
+    pub hit_impacts: bool,
+    pub require_up_axis: bool,
+    pub use_source_multiplier: bool,
+    pub ignore_all_vehicle_mounted: bool,
+    pub activation_delay: f32,
+    /// Its transform path (`ServerOnly/PlayerHurtFrontTrigger`, `…RearTrigger`, `…RepelTrigger`).
+    pub path: String,
+    pub center: Vec3,
+    pub size: Vec3,
+    pub rotation: Quat,
+}
+
+fn num(v: &Value, key: &str) -> Option<f32> {
+    match v.get(key)? {
+        Value::Number(n) => n.as_f64().map(|x| x as f32),
+        Value::String(s) => s.parse().ok(),
+        _ => None,
+    }
+}
+
+fn vec3(v: Option<&Value>) -> Option<Vec3> {
+    let v = v?;
+    Some(rsf_physics::v3(num(v, "x")?, num(v, "y")?, num(v, "z")?))
+}
+
+fn quat(v: Option<&Value>) -> Quat {
+    let q = |k: &str, d: f32| v.and_then(|v| num(v, k)).unwrap_or(d);
+    rsf_physics::quat(q("x", 0.0), q("y", 0.0), q("z", 0.0), q("w", 1.0))
+}
+
+fn flag(v: &Value, key: &str, default: bool) -> bool {
+    v.get(key).and_then(Value::as_bool).unwrap_or(default)
+}
+
+/// `Rust.DamageType` by name or number.
+fn damage_type(v: Option<&Value>) -> Option<usize> {
+    match v? {
+        Value::Number(n) => n.as_u64().map(|x| x as usize),
+        Value::String(s) => super::fields::damage_type(s),
+        _ => None,
+    }
+}
+
+pub fn mount_parts(c: &Value) -> MountParts {
+    let anchor = c
+        .get("mountAnchor")
+        .filter(|a| !a.is_null())
+        .and_then(|a| Some((vec3(a.get("position"))?, quat(a.get("rotation")))));
+    let dismounts = c
+        .get("dismountPositions")
+        .and_then(Value::as_array)
+        .map(|a| a.iter().filter_map(|p| vec3(Some(p))).collect())
+        .unwrap_or_default();
+    MountParts { anchor, dismounts }
+}
+
+/// `None` without a box collider (the only shape the vehicles' hurt triggers use).
+pub fn hurt_trigger(c: &Value) -> Option<HurtTrigger> {
+    let cols = c.get("$colliders").and_then(Value::as_array)?;
+    let b = cols.iter().find(|b| b.get("$type").and_then(Value::as_str) == Some("BoxCollider"))?;
+    let scale = vec3(b.get("lossyScale")).unwrap_or(rsf_physics::v3(1.0, 1.0, 1.0));
+    Some(HurtTrigger {
+        damage_per_second: num(c, "DamagePerSecond").unwrap_or(1.0),
+        tick_rate: num(c, "DamageTickRate").unwrap_or(4.0),
+        damage_delay: num(c, "DamageDelay").unwrap_or(0.0),
+        damage_type: damage_type(c.get("damageType")).unwrap_or(0),
+        ignore_npc: flag(c, "ignoreNPC", true),
+        hit_impacts: flag(c, "triggerHitImpacts", true),
+        require_up_axis: flag(c, "RequireUpAxis", false),
+        use_source_multiplier: flag(c, "UseSourceEntityDamageMultiplier", true),
+        ignore_all_vehicle_mounted: flag(c, "ignoreAllVehicleMounted", false),
+        activation_delay: num(c, "activationDelay").unwrap_or(0.0),
+        path: c.get("$path").and_then(Value::as_str).unwrap_or_default().to_owned(),
+        center: vec3(b.get("center"))?,
+        size: vec3(b.get("size"))?.mul_elem(scale),
+        rotation: quat(b.get("rotation")),
+    })
+}

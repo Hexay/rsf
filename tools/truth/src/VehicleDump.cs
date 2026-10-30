@@ -27,6 +27,9 @@ namespace Rsf.Truth
             {
                 var d = ser.Expand(h);
                 d["$path"] = Path(h.transform, go.transform);
+                d["$active"] = h.gameObject.activeInHierarchy;
+                d["$enabled"] = h.enabled;
+                d["$interestLayers"] = h.InterestLayers.value;
                 var cols = new List<object>();
                 foreach (var c in h.GetComponents<Collider>()) cols.Add(Collider(ser, go.transform, c));
                 d["$colliders"] = cols;
@@ -49,6 +52,7 @@ namespace Rsf.Truth
         {
             var d = Obj(c.GetType().Name);
             d["isTrigger"] = c.isTrigger;
+            d["enabled"] = c.enabled;
             d["rotation"] = ser.Value(Quaternion.Inverse(root.rotation) * c.transform.rotation);
             d["lossyScale"] = ser.Value(c.transform.lossyScale);
             switch (c)
