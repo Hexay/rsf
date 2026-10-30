@@ -141,7 +141,7 @@ tools/antihack/hyp.sh "" "HYP_SLOPE_ALLOWANCE=1" "AH_CONVAR_noclip_margin=0.2"
 
 ## Botfarm check (batch-1, 26139947, 2026-10-29)
 
-Owner bots (vanilla `ownerid`) and our `+rsf.moderators` are the same to AntiHack: `IsAdmin` is
+Owner bots (vanilla `ownerid`) and our `+moderatorid` are the same to AntiHack: `IsAdmin` is
 `authLevel != 0`, so both get only the 2 s `admincheat` window after the first `ShouldIgnore`.
 
 - **Vanilla's NoClip/SpeedHack rejections are invisible in old coverage.jsonl**: their penalties

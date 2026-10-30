@@ -8,7 +8,7 @@ use bevy_ecs::prelude::*;
 
 use super::{AuthProvider, AuthResponse, TicketResponse};
 use crate::config::ServerConfig;
-use crate::conn::chat::{broadcast_to_all_clients, escape_rich_text};
+use crate::conn::chat::{broadcast, escape_rich_text};
 use crate::conn::handshake::{approve, reject, reject_private};
 use crate::conn::{Connection, connection, connection_mut, kick};
 use crate::net::ConnId;
@@ -16,11 +16,6 @@ use crate::sim::SimTime;
 
 /// `Auth_Steam.Run`'s hard-coded wait for a ticket response.
 pub const STEAM_WAIT: Duration = Duration::from_secs(30);
-
-// TODO users: ServerUsers::is_banned
-fn is_banned(_world: &World, _steamid: u64) -> bool {
-    false
-}
 
 fn end_session(world: &mut World, steamid: u64) {
     world
@@ -114,7 +109,7 @@ fn validate_connecting(world: &mut World, r: TicketResponse) -> bool {
     else {
         return false;
     };
-    let banned = is_banned(world, r.owner) || is_banned(world, r.steamid);
+    let banned = crate::users::is_banned(world, r.owner) || crate::users::is_banned(world, r.steamid);
     let strict = world.resource::<ServerConfig>().auth.strict_steam;
     let Some(mut c) = connection_mut(world, conn) else {
         return false;
@@ -166,11 +161,8 @@ fn on_validate_auth_ticket_response(world: &mut World, r: TicketResponse) {
         AuthResponse::VacBanned | AuthResponse::PublisherBanned
             if world.resource_mut::<AuthProvider>().banned_notices.insert(r.steamid) =>
         {
-            let line = format!(
-                "<color=#fff>SERVER</color> Kicking {} (banned by anticheat)",
-                escape_rich_text(&username)
-            );
-            broadcast_to_all_clients(world, "chat.add", &["2".into(), "0".into(), line]);
+            let line = format!("Kicking {} (banned by anticheat)", escape_rich_text(&username));
+            broadcast(world, &line, "SERVER", "#fff");
         }
         _ => {}
     }

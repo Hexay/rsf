@@ -31,7 +31,7 @@ Exit 0 clean, 1 failures (`out/fuzz/report.md`, `report-raknet.md`), 2 bad input
 - **Episodes** (`generate/mod.rs`): join → (admin gives from a kit of items with handlers) →
   1–23 junk ops → probe → disconnect; or before any handshake / from a never-connected conn;
   dead or wounded (`Kill`); after disconnect (the sleeper stays); two players aiming at each
-  other's entities. Half the episodes are admins (`+rsf.moderators`), sharing six SteamIDs, so
+  other's entities. Half the episodes are admins (`+moderatorid`), sharing six SteamIDs, so
   reconnects into sleepers and "already connected" happen too.
 - **Junk** (`generate/junk.rs`): corpus packets (`seeds.rs`: a few samples per message type, RPC
   name and console command from every `out/corpus/*/tap.jsonl`, with the vanilla target's

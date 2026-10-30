@@ -42,7 +42,7 @@ pub struct Case {
     pub seed: u64,
     /// `real` or `synthetic`.
     pub world: String,
-    /// `+rsf.moderators` of the run.
+    /// The run's `+moderatorid`s.
     pub moderators: Vec<u64>,
     pub ops: Vec<Op>,
 }

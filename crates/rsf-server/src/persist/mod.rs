@@ -47,6 +47,13 @@ impl Persist {
     }
 }
 
+/// `Epoch.Current`: the startup wall clock plus sim time, so saved times stay comparable after a
+/// restart; sim seconds without [`Persist`].
+pub fn epoch_now(world: &World) -> u32 {
+    let t = world.resource::<SimTime>().seconds();
+    world.get_resource::<Persist>().map_or(t as u32, |p| p.epoch_at(t))
+}
+
 fn unix_now() -> f64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

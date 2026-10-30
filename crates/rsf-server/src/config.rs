@@ -73,8 +73,14 @@ pub struct ServerConfig {
     /// `rsf.combat <path>` (`DEFAULT_COMBAT`): skeletons, armor, damage and direction
     /// properties; `none`, or a missing default file, leaves hits without bone areas.
     pub combat: Option<PathBuf>,
-    /// `rsf.moderators id,id,…`: SteamIDs with auth level 1 (vanilla's users.cfg `moderatorid`).
-    pub moderators: Vec<u64>,
+    /// `server.identity` ("my_server_identity").
+    pub identity: String,
+    /// `ServerUsers`' cfg dir: `server/<identity>/cfg` from the command line, `rsf.cfgdir <dir>`
+    /// to move it, `none` (and [`ServerConfig::new`]) for memory only.
+    pub cfg_dir: Option<PathBuf>,
+    /// Command-line `+<admin command> <value>` lines (`+moderatorid <id>`), run as the server
+    /// console after `ServerUsers.Load`.
+    pub startup: Vec<String>,
     /// `rsf.director <scenes.toml>`: the fidelity scene director (`director`).
     pub director: Option<fidelity::scenes::SceneFile>,
     pub director_path: Option<PathBuf>,
@@ -131,7 +137,9 @@ impl ServerConfig {
             colliders: Some(PathBuf::from(DEFAULT_COLLIDERS)),
             building: Some(PathBuf::from(DEFAULT_BUILDING)),
             combat: Some(PathBuf::from(DEFAULT_COMBAT)),
-            moderators: Vec::new(),
+            identity: "my_server_identity".into(),
+            cfg_dir: None,
+            startup: Vec::new(),
             director: None,
             director_path: None,
             stability: Default::default(),
@@ -152,6 +160,7 @@ impl ServerConfig {
         let mut cfg = Self::new(PathBuf::new());
         let mut ip = cfg.bind.ip();
         let mut port = cfg.bind.port();
+        let mut cfg_dir = None;
         let mut args = args.into_iter();
         while let Some(name) = args.next() {
             let key = name
@@ -193,13 +202,8 @@ impl ServerConfig {
                 "rsf.query" => cfg.query = flag()?,
                 "rsf.save" => cfg.save = Some(value.into()),
                 "rsf.truth" => cfg.truth = value.into(),
-                "rsf.moderators" => {
-                    cfg.moderators = value
-                        .split(',')
-                        .map(|s| s.trim().parse())
-                        .collect::<Result<_, _>>()
-                        .map_err(|e| bad(&e))?
-                }
+                "server.identity" => cfg.identity = value,
+                "rsf.cfgdir" => cfg_dir = Some((!value.eq_ignore_ascii_case("none")).then(|| value.into())),
                 "craft.instant" => cfg.craft_instant = flag()?,
                 "rsf.persist" => cfg.persist = Some(value.into()),
                 "rsf.epoch" => cfg.epoch = Some(value.parse().map_err(|e| bad(&e))?),
@@ -236,6 +240,7 @@ impl ServerConfig {
                 k if crate::conn::auth::AuthConvars::owns(k) => {
                     cfg.auth.set(k, &value).map_err(|e| bad(&e))?
                 }
+                k if crate::admin::is_command(k) => cfg.startup.push(format!("{k} {value}")),
                 _ => return Err(format!("unknown setting {name}")),
             }
         }
@@ -243,6 +248,7 @@ impl ServerConfig {
             return Err("+rsf.map <path to .map> is required".into());
         }
         cfg.bind = SocketAddr::new(ip, port);
+        cfg.cfg_dir = cfg_dir.unwrap_or_else(|| Some(PathBuf::from("server").join(&cfg.identity).join("cfg")));
         Ok(cfg)
     }
 

@@ -99,9 +99,8 @@ pub fn signal_broadcast(
 pub fn build_command(cmd: &str, args: &[String]) -> String {
     let mut s = cmd.to_owned();
     for a in args {
-        s.push_str(" \"");
-        s.push_str(&a.replace('"', "\\\""));
-        s.push('"');
+        s.push(' ');
+        s.push_str(&crate::console_args::quote_safe(a));
     }
     s
 }
