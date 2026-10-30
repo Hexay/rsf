@@ -207,6 +207,18 @@ order, a wounded player).
 |---|---|---|---|
 | `bigmap-smoke` | `auto` ×2 | 128/372, 87/341 | DoPlace 4/6, DoDeploy 3/3, ChangeCode 2, TryLock 3 |
 | `bigmap-build` | `deploy_pickup,lock_box,box_loot` | 142/358, 110/330, 116/404 | DoPlace 39/67, DoDeploy 45/45 (17 placed, 28 toasted `error_buildpermission`), ChangeCode 17, TryLock 17 |
+| `bigmap-build2` (`--groups 3 --duration 90 --seed 500`) | `deploy_pickup,lock_box,box_loot,auto` ×2 | 311/612, 327/884, 329/1073, 338/795, 191/644, 289/870, 306/954, 192/748 | |
+
+Re-replayed on 2026-10-30 (building branch merged with master fece213): bigmap-build 118/358,
+34/330, 105/404; bigmap-smoke 104/372, 63/341; bigmap-build2 290, 233, 285, 283, 156, 229, 263, 164.
+`tools/botfarm-replay.sh` needs nothing per world: it passes the run's `vanilla-1/*.map`, and
+colliders are per build. Fixed since the first runs: DoDeploy's `IsBuildBlockedByMonument` toast
+(the 28 `error_buildpermission`), the replay mapping a code lock to another box's lock (children
+now map through their parent; it was most `RPC_ChangeCode`/`TryLock` `MaxDistance(CheckParent)`
+refusals), players last in `DeployVolume` overlaps. Left: AntiHack NoClip against a box's collider
+the bot stands in (vanilla's recheck raycast starts inside it and misses), a box's own
+Prevent_Building collider vs Harbor's trigger in either order (PhysX's overlap order), a confetti
+cannon with no baked colliders (`assets/prefabs/misc/` is outside the physics bake's prefixes).
 
 Batch-2 on 12345 placed almost nothing (4844 of 5882 DoPlace toasted Harbor/Substation). Vanilla's
 remaining DoPlace rejections: "Blocked by Wood Storage Box" (boxes re-placed on one spot), a road, a
