@@ -1,0 +1,102 @@
+//! An NPC's death: `BasePlayer.OnDied` → `NPCPlayer.CreateCorpse` (its type's corpse prefab
+//! where it stood, `Reserved2` and its sash as `Reserved5`, its inventory taken, all but the
+//! clothes cleared, `ApplyLoot`), `inventory.Strip`, the dead snapshot, then `KillMessage` on the
+//! next frame (its children die with it). Not ported: `SetLootableIn(2)` (corpses are not
+//! lootable here yet), a soul-released scarecrow's `bonusLootSlots`.
+
+use bevy_ecs::prelude::*;
+
+use super::wear;
+use crate::combat::corpse::PlayerCorpse;
+use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::network::send_network_update_immediate;
+use crate::entity::saved::Restored;
+use crate::entity::{NetIds, Networkable, Transform};
+use crate::item::ItemContainer;
+use crate::item::container::Accept;
+use crate::truth::Prefabs;
+
+const SCIENTIST_CORPSE: &str = "assets/prefabs/npc/scientist/scientist_corpse.prefab";
+const MURDERER_CORPSE: &str = "assets/prefabs/npc/murderer/murderer_corpse.prefab";
+/// `server.npccorpsedespawn` (NPCPlayerCorpse.GetRemovalTime).
+const NPC_CORPSE_DESPAWN: f32 = 600.0;
+/// `BaseEntity.Flags`.
+const RESERVED2: i32 = 256;
+const RESERVED5: i32 = 2048;
+/// `PlayerFlags.DisplaySash`.
+const DISPLAY_SASH: i32 = crate::entity::sash::DISPLAY_SASH;
+const MAIN_SLOTS: i32 = 24;
+const BELT_SLOTS: i32 = 6;
+
+fn is_type(world: &World, prefab: u32, t: &str) -> bool {
+    world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is(t))
+}
+
+pub fn is_npc_corpse(world: &World, e: Entity) -> bool {
+    world.get::<Networkable>(e).is_some_and(|n| is_type(world, n.prefab_id, "NPCPlayerCorpse"))
+}
+
+/// `CorpsePath` and `OverrideCorpseName` by type (`displayName` = its networked name).
+fn corpse_of(world: &World, prefab: u32, name: &str) -> (&'static str, String) {
+    if is_type(world, prefab, "ScarecrowNPC") {
+        return (MURDERER_CORPSE, "Scarecrow".into());
+    }
+    let name = if is_type(world, prefab, "NPCShopKeeper") { "Shopkeeper".into() } else { name.to_owned() };
+    (SCIENTIST_CORPSE, name)
+}
+
+/// port: BasePlayer.OnDied (an NPC) → NPCPlayer.CreateCorpse, Strip, SendNetworkUpdateImmediate,
+/// `Invoke(KillMessage, 0)`.
+pub fn on_killed(world: &mut World, e: Entity) {
+    if let Some(c) = create_corpse(world, e) {
+        send_network_update_immediate(world, c);
+    }
+    strip(world, e);
+    send_network_update_immediate(world, e);
+    schedule(world, e, Invoke::Kill, 0.0);
+}
+
+/// port: NPCPlayer.CreateCorpse — `DropCorpse` at its position and death rotation (no NavAgent
+/// offset: the ported types have none), main/wear/belt taken into fresh containers and all but
+/// the clothes cleared (`KeepCorpseClothingIntact`), then `ApplyLoot` into main.
+fn create_corpse(world: &mut World, e: Entity) -> Option<Entity> {
+    let prefab = world.get::<Networkable>(e)?.prefab_id;
+    let id = world.get::<Networkable>(e)?.id;
+    let tf = *world.get::<Transform>(e)?;
+    let bp = world.get::<Restored>(e)?.0.base_player.as_deref().cloned().unwrap_or_default();
+    let (path, name) = corpse_of(world, prefab, bp.name.as_deref().unwrap_or_default());
+    let corpse_prefab = world.resource::<Prefabs>().id_of(path)?;
+    let mut wear_c = {
+        let uid = world.resource_mut::<NetIds>().take().0;
+        ItemContainer::server_initialize(uid, 8, 0, 2, Accept::Any)
+    };
+    let mut main = ItemContainer::server_initialize(world.resource_mut::<NetIds>().take().0, MAIN_SLOTS, 0, 0, Accept::Any);
+    let belt = ItemContainer::server_initialize(world.resource_mut::<NetIds>().take().0, BELT_SLOTS, 0, 0, Accept::Any);
+    for item in wear(world, e) {
+        crate::loot::move_to(world, &mut wear_c, item);
+    }
+    crate::loot::spawn_loot(world, prefab, &mut main);
+    let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
+    let c = crate::entity::spawn::create_prefab(world, corpse_prefab, tf.position, tf.rotation, one)?;
+    let sash = bp.player_flags & DISPLAY_SASH != 0;
+    world.entity_mut(c).insert(PlayerCorpse { containers: [main, wear_c, belt], player_name: name, player_steam_id: bp.userid, parent: id });
+    crate::lifecycle::server_init(world, c);
+    if let Some(mut r) = world.get_mut::<Restored>(c) {
+        let b = r.0.base_entity.get_or_insert_with(Default::default);
+        b.flags |= RESERVED2 | if sash { RESERVED5 } else { 0 };
+    }
+    schedule(world, c, Invoke::Kill, NPC_CORPSE_DESPAWN);
+    Some(c)
+}
+
+/// port: PlayerInventory.Strip — the dead NPC's snapshot carries empty containers.
+fn strip(world: &mut World, e: Entity) {
+    let Some(mut r) = world.get_mut::<Restored>(e) else { return };
+    let Some(inv) = r.0.base_player.as_mut().and_then(|b| b.inventory.as_mut()) else { return };
+    for c in [inv.inv_main.as_mut(), inv.inv_belt.as_mut(), inv.inv_wear.as_mut()].into_iter().flatten() {
+        c.contents.clear();
+    }
+    if let Some(b) = r.0.base_player.as_mut() {
+        b.held_entity = Default::default();
+    }
+}

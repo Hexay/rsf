@@ -53,7 +53,7 @@ fn group_enters(ps: &[Packet]) -> Vec<u32> {
 fn join_sends_vanilla_order() {
     let mut h = Harness::new();
     let mut out = h.join(1, 76561198000000001);
-    out.extend(h.advance(NET));
+    out.extend(h.advance_updates());
     let ps = packets(&out, 1);
     let n = names(&ps);
     let all = |s: &str| {
@@ -108,19 +108,12 @@ fn join_sends_vanilla_order() {
         "Limbo dropped"
     );
     let finish = all(&rpc(FINISH_LOADING))[0];
-    let enter: Vec<String> = [
-        RECEIVE_FOG_OF_WAR_IMAGES,
-        CLIENT_SET_PET_PREFAB_ID,
-        FORCE_VIEW_ANGLES_TO,
-        UPDATE_RICH_PRESENCE_STATE,
-    ]
-    .map(rpc)
-    .to_vec();
-    assert_eq!(
-        n[finish + 1..finish + 5],
-        enter,
-        "EnterGame order, then the presence"
-    );
+    let enter: Vec<String> = [RECEIVE_FOG_OF_WAR_IMAGES, CLIENT_SET_PET_PREFAB_ID, FORCE_VIEW_ANGLES_TO]
+        .map(rpc)
+        .to_vec();
+    assert_eq!(n[finish + 1..finish + 4], enter, "EnterGame order");
+    // EnterGame runs at the player's update (end of a frame), the presence on the Network run.
+    assert!(all(&rpc(UPDATE_RICH_PRESENCE_STATE))[0] > finish + 3, "then the presence");
 
     let ents = entities(&ps);
     let nums: Vec<u32> = ents.iter().map(|(n, _)| *n).collect();

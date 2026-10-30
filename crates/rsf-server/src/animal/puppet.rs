@@ -25,6 +25,8 @@ enum Event {
     Step(Step),
     Leave,
     Rpc(RpcPin),
+    /// An NPC's later snapshot (`npc::apply_snapshot`).
+    Snap(String),
 }
 
 struct Puppet {
@@ -72,33 +74,47 @@ fn entity(world: &World, uid: u64) -> Option<Entity> {
     world.resource::<NetIndex>().0.get(&NetId(uid)).copied()
 }
 
-/// Startup, after the pinned world is placed: every pinned animal takes its pose at the life's
-/// start, or hides.
+/// Startup, after the pinned world and NPCs are placed: every pinned animal and NPC takes its pose
+/// at the life's start, or hides (an NPC's children with it).
 pub fn init(world: &mut World) {
-    let Some(pins) = world.get_resource_mut::<SpawnPins>().map(|mut p| std::mem::take(&mut p.animals)) else {
+    let Some((pins, npcs)) = world
+        .get_resource_mut::<SpawnPins>()
+        .map(|mut p| (std::mem::take(&mut p.animals), std::mem::take(&mut p.npcs)))
+    else {
         return;
     };
-    if pins.pins.is_empty() {
+    if pins.pins.is_empty() && npcs.is_empty() {
         return;
     }
     let mut list = Vec::new();
-    for p in pins.pins {
+    let roots = npcs.iter().filter(|n| n.parent == 0).map(|n| AnimalPin {
+        uid: n.uid,
+        start: n.start,
+        ..Default::default()
+    });
+    for p in pins.pins.iter().cloned().chain(roots) {
         if let Some(e) = entity(world, p.uid) {
             match &p.start {
                 Some(s) => pose(world, e, s, false),
                 None => hide(world, e),
             }
         }
-        list.push(puppet(p));
+    }
+    list.extend(pins.pins.into_iter().map(|p| puppet(p, Vec::new())));
+    let n = npcs.len();
+    for p in npcs {
+        let snaps = p.snaps.into_iter().map(|s| (s.t, Event::Snap(s.snapshot))).collect();
+        let a = AnimalPin { uid: p.uid, start: p.start, track: p.track, leaves: p.leaves, rpcs: p.rpcs };
+        list.push(puppet(a, snaps));
     }
     let mut bites: Vec<BitePin> = pins.bites;
     bites.sort_by(|a, b| a.t.total_cmp(&b.t));
-    tracing::info!("pins: {} animals, {} bites", list.len(), bites.len());
+    tracing::info!("pins: {} animals and npcs ({n} npc parts), {} bites", list.len(), bites.len());
     world.insert_resource(Puppets { list, bites: bites.into(), start: None });
 }
 
-fn puppet(p: AnimalPin) -> Puppet {
-    let mut events: Vec<(f64, Event)> = p.track.into_iter().map(|s| (s.t, Event::Step(s))).collect();
+fn puppet(p: AnimalPin, mut events: Vec<(f64, Event)>) -> Puppet {
+    events.extend(p.track.into_iter().map(|s| (s.t, Event::Step(s))));
     events.extend(p.leaves.into_iter().map(|t| (t, Event::Leave)));
     events.extend(p.rpcs.into_iter().map(|r| (r.t, Event::Rpc(r))));
     events.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -142,6 +158,7 @@ pub fn frame(world: &mut World) {
             Event::Step(s) => pose(world, e, &s, true),
             Event::Leave => hide(world, e),
             Event::Rpc(r) => rpc_to_group(world, e, r.name, hex(&r.args)),
+            Event::Snap(s) => crate::npc::apply_snapshot(world, e, &s),
         }
     }
     for b in bites {
@@ -167,6 +184,7 @@ fn pose(world: &mut World, e: Entity, s: &Step, send: bool) {
     if (hidden || s.group.is_some()) && switch_group(world, e, group) && was.is_some() {
         send_network_group_change(world, e);
     }
+    crate::npc::follow(world, e);
     if !send {
         return;
     }
@@ -183,5 +201,6 @@ fn hide(world: &mut World, e: Entity) {
     if switch_group(world, e, LIMBO_GROUP) {
         send_network_group_change(world, e);
     }
+    crate::npc::follow(world, e);
 }
 

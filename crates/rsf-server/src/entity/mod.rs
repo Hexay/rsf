@@ -2,6 +2,7 @@
 //! systems. Vanilla splits this across `BaseNetworkable`, `BaseEntity`, `BasePlayer` and
 //! Facepunch.Network's `Networkable`/`Visibility`.
 
+pub mod admission;
 pub mod antihack;
 pub mod antihack_env;
 mod antihack_life;
@@ -103,7 +104,8 @@ pub struct Transform {
     pub rotation: Vec3,
 }
 
-/// `SendNetworkUpdate()` was called: re-send the snapshot to subscribers on the next Network run.
+/// `SendNetworkUpdate()` was called: queued for each subscriber's next update at the frame's end
+/// (`admission`).
 #[derive(Component, Debug, Default)]
 pub struct NetworkDirty;
 

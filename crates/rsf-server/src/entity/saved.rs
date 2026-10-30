@@ -59,7 +59,7 @@ const DEFERRED: &[(&str, &str)] = &[
 const PARENT_DEFERRED: &str = "parent deferred";
 
 fn defer_reason(info: &PrefabInfo) -> Option<&'static str> {
-    if crate::vehicle::restorable(info) {
+    if crate::vehicle::restorable(info) || crate::npc::restorable(info) {
         return None;
     }
     DEFERRED
@@ -105,6 +105,9 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
                 spawn(world, e, info)
             };
             crate::persist::load::on_spawned(world, ent, e);
+            if crate::npc::restorable(info) {
+                crate::npc::spawn::restored(world, ent);
+            }
             if info.is("TreeEntity") || (info.is("BushEntity") && info.global_billboard) {
                 world.entity_mut(ent).insert(Billboard(billboards));
                 billboards += 1;
@@ -213,6 +216,9 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo) -> Entity {
 /// tests/vanilla_world.rs.
 pub fn network_form(disk: &ProtoEntity, info: &PrefabInfo) -> ProtoEntity {
     let mut e = disk.clone();
+    if crate::npc::restorable(info) {
+        crate::npc::spawn::network_player(&mut e);
+    }
     e.spawnable = None;
     e.owner_info = None;
     e.storage_box = None;

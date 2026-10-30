@@ -105,13 +105,18 @@ fn save_crafter(world: &World, c: Option<&ItemCrafter>, now: f32) -> ProtoCrafte
     }
 }
 
-/// port: ItemCrafter.Load — tasks of unknown items skipped; `taskUID` follows the highest.
+/// port: ItemCrafter.Load — tasks of unknown items skipped; `taskUID` follows the highest. A
+/// running server's save (`SpawnPins::live_save`) keeps an overdue task's negative
+/// `remainingTime`: vanilla never reloaded it, so the task stays started and finishes at the next
+/// `ServerUpdate` instead of starting over.
 pub fn load_crafter(world: &World, p: &ProtoCrafter) -> Option<ItemCrafter> {
     if p.queue.is_empty() {
         return None;
     }
     let defs = world.resource::<ItemDefinitions>();
     let now = world.resource::<crate::sim::SimTime>().seconds();
+    let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|s| s.live_save);
+    let started = |r: f32| r > 0.0 || (live && r < 0.0);
     let mut c = ItemCrafter::default();
     let mut queue = VecDeque::new();
     for t in &p.queue {
@@ -121,8 +126,10 @@ pub fn load_crafter(world: &World, p: &ProtoCrafter) -> Option<ItemCrafter> {
         c.task_uid = c.task_uid.max(t.task_uid);
         queue.push_back(CraftTask {
             itemid: t.item_id,
-            end_time: if t.remaining_time > 0.0 {
-                now + t.remaining_time
+            // Gotcha: 0 means unstarted, so an overdue end that lands on 0 moves just off it.
+            end_time: if started(t.remaining_time) {
+                let end = now + t.remaining_time;
+                if end == 0.0 { -f32::EPSILON } else { end }
             } else {
                 0.0
             },

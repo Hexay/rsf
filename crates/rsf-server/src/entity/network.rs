@@ -1,7 +1,5 @@
-//! The Network schedule (`player.tickrate_sv`), in run order: group moves, subscriptions,
-//! the snapshot queue, network updates, then EnterGame (`loading`). Vanilla runs these per
-//! player every `Player.serverTickInterval` (BasePlayer.ServerUpdateParallel: UpdateSubscriptions
-//! → ConnectedPlayersUpdate); positions go out every frame (Inbound schedule).
+//! Group moves (Network schedule), per-player subscriptions (each player's update, `admission`),
+//! immediate updates, positions (every frame) and group changes.
 
 use bevy_ecs::prelude::*;
 use rsf_net::{EntityPosition, GroupChange};
@@ -10,7 +8,7 @@ use super::groups::{Groups, Subscriber, SubscriberIndex, diff, leave_visibility,
 use super::player::{Player, flags, update_network_group};
 use super::save::{send_snapshot, should_network_to};
 use super::visibility::VisibilityGrid;
-use super::{NetIndex, NetworkDirty, Networkable, PositionDirty, Transform};
+use super::{Networkable, PositionDirty, Transform};
 use crate::net::{ConnId, Outbox, SendInfo, encode};
 use crate::occlusion::Occlusion;
 use crate::sim::SimTime;
@@ -59,97 +57,64 @@ pub fn update_network_groups(world: &mut World) {
     }
 }
 
-/// port: BasePlayer.UpdateSubscriptions + Networkable.UpdateSubscriptions — unlimited while
-/// receiving the snapshot, else batch-limited once per `entitybatchtime`.
-pub fn update_subscriptions(world: &mut World) {
+/// port: BasePlayer.UpdateSubscriptions + Networkable.UpdateSubscriptions — one player, at its
+/// update (`admission`): unlimited while receiving the snapshot, else batch-limited once per
+/// `entitybatchtime`.
+pub fn update_subscriptions_of(world: &mut World, e: Entity) {
     let now = world.resource::<SimTime>().seconds();
-    for e in subscribers_in_order(world) {
-        let (Some(sub), Some(p), Some(group)) = (
-            world.get::<Subscriber>(e),
-            world.get::<Player>(e),
-            world.get::<Networkable>(e).and_then(|n| n.group),
-        ) else {
-            continue;
-        };
-        if !sub.update {
+    let (Some(sub), Some(p), Some(group)) = (
+        world.get::<Subscriber>(e),
+        world.get::<Player>(e),
+        world.get::<Networkable>(e).and_then(|n| n.group),
+    ) else {
+        return;
+    };
+    if !sub.update {
+        return;
+    }
+    let (mut remove_limit, mut add_limit) = if p.has(flags::RECEIVING_SNAPSHOT) {
+        (usize::MAX, usize::MAX)
+    } else if now > sub.last_subscription_tick + ENTITY_BATCH_TIME {
+        (ENTITY_BATCH_SIZE, ENTITY_BATCH_SIZE * 2)
+    } else {
+        return;
+    };
+    let wanted = world.resource::<VisibilityGrid>().visible_from_far(group);
+    let (added, removed) = diff(&sub.subscribed, &wanted);
+    let conn = sub.conn;
+    let receiving = p.has(flags::RECEIVING_SNAPSHOT);
+    let mut again = false;
+    for g in removed {
+        if remove_limit == 0 {
+            again = true;
             continue;
         }
-        let (mut remove_limit, mut add_limit) = if p.has(flags::RECEIVING_SNAPSHOT) {
-            (usize::MAX, usize::MAX)
-        } else if now > sub.last_subscription_tick + ENTITY_BATCH_TIME {
-            (ENTITY_BATCH_SIZE, ENTITY_BATCH_SIZE * 2)
-        } else {
-            continue;
-        };
-        let wanted = world.resource::<VisibilityGrid>().visible_from_far(group);
-        let (added, removed) = diff(&sub.subscribed, &wanted);
-        let conn = sub.conn;
-        let receiving = p.has(flags::RECEIVING_SNAPSHOT);
-        let mut again = false;
-        for g in removed {
-            if remove_limit == 0 {
-                again = true;
-                continue;
-            }
-            remove_limit = remove_limit.saturating_sub(world.resource::<Groups>().members(g).len());
-            world.resource_mut::<Groups>().unsubscribe(g, conn);
-            if let Some(mut s) = world.get_mut::<Subscriber>(e) {
-                s.subscribed.retain(|&x| x != g);
-            }
-            leave_visibility(&mut world.resource_mut::<Outbox>(), conn, g);
-        }
-        for g in added {
-            if add_limit == 0 {
-                again = true;
-                continue;
-            }
-            add_limit = add_limit.saturating_sub(world.resource::<Groups>().members(g).len());
-            subscribe(world, e, g);
-        }
+        remove_limit = remove_limit.saturating_sub(world.resource::<Groups>().members(g).len());
+        world.resource_mut::<Groups>().unsubscribe(g, conn);
         if let Some(mut s) = world.get_mut::<Subscriber>(e) {
-            s.update = again;
-            if !receiving {
-                s.last_subscription_tick = now;
-            }
+            s.subscribed.retain(|&x| x != g);
         }
+        leave_visibility(&mut world.resource_mut::<Outbox>(), conn, g);
     }
-}
-
-/// port: BasePlayer.SendEntitySnapshots — flush up to a batch of each viewer's SnapshotQueue.
-pub fn send_snapshot_queue(world: &mut World) {
-    for viewer in subscribers_in_order(world) {
-        let batch = match world.get::<Player>(viewer) {
-            Some(p) if p.has(flags::RECEIVING_SNAPSHOT) => UPDATE_BATCH_SPAWN,
-            Some(_) => UPDATE_BATCH,
-            None => continue,
-        };
-        let Some(mut sub) = world.get_mut::<Subscriber>(viewer) else {
+    for g in added {
+        if add_limit == 0 {
+            again = true;
             continue;
-        };
-        let n = batch.min(sub.snapshot_queue.len());
-        let ids: Vec<_> = sub.snapshot_queue.drain(..n).collect();
-        for id in ids {
-            if let Some(&target) = world.resource::<NetIndex>().0.get(&id) {
-                send_snapshot(world, viewer, target);
-            }
+        }
+        add_limit = add_limit.saturating_sub(world.resource::<Groups>().members(g).len());
+        subscribe(world, e, g);
+    }
+    if let Some(mut s) = world.get_mut::<Subscriber>(e) {
+        s.update = again;
+        if !receiving {
+            s.last_subscription_tick = now;
         }
     }
 }
 
-/// port: BasePlayer.SendEntityUpdate (networkQueue Update) — every `SendNetworkUpdate` since the
-/// last run goes out now, so a flag change in EnterGame reaches clients one run later (vanilla:
-/// ConnectedPlayersUpdate sends entity updates before EnterGame, BasePlayer.cs:11108-11119).
-pub fn send_network_updates(world: &mut World) {
-    let mut dirty: Vec<(Entity, u64)> = world
-        .query_filtered::<(Entity, &Networkable), With<NetworkDirty>>()
-        .iter(world)
-        .map(|(e, n)| (e, n.id.0))
-        .collect();
-    dirty.sort_by_key(|&(_, id)| id);
-    for (e, _) in dirty {
-        world.entity_mut(e).remove::<NetworkDirty>();
-        send_network_update_immediate(world, e);
-    }
+/// `server.updatebatchspawn` while receiving the snapshot, else `server.updatebatch`.
+pub(crate) fn update_batch(p: &Player) -> usize {
+    if p.has(flags::RECEIVING_SNAPSHOT) { UPDATE_BATCH_SPAWN } else { UPDATE_BATCH }
 }
 
 /// port: BaseNetworkable.SendNetworkUpdateImmediate — the snapshot to every subscriber of its

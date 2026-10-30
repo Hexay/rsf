@@ -92,6 +92,8 @@ pub fn create_world_object(
         world.entity_mut(e).insert(p);
     }
     switch_group(world, e, group);
+    // Spawn's SendNetworkUpdateImmediate.
+    crate::entity::network::send_network_update_immediate(world, e);
     schedule(world, e, Invoke::SendItemUpdate, 0.1);
     crate::entity::world_item::start_despawn(world, e);
     Some(e)

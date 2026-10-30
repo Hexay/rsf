@@ -45,7 +45,7 @@ fn wear_items(world: &World, player: Entity) -> Vec<Item> {
     world
         .get::<PlayerInventory>(player)
         .map(|i| i.containers.0[WEAR].items.clone())
-        .unwrap_or_default()
+        .unwrap_or_else(|| crate::npc::wear(world, player))
 }
 
 /// port: ProtectionProperties.Add(List<Item>,HitArea,float) — each protecting item's

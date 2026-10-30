@@ -50,25 +50,26 @@ Schedules (`schedule/mod.rs`), every system chained in written order, single-thr
 
 | Schedule | Rate | Systems |
 |---|---|---|
-| `Inbound` | every loop (= one frame, `SimTime::frame`): a packet, or `sim::SERVER_FPS` (240, `fps.limit`) after the last loop | `dispatch::on_network_message` (all events, arrival order) → `auth::auth_poll` → `antihack_frame` → `apply_pending_kicks` → … → `invokes::run_invokes` → `inventory_update` (the `InventoryUpdate` invoke) → … → `loot_tick` → `send_network_positions` |
-| `Network` | `player.tickrate_sv` (16 Hz) | `update_network_groups` → `update_subscriptions` → `send_snapshot_queue` → `send_network_updates` → `loading::enter_game` → `life_story::update_time_category` → `respawn::server_fall` |
-
-The Network rate and order follow vanilla's per-player update (BasePlayer.ServerUpdateParallel,
-BasePlayer.cs:10916-10945, 11070-11119: players due every `Player.serverTickInterval`, then
-UpdateSubscriptions, SendEntityUpdates, EnterGame; positions are per frame). This replaces M1.md's
-"network send at server.tickrate": vanilla's own EntityPosition cadence is ~16/s and the
-replicated `player.tickrate_sv` is 16. EnterGame's flag change goes out one run later, as vanilla.
-Not ported (gotcha): vanilla admits each player only every second interval, at its own phase
-(`lastPlayerTick`, first set with a `Random.Range`; docs/server/METABOLISM.md), and a
-`SendNetworkUpdate` waits in each viewer's queue until that viewer's admission (0–125 ms); ours
-fans every update out at the next global 16 Hz run (0–62.5 ms). batch-2 s2's rejoined bots: the
-wake's queued own update reached vanilla's client 3 ms after the give burst (so it carried the
-new items), ours 40 ms before it. The client's first MoveItem of a kit item then names a uid ours
-never sent, the replay maps a look-alike, and the session diverges (batch-2 s2/s3/s10/s19, batch-3
-s10 #6). Admissions are `lastPlayerTick` + `serverTickInterval` on a 62.5 ms grid, so in effect
-every 125 ms; a port needs the phase pinned per user from the capture (queued `Entities` sends
-cluster on it) and per-viewer update queues (vanilla's `networkQueue`, a HashSet).
+| `Inbound` | every loop (= one frame, `SimTime::frame`): a packet, or `sim::SERVER_FPS` (240, `fps.limit`) after the last loop | `dispatch::on_network_message` (all events, arrival order) → `auth::auth_poll` → `antihack_frame` → `apply_pending_kicks` → … → `invokes::run_invokes` → `inventory_update` (the `InventoryUpdate` invoke) → … → `loot_tick` → `admission::gather_players_to_update` → `send_network_positions` → `admission::connected_players_update` |
+| `Network` | `player.tickrate_sv` (16 Hz) | `update_network_groups` → metabolism → `life_story::update_time_category` → `respawn::server_fall` |
 | `Housekeeping` | 1 Hz | `kick_unresponsive` → `log_status` → `spawn_tick` |
+
+**Per-player updates** (`entity/admission.rs`, BasePlayer.ServerUpdateParallel /
+GatherPlayersToUpdate / ConnectedPlayersUpdate): each frame admits a player once
+`lastPlayerTick + serverTickInterval` has passed and pushes `lastPlayerTick` past now, so a player
+updates every second interval (125 ms) at its own phase, drawn at its first update
+(`Random.Range(0, interval)`, kept across a reconnect shorter than 100 intervals). An admitted
+player runs UpdateSubscriptions before the frame's positions, then flushes its SnapshotQueue and
+its update queue (vanilla's `networkQueue[Update]`: every `SendNetworkUpdate` — `NetworkDirty` —
+joins the queue of each subscriber it `ShouldNetworkTo` at the frame's end; an entity in both
+queues goes once), then EnterGame. So a queued update reaches each viewer 0–125 ms later, at that
+viewer's phase; `SendNetworkUpdateImmediate` (and Spawn's, incl. dropped items and world objects)
+goes at once. A replay pins each user's phase per 10 s chunk (`rsf.pins`
+`update_phases_by_user`, `tools/replay/src/phases.rs`: the peak of its `Entities` send times mod
+125 ms; the phase drifts against the tap clock, ~18 ms over 270 s in the M5 capture); before the
+pins' clock starts the first update takes phase 0 (no draw). Not ported: vanilla's queued sends
+go out unordered (`num` 0xffffffff) when the entity's network cache is valid; ours are ordered.
+Metabolism keeps its own 8 Hz skip flag (docs/server/METABOLISM.md).
 
 Same instant ⇒ Inbound → Network → Housekeeping. A late fixed-rate run does not queue a backlog
 (`FixedRate::due`). Iteration over players is sorted (by `ConnId` / `NetId`) wherever output order
@@ -250,7 +251,8 @@ Saved Limbo members and held entities are `limitNetworking` (ShouldNetworkTo: pa
 
 Deferred (uid reserved, not spawned), from the 1000/12345 save (`tools/map-sav.ps1`, 989
 records, 916 restored; animals (BaseNPC2) are restored since, docs/server/ANIMALS.md, and
-vehicles but horses since, docs/server/VEHICLES.md): BasePlayer NPCs 4, ridable horses, hot air
+vehicles but horses since, docs/server/VEHICLES.md, and the 4 saved NPCs (shopkeepers, mission
+providers) since, docs/server/NPCS.md): ridable horses, hot air
 balloon 1, HackableLockedCrate 2 (rigidbody), and the children of those (saddles). Vanilla collectibles (hemp etc.) are not in a save: SpawnHandler respawns them
 (not ported). Check: `tests::vanilla_world` (ignored; out/m2, out/tap/m2-vanilla from
 `tools/tap-client-run.ps1`, out/tap/m2-spectator from `tools/tap-run.ps1 -Seed 12345 -Save …`):
