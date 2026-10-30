@@ -45,6 +45,7 @@ mod rewrite;
 mod saved;
 mod server;
 mod ticks;
+mod vehicle_deaths;
 mod vehicle_tracks;
 mod vehicles;
 mod view;

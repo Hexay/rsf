@@ -103,9 +103,11 @@ pub fn on_flags_changed(world: &mut World, e: Entity) {
 
 /// port: BaseEntity.ShouldUseCastNoClipChecks and the overrides above, for every entity now: the
 /// owners of the colliders the noclip overlap defers to the casts. The base rule (a moving
-/// entity, `GetWorldVelocity().magnitude > 0`) is not modelled: no entity velocities yet.
+/// entity, `GetWorldVelocity().magnitude > 0`) holds for the replay's pinned bodies only
+/// (`vehicle::track::moving`).
 pub fn casting_owners(world: &mut World) -> HashSet<Owner> {
     ensure_rules(world);
+    let moving: Vec<Owner> = crate::vehicle::track::moving(world).into_iter().map(super::colliders::owner).collect();
     let now = world.resource::<SimTime>().seconds();
     let mut q = world.query::<(Entity, &Networkable, Option<&TimePlaced>, Option<&AnimationStateChange>)>();
     let world = &*world;
@@ -121,5 +123,6 @@ pub fn casting_owners(world: &mut World) -> HashSet<Owner> {
             None => false,
         })
         .map(|(_, n, _, _)| super::colliders::owner(n.id))
+        .chain(moving)
         .collect()
 }
