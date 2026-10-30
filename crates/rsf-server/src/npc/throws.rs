@@ -7,7 +7,7 @@ use rsf_physics::Vec3 as PVec3;
 
 use super::pins::ThrowPin;
 use crate::entity::groups::switch_group;
-use crate::entity::{NetId, NetIds, network, spawn};
+use crate::entity::{NetId, NetIds, NetIndex, network, spawn};
 use crate::math::Vec3;
 use crate::sim::SimTime;
 use crate::truth::Prefabs;
@@ -19,6 +19,9 @@ use crate::weapons::flight::Body;
 /// its velocity aimed by the AI) and, when vanilla's stream has it, the explosion's time.
 pub fn throw(world: &mut World, thrower: Entity, p: &ThrowPin) {
     let id = NetId(p.uid);
+    if world.resource::<NetIndex>().0.contains_key(&id) {
+        return tracing::warn!("pins: npc throw uid {} is taken; not thrown", p.uid);
+    }
     world.resource_mut::<NetIds>().register(id);
     let at = Vec3::new(p.pos[0], p.pos[1], p.pos[2]);
     let rot = Vec3::new(p.rot[0], p.rot[1], p.rot[2]);
