@@ -190,7 +190,7 @@ pub async fn run_rpc(bot: &mut Bot, entry: usize, targets: &[Near]) -> Result<()
     let world = t.id != v.own_id && held.is_none() && t.parent != v.own_id && !global;
     let seated = precond::needs_mount(&e, &v, &t);
     if seated && !precond::mount(bot, &t).await? {
-        bot.note("rpc", &e.key(), json!("not mounted"), &Outcome::failed("not mounted"));
+        bot.note("setup", &e.key(), json!("not mounted"), &Outcome::failed("not mounted"));
         return precond::dismount(bot).await;
     }
     let reach = e.reach();

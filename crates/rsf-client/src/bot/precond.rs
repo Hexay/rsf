@@ -55,13 +55,20 @@ pub async fn mount(bot: &mut Bot, t: &Near) -> Result<bool> {
         return Ok(true);
     }
     dismount(bot).await?;
-    if m.dist > 2.0 && !bot.go_to(&m.pos, 1.2).await? {
-        return Ok(false);
-    }
-    bot.face(&Vector3 { y: m.pos.y + 0.5, ..m.pos.clone() })?;
     let Some(id) = bot.sh.surface.rpc_by_name("RPC_WantsMount").map(|e| e.id) else { return Ok(false) };
-    bot.rpc_named(("BaseMountable", "RPC_WantsMount", id), m.id, Vec::new(), json!([]), 900).await?;
-    Ok(bot.view().mounted != 0)
+    // Gotcha: a walk to 1.2 m of a seat runs into its collider (corrected, stopped short), so
+    // try from where we stand first and step in only when that was too far.
+    for stand in [m.dist.min(2.5), 1.0] {
+        if m.dist > stand + 0.1 {
+            bot.go_to(&m.pos, stand).await?;
+        }
+        bot.face(&Vector3 { y: m.pos.y + 0.5, ..m.pos.clone() })?;
+        bot.rpc_named(("BaseMountable", "RPC_WantsMount", id), m.id, Vec::new(), json!([]), 900).await?;
+        if bot.view().mounted != 0 {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// Gets off whatever we sit on; the mover follows the server's dismount position.
