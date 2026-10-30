@@ -100,6 +100,17 @@ pub fn visible_from(world: &World, e: Entity, from: PVec3, target: PVec3, max: f
     visible_ray(world, e, start, dir, VISIBLE_MASK, max.min(m + 0.2))
 }
 
+/// port: BaseEntity.IsVisibleSpecificLayers — `visible_from` without a distance cap.
+pub fn visible_specific_layers(world: &World, e: Entity, from: PVec3, target: PVec3, mask: i32) -> bool {
+    let v = target - from;
+    let m = magnitude(v);
+    if m < f32::EPSILON {
+        return true;
+    }
+    let dir = rsf_physics::v3(v.x / m, v.y / m, v.z / m);
+    visible_ray(world, e, from + dir * m.min(0.01), dir, mask, f32::INFINITY)
+}
+
 /// port: BaseEntity.IsVisible(Vector3,float) — to the centre, else to the closest bounds point.
 pub fn is_visible_from(world: &World, e: Entity, position: PVec3, max: f32) -> bool {
     visible_from(world, e, position, center_point(world, e), max)

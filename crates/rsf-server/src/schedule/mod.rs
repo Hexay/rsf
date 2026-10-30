@@ -92,7 +92,7 @@ pub fn add_schedules(world: &mut World) {
                 .chain(),
             crate::populate::pinned::frame,
             (crate::animal::puppet::frame, crate::vehicle::frame).chain(),
-            (crate::occlusion::update, network::send_network_positions).chain(),
+            (crate::occlusion::update, network::send_network_positions, crate::notify::contacts::frame).chain(),
             trees::send_pending_trees,
             crate::entity::holster::watch_holdables,
         )
