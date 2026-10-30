@@ -53,8 +53,10 @@ thrower, pose, group, its later poses, and its `Kill(Gib)` time (`boom`), which 
 ## Replay status (2026-10-30, botfarm batch-3)
 
 On master fece213 the NPCs cut batch-3 from 6706 to 6657 differing actions (of 14152): missing
-`signalfromserverex(other)` 3207 → 2600 (the scarecrows' attack swings). Left: ours sends ~10 %
-more NPC signals and snapshots than vanilla's recipients got (no per-viewer leaves: a viewer that
-lost the NPC keeps it until the NPC switches group); NPC-thrown beancans (AI) are not spawned, so
-the scarecrow that blew itself up in s4 lives on; a few player hits on a scarecrow that vanilla
-did not land (no `HitNotify`/flinch in vanilla) land in ours.
+`signalfromserverex(other)` 3207 → 2600 (the scarecrows' attack swings). The second pass (on
+master e94de79: 5840 → 5825) pins the AI's beancans (s4: the scarecrow it kills drops its corpse,
+the blast lands on time), stops treating one viewer's leave as the NPC hiding (extra NPC signals
+and `SetJustAttacked` −17/−78), gives NPCs their player collider, rejects a projectile hit on an
+NPC with no valid bone as vanilla does (s2 #42: `hitBone` 0 landed in ours), and loots corpses
+(the three `RPC_ClientLootCorpse`). Left: a viewer whose AntiHack teleport was refused
+keeps NPCs vanilla's lost (net/antihack); the knife's own destroy on some viewer leaves (4).
