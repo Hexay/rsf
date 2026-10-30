@@ -1,0 +1,76 @@
+//! The recording's NPCs (rsf.pins `npcs`) placed at startup with vanilla's uids, each as its first
+//! snapshot showed it — `NPCPlayer.ServerInit`'s loadout (`EquipLoadout` rolls with
+//! `UnityEngine.Random`) and held entities included — before anything else takes a net id.
+
+use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::Entity as ProtoEntity;
+
+use super::{Npc, decode};
+use crate::children::SpawnedBy;
+use crate::combat::hurt::Combat;
+use crate::entity::groups::Groups;
+use crate::entity::saved::Restored;
+use crate::entity::{NetId, NetIds, NetIndex, Networkable, Transform};
+use crate::gather::pins::SpawnPins;
+use crate::math::Vec3;
+
+/// Startup, after the pinned world reserved its uids: every pinned NPC, then its children.
+pub fn init(world: &mut World) {
+    let Some(pins) = world.get_resource::<SpawnPins>().map(|p| p.npcs.clone()) else {
+        return;
+    };
+    let mut placed = 0;
+    for p in &pins {
+        let Some(msg) = decode(&p.snapshot) else {
+            tracing::warn!("pins: npc {} snapshot undecodable", p.uid);
+            continue;
+        };
+        if world.resource::<NetIndex>().0.contains_key(&NetId(p.uid)) {
+            tracing::warn!("pins: npc uid {} is taken; not placed", p.uid);
+            continue;
+        }
+        let parent = (p.parent != 0).then(|| world.resource::<NetIndex>().0.get(&NetId(p.parent)).copied());
+        if parent == Some(None) {
+            continue;
+        }
+        spawn(world, p.uid, p.prefab, msg, parent.flatten());
+        placed += 1;
+    }
+    if !pins.is_empty() {
+        tracing::info!("pins: {placed}/{} npcs and their children placed", pins.len());
+    }
+}
+
+/// One NPC (`parent` None) or child: networked as `msg`, in its group (a child in its NPC's).
+fn spawn(world: &mut World, uid: u64, prefab: u32, mut msg: ProtoEntity, parent: Option<Entity>) {
+    let id = NetId(uid);
+    {
+        let mut ids = world.resource_mut::<NetIds>();
+        ids.register(id);
+        crate::persist::load::register_uids(&mut ids, &msg);
+    }
+    let b = msg.base_entity.as_deref().cloned().unwrap_or_default();
+    let tf = Transform { position: Vec3::from_proto(&b.pos), rotation: Vec3::from_proto(&b.rot) };
+    let group = match parent {
+        Some(p) => world.get::<Networkable>(p).and_then(|n| n.group),
+        None => msg.base_networkable.as_deref().map(|n| n.group),
+    };
+    let health = msg.base_combat.as_deref().map(|c| (c.health, c.state != 0));
+    msg.created_this_frame = false;
+    let net = Networkable { id, prefab_id: prefab, group, creation_frame: 0 };
+    let mut ent = world.spawn((net, tf, Restored(msg)));
+    match parent {
+        Some(p) => {
+            ent.insert(SpawnedBy(p));
+        }
+        None => {
+            let (health, dead) = health.unwrap_or((0.0, false));
+            ent.insert((Npc, Combat { health, dead, last_notify_frame: 0 }));
+        }
+    }
+    let e = ent.id();
+    world.resource_mut::<NetIndex>().0.insert(id, e);
+    if let Some(g) = group {
+        world.resource_mut::<Groups>().join(g, id);
+    }
+}

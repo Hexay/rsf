@@ -126,6 +126,8 @@ struct Full {
     combat: crate::combat::pins::CombatPins,
     #[serde(default)]
     missions: Vec<[u64; 3]>,
+    #[serde(default)]
+    npcs: Vec<crate::npc::pins::NpcPin>,
 }
 
 #[derive(Deserialize)]
@@ -176,6 +178,8 @@ pub struct SpawnPins {
     pub combat: crate::combat::pins::CombatPins,
     /// Vanilla's mission valid states `[provider, mission, canAccept]` (`notify::missions`).
     pub missions: Vec<[u64; 3]>,
+    /// The recording's player-type NPCs (`crate::npc`), taken by `animal::puppet::init`.
+    pub npcs: Vec<crate::npc::pins::NpcPin>,
 }
 
 /// The recording's products for the next `itemcmd "consume"`, consumed; `None` when unpinned.
@@ -266,6 +270,7 @@ impl SpawnPins {
             live_save: f.live_save,
             combat: f.combat,
             missions: f.missions,
+            npcs: f.npcs,
         })
     }
 

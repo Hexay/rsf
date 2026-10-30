@@ -1,0 +1,37 @@
+//! The `npcs` section of `rsf.pins` (gather::pins): the recording's player-type NPCs, read off
+//! vanilla's stream by tools/replay (`npcs.rs`). Times are on the pins' clock, as `animals`'.
+
+use serde::Deserialize;
+
+use crate::animal::pins::{RpcPin, Step};
+
+/// A later snapshot whose state changed (flags, model state, held entity …).
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct SnapPin {
+    pub t: f64,
+    /// Hex `ProtoBuf.Entity`.
+    pub snapshot: String,
+}
+
+/// One NPC (or one of its children: `parent` set) as vanilla networked it: its first snapshot,
+/// then its puppet track (`animal::puppet`).
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct NpcPin {
+    pub uid: u64,
+    pub prefab: u32,
+    /// The NPC a child (held entity) hangs off; 0 for an NPC.
+    #[serde(default)]
+    pub parent: u64,
+    /// Hex `ProtoBuf.Entity`: what it spawns as.
+    pub snapshot: String,
+    #[serde(default)]
+    pub start: Option<Step>,
+    #[serde(default)]
+    pub track: Vec<Step>,
+    #[serde(default)]
+    pub leaves: Vec<f64>,
+    #[serde(default)]
+    pub rpcs: Vec<RpcPin>,
+    #[serde(default)]
+    pub snaps: Vec<SnapPin>,
+}

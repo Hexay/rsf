@@ -32,6 +32,7 @@ pub mod melee;
 pub mod metabolism;
 pub mod net;
 pub mod notify;
+pub mod npc;
 pub mod occlusion;
 pub mod persist;
 pub mod physics;

@@ -157,6 +157,7 @@ impl Sim {
             crate::populate::init(&mut world, spawns, layers, content.save.is_some());
         }
         // After populate: its pins reserve vanilla's uids first.
+        crate::npc::spawn::init(&mut world);
         crate::children::link_restored(&mut world);
         crate::children::spawn_for_restored(&mut world);
         crate::animal::puppet::init(&mut world);

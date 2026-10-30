@@ -1,0 +1,76 @@
+//! Player-type NPCs (`NPCPlayer`: scarecrows, scientists, tunnel dwellers, bandit guards …),
+//! handled as animals are (docs/server/ANIMALS.md): no AI. A replay spawns the recording's
+//! (`spawn`, rsf.pins `npcs`) as vanilla networked them and moves them as it did
+//! (`animal::puppet`); what happens to them (damage, death, the corpse) is ours (`damage`).
+//! See docs/server/NPCS.md.
+
+pub mod pins;
+pub mod spawn;
+
+use bevy_ecs::prelude::*;
+use rsf_proto::Limits;
+use rsf_proto::Message;
+use rsf_proto::generated::protobuf::Entity as ProtoEntity;
+
+use crate::children::SpawnedBy;
+use crate::combat::hurt::Combat;
+use crate::entity::groups::switch_group;
+use crate::entity::network::send_network_group_change;
+use crate::entity::saved::{LimitNetworking, Restored};
+use crate::entity::{NetworkDirty, Networkable};
+
+/// A player-type NPC the server networks (no `Player`: no connection, tick or AntiHack).
+#[derive(Component, Debug, Clone, Copy)]
+pub struct Npc;
+
+pub fn is(world: &World, e: Entity) -> bool {
+    world.get::<Npc>(e).is_some()
+}
+
+/// Its children (held entities), in net id order.
+pub fn children(world: &mut World, e: Entity) -> Vec<Entity> {
+    if !is(world, e) {
+        return Vec::new();
+    }
+    crate::children::children_of(world, e)
+}
+
+/// The NPC moved groups or hid: its children follow (`OnNetworkGroupChange` → the children's
+/// `UpdateNetworkGroup`, the parent's group; hidden with it).
+pub fn follow(world: &mut World, e: Entity) {
+    let Some(group) = world.get::<Networkable>(e).and_then(|n| n.group) else {
+        return;
+    };
+    let hidden = world.get::<LimitNetworking>(e).is_some();
+    for c in children(world, e) {
+        if hidden {
+            world.entity_mut(c).insert(LimitNetworking);
+        } else {
+            world.entity_mut(c).remove::<LimitNetworking>();
+        }
+        if switch_group(world, c, group) && !hidden {
+            send_network_group_change(world, c);
+        }
+    }
+}
+
+pub fn decode(hex: &str) -> Option<ProtoEntity> {
+    let bytes = crate::animal::pins::hex(hex);
+    ProtoEntity::decode_exact(&bytes, Limits::NONE).ok()
+}
+
+/// A pinned later snapshot: vanilla's state (flags, model state, held item …) as its
+/// `SendNetworkUpdate`; health and life state stay ours (`damage`). A child keeps its parent.
+pub fn apply_snapshot(world: &mut World, e: Entity, hex: &str) {
+    let Some(mut msg) = decode(hex) else {
+        return;
+    };
+    if let (Some(c), Some(bc)) = (world.get::<Combat>(e), msg.base_combat.as_mut()) {
+        bc.health = c.health;
+        bc.state = i32::from(c.dead);
+    }
+    if world.get::<SpawnedBy>(e).is_none() {
+        msg.parent = None;
+    }
+    world.entity_mut(e).insert((Restored(msg), NetworkDirty));
+}
