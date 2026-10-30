@@ -73,6 +73,8 @@ impl MissionData {
             .and_then(Value::as_array)
             .into_iter()
             .flatten()
+            // `Server_StartMissionValidStateWorkQueue` skips the tutorial's provider.
+            .filter(|p| p.get("type").and_then(Value::as_str) != Some("TutorialNPC"))
             .filter_map(|p| Some((prefabs.id_of(p.get("prefab")?.as_str()?)?, ids(p.get("missions")))))
             .collect();
         let mode = v.get("gameMode").filter(|m| m.is_object()).map(|m| (strings(m.get("tags")), ids(m.get("blockedMissions"))));
