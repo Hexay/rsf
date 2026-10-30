@@ -242,8 +242,15 @@ fn save_metabolism(p: &Player) -> PlayerMetabolism {
     }
 }
 
-/// port: BaseNetworkable.SendAsSnapshot(Connection,bool) —`Entities` with the viewer's next ordered counter.
+/// `send_as_snapshot`, ordered.
 pub fn send_snapshot(world: &mut World, viewer: Entity, target: Entity) {
+    send_as_snapshot(world, viewer, target, true);
+}
+
+/// port: BaseNetworkable.SendAsSnapshot(Connection,bool) — `Entities` with the viewer's next
+/// ordered counter, or `num` 0xffffffff unordered; a cacheable serialization (`ToStreamForNetwork`)
+/// leaves the entity's network cache valid (`net_cache`).
+pub fn send_as_snapshot(world: &mut World, viewer: Entity, target: Entity, ordered: bool) {
     let clock = *world.resource::<SimTime>();
     let Some(conn) = world.get::<Subscriber>(viewer).map(|s| s.conn) else {
         return;
@@ -260,14 +267,19 @@ pub fn send_snapshot(world: &mut World, viewer: Entity, target: Entity) {
     let Some(entity) = save(world, target, info) else {
         return;
     };
+    if super::net_cache::can_use(world, target, viewer, conn) {
+        world.entity_mut(target).insert(super::net_cache::NetCache);
+    }
     let Some(mut sub) = world.get_mut::<Subscriber>(viewer) else {
         return;
     };
-    sub.entity_updates = sub.entity_updates.wrapping_add(1);
-    let msg = Entities {
-        num: sub.entity_updates,
-        entity,
+    let num = if ordered {
+        sub.entity_updates = sub.entity_updates.wrapping_add(1);
+        sub.entity_updates
+    } else {
+        rsf_net::UNORDERED
     };
+    let msg = Entities { num, entity };
     world
         .resource_mut::<Outbox>()
         .send_payload(conn, &msg, SendInfo::RELIABLE);

@@ -117,9 +117,10 @@ pub(crate) fn update_batch(p: &Player) -> usize {
     if p.has(flags::RECEIVING_SNAPSHOT) { UPDATE_BATCH_SPAWN } else { UPDATE_BATCH }
 }
 
-/// port: BaseNetworkable.SendNetworkUpdateImmediate — the snapshot to every subscriber of its
-/// group, now.
+/// port: BaseNetworkable.SendNetworkUpdateImmediate — the cache invalidated, the snapshot to every
+/// subscriber of its group, now.
 pub fn send_network_update_immediate(world: &mut World, e: Entity) {
+    super::net_cache::invalidate(world, e);
     let Some(g) = world.get::<Networkable>(e).and_then(|n| n.group) else {
         return;
     };

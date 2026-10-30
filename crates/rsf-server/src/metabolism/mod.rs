@@ -37,8 +37,6 @@ pub struct Metabolism {
     pub sent_health: f32,
     /// `timeSinceLastMetabolism`.
     pub since_tick: f32,
-    /// Whether the next player update is skipped (`update::server_update`'s 8 Hz gate).
-    pub skip_next: bool,
 }
 
 impl Default for Metabolism {
@@ -63,7 +61,6 @@ impl Default for Metabolism {
             needs_full_snapshot: true,
             sent_health: 0.0,
             since_tick: 0.0,
-            skip_next: false,
         };
         m.reset();
         m

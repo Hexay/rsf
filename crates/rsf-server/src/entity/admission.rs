@@ -2,20 +2,19 @@
 //! once `lastPlayerTick + serverTickInterval` has passed, then pushes `lastPlayerTick` past now —
 //! so every second interval (8 Hz at 16), at the player's own phase. An admitted player runs
 //! UpdateSubscriptions (before the frame's positions), then flushes its SnapshotQueue and its
-//! queue of `SendNetworkUpdate`s, then EnterGame. A `SendNetworkUpdate` waits in each viewer's
-//! queue until that viewer's update. A replay pins each user's phase (`rsf.pins`
-//! `update_phases_by_user`); else the first update draws it, as vanilla's does.
-
-use std::collections::HashSet;
+//! queue of `SendNetworkUpdate`s (`entity_updates`), then EnterGame, then its metabolism. A
+//! `SendNetworkUpdate` waits in each viewer's queue until that viewer's update. A replay pins each
+//! user's phase (`rsf.pins` `update_phases_by_user`); else the first update draws it, as vanilla's
+//! does.
 
 use bevy_ecs::prelude::*;
 
 use super::groups::{Groups, Subscriber, SubscriberIndex};
-use super::network::{subscribers_in_order, update_batch, update_subscriptions_of};
-use super::player::Player;
-use super::save::{send_snapshot, should_network_to};
+use super::network::{subscribers_in_order, update_subscriptions_of};
+use super::player::{Player, flags, life};
+use super::save::should_network_to;
 use super::tiles::push_unique;
-use super::{NetIndex, NetworkDirty, Networkable};
+use super::{NetworkDirty, Networkable};
 use crate::sim::SimTime;
 
 const SITE: &str = "BasePlayer.GatherPlayersToUpdate";
@@ -23,9 +22,11 @@ const SITE: &str = "BasePlayer.GatherPlayersToUpdate";
 const SEND_LAG: f64 = 0.002;
 
 /// `BasePlayer.lastPlayerTick`, sim seconds; kept across a reconnect, as vanilla's field is.
+/// `pinned`: set on the replay's pinned grid (an update before the pins' clock is not).
 #[derive(Component, Debug)]
 pub struct UpdateTick {
     last: f64,
+    pinned: bool,
 }
 
 /// The players this frame admitted, from `gather_players_to_update` to `connected_players_update`.
@@ -39,12 +40,22 @@ pub fn gather_players_to_update(world: &mut World) {
     let i = crate::config::ServerConfig::network_period(world.resource()).as_secs_f64();
     let mut admitted = Vec::new();
     for e in subscribers_in_order(world) {
-        let last = world.get::<UpdateTick>(e).map_or(f64::NEG_INFINITY, |t| t.last);
+        let segs = phases(world, e).map(<[_]>::to_vec);
+        let on_clock = segs.is_some() && crate::populate::pinned::clock(world).is_some();
+        let tick = world.get::<UpdateTick>(e).map(|t| (t.last, t.pinned));
+        let mut last = tick.map_or(f64::NEG_INFINITY, |t| t.0);
+        if on_clock && tick.is_some_and(|t| !t.1) {
+            // Updated before the pins' clock (a window's rejoins): onto the grid from the first
+            // point at most half an interval back.
+            if let Some(g) = segs.as_deref().and_then(|s| grid_after(world, s, now - i / 2.0)) {
+                last = g - i;
+                world.entity_mut(e).insert(UpdateTick { last, pinned: true });
+            }
+        }
         if now < last + i {
             continue;
         }
-        let segs = phases(world, e).map(<[_]>::to_vec);
-        let last = match segs.as_deref().and_then(|s| pinned_next(world, s, now, i)) {
+        let last = match segs.as_deref().and_then(|s| grid_after(world, s, now + i / 2.0)) {
             Some(next) => next - i,
             None => {
                 let mut l = last;
@@ -59,7 +70,7 @@ pub fn gather_players_to_update(world: &mut World) {
                 l
             }
         };
-        world.entity_mut(e).insert(UpdateTick { last });
+        world.entity_mut(e).insert(UpdateTick { last, pinned: on_clock });
         admitted.push(e);
     }
     for &e in &admitted {
@@ -68,15 +79,23 @@ pub fn gather_players_to_update(world: &mut World) {
     world.insert_resource(Admitted(admitted));
 }
 
-/// The pinned grid's next update: its first point more than half an interval ahead (vanilla's
-/// next is `(now + i, now + 2i]` on its grid; the half absorbs frame jitter and a first update
-/// off the grid).
-fn pinned_next(world: &World, segs: &[[f64; 2]], now: f64, i: f64) -> Option<f64> {
+/// The pinned grid's first point after sim time `t`; `None` before the pins' clock. Vanilla's
+/// next update is `(now + i, now + 2i]` on its grid, so `t = now + i/2` absorbs frame jitter and
+/// a first update off the grid.
+fn grid_after(world: &World, segs: &[[f64; 2]], t: f64) -> Option<f64> {
     let clock = crate::populate::pinned::clock(world)?;
+    let now = f64::from(world.resource::<SimTime>().seconds());
+    let i = crate::config::ServerConfig::network_period(world.resource()).as_secs_f64();
     let phase = segs.iter().rev().find(|s| s[0] <= clock).or(segs.first())?[1];
     let (period, base) = (2.0 * i, now - clock + phase - SEND_LAG);
-    let k = ((now + i / 2.0 - base) / period).floor() + 1.0;
+    let k = ((t - base) / period).floor() + 1.0;
     Some(base + k * period)
+}
+
+/// Tests: `e`'s next update runs on the next frame (as a new player's first one).
+#[cfg(test)]
+pub fn make_due(world: &mut World, e: Entity) {
+    world.entity_mut(e).remove::<UpdateTick>();
 }
 
 /// `e`'s pinned `[from, phase]` segments.
@@ -85,24 +104,34 @@ fn phases(world: &World, e: Entity) -> Option<&[[f64; 2]]> {
     pins.update_phases.get(&world.get::<Player>(e)?.userid).map(Vec::as_slice)
 }
 
-/// port: BasePlayer.ConnectedPlayersUpdate (SendEntityUpdates, EnterGame) — every frame, after
-/// the positions: dirty cupboards refresh their protected minutes (`Save`'s
-/// `GetOrUpdateProtectedMinutes`), this frame's `SendNetworkUpdate`s join their viewers' queues, then each admitted
-/// player's queues go out and a loaded one enters the game.
+/// port: BasePlayer.ConnectedPlayersUpdate (SendEntityUpdates, EnterGame, UpdateMetabolism) —
+/// every frame, after the positions: dirty cupboards refresh their protected minutes (`Save`'s
+/// `GetOrUpdateProtectedMinutes`), this frame's `SendNetworkUpdate`s join their viewers' queues,
+/// then the admitted players' queues go out, a loaded one enters the game, and the alive ones in
+/// game (not one entering it now) run their metabolism.
 pub fn connected_players_update(world: &mut World) {
     crate::privilege::refresh_protected_minutes(world);
     queue_network_updates(world);
     let admitted = world.remove_resource::<Admitted>().unwrap_or_default().0;
-    for &e in &admitted {
-        send_entity_updates(world, e);
-    }
+    super::entity_updates::send_entity_updates(world, &admitted);
+    let alive: Vec<Entity> = admitted
+        .iter()
+        .copied()
+        .filter(|&e| {
+            world
+                .get::<Player>(e)
+                .is_some_and(|p| !p.has(flags::RECEIVING_SNAPSHOT) && p.lifestate == life::ALIVE)
+        })
+        .collect();
     for &e in &admitted {
         super::loading::enter_game_of(world, e);
     }
+    crate::metabolism::update::update_metabolism(world, &alive);
 }
 
-/// port: BaseNetworkable.SendNetworkUpdate → BasePlayer.QueueUpdate(Update) — each dirty entity
-/// into the queue of every subscriber it `ShouldNetworkTo`, by id.
+/// port: BaseNetworkable.SendNetworkUpdate → BasePlayer.QueueUpdate(Update) — each dirty entity's
+/// network cache invalidated, then it joins the queue of every subscriber it `ShouldNetworkTo`, by
+/// id.
 pub fn queue_network_updates(world: &mut World) {
     let mut dirty: Vec<(Entity, u64, Option<u32>)> = world
         .query_filtered::<(Entity, &Networkable), With<NetworkDirty>>()
@@ -112,6 +141,7 @@ pub fn queue_network_updates(world: &mut World) {
     dirty.sort_by_key(|&(_, id, _)| id);
     for (e, id, group) in dirty {
         world.entity_mut(e).remove::<NetworkDirty>();
+        super::net_cache::invalidate(world, e);
         let Some(g) = group else { continue };
         let viewers: Vec<Entity> = {
             let index = &world.resource::<SubscriberIndex>().0;
@@ -124,38 +154,6 @@ pub fn queue_network_updates(world: &mut World) {
             if let Some(mut sub) = world.get_mut::<Subscriber>(v) {
                 push_unique(&mut sub.update_queue, super::NetId(id));
             }
-        }
-    }
-}
-
-/// port: BasePlayer.SendEntityUpdates (one player) — up to a batch of its SnapshotQueue, then of
-/// its update queue; an entity in both goes once (`alreadyScheduledPairs`). A queued update goes
-/// only while the player still watches the entity's group (`ShouldNetworkTo`).
-fn send_entity_updates(world: &mut World, viewer: Entity) {
-    let Some(batch) = world.get::<Player>(viewer).map(update_batch) else {
-        return;
-    };
-    let Some(mut sub) = world.get_mut::<Subscriber>(viewer) else {
-        return;
-    };
-    let n = batch.min(sub.snapshot_queue.len());
-    let snapshots: Vec<_> = sub.snapshot_queue.drain(..n).collect();
-    let n = batch.min(sub.update_queue.len());
-    let updates: Vec<_> = sub.update_queue.drain(..n).collect();
-    let mut sent = HashSet::new();
-    for id in snapshots {
-        if let Some(&target) = world.resource::<NetIndex>().0.get(&id) {
-            sent.insert(id);
-            send_snapshot(world, viewer, target);
-        }
-    }
-    for id in updates {
-        let Some(&target) = world.resource::<NetIndex>().0.get(&id) else { continue };
-        let watched = world.get::<Networkable>(target).and_then(|n| n.group).is_some_and(|g| {
-            world.get::<Subscriber>(viewer).is_some_and(|s| world.resource::<Groups>().subscribers(g).contains(&s.conn))
-        });
-        if watched && sent.insert(id) {
-            send_snapshot(world, viewer, target);
         }
     }
 }

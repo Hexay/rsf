@@ -12,7 +12,6 @@ use crate::combat::damage;
 use crate::combat::hit::HitInfo;
 use crate::combat::hurt::seconds_since_attacked;
 use crate::combat::state::{PLAYER_MAX_HEALTH, set_any_health, state};
-use crate::entity::network::subscribers_in_order;
 use crate::entity::player::{Player, flags, life};
 use crate::entity::{NetworkDirty, Transform, estimated};
 use crate::math::mathf::{inverse_lerp, lerp};
@@ -28,15 +27,15 @@ const NO_SPRINT: i32 = 0x2000;
 /// `BasePlayer.GetMaxSpeed` without clothing, held-item or modifier scales.
 const MAX_SPEED: f32 = 5.5;
 
-/// port: BasePlayer.ConnectedPlayersUpdate's `UpdateMetabolism` — every alive, loaded, connected
-/// player's `metabolism.ServerUpdate(Player.serverTickInterval)`. Gotcha: vanilla admits a
-/// player to the update only every second interval (GatherPlayersToUpdate advances
-/// `lastPlayerTick` past now, then waits a full interval more), so each player's update runs at
-/// 8 Hz while adding 1/16 s: a metabolism tick every 2.125 s of 1.0625 s
-/// (corpus 2026-10-19/24 `UpdateMetabolism` cadence).
-pub fn server_update(world: &mut World) {
+/// port: BasePlayer.ConnectedPlayersUpdate.UpdateMetabolism — `metabolism.ServerUpdate(
+/// Player.serverTickInterval)` of the players `entity::admission` admitted this frame, alive and in
+/// game. Gotcha: a player is admitted only every second interval (GatherPlayersToUpdate advances
+/// `lastPlayerTick` past now, then waits a full interval more), so it runs at 8 Hz, at the
+/// player's own phase, while adding 1/16 s: a metabolism tick every 2.125 s of 1.0625 s (corpus
+/// 2026-10-19/24 `UpdateMetabolism` cadence).
+pub fn update_metabolism(world: &mut World, players: &[Entity]) {
     let dt = crate::config::ServerConfig::network_period(world.resource()).as_secs_f32();
-    for e in subscribers_in_order(world) {
+    for &e in players {
         let updated = world.get::<Player>(e).is_some_and(|p| {
             p.lifestate == life::ALIVE && !p.has(flags::RECEIVING_SNAPSHOT) && p.owner.is_some()
         });
@@ -44,10 +43,6 @@ pub fn server_update(world: &mut World) {
             continue;
         }
         let mut m = super::get_mut(world, e);
-        m.skip_next = !m.skip_next;
-        if !m.skip_next {
-            continue;
-        }
         m.since_tick += dt;
         let ran = m.since_tick > METABOLISM_TICK;
         if ran {
