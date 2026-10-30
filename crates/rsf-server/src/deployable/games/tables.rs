@@ -64,7 +64,7 @@ pub fn arcade_add_score(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     }
     s.0.push((ctx::userid(world, rpc.player), score));
     // List.Sort is unstable; equal scores' order is unspecified in vanilla too.
-    s.0.sort_by(|a, b| b.1.cmp(&a.1));
+    s.0.sort_by_key(|a| std::cmp::Reverse(a.1));
     s.0.truncate(5);
     world.entity_mut(rpc.target).insert(s);
     ctx::update(world, rpc.target);

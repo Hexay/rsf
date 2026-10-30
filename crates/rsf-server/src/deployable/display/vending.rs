@@ -71,7 +71,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
 }
 
 pub fn container(v: &Vending) -> VendingMachineSellOrderContainer {
-    VendingMachineSellOrderContainer { sell_orders: v.orders.clone(), ..Default::default() }
+    VendingMachineSellOrderContainer { sell_orders: v.orders.clone() }
 }
 
 /// port: VendingMachine.PlayerBehind — the player's feet behind the machine's back (dot ≤ −0.7).

@@ -16,6 +16,7 @@ const BULL_SCORE: i32 = 25;
 
 /// `IDartsGameController.DartsGameState` (`NotPlaying` only lives inside a disposed controller).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[allow(clippy::enum_variant_names)]
 enum State {
     PreGame,
     InGame,
@@ -228,7 +229,7 @@ pub fn receive_hit(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         ctx::update(world, e);
         return Ok(());
     }
-    let bust = total > SCORE_TARGET || total == SCORE_TARGET || (total == SCORE_TARGET - 1 && NEED_DOUBLE_TO_WIN);
+    let bust = total >= SCORE_TARGET || (total == SCORE_TARGET - 1 && NEED_DOUBLE_TO_WIN);
     if bust {
         p.score_this_turn = 0;
         turn_over = true;

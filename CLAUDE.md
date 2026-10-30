@@ -37,7 +37,8 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   decisions, helicopter deaths; anchors/triggers = truth components.json): `docs/server/VEHICLES.md`.
   Server occlusion (`occlusion/`; grid = vanilla's `.dat` from `task occlusion:grid`, read not
   generated): `docs/server/OCCLUSION.md`. Child entities and the kill cascade (`children/`; data =
-  truth `children.json`): `docs/server/CHILDREN.md`.
+  truth `children.json`): `docs/server/CHILDREN.md`. Deployable/electrical RPC families
+  (`deployable/`: guards from surface.json, one folder per family): `docs/server/DEPLOYABLES.md`.
 - `crates/rsf-server/src/building` — planner `DoPlace` placement (sockets, socket mods, deploy
   volumes, proximity), blocks/deployables/seeds, `BuildingManager`, the hammer (upgrade, rotate,
   demolish); data = truth building.json (parsed once, `building::source`, sockets shared with

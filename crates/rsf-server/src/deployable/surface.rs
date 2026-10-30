@@ -68,7 +68,10 @@ fn guard(g: &[Value]) -> Option<Guard> {
 pub fn by_id() -> &'static HashMap<u32, Vec<RpcDecl>> {
     static TABLE: OnceLock<HashMap<u32, Vec<RpcDecl>>> = OnceLock::new();
     TABLE.get_or_init(|| {
-        let raw: Raw = serde_json::from_str(SURFACE).expect("surface.json");
+        let raw: Raw = serde_json::from_str(SURFACE).unwrap_or_else(|e| {
+            tracing::error!("embedded surface.json: {e}");
+            Raw { rpcs: Vec::new() }
+        });
         let mut map: HashMap<u32, Vec<RpcDecl>> = HashMap::new();
         for r in raw.rpcs {
             let mut guards: Vec<Guard> = r.guards.iter().filter_map(|g| guard(g)).collect();
