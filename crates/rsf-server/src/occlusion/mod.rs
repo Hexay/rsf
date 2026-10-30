@@ -138,6 +138,11 @@ pub fn supports(p: &Player) -> bool {
     p.userid >= 10_000_000
 }
 
+/// port: BasePlayer.OcclusionGetCachedVisibility — `(this, ent)` net ids in this frame's cache.
+pub fn cached_visibility(world: &World, this: u64, ent: u64) -> bool {
+    world.get_resource::<Occlusion>().is_some_and(|o| o.frame.contains(&(this, ent)))
+}
+
 /// port: BasePlayer.ShouldNetworkTo's occlusion half (OcclusionGetCachedVisibility) for a
 /// player `target`; a held entity asks for its owner (BaseEntity.ShouldNetworkTo's inherit).
 pub fn network_to(world: &World, target: Entity, viewer: Entity) -> bool {

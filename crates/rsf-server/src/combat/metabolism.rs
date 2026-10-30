@@ -6,7 +6,6 @@ use bevy_ecs::prelude::*;
 pub use crate::metabolism::Metabolism;
 pub use crate::metabolism::reset;
 pub use crate::metabolism::send::{save, send_changes};
-pub use crate::metabolism::update::server_update;
 
 /// port: MetabolismAttribute.Add on `bleeding`.
 pub fn add_bleeding(world: &mut World, e: Entity, amount: f32) {

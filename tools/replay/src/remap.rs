@@ -106,6 +106,9 @@ impl Remap {
         if let Some(k) = van.loot.iter().position(|&c| c == v) {
             return ours.loot.get(k).copied();
         }
+        if let Some(o) = ours.same_spawn(van, v) {
+            return Some(o);
+        }
         let e = van.ents.get(&v)?;
         if ours.ents.get(&v).is_some_and(|o| o.prefab == e.prefab) {
             return Some(v);
@@ -168,6 +171,19 @@ mod tests {
         assert_eq!(r.resolve(5330, &van, &ours), Some(90));
         ours.items.insert(91, role(0, 8));
         assert_eq!(r.resolve(5330, &van, &ours), Some(90), "an exact match is kept");
+    }
+
+    /// batch-3 s1: a vending machine killed by its spawner whose snapshot neither view held; the
+    /// spawn replies name both ids.
+    #[test]
+    fn an_admin_spawn_maps_through_its_replies() {
+        let (mut van, mut ours) = (View::new(1), View::new(1));
+        let named = |l: &[(&str, u64)]| l.iter().map(|&(n, id)| (n.to_owned(), id)).collect();
+        van.spawned = named(&[("box", 10), ("vending", 11), ("box", 12)]);
+        ours.spawned = named(&[("vending", 71), ("box", 70), ("box", 72)]);
+        let mut r = Remap::default();
+        assert_eq!(r.resolve(12, &van, &ours), Some(72));
+        assert_eq!(r.resolve(11, &van, &ours), Some(71));
     }
 
     /// bigmap-build2 s6: every code lock sits at its box's local zero; nearest position picked an

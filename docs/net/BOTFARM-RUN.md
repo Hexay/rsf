@@ -10,10 +10,13 @@ task botfarm -- [--run NAME] [--bots 3] [--groups 1] [--scenarios reach,auto,<te
     [--world default|bigmap] [--colliders out/physics/26139947/colliders.bin]
     [--max-scenarios N] [--stub] [--seed 1] [--server-dir C:\rust-builds\staging-26139947]
     [--port 28955] [--world-seed 12345] [--stop-file out/botfarm/STOP] [--surface F] [--rsre EXE]
-    [--bin-dir DIR] [--replay-timeout 900] [--tap-mb 2048]          # background; stop: touch out/botfarm/STOP
+    [--bin-dir DIR] [--replay-timeout 900] [--tap-mb 2048] [--console]   # background; stop: touch out/botfarm/STOP
 botfarm report out/botfarm/<run>                                   # rebuild report.md + summary.json
-[OUT=rereplay] sh tools/botfarm-replay.sh <run> [s1 s2 …]           # re-replay saved scenarios against this build
+[OUT=rereplay] [CONSOLE=1] sh tools/botfarm-replay.sh <run> [s1 s2 …]   # re-replay saved scenarios against this build
 ```
+`--console` / `CONSOLE=1` replay with `replay --console` (ConsoleMessage replies compared,
+docs/net/REPLAY.md § Console replies): reply causes (`console <command> …`) rank beside the others
+and the script prints `console replied/differ` per scenario; action totals are unchanged.
 `tools/botfarm-replay.sh` writes `<run>/<s>/$OUT/`; worktrees replaying the same run at once each
 set their own `OUT`. It passes the farm's `+rsf.maxconnectionsperip 64` (without it a 9-bot
 window lost its 6th connection: "no player session Conn(6)").
@@ -215,10 +218,10 @@ Re-replayed on 2026-10-30 (building branch merged with master fece213): bigmap-b
 colliders are per build. Fixed since the first runs: DoDeploy's `IsBuildBlockedByMonument` toast
 (the 28 `error_buildpermission`), the replay mapping a code lock to another box's lock (children
 now map through their parent; it was most `RPC_ChangeCode`/`TryLock` `MaxDistance(CheckParent)`
-refusals), players last in `DeployVolume` overlaps. Left: AntiHack NoClip against a box's collider
-the bot stands in (vanilla's recheck raycast starts inside it and misses), a box's own
-Prevent_Building collider vs Harbor's trigger in either order (PhysX's overlap order), a confetti
-cannon with no baked colliders (`assets/prefabs/misc/` is outside the physics bake's prefixes).
+refusals), players last in `DeployVolume` overlaps; then (antihack2) `EndSleeping`'s
+`ForceCastNoClip` for bots waking inside a box, and every entity prefab in the collider bake
+(confetti cannons, vehicles): bigmap-build2 1861 → 1690, bigmap-build 251 → 193. Left: a box's own
+Prevent_Building collider vs Harbor's trigger in either order (PhysX's overlap order).
 
 Batch-2 on 12345 placed almost nothing (4844 of 5882 DoPlace toasted Harbor/Substation). Vanilla's
 remaining DoPlace rejections: "Blocked by Wood Storage Box" (boxes re-placed on one spot), a road, a

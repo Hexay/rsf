@@ -37,9 +37,7 @@ fn cold_player() -> (Fight, bevy_ecs::entity::Entity) {
         m.hydration.value = 93.1363;
         m.heartrate.value = 0.3513;
         m.temperature.value = -2.7017;
-        m.since_tick = 1.0;
-        m.skip_next = false;
-    });
+        m.since_tick = 1.0;    });
     (f, a)
 }
 
@@ -94,9 +92,7 @@ fn a_starving_player_takes_hunger_and_thirst_damage_and_goes_down() {
     edit(&mut f.h, a, |m| {
         m.calories.value = 0.0;
         m.hydration.value = 0.0;
-        m.since_tick = 1.0;
-        m.skip_next = false;
-    });
+        m.since_tick = 1.0;    });
     f.h.advance(PERIOD);
     // 1.0625 × (1/12 + 2/15) = 0.2302 a tick, unprotected.
     let h = health(&f.h, a);
@@ -111,9 +107,7 @@ fn a_fed_player_heals_while_its_calories_pay() {
     let mut f = fight();
     let a = player(&f.h, 1);
     edit(&mut f.h, a, |m| {
-        m.since_tick = 1.0;
-        m.skip_next = false;
-    });
+        m.since_tick = 1.0;    });
     let (h0, m0) = (health(&f.h, a), metabolism(&f.h, a));
     assert!(m0.calories.value > 100.0 && h0 < 60.0, "{h0} {:?}", m0.calories);
     f.h.advance(PERIOD);
@@ -137,9 +131,7 @@ fn a_god_admin_takes_no_poison_damage_and_burns_no_calories() {
     crate::conn::connection_mut(w, conn).unwrap().info.insert("global.god".into(), "True".into());
     edit(&mut f.h, a, |m| {
         m.poison.value = 20.0;
-        m.since_tick = 1.0;
-        m.skip_next = false;
-    });
+        m.since_tick = 1.0;    });
     let (h0, m0) = (health(&f.h, a), metabolism(&f.h, a));
     let out = f.h.advance(PERIOD);
     let m = metabolism(&f.h, a);
@@ -187,9 +179,7 @@ fn standing_in_the_ocean_wets_and_chills_the_player() {
         // Two ticks: the core moves on the wetness the previous tick left.
         for _ in 0..2 {
             edit(&mut f.h, a, |m| {
-                m.since_tick = 1.0;
-                m.skip_next = false;
-            });
+                m.since_tick = 1.0;            });
             f.h.advance(PERIOD);
         }
         metabolism(&f.h, a)

@@ -92,6 +92,9 @@ pub fn load_record(world: &mut World, e: Entity) {
     super::rehydrate::held(world, e, &rec);
     super::rehydrate::world_item(world, e, &rec);
     super::rehydrate::corpse(world, e, &rec);
+    if let Some(rm) = rec.relationship_manager.as_deref() {
+        crate::notify::contacts::load(world, rm);
+    }
 }
 
 fn is_staged(world: &World, e: Entity) -> bool {

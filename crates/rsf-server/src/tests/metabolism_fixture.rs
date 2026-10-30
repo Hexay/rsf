@@ -99,8 +99,10 @@ pub fn metabolism(h: &Harness, e: Entity) -> Metabolism {
     h.sim.world().get::<Metabolism>(e).cloned().unwrap()
 }
 
+/// Edits `e`'s metabolism; its next player update then runs on the next frame.
 pub fn edit(h: &mut Harness, e: Entity, f: impl FnOnce(&mut Metabolism)) {
     f(&mut crate::metabolism::get_mut(h.sim.world_mut(), e));
+    crate::entity::admission::make_due(h.sim.world_mut(), e);
 }
 
 pub fn health(h: &Harness, e: Entity) -> f32 {

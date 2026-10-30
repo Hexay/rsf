@@ -10,9 +10,11 @@ log=out/replay/gate-$tag
 mkdir -p out/replay
 mod="+rsf.moderators 76561199362959075"
 s=out/corpus/2026-10-27-vanilla-m5-realclient-1
-$bin out/corpus/2026-10-24-vanilla-build-realclient-1/tap.jsonl --out $log-b1 --fast >$log-b1.txt 2>&1 &
-$bin out/corpus/2026-10-24-vanilla-build-realclient-2/tap.jsonl --out $log-b2 --server "$mod" --fast >$log-b2.txt 2>&1 &
-$bin $s/tap.jsonl --out $log-m5 --server "$mod" --server-log $s/server.log --fast >$log-m5.txt 2>&1 &
+# COLLIDERS=<bin> tries another 26139947 bake.
+c=${COLLIDERS:+--colliders $COLLIDERS}
+$bin out/corpus/2026-10-24-vanilla-build-realclient-1/tap.jsonl --out $log-b1 $c --fast >$log-b1.txt 2>&1 &
+$bin out/corpus/2026-10-24-vanilla-build-realclient-2/tap.jsonl --out $log-b2 --server "$mod" $c --fast >$log-b2.txt 2>&1 &
+$bin $s/tap.jsonl --out $log-m5 --server "$mod" --server-log $s/server.log $c --fast >$log-m5.txt 2>&1 &
 $bin out/corpus/2026-10-19-vanilla-gather-realclient/tap.jsonl --out $log-gather \
   --map out/m2/proceduralmap.1000.12345.289.map --save out/m2/proceduralmap.1000.12345.289.sav \
   --truth out/truth/25675327 --names out/truth/25675327/stringpool.json \

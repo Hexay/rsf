@@ -53,7 +53,7 @@ impl Lockstep {
             None => None,
         };
         let mut sim = Sim::new(cfg, map, Box::new(DevAuth::default()), content);
-        sim.world_mut().insert_resource(combat);
+        rsf_server::runtime::install_world_data(&mut sim, combat);
         let base = sim.world().resource::<rsf_server::persist::Persist>().epoch0;
         Ok(Self { sim, capture, base, now: Duration::ZERO, open: HashSet::new() })
     }

@@ -116,7 +116,8 @@ fn join_sends_vanilla_order() {
     assert!(all(&rpc(UPDATE_RICH_PRESENCE_STATE))[0] > finish + 3, "then the presence");
 
     let ents = entities(&ps);
-    let nums: Vec<u32> = ents.iter().map(|(n, _)| *n).collect();
+    // A queued snapshot of an entity with a valid network cache goes unordered.
+    let nums: Vec<u32> = ents.iter().map(|(n, _)| *n).filter(|&n| n != rsf_net::UNORDERED).collect();
     assert_eq!(
         nums,
         (1..=nums.len() as u32).collect::<Vec<_>>(),

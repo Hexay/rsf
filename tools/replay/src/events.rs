@@ -82,6 +82,26 @@ fn held_of(inv: &PlayerInventory, held: &mut HashSet<u64>) {
     }
 }
 
+/// An entity's last position (local when parented) and parent.
+type Placed = ([f32; 3], Option<u64>);
+
+/// The position of the entity's root: a parented spawn is as near as what carries it. `None`
+/// when a parent was never seen (counted as near, as before roots were followed).
+fn root_pos(placed: &HashMap<u64, Placed>, id: u64) -> Option<[f32; 3]> {
+    let mut at = *placed.get(&id)?;
+    for _ in 0..16 {
+        match at.1 {
+            None => return Some(at.0),
+            Some(parent) => at = *placed.get(&parent)?,
+        }
+    }
+    None
+}
+
+fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
+    ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
+}
+
 pub fn collect(s: &Session, names: &Names) -> Events {
     let own = s.own_id;
     let mut seen = HashSet::new();
@@ -90,9 +110,17 @@ pub fn collect(s: &Session, names: &Names) -> Events {
     let mut events = Vec::new();
     let mut own_pos = [0.0f32; 3];
     let mut moving = HashSet::new();
+    let mut placed: HashMap<u64, Placed> = HashMap::new();
+    // Spawns (event index, entity) whose root has not been seen yet.
+    let mut unrooted: Vec<(usize, u64)> = Vec::new();
     let fresh = fresh_items(s, names);
     for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
         let mut ev = |kind: String, entity: u64| events.push(Event { t: p.t, kind, entity, dist: 0.0 });
+        if let Some(Packet::EntityPosition(e)) = &p.packet
+            && let Some(at) = placed.get_mut(&e.id)
+        {
+            at.0 = [e.position.x, e.position.y, e.position.z];
+        }
         match &p.packet {
             Some(Packet::EntityPosition(e)) if Some(e.id) == own => {
                 own_pos = [e.position.x, e.position.y, e.position.z];
@@ -114,19 +142,32 @@ pub fn collect(s: &Session, names: &Names) -> Events {
                         held_of(inv, &mut held);
                     }
                 }
+                let parent = e.entity.parent.as_ref().map(|p| p.uid.0).filter(|&u| u != 0);
+                placed.insert(id, (pos, parent));
+                let me = own.and_then(|o| root_pos(&placed, o)).unwrap_or(own_pos);
+                // Gotcha: vanilla may send a child (a crate's marker) just before its parent.
+                unrooted.retain(|&(i, child)| match root_pos(&placed, child) {
+                    Some(r) => {
+                        events[i].dist = dist(r, me);
+                        false
+                    }
+                    None => true,
+                });
                 if seen.insert(id) {
-                    let d = ((pos[0] - own_pos[0]).powi(2) + (pos[1] - own_pos[1]).powi(2) + (pos[2] - own_pos[2]).powi(2)).sqrt();
-                    let parented = e.entity.parent.is_some();
                     let prefab = short(&names.get(n.prefab_id)).to_owned();
                     prefab_of.insert(id, prefab.clone());
+                    let root = root_pos(&placed, id);
+                    if root.is_none() {
+                        unrooted.push((events.len(), id));
+                    }
                     events.push(Event {
                         t: p.t,
                         kind: format!("spawn {prefab}"),
                         entity: id,
-                        dist: if parented { 0.0 } else { d },
+                        dist: root.map_or(0.0, |r| dist(r, me)),
                     });
                 } else if Some(id) != own {
-                    ev("update".into(), id);
+                    events.push(Event { t: p.t, kind: "update".into(), entity: id, dist: 0.0 });
                 }
             }
             Some(Packet::EntityDestroy(d)) => {
@@ -213,5 +254,15 @@ impl Events {
             .filter(|e| e.kind.starts_with("note.inv"))
             .map(|e| (e.t, e.kind.clone()))
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_child_is_as_far_as_its_root() {
+        let placed = [(1, ([100.0, 0.0, 0.0], None)), (2, ([0.0, 1.0, 0.0], Some(1))), (3, ([0.0; 3], Some(9)))].into();
+        assert_eq!(super::root_pos(&placed, 2), Some([100.0, 0.0, 0.0]));
+        assert_eq!(super::root_pos(&placed, 3), None);
     }
 }

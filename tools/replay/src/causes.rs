@@ -49,7 +49,7 @@ fn kind(key: &str) -> String {
 }
 
 /// Digits masked, so ids and amounts don't split a reason.
-fn mask(s: &str) -> String {
+pub fn mask(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
         if c.is_ascii_digit() {

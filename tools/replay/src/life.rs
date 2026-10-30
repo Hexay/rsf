@@ -1,0 +1,102 @@
+//! One life of one session replayed against a fresh rsf-server, real time or lockstep.
+
+use std::collections::HashSet;
+use std::path::Path;
+
+use capdiff::names::Names;
+use capdiff::session::{self, Select};
+
+use crate::server::{self, LogSink, ServerOpts};
+use crate::{
+    align, allow, animals, bodies, draws, drive, fast, fire, impacts, inject, merges, npc_throws, npcs,
+    phases, pins, plan, ticks, world, write,
+};
+
+pub struct LifeCx<'a> {
+    pub plan: &'a plan::Plan,
+    pub names: &'a Names,
+    pub allow: &'a allow::AllowList,
+    pub opts: &'a ServerOpts,
+    pub out: &'a Path,
+    pub sink: &'a LogSink,
+    pub pin_spots: bool,
+    /// Net ids of the .sav's entities.
+    pub saved: &'a HashSet<u64>,
+    pub injects: &'a [inject::Inject],
+    pub rand: &'a [draws::Rec],
+    pub fast: bool,
+    /// `--console` (`replies.rs`).
+    pub replies: bool,
+}
+
+fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
+    let LifeCx { plan, names, .. } = *cx;
+    let world = world::runtime_world(plan, life, cx.saved, names);
+    let impacts = impacts::impacts(plan, life, names);
+    let merges = merges::merges(plan, life, names, &impacts.iter().map(|i| i.uid).collect());
+    let npcs = npcs::npcs(plan, life, cx.saved, names);
+    serde_json::json!({
+        "spots": pins::bonus_spots(plan, life, names),
+        "world": world.world,
+        "gone": world.gone,
+        "gives": pins::gives(plan, life, names),
+        "consumes": pins::consumes(plan, life, names),
+        "launches": pins::launches(plan, life, names),
+        "fireballs": fire::fireballs(plan, life, names),
+        "draws": draws::for_life(cx.rand, plan, life),
+        "animals": animals::animals(plan, life, names),
+        "lookups": pins::lookups(plan, life, names),
+        "despawns": pins::despawns(plan, life),
+        "impacts": impacts,
+        "bodies": bodies::bodies(plan, life, names),
+        "fixed_grid": bodies::fixed_grid(plan, life, names),
+        "inventory_ticks": ticks::inventory_ticks(plan, life, names),
+        "start_health": { (plan.session.userid.to_string()): [plan::spawn_health(plan, life).filter(|_| !life.dead)] },
+        "merges": merges,
+        "update_phases_by_user": phases::by_user_of_life(plan, life),
+        "npc_throws": npc_throws::throws(plan, life, cx.saved, names, &npcs),
+        "npcs": npcs,
+    })
+}
+
+pub fn replay_life(cx: &LifeCx, life: &plan::Life, until: Option<f64>) -> Result<align::LifeReport, String> {
+    let LifeCx { plan, names, allow, opts, out, sink, .. } = *cx;
+    let capture = out.join(format!("life{}-ours.jsonl", life.index));
+    tracing::info!("life {}: booting rsf-server at {:?}", life.index, life.spawn);
+    let pins = life_pins(cx, life);
+    let pins_path = out.join(format!("life{}-pins.json", life.index));
+    write(&pins_path, &serde_json::to_string_pretty(&pins).map_err(|e| e.to_string())?)?;
+    let mut opts = opts.clone();
+    if cx.pin_spots {
+        opts.extra.extend(["+rsf.pins".into(), pins_path.display().to_string()]);
+    }
+    sink.take();
+    let started = std::time::Instant::now();
+    let outcome = if cx.fast {
+        let cfg = server::config(&opts, Some((life.spawn, life.yaw)), &capture)?;
+        fast::run(cfg, plan, life, until, names, cx.injects, sink)?
+    } else {
+        let srv = server::boot(&opts, life.spawn, life.yaw, &capture)?;
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|e| e.to_string())?;
+        let outcome = rt.block_on(drive::run(srv.local_addr(), plan, life, until, names, cx.injects));
+        srv.shutdown().map_err(|e| format!("shutdown: {e}"))?;
+        outcome?
+    };
+    tracing::info!("life {}: replayed in {:.1}s", life.index, started.elapsed().as_secs_f64());
+    let logs = sink.take();
+    let log_text: String = logs
+        .iter()
+        .map(|l| format!("{:.6} {} {}: {}\n", l.t, l.level, l.target, l.message))
+        .collect();
+    write(&out.join(format!("life{}-server.log", life.index)), &log_text)?;
+    let ours = session::select(
+        &session::load(&capture.display().to_string())?,
+        Select::Last,
+        names,
+    )?;
+    let sides = align::Sides { plan, ours: &ours, names, logs: &logs, allow, ours_start: None, console: cx.replies };
+    align::life_report(&sides, life, &outcome, until)
+}

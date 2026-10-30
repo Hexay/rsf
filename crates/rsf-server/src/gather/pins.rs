@@ -127,6 +127,8 @@ struct Full {
     #[serde(default)]
     npcs: Vec<crate::npc::pins::NpcPin>,
     #[serde(default)]
+    contacts_phase: Option<f64>,
+    #[serde(default)]
     npc_throws: Vec<crate::npc::pins::ThrowPin>,
 }
 
@@ -184,6 +186,8 @@ pub struct SpawnPins {
     pub update_phases: HashMap<u64, Vec<[f64; 2]>>,
     /// The recording's player-type NPCs (`crate::npc`), taken by `animal::puppet::init`.
     pub npcs: Vec<crate::npc::pins::NpcPin>,
+    /// A time (pins' clock) vanilla's `RelationshipManager.SendRelationships` ran (`notify::contacts`).
+    pub contacts_phase: Option<f64>,
     /// Grenades the NPCs' AI threw (`crate::npc::throws`), taken with `npcs`.
     pub npc_throws: Vec<crate::npc::pins::ThrowPin>,
 }
@@ -244,6 +248,7 @@ impl SpawnPins {
             vehicles: f.vehicles,
             update_phases: by_user(f.update_phases_by_user)?,
             npcs: f.npcs,
+            contacts_phase: f.contacts_phase,
             npc_throws: f.npc_throws,
         })
     }

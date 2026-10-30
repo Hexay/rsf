@@ -26,9 +26,9 @@ PlayerInventory.cs (GetDropVelocity).
   `serverTickInterval` (GatherPlayersToUpdate pushes `lastPlayerTick` past now, then waits a full
   interval more), so it runs at 8 Hz while each call adds 1/16 s: a metabolism tick every
   2.125 s of real time, of `delta` 1.0625. Corpus `UpdateMetabolism` cadence and values confirm it
-  (2026-10-19 and both 2026-10-24 sessions). `update::server_update` models it with a per-player
-  skip flag inside the 16 Hz Network schedule. Only the metabolism is gated so; the other
-  per-player work (entity updates, inventory) still runs at 16 Hz.
+  (2026-10-19 and both 2026-10-24 sessions). `update::update_metabolism` runs from the per-player
+  update (`entity::admission`, docs/server/SERVER.md § Per-player updates), at the player's own
+  phase, after its queued snapshots and EnterGame (not on the update that enters the game).
 - Every run: core temperature towards the environment (less wetness, plus clothing ColdExposure
   insulation and 5 × heartrate), comfort,
   regen (calories > 100, health < 60 % (+40 % × comfort), not bleeding, warm ≥ 10 °C, hydration >
@@ -47,10 +47,18 @@ PlayerInventory.cs (GetDropVelocity).
 
 ### Environment (seams)
 
-- `ClimateTemperature` resource: `Climate.GetTemperature` everywhere, default 15 °C — vanilla's
-  value without an initialised Climate. TODO the biome/time-of-day curves: `Climate` and its
-  `ClimateParameters` live in the client asset scene ("BuildPlayer-AssetScene-world",
-  `rsf_assets::sky`), not the server bundles, and need TOD sun zenith + biome blending.
+- `Climate.GetTemperature` (`metabolism::climate`): the strongest biome's
+  `ClimateParameters.Temperature` curve at the TOD hour, lerped toward the second biome's by that
+  biome's weight (`FindBlendParameters(Vector3)`; no sun zenith, no weather, no height). Curves:
+  `out/climate/<build>/climate.json` from `placebake --bundles <server>/Bundles --climate --out
+  FILE` (the server bundles carry "BuildPlayer-AssetScene-world"'s Climate). Hour: the restored
+  EnvSync's `environment.dateTime` plus sim time on `env.daylength` while `env.progresstime`
+  (ours never advances the networked dateTime). Without the file, the EnvSync or the biome map:
+  15 °C, vanilla's uninitialised value. The `ClimateTemperature` resource overrides it (tests).
+  batch-3 s5 (10:04, arid/temperate beach): 25.7 °C; core temperatures now follow vanilla's
+  (rsfbot0 26.96 vs 27.11), and a cold bot stops regenerating and sending `UpdateMetabolism` as
+  vanilla's does (vanilla 11 connections with updates, ours 11; 14 at 15 °C). The weather (random
+  per `Climate` seed) does not enter the temperature, so nothing is pinned.
 - **Heat and comfort sources**: an entity with a `TemperatureTrigger { temperature, trigger_size,
   min_size, offset, on }` (TriggerTemperature, non-sunlight) or `ComfortTrigger { trigger_size,
   base_comfort, min_comfort_range, offset, on }` (TriggerComfort) next to its `Transform`.
@@ -59,7 +67,7 @@ PlayerInventory.cs (GetDropVelocity).
 - **Water**: `environment::water_factor` = `BasePlayer.GetUnmountedWaterFactor` against the
   ocean at rest (level 0, no waves or water volumes; terrain from `WorldInfo.height`): wetness
   jumps to it while in the sea, `AirFactor` 0 when fully under. Bots respawn on beaches knee-deep,
-  so their wet cores go cold within ticks (batch-2). Climate stays 15 °C (vanilla's ~9 there).
+  so their wet cores go cold within ticks (batch-2).
 - Not modelled: rain/snow, waves and water volumes, radiation zones
   (`TriggerRadiation` volumes are not in the baked data; rads come only from items), modifiers,
   god mode, safe zones, game modes, workbench flags (`craft::workbench` sets those), clothing

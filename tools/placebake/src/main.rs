@@ -7,11 +7,14 @@
 //! placebake --bundles <install>/Bundles --building out/truth/<build>/building.json --out FILE
 //!     [--combat-out FILE]
 //! placebake --bundles <install>/Bundles --entities out/truth/<build>/entities.json
-//!     --weapons-out FILE
+//!     --weapons-out FILE [--corpses-out FILE]
 //! placebake --bundles <install>/Bundles --extra <prefab,prefab,…> --out FILE
+//! placebake --bundles <install>/Bundles --climate --out FILE
 //! ```
 
+mod climate;
 mod combat;
+mod corpses;
 mod extra;
 mod json;
 mod walk;
@@ -77,6 +80,11 @@ fn run_weapons(args: &[String], bundles: &std::path::Path) -> Result<(), String>
     let n = prefabs.as_array().map_or(0, Vec::len);
     let doc = json!({ "bundles": bundles.display().to_string(), "prefabs": prefabs });
     write(&out, &doc)?;
+    if let Ok(path) = flag(args, "--corpses-out") {
+        let corpses = corpses::bake(&cx, &truth);
+        write(std::path::Path::new(&path), &json!({ "prefabs": corpses }))?;
+        println!("placebake: {} corpse prefabs -> {path}", corpses.len());
+    }
     println!(
         "placebake: {n} explosive prefabs, {} not in the bundles {missing:?} -> {}",
         missing.len(),
@@ -99,6 +107,11 @@ fn run() -> Result<(), String> {
         res: &res,
         cat: &cat,
     };
+    if args.iter().any(|a| a == "--climate") {
+        write(&out, &climate::bake(&res)?)?;
+        println!("placebake: climate -> {}", out.display());
+        return Ok(());
+    }
     if let Ok(list) = flag(&args, "--extra") {
         let doc = extra::run(&cx, &list);
         write(&out, &doc)?;

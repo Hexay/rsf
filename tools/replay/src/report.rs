@@ -83,6 +83,7 @@ pub fn text(r: &LifeReport) -> String {
         let same = a.missing.is_empty() && a.extra.is_empty();
         let mark = match (a.unmapped.is_some(), same) {
             (true, _) => "~",
+            (false, true) if a.replies.differs() => "c",
             (false, true) => " ",
             (false, false) => "!",
         };
@@ -102,9 +103,18 @@ pub fn text(r: &LifeReport) -> String {
                 _ = writeln!(w, "      | {l}");
             }
         }
+        if a.replies.differs() {
+            let r = &a.replies;
+            _ = writeln!(w, "      console {}: missing {}  extra {}", r.command.as_deref().unwrap_or("-"), list(&r.missing), list(&r.extra));
+        }
         for al in &a.allowed {
             _ = writeln!(w, "      allowed: {al}");
         }
+    }
+    let replied = r.actions.iter().filter(|a| !a.replies.is_empty()).count();
+    if replied > 0 {
+        let differ = r.actions.iter().filter(|a| a.replies.differs()).count();
+        _ = writeln!(w, "console replies: {replied} actions with replies, {differ} differ (c)");
     }
     let notes = |v: &[(f64, String)]| v.iter().map(|(_, k)| k.trim_start_matches("note.inv ").to_owned()).collect::<Vec<_>>();
     _ = writeln!(w, "note.inv vanilla ({}): {}", r.notes_vanilla.len(), notes(&r.notes_vanilla).join(" | "));

@@ -109,7 +109,8 @@ impl Subscriber {
 #[derive(Resource, Debug, Default)]
 pub struct SubscriberIndex(pub HashMap<ConnId, Entity>);
 
-/// port: Networkable.SwitchGroup (+ OnGroupTransition) — moves `e` to `new`, re-subscribes a
+/// port: Networkable.SwitchGroup (+ OnGroupTransition, OnNetworkGroupChange's cache
+/// invalidation) — moves `e` to `new`, re-subscribes a
 /// moving subscriber first (so it never loses sight of itself), then viewers that gain sight
 /// get it queued and viewers that lose sight get `EntityDestroy`.
 pub fn switch_group(world: &mut World, e: Entity, new: u32) -> bool {
@@ -130,6 +131,7 @@ pub fn switch_group(world: &mut World, e: Entity, new: u32) -> bool {
     if let Some(mut net) = world.get_mut::<Networkable>(e) {
         net.group = Some(new);
     }
+    super::net_cache::invalidate(world, e);
     on_subscription_change(world, e);
     let (entered, left) = {
         let g = world.resource::<Groups>();
