@@ -91,13 +91,13 @@ pub fn restorable(info: &PrefabInfo) -> bool {
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(net) = world.get::<Networkable>(e).cloned() else { return };
     let Some(info) = world.resource::<Prefabs>().get(net.prefab_id) else { return };
-    if !info.is("BaseVehicle") || excluded(info) {
-        return;
+    if info.is("BaseVehicle") && !excluded(info) {
+        let kind = Kind::of(info);
+        let now = world.resource::<SimTime>().seconds();
+        let jitter = UnityRandom::init_state(net.id.0 as i32);
+        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter });
     }
-    let kind = Kind::of(info);
-    let now = world.resource::<SimTime>().seconds();
-    let jitter = UnityRandom::init_state(net.id.0 as i32);
-    world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter });
+    // Any rigid body, not only vehicles (hackable crates settle too).
     track::claim_fresh(world, e);
 }
 

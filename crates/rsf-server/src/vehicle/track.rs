@@ -1,7 +1,7 @@
-//! Pinned vehicle poses (`rsf.pins` `vehicle_tracks`, tools/replay `vehicle_tracks.rs`): a
-//! vehicle moves as vanilla's rigidbody moved it. A saved one is found by uid when the pins'
-//! clock starts; a fresh one claims the recorded spawn of its prefab at its own spawn (≤ 1 m,
-//! ±1 s). What the moves cause (group switches, the riders carried) is ours.
+//! Pinned rigid-body poses (`rsf.pins` `vehicle_tracks`, tools/replay `vehicle_tracks.rs`): a
+//! vehicle, hackable crate or other body moves as vanilla's rigidbody moved it. A saved (or
+//! pinned-world) one is found by uid; a fresh one claims the recorded spawn of its prefab at its
+//! own spawn (≤ 1 m, ±1 s). What the moves cause (group switches, the riders carried) is ours.
 
 use std::collections::VecDeque;
 
@@ -33,9 +33,25 @@ pub struct TrackPin {
     pub steps: VecDeque<StepPin>,
 }
 
-/// The poses still to come.
+/// The poses still to come, and when (pins' clock) the last one moved it.
 #[derive(Component, Debug, Clone, Default)]
-pub struct Track(VecDeque<StepPin>);
+pub struct Track(VecDeque<StepPin>, Option<f64>);
+
+/// A pinned body whose last pose came this recently is moving (vanilla's rigidbody sends
+/// `EntityPosition` every network tick while awake, none once asleep).
+const MOVING_WINDOW: f64 = 0.25;
+
+/// port: BaseEntity.ShouldUseCastNoClipChecks' base rule (`GetWorldVelocity().magnitude > 0`)
+/// for pinned bodies: the ones moved within [`MOVING_WINDOW`].
+pub fn moving(world: &mut World) -> Vec<NetId> {
+    let Some(t) = crate::populate::pinned::clock(world) else { return Vec::new() };
+    world
+        .query::<(&Networkable, &Track)>()
+        .iter(world)
+        .filter(|(_, tr)| tr.1.is_some_and(|m| t - m <= MOVING_WINDOW))
+        .map(|(n, _)| n.id)
+        .collect()
+}
 
 /// The saved vehicles' tracks were handed out.
 #[derive(Resource)]
@@ -55,11 +71,13 @@ fn take(world: &mut World, pick: impl Fn(&TrackPin) -> bool) -> Option<TrackPin>
 pub fn claim_fresh(world: &mut World, e: Entity) {
     let Some(t) = crate::populate::pinned::clock(world) else { return };
     let (Some(n), Some(tf)) = (world.get::<Networkable>(e), world.get::<Transform>(e)) else { return };
-    let (prefab, p) = (n.prefab_id, tf.position);
+    let (prefab, p, uid) = (n.prefab_id, tf.position, n.id.0);
     let near = |s: [f32; 3]| ((s[0] - p.x).powi(2) + (s[1] - p.y).powi(2) + (s[2] - p.z).powi(2)).sqrt() <= SPAWN_DISTANCE;
-    let pin = take(world, |k| k.prefab == prefab && k.at.is_some_and(|a| (a - t).abs() <= SPAWN_TIME) && near(k.spawn));
+    // A pinned runtime-world entity placed after the clock started keeps vanilla's uid.
+    let pin = take(world, |k| k.prefab == prefab && k.at.is_none() && k.uid == uid)
+        .or_else(|| take(world, |k| k.prefab == prefab && k.at.is_some_and(|a| (a - t).abs() <= SPAWN_TIME) && near(k.spawn)));
     if let Some(k) = pin {
-        world.entity_mut(e).insert(Track(k.steps));
+        world.entity_mut(e).insert(Track(k.steps, None));
     }
 }
 
@@ -74,10 +92,18 @@ fn claim_saved(world: &mut World) {
         }
         None => return,
     };
+    let mut later = Vec::new();
     for k in saved {
-        if let Some(e) = world.resource::<NetIndex>().0.get(&NetId(k.uid)).copied() {
-            world.entity_mut(e).insert(Track(k.steps));
+        match world.resource::<NetIndex>().0.get(&NetId(k.uid)).copied() {
+            Some(e) if world.get::<Networkable>(e).is_some_and(|n| n.prefab_id == k.prefab) => {
+                world.entity_mut(e).insert(Track(k.steps, None));
+            }
+            _ => later.push(k),
         }
+    }
+    // Not spawned yet: `claim_fresh` finds it by uid.
+    if let Some(mut p) = world.get_resource_mut::<SpawnPins>() {
+        p.vehicles.vehicle_tracks.extend(later);
     }
 }
 
@@ -94,6 +120,7 @@ pub fn frame(world: &mut World) {
             steps.extend(tr.0.pop_front());
         }
         if !steps.is_empty() {
+            tr.1 = Some(t);
             due.push((n.id.0, e, steps));
         }
     }
