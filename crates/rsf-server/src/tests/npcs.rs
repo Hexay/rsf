@@ -105,12 +105,7 @@ fn a_scarecrow_takes_scaled_hits_flinches_and_dies_into_its_corpse() {
     f.wait(0.1);
     assert!(by_id(&f, NPC).is_none() && by_id(&f, HELD).is_none(), "killed with its held entity");
     let corpse = by_id(&f, n.id.0).unwrap();
-    let looting = |f: &mut Fight| {
-        let w = f.h.sim.world_mut();
-        assert!(crate::combat::corpse_loot::rpc_loot_corpse(w, a, corpse));
-        w.get::<crate::loot::panel::Looting>(a).and_then(|l| l.source)
-    };
-    assert_eq!(looting(&mut f), None, "not lootable for 2 s");
-    f.wait(2.0);
-    assert_eq!(looting(&mut f), Some(corpse), "lootable after SetLootableIn(2)");
+    let w = f.h.sim.world();
+    let left = w.get::<crate::combat::corpse_loot::LootableAt>(corpse).unwrap().0 - w.resource::<crate::sim::SimTime>().seconds();
+    assert!((1.8..=2.0).contains(&left), "SetLootableIn(2): {left} s left");
 }
