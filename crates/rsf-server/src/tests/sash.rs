@@ -36,7 +36,7 @@ fn a_hostile_weapon_shows_the_sash_with_an_update() {
     assert!(!sash(&f), "a deployer is no AttackEntity");
     assert!(own_flags(&out).iter().all(|f| f & DISPLAY_SASH == 0));
     give(&mut f.h, 1, SPEAR, 1);
-    let out = f.h.advance(NET);
+    let out = f.h.advance_updates();
     assert!(sash(&f));
     let flags = own_flags(&out);
     assert!(!flags.is_empty(), "a network update of the player");

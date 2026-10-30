@@ -112,7 +112,7 @@ fn the_snapshot_carries_stability_and_a_change_is_sent_on_the_next_network_run()
     let w = b.south(0);
     let id = b.id(w);
     b.step();
-    let out = b.h.advance(NET);
+    let out = b.h.advance_updates();
     let sent = packets(&out, 1).into_iter().rev().find_map(|p| match p {
         Packet::Entities(e)
             if e.entity

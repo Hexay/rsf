@@ -13,6 +13,7 @@ pub mod flags;
 pub mod heat;
 pub mod key_lock;
 pub mod lock;
+pub mod locker;
 pub mod oven;
 pub mod oven_items;
 pub mod pickup;
@@ -36,6 +37,10 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
             .map_err(|_| RpcError::InHandler("DoDeploy"));
     }
     if door::on_rpc(world, player, target, msg.name_id) {
+        return Ok(true);
+    }
+    if msg.name_id == locker::RPC_EQUIP && locker::is_locker(world, target) {
+        locker::rpc_equip(world, player, target, &msg.args).map_err(|_| RpcError::InHandler("RPC_Equip"))?;
         return Ok(true);
     }
     if lock::on_rpc(world, player, target, msg).map_err(RpcError::InHandler)? {
