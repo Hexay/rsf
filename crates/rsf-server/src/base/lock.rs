@@ -119,7 +119,12 @@ pub fn on_rpc(
         },
     };
     if !max_distance(world, target, player) {
-        tracing::debug!(target: "rsf_server::validate", "{name}: MaxDistance(3, CheckParent)");
+        use crate::entity::bounds::{distance, eyes_position};
+        let eyes = eyes_position(world, player);
+        let parent = slots::parent_of(world, target).map(|p| distance(world, p, eyes));
+        tracing::debug!(target: "rsf_server::validate",
+            "{name}: MaxDistance(3, CheckParent) (eyes {eyes:?}, lock {}, parent {parent:?})",
+            distance(world, target, eyes));
         return Ok(true);
     }
     match (k, msg.name_id) {

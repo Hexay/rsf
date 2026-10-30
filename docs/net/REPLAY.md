@@ -65,7 +65,8 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
   and held entities map by role (container, slot, itemid; else the same itemid in that container,
   else anywhere — a look-alike that is not kept, so the uid moves to the exact item once ours has
   sent it: a give ours has not yet told the client about); other runtime entities (hotspots,
-  markers) by prefab and nearest position (≤ 2 m), dropped items also by itemid and amount
+  markers) by prefab and nearest position (≤ 2 m; a parented one, e.g. a code lock at its box's
+  local zero, only among children of its mapped parent), dropped items also by itemid and amount
   (≤ 8 m: ours has no item physics). Rewritten: the RPC target, PlayerAttack/OnProjectileAttack
   `hitID`/parents, MoveItem item + container, ItemCmd item, the tick's `activeItem`/`parentID`,
   the id of an `entid <verb> <id>` console line (a bot killing what it `entity.spawn`ed).
