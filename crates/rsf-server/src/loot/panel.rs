@@ -125,6 +125,7 @@ pub(crate) fn send_update(world: &mut World, player: Entity) {
         }
         msg.containers
             .extend(crate::persist::sleeper_loot::containers(world, s));
+        msg.containers.extend(crate::combat::corpse_loot::containers(world, s));
     }
     if let Some(mut l) = world.get_mut::<Looting>(player) {
         l.send_at = None;
@@ -162,6 +163,9 @@ pub fn clear(world: &mut World, player: Entity) {
     mark_dirty(world, player);
     if world.get_entity(source).is_err() || world.get::<Player>(source).is_some() {
         return;
+    }
+    if crate::combat::corpse_loot::is_corpse(world, source) {
+        return crate::combat::corpse_loot::stopped_looting(world, source);
     }
     set_open(world, source, false);
     let empty = world
@@ -215,7 +219,8 @@ pub fn loot_tick(world: &mut World) {
             }
             let gone = destroyed
                 || (world.get::<LootInventory>(src).is_none()
-                    && !crate::persist::sleeper_loot::can_be_looted(world, src, p));
+                    && !crate::persist::sleeper_loot::can_be_looted(world, src, p)
+                    && !crate::combat::corpse_loot::is_corpse(world, src));
             if gone || distance(world, src, eyes_position(world, p)) > 3.0 {
                 clear(world, p);
             }
@@ -246,7 +251,8 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         return Ok(false);
     }
     let Some(LootInventory(mut c)) = world.get::<LootInventory>(src).cloned() else {
-        let moved = crate::persist::sleeper_loot::move_from(world, player, src, uid, container, slot, amount);
+        let moved = crate::persist::sleeper_loot::move_from(world, player, src, uid, container, slot, amount)
+            || crate::combat::corpse_loot::move_from(world, player, src, uid, container, slot, amount);
         return Ok(moved);
     };
     let root_locked = c.is_locked();

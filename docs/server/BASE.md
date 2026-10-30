@@ -73,6 +73,17 @@ Heat: the prefab's `TriggerTemperature`/`TriggerComfort` (extra.json) as the met
 Rates (furnace, smeltSpeed 3, one ore stack): 1.5 s of cook time a step → a metal fragment every
 6⅔ steps (3.33 s); a wood lasts 4 steps (2 s), 75 % charcoal.
 
+## Fireworks (`base::firework`)
+
+`BaseFirework` / `RepeatingFirework` (fields in entities.json → `truth::firework`): heat damage
+(`OnAttacked`) → `StaggeredTryLightFuse` (`maxActiveFireworks` 25 when `limitActiveCount`, the
+0.1–0.3 s draw) → `TryLightFuse` (OnFire, the global group) → `Begin` after `fuseLength` (On,
+`EntityFlags`; a repeating one sends `RPCFire` to its group every `timeBetweenRepeats`,
+`maxRepeats` times) → `OnExhausted` (Reserved8, back in its cell) → `Kill` after
+`corpseDuration`. Not ported: `Ignite` (torches), pattern designs (`PatternFirework` RPCs),
+`ConfettiCannon`. A firework lit before a botfarm window is not in its `.sav` (vanilla stops
+saving it) and is not rebuilt (batch-3 s5).
+
 ## Loot swaps and nested containers (`loot::swap`, `loot::nested`)
 
 - Swaps both ways (`Item.MoveToContainer`'s swap branch): a loot item dropped on an occupied

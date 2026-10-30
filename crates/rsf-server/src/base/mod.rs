@@ -9,6 +9,7 @@ pub mod cook;
 pub mod defs;
 pub mod deployer;
 pub mod door;
+pub mod firework;
 pub mod flags;
 pub mod heat;
 pub mod key_lock;
@@ -96,11 +97,12 @@ pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
     crate::entity::cast_noclip::on_flags_changed(world, e);
 }
 
-/// Per frame (Inbound): door animations, code-lock lockouts, the oven cook queue.
+/// Per frame (Inbound): door animations, code-lock lockouts, the oven cook queue, fireworks.
 pub fn frame(world: &mut World) {
     door::tick(world);
     code_lock::tick(world);
     cook::tick(world);
+    firework::tick(world);
 }
 
 /// Startup: blueprints the dump lacks (the door key's) join the craftable ones.

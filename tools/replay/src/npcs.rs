@@ -48,6 +48,8 @@ const RESPONSE_TAIL: f64 = 3.0;
 /// A destroy this soon before the NPC's next snapshot is a group switch (the viewers losing it),
 /// which the snapshot's group reproduces; it is not hidden.
 const SWITCH: f64 = 0.5;
+/// Slack (s) after a destroy before what other viewers still hear of the NPC counts.
+const VIEWER_LEAVE: f64 = 0.05;
 /// What the server sends itself: its damage path's `SetJustAttacked`.
 const OURS: [&str; 1] = ["client_setjustattacked"];
 /// `Signal.Flinch_Head` ..= `Flinch_RearTorso`: `BasePlayer.OnAttacked`'s, ours too.
@@ -90,6 +92,8 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
     let mut out: HashMap<u64, Npc> = HashMap::new();
     let mut last_state: HashMap<u64, Vec<u8>> = HashMap::new();
     let mut destroys: HashMap<u64, Vec<f64>> = HashMap::new();
+    // Poses/RPCs any viewer still got: a destroy before one is that viewer's leave, not a hide.
+    let mut heard: HashMap<u64, Vec<f64>> = HashMap::new();
     for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
         if p.t > life.end + RESPONSE_TAIL {
             break;
@@ -130,6 +134,7 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
             }
             Some(Packet::EntityPosition(e)) => {
                 if let Some(a) = out.get_mut(&e.id).filter(|a| a.parent == 0 && in_life(p.t)) {
+                    heard.entry(e.id).or_default().push(p.t);
                     let (q, r) = (&e.position, &e.rotation);
                     a.track.push(Step { t: p.t - t0, pos: [q.x, q.y, q.z], rot: [r.x, r.y, r.z], group: None });
                 }
@@ -144,6 +149,9 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
                     continue;
                 }
                 if let Some(a) = out.get_mut(&r.entity) {
+                    if a.parent == 0 {
+                        heard.entry(r.entity).or_default().push(p.t);
+                    }
                     a.rpcs.push(Rpc { t: p.t - t0, name: r.name_id, args: hex(&r.args) });
                 }
             }
@@ -162,7 +170,9 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
                 continue;
             }
             let regrouped = seen.iter().any(|&s| s >= t && s - t <= SWITCH);
-            if in_life(t) && !regrouped {
+            let next_seen = seen.iter().copied().filter(|&s| s > t).fold(f64::INFINITY, f64::min);
+            let still_heard = heard.get(&a.uid).is_some_and(|h| h.iter().any(|&h| h > t + VIEWER_LEAVE && h < next_seen));
+            if in_life(t) && !regrouped && !still_heard {
                 a.leaves.push(t - t0);
             }
         }

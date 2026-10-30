@@ -137,6 +137,7 @@ fn on_gameplay_rpc(
             crate::persist::sleeper_loot::rpc_loot_player(world, player, target),
         ),
         crate::combat::assist::RPC_ASSIST => Ok(crate::combat::assist::rpc_assist(world, player, target)),
+        crate::combat::corpse_loot::RPC_LOOT_CORPSE => Ok(crate::combat::corpse_loot::rpc_loot_corpse(world, player, target)),
         _ => Ok(false),
     }
 }

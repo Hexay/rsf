@@ -8,8 +8,8 @@ use capdiff::session::{self, Select};
 
 use crate::server::{self, LogSink, ServerOpts};
 use crate::{
-    align, allow, animals, bodies, draws, drive, fast, fire, impacts, inject, merges, npcs, phases,
-    pins, plan, ticks, world, write,
+    align, allow, animals, bodies, draws, drive, fast, fire, impacts, inject, merges, npc_throws, npcs,
+    phases, pins, plan, ticks, world, write,
 };
 
 pub struct LifeCx<'a> {
@@ -34,6 +34,7 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
     let world = world::runtime_world(plan, life, cx.saved, names);
     let impacts = impacts::impacts(plan, life, names);
     let merges = merges::merges(plan, life, names, &impacts.iter().map(|i| i.uid).collect());
+    let npcs = npcs::npcs(plan, life, cx.saved, names);
     serde_json::json!({
         "spots": pins::bonus_spots(plan, life, names),
         "world": world.world,
@@ -53,7 +54,8 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
         "start_health": { (plan.session.userid.to_string()): [plan::spawn_health(plan, life).filter(|_| !life.dead)] },
         "merges": merges,
         "update_phases_by_user": phases::by_user_of_life(plan, life),
-        "npcs": npcs::npcs(plan, life, cx.saved, names),
+        "npc_throws": npc_throws::throws(plan, life, cx.saved, names, &npcs),
+        "npcs": npcs,
     })
 }
 

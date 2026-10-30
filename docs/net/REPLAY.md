@@ -142,6 +142,8 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
   - `npcs` (`npcs.rs`): each unsaved player-type NPC's snapshot, children, poses, state-changing
     snapshots and AI RPCs (`Signal.Attack` swings), replayed by `animal::puppet`; what hits it,
     its death and corpse are ours — docs/server/NPCS.md.
+  - `npc_throws` (`npc_throws.rs`): grenades the NPCs' AI threw — vanilla's uid, first pose and
+    group, flight and explosion time; the fuse draw, blast and damage are ours (docs/server/NPCS.md).
   - `fireballs` (`fire.rs`), `bodies` + `fixed_grid` (`bodies.rs`): fireball rest/first `Think`
     and lifetime; the falls of explosives knocked loose after their first contact, and vanilla's
     `FixedUpdate` phase per body — docs/server/COMBAT.md.
@@ -158,8 +160,9 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     joined: time, both vanilla uids and whether each is fresh (an `impacts` body) or saved. The
     server merges ours at that time in place of its contacts (docs/server/METABOLISM.md).
   - `missions` (`missions.rs`, several sessions): the first `Client_ReceiveValidMissionStates`
-    as `[provider, mission, canAccept]` rows — monument NPC providers and validity checks the
-    server does not run (docs/server/SERVER.md § Client console commands).
+    as `[provider, mission, canAccept]` rows: the state of missions whose validity needs the world
+    (position generators, deep-sea objectives), or the whole list without a truth missions.json
+    (`notify::missions`, docs/server/SERVER.md § Client console commands).
   - `contacts_phase` (`missions.rs`, several sessions): the first
     `CLIENT_RecieveLocalRelationships` on the pins' clock — vanilla's 5 s `SendRelationships`
     phase (docs/server/SERVER.md § Contacts).

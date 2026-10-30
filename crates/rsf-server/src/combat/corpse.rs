@@ -1,8 +1,8 @@
 //! `PlayerCorpse`: `BasePlayer.CreateCorpse` → `BaseEntity.DropCorpse` →
 //! `PlayerCorpse.ServerInitCorpse`, `LootableCorpse.TakeFrom` (the dead player's main, wear and
 //! belt move into three new containers), its network form and `RemoveCorpse` after
-//! `server.corpsedespawn`, and the backpack its items drop into then (`DropItems`). Not yet:
-//! looting it (`RPC_LootCorpse`: the loot panel holds one container), physics.
+//! `server.corpsedespawn`, and the backpack its items drop into then (`DropItems`). Looting:
+//! `corpse_loot`. Not yet: physics.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::NetworkableId;

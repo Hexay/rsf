@@ -11,11 +11,13 @@ pub mod consume;
 pub mod debris;
 pub mod fields;
 pub mod fireball;
+pub mod firework;
 pub mod item_container;
 pub mod item_pickup;
 pub mod items;
 pub mod loot;
 pub mod medical;
+pub mod missions;
 pub mod prefabs;
 pub mod projectile;
 pub mod projectile_mods;
@@ -51,6 +53,8 @@ pub struct Truth {
     pub children: crate::children::ChildTemplates,
     /// convars.json; read by [`load`] (empty from [`parse`]: no variable answers).
     pub convars: crate::conn::convars::ConsoleVars,
+    /// missions.json, optional (older dumps lack it: mission states come from the pins).
+    pub missions: missions::MissionData,
 }
 
 /// `StringPool.Get`, both ways: lowercase name ↔ pooled id (effects and materials travel by it).
@@ -119,6 +123,9 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
         truth.children = crate::children::ChildTemplates::from_json(&text, &truth.prefabs)?;
     }
     truth.convars = crate::conn::convars::ConsoleVars::from_json(&read("convars.json")?)?;
+    if let Ok(text) = read("missions.json") {
+        truth.missions = missions::MissionData::from_json(&text, &truth.prefabs)?;
+    }
     Ok(truth)
 }
 
@@ -143,6 +150,7 @@ pub fn parse(texts: &[String]) -> Result<Truth, Error> {
         decay: Default::default(),
         children: Default::default(),
         convars: Default::default(),
+        missions: Default::default(),
     })
 }
 
