@@ -36,6 +36,7 @@ mod multi_pins;
 mod npc_hits;
 mod fire_saved;
 mod phases;
+mod npc_throws;
 mod npcs;
 mod pins;
 mod plan;

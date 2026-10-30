@@ -1,6 +1,7 @@
 //! NPCs (`crate::npc`) on the damage fixture: a pinned scarecrow spawned from its snapshot takes a
 //! player's hit scaled as `ScarecrowNPC.Hurt` does and flinches; killed, it drops its corpse with
-//! its clothes and is killed on the next frame with its held entity.
+//! its clothes and is killed on the next frame with its held entity; the corpse is lootable 2 s
+//! later.
 
 use bevy_ecs::prelude::Entity;
 use rsf_proto::generated::global::{ItemContainerId, ItemId, NetworkableId};
@@ -103,4 +104,8 @@ fn a_scarecrow_takes_scaled_hits_flinches_and_dies_into_its_corpse() {
     assert_eq!(c.containers[1].items.iter().map(|i| i.itemid).collect::<Vec<_>>(), vec![wood], "its clothes");
     f.wait(0.1);
     assert!(by_id(&f, NPC).is_none() && by_id(&f, HELD).is_none(), "killed with its held entity");
+    let corpse = by_id(&f, n.id.0).unwrap();
+    let w = f.h.sim.world();
+    let left = w.get::<crate::combat::corpse_loot::LootableAt>(corpse).unwrap().0 - w.resource::<crate::sim::SimTime>().seconds();
+    assert!((1.8..=2.0).contains(&left), "SetLootableIn(2): {left} s left");
 }

@@ -21,7 +21,7 @@ vanilla-vs-ours run (docs/server/GATHER.md).
 ## Bots: `rsf-client bot` (botfarm, docs/design/BOTFARM.md)
 
 ```
-rsf-client bot --server 127.0.0.1:PORT --bots N [--groups G] --scenario auto|reach|<template> --seed S \
+rsf-client bot --server 127.0.0.1:PORT --bots N [--groups G] --scenario auto|reach|gaps|<template> --seed S \
     [--surface data/surface/26139947/surface.json] [--coverage coverage.json] [--auth dev|loopback|steam] \
     [--duration SECS] [--out DIR] [--truth out/truth/26139947] [--map F.map] [--rally x,z] \
     [--rallies rallies.json] [--explore 0.15] [-v]
@@ -32,7 +32,7 @@ G×N bots in one process (`tokio` `LocalSet`), one connection each; every connec
 included) waits for its slot, 2.5 s after the previous one (vanilla's RakNet refuses a quick second
 connect from 127.0.0.1). Bot `i` is SteamID `76561190000000000 + i`, name `rsfbotI`, in group
 `i % G`, so the groups' first bots join first. Groups never interact: each has its own rally and
-blackboard (locks, sleepers, duels). `--auth dev` is for rsf-server (start it with `+rsf.moderators <the ids>`); `--auth
+blackboard (locks, sleepers, duels). `--auth dev` is for rsf-server (start it with `+rsf.auth dev` and `+moderatorid <id>` per id); `--auth
 loopback` is for vanilla booted with `tools/tap-run.ps1 -LoopbackAuth -Owners <ids>` (pass the ids
 from `pwsh -Command`; `-File` hands `a,b` over as one string). Both send DevAuth's 32 zero bytes.
 `--map` is the server's `.map`: without it the bots cannot follow the terrain or find dry ground.
@@ -43,11 +43,12 @@ Code: `crates/rsf-client/src/bot/`.
 |---|---|
 | `view.rs` | state model per bot, from the client's cache and `PlayerState`: pose, health, life, flags, inventory and belt, active item, nearby entities (prefab, class chain, world position, flags; parent-local children placed at their parent), the open loot panel |
 | `surface.rs` | surface.json (or the built-in `fallback-surface.json`, same schema) and coverage.json |
-| `truth.rs` | prefab id → class chain (`entities.json` `typeChain`), StringPool id → name |
-| `catalog.rs` | the action catalog: a surface RPC is available when an entity of its handler's class is near, held or is us (of the classes no prefab has, only `PlayerInventory` and `SteamInventory` target us; the rest — an AI brain, the old mortar — were only ever `unhandled`); user console commands minus a deny list, plus admin convars queried without a value; the templates whose board state allows them; one reach step per gap group. Coverage-weighted pick, ~10% deliberately invalid calls (`invalid_far` skips the approach, `invalid_wrong` aims at another class) |
-| `gaps.rs`, `routes.rs` | gap groups: the sendable surface RPCs by declaring class (~196 classes), each with its setup routes from truth `items.json` + the prefab chains — the item whose held entity is of the class (give, wield), else a prefab of it to spawn (an item's deployed prefab first; only file names one prefab has; never players, AI, traps, explosives, fire, monument/track machinery) |
-| `reach.rs` | a reach step: wield the item or admin `entity.spawn <file name> <pos> <dir>` 3 m ahead facing the bot (or reuse one within 15 m), run up to 6 RPCs its class chain declares (never-exercised first) through the generic `run_rpc`, then drop the item / `entid kill <id>` the spawn, so world and inventory stay small across scenarios |
-| `args.rs` | typed argument generators per `read`: item uids (ours or the open loot's), container uids, nearby entity ids, positions near the target, `1234` for codes, ItemCmd verbs; `Proto` only for a melee `PlayerAttack` (with a `spine2` bone on players). An entry with an unknown read (`"?"`) is skipped |
+| `truth.rs` | prefab id → class chain (`entities.json` `typeChain`), StringPool id → name; surface classes match chains without their namespace (`Rust.Ai.Gen2.Cow` = `Cow`) |
+| `catalog.rs` | the action catalog: a surface RPC is available when an entity of its handler's class is near, held, is us, or is a global-group manager (`ClanManager`, `RelationshipManager`, `CommunityEntity`: no approach) and can pass the call's guards (`precond.rs`); of the classes no prefab has, only `PlayerInventory` and `SteamInventory` target us. User console commands minus a deny list, plus admin convars queried without a value; the templates whose board state allows them; one reach step per gap group. Coverage-weighted pick, ~5% of calls beyond a distance guard sent without the approach (`invalid_far`); never at another class (vanilla only says `unhandled`) |
+| `precond.rs` | guard-driven preconditions (surface `guards`): `FromOwner` wants us, our held entity or its child (a weapon's mod), `IsActiveItem` us or our held entity, `FromMounted` a `BaseMountable` target or parent — the bot mounts it (`RPC_WantsMount` from where it stands, then from 1 m), calls, and dismounts (`RPC_WantsDismount`; a leftover seat is left at the next step) |
+| `gaps.rs`, `routes.rs` | gap groups: the sendable surface RPCs by declaring class (~196 classes), each with its setup routes from truth `items.json` + the prefab chains — the item whose held entity is of the class (give, wield), else a prefab of it to spawn (an item's deployed prefab first; only file names one prefab has; never players, AI (livestock but bulls excepted), held entities, explosives, fire, monument/track machinery; allowed: unpowered turrets and SAM sites, a bear trap, tied-down crates, a static recycler, a well, a hackable crate) |
+| `reach.rs` | a reach step: wield the item or admin `entity.spawn <file name> <pos> <dir>` 3 m ahead facing the bot (or reuse one within 15 m), run up to 6 RPCs the class chains of it and its children (a table's seat) declare and its guards allow (never-exercised first) through the generic `run_rpc`, then drop the item / `entid kill <id>` the spawn, so world and inventory stay small across scenarios |
+| `args.rs` | typed argument generators per `read`: item uids (ours or the open loot's), container uids, nearby entity ids, positions near the target, `1234` for codes, ItemCmd verbs, 1 for an integer before a repeated read (a count); a `Proto` is an empty message (but a melee `PlayerAttack`, with a `spine2` bone on players), `BytesWithSize` 4 zero bytes (a 0 length reads as null: TakePhoto threw). An entry with an unknown read (`"?"`) is skipped, and so are the handlers `surface.rs` `THROWS` lists (they throw without state no bot sets up) |
 | `agent.rs`, `steps.rs` | one bot: join/re-join, `intent` (send, wait for the answer, diff the state, log), terrain-following walk at 2.5 m/s that steers 1.2 m around world entities, `go_to` (walk up to 8 m, else admin `teleportpos` beside the target), wield (belt swap), place on terrain (terrain normal, a clear spot) |
 | `rally.rs`, `ground.rs` | rally spots (`rsf-client rallies`) and their assignment to groups; terrain heights |
 | `observe.rs` | the outcome: S2C RPCs to us/our held items/the target, toasts (`gametip.showtoast*` and the `*Toast` RPCs), console replies, spawned/destroyed entities, inventory and loot changes, corrections, kick |
@@ -56,8 +57,9 @@ Code: `crates/rsf-client/src/bot/`.
 | `log.rs` | `bot.jsonl` and the action × outcome histogram printed at the end |
 
 **Pick.** A kind first — `auto`: RPC 35 %, template 15 %, console 15 %, reach 35 %; `reach`: 15 /
-5 / 5 / 75 % — then within it by coverage: a key never exercised (in coverage.json or by this
-process) weighs 8, else `1/sqrt(1+n)`; a gap group weighs 8 per open entry (0.2 when none is left),
+5 / 5 / 75 %; `gaps`: 35 / 0 / 3 / 62 % — then within it by coverage: a key vanilla never
+accepted (coverage.json `count`, or sent by this process) weighs 8, else `1/sqrt(1+n)` (0.01 in
+`gaps`); a gap group weighs 8 per open entry (0.2 when none is left),
 ×3 for the groups in its bot group's slice: groups are dealt into 4 slices by class name, and
 group `g` of a scenario with seed `s` favours slice `(s + g) % 4`, so one window's groups and
 consecutive scenarios sweep different classes. `--explore` of the picks are uniform. Every choice
@@ -95,7 +97,7 @@ the `.map` height, no walking into cached entities; longer moves are admin telep
 client, so a corrected walk is logged (`move:walk`, `corrections`) and abandoned.
 
 **bot.jsonl**, one line per intent:
-`{"t": s, "bot": i, "kind": "rpc|invalid_far|invalid_wrong|console|template|reach|setup|move", "action":
+`{"t": s, "bot": i, "kind": "rpc|invalid_far|console|template|reach|setup|move", "action":
 "Type.Name|command|template|class", "args": …, "outcome": "kicked|error|corrected|toast|loot|world|inventory|reply|silent", "detail": {…}}`
 (`detail` = the Outcome fields that are set; `template` lines mark a template's start, or its
 `error` when it could not go on; `reach` lines a reach step's start (`{"hold": itemid}` or
@@ -104,7 +106,7 @@ client, so a corrected walk is logged (`move:walk`, `corrections`) and abandoned
 
 ### Verified (2026-10-28)
 
-- **rsf-server**, `+rsf.moderators` the two ids, `--rally -43.5,-31`, 2 bots, `auto`, 120 s, seed 7:
+- **rsf-server**, `+moderatorid` for each of the two ids, `--rally -43.5,-31`, 2 bots, `auto`, 120 s, seed 7:
   122 intents, no panic, no kick, no AntiHack line in the server log, ForcePosition only from the
   teleports and respawns. Boxes placed, opened, items moved in and out, a code lock deployed, coded and
   locked, a box picked up with the hammer, a revolver shot and reloaded, a duel to death and respawn.

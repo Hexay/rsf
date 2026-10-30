@@ -1,8 +1,8 @@
 //! An NPC's death: `BasePlayer.OnDied` → `NPCPlayer.CreateCorpse` (its type's corpse prefab
 //! where it stood, `Reserved2` and its sash as `Reserved5`, its inventory taken, all but the
 //! clothes cleared, `ApplyLoot`), `inventory.Strip`, the dead snapshot, then `KillMessage` on the
-//! next frame (its children die with it). Not ported: `SetLootableIn(2)` (corpses are not
-//! lootable here yet), a soul-released scarecrow's `bonusLootSlots`.
+//! next frame (its children die with it), lootable 2 s later (`combat::corpse_loot`); a
+//! soul-released scarecrow's `bonusLootSlots` on top.
 
 use bevy_ecs::prelude::*;
 
@@ -20,6 +20,8 @@ const SCIENTIST_CORPSE: &str = "assets/prefabs/npc/scientist/scientist_corpse.pr
 const MURDERER_CORPSE: &str = "assets/prefabs/npc/murderer/murderer_corpse.prefab";
 /// `server.npccorpsedespawn` (NPCPlayerCorpse.GetRemovalTime).
 const NPC_CORPSE_DESPAWN: f32 = 600.0;
+/// `NPCPlayer.CreateCorpse`'s `SetLootableIn(2f)`.
+const LOOTABLE_IN: f32 = 2.0;
 /// `BaseEntity.Flags`.
 const RESERVED2: i32 = 256;
 const RESERVED5: i32 = 2048;
@@ -76,6 +78,9 @@ fn create_corpse(world: &mut World, e: Entity) -> Option<Entity> {
         crate::loot::move_to(world, &mut wear_c, item);
     }
     crate::loot::spawn_loot(world, prefab, &mut main);
+    if world.get::<super::damage::SoulReleased>(e).is_some() {
+        crate::loot::spawn_bonus_loot(world, prefab, &mut main);
+    }
     let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
     let c = crate::entity::spawn::create_prefab(world, corpse_prefab, tf.position, tf.rotation, one)?;
     let sash = bp.player_flags & DISPLAY_SASH != 0;
@@ -86,6 +91,7 @@ fn create_corpse(world: &mut World, e: Entity) -> Option<Entity> {
         b.flags |= RESERVED2 | if sash { RESERVED5 } else { 0 };
     }
     schedule(world, c, Invoke::Kill, NPC_CORPSE_DESPAWN);
+    crate::combat::corpse_loot::set_lootable_in(world, c, LOOTABLE_IN);
     Some(c)
 }
 

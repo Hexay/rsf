@@ -15,7 +15,7 @@ PIDS=()
 trap 'for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null; done' EXIT
 "${RSF_SERVER:-target-state/release/rsf-server.exe}" +rsf.map out/m2-26139947/proceduralmap.1000.12345.289.map \
   +rsf.save out/m2-26139947/proceduralmap.1000.12345.289.sav +server.ip 127.0.0.1 +server.port 28015 \
-  +rsf.director "$SCENES" > "$DIR/server.log" 2>&1 &
+  +rsf.auth dev +rsf.director "$SCENES" > "$DIR/server.log" 2>&1 &
 PIDS+=("$!")
 until grep -q "director: [0-9]* scenes" "$DIR/server.log" 2>/dev/null; do sleep 0.5; done
 "$GAME" --connect 127.0.0.1:28015 --auth dev --fidelity "$SCENES" --shot-dir "$DIR/shots" > "$DIR/game.log" 2>&1 &

@@ -27,7 +27,7 @@ fn an_admin_queries_and_sets_a_variable_with_vanilla_reply_lines() {
     assert_eq!(replies(&c.console("server.itemdespawn_quick 12.50")), [r#"server.itemdespawn_quick: "12.5""#]);
     assert_eq!(replies(&c.console("SERVER.ITEMDESPAWN_QUICK")), [r#"server.itemdespawn_quick: "12.5""#]);
     assert!(replies(&c.console("relay.secret")).is_empty(), "RconOnly is not for connections");
-    assert!(replies(&c.console("kick")).is_empty(), "commands are not variables");
+    assert_eq!(replies(&c.console("kick")), ["Player not found"], "a command (admin::kick), not a variable");
 }
 
 #[test]

@@ -23,6 +23,10 @@ const PVE_BULLET_DAMAGE: f32 = 1.0;
 const HEADSHOT_FX: &str = "assets/bundled/prefabs/fx/headshot.prefab";
 const SOUL_RELEASE_FX: &str = "assets/prefabs/clothes/halloween.scarecrow/effects/soul_release_effect.prefab";
 
+/// `ScarecrowNPC.wasSoulReleased`.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct SoulReleased;
+
 mod signal {
     pub const FLINCH_HEAD: i32 = 5;
     pub const FLINCH_CHEST: i32 = 6;
@@ -87,6 +91,7 @@ fn scarecrow_hurt(world: &mut World, e: Entity, info: &mut HitInfo) {
         stake = false;
     }
     if stake {
+        world.entity_mut(e).insert(SoulReleased);
         info.damage_types.scale_all(1000.0);
         let spine3 = world.resource::<crate::truth::StringPool>().get("spine3");
         let fwd = rsf_physics::v3(0.0, 0.0, 1.0);

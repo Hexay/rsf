@@ -1,0 +1,205 @@
+//! `ConnectionAuth.AuthorisationRoutine` from Auth_Steam on (research/17 §1): the wait for Steam's
+//! ticket response and its verdict, responses for connections past the wait, the session's end,
+//! and the global `server.authtimeout`. EAC, central bans, Nexus and premium are not run.
+
+use std::time::Duration;
+
+use bevy_ecs::prelude::*;
+
+use super::{AuthProvider, AuthResponse, TicketResponse};
+use crate::config::ServerConfig;
+use crate::conn::chat::{broadcast, escape_rich_text};
+use crate::conn::handshake::{approve, reject, reject_private};
+use crate::conn::{Connection, connection, connection_mut, kick};
+use crate::net::ConnId;
+use crate::sim::SimTime;
+
+/// `Auth_Steam.Run`'s hard-coded wait for a ticket response.
+pub const STEAM_WAIT: Duration = Duration::from_secs(30);
+
+fn end_session(world: &mut World, steamid: u64) {
+    world
+        .resource_mut::<AuthProvider>()
+        .provider
+        .end_session(steamid);
+}
+
+/// port: Auth_Steam.Run (start) — `BeginPlayerSession`, then wait for `ValidateConnecting`.
+pub fn begin(world: &mut World, conn: ConnId) {
+    let Some(mut c) = connection_mut(world, conn) else {
+        return;
+    };
+    c.auth_status_steam.clear();
+    let (userid, token) = (c.user.userid, c.user.token.clone());
+    let begun = world
+        .resource_mut::<AuthProvider>()
+        .provider
+        .begin_session(userid, &token);
+    if !begun {
+        return reject(world, conn, "Steam Auth Failed");
+    }
+    let now = world.resource::<SimTime>().now;
+    world.resource_mut::<AuthProvider>().waiting.push((conn, now));
+}
+
+/// port: SteamPlatform.Update (RunCallbacks) + Auth_Steam.Run's per-frame wait — every response,
+/// then each wait that has a status or ran out of time.
+pub fn auth_poll(world: &mut World) {
+    let responses = world.resource_mut::<AuthProvider>().provider.poll();
+    for r in responses {
+        on_validate_auth_ticket_response(world, r);
+    }
+    let now = world.resource::<SimTime>().now;
+    let done: Vec<ConnId> = world
+        .resource::<AuthProvider>()
+        .waiting
+        .iter()
+        .filter(|&&(c, started)| {
+            let answered = connection(world, c).is_none_or(|c| !c.auth_status_steam.is_empty());
+            answered || now.saturating_sub(started) >= STEAM_WAIT
+        })
+        .map(|w| w.0)
+        .collect();
+    for conn in done {
+        world
+            .resource_mut::<AuthProvider>()
+            .waiting
+            .retain(|w| w.0 != conn);
+        finish_steam(world, conn);
+    }
+}
+
+/// port: Auth_Steam.Run (outcome) — every reject ends the session; "ok" updates Steam's player
+/// list, then the rest of `AuthorisationRoutine` (`approve`).
+fn finish_steam(world: &mut World, conn: ConnId) {
+    let Some(c) = connection(world, conn) else {
+        return;
+    };
+    let (userid, status, name) = (c.user.userid, c.auth_status_steam.clone(), c.user.username.clone());
+    match status.as_str() {
+        "" => reject(world, conn, "Steam Auth Timeout: No auth response"),
+        "banned" | "gamebanned" | "vacbanned" => {
+            reject(world, conn, &format!("Steam Auth: {status}"))
+        }
+        "ok" => {
+            // TODO censorplayerlist (default true): vanilla sends RandomUsernames.Get(userid + Random.Range(0, 100000)).
+            world
+                .resource_mut::<AuthProvider>()
+                .provider
+                .update_user(userid, &name);
+            return approve(world, conn);
+        }
+        _ => reject_private(
+            world,
+            conn,
+            "Steam Auth Failed",
+            Some(&format!("Steam Auth Error: {status}")),
+        ),
+    }
+    end_session(world, userid);
+}
+
+/// port: Auth_Steam.ValidateConnecting — the first waiting connection with this SteamID takes the
+/// response; false when none waits.
+fn validate_connecting(world: &mut World, r: TicketResponse) -> bool {
+    let waiting: Vec<ConnId> = world.resource::<AuthProvider>().waiting.iter().map(|w| w.0).collect();
+    let Some(conn) = waiting
+        .into_iter()
+        .find(|&c| connection(world, c).is_some_and(|c| c.user.userid == r.steamid))
+    else {
+        return false;
+    };
+    let banned = crate::users::is_banned(world, r.owner) || crate::users::is_banned(world, r.steamid);
+    let strict = world.resource::<ServerConfig>().auth.strict_steam;
+    let Some(mut c) = connection_mut(world, conn) else {
+        return false;
+    };
+    c.owner_id = r.owner;
+    let status = match r.response {
+        _ if banned => "banned",
+        AuthResponse::Ok => "ok",
+        AuthResponse::VacBanned => "vacbanned",
+        AuthResponse::PublisherBanned => "gamebanned",
+        AuthResponse::TimedOut if !strict && c.auth_level == 0 && c.user.os != "editor" => {
+            tracing::warn!(
+                "Steam Auth Timeout: AuthResponse.TimedOut for {} / {} - bypassing since strictauth_steam is false",
+                r.steamid,
+                r.owner
+            );
+            "ok"
+        }
+        other => other.name(),
+    };
+    c.auth_status_steam = status.to_owned();
+    true
+}
+
+/// port: ServerMgr.OnValidateAuthTicketResponse — a response nobody waits for: Steam revoking a
+/// connected player's session (ticket cancelled when its Steam quits, a VAC or publisher ban).
+fn on_validate_auth_ticket_response(world: &mut World, r: TicketResponse) {
+    if validate_connecting(world, r) {
+        return;
+    }
+    let found = world
+        .query::<&Connection>()
+        .iter(world)
+        .filter(|c| c.user.userid == r.steamid)
+        .min_by_key(|c| c.id)
+        .map(|c| (c.id, c.addr, c.user.username.clone()));
+    let status = r.response.name();
+    let Some((conn, addr, username)) = found else {
+        tracing::warn!("Steam gave us a {status} ticket response for unconnected id {}", r.steamid);
+        return;
+    };
+    match r.response {
+        AuthResponse::Ok => {
+            tracing::warn!("Steam gave us a 'ok' ticket response for already connected id {}", r.steamid);
+            return;
+        }
+        AuthResponse::TimedOut => return,
+        // The guard records the notice: one per SteamID.
+        AuthResponse::VacBanned | AuthResponse::PublisherBanned
+            if world.resource_mut::<AuthProvider>().banned_notices.insert(r.steamid) =>
+        {
+            let line = format!("Kicking {} (banned by anticheat)", escape_rich_text(&username));
+            broadcast(world, &line, "SERVER", "#fff");
+        }
+        _ => {}
+    }
+    tracing::info!("Kicking {}/{}/{username} (Steam Status \"{status}\")", addr.ip(), r.steamid);
+    if let Some(mut c) = connection_mut(world, conn) {
+        c.auth_status_steam = status.to_owned();
+    }
+    kick(world, conn, &format!("Steam: {status}"));
+}
+
+/// port: ServerMgr.OnDisconnected (auth part) — leave the wait; a session Steam validated ends.
+pub fn on_disconnect(world: &mut World, conn: ConnId) {
+    world
+        .resource_mut::<AuthProvider>()
+        .waiting
+        .retain(|w| w.0 != conn);
+    if let Some(c) = connection(world, conn)
+        && c.auth_status_steam == "ok"
+    {
+        let userid = c.user.userid;
+        end_session(world, userid);
+    }
+}
+
+/// port: ServerMgr.DoTick (auth part) — unauthenticated for `server.authtimeout` seconds. Vanilla
+/// checks at `server.tickrate`; this runs on the 1 Hz Housekeeping.
+pub fn kick_auth_timed_out(world: &mut World) {
+    let now = world.resource::<SimTime>().now.as_secs_f32();
+    let timeout = world.resource::<ServerConfig>().auth.timeout as f32;
+    let mut late: Vec<ConnId> = world
+        .query::<&Connection>()
+        .iter(world)
+        .filter(|c| !c.is_authenticated() && now - c.connected_at.as_secs_f32() >= timeout)
+        .map(|c| c.id)
+        .collect();
+    late.sort();
+    for conn in late {
+        kick(world, conn, "Authentication Timed Out");
+    }
+}

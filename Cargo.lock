@@ -4947,6 +4947,8 @@ dependencies = [
  "rustmap-format",
  "serde",
  "serde_json",
+ "steamworks",
+ "steamworks-sys",
  "tokio",
  "tracing",
  "tracing-subscriber",

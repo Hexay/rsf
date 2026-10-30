@@ -59,7 +59,7 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
   FinishLoading follow at their offsets from our Ready.
 - **Timing**: a life's client packets go out at `our FinishLoading + (t − vanilla FinishLoading)`,
   ticks included; responses are collected for 3 s after the last one. An admin session needs
-  the user's auth level passed (`--server "+rsf.moderators <steamid>"`).
+  the user's auth level passed (`--server "+moderatorid <steamid>"`; replays keep ServerUsers in memory, `+rsf.cfgdir none`).
 - **Server-console commands** (`inject.rs`, `--server-log <vanilla server.log>`): gives and
   `decay.*` sets typed at vanilla's console (`tools/vanilla-console.ps1`) are in no client packet.
   Each `[ServerVar] giving` line is timed by vanilla's matching `note.inv` and re-sent as the
@@ -142,6 +142,8 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
   - `npcs` (`npcs.rs`): each unsaved player-type NPC's snapshot, children, poses, state-changing
     snapshots and AI RPCs (`Signal.Attack` swings), replayed by `animal::puppet`; what hits it,
     its death and corpse are ours — docs/server/NPCS.md.
+  - `npc_throws` (`npc_throws.rs`): grenades the NPCs' AI threw — vanilla's uid, first pose and
+    group, flight and explosion time; the fuse draw, blast and damage are ours (docs/server/NPCS.md).
   - `fireballs` (`fire.rs`), `bodies` + `fixed_grid` (`bodies.rs`): fireball rest/first `Think`
     and lifetime; the falls of explosives knocked loose after their first contact, and vanilla's
     `FixedUpdate` phase per body — docs/server/COMBAT.md.
@@ -158,8 +160,9 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     joined: time, both vanilla uids and whether each is fresh (an `impacts` body) or saved. The
     server merges ours at that time in place of its contacts (docs/server/METABOLISM.md).
   - `missions` (`missions.rs`, several sessions): the first `Client_ReceiveValidMissionStates`
-    as `[provider, mission, canAccept]` rows — monument NPC providers and validity checks the
-    server does not run (docs/server/SERVER.md § Client console commands).
+    as `[provider, mission, canAccept]` rows: the state of missions whose validity needs the world
+    (position generators, deep-sea objectives), or the whole list without a truth missions.json
+    (`notify::missions`, docs/server/SERVER.md § Client console commands).
   - `contacts_phase` (`missions.rs`, several sessions): the first
     `CLIENT_RecieveLocalRelationships` on the pins' clock — vanilla's 5 s `SendRelationships`
     phase (docs/server/SERVER.md § Contacts).
@@ -197,7 +200,7 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
 
 ```
 cargo run -p replay -- <tap.jsonl> --fast --session all|<conn,#N,…> [--from-mark L] [--to-mark L]
-    [--save <window's .sav>] [--server "+rsf.moderators <ids>"] [--server-log F] [--out DIR]
+    [--save <window's .sav>] [--server "+moderatorid <id> …"] [--server-log F] [--out DIR]
 ```
 `--session all` (or a list), or any marker flag, replays every selected connection into ONE
 lockstep sim (`multi.rs`, `multi_drive.rs`; lockstep only), each as its own connection
@@ -260,7 +263,7 @@ inventory. No capture yet has two players in game at once; the botfarm's are the
 
 ## Status (2026-10-24, out/corpus/2026-10-24-vanilla-build-realclient-2, moderator session)
 
-`task replay:new N=2 -- --server "+rsf.moderators 76561199362959075"` (vanilla's users.cfg made
+`task replay:new N=2 -- --server "+moderatorid 76561199362959075"` (vanilla's users.cfg made
 the user a moderator; the capture does not carry it). 1 life, 116 actions: 0 differ (was 62),
 none unmapped (was 28), `note.inv` 27 of 27 (was 12), 0 corrections (was 1,434: ShouldIgnore,
 docs/antihack/ANTIHACK.md). Ported for it: `inventory.give*` + chat, player-only held entities,

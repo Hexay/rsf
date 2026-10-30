@@ -89,7 +89,9 @@ pub fn validate(
     {
         fail(&mut valid, "Entity out of network range".into());
     }
-    if let Some((t, _)) = hit_player
+    // `hitEntity as BasePlayer`: NPCs too.
+    let base_player = hit_player.map(|(t, _)| t).or(target.filter(|&t| crate::npc::is(world, t)));
+    if let Some(t) = base_player
         && skeleton_lookup(world, t, info.hit_bone) == area::NONE
     {
         fail(

@@ -17,6 +17,8 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   with `task raknet:interop` — see `docs/net/RAKNET.md`.
 - `crates/rsf-server` — from-scratch server (bevy_ecs sim thread + tokio/RakNet net thread).
   Ported functions carry `/// port: Type.Method` — see `docs/server/SERVER.md`.
+  Auth (`conn/auth/`): `+rsf.auth steam` (default, Steamworks ticket check) or `dev` (fake
+  SteamIDs: every script/harness launch of the binary passes it) — SERVER.md § Connection lifecycle.
   `+rsf.save out/m2-26139947/proceduralmap.1000.12345.289.sav` restores vanilla's world
   (`task m2:sav`); `+rsf.truth`/`rsf.colliders`/`rsf.building` default to build 26139947's
   outputs (`config::DEFAULT_*`); 25675327 data (`out/m2`, `out/*/25675327`) needs explicit flags,
@@ -33,12 +35,15 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   `rsf.pins` `animals`): `docs/server/ANIMALS.md`. Player-type NPCs (`npc/`: scarecrows,
   scientists, shopkeepers; damage, corpse; no AI — replays puppet them, `rsf.pins` `npcs`):
   `docs/server/NPCS.md`. Vehicles and siege weapons (`vehicle/`: update
-  RPCs, mounting, loot RPCs, hurt triggers; replays pin rigid-body poses, collisions, mount
+  RPCs, mounting, loot RPCs, hurt triggers, siege pull/reload/door; replays pin rigid-body poses, collisions, mount
   decisions, helicopter deaths; anchors/triggers = truth components.json): `docs/server/VEHICLES.md`.
   Server occlusion (`occlusion/`; grid = vanilla's `.dat` from `task occlusion:grid`, read not
   generated): `docs/server/OCCLUSION.md`. Child entities and the kill cascade (`children/`; data =
   truth `children.json`): `docs/server/CHILDREN.md`. Deployable/electrical RPC families
   (`deployable/`: guards from surface.json, one folder per family): `docs/server/DEPLOYABLES.md`.
+  ServerUsers (`users/`: bans/owners/mods in
+  `server/<identity>/cfg`, `+rsf.cfgdir none` for tools, `+moderatorid <id>`), moderation commands
+  (`admin/`), the command-source entry point (`console::run`) and stdin console: `docs/server/ADMIN.md`.
 - `crates/rsf-server/src/building` — planner `DoPlace` placement (sockets, socket mods, deploy
   volumes, proximity), blocks/deployables/seeds, `BuildingManager`, the hammer (upgrade, rotate,
   demolish); data = truth building.json (parsed once, `building::source`, sockets shared with

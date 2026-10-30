@@ -30,7 +30,7 @@ mkdir -p "$DIR" "$(dirname "$SIG")"
 say "server + director ($SCENES, signals $SIG)"
 "$SERVER" +rsf.map out/m2-26139947/proceduralmap.1000.12345.289.map \
   +rsf.save out/m2-26139947/proceduralmap.1000.12345.289.sav +server.ip 127.0.0.1 +server.port 28015 \
-  +rsf.director "$SCENES" > "$DIR/server.log" 2>&1 &
+  +rsf.auth dev +rsf.director "$SCENES" > "$DIR/server.log" 2>&1 &
 PIDS+=("$!")
 SERVER_PID=$!
 server_alive() { kill -0 "$SERVER_PID" 2>/dev/null || { echo "server exited:"; tail -n 5 "$DIR/server.log"; exit 1; }; }

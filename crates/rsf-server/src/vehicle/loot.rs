@@ -114,7 +114,7 @@ fn can_open(world: &mut World, info: &PrefabInfo, rpc: Rpc, player: Entity, vehi
 }
 
 /// port: BaseVehicle.GetDriver
-fn driver_of(world: &mut World, vehicle: Entity) -> Option<Entity> {
+pub(super) fn driver_of(world: &mut World, vehicle: Entity) -> Option<Entity> {
     super::seats_of(world, vehicle)
         .into_iter()
         .filter(|&s| super::is_driver_seat(world, vehicle, s))

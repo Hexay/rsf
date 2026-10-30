@@ -43,14 +43,25 @@ const SPAWN_DENY: &[&str] = &[
     "excavator", "/building core/", "/test", "/dev/", "player.prefab", "scientist", "zombie",
     "murderer", "beeswarm", "beehive",
 ];
-/// Except: an unpowered turret only stands there.
-const SPAWN_ALLOW: &[&str] = &["autoturret_deployed"];
-/// Never spawned whatever the path: players and AI.
-const CLASS_DENY: &[&str] = &["BasePlayer", "BaseNpc", "BaseNPC2", "BaseAIBrain"];
-/// Items never given: they explode, burn or call in the sky.
+/// Except: unpowered turrets only stand there, an armed bear trap is killed after its burst, and
+/// monument props that do nothing on their own (a tied-down crate, a recycler, a well, a hackable
+/// crate's timer).
+const SPAWN_ALLOW: &[&str] = &[
+    "autoturret_deployed", "sam_site_turret_deployed", "bear trap/beartrap.prefab", "crate_underwater_",
+    "static/recycler_static.prefab", "waterwellstatic", "chinooklockedcrate/codelockedhackablecrate.prefab",
+];
+/// Never spawned whatever the path: players and AI (but livestock: passive until led), and held
+/// entities (their guards want them in our hand: a spawned one only ever answers
+/// `IsActiveItem`/`FromOwner`).
+const CLASS_DENY: &[&str] = &["BasePlayer", "BaseNpc", "BaseNPC2", "BaseAIBrain", "HeldEntity"];
+const LIVESTOCK: &str = "LivestockAnimal";
+/// A bull charges a player it does not trust.
+const LIVESTOCK_DENY: &str = "/bull/";
+/// Items never given: they explode, burn or call in the sky. (A flamethrower without fuel does
+/// nothing.)
 const ITEM_DENY: &[&str] = &[
     "explosive", "grenade", "c4", "satchel", "molotov", "beancan", "rocket.", "signal", "bomb",
-    "flamethrower", "torch.torch",
+    "torch.torch",
 ];
 const MAX_ROUTES: usize = 4;
 
@@ -59,12 +70,8 @@ fn spawnable(p: &Prefab) -> bool {
     let stem = p.short.to_ascii_lowercase();
     let odd = stem.starts_with('_') || stem.contains("iconrender") || stem.contains("test");
     let path_ok = SPAWN_ALLOW.iter().any(|a| p.path.contains(a)) || !SPAWN_DENY.iter().any(|d| p.path.contains(d));
-    path_ok && !odd && !p.chain.iter().any(|c| CLASS_DENY.contains(&c.as_str()))
-}
-
-/// How far up the prefab's chain `class` sits (0 = its own type): lower is a closer fit.
-fn depth(truth: &Truth, prefab: u32, class: &str) -> Option<usize> {
-    truth.chain(prefab).iter().position(|c| c == class)
+    let livestock = p.chain.iter().any(|c| c == LIVESTOCK) && !p.path.contains(LIVESTOCK_DENY);
+    path_ok && !odd && (livestock || !p.chain.iter().any(|c| CLASS_DENY.contains(&c.as_str())))
 }
 
 /// Routes per class in `classes`, the closest fits first, at most [`MAX_ROUTES`] of each kind.
@@ -94,7 +101,7 @@ pub fn build(truth: &Truth, items_json: Option<&str>, classes: &HashSet<String>)
     others.sort_unstable();
     let mut out = HashMap::new();
     for class in classes {
-        let fit = |prefab: u32| depth(truth, prefab, class);
+        let fit = |prefab: u32| truth.depth(prefab, class);
         let mut hold: Vec<(usize, i32)> = held.iter().filter_map(|(i, p)| Some((fit(*p)?, *i))).collect();
         hold.sort_unstable();
         hold.dedup_by_key(|h| h.1);

@@ -4,19 +4,24 @@
 storages, modules) are restored from the `.sav` (`vehicle::restorable`: every `BaseVehicle` but
 `RidableHorse`, whose AI is not run); `baseVehicle` (mount point list) is disk-only
 (`saved::network_form` drops it, `persist::disk::DiskOnly` keeps it). Prefab data: entities.json
-(`truth::vehicle`: mount points, `*StoragePrefab`, a helicopter's explosion and fireball) and
+(`truth::vehicle`: mount points, `*StoragePrefab`, `*Effect` paths, a helicopter's explosion and
+fireball, `allowSleeperMounting`, `reloadTime`, `timeBetweenFire`, the crane's `OnTriggers`) and
 components.json (`truth::vehicle_parts`, from tools/truth `VehicleDump`: each mountable's
 `mountAnchor` / `dismountPositions` and every `TriggerHurtNotChild` box, in prefab space).
+A child's world pose (`entity::bounds::world_frame`, used by `WorldSpaceBounds` and the seat
+anchors) goes through its parent: a restored child's `Transform` is local, a spawned template
+child (`Parented`, docs/server/CHILDREN.md) keeps its local pose in the component — so fresh
+vehicles' seats and storages count as theirs (`children::parent_of`).
 
 ## Boundary
 
 | Ported (deterministic) | Pinned from the recording (`rsf.pins`, tools/replay `vehicles.rs`, `vehicle_tracks.rs`, `vehicle_deaths.rs`) |
 |---|---|
-| `UpdateClients` RPCs and their `InvokeRandomized` cadence (`update.rs`): `CLIENT_BatteringRamUpdate` always (0.1 ± 0.01 s); `BikeUpdate`/`SP`/`SC`, `SnowmobileUpdate` (0.15 ± 0.02), `SubmarineUpdate`, `ModularCarUpdate`, the DPV's `CL_UpdateCosmetics` with a driver | `vehicle_tracks`: every root rigid body's poses as vanilla's physics moved it (`track.rs`) — vehicles, hackable crates and any other root entity no other pin or system moves (players, AI, dropped items, thrown/fired things, fireballs, corpses excluded); saved and pinned-world ones by uid, fresh ones by prefab + spawn ≤ 1 m / ±1 s; snapshot steps carry the group. A body moved within 0.25 s is *moving*: its colliders go to AntiHack's cast checks (`ShouldUseCastNoClipChecks`' velocity rule, `entity::cast_noclip`), and its velocity feeds `GetSpeed` |
-| `RPC_WantsMount` / `RPC_WantsDismount` (`mount.rs`, `dismount.rs`): IsVisible(3), CanInteract, seat taken, dead/wounded; the free seat whose mount anchor is nearest the eyes + 1 m; `MountPlayer` / `DismountPlayer` (position, immediate update, `ForcePositionTo` + `ForceResetRotation`, seat `Busy`, vehicle `InUse`/`Reserved11`/`Reserved17`); a destroyed seat (`DoServerDestroy` → `DismountAllPlayers`, `entity::kill`) puts its rider off the same way; riders follow their seat's root every frame; mounted ticks are dropped by AntiHack | `mounts`: per userid, each `basePlayer.mounted` change vanilla made (time, position): the `HasValidDismountPosition` / seat-clip / anchor-distance checks are physics. A request (or a seat's destruction) takes a matching change within −0.2/+1 s; unpinned, the anchor is the prefab's `mountAnchor` and the dismount point the vehicle's (else the seat's) first `dismountPositions` entry, without the validity checks |
+| `UpdateClients` RPCs and their `InvokeRandomized` cadence (`update.rs`): `CLIENT_BatteringRamUpdate` always (0.1 ± 0.01 s); `BikeUpdate`/`SP`/`SC`, `SnowmobileUpdate` (0.15 ± 0.02), `SubmarineUpdate`, `ModularCarUpdate`, the DPV's `CL_UpdateCosmetics` with a driver; `PlayerHelicopter.UpdateNetwork` (0.2 ± 0.05: a network update while driven) | `vehicle_tracks`: every root rigid body's poses as vanilla's physics moved it (`track.rs`) — vehicles, hackable crates and any other root entity no other pin or system moves (players, AI, dropped items, thrown/fired things, fireballs, corpses excluded); saved and pinned-world ones by uid, fresh ones by prefab + spawn ≤ 1 m / ±1 s; snapshot steps carry the group. A body moved within 0.25 s is *moving*: its colliders go to AntiHack's cast checks (`ShouldUseCastNoClipChecks`' velocity rule, `entity::cast_noclip`), and its velocity feeds `GetSpeed` |
+| `RPC_WantsMount` / `RPC_WantsDismount` (`mount.rs`, `dismount.rs`): IsVisible(3), CanInteract, seat taken, dead/wounded; the DPV's `WaterIsDeepEnough` (`dpv.rs`: ocean depth over the terrain ≥ 0.75 m, else `CL_TooShallowToMount`); the free seat whose mount anchor is nearest the eyes + 1 m (a pinned mount's seat type first); `MountPlayer` / `DismountPlayer` (position, immediate update, `ForcePositionTo` + `ForceResetRotation`, seat `Busy`, vehicle `InUse`/`Reserved11`/`Reserved17`); a destroyed seat (`DoServerDestroy` → `DismountAllPlayers`, `entity::kill`) or a disconnect off a seat without `allowSleeperMounting` (`StartSleeping` → `EnsureDismounted`) puts its rider off the same way; riders follow their seat's root every frame; mounted ticks are dropped by AntiHack | `mounts`: per userid, each `basePlayer.mounted` change vanilla made (time, position, seat prefab): the `HasValidDismountPosition` / seat-clip / anchor-distance checks are physics. A request (or a seat's destruction) takes a matching change within −0.2/+1 s; unpinned, the anchor is the prefab's `mountAnchor` and the dismount point the vehicle's (else the seat's) first `dismountPositions` entry, without the validity checks |
 | Loot RPCs (`loot.rs`): `RPC_OpenFuel` (bikes, snowmobile driver, cars, ram, submarines, DPV, crane, rowboat driver, balloon; a helicopter's driver or nobody, IsVisible 6), `RPC_OpenStorage` (attack heli rockets, IsVisible 3; flares of the scrap/mini heli, off and unmounted), `RPC_OpenItemStorage` / `RPC_OpenTorpedoStorage` (MaxDistance 3; torpedoes mounted), `SERVER_OpenAmmo` (catapult, not `Reserved11`) → the child storage of the type's `*StoragePrefab` → `StorageContainer.PlayerOpenLoot` (`loot::panel::player_open_loot`; fuel within 3 m of the storage) | `vehicle_collisions`: unattached effects under `assets/content/vehicles/` named `collision`, `debris_effect`, `wheel-impact`, played where vanilla did while a vehicle of ours is within 12 m |
-| `TriggerHurtNotChild` (`hurt.rs`): per box, occupants = players whose server colliders overlap it; `OnTick` every `1/DamageTickRate` while occupied: mounted on the source (or any vehicle, `ignoreAllVehicleMounted`) skipped, `DamageDelay`, `RequireUpAxis`; damage `DamagePerSecond/rate` × \|`GetSpeed`\| (GroundVehicle); `OnAttacked` with Flesh at the player's +1 m, then `ImpactEffect`. Front/rear triggers of bikes, snowmobiles, cars and trains only beyond ±1 m/s; a helicopter's kill triggers only while it falls (< −1 m/s: pinned-pose jitter) | `vehicle_pushes`: `SetInheritedVelocity` (`TriggerPlayerForce` push-out triggers) per userid, sent while the player is within 12 m of a vehicle |
-| `RPC_WantsPush` (`push.rs`, MaxDistance 5): not mounted, not pushed within 1 s, engine off, a siege weapon not being pulled → 3 calories and `SendChanges` (the push's forces are the pinned poses) | `vehicle_deaths` (`death.rs`): each helicopter `EntityDestroy` (Gib) in the frame of an explosion at it — vanilla's collisions dealt the damage. At that time `BaseHelicopter.OnDied`: the explosion to everyone, 12 fireballs (each the recorded `fireballs` pin nearest the centre, else rolled), `Kill(Gib)` |
+| `TriggerHurtNotChild` (`hurt.rs`): per box, occupants = players whose server colliders overlap it, taken on vanilla's 16 Hz physics grid (`body_pins::next_fixed_step`) one step late; `OnTick` every `1/DamageTickRate` while occupied: mounted on the source (or any vehicle, `ignoreAllVehicleMounted`) skipped, `DamageDelay`, `RequireUpAxis`; damage `DamagePerSecond/rate`, × \|`GetSpeed`\| when the prefab sets a GroundVehicle `SourceEntity` (the siege weapons set none: full damage, the weapon as initiator, riders hurt too); `OnAttacked` with Flesh at the player's +1 m, then `ImpactEffect`. Front/rear triggers of bikes, snowmobiles, cars and trains only beyond ±1 m/s; the crane's `OnTriggers` only with the engine on; a helicopter's kill triggers only while it falls (< −1 m/s: pinned-pose jitter) | `vehicle_pushes`: `SetInheritedVelocity` (`TriggerPlayerForce` push-out triggers) per userid, sent while the player is within 12 m of a vehicle |
+| `RPC_WantsPush` (`push.rs`, MaxDistance 5): not mounted, not pushed within 1 s, engine off, a siege weapon not being pulled → 3 calories and `SendChanges` (the push's forces are the pinned poses). Siege weapons (`siege.rs`): `SERVER_StartPulling` (MaxDistance 3, `CanPullNow`: 3 calories, `Reserved12`) / `SERVER_StopPulling`, `DoPullAction`'s stop (the puller a metre off its pull point, dead or asleep → `CLIENT_StopPulling`); the catapult's `SERVER_ReloadStart` / `SERVER_CancelReload` (MaxDistance + IsVisible 3; `Reserved4`, `ReloadProgress` every 0.1 s by `0.1/reloadTime`, stopped past 5 m 2D, `catapult.reloadProgress` in its save); the ram's `RPC_OpenDoor` / `RPC_CloseDoor` (`Unused23`, `Reserved14`, the door effects) and the driver's `SERVER_WantsAttack` (`CLIENT_Attack`, `Busy` for `timeBetweenFire`) | `vehicle_deaths` (`death.rs`): each helicopter `EntityDestroy` (Gib) in the frame of an explosion at it — vanilla's collisions dealt the damage. At that time `BaseHelicopter.OnDied`: the explosion to everyone, 12 fireballs (each the recorded `fireballs` pin nearest the centre, else rolled), `Kill(Gib)` |
 
 Driving inputs, wheel speeds and joint angles in the update RPCs are vanilla's resting values (the
 ram's closed door 90°). The invoke jitter draws a per-vehicle `UnityRandom` (seeded by net id), not
@@ -24,7 +29,7 @@ the shared `SimRng`, so other unpinned draws are not shifted. The animal bite pi
 whose Flesh impact sits at the player's local (0, 1, 0) in the same frame: that is a hurt
 trigger's (docs/server/ANIMALS.md).
 
-## Replay status (2026-10-30, on master 982ebf9)
+## Replay status (2026-10-30, vehicles2 on master 982ebf9)
 
 botfarm differ/actions: batch-3 6613 → 6431 of 14152, batch-2 11979 → 10929 of 26911,
 batch-1 540 → 541 of 2848 (noise). The siege-weapon trigger impacts went from 789 missing
@@ -33,12 +38,37 @@ box at physics moments ours places 0.5–1 s apart (bots pushed out of a fresh c
 NoClip against settled hackable crates is left to AntiHack: their poses are now pinned, the
 noclips happen while the crate rests where vanilla's did (vanilla does not flag those).
 
-## Not ported
+## Replay status (2026-10-30, vehicles3 on master dbbfb17)
 
-Engines, fuel burn, collision damage (`DoCollisionDamage`, `maxDamageThisTick`), `PlayerServerInput`
-driving, seat swaps, `RPC_ReqForceMountNearest`, siege weapons' fire/reload/pull (`Catapult`,
-`BatteringRam.SERVER_WantsAttack`, `BaseSiegeWeapon`), the DPV depth check
-(`CL_TooShallowToMount`), `PlayerHelicopter.UpdateNetwork`, horses, `IsSafe` (vendor safe areas),
-a scrap heli's loot `IsVisible` refusals (vanilla refuses every one in batch-3 where ours' rays
-pass: unexplained), deaths of non-helicopter vehicles, server gibs. Fresh vehicles' seats and
-storages come from the child-entity spawning (docs/server/CHILDREN.md).
+botfarm batch-3 differ/actions: 5841 (master) → 5780 of 14152 (6372 on master 76a760e before
+master's AntiHack/determinism merges); batch-2 10774 (76a760e) → 10209 of 26911; batch-4 4571 of
+13574. `BroadcastSignalFromClient` takes `FromMounted` (`vehicle::from_mounted`): a vehicle with
+child seats has no rider of its own, so vanilla refuses it from a seat (only the Ballista's
+`GetMounted` is its driver). The `mounts` pin is seat-agnostic (the player's own snapshots):
+`not mounted in the recording [user N]` is vanilla refusing; report windows show every bot's
+log lines. Trigger impacts
+(`fleshbloodimpact(other)`) 246 missing / 246 extra → 247 / 175: the per-frame overlap ran ~60 ms
+ahead of vanilla's ticks, one physics step late it runs ~30 ms behind (the remaining phase error
+moves an impact across an action window now and then). Most of what is left is occupancy: whole
+tick runs vanilla has and ours not (or the reverse) where bots stand at a box's edge — vanilla's
+push-outs (`TriggerPlayerForce`) and rigid-body contacts move them, ours do not.
+
+## Not ported (and why)
+
+- No data in batch-2/3 (no `EngineStartFailed`, `CLIENT_Fire` or `CLIENT_Attack` in vanilla's
+  captures; every vehicle that died outside the helicopters was an admin `entid kill`): engines
+  and fuel burn (`PlayerServerInput` driving, `VehicleEngineController`), collision damage
+  (`DoCollisionDamage`), deaths of non-helicopter vehicles, the catapult's `SERVER_WantsFire`
+  (projectiles), the ram's `ScanEntities` / `OnRamImpact` (needs `damagePoint`, not in the truth
+  dump). The ram door's fall (0.55 s to `openBounceEffect`, from one recording) and its local
+  effect position are constants, not physics; `CloseDoor` never clears `Reserved14`.
+- Seat swaps and `RPC_ReqForceMountNearest` / `RPC_ReqForceSwapSeat` (restrained players only),
+  horses, `IsSafe` (vendor safe areas), server gibs, `CL_MountingBlocked`, rivers and lakes in the
+  DPV depth.
+- A scrap heli's loot `IsVisible` refusals: vanilla refuses every one in batch-3, ours pass. The
+  bots stand inside the cabin hull (heli 7504, local x within its ±1.26 m side walls, eyes 1.4 m
+  up), where vanilla's eye line or rays meet a hull collider ours' do not (a ray starting inside
+  one of ours misses it). Unresolved.
+- MLRS colliders: the bake takes the `DoorL` / `DoorR` (+ `…Slope`) boxes at the prefab's open
+  pose, 1–2 m out from the cab (local x +2.48 and −3.58); vanilla's are shut, so bots walk past
+  where ours collide. Fix belongs in the physics bake (animated door poses).

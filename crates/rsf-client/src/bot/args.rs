@@ -16,6 +16,10 @@ use crate::movement::EYE_HEIGHT;
 /// `ItemCmd` verbs (ItemMod `RunCommand` names).
 const ITEM_COMMANDS: [&str; 6] = ["drop", "consume", "unwrap", "study", "upgrade_item", "light"];
 
+/// Marks an integer read before a dynamic (repeated) one: a count, sent as 1 so the handler does
+/// not read past the packet (`Server_RequestLootCountdowns` kicked with "RPC Error").
+const COUNT_PREFIX: &str = " #count";
+
 /// What one generator call may draw on.
 pub struct Ctx<'a> {
     pub view: &'a View,
@@ -95,6 +99,7 @@ fn near_pos(cx: &Ctx, rng: &mut Rng) -> Vector3 {
 fn one(e: &mut Encoded, read: &str, name: &str, cx: &Ctx, rng: &mut Rng) -> bool {
     let (read, name) = (read.to_ascii_lowercase(), name.to_ascii_lowercase());
     let amount = name.contains("amount") || name.contains("count");
+    let prefix = name.ends_with(COUNT_PREFIX);
     match read.as_str() {
         "bool" | "bit" => {
             let b = rng.chance(0.5);
@@ -102,17 +107,17 @@ fn one(e: &mut Encoded, read: &str, name: &str, cx: &Ctx, rng: &mut Rng) -> bool
             e.json.push(json!(b));
         }
         "int8" | "uint8" | "byte" | "sbyte" => {
-            let v = rng.below(6) as u8;
+            let v = if prefix { 1 } else { rng.below(6) as u8 };
             e.bytes.push(v);
             e.json.push(json!(v));
         }
         "int16" | "uint16" => {
-            let v = rng.below(6) as u16;
+            let v = if prefix { 1 } else { rng.below(6) as u16 };
             e.bytes.extend(v.to_le_bytes());
             e.json.push(json!(v));
         }
         "int32" | "uint32" | "int" | "uint" => {
-            let v = if amount { 1 + rng.below(3) as u32 } else { rng.below(6) as u32 };
+            let v = if prefix { 1 } else if amount { 1 + rng.below(3) as u32 } else { rng.below(6) as u32 };
             e.bytes.extend(v.to_le_bytes());
             e.json.push(json!(v));
         }
@@ -167,9 +172,16 @@ fn one(e: &mut Encoded, read: &str, name: &str, cx: &Ctx, rng: &mut Rng) -> bool
             };
             e.u64(v);
         }
+        // Gotcha: a 0 length reads back as null, and handlers take `.Length` of it (TakePhoto).
         r if r.contains("byteswithsize") => {
-            e.bytes.extend(0u32.to_le_bytes());
-            e.json.push(json!("bytes[0]"));
+            e.bytes.extend(4u32.to_le_bytes());
+            e.bytes.extend([0u8; 4]);
+            e.json.push(json!("bytes[4]"));
+        }
+        // An empty message: a 0 key ends `Deserialize(stream)` when more arguments follow.
+        "proto" => {
+            e.bytes.push(0);
+            e.json.push(json!({}));
         }
         // `"?"` (a helper the surface walker did not enter) or a type we cannot build.
         _ => return false,
@@ -213,19 +225,17 @@ pub fn melee_attack(cx: &Ctx) -> Option<PlayerAttack> {
 /// The entry's arguments; `None` when one cannot be generated (an unknown proto).
 pub fn generate(entry: &RpcEntry, cx: &Ctx, rng: &mut Rng) -> Option<Encoded> {
     let mut e = Encoded::new();
-    if let Some(proto) = &entry.proto {
-        match proto.rsplit('.').next().unwrap_or(proto) {
-            "PlayerAttack" => {
-                e.bytes = melee_attack(cx)?.to_bytes().ok()?;
-                e.json.push(json!({"PlayerAttack": {"hit": cx.aim?.id}}));
-            }
-            _ => return None,
-        }
+    if entry.proto.as_deref().is_some_and(super::surface::is_melee) {
+        e.bytes = melee_attack(cx)?.to_bytes().ok()?;
+        e.json.push(json!({"PlayerAttack": {"hit": cx.aim?.id}}));
         return Some(e);
     }
-    for a in &entry.args {
+    for (i, a) in entry.args.iter().enumerate() {
         // The surface names most args "?": the method name carries the hint (UnlockWithCode).
-        let hint = format!("{} {}", entry.name, a.name);
+        let mut hint = format!("{} {}", entry.name, a.name);
+        if entry.args.get(i + 1).is_some_and(|n| n.dynamic) {
+            hint += COUNT_PREFIX;
+        }
         if !one(&mut e, &a.read, &hint, cx, rng) {
             return None;
         }

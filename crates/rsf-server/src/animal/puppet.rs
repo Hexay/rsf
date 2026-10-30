@@ -27,6 +27,8 @@ enum Event {
     Rpc(RpcPin),
     /// An NPC's later snapshot (`npc::apply_snapshot`).
     Snap(String),
+    /// An NPC's grenade throw (`npc::throws`).
+    Throw(Box<crate::npc::pins::ThrowPin>),
 }
 
 struct Puppet {
@@ -77,10 +79,9 @@ fn entity(world: &World, uid: u64) -> Option<Entity> {
 /// Startup, after the pinned world and NPCs are placed: every pinned animal and NPC takes its pose
 /// at the life's start, or hides (an NPC's children with it).
 pub fn init(world: &mut World) {
-    let Some((pins, npcs)) = world
-        .get_resource_mut::<SpawnPins>()
-        .map(|mut p| (std::mem::take(&mut p.animals), std::mem::take(&mut p.npcs)))
-    else {
+    let Some((pins, npcs, throws)) = world.get_resource_mut::<SpawnPins>().map(|mut p| {
+        (std::mem::take(&mut p.animals), std::mem::take(&mut p.npcs), std::mem::take(&mut p.npc_throws))
+    }) else {
         return;
     };
     if pins.pins.is_empty() && npcs.is_empty() {
@@ -103,9 +104,13 @@ pub fn init(world: &mut World) {
     list.extend(pins.pins.into_iter().map(|p| puppet(p, Vec::new())));
     let n = npcs.len();
     for p in npcs {
-        let snaps = p.snaps.into_iter().map(|s| (s.t, Event::Snap(s.snapshot))).collect();
+        let mut extra: Vec<(f64, Event)> = p.snaps.into_iter().map(|s| (s.t, Event::Snap(s.snapshot))).collect();
+        extra.extend(throws.iter().filter(|t| t.thrower == p.uid).map(|t| (t.t, Event::Throw(Box::new(t.clone())))));
         let a = AnimalPin { uid: p.uid, start: p.start, track: p.track, leaves: p.leaves, rpcs: p.rpcs };
-        list.push(puppet(a, snaps));
+        list.push(puppet(a, extra));
+    }
+    for t in throws {
+        list.push(puppet(AnimalPin { uid: t.uid, track: t.track, ..Default::default() }, Vec::new()));
     }
     let mut bites: Vec<BitePin> = pins.bites;
     bites.sort_by(|a, b| a.t.total_cmp(&b.t));
@@ -159,6 +164,7 @@ pub fn frame(world: &mut World) {
             Event::Leave => hide(world, e),
             Event::Rpc(r) => rpc_to_group(world, e, r.name, hex(&r.args)),
             Event::Snap(s) => crate::npc::apply_snapshot(world, e, &s),
+            Event::Throw(t) => crate::npc::throws::throw(world, e, &t),
         }
     }
     for b in bites {
@@ -181,6 +187,7 @@ fn pose(world: &mut World, e: Entity, s: &Step, send: bool) {
         world.entity_mut(e).remove::<LimitNetworking>();
     }
     let was = world.get::<Networkable>(e).and_then(|n| n.group);
+    // Gotcha: no grid regroup on `EntityPosition` steps (tried: 5x vanilla's bear/NPC destroys).
     if (hidden || s.group.is_some()) && switch_group(world, e, group) && was.is_some() {
         send_network_group_change(world, e);
     }

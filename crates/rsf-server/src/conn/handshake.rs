@@ -8,15 +8,18 @@ use rsf_net::{
 };
 use rsf_proto::generated::protobuf::Approval;
 
-use super::auth::AuthProvider;
+use super::auth::routine;
 use super::{ConnState, Connection, Connections, UserInfo, connection, connection_mut, kick};
 use crate::config::ServerConfig;
+use crate::console::text::format_seconds_long;
 use crate::net::{ConnId, Outbox, SendInfo};
+use crate::users::{ServerUsers, UserGroup};
 use crate::world::WorldInfo;
 
 /// port: Network.Server.OnNewConnection(Connection) —per-IP limit, then RequestUserInformation.
 pub fn on_new_connection(world: &mut World, conn: ConnId, addr: SocketAddr) {
-    let e = world.spawn(Connection::new(conn, addr)).id();
+    let now = world.resource::<crate::sim::SimTime>().now;
+    let e = world.spawn(Connection::new(conn, addr, now)).id();
     world.resource_mut::<Connections>().0.insert(conn, e);
     let same_ip = world
         .query::<&Connection>()
@@ -85,38 +88,61 @@ pub fn on_give_user_information(world: &mut World, conn: ConnId, raw: &[u8]) {
             "Wrong Connection Protocol: Client update required!",
         );
     }
-    // ConnectionAuth.OnNewConnection: `ServerUsers` groups — moderators are auth level 1.
-    let moderator = world
-        .resource::<crate::config::ServerConfig>()
-        .moderators
-        .contains(&user.userid);
     if let Some(mut c) = connection_mut(world, conn) {
         c.user = user;
-        c.auth_level = u32::from(moderator);
     }
     connection_auth_on_new_connection(world, conn);
 }
 
-/// port: ConnectionAuth.OnNewConnection — the synchronous checks; the ticket check belongs to
-/// the `Auth` provider (vanilla's 32-byte token minimum is a Steam-ticket property).
+/// port: ConnectionAuth.OnNewConnection — the synchronous checks, then `AuthorisationRoutine`
+/// (`auth::routine`).
 pub fn connection_auth_on_new_connection(world: &mut World, conn: ConnId) {
     let Some(mut c) = connection_mut(world, conn) else {
         return;
     };
     c.connected = false;
     let user = c.user.clone();
+    if user.token.len() < 32 {
+        return reject(world, conn, "Invalid Token");
+    }
     if user.userid == 0 {
         return reject(world, conn, "Invalid SteamID");
     }
     if user.protocol != PROTOCOL {
         return reject(world, conn, "Incompatible Version");
     }
-    // No ServerUsers/DeveloperList yet: everyone is auth level 0 (TODO bans and admins).
-    world.resource_mut::<AuthProvider>().0.begin(conn, &user);
+    if let Some(reason) = ban_reason(world, user.userid) {
+        return reject(world, conn, &reason);
+    }
+    let level = match crate::users::group_of(world, user.userid) {
+        UserGroup::Owner => 2,
+        UserGroup::Moderator => 1,
+        _ => 0,
+    };
+    // TODO: DeveloperList (manifest Administrators) is auth level 3.
+    if let Some(mut c) = connection_mut(world, conn) {
+        c.auth_level = level;
+    }
+    routine::begin(world, conn);
+}
+
+/// The `ServerUsers` ban rejection: "You are banned from this server[ for <left>] (<notes>)".
+fn ban_reason(world: &mut World, userid: u64) -> Option<String> {
+    let now = crate::users::now(world);
+    let mut users = world.get_resource_mut::<ServerUsers>()?;
+    let ban = users.get(userid, now).filter(|u| u.group == UserGroup::Banned)?;
+    let left = if ban.expiry > 0 { format!(" for {}", format_seconds_long(ban.expiry - now)) } else { String::new() };
+    Some(format!("You are banned from this server{left} ({})", ban.notes))
 }
 
 /// port: ConnectionAuth.Reject
 pub fn reject(world: &mut World, conn: ConnId, reason: &str) {
+    reject_private(world, conn, reason, None);
+}
+
+/// port: ConnectionAuth.Reject — `private` is logged instead of the reason the client gets.
+pub fn reject_private(world: &mut World, conn: ConnId, reason: &str, private: Option<&str>) {
+    tracing::info!("{conn:?} Rejecting connection - {}", private.unwrap_or(reason));
     kick(world, conn, reason);
 }
 

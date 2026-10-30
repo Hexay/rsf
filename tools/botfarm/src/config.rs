@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use crate::world::{self, World};
 
 pub const USAGE: &str = "usage: botfarm [--run NAME] [--bots N] [--groups G] [--scenarios reach,auto,<template>,…] [--duration SECS]
-    [--world default|bigmap] [--colliders out/physics/<build>/colliders.bin]
+    [--world bigmap|default] [--colliders out/physics/<build>/colliders.bin]
     [--max-scenarios N] [--stub] [--seed S] [--server-dir DIR] [--port P] [--world-seed S]
     [--stop-file F] [--surface F] [--rsre EXE] [--bin-dir DIR] [--replay-timeout SECS] [--tap-mb MB] [--console]
 botfarm report <out/botfarm/RUN>      rebuild report.md + summary.json from a run's scenario.json files";
@@ -79,7 +79,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
         .ok()
         .and_then(|p| p.parent().map(PathBuf::from))
         .unwrap_or_default();
-    let w = world::find(world::DEFAULT)?;
+    let w = world::find(world::BUILD)?;
     let mut world_seed = None;
     let mut c = Config {
         run: default_run(),

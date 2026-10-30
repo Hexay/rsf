@@ -35,3 +35,22 @@ pub struct NpcPin {
     #[serde(default)]
     pub snaps: Vec<SnapPin>,
 }
+
+/// A grenade an NPC's AI threw (`ThrownWeapon.ServerThrow`): spawned at vanilla's pose with
+/// vanilla's uid, flown along vanilla's track, set off at its explosion (`npc::throws`).
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct ThrowPin {
+    pub t: f64,
+    pub uid: u64,
+    pub prefab: u32,
+    pub thrower: u64,
+    pub pos: [f32; 3],
+    pub rot: [f32; 3],
+    /// Its first snapshot's network group.
+    #[serde(default)]
+    pub group: u32,
+    #[serde(default)]
+    pub track: Vec<Step>,
+    #[serde(default)]
+    pub boom: Option<f64>,
+}

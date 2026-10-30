@@ -45,10 +45,18 @@ impl Harness {
     }
 
     pub fn with_content(f: impl FnOnce(&mut ServerConfig), content: Content) -> Self {
+        Self::with_auth(f, content, Box::new(DevAuth::default()))
+    }
+
+    pub fn with_auth(
+        f: impl FnOnce(&mut ServerConfig),
+        content: Content,
+        auth: Box<dyn crate::conn::auth::Auth>,
+    ) -> Self {
         let mut cfg = ServerConfig::new("synthetic.map");
         f(&mut cfg);
         let map = from_bytes(&synthetic_map(SIZE, -20.0, 30.0), SEED).unwrap();
-        let mut sim = Sim::new(cfg, map, Box::new(DevAuth::default()), content);
+        let mut sim = Sim::new(cfg, map, auth, content);
         // The first Network/Housekeeping runs are due at 0: get them out of the way.
         sim.step(Duration::ZERO, Vec::new());
         Self {
@@ -123,7 +131,8 @@ pub fn user_info(userid: u64) -> GiveUserInformation {
         protocol: PROTOCOL,
         os: "windows".into(),
         username: format!("player{userid}"),
-        token: vec![7; 4],
+        // ConnectionAuth.OnNewConnection's minimum.
+        token: vec![7; 32],
         language: "en".into(),
         ..Default::default()
     }
