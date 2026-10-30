@@ -71,9 +71,8 @@ impl View {
             Packet::EntityDestroy(d) => {
                 self.ents.remove(&d.id);
             }
-            Packet::ConsoleMessage(rsf_net::ConsoleMessage(s)) | Packet::ConsoleCommandS2C(rsf_net::ConsoleCommandS2C(s)) => {
-                self.spawned.extend(spawn_reply(s));
-            }
+            Packet::ConsoleMessage(m) => self.spawned.extend(spawn_reply(&m.0)),
+            Packet::ConsoleCommandS2C(c) => self.spawned.extend(spawn_reply(&c.0)),
             Packet::RpcMessage(r)
                 if Some(r.entity) == self.own && names.get(r.name_id) == "updateditemcontainer" =>
             {
