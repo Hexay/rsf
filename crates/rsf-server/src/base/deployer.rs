@@ -72,7 +72,8 @@ fn do_deploy(world: &mut World, player: Entity, held: Entity, args: &[u8]) -> Ne
     let (_origin, _dir) = (r.vector3()?, r.vector3()?);
     let target = r.u64()?;
     if dep.to_slot {
-        deploy_slot(world, player, uid, prefab, dep.slot, dep.place_effect.as_deref(), target);
+        let fx = dep.place_effect.as_deref();
+        deploy_slot(world, (player, held), uid, prefab, dep.slot, fx, target);
     } else {
         deploy_regular(world, player, uid);
     }
@@ -91,24 +92,10 @@ fn deploy_regular(world: &mut World, player: Entity, uid: u64) {
     }
 }
 
-/// port: BasePlayer.IsBuildBlockedByMonument — a 0.1 m sphere at the player's position inside a
-/// Prevent_Building trigger tagged with a monument.
-fn build_blocked_by_monument(world: &World, player: Entity) -> bool {
-    let (Some(phys), Some(tf)) = (
-        world.get_resource::<crate::physics::Physics>(),
-        world.get::<Transform>(player),
-    ) else {
-        return false;
-    };
-    let center: rsf_physics::Vec3 = tf.position.into();
-    let probe = rsf_physics::Volume::Sphere { center, radius: 0.1 };
-    phys.world.prevent_building(&probe).iter().any(|m| !m.is_empty())
-}
-
 /// port: Deployer.DoDeploy_Slot — no tutorials or creative mode.
 fn deploy_slot(
     world: &mut World,
-    player: Entity,
+    (player, held): (Entity, Entity),
     uid: u64,
     prefab: u32,
     slot: i32,
@@ -123,7 +110,10 @@ fn deploy_slot(
     else {
         return;
     };
-    if !crate::privilege::lookup::can_build(world, player) || build_blocked_by_monument(world, player) {
+    let at_player = position(world, player).unwrap_or_default();
+    if !crate::privilege::lookup::can_build(world, player)
+        || crate::building::volume::build_blocked_by_monument(world, at_player)
+    {
         return show_toast(world, player, NO_PERMISSION, &[]);
     }
     let Some(&parent) = world.resource::<NetIndex>().0.get(&crate::entity::NetId(target)) else {
@@ -151,6 +141,16 @@ fn deploy_slot(
     }
     if let Some(fx) = place_effect {
         crate::combat::effects::run_at(world, fx, at, rsf_physics::Vec3::UP, 0);
+    }
+    use_item_amount(world, player, held, uid, item.amount);
+}
+
+/// port: HeldEntity.UseItemAmount(1) — the last unit: `Client_OnPreDestroyViaItemSpent` to the
+/// held entity's group before the item goes (`DestroyThis`).
+fn use_item_amount(world: &mut World, player: Entity, held: Entity, uid: u64, amount: i32) {
+    if amount <= 1 {
+        let id = world.resource::<StringPool>().get("Client_OnPreDestroyViaItemSpent");
+        crate::entity::rpc::rpc_to_group(world, held, id, Vec::new());
     }
     crate::building::pay::use_item(world, player, uid);
 }

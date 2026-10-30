@@ -11,7 +11,7 @@ use bevy_ecs::prelude::*;
 use bevy_ecs::schedule::ScheduleLabel;
 
 use crate::conn::{auth, dispatch, housekeeping};
-use crate::entity::{inventory, life_story, loading, network, respawn, trees};
+use crate::entity::{admission, inventory, life_story, network, respawn, trees};
 
 /// Drain the inbox: lifecycle messages, ticks, auth results, then the moved players' positions
 /// (vanilla finalizes ticks every frame). Every loop.
@@ -92,7 +92,13 @@ pub fn add_schedules(world: &mut World) {
                 .chain(),
             crate::populate::pinned::frame,
             (crate::animal::puppet::frame, crate::vehicle::frame).chain(),
-            (crate::occlusion::update, network::send_network_positions).chain(),
+            (
+                admission::gather_players_to_update,
+                crate::occlusion::update,
+                network::send_network_positions,
+                admission::connected_players_update,
+            )
+                .chain(),
             trees::send_pending_trees,
             crate::entity::holster::watch_holdables,
         )
@@ -104,13 +110,8 @@ pub fn add_schedules(world: &mut World) {
         (
             crate::privilege::refresh_protected_minutes,
             network::update_network_groups,
-            network::update_subscriptions,
-            // Vanilla's per-frame pass sits between UpdateSubscriptions and the queue flush.
             crate::occlusion::update,
-            network::send_snapshot_queue,
-            network::send_network_updates,
             crate::combat::metabolism::server_update,
-            loading::enter_game,
             life_story::update_time_category,
             respawn::server_fall,
             crate::craft::workbench::update_triggers,

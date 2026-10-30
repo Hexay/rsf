@@ -77,6 +77,9 @@ pub struct Subscriber {
     pub update: bool,
     /// `BasePlayer.SnapshotQueue`: entities still to send, no duplicates.
     pub snapshot_queue: Vec<NetId>,
+    /// `BasePlayer.networkQueue[Update]`: `SendNetworkUpdate`s waiting for this player's next
+    /// update (`entity::admission`), no duplicates.
+    pub update_queue: Vec<NetId>,
     /// `connection.validate.entityUpdates`: the `Entities` ordering counter.
     pub entity_updates: u32,
     /// `BasePlayer.lastSubscriptionTick`, seconds.
@@ -90,6 +93,7 @@ impl Subscriber {
             subscribed: Vec::new(),
             update: true,
             snapshot_queue: Vec::new(),
+            update_queue: Vec::new(),
             entity_updates: 0,
             last_subscription_tick: f32::NEG_INFINITY,
         }
