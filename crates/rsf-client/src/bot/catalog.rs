@@ -7,6 +7,8 @@ use serde_json::{Value, json};
 
 use super::agent::Bot;
 use super::args::{Ctx, generate};
+use super::observe::Outcome;
+use super::precond;
 use super::shared::Shared;
 use super::surface::{RpcEntry, is_melee};
 use super::templates::{self, Template};
@@ -43,7 +45,9 @@ pub struct Candidate {
     pub weight: Option<f32>,
 }
 
-fn targets_for(sh: &Shared, v: &View, class: &str) -> Vec<Near> {
+/// Entities of `e`'s class that can pass its ownership and mount guards (`precond::fits`).
+fn targets_for(sh: &Shared, v: &View, e: &RpcEntry) -> Vec<Near> {
+    let class = e.ty.as_str();
     if !sh.truth.is_entity_class(class) {
         return if SELF_COMPONENTS.contains(&class) { vec![v.own()] } else { Vec::new() };
     }
@@ -52,6 +56,8 @@ fn targets_for(sh: &Shared, v: &View, class: &str) -> Vec<Near> {
         out.push(v.own());
     }
     out.extend(v.near_of(&sh.truth, class).filter(|n| n.parent != v.own_id).take(4).cloned());
+    out.extend(v.globals.iter().filter(|g| sh.truth.is(g.prefab, class)).cloned());
+    out.retain(|t| precond::fits(e, &sh.truth, v, t));
     out
 }
 
@@ -68,7 +74,7 @@ fn console_ok(name: &str, admin: bool, var: bool) -> bool {
 pub fn candidates(sh: &Shared, v: &View, me: usize) -> Vec<Candidate> {
     let mut out = Vec::new();
     for (i, e) in sh.surface.rpcs.iter().enumerate().filter(|(_, e)| e.generic()) {
-        let targets = targets_for(sh, v, &e.ty);
+        let targets = targets_for(sh, v, e);
         if !targets.is_empty() {
             out.push(Candidate { choice: Choice::Rpc { entry: i, targets }, keys: vec![e.key()], weight: None });
         }
@@ -144,26 +150,12 @@ pub fn pick(bot: &mut Bot, cands: &[Candidate], shares: &Shares) -> Option<usize
 }
 
 /// Share of generic RPCs sent deliberately invalid, so guard failures get exercised too.
-const INVALID_SHARE: f32 = 0.1;
+const INVALID_SHARE: f32 = 0.05;
 
 /// A deliberately invalid variant of a call: `far` skips the approach (outside the distance
-/// guards), `wrong` aims it at a nearby entity of another class.
+/// guards). Never at another class: vanilla only answers `unhandled`, nothing a port checks.
 fn invalid_variant(bot: &mut Bot, e: &RpcEntry, t: &Near) -> Option<(&'static str, Near)> {
-    if !bot.rng.chance(INVALID_SHARE) {
-        return None;
-    }
-    let v = bot.view();
-    if bot.rng.chance(0.5) && t.dist > e.reach() {
-        return Some(("invalid_far", t.clone()));
-    }
-    let wrong: Vec<Near> = v
-        .near
-        .iter()
-        .filter(|n| n.parent == 0 && !bot.sh.truth.is(n.prefab, &e.ty))
-        .take(8)
-        .cloned()
-        .collect();
-    bot.rng.pick(&wrong).map(|n| ("invalid_wrong", n.clone()))
+    (t.dist > e.reach() && bot.rng.chance(INVALID_SHARE)).then(|| ("invalid_far", t.clone()))
 }
 
 /// Runs a generic surface RPC: pick a target, walk inside its guards, face it, send.
@@ -181,14 +173,29 @@ pub async fn run_rpc(bot: &mut Bot, entry: usize, targets: &[Near]) -> Result<()
         bot.client()?.act(Action::Hold(h.uid))?;
         bot.idle(1200).await?;
     }
-    let world = t.id != v.own_id && held.is_none() && t.parent != v.own_id;
+    let global = v.globals.iter().any(|g| g.id == t.id);
+    let world = t.id != v.own_id && held.is_none() && t.parent != v.own_id && !global;
+    let seated = precond::needs_mount(&e, &v, &t);
+    if seated && !precond::mount(bot, &t).await? {
+        bot.note("rpc", &e.key(), json!("not mounted"), &Outcome::failed("not mounted"));
+        return precond::dismount(bot).await;
+    }
     let reach = e.reach();
-    if world && t.dist > reach * 0.8 && t.dist < NEARBY && !bot.go_to(&t.pos, (reach * 0.6).max(1.0)).await? {
+    if world && !seated && t.dist > reach * 0.8 && t.dist < NEARBY && !bot.go_to(&t.pos, (reach * 0.6).max(1.0)).await? {
         return Ok(());
     }
     if world {
         bot.face(&rsf_net::Vector3 { y: t.pos.y + 0.5, ..t.pos.clone() })?;
     }
+    let r = send(bot, &e, &t).await;
+    if seated {
+        precond::dismount(bot).await?;
+    }
+    r
+}
+
+/// Builds `e`'s arguments against `t` (a melee swing aims at the nearest hittable) and sends it.
+async fn send(bot: &mut Bot, e: &RpcEntry, t: &Near) -> Result<()> {
     let v = bot.view();
     let melee = e.proto.as_deref().is_some_and(is_melee);
     let aim = if melee { super::templates::nearest_hittable(bot, &v) } else { Some(t.clone()) };
@@ -197,8 +204,8 @@ pub async fn run_rpc(bot: &mut Bot, entry: usize, targets: &[Near]) -> Result<()
     }
     let v = bot.view();
     let pose = aim.as_ref().and_then(|a| bot.client().ok()?.cache.get(a.id).cloned());
-    let cx = Ctx { view: &v, target: Some(&t), aim: aim.as_ref(), aim_pose: pose.as_ref() };
-    let Some(enc) = generate(&e, &cx, &mut bot.rng) else { return Ok(()) };
+    let cx = Ctx { view: &v, target: Some(t), aim: aim.as_ref(), aim_pose: pose.as_ref() };
+    let Some(enc) = generate(e, &cx, &mut bot.rng) else { return Ok(()) };
     let args = Value::Array(enc.json);
     if melee {
         let Some(pa) = super::args::melee_attack(&cx) else { return Ok(()) };

@@ -167,9 +167,16 @@ fn one(e: &mut Encoded, read: &str, name: &str, cx: &Ctx, rng: &mut Rng) -> bool
             };
             e.u64(v);
         }
+        // Gotcha: a 0 length reads back as null, and handlers take `.Length` of it (TakePhoto).
         r if r.contains("byteswithsize") => {
-            e.bytes.extend(0u32.to_le_bytes());
-            e.json.push(json!("bytes[0]"));
+            e.bytes.extend(4u32.to_le_bytes());
+            e.bytes.extend([0u8; 4]);
+            e.json.push(json!("bytes[4]"));
+        }
+        // An empty message: a 0 key ends `Deserialize(stream)` when more arguments follow.
+        "proto" => {
+            e.bytes.push(0);
+            e.json.push(json!({}));
         }
         // `"?"` (a helper the surface walker did not enter) or a type we cannot build.
         _ => return false,
@@ -213,14 +220,9 @@ pub fn melee_attack(cx: &Ctx) -> Option<PlayerAttack> {
 /// The entry's arguments; `None` when one cannot be generated (an unknown proto).
 pub fn generate(entry: &RpcEntry, cx: &Ctx, rng: &mut Rng) -> Option<Encoded> {
     let mut e = Encoded::new();
-    if let Some(proto) = &entry.proto {
-        match proto.rsplit('.').next().unwrap_or(proto) {
-            "PlayerAttack" => {
-                e.bytes = melee_attack(cx)?.to_bytes().ok()?;
-                e.json.push(json!({"PlayerAttack": {"hit": cx.aim?.id}}));
-            }
-            _ => return None,
-        }
+    if entry.proto.as_deref().is_some_and(super::surface::is_melee) {
+        e.bytes = melee_attack(cx)?.to_bytes().ok()?;
+        e.json.push(json!({"PlayerAttack": {"hit": cx.aim?.id}}));
         return Some(e);
     }
     for a in &entry.args {

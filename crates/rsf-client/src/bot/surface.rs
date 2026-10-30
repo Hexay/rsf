@@ -64,16 +64,30 @@ pub struct ConsoleEntry {
 
 /// Entries whose arguments only a template can build (structured protos, multi-step state).
 const TEMPLATE_ONLY: [&str; 4] = ["DoPlace", "CLProject", "OnProjectileAttack", "DoDeploy"];
+/// Handlers that throw (vanilla kicks "RPC Error in X") without state no bot sets up: no saved
+/// voicemail yet, no cassette in the recorder, no car on the lift, a lift without its elevator,
+/// a vending machine without sell orders, a vendor without its machine. Each was exercised
+/// (batch-1..3) before this list.
+const THROWS: [&str; 7] = [
+    "MobilePhone.ServerDeleteVoicemail",
+    "Telephone.ServerDeleteVoicemail",
+    "RecorderTool.OnCassetteRecordingEnded",
+    "ModularCarGarage.RPC_StartDestroyingChassis",
+    "ElevatorLift.Server_RaiseLowerFloor",
+    "VendingMachine.BuyItem",
+    "TravellingVendor.SV_OpenMenu",
+];
 
 impl RpcEntry {
     pub fn key(&self) -> String {
         format!("{}.{}", self.ty, self.name)
     }
 
-    /// Whether the generic argument generators can send it: no template-only flow, and no proto
-    /// but a melee `PlayerAttack`.
+    /// Whether the generic argument generators can send it: no template-only flow, no handler
+    /// known to throw from a bot's state. A proto argument goes out as an empty message
+    /// (`args.rs`), but a melee `PlayerAttack`.
     pub fn generic(&self) -> bool {
-        !TEMPLATE_ONLY.contains(&self.name.as_str()) && self.proto.as_deref().is_none_or(is_melee)
+        !TEMPLATE_ONLY.contains(&self.name.as_str()) && !THROWS.contains(&self.key().as_str())
     }
 
     /// The guard's first numeric parameter, e.g. `MaxDistance`'s metres.

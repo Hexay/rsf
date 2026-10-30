@@ -131,6 +131,9 @@ async fn step(bot: &mut Bot) -> Result<()> {
         bot.resync()?;
         return bot.wake().await;
     }
+    if v.mounted != 0 {
+        super::precond::dismount(bot).await?;
+    }
     let held = bot.board().borrow().hold.get(&bot.idx).is_some_and(|t| *t > Instant::now());
     if held || v.wounded() {
         return bot.idle(300).await;

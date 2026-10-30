@@ -9,6 +9,7 @@ mod gaps;
 mod ground;
 mod log;
 mod observe;
+mod precond;
 pub mod rally;
 mod reach;
 mod rng;
