@@ -210,7 +210,12 @@ pub fn antihack_frame(world: &mut World) {
         }
         if terrain.is_some_and(|t| t.kill) {
             // TODO health model: Hurt(1000, Suicide).
-            tracing::info!("AntiHack: inside terrain (terrain_kill)");
+            let mounted = world.get::<crate::vehicle::Mounted>(e).is_some();
+            tracing::info!(
+                "AntiHack: inside terrain (terrain_kill) at {pos:?}, height {}, mesh {:?}, mounted {mounted} [player {id}]",
+                phys.world.terrain_height(pos.x, pos.z),
+                rsf_antihack::terrain::terrain_mesh_height(&phys.world, pos)
+            );
         }
         if let Some(r) = kick_reason {
             kick(world, e, &r);
