@@ -405,9 +405,24 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   0.5/0.3 s `Client_SetJustAttacked` grid among entities within 2 m, assigned greedily so
   neighbours split a victim's grids) and the destroy time; `fireball_spreads` = fireballs born
   0.25 m above a fireball older than 1 s, with their rest and lifetime. A hit player corpse
-  restarts its despawn clock (`BaseCorpse.OnAttacked`). Open: player corpses have no collider
-  (vanilla adds a BoxCollider from `player_corpse_ragdoll`'s primary body at runtime; size not
-  extracted), so fire and melee never reach them.
+  restarts its despawn clock (`BaseCorpse.OnAttacked`).
+- Corpse colliders (`combat::corpse_box`): `BaseCorpse.SetupRigidBody` gives a corpse whose root
+  has no collider a BoxCollider of its `prefabRagdoll`'s `Ragdoll.primaryBody` box (size × 2, same
+  centre). Data: `out/combat/<build>/corpses.json` (`placebake --bundles … --entities
+  <truth>/entities.json --weapons-out FILE --corpses-out FILE`): per BaseCorpse prefab its root
+  layer, `hasCollider` and that box (player_corpse: pelvis 0.094 × 0.152 × 0.387, layer 9
+  Ragdoll). Spawned and restored corpses get it (`runtime::install_world_data` adds it to the save's
+  corpses once the combat data is in). batch-3 s5: fire now reaches the seven saved corpses vanilla
+  burned, 22–37 hits each against vanilla's 25–40. Not ported: the corpse's rigidbody (it stays
+  where it spawned; vanilla's falls and rolls), the world pose of a parented corpse (one on an
+  elevator gets its local position), `PushRagdoll`.
+- `FlameExplosive` (`explosive::flame`: fire rockets, incendiary boulders, molotovs, napalm):
+  before the base `Explode`, `numToCreate` `createOnExplode` fireballs at the explosive, each off
+  an aim cone of `spreadAngle × spreadCurve(i/n)` around the impact normal (else up with
+  `forceUpForExplosion`, else backwards) at `Range(min, max) × velocityCurve(i/n × Range(1,
+  1.1))`, draws on `FlameExplosive.FlameExplode`. Deviation: `SetDelayedVelocity` applies 0.1 s
+  after the spawn, ours at once; underwater = below the resting ocean. batch-1..3 hold no flame
+  explosion (no `FlameExplode` draws), so it is unchecked against a recording.
 - `Explode`: own collider off, the explosion effect broadcast to the global group (local or world
   offset, normal: forward/orientation/up, the hit normal for rockets), damage around its bounds
   centre, `Kill(Gib)`. `onlyDamageParent` (satchel, C4): `RadiusDamage` on 166144 (Deployed, AI,

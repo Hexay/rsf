@@ -84,7 +84,6 @@ pub fn temperature(world: &World, at: PVec3) -> Option<f32> {
     let t = layers.biome.biome(x, z, second);
     let a = evaluate(&c.curves[index(first)], hour);
     let b = evaluate(&c.curves[index(second)], hour);
-    tracing::debug!("climate: {at:?} hour {hour:.3} biomes {first}/{second} t {t:.3} -> {:.3}", a + (b - a) * t);
     Some(a + (b - a) * t)
 }
 

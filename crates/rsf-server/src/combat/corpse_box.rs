@@ -61,6 +61,20 @@ pub fn add_to_restored(world: &mut World) {
     }
 }
 
+impl CorpseBox {
+    pub fn collider(&self, at: Vec3, rotation: Quat, owner: Owner) -> Collider {
+        Collider {
+            geom: Geom::Box(Obb {
+                center: at + rotation.rotate(self.center),
+                rotation,
+                half: self.half,
+            }),
+            layer: self.layer,
+            owner,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -80,19 +94,5 @@ mod tests {
         let c = b.collider(v3(1.0, 2.0, 3.0), Quat::IDENTITY, 7);
         let Geom::Box(o) = c.geom else { panic!("box") };
         assert_eq!((o.center, c.owner), (v3(1.0, 2.02, 3.0), 7));
-    }
-}
-
-impl CorpseBox {
-    pub fn collider(&self, at: Vec3, rotation: Quat, owner: Owner) -> Collider {
-        Collider {
-            geom: Geom::Box(Obb {
-                center: at + rotation.rotate(self.center),
-                rotation,
-                half: self.half,
-            }),
-            layer: self.layer,
-            owner,
-        }
     }
 }
