@@ -4,6 +4,7 @@
 
 use std::io;
 use std::net::SocketAddr;
+use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread::{self, JoinHandle};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
@@ -22,12 +23,15 @@ enum SimInput {
     Net(NetEvent),
     /// A server-console line (`console::stdin`).
     Console(String),
+    /// A WebRCON command (`rcon::listener`).
+    Rcon(crate::rcon::Command),
     Shutdown,
 }
 
 /// A started server; [`RunningServer::shutdown`] stops it gracefully.
 pub struct RunningServer {
     local_addr: SocketAddr,
+    rcon_addr: Option<SocketAddr>,
     input: Sender<SimInput>,
     sim: JoinHandle<()>,
     net: JoinHandle<io::Result<()>>,
@@ -63,6 +67,14 @@ impl RunningServer {
             query,
             query_port: cfg.query_port,
         };
+        let rcon_input = input.clone();
+        let rcon_deliver = Arc::new(move |cmd| rcon_input.send(SimInput::Rcon(cmd)).is_ok());
+        let rcon = crate::rcon::start(&cfg.rcon, cfg.bind, cfg.cfg_dir.as_deref(), rcon_deliver);
+        let rcon_addr = rcon.as_ref().and_then(|(socket, ..)| socket.local_addr().ok());
+        let (rcon_serve, rcon_state) = match rcon {
+            Some((socket, listener, state)) => (Some((socket, listener)), Some(state)),
+            None => (None, None),
+        };
         let net = thread::Builder::new()
             .name("rsf-net".into())
             .spawn(move || {
@@ -70,18 +82,27 @@ impl RunningServer {
                     .enable_all()
                     .build()?;
                 let deliver = move |ev| deliver.send(SimInput::Net(ev)).is_ok();
-                rt.block_on(driver::run(bind, guid(), deliver, cmd_rx, ready_tx, extras))
+                rt.block_on(async move {
+                    if let Some((socket, listener)) = rcon_serve {
+                        tokio::spawn(listener.serve(socket));
+                    }
+                    driver::run(bind, guid(), deliver, cmd_rx, ready_tx, extras).await
+                })
             })?;
         let local_addr = ready_rx
             .blocking_recv()
             .map_err(|_| "net thread died before binding")??;
         let mut sim = Sim::new(cfg, map, auth, content);
         install_world_data(&mut sim, combat);
+        if let Some(state) = rcon_state {
+            sim.world_mut().insert_resource(state);
+        }
         let sim = thread::Builder::new()
             .name("rsf-sim".into())
             .spawn(move || sim_loop(&mut sim, &input_rx, &cmd_tx))?;
         Ok(Self {
             local_addr,
+            rcon_addr,
             input,
             sim,
             net,
@@ -90,6 +111,11 @@ impl RunningServer {
 
     pub fn local_addr(&self) -> SocketAddr {
         self.local_addr
+    }
+
+    /// The WebRCON listener's address; `None` while RCON is off.
+    pub fn rcon_addr(&self) -> Option<SocketAddr> {
+        self.rcon_addr
     }
 
     /// Starts the server console: stdin lines run as `console::Source::Server` on the sim thread.
@@ -180,7 +206,7 @@ fn sim_loop(sim: &mut Sim, input: &Receiver<SimInput>, cmds: &UnboundedSender<Ne
     loop {
         let wait = sim.next_deadline().saturating_sub(start.elapsed());
         let mut events = Vec::new();
-        let mut lines = Vec::new();
+        let mut commands = Vec::new();
         let first = match input.recv_timeout(wait) {
             Ok(i) => Some(i),
             Err(RecvTimeoutError::Disconnected) => Some(SimInput::Shutdown),
@@ -190,12 +216,16 @@ fn sim_loop(sim: &mut Sim, input: &Receiver<SimInput>, cmds: &UnboundedSender<Ne
         for i in first.into_iter().chain(std::iter::from_fn(|| input.try_recv().ok())) {
             match i {
                 SimInput::Net(ev) => events.push(ev),
-                SimInput::Console(line) => lines.push(line),
                 SimInput::Shutdown => stop = true,
+                command => commands.push(command),
             }
         }
-        for line in lines {
-            sim.console(&line);
+        for command in commands {
+            match command {
+                SimInput::Console(line) => _ = sim.console(&line),
+                SimInput::Rcon(cmd) => crate::rcon::run_command(sim.world_mut(), &cmd),
+                SimInput::Net(_) | SimInput::Shutdown => {}
+            }
         }
         let now = start.elapsed();
         let out = if stop {

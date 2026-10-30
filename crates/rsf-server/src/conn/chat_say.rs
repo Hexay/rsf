@@ -1,6 +1,7 @@
 //! `ConVar.Chat`'s player chat: `chat.say` and the other `*say` commands (`sayImpl` / `sayAs`).
 //! No teams, clans or card tables exist, so only global chat reaches anyone; `chat.localsay` is
-//! off by default (`chat.localchat`). No chat record, emoji checks or server log.
+//! off by default (`chat.localchat`). `Chat.Record` only feeds RCON (no `chat.tail` history); no
+//! emoji checks or server log.
 
 use bevy_ecs::prelude::*;
 
@@ -70,8 +71,8 @@ pub fn say_impl(world: &mut World, conn: ConnId, player: Entity, ch: Channel, ar
 }
 
 /// port: ConVar.Chat.sayAs — muted and banned senders refused; the text without line breaks,
-/// trimmed, at most 128 chars, not a `/` or `\` command, rich text escaped; global chat goes to
-/// every connection.
+/// trimmed, at most 128 chars, not a `/` or `\` command, rich text escaped; recorded (RCON) on
+/// any channel; global chat goes to every connection.
 fn say_as(world: &mut World, player: Entity, ch: Channel, message: &str) -> bool {
     let Some(p) = world.get::<Player>(player) else {
         return false;
@@ -96,15 +97,25 @@ fn say_as(world: &mut World, player: Entity, ch: Channel, message: &str) -> bool
     if text.is_empty() || text.starts_with('/') || text.starts_with('\\') {
         return false;
     }
+    let text = escape_rich_text(&text);
+    let color = name_color(group, developer);
+    crate::rcon::chat(world, |time| crate::rcon::ChatEntry {
+        channel: ch as i32,
+        message: text.clone(),
+        user_id: userid.to_string(),
+        username: name.clone(),
+        color: color.to_owned(),
+        time,
+    });
     if ch != Channel::Global {
         return false;
     }
     let args = [
         (ch as i32).to_string(),
         userid.to_string(),
-        escape_rich_text(&text),
+        text,
         escape_rich_text(&name),
-        name_color(group, developer).to_owned(),
+        color.to_owned(),
         "1".to_owned(),
     ];
     let line = build_command("chat.add2", &args);
