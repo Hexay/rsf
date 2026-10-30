@@ -40,7 +40,13 @@ noclips happen while the crate rests where vanilla's did (vanilla does not flag 
 
 ## Replay status (2026-10-30, vehicles3 on master dbbfb17)
 
-botfarm batch-3 differ/actions: 5841 (master) → 5780 of 14152; batch-2 BATCH2. Trigger impacts
+botfarm batch-3 differ/actions: 5841 (master) → 5780 of 14152 (6372 on master 76a760e before
+master's AntiHack/determinism merges); batch-2 10774 (76a760e) → 10209 of 26911; batch-4 4571 of
+13574. `BroadcastSignalFromClient` takes `FromMounted` (`vehicle::from_mounted`): a vehicle with
+child seats has no rider of its own, so vanilla refuses it from a seat (only the Ballista's
+`GetMounted` is its driver). The `mounts` pin is seat-agnostic (the player's own snapshots):
+`not mounted in the recording [user N]` is vanilla refusing; report windows show every bot's
+log lines. Trigger impacts
 (`fleshbloodimpact(other)`) 246 missing / 246 extra → 247 / 175: the per-frame overlap ran ~60 ms
 ahead of vanilla's ticks, one physics step late it runs ~30 ms behind (the remaining phase error
 moves an impact across an action window now and then). Most of what is left is occupancy: whole

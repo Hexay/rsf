@@ -165,7 +165,7 @@ fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
     }
     let pos = match outcome(world, userid, true) {
         Outcome::Reject => {
-            tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: not mounted in the recording");
+            tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: not mounted in the recording [user {userid}]");
             return;
         }
         Outcome::Accept { pos, .. } => Vec3::new(pos[0], pos[1], pos[2]),
