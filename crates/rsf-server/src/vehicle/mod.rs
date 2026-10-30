@@ -5,6 +5,7 @@
 
 pub mod death;
 pub mod dismount;
+pub mod dpv;
 pub mod hurt;
 pub mod loot;
 pub mod mount;
@@ -35,6 +36,8 @@ pub enum Kind {
     Submarine,
     ModularCar,
     DiverPropulsion,
+    /// `PlayerHelicopter.UpdateNetwork`: no RPC, a network update while driven.
+    PlayerHelicopter,
     /// No client update of its own (yet).
     Other,
 }
@@ -54,6 +57,8 @@ impl Kind {
             Self::ModularCar
         } else if info.is("DiverPropulsionVehicle") {
             Self::DiverPropulsion
+        } else if info.is("PlayerHelicopter") {
+            Self::PlayerHelicopter
         } else {
             Self::Other
         }
@@ -64,6 +69,7 @@ impl Kind {
         match self {
             Self::BatteringRam | Self::Bike { .. } => Some((0.1, 0.01)),
             Self::Snowmobile | Self::Submarine | Self::ModularCar | Self::DiverPropulsion => Some((0.15, 0.02)),
+            Self::PlayerHelicopter => Some((0.2, 0.05)),
             Self::Other => None,
         }
     }

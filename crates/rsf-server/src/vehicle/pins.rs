@@ -135,6 +135,16 @@ pub enum Outcome {
     Reject,
 }
 
+/// The seat prefab of the mount vanilla made for `userid` now, without taking the pin.
+pub fn pinned_seat(world: &World, userid: u64) -> Option<u32> {
+    let t = clock(world)?;
+    let q = world.get_resource::<SpawnPins>()?.vehicles.mounts.get(&userid.to_string())?;
+    q.iter()
+        .find(|m| m.t >= t - BEFORE)
+        .filter(|m| m.mounted && m.t <= t + AFTER && m.seat_prefab != 0)
+        .map(|m| m.seat_prefab)
+}
+
 pub fn outcome(world: &mut World, userid: u64, mounted: bool) -> Outcome {
     let Some(t) = clock(world) else { return Outcome::Unpinned };
     let Some(mut pins) = world.get_resource_mut::<SpawnPins>() else { return Outcome::Unpinned };

@@ -92,6 +92,9 @@ fn wants_mount(world: &mut World, player: Entity, target: Entity) {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: CanInteract");
         return;
     }
+    if super::dpv::refuses_mount(world, player, target) {
+        return;
+    }
     let seat = match super::vehicle_of(world, target) {
         Some(v) if !super::seats_of(world, v).is_empty() => {
             if mounted_on(world, v).is_some() {
@@ -114,10 +117,14 @@ fn wants_mount(world: &mut World, player: Entity, target: Entity) {
 /// seat's position stands in for its mount anchor); a pinned mount names vanilla's seat type.
 fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> Option<Entity> {
     let eyes = crate::entity::bounds::eyes_position(world, player);
-    let fwd = Vec3::forward_from_euler(world.get::<Player>(player)?.view_angles);
+    let p = world.get::<Player>(player)?;
+    let (fwd, userid) = (Vec3::forward_from_euler(p.view_angles), p.userid);
     let aim = rsf_physics::v3(eyes.x + fwd.x, eyes.y + fwd.y, eyes.z + fwd.z);
-    let free = super::seats_of(world, vehicle).into_iter().filter(|&s| mounted_on(world, s).is_none());
-    free.min_by(|&a, &b| {
+    let want = super::pins::pinned_seat(world, userid);
+    let free: Vec<Entity> = super::seats_of(world, vehicle).into_iter().filter(|&s| mounted_on(world, s).is_none()).collect();
+    let pinned: Vec<Entity> = free.iter().copied().filter(|&s| world.get::<Networkable>(s).map(|n| n.prefab_id) == want).collect();
+    let free = if pinned.is_empty() { free } else { pinned };
+    free.into_iter().min_by(|&a, &b| {
         let d = |s| (anchor_position(world, s) - aim).length();
         d(a).total_cmp(&d(b))
     })

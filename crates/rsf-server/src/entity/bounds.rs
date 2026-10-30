@@ -49,32 +49,37 @@ pub fn world_bounds(world: &World, e: Entity) -> Option<Obb> {
     Some(Obb::new(pos, scale_of(world, e), rot, b))
 }
 
-/// The entity's parent: a slot or spawned child's, else the one its save record names.
+/// The entity's parent (`children::parent_of`: slot, spawned template child or save record).
 pub fn parent_entity(world: &World, e: Entity) -> Option<Entity> {
-    let id = world.get::<crate::base::slots::Child>(e).map(|c| c.parent).or_else(|| {
-        world
-            .get::<Restored>(e)
-            .and_then(|r| r.0.parent.as_deref())
-            .map(|p| super::NetId(p.uid.0))
-            .filter(|p| p.0 != 0)
-    })?;
-    world.resource::<super::NetIndex>().0.get(&id).copied()
+    crate::children::parent_of(world, e).filter(|&p| p != e)
 }
 
-/// `transform.position` / `rotation` in world space: a parented entity's `Transform` is local to
-/// its parent. Gotcha: a slot child's bone is not modelled; it sits at the parent's root frame.
+/// One level of `world_frame`: the entity's pose in its parent's frame and that parent; a root's
+/// pose is the world one. A restored child's `Transform` is local; a spawned child (`Parented`)
+/// keeps its world pose in `Transform` and its local one in the component — off a bone, which is
+/// not modelled, the world pose is taken as it is.
+fn level(world: &World, e: Entity) -> (PVec3, Quat, Option<Entity>) {
+    let own = (world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into()), rotation_of(world, e));
+    if let Some(p) = world.get::<crate::weapons::world_object::Parented>(e) {
+        return if p.bone == 0 { (p.local_pos, p.local_rot, Some(p.parent)) } else { (own.0, own.1, None) };
+    }
+    let parent = parent_entity(world, e).filter(|&p| world.get::<Transform>(p).is_some());
+    (own.0, own.1, parent)
+}
+
+/// `transform.position` / `rotation` in world space, through the parent chain.
 pub fn world_frame(world: &World, e: Entity) -> (PVec3, Quat) {
-    let local: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into());
-    let rot = rotation_of(world, e);
-    let mut frame = (local, rot);
+    let (mut pos, mut rot) = (PVec3::ZERO, Quat::IDENTITY);
     let mut at = e;
     for _ in 0..8 {
-        let Some(p) = parent_entity(world, at).filter(|&p| p != at && world.get::<Transform>(p).is_some()) else { break };
-        let (pp, pq): (PVec3, Quat) = (world.get::<Transform>(p).map_or(PVec3::ZERO, |t| t.position.into()), rotation_of(world, p));
-        frame = (pp + pq.rotate(frame.0), pq.mul_native(frame.1));
-        at = p;
+        let (lp, lq, parent) = level(world, at);
+        (pos, rot) = (lp + lq.rotate(pos), lq.mul_native(rot));
+        match parent {
+            Some(p) => at = p,
+            None => break,
+        }
     }
-    frame
+    (pos, rot)
 }
 
 /// port: BaseEntity.Distance(Vector3) — to the closest point of the world bounds.

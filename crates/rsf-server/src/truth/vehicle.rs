@@ -36,6 +36,8 @@ pub struct VehicleFields {
     pub time_between_fire: f32,
     /// The `*Effect` path fields (`openEffect`, `closeEffect`, …): field name → path.
     pub effects: Vec<(String, String)>,
+    /// `MagnetCrane.OnTriggers`: the GameObjects active only while the engine is on.
+    pub on_triggers: Vec<String>,
 }
 
 impl VehicleFields {
@@ -93,5 +95,10 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
             .filter(|(k, _)| k.ends_with("Effect"))
             .filter_map(|(k, p)| Some((k.clone(), p.as_str()?.to_owned())))
             .collect(),
+        on_triggers: v
+            .get("OnTriggers")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(|g| Some(g.as_str()?.trim_start_matches("GameObject:").to_owned())).collect())
+            .unwrap_or_default(),
     })
 }

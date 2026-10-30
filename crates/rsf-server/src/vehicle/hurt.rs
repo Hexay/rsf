@@ -47,6 +47,9 @@ fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
     // at rest; only a real fall (FALLING m/s) counts.
     let heli = p.is("BaseHelicopter");
     let falling = heli && world.get::<Track>(e).and_then(Track::velocity).is_some_and(|v| v.y < FALLING);
+    // MagnetCrane.VehicleFixedUpdate: its `OnTriggers` follow the engine.
+    let engine_on = crate::base::flags::has(world, e, crate::base::flags::ON);
+    let on_only = p.fields.vehicle.as_ref().map_or(&[][..], |v| &v.on_triggers[..]);
     p.components
         .hurt_triggers
         .iter()
@@ -56,7 +59,8 @@ fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
             } else {
                 !toggles || (t.path.ends_with("FrontTrigger") && v > 1.0) || (t.path.ends_with("RearTrigger") && v < -1.0)
             };
-            (t.clone(), on)
+            let name = t.path.rsplit('/').next().unwrap_or(&t.path);
+            (t.clone(), on && (engine_on || !on_only.iter().any(|g| g == name)))
         })
         .collect()
 }
@@ -67,10 +71,28 @@ fn obb(world: &World, e: Entity, t: &HurtTrigger) -> Option<Obb> {
     Some(Obb { center: pos + rot.rotate(t.center), rotation: rot.mul_native(t.rotation), half: t.size * 0.5 })
 }
 
-/// port: TriggerBase.OnEntityEnter/Leave + OnObjects/OnEmpty (`InvokeRepeating(OnTick, 0,
-/// 1 / DamageTickRate)` while occupied) + TriggerHurtNotChild.OnTick, every frame.
+/// When the physics scene steps next (`FixedUpdate`, on the recording's grid when pinned).
+#[derive(Resource, Debug, Default)]
+struct PhysicsStep(Option<f32>);
+
+/// Whether a physics step falls in this frame. Gotcha: trigger enter/leave callbacks run in the
+/// physics step (16 Hz), so occupancy changes land up to 62.5 ms after the tick that moved the
+/// player; per frame, ours ran that much ahead of vanilla's ticks.
+fn physics_step_due(world: &mut World) -> bool {
+    let now = world.resource::<SimTime>().seconds();
+    if world.get_resource::<PhysicsStep>().and_then(|s| s.0).is_some_and(|n| n > now) {
+        return false;
+    }
+    let next = crate::weapons::body_pins::next_fixed_step(world);
+    world.insert_resource(PhysicsStep(Some(next)));
+    true
+}
+
+/// port: TriggerBase.OnEntityEnter/Leave (each physics step) + OnObjects/OnEmpty
+/// (`InvokeRepeating(OnTick, 0, 1 / DamageTickRate)` while occupied) + TriggerHurtNotChild.OnTick.
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
+    let step = physics_step_due(world);
     let mut hosts: Vec<(u64, Entity)> = world
         .query_filtered::<(Entity, &Networkable), With<super::Vehicle>>()
         .iter(world)
@@ -83,10 +105,14 @@ pub fn frame(world: &mut World) {
         let mut state = world.get_mut::<HurtState>(host).map(|mut s| std::mem::take(&mut s.0)).unwrap_or_default();
         state.resize(list.len(), TriggerState::default());
         for ((t, on), st) in list.iter().zip(state.iter_mut()) {
-            let inside = if *on { occupants(world, host, t) } else { Vec::new() };
-            st.entered.retain(|p, _| inside.contains(p));
-            for p in &inside {
-                st.entered.entry(*p).or_insert(now);
+            if step {
+                let inside = if *on { occupants(world, host, t) } else { Vec::new() };
+                st.entered.retain(|p, _| inside.contains(p));
+                for p in &inside {
+                    st.entered.entry(*p).or_insert(now);
+                }
+            } else {
+                st.entered.retain(|p, _| world.get_entity(*p).is_ok());
             }
             if st.entered.is_empty() {
                 st.next_tick = None;

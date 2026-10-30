@@ -69,6 +69,11 @@ pub fn update_clients(world: &mut World, e: Entity) {
     if kind != Kind::BatteringRam && !super::has_driver(world, e) {
         return;
     }
+    // port: PlayerHelicopter.UpdateNetwork — the wheels' grounded flags are physics.
+    if kind == Kind::PlayerHelicopter {
+        world.entity_mut(e).insert(crate::entity::NetworkDirty);
+        return;
+    }
     let t = network_time(world);
     let (name, args) = match kind {
         Kind::BatteringRam => {
@@ -98,7 +103,7 @@ pub fn update_clients(world: &mut World, e: Entity) {
             ("ModularCarUpdate", Args(Vec::new()).f(0.0).b(THROTTLE_AND_BRAKE_IDLE).f(0.0).b(fuel).bool(false))
         }
         Kind::DiverPropulsion => ("CL_UpdateCosmetics", Args(Vec::new()).i(pack_neutral_inputs())),
-        Kind::Other => return,
+        Kind::PlayerHelicopter | Kind::Other => return,
     };
     let id = world.resource::<StringPool>().get(name);
     rpc_to_group(world, e, id, args.0);
