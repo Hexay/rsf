@@ -27,7 +27,10 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    match RunningServer::spawn(cfg, auth).and_then(RunningServer::run_until_ctrl_c) {
+    match RunningServer::spawn(cfg, auth)
+        .map(RunningServer::with_stdin_console)
+        .and_then(RunningServer::run_until_ctrl_c)
+    {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("rsf-server: {e}");

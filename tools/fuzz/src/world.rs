@@ -24,22 +24,24 @@ pub struct World0 {
 
 impl World0 {
     pub fn load(name: &str, moderators: &[u64]) -> Result<Self, String> {
-        let mods = moderators.iter().map(u64::to_string).collect::<Vec<_>>().join(",");
+        let mut users = vec!["+rsf.cfgdir".to_owned(), "none".to_owned()];
+        users.extend(moderators.iter().flat_map(|id| ["+moderatorid".to_owned(), id.to_string()]));
         match name {
             "real" => {
                 let args = [
                     "+rsf.map", MAP, "+rsf.save", SAVE, "+rsf.truth", DEFAULT_TRUTH, "+rsf.colliders",
-                    DEFAULT_COLLIDERS, "+server.port", "0", "+rsf.query", "false", "+rsf.moderators", &mods,
+                    DEFAULT_COLLIDERS, "+server.port", "0", "+rsf.query", "false",
                 ];
-                let cfg = ServerConfig::from_args(args.iter().map(|s| (*s).to_owned()))?;
+                let args = args.iter().map(|s| (*s).to_owned()).chain(users);
+                let cfg = ServerConfig::from_args(args)?;
                 let (map, content, combat) =
                     rsf_server::runtime::load_world(&cfg).map_err(|e| format!("load world: {e}"))?;
                 Ok(Self { name: name.into(), cfg, map, content, combat })
             }
             "synthetic" => {
                 use rsf_server::testing::{synthetic_map, synthetic_truth};
-                let args = ["+rsf.map", "synthetic.map", "+rsf.moderators", &mods];
-                let cfg = ServerConfig::from_args(args.iter().map(|s| (*s).to_owned()))?;
+                let args = ["+rsf.map".to_owned(), "synthetic.map".to_owned()].into_iter().chain(users);
+                let cfg = ServerConfig::from_args(args)?;
                 let map = rsf_server::world::map::from_bytes(&synthetic_map(1000, -20.0, 30.0), 4242)
                     .map_err(|e| e.to_string())?;
                 let content = Content { truth: synthetic_truth(), ..Default::default() };

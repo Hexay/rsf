@@ -37,6 +37,13 @@ pub fn broadcast_player_action2(
     }
 }
 
+/// port: Chat.Broadcast — `chat.add 2 0 "<color=…>user</color> message"` to every connected
+/// connection; no chat record is kept.
+pub fn broadcast(world: &mut World, message: &str, username: &str, color: &str) {
+    let text = format!("<color={color}>{}</color> {message}", escape_rich_text(username));
+    broadcast_to_all_clients(world, "chat.add", &[CHANNEL_SERVER.into(), "0".into(), text]);
+}
+
 /// port: ConsoleNetwork.BroadcastToAllClients — to every `connected` connection, player or not.
 pub fn broadcast_to_all_clients(world: &mut World, cmd: &str, args: &[String]) {
     let mut conns: Vec<_> = world

@@ -7,6 +7,7 @@
 //! `sim` assembles the World and schedules; `runtime` wires threads and channels.
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
+pub mod admin;
 pub mod animal;
 pub mod base;
 pub mod building;
@@ -14,6 +15,7 @@ pub mod children;
 pub mod combat;
 pub mod config;
 pub mod conn;
+pub mod console;
 pub mod console_args;
 pub mod craft;
 pub mod deployable;
@@ -48,6 +50,7 @@ pub mod spawn;
 pub mod stability;
 pub mod testing;
 pub mod truth;
+pub mod users;
 pub mod vehicle;
 pub mod weapons;
 pub mod world;

@@ -41,6 +41,9 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   generated): `docs/server/OCCLUSION.md`. Child entities and the kill cascade (`children/`; data =
   truth `children.json`): `docs/server/CHILDREN.md`. Deployable/electrical RPC families
   (`deployable/`: guards from surface.json, one folder per family): `docs/server/DEPLOYABLES.md`.
+  ServerUsers (`users/`: bans/owners/mods in
+  `server/<identity>/cfg`, `+rsf.cfgdir none` for tools, `+moderatorid <id>`), moderation commands
+  (`admin/`), the command-source entry point (`console::run`) and stdin console: `docs/server/ADMIN.md`.
 - `crates/rsf-server/src/building` — planner `DoPlace` placement (sockets, socket mods, deploy
   volumes, proximity), blocks/deployables/seeds, `BuildingManager`, the hammer (upgrade, rotate,
   demolish); data = truth building.json (parsed once, `building::source`, sockets shared with

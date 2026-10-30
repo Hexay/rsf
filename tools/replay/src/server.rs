@@ -114,6 +114,8 @@ pub fn config(o: &ServerOpts, spawn: Option<([f32; 3], f32)>, capture: &Path) ->
         "0".into(),
         "+rsf.query".into(),
         "false".into(),
+        "+rsf.cfgdir".into(),
+        "none".into(),
     ];
     if let Some((p, yaw)) = spawn {
         args.extend(["+rsf.spawnpoint".into(), format!("{},{},{},{yaw}", p[0], p[1], p[2])]);

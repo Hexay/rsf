@@ -33,7 +33,7 @@ fn position(h: &Harness) -> Option<Vec3> {
 /// through decimal, which has none).
 #[test]
 fn teleportpos_never_makes_a_non_finite_position() {
-    let mut h = Harness::with(|c| c.moderators = vec![USER]);
+    let mut h = Harness::with(|c| c.startup = vec![format!("moderatorid {USER}")]);
     awake(&mut h);
     let cmd = |s: &str| rsf_net::Payload::encode(&rsf_net::ConsoleCommandC2S(s.into())).unwrap();
     h.send(1, cmd("global.teleportpos 1e38,1e38,1e38 NaN,NaN,NaN 0"));
@@ -46,7 +46,7 @@ fn teleportpos_never_makes_a_non_finite_position() {
 /// whose network group overflowed the dungeon layer index.
 #[test]
 fn a_tick_far_above_the_dungeon_layers_does_not_overflow() {
-    let mut h = Harness::with(|c| c.moderators = vec![USER]);
+    let mut h = Harness::with(|c| c.startup = vec![format!("moderatorid {USER}")]);
     let mut s = awake(&mut h);
     let out = h.send(1, tick(&mut s, Vec3::new(0.0, 1e30, -1e30), Vec3::ZERO));
     assert_eq!(kicked(&out, 1), None);
