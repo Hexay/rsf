@@ -76,8 +76,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> R
     }
     if name == RPC_WANTS_MOUNT {
         if !crate::entity::guards::is_visible(world, target, player, 3.0) {
-            tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: IsVisible(3)");
-            return Ok(true);
+            tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: IsVisible(3)");            return Ok(true);
         }
         wants_mount(world, player, target);
     } else {
@@ -90,6 +89,10 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> R
 /// (`BaseVehicle.AttemptMount`: the ideal free seat).
 fn wants_mount(world: &mut World, player: Entity, target: Entity) {
     if !crate::base::door::can_interact(world, player, false) {
+        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: CanInteract");
+        return;
+    }
+    if super::dpv::refuses_mount(world, player, target) {
         return;
     }
     let seat = match super::vehicle_of(world, target) {
@@ -99,7 +102,10 @@ fn wants_mount(world: &mut World, player: Entity, target: Entity) {
             }
             match ideal_seat(world, v, player) {
                 Some(s) => s,
-                None => return,
+                None => {
+                    tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: no free seat");
+                    return;
+                }
             }
         }
         _ => target,
@@ -111,10 +117,14 @@ fn wants_mount(world: &mut World, player: Entity, target: Entity) {
 /// seat's position stands in for its mount anchor); a pinned mount names vanilla's seat type.
 fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> Option<Entity> {
     let eyes = crate::entity::bounds::eyes_position(world, player);
-    let fwd = Vec3::forward_from_euler(world.get::<Player>(player)?.view_angles);
+    let p = world.get::<Player>(player)?;
+    let (fwd, userid) = (Vec3::forward_from_euler(p.view_angles), p.userid);
     let aim = rsf_physics::v3(eyes.x + fwd.x, eyes.y + fwd.y, eyes.z + fwd.z);
-    let free = super::seats_of(world, vehicle).into_iter().filter(|&s| mounted_on(world, s).is_none());
-    free.min_by(|&a, &b| {
+    let want = super::pins::pinned_seat(world, userid);
+    let free: Vec<Entity> = super::seats_of(world, vehicle).into_iter().filter(|&s| mounted_on(world, s).is_none()).collect();
+    let pinned: Vec<Entity> = free.iter().copied().filter(|&s| world.get::<Networkable>(s).map(|n| n.prefab_id) == want).collect();
+    let free = if pinned.is_empty() { free } else { pinned };
+    free.into_iter().min_by(|&a, &b| {
         let d = |s| (anchor_position(world, s) - aim).length();
         d(a).total_cmp(&d(b))
     })
@@ -122,15 +132,7 @@ fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> Option<Enti
 
 /// A seat's world pose: a child's pose is local to its parent.
 pub(super) fn seat_frame(world: &World, seat: Entity) -> (rsf_physics::Vec3, rsf_physics::Quat) {
-    let tf = world.get::<Transform>(seat).copied().unwrap_or(Transform { position: Vec3::ZERO, rotation: Vec3::ZERO });
-    let (local, lr) = (tf.position.into(), rsf_physics::math::unity::euler(tf.rotation.x, tf.rotation.y, tf.rotation.z));
-    match super::parent_of(world, seat).filter(|&p| world.get::<Transform>(p).is_some()) {
-        Some(p) => {
-            let (pp, pq) = root_frame(world, p);
-            (pp + pq.rotate(local), pq.mul_native(lr))
-        }
-        None => (local, lr),
-    }
+    crate::entity::bounds::world_frame(world, seat)
 }
 
 pub(super) fn seat_position(world: &World, seat: Entity) -> rsf_physics::Vec3 {
@@ -151,17 +153,19 @@ pub(super) fn anchor_position(world: &World, seat: Entity) -> rsf_physics::Vec3 
 /// are the recording's call.
 fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
     if mounted_on(world, seat).is_some() || world.get::<Player>(player).is_none() {
+        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: seat taken");
         return;
     }
     let (userid, ok) = world.get::<Player>(player).map_or((0, false), |p| {
         (p.userid, p.lifestate == crate::entity::player::life::ALIVE && !p.has(crate::combat::wounded::WOUNDED))
     });
     if !ok {
+        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: dead or wounded");
         return;
     }
     let pos = match outcome(world, userid, true) {
         Outcome::Reject => {
-            tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: not mounted in the recording");
+            tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: not mounted in the recording [user {userid}]");
             return;
         }
         Outcome::Accept { pos, .. } => Vec3::new(pos[0], pos[1], pos[2]),

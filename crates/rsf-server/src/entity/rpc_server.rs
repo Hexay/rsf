@@ -124,7 +124,7 @@ pub fn on_player_rpc(world: &mut World, e: Entity, msg: &RpcMessage) -> Result<b
 }
 
 /// port: BaseEntity.BroadcastSignalFromClient — on `target`, the sender's player or an entity it
-/// owns (`FromOwnerOrMounted`; no mounts here), rate-limited on the player's `rpcHistory`;
+/// owns or sits on (`FromOwnerOrMounted`, `vehicle::from_mounted`), rate-limited on the player's `rpcHistory`;
 /// `BaseProjectile.BroadcastSignalFromClientFilter` drops `Signal.Attack` (CLProject's own).
 pub fn broadcast_signal_from_client(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<(), RpcError> {
     if !calls_per_second(world, player, msg.name_id, MAX_SIGNALS_PER_SECOND) {

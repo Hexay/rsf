@@ -5,11 +5,13 @@
 
 pub mod death;
 pub mod dismount;
+pub mod dpv;
 pub mod hurt;
 pub mod loot;
 pub mod mount;
 pub mod pins;
 pub mod push;
+pub mod siege;
 pub mod track;
 pub mod update;
 
@@ -18,8 +20,7 @@ use rsf_net::RpcMessage;
 
 use crate::entity::rpc_server::RpcError;
 use crate::entity::save::SaveInfo;
-use crate::entity::saved::Restored;
-use crate::entity::{NetId, NetIndex, Networkable};
+use crate::entity::Networkable;
 use crate::rand::UnityRandom;
 use crate::sim::SimTime;
 use crate::truth::{PrefabInfo, Prefabs};
@@ -35,6 +36,8 @@ pub enum Kind {
     Submarine,
     ModularCar,
     DiverPropulsion,
+    /// `PlayerHelicopter.UpdateNetwork`: no RPC, a network update while driven.
+    PlayerHelicopter,
     /// No client update of its own (yet).
     Other,
 }
@@ -54,6 +57,8 @@ impl Kind {
             Self::ModularCar
         } else if info.is("DiverPropulsionVehicle") {
             Self::DiverPropulsion
+        } else if info.is("PlayerHelicopter") {
+            Self::PlayerHelicopter
         } else {
             Self::Other
         }
@@ -64,6 +69,7 @@ impl Kind {
         match self {
             Self::BatteringRam | Self::Bike { .. } => Some((0.1, 0.01)),
             Self::Snowmobile | Self::Submarine | Self::ModularCar | Self::DiverPropulsion => Some((0.15, 0.02)),
+            Self::PlayerHelicopter => Some((0.2, 0.05)),
             Self::Other => None,
         }
     }
@@ -121,6 +127,7 @@ pub fn frame(world: &mut World) {
     }
     track::frame(world);
     mount::sync(world);
+    siege::frame(world);
     hurt::frame(world);
     death::frame(world);
     pins::frame(world);
@@ -137,7 +144,10 @@ fn reschedule(world: &mut World, e: Entity, now: f32) {
 
 /// Client RPCs on vehicles and mountables; `false` when none takes it.
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
-    if loot::on_rpc(world, player, target, msg.name_id) || push::on_rpc(world, player, target, msg.name_id) {
+    if loot::on_rpc(world, player, target, msg.name_id)
+        || push::on_rpc(world, player, target, msg.name_id)
+        || siege::on_rpc(world, player, target, msg.name_id)
+    {
         return Ok(true);
     }
     mount::on_rpc(world, player, target, msg.name_id)
@@ -148,16 +158,22 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::gener
     mount::save(world, e, info, msg);
 }
 
-/// The entity's parent: a slot or spawned child's, else the one its save record names.
+/// port: BaseEntity.RPC_Server.FromMounted — the target is a mountable the player sits on (its
+/// own rider: a vehicle with child seats has none, the Ballista's is its driver), or the target's
+/// parent is.
+pub fn from_mounted(world: &mut World, target: Entity, player: Entity) -> bool {
+    let mountable = |world: &World, e: Entity| prefab(world, e).is_some_and(|i| i.is("BaseMountable"));
+    let seat = if mountable(world, target) { Some(target) } else { parent_of(world, target).filter(|&p| mountable(world, p)) };
+    let Some(seat) = seat else { return false };
+    if prefab(world, seat).is_some_and(|i| i.is("Ballista")) {
+        return loot::driver_of(world, seat) == Some(player);
+    }
+    mount::mounted_on(world, seat) == Some(player)
+}
+
+/// The entity's parent (`entity::bounds::parent_entity`).
 pub fn parent_of(world: &World, e: Entity) -> Option<Entity> {
-    let id = world.get::<crate::base::slots::Child>(e).map(|c| c.parent).or_else(|| {
-        world
-            .get::<Restored>(e)
-            .and_then(|r| r.0.parent.as_deref())
-            .map(|p| NetId(p.uid.0))
-            .filter(|p| p.0 != 0)
-    })?;
-    world.resource::<NetIndex>().0.get(&id).copied()
+    crate::entity::bounds::parent_entity(world, e)
 }
 
 fn prefab(world: &World, e: Entity) -> Option<&PrefabInfo> {
