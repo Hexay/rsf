@@ -122,7 +122,7 @@ pub fn killed_by(world: &mut World, victim: Entity, killer: Entity) {
 }
 
 /// The manager entity (restored from the save; vanilla creates it with the server).
-pub(super) fn manager(world: &mut World) -> Option<Entity> {
+pub(crate) fn manager(world: &mut World) -> Option<Entity> {
     world
         .query::<(Entity, &Networkable)>()
         .iter(world)
@@ -176,10 +176,16 @@ pub fn send_relationships_for(world: &mut World, player: Entity) {
     };
     let now = world.resource::<SimTime>().seconds();
     let mut c = world.resource_mut::<Contacts>();
-    let relations = c
-        .owners
-        .entry(userid)
-        .or_default()
+    let msg = relationships_proto(userid, c.owners.entry(userid).or_default(), now);
+    match msg.to_bytes() {
+        Ok(args) => super::rpc_to_player(world, rm, player, "CLIENT_RecieveLocalRelationships", args),
+        Err(e) => tracing::error!("encoding PlayerRelationships: {e}"),
+    }
+}
+
+/// port: RelationshipManager.GetRelationshipSaveByID
+fn relationships_proto(userid: u64, list: &[Relation], now: f32) -> RelationshipManagerPlayerRelationships {
+    let relations = list
         .iter()
         .map(|r| RelationshipManagerPlayerRelationshipInfo {
             player_id: r.player,
@@ -191,9 +197,16 @@ pub fn send_relationships_for(world: &mut World, player: Entity) {
             time_since_seen: now - r.last_seen,
         })
         .collect();
-    let msg = RelationshipManagerPlayerRelationships { player_id: userid, relations };
-    match msg.to_bytes() {
-        Ok(args) => super::rpc_to_player(world, rm, player, "CLIENT_RecieveLocalRelationships", args),
-        Err(e) => tracing::error!("encoding PlayerRelationships: {e}"),
-    }
+    RelationshipManagerPlayerRelationships { player_id: userid, relations }
+}
+
+/// port: RelationshipManager.Save's relationships (forDisk), owners in userid order.
+pub fn save_relationships(world: &World) -> Vec<RelationshipManagerPlayerRelationships> {
+    let Some(c) = world.get_resource::<Contacts>() else {
+        return Vec::new();
+    };
+    let now = world.resource::<SimTime>().seconds();
+    let mut owners: Vec<_> = c.owners.iter().collect();
+    owners.sort_unstable_by_key(|(u, _)| **u);
+    owners.into_iter().map(|(&u, list)| relationships_proto(u, list, now)).collect()
 }

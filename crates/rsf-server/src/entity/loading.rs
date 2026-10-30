@@ -85,6 +85,7 @@ pub fn enter_game_of(world: &mut World, e: Entity) {
         // `transform.forward` of a yaw-only rotation; y stays +0.0 as on the wire.
         let forward = rpc::vector_arg(Vec3::new(yaw.sin(), 0.0, yaw.cos()));
         rpc::client_rpc(&mut out, conn, id, rpc::FORCE_VIEW_ANGLES_TO, forward);
+        crate::team::update::on_enter_game(world, e);
         crate::animal::puppet::on_enter_game(world);
         crate::weapons::body_pins::on_enter_game(world);
         tracing::info!(

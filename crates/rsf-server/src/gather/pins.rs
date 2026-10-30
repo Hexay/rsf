@@ -128,6 +128,10 @@ struct Full {
     npcs: Vec<crate::npc::pins::NpcPin>,
     #[serde(default)]
     contacts_phase: Option<f64>,
+    #[serde(default)]
+    team_updates_by_user: HashMap<String, Vec<f64>>,
+    #[serde(default)]
+    clans: Vec<crate::clan::pins::ClanPin>,
 }
 
 #[derive(Deserialize)]
@@ -186,6 +190,10 @@ pub struct SpawnPins {
     pub npcs: Vec<crate::npc::pins::NpcPin>,
     /// A time (pins' clock) vanilla's `RelationshipManager.SendRelationships` ran (`notify::contacts`).
     pub contacts_phase: Option<f64>,
+    /// Per userid, when vanilla sent `CLIENT_ReceiveTeamInfo`, pins' clock (`team::pins`).
+    pub team_updates: HashMap<u64, Vec<f64>>,
+    /// Vanilla's clans when the window opened (`clan::pins`).
+    pub clans: Vec<crate::clan::pins::ClanPin>,
 }
 
 pub use super::action_pins::{
@@ -245,6 +253,8 @@ impl SpawnPins {
             update_phases: by_user(f.update_phases_by_user)?,
             npcs: f.npcs,
             contacts_phase: f.contacts_phase,
+            team_updates: by_user(f.team_updates_by_user)?,
+            clans: f.clans,
         })
     }
 

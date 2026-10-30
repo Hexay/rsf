@@ -1,6 +1,6 @@
 //! `ConVar.Chat`'s player chat: `chat.say` and the other `*say` commands (`sayImpl` / `sayAs`).
-//! No teams, clans or card tables exist, so only global chat reaches anyone; `chat.localsay` is
-//! off by default (`chat.localchat`). No chat record, emoji checks or server log.
+//! Global, team (`team`) and clan (`clan`) chat; no card tables exist, and `chat.localsay` is off
+//! by default (`chat.localchat`). No chat record, emoji checks or server log.
 
 use bevy_ecs::prelude::*;
 
@@ -71,7 +71,7 @@ pub fn say_impl(world: &mut World, conn: ConnId, player: Entity, ch: Channel, ar
 
 /// port: ConVar.Chat.sayAs — muted and banned senders refused; the text without line breaks,
 /// trimmed, at most 128 chars, not a `/` or `\` command, rich text escaped; global chat goes to
-/// every connection.
+/// every connection, team chat to the team's online members, clan chat through the clan.
 fn say_as(world: &mut World, player: Entity, ch: Channel, message: &str) -> bool {
     let Some(p) = world.get::<Player>(player) else {
         return false;
@@ -96,9 +96,15 @@ fn say_as(world: &mut World, player: Entity, ch: Channel, message: &str) -> bool
     if text.is_empty() || text.starts_with('/') || text.starts_with('\\') {
         return false;
     }
-    if ch != Channel::Global {
-        return false;
-    }
+    let conns: Vec<ConnId> = match ch {
+        Channel::Global => world.query::<&Connection>().iter(world).filter(|c| c.connected).map(|c| c.id).collect(),
+        Channel::Team => match crate::team::online_member_connections(world, userid) {
+            Some(c) => c,
+            None => return false,
+        },
+        Channel::Clan => return crate::clan::send_chat(world, userid, &escape_rich_text(&name), &text),
+        _ => return false,
+    };
     let args = [
         (ch as i32).to_string(),
         userid.to_string(),
@@ -108,16 +114,18 @@ fn say_as(world: &mut World, player: Entity, ch: Channel, message: &str) -> bool
         "1".to_owned(),
     ];
     let line = build_command("chat.add2", &args);
-    let conns: Vec<ConnId> = world
-        .query::<&Connection>()
-        .iter(world)
-        .filter(|c| c.connected)
-        .map(|c| c.id)
-        .collect();
     for c in conns {
         send(world, c, &line);
     }
     true
+}
+
+/// `Chat.GetNameColor(userId, player)` for a SteamID (the developer flag from its player, if any).
+pub(crate) fn name_color_of(world: &mut World, userid: u64) -> &'static str {
+    let developer = crate::team::player_entity(world, userid)
+        .and_then(|e| world.get::<Player>(e))
+        .is_some_and(|p| p.has(flags::IS_DEVELOPER));
+    name_color(crate::users::group_of(world, userid), developer)
 }
 
 /// port: Chat.GetNameColor — owners and moderators (`ServerUsers` group) green, developers

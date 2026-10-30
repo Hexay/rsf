@@ -82,6 +82,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
                 .and_then(|&v| world.get::<Player>(v))
                 .is_some_and(|v| v.has(flags::IS_ADMIN));
         save_base_player(p, world.get::<PlayerInventory>(e), info, viewer_admin, &mut msg);
+        crate::team::save_player(world, p, info, viewer_admin, &mut msg);
         if let Some(bp) = msg.base_player.as_mut()
             && bp.metabolism.is_some()
         {
@@ -89,6 +90,8 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         }
     }
     crate::vehicle::save(world, e, info, &mut msg);
+    crate::team::save(world, e, info, &mut msg);
+    crate::clan::save(world, e, info, &mut msg);
     if info.for_disk {
         crate::persist::disk::finish(world, e, info, &mut msg);
     }

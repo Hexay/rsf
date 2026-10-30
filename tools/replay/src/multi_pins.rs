@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use crate::group::{Group, Member};
 use crate::{
-    animals, bodies, draws, fire, impacts, merges, missions, npc_hits, npcs, pins, saved, ticks,
+    animals, bodies, draws, fire, impacts, merges, missions, npc_hits, npcs, pins, saved, teams, ticks,
     vehicle_tracks, vehicles, world, wounds,
 };
 
@@ -29,7 +29,10 @@ pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names
     let mut by_user: BTreeMap<String, Vec<f64>> = BTreeMap::new();
     let mut spawns: BTreeMap<String, Vec<[f32; 4]>> = BTreeMap::new();
     let mut a = animals::animals(plan, span, names);
+    let mut team_updates: BTreeMap<String, Vec<f64>> = BTreeMap::new();
     for m in &g.members {
+        let sends = teams::team_updates(g, m, names);
+        team_updates.entry(m.plan.session.userid.to_string()).or_default().extend(sends);
         let at = |t: f64| m.unix(t);
         gives.extend(pins::gives_at(&m.plan, &m.life, names).into_iter().map(|(t, x)| (at(t), x)));
         consumes.extend(pins::consumes_at(&m.plan, &m.life, names).into_iter().map(|(t, x)| (at(t), x)));
@@ -85,5 +88,10 @@ pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names
         "npcs": npcs::npcs(plan, span, saved, names),
         "vehicle_deaths": crate::vehicle_deaths::deaths(plan, span, names),
         "contacts_phase": missions::contacts_send(plan, names).map(|t| t - g.origin()),
+        "team_updates_by_user": team_updates.into_iter().map(|(u, mut v)| {
+            v.sort_by(f64::total_cmp);
+            (u, v)
+        }).collect::<BTreeMap<_, _>>(),
+        "clans": teams::clans(g, names),
     })
 }

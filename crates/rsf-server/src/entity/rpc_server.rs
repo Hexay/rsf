@@ -6,16 +6,13 @@ use std::collections::{HashMap, HashSet};
 
 use bevy_ecs::prelude::*;
 use rsf_net::{NetReader, RpcMessage};
-use rsf_proto::Message;
-use rsf_proto::generated::protobuf::MapNoteList;
 
 use super::loading::send_respawn_options;
 use super::player::Player;
 use super::rpc_inventory;
 use super::time_average::TimeAverage;
 use super::trees::{self, TreeManager};
-use super::{Networkable, rpc};
-use crate::net::Outbox;
+use super::Networkable;
 use crate::sim::SimTime;
 
 pub mod ids {
@@ -96,11 +93,6 @@ pub fn on_player_rpc(world: &mut World, e: Entity, msg: &RpcMessage) -> Result<b
                 send_respawn_options(world, e);
             }
         }
-        ids::SERVER_REQUEST_MARKERS => {
-            if calls_per_second(world, e, msg.name_id, 1) {
-                send_markers_to_client(world, e);
-            }
-        }
         // TryDisableTransferProtectionOnLoaded: no Nexus transfers, never protected.
         ids::CLIENT_LOADING_COMPLETE => {}
         ids::CLIENT_KEEP_CONNECTION_ALIVE => {
@@ -172,23 +164,6 @@ pub fn calls_per_second(world: &mut World, e: Entity, id: u32, limit: u64) -> bo
             true
         }
     }
-}
-
-/// port: BasePlayer.SendMarkersToClient — no death note or points of interest yet, so an
-/// empty `MapNoteList`, which encodes to no bytes.
-fn send_markers_to_client(world: &mut World, e: Entity) {
-    let (Some(conn), Some(id)) = (
-        world.get::<Player>(e).and_then(|p| p.owner),
-        world.get::<Networkable>(e).map(|n| n.id),
-    ) else {
-        return;
-    };
-    let args = match MapNoteList::default().to_bytes() {
-        Ok(b) => b,
-        Err(err) => return tracing::error!("encoding MapNoteList: {err}"),
-    };
-    let mut out = world.resource_mut::<Outbox>();
-    rpc::client_rpc(&mut out, conn, id, rpc::CLIENT_RECEIVE_MARKERS, args);
 }
 
 pub fn note_once(world: &mut World, id: u32) {

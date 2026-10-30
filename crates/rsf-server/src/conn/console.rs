@@ -75,6 +75,9 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
             None
         }
         ("inventory", sub) if admin => super::give::run(world, player, sub, args).flatten(),
+        ("relationshipmanager", sub) if crate::team::console::handles(sub, admin) => {
+            crate::team::console::run(world, player, sub, arg)
+        }
         _ => return None,
     })
 }

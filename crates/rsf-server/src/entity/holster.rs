@@ -89,7 +89,7 @@ fn set_visible_while_holstered(world: &mut World, e: Entity, visible: bool) {
 }
 
 /// `BasePlayer.GetHeldEntity`: the active item's held entity.
-fn active_held(world: &World, player: Entity) -> Option<Entity> {
+pub(crate) fn active_held(world: &World, player: Entity) -> Option<Entity> {
     let id = world.get::<PlayerInventory>(player)?.active()?.held_entity;
     world.resource::<NetIndex>().0.get(&NetId(id)).copied()
 }

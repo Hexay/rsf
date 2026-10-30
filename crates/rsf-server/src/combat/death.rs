@@ -135,6 +135,7 @@ pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     rpc::raw_command(world, e, &format!("echo {line}"));
     network::send_network_update_immediate(world, e);
     let d = death_info(world, e, blow, last_damage);
+    crate::team::markers::log_death_marker(world, e);
     life_story_end(world, e, d);
     if world.get::<Player>(e).is_some_and(|p| p.owner.is_none()) {
         // A sleeper's death: `Invoke(KillMessage, 0f)` (persist::sleeper).

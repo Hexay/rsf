@@ -49,6 +49,7 @@ pub fn on_rpc_message(world: &mut World, conn: ConnId, data: &[u8]) -> Result<()
         }
         if crate::guns::on_player_rpc(world, player, &msg)?
             || crate::notify::on_player_rpc(world, player, &msg)
+            || crate::team::markers::on_player_rpc(world, player, &msg)?
             || on_player_rpc(world, player, &msg)?
         {
             return Ok(());
@@ -62,6 +63,8 @@ pub fn on_rpc_message(world: &mut World, conn: ConnId, data: &[u8]) -> Result<()
         || crate::privilege::on_rpc(world, player, target, &msg).map_err(RpcError::InHandler)?
         || crate::vehicle::on_rpc(world, player, target, &msg)?
         || crate::deployable::on_rpc(world, player, target, &msg)?
+        || crate::team::on_rpc(world, player, target, &msg)?
+        || crate::clan::on_rpc(world, player, target, &msg)?
         || on_entity_rpc(world, player, target, &msg)
     {
         return Ok(());
