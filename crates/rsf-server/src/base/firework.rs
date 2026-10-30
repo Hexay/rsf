@@ -54,8 +54,8 @@ fn fields(world: &World, e: Entity) -> Option<FireworkFields> {
 
 fn invoke(world: &mut World, e: Entity, step: Step, delay: f32) {
     let at = world.resource::<SimTime>().seconds() + delay;
+    // Unity's `Invoke` queues another call; it never replaces a pending one.
     let mut f = world.get::<Firework>(e).cloned().unwrap_or_default();
-    f.pending.retain(|(_, s)| *s != step);
     f.pending.push((at, step));
     world.entity_mut(e).insert(f);
 }

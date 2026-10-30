@@ -92,8 +92,7 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
     let mut out: HashMap<u64, Npc> = HashMap::new();
     let mut last_state: HashMap<u64, Vec<u8>> = HashMap::new();
     let mut destroys: HashMap<u64, Vec<f64>> = HashMap::new();
-    // What any viewer still got of each NPC (poses, RPCs): a destroy followed by one was a single
-    // viewer leaving it, not the NPC hiding.
+    // Poses/RPCs any viewer still got: a destroy before one is that viewer's leave, not a hide.
     let mut heard: HashMap<u64, Vec<f64>> = HashMap::new();
     for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
         if p.t > life.end + RESPONSE_TAIL {
