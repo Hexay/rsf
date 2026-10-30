@@ -22,6 +22,7 @@ fn pkt(t: f64, packet: Packet) -> Pkt {
         packet: Some(packet),
         shared: false,
         label: String::new(),
+        unheard: false,
     }
 }
 

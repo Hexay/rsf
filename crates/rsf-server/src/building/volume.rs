@@ -53,8 +53,6 @@ pub enum DeployHit {
 
 /// port: DeployVolume.CheckFlags for the Prevent_Building colliders the overlap collides with
 /// (`QueryTriggerInteraction.Collide`): no entity, a monument's when tagged, no `ColliderInfo`.
-// Gotcha: PhysX's order between triggers and solids is unknown; triggers first matches the
-// botfarm captures (solids first turns 7 of batch-1's harbor toasts into Not enough space).
 fn check_triggers(cx: &Cx, v: &DeployVolume, vol: &Volume) -> Option<DeployHit> {
     if v.layers & PREVENT_BUILDING == 0 {
         return None;
@@ -67,6 +65,19 @@ fn check_triggers(cx: &Cx, v: &DeployVolume, vol: &Volume) -> Option<DeployHit> 
     })
 }
 
+/// port: ConstructionErrors.IsBuildBlockedByMonument — a 0.1 m sphere at `pos` inside a
+/// Prevent_Building collider tagged with a monument.
+pub fn build_blocked_by_monument(world: &World, pos: Vec3) -> bool {
+    let Some(phys) = world.get_resource::<crate::physics::Physics>() else {
+        return false;
+    };
+    let sphere = Volume::Sphere {
+        center: pos,
+        radius: 0.1,
+    };
+    phys.world.prevent_building(&sphere).iter().any(|m| !m.is_empty())
+}
+
 /// port: DeployVolume.CheckFlags (no type filter; `ignored` is `ignoredEntity`).
 fn check_flags(
     cx: &Cx,
@@ -75,10 +86,30 @@ fn check_flags(
     mask: i32,
     ignored: Option<Entity>,
 ) -> Option<DeployHit> {
+    // Gotcha: PhysX's order is unknown. The captures fit the map's triggers first (batch-1: solids
+    // first turned 7 Harbor toasts into Not enough space) and players (rigidbodies) last
+    // (bigmap-build2: vanilla named a box where ours named a player); between triggers and a
+    // box's own Prevent_Building collider vanilla goes either way.
     if let Some(hit) = check_triggers(cx, v, &vol) {
         return Some(hit);
     }
-    for h in vis::colliders(cx.phys, &vol, v.layers & mask) {
+    let (players, rest): (Vec<_>, Vec<_>) = vis::colliders(cx.phys, &vol, v.layers & mask)
+        .into_iter()
+        .partition(|h| {
+            vis::entity_of(cx.world, h.owner)
+                .is_some_and(|e| cx.world.get::<crate::entity::player::Player>(e).is_some())
+        });
+    check_solids(cx, v, rest, ignored).or_else(|| check_solids(cx, v, players, ignored))
+}
+
+/// `CheckFlags`' loop over the colliders the overlap returned, in order.
+fn check_solids(
+    cx: &Cx,
+    v: &DeployVolume,
+    hits: Vec<vis::Hit>,
+    ignored: Option<Entity>,
+) -> Option<DeployHit> {
+    for h in hits {
         let e = vis::entity_of(cx.world, h.owner);
         if ignored.is_some() && e == ignored {
             continue;

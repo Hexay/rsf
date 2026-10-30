@@ -117,9 +117,14 @@ impl Remap {
         }
         let taken: HashSet<u64> = self.map.values().copied().collect();
         let near = if e.item.0 != 0 { NEAR_DROPPED } else { NEAR };
+        // A child's position is parent-local (a lock in a box's slot is at zero): match its parent.
+        let parent = (e.parent != 0).then(|| {
+            self.map.get(&e.parent).copied().or_else(|| self.find_entity(e.parent, van, ours))
+        });
         ours.ents
             .iter()
             .filter(|(id, o)| o.prefab == e.prefab && o.item == e.item && !taken.contains(id))
+            .filter(|(_, o)| parent.is_none_or(|p| p == Some(o.parent)))
             .map(|(&id, o)| (id, dist(o.pos, e.pos)))
             .filter(|&(_, d)| d <= near)
             .min_by(|a, b| a.1.total_cmp(&b.1))
@@ -163,5 +168,22 @@ mod tests {
         assert_eq!(r.resolve(5330, &van, &ours), Some(90));
         ours.items.insert(91, role(0, 8));
         assert_eq!(r.resolve(5330, &van, &ours), Some(90), "an exact match is kept");
+    }
+
+    /// bigmap-build2 s6: every code lock sits at its box's local zero; nearest position picked an
+    /// older lock on another box.
+    #[test]
+    fn a_child_maps_through_its_parent() {
+        use crate::view::Ent;
+        let ent = |prefab, pos, parent| Ent { prefab, pos, parent, item: (0, 0) };
+        let (mut van, mut ours) = (View::new(1), View::new(1));
+        van.ents.insert(100, ent(7, [10.0, 0.0, 0.0], 0));
+        van.ents.insert(101, ent(9, [0.0; 3], 100));
+        ours.ents.insert(50, ent(7, [0.0; 3], 0));
+        ours.ents.insert(51, ent(9, [0.0; 3], 50));
+        ours.ents.insert(60, ent(7, [10.0, 0.0, 0.0], 0));
+        ours.ents.insert(61, ent(9, [0.0; 3], 60));
+        let mut r = Remap::default();
+        assert_eq!(r.resolve(101, &van, &ours), Some(61));
     }
 }

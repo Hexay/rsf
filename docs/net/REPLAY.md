@@ -65,7 +65,8 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
   and held entities map by role (container, slot, itemid; else the same itemid in that container,
   else anywhere — a look-alike that is not kept, so the uid moves to the exact item once ours has
   sent it: a give ours has not yet told the client about); other runtime entities (hotspots,
-  markers) by prefab and nearest position (≤ 2 m), dropped items also by itemid and amount
+  markers) by prefab and nearest position (≤ 2 m; a parented one, e.g. a code lock at its box's
+  local zero, only among children of its mapped parent), dropped items also by itemid and amount
   (≤ 8 m: ours has no item physics). Rewritten: the RPC target, PlayerAttack/OnProjectileAttack
   `hitID`/parents, MoveItem item + container, ItemCmd item, the tick's `activeItem`/`parentID`,
   the id of an `entid <verb> <id>` console line (a bot killing what it `entity.spawn`ed).
@@ -131,7 +132,10 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     Slash followed by `ServerUse_Strike`'s Flesh `ImpactEffect`. A hit an animal's `bites` pin
     also claims (both within range) lands once (`split_with_bites`): a Bite is the animal's,
     anything else the NPC's — it landed twice before (batch-2: bears beside the scarecrow).
-    The NPC itself (its `Signal.Attack`, its own hurts) is not spawned.
+    The NPC itself is spawned and puppeted from the `npcs` pins below.
+  - `npcs` (`npcs.rs`): each unsaved player-type NPC's snapshot, children, poses, state-changing
+    snapshots and AI RPCs (`Signal.Attack` swings), replayed by `animal::puppet`; what hits it,
+    its death and corpse are ours — docs/server/NPCS.md.
   - `fireballs` (`fire.rs`), `bodies` + `fixed_grid` (`bodies.rs`): fireball rest/first `Think`
     and lifetime; the falls of explosives knocked loose after their first contact, and vanilla's
     `FixedUpdate` phase per body — docs/server/COMBAT.md.

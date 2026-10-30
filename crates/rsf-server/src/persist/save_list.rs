@@ -15,7 +15,8 @@ use crate::truth::Prefabs;
 
 /// Types vanilla never writes (`enableSaving` off on the prefab) — inferred: none occurs in a
 /// vanilla save (out/m2*, out/proto-sav), and the truth dump lacks the field.
-const UNSAVED: &[&str] = &["CollectibleEntity", "OreHotSpot", "TreeMarker"];
+/// Gotcha: AI NPCs (`ScarecrowNPC`, `HumanNPC`) are prefabs with saving off; shopkeepers save.
+const UNSAVED: &[&str] = &["CollectibleEntity", "OreHotSpot", "TreeMarker", "ScarecrowNPC", "HumanNPC"];
 
 #[derive(Debug, Clone)]
 pub enum Slot {

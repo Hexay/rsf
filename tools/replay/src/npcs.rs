@@ -1,0 +1,172 @@
+//! Vanilla's player-type NPCs in a life (scarecrows, scientists, tunnel dwellers …), for the
+//! server's `rsf.pins` `npcs` (rsf_server::npc::pins): each one's snapshot and children as vanilla
+//! sent them, its poses, its later snapshots and the RPCs its AI made it send (`Signal.Attack`
+//! swings). The AI is not run; saved NPCs (shopkeepers) come from the `.sav`.
+
+use std::collections::{HashMap, HashSet};
+
+use capdiff::names::Names;
+use rsf_net::{Direction, Packet};
+use rsf_proto::Message;
+use rsf_proto::generated::protobuf::Entity;
+use serde::Serialize;
+
+use crate::animals::{Rpc, Step};
+use crate::plan::{Life, Plan};
+
+#[cfg(test)]
+#[path = "npcs_tests.rs"]
+mod tests;
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Snap {
+    pub t: f64,
+    /// Hex `ProtoBuf.Entity`.
+    pub snapshot: String,
+}
+
+#[derive(Debug, Default, Serialize)]
+pub struct Npc {
+    pub uid: u64,
+    pub prefab: u32,
+    /// The parent's uid for a child (its held entities); 0 for an NPC.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub parent: u64,
+    /// Its first snapshot vanilla sent, hex.
+    pub snapshot: String,
+    pub start: Option<Step>,
+    pub track: Vec<Step>,
+    pub leaves: Vec<f64>,
+    pub rpcs: Vec<Rpc>,
+    /// Later snapshots whose state (not pose) changed.
+    pub snaps: Vec<Snap>,
+}
+
+const ROOTS: [&str; 2] = ["assets/prefabs/npc/", "assets/rust.ai/agents/npcplayer/"];
+/// How long after the life's end the replay still collects responses (`fast.rs` / `drive.rs`).
+const RESPONSE_TAIL: f64 = 3.0;
+/// A destroy this soon before the NPC's next snapshot is a group switch (the viewers losing it),
+/// which the snapshot's group reproduces; it is not hidden.
+const SWITCH: f64 = 0.5;
+/// What the server sends itself: its damage path's `SetJustAttacked`.
+const OURS: [&str; 1] = ["client_setjustattacked"];
+/// `Signal.Flinch_Head` ..= `Flinch_RearTorso`: `BasePlayer.OnAttacked`'s, ours too.
+const FLINCHES: std::ops::RangeInclusive<i32> = 5..=9;
+
+fn is_flinch(name: &str, args: &[u8]) -> bool {
+    name == "signalfromserverex" && args.get(..4).is_some_and(|b| FLINCHES.contains(&i32::from_le_bytes([b[0], b[1], b[2], b[3]])))
+}
+
+fn is_zero(v: &u64) -> bool {
+    *v == 0
+}
+
+fn is_npc(path: &str, e: &Entity) -> bool {
+    e.base_player.is_some() && ROOTS.iter().any(|r| path.starts_with(r)) && !path.contains("corpse")
+}
+
+fn hex(b: &[u8]) -> String {
+    b.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// The snapshot's state without what moves every frame (pose, time, group).
+fn state(e: &Entity) -> Vec<u8> {
+    let mut e = e.clone();
+    if let Some(b) = e.base_entity.as_mut() {
+        b.pos = Default::default();
+        b.rot = Default::default();
+        b.time = 0.0;
+    }
+    if let Some(n) = e.base_networkable.as_mut() {
+        n.group = 0;
+    }
+    e.created_this_frame = false;
+    e.to_bytes().unwrap_or_default()
+}
+
+pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Vec<Npc> {
+    let t0 = life.finish_loading;
+    let in_life = |t: f64| t > t0 && t <= life.end + RESPONSE_TAIL;
+    let mut out: HashMap<u64, Npc> = HashMap::new();
+    let mut last_state: HashMap<u64, Vec<u8>> = HashMap::new();
+    let mut destroys: HashMap<u64, Vec<f64>> = HashMap::new();
+    for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
+        if p.t > life.end + RESPONSE_TAIL {
+            break;
+        }
+        match &p.packet {
+            Some(Packet::Entities(e)) => {
+                let e = &e.entity;
+                let (Some(n), Some(b)) = (&e.base_networkable, e.base_entity.as_deref()) else { continue };
+                let uid = n.uid.0;
+                if saved.contains(&uid) {
+                    continue;
+                }
+                let parent = e.parent.as_deref().map_or(0, |p| p.uid.0);
+                let root = is_npc(&names.get(n.prefab_id), e);
+                if !out.contains_key(&uid) && !root && !(parent != 0 && out.get(&parent).is_some_and(|r| r.parent == 0)) {
+                    continue;
+                }
+                let s = state(e);
+                let a = out.entry(uid).or_insert_with(|| Npc { uid, prefab: n.prefab_id, parent, snapshot: hex(&e.to_bytes().unwrap_or_default()), ..Default::default() });
+                let changed = last_state.get(&uid).is_some_and(|l| *l != s);
+                last_state.insert(uid, s);
+                if parent != 0 {
+                    if in_life(p.t) && changed {
+                        a.snaps.push(Snap { t: p.t - t0, snapshot: hex(&e.to_bytes().unwrap_or_default()) });
+                    }
+                    continue;
+                }
+                let step = Step { t: p.t - t0, pos: [b.pos.x, b.pos.y, b.pos.z], rot: [b.rot.x, b.rot.y, b.rot.z], group: Some(n.group) };
+                if p.t <= t0 {
+                    a.start = Some(step);
+                    a.snapshot = hex(&e.to_bytes().unwrap_or_default());
+                } else if in_life(p.t) {
+                    a.track.push(step);
+                    if changed {
+                        a.snaps.push(Snap { t: p.t - t0, snapshot: hex(&e.to_bytes().unwrap_or_default()) });
+                    }
+                }
+            }
+            Some(Packet::EntityPosition(e)) => {
+                if let Some(a) = out.get_mut(&e.id).filter(|a| a.parent == 0 && in_life(p.t)) {
+                    let (q, r) = (&e.position, &e.rotation);
+                    a.track.push(Step { t: p.t - t0, pos: [q.x, q.y, q.z], rot: [r.x, r.y, r.z], group: None });
+                }
+            }
+            Some(Packet::EntityDestroy(d)) if out.get(&d.id).is_some_and(|a| a.parent == 0) => {
+                destroys.entry(d.id).or_default().push(p.t);
+            }
+            // An NPC's owner RPCs (`SetHostileLength`, `UpdateMetabolism` …) reach no one.
+            Some(Packet::RpcMessage(r)) if !p.unheard => {
+                let name = names.get(r.name_id);
+                if OURS.contains(&name.as_str()) || is_flinch(&name, &r.args) || !in_life(p.t) {
+                    continue;
+                }
+                if let Some(a) = out.get_mut(&r.entity) {
+                    a.rpcs.push(Rpc { t: p.t - t0, name: r.name_id, args: hex(&r.args) });
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut npcs: Vec<Npc> = out.into_values().collect();
+    for a in &mut npcs {
+        let seen: Vec<f64> = a.track.iter().filter(|s| s.group.is_some()).map(|s| s.t + t0).collect();
+        for &t in destroys.get(&a.uid).into_iter().flatten() {
+            if t <= t0 {
+                // Gone from every view at the start: it waits hidden for its next snapshot.
+                if a.start.is_some_and(|s| s.t + t0 < t) {
+                    a.start = None;
+                }
+                continue;
+            }
+            let regrouped = seen.iter().any(|&s| s >= t && s - t <= SWITCH);
+            if in_life(t) && !regrouped {
+                a.leaves.push(t - t0);
+            }
+        }
+    }
+    npcs.sort_by_key(|a| (a.parent != 0, a.uid));
+    npcs
+}

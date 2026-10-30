@@ -25,6 +25,8 @@ pub enum Invoke {
     IdleDestroy,
     /// `PlayerInventory.UpdatedVisibleHolsteredItems` (on the player)
     UpdatedVisibleHolsteredItems,
+    /// `Locker.ClearEquipping`
+    ClearEquipping,
 }
 
 impl Invoke {

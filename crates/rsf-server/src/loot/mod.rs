@@ -69,8 +69,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(LootInventory(c));
 }
 
-/// port: LootContainer.SpawnLoot → PopulateLoot (FillLoot + GenerateScrap).
-fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) {
+/// port: LootContainer.SpawnLoot → PopulateLoot (FillLoot + GenerateScrap). An NPC's
+/// `ApplyLoot` rolls its `LootSpawnSlots` the same way (`npc::corpse`).
+pub(crate) fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) {
     let Some(t) = world.resource::<LootTables>().0.get(&prefab).cloned() else {
         return;
     };

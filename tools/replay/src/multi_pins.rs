@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use crate::group::{Group, Member};
 use crate::{
-    animals, bodies, draws, fire, impacts, merges, missions, npc_hits, pins, saved, ticks,
+    animals, bodies, draws, fire, impacts, merges, missions, npc_hits, npcs, pins, saved, ticks,
     vehicle_tracks, vehicles, world, wounds,
 };
 
@@ -81,6 +81,8 @@ pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names
         "vehicle_tracks": vehicle_tracks::tracks(plan, span, names, saved),
         "saved_fireballs": saved_fires,
         "fireball_spreads": spreads,
+        "update_phases_by_user": crate::phases::by_user_of_group(g),
+        "npcs": npcs::npcs(plan, span, saved, names),
         "contacts_phase": missions::contacts_send(plan, names).map(|t| t - g.origin()),
     })
 }
