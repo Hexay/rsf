@@ -145,7 +145,9 @@ player killed by another makes the killer its enemy. Changed owners are sent the
 its phase (`rsf.pins` `contacts_phase`). Relations load from the manager's save record — gotcha: a
 botfarm window's save carries earlier scenarios' acquaintances, most at the cap; without them every
 nearby bot pair restarts and is re-sent every 5 s. Not ported: reputation, teams, mugshot uploads,
-notes, eviction at 128 contacts, the contact RPCs.
+notes, eviction at 128 contacts, the contact RPCs. batch-3 (2026-10-30): 111 relationship
+sends vs vanilla's 110 (missing keys 47 → 0, 16 extra: a send one 5 s cycle early or late), 80
+mugshot requests vs 47 (all extra; gates not yet traced).
 
 ## Join order (what a client receives)
 
