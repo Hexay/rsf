@@ -25,6 +25,9 @@ are lootable); SyncVars (`PackedSyncVar`, critters).
 
 ## Pins (`rsf.pins` → `animals`)
 
+`animal::puppet` also runs the player-type NPCs' pins (`npcs`, docs/server/NPCS.md): same
+events, plus their later snapshots; their children follow their group.
+
 Vanilla's animal AI rolls with `UnityEngine.Random` on a navmesh we lack, so a replay pins what
 it did (`tools/replay/src/animals.rs` → `animal::pins`), on a clock that starts at the first
 player's FinishLoading (`puppet::on_enter_game`); each pending pin time but an `EntityPosition`

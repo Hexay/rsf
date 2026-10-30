@@ -68,6 +68,12 @@ impl Harness {
         self.step(Vec::new())
     }
 
+    /// Three Network runs: every player has had its own update (`entity::admission`, every
+    /// second run), so every queued `SendNetworkUpdate` went out.
+    pub fn advance_updates(&mut self) -> Vec<NetCommand> {
+        (0..3).flat_map(|_| self.advance(NET)).collect()
+    }
+
     pub fn connect(&mut self, conn: u64) -> Vec<NetCommand> {
         let addr: SocketAddr = format!("127.0.0.{}:{}", 1 + conn % 200, 40000 + conn)
             .parse()

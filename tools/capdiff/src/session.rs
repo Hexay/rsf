@@ -24,6 +24,8 @@ pub struct Pkt {
     pub packet: Option<Packet>,
     pub shared: bool,
     pub label: String,
+    /// A server send the tap logged with no recipient (`global` only): e.g. an owner RPC of an NPC.
+    pub unheard: bool,
 }
 
 pub struct Session {
@@ -169,6 +171,7 @@ pub fn select_shared(recs: &[Record], which: Select, names: &Names, mode: Shared
             raw: r.raw.clone(),
             shared,
             label: String::new(),
+            unheard: false,
         });
     }
     let userid = packets
@@ -212,6 +215,7 @@ pub fn global(recs: &[Record], names: &Names) -> Session {
                 raw: r.raw.clone(),
                 shared: r.to >= 2,
                 label: String::new(),
+                unheard: dir == Direction::ServerToClient && r.to == 0,
             };
             p.label = label(&p, None, names);
             p

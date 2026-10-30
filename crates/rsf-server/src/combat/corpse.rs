@@ -106,9 +106,13 @@ pub fn reset_removal_time(world: &mut World, e: Entity) {
 /// corpse still holds goes into an `item_drop_backpack` at its position, identity rotation, with
 /// the dead player's name and id (`ItemContainer.Drop`: none when empty).
 pub fn drop_items(world: &mut World, e: Entity) {
-    let Some(c) = world.get::<PlayerCorpse>(e).cloned() else {
+    let Some(mut c) = world.get::<PlayerCorpse>(e).cloned() else {
         return;
     };
+    // NPCPlayerCorpse.PreDropItems: an NPC's clothes stay on it.
+    if crate::npc::corpse::is_npc_corpse(world, e) {
+        c.containers[1].items.clear();
+    }
     let pos = world.get::<crate::entity::Transform>(e).map_or(crate::math::Vec3::ZERO, |t| t.position);
     let volume = c.containers.iter().map(|c| c.volume).max().unwrap_or(0);
     let items = c.containers.into_iter().flat_map(|c| c.items).collect();

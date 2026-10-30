@@ -127,7 +127,8 @@ fn a_small_bases_upkeep_and_protected_minutes() {
         .unwrap();
     // 100 wood / 10 per day × 1440 minutes.
     assert_eq!(upkeep::calculate_protected_minutes(w, tce), 14400.0);
-    let out = b.h.advance(Duration::from_millis(1100));
+    let mut out = b.h.advance(Duration::from_millis(1100));
+    out.extend(b.h.advance_updates());
     let bp = super::privilege::privilege_of(&super::harness::packets(&out, 1), tc)
         .expect("the deposit's delayed update");
     assert_eq!(bp.protected_minutes, 14400.0);
