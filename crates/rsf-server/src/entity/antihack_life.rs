@@ -35,6 +35,14 @@ pub fn respawn(world: &mut World, e: Entity) {
     }
 }
 
+/// port: BasePlayer.DismountObject's AntiHack part — speedhack and tick-distance checks paused 5 s.
+pub fn on_dismount(world: &mut World, e: Entity) {
+    if let Some(mut ah) = world.get_mut::<AntiHack>(e) {
+        ah.state.pause_speedhack(5.0);
+        ah.state.pause_tick_distance(5.0);
+    }
+}
+
 /// port: BasePlayer.EndSleeping's `TestNoClipping(position, position)` → `ForceCastNoClip()`: a
 /// player waking inside a collider gets 1 s of cast-only noclip checks to walk out of it.
 pub fn on_end_sleeping(world: &mut World, e: Entity) {

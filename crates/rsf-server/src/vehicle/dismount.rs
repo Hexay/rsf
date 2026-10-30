@@ -78,6 +78,7 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, res: Opt
         p.view_angles = Vec3::ZERO;
     }
     move_position(world, player, res);
+    crate::entity::antihack::on_dismount(world, player);
     send_network_update_immediate(world, player);
     let (Some(conn), Some(id)) = (
         world.get::<Player>(player).and_then(|p| p.owner),

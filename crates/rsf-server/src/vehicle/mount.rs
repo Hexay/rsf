@@ -232,6 +232,7 @@ pub fn sync(world: &mut World) {
         if !alive || !seat_ok {
             world.entity_mut(player).remove::<Mounted>();
             world.entity_mut(player).insert(NetworkDirty);
+            crate::entity::antihack::on_dismount(world, player);
             if seat_ok {
                 world.entity_mut(m.seat).remove::<Rider>();
                 update_mount_flags(world, m.seat);
