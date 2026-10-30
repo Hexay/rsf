@@ -8,6 +8,7 @@ pub mod corpse;
 pub mod damage;
 pub mod pins;
 pub mod spawn;
+pub mod throws;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::Limits;
@@ -31,6 +32,15 @@ pub struct Npc;
 
 pub fn is(world: &World, e: Entity) -> bool {
     world.get::<Npc>(e).is_some()
+}
+
+/// A `ScarecrowNPC` (`AiStatistics.FamilyEnum.Murderer`).
+pub fn is_scarecrow(world: &World, e: Entity) -> bool {
+    is(world, e)
+        && world
+            .get::<Networkable>(e)
+            .and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id))
+            .is_some_and(|p| p.is("ScarecrowNPC"))
 }
 
 /// A saved NPC restored from the `.sav` (`entity::saved`); AI NPCs are never saved.

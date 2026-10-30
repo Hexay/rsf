@@ -43,14 +43,43 @@ pub fn scale_of(world: &World, e: Entity) -> PVec3 {
 /// for a prefab the truth dump has no bounds for.
 pub fn world_bounds(world: &World, e: Entity) -> Option<Obb> {
     let net = world.get::<Networkable>(e)?;
-    let tf = world.get::<Transform>(e)?;
+    world.get::<Transform>(e)?;
     let b = world.resource::<Prefabs>().get(net.prefab_id)?.bounds?;
-    Some(Obb::new(
-        tf.position.into(),
-        scale_of(world, e),
-        rotation_of(world, e),
-        b,
-    ))
+    let (pos, rot) = world_frame(world, e);
+    Some(Obb::new(pos, scale_of(world, e), rot, b))
+}
+
+/// The entity's parent (`children::parent_of`: slot, spawned template child or save record).
+pub fn parent_entity(world: &World, e: Entity) -> Option<Entity> {
+    crate::children::parent_of(world, e).filter(|&p| p != e)
+}
+
+/// One level of `world_frame`: the entity's pose in its parent's frame and that parent; a root's
+/// pose is the world one. A restored child's `Transform` is local; a spawned child (`Parented`)
+/// keeps its world pose in `Transform` and its local one in the component — off a bone, which is
+/// not modelled, the world pose is taken as it is.
+fn level(world: &World, e: Entity) -> (PVec3, Quat, Option<Entity>) {
+    let own = (world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into()), rotation_of(world, e));
+    if let Some(p) = world.get::<crate::weapons::world_object::Parented>(e) {
+        return if p.bone == 0 { (p.local_pos, p.local_rot, Some(p.parent)) } else { (own.0, own.1, None) };
+    }
+    let parent = parent_entity(world, e).filter(|&p| world.get::<Transform>(p).is_some());
+    (own.0, own.1, parent)
+}
+
+/// `transform.position` / `rotation` in world space, through the parent chain.
+pub fn world_frame(world: &World, e: Entity) -> (PVec3, Quat) {
+    let (mut pos, mut rot) = (PVec3::ZERO, Quat::IDENTITY);
+    let mut at = e;
+    for _ in 0..8 {
+        let (lp, lq, parent) = level(world, at);
+        (pos, rot) = (lp + lq.rotate(pos), lq.mul_native(rot));
+        match parent {
+            Some(p) => at = p,
+            None => break,
+        }
+    }
+    (pos, rot)
 }
 
 /// port: BaseEntity.Distance(Vector3) — to the closest point of the world bounds.

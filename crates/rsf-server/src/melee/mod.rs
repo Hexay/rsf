@@ -228,6 +228,8 @@ pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
     let node = world.get::<HotspotOwner>(target).map(|h| h.0);
     if hurt::on_attacked(world, target, info) == Outcome::Died {
         on_died(world, target, info);
+    } else {
+        crate::base::firework::on_attacked(world, target, info);
     }
     if let Some(n) = node.filter(|&n| world.get_entity(n).is_ok()) {
         ore::on_attacked(world, n, info);

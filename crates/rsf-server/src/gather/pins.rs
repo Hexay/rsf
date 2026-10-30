@@ -128,6 +128,8 @@ struct Full {
     npcs: Vec<crate::npc::pins::NpcPin>,
     #[serde(default)]
     contacts_phase: Option<f64>,
+    #[serde(default)]
+    npc_throws: Vec<crate::npc::pins::ThrowPin>,
 }
 
 #[derive(Deserialize)]
@@ -186,6 +188,8 @@ pub struct SpawnPins {
     pub npcs: Vec<crate::npc::pins::NpcPin>,
     /// A time (pins' clock) vanilla's `RelationshipManager.SendRelationships` ran (`notify::contacts`).
     pub contacts_phase: Option<f64>,
+    /// Grenades the NPCs' AI threw (`crate::npc::throws`), taken with `npcs`.
+    pub npc_throws: Vec<crate::npc::pins::ThrowPin>,
 }
 
 pub use super::action_pins::{
@@ -245,6 +249,7 @@ impl SpawnPins {
             update_phases: by_user(f.update_phases_by_user)?,
             npcs: f.npcs,
             contacts_phase: f.contacts_phase,
+            npc_throws: f.npc_throws,
         })
     }
 

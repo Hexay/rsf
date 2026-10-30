@@ -37,6 +37,9 @@ const COMMANDS: &[(&str, Command)] = &[
     ("global.status", status::status),
     ("global.players", status::players),
     ("global.say", status::say),
+    ("rcon.ban_ip", crate::rcon::commands::ban_ip),
+    ("rcon.unban_ip", crate::rcon::commands::unban_ip),
+    ("rcon.clear_rcon_failed_logins", crate::rcon::commands::clear_rcon_failed_logins),
 ];
 
 /// The command named `name` (full, lowercase).

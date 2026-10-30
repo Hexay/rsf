@@ -1,7 +1,7 @@
 //! `TriggerHurtNotChild` on vehicles and siege weapons: the players inside a trigger's box take
 //! `DamagePerSecond / DamageTickRate` (× a ground vehicle's speed where the trigger asks) every
-//! tick, with the Flesh impact on them — a resting catapult's front trigger still plays it at
-//! zero damage. Boxes come from components.json (tools/truth `VehicleDump`).
+//! tick, with the Flesh impact on them. Boxes come from components.json (tools/truth
+//! `VehicleDump`).
 
 use std::collections::HashMap;
 
@@ -31,6 +31,8 @@ pub struct HurtState(Vec<TriggerState>);
 struct TriggerState {
     entered: HashMap<Entity, f32>,
     next_tick: Option<f32>,
+    /// The overlap the previous physics step saw (it takes effect one step later).
+    seen: Vec<Entity>,
 }
 
 /// The entity's hurt triggers; a toggled one is kept inactive (empty box) so indices stay stable.
@@ -47,6 +49,9 @@ fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
     // at rest; only a real fall (FALLING m/s) counts.
     let heli = p.is("BaseHelicopter");
     let falling = heli && world.get::<Track>(e).and_then(Track::velocity).is_some_and(|v| v.y < FALLING);
+    // MagnetCrane.VehicleFixedUpdate: its `OnTriggers` follow the engine.
+    let engine_on = crate::base::flags::has(world, e, crate::base::flags::ON);
+    let on_only = p.fields.vehicle.as_ref().map_or(&[][..], |v| &v.on_triggers[..]);
     p.components
         .hurt_triggers
         .iter()
@@ -56,7 +61,8 @@ fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
             } else {
                 !toggles || (t.path.ends_with("FrontTrigger") && v > 1.0) || (t.path.ends_with("RearTrigger") && v < -1.0)
             };
-            (t.clone(), on)
+            let name = t.path.rsplit('/').next().unwrap_or(&t.path);
+            (t.clone(), on && (engine_on || !on_only.iter().any(|g| g == name)))
         })
         .collect()
 }
@@ -67,10 +73,28 @@ fn obb(world: &World, e: Entity, t: &HurtTrigger) -> Option<Obb> {
     Some(Obb { center: pos + rot.rotate(t.center), rotation: rot.mul_native(t.rotation), half: t.size * 0.5 })
 }
 
-/// port: TriggerBase.OnEntityEnter/Leave + OnObjects/OnEmpty (`InvokeRepeating(OnTick, 0,
-/// 1 / DamageTickRate)` while occupied) + TriggerHurtNotChild.OnTick, every frame.
+/// When the physics scene steps next (`FixedUpdate`, on the recording's grid when pinned).
+#[derive(Resource, Debug, Default)]
+struct PhysicsStep(Option<f32>);
+
+/// Whether a physics step falls in this frame. Gotcha: trigger enter/leave callbacks run in the
+/// physics step (16 Hz) and see a tick's move a step later; evaluated per frame, ours ran ~60 ms
+/// ahead of vanilla's ticks (batch-3), one step late ~30 ms behind.
+fn physics_step_due(world: &mut World) -> bool {
+    let now = world.resource::<SimTime>().seconds();
+    if world.get_resource::<PhysicsStep>().and_then(|s| s.0).is_some_and(|n| n > now) {
+        return false;
+    }
+    let next = crate::weapons::body_pins::next_fixed_step(world);
+    world.insert_resource(PhysicsStep(Some(next)));
+    true
+}
+
+/// port: TriggerBase.OnEntityEnter/Leave (each physics step) + OnObjects/OnEmpty
+/// (`InvokeRepeating(OnTick, 0, 1 / DamageTickRate)` while occupied) + TriggerHurtNotChild.OnTick.
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
+    let step = physics_step_due(world);
     let mut hosts: Vec<(u64, Entity)> = world
         .query_filtered::<(Entity, &Networkable), With<super::Vehicle>>()
         .iter(world)
@@ -83,10 +107,15 @@ pub fn frame(world: &mut World) {
         let mut state = world.get_mut::<HurtState>(host).map(|mut s| std::mem::take(&mut s.0)).unwrap_or_default();
         state.resize(list.len(), TriggerState::default());
         for ((t, on), st) in list.iter().zip(state.iter_mut()) {
-            let inside = if *on { occupants(world, host, t) } else { Vec::new() };
-            st.entered.retain(|p, _| inside.contains(p));
-            for p in &inside {
-                st.entered.entry(*p).or_insert(now);
+            if step {
+                let now_inside = if *on { occupants(world, host, t) } else { Vec::new() };
+                let inside = std::mem::replace(&mut st.seen, now_inside);
+                st.entered.retain(|p, _| inside.contains(p));
+                for p in &inside {
+                    st.entered.entry(*p).or_insert(now);
+                }
+            } else {
+                st.entered.retain(|p, _| world.get_entity(*p).is_ok());
             }
             if st.entered.is_empty() {
                 st.next_tick = None;
@@ -129,7 +158,7 @@ fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Entity, entere
         .get::<super::Mounted>(player)
         .is_some_and(|m| super::vehicle_of(world, m.seat) == Some(host) || m.root == host);
     let mounted_any = world.get::<super::Mounted>(player).is_some();
-    if mounted_here || (t.ignore_all_vehicle_mounted && mounted_any) {
+    if (t.has_source && mounted_here) || (t.ignore_all_vehicle_mounted && mounted_any) {
         return;
     }
     if t.damage_delay > 0.0 && entered + t.damage_delay > now {
@@ -142,16 +171,21 @@ fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Entity, entere
     }
     let mut amount = t.damage_per_second / t.tick_rate;
     // `IHurtTriggerUser` (the multiplier, the driver as initiator) is GroundVehicle's.
-    if t.use_source_multiplier && super::prefab(world, host).is_some_and(|p| p.is("GroundVehicle")) {
+    let user = t.has_source && super::prefab(world, host).is_some_and(|p| p.is("GroundVehicle"));
+    if t.use_source_multiplier && user {
         amount *= speed(world, host).abs();
     }
     let Some(pos) = world.get::<Transform>(player).map(|tf| rsf_physics::Vec3::from(tf.position)) else { return };
     let at = pos + rsf_physics::v3(0.0, 1.0, 0.0);
     let flesh = world.resource::<StringPool>().get("Flesh");
-    let driver = super::seats_of(world, host)
-        .into_iter()
-        .filter(|&s| super::is_driver_seat(world, host, s))
-        .find_map(|s| super::mount::mounted_on(world, s));
+    let driver = if user {
+        super::seats_of(world, host)
+            .into_iter()
+            .filter(|&s| super::is_driver_seat(world, host, s))
+            .find_map(|s| super::mount::mounted_on(world, s))
+    } else {
+        None
+    };
     tracing::debug!(
         "hurt trigger {} of {:?} on player {:?}: {amount}",
         t.path,

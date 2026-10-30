@@ -43,6 +43,16 @@ pub fn on_destroy(world: &mut World, seat: Entity) {
     dismount_player(world, player, seat, res);
 }
 
+/// port: BasePlayer.StartSleeping's `EnsureDismounted` (a disconnect) — off a seat that does not
+/// allow sleepers, where vanilla put the player.
+pub fn on_start_sleeping(world: &mut World, player: Entity) {
+    let Some(seat) = world.get::<Mounted>(player).map(|m| m.seat) else { return };
+    let allowed = super::prefab(world, seat).and_then(|i| i.fields.vehicle.as_ref()).is_some_and(|v| v.allow_sleeper_mounting);
+    if !allowed {
+        on_destroy(world, seat);
+    }
+}
+
 /// port: BaseMountable.GetDismountPosition / BaseVehicle.GetDismountPosition without the
 /// validity checks: the vehicle's first dismount point (a vehicle mount point defers to it), else
 /// the seat's, else a metre and a half to the seat's side.

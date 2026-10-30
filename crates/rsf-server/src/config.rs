@@ -107,6 +107,8 @@ pub struct ServerConfig {
     pub epoch: Option<f64>,
     /// `rsf.auth steam|dev` (steam), `server.authtimeout`, `server.strictauth_steam`.
     pub auth: crate::conn::auth::AuthConvars,
+    /// `rcon.*` and `+rcon.password` (`rcon`).
+    pub rcon: crate::rcon::RconConvars,
 }
 
 impl ServerConfig {
@@ -152,6 +154,7 @@ impl ServerConfig {
             occlusion: Default::default(),
             epoch: None,
             auth: Default::default(),
+            rcon: Default::default(),
         }
     }
 
@@ -240,6 +243,7 @@ impl ServerConfig {
                 k if crate::conn::auth::AuthConvars::owns(k) => {
                     cfg.auth.set(k, &value).map_err(|e| bad(&e))?
                 }
+                k if crate::rcon::RconConvars::owns(k) => cfg.rcon.set(k, &value).map_err(|e| bad(&e))?,
                 k if crate::admin::is_command(k) => cfg.startup.push(format!("{k} {value}")),
                 _ => return Err(format!("unknown setting {name}")),
             }

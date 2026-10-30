@@ -153,6 +153,9 @@ pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
         inv.next_update = None;
     }
+    if world.get::<Player>(e).is_some_and(|p| !p.has(flags::SLEEPING)) {
+        crate::vehicle::dismount::on_start_sleeping(world, e);
+    }
     if let Some(mut p) = world.get_mut::<Player>(e) {
         p.set(flags::SLEEPING, true);
         p.set(flags::SERVER_FALL, false);

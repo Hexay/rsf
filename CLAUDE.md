@@ -35,7 +35,7 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   `rsf.pins` `animals`): `docs/server/ANIMALS.md`. Player-type NPCs (`npc/`: scarecrows,
   scientists, shopkeepers; damage, corpse; no AI — replays puppet them, `rsf.pins` `npcs`):
   `docs/server/NPCS.md`. Vehicles and siege weapons (`vehicle/`: update
-  RPCs, mounting, loot RPCs, hurt triggers; replays pin rigid-body poses, collisions, mount
+  RPCs, mounting, loot RPCs, hurt triggers, siege pull/reload/door; replays pin rigid-body poses, collisions, mount
   decisions, helicopter deaths; anchors/triggers = truth components.json): `docs/server/VEHICLES.md`.
   Server occlusion (`occlusion/`; grid = vanilla's `.dat` from `task occlusion:grid`, read not
   generated): `docs/server/OCCLUSION.md`. Child entities and the kill cascade (`children/`; data =
@@ -43,7 +43,8 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   (`deployable/`: guards from surface.json, one folder per family): `docs/server/DEPLOYABLES.md`.
   ServerUsers (`users/`: bans/owners/mods in
   `server/<identity>/cfg`, `+rsf.cfgdir none` for tools, `+moderatorid <id>`), moderation commands
-  (`admin/`), the command-source entry point (`console::run`) and stdin console: `docs/server/ADMIN.md`.
+  (`admin/`), the command-source entry point (`console::run`), stdin console and WebRCON (`rcon/`,
+  `+rcon.password`): `docs/server/ADMIN.md`.
 - `crates/rsf-server/src/building` — planner `DoPlace` placement (sockets, socket mods, deploy
   volumes, proximity), blocks/deployables/seeds, `BuildingManager`, the hammer (upgrade, rotate,
   demolish); data = truth building.json (parsed once, `building::source`, sockets shared with

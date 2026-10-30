@@ -76,13 +76,7 @@ pub(crate) fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) 
         return;
     };
     if !t.slots.is_empty() {
-        for slot in &t.slots {
-            for _ in 0..slot.number_to_spawn {
-                if rand::range(world, "LootContainer.PopulateLoot", 0.0, 1.0) <= slot.probability {
-                    spawn_into(world, &slot.definition, c);
-                }
-            }
-        }
+        spawn_slots(world, &t.slots, c);
     } else if let Some(d) = &t.definition {
         for _ in 0..t.max_definitions_to_spawn {
             spawn_into(world, d, c);
@@ -93,6 +87,25 @@ pub(crate) fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) 
     {
         move_or_remove(world, c, item);
     }
+}
+
+/// Each slot's `numberToSpawn` rolls against its `probability`.
+fn spawn_slots(world: &mut World, slots: &[crate::truth::loot::LootSlot], c: &mut ItemContainer) {
+    for slot in slots {
+        for _ in 0..slot.number_to_spawn {
+            if rand::range(world, "LootContainer.PopulateLoot", 0.0, 1.0) <= slot.probability {
+                spawn_into(world, &slot.definition, c);
+            }
+        }
+    }
+}
+
+/// port: ScarecrowNPC.ApplyLoot's soul-released part — its `bonusLootSlots` on top.
+pub(crate) fn spawn_bonus_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) {
+    let Some(slots) = world.resource::<LootTables>().0.get(&prefab).map(|t| t.bonus_slots.clone()) else {
+        return;
+    };
+    spawn_slots(world, &slots, c);
 }
 
 /// port: LootSpawn.SpawnIntoContainer — a weighted sub-category (`1 + extraSpawns` times),

@@ -54,7 +54,7 @@ pub fn on_rpc_message(world: &mut World, conn: ConnId, data: &[u8]) -> Result<()
             return Ok(());
         }
     } else if msg.name_id == crate::entity::rpc_server::ids::BROADCAST_SIGNAL_FROM_CLIENT
-        && crate::entity::held::owner_player(world, target) == Some(player)
+        && (crate::entity::held::owner_player(world, target) == Some(player) || crate::vehicle::from_mounted(world, target, player))
     {
         return crate::entity::rpc_server::broadcast_signal_from_client(world, player, target, &msg);
     } else if on_gameplay_rpc(world, player, target, &msg)?
@@ -137,6 +137,7 @@ fn on_gameplay_rpc(
             crate::persist::sleeper_loot::rpc_loot_player(world, player, target),
         ),
         crate::combat::assist::RPC_ASSIST => Ok(crate::combat::assist::rpc_assist(world, player, target)),
+        crate::combat::corpse_loot::RPC_LOOT_CORPSE => Ok(crate::combat::corpse_loot::rpc_loot_corpse(world, player, target)),
         _ => Ok(false),
     }
 }

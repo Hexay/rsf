@@ -97,6 +97,7 @@ pub struct BaseFields {
     pub needs_building_privilege_to_use: bool,
     /// `Door.useCastNoClipChecks` / `BuildingBlock.useCastNoClipChecks`.
     pub use_cast_noclip_checks: bool,
+    pub firework: Option<super::firework::FireworkFields>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -206,6 +207,7 @@ impl BaseFields {
             only_one_user: b(v, "onlyOneUser", false),
             needs_building_privilege_to_use: b(v, "needsBuildingPrivilegeToUse", false),
             use_cast_noclip_checks: b(v, "useCastNoClipChecks", false),
+            firework: super::firework::parse(v, chain),
         }
     }
 }
