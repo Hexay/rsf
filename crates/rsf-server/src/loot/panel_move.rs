@@ -1,0 +1,97 @@
+//! Taking an item out of the open loot container (`PlayerInventory.MoveItem`).
+
+use bevy_ecs::prelude::*;
+use rsf_net::{NetReader, NetResult};
+
+use super::{Looting, clear, mark_dirty};
+use crate::entity::bounds::{distance, eyes_position};
+use crate::entity::inventory::{PlayerInventory, server_update};
+use crate::item::moves::{MoveOpts, Moving};
+use crate::loot::{LootInventory, nested, swap};
+use crate::truth::ItemDefinitions;
+
+/// port: PlayerInventory.MoveItem for an item in the open loot container (`loot.FindItem`): to
+/// the given player container (or the ideal one), split to `amount`. `false` when the item is
+/// not loot (the caller's normal path). Args as MoveItem.
+pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResult<bool> {
+    let mut r = NetReader::new(args);
+    let (uid, container, slot) = (r.u64()?, r.u64()?, i32::from(r.i8()?));
+    let amount = r.u32()? as i32;
+    let _modifier = r.i32()?;
+    let Some(src) = world.get::<Looting>(player).and_then(|l| l.source) else {
+        return Ok(false);
+    };
+    if world.get_entity(src).is_err() || distance(world, src, eyes_position(world, player)) > 3.0 {
+        clear(world, player);
+        return Ok(false);
+    }
+    let Some(LootInventory(mut c)) = world.get::<LootInventory>(src).cloned() else {
+        let moved = crate::persist::sleeper_loot::move_from(world, player, src, uid, container, slot, amount)
+            || crate::combat::corpse_loot::move_from(world, player, src, uid, container, slot, amount);
+        return Ok(moved);
+    };
+    let root_locked = c.is_locked();
+    // PlayerLoot.FindItem: nested contents too (an item in a backpack inside the box).
+    let Some(holder) = nested::holder_mut(&mut c, uid) else {
+        return Ok(false);
+    };
+    let Some(mut item) = holder.find(uid).map(|i| holder.items[i].clone()) else {
+        return Ok(false);
+    };
+    if slot < -1 || root_locked || holder.is_locked() {
+        return Ok(true);
+    }
+    let take = if amount <= 0 {
+        item.amount
+    } else {
+        amount.clamp(1, item.amount)
+    };
+    let left = item.amount - take;
+    let to = world
+        .get::<PlayerInventory>(player)
+        .and_then(|inv| inv.containers.container_of_uid(container));
+    if left == 0
+        && let Some(to) = to
+        && swap::from_loot(world, player, src, uid, to, slot)
+    {
+        crate::base::storage::after_take(world, src);
+        server_update(world, player);
+        return Ok(true);
+    }
+    item.amount = take;
+    if left > 0 {
+        // Item.SplitItem: the part taken is a new item.
+        item.uid = world.resource_mut::<crate::entity::NetIds>().take().0;
+    }
+    crate::base::storage::taken_out(world, src, &mut item, left > 0);
+    let moved_uid = item.uid;
+    let rest = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
+        let mut inv = world.get_mut::<PlayerInventory>(player)?;
+        let res = match to {
+            Some(to) => inv
+                .containers
+                .move_to_container(&defs, Moving::Loose(item), to, slot, MoveOpts::default())
+                .map(|_| ()),
+            None => inv.containers.give(&defs, item, None),
+        };
+        res.err()
+    });
+    let given = take - rest.as_ref().map_or(0, |r| r.amount);
+    if given > 0
+        && let Some(mut inv) = world.get_mut::<LootInventory>(src)
+        && let Some(h) = nested::holder_mut(&mut inv.0, uid)
+        && let Some(i) = h.find(uid)
+    {
+        if left + rest.map_or(0, |r| r.amount) == 0 {
+            h.items.remove(i);
+        } else {
+            h.items[i].amount -= given;
+        }
+        h.dirty = true;
+        mark_dirty(world, player);
+        crate::entity::held_parent::on_given_to_player(world, player, moved_uid);
+        crate::base::storage::after_take(world, src);
+    }
+    server_update(world, player);
+    Ok(true)
+}

@@ -1,0 +1,79 @@
+//! A held entity's owner: its player, the punch RPC, the owner item's condition.
+
+use bevy_ecs::prelude::*;
+
+use super::Held;
+use crate::entity::{NetId, NetIndex, Networkable};
+use crate::truth::Prefabs;
+
+/// `HeldEntity.handBone` of `e`'s prefab.
+pub fn hand_bone(world: &World, e: Entity) -> u32 {
+    world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .and_then(|p| p.hand_bone)
+        .unwrap_or(0)
+}
+
+/// The owning player of a held entity.
+pub fn owner_player(world: &World, held: Entity) -> Option<Entity> {
+    let owner = world.get::<Held>(held)?.owner?;
+    world.resource::<NetIndex>().0.get(&owner).copied()
+}
+
+/// port: HeldEntity.SendPunch — ClientRPC `CL_Punch(Vector3 amount, float duration)` to the owner.
+pub fn send_punch(world: &mut World, held: Entity, amount: rsf_physics::Vec3, duration: f32) {
+    let (Some(id), Some(conn)) = (
+        world.get::<Networkable>(held).map(|n| n.id),
+        owner_player(world, held)
+            .and_then(|p| world.get::<crate::entity::player::Player>(p))
+            .and_then(|p| p.owner),
+    ) else {
+        return;
+    };
+    let name = world.resource::<crate::truth::StringPool>().get("CL_Punch");
+    let mut args = crate::entity::rpc::vector_arg(amount.into());
+    args.extend(duration.to_le_bytes());
+    crate::entity::rpc::client_rpc(
+        &mut world.resource_mut::<crate::net::Outbox>(),
+        conn,
+        id,
+        name,
+        args,
+    );
+}
+
+/// port: AttackEntity.LoseCondition → Item.LoseCondition on the owner item; `true` when the
+/// weapon is now unusable (no item, or broken). A changed condition ceiling dirties the container.
+pub fn owner_item_lose_condition(world: &mut World, held: Entity, amount: f32) -> bool {
+    let (Some(player), Some(uid)) = (
+        owner_player(world, held),
+        world.get::<Held>(held).map(|h| h.item_uid),
+    ) else {
+        return true;
+    };
+    let Some(mut inv) = world.get_mut::<crate::entity::inventory::PlayerInventory>(player) else {
+        return true;
+    };
+    let Some((c, i)) = inv.containers.find(uid) else {
+        return true;
+    };
+    let (dirty, _) = inv.containers.0[c].items[i].lose_condition(amount);
+    let broken = inv.containers.0[c].items[i].is_broken();
+    if dirty {
+        inv.containers.0[c].dirty = true;
+    }
+    broken
+}
+
+/// The held entities parented to `player`, by id.
+pub fn children_of(world: &mut World, player: NetId) -> Vec<Entity> {
+    let mut v: Vec<_> = world
+        .query::<(Entity, &Networkable, &Held)>()
+        .iter(world)
+        .filter(|(_, _, h)| h.owner == Some(player))
+        .map(|(e, n, _)| (n.id, e))
+        .collect();
+    v.sort_by_key(|(id, _)| *id);
+    v.into_iter().map(|(_, e)| e).collect()
+}

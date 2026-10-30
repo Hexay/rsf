@@ -9,17 +9,19 @@ use super::fired::{FORGIVENESS, FiredProjectile};
 use crate::combat::skeleton::{area, skeleton_lookup};
 use super::math::{GRAVITY, angle, normalize, simulate, trajectory_distance};
 use super::update::{DESYNC, frame_slack, lifetime};
-use super::verify::{log, short_name};
+use super::verify::short_name;
 use crate::combat::hit::HitInfo;
-use crate::entity::Networkable;
 use crate::entity::attack::desync_clamped;
 use crate::entity::bounds::{antihack_padding, antihack_velocity, distance};
 use crate::entity::estimated;
-use crate::entity::groups::Groups;
 use crate::entity::player::{Player, flags};
 use crate::entity::tick_history::magnitude;
 use crate::melee::check::history_distance;
-use crate::truth::StringPool;
+
+#[path = "attack_check_support.rs"]
+mod support;
+use support::{fail, subscribed};
+pub use support::{Report, Simulated, is_water};
 
 /// `antihack.projectile_trajectory` / `_trajectory_update` / `_anglechange` /
 /// `_velocitychange` / `_update_limit` / `tickhistoryforgiveness`.
@@ -29,26 +31,6 @@ const ANGLE_CHANGE: f32 = 60.0;
 const VELOCITY_CHANGE: f32 = 1.1;
 const UPDATE_LIMIT: usize = 4;
 const TICK_HISTORY_FORGIVENESS: f32 = 0.1;
-
-/// The client's report and the server's re-simulation of the flight up to it.
-pub struct Report {
-    /// `clamp(travelTime, fired.travelTime, 8)`.
-    pub travel: f32,
-    pub hit_velocity: PVec3,
-    pub hit_distance: f32,
-}
-
-/// Where the server's simulation put the projectile at the hit.
-pub struct Simulated {
-    pub position: PVec3,
-    pub velocity: PVec3,
-    pub partial_time: f32,
-}
-
-/// `Projectile.WaterMaterialID()`.
-pub fn is_water(world: &World, material: u32) -> bool {
-    material != 0 && material == world.resource::<StringPool>().get("Water")
-}
 
 /// port: BasePlayer.OnProjectileAttack (the `protection > 0` block) — `(valid, simulated)`.
 pub fn validate(
@@ -287,20 +269,4 @@ pub fn validate(
         }
     }
     (valid, sim)
-}
-
-fn fail(valid: &mut bool, why: String) {
-    log("ProjectileHack", &why);
-    *valid = false;
-}
-
-/// `net.subscriber.IsSubscribed(hitEntity.net.group)`.
-fn subscribed(world: &World, player: Entity, target: Entity) -> bool {
-    let (Some(conn), Some(g)) = (
-        world.get::<Player>(player).and_then(|p| p.owner),
-        world.get::<Networkable>(target).and_then(|n| n.group),
-    ) else {
-        return true;
-    };
-    world.resource::<Groups>().subscribers(g).contains(&conn)
 }
