@@ -6,8 +6,8 @@ vanilla server, each scenario's window replayed against rsf-server, coverage of
 stop file appears.
 
 ```
-task botfarm -- [--run NAME] [--bots 3] [--groups 1] [--scenarios reach,auto,<template>,…] [--duration 90]
-    [--world default|bigmap] [--colliders out/physics/26139947/colliders.bin]
+task botfarm -- [--run NAME] [--bots 3] [--groups 1] [--scenarios reach,auto,gaps,<template>,…] [--duration 90]
+    [--world bigmap|default] [--colliders out/physics/26139947/colliders.bin]
     [--max-scenarios N] [--stub] [--seed 1] [--server-dir C:\rust-builds\staging-26139947]
     [--port 28955] [--world-seed 12345] [--stop-file out/botfarm/STOP] [--surface F] [--rsre EXE]
     [--bin-dir DIR] [--replay-timeout 900] [--tap-mb 2048]          # background; stop: touch out/botfarm/STOP
@@ -64,7 +64,9 @@ in the background and never run two at once.
 
 ## Worlds
 
-`--world` (`tools/botfarm/src/world.rs`; default `default`):
+`--world` (`tools/botfarm/src/world.rs`; default `bigmap` since 2026-10-30: every scenario places
+— `auto`/`reach`/`gaps` deploy, a template's scenario runs `auto` half the time — and 12345 has no
+buildable spot):
 
 | world | seed / size | vanilla boots | build-OK rally spots |
 |---|---|---|---|
@@ -200,6 +202,36 @@ never appeared (weapon mods, phones). Left unexercised: system managers (`ClanMa
 list keeps out (rentable shops, satellite computer, coaling tower, NPC talkers), proto-argument RPCs
 (markers, projectile updates, firework designs) and calls whose guards need state (mounted, a sell
 order, a wounded player).
+
+## Preconditions: batch-4 (2026-10-30, staging 26139947, `--world bigmap --bots 3 --groups 3 --duration 90 --max-scenarios 16 --seed 700 --scenarios gaps,auto`)
+
+The measuring stick after batch-3. The bots now meet the surface guards (docs/client/HEADLESS-CLIENT.md
+§ Bots, `precond.rs`): owner/active-item targets only, a seat for `FromMounted`, global managers
+as targets, empty protos, no wrong-class calls. All 16 `ok`; 13677 replayed actions, 4955 differ
+(36%; batch-3 was 8111/14152 on 682036d); 7425 bot actions (0.53 per bot-second, batch-3 0.45).
+
+| all runs (coverage.json) | before (105 scenarios) | after batch-4 (121) |
+|---|---|---|
+| RPCs exercised / accepted / verified (of 638) | 535 / 506 / 328 | 579 / 557 / 411 |
+| console exercised (of 2394) | 901 | 1240 |
+
+New: all 21 `ClanManager` and 5 `RelationshipManager` RPCs, `CommunityEntity` Drag/Drop, BasePlayer
+markers / PerformanceReport / projectile update+ricochet (rejected: no projectile), the proto RPCs
+(DigitalClock alarms, firework design, spray, wire tool, paste, conveyor filters), siege-weapon
+reloads and `StaticInstrument` notes seated, bear trap, SAM site, recycler, well, confetti cannon,
+FlameThrower, cow milking and leading. Top causes now come from them: ours sends no
+`client_receiveteaminfo` (bots make teams) nor `client_receiveactionresult` (clan replies), then
+the teleport tick (`AntiHack tick rejected (too_far)`), mount/dismount ForcePosition, chat.add.
+Still never exercised (59): monument/event machinery (rentable shops, satellite computer, coaling
+tower, excavator, lifts, gas-station lift, NPC talkers, travelling vendor, apartments, missions,
+reclaim terminal, wipe laptop, trains: no track spawn), explosives (RF/dud pickups, landmine
+disarm needs a second player on it), ContainerCorpse, EngineSwitch/DieselEngine (need a quarry /
+excavator parent), GestureDoor, a weapon mod's zoom (needs a mod attached), `BaseMelee.CLProject`
+and `BaseAIBrain.SubmitAIDesign` (no target); `LivestockAnimal.RequestAnimalStats` was called 21
+times but merged as `?Cow`/`?Sheep` (the coverage mapping compared namespaced surface classes;
+fixed after batch-4). Exercised, never accepted: fractional reload (only
+shotguns/bolt/crossbow after a StartReload), launcher with an empty magazine, livestock loading
+(a flatbed module and a led animal), and the `surface.rs` `THROWS` handlers.
 
 ## bigmap (2026-10-29, staging 26139947, `--world bigmap --bots 3 --groups 2 --duration 60`)
 

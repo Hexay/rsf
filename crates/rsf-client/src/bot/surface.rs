@@ -66,9 +66,10 @@ pub struct ConsoleEntry {
 const TEMPLATE_ONLY: [&str; 4] = ["DoPlace", "CLProject", "OnProjectileAttack", "DoDeploy"];
 /// Handlers that throw (vanilla kicks "RPC Error in X") without state no bot sets up: no saved
 /// voicemail yet, no cassette in the recorder, no car on the lift, a lift without its elevator,
-/// a vending machine without sell orders, a vendor without its machine. Each was exercised
-/// (batch-1..3) before this list.
-const THROWS: [&str; 7] = [
+/// a vending machine without sell orders, a vendor without its machine, an adaptor's empty
+/// `SortSettings`. Each was exercised (batch-1..4) before this list.
+const THROWS: [&str; 8] = [
+    "IndustrialStorageAdaptor.UpdatedStorageSettings",
     "MobilePhone.ServerDeleteVoicemail",
     "Telephone.ServerDeleteVoicemail",
     "RecorderTool.OnCassetteRecordingEnded",

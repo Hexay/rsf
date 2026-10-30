@@ -47,34 +47,46 @@ pub fn needs_mount(e: &RpcEntry, v: &View, t: &Near) -> bool {
     e.has_guard("FromMounted") || (e.has_guard("FromOwnerOrMounted") && !owned(v, t))
 }
 
-/// Sits on the mountable `t`'s guard checks (walking up to it first); true once seated there.
-pub async fn mount(bot: &mut Bot, t: &Near) -> Result<bool> {
+/// Sits on the mountable `t`'s guard checks (walking up to it first); the seat once mounted.
+pub async fn mount(bot: &mut Bot, t: &Near) -> Result<Option<u64>> {
     let v = bot.view();
-    let Some(m) = mountable_of(&bot.sh.truth, &v, t) else { return Ok(false) };
+    let Some(m) = mountable_of(&bot.sh.truth, &v, t) else { return Ok(None) };
     if v.mounted == m.id {
-        return Ok(true);
+        return Ok(Some(m.id));
     }
     dismount(bot).await?;
-    let Some(id) = bot.sh.surface.rpc_by_name("RPC_WantsMount").map(|e| e.id) else { return Ok(false) };
+    let Some(id) = bot.sh.surface.rpc_by_name("RPC_WantsMount").map(|e| e.id) else { return Ok(None) };
     // Gotcha: a walk to 1.2 m of a seat runs into its collider (corrected, stopped short), so
     // try from where we stand first and step in only when that was too far.
     for stand in [m.dist.min(2.5), 1.0] {
+        if !bot.view().near.iter().any(|n| n.id == m.id) {
+            return Ok(None);
+        }
         if m.dist > stand + 0.1 {
             bot.go_to(&m.pos, stand).await?;
         }
         bot.face(&Vector3 { y: m.pos.y + 0.5, ..m.pos.clone() })?;
-        bot.rpc_named(("BaseMountable", "RPC_WantsMount", id), m.id, Vec::new(), json!([]), 900).await?;
-        if bot.view().mounted != 0 {
-            return Ok(true);
+        let o = bot.rpc_named(("BaseMountable", "RPC_WantsMount", id), m.id, Vec::new(), json!([]), 900).await?;
+        // Gotcha: our player's snapshot with `mounted` can come after the answer settled;
+        // vanilla's mount sends OnModelState first.
+        if bot.view().mounted != 0 || o.rpcs.contains_key("onmodelstate") {
+            return Ok(Some(m.id));
         }
     }
-    Ok(false)
+    Ok(None)
 }
 
 /// Gets off whatever we sit on; the mover follows the server's dismount position.
 pub async fn dismount(bot: &mut Bot) -> Result<()> {
-    let seat = bot.view().mounted;
-    if seat == 0 || !bot.connected() {
+    match bot.view().mounted {
+        0 => Ok(()),
+        seat => dismount_from(bot, seat).await,
+    }
+}
+
+/// `RPC_WantsDismount` to `seat`, whether or not our snapshot says we sit on it yet.
+pub async fn dismount_from(bot: &mut Bot, seat: u64) -> Result<()> {
+    if !bot.connected() {
         return Ok(());
     }
     let Some(id) = bot.sh.surface.rpc_by_name("RPC_WantsDismount").map(|e| e.id) else { return Ok(()) };

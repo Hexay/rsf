@@ -104,7 +104,10 @@ impl Surface {
         let owners = self.rpc_by_id.get(&id)?;
         let mut t = ty;
         while let Some(cur) = t {
-            if let Some((_, key)) = owners.iter().find(|o| o.0 == cur) {
+            // Gotcha: the surface names `Rust.Ai.Gen2.LivestockAnimal`, the mod's runtime class
+            // and the hierarchy `LivestockAnimal`.
+            let unqualified = |t: &str| t.rsplit('.').next().unwrap_or(t).to_owned();
+            if let Some((_, key)) = owners.iter().find(|o| o.0 == cur || unqualified(&o.0) == unqualified(cur)) {
                 return Some(key);
             }
             t = self.parent.get(cur).map(String::as_str);

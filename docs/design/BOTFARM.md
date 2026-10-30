@@ -98,7 +98,7 @@ runs; details in docs/net/BOTFARM-RUN.md.
 
 ### Bot CLI
 ```
-rsf-client bot --server 127.0.0.1:PORT --bots N [--groups G] --scenario <name|auto|reach> --seed S
+rsf-client bot --server 127.0.0.1:PORT --bots N [--groups G] --scenario <name|auto|reach|gaps> --seed S
     --surface data/surface/<build>/surface.json [--coverage coverage.json] [--auth steam|loopback]
     [--duration SECS] [--out DIR] [--rallies rallies.json]
 ```

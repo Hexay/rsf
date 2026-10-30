@@ -189,9 +189,10 @@ pub async fn run_rpc(bot: &mut Bot, entry: usize, targets: &[Near]) -> Result<()
     let global = v.globals.iter().any(|g| g.id == t.id);
     let world = t.id != v.own_id && held.is_none() && t.parent != v.own_id && !global;
     let seated = precond::needs_mount(&e, &v, &t);
-    if seated && !precond::mount(bot, &t).await? {
+    let seat = if seated { precond::mount(bot, &t).await? } else { None };
+    if seated && seat.is_none() {
         bot.note("setup", &e.key(), json!("not mounted"), &Outcome::failed("not mounted"));
-        return precond::dismount(bot).await;
+        return Ok(());
     }
     let reach = e.reach();
     if world && !seated && t.dist > reach * 0.8 && t.dist < NEARBY && !bot.go_to(&t.pos, (reach * 0.6).max(1.0)).await? {
@@ -201,15 +202,20 @@ pub async fn run_rpc(bot: &mut Bot, entry: usize, targets: &[Near]) -> Result<()
         bot.face(&rsf_net::Vector3 { y: t.pos.y + 0.5, ..t.pos.clone() })?;
     }
     let r = send(bot, &e, &t).await;
-    if seated {
-        precond::dismount(bot).await?;
+    if let Some(s) = seat {
+        precond::dismount_from(bot, s).await?;
     }
     r
 }
 
-/// Builds `e`'s arguments against `t` (a melee swing aims at the nearest hittable) and sends it.
+/// Builds `e`'s arguments against `t` (a melee swing aims at the nearest hittable) and sends it;
+/// nothing when `t` is gone (demolished, picked up: vanilla answers `no-entity`).
 async fn send(bot: &mut Bot, e: &RpcEntry, t: &Near) -> Result<()> {
     let v = bot.view();
+    let present = t.id == v.own_id || v.near.iter().chain(&v.globals).any(|n| n.id == t.id);
+    if !present {
+        return Ok(());
+    }
     let melee = e.proto.as_deref().is_some_and(is_melee);
     let aim = if melee { super::templates::nearest_hittable(bot, &v) } else { Some(t.clone()) };
     if melee && let Some(a) = &aim && a.dist > 2.0 {
