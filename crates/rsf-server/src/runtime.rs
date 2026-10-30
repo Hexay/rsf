@@ -75,6 +75,7 @@ impl RunningServer {
             .map_err(|_| "net thread died before binding")??;
         let mut sim = Sim::new(cfg, map, auth, content);
         sim.world_mut().insert_resource(combat);
+        crate::combat::corpse_box::add_to_restored(sim.world_mut());
         let sim = thread::Builder::new()
             .name("rsf-sim".into())
             .spawn(move || sim_loop(&mut sim, &input_rx, &cmd_tx))?;

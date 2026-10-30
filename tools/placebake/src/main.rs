@@ -9,8 +9,10 @@
 //! placebake --bundles <install>/Bundles --entities out/truth/<build>/entities.json
 //!     --weapons-out FILE [--corpses-out FILE]
 //! placebake --bundles <install>/Bundles --extra <prefab,prefab,…> --out FILE
+//! placebake --bundles <install>/Bundles --climate --out FILE
 //! ```
 
+mod climate;
 mod combat;
 mod corpses;
 mod extra;
@@ -105,6 +107,11 @@ fn run() -> Result<(), String> {
         res: &res,
         cat: &cat,
     };
+    if args.iter().any(|a| a == "--climate") {
+        write(&out, &climate::bake(&res)?)?;
+        println!("placebake: climate -> {}", out.display());
+        return Ok(());
+    }
     if let Ok(list) = flag(&args, "--extra") {
         let doc = extra::run(&cx, &list);
         write(&out, &doc)?;
