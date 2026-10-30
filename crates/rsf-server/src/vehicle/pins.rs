@@ -3,7 +3,7 @@
 //! played, and which mounts and dismounts its anchor and dismount-point checks let through, with
 //! the positions they put the player at.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use bevy_ecs::prelude::*;
 use serde::Deserialize;
@@ -44,7 +44,8 @@ pub struct VehiclePins {
     #[serde(default)]
     pub mounts: HashMap<String, VecDeque<MountPin>>,
     #[serde(default)]
-    pub vehicle_pushes: HashMap<String, VecDeque<PushPin>>,
+    /// Ordered: the frame's pushes go out in this order.
+    pub vehicle_pushes: BTreeMap<String, VecDeque<PushPin>>,
     #[serde(default)]
     pub vehicle_tracks: Vec<super::track::TrackPin>,
     #[serde(default)]

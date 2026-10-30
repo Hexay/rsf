@@ -96,6 +96,9 @@ pub struct ServerConfig {
     pub save_backup_count: i32,
     /// `antihack.server_occlusion_*`, `rsf.serverocclusion`, `rsf.occlusion <grid|none>`.
     pub occlusion: crate::occlusion::OcclusionConvars,
+    /// `rsf.epoch <unix seconds>`: the epoch at sim second 0 instead of the wall clock (lockstep
+    /// replays, so two runs are bit-identical).
+    pub epoch: Option<f64>,
 }
 
 impl ServerConfig {
@@ -137,6 +140,7 @@ impl ServerConfig {
             save_interval: 600,
             save_backup_count: 2,
             occlusion: Default::default(),
+            epoch: None,
         }
     }
 
@@ -195,6 +199,7 @@ impl ServerConfig {
                 }
                 "craft.instant" => cfg.craft_instant = flag()?,
                 "rsf.persist" => cfg.persist = Some(value.into()),
+                "rsf.epoch" => cfg.epoch = Some(value.parse().map_err(|e| bad(&e))?),
                 "server.saveinterval" => cfg.save_interval = value.parse().map_err(|e| bad(&e))?,
                 "server.savebackupcount" => {
                     cfg.save_backup_count = value.parse().map_err(|e| bad(&e))?
