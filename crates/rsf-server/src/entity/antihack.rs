@@ -208,19 +208,28 @@ pub fn antihack_frame(world: &mut World) {
                 force(world, e, f.rpc, f.pos);
             }
         }
-        if terrain.is_some_and(|t| t.kill) {
-            // TODO health model: Hurt(1000, Suicide).
-            let mounted = world.get::<crate::vehicle::Mounted>(e).is_some();
+        if let Some(t) = terrain {
             tracing::info!(
-                "AntiHack: inside terrain (terrain_kill) at {pos:?}, height {}, mesh {:?}, mounted {mounted} [player {id}]",
+                "AntiHack: inside terrain at {pos:?} (height {}, mesh {:?}), kill {} [player {id}]",
                 phys.world.terrain_height(pos.x, pos.z),
-                rsf_antihack::terrain::terrain_mesh_height(&phys.world, pos)
+                rsf_antihack::terrain::terrain_mesh_height(&phys.world, pos),
+                t.kill
             );
+            if t.kill {
+                terrain_kill(world, e, pos);
+            }
         }
         if let Some(r) = kick_reason {
             kick(world, e, &r);
         }
     }
+}
+
+/// port: AntiHack.ValidateAgainstTerrain's `terrain_kill` — `Hurt(1000, Suicide, self, useProtection: false)`.
+fn terrain_kill(world: &mut World, e: Entity, pos: rsf_physics::Vec3) {
+    let mut info = crate::combat::hit::HitInfo::new_damage(Some(e), e, crate::combat::damage::SUICIDE, 1000.0, pos, pos);
+    info.use_protection = false;
+    crate::combat::player::hurt(world, e, &mut info);
 }
 
 /// The prefab path of a dynamic collider's owning entity, for the rejection log.

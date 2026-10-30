@@ -96,13 +96,14 @@ fn death_info(
     d
 }
 
-/// port: BasePlayer.OnDied — no mounts, triggers, teams, game modes, backpacks (TODO
+/// port: BasePlayer.OnDied — no triggers, teams, game modes, backpacks (TODO
 /// `DropBackpackOnDeath`) or spectating; the craft queue is cancelled (refunds to main, so the
 /// corpse gets them): the corpse takes the inventory,
 /// the rest is stripped, the console line, the death snapshot, the life story's end, then
 /// `SendRespawnOptions` and `SendDeathInformation` (`OnDied`).
 pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     let flags_on_death = world.get::<Player>(e).map_or(0, |p| p.flags);
+    crate::vehicle::dismount::ensure_dismounted(world, e);
     crate::entity::player::end_sleeping(world, e);
     crate::loot::panel::clear(world, e);
     crate::entity::colliders::remove_colliders(world, e);

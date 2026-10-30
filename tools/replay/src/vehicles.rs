@@ -56,6 +56,9 @@ pub struct MountPin {
     pub mounted: bool,
     pub pos: [f32; 3],
     pub seat_prefab: u32,
+    /// Non-zero: the player was parented (a seat that does not reposition per frame) and `pos` is
+    /// local to this prefab's entity (`u32::MAX` when the parent's prefab is unseen).
+    pub parent_prefab: u32,
 }
 
 /// A `TriggerPlayerForce` push (`ApplyInheritedVelocity` → `SetInheritedVelocity`): pins'-clock
@@ -111,11 +114,13 @@ pub fn mounts(g: &Group) -> BTreeMap<String, Vec<MountPin>> {
                 continue;
             }
             let pos = e.base_entity.as_ref().map_or([0.0; 3], |b| [b.pos.x, b.pos.y, b.pos.z]);
+            let parent = e.parent.as_ref().map_or(0, |p| p.uid.0);
             out.entry(s.userid.to_string()).or_default().push(MountPin {
                 t: m.unix(p.t) - g.origin(),
                 mounted: mounted != 0,
                 pos,
                 seat_prefab: prefab.get(&seat).copied().unwrap_or(0),
+                parent_prefab: (parent != 0).then(|| prefab.get(&parent).copied().unwrap_or(u32::MAX)).unwrap_or(0),
             });
         }
     }

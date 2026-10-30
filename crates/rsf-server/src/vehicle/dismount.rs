@@ -43,6 +43,13 @@ pub fn on_destroy(world: &mut World, seat: Entity) {
     dismount_player(world, player, seat, res);
 }
 
+/// port: BasePlayer.EnsureDismounted (from `OnDied`) — a full dismount, to the recorded point.
+pub fn ensure_dismounted(world: &mut World, player: Entity) {
+    if let Some(m) = world.get::<Mounted>(player).copied() {
+        on_destroy(world, m.seat);
+    }
+}
+
 /// port: BaseMountable.GetDismountPosition / BaseVehicle.GetDismountPosition without the
 /// validity checks: the vehicle's first dismount point (a vehicle mount point defers to it), else
 /// the seat's, else a metre and a half to the seat's side.

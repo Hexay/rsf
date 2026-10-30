@@ -27,6 +27,9 @@ pub struct MountPin {
     pub pos: [f32; 3],
     #[serde(default)]
     pub seat_prefab: u32,
+    /// Non-zero: `pos` is local to the player's parent, an entity of this prefab.
+    #[serde(default)]
+    pub parent_prefab: u32,
 }
 
 /// A `TriggerPlayerForce` push vanilla sent the player (`SetInheritedVelocity` arguments, hex).
@@ -132,7 +135,9 @@ pub enum Outcome {
     /// No replay: the server decides alone.
     Unpinned,
     /// Vanilla did it; the player ended up at `pos`.
-    Accept { pos: [f32; 3], seat_prefab: u32 },
+    /// Vanilla did it; the player ended up at `pos` (local to its parent, of `parent_prefab`, when
+    /// non-zero).
+    Accept { pos: [f32; 3], seat_prefab: u32, parent_prefab: u32 },
     Reject,
 }
 
@@ -146,7 +151,7 @@ pub fn outcome(world: &mut World, userid: u64, mounted: bool) -> Outcome {
     match q.front().copied() {
         Some(m) if m.mounted == mounted && m.t <= t + AFTER => {
             q.pop_front();
-            Outcome::Accept { pos: m.pos, seat_prefab: m.seat_prefab }
+            Outcome::Accept { pos: m.pos, seat_prefab: m.seat_prefab, parent_prefab: m.parent_prefab }
         }
         _ => Outcome::Reject,
     }
