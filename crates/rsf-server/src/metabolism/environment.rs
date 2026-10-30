@@ -10,16 +10,9 @@ use crate::entity::Transform;
 use crate::entity::player::{Player, flags, life};
 use crate::math::mathf::{inverse_lerp, lerp};
 
-/// `Climate.GetTemperature` everywhere: vanilla's value without an initialised Climate (15 °C)
-/// unless set. TODO the biome/time-of-day curves (Climate lives in the client asset scene).
+/// A fixed `Climate.GetTemperature` everywhere (tests), over `metabolism::climate`'s curves.
 #[derive(Resource, Debug, Clone, Copy)]
 pub struct ClimateTemperature(pub f32);
-
-impl Default for ClimateTemperature {
-    fn default() -> Self {
-        Self(15.0)
-    }
-}
 
 /// `TriggerTemperature` (not a sunlight blocker) on an entity: its sphere at `offset` from the
 /// entity (world axes). Toggle `on` as the source lights and goes out.
@@ -88,7 +81,9 @@ pub fn current_temperature(world: &mut World, e: Entity) -> f32 {
     let at = position(world, e);
     let mut temp = world
         .get_resource::<ClimateTemperature>()
-        .map_or(15.0, |c| c.0);
+        .map(|c| c.0)
+        .or_else(|| super::climate::temperature(world, at))
+        .unwrap_or(15.0);
     let mut q = world.query::<(&TemperatureTrigger, &Transform)>();
     let mut triggers: Vec<(TemperatureTrigger, PVec3)> = q
         .iter(world)

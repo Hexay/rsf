@@ -89,6 +89,16 @@ pub fn on_left_player(world: &mut World, item: &mut Item) {
     super::associated::update_parent(world, item, None);
 }
 
+/// port: Item.MoveToContainer from the player into a loot container — `on_left_player`, then
+/// `SetParent(container)`'s OnParentChanged: the associated entity follows the item to the
+/// container's `entityOwner` (`box`; `None` for a container nested in an item).
+pub fn on_entered_loot(world: &mut World, item: &mut Item, owner: Option<Entity>) {
+    on_left_player(world, item);
+    if owner.is_some() {
+        super::associated::update_parent(world, item, owner);
+    }
+}
+
 /// port: Item.MoveToContainer across the player's containers — `RemoveFromContainer` then
 /// `SetParent(newcontainer)`: OnParentChanged without, then with the owner.
 pub fn moved_within_player(world: &mut World, player: Entity, item_uid: u64) {

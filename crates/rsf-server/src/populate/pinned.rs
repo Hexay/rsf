@@ -39,7 +39,7 @@ pub fn init(world: &mut World) {
         pins.world.iter().cloned().partition(|p| p.at.is_some());
     let mut sinks: Vec<WorldPin> = pins.world.iter().filter(|p| p.sink.is_some()).cloned().collect();
     sinks.sort_by(|a, b| b.sink.unwrap_or(0.0).total_cmp(&a.sink.unwrap_or(0.0)));
-    let placed = spawn(world, &now);
+    let placed = spawn(world, &now, false);
     tracing::info!(
         "pins: {placed}/{} recorded entities placed, {} later, {} saved ones removed",
         now.len(),
@@ -158,7 +158,7 @@ pub fn tick(world: &mut World) {
     while d.queue.last().is_some_and(|p| p.at.unwrap_or(0.0) as f32 <= now - start) {
         due.extend(d.queue.pop());
     }
-    let placed = spawn(world, &due);
+    let placed = spawn(world, &due, true);
     if placed > 0 {
         tracing::debug!("pins: {placed}/{} recorded entities placed at {:.1}s", due.len(), now - start);
     }
@@ -191,8 +191,9 @@ pub fn frame(world: &mut World) {
     }
 }
 
-/// Spawns pins whose prefab a run population has, as one of it; returns how many.
-fn spawn(world: &mut World, pins: &[WorldPin]) -> usize {
+/// Spawns pins whose prefab a run population has, as one of it (later ones with their children);
+/// returns how many.
+fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usize {
     if pins.is_empty() {
         return 0;
     }
@@ -222,7 +223,7 @@ fn spawn(world: &mut World, pins: &[WorldPin]) -> usize {
         let (position, rotation) = p.pose();
         let tf = Transform { position, rotation };
         let id = pop.map_or(0, |i| pops[i].def.filename_string_id);
-        if place(world, Some(NetId(p.uid)), p.prefab, tf, id, &w) {
+        if place(world, Some(NetId(p.uid)), p.prefab, tf, id, &w, children) {
             if let Some(i) = pop {
                 s.handler.add_instance(i, p.prefab, position);
             }

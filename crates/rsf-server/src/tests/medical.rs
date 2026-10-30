@@ -74,9 +74,7 @@ fn a_large_medkit_heals_ten_then_a_hit_point_a_second_of_pending_health() {
     f.h.send(1, rpc(super::harness::A_ID, crate::entity::rpc_inventory::ITEM_CMD, args));
     assert_eq!(health(&f.h, a), 40.0);
     edit(&mut f.h, a, |m| {
-        m.since_tick = 1.0;
-        m.skip_next = false;
-    });
+        m.since_tick = 1.0;    });
     f.h.advance(PERIOD);
     let m = metabolism(&f.h, a);
     // pending_health heals min(1 × delta, pending) and loses as much.

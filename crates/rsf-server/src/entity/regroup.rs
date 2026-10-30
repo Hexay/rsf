@@ -40,5 +40,17 @@ pub fn update_world_entity_group(world: &mut World, e: Entity) {
     let group = grid_group(world, e);
     if switch_group(world, e, group) {
         send_network_group_change(world, e);
+        children_follow(world, e, group);
+    }
+}
+
+/// port: BaseNetworkable.OnNetworkGroupChange — slot children (an associated entity riding a
+/// dropped item, a lock in a box) inherit the new group: `net.SwitchGroup`, no `GroupChange`.
+fn children_follow(world: &mut World, e: Entity, group: u32) {
+    let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
+        return;
+    };
+    for child in crate::base::slots::children_of(world, id) {
+        switch_group(world, child, group);
     }
 }

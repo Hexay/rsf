@@ -83,5 +83,7 @@ pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names
         "fireball_spreads": spreads,
         "update_phases_by_user": crate::phases::by_user_of_group(g),
         "npcs": npcs::npcs(plan, span, saved, names),
+        "vehicle_deaths": crate::vehicle_deaths::deaths(plan, span, names),
+        "contacts_phase": missions::contacts_send(plan, names).map(|t| t - g.origin()),
     })
 }

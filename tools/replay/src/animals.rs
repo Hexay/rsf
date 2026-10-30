@@ -80,6 +80,14 @@ fn is_zero(v: &u64) -> bool {
     *v == 0
 }
 
+/// `TriggerHurtNotChild.OnTick`'s `Effect.server.ImpactEffect`: Flesh on the player at its local
+/// `(0, 1, 0)` with no normal.
+fn is_trigger_impact(name: &str, fx: &rsf_proto::generated::global::EffectData) -> bool {
+    (name.contains("fleshbloodimpact") || name.contains("decal_stab_flesh"))
+        && (fx.origin.x, fx.origin.y, fx.origin.z) == (0.0, 1.0, 0.0)
+        && (fx.normal.x, fx.normal.y, fx.normal.z) == (0.0, 0.0, 0.0)
+}
+
 fn is_animal(path: &str) -> bool {
     path.starts_with(AGENTS) && !path.contains("corpse")
 }
@@ -139,6 +147,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
     let mut last_directional = f64::NEG_INFINITY;
     let mut last_montage: Option<(f64, u64)> = None;
     let mut immortal_bites = Vec::new();
+    let mut trigger_hits: Vec<f64> = Vec::new();
     for p in &plan.session.packets {
         let Some(packet) = &p.packet else { continue };
         if p.dir == Direction::ClientToServer {
@@ -198,6 +207,9 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
                     }
                 }
             }
+            Packet::Effect(fx) if Some(fx.0.entity.0) == own && is_trigger_impact(&names.get(fx.0.pooledstringid), &fx.0) => {
+                trigger_hits.push(p.t);
+            }
             Packet::RpcMessage(r) => {
                 let name = names.get(r.name_id);
                 if name.starts_with("cl_") && seen.contains_key(&r.entity) {
@@ -216,16 +228,12 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
                 {
                     // An immortal (god) player's Hurt returns before DirectionalDamage; OnAttacked
                     // still sends TakeDamageHit, right after the biter's montage.
-                    immortal_bites.push((p.t - t0, attacker));
+                    immortal_bites.push((p.t, attacker));
                 } else if name == "directionaldamage" && Some(r.entity) == own {
                     last_directional = p.t;
                     let Some((at, kind, amount)) = directional(&r.args) else { continue };
                     let Some(attacker) = nearest(&seen, at, 0, ATTACKER_RANGE) else { continue };
-                    let prefab = seen[&attacker].prefab;
-                    bite_damage.entry(prefab).or_insert((amount as f32, kind));
-                    if bite_in_life(p.t) {
-                        player_bites.push(Bite { t: p.t - t0, attacker, target: 0, userid: 0, damage: amount as f32, damage_type: kind });
-                    }
+                    player_bites.push((p.t, attacker, amount as f32, kind));
                 } else if name == "client_setjustattacked"
                     && bite_in_life(p.t)
                     && client_attacked.get(&r.entity).is_none_or(|&t| p.t - t > CLIENT_ATTACK_WINDOW)
@@ -238,8 +246,18 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
             _ => {}
         }
     }
-    let mut bites = player_bites;
-    for (t, attacker) in immortal_bites {
+    // A hurt trigger's hit (siege weapons' `TriggerHurtNotChild`) plays its impact on the player in
+    // the same frame; it is no bite even with an animal nearby.
+    let triggered = |t: f64| trigger_hits.iter().any(|&h| (h - t).abs() <= SAME_FRAME);
+    let mut bites = Vec::new();
+    for (t, attacker, damage, damage_type) in player_bites.into_iter().filter(|b| !triggered(b.0)) {
+        bite_damage.entry(seen[&attacker].prefab).or_insert((damage, damage_type));
+        if bite_in_life(t) {
+            bites.push(Bite { t: t - t0, attacker, target: 0, userid: 0, damage, damage_type });
+        }
+    }
+    for (t, attacker) in immortal_bites.into_iter().filter(|b| !triggered(b.0)) {
+        let t = t - t0;
         let (damage, damage_type) = bite_damage
             .get(&seen[&attacker].prefab)
             .copied()

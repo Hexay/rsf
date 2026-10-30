@@ -31,17 +31,34 @@ pub struct Track {
 }
 
 fn is_vehicle(path: &str) -> bool {
-    path.starts_with("assets/content/vehicles/") && !path.contains("/subents/") && !path.contains("/ammo/")
+    path.starts_with("assets/content/vehicles/") && !path.contains("subents/") && !path.contains("/ammo/")
+}
+
+/// Root entities whose moves other pins or the server already produce: players, AI (animals,
+/// NPCs), dropped items (`impacts`), thrown and fired things (`bodies`, `fireballs`), corpses.
+fn moved_elsewhere(path: &str) -> bool {
+    ["assets/prefabs/player/", "assets/rust.ai/", "assets/prefabs/npc/", "assets/prefabs/weapons/", "assets/prefabs/ammo/", "assets/bundled/prefabs/fx/"]
+        .iter()
+        .any(|p| path.starts_with(p))
+        || ["generic_world", "item_drop", "fireball", "corpse", "/fx/", "rocket", "grenade", "explosive"].iter().any(|k| path.contains(k))
+}
+
+/// A rigid body vanilla's physics moves: a vehicle, or any other root entity that moved after
+/// its first sighting and is none of [`moved_elsewhere`]'s (hackable crates settling, pushed
+/// deployables).
+fn is_tracked(path: &str) -> bool {
+    is_vehicle(path) || (!path.starts_with("assets/content/vehicles/") && !moved_elsewhere(path))
 }
 
 fn pose(b: &rsf_proto::generated::protobuf::BaseEntity) -> ([f32; 3], [f32; 3]) {
     ([b.pos.x, b.pos.y, b.pos.z], [b.rot.x, b.rot.y, b.rot.z])
 }
 
-/// Every root vehicle seen in the life — saved (`saved` uids) or a fresh spawn (a uid above every
-/// one seen before) — that moved after its first sighting.
+/// Every root rigid body seen in the life that moved after its first sighting: a fresh spawn (a
+/// uid above every one seen before, not in `saved`) with its spawn time, else found by uid.
 pub fn tracks(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>) -> Vec<Track> {
     let mut max_uid = 0;
+    let mut parented: HashSet<u64> = HashSet::new();
     let mut index: HashMap<u64, usize> = HashMap::new();
     let mut out: Vec<Track> = Vec::new();
     let fl = life.finish_loading;
@@ -56,12 +73,18 @@ pub fn tracks(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>) -> 
                 let (pos, rot) = pose(b);
                 if let std::collections::hash_map::Entry::Vacant(slot) = index.entry(uid) {
                     let root = e.entity.parent.as_deref().is_none_or(|p| p.uid.0 == 0);
-                    if !root || !is_vehicle(&names.get(n.prefab_id)) || !(saved.contains(&uid) || fresh) {
+                    // Neither saved nor fresh: a pinned runtime-world entity (it keeps its uid).
+                    if !root || !is_tracked(&names.get(n.prefab_id)) {
                         continue;
                     }
                     let at = (fresh && !saved.contains(&uid) && p.t >= fl).then_some(p.t - fl);
                     slot.insert(out.len());
                     out.push(Track { uid, prefab: n.prefab_id, at, spawn: pos, steps: Vec::new() });
+                    continue;
+                }
+                // A child whose spawn snapshot predates its SetParent: its poses are local.
+                if e.entity.parent.as_deref().is_some_and(|p| p.uid.0 != 0) {
+                    parented.insert(uid);
                     continue;
                 }
                 (uid, Step { t: p.t - fl, pos, rot, group: Some(n.group) })
@@ -79,6 +102,6 @@ pub fn tracks(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>) -> 
         }
         track.steps.push(step.1);
     }
-    out.retain(|t| !t.steps.is_empty());
+    out.retain(|t| !t.steps.is_empty() && !parented.contains(&t.uid));
     out
 }

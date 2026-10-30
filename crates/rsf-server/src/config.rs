@@ -14,6 +14,8 @@ pub const DEFAULT_COLLIDERS: &str = "out/physics/26139947/colliders.bin";
 pub const DEFAULT_BUILDING: &str = "out/building/26139947/placement.json";
 /// `rsf.combat`'s default: placebake `--combat-out` for the staging build (docs/server/COMBAT.md).
 pub const DEFAULT_COMBAT: &str = "out/combat/26139947/combat.json";
+/// placebake `--climate` for the staging build: `Climate.GetTemperature`'s curves (docs/server/METABOLISM.md).
+pub const DEFAULT_CLIMATE: &str = "out/climate/26139947/climate.json";
 
 #[derive(Resource, Debug, Clone)]
 pub struct ServerConfig {

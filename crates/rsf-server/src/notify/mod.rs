@@ -1,6 +1,8 @@
 //! Player-facing notifications that are not a gameplay system's own: gesture cancels, mission
 //! valid states, contacts (relationships).
 
+pub mod contacts;
+mod contacts_seen;
 pub mod gesture;
 pub mod missions;
 

@@ -23,6 +23,7 @@ pub fn kill_mode(world: &mut World, e: Entity, mode: DestroyMode) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
         return;
     };
+    crate::vehicle::dismount::on_destroy(world, e);
     for child in super::held::children_of(world, id) {
         kill(world, child);
     }

@@ -51,12 +51,26 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool 
     if world.get::<LootInventory>(target).is_none() {
         return true;
     }
-    if !is_visible_two_way(world, target, player, 3.0)
-        || !s.is_lootable
-        || !can_interact(world, player)
-        || !crate::base::storage::can_open(world, player, target)
-    {
+    if !is_visible_two_way(world, target, player, 3.0) || !s.is_lootable || !can_interact(world, player) {
         return true;
+    }
+    player_open_loot(world, player, target);
+    true
+}
+
+/// port: StorageContainer.PlayerOpenLoot — the storage's gates (`base::storage::can_open`), then
+/// `StartLootingEntity`, `Open`, `SendImmediate` and `RPC_OpenLootPanel(panelName)`. `false`
+/// when `storage` is no storage container with an inventory or a gate refused.
+pub fn player_open_loot(world: &mut World, player: Entity, target: Entity) -> bool {
+    let Some(s) = world
+        .get::<Networkable>(target)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .and_then(|p| p.fields.storage.clone())
+    else {
+        return false;
+    };
+    if world.get::<LootInventory>(target).is_none() || !crate::base::storage::can_open(world, player, target) {
+        return false;
     }
     clear(world, player);
     world.entity_mut(player).insert(Looting {
