@@ -158,6 +158,8 @@ pub struct Fields {
     /// Vehicles and mountables (`truth::vehicle`).
     pub vehicle: Option<super::vehicle::VehicleFields>,
     pub shield: Option<ShieldFields>,
+    /// `BaseFishingRod.ConditionLossOnFail` / `ConditionLossOnSuccess`.
+    pub fishing_condition_loss: Option<(f32, f32)>,
 }
 
 /// `Shield.MaxBlockTime`, `MinBlockTime`, `chargeDelay`.
@@ -308,6 +310,8 @@ impl Fields {
                 min_block_time: f(v, "MinBlockTime", 0.0),
                 charge_delay: f(v, "chargeDelay", 0.0),
             }),
+            fishing_condition_loss: is("BaseFishingRod")
+                .then(|| (f(v, "ConditionLossOnFail", 0.0), f(v, "ConditionLossOnSuccess", 0.0))),
         }
     }
 }

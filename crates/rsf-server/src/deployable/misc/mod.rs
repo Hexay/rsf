@@ -1,6 +1,7 @@
 //! Calls of single entities outside the other families: held tools (cassette recorder, instant
-//! camera, shields, liquid guns) and elevator lifts.
+//! camera, shields, fishing rods, liquid guns) and elevator lifts.
 
+mod fishing;
 mod shield;
 mod tools;
 
@@ -16,6 +17,8 @@ pub fn handler(key: &str) -> Option<Handler> {
         "RecorderTool.Server_TogglePlaying" => tools::recorder_toggle_playing,
         "InstantCameraTool.TakePhoto" => tools::take_photo,
         "Shield.ServerToggleBlock" => shield::toggle_block,
+        "BaseFishingRod.Server_RequestCast" => fishing::request_cast,
+        "BaseFishingRod.Server_Cancel" => fishing::cancel,
         "LiquidWeapon.StopFiring" => stop_firing,
         "ElevatorLift.Server_RaiseLowerFloor" => raise_lower_floor,
         _ => return None,
