@@ -142,7 +142,7 @@ impl<'w> Runner<'w> {
             protocol: PROTOCOL,
             os: "windows".into(),
             username: format!("fuzz{conn}"),
-            token: vec![7; 4],
+            token: vec![7; 32],
             language: "en".into(),
             ..Default::default()
         };

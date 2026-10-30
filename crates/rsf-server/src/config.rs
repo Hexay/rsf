@@ -99,6 +99,8 @@ pub struct ServerConfig {
     /// `rsf.epoch <unix seconds>`: the epoch at sim second 0 instead of the wall clock (lockstep
     /// replays, so two runs are bit-identical).
     pub epoch: Option<f64>,
+    /// `rsf.auth steam|dev` (steam), `server.authtimeout`, `server.strictauth_steam`.
+    pub auth: crate::conn::auth::AuthConvars,
 }
 
 impl ServerConfig {
@@ -141,6 +143,7 @@ impl ServerConfig {
             save_backup_count: 2,
             occlusion: Default::default(),
             epoch: None,
+            auth: Default::default(),
         }
     }
 
@@ -229,6 +232,9 @@ impl ServerConfig {
                 }
                 k if crate::occlusion::OcclusionConvars::owns(k) => {
                     cfg.occlusion.set(k, &value).map_err(|e| bad(&e))?
+                }
+                k if crate::conn::auth::AuthConvars::owns(k) => {
+                    cfg.auth.set(k, &value).map_err(|e| bad(&e))?
                 }
                 _ => return Err(format!("unknown setting {name}")),
             }

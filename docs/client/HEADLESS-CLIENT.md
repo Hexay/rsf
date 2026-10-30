@@ -32,7 +32,7 @@ G×N bots in one process (`tokio` `LocalSet`), one connection each; every connec
 included) waits for its slot, 2.5 s after the previous one (vanilla's RakNet refuses a quick second
 connect from 127.0.0.1). Bot `i` is SteamID `76561190000000000 + i`, name `rsfbotI`, in group
 `i % G`, so the groups' first bots join first. Groups never interact: each has its own rally and
-blackboard (locks, sleepers, duels). `--auth dev` is for rsf-server (start it with `+rsf.moderators <the ids>`); `--auth
+blackboard (locks, sleepers, duels). `--auth dev` is for rsf-server (start it with `+rsf.auth dev +rsf.moderators <the ids>`); `--auth
 loopback` is for vanilla booted with `tools/tap-run.ps1 -LoopbackAuth -Owners <ids>` (pass the ids
 from `pwsh -Command`; `-File` hands `a,b` over as one string). Both send DevAuth's 32 zero bytes.
 `--map` is the server's `.map`: without it the bots cannot follow the terrain or find dry ground.

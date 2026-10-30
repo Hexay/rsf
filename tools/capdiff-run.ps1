@@ -32,7 +32,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "build failed" }
     $capture = Join-Path $Out "ours.jsonl"
     # Gotcha: PowerShell names are case-insensitive — a local `$serverArgs` would be `$ServerArgs`.
-    $cmdline = @("+rsf.map", $Map, "+server.ip", "127.0.0.1", "+server.port", $Port, "+rsf.capture", $capture)
+    $cmdline = @("+rsf.map", $Map, "+server.ip", "127.0.0.1", "+server.port", $Port, "+rsf.capture", $capture, "+rsf.auth", "dev")
     if ($Save) { $cmdline += @("+rsf.save", $Save) }
     if ($Spawn) { $cmdline += @("+rsf.spawn", $Spawn) }
     $cmdline += @("+rsf.truth", "out/truth/$Build", "+rsf.colliders", "out/physics/$Build/colliders.bin",
