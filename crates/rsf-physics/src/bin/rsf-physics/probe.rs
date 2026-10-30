@@ -22,12 +22,29 @@ pub(crate) fn run(argv: &[String]) -> Result<(), String> {
     let map = load_map(&required(argv, "--map")?)?;
     let library = load_library(&required(argv, "--library")?)?;
     let (world, _) = PhysicsWorld::from_map(&map, &library)?;
+    // `--entity id@x,y,z@yaw`: an entity's colliders as dynamics, owner = 1 + part index.
+    if let Some(spec) = flag(argv, "--entity") {
+        let f: Vec<&str> = spec.split('@').collect();
+        let [id, pos, yaw] = f.as_slice() else { return Err("--entity id@x,y,z@yaw".into()) };
+        let id: u32 = id.parse().map_err(|_| "--entity id")?;
+        let p: Vec<f32> = pos.split(',').filter_map(|c| c.parse().ok()).collect();
+        let rot = rsf_physics::math::unity::euler(0.0, yaw.parse().map_err(|_| "--entity yaw")?, 0.0);
+        let mut placed = Vec::new();
+        library.instantiate(id, v3(p[0], p[1], p[2]), rot, v3(1.0, 1.0, 1.0), 0, &mut placed);
+        for (i, mut c) in placed.into_iter().enumerate() {
+            c.owner = i as u64 + 1;
+            world.add_dynamic(c);
+        }
+    }
     let to = from + dir * (len / dir.length());
     println!("terrain height at start {:.3}, at end {:.3}", world.terrain_height(from.x, from.z), world.terrain_height(to.x, to.z));
     let ignored = |p| world.terrain_ignored(p, 0.01);
     println!("terrain ignored at start {}, at end {} ({} volumes)", ignored(from), ignored(to), world.terrain_ignore_count());
     let mut hits = Vec::new();
-    world.raycast_all(from, dir, len, &QueryFilter::mask(mask), &mut hits);
+    match flag(argv, "--sphere").and_then(|s| s.parse::<f32>().ok()) {
+        Some(r) => world.spherecast_all(from, dir, r, len, &QueryFilter::mask(mask), &mut hits),
+        None => world.raycast_all(from, dir, len, &QueryFilter::mask(mask), &mut hits),
+    }
     hits.sort_by(|a, b| a.distance.total_cmp(&b.distance));
     let names = stringpool(argv)?;
     for h in hits {

@@ -5,7 +5,7 @@ use super::ShapeHit;
 use crate::math::{Aabb, Quat, Vec3};
 use crate::mesh::TriMesh;
 use crate::narrow::cast::cast_convex;
-use crate::narrow::gjk::Support;
+use crate::narrow::gjk::{Support, distance};
 
 /// A convex `MeshCollider`: PhysX cooks the hull from these vertices, so the support map of the
 /// vertices is the hull's.
@@ -79,7 +79,9 @@ pub(super) fn mesh_candidates(
     });
 }
 
-/// Front faces only, as PhysX sweeps a mesh without `eMESH_BOTH_SIDES`.
+/// Front faces only, as PhysX sweeps a mesh without `eMESH_BOTH_SIDES`. port: Gu::sweepSphereTriangles
+/// — a front face the sphere already touches is a distance-0 initial-overlap hit for the whole
+/// mesh, which Unity's `SphereCast` drops: the mesh reports nothing, not its next triangle.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn sweep_mesh(
     mesh: &TriMesh,
@@ -91,6 +93,9 @@ pub(super) fn sweep_mesh(
     dir: Vec3,
     max: f32,
 ) -> Option<ShapeHit> {
+    if starts_touching(mesh, position, rotation, scale, radius, origin, dir) {
+        return None;
+    }
     let inv = inverse(scale);
     // An affine map keeps the ray parameter, so `t` means the same in both spaces.
     let local_o = rotation.rotate_inv(origin - position).mul_elem(inv);
@@ -116,4 +121,19 @@ pub(super) fn sweep_mesh(
         None
     });
     best
+}
+
+/// Whether a sphere at `origin` touches a triangle facing against `dir` (culling first, as PhysX
+/// tests initial overlap only on the triangles it keeps).
+fn starts_touching(mesh: &TriMesh, position: Vec3, rotation: Quat, scale: Vec3, radius: f32, origin: Vec3, dir: Vec3) -> bool {
+    let r = Vec3 { x: radius, y: radius, z: radius };
+    let start = Aabb::of_points([origin - r, origin + r]);
+    let mut touching = false;
+    mesh_candidates(mesh, position, rotation, scale, &start, |tri| {
+        if touching || (tri[1] - tri[0]).cross(tri[2] - tri[0]).dot(dir) > 0.0 {
+            return;
+        }
+        touching = distance(&origin, &tri).0 <= radius;
+    });
+    touching
 }

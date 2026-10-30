@@ -29,9 +29,16 @@ pub fn run(argv: &[String]) -> Result<(), String> {
         println!("{n:4}  {p}");
         if detail {
             for part in library.prefab(ids[p]).unwrap_or_default() {
+                let bounds = match part.shape {
+                    rsf_physics::library::PartShape::Mesh { mesh, .. } => library
+                        .meshes()
+                        .get(mesh as usize)
+                        .map(|m| format!(" local bounds {:?} tris {}", m.local_bounds(), m.triangle_count())),
+                    _ => None,
+                };
                 println!(
-                    "        layer {:?} exclude {:#x} {:?} chain {:?}",
-                    part.layer, part.exclude_layers, part.shape, part.chain
+                    "        layer {:?} exclude {:#x} {:?}{} chain {:?}",
+                    part.layer, part.exclude_layers, part.shape, bounds.unwrap_or_default(), part.chain
                 );
             }
         }
