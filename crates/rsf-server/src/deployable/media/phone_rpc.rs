@@ -137,7 +137,8 @@ pub fn remove_saved_number(world: &mut World, rpc: &Rpc) -> Result<(), RpcError>
     }
     let number = rpc.read().u32().or_kick(rpc)?;
     let Some(mut p) = world.get_mut::<Phone>(rpc.target) else { return Ok(()) };
-    let Some(saved) = p.saved_numbers.as_mut() else { return Err(rpc.err()) };
+    // Vanilla accepts these on phones nothing was saved on (its list exists): no kick.
+    let Some(saved) = p.saved_numbers.as_mut() else { return Ok(()) };
     let before = saved.len();
     saved.retain(|(n, _)| i64::from(*n) != i64::from(number));
     let removed = saved.len() != before;

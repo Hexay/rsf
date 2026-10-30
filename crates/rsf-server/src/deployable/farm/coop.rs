@@ -120,6 +120,13 @@ pub fn pet(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
+/// port: FarmableAnimal.Save — the name over the saved record's (needs and love not modelled).
+pub fn save(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::Entity) {
+    if let Some(n) = world.get::<AnimalName>(e) {
+        msg.farmable_animal.get_or_insert_with(Default::default).animal_name = Some(n.0.clone());
+    }
+}
+
 /// port: FarmableAnimal.ClearPettedFlag
 pub fn clear_petted(world: &mut World, e: Entity) {
     ctx::set(world, e, RESERVED1, false);

@@ -193,13 +193,17 @@ pub fn update_throw_timer(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> 
 }
 
 /// port: DartsGameBoard.RPC_ReceiveDartHit → ServerReceivedPlayerDartThrow (Single/Multiplayer).
-/// With no controller vanilla dereferences null: the handler throws and kicks.
+/// With no controller vanilla throws (a kick); ours only lacks one when its game state drifted,
+/// so it rejects instead.
 pub fn receive_hit(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
     let mut r = rpc.read();
     let points = r.i32().or_kick(rpc)?;
     let modifier = r.i32().or_kick(rpc)?;
-    let Some(mut g) = controller(world, e) else { return Err(rpc.err()) };
+    let Some(mut g) = controller(world, e) else {
+        rpc.reject("no game controller");
+        return Ok(());
+    };
     let user = ctx::userid(world, rpc.player);
     let allowed = if g.multi { g.state == State::InGame } else { g.in_game(user) };
     if !allowed || !g.can_play(user) || !at_board(world, e, rpc.player) {

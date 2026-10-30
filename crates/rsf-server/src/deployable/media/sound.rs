@@ -54,7 +54,8 @@ pub fn toggle_play(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !powered {
         return Ok(());
     }
-    let play = rpc.read().u8().or_kick(rpc)? == 1;
+    // Stream.ReadByte: -1 past the end, never a throw.
+    let play = rpc.read().u8().ok() == Some(1);
     set_playing(world, e, play);
     Ok(())
 }

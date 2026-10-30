@@ -64,4 +64,6 @@ pub fn server_init(world: &mut World, e: Entity) {
     coop::server_init(world, e);
 }
 
-pub fn save(_world: &World, _e: Entity, _info: SaveInfo, _msg: &mut ProtoEntity) {}
+pub fn save(world: &World, e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
+    coop::save(world, e, msg);
+}
