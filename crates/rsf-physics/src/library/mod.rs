@@ -11,10 +11,12 @@ mod names;
 mod place;
 mod prevent;
 mod stages;
+mod tree;
 mod walk;
 mod walk_prefab;
 
 pub use bake::{BakeInput, BakeReport, bake};
+pub use tree::dump_trees;
 pub use names::read_stringpool;
 pub use walk::Skipped;
 

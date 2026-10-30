@@ -8,6 +8,7 @@
 //!   rsf-physics compare --map <f.map> --library <colliders.bin> --probes <probes.bin> --answers <answers.bin>
 //!   rsf-physics list --library <colliders.bin> --stringpool <stringpool.json> [--prefix <path>]
 //!   rsf-physics probe --map <f.map> --library <colliders.bin> --from x,y,z --dir x,y,z [--len L] [--mask M]
+//!   rsf-physics tree --install <dir> --names <prefab name,…> [--cache <dir>]   (hierarchy dump)
 
 mod bench;
 mod list;
@@ -29,6 +30,7 @@ fn main() -> ExitCode {
         Some("compare") => oracle::compare(&argv),
         Some("list") => list::run(&argv),
         Some("probe") => probe::run(&argv),
+        Some("tree") => run_tree(&argv),
         _ => {
             Err("usage: rsf-physics <bake|bench|sample> … (see src/bin/rsf-physics/main.rs)".into())
         }
@@ -93,6 +95,16 @@ fn entity_ids(path: &str) -> Result<Vec<u32>, String> {
             digits.parse().ok()
         })
         .collect())
+}
+
+fn run_tree(argv: &[String]) -> Result<(), String> {
+    let install = PathBuf::from(required(argv, "--install")?);
+    let cache_dir = PathBuf::from(flag(argv, "--cache").unwrap_or_else(|| "out/physics/cache".into()));
+    let names: Vec<String> = required(argv, "--names")?.split(',').map(str::to_owned).collect();
+    let text = rsf_physics::library::dump_trees(&prefab_bundles(&install)?, &cache_dir, &names)
+        .map_err(|e| e.to_string())?;
+    print!("{text}");
+    Ok(())
 }
 
 fn run_bake(argv: &[String]) -> Result<(), String> {
