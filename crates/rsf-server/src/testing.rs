@@ -157,6 +157,7 @@ pub fn write_synthetic_truth(dir: &Path) -> std::io::Result<PathBuf> {
         r#"{"blueprints":[],"defaultBlueprints":[]}"#,
     )?;
     std::fs::write(dir.join("decay.json"), "[]")?;
+    std::fs::write(dir.join("convars.json"), "[]")?;
     Ok(dir.to_path_buf())
 }
 

@@ -10,6 +10,7 @@
 pub mod animal;
 pub mod base;
 pub mod building;
+pub mod children;
 pub mod combat;
 pub mod config;
 pub mod conn;
@@ -30,6 +31,7 @@ pub mod math;
 pub mod melee;
 pub mod metabolism;
 pub mod net;
+pub mod notify;
 pub mod occlusion;
 pub mod persist;
 pub mod physics;
@@ -44,6 +46,7 @@ pub mod spawn;
 pub mod stability;
 pub mod testing;
 pub mod truth;
+pub mod vehicle;
 pub mod weapons;
 pub mod world;
 

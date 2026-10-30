@@ -122,6 +122,10 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink) -> Re
         if let Some((i, connect, d)) = due.map(|(i, c, d)| (i, c, secs(d).max(ls.now))).filter(|x| x.2 <= step_at) {
             ls.now = d;
             idle_since = d;
+            if let Some(&(it, _, _)) = seats[i].queue.get(seats[i].next).filter(|_| !connect) {
+                let mut clients: Vec<&mut Client> = seats.iter_mut().map(|s| &mut s.c).collect();
+                crate::remote_ids::learn(&mut clients, i, it, ls.sim.world_mut());
+            }
             let s = &mut seats[i];
             if connect {
                 s.connected = true;

@@ -7,6 +7,7 @@ pub mod auth;
 pub mod chat;
 pub mod chat_say;
 pub mod console;
+pub mod convars;
 pub mod dispatch;
 pub mod give;
 pub mod handshake;

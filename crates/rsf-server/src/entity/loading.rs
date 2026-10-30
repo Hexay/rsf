@@ -52,9 +52,9 @@ pub fn send_respawn_options(world: &mut World, e: Entity) {
 /// an insecure server). Player state is always stale in M1 (no saved PlayerState), so missions
 /// are wiped (`active_mission` -1 from now on) and the fog lists reset to zeros
 /// (`OnFogOfWarStale`); `server.deepseafogofwar` is on by default, so they are sent — once per
-/// connection (`hasSentFogOfWar`: a respawn's EnterGame sends none). No pet:
-/// `CLIENT_SetPetPrefabID(0, 0)`. Runs at the player's update (`admission`); the flag change
-/// goes out with its viewers' next updates.
+/// connection (`hasSentFogOfWar`: a respawn's EnterGame sends none). Then the mission valid
+/// states (`notify::missions`). No pet: `CLIENT_SetPetPrefabID(0, 0)`. Runs at the player's
+/// update (`admission`); the flag change goes out with its viewers' next updates.
 pub fn enter_game_of(world: &mut World, e: Entity) {
     {
         let ready = matches!(
@@ -78,6 +78,8 @@ pub fn enter_game_of(world: &mut World, e: Entity) {
             let fog = rpc::u32_list_arg(&[0; FOG_IMAGES * 2]);
             rpc::client_rpc(&mut out, conn, id, rpc::RECEIVE_FOG_OF_WAR_IMAGES, fog);
         }
+        crate::notify::missions::player_requested_update(world, e);
+        let mut out = world.resource_mut::<Outbox>();
         let pet = [0u8; 12].to_vec();
         rpc::client_rpc(&mut out, conn, id, rpc::CLIENT_SET_PET_PREFAB_ID, pet);
         // `transform.forward` of a yaw-only rotation; y stays +0.0 as on the wire.

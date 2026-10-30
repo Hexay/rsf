@@ -22,6 +22,7 @@ pub mod projectile_mods;
 pub mod protection;
 pub mod rarity;
 pub mod spawns;
+pub mod vehicle;
 pub mod weapon;
 
 use std::collections::HashMap;
@@ -45,6 +46,10 @@ pub struct Truth {
     pub blueprints: blueprints::Blueprints,
     /// decay.json; read by [`load`] (empty from [`parse`]: nothing decays).
     pub decay: crate::privilege::DecayDefs,
+    /// children.json, optional (older dumps lack it: no spawn makes children).
+    pub children: crate::children::ChildTemplates,
+    /// convars.json; read by [`load`] (empty from [`parse`]: no variable answers).
+    pub convars: crate::conn::convars::ConsoleVars,
 }
 
 /// `StringPool.Get`, both ways: lowercase name ↔ pooled id (effects and materials travel by it).
@@ -109,6 +114,10 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     let mut truth = parse(&texts)?;
     truth.blueprints = blueprints::Blueprints::from_json(&read("blueprints.json")?, &truth.items)?;
     truth.decay = crate::privilege::DecayDefs::from_json(&read("decay.json")?, &truth.pool)?;
+    if let Ok(text) = read("children.json") {
+        truth.children = crate::children::ChildTemplates::from_json(&text, &truth.prefabs)?;
+    }
+    truth.convars = crate::conn::convars::ConsoleVars::from_json(&read("convars.json")?)?;
     Ok(truth)
 }
 
@@ -131,6 +140,8 @@ pub fn parse(texts: &[String]) -> Result<Truth, Error> {
         pool: StringPool::new(pool),
         blueprints: Default::default(),
         decay: Default::default(),
+        children: Default::default(),
+        convars: Default::default(),
     })
 }
 

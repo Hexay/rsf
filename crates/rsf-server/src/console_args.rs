@@ -91,6 +91,11 @@ pub fn to_vector3(s: &str) -> [f32; 3] {
 /// surrounding white space, one leading or trailing sign, thousands commas before the point, no
 /// exponent, NaN or infinity; anything else, or past decimal's range, is 0.
 pub fn to_float(s: &str) -> f32 {
+    to_decimal(s).unwrap_or(0.0) as f32
+}
+
+/// `decimal.TryParse` as [`to_float`] describes it; `None` when it fails.
+pub fn to_decimal(s: &str) -> Option<f64> {
     const DECIMAL_MAX: f64 = 7.922_816_251_426_434e28;
     let s = s.trim();
     let (neg, body) = match s.strip_prefix('-').or_else(|| s.strip_suffix('-')) {
@@ -101,11 +106,11 @@ pub fn to_float(s: &str) -> f32 {
     let digits: String = int.chars().filter(|&c| c != ',').collect();
     let ok = |d: &str| d.chars().all(|c| c.is_ascii_digit());
     if digits.is_empty() && frac.is_empty() || !ok(&digits) || !ok(frac) || int.starts_with(',') {
-        return 0.0;
+        return None;
     }
     match format!("{digits}.{frac}0").parse::<f64>() {
-        Ok(v) if v <= DECIMAL_MAX => (if neg { -v } else { v }) as f32,
-        _ => 0.0,
+        Ok(v) if v <= DECIMAL_MAX => Some(if neg { -v } else { v }),
+        _ => None,
     }
 }
 

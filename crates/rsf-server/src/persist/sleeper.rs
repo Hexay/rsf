@@ -135,17 +135,20 @@ pub fn post_load(world: &mut World, loaded: &[Entity]) {
     }
 }
 
-/// port: BasePlayer.OnDisconnected — alive (or asleep): holster, end looting, `StartSleeping`
-/// (the fall lands at once), not Connected; dead: killed (`KillMessage`). `false` when killed.
+/// port: BasePlayer.OnDisconnected — end looting, cancel the gesture; alive (or asleep): holster,
+/// `StartSleeping` (the fall lands at once), not Connected; dead: killed (`KillMessage`). `false`
+/// when killed.
 pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
     let Some(p) = world.get::<Player>(e) else {
         return false;
     };
-    if p.lifestate != life::ALIVE && !p.has(flags::SLEEPING) {
+    let dead = p.lifestate != life::ALIVE && !p.has(flags::SLEEPING);
+    crate::loot::panel::clear(world, e);
+    crate::notify::gesture::cancel(world, e);
+    if dead {
         crate::entity::kill::kill(world, e);
         return false;
     }
-    crate::loot::panel::clear(world, e);
     update_active_item(world, e, 0);
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
         inv.next_update = None;
@@ -163,11 +166,10 @@ pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
     true
 }
 
-/// ServerMgr.SpawnPlayerSleeping's `PlayerInit` resets (`tickHistory.Reset`, the tick cache)
-/// before it runs.
+/// ServerMgr.SpawnPlayerSleeping's `PlayerInit` resets `tickHistory` before it runs (the AntiHack
+/// state is `player_init`'s).
 pub fn before_resume(world: &mut World, e: Entity) {
     crate::entity::tick_history::reset(world, e);
-    crate::entity::antihack::reset(world, e);
 }
 
 /// port: PlayerInventory.SendSnapshot — every container as `UpdatedItemContainer` (main to the

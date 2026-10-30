@@ -184,12 +184,11 @@ fn save_restores_simulated_types_and_defers_the_rest() {
     let h = harness();
     let w = h.sim.world();
     let r = w.resource::<LoadReport>();
-    assert_eq!(r.total_spawned(), 6, "{:?}", r.spawned);
-    assert_eq!(r.deferred.get("ModularCar").map(|d| d.0), Some(1));
-    assert_eq!(
-        r.deferred.get("BaseVehicleSeat"),
-        Some(&(1, "parent deferred"))
-    );
+    assert_eq!(r.total_spawned(), 8, "{:?}", r.spawned);
+    // Vehicles and their seats are restored (docs/server/VEHICLES.md).
+    assert_eq!(r.spawned.get("ModularCar"), Some(&1));
+    assert_eq!(r.spawned.get("BaseVehicleSeat"), Some(&1));
+    assert_eq!(r.total_deferred(), 0, "{:?}", r.deferred);
     assert_eq!(r.unknown_prefab, 1);
 }
 
@@ -218,7 +217,9 @@ fn restored_entities_are_snapshotted_on_subscribe_in_network_form() {
     assert!(ore.spawnable.is_none(), "spawnable is disk-only");
     assert!(by_uid(5001).expect("tree").resource.is_none());
     assert!(by_uid(5002).expect("barrel").storage_box.is_none());
-    assert!(by_uid(5003).is_none() && by_uid(5004).is_none(), "deferred");
+    let car = by_uid(5003).expect("restored vehicle");
+    assert!(car.base_vehicle.is_none(), "baseVehicle is disk-only");
+    assert!(by_uid(5004).is_some(), "its seat");
     assert!(by_uid(5005).is_none(), "limitNetworking: no parent player");
     assert!(by_uid(1025).is_some(), "the restored net_global");
     let own = sent.iter().find(|e| e.base_player.is_some()).map(uid);

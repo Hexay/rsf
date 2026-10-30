@@ -16,6 +16,17 @@ pub struct Rewriter {
     our_ticks: TickStream,
 }
 
+/// The entity id of an `entid <verb> <id>` console line.
+pub fn entid_target(line: &str) -> Option<u64> {
+    let mut words = line.split_whitespace();
+    let cmd = words.next()?;
+    if !["entid", "global.entid"].contains(&cmd.to_ascii_lowercase().as_str()) {
+        return None;
+    }
+    words.next()?;
+    words.next()?.trim_matches('"').parse().ok()
+}
+
 pub struct Ctx<'a> {
     pub van: &'a View,
     pub ours: &'a View,
@@ -50,13 +61,9 @@ impl Rewriter {
 
     /// `entid <verb> <id>` (an admin's command on an entity it spawned) with the id remapped.
     fn entid(&mut self, line: &str, cx: &Ctx) -> Option<String> {
+        let id = entid_target(line)?;
         let mut words = line.split_whitespace();
-        let cmd = words.next()?;
-        if !["entid", "global.entid"].contains(&cmd.to_ascii_lowercase().as_str()) {
-            return None;
-        }
-        let verb = words.next()?;
-        let id: u64 = words.next()?.trim_matches('"').parse().ok()?;
+        let (cmd, verb) = (words.next()?, words.next()?);
         let ours = self.remap.id(id, cx.van, cx.ours);
         Some(format!("{cmd} {verb} {ours}"))
     }
