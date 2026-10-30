@@ -22,6 +22,7 @@ const SEND_PERIOD: f64 = 5.0;
 pub mod kind {
     pub const NONE: i32 = 0;
     pub const ACQUAINTANCE: i32 = 1;
+    pub const ENEMY: i32 = 3;
 }
 
 /// `PlayerRelationshipInfo`.
@@ -75,6 +76,49 @@ impl Contacts {
             self.dirty.push(player);
         }
     }
+}
+
+/// port: RelationshipManager.Load — each saved owner's relations replace its list
+/// (`lastSeenTime` = now − `timeSinceSeen`). Gotcha: a botfarm window's save carries the
+/// acquaintances of earlier scenarios, most already at the weight cap — without them every
+/// nearby bot pair starts over and is re-sent every 5 s.
+pub fn load(world: &mut World, saved: &rsf_proto::generated::protobuf::RelationshipManager) {
+    let now = world.resource::<SimTime>().seconds();
+    let mut c = world.get_resource_or_insert_with(Contacts::default);
+    for owner in &saved.relationships {
+        let list = owner
+            .relations
+            .iter()
+            .map(|r| Relation {
+                player: r.player_id,
+                display_name: r.display_name.clone(),
+                kind: r.r#type,
+                weight: r.weight,
+                mugshot_crc: r.mugshot_crc,
+                last_seen: now - r.time_since_seen,
+                ..Default::default()
+            })
+            .collect();
+        c.owners.insert(owner.player_id, list);
+    }
+}
+
+/// port: BasePlayer.OnDied's contacts part — a player killed by another: both `SetSeen`, then
+/// the killer becomes the victim's enemy (`SetRelationship(…, Enemy)`, weight 1).
+pub fn killed_by(world: &mut World, victim: Entity, killer: Entity) {
+    let ids = |w: &World, e: Entity| w.get::<Player>(e).map(|p| p.userid);
+    let (Some(v), Some(k)) = (ids(world, victim), ids(world, killer)) else {
+        return;
+    };
+    let now = world.resource::<SimTime>().seconds();
+    let mut c = world.get_resource_or_insert_with(Contacts::default);
+    for (owner, other) in [(k, v), (v, k)] {
+        let r = c.relation(owner, other, None);
+        if r.kind != kind::NONE {
+            r.last_seen = now;
+        }
+    }
+    super::contacts_seen::set_relationship(world, victim, killer, kind::ENEMY, 1);
 }
 
 /// The manager entity (restored from the save; vanilla creates it with the server).

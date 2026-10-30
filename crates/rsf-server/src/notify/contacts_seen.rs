@@ -29,11 +29,14 @@ const WEIGHT_CAP: i32 = 60;
 /// port: BasePlayer.RelationshipUpdateQueue.RunJob over `activePlayerList` — each player whose
 /// last update is a second old updates with that age. Gotcha: the queue's 0.05 ms frame budget
 /// is taken as fitting every player each frame.
+// TODO: a player's `lastAcquaintanceUpdate` lives on its BasePlayer (a sleeper keeps it); here
+// it is per connection run.
 pub fn update_queue(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     for p in subscribers_in_order(world) {
         let last = world.resource::<Contacts>().last_update.get(&p).copied();
-        let age = last.map_or(f32::INFINITY, |t| now - t);
+        // A fresh `TimeSince` counts from server start: a late joiner's first step is large.
+        let age = last.map_or(now, |t| now - t);
         if age < UPDATE_EVERY {
             continue;
         }
@@ -98,7 +101,7 @@ fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32) {
 /// asked for when none is stored (or it is stale), the other is alive, this player is calm (not
 /// attacked for 10 s, not aiming), sees it, faces it and is within 100 m; then dirty. Old-contact
 /// eviction (`maxplayerrelationships` 128) is not ported.
-fn set_relationship(world: &mut World, player: Entity, other: Entity, new_kind: i32, weight: i32) {
+pub(super) fn set_relationship(world: &mut World, player: Entity, other: Entity, new_kind: i32, weight: i32) {
     let (Some(owner), Some(userid)) = (world.get::<Player>(player).map(|p| p.userid), world.get::<Player>(other).map(|p| p.userid))
     else {
         return;
@@ -112,7 +115,7 @@ fn set_relationship(world: &mut World, player: Entity, other: Entity, new_kind: 
             r.weight = 0;
         }
         r.kind = new_kind;
-        r.weight += weight;
+        r.weight = r.weight.saturating_add(weight);
         (changed, r.mugshot_crc, now - r.last_mugshot)
     };
     if (r.0 || r.1 == 0 || r.2 >= MUGSHOT_INTERVAL) && wants_mugshot(world, player, other) {
