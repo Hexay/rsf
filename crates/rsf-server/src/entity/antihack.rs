@@ -107,10 +107,6 @@ pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, now: f32) {
         Receipt::Added | Receipt::Dropped => {}
         Receipt::Rejected { force_to, too_far } => {
             let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
-            if let Some(ah) = world.get::<AntiHack>(e) {
-                let s = &ah.state;
-                tracing::debug!(target: "rsf_server::tpdbg", "tick at {:?} rejected [player {id}] now {now} cheat {} pause {} inair {} lastair {} admin {}", input.position, s.player.last_admin_cheat_time, s.player.tick_distance_pausetime, s.fly.is_in_air, s.fly.last_in_air_time, input.who.admin);
-            }
             tracing::debug!(
                 target: "rsf_server::validate",
                 "AntiHack tick rejected (too_far {too_far}): forced to {force_to:?} [player {id}]"
@@ -187,9 +183,6 @@ pub fn antihack_frame(world: &mut World) {
         .then(|| ah.state.terrain_check(&cfg, &game, &env, pos, now))
         .flatten();
         let kick_reason = ah.state.enforce(&cfg);
-        if outcome.as_ref().is_some_and(|o| !o.violations.is_empty()) {
-            tracing::debug!(target: "rsf_server::tpdbg", "finalize violation: speed {:?} pos {pos:?} who {who:?} [player {id}]", ah.state.speed);
-        }
         world.entity_mut(e).insert(ah);
         if finalizing && tick_dt > 0.0 {
             super::estimated::update(world, e, claimed.0, claimed.1, tick_dt);
@@ -243,7 +236,6 @@ fn owner_prefab(world: &World, owner: rsf_physics::Owner) -> &str {
 pub fn teleport(world: &mut World, e: Entity, to: crate::math::Vec3) {
     let now = world.resource::<SimTime>().seconds();
     if let Some(mut ah) = world.get_mut::<AntiHack>(e) {
-        tracing::debug!(target: "rsf_server::tpdbg", "teleport state: speed {:?} path {:?} pending {} dt {} cheat {} pause {}", ah.state.speed, ah.state.path.points(), ah.state.pending, ah.state.dt, ah.state.player.last_admin_cheat_time, ah.state.player.tick_distance_pausetime);
         ah.state.teleport(to.into());
     }
     move_to(world, e, to.into(), now);

@@ -12,9 +12,6 @@ use crate::math::Vec3;
 /// `None`: `sub` is not a teleport command. `Some(reply)` otherwise ("" = no reply).
 pub fn run(world: &mut World, caller: Entity, sub: &str, line: &str) -> Option<String> {
     let args = Args::parse(line);
-    if let Some(p) = world.get::<Player>(caller) {
-        tracing::debug!(target: "rsf_server::tpdbg", "{sub} {line}: caller life {} flags {:#x} [player {}]", p.lifestate, p.flags, world.get::<Networkable>(caller).map_or(0, |n| n.id.0));
-    }
     let reply = match sub {
         "teleport" => teleport(world, caller, &args),
         "teleport2me" => teleport2me(world, caller, &args),
@@ -40,7 +37,6 @@ fn position(world: &World, e: Entity) -> Vec3 {
 }
 
 fn move_to(world: &mut World, e: Entity, to: Vec3) {
-    tracing::debug!(target: "rsf_server::tpdbg", "teleportpos {},{},{} alive true [player Some({})]", to.x, to.y, to.z, world.get::<Networkable>(e).map_or(0, |n| n.id.0));
     crate::entity::antihack::teleport(world, e, to);
 }
 
