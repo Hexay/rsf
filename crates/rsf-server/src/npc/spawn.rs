@@ -106,4 +106,7 @@ pub fn spawn(world: &mut World, uid: u64, prefab: u32, mut msg: ProtoEntity, par
     if let Some(g) = group {
         world.resource_mut::<Groups>().join(g, id);
     }
+    if parent.is_none() {
+        crate::entity::colliders::add_colliders(world, e);
+    }
 }

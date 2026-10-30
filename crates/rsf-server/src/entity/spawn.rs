@@ -105,7 +105,8 @@ pub fn create_prefab(
     create_prefab_as(world, None, prefab, position, rotation, scale)
 }
 
-fn create_prefab_as(
+/// [`create_prefab`] with a net id taken beforehand (`NetIds::register`), or a fresh one.
+pub fn create_prefab_as(
     world: &mut World,
     id: Option<super::NetId>,
     prefab: u32,

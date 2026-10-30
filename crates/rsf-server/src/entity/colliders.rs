@@ -39,7 +39,8 @@ pub fn add_colliders(world: &mut World, e: Entity) {
         world.get::<ColliderStage>(e).map_or(0, |s| s.0),
         &mut parts,
     );
-    if parts.is_empty() && net.prefab_id == super::player::PLAYER_PREFAB {
+    let is_player = net.prefab_id == super::player::PLAYER_PREFAB || crate::npc::is(world, e);
+    if parts.is_empty() && is_player {
         parts.push(player_collider(tf.position.into(), owner(net.id)));
     }
     if parts.is_empty() {

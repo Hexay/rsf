@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use crate::group::{Group, Member};
 use crate::{
-    animals, bodies, draws, fire, impacts, merges, missions, npc_hits, npcs, pins, saved, ticks,
+    animals, bodies, draws, fire, impacts, merges, missions, npc_hits, npc_throws, npcs, pins, saved, ticks,
     vehicle_tracks, vehicles, world, wounds,
 };
 
@@ -49,6 +49,7 @@ pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names
     gives.sort_by(|x, y| x.0.total_cmp(&y.0));
     consumes.sort_by(|x, y| x.0.total_cmp(&y.0));
     let (saved_fires, spreads) = crate::fire_saved::saved_fireballs(plan, span, names, saved);
+    let npcs = npcs::npcs(plan, span, saved, names);
     json!({
         "spots": pins::bonus_spots(plan, span, names),
         "world": w.world,
@@ -82,6 +83,7 @@ pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names
         "saved_fireballs": saved_fires,
         "fireball_spreads": spreads,
         "update_phases_by_user": crate::phases::by_user_of_group(g),
-        "npcs": npcs::npcs(plan, span, saved, names),
+        "npc_throws": npc_throws::throws(plan, span, saved, names, &npcs),
+        "npcs": npcs,
     })
 }

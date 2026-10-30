@@ -8,6 +8,7 @@ pub mod corpse;
 pub mod damage;
 pub mod pins;
 pub mod spawn;
+pub mod throws;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::Limits;

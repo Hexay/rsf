@@ -34,6 +34,7 @@ mod multi_pins;
 mod npc_hits;
 mod fire_saved;
 mod phases;
+mod npc_throws;
 mod npcs;
 mod pins;
 mod plan;
@@ -247,6 +248,7 @@ fn replay_life(cx: &LifeCx, life: &plan::Life, until: Option<f64>) -> Result<ali
     let world = world::runtime_world(plan, life, cx.saved, names);
     let impacts = impacts::impacts(plan, life, names);
     let merges = merges::merges(plan, life, names, &impacts.iter().map(|i| i.uid).collect());
+    let npcs = npcs::npcs(plan, life, cx.saved, names);
     let pins = serde_json::json!({
         "spots": pins::bonus_spots(plan, life, names),
         "world": world.world,
@@ -266,7 +268,8 @@ fn replay_life(cx: &LifeCx, life: &plan::Life, until: Option<f64>) -> Result<ali
         "start_health": { (plan.session.userid.to_string()): [plan::spawn_health(plan, life).filter(|_| !life.dead)] },
         "merges": merges,
         "update_phases_by_user": phases::by_user_of_life(plan, life),
-        "npcs": npcs::npcs(plan, life, cx.saved, names),
+        "npc_throws": npc_throws::throws(plan, life, cx.saved, names, &npcs),
+        "npcs": npcs,
     });
     let pins_path = out.join(format!("life{}-pins.json", life.index));
     write(&pins_path, &serde_json::to_string_pretty(&pins).map_err(|e| e.to_string())?)?;

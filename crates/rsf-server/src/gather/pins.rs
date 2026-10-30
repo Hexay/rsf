@@ -126,6 +126,8 @@ struct Full {
     update_phases_by_user: HashMap<String, Vec<[f64; 2]>>,
     #[serde(default)]
     npcs: Vec<crate::npc::pins::NpcPin>,
+    #[serde(default)]
+    npc_throws: Vec<crate::npc::pins::ThrowPin>,
 }
 
 #[derive(Deserialize)]
@@ -182,6 +184,8 @@ pub struct SpawnPins {
     pub update_phases: HashMap<u64, Vec<[f64; 2]>>,
     /// The recording's player-type NPCs (`crate::npc`), taken by `animal::puppet::init`.
     pub npcs: Vec<crate::npc::pins::NpcPin>,
+    /// Grenades the NPCs' AI threw (`crate::npc::throws`), taken with `npcs`.
+    pub npc_throws: Vec<crate::npc::pins::ThrowPin>,
 }
 
 pub use super::action_pins::{
@@ -240,6 +244,7 @@ impl SpawnPins {
             vehicles: f.vehicles,
             update_phases: by_user(f.update_phases_by_user)?,
             npcs: f.npcs,
+            npc_throws: f.npc_throws,
         })
     }
 
