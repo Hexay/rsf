@@ -94,12 +94,12 @@ tasks:
     cmds: ['cargo run -q --profile sim -p replay -- out/corpus/2026-10-19-vanilla-gather-realclient/tap.jsonl --out out/replay/gather --map out/m2/proceduralmap.1000.12345.289.map --save out/m2/proceduralmap.1000.12345.289.sav --truth out/truth/25675327 --names out/truth/25675327/stringpool.json --colliders out/physics/25675327/colliders.bin --server "+rsf.building out/building/25675327/placement.json" {{if not .RT}}--fast{{end}} {{.CLI_ARGS}}']
 
   replay:new:
-    desc: 'replay a 26139947 corpus session on the default data, e.g. task replay:new N=2 MODS=76561199362959075 -- --life all (MODS = the session''s moderators, see docs/corpus/CORPUS.md); lockstep, RT=1 for real time'
-    cmds: ['cargo run -q --profile sim -p replay -- out/corpus/2026-10-24-vanilla-build-realclient-{{.N}}/tap.jsonl --out out/replay/b26139947-{{.N}} {{if .MODS}}--server "+rsf.moderators {{.MODS}}"{{end}} {{if not .RT}}--fast{{end}} {{.CLI_ARGS}}']
+    desc: 'replay a 26139947 corpus session on the default data, e.g. task replay:new N=2 MODS=76561199362959075 -- --life all (MODS = the session''s moderator SteamID, see docs/corpus/CORPUS.md); lockstep, RT=1 for real time'
+    cmds: ['cargo run -q --profile sim -p replay -- out/corpus/2026-10-24-vanilla-build-realclient-{{.N}}/tap.jsonl --out out/replay/b26139947-{{.N}} {{if .MODS}}--server "+moderatorid {{.MODS}}"{{end}} {{if not .RT}}--fast{{end}} {{.CLI_ARGS}}']
 
   replay:m5:
     desc: 'replay the 2026-10-27 M5 session (console gives via its server.log, moderator); lockstep, RT=1 for real time'
-    cmds: ['cargo run -q --profile sim -p replay -- out/corpus/2026-10-27-vanilla-m5-realclient-1/tap.jsonl --out out/replay/m5-1 --server "+rsf.moderators 76561199362959075" --server-log out/corpus/2026-10-27-vanilla-m5-realclient-1/server.log {{if not .RT}}--fast{{end}} {{.CLI_ARGS}}']
+    cmds: ['cargo run -q --profile sim -p replay -- out/corpus/2026-10-27-vanilla-m5-realclient-1/tap.jsonl --out out/replay/m5-1 --server "+moderatorid 76561199362959075" --server-log out/corpus/2026-10-27-vanilla-m5-realclient-1/server.log {{if not .RT}}--fast{{end}} {{.CLI_ARGS}}']
 
   fuzz:
     desc: 'robustness fuzzer, ours only (docs/server/FUZZ.md), e.g. task fuzz -- --seconds 300 --jobs 3; findings in out/fuzz/ (background it)'
@@ -178,7 +178,7 @@ tasks:
     # -Command, not -File: only -Command turns the comma lists below into arrays. The moderator is
     # rsf-client's dev userid (admin teleport puts it at the tree/ore). --walk 0: the reference never
     # walked (its client.log: walking metres=0.0); a walk adds ~22 own EntityPosition/s.
-    cmds: ['pwsh -NoProfile -Command "& tools/capdiff-run.ps1 -Out out/capdiff-w5 -Vanilla out/tap/w5-vanilla/tap.jsonl -Map out/m2/proceduralmap.1000.12345.289.map -Spawn ''-115.97,158.68'' -ServerArgs +rsf.moderators,76561197960265728 -ClientArgs --gather,--map,out/m2/proceduralmap.1000.12345.289.map,--start,''-43.5,0,-31.0'',--tree,2230,--ore,1635,--swings,4,--walk,0"']
+    cmds: ['pwsh -NoProfile -Command "& tools/capdiff-run.ps1 -Out out/capdiff-w5 -Vanilla out/tap/w5-vanilla/tap.jsonl -Map out/m2/proceduralmap.1000.12345.289.map -Spawn ''-115.97,158.68'' -ServerArgs +moderatorid,76561197960265728-ClientArgs --gather,--map,out/m2/proceduralmap.1000.12345.289.map,--start,''-43.5,0,-31.0'',--tree,2230,--ore,1635,--swings,4,--walk,0"']
 
   physics:test:
     desc: rsf-physics unit + golden tests

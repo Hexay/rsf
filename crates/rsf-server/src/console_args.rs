@@ -1,30 +1,105 @@
-//! `ConsoleSystem.Arg`: a client command's arguments and their typed getters.
+//! `ConsoleSystem.Arg`: a command's arguments and their typed getters.
 
-/// `StringExtensions.SplitQuotesStrings`: space-separated, double quotes group (and are
-/// stripped). TODO: `maxCount` 16 (GatherStringQuoteSplits) is not applied.
+/// `ConsoleSystem.Arg`'s `SplitQuotesStrings(16)`.
 pub fn split_args(s: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut cur = String::new();
-    let (mut quoted, mut any) = (false, false);
-    for ch in s.chars() {
-        match ch {
-            '"' => {
-                quoted = !quoted;
-                any = true;
+    split_quotes_strings(s, 16)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Sep {
+    Space,
+    Single,
+    Double,
+}
+
+/// port: StringExtensions.SplitQuotesStrings (GatherStringQuoteSplits) — white space separates;
+/// a `"…"` token loses its quotes (an unclosed one is re-read space-separated from after the
+/// quote), a `'…'` token keeps them; `\"` becomes `"`; at most `max` tokens.
+pub fn split_quotes_strings(input: &str, max: usize) -> Vec<String> {
+    let s: Vec<char> = input.chars().collect();
+    let ws = |i: usize| s[i].is_whitespace();
+    let mut found: Vec<(usize, usize)> = Vec::new();
+    let start = |pos: &mut usize| -> (Sep, usize) {
+        match s[*pos] {
+            '\'' => (Sep::Single, *pos),
+            '"' => (Sep::Double, *pos + 1),
+            '\\' if s.get(*pos + 1) == Some(&'"') => {
+                *pos += 1;
+                (Sep::Space, *pos)
             }
-            c if c.is_whitespace() && !quoted => {
-                if any || !cur.is_empty() {
-                    out.push(std::mem::take(&mut cur));
-                }
-                any = false;
-            }
-            c => cur.push(c),
+            _ => (Sep::Space, *pos),
         }
+    };
+    let mut i = 0;
+    while i < s.len() && ws(i) {
+        i += 1;
     }
-    if any || !cur.is_empty() {
-        out.push(cur);
+    if s.is_empty() || max == 0 || i == s.len() {
+        return Vec::new();
     }
-    out
+    let (mut sep, mut pos) = start(&mut i);
+    let mut len: Option<usize> = None;
+    i += 1;
+    loop {
+        let mut done = i >= s.len();
+        if !done {
+            let hit = match sep {
+                Sep::Space => ws(i),
+                Sep::Single => s[i] == '\'',
+                Sep::Double => s[i] == '"' && i > 0 && s[i - 1] != '\\',
+            };
+            if hit {
+                let mut end = if sep == Sep::Single { i } else { i - 1 };
+                while end > pos && ws(end) {
+                    end -= 1;
+                }
+                len = Some(end + 1 - pos);
+                if found.len() + 1 == max {
+                    done = true;
+                } else if i < s.len() - 1 {
+                    let mut j = i + 1;
+                    while j < s.len() && ws(j) {
+                        j += 1;
+                    }
+                    if j >= s.len() {
+                        done = true;
+                    } else {
+                        found.push((pos, end + 1 - pos));
+                        (sep, pos) = start(&mut j);
+                        len = None;
+                        i = j;
+                    }
+                }
+            }
+            if !done {
+                i += 1;
+                continue;
+            }
+        }
+        if let Some(n) = len {
+            found.push((pos, n));
+            break;
+        }
+        if sep == Sep::Space {
+            let mut end = s.len() - 1;
+            while end > pos && ws(end) {
+                end -= 1;
+            }
+            found.push((pos, end + 1 - pos));
+            break;
+        }
+        sep = Sep::Space;
+        i = pos;
+    }
+    found
+        .into_iter()
+        .map(|(p, n)| s[p..p + n].iter().collect::<String>().replace("\\\"", "\""))
+        .collect()
+}
+
+/// port: StringBuilderExtensions.QuoteSafe — `"…"` with each `"` escaped.
+pub fn quote_safe(s: &str) -> String {
+    format!("\"{}\"", s.replace('"', "\\\""))
 }
 
 /// `ConsoleSystem.Arg.Args` with `GetString` / `GetInt` / `GetFloat` / `GetUInt64` / `GetBool`.
@@ -38,7 +113,41 @@ impl Args {
 
     /// `GetString(i)` with the default "".
     pub fn get(&self, i: usize) -> &str {
-        self.0.get(i).map_or("", String::as_str)
+        self.get_or(i, "")
+    }
+
+    /// `GetString(i, def)`: `def` only when the argument is missing (an empty one is "").
+    pub fn get_or<'a>(&'a self, i: usize, def: &'a str) -> &'a str {
+        self.0.get(i).map_or(def, String::as_str)
+    }
+
+    /// port: ConsoleSystem.Arg.GetTimestamp — a number with an optional unit suffix
+    /// (s/m/h/d/w/M/Y, default hours); 1..=315360000 is relative to `now`, anything else is
+    /// taken as an absolute epoch (so saved expiries and -1 read back unchanged).
+    pub fn timestamp(&self, i: usize, def: i64, now: i64) -> i64 {
+        let s = self.get(i);
+        if s.is_empty() {
+            return def;
+        }
+        let mut unit = 3600;
+        let mut num = s;
+        if let Some(last) = s.chars().last().filter(|c| s.chars().count() > 1 && c.is_alphabetic()) {
+            unit = match last {
+                's' => 1,
+                'm' => 60,
+                'd' => 86_400,
+                'w' => 604_800,
+                'M' => 2_592_000,
+                'Y' => 31_536_000,
+                _ => 3600,
+            };
+            num = &s[..s.len() - last.len_utf8()];
+        }
+        match num.parse::<i64>() {
+            Ok(v) if v > 0 && v <= 315_360_000 => now + v * unit,
+            Ok(v) => v,
+            Err(_) => def,
+        }
     }
 
     pub fn int(&self, i: usize, def: i32) -> i32 {
@@ -138,6 +247,27 @@ mod tests {
         assert_eq!(a.int(0, 0), 605_467_368);
         assert_eq!(a.int(9, 7), 7);
         assert_eq!(a.float(1, 0.5), 1.0);
+    }
+
+    #[test]
+    fn split_quotes_strings_matches_vanilla() {
+        assert_eq!(split_args(r#"banid 1 "a \"b\"" "" -1"#), ["banid", "1", r#"a "b""#, "", "-1"]);
+        assert_eq!(split_args("'it is' x"), ["'it is'", "x"]);
+        assert_eq!(split_args(r#"a "open end"#), ["a", "open", "end"]);
+        assert_eq!(split_args(r#""  padded  " x"#), ["  padded", "x"]);
+        assert_eq!(split_args(&"a ".repeat(20)).len(), 16);
+        assert!(split_args("   ").is_empty());
+    }
+
+    #[test]
+    fn timestamps_are_relative_up_to_ten_years() {
+        let a = |s: &str| Args::parse(s);
+        assert_eq!(a("2").timestamp(0, -1, 1000), 1000 + 7200);
+        assert_eq!(a("30m").timestamp(0, -1, 1000), 1000 + 1800);
+        assert_eq!(a("1700000000").timestamp(0, -1, 1000), 1_700_000_000);
+        assert_eq!(a("-1").timestamp(0, 0, 1000), -1);
+        assert_eq!(a("x").timestamp(0, 5, 1000), 5);
+        assert_eq!(a("").timestamp(1, 5, 1000), 5);
     }
 
     #[test]

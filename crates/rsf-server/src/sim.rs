@@ -125,6 +125,8 @@ impl Sim {
         world.insert_resource(SubscriberIndex::default());
         world.insert_resource(VisibilityGrid::vanilla());
         let network = FixedRate::new(cfg.network_period(), Duration::ZERO);
+        world.insert_resource(crate::users::ServerUsers::new(cfg.cfg_dir.clone()));
+        let startup = cfg.startup.clone();
         crate::persist::init(&mut world, &cfg, content.save.as_ref());
         world.insert_resource(cfg);
         world.insert_resource(map);
@@ -166,6 +168,10 @@ impl Sim {
         add_schedules(&mut world);
         crate::base::install(&mut world);
         crate::director::install(&mut world);
+        crate::users::cfg::load(&mut world);
+        for line in &startup {
+            crate::console::run_server(&mut world, line);
+        }
         Self {
             world,
             network,
@@ -217,6 +223,11 @@ impl Sim {
         let weapons = crate::weapons::next_due(&self.world).unwrap_or(Duration::MAX);
         let frame = self.world.resource::<SimTime>().now + FRAME;
         self.network.next().min(self.housekeeping.next()).min(pinned).min(weapons).min(frame)
+    }
+
+    /// A server-console line (`console::run_server`); what it sends goes out with the next step.
+    pub fn console(&mut self, line: &str) -> Option<String> {
+        crate::console::run_server(&mut self.world, line)
     }
 
     pub fn world(&self) -> &World {

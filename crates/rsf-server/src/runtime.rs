@@ -20,6 +20,8 @@ use crate::{Error, ServerConfig, Sim, truth, world};
 
 enum SimInput {
     Net(NetEvent),
+    /// A server-console line (`console::stdin`).
+    Console(String),
     Shutdown,
 }
 
@@ -88,6 +90,13 @@ impl RunningServer {
 
     pub fn local_addr(&self) -> SocketAddr {
         self.local_addr
+    }
+
+    /// Starts the server console: stdin lines run as `console::Source::Server` on the sim thread.
+    pub fn with_stdin_console(self) -> Self {
+        let input = self.input.clone();
+        crate::console::stdin::spawn(move |line| input.send(SimInput::Console(line)).is_ok());
+        self
     }
 
     /// Kicks everyone, stops the sim, then closes the transport.
@@ -171,19 +180,22 @@ fn sim_loop(sim: &mut Sim, input: &Receiver<SimInput>, cmds: &UnboundedSender<Ne
     loop {
         let wait = sim.next_deadline().saturating_sub(start.elapsed());
         let mut events = Vec::new();
-        let mut stop = match input.recv_timeout(wait) {
-            Ok(SimInput::Net(ev)) => {
-                events.push(ev);
-                false
-            }
-            Ok(SimInput::Shutdown) | Err(RecvTimeoutError::Disconnected) => true,
-            Err(RecvTimeoutError::Timeout) => false,
+        let mut lines = Vec::new();
+        let first = match input.recv_timeout(wait) {
+            Ok(i) => Some(i),
+            Err(RecvTimeoutError::Disconnected) => Some(SimInput::Shutdown),
+            Err(RecvTimeoutError::Timeout) => None,
         };
-        while let Ok(i) = input.try_recv() {
+        let mut stop = false;
+        for i in first.into_iter().chain(std::iter::from_fn(|| input.try_recv().ok())) {
             match i {
                 SimInput::Net(ev) => events.push(ev),
+                SimInput::Console(line) => lines.push(line),
                 SimInput::Shutdown => stop = true,
             }
+        }
+        for line in lines {
+            sim.console(&line);
         }
         let now = start.elapsed();
         let out = if stop {

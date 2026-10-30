@@ -158,7 +158,7 @@ fn steam_timed_out_passes_only_unprivileged_non_strict() {
     let (mut h, fake) = waiting(|c| c.auth.strict_steam = true);
     assert_eq!(answer(&mut h, &fake, AuthResponse::TimedOut).as_deref(), Some("Steam Auth Failed"));
 
-    let (mut h, fake) = waiting(|c| c.moderators = vec![ID]);
+    let (mut h, fake) = waiting(|c| c.startup = vec![format!("moderatorid {ID}")]);
     assert_eq!(answer(&mut h, &fake, AuthResponse::TimedOut).as_deref(), Some("Steam Auth Failed"));
 }
 

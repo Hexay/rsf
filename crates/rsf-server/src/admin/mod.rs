@@ -1,0 +1,130 @@
+//! `ConVar.Admin`'s moderation commands (and `server.writecfg`): every one `[ServerVar]`, so only
+//! an admin source runs them (`console::Source::is_admin`). docs/server/ADMIN.md.
+
+pub mod groups;
+pub mod kick;
+pub mod mute;
+pub mod status;
+
+use bevy_ecs::prelude::*;
+
+use crate::console::Arg;
+use crate::entity::player::{Player, flags};
+use crate::net::ConnId;
+
+pub type Command = fn(&mut World, &Arg) -> String;
+
+const COMMANDS: &[(&str, Command)] = &[
+    ("global.kick", kick::kick),
+    ("global.skick", kick::skick),
+    ("global.kickall", kick::kickall),
+    ("global.ban", kick::ban),
+    ("global.banid", kick::banid),
+    ("global.unban", kick::unban),
+    ("global.moderatorid", groups::moderatorid),
+    ("global.ownerid", groups::ownerid),
+    ("global.removemoderator", groups::removemoderator),
+    ("global.removeowner", groups::removeowner),
+    ("global.skipqueueid", groups::skipqueueid),
+    ("global.removeskipqueue", groups::removeskipqueue),
+    ("global.banlist", groups::banlist),
+    ("global.banlistex", groups::banlistex),
+    ("global.listid", groups::listid),
+    ("server.writecfg", groups::writecfg),
+    ("global.mute", mute::mute),
+    ("global.unmute", mute::unmute),
+    ("global.mutelist", mute::mutelist),
+    ("global.status", status::status),
+    ("global.players", status::players),
+    ("global.say", status::say),
+];
+
+/// The command named `name` (full, lowercase).
+pub fn find(name: &str) -> Option<Command> {
+    COMMANDS.iter().find(|(n, _)| *n == name).map(|(_, c)| *c)
+}
+
+/// Whether `name` (as typed: `banid` or `global.banid`) is one of these commands.
+pub fn is_command(name: &str) -> bool {
+    let full = if name.contains('.') { name.to_lowercase() } else { format!("global.{}", name.to_lowercase()) };
+    find(&full).is_some()
+}
+
+/// `BasePlayer.activePlayerList`: connected players, by connection.
+pub fn active_players(world: &World) -> Vec<Entity> {
+    crate::entity::network::subscribers_in_order(world)
+}
+
+/// `BasePlayer.sleepingPlayerList`: disconnected sleepers, by SteamID.
+pub fn sleeping_players(world: &mut World) -> Vec<Entity> {
+    let mut v: Vec<(u64, Entity)> = world
+        .query::<(Entity, &Player)>()
+        .iter(world)
+        .filter(|(_, p)| p.owner.is_none() && p.has(flags::SLEEPING))
+        .map(|(e, p)| (p.userid, e))
+        .collect();
+    v.sort();
+    v.into_iter().map(|(_, e)| e).collect()
+}
+
+/// port: BasePlayer.FindByID — an active player.
+pub fn find_by_id(world: &World, id: u64) -> Option<Entity> {
+    active_players(world).into_iter().find(|&e| world.get::<Player>(e).is_some_and(|p| p.userid == id))
+}
+
+/// port: BasePlayer.Find (`Arg.GetPlayer`) — an active player by SteamID, name prefix or address.
+pub fn find_active(world: &World, s: &str) -> Option<Entity> {
+    if let Some(e) = s.parse::<u64>().ok().and_then(|id| find_by_id(world, id)) {
+        return Some(e);
+    }
+    find_by_name_or_ip(world, s, &active_players(world))
+}
+
+/// port: BasePlayer.FindAwakeOrSleeping (`Arg.GetPlayerOrSleeper`)
+pub fn find_awake_or_sleeping(world: &mut World, s: &str) -> Option<Entity> {
+    let sleepers = sleeping_players(world);
+    if let Ok(id) = s.parse::<u64>() {
+        let by_id = find_by_id(world, id).or_else(|| {
+            sleepers.iter().copied().find(|&e| world.get::<Player>(e).is_some_and(|p| p.userid == id))
+        });
+        if by_id.is_some() {
+            return by_id;
+        }
+    }
+    let mut all = active_players(world);
+    all.extend(sleepers);
+    find_by_name_or_ip(world, s, &all)
+}
+
+/// port: BasePlayer.FindByNameOrIP — a display name starting with `s` (any case), else a
+/// connection whose address is `s`.
+fn find_by_name_or_ip(world: &World, s: &str, list: &[Entity]) -> Option<Entity> {
+    let lower = s.to_lowercase();
+    let name = |e: &&Entity| world.get::<Player>(**e).is_some_and(|p| p.name.to_lowercase().starts_with(&lower));
+    let ip = |e: &&Entity| {
+        conn_of(world, **e).and_then(|c| crate::conn::connection(world, c)).is_some_and(|c| c.addr.to_string() == s)
+    };
+    list.iter().find(name).or_else(|| list.iter().find(ip)).copied()
+}
+
+/// `player.net.connection`: the player's connection while it has one.
+pub fn conn_of(world: &World, e: Entity) -> Option<ConnId> {
+    world.get::<Player>(e).and_then(|p| p.owner)
+}
+
+pub fn display_name(world: &World, e: Entity) -> String {
+    world.get::<Player>(e).map(|p| p.name.clone()).unwrap_or_default()
+}
+
+pub fn userid(world: &World, e: Entity) -> u64 {
+    world.get::<Player>(e).map_or(0, |p| p.userid)
+}
+
+/// The SteamID argument `i` (`GetUInt64(i, 0)`), or vanilla's refusal for one below 7e16.
+pub fn steamid_arg(arg: &Arg, i: usize) -> Result<u64, String> {
+    let id = arg.args.uint64(i, 0);
+    if id < 70_000_000_000_000_000 {
+        return Err(format!("This doesn't appear to be a 64bit steamid: {id}"));
+    }
+    Ok(id)
+}

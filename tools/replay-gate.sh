@@ -8,7 +8,7 @@ cargo build -q --profile sim -p replay || exit 1
 bin=${CARGO_TARGET_DIR:-target}/sim/replay.exe
 log=out/replay/gate-$tag
 mkdir -p out/replay
-mod="+rsf.moderators 76561199362959075"
+mod="+moderatorid 76561199362959075"
 s=out/corpus/2026-10-27-vanilla-m5-realclient-1
 # COLLIDERS=<bin> tries another 26139947 bake.
 c=${COLLIDERS:+--colliders $COLLIDERS}
