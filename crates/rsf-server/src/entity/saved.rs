@@ -59,6 +59,9 @@ const DEFERRED: &[(&str, &str)] = &[
 const PARENT_DEFERRED: &str = "parent deferred";
 
 fn defer_reason(info: &PrefabInfo) -> Option<&'static str> {
+    if crate::vehicle::restorable(info) {
+        return None;
+    }
     DEFERRED
         .iter()
         .find(|(t, _)| info.is(t))
@@ -214,6 +217,7 @@ pub fn network_form(disk: &ProtoEntity, info: &PrefabInfo) -> ProtoEntity {
     e.owner_info = None;
     e.storage_box = None;
     e.loot_container = None;
+    e.base_vehicle = None;
     if info.is("NPCVendingMachine") {
         e.vending_dynamic_pricing = None;
     }

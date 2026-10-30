@@ -15,7 +15,10 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::stability::server_init(world, e);
     crate::privilege::server_init(world, e);
     crate::base::server_init(world, e);
+    crate::entity::cast_noclip::server_init(world, e);
     crate::entity::world_item::spawn_pickup(world, e);
+    crate::vehicle::server_init(world, e);
+    crate::weapons::fire_pins::server_init_loaded(world, e);
     // port: BuildingBlock.ServerInit's UpdateSkin (a restored block's Load(fromDisk) one too): the
     // links exist by now, unlinked while a save loads, as vanilla's are.
     crate::building::skin::update_skin(world, e, false);

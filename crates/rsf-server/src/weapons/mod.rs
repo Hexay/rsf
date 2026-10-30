@@ -8,6 +8,7 @@ pub mod bow;
 pub mod data;
 pub mod effects;
 pub mod explosive;
+pub mod fire_pins;
 pub mod fireball;
 pub mod flight;
 pub mod launcher;

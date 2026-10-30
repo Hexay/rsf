@@ -217,6 +217,11 @@ pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
     if world.get::<crate::animal::corpse::AnimalCorpse>(target).is_some() {
         return crate::animal::corpse::on_attacked(world, target, info);
     }
+    // BaseCorpse.OnAttacked: a player corpse's despawn clock restarts (player_corpse has no
+    // `blockDamageIfNotGather` and no dispenser).
+    if world.get::<crate::combat::corpse::PlayerCorpse>(target).is_some() {
+        crate::combat::corpse::reset_removal_time(world, target);
+    }
     let node = world.get::<HotspotOwner>(target).map(|h| h.0);
     if hurt::on_attacked(world, target, info) == Outcome::Died {
         on_died(world, target, info);

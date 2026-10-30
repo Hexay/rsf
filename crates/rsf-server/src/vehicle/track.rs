@@ -1,0 +1,143 @@
+//! Pinned vehicle poses (`rsf.pins` `vehicle_tracks`, tools/replay `vehicle_tracks.rs`): a
+//! vehicle moves as vanilla's rigidbody moved it. A saved one is found by uid when the pins'
+//! clock starts; a fresh one claims the recorded spawn of its prefab at its own spawn (≤ 1 m,
+//! ±1 s). What the moves cause (group switches, the riders carried) is ours.
+
+use std::collections::VecDeque;
+
+use bevy_ecs::prelude::*;
+use serde::Deserialize;
+
+use crate::entity::groups::switch_group;
+use crate::entity::network::{send_network_group_change, send_network_update_position};
+use crate::entity::{NetId, NetIndex, NetworkDirty, Networkable, Transform, colliders};
+use crate::gather::pins::SpawnPins;
+use crate::math::Vec3;
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct StepPin {
+    pub t: f64,
+    pub pos: [f32; 3],
+    pub rot: [f32; 3],
+    #[serde(default)]
+    pub group: Option<u32>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct TrackPin {
+    pub uid: u64,
+    pub prefab: u32,
+    #[serde(default)]
+    pub at: Option<f64>,
+    pub spawn: [f32; 3],
+    pub steps: VecDeque<StepPin>,
+}
+
+/// The poses still to come.
+#[derive(Component, Debug, Clone, Default)]
+pub struct Track(VecDeque<StepPin>);
+
+/// The saved vehicles' tracks were handed out.
+#[derive(Resource)]
+struct SavedClaimed;
+
+const SPAWN_DISTANCE: f32 = 1.0;
+const SPAWN_TIME: f64 = 1.0;
+
+fn take(world: &mut World, pick: impl Fn(&TrackPin) -> bool) -> Option<TrackPin> {
+    let mut pins = world.get_resource_mut::<SpawnPins>()?;
+    let q = &mut pins.vehicles.vehicle_tracks;
+    let i = q.iter().position(pick)?;
+    Some(q.remove(i))
+}
+
+/// A fresh vehicle's `ServerInit` in a replay: the recorded spawn it is.
+pub fn claim_fresh(world: &mut World, e: Entity) {
+    let Some(t) = crate::populate::pinned::clock(world) else { return };
+    let (Some(n), Some(tf)) = (world.get::<Networkable>(e), world.get::<Transform>(e)) else { return };
+    let (prefab, p) = (n.prefab_id, tf.position);
+    let near = |s: [f32; 3]| ((s[0] - p.x).powi(2) + (s[1] - p.y).powi(2) + (s[2] - p.z).powi(2)).sqrt() <= SPAWN_DISTANCE;
+    let pin = take(world, |k| k.prefab == prefab && k.at.is_some_and(|a| (a - t).abs() <= SPAWN_TIME) && near(k.spawn));
+    if let Some(k) = pin {
+        world.entity_mut(e).insert(Track(k.steps));
+    }
+}
+
+/// Once the pins' clock runs: the saved vehicles' tracks, by uid.
+fn claim_saved(world: &mut World) {
+    world.insert_resource(SavedClaimed);
+    let saved: Vec<TrackPin> = match world.get_resource_mut::<SpawnPins>() {
+        Some(mut p) => {
+            let (s, rest) = std::mem::take(&mut p.vehicles.vehicle_tracks).into_iter().partition(|k| k.at.is_none());
+            p.vehicles.vehicle_tracks = rest;
+            s
+        }
+        None => return,
+    };
+    for k in saved {
+        if let Some(e) = world.resource::<NetIndex>().0.get(&NetId(k.uid)).copied() {
+            world.entity_mut(e).insert(Track(k.steps));
+        }
+    }
+}
+
+/// Per frame: each tracked vehicle takes the poses now due.
+pub fn frame(world: &mut World) {
+    let Some(t) = crate::populate::pinned::clock(world) else { return };
+    if !world.contains_resource::<SavedClaimed>() {
+        claim_saved(world);
+    }
+    let mut due: Vec<(u64, Entity, Vec<StepPin>)> = Vec::new();
+    for (e, n, mut tr) in world.query::<(Entity, &Networkable, &mut Track)>().iter_mut(world) {
+        let mut steps = Vec::new();
+        while tr.0.front().is_some_and(|s| s.t <= t) {
+            steps.extend(tr.0.pop_front());
+        }
+        if !steps.is_empty() {
+            due.push((n.id.0, e, steps));
+        }
+    }
+    due.sort_unstable_by_key(|d| d.0);
+    for (_, e, steps) in due {
+        for s in steps {
+            pose(world, e, &s);
+        }
+    }
+}
+
+/// A recorded pose: moved there; a snapshot step moves it into its recorded group and is a
+/// `SendNetworkUpdate`, a position step a `SendNetworkUpdate_Position`.
+fn pose(world: &mut World, e: Entity, s: &StepPin) {
+    if let Some(mut tf) = world.get_mut::<Transform>(e) {
+        tf.position = Vec3::new(s.pos[0], s.pos[1], s.pos[2]);
+        tf.rotation = Vec3::new(s.rot[0], s.rot[1], s.rot[2]);
+    }
+    colliders::move_colliders(world, e);
+    let Some(g) = s.group else {
+        send_network_update_position(world, e);
+        return;
+    };
+    if switch_group(world, e, g) {
+        send_network_group_change(world, e);
+        for c in children(world, e) {
+            switch_group(world, c, g);
+        }
+    }
+    world.entity_mut(e).insert(NetworkDirty);
+}
+
+/// Every entity parented (at any depth) to `root`.
+fn children(world: &mut World, root: Entity) -> Vec<Entity> {
+    let all: Vec<Entity> = world.query::<(Entity, &Networkable)>().iter(world).map(|(e, _)| e).collect();
+    let mut out = Vec::new();
+    let mut frontier = vec![root];
+    while let Some(p) = frontier.pop() {
+        for &c in &all {
+            if super::parent_of(world, c) == Some(p) {
+                out.push(c);
+                frontier.push(c);
+            }
+        }
+    }
+    out
+}

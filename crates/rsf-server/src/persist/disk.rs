@@ -42,6 +42,7 @@ impl DiskOnly {
             decay_entity: disk.decay_entity.clone(),
             resource: disk.resource.clone(),
             base_oven: disk.base_oven.clone(),
+            base_vehicle: disk.base_vehicle.clone(),
             ..Default::default()
         }))
     }
@@ -65,6 +66,7 @@ pub fn begin(world: &World, e: Entity, msg: &mut ProtoEntity) {
     msg.electric_generator = d.electric_generator;
     msg.puzzle_reset = d.puzzle_reset;
     msg.base_oven = d.base_oven;
+    msg.base_vehicle = d.base_vehicle;
     if world.get::<Resource>(e).is_none() {
         msg.resource = d.resource;
     }

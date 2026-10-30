@@ -87,6 +87,7 @@ pub fn do_build(
     let Some(e) = spawn_construction(world, c, pos, rot, b, target.entity()) else {
         return;
     };
+    crate::entity::cast_noclip::mark_placed(world, e);
     // TODO: SetParent onto the target for setSocketParent deployables (no entity parenting yet).
     let (fx_pos, fx_normal) = match (target.entity.as_ref(), target.socket.as_ref()) {
         (Some(t), Some((_, s))) => (

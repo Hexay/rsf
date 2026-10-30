@@ -1,0 +1,150 @@
+//! The `vehicle_collisions` and `mounts` sections of `rsf.pins` (tools/replay `vehicles.rs`), on
+//! the pins' clock (`populate::pinned::clock`): the collision effects vanilla's vehicle physics
+//! played, and which mounts and dismounts its anchor and dismount-point checks let through, with
+//! the positions they put the player at.
+
+use std::collections::{HashMap, VecDeque};
+
+use bevy_ecs::prelude::*;
+use serde::Deserialize;
+
+use super::Vehicle;
+use crate::entity::{Networkable, Transform};
+use crate::gather::pins::SpawnPins;
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct CollisionPin {
+    pub t: f64,
+    pub name: String,
+    pub pos: [f32; 3],
+    pub normal: [f32; 3],
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct MountPin {
+    pub t: f64,
+    pub mounted: bool,
+    pub pos: [f32; 3],
+    #[serde(default)]
+    pub seat_prefab: u32,
+}
+
+/// A `TriggerPlayerForce` push vanilla sent the player (`SetInheritedVelocity` arguments, hex).
+#[derive(Debug, Clone, Deserialize)]
+pub struct PushPin {
+    pub t: f64,
+    pub args: String,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct VehiclePins {
+    #[serde(default)]
+    pub vehicle_collisions: VecDeque<CollisionPin>,
+    // Gotcha: string keys — the pins file is buffered through `flatten`.
+    #[serde(default)]
+    pub mounts: HashMap<String, VecDeque<MountPin>>,
+    #[serde(default)]
+    pub vehicle_pushes: HashMap<String, VecDeque<PushPin>>,
+    #[serde(default)]
+    pub vehicle_tracks: Vec<super::track::TrackPin>,
+}
+
+/// A vehicle of ours near the effect, as one of vanilla's played it (they rest where spawned).
+const NEAR_VEHICLE: f32 = 12.0;
+/// How far a pinned mount change may sit from the request that caused it.
+const BEFORE: f64 = 0.2;
+const AFTER: f64 = 1.0;
+
+fn clock(world: &World) -> Option<f64> {
+    crate::populate::pinned::clock(world)
+}
+
+fn v(a: [f32; 3]) -> rsf_physics::Vec3 {
+    rsf_physics::v3(a[0], a[1], a[2])
+}
+
+fn vehicle_near(world: &mut World, at: rsf_physics::Vec3) -> bool {
+    world.query::<(&Transform, &Networkable, &Vehicle)>().iter(world).any(|(tf, _, _)| {
+        let p: rsf_physics::Vec3 = tf.position.into();
+        (p - at).length() <= NEAR_VEHICLE
+    })
+}
+
+fn pop_due<T>(q: &mut VecDeque<T>, t: f64, at: impl Fn(&T) -> f64) -> Vec<T> {
+    let mut due = Vec::new();
+    while q.front().is_some_and(|c| at(c) <= t) {
+        due.extend(q.pop_front());
+    }
+    due
+}
+
+/// Per frame: the collision effects and pushes now due, each played as vanilla played it while a
+/// vehicle of ours is there.
+pub fn frame(world: &mut World) {
+    let Some(t) = clock(world) else { return };
+    let Some(mut pins) = world.get_resource_mut::<SpawnPins>() else { return };
+    let hits = pop_due(&mut pins.vehicles.vehicle_collisions, t, |c| c.t);
+    let pushes: Vec<(u64, PushPin)> = pins
+        .vehicles
+        .vehicle_pushes
+        .iter_mut()
+        .flat_map(|(u, q)| {
+            let u = u.parse().unwrap_or(0);
+            pop_due(q, t, |p| p.t).into_iter().map(move |p| (u, p))
+        })
+        .collect();
+    for c in hits {
+        if vehicle_near(world, v(c.pos)) {
+            crate::combat::effects::run_at(world, &c.name, v(c.pos), v(c.normal), 0);
+        } else {
+            tracing::debug!("pins: collision {} at {:?} has no vehicle near", c.name, c.pos);
+        }
+    }
+    for (userid, p) in pushes {
+        push(world, userid, &p);
+    }
+}
+
+/// port: TriggerPlayerForce.ProcessContentsFixed → BasePlayer.ApplyInheritedVelocity — the
+/// recorded push, to the player's owner, while a vehicle of ours stands by it.
+fn push(world: &mut World, userid: u64, p: &PushPin) {
+    let mut q = world.query::<(&crate::entity::player::Player, &Networkable, &Transform)>();
+    let Some((conn, id, pos)) = q
+        .iter(world)
+        .find(|(pl, _, _)| pl.userid == userid)
+        .and_then(|(pl, n, tf)| Some((pl.owner?, n.id, tf.position)))
+    else {
+        return;
+    };
+    if !vehicle_near(world, pos.into()) {
+        return;
+    }
+    let name = world.resource::<crate::truth::StringPool>().get("SetInheritedVelocity");
+    let args = crate::animal::pins::hex(&p.args);
+    crate::entity::rpc::client_rpc(&mut world.resource_mut::<crate::net::Outbox>(), conn, id, name, args);
+}
+
+/// What the recording decided for a mount (`mounted`) or dismount request of `userid` now.
+pub enum Outcome {
+    /// No replay: the server decides alone.
+    Unpinned,
+    /// Vanilla did it; the player ended up at `pos`.
+    Accept { pos: [f32; 3], seat_prefab: u32 },
+    Reject,
+}
+
+pub fn outcome(world: &mut World, userid: u64, mounted: bool) -> Outcome {
+    let Some(t) = clock(world) else { return Outcome::Unpinned };
+    let Some(mut pins) = world.get_resource_mut::<SpawnPins>() else { return Outcome::Unpinned };
+    let Some(q) = pins.vehicles.mounts.get_mut(&userid.to_string()) else { return Outcome::Reject };
+    while q.front().is_some_and(|m| m.t < t - BEFORE) {
+        q.pop_front();
+    }
+    match q.front().copied() {
+        Some(m) if m.mounted == mounted && m.t <= t + AFTER => {
+            q.pop_front();
+            Outcome::Accept { pos: m.pos, seat_prefab: m.seat_prefab }
+        }
+        _ => Outcome::Reject,
+    }
+}

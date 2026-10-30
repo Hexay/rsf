@@ -42,7 +42,7 @@ pub fn rpc_name(p: &Pkt, names: &Names) -> Option<String> {
     }
 }
 
-fn own_entity(p: &Pkt, userid: u64) -> Option<&Entity> {
+pub fn own_entity(p: &Pkt, userid: u64) -> Option<&Entity> {
     match &p.packet {
         Some(Packet::Entities(e)) if p.dir == Direction::ServerToClient => e
             .entity
