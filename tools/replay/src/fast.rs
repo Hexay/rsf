@@ -143,6 +143,7 @@ pub fn run(
     injects: &[Inject],
     sink: &LogSink,
 ) -> Result<Outcome, String> {
+    sink.set_clock(Some(EPOCH));
     let mut ls = Lockstep::boot(cfg)?;
     ls.open.insert(CONN);
     let r = drive(&mut ls, plan, life, until, names, injects, sink);
