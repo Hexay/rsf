@@ -25,6 +25,9 @@ pub struct VehicleFields {
     /// The `*StoragePrefab` fields (`fuelStoragePrefab`, `rocketStoragePrefab`, …): field name →
     /// child prefab, lowercase (a path, or `Type:name` for a prefab-nested one).
     pub storages: Vec<(String, String)>,
+    /// `BaseHelicopter.explosionEffect` / `fireBall` (paths).
+    pub explosion_effect: Option<String>,
+    pub fireball: Option<String>,
 }
 
 fn v3(v: Option<&Value>) -> [f32; 3] {
@@ -64,5 +67,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
             .filter(|(k, _)| k.ends_with("StoragePrefab"))
             .filter_map(|(k, p)| Some((k.clone(), p.as_str()?.to_lowercase())))
             .collect(),
+        explosion_effect: v.get("explosionEffect").and_then(Value::as_str).map(str::to_owned),
+        fireball: v.get("fireBall").and_then(Value::as_str).map(str::to_owned),
     })
 }

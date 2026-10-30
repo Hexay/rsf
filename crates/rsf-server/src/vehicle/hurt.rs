@@ -20,6 +20,9 @@ use crate::sim::SimTime;
 use crate::truth::vehicle_parts::HurtTrigger;
 use crate::truth::{Prefabs, StringPool};
 
+/// A helicopter's downward speed (m/s) that counts as falling.
+const FALLING: f32 = -1.0;
+
 /// Per trigger of the entity: the occupants' entry times and the repeating `OnTick`'s next run.
 #[derive(Component, Debug, Default)]
 pub struct HurtState(Vec<TriggerState>);
@@ -39,13 +42,20 @@ fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
     // `hurtTriggerMinSpeed` (1) forwards, the rear one only backwards; other owners never toggle.
     let toggles = ["Bike", "Snowmobile", "ModularCar", "TrainCar"].iter().any(|c| p.is(c));
     let v = if toggles { speed(world, e) } else { 0.0 };
+    // BaseHelicopter.VehicleFixedUpdate: the kill triggers while `linearVelocity.y < 0`. Gotcha:
+    // a pinned body's velocity comes from its network poses, whose settling jitter dips below 0
+    // at rest; only a real fall (FALLING m/s) counts.
+    let heli = p.is("BaseHelicopter");
+    let falling = heli && world.get::<Track>(e).and_then(Track::velocity).is_some_and(|v| v.y < FALLING);
     p.components
         .hurt_triggers
         .iter()
         .map(|t| {
-            let on = !toggles
-                || (t.path.ends_with("FrontTrigger") && v > 1.0)
-                || (t.path.ends_with("RearTrigger") && v < -1.0);
+            let on = if heli {
+                falling
+            } else {
+                !toggles || (t.path.ends_with("FrontTrigger") && v > 1.0) || (t.path.ends_with("RearTrigger") && v < -1.0)
+            };
             (t.clone(), on)
         })
         .collect()
@@ -142,6 +152,12 @@ fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Entity, entere
         .into_iter()
         .filter(|&s| super::is_driver_seat(world, host, s))
         .find_map(|s| super::mount::mounted_on(world, s));
+    tracing::debug!(
+        "hurt trigger {} of {:?} on player {:?}: {amount}",
+        t.path,
+        world.get::<Networkable>(host).map(|n| n.id.0),
+        world.get::<Networkable>(player).map(|n| n.id.0)
+    );
     let mut info = HitInfo::new_damage(Some(driver.unwrap_or(host)), player, t.damage_type, amount, at, rsf_physics::Vec3::ZERO);
     info.hit_position_local = rsf_physics::v3(0.0, 1.0, 0.0);
     info.hit_normal_world = rsf_physics::v3(0.0, 1.0, 0.0);

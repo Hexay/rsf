@@ -47,6 +47,8 @@ pub struct VehiclePins {
     pub vehicle_pushes: HashMap<String, VecDeque<PushPin>>,
     #[serde(default)]
     pub vehicle_tracks: Vec<super::track::TrackPin>,
+    #[serde(default)]
+    pub vehicle_deaths: VecDeque<super::death::DeathPin>,
 }
 
 /// A vehicle of ours near the effect, as one of vanilla's played it (they rest where spawned).

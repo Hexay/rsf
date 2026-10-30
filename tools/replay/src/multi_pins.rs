@@ -81,5 +81,6 @@ pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names
         "vehicle_tracks": vehicle_tracks::tracks(plan, span, names, saved),
         "saved_fireballs": saved_fires,
         "fireball_spreads": spreads,
+        "vehicle_deaths": crate::vehicle_deaths::deaths(plan, span, names),
     })
 }
