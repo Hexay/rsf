@@ -25,6 +25,8 @@ pub struct LifeCx<'a> {
     pub injects: &'a [inject::Inject],
     pub rand: &'a [draws::Rec],
     pub fast: bool,
+    /// `--console` (`replies.rs`).
+    pub replies: bool,
 }
 
 fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
@@ -93,6 +95,6 @@ pub fn replay_life(cx: &LifeCx, life: &plan::Life, until: Option<f64>) -> Result
         Select::Last,
         names,
     )?;
-    let sides = align::Sides { plan, ours: &ours, names, logs: &logs, allow, ours_start: None };
+    let sides = align::Sides { plan, ours: &ours, names, logs: &logs, allow, ours_start: None, console: cx.replies };
     align::life_report(&sides, life, &outcome, until)
 }

@@ -1,7 +1,8 @@
 //! `entid <verb> <id>` naming an entity the typing client never saw (a bot killing what another
-//! spawned out of its view): vanilla's id is looked up in the other members' views of vanilla,
-//! and ours is the entity of that prefab nearest its position (≤ 2 m) in our world. Without it
-//! the kill goes out with vanilla's id and ours keeps the entity (and its colliders).
+//! spawned out of its view): the spawning member's `entity.spawn` replies name both ids; else
+//! vanilla's id is looked up in the other members' views of vanilla, and ours is the entity of
+//! that prefab nearest its position (≤ 2 m) in our world. Without it the kill goes out with
+//! vanilla's id and ours keeps the entity (and its colliders).
 
 use bevy_ecs::prelude::World;
 use rsf_server::entity::{Networkable, Transform};
@@ -15,6 +16,10 @@ const NEAR: f32 = 2.0;
 /// Teaches `clients[i]` the mapping its next queue item `it` needs, when another client knows it.
 pub fn learn(clients: &mut [&mut Client], i: usize, it: Item, world: &mut World) {
     let Some(id) = clients[i].unmapped_entid(it) else { return };
+    if let Some(ours) = clients.iter().find_map(|c| c.spawned_as(id)) {
+        clients[i].learn(id, ours);
+        return;
+    }
     let Some(ent) = clients.iter().find_map(|c| c.vanilla_entity(id).copied()) else { return };
     if let Some(ours) = nearest(world, &ent) {
         clients[i].learn(id, ours);

@@ -128,6 +128,9 @@ pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     {
         s.killed_players += 1;
     }
+    if let Some(k) = killer {
+        crate::notify::contacts::killed_by(world, e, k);
+    }
     let line = death_line(world, e, info, last_damage);
     rpc::raw_command(world, e, &format!("echo {line}"));
     network::send_network_update_immediate(world, e);

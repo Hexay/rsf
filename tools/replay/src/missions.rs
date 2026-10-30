@@ -30,3 +30,14 @@ pub fn missions(plan: &Plan, names: &Names) -> Vec<[u64; 3]> {
     }
     Vec::new()
 }
+
+/// Unix time of the capture's first `CLIENT_RecieveLocalRelationships`: a run of vanilla's
+/// 5 s `RelationshipManager.SendRelationships` invoke (`rsf_server::notify::contacts`).
+pub fn contacts_send(plan: &Plan, names: &Names) -> Option<f64> {
+    plan.session
+        .packets
+        .iter()
+        .filter(|p| p.dir == Direction::ServerToClient)
+        .find(|p| matches!(&p.packet, Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "client_recievelocalrelationships"))
+        .map(|p| plan.session.start + p.t)
+}

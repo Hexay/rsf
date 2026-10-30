@@ -183,28 +183,42 @@ Ported for it (server side, `entity/antihack*.rs`, `entity/cast_noclip.rs`):
   change or spawn; other `DecayEntity`s ≤ 5 s after `timePlaced` (DoPlace, `ChangeSkin`). Not
   stamped while loading a save (a replay window's save was live). Moving entities (velocity > 0)
   are not modelled.
-- **`EndSleeping`'s `ForceCastNoClip` is NOT ported (tried, negative).** Vanilla tests the feet
-  sphere at wake and grants 1 s of cast-only noclip checks (`ForceCastTime`, counted down only in
-  `AreNoClipping`, i.e. while moves are validated). Ported, it explained 4 connections whose
-  first move walks out of a mortar/box at a spawn point (vanilla accepts) but broke 3 others where
-  the same user, waking at the same spot inside the same mortar, is rejected by vanilla —
-  batch-3 differ 8097 → 8131. The discriminator (how vanilla's countdown got consumed) is
-  unknown; check `TickDeltaTime` over idle `Same` frames with the oracle before retrying.
+- **`EndSleeping`'s `ForceCastNoClip`** (`antihack_life::on_end_sleeping`): the feet sphere is
+  tested at wake (`TestNoClipping(pos, pos)`); inside a blocking collider the player gets 1 s of
+  cast-only checks (`ForceCastTime`). It counts down by `TickDeltaTime` only in `AreNoClipping`,
+  i.e. only on moved, non-ignored paths: idle `Same` finalizes reset `TickDeltaTime` without
+  touching it, so a bot idling 10 s after waking still gets cast checks on its first move
+  (batch-3 s5, vanilla accepts). The first retry looked negative only because the rejections it
+  "caused" were casts hitting colliders ours lacked (confetti cannons near the bots' spots); with
+  every entity prefab baked it holds. Rejection lines now print `dt` and the cast time left.
 - **Mounted ticks** (`modelState.mounted` finalized or on the tick) are dropped, as
   `UpdatePositionFromTick` does.
 - Rejection log lines name the player (`[player N]`) and the blocking collider's prefab.
 
-Replay: an `entid kill <id>` on an entity the typing bot never saw is remapped through the other
-members' vanilla views and our world (`tools/replay/src/remote_ids.rs`); members already awake when
-a window opens get no `ForceCastNoClip` from the replay's wake.
+Replay: an `entid kill <id>` maps through the `entity.spawn` replies (`spawned <name>[<id>]`, the
+k-th spawn of a name on each side, any member's; `View::same_spawn`), else through the other
+members' vanilla views and our world (`tools/replay/src/remote_ids.rs`). That fixed kills of
+entities no view held (the s1 vending machine that blocked a bot ~300 times); members already
+awake when a window opens get no `ForceCastNoClip` from the replay's wake.
+
+Starting inside a collider: rsf-physics already has PhysX's semantics (a ray starting inside a
+convex collider, or a sweep starting in overlap, does not hit it) — unchanged, the trace
+regressions too. The bigmap/batch-3 "inside a box" rejections were the missing
+`ForceCastNoClip` above (vanilla defers the box to those casts) and missing colliders.
+
+Batch-3 with these and the full collider bake, against fixed base f80a28d: differ 6571 → 6266;
+batch-1 539 → 511; batch-2 10933 → 10933; bigmap-build2 1861 → 1690; bigmap-build 251 → 193.
 
 Remaining ForcePosition divergences in batch-3 (first one per connection):
 - Mount/dismount is not ported: vanilla dismounts a bot when its vehicle is killed
   (`DismountPlayer` → `ForcePositionTo`), ours never mounted it, so every later tick is `too_far`.
 - Rigid bodies settle in vanilla (hackable crates, vehicles) and are cast-checked while moving;
   ours keep the spawn pose. Needs pinned poses from vanilla's `EntityPosition` stream.
-- Kills the replay still cannot map (the entity is in no member's vanilla view) leave zombie
-  colliders in ours.
+- The (-188, 27.88, -18) teleport spot (mortar 6660, confetti 7570, a player corpse): vanilla
+  rejects first moves toward +x/+z there that no baked collider explains (player corpses
+  `player_corpse.prefab` have no colliders in the bake; unverified).
+- Vehicles now have colliders at their spawn pose: the batch-3 s10/s13 MLRS blocks a bot that
+  vanilla lets walk (vanilla's side panels/rigidbody state differ; pinned poses are vehicles').
 
 ## Open issues
 

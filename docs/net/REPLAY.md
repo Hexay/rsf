@@ -16,7 +16,13 @@ cargo run -p replay -- <vanilla tap.jsonl> [--out DIR] [--life N|all] [--until S
 **Modes.** `--fast` (the tasks' default; `RT=1` for real time) is lockstep (`fast.rs`): the
 server's `Sim` in-process on a virtual clock, no RakNet. Client packets enter as `NetEvent`s at
 their due time with a fixed 1 ms one-way delay, the sim steps through every deadline between,
-and the capture and log lines are stamped `epoch0 + sim time`. It is load-independent (run it
+and the capture and log lines are stamped `epoch0 + sim time`, with `epoch0` fixed
+(`fast::EPOCH`, passed as `rsf.epoch`; boot lines stamped at it too). It is bit-for-bit
+deterministic: two runs of one build write identical reports, captures, logs and pins
+(`tools/determinism-check.sh`, or `DETERMINISM=1` on the gate; ~30 s). Gotcha: a wall-clock
+`epoch0` moved 6–17 botfarm actions per batch run to run, since unix-second floats round
+differently near action boundaries and tick deadlines — keep anything that feeds the sim off
+the wall clock, and tie-break HashMap-order picks by id. It is load-independent (run it
 alongside builds, or several at once) and takes seconds — against 3–13 min real time, with the
 same results (2026-10-27 check: equal everywhere but one M5 door `update` count that real time's
 jitter moved). Build it with `--profile sim` (the tasks do): the M5 session replays in ~20 s there
@@ -154,9 +160,13 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
   - `missions` (`missions.rs`, several sessions): the first `Client_ReceiveValidMissionStates`
     as `[provider, mission, canAccept]` rows — monument NPC providers and validity checks the
     server does not run (docs/server/SERVER.md § Client console commands).
+  - `contacts_phase` (`missions.rs`, several sessions): the first
+    `CLIENT_RecieveLocalRelationships` on the pins' clock — vanilla's 5 s `SendRelationships`
+    phase (docs/server/SERVER.md § Contacts).
 - **Diff** (`events.rs`, `align.rs`): each non-tick client packet is an action; its window runs
   to the next action or 1.5 s. Keys per side: RPCs (minus per-frame noise), `note.inv` toasts,
-  effects, spawns within 12 m, updates of the action's target, destroys (`destroy <prefab>` when
+  effects, spawns within 12 m (a parented spawn by its root's position, resolved when the root
+  first shows up: vanilla may send a crate's marker before the crate), updates of the action's target, destroys (`destroy <prefab>` when
   its spawn was seen), each fresh dropped item's first `EntityPosition` (`position
   generic_world`: networked while it falls; later ones follow rigid-body tumbling; *fresh* = an
   `UpdateItem` within 0.5 s of its first snapshot, `InitializeItem`'s — an item already lying
@@ -170,6 +180,18 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
 - **Allow-list** `data/replay-allow.toml`: differences accepted per key (and optionally per
   action), each with a one-line reason; actions whose target is unmapped are shown (`~`), not
   counted.
+- **Console replies** (`--console`, `replies.rs`): each action's `ConsoleMessage` replies
+  (`ReplyWith`: admin commands, convars) as `reply <text>` keys (one line, bracketed entity ids
+  masked), diffed and neighbour-cancelled like the others but kept apart: per action `replies`
+  `{command, vanilla, ours, missing, extra}` (`c` in report.txt), a `console replies` line, and in
+  a multi report a top-level `console {actions, differ, causes}` (`console <command>
+  missing|extra <reply>`). `differ` and `causes` stay what they are without the flag.
+  2026-10-30: batch-3 3089 actions with replies, 44 differ (43 `inventory.giveid` "inventory
+  full?" — inventory state, 1 `craft.fasttracktask`); batch-2 1761/77 (`app.regeneratetoken`,
+  `global.version`, `global.status_sv`, `app.pair`, `cui.endtest` unported); batch-1 162/8.
+  Following parented spawns to their root (above) took batch-3 6706 → 6582 on master fece213:
+  far children (other players' held items, vehicle seats/storage, crate markers, code locks)
+  that one or both sides had counted as near; it moves other branches' baselines.
 
 ## Several sessions, marker windows (botfarm)
 

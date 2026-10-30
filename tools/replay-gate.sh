@@ -2,7 +2,7 @@
 # Server gate: the four lockstep corpus replays (in parallel), tests, clippy. ~1.5 min warm.
 # usage: tools/replay-gate.sh [TAG] — from a checkout (worktrees: `out` junctioned to the main
 # checkout's); reports go to out/replay/gate-TAG-*. Set CARGO_TARGET_DIR per worktree.
-# REPLAYS_ONLY=1 skips tests and clippy.
+# REPLAYS_ONLY=1 skips tests and clippy. DETERMINISM=1 adds tools/determinism-check.sh after.
 tag=${1:-main}
 cargo build -q --profile sim -p replay || exit 1
 bin=${CARGO_TARGET_DIR:-target}/sim/replay.exe
@@ -10,9 +10,11 @@ log=out/replay/gate-$tag
 mkdir -p out/replay
 mod="+rsf.moderators 76561199362959075"
 s=out/corpus/2026-10-27-vanilla-m5-realclient-1
-$bin out/corpus/2026-10-24-vanilla-build-realclient-1/tap.jsonl --out $log-b1 --fast >$log-b1.txt 2>&1 &
-$bin out/corpus/2026-10-24-vanilla-build-realclient-2/tap.jsonl --out $log-b2 --server "$mod" --fast >$log-b2.txt 2>&1 &
-$bin $s/tap.jsonl --out $log-m5 --server "$mod" --server-log $s/server.log --fast >$log-m5.txt 2>&1 &
+# COLLIDERS=<bin> tries another 26139947 bake.
+c=${COLLIDERS:+--colliders $COLLIDERS}
+$bin out/corpus/2026-10-24-vanilla-build-realclient-1/tap.jsonl --out $log-b1 $c --fast >$log-b1.txt 2>&1 &
+$bin out/corpus/2026-10-24-vanilla-build-realclient-2/tap.jsonl --out $log-b2 --server "$mod" $c --fast >$log-b2.txt 2>&1 &
+$bin $s/tap.jsonl --out $log-m5 --server "$mod" --server-log $s/server.log $c --fast >$log-m5.txt 2>&1 &
 $bin out/corpus/2026-10-19-vanilla-gather-realclient/tap.jsonl --out $log-gather \
   --map out/m2/proceduralmap.1000.12345.289.map --save out/m2/proceduralmap.1000.12345.289.sav \
   --truth out/truth/25675327 --names out/truth/25675327/stringpool.json \
@@ -28,3 +30,4 @@ for r in b1 b2 m5 gather; do
   echo "== $r"
   grep -E '^(actions:|ForcePosition (ours|vanilla))|panicked|^Error' $log-$r.txt | cut -c1-100
 done
+[ -z "$DETERMINISM" ] || sh tools/determinism-check.sh "$tag"

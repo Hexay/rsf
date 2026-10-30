@@ -96,7 +96,7 @@ fn member_hits(g: &Group, m: &Member, names: &Names) -> Vec<NpcHit> {
                 let nearest = seen
                     .iter()
                     .filter(|&(&u, v)| Some(u) != s.own_id && dist(v.pos, at) <= ATTACKER_RANGE)
-                    .min_by(|a, b| dist(a.1.pos, at).total_cmp(&dist(b.1.pos, at)));
+                    .min_by(|a, b| dist(a.1.pos, at).total_cmp(&dist(b.1.pos, at)).then(a.0.cmp(b.0)));
                 if let Some((&npc, v)) = nearest.filter(|(_, v)| v.npc) {
                     let t = m.unix(p.t) - g.origin();
                     let killer = v.killer.clone();

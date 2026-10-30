@@ -20,6 +20,7 @@ pub struct Job<'a> {
     pub colliders: &'a Path,
     pub ids: &'a [u64],
     pub timeout: Duration,
+    pub console: bool,
 }
 
 /// Runs the replay; `Ok(code)` for 0 (all equal) and 1 (diverged), else the failure.
@@ -49,6 +50,9 @@ pub fn run(j: &Job) -> Result<i32, String> {
         .arg(j.dir.join("replay"));
     if let Some(m) = j.map {
         cmd.arg("--map").arg(m);
+    }
+    if j.console {
+        cmd.arg("--console");
     }
     std::fs::create_dir_all(j.dir.join("replay")).map_err(|e| e.to_string())?;
     match proc::run_logged(&mut cmd, &j.dir.join("replay.log"), j.timeout) {
@@ -119,10 +123,13 @@ pub fn summarize(r: &Value) -> Summary {
             vanilla_t: a["vanilla_t"].as_f64()?,
         })
     };
-    let causes = r["causes"]
-        .as_array()
-        .map_or(&[][..], Vec::as_slice)
+    fn list(v: &Value) -> &[Value] {
+        v.as_array().map_or(&[], Vec::as_slice)
+    }
+    // `--console` replays: reply causes (`console <command> …`) rank beside the others.
+    let causes = list(&r["causes"])
         .iter()
+        .chain(list(&r["console"]["causes"]))
         .map(|c| {
             let first = c["actions"]
                 .get(0)

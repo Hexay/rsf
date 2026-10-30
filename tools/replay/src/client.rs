@@ -205,7 +205,13 @@ impl<'a> Client<'a> {
             return None;
         };
         let id = crate::rewrite::entid_target(&c.0)?;
-        (!self.van.ents.contains_key(&id) && !self.rw.remap.map.contains_key(&id)).then_some(id)
+        let known = self.van.ents.contains_key(&id) || self.rw.remap.map.contains_key(&id);
+        (!known && self.spawned_as(id).is_none()).then_some(id)
+    }
+
+    /// Ours' id for an entity this client spawned with `entity.spawn` (vanilla id `id`).
+    pub fn spawned_as(&self, id: u64) -> Option<u64> {
+        self.ours.same_spawn(&self.van, id)
     }
 
     pub fn vanilla_entity(&self, id: u64) -> Option<&crate::view::Ent> {

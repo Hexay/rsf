@@ -126,6 +126,8 @@ struct Full {
     update_phases_by_user: HashMap<String, Vec<[f64; 2]>>,
     #[serde(default)]
     npcs: Vec<crate::npc::pins::NpcPin>,
+    #[serde(default)]
+    contacts_phase: Option<f64>,
 }
 
 #[derive(Deserialize)]
@@ -182,6 +184,8 @@ pub struct SpawnPins {
     pub update_phases: HashMap<u64, Vec<[f64; 2]>>,
     /// The recording's player-type NPCs (`crate::npc`), taken by `animal::puppet::init`.
     pub npcs: Vec<crate::npc::pins::NpcPin>,
+    /// A time (pins' clock) vanilla's `RelationshipManager.SendRelationships` ran (`notify::contacts`).
+    pub contacts_phase: Option<f64>,
 }
 
 pub use super::action_pins::{
@@ -240,6 +244,7 @@ impl SpawnPins {
             vehicles: f.vehicles,
             update_phases: by_user(f.update_phases_by_user)?,
             npcs: f.npcs,
+            contacts_phase: f.contacts_phase,
         })
     }
 

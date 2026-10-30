@@ -51,7 +51,7 @@ Schedules (`schedule/mod.rs`), every system chained in written order, single-thr
 | Schedule | Rate | Systems |
 |---|---|---|
 | `Inbound` | every loop (= one frame, `SimTime::frame`): a packet, or `sim::SERVER_FPS` (240, `fps.limit`) after the last loop | `dispatch::on_network_message` (all events, arrival order) → `auth::auth_poll` → `antihack_frame` → `apply_pending_kicks` → … → `invokes::run_invokes` → `inventory_update` (the `InventoryUpdate` invoke) → … → `loot_tick` → `admission::gather_players_to_update` → `send_network_positions` → `admission::connected_players_update` |
-| `Network` | `player.tickrate_sv` (16 Hz) | `update_network_groups` → metabolism → `life_story::update_time_category` → `respawn::server_fall` |
+| `Network` | `player.tickrate_sv` (16 Hz) | `update_network_groups` → `life_story::update_time_category` → `respawn::server_fall` |
 | `Housekeeping` | 1 Hz | `kick_unresponsive` → `log_status` → `spawn_tick` |
 
 **Per-player updates** (`entity/admission.rs`, BasePlayer.ServerUpdateParallel /
@@ -62,14 +62,21 @@ updates every second interval (125 ms) at its own phase, drawn at its first upda
 player runs UpdateSubscriptions before the frame's positions, then flushes its SnapshotQueue and
 its update queue (vanilla's `networkQueue[Update]`: every `SendNetworkUpdate` — `NetworkDirty` —
 joins the queue of each subscriber it `ShouldNetworkTo` at the frame's end; an entity in both
-queues goes once), then EnterGame. So a queued update reaches each viewer 0–125 ms later, at that
-viewer's phase; `SendNetworkUpdateImmediate` (and Spawn's, incl. dropped items and world objects)
-goes at once. A replay pins each user's phase per 10 s chunk (`rsf.pins`
-`update_phases_by_user`, `tools/replay/src/phases.rs`: the peak of its `Entities` send times mod
-125 ms; the phase drifts against the tap clock, ~18 ms over 270 s in the M5 capture); before the
-pins' clock starts the first update takes phase 0 (no draw). Not ported: vanilla's queued sends
-go out unordered (`num` 0xffffffff) when the entity's network cache is valid; ours are ordered.
-Metabolism keeps its own 8 Hz skip flag (docs/server/METABOLISM.md).
+queues goes once), then EnterGame, then the metabolism of the alive ones already in game. So a
+queued update reaches each viewer 0–125 ms later, at that viewer's phase;
+`SendNetworkUpdateImmediate` (and Spawn's, incl. dropped items and world objects) goes at once.
+The flush (`entity/entity_updates.rs`, `UsePlayerUpdateJobs` 3) gathers every admitted player's
+pairs first, each kept only if it still `ShouldNetworkTo` the player (incl. the group
+subscription; a held entity inherits its player's), then sends: a dependency chain whose every
+entity has a valid network cache for that connection (`entity/net_cache.rs`: set by a cacheable
+serialization, dropped by `SendNetworkUpdate[Immediate]` and group changes; never for players to
+admins or their owner, cupboards, code locks, bags, turrets…) goes unordered (`num` 0xffffffff),
+the rest ordered — so the first viewer to flush an update gets it ordered, later ones unordered.
+A replay pins each user's phase per 10 s chunk (`rsf.pins` `update_phases_by_user`,
+`tools/replay/src/phases.rs`: the peak of its `Entities` send times mod 125 ms; the phase drifts
+against the tap clock, ~18 ms over 270 s in the M5 capture); before the pins' clock starts the
+first update takes phase 0 (no draw), and once it starts such a player snaps onto its pinned grid
+(a window's compressed rejoins).
 
 Same instant ⇒ Inbound → Network → Housekeeping. A late fixed-rate run does not queue a backlog
 (`FixedRate::due`). Iteration over players is sorted (by `ConnId` / `NetId`) wherever output order
@@ -127,6 +134,20 @@ Mission valid states (`notify/missions.rs`): EnterGame and the RPC run
 start runs one (answered one frame later to waiters awake and connected), else the table goes out
 at once. The providers (monument `NPCMissionProvider`s, not spawned) and validity are not ported:
 the botfarm replay pins vanilla's first list (`rsf.pins` `missions`); without it nothing is sent.
+
+Contacts (`notify/contacts.rs`, `contacts_seen.rs`; `RelationshipManager`): each frame every
+connected player whose last update is ≥ 1 s old runs `UpdateAcquaintancesFor` — connected,
+alive, awake players within 10 m get an entry; one it sees (occlusion frame cache, then
+`IsPlayerVisibleToUs`'s two-way rays) gains `ceil(age)` acquaintance weight up to 60 (none in a
+safe zone), asking `CLIENT_DoMugshot` when calm, facing (dot ≥ 0.6) and no mugshot is stored. A
+player killed by another makes the killer its enemy. Changed owners are sent their list
+(`CLIENT_RecieveLocalRelationships`) by the manager's 5 s `SendRelationships` invoke; replays pin
+its phase (`rsf.pins` `contacts_phase`). Relations load from the manager's save record — gotcha: a
+botfarm window's save carries earlier scenarios' acquaintances, most at the cap; without them every
+nearby bot pair restarts and is re-sent every 5 s. Not ported: reputation, teams, mugshot uploads,
+notes, eviction at 128 contacts, the contact RPCs. batch-3 (2026-10-30): 111 relationship
+sends vs vanilla's 110 (missing keys 47 → 0, 16 extra: a send one 5 s cycle early or late), 80
+mugshot requests vs 47 (all extra; gates not yet traced).
 
 ## Join order (what a client receives)
 
@@ -305,8 +326,10 @@ photo, head, paintable, RF listener): `OnItemCreated` spawns its prefab at the o
 (`instanceData.subEntity`); `UpdateParent` on each parent change parents it (a `slots::Child`,
 bone 0, following the player's group moves) to the owner player or the `DroppedItem`, else
 unparents it at the origin (`AllowNullParenting`: a corpse taking the items is not spawned yet);
-`Item.Remove` (`building::pay::remove_item`, death strip, IdleDestroy) kills it. Loot-container
-parenting and `OwnedByParentPlayer` are not ported.
+`Item.Remove` (`building::pay::remove_item`, death strip, IdleDestroy) kills it. An item moved into
+a loot container's top level parents it to that container's entity (`held_parent::on_entered_loot`);
+riding a dropped item it follows the item's group moves (`regroup`, OnNetworkGroupChange: no
+`GroupChange`). `OwnedByParentPlayer` and parenting inside nested containers are not ported.
 `InventoryUpdate` runs 1 s after EndSleeping then every 0.1 s and after each item RPC:
 dirty containers as RPC UpdatedItemContainer (main → owner, belt → group, wear → owner + others).
 

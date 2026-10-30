@@ -40,6 +40,16 @@ pub struct View {
     pub loot: Vec<u64>,
     /// Every player seen, userid → net id (other replayed players map by userid).
     pub players: HashMap<u64, u64>,
+    /// `entity.spawn` replies (`spawned <name>[<id>] at …`) in order: (name, id).
+    pub spawned: Vec<(String, u64)>,
+}
+
+/// `spawned <name>[<id>] at (x, y, z)` → (name, id).
+fn spawn_reply(s: &str) -> Option<(String, u64)> {
+    let rest = s.strip_prefix("spawned ")?;
+    let (name, rest) = rest.split_once('[')?;
+    let (id, _) = rest.split_once(']')?;
+    Some((name.to_owned(), id.parse().ok()?))
 }
 
 impl View {
@@ -61,6 +71,8 @@ impl View {
             Packet::EntityDestroy(d) => {
                 self.ents.remove(&d.id);
             }
+            Packet::ConsoleMessage(m) => self.spawned.extend(spawn_reply(&m.0)),
+            Packet::ConsoleCommandS2C(c) => self.spawned.extend(spawn_reply(&c.0)),
             Packet::RpcMessage(r)
                 if Some(r.entity) == self.own && names.get(r.name_id) == "updateditemcontainer" =>
             {
@@ -146,6 +158,15 @@ impl View {
                 },
             );
         }
+    }
+
+    /// The `entity.spawn` this view's k-th spawn of `name` named, k from `other`'s `id`: the same
+    /// admin command on both sides, so ids map across even where neither stream shows the entity.
+    pub fn same_spawn(&self, other: &View, id: u64) -> Option<u64> {
+        let i = other.spawned.iter().position(|(_, v)| *v == id)?;
+        let name = &other.spawned[i].0;
+        let k = other.spawned[..i].iter().filter(|(n, _)| n == name).count();
+        self.spawned.iter().filter(|(n, _)| n == name).nth(k).map(|(_, v)| *v)
     }
 
     /// The item whose held entity is `id`.
