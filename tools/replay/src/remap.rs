@@ -93,6 +93,12 @@ impl Remap {
             let m = self.item(role, ours).filter(|(_, r)| r.held != 0);
             return (m.map(|(_, r)| r.held), m.is_some_and(|(_, r)| same_role(r, role)));
         }
+        if !van.ents.contains_key(&v)
+            && let Some((_, role)) = van.item_associated(v)
+        {
+            let m = self.item(role, ours).filter(|(_, r)| r.sub != 0);
+            return (m.map(|(_, r)| r.sub), m.is_some_and(|(_, r)| same_role(r, role)));
+        }
         (self.find_entity(v, van, ours), true)
     }
 
@@ -152,7 +158,20 @@ mod tests {
     const BOX: i32 = -180_129_657;
 
     fn role(container: usize, slot: i32) -> ItemRole {
-        ItemRole { container, slot, itemid: BOX, held: 0 }
+        ItemRole { container, slot, itemid: BOX, held: 0, sub: 0 }
+    }
+
+    /// batch-3 s3: a mobile phone's RPCs target its associated entity, unparented at the origin
+    /// and never streamed to the client; it maps through the item that names it.
+    #[test]
+    fn an_associated_entity_maps_through_its_item() {
+        let phone = ItemRole { sub: 6063, ..role(1, 0) };
+        let mut van = View::default();
+        van.items.insert(500, phone);
+        let mut ours = View::default();
+        ours.items.insert(700, ItemRole { sub: 9001, ..phone });
+        let mut r = Remap::default();
+        assert_eq!(r.resolve(6063, &van, &ours), Some(9001));
     }
 
     /// batch-2 s2: a give lands in main slot 8 while belt slot 2 holds the same item; vanilla's

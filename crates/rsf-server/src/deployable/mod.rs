@@ -12,6 +12,7 @@ pub mod electric;
 pub mod farm;
 pub mod games;
 pub mod media;
+pub mod misc;
 pub mod signs;
 
 use bevy_ecs::prelude::*;
@@ -32,6 +33,7 @@ fn handler(key: &str) -> Option<Handler> {
         .or_else(|| games::handler(key))
         .or_else(|| farm::handler(key))
         .or_else(|| display::handler(key))
+        .or_else(|| misc::handler(key))
 }
 
 /// Delayed calls of the families (`Invoke` targets).

@@ -27,6 +27,9 @@ pub struct ItemRole {
     pub slot: i32,
     pub itemid: i32,
     pub held: u64,
+    /// `instanceData.subEntity`: an associated entity (phone, cassette, photo) the client may
+    /// never see spawned (it sits unparented at the origin).
+    pub sub: u64,
 }
 
 #[derive(Debug, Default)]
@@ -155,6 +158,7 @@ impl View {
                     slot: i.slot,
                     itemid: i.itemid,
                     held: i.held_entity.0,
+                    sub: i.instance_data.as_ref().map_or(0, |d| d.sub_entity.0),
                 },
             );
         }
@@ -174,6 +178,14 @@ impl View {
         self.items
             .iter()
             .find(|(_, r)| r.held == id && id != 0)
+            .map(|(&u, &r)| (u, r))
+    }
+
+    /// The item whose associated entity is `id`.
+    pub fn item_associated(&self, id: u64) -> Option<(u64, ItemRole)> {
+        self.items
+            .iter()
+            .find(|(_, r)| r.sub == id && id != 0)
             .map(|(&u, &r)| (u, r))
     }
 }
