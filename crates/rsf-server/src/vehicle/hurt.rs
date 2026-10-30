@@ -78,8 +78,8 @@ fn obb(world: &World, e: Entity, t: &HurtTrigger) -> Option<Obb> {
 struct PhysicsStep(Option<f32>);
 
 /// Whether a physics step falls in this frame. Gotcha: trigger enter/leave callbacks run in the
-/// physics step (16 Hz), so occupancy changes land up to 62.5 ms after the tick that moved the
-/// player; per frame, ours ran that much ahead of vanilla's ticks.
+/// physics step (16 Hz) and see a tick's move a step later; evaluated per frame, ours ran ~60 ms
+/// ahead of vanilla's ticks (batch-3), one step late ~30 ms behind.
 fn physics_step_due(world: &mut World) -> bool {
     let now = world.resource::<SimTime>().seconds();
     if world.get_resource::<PhysicsStep>().and_then(|s| s.0).is_some_and(|n| n > now) {

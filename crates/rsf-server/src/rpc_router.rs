@@ -54,7 +54,7 @@ pub fn on_rpc_message(world: &mut World, conn: ConnId, data: &[u8]) -> Result<()
             return Ok(());
         }
     } else if msg.name_id == crate::entity::rpc_server::ids::BROADCAST_SIGNAL_FROM_CLIENT
-        && crate::entity::held::owner_player(world, target) == Some(player)
+        && (crate::entity::held::owner_player(world, target) == Some(player) || crate::vehicle::from_mounted(world, target, player))
     {
         return crate::entity::rpc_server::broadcast_signal_from_client(world, player, target, &msg);
     } else if on_gameplay_rpc(world, player, target, &msg)?
