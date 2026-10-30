@@ -311,8 +311,10 @@ photo, head, paintable, RF listener): `OnItemCreated` spawns its prefab at the o
 (`instanceData.subEntity`); `UpdateParent` on each parent change parents it (a `slots::Child`,
 bone 0, following the player's group moves) to the owner player or the `DroppedItem`, else
 unparents it at the origin (`AllowNullParenting`: a corpse taking the items is not spawned yet);
-`Item.Remove` (`building::pay::remove_item`, death strip, IdleDestroy) kills it. Loot-container
-parenting and `OwnedByParentPlayer` are not ported.
+`Item.Remove` (`building::pay::remove_item`, death strip, IdleDestroy) kills it. An item moved into
+a loot container's top level parents it to that container's entity (`held_parent::on_entered_loot`);
+riding a dropped item it follows the item's group moves (`regroup`, OnNetworkGroupChange: no
+`GroupChange`). `OwnedByParentPlayer` and parenting inside nested containers are not ported.
 `InventoryUpdate` runs 1 s after EndSleeping then every 0.1 s and after each item RPC:
 dirty containers as RPC UpdatedItemContainer (main → owner, belt → group, wear → owner + others).
 
