@@ -3,8 +3,9 @@
 The user's game client was build 25902425 at M1 (network protocol 2634, the same as staging
 25675327; the only schema difference is LivestockAnimal field 30, which M1 never sends). Since
 2026-10-24 it is 26140533 (protocol 2635, changeset 168909 = staging 26139947): run the server on
-its defaults with the `out/m2-26139947` world. rsf-server runs
-`dev` auth: it trusts the SteamID and never checks the ticket. **Keep it on loopback.**
+its defaults with the `out/m2-26139947` world. rsf-server's default `steam` auth validates the
+client's ticket like vanilla (Steam running on this machine; docs/server/SERVER.md § Connection
+lifecycle). `+rsf.auth dev` trusts the SteamID instead: keep that on loopback.
 
 ## 1. Start our server
 
@@ -13,8 +14,9 @@ cargo run -p rsf-server -- +rsf.map out/maps/proceduralmap.1000.12345.289.map ^
   +server.ip 127.0.0.1 +server.port 28015 +rsf.capture out/capdiff/realclient.jsonl
 ```
 
-(`task server -- +server.ip 127.0.0.1 +rsf.capture out/capdiff/realclient.jsonl` is the same.)
-No RustDedicated may be bound to UDP 28015. The log must show:
+(`task server -- +server.ip 127.0.0.1 +rsf.capture out/capdiff/realclient.jsonl +rsf.auth steam`
+is the same; `task server` alone uses dev auth.) No RustDedicated may be bound to UDP 28015. The
+log must show `auth: steam (…)`, later `SteamServer Connected`, and:
 
 ```
 map out/maps/proceduralmap.1000.12345.289.map: size 1000 seed 12345 checksum 7e32b716… (… prefabs, … paths)
@@ -43,6 +45,7 @@ Every line carries the connection id (`ConnId(n)`) and `join:`.
 |---|---|---|
 | RakNet up | `join: transport connected from 127.0.0.1:<port> — RequestUserInformation` | transport: client never got our reply 2 / connection request accepted |
 | user info | `join: GiveUserInformation — "<name>" steamid <id> protocol 2634 os "windows" changeset <n>` | a kick line follows with the reason (protocol, empty token …) |
+| Steam ticket | `Steam ValidateAuthTicketResponse <id> (owner <id>): Ok(())` | "Steam Auth …" kick: the `Rejecting connection -` line has the reason |
 | auth + Approved | `join: auth ok — Approved sent (level "Procedural Map", seed 12345, size 1000, checksum …, transfer true)` | client rejected Approved: look at its F1 console / `output_log` |
 | world transfer | `join: World requested — <n> packets` | (only with leveltransfer) |
 | Ready + spawn | `join: Ready — <name> with steamid <id> spawned as NetworkId <id> at Vec3 …, StartLoading sent` | client stuck in world generation / loading screen |

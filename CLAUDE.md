@@ -17,6 +17,8 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   with `task raknet:interop` — see `docs/net/RAKNET.md`.
 - `crates/rsf-server` — from-scratch server (bevy_ecs sim thread + tokio/RakNet net thread).
   Ported functions carry `/// port: Type.Method` — see `docs/server/SERVER.md`.
+  Auth (`conn/auth/`): `+rsf.auth steam` (default, Steamworks ticket check) or `dev` (fake
+  SteamIDs: every script/harness launch of the binary passes it) — SERVER.md § Connection lifecycle.
   `+rsf.save out/m2-26139947/proceduralmap.1000.12345.289.sav` restores vanilla's world
   (`task m2:sav`); `+rsf.truth`/`rsf.colliders`/`rsf.building` default to build 26139947's
   outputs (`config::DEFAULT_*`); 25675327 data (`out/m2`, `out/*/25675327`) needs explicit flags,
@@ -39,6 +41,9 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   generated): `docs/server/OCCLUSION.md`. Child entities and the kill cascade (`children/`; data =
   truth `children.json`): `docs/server/CHILDREN.md`. Deployable/electrical RPC families
   (`deployable/`: guards from surface.json, one folder per family): `docs/server/DEPLOYABLES.md`.
+  ServerUsers (`users/`: bans/owners/mods in
+  `server/<identity>/cfg`, `+rsf.cfgdir none` for tools, `+moderatorid <id>`), moderation commands
+  (`admin/`), the command-source entry point (`console::run`) and stdin console: `docs/server/ADMIN.md`.
 - `crates/rsf-server/src/building` — planner `DoPlace` placement (sockets, socket mods, deploy
   volumes, proximity), blocks/deployables/seeds, `BuildingManager`, the hammer (upgrade, rotate,
   demolish); data = truth building.json (parsed once, `building::source`, sockets shared with

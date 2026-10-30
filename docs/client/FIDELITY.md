@@ -69,7 +69,7 @@ only (loopback); the server needs no EAC (`docs/server/REAL-CLIENT-JOIN.md`).
    ```
    cargo run -p rsf-server --release -- +rsf.map out/m2/proceduralmap.1000.12345.289.map ^
      +rsf.save out/m2/proceduralmap.1000.12345.289.sav +server.ip 127.0.0.1 +server.port 28015 ^
-     +rsf.director data/fidelity/tier1.toml
+     +rsf.director data/fidelity/tier1.toml +rsf.auth dev
    ```
 
    The log shows `director: 5 scenes, signals to out/fidelity/signal.jsonl`.

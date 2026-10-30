@@ -25,12 +25,7 @@ pub struct Job<'a> {
 
 /// Runs the replay; `Ok(code)` for 0 (all equal) and 1 (diverged), else the failure.
 pub fn run(j: &Job) -> Result<i32, String> {
-    let mods = j
-        .ids
-        .iter()
-        .map(u64::to_string)
-        .collect::<Vec<_>>()
-        .join(",");
+    let mods: String = j.ids.iter().map(|id| format!("+moderatorid {id} ")).collect();
     let mut cmd = Command::new(j.exe);
     cmd.arg(j.dir.join("tap.jsonl"))
         .args(["--fast", "--session", "all"])
@@ -45,7 +40,7 @@ pub fn run(j: &Job) -> Result<i32, String> {
         .arg("--colliders")
         .arg(j.colliders)
         // tap-run's loopback-auth vanilla allows 64 connections per IP (ours defaults to 5).
-        .args(["--server", &format!("+rsf.moderators {mods} +rsf.maxconnectionsperip 64")])
+        .args(["--server", &format!("{mods}+rsf.maxconnectionsperip 64")])
         .arg("--out")
         .arg(j.dir.join("replay"));
     if let Some(m) = j.map {

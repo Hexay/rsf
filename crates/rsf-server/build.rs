@@ -1,0 +1,13 @@
+//! Delay-loads steam_api64.dll so the binary starts without it (`+rsf.auth dev` and the tests
+//! never need it) and `SteamAuth` can report a missing DLL instead of the loader killing the process.
+
+fn main() {
+    println!("cargo:rerun-if-changed=build.rs");
+    let target = std::env::var("TARGET").unwrap_or_default();
+    if target.contains("windows-msvc") && std::env::var_os("CARGO_FEATURE_STEAM").is_some() {
+        println!("cargo:rustc-link-arg=/DELAYLOAD:steam_api64.dll");
+        println!("cargo:rustc-link-arg=delayimp.lib");
+        // LNK4199: targets that never call Steam (the test harnesses) import nothing from it.
+        println!("cargo:rustc-link-arg=/IGNORE:4199");
+    }
+}

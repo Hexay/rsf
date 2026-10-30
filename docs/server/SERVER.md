@@ -4,7 +4,7 @@
 Vanilla citations: `out/decomp/<build>/src/` (default 26139947); never copy C# into this repo.
 
 ```
-cargo run -p rsf-server -- +rsf.map out/maps/proceduralmap.1000.12345.289.map +server.port 28015
+cargo run -p rsf-server -- +rsf.map out/maps/proceduralmap.1000.12345.289.map +server.port 28015 +rsf.auth dev
 ```
 
 Settings are vanilla-style `+name value`: `server.ip`, `server.port` (28015), `server.queryport`
@@ -12,15 +12,18 @@ Settings are vanilla-style `+name value`: `server.ip`, `server.port` (28015), `s
 unused), `server.hostname`, `server.level` ("Procedural Map"), `server.levelurl`,
 `server.leveltransfer` (true, vanilla's), `server.favoritesendpoint`, `server.maxplayers` (500),
 `nexus.endpoint`, `server.seed` (only when the file name has none), `server.playertimeout` (60),
-`rsf.map` (required), `rsf.maxconnectionsperip` (5), `rsf.spawn x,z` (0,0), `rsf.spawnpoint
+`rsf.map` (required), `rsf.auth steam|dev` (steam, § Connection lifecycle 3),
+`server.authtimeout` (60), `server.strictauth_steam` (false), `rsf.maxconnectionsperip` (5), `rsf.spawn x,z` (0,0), `rsf.spawnpoint
 x,y,z[,yaw]` (every spawn exactly there; docs/net/REPLAY.md), `rsf.capture <path>`
 (tap-format JSONL of every packet, docs/net/CAPDIFF.md), `rsf.query` (true: Steam A2S_INFO,
 `net/query.rs`), `rsf.save <path>` (a vanilla `.sav` of the map, § World entities), `rsf.truth
 <dir>` (`out/truth/25675327`: items.json + entities.json, Facepunch data read at startup, never
 tracked; missing → startup error), `craft.instant` (false; docs/server/CRAFTING.md), `rsf.persist <path>` (the world file: loaded
 at startup when it exists, over `rsf.save`; written on `server.saveinterval` (600), the admin
-`server.save` and shutdown, `server.savebackupcount` (2) backups — docs/server/PERSISTENCE.md), `rsf.moderators
-id,…` (auth level 1, users.cfg `moderatorid`). Ctrl+C kicks everyone ("Server Shutting Down"). Real client: docs/server/REAL-CLIENT-JOIN.md.
+`server.save` and shutdown, `server.savebackupcount` (2) backups — docs/server/PERSISTENCE.md),
+`server.identity` / `rsf.cfgdir <dir|none>` (ServerUsers' bans.cfg/users.cfg) and any admin command
+as `+moderatorid <id>` (docs/server/ADMIN.md). Stdin is the server console. Ctrl+C kicks everyone
+("Server Shutting Down"). Real client: docs/server/REAL-CLIENT-JOIN.md.
 
 ## Port ledger convention
 
@@ -52,7 +55,7 @@ Schedules (`schedule/mod.rs`), every system chained in written order, single-thr
 |---|---|---|
 | `Inbound` | every loop (= one frame, `SimTime::frame`): a packet, or `sim::SERVER_FPS` (240, `fps.limit`) after the last loop | `dispatch::on_network_message` (all events, arrival order) → `auth::auth_poll` → `antihack_frame` → `apply_pending_kicks` → … → `invokes::run_invokes` → `inventory_update` (the `InventoryUpdate` invoke) → … → `loot_tick` → `admission::gather_players_to_update` → `send_network_positions` → `admission::connected_players_update` |
 | `Network` | `player.tickrate_sv` (16 Hz) | `update_network_groups` → `life_story::update_time_category` → `respawn::server_fall` |
-| `Housekeeping` | 1 Hz | `kick_unresponsive` → `log_status` → `spawn_tick` |
+| `Housekeeping` | 1 Hz | `kick_unresponsive` → `kick_auth_timed_out` → `log_status` → `spawn_tick` |
 
 **Per-player updates** (`entity/admission.rs`, BasePlayer.ServerUpdateParallel /
 GatherPlayersToUpdate / ConnectedPlayersUpdate): each frame admits a player once
@@ -98,10 +101,19 @@ players are separate entities linked by `ConnId` (`Connections`, `SubscriberInde
    connection state"); decode (magic, empty username/token kicks as vanilla; empty OS and any read
    failure → "Invalid Packet: User Information"); protocol 2634 check with vanilla's two
    "Wrong Connection Protocol: … update required!" reasons; sanitize os/username/branch.
-3. `ConnectionAuth.OnNewConnection`: "Invalid SteamID", "Incompatible Version", then the
-   `Auth` provider. `Auth` is `begin / cancel / poll` so a Steam provider can answer seconds later;
-   `DevAuth` approves on the next `auth_poll`. The 32-byte token minimum is left to the Steam
-   provider (it is a ticket property).
+3. `ConnectionAuth.OnNewConnection`: "Invalid Token" (< 32 bytes), "Invalid SteamID",
+   "Incompatible Version", then Auth_Steam (`conn/auth/routine.rs`, research/17 §1):
+   `BeginAuthSession` refused → "Steam Auth Failed"; no ticket response in 30 s → "Steam Auth
+   Timeout: No auth response"; banned/vacbanned/gamebanned → "Steam Auth: <status>"; other
+   failures → "Steam Auth Failed"; `TimedOut` passes auth level 0 unless `server.strictauth_steam`.
+   Every reject ends the Steam session; a disconnect ends it only if it was ok. `Connection.owner_id`
+   = the licence owner. Responses for players already in kick "Steam: <Status>" (VAC/publisher bans
+   announced once). `server.authtimeout` (60) kicks "Authentication Timed Out" (Housekeeping, 1 Hz).
+   The provider (`Auth`: begin/end session, update user, poll responses) only talks to Steam:
+   `+rsf.auth steam` (default; Steamworks game server, anonymous logon, not advertised, shared
+   query port so `net/query.rs` keeps A2S and the process binds only the game socket; needs a Steam
+   install — not a running client — and steam_api64.dll, which `cargo run` puts on PATH) or `+rsf.auth dev` (`DevAuth`: every session an immediate OK — tests,
+   replay, fuzz, capdiff, scripts; loopback only).
 4. `ConnectionAuth.Approve`: "You are already connected as a player!", then (no queue in M1)
    `ServerMgr.JoinGame`: `Approved` {level, hostname, seed, size, checksum, encryption 0,
    levelUrl, levelTransfer, version `rsf#<ver>`, levelConfig "", nexusEndpoint, dnsEndpoint ""};
@@ -118,8 +130,9 @@ players are separate entities linked by `ConnId` (`Connections`, `SubscriberInde
 
 Unimplemented inbound types that vanilla handles (voice, EAC) are ignored; anything vanilla does
 not handle kicks "Sent Unhandled Message". No flood limits yet. Client console commands
-(`conn/console.rs`, names resolved as `ConsoleSystem.BuildCommand`, arguments `console_args`):
-`craft.*`, `inventory.endloot` (ServerUserVar); for admins (auth level ≥ 1: `+rsf.moderators`)
+(`console::run`, names resolved as `ConsoleSystem.BuildCommand`, arguments `console_args`):
+`craft.*`, `inventory.endloot` (ServerUserVar); for admins (auth level 1 moderator / 2 owner from
+ServerUsers, connected; moderation commands: docs/server/ADMIN.md)
 `global.teleportpos` and `inventory.give/giveid/giveto/giveall` (`conn/give.rs`: `note.inv`,
 `Chat.BroadcastPlayerAction`, `ReplyWith` errors); from a non-admin they reply nothing
 (PermissionDenied). Every `[ServerVar]` variable (`conn/convars.rs`, values from

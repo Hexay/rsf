@@ -108,7 +108,7 @@ make_scenes() {
 # $1 = log name. Starts rsf-server with the director on the 26139947 world; sets SERVER_PID.
 start_server() {
   "$SERVER" +rsf.map "$MAP" +rsf.save "$SAVE" +server.ip 127.0.0.1 +server.port "$PORT" \
-    +rsf.director "$RUN/scenes.toml" > "$RUN/$1" 2>&1 &
+    +rsf.auth dev +rsf.director "$RUN/scenes.toml" > "$RUN/$1" 2>&1 &
   SERVER_PID=$!; PIDS+=("$SERVER_PID")
   wait_for "$RUN/$1" "listening on 127.0.0.1:$PORT" 120 "$SERVER_PID" || die "server did not start: $(tail -n 5 "$RUN/$1")"
   wait_for "$RUN/$1" "director: $NSCENES scenes" 30 "$SERVER_PID" || die "director not running: $(grep director "$RUN/$1")"

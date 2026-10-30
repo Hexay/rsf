@@ -1,13 +1,13 @@
-//! Client console commands (`ConsoleNetwork.OnClientCommand`): the few M2 runs —
-//! `global.teleport*` (`teleport`), `inventory.give*`, `entity.spawn` and `entid kill` (admin,
-//! `ServerVar`), `inventory.endloot`, `craft.*` and `chat.*say` (`ServerUserVar`) — and every
-//! variable (`convars`). Other commands are ignored, as are commands from a connection without a
-//! player; an admin command from a non-admin is `PermissionDenied`, which replies nothing.
+//! Client console commands (`ConsoleNetwork.OnClientCommand`) through `console::run`, and the
+//! commands that act on the caller's player: `global.teleport*` (`teleport`), `inventory.give*`,
+//! `entity.spawn`, `entid kill` (admin, `ServerVar`), `inventory.endloot`, `craft.*`, `chat.*say`
+//! (`ServerUserVar`). Commands from a connection without a player are ignored; an admin command
+//! from a non-admin is `PermissionDenied`, which replies nothing.
 
 use bevy_ecs::prelude::*;
 use rsf_net::{ConsoleCommandC2S, ConsoleMessage, Payload};
 
-use super::connection;
+use crate::console::{Arg, Source};
 use crate::entity::groups::SubscriberIndex;
 use crate::entity::player::{Player, life};
 use crate::net::{ConnId, Outbox, SendInfo};
@@ -18,18 +18,26 @@ pub fn on_client_command(world: &mut World, conn: ConnId, data: &[u8]) {
     let Ok(ConsoleCommandC2S(line)) = ConsoleCommandC2S::decode(data) else {
         return;
     };
-    let Some(&player) = world.resource::<SubscriberIndex>().0.get(&conn) else {
+    if !world.resource::<SubscriberIndex>().0.contains_key(&conn) {
         return;
-    };
-    let line = line.trim();
-    let (cmd, args) = line.split_once(' ').unwrap_or((line, ""));
-    let admin = connection(world, conn).is_some_and(|c| c.auth_level > 0);
-    let name = full_name(cmd);
-    if name.contains("teleport") || name.contains("noclip") {
-        tracing::debug!(target: "rsf_server::tpdbg", "{conn:?} console {line} admin {admin}");
     }
-    let (parent, sub) = name.split_once('.').unwrap_or(("global", name.as_str()));
-    let reply = match (parent, sub) {
+    let reply = crate::console::run(world, &Source::Client(conn), &line);
+    if reply.is_none() {
+        tracing::debug!("{conn:?} console: {} not handled", line.trim());
+    }
+    if let Some(text) = reply.filter(|t| !t.is_empty()) {
+        world
+            .resource_mut::<Outbox>()
+            .send_payload(conn, &ConsoleMessage(text), SendInfo::RELIABLE);
+    }
+}
+
+/// The commands that need the caller's player: `None` when `arg` is none of them, else the
+/// optional reply.
+pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Option<Option<String>> {
+    let player = *world.resource::<SubscriberIndex>().0.get(&conn)?;
+    let args = arg.full.as_str();
+    Some(match arg.parts() {
         ("craft", sub) if crate::craft::console::run(world, conn, player, sub, args) => None,
         ("chat", sub) if super::chat_say::channel(sub).is_some() => {
             if let Some(Some(ch)) = super::chat_say::channel(sub) {
@@ -37,10 +45,9 @@ pub fn on_client_command(world: &mut World, conn: ConnId, data: &[u8]) {
             }
             None
         }
-        ("global", sub) if admin && sub.starts_with("teleport") => match super::teleport::run(world, player, sub, args) {
-            Some(reply) => Some(reply),
-            None => return not_handled(conn, cmd),
-        },
+        ("global", sub) if admin && sub.starts_with("teleport") => {
+            Some(super::teleport::run(world, player, sub, args)?)
+        }
         ("global", "respawn") => {
             crate::combat::respawn::console_respawn(world, player);
             None
@@ -60,42 +67,14 @@ pub fn on_client_command(world: &mut World, conn: ConnId, data: &[u8]) {
         ("global", "respawn_sleepingbag_remove") => {
             crate::base::respawn::respawn_sleepingbag_remove(world, player, args)
         }
-        ("global" | "server", "combatlog" | "combatlog_outgoing") => match combatlog(world, player, args, admin) {
-            Some(reply) => Some(reply),
-            None => return not_handled(conn, cmd),
-        },
+        ("global" | "server", "combatlog" | "combatlog_outgoing") => combatlog(world, player, args, admin),
         ("inventory", "endloot") => {
             end_loot(world, player);
             None
         }
-        ("inventory", sub) if admin => match super::give::run(world, player, sub, args) {
-            Some(reply) => reply,
-            None => return not_handled(conn, cmd),
-        },
-        _ => match super::convars::run(world, &name, args, admin) {
-            Some(reply) => Some(reply),
-            None => return not_handled(conn, cmd),
-        },
-    };
-    if let Some(text) = reply.filter(|t| !t.is_empty()) {
-        world
-            .resource_mut::<Outbox>()
-            .send_payload(conn, &ConsoleMessage(text), SendInfo::RELIABLE);
-    }
-}
-
-fn not_handled(conn: ConnId, cmd: &str) {
-    tracing::debug!("{conn:?} console: {cmd} not handled");
-}
-
-/// port: ConsoleSystem.Arg.BuildCommand — a name without a `.` (or with one first) is
-/// `global.`; command lookup ignores case.
-fn full_name(cmd: &str) -> String {
-    let cmd = cmd.to_lowercase();
-    match cmd.find('.') {
-        Some(i) if i > 0 => cmd,
-        _ => format!("global.{cmd}"),
-    }
+        ("inventory", sub) if admin => super::give::run(world, player, sub, args).flatten(),
+        _ => return None,
+    })
 }
 
 /// port: ConVar.Server.combatlog — an admin's argument names another player or sleeper
@@ -105,23 +84,10 @@ fn full_name(cmd: &str) -> String {
 fn combatlog(world: &mut World, caller: Entity, args: &str, admin: bool) -> Option<String> {
     let name = args.split_whitespace().next().map(|a| a.trim_matches('"'));
     let target = match name {
-        Some(n) if admin => player_or_sleeper(world, n),
+        Some(n) if admin => crate::admin::find_awake_or_sleeping(world, n),
         _ => Some(caller),
     };
     target.is_none().then(|| "invalid player".to_owned())
-}
-
-/// port: ConsoleSystem.Arg.GetPlayerOrSleeper — by SteamID, else a name starting with `s`.
-pub(super) fn player_or_sleeper(world: &mut World, s: &str) -> Option<Entity> {
-    let id = s.parse::<u64>().ok();
-    let lower = s.to_lowercase();
-    let mut q = world.query::<(Entity, &Player)>();
-    let players: Vec<(Entity, u64, String)> = q.iter(world).map(|(e, p)| (e, p.userid, p.name.to_lowercase())).collect();
-    players
-        .iter()
-        .find(|(_, u, _)| Some(*u) == id)
-        .or_else(|| players.iter().find(|(_, _, n)| n.starts_with(&lower)))
-        .map(|(e, _, _)| *e)
 }
 
 /// port: ConVar.Inventory.endloot — not dead or sleeping: `loot.Clear()`.

@@ -81,7 +81,7 @@ fn raw_client_joins_over_loopback() {
             protocol: PROTOCOL,
             os: "windows".into(),
             username: "loopback".into(),
-            token: vec![1; 8],
+            token: vec![1; 32],
             language: "en".into(),
             ..Default::default()
         };

@@ -37,7 +37,7 @@ rsf-antihack (docs/antihack/ANTIHACK.md) is in the tick path: a tick's position 
 valid move the server position (broadcast, group move, tick history, colliders) and sends its
 forces; `terrain_check` every 64th frame (the kill waits for a health model); violation levels
 kick through `PendingKicks`. Admin exemption (`ShouldIgnore`) is not modelled. `teleportpos`
-(`conn/console.rs`, auth level ≥ 1 via `+rsf.moderators`) is `BasePlayer.Teleport`.
+(`conn/console.rs`, auth level ≥ 1 via `+moderatorid`) is `BasePlayer.Teleport`.
 
 ## Melee (`melee/`, `entity/attack.rs`, `entity/tick_history.rs`, `entity/bounds.rs`)
 

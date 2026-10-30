@@ -48,7 +48,7 @@ fn player_arg(world: &mut World, args: &Args, i: usize) -> Option<Entity> {
     if s.parse::<u32>().is_ok() {
         return None;
     }
-    super::console::player_or_sleeper(world, s)
+    crate::admin::find_awake_or_sleeping(world, s)
 }
 
 /// port: ConVar.Global.teleport — `a b` moves player a to b; `a` moves the caller to a.
@@ -82,23 +82,21 @@ fn teleport2me(world: &mut World, caller: Entity, args: &Args) -> Option<String>
     None
 }
 
-/// port: ConVar.Global.TeleportPlayersToMe (no team filter): every other alive player, asleep or
-/// awake as asked, in net id order.
+/// port: ConVar.Global.TeleportPlayersToMe (no team filter): every other alive player of
+/// `allPlayerList`, asleep or awake as asked.
 fn to_me(world: &mut World, caller: Entity, sleepers: bool, awake: bool) -> Option<String> {
     if !alive(world, caller) {
         return None;
     }
-    let mut q = world.query::<(Entity, &Player, &Networkable)>();
-    let mut who: Vec<(u64, Entity)> = q
-        .iter(world)
-        .filter(|(e, p, _)| *e != caller && p.lifestate == life::ALIVE)
-        .filter(|(_, p, _)| if p.has(flags::SLEEPING) { sleepers } else { awake })
-        .map(|(e, _, n)| (n.id.0, e))
-        .collect();
-    who.sort_unstable();
+    let mut all = crate::admin::active_players(world);
+    all.extend(crate::admin::sleeping_players(world));
     let pos = position(world, caller);
-    for (_, e) in who {
-        move_to(world, e, pos);
+    for e in all {
+        let Some(p) = world.get::<Player>(e) else { continue };
+        let pick = if p.has(flags::SLEEPING) { sleepers } else { awake };
+        if e != caller && p.lifestate == life::ALIVE && pick {
+            move_to(world, e, pos);
+        }
     }
     None
 }

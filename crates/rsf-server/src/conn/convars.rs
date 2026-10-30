@@ -150,6 +150,8 @@ fn apply(world: &mut World, name: &str, value: &str) {
         cfg.upkeep.set(name, value)
     } else if crate::occlusion::OcclusionConvars::owns(name) {
         cfg.occlusion.set(name, value)
+    } else if crate::conn::auth::AuthConvars::owns(name) {
+        cfg.auth.set(name, value)
     } else {
         Ok(())
     };

@@ -1,6 +1,6 @@
 # Actions on map 1000/12345 with our server restoring the m2 save, the dev user as moderator
 # (approach teleports): +rsf.save out/m2/proceduralmap.1000.12345.289.sav
-# +rsf.moderators 76561197960265728. Fir 2230 and stone ore 1635 are capdiff:gather's targets.
+# +moderatorid 76561197960265728. Fir 2230 and stone ore 1635 are capdiff:gather's targets.
 wait 1
 inventory
 hold 1                   # the rock

@@ -75,7 +75,7 @@ each such line to every session in game.
 ### Replay CLI and report.json
 ```
 replay <tap.jsonl> --fast --session all [--from-mark <start> --to-mark <end>] --save <window .sav>
-    --server "+rsf.moderators <bot ids>" --out DIR
+    --server "+moderatorid <id> … (one per bot)" --out DIR
 ```
 `DIR/report.json`: `totals`, `connections[]` (`conn`, `userid`, `start`, `first_divergence`,
 `first_cause`, `report` with every action), `causes[]` (`kind`, `target`, `reason`, `count`,
@@ -110,7 +110,7 @@ bytes (DevAuth's; vanilla kicks an empty one at OnGiveUserInformation and one un
 ConnectionAuth). Join bots ~2 s apart: vanilla's RakNet answers ID_IP_RECENTLY_CONNECTED to a
 second connect from 127.0.0.1 inside a short window. Bots are admins (the orchestrator puts their
 IDs in the server's users.cfg: `tap-run.ps1 -LoopbackAuth -Owners …`) so setup can use console
-commands. Also: `--auth dev` (rsf-server, `+rsf.moderators <ids>`), `--map F.map` (terrain; needed
+commands. Also: `--auth dev` (rsf-server, `+rsf.auth dev` and `+moderatorid <id>` per id), `--map F.map` (terrain; needed
 to keep feet on the ground), `--rally x,z`, `--truth`, `--explore`; the surface defaults to
 `data/surface/26139947/surface.json`. Details and `bot.jsonl`: docs/client/HEADLESS-CLIENT.md § Bots.
 Setup commands (2026-10-29): besides `teleportpos` and `inventory.giveid`, bots run admin
