@@ -7,4 +7,5 @@ obj/
 /out/
 # rsf-server's vanilla-style server/<identity>/cfg (ServerUsers)
 /server/
+/.claude/worktrees/
 __pycache__/

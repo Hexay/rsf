@@ -71,3 +71,5 @@ pos = [-148.8, 156.1]
 yaw = 270
 pitch = 5
 time = 17.5
+# Vanilla's fog/light blend from the noon scenes is still ~0.1% short at 10 s.
+settle_ms = 14000
