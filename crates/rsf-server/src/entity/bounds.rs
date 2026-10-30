@@ -43,14 +43,38 @@ pub fn scale_of(world: &World, e: Entity) -> PVec3 {
 /// for a prefab the truth dump has no bounds for.
 pub fn world_bounds(world: &World, e: Entity) -> Option<Obb> {
     let net = world.get::<Networkable>(e)?;
-    let tf = world.get::<Transform>(e)?;
+    world.get::<Transform>(e)?;
     let b = world.resource::<Prefabs>().get(net.prefab_id)?.bounds?;
-    Some(Obb::new(
-        tf.position.into(),
-        scale_of(world, e),
-        rotation_of(world, e),
-        b,
-    ))
+    let (pos, rot) = world_frame(world, e);
+    Some(Obb::new(pos, scale_of(world, e), rot, b))
+}
+
+/// The entity's parent: a slot or spawned child's, else the one its save record names.
+pub fn parent_entity(world: &World, e: Entity) -> Option<Entity> {
+    let id = world.get::<crate::base::slots::Child>(e).map(|c| c.parent).or_else(|| {
+        world
+            .get::<Restored>(e)
+            .and_then(|r| r.0.parent.as_deref())
+            .map(|p| super::NetId(p.uid.0))
+            .filter(|p| p.0 != 0)
+    })?;
+    world.resource::<super::NetIndex>().0.get(&id).copied()
+}
+
+/// `transform.position` / `rotation` in world space: a parented entity's `Transform` is local to
+/// its parent. Gotcha: a slot child's bone is not modelled; it sits at the parent's root frame.
+pub fn world_frame(world: &World, e: Entity) -> (PVec3, Quat) {
+    let local: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into());
+    let rot = rotation_of(world, e);
+    let mut frame = (local, rot);
+    let mut at = e;
+    for _ in 0..8 {
+        let Some(p) = parent_entity(world, at).filter(|&p| p != at && world.get::<Transform>(p).is_some()) else { break };
+        let (pp, pq): (PVec3, Quat) = (world.get::<Transform>(p).map_or(PVec3::ZERO, |t| t.position.into()), rotation_of(world, p));
+        frame = (pp + pq.rotate(frame.0), pq.mul_native(frame.1));
+        at = p;
+    }
+    frame
 }
 
 /// port: BaseEntity.Distance(Vector3) — to the closest point of the world bounds.

@@ -1,7 +1,7 @@
 //! `TriggerHurtNotChild` on vehicles and siege weapons: the players inside a trigger's box take
 //! `DamagePerSecond / DamageTickRate` (× a ground vehicle's speed where the trigger asks) every
-//! tick, with the Flesh impact on them — a resting catapult's front trigger still plays it at
-//! zero damage. Boxes come from components.json (tools/truth `VehicleDump`).
+//! tick, with the Flesh impact on them. Boxes come from components.json (tools/truth
+//! `VehicleDump`).
 
 use std::collections::HashMap;
 
@@ -129,7 +129,7 @@ fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Entity, entere
         .get::<super::Mounted>(player)
         .is_some_and(|m| super::vehicle_of(world, m.seat) == Some(host) || m.root == host);
     let mounted_any = world.get::<super::Mounted>(player).is_some();
-    if mounted_here || (t.ignore_all_vehicle_mounted && mounted_any) {
+    if (t.has_source && mounted_here) || (t.ignore_all_vehicle_mounted && mounted_any) {
         return;
     }
     if t.damage_delay > 0.0 && entered + t.damage_delay > now {
@@ -142,16 +142,21 @@ fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Entity, entere
     }
     let mut amount = t.damage_per_second / t.tick_rate;
     // `IHurtTriggerUser` (the multiplier, the driver as initiator) is GroundVehicle's.
-    if t.use_source_multiplier && super::prefab(world, host).is_some_and(|p| p.is("GroundVehicle")) {
+    let user = t.has_source && super::prefab(world, host).is_some_and(|p| p.is("GroundVehicle"));
+    if t.use_source_multiplier && user {
         amount *= speed(world, host).abs();
     }
     let Some(pos) = world.get::<Transform>(player).map(|tf| rsf_physics::Vec3::from(tf.position)) else { return };
     let at = pos + rsf_physics::v3(0.0, 1.0, 0.0);
     let flesh = world.resource::<StringPool>().get("Flesh");
-    let driver = super::seats_of(world, host)
-        .into_iter()
-        .filter(|&s| super::is_driver_seat(world, host, s))
-        .find_map(|s| super::mount::mounted_on(world, s));
+    let driver = if user {
+        super::seats_of(world, host)
+            .into_iter()
+            .filter(|&s| super::is_driver_seat(world, host, s))
+            .find_map(|s| super::mount::mounted_on(world, s))
+    } else {
+        None
+    };
     tracing::debug!(
         "hurt trigger {} of {:?} on player {:?}: {amount}",
         t.path,

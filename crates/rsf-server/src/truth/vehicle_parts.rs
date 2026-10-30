@@ -23,6 +23,9 @@ pub struct HurtTrigger {
     pub hit_impacts: bool,
     pub require_up_axis: bool,
     pub use_source_multiplier: bool,
+    /// `SourceEntity` is set in the prefab. Gotcha: the siege weapons' is not, so they have no
+    /// `IHurtTriggerUser` (no speed multiplier, the weapon is the initiator) and riders are hurt.
+    pub has_source: bool,
     pub ignore_all_vehicle_mounted: bool,
     pub activation_delay: f32,
     /// Its transform path (`ServerOnly/PlayerHurtFrontTrigger`, `…RearTrigger`, `…RepelTrigger`).
@@ -90,6 +93,7 @@ pub fn hurt_trigger(c: &Value) -> Option<HurtTrigger> {
         hit_impacts: flag(c, "triggerHitImpacts", true),
         require_up_axis: flag(c, "RequireUpAxis", false),
         use_source_multiplier: flag(c, "UseSourceEntityDamageMultiplier", true),
+        has_source: c.get("SourceEntity").is_some_and(|s| !s.is_null()),
         ignore_all_vehicle_mounted: flag(c, "ignoreAllVehicleMounted", false),
         activation_delay: num(c, "activationDelay").unwrap_or(0.0),
         path: c.get("$path").and_then(Value::as_str).unwrap_or_default().to_owned(),

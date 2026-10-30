@@ -28,6 +28,20 @@ pub struct VehicleFields {
     /// `BaseHelicopter.explosionEffect` / `fireBall` (paths).
     pub explosion_effect: Option<String>,
     pub fireball: Option<String>,
+    /// `BaseMountable.allowSleeperMounting`.
+    pub allow_sleeper_mounting: bool,
+    /// `Catapult.reloadTime`.
+    pub reload_time: f32,
+    /// `BatteringRam.timeBetweenFire`.
+    pub time_between_fire: f32,
+    /// The `*Effect` path fields (`openEffect`, `closeEffect`, …): field name → path.
+    pub effects: Vec<(String, String)>,
+}
+
+impl VehicleFields {
+    pub fn effect(&self, field: &str) -> Option<&str> {
+        self.effects.iter().find(|(k, _)| k == field).map(|(_, p)| p.as_str())
+    }
 }
 
 fn v3(v: Option<&Value>) -> [f32; 3] {
@@ -69,5 +83,15 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
             .collect(),
         explosion_effect: v.get("explosionEffect").and_then(Value::as_str).map(str::to_owned),
         fireball: v.get("fireBall").and_then(Value::as_str).map(str::to_owned),
+        allow_sleeper_mounting: v.get("allowSleeperMounting").and_then(Value::as_bool).unwrap_or(false),
+        reload_time: v.get("reloadTime").and_then(Value::as_f64).unwrap_or(6.0) as f32,
+        time_between_fire: v.get("timeBetweenFire").and_then(Value::as_f64).unwrap_or(4.5) as f32,
+        effects: v
+            .as_object()
+            .into_iter()
+            .flatten()
+            .filter(|(k, _)| k.ends_with("Effect"))
+            .filter_map(|(k, p)| Some((k.clone(), p.as_str()?.to_owned())))
+            .collect(),
     })
 }
