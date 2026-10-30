@@ -1,0 +1,204 @@
+//! Boomboxes (`BoomBox` on `DeployableBoomBox`, `HeldBoomBox`, `ModularCarRadio`), megaphones,
+//! microphone stands and instruments.
+
+use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::{BoomBox as ProtoBoomBox, Entity as ProtoEntity, MicrophoneStand};
+
+use super::{Timer, timer};
+use crate::base::flags::{ON, RESERVED8};
+use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
+use crate::entity::held::Held;
+use crate::entity::rpc_server::RpcError;
+use crate::entity::save::SaveInfo;
+
+/// `BoomBox.ConditionLossRate` × `decay.scale` (1).
+const BOOMBOX_CONDITION_LOSS: f32 = 0.25;
+/// `Megaphone.VoiceDamageMinFrequency` / `VoiceDamageAmount` (megaphone.weapon.prefab).
+const MEGAPHONE_FREQUENCY: f32 = 2.0;
+const MEGAPHONE_DAMAGE: f32 = 0.5;
+/// `DeployableBoomBox.MinVolume` / `MaxVolume` / `VolumeStep`.
+const VOLUME: (f32, f32, f32) = (0.2, 1.0, 0.2);
+
+/// `BoomBox` and `DeployableBoomBox.Volume` state beyond flags.
+#[derive(Component, Debug, Clone)]
+pub struct BoomBox {
+    pub radio_ip: String,
+    pub assigned_by: u64,
+    pub volume: f32,
+}
+
+impl Default for BoomBox {
+    fn default() -> Self {
+        Self { radio_ip: "rustradio.facepunch.com".into(), assigned_by: 0, volume: 1.0 }
+    }
+}
+
+/// `MicrophoneStand.currentSpeechMode`.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct SpeechMode(pub i32);
+
+/// port: DeployableBoomBox.ServerInit — a static boombox is powered (`Reserved8`).
+pub fn server_init(world: &mut World, e: Entity) {
+    let static_box = ctx::is(world, e, "DeployableBoomBox")
+        && ctx::prefab(world, e).is_some_and(|p| p.path.to_ascii_lowercase().ends_with("/boombox.static.prefab"));
+    if static_box {
+        ctx::set(world, e, RESERVED8, true);
+    }
+}
+
+/// port: BoomBox.ServerTogglePlay(RPCMessage, bypassPower) — a deployed box needs power (none
+/// without a circuit, so it never reads the argument); held boxes and car radios play.
+pub fn toggle_play(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let e = rpc.target;
+    let powered = ctx::has(world, e, RESERVED8) || ctx::is(world, e, "HeldBoomBox") || ctx::is(world, e, "ModularCarRadio");
+    if !powered {
+        return Ok(());
+    }
+    // Stream.ReadByte: -1 past the end, never a throw.
+    let play = rpc.read().u8().ok() == Some(1);
+    set_playing(world, e, play);
+    Ok(())
+}
+
+/// port: BoomBox.ServerTogglePlay(bool) — `On`, and `DeductCondition` every second while on.
+pub fn set_playing(world: &mut World, e: Entity, play: bool) {
+    if ctx::has(world, e, ON) == play {
+        return;
+    }
+    ctx::set(world, e, ON, play);
+    let t = timer(Timer::BoomBoxCondition);
+    if play && !ctx::is_invoking(world, e, t) {
+        ctx::invoke(world, e, t, 1.0);
+    } else if !play {
+        ctx::cancel(world, e, t);
+    }
+}
+
+/// port: BoomBox.DeductCondition → HeldBoomBox.HurtCallback — a sleeping owner stops it, else the
+/// item wears. A deployed box's `Hurt` (static boxes only, they are the powered ones) is not
+/// ported; a car radio has no callback.
+pub fn deduct_condition(world: &mut World, e: Entity) {
+    ctx::invoke(world, e, timer(Timer::BoomBoxCondition), 1.0);
+    if !ctx::is(world, e, "HeldBoomBox") {
+        return;
+    }
+    let asleep = crate::entity::held::owner_player(world, e)
+        .and_then(|o| world.get::<crate::entity::player::Player>(o))
+        .is_some_and(|p| p.has(crate::entity::player::flags::SLEEPING));
+    if asleep {
+        set_playing(world, e, false);
+    } else {
+        lose_item_condition(world, e, BOOMBOX_CONDITION_LOSS);
+    }
+}
+
+/// `GetOwnerItem()?.LoseCondition(amount)` on a held entity: a whole-point change dirties its
+/// container.
+fn lose_item_condition(world: &mut World, held: Entity, amount: f32) {
+    let (Some(uid), Some(owner)) = (
+        world.get::<Held>(held).map(|h| h.item_uid),
+        crate::entity::held::owner_player(world, held),
+    ) else {
+        return;
+    };
+    let Some(mut inv) = world.get_mut::<crate::entity::inventory::PlayerInventory>(owner) else { return };
+    let Some((c, i)) = inv.containers.find(uid) else { return };
+    if inv.containers.0[c].items[i].lose_condition(amount).0 {
+        inv.containers.0[c].dirty = true;
+    }
+}
+
+/// port: BoomBox.Server_UpdateRadioIP — the station lists (manifest `RadioStations`,
+/// `boombox.serverurllist`, built-in radios) are not in our data, so every URL is refused, as
+/// vanilla refused every one the bots sent.
+pub fn update_radio_ip(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    rpc.read().string().or_kick(rpc)?;
+    Ok(())
+}
+
+/// port: DeployableBoomBox.Server_UpdateVolume — only while playing; the `Volume` sync var.
+pub fn update_volume(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if !ctx::has(world, rpc.target, ON) {
+        return Ok(());
+    }
+    let up = rpc.read().bool().or_kick(rpc)?;
+    let mut b = world.get::<BoomBox>(rpc.target).cloned().unwrap_or_default();
+    let v = b.volume + if up { VOLUME.2 } else { -VOLUME.2 };
+    b.volume = ((v / VOLUME.2).round() * VOLUME.2).clamp(VOLUME.0, VOLUME.1);
+    world.entity_mut(rpc.target).insert(b);
+    Ok(())
+}
+
+/// port: Megaphone.Server_ToggleBroadcasting — `On`, and `UpdateItemCondition` every 2 s from now
+/// while on.
+pub fn toggle_broadcasting(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let on = rpc.read().i8().or_kick(rpc)? == 1;
+    ctx::set(world, rpc.target, ON, on);
+    let t = timer(Timer::MegaphoneCondition);
+    if on {
+        if !ctx::is_invoking(world, rpc.target, t) {
+            ctx::invoke(world, rpc.target, t, 0.0);
+        }
+    } else {
+        ctx::cancel(world, rpc.target, t);
+    }
+    Ok(())
+}
+
+/// port: Megaphone.UpdateItemCondition
+pub fn megaphone_condition(world: &mut World, e: Entity) {
+    lose_item_condition(world, e, MEGAPHONE_DAMAGE);
+    ctx::invoke(world, e, timer(Timer::MegaphoneCondition), MEGAPHONE_FREQUENCY);
+}
+
+/// port: MicrophoneStand.SetMode — only its mounted player.
+pub fn set_mode(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if crate::vehicle::mount::mounted_on(world, rpc.target) != Some(rpc.player) {
+        return Ok(());
+    }
+    let mode = rpc.read().i32().or_kick(rpc)?;
+    if world.get::<SpeechMode>(rpc.target).map_or(0, |m| m.0) != mode {
+        world.entity_mut(rpc.target).insert(SpeechMode(mode));
+        ctx::update(world, rpc.target);
+    }
+    Ok(())
+}
+
+/// port: InstrumentTool.Server_PlayNote / StaticInstrument.Server_PlayNote — `Client_PlayNote` to
+/// the group (the played-notes stats are not kept). `InputValidation` drops a non-finite
+/// velocity.
+pub fn play_note(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let mut r = rpc.read();
+    let (note, kind, octave) = (r.i32().or_kick(rpc)?, r.i32().or_kick(rpc)?, r.i32().or_kick(rpc)?);
+    let velocity = r.f32().or_kick(rpc)?;
+    if !velocity.is_finite() {
+        rpc.reject("InputValidation");
+        return Ok(());
+    }
+    let args = Args::new().i32(note).i32(kind).i32(octave).f32(velocity);
+    ctx::rpc_group(world, rpc.target, "Client_PlayNote", args);
+    Ok(())
+}
+
+/// port: InstrumentTool.Server_StopNote / StaticInstrument.Server_StopNote
+pub fn stop_note(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let mut r = rpc.read();
+    let args = Args::new()
+        .i32(r.i32().or_kick(rpc)?)
+        .i32(r.i32().or_kick(rpc)?)
+        .i32(r.i32().or_kick(rpc)?);
+    ctx::rpc_group(world, rpc.target, "Client_StopNote", args);
+    Ok(())
+}
+
+/// port: BoomBox.Save / MicrophoneStand.Save (the parts ours keeps).
+pub fn save(world: &World, e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
+    if let Some(b) = world.get::<BoomBox>(e) {
+        msg.boom_box = Some(Box::new(ProtoBoomBox { radio_ip: Some(b.radio_ip.clone()), assigned_radio_by: b.assigned_by }));
+    }
+    if let Some(m) = world.get::<SpeechMode>(e) {
+        let mut s = msg.microphone_stand.as_deref().cloned().unwrap_or_default();
+        s.microphone_mode = m.0;
+        msg.microphone_stand = Some(Box::new(MicrophoneStand { ..s }));
+    }
+}

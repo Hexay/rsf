@@ -1,0 +1,54 @@
+# Deployable and electrical RPC families
+
+`crates/rsf-server/src/deployable/`: client RPCs on deployables, IO entities and their held
+tools that no other module handles. Citations: build 26139947 (`out/decomp/26139947/src/`).
+
+## Dispatch (`mod.rs`, `surface.rs`, `guards.rs`, `ctx.rs`)
+
+`rpc_router` tries `deployable::on_rpc` after the gameplay, base, privilege and vehicle routers.
+The call resolves like vanilla's per-class `OnRpcMessage`: the first class in the target's type
+chain (entities.json `typeChain`, most derived first) that declares the RPC id in
+`data/surface/26139947/surface.json` (embedded with `include_str!`). That declaration's
+conditionals run first, in the generated order: CallsPerSecond, then IsVisible /
+IsVisibleTwoWay / MaxDistance (`CheckParent` too) / FromOwner / IsActiveItem / FromMounted.
+`InputValidation` is not modelled. A failed guard drops the call and logs `Class.Method: <guard>`
+under `rsf_server::validate`. Then the family's `Class.Method` handler runs; a short read is the
+"RPC Error in <Method>" kick. A declaration with no handler falls through (unhandled, as before).
+
+`ctx.rs`: argument reads/writes, flags wherever the entity keeps them (`Placed`, `BaseFlags`,
+`Restored`, `Held`; an entity with none gets `BaseFlags`), `update` (queued
+`SendNetworkUpdate`) / `update_now`, ClientRPCs to a player or the group, `invoke` timers
+(`Invoke::Deployable(Timer)`, one `Timer` enum per family), toasts. Families also get
+`server_init` (from `lifecycle::server_init`) and a `save` part (from `entity::save`).
+
+The replay compares only `Entities` updates: `SendNetworkUpdate_Flags` (EntityFlags) is not a key,
+so IO `MarkDirty` queues are not modelled.
+
+## Families
+
+| Folder | Ported (`Class.Method`) | Not ported |
+|---|---|---|
+| `electric/` | IOEntity.Server_RequestData (all unpowered: `Client_ReceiveAdditionalData(0,0,0,0)`); ElectricSwitch.RPC_Switch / SmartSwitch.ToggleSwitch / IndustrialConveyor.SvSwitch (On+Busy, immediate update, UnBusy 0.5 s); ElectricalBranch, SeismicSensor, RFReceiver frequency, CustomTimerSwitch.SERVER_SetTime, TimerSwitch.SVSwitch, PowerCounter, PressButton, conveyor filters, SmartAlarm, AppIOEntity.PairWithApp, AudioVisualisationEntity, Candle, SearchLight, Chandelier, FogMachine/SnowMachine, Detonator, RFBroadcaster, PagerEntity, TinCanAlarm arming | power flow (nothing is wired: every entity is unpowered), candle burn, TinCanAlarm endpoint, conveyor transfers, fog fuel, TorchDeployableLightSource, WheelSwitch, CardReader, door manipulator pairing, drones/computer stations (vanilla replies nothing the replay compares) |
+| `signs/` | Signage/CarvablePumpkin/PhotoFrame/PartyBalloon lock, unlock, update (CanUpdateSign, PNG checks), NeonSign, OrnateFrame/PartyBalloon configure, WantedPoster, BaseSculpture, SprayCan (entity colour, spray decal, skin toasts), WallpaperPlanner, FishMount, DeployedFigurine; faithful no-ops (trophy, easel, image request, freehand points) | FileStorage images and CRCs, painted-item images, reskins, spray LOS/monument checks, condition loss |
+| `media/` | Telephone/MobilePhone (PhoneController call state machine, TelephoneManager numbers via `crate::rand`, directory, saved numbers, names, voicemail stubs; `telephone` snapshot), boomboxes (toggle, radio URL refused, volume), megaphone, microphone stand, instruments (`Client_PlayNote`/`StopNote`) | power (deployed telephones/boomboxes stay unpowered), cassettes and voicemail storage, radio station list, hang-up on destroy |
+| `games/` | SpinnerWheel spin/anyone-spin (decelerating spin, update per frame), RustigeEgg, DartsGameBoard (single/multiplayer, scoring), BaseCardGameEntity, BaseArcadeMachine, FrankensteinTable | pool tables (ball physics), darts multiplayer join on mount, card game rounds |
+| `farm/` | PlanterBox saturation, ChickenCoop stats, FarmableAnimal rename/pet, Workbench upgrade panel / experiment start / tech-tree multiplier, ResearchTable.DoResearch start/finish, MixingTable.SVSwitch off; growable harvests, repair bench, recipes as guarded no-ops | growth (growables never leave the seed stage), hatching, experiment/research results, recipes, tech tree, repair costs |
+| `display/` | VendingMachine (open shop/admin, buy start + sounds, sell orders, rotate, shop name; `vendingMachine` snapshot), StashContainer.RPC_HideStash, DoorCloser.RPC_Take | vending transactions and stock, ShopFront, MarketTerminal, Mannequin, WeaponRack, mailboxes |
+
+Kicks follow vanilla only where its coverage shows them (`ServerDeleteVoicemail` without a
+voicemail list, `BuyItem` past the order list). `BoomBox.ServerTogglePlay` reads with
+`Stream.ReadByte` (−1 past the end), so an empty call is not a kick.
+
+## Replays (2026-10-30, branch on master 662b164)
+
+`tools/replay-gate.sh`: 0/144, 0/116, 0/509, 0/64, 0/139, 0 ForcePosition. Botfarm batch-3
+6305 → 5989 of 14152 differ (`ConsoleCommand` −143, `playerattack` −42: later actions no longer
+cascade off missing replies); batch-2 10352 → 10354 of 26911 (noise: doplace +2, startreload +1).
+
+Left in this area, by cause:
+- Guards: vanilla's IsVisible / IsVisibleTwoWay / MaxDistance refuse calls ours passes (spinner
+  wheel, vending rotate, ornate frame, research table and repair bench loot, chicken pet):
+  spawned deployables have no baked colliders, so ours' rays see through them.
+- Replay remap: a mobile phone's RPCs on its unparented associated entity at the origin stay
+  unmapped (s3).
+- Unexplained `update(target)` in vanilla's window after `WallpaperPlanner.SERVER_SwitchMode`.

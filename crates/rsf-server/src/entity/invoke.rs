@@ -27,6 +27,8 @@ pub enum Invoke {
     UpdatedVisibleHolsteredItems,
     /// `Locker.ClearEquipping`
     ClearEquipping,
+    /// A deployable family's delayed call (`crate::deployable::Timer`).
+    Deployable(crate::deployable::Timer),
 }
 
 impl Invoke {
