@@ -22,13 +22,15 @@ pub(crate) fn run(argv: &[String]) -> Result<(), String> {
     let map = load_map(&required(argv, "--map")?)?;
     let library = load_library(&required(argv, "--library")?)?;
     let (world, _) = PhysicsWorld::from_map(&map, &library)?;
-    // `--entity id@x,y,z@yaw`: an entity's colliders as dynamics, owner = 1 + part index.
+    // `--entity id@x,y,z@ex,ey,ez`: an entity's colliders as dynamics, owner = 1 + part index.
     if let Some(spec) = flag(argv, "--entity") {
         let f: Vec<&str> = spec.split('@').collect();
-        let [id, pos, yaw] = f.as_slice() else { return Err("--entity id@x,y,z@yaw".into()) };
+        let [id, pos, euler] = f.as_slice() else { return Err("--entity id@x,y,z@ex,ey,ez".into()) };
         let id: u32 = id.parse().map_err(|_| "--entity id")?;
         let p: Vec<f32> = pos.split(',').filter_map(|c| c.parse().ok()).collect();
-        let rot = rsf_physics::math::unity::euler(0.0, yaw.parse().map_err(|_| "--entity yaw")?, 0.0);
+        let e: Vec<f32> = euler.split(',').filter_map(|c| c.parse().ok()).collect();
+        let [ex, ey, ez] = e[..] else { return Err("--entity euler: ex,ey,ez".into()) };
+        let rot = rsf_physics::math::unity::euler(ex, ey, ez);
         let mut placed = Vec::new();
         library.instantiate(id, v3(p[0], p[1], p[2]), rot, v3(1.0, 1.0, 1.0), 0, &mut placed);
         for (i, mut c) in placed.into_iter().enumerate() {

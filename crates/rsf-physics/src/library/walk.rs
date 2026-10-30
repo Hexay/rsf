@@ -70,6 +70,8 @@ pub struct Skipped {
     pub triggers: usize,
     pub null_meshes: usize,
     pub realmed: usize,
+    /// Colliders on "Server Cull" GameObjects.
+    pub server_cull: usize,
 }
 
 impl Sources {

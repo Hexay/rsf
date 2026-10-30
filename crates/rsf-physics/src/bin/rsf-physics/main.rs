@@ -179,12 +179,13 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
     println!("ignores       {} terrain-ignore volumes (TerrainCollisionTrigger)", r.terrain_ignores);
     println!("prevent       {} Prevent_Building colliders (triggers too), {} naming a monument", r.prevent_building, r.prevent_named);
     println!(
-        "skipped       {} inactive objects, {} disabled, {} triggers, {} null meshes, {} realmed server colliders",
+        "skipped       {} inactive objects, {} disabled, {} triggers, {} null meshes, {} realmed server colliders, {} server-cull colliders",
         r.skipped.inactive_objects,
         r.skipped.disabled,
         r.skipped.triggers,
         r.skipped.null_meshes,
-        r.skipped.realmed
+        r.skipped.realmed,
+        r.skipped.server_cull
     );
     let layers: Vec<String> = r
         .layers

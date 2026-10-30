@@ -20,6 +20,27 @@ pub(super) fn realmed_server_collider(v: &Value) -> Option<i64> {
     (id("ClientCollider")? != server).then_some(server)
 }
 
+/// port: RealmedRemove.PreProcess (serverside): the GameObjects (`removedFromServer`, whole
+/// subtrees) and components (`removedComponentFromServer`) a server destroys, by path id.
+pub(super) fn realmed_remove(v: &Value) -> Option<(Vec<i64>, Vec<i64>)> {
+    let fields = own_fields(v);
+    if !fields.contains(&"removedFromServer") || !fields.contains(&"removedComponentFromServer") {
+        return None;
+    }
+    let ids = |k: &str| -> Vec<i64> {
+        v.get(k)
+            .and_then(Value::as_array)
+            .unwrap_or(&[])
+            .iter()
+            .filter_map(|e| match e {
+                Value::Pptr(0, id) if *id != 0 => Some(*id),
+                _ => None,
+            })
+            .collect()
+    };
+    Some((ids("removedFromServer"), ids("removedComponentFromServer")))
+}
+
 /// A MonoBehaviour's own serialized fields (the `m_*` base ones left out).
 fn own_fields(v: &Value) -> Vec<&str> {
     match v {

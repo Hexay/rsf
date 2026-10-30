@@ -7,7 +7,8 @@ use rustmap_assets::object::Value;
 use super::PartShape;
 use super::Trs;
 use super::behaviours::{
-    IgnoreTrigger, TerrainVolume, monument_name, monument_tag, realmed_server_collider,
+    IgnoreTrigger, TerrainVolume, monument_name, monument_tag, realmed_remove,
+    realmed_server_collider,
 };
 use super::components::{
     CLASS_BOX_COLLIDER, CLASS_CAPSULE_COLLIDER, CLASS_GAMEOBJECT, CLASS_MESH_COLLIDER,
@@ -20,7 +21,15 @@ use crate::layers::layer::PREVENT_BUILDING;
 /// A cycle guard for malformed hierarchies, not a filter (rustmap-assets corpus.rs uses 24).
 const MAX_DEPTH: usize = 24;
 
+/// `m_Tag` of "Server Cull": custom tags are 20000 + their TagManager index (6 in 26139947's
+/// globalgamemanagers).
+const TAG_SERVER_CULL: i64 = 20006;
+
 type Collider = (i64, i32, Value);
+
+fn is_collider(class: i32) -> bool {
+    matches!(class, CLASS_BOX_COLLIDER | CLASS_SPHERE_COLLIDER | CLASS_CAPSULE_COLLIDER | CLASS_MESH_COLLIDER)
+}
 
 impl Sources {
     /// Every enabled, non-trigger collider under the GameObject at `root`, every
@@ -29,9 +38,10 @@ impl Sources {
     pub(super) fn walk(&mut self, root: Site, skipped: &mut Skipped) -> Vec<RawPart> {
         let mut out = Vec::new();
         let mut removed = HashSet::new();
-        let mut stack = vec![(root.path_id(), Vec::<Trs>::new(), 0usize)];
+        let mut removed_objects = HashSet::new();
+        let mut stack = vec![(root.path_id(), Vec::<Trs>::new(), 0usize, Vec::<i64>::new())];
         let mut seen = HashSet::new();
-        while let Some((id, chain, depth)) = stack.pop() {
+        while let Some((id, chain, depth, mut ancestors)) = stack.pop() {
             if depth > MAX_DEPTH || !seen.insert(id) {
                 continue;
             }
@@ -44,6 +54,10 @@ impl Sources {
                 skipped.inactive_objects += 1;
                 continue;
             }
+            ancestors.push(id);
+            // port: PrefabPreProcess.ProcessObject — a server strips every component of a
+            // "Server Cull" GameObject; its children stay.
+            let culled = go.get("m_Tag").and_then(Value::as_i64) == Some(TAG_SERVER_CULL);
             let layer = go.get("m_Layer").and_then(Value::as_i64).unwrap_or(0) as u8;
             let components: Vec<i64> = go
                 .get("m_Component")
@@ -78,25 +92,32 @@ impl Sources {
                             }
                         }
                     }
+                    _ if culled => skipped.server_cull += usize::from(is_collider(class)),
                     CLASS_BOX_COLLIDER | CLASS_SPHERE_COLLIDER | CLASS_CAPSULE_COLLIDER | CLASS_MESH_COLLIDER => {
                         colliders.push((comp, class, v))
                     }
                     CLASS_MONOBEHAVIOUR => {
                         removed.extend(realmed_server_collider(&v));
+                        if let Some((objects, components)) = realmed_remove(&v) {
+                            removed_objects.extend(objects);
+                            removed.extend(components);
+                        }
                         volume.note(&v);
                         tag = tag.or_else(|| monument_tag(&v));
                     }
                     _ => {}
                 }
             }
-            stack.extend(children.into_iter().map(|c| (c, own_chain.clone(), depth + 1)));
-            let part = |shape, mesh, exclude_layers, kind| RawPart {
-                layer,
-                exclude_layers,
-                chain: own_chain.clone(),
-                shape,
-                mesh,
-                kind,
+            stack.extend(children.into_iter().map(|c| (c, own_chain.clone(), depth + 1, ancestors.clone())));
+            let part = |shape, mesh, exclude_layers, kind| {
+                (ancestors.clone(), RawPart {
+                    layer,
+                    exclude_layers,
+                    chain: own_chain.clone(),
+                    shape,
+                    mesh,
+                    kind,
+                })
             };
             let trigger = volume.trigger(colliders.first().map(|(c, k, _)| (*c, *k)));
             let trigger_comp = match trigger {
@@ -159,9 +180,11 @@ impl Sources {
             }
         }
         let before = out.len();
-        out.retain(|(comp, _)| !removed.contains(comp));
+        out.retain(|(comp, (ancestors, _))| {
+            !removed.contains(comp) && !ancestors.iter().any(|a| removed_objects.contains(a))
+        });
         skipped.realmed += before - out.len();
-        out.into_iter().map(|(_, part)| part).collect()
+        out.into_iter().map(|(_, (_, part))| part).collect()
     }
 
     /// A collider component's shape: a primitive's own, or a MeshCollider's mesh (by site).
