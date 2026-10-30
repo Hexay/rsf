@@ -33,16 +33,26 @@ const WEIGHT_CAP: i32 = 60;
 // it is per connection run.
 pub fn update_queue(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
+    let first = first_age(world, now);
     for p in subscribers_in_order(world) {
         let last = world.resource::<Contacts>().last_update.get(&p).copied();
-        // A fresh `TimeSince` counts from server start: a late joiner's first step is large.
-        let age = last.map_or(now, |t| now - t);
+        let age = last.map_or(first, |t| now - t);
         if age < UPDATE_EVERY {
             continue;
         }
         update_acquaintances_for(world, p, age);
         world.resource_mut::<Contacts>().last_update.insert(p, now);
     }
+}
+
+/// The age of a player's first update here. Unpinned: a fresh `TimeSince` counts from server
+/// start. A replayed window: players in game when it opens (they rejoin while the pins' clock
+/// is held) were updated a moment before; a later joiner's gap is taken as the window so far.
+fn first_age(world: &World, now: f32) -> f32 {
+    if !crate::populate::pinned::active(world) {
+        return now;
+    }
+    crate::populate::pinned::clock(world).map_or(UPDATE_EVERY, |c| (c as f32).max(UPDATE_EVERY))
 }
 
 fn pos(world: &World, e: Entity) -> PVec3 {
@@ -90,7 +100,9 @@ fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32) {
             continue;
         }
         let in_safe = |e| world.get::<Player>(e).is_some_and(|p| p.has(SAFE_ZONE));
-        let n = if in_safe(player) || in_safe(other) { 0 } else { delta.ceil() as i32 };
+        // Gotcha: lockstep frames can land exactly 1 s apart (ceil = 1); vanilla's realtime age
+        // is always a little over (ceil = 2: weights climb 2 per update in its captures).
+        let n = if in_safe(player) || in_safe(other) { 0 } else { (delta + 1e-3).ceil() as i32 };
         if r.kind != kind::ACQUAINTANCE || (r.weight < WEIGHT_CAP && n > 0) {
             set_relationship(world, player, other, kind::ACQUAINTANCE, n);
         }
