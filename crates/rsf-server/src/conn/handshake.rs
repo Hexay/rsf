@@ -11,12 +11,15 @@ use rsf_proto::generated::protobuf::Approval;
 use super::auth::AuthProvider;
 use super::{ConnState, Connection, Connections, UserInfo, connection, connection_mut, kick};
 use crate::config::ServerConfig;
+use crate::console::text::format_seconds_long;
 use crate::net::{ConnId, Outbox, SendInfo};
+use crate::users::{ServerUsers, UserGroup};
 use crate::world::WorldInfo;
 
 /// port: Network.Server.OnNewConnection(Connection) —per-IP limit, then RequestUserInformation.
 pub fn on_new_connection(world: &mut World, conn: ConnId, addr: SocketAddr) {
-    let e = world.spawn(Connection::new(conn, addr)).id();
+    let connected_at = world.resource::<crate::sim::SimTime>().seconds();
+    let e = world.spawn(Connection { connected_at, ..Connection::new(conn, addr) }).id();
     world.resource_mut::<Connections>().0.insert(conn, e);
     let same_ip = world
         .query::<&Connection>()
@@ -85,14 +88,8 @@ pub fn on_give_user_information(world: &mut World, conn: ConnId, raw: &[u8]) {
             "Wrong Connection Protocol: Client update required!",
         );
     }
-    // ConnectionAuth.OnNewConnection: `ServerUsers` groups — moderators are auth level 1.
-    let moderator = world
-        .resource::<crate::config::ServerConfig>()
-        .moderators
-        .contains(&user.userid);
     if let Some(mut c) = connection_mut(world, conn) {
         c.user = user;
-        c.auth_level = u32::from(moderator);
     }
     connection_auth_on_new_connection(world, conn);
 }
@@ -111,8 +108,28 @@ pub fn connection_auth_on_new_connection(world: &mut World, conn: ConnId) {
     if user.protocol != PROTOCOL {
         return reject(world, conn, "Incompatible Version");
     }
-    // No ServerUsers/DeveloperList yet: everyone is auth level 0 (TODO bans and admins).
+    if let Some(reason) = ban_reason(world, user.userid) {
+        return reject(world, conn, &reason);
+    }
+    let level = match crate::users::group_of(world, user.userid) {
+        UserGroup::Owner => 2,
+        UserGroup::Moderator => 1,
+        _ => 0,
+    };
+    // TODO: DeveloperList (manifest Administrators) is auth level 3.
+    if let Some(mut c) = connection_mut(world, conn) {
+        c.auth_level = level;
+    }
     world.resource_mut::<AuthProvider>().0.begin(conn, &user);
+}
+
+/// The `ServerUsers` ban rejection: "You are banned from this server[ for <left>] (<notes>)".
+fn ban_reason(world: &mut World, userid: u64) -> Option<String> {
+    let now = crate::users::now(world);
+    let mut users = world.get_resource_mut::<ServerUsers>()?;
+    let ban = users.get(userid, now).filter(|u| u.group == UserGroup::Banned)?;
+    let left = if ban.expiry > 0 { format!(" for {}", format_seconds_long(ban.expiry - now)) } else { String::new() };
+    Some(format!("You are banned from this server{left} ({})", ban.notes))
 }
 
 /// port: ConnectionAuth.Reject

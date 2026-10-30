@@ -19,8 +19,10 @@ x,y,z[,yaw]` (every spawn exactly there; docs/net/REPLAY.md), `rsf.capture <path
 <dir>` (`out/truth/25675327`: items.json + entities.json, Facepunch data read at startup, never
 tracked; missing → startup error), `craft.instant` (false; docs/server/CRAFTING.md), `rsf.persist <path>` (the world file: loaded
 at startup when it exists, over `rsf.save`; written on `server.saveinterval` (600), the admin
-`server.save` and shutdown, `server.savebackupcount` (2) backups — docs/server/PERSISTENCE.md), `rsf.moderators
-id,…` (auth level 1, users.cfg `moderatorid`). Ctrl+C kicks everyone ("Server Shutting Down"). Real client: docs/server/REAL-CLIENT-JOIN.md.
+`server.save` and shutdown, `server.savebackupcount` (2) backups — docs/server/PERSISTENCE.md),
+`server.identity` / `rsf.cfgdir <dir|none>` (ServerUsers' bans.cfg/users.cfg) and any admin command
+as `+moderatorid <id>` (docs/server/ADMIN.md). Stdin is the server console. Ctrl+C kicks everyone
+("Server Shutting Down"). Real client: docs/server/REAL-CLIENT-JOIN.md.
 
 ## Port ledger convention
 
@@ -118,8 +120,9 @@ players are separate entities linked by `ConnId` (`Connections`, `SubscriberInde
 
 Unimplemented inbound types that vanilla handles (voice, EAC) are ignored; anything vanilla does
 not handle kicks "Sent Unhandled Message". No flood limits yet. Client console commands
-(`conn/console.rs`, names resolved as `ConsoleSystem.BuildCommand`, arguments `console_args`):
-`craft.*`, `inventory.endloot` (ServerUserVar); for admins (auth level ≥ 1: `+rsf.moderators`)
+(`console::run`, names resolved as `ConsoleSystem.BuildCommand`, arguments `console_args`):
+`craft.*`, `inventory.endloot` (ServerUserVar); for admins (auth level 1 moderator / 2 owner from
+ServerUsers, connected; moderation commands: docs/server/ADMIN.md)
 `global.teleportpos` and `inventory.give/giveid/giveto/giveall` (`conn/give.rs`: `note.inv`,
 `Chat.BroadcastPlayerAction`, `ReplyWith` errors); from a non-admin they reply nothing
 (PermissionDenied). Every `[ServerVar]` variable (`conn/convars.rs`, values from

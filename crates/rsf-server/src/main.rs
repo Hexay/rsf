@@ -22,6 +22,7 @@ fn main() -> ExitCode {
     };
     tracing::warn!("auth: dev (SteamIDs are trusted; local use only)");
     match RunningServer::spawn(cfg, Box::new(DevAuth::default()))
+        .map(RunningServer::with_stdin_console)
         .and_then(RunningServer::run_until_ctrl_c)
     {
         Ok(()) => ExitCode::SUCCESS,

@@ -199,7 +199,7 @@ Loopback only (rsf-client refuses anything else). Build once: `cargo build -p rs
 ```
 cargo run -p rsf-server --release -- +rsf.map out/m2/proceduralmap.1000.12345.289.map \
     +rsf.save out/m2/proceduralmap.1000.12345.289.sav +server.ip 127.0.0.1 +server.port 28015 \
-    +rsf.moderators 76561197960265728
+    +moderatorid 76561197960265728
 ```
 
 then `cargo run -p rsf-game --release -- --connect 127.0.0.1:28015 --auth dev`.
@@ -285,7 +285,7 @@ Attack's PlayerAttack follows the tick carrying FIRE_PRIMARY).
 - Autopilot: `aim`, `aimat <netid> <lift>`, `approach <netid> <m>` (moderator teleport), `hold`,
   `swing <n>`, `use`, `drop`, `inventory`. `tests/autopilot/actions.txt`: rock at fir 2230 and
   ore 1635 on the m2 save (server `+rsf.save out/m2/proceduralmap.1000.12345.289.sav
-  +rsf.moderators 76561197960265728`).
+  +moderatorid 76561197960265728`).
 - Not done: death/respawn screen, chat, vitals, ranged weapons, splitting stacks, a swing
   animation's strike delay (the attack goes out with the click).
 

@@ -58,12 +58,16 @@ pub struct Connection {
     /// Set by `JoinGame` once Approved is written.
     pub connected: bool,
     pub user: UserInfo,
+    /// `ownerid`: the Steam account that owns the game (a family-share lender); 0 = unknown.
+    pub owner_id: u64,
     pub auth_level: u32,
     pub encryption_level: u32,
     pub has_requested_world: bool,
     pub global_networking: bool,
     /// `connection.info`, from ClientReady.
     pub info: BTreeMap<String, String>,
+    /// Sim seconds at transport connect (`GetSecondsConnected`).
+    pub connected_at: f32,
 }
 
 impl Connection {
@@ -74,6 +78,8 @@ impl Connection {
             state: ConnState::Unconnected,
             connected: false,
             user: UserInfo::default(),
+            owner_id: 0,
+            connected_at: 0.0,
             auth_level: 0,
             encryption_level: 0,
             has_requested_world: false,

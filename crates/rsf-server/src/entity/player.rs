@@ -24,6 +24,7 @@ pub mod flags {
     pub const SPECTATING: i32 = 0x20;
     pub const IS_DEVELOPER: i32 = 0x80;
     pub const CONNECTED: i32 = 0x100;
+    pub const CHAT_MUTE: i32 = 0x1000;
     pub const SERVER_FALL: i32 = 0x40000;
 }
 

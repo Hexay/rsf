@@ -13,7 +13,7 @@ use crate::case::Op;
 use crate::rng::Rng;
 use crate::seeds::Seed;
 
-/// SteamIDs in `+rsf.moderators`: admin episodes draw from these (and so reconnect into each
+/// SteamIDs given `+moderatorid`: admin episodes draw from these (and so reconnect into each
 /// other's sleepers).
 pub const ADMINS: [u64; 6] = [
     76_561_190_000_000_001,

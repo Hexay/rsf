@@ -17,7 +17,7 @@ use std::io;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-/// rsf-client's dev SteamID (`+rsf.moderators` takes it for admin console commands).
+/// rsf-client's dev SteamID (`+moderatorid` takes it for admin console commands).
 pub const DEV_USERID: u64 = 76_561_197_960_265_728;
 
 pub struct LiveOptions {

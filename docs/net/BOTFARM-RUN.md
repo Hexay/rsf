@@ -47,7 +47,7 @@ in the background and never run two at once.
    - `rsf.mark start-<n>`, the bots, `rsf.mark end-<n>` (each marker waited for in tap.jsonl);
    - each live file's bytes past its offset sliced into `s<n>/`;
    - `replay s<n>/tap.jsonl --fast --session all --from-mark start-<n> --to-mark end-<n> --save
-     s<n>/window.sav --map <world> --colliders <--colliders> --server "+rsf.moderators <bot ids> +rsf.maxconnectionsperip 64"
+     s<n>/window.sav --map <world> --colliders <--colliders> --server "+moderatorid <id> … (one per bot) +rsf.maxconnectionsperip 64"
      --out s<n>/replay` (64 = tap-run's loopback-auth vanilla; ours defaults to 5 and kicked the
      6th bot); a session the replay cannot plan is left out with a warning, not the window;
    - coverage lines of the window resolved to surface entries and merged into

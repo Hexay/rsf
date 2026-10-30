@@ -115,6 +115,7 @@ pub fn add_schedules(world: &mut World) {
             life_story::update_time_category,
             respawn::server_fall,
             crate::craft::workbench::update_triggers,
+            crate::admin::mute::update_player_mutes,
         )
             .chain(),
     );

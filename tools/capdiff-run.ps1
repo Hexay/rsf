@@ -3,7 +3,7 @@
 # RustClient.exe joining vanilla staging (docs/net/CAPDIFF.md).
 # Usage: pwsh -File tools/capdiff-run.ps1 [-Port 28115] [-Walk 15] [-Out out/capdiff]
 # -ClientArgs replaces the client's script flags; -ServerArgs adds server settings (e.g. the gather
-# session: +rsf.moderators <dev userid> +rsf.spawn x,z).
+# session: +moderatorid <dev userid> +rsf.spawn x,z). ServerUsers stay in memory (+rsf.cfgdir none).
 param(
     [int]$Port = 28115,
     # Long enough to be moving most of the session, as the reference player is (cadence), the
@@ -32,7 +32,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "build failed" }
     $capture = Join-Path $Out "ours.jsonl"
     # Gotcha: PowerShell names are case-insensitive — a local `$serverArgs` would be `$ServerArgs`.
-    $cmdline = @("+rsf.map", $Map, "+server.ip", "127.0.0.1", "+server.port", $Port, "+rsf.capture", $capture)
+    $cmdline = @("+rsf.map", $Map, "+server.ip", "127.0.0.1", "+server.port", $Port, "+rsf.capture", $capture, "+rsf.cfgdir", "none")
     if ($Save) { $cmdline += @("+rsf.save", $Save) }
     if ($Spawn) { $cmdline += @("+rsf.spawn", $Spawn) }
     $cmdline += @("+rsf.truth", "out/truth/$Build", "+rsf.colliders", "out/physics/$Build/colliders.bin",
