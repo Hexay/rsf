@@ -184,8 +184,10 @@ pub fn bodies(plan: &Plan, life: &Life, names: &Names) -> Vec<BodyPin> {
             _ => {}
         }
     }
-    for tr in tracks.values_mut() {
-        close(tr, &mut out);
+    let mut open: Vec<_> = tracks.into_iter().collect();
+    open.sort_unstable_by_key(|(uid, _)| *uid);
+    for (_, mut tr) in open {
+        close(&mut tr, &mut out);
     }
     out.retain(|b| b.at >= 0.0);
     out.sort_by(|a, b| a.at.total_cmp(&b.at));

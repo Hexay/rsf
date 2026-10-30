@@ -2,7 +2,7 @@
 # Server gate: the four lockstep corpus replays (in parallel), tests, clippy. ~1.5 min warm.
 # usage: tools/replay-gate.sh [TAG] — from a checkout (worktrees: `out` junctioned to the main
 # checkout's); reports go to out/replay/gate-TAG-*. Set CARGO_TARGET_DIR per worktree.
-# REPLAYS_ONLY=1 skips tests and clippy.
+# REPLAYS_ONLY=1 skips tests and clippy. DETERMINISM=1 adds tools/determinism-check.sh after.
 tag=${1:-main}
 cargo build -q --profile sim -p replay || exit 1
 bin=${CARGO_TARGET_DIR:-target}/sim/replay.exe
@@ -30,3 +30,4 @@ for r in b1 b2 m5 gather; do
   echo "== $r"
   grep -E '^(actions:|ForcePosition (ours|vanilla))|panicked|^Error' $log-$r.txt | cut -c1-100
 done
+[ -z "$DETERMINISM" ] || sh tools/determinism-check.sh "$tag"

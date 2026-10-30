@@ -130,7 +130,7 @@ impl Remap {
             .filter(|(_, o)| parent.is_none_or(|p| p == Some(o.parent)))
             .map(|(&id, o)| (id, dist(o.pos, e.pos)))
             .filter(|&(_, d)| d <= near)
-            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .min_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)))
             .map(|(id, _)| id)
     }
 

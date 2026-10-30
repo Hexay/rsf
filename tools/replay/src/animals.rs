@@ -126,7 +126,7 @@ struct Seen {
 fn nearest(seen: &HashMap<u64, Seen>, p: [f32; 3], not: u64, range: f32) -> Option<u64> {
     seen.iter()
         .filter(|&(&u, s)| u != not && s.observed && dist(s.pos, p) <= range)
-        .min_by(|a, b| dist(a.1.pos, p).total_cmp(&dist(b.1.pos, p)))
+        .min_by(|a, b| dist(a.1.pos, p).total_cmp(&dist(b.1.pos, p)).then(a.0.cmp(b.0)))
         .map(|(&u, _)| u)
 }
 

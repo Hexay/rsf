@@ -56,6 +56,7 @@ pub struct MultiOutcome {
 
 /// `injects`: each member's server-console commands (`inject.rs`), in the group's order.
 pub fn run(cfg: ServerConfig, g: &Group, injects: &[Vec<Inject>], names: &Names, sink: &LogSink) -> Result<MultiOutcome, String> {
+    sink.set_clock(Some(crate::fast::EPOCH));
     let mut ls = Lockstep::boot(cfg)?;
     let mut seats: Vec<Seat> = g
         .members

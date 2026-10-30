@@ -16,7 +16,13 @@ cargo run -p replay -- <vanilla tap.jsonl> [--out DIR] [--life N|all] [--until S
 **Modes.** `--fast` (the tasks' default; `RT=1` for real time) is lockstep (`fast.rs`): the
 server's `Sim` in-process on a virtual clock, no RakNet. Client packets enter as `NetEvent`s at
 their due time with a fixed 1 ms one-way delay, the sim steps through every deadline between,
-and the capture and log lines are stamped `epoch0 + sim time`. It is load-independent (run it
+and the capture and log lines are stamped `epoch0 + sim time`, with `epoch0` fixed
+(`fast::EPOCH`, passed as `rsf.epoch`; boot lines stamped at it too). It is bit-for-bit
+deterministic: two runs of one build write identical reports, captures, logs and pins
+(`tools/determinism-check.sh`, or `DETERMINISM=1` on the gate; ~30 s). Gotcha: a wall-clock
+`epoch0` moved 6–17 botfarm actions per batch run to run, since unix-second floats round
+differently near action boundaries and tick deadlines — keep anything that feeds the sim off
+the wall clock, and tie-break HashMap-order picks by id. It is load-independent (run it
 alongside builds, or several at once) and takes seconds — against 3–13 min real time, with the
 same results (2026-10-27 check: equal everywhere but one M5 door `update` count that real time's
 jitter moved). Build it with `--profile sim` (the tasks do): the M5 session replays in ~20 s there
