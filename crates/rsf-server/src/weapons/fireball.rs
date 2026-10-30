@@ -12,11 +12,7 @@ use rsf_physics::math::unity::normalized_managed as normalized;
 
 use super::explosive::{has_flag, set_flag};
 use super::world_object::{EntityFlags, flags};
-use crate::combat::damage::HEAT;
 use crate::combat::hit::HitInfo;
-use crate::combat::hurt::Combat;
-use crate::entity::guards::is_visible_from;
-use crate::entity::player::{Player, life};
 use crate::entity::{Transform, kill, network, spawn};
 use crate::gather::pins::{FirePin, SpawnPins};
 use crate::physics::Physics;
@@ -25,7 +21,10 @@ use crate::sim::SimTime;
 use crate::truth::Prefabs;
 use crate::truth::fireball::FireBallFields;
 use crate::truth::projectile_mods::ImpactSpawn;
-use crate::weapons::explosive::radius::vis_entities;
+
+#[path = "fireball_damage.rs"]
+mod damage;
+use damage::radial_damage;
 
 /// `BaseEntity.Flags.OnFire`.
 const ON_FIRE: i32 = 0x4;
@@ -270,52 +269,5 @@ fn think(world: &mut World, e: Entity) {
     }
     if stationary {
         radial_damage(world, e, &f.fields);
-    }
-}
-
-fn alive_target(world: &World, t: Entity) -> bool {
-    if let Some(p) = world.get::<Player>(t) {
-        return p.lifestate == life::ALIVE;
-    }
-    world.get::<Combat>(t).is_some_and(|c| !c.dead && c.health > 0.0)
-}
-
-fn prefab_is(world: &World, e: Entity, t: &str) -> bool {
-    world
-        .get::<crate::entity::Networkable>(e)
-        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
-        .is_some_and(|p| p.is(t))
-}
-
-/// port: FireBall.DoRadialDamage — `damagePerSecond × tickRate` heat to every live combat entity
-/// on the mask within `radius` of a point `0.75 × radius` above it that can see that point; no
-/// vehicle but a siege weapon (a fifth of it); the initiator is the fireball itself (no spawn
-/// path here gives it a creator).
-fn radial_damage(world: &mut World, e: Entity, f: &FireBallFields) {
-    let pos: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |x| x.position.into());
-    let center = pos + rsf_physics::v3(0.0, f.radius * 0.75, 0.0);
-    for t in vis_entities(world, center, f.radius, f.attack_layers | PLAYER_SERVER) {
-        if t == e || !alive_target(world, t) || !is_visible_from(world, t, center, f32::INFINITY) {
-            continue;
-        }
-        let siege = prefab_is(world, t, "BaseSiegeWeapon") || prefab_is(world, t, "BallistaGun");
-        if (prefab_is(world, t, "BaseVehicle") && !siege) || (f.ignore_npc && prefab_is(world, t, "BaseNpc")) {
-            continue;
-        }
-        let amount = f.damage_per_second * f.tick_rate * if siege { 0.2 } else { 1.0 };
-        if world.get::<Player>(t).is_some() {
-            crate::combat::effects::run_on(world, FIRE_EFFECT, t, 0, rsf_physics::v3(0.0, 1.0, 0.0), PVec3::UP, 0, 0);
-        }
-        let at: PVec3 = world.get::<Transform>(t).map_or(pos, |x| x.position.into());
-        let mut h = HitInfo {
-            initiator: Some(e),
-            did_hit: true,
-            hit_position_world: at,
-            point_start: pos,
-            point_end: at,
-            ..Default::default()
-        };
-        h.damage_types.0[HEAT] += amount;
-        crate::melee::on_attacked(world, t, &mut h);
     }
 }
