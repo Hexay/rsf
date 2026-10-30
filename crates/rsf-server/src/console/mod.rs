@@ -1,5 +1,5 @@
 //! Console command lines from every source through one entry point, [`run`]: a player's F1
-//! console, the server console (stdin), cfg files and startup arguments. The reply is the return
+//! console, the server console (stdin), WebRCON, cfg files and startup arguments. The reply is the return
 //! value; the caller delivers it to its source. API and how to add a source: docs/server/ADMIN.md.
 
 pub mod stdin;
@@ -19,6 +19,9 @@ pub enum Source {
     /// The server console, cfg files and startup arguments (`Option.Server`, which sets
     /// `FromRcon`): full rights.
     Server,
+    /// A WebRCON client (`Option.Server.Quiet().FromRconConnection`): full rights. `conn` is the
+    /// listener's connection id, `name` the command's `Name`.
+    Rcon { conn: i32, ip: std::net::IpAddr, name: String },
 }
 
 impl Source {
@@ -26,7 +29,7 @@ impl Source {
     /// when `connected`, `trusted` (authenticated: for us, approved) and auth level ≠ 0.
     pub fn is_admin(&self, world: &World) -> bool {
         match self {
-            Self::Server => true,
+            Self::Server | Self::Rcon { .. } => true,
             Self::Client(c) => connection(world, *c).is_some_and(|c| c.connected && c.auth_level != 0),
         }
     }
@@ -35,7 +38,7 @@ impl Source {
     pub fn connection(&self) -> Option<ConnId> {
         match self {
             Self::Client(c) => Some(*c),
-            Self::Server => None,
+            Self::Server | Self::Rcon { .. } => None,
         }
     }
 }
@@ -99,14 +102,16 @@ pub fn run(world: &mut World, source: &Source, line: &str) -> Option<String> {
 }
 
 /// port: ServerConsole.OnInputText (`ConsoleSystem.Run(Option.Server, …)`) — the reply printed
-/// to stdout, or vanilla's "Command '…' not found".
+/// to stdout (and streamed to RCON), or vanilla's "Command '…' not found".
 pub fn run_server(world: &mut World, line: &str) -> Option<String> {
     let reply = run(world, &Source::Server, line);
-    match &reply {
-        Some(r) if !r.is_empty() => println!("{}", r.trim_end_matches('\n')),
-        Some(_) => {}
-        None => println!("Command '{}' not found", line.trim()),
-    }
+    let printed = match &reply {
+        Some(r) if !r.is_empty() => r.trim_end_matches('\n').to_owned(),
+        Some(_) => return reply,
+        None => format!("Command '{}' not found", line.trim()),
+    };
+    println!("{printed}");
+    crate::rcon::log::console_line(&printed, crate::rcon::LogType::Generic);
     reply
 }
 

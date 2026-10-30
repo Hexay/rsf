@@ -50,8 +50,42 @@ Durations: `GetTimestamp` (number + s/m/h/d/w/M/Y, default hours; ≤ 315360000 
 - `console::run_server(world, line)`: Server source, reply (or "Command 'x' not found") printed
   to stdout. `console::run_file(world, text)`: quiet cfg script. `Sim::console(line)` wraps
   `run_server`; anything the command sends leaves with the next step.
-- New source (WebRCON): add a variant (e.g. `Rcon { id: i32, client: … }`), make `is_admin` true
-  for it, call `console::run` on the sim thread and send the returned reply with the request id
-  through the source's own channel. Replies are return values, so no routing table is needed.
+- `Source::Rcon { conn, ip, name }`: a WebRCON client, full rights (`FromRconConnection`).
+- New source: add a variant, decide `is_admin`, call `console::run` on the sim thread and deliver
+  the returned reply through the source's own channel.
 - Server console: `RunningServer::with_stdin_console()` (`main.rs`) reads stdin on a thread into
-  the sim inbox; EOF or a closed stdin ends the reader quietly.
+  the sim inbox; EOF or a closed stdin ends the reader quietly. Its printed replies also stream
+  to RCON.
+
+## WebRCON (`crates/rsf-server/src/rcon/`)
+
+Vanilla `Facepunch.RCon` + `Facepunch.Rcon.Listener` (Fleck), research/17 §6.
+
+- Settings (command line only): `+rcon.password <pw>` (never a console variable), `rcon.port`
+  (0 = `server.port`: TCP on the game's UDP port number), `rcon.ip` (empty = all interfaces),
+  `rcon.web` (true; false = legacy Source RCON: TODO, RCON stays off), `rcon.print` (log each
+  command as `[rcon] ip: line`), `rcon.maxconnections` 500 / `rcon.maxconnectionsperip` 5 (-1 =
+  none). Empty or weak password (changeme, password, 123456, …) ⇒ RCON off with vanilla's
+  message; < 8 chars ⇒ warning only. `RunningServer::rcon_addr()` = the bound address or `None`.
+- Wire: `ws://host:port/<password>` — the raw request path must equal `/` + password. A wrong one
+  (or a banned IP) gets Fleck's pre-handshake close frame and no 101; 5 failures ban the IP for
+  300 s. Fleck's limiter: total/per-IP sockets, and a 5th accept from one IP inside 5 s is dropped.
+- Client → `{"Identifier":7,"Message":"status","Name":"WebRcon"}` (any key case, numeric-string
+  Identifier ok). Server → Newtonsoft-indented `{"Message","Identifier","Type","Stacktrace"}`,
+  `Type` = Generic/Warning/Error/Chat/….
+- Flow: listener (net thread's tokio runtime, `listener.rs`) → `SimInput::Rcon` → sim loop
+  `rcon::run_command` → `console::run(Source::Rcon)`. The reply, and anything logged or broadcast
+  while it runs (thread-local in `log.rs`), goes only to that client with its Identifier
+  (`RCon.responseConnection`). Unknown command ⇒ no reply (`Option.Quiet`); ran with no output ⇒
+  `Message: ""`.
+- Console stream: `rcon::log::Layer` (installed in `main.rs` beside the fmt layer) sends every
+  event to all clients, Identifier 0, ERROR → Error, WARN → Warning, else Generic.
+- Chat: `Chat.Record` → `Type: "Chat"`, Identifier -1, `Message` = the indented `ChatEntry`
+  JSON (player chat on any channel, `say`).
+- Back-pressure: each client has a 2048-message queue (Fleck's pending-send cap); a full queue
+  drops the client.
+- `rcon.ban_ip <ip|cidr>` (kicks matching clients), `rcon.unban_ip`, `rcon.clear_rcon_failed_logins`;
+  bans in `<cfg dir>/rcon-bans.cfg` (memory only with `rsf.cfgdir none`).
+- TODO: legacy Source RCON, SSL (`rcon.ssl`), `print_rcon_*` tables, the `rcon.maxpasswordfailures`
+  family as settings (fixed at vanilla's defaults), `chat.tail` history, `RecordPlayerAction`,
+  Report/ClientPerf broadcasts.

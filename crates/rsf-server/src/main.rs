@@ -6,12 +6,13 @@ use std::process::ExitCode;
 use rsf_server::conn::auth::{Auth, AuthKind, DevAuth};
 use rsf_server::{RunningServer, ServerConfig};
 use tracing_subscriber::EnvFilter;
+use tracing_subscriber::prelude::*;
 
 fn main() -> ExitCode {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
-        )
+    tracing_subscriber::registry()
+        .with(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")))
+        .with(tracing_subscriber::fmt::layer())
+        .with(rsf_server::rcon::log::Layer)
         .init();
     let cfg = match ServerConfig::from_args(std::env::args().skip(1)) {
         Ok(c) => c,
