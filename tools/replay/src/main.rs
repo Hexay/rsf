@@ -36,6 +36,7 @@ mod fire_saved;
 mod pins;
 mod plan;
 mod remap;
+mod remote_ids;
 mod report;
 mod rewrite;
 mod saved;
