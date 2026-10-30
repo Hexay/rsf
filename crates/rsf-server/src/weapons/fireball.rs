@@ -124,7 +124,7 @@ pub fn create_on_impact(world: &mut World, s: &ImpactSpawn, info: &HitInfo) {
 }
 
 /// The entity, `FireBall.ServerInit` (Think phase, lifetime, `OnFire`) and its spawn snapshot.
-pub(super) fn spawn_fireball(world: &mut World, prefab: u32, at: PVec3, pin: Option<FirePin>) -> Option<Entity> {
+pub(crate) fn spawn_fireball(world: &mut World, prefab: u32, at: PVec3, pin: Option<FirePin>) -> Option<Entity> {
     let fields = world.resource::<Prefabs>().get(prefab)?.fields.fireball.clone()?;
     let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
     let e = spawn::create_prefab(world, prefab, at.into(), crate::math::Vec3::ZERO, one)?;

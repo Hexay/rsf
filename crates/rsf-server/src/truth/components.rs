@@ -45,6 +45,9 @@ pub struct Components {
     pub workbench_trigger: Option<TriggerBox>,
     /// The `RandomItemDispenser` prefab attribute (collectibles, growables).
     pub random_items: Option<RandomItems>,
+    /// A mountable's anchor and dismount points (newer dumps only).
+    pub mount: Option<super::vehicle_parts::MountParts>,
+    pub hurt_triggers: Vec<super::vehicle_parts::HurtTrigger>,
 }
 
 /// `RandomItemDispenser`: `Chances` in order, `OnlyAwardOne`.
@@ -192,6 +195,8 @@ fn parse_components(list: &[Value]) -> Components {
             "TreeMarkerData" => out.tree_markers = Some(c.clone()),
             "TriggerWorkbench" => out.workbench_trigger = trigger_box(c),
             "RandomItemDispenser" => out.random_items = Some(random_items(c)),
+            "MountPoints" => out.mount = Some(super::vehicle_parts::mount_parts(c)),
+            "TriggerHurtNotChild" => out.hurt_triggers.extend(super::vehicle_parts::hurt_trigger(c)),
             t if t.starts_with("Decor") => out.decor.push(c.clone()),
             _ => {}
         }

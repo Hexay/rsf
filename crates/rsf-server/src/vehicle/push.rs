@@ -1,0 +1,40 @@
+//! `BaseVehicle.RPC_WantsPush`: the pusher pays 3 calories; the push itself (`DoPushAction`'s
+//! forces) is vanilla's rigidbody, which a replay's pinned poses carry (`super::track`).
+
+use bevy_ecs::prelude::*;
+
+use crate::base::flags::{self, ON};
+use crate::entity::guards::max_distance;
+use crate::sim::SimTime;
+use crate::truth::StringPool;
+
+/// `BaseVehicle.timeSinceLastPush`, sim seconds.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct LastPush(f32);
+
+/// `BaseEntity.Flags.Reserved12`: a siege weapon being pulled.
+const RESERVED12: i32 = 0x10_0000;
+
+/// port: BaseVehicle.RPC_WantsPush (MaxDistance 5) — not mounted, not pushed within 1 s,
+/// `CanPushNow` (engine off; a siege weapon not being pulled); `false` for another RPC.
+pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> bool {
+    if name != world.resource::<StringPool>().get("RPC_WantsPush") || world.get::<super::Vehicle>(target).is_none() {
+        return false;
+    }
+    let now = world.resource::<SimTime>().seconds();
+    if !max_distance(world, target, player, 5.0)
+        || world.get::<super::Mounted>(player).is_some()
+        || world.get::<LastPush>(target).is_some_and(|l| now - l.0 < 1.0)
+        || flags::has(world, target, ON)
+        || (super::prefab(world, target).is_some_and(|p| p.is("BaseSiegeWeapon")) && flags::has(world, target, RESERVED12))
+    {
+        tracing::debug!(target: "rsf_server::validate", "RPC_WantsPush: refused");
+        return true;
+    }
+    if let Some(mut m) = world.get_mut::<crate::metabolism::Metabolism>(player) {
+        m.calories.subtract(3.0);
+    }
+    crate::metabolism::send::send_changes(world, player);
+    world.entity_mut(target).insert(LastPush(now));
+    true
+}

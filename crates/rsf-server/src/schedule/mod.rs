@@ -112,7 +112,6 @@ pub fn add_schedules(world: &mut World) {
             crate::privilege::refresh_protected_minutes,
             network::update_network_groups,
             crate::occlusion::update,
-            crate::combat::metabolism::server_update,
             life_story::update_time_category,
             respawn::server_fall,
             crate::craft::workbench::update_triggers,

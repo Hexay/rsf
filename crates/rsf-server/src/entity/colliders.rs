@@ -42,6 +42,12 @@ pub fn add_colliders(world: &mut World, e: Entity) {
     if parts.is_empty() && net.prefab_id == super::player::PLAYER_PREFAB {
         parts.push(player_collider(tf.position.into(), owner(net.id)));
     }
+    let corpse = world
+        .get_resource::<crate::combat::data::CombatData>()
+        .and_then(|d| d.corpses.get(&net.prefab_id));
+    if let Some(b) = corpse.filter(|_| parts.is_empty()) {
+        parts.push(b.collider(tf.position.into(), rotation_of(world, e), owner(net.id)));
+    }
     if parts.is_empty() {
         return;
     }

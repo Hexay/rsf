@@ -21,11 +21,13 @@ make those through the item system).
 
 ## Spawning (`children::spawn_for`)
 
-Called after a root's `ServerInit` + immediate update by `entity.spawn` (`conn/admin_entity.rs`)
-and planner placement (`building::spawn`). Each child: fresh net id, world pose = root pose ∘
+Called after a root's `ServerInit` + immediate update by `entity.spawn` (`conn/admin_entity.rs`),
+planner placement (`building::spawn`) and runtime population spawns (`populate::place`: the
+spawn tick and a replay's delayed world pins; startup fills get `spawn_for_restored`'s markers). Each child: fresh net id, world pose = root pose ∘
 recorded pose, network form = `saved::network_form` of the recorded disk save (parent and
-`storageBox` cleared: a fresh container), group = parent's (loose: its recorded special group,
-else its own cell), `SpawnedBy` link, `lifecycle::server_init`, immediate update. A parented
+`storageBox` cleared: a fresh container), group = its recorded special group (a map marker is
+global — vanilla's crate marker has group 0 while its crate sits in a cell), else the parent's,
+else (loose) its own cell, `SpawnedBy` link, `lifecycle::server_init`, immediate update. A parented
 child carries `weapons::world_object::Parented` (snapshot = parent + local pose, `Transform` =
 world pose). An embedded child's first snapshot has the prefab-local pose and no parent, then a
 queued update with the parent — vanilla's `Spawn` before `SetParent`.
@@ -59,7 +61,8 @@ visit (five world decay entities per frame: 0–0.9 s after spawn; confirmed by 
 ## Status (batch-3, 2026-10-29)
 
 batch-3 8111 → 7560 of 14152 actions differ; gate unchanged (0 everywhere). Missing vending
-marker destroys 780 → ~50, crate markers 414 → ~90, vehicle/card-table storage and seats ~90%
+marker destroys 780 → ~50, crate markers 414 → ~90 → 0 (2026-10-30: markers are global, group
+0, so far viewers get them too), vehicle/card-table storage and seats ~90%
 gone, cupboard destroys ~75% gone. Left: firework batches (`mortarpattern`,
 `confetticannon` killed together, mode 0 — firework runtime), heli-crash `fireball`s (vehicle
 death), held entities of other players (`missing destroy` without a prefab: the items area),

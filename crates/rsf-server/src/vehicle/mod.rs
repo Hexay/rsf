@@ -3,8 +3,13 @@
 //! dismounting seats, and, in a replay, the collisions vanilla's physics produced. Boundary and
 //! status: docs/server/VEHICLES.md.
 
+pub mod death;
+pub mod dismount;
+pub mod hurt;
+pub mod loot;
 pub mod mount;
 pub mod pins;
+pub mod push;
 pub mod track;
 pub mod update;
 
@@ -89,13 +94,13 @@ pub fn restorable(info: &PrefabInfo) -> bool {
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(net) = world.get::<Networkable>(e).cloned() else { return };
     let Some(info) = world.resource::<Prefabs>().get(net.prefab_id) else { return };
-    if !info.is("BaseVehicle") || excluded(info) {
-        return;
+    if info.is("BaseVehicle") && !excluded(info) {
+        let kind = Kind::of(info);
+        let now = world.resource::<SimTime>().seconds();
+        let jitter = UnityRandom::init_state(net.id.0 as i32);
+        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter });
     }
-    let kind = Kind::of(info);
-    let now = world.resource::<SimTime>().seconds();
-    let jitter = UnityRandom::init_state(net.id.0 as i32);
-    world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter });
+    // Any rigid body, not only vehicles (hackable crates settle too).
     track::claim_fresh(world, e);
 }
 
@@ -116,6 +121,8 @@ pub fn frame(world: &mut World) {
     }
     track::frame(world);
     mount::sync(world);
+    hurt::frame(world);
+    death::frame(world);
     pins::frame(world);
 }
 
@@ -130,6 +137,9 @@ fn reschedule(world: &mut World, e: Entity, now: f32) {
 
 /// Client RPCs on vehicles and mountables; `false` when none takes it.
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
+    if loot::on_rpc(world, player, target, msg.name_id) || push::on_rpc(world, player, target, msg.name_id) {
+        return Ok(true);
+    }
     mount::on_rpc(world, player, target, msg.name_id)
 }
 

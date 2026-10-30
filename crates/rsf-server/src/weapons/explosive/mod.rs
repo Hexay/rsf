@@ -3,6 +3,7 @@
 //! effect and damage (`radius`), and the dud's fizzle and pickup (`dud`).
 
 pub mod dud;
+pub mod flame;
 pub mod radius;
 pub mod stick;
 
@@ -182,6 +183,9 @@ pub fn explode(world: &mut World, e: Entity) {
     let Some(f) = fields(world, e) else {
         return;
     };
+    if let Some(flame) = &f.flame {
+        flame::flame_explode(world, e, flame);
+    }
     // `GetComponent<Collider>().enabled = false`: it does not shadow its own blast.
     crate::entity::colliders::remove_colliders(world, e);
     let pos: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into());
