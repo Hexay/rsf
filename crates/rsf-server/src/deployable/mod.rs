@@ -45,6 +45,7 @@ pub enum Timer {
     Games(games::Timer),
     Farm(farm::Timer),
     Display(display::Timer),
+    Misc(misc::Timer),
 }
 
 /// Runs a due [`Timer`].
@@ -56,6 +57,7 @@ pub fn run_timer(world: &mut World, e: Entity, timer: Timer) {
         Timer::Games(t) => games::run_timer(world, e, t),
         Timer::Farm(t) => farm::run_timer(world, e, t),
         Timer::Display(t) => display::run_timer(world, e, t),
+        Timer::Misc(t) => misc::run_timer(world, e, t),
     }
 }
 
@@ -70,6 +72,16 @@ pub fn server_init(world: &mut World, e: Entity) {
     games::server_init(world, e);
     farm::server_init(world, e);
     display::server_init(world, e);
+}
+
+/// `DoServerDestroy` of the families' entities (from `entity::kill`, before the destroy goes out).
+pub fn on_destroy(world: &mut World, e: Entity) {
+    media::on_destroy(world, e);
+}
+
+/// `PlayerStoppedLooting` overrides of the families (from `loot::panel::clear`).
+pub fn player_stopped_looting(world: &mut World, e: Entity, player: Entity) {
+    display::player_stopped_looting(world, e, player);
 }
 
 /// The families' part of `Save` (network or disk).

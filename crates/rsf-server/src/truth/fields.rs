@@ -157,6 +157,15 @@ pub struct Fields {
     pub item_pickup: Option<super::item_pickup::ItemPickupFields>,
     /// Vehicles and mountables (`truth::vehicle`).
     pub vehicle: Option<super::vehicle::VehicleFields>,
+    pub shield: Option<ShieldFields>,
+}
+
+/// `Shield.MaxBlockTime`, `MinBlockTime`, `chargeDelay`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ShieldFields {
+    pub max_block_time: f32,
+    pub min_block_time: f32,
+    pub charge_delay: f32,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -294,6 +303,11 @@ impl Fields {
             fireball: super::fireball::parse(v, chain),
             item_pickup: super::item_pickup::parse(v, chain),
             vehicle: super::vehicle::parse(v, chain),
+            shield: is("Shield").then(|| ShieldFields {
+                max_block_time: f(v, "MaxBlockTime", 0.0),
+                min_block_time: f(v, "MinBlockTime", 0.0),
+                charge_delay: f(v, "chargeDelay", 0.0),
+            }),
         }
     }
 }

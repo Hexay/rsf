@@ -87,6 +87,10 @@ pub fn server_init(world: &mut World, e: Entity) {
     sound::server_init(world, e);
 }
 
+pub fn on_destroy(world: &mut World, e: Entity) {
+    phone_book::deregister(world, e);
+}
+
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     phone_book::save(world, e, info, msg);
     sound::save(world, e, info, msg);

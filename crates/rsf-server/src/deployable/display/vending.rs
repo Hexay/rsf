@@ -111,6 +111,16 @@ pub fn clear_pending_order(world: &mut World, vm: Entity) {
     ctx::rpc_group(world, vm, "CLIENT_CancelVendingSounds", Args::new());
 }
 
+/// port: VendingMachine.PlayerStoppedLooting — the empty flag refreshes; the looter's pending
+/// order is cancelled.
+pub fn player_stopped_looting(world: &mut World, vm: Entity, player: Entity) {
+    let Some(pending) = world.get::<Vending>(vm).map(|v| v.pending) else { return };
+    update_empty_flag(world, vm);
+    if pending.is_some_and(|(p, _, _)| p == player) {
+        clear_pending_order(world, vm);
+    }
+}
+
 /// port: VendingMachine.BuyItemRentableShop — only under a `RentableShop` parent.
 pub fn buy_item_rentable_shop(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let parent = crate::children::parent_of(world, rpc.target);

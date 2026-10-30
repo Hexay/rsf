@@ -36,32 +36,30 @@ fn head_ray(world: &World, player: Entity) -> (PVec3, PVec3) {
     )
 }
 
-/// port: OBB.Trace(Ray, out RaycastHit, float) — slab test in box space; the entry distance.
+/// port: OBB.Trace(Ray, out RaycastHit, float) — slabs along the box's world axes; the entry
+/// distance. Gotcha: an axis the ray is exactly parallel to bounds nothing (vanilla's
+/// `float.MinValue..MaxValue`), even with the origin outside that slab.
 fn obb_trace(obb: &Obb, origin: PVec3, dir: PVec3, max: f32) -> Option<f32> {
-    let inv = obb.rotation.conjugate();
-    let o = inv.rotate(origin - obb.position);
-    let d = inv.rotate(dir);
-    let (mut lo, mut hi) = (0.0f32, max);
-    for (oa, da, e) in [
-        (o.x, d.x, obb.extents.x),
-        (o.y, d.y, obb.extents.y),
-        (o.z, d.z, obb.extents.z),
-    ] {
-        if da.abs() < 1e-8 {
-            if oa.abs() > e {
-                return None;
-            }
-            continue;
-        }
-        let (t1, t2) = ((-e - oa) / da, (e - oa) / da);
-        let (a, b) = if t1 < t2 { (t1, t2) } else { (t2, t1) };
-        lo = lo.max(a);
-        hi = hi.min(b);
-        if lo > hi {
-            return None;
-        }
+    use rsf_physics::vanilla::dot_managed as dot;
+    let rel = origin - obb.position;
+    let (mut entry, mut exit) = (f32::MIN, f32::MAX);
+    for (axis, e) in [(obb.right, obb.extents.x), (obb.up, obb.extents.y), (obb.forward, obb.extents.z)] {
+        let (d, o) = (dot(dir, axis), dot(rel, axis));
+        let (near, far) = if d > 0.0 {
+            ((-e - o) / d, (e - o) / d)
+        } else if d < 0.0 {
+            ((e - o) / d, (-e - o) / d)
+        } else {
+            (f32::MIN, f32::MAX)
+        };
+        entry = entry.max(near);
+        exit = exit.min(far);
     }
-    Some(lo)
+    if exit < 0.0 || entry > exit {
+        return None;
+    }
+    let t = entry.max(0.0).min(exit);
+    (t <= max).then_some(t)
 }
 
 /// port: BaseEntity.IsVisible(Ray,int,float) — the ray meets the bounds, and the first physics
@@ -82,6 +80,12 @@ fn visible_ray(world: &World, e: Entity, origin: PVec3, dir: PVec3, mask: i32, m
     };
     let me = world.get::<Networkable>(e).map(|n| owner(n.id));
     if Some(hit.owner) == me && hit.owner != 0 {
+        return true;
+    }
+    // The parent's Vehicle_Detailed colliders pass (`VisibilityPassesThroughParent` overrides —
+    // computer station IO, simple lights — are not read).
+    let parent = crate::children::parent_of(world, e).and_then(|p| world.get::<Networkable>(p)).map(|n| owner(n.id));
+    if hit.owner != 0 && Some(hit.owner) == parent && hit.layer == rsf_physics::layers::layer::VEHICLE_DETAILED {
         return true;
     }
     hit.distance > entry

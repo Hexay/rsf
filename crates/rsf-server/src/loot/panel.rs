@@ -164,6 +164,7 @@ pub fn clear(world: &mut World, player: Entity) {
         return;
     }
     set_open(world, source, false);
+    crate::deployable::player_stopped_looting(world, source, player);
     let empty = world
         .get::<LootInventory>(source)
         .is_some_and(|c| c.0.items.is_empty());

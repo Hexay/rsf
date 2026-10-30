@@ -60,3 +60,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     vending::save(world, e, info, msg);
 }
+
+pub fn player_stopped_looting(world: &mut World, e: Entity, player: Entity) {
+    vending::player_stopped_looting(world, e, player);
+}

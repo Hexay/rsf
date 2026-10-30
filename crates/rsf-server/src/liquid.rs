@@ -54,7 +54,8 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         return Ok(true);
     }
     if msg.name_id == rpc_id(world, "SendFilling") {
-        if owned && !msg.args.first().is_some_and(|b| b & 1 != 0) {
+        // StartFilling opens with StopFilling; its fill loop (FillCheck) is not ported.
+        if owned {
             stop_filling(world, target);
         }
         return Ok(true);

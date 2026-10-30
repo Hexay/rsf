@@ -37,8 +37,16 @@ pub fn register(world: &mut World, e: Entity, number: i32) {
     }
 }
 
-/// port: TelephoneManager.GetTelephone — a destroyed phone is dropped from the list here (no
-/// `DoServerDestroy` hook).
+/// port: PhoneController.DoServerDestroy → TelephoneManager.DeregisterTelephone — whatever is
+/// registered under the phone's number goes.
+pub fn deregister(world: &mut World, e: Entity) {
+    let Some(number) = world.get::<Phone>(e).map(|p| p.number) else { return };
+    if let Some(mut list) = world.get_resource_mut::<Telephones>() {
+        list.0.retain(|&(k, _)| k != number);
+    }
+}
+
+/// port: TelephoneManager.GetTelephone — a phone gone some other way than a kill is dropped here.
 pub fn telephone(world: &mut World, number: i32) -> Option<Entity> {
     let found = world.get_resource_or_init::<Telephones>().0.iter().find(|(k, _)| *k == number).map(|&(_, e)| e)?;
     if world.get::<Phone>(found).is_some() {
