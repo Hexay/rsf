@@ -1,0 +1,211 @@
+//! Lockable editable surfaces: signs (and neon signs, spinner wheels, pumpkins), photo and ornate
+//! frames, party balloons, wanted posters, sculptures. Texture CRCs live in FileStorage, which we
+//! do not run: a valid upload only produces vanilla's update.
+
+use bevy_ecs::prelude::*;
+use rsf_net::NetReader;
+
+use super::access::{self, can_interact, can_update};
+use super::fields;
+use crate::base::flags::{LOCKED, RESERVED1};
+use crate::deployable::ctx::{self, ReadOr, Rpc};
+use crate::entity::rpc_server::RpcError;
+
+/// `NetRead.BytesWithSize()`: `None` for length 0, past the 10 MiB cap or the bytes left.
+pub fn bytes_or_null(r: &mut NetReader, rpc: &Rpc) -> Result<Option<Vec<u8>>, RpcError> {
+    let n = r.u32().or_kick(rpc)?;
+    if n == 0 || n > 10_485_760 || n as usize > r.remaining() {
+        return Ok(None);
+    }
+    Ok(Some(r.take(n as usize).or_kick(rpc)?.to_vec()))
+}
+
+/// `NetRead.Color()`.
+fn read_color(r: &mut NetReader, rpc: &Rpc) -> Result<[f32; 4], RpcError> {
+    Ok([r.f32().or_kick(rpc)?, r.f32().or_kick(rpc)?, r.f32().or_kick(rpc)?, r.f32().or_kick(rpc)?])
+}
+
+/// port: Signage.LockSign — also PhotoFrame.LockSign and PartyBalloon.LockBalloon: `Locked`
+/// (local), an update, `OwnerID` = the locker.
+pub fn lock_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if !can_interact(world, rpc.player) || !can_update(world, rpc.player, rpc.target) {
+        rpc.reject("CanUpdateSign");
+        return Ok(());
+    }
+    ctx::set_local(world, rpc.target, LOCKED, true);
+    ctx::update(world, rpc.target);
+    let id = ctx::userid(world, rpc.player);
+    access::set_owner(world, rpc.target, id);
+    Ok(())
+}
+
+/// port: Signage.UnLockSign — also PhotoFrame.UnLockSign and PartyBalloon.UnLockBalloon.
+pub fn unlock_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let signage = ctx::is(world, rpc.target, "Signage");
+    if !can_interact(world, rpc.player) || !access::can_unlock(world, rpc.player, rpc.target, signage) {
+        rpc.reject("CanUnlockSign");
+        return Ok(());
+    }
+    ctx::set_local(world, rpc.target, LOCKED, false);
+    ctx::update(world, rpc.target);
+    Ok(())
+}
+
+/// port: Signage.UpdateSign — frame index within `paintableSources`, a PNG within the prefab's
+/// limits (or none: the frame is cleared), then an update. The admin-only "from file" bit is
+/// honoured.
+pub fn update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if !can_update(world, rpc.player, rpc.target) {
+        rpc.reject("CanUpdateSign");
+        return Ok(());
+    }
+    let mut r = rpc.read();
+    let frame = r.i32().or_kick(rpc)?;
+    if frame < 0 || frame as usize >= fields::paintable_sources(world, rpc.target) {
+        rpc.reject("frame out of range");
+        return Ok(());
+    }
+    let image = bytes_or_null(&mut r, rpc)?;
+    if r.remaining() > 0 && r.bool().or_kick(rpc)? && !access::is_admin(world, rpc.player) {
+        return Ok(());
+    }
+    if let Some(png) = image {
+        let w = fields::i32_or(world, rpc.target, "overrideMaxImageWidth", 0);
+        let h = fields::i32_or(world, rpc.target, "overrideMaxImageHeight", 0);
+        let (w, h) = (if w > 0 { w } else { 1024 }, if h > 0 { h } else { 1024 });
+        if !access::is_valid_png(&png, w, h) {
+            rpc.reject("IsValidPNG");
+            return Ok(());
+        }
+    }
+    ctx::update(world, rpc.target);
+    Ok(())
+}
+
+/// port: PhotoFrame.UpdateSign — a valid 1024² PNG replaces the overlay, then an update.
+pub fn photo_frame_update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if !can_update(world, rpc.player, rpc.target) {
+        rpc.reject("CanUpdateSign");
+        return Ok(());
+    }
+    let image = bytes_or_null(&mut rpc.read(), rpc)?;
+    if image.is_some_and(|png| access::is_valid_png(&png, 1024, 1024)) {
+        ctx::update(world, rpc.target);
+    }
+    Ok(())
+}
+
+/// port: NeonSign.SetAnimationSpeed — clamped to 0.5..5 s, then an update (the frame loop only
+/// runs while powered, never here).
+pub fn neon_set_animation_speed(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let speed = rpc.read().f32().or_kick(rpc)?;
+    if speed.clamp(0.5, 5.0).is_nan() {
+        return Ok(());
+    }
+    ctx::update(world, rpc.target);
+    Ok(())
+}
+
+/// port: NeonSign.UpdateNeonColors — a frame within `paintableSources`, four colours, an update.
+pub fn neon_update_colors(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if !can_update(world, rpc.player, rpc.target) {
+        rpc.reject("CanUpdateSign");
+        return Ok(());
+    }
+    let mut r = rpc.read();
+    let frame = r.i32().or_kick(rpc)?;
+    if frame < 0 || frame as usize >= fields::paintable_sources(world, rpc.target) {
+        return Ok(());
+    }
+    for _ in 0..4 {
+        read_color(&mut r, rpc)?;
+    }
+    ctx::update(world, rpc.target);
+    Ok(())
+}
+
+/// port: OrnateFrame.RPC_ConfigureFrame — text and colour go out as sync vars, not an update.
+pub fn configure_frame(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let mut r = rpc.read();
+    r.string().or_kick(rpc)?;
+    read_color(&mut r, rpc)?;
+    Ok(())
+}
+
+/// port: PartyBalloon.RPC_ConfigureBalloon — text and two colours, as sync vars.
+pub fn configure_balloon(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let mut r = rpc.read();
+    r.string().or_kick(rpc)?;
+    read_color(&mut r, rpc)?;
+    read_color(&mut r, rpc)?;
+    Ok(())
+}
+
+/// port: WantedPoster.UpdatePoster — target id and name, `Reserved1` (local), the JPG (or none),
+/// then an update.
+pub fn update_poster(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if !can_update(world, rpc.player, rpc.target) {
+        return Ok(());
+    }
+    let mut r = rpc.read();
+    r.u64().or_kick(rpc)?;
+    r.string().or_kick(rpc)?;
+    let image = bytes_or_null(&mut r, rpc)?;
+    ctx::set_local(world, rpc.target, RESERVED1, true);
+    if let Some(jpg) = image {
+        let size = fields::field(world, rpc.target, "TextureSize");
+        let dim = |k: &str| size.as_ref().and_then(|s| s[k].as_i64()).unwrap_or(0) as i32;
+        if !access::is_valid_jpg_header(&jpg, dim("x"), dim("y")) {
+            rpc.reject("IsValidJPG");
+            return Ok(());
+        }
+    }
+    ctx::update(world, rpc.target);
+    Ok(())
+}
+
+/// port: WantedPoster.ClearPlayer
+pub fn clear_poster(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if can_update(world, rpc.player, rpc.target) {
+        ctx::set_local(world, rpc.target, RESERVED1, false);
+        ctx::update(world, rpc.target);
+    }
+    Ok(())
+}
+
+/// `CanUpdateSculpture`: never while locked unless unlocking; admins; else `CanBuild`.
+fn can_update_sculpture(world: &World, player: Entity, e: Entity, ignore_lock: bool) -> bool {
+    if !ignore_lock && ctx::has(world, e, LOCKED) {
+        return false;
+    }
+    access::is_admin(world, player) || access::can_build(world, player)
+}
+
+fn set_sculpture_lock(world: &mut World, rpc: &Rpc, lock: bool) {
+    if !can_interact(world, rpc.player) || !can_update_sculpture(world, rpc.player, rpc.target, !lock) {
+        rpc.reject("CanUpdateSculpture");
+        return;
+    }
+    if ctx::set_local(world, rpc.target, LOCKED, lock) {
+        let flags = ctx::flags(world, rpc.target);
+        crate::guns::broadcast::send_flags(world, rpc.target, flags);
+    }
+}
+
+/// port: BaseSculpture.SV_LockSculpture — `SendNetworkUpdate_Flags`.
+pub fn lock_sculpture(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    set_sculpture_lock(world, rpc, true);
+    Ok(())
+}
+
+/// port: BaseSculpture.SV_UnlockSculpture
+pub fn unlock_sculpture(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    set_sculpture_lock(world, rpc, false);
+    Ok(())
+}
+
+/// port: BaseSculpture.SV_SendSculptureUpdate — the voxel data goes to FileStorage only (the
+/// collider and marching-cubes refresh are not simulated): no reply, no update.
+pub fn send_sculpture_update(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
+    Ok(())
+}

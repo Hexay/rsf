@@ -1,0 +1,82 @@
+//! Decor with a one-shot interaction: fish mounts, figurines, hunting trophies, easels, image
+//! entities, freehand spray lines.
+
+use bevy_ecs::prelude::*;
+
+use super::fields;
+use crate::base::flags::{BUSY, RESERVED1};
+use crate::deployable::ctx::{self, Args, Rpc};
+use crate::entity::Transform;
+use crate::entity::rpc_server::RpcError;
+
+fn clear_busy_later(world: &mut World, e: Entity, delay: f32) {
+    ctx::set(world, e, BUSY, true);
+    ctx::invoke(world, e, crate::deployable::Timer::Signs(super::Timer::ClearBusy), delay);
+}
+
+/// port: FishMount.ClearBusy — also DeployedFigurine.ClearBusy.
+pub fn clear_busy(world: &mut World, e: Entity) {
+    ctx::set(world, e, BUSY, false);
+}
+
+/// port: FishMount.UseFish — a mounted fish (`Reserved1`) that is not busy: its song effect,
+/// `Busy` for `UseCooldown`, `PlayAnimation` to the group.
+pub fn use_fish(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let e = rpc.target;
+    if !ctx::has(world, e, RESERVED1) || ctx::has(world, e, BUSY) {
+        return Ok(());
+    }
+    let sound = fields::str_or(world, e, "FishInteractSound", "");
+    let p = world.get::<Transform>(e).map_or(crate::math::Vec3::ZERO, |t| t.position);
+    crate::combat::effects::run_at(world, &sound, rsf_physics::v3(p.x, p.y, p.z), rsf_physics::Vec3::ZERO, 0);
+    let cooldown = fields::f32_or(world, e, "UseCooldown", 0.0);
+    clear_busy_later(world, e, cooldown);
+    ctx::rpc_group(world, e, "PlayAnimation", Args::new());
+    Ok(())
+}
+
+/// port: DeployedFigurine.Server_Poke — not busy: `Hurt(HurtPerUse, Generic)` without
+/// protection, `Busy` for `UseCooldown`. A poke that would kill it is not followed by `Die`.
+pub fn poke_figurine(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let e = rpc.target;
+    if ctx::has(world, e, BUSY) {
+        return Ok(());
+    }
+    let hurt = fields::f32_or(world, e, "HurtPerUse", 0.0);
+    let health = crate::combat::state::health(world, e);
+    crate::combat::hurt::set_health(world, e, (health - hurt).max(0.0));
+    ctx::update(world, e);
+    crate::combat::hurt::set_just_attacked(world, e);
+    let cooldown = fields::f32_or(world, e, "UseCooldown", 0.0);
+    clear_busy_later(world, e, cooldown);
+    Ok(())
+}
+
+/// port: HuntingTrophy.ServerRequestSubmit — needs a head item in the trophy's first slot; heads
+/// (`HeadEntity` trophy data) are not simulated, so nothing is mounted.
+pub fn trophy_submit(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
+    Ok(())
+}
+
+/// port: HuntingTrophy.ServerRequestClear — only with trophy data, which never exists here.
+pub fn trophy_clear(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
+    Ok(())
+}
+
+/// port: EaselDeployable.Server_StartPainting / Server_StopPainting — empty in vanilla.
+pub fn easel_noop(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
+    Ok(())
+}
+
+/// port: ImageStorageEntity.ImageRequested — queued through `ServerFileRequestQueue`, whose
+/// `SendRequestedImage` finds no image without FileStorage: no reply.
+pub fn image_requested(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
+    Ok(())
+}
+
+/// port: SprayCanSpray_Freehand.Server_AddPointMidSpray / Server_FinishEditing — only the
+/// editing player's, set by `BeginFreehandSpray`, which never succeeds here (no freehand
+/// unlock): a line has no editor, so both are ignored.
+pub fn freehand_noop(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
+    Ok(())
+}

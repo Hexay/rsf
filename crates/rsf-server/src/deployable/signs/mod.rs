@@ -1,5 +1,11 @@
 //! Signs and paintables, neon signs, photo frames, spray cans and wallpaper, easels, sculptures,
-//! trophies.
+//! trophies, balloons, figurines, wanted posters.
+
+mod access;
+mod decor;
+mod fields;
+mod signage;
+mod spray;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
@@ -9,15 +15,56 @@ use crate::entity::save::SaveInfo;
 
 pub fn handler(key: &str) -> Option<Handler> {
     Some(match key {
+        "Signage.LockSign" | "CarvablePumpkin.LockSign" | "PhotoFrame.LockSign" | "PartyBalloon.LockBalloon" => {
+            signage::lock_sign
+        }
+        "Signage.UnLockSign" | "CarvablePumpkin.UnLockSign" | "PhotoFrame.UnLockSign" | "PartyBalloon.UnLockBalloon" => {
+            signage::unlock_sign
+        }
+        "Signage.UpdateSign" | "CarvablePumpkin.UpdateSign" => signage::update_sign,
+        "PhotoFrame.UpdateSign" => signage::photo_frame_update_sign,
+        "NeonSign.SetAnimationSpeed" => signage::neon_set_animation_speed,
+        "NeonSign.UpdateNeonColors" => signage::neon_update_colors,
+        "OrnateFrame.RPC_ConfigureFrame" => signage::configure_frame,
+        "PartyBalloon.RPC_ConfigureBalloon" => signage::configure_balloon,
+        "WantedPoster.UpdatePoster" => signage::update_poster,
+        "WantedPoster.ClearPlayer" => signage::clear_poster,
+        "BaseSculpture.SV_LockSculpture" => signage::lock_sculpture,
+        "BaseSculpture.SV_UnlockSculpture" => signage::unlock_sculpture,
+        "BaseSculpture.SV_SendSculptureUpdate" => signage::send_sculpture_update,
+        "SprayCan.Server_SetEntityColour" => spray::set_entity_colour,
+        "SprayCan.CreateSpray" => spray::create_spray,
+        "SprayCan.ChangeItemSkin" => spray::change_item_skin,
+        "SprayCan.ChangeWallpaper" => spray::change_wallpaper,
+        "SprayCan.BeginFreehandSpray" => spray::begin_freehand_spray,
+        "WallpaperPlanner.SERVER_SwitchMode" => spray::switch_mode,
+        "WallpaperPlanner.SERVER_ChangeWallpaperToolSkin" => spray::change_tool_skin,
+        "SprayCanSpray_Freehand.Server_AddPointMidSpray" | "SprayCanSpray_Freehand.Server_FinishEditing" => {
+            decor::freehand_noop
+        }
+        "FishMount.UseFish" => decor::use_fish,
+        "DeployedFigurine.Server_Poke" => decor::poke_figurine,
+        "HuntingTrophy.ServerRequestSubmit" => decor::trophy_submit,
+        "HuntingTrophy.ServerRequestClear" => decor::trophy_clear,
+        "EaselDeployable.Server_StartPainting" | "EaselDeployable.Server_StopPainting" => decor::easel_noop,
+        "ImageStorageEntity.ImageRequested" => decor::image_requested,
         _ => return None,
     })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Timer {}
+pub enum Timer {
+    /// `SprayCan.ClearBusy`
+    SprayClearBusy,
+    /// `FishMount.ClearBusy` / `DeployedFigurine.ClearBusy`
+    ClearBusy,
+}
 
-pub fn run_timer(_world: &mut World, _e: Entity, t: Timer) {
-    match t {}
+pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
+    match t {
+        Timer::SprayClearBusy => spray::clear_busy(world, e),
+        Timer::ClearBusy => decor::clear_busy(world, e),
+    }
 }
 
 pub fn server_init(_world: &mut World, _e: Entity) {}

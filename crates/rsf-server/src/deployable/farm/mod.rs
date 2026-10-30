@@ -1,6 +1,10 @@
 //! Growables and planters, mixing and cooking tables, chicken coops and farm animals; research
 //! tables, repair benches, workbenches.
 
+mod bench;
+mod coop;
+mod growable;
+
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 
@@ -9,17 +13,55 @@ use crate::entity::save::SaveInfo;
 
 pub fn handler(key: &str) -> Option<Handler> {
     Some(match key {
+        "GrowableEntity.RPC_PickFruit"
+        | "GrowableEntity.RPC_EatFruit"
+        | "GrowableEntity.RPC_PickFruitAll"
+        | "GrowableEntity.RPC_TakeClone"
+        | "GrowableEntity.RPC_TakeCloneAll" => growable::harvest,
+        "GrowableEntity.RPC_RemoveDying" | "GrowableEntity.RPC_RemoveDyingAll" => growable::remove_dying,
+        "PlanterBox.RPC_RequestSaturationUpdate" => growable::request_saturation,
+        "ChickenCoop.RequestAnimalStats" => coop::request_animal_stats,
+        "ChickenCoop.SubmitEggForHatching" => coop::submit_egg,
+        "FarmableAnimal.RequestNameChange" => coop::request_name_change,
+        "FarmableAnimal.ServerPetChicken" => coop::pet,
+        "Workbench.RPC_OpenUpgradeInventory" => bench::open_upgrade_inventory,
+        "Workbench.RPC_SendTechTreeMultiplier" => bench::send_tech_tree_multiplier,
+        "Workbench.RPC_TechTreeUnlock" => bench::tech_tree_unlock,
+        "Workbench.RPC_OpenRecycleBin" => bench::open_recycle_bin,
+        "Workbench.RPC_BeginExperiment" => bench::begin_experiment,
+        "ResearchTable.DoResearch" => bench::do_research,
+        "RepairBench.RepairItem" => bench::repair_item,
+        "RepairBench.ChangeSkin" => bench::change_skin,
+        "MixingTable.SVSwitch" => bench::mixing_switch,
+        "MixingTable.SV_FillInventoryForRecipe" => bench::fill_for_recipe,
         _ => return None,
     })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Timer {}
-
-pub fn run_timer(_world: &mut World, _e: Entity, t: Timer) {
-    match t {}
+pub enum Timer {
+    /// `FarmableAnimal.ClearPettedFlag`
+    ClearPetted,
+    /// `Workbench.ExperimentComplete`
+    ExperimentComplete,
+    /// `ResearchTable.ResearchAttemptFinished`
+    ResearchFinished,
 }
 
-pub fn server_init(_world: &mut World, _e: Entity) {}
+fn timer(t: Timer) -> super::Timer {
+    super::Timer::Farm(t)
+}
+
+pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
+    match t {
+        Timer::ClearPetted => coop::clear_petted(world, e),
+        Timer::ExperimentComplete => bench::experiment_complete(world, e),
+        Timer::ResearchFinished => bench::research_finished(world, e),
+    }
+}
+
+pub fn server_init(world: &mut World, e: Entity) {
+    coop::server_init(world, e);
+}
 
 pub fn save(_world: &World, _e: Entity, _info: SaveInfo, _msg: &mut ProtoEntity) {}

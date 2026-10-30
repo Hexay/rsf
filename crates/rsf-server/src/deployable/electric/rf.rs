@@ -1,0 +1,195 @@
+//! RF devices (detonators, broadcasters, receivers, pagers) and tin-can alarms. No RF signal
+//! runs: frequencies are only remembered and shown.
+
+use bevy_ecs::prelude::*;
+
+use super::can_build;
+use crate::base::flags::ON;
+use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
+use crate::entity::held::Held;
+use crate::entity::rpc_server::RpcError;
+
+const RESERVED5: i32 = 0x800;
+/// `RFManager.reserveRangeMin/Max`.
+const RESERVED_FREQS: std::ops::RangeInclusive<i32> = 4760..=4790;
+
+/// `frequency` and `nextChangeTime` of an RF object.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct Rf {
+    frequency: i32,
+    next_change: f32,
+}
+
+fn rf(world: &World, e: Entity) -> Rf {
+    world.get::<Rf>(e).copied().unwrap_or_default()
+}
+
+/// port: RFManager.ClampFrequency
+fn clamp(f: i32) -> i32 {
+    f.clamp(1, 999_999)
+}
+
+/// port: RFManager.ReserveErrorPrint
+fn reserved_toast(world: &mut World, player: Entity) {
+    let args = [RESERVED_FREQS.start().to_string(), RESERVED_FREQS.end().to_string()];
+    crate::base::toast_args(world, player, 5, ("rf.reservedfrequency", "Channels {0} to {1} are restricted"), &args);
+}
+
+/// The 2 s `nextChangeTime` gate; `true` (and armed again) when a change may go ahead.
+fn change_allowed(world: &mut World, e: Entity) -> bool {
+    let now = ctx::now(world);
+    let mut s = rf(world, e);
+    if now < s.next_change {
+        return false;
+    }
+    s.next_change = now + 2.0;
+    world.entity_mut(e).insert(s);
+    true
+}
+
+fn set_frequency(world: &mut World, e: Entity, f: i32) {
+    let s = Rf { frequency: f, ..rf(world, e) };
+    world.entity_mut(e).insert(s);
+}
+
+/// port: Detonator.SetPressed — the owner only; `On` (queued) and the attack / unpress effect on
+/// a change.
+pub fn detonator_set_pressed(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if crate::entity::held::owner_player(world, rpc.target) != Some(rpc.player) {
+        return Ok(());
+    }
+    let was = ctx::has(world, rpc.target, ON);
+    let pressed = rpc.read().bool().or_kick(rpc)?;
+    ctx::set(world, rpc.target, ON, pressed);
+    if was != pressed {
+        let fx = if pressed {
+            "assets/prefabs/tools/detonator/effects/attack.prefab"
+        } else {
+            "assets/prefabs/tools/detonator/effects/unpress.prefab"
+        };
+        let zero = rsf_physics::v3(0.0, 0.0, 0.0);
+        crate::combat::effects::run_on(world, fx, rpc.target, 0, zero, zero, 0, 0);
+    }
+    Ok(())
+}
+
+/// port: Detonator.ServerSetFrequency(BasePlayer, int) — the owner, 2 s apart; the item keeps
+/// the frequency (`instanceData.dataInt`) and loses 1 % condition, which re-sends its container.
+pub fn detonator_set_frequency(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let freq = rpc.read().i32().or_kick(rpc)?;
+    let e = rpc.target;
+    if crate::entity::held::owner_player(world, e) != Some(rpc.player) || !change_allowed(world, e) {
+        return Ok(());
+    }
+    if RESERVED_FREQS.contains(&freq) {
+        reserved_toast(world, rpc.player);
+        return Ok(());
+    }
+    set_frequency(world, e, freq);
+    ctx::update(world, e);
+    let Some(uid) = world.get::<Held>(e).map(|h| h.item_uid) else { return Ok(()) };
+    let Some(mut inv) = world.get_mut::<crate::entity::inventory::PlayerInventory>(rpc.player) else {
+        return Ok(());
+    };
+    let Some((c, i)) = inv.containers.find(uid) else { return Ok(()) };
+    let item = &mut inv.containers.0[c].items[i];
+    item.instance_data.get_or_insert_with(Default::default).data_int = freq;
+    if let Some((_, max)) = item.condition {
+        item.lose_condition(max * 0.01);
+    }
+    inv.containers.0[c].dirty = true;
+    Ok(())
+}
+
+/// port: RFBroadcaster.ServerSetFrequency — `playerUsable` (not the static monument one) and
+/// `CanBuild`, 2 s apart; the 1 % decay hurt is not ported.
+pub fn broadcaster_set_frequency(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if !broadcaster_usable(world, rpc) || !change_allowed(world, rpc.target) {
+        return Ok(());
+    }
+    let freq = clamp(rpc.read().i32().or_kick(rpc)?);
+    if RESERVED_FREQS.contains(&freq) {
+        reserved_toast(world, rpc.player);
+        return Ok(());
+    }
+    set_frequency(world, rpc.target, freq);
+    ctx::update(world, rpc.target);
+    Ok(())
+}
+
+/// port: RFBroadcaster.CanChangeFrequency
+fn broadcaster_usable(world: &World, rpc: &Rpc) -> bool {
+    let fixed = ctx::prefab(world, rpc.target).is_some_and(|p| p.path.to_ascii_lowercase().contains(".static."));
+    !fixed && can_build(world, rpc.player)
+}
+
+/// port: RFBroadcaster.SERVER_RequestOpenPanel — `CLIENT_OpenPanel(frequency)` to the asker.
+pub fn broadcaster_open_panel(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if broadcaster_usable(world, rpc) {
+        open_panel(world, rpc);
+    }
+    Ok(())
+}
+
+fn open_panel(world: &mut World, rpc: &Rpc) {
+    let f = rf(world, rpc.target).frequency;
+    ctx::rpc_player(world, rpc.target, rpc.player, "CLIENT_OpenPanel", Args::new().i32(f));
+}
+
+/// port: RFReceiver.ServerSetFrequency
+pub fn receiver_set_frequency(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if can_build(world, rpc.player) {
+        let freq = clamp(rpc.read().i32().or_kick(rpc)?);
+        set_frequency(world, rpc.target, freq);
+        ctx::update(world, rpc.target);
+    }
+    Ok(())
+}
+
+/// port: RFReceiver.SERVER_RequestOpenPanel
+pub fn receiver_open_panel(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if can_build(world, rpc.player) {
+        open_panel(world, rpc);
+    }
+    Ok(())
+}
+
+/// port: PagerEntity.ServerSetFrequency — `CanBuild`, 2 s apart, an immediate update.
+pub fn pager_set_frequency(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if !can_build(world, rpc.player) || !change_allowed(world, rpc.target) {
+        return Ok(());
+    }
+    let freq = rpc.read().i32().or_kick(rpc)?;
+    set_frequency(world, rpc.target, freq);
+    ctx::update_now(world, rpc.target);
+    Ok(())
+}
+
+/// `TinCanAlarm.usingPlayer`.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct ArmingPlayer(Entity);
+
+/// port: TinCanAlarm.SERVER_StartArming → PlayerStartsArming — not in use and `CanBuild`:
+/// `Reserved5` (queued) and `CLIENT_StartArming` to the player. The wire-deploying tick is not
+/// ported.
+pub fn start_arming(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if ctx::has(world, rpc.target, RESERVED5) || !can_build(world, rpc.player) {
+        return Ok(());
+    }
+    world.entity_mut(rpc.target).insert(ArmingPlayer(rpc.player));
+    ctx::set(world, rpc.target, RESERVED5, true);
+    ctx::rpc_player(world, rpc.target, rpc.player, "CLIENT_StartArming", Args::new());
+    Ok(())
+}
+
+/// port: TinCanAlarm.SERVER_StopArming → PlayerStopsArming — the arming player only.
+pub fn stop_arming(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let using = world.get::<ArmingPlayer>(rpc.target).map(|a| a.0);
+    if using != Some(rpc.player) || !can_build(world, rpc.player) {
+        return Ok(());
+    }
+    world.entity_mut(rpc.target).remove::<ArmingPlayer>();
+    ctx::set(world, rpc.target, RESERVED5, false);
+    ctx::rpc_player(world, rpc.target, rpc.player, "CLIENT_StopArming", Args::new());
+    Ok(())
+}
