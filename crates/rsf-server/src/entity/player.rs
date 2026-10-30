@@ -209,8 +209,8 @@ pub fn spawn_player_sleeping(
     Some(e)
 }
 
-/// port: BasePlayer.EndSleeping (flags, network update, the inventory invoke; no colliders,
-/// triggers, other invokes or the `ForceCastNoClip` test: docs/antihack/ANTIHACK.md § batch-3).
+/// port: BasePlayer.EndSleeping (flags, network update, the inventory invoke, the
+/// `ForceCastNoClip` test; no colliders, triggers or other invokes).
 pub fn end_sleeping(world: &mut World, e: Entity) {
     let Some(mut p) = world
         .get_mut::<Player>(e)

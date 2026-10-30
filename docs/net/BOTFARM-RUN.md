@@ -215,10 +215,10 @@ Re-replayed on 2026-10-30 (building branch merged with master fece213): bigmap-b
 colliders are per build. Fixed since the first runs: DoDeploy's `IsBuildBlockedByMonument` toast
 (the 28 `error_buildpermission`), the replay mapping a code lock to another box's lock (children
 now map through their parent; it was most `RPC_ChangeCode`/`TryLock` `MaxDistance(CheckParent)`
-refusals), players last in `DeployVolume` overlaps. Left: AntiHack NoClip against a box's collider
-the bot stands in (vanilla's recheck raycast starts inside it and misses), a box's own
-Prevent_Building collider vs Harbor's trigger in either order (PhysX's overlap order), a confetti
-cannon with no baked colliders (`assets/prefabs/misc/` is outside the physics bake's prefixes).
+refusals), players last in `DeployVolume` overlaps; then (antihack2) `EndSleeping`'s
+`ForceCastNoClip` for bots waking inside a box, and every entity prefab in the collider bake
+(confetti cannons, vehicles): bigmap-build2 1861 → 1690, bigmap-build 251 → 193. Left: a box's own
+Prevent_Building collider vs Harbor's trigger in either order (PhysX's overlap order).
 
 Batch-2 on 12345 placed almost nothing (4844 of 5882 DoPlace toasted Harbor/Substation). Vanilla's
 remaining DoPlace rejections: "Blocked by Wood Storage Box" (boxes re-placed on one spot), a road, a

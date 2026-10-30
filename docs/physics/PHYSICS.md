@@ -43,7 +43,9 @@ GameObject layer, storing each collider's local TRS chain. Ids → paths come fr
 colliders, 3316 meshes, 96 s).
 `--entity-prefixes a/,b/` also bakes every pooled `.prefab` path under those prefixes — runtime
 entities the server spawns (autospawn, radtown, player, orebonus, burlap sack), used as dynamic
-colliders; rsf-server's bake passes them (docs/server/GATHER.md).
+colliders; rsf-server's bake passes them (docs/server/GATHER.md). `--entities <truth entities.json>`
+adds every networked entity prefab (misc deployables such as the confetti cannon, vehicles, crates,
+animals; `--skip-prefixes` leaves some out); 26139947 with both: 4985 ids, 3056 with colliders, 67 MB.
 
 ## Semantics worth knowing
 
