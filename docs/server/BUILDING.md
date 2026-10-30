@@ -66,7 +66,9 @@ with rotation steps and restricted angles, Socket_Specific, base), `CheckSocketM
 Grouping, AngleCheck, SphereCheck, AreaCheck, InWater, PlantCheck, BuildingBlock, EntityCheck,
 Inside), `TestPlacingThroughRock`, through-wall / alternative LOS, `TestPlacingCloseToRoad`, door
 target, reach (`maxplaceDistance + 1`), `DeployVolume.Check` (overlaps collide with triggers:
-the Prevent_Building list is checked before solids; `LastDeployHit` →
+the Prevent_Building list is checked before solids, players' colliders last — PhysX's order is
+not reproduced: a box's own layer-29 collider and a monument trigger come in either order in the
+captures; `LastDeployHit` →
 `GetBlockedByErrorFromCollider`: a tagged one toasts `"" "Cannot build this close to {monument}"`
 — a detailed error is a plain string, so no token —, an entity's collider "Blocked by {name}"
 (`building/blocked_by.rs`: Player {name}, Tree, Ore, Debris, Dropped item, a block's
