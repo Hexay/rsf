@@ -72,8 +72,14 @@ pub fn spawn(world: &mut World, args: &str) -> String {
     crate::entity::network::send_network_update_immediate(world, e);
     crate::children::spawn_for(world, e);
     let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
-    let short = world.resource::<Prefabs>().get(prefab).map(|p| stem(&p.path).to_lowercase()).unwrap_or_default();
-    format!("spawned {short}[{id}] at ({:.2}, {:.2}, {:.2})", pos[0], pos[1], pos[2])
+    let name = world.resource::<Prefabs>().get(prefab).map_or_else(String::new, |p| to_string(&p.path, id, p.is("WorldItem")));
+    format!("spawned {name} at ({:.2}, {:.2}, {:.2})", pos[0], pos[1], pos[2])
+}
+
+/// port: BaseEntity.ToString — `short[id]`; a `WorldItem` adds its GameObject name (the path).
+fn to_string(path: &str, id: u64, world_item: bool) -> String {
+    let short = stem(path).to_lowercase();
+    if world_item { format!("{short}[{id}] {path}") } else { format!("{short}[{id}]") }
 }
 
 /// port: ConVar.Admin.entid — `kill <id>`: `AdminKill` (gibs) of any entity but a player; the

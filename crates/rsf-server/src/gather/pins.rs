@@ -128,6 +128,8 @@ struct Full {
     missions: Vec<[u64; 3]>,
     #[serde(flatten)]
     vehicles: crate::vehicle::pins::VehiclePins,
+    #[serde(default)]
+    contacts_phase: Option<f64>,
 }
 
 #[derive(Deserialize)]
@@ -180,6 +182,8 @@ pub struct SpawnPins {
     pub missions: Vec<[u64; 3]>,
     /// Vehicle collisions and mount decisions (`crate::vehicle::pins`).
     pub vehicles: crate::vehicle::pins::VehiclePins,
+    /// A time (pins' clock) vanilla's `RelationshipManager.SendRelationships` ran (`notify::contacts`).
+    pub contacts_phase: Option<f64>,
 }
 
 /// The recording's products for the next `itemcmd "consume"`, consumed; `None` when unpinned.
@@ -271,6 +275,7 @@ impl SpawnPins {
             combat: f.combat,
             missions: f.missions,
             vehicles: f.vehicles,
+            contacts_phase: f.contacts_phase,
         })
     }
 
