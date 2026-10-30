@@ -86,9 +86,11 @@ fn phases(world: &World, e: Entity) -> Option<&[[f64; 2]]> {
 }
 
 /// port: BasePlayer.ConnectedPlayersUpdate (SendEntityUpdates, EnterGame) — every frame, after
-/// the positions: this frame's `SendNetworkUpdate`s join their viewers' queues, then each admitted
+/// the positions: dirty cupboards refresh their protected minutes (`Save`'s
+/// `GetOrUpdateProtectedMinutes`), this frame's `SendNetworkUpdate`s join their viewers' queues, then each admitted
 /// player's queues go out and a loaded one enters the game.
 pub fn connected_players_update(world: &mut World) {
+    crate::privilege::refresh_protected_minutes(world);
     queue_network_updates(world);
     let admitted = world.remove_resource::<Admitted>().unwrap_or_default().0;
     for &e in &admitted {
