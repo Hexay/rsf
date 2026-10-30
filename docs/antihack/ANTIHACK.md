@@ -220,6 +220,21 @@ Remaining ForcePosition divergences in batch-3 (first one per connection):
 - Vehicles now have colliders at their spawn pose: the batch-3 s10/s13 MLRS blocks a bot that
   vanilla lets walk (vanilla's side panels/rigidbody state differ; pinned poses are vehicles').
 
+## Teleports and the post-teleport cascade (batch-3/batch-4, 2026-10-30)
+
+`BasePlayer.Teleport` is only `MovePosition` (transform, `TickCache.Reset`, tick history, the
+group switch scheduled 5 s out like any move) + `ForcePositionTo`: no StartLoading, no
+ReceivingSnapshot, no immediate group update, no AntiHack reset. Every `global.teleport*` command
+we port (`conn/teleport.rs`) ends there. Per teleport, vanilla's and our ForcePosition RPCs match
+on batch-3 (726 / 726 in the 1.5 s after each); batch-4's surplus (+281 ToParentOffset) is a few
+lock-outs (one rejected move the replayed client never obeys), each from another system:
+- **Dismount pauses** (ported): `DismountObject` pauses speedhack and tick-distance checks 5 s
+  (`antihack::on_dismount`). Without them a bot dismounted then teleported failed the speed
+  check on the stale in-flight tick (target → old spot → target, s6/s7/s11).
+- Deaths ours has and vanilla not (pistol, boar damage): the teleport finds a dead caller.
+- Mounts ours refused (`IsVisible`) or dismounts on a vehicle kill (FPT to the seat).
+- A crate spawned at the teleport target blocks the first move (NoClip, s13).
+
 ## Open issues
 
 - Entity colliders: ore nodes (and every other server entity) are absent from replay's world.
