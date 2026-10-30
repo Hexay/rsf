@@ -168,7 +168,7 @@ fn tick_active_item_holds_and_holsters() {
     assert_eq!(inv(&h).active_item, ROCK);
     let (rock, limited) = held(&h, ROCK_HELD);
     assert_eq!((rock.flags, limited), (entity_flags::HELD, false));
-    let out = h.advance(NET);
+    let out = h.advance_updates();
     let own = snapshots(&out, 1)
         .into_iter()
         .find(|e| e.base_player.is_some())

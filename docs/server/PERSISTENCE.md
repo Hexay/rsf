@@ -72,7 +72,9 @@ building id with `LoadBuildingID`, grade skin colliders), held entities of a pla
 (`Held`, magazine), dropped items (`WorldItem`; only the pose is saved, so the item restarts at
 rest there and settles through `item_physics`), corpses (containers, despawn clock restarted),
 sleepers (`BasePlayer.Load`: inventory, health, `metabolism::load`, life stories, crafting queue, `StartSleeping`,
-not Connected). `post_load` (`PostServerLoad`): decay clocks, cupboard recent members, a resource's
+not Connected; a botfarm window's live save (`rsf.pins` `live_save`) keeps an overdue task's
+negative `remainingTime`, so it finishes at the next `ServerUpdate` as in the running vanilla
+instead of restarting). `post_load` (`PostServerLoad`): decay clocks, cupboard recent members, a resource's
 saved health (staged ones restart full), health clamped to the grade's max, wounded sleepers die.
 
 ## Sleepers (`sleeper.rs`, `sleeper_loot.rs`)
