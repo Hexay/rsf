@@ -51,7 +51,7 @@ Schedules (`schedule/mod.rs`), every system chained in written order, single-thr
 | Schedule | Rate | Systems |
 |---|---|---|
 | `Inbound` | every loop (= one frame, `SimTime::frame`): a packet, or `sim::SERVER_FPS` (240, `fps.limit`) after the last loop | `dispatch::on_network_message` (all events, arrival order) → `auth::auth_poll` → `antihack_frame` → `apply_pending_kicks` → … → `invokes::run_invokes` → `inventory_update` (the `InventoryUpdate` invoke) → … → `loot_tick` → `admission::gather_players_to_update` → `send_network_positions` → `admission::connected_players_update` |
-| `Network` | `player.tickrate_sv` (16 Hz) | `update_network_groups` → metabolism → `life_story::update_time_category` → `respawn::server_fall` |
+| `Network` | `player.tickrate_sv` (16 Hz) | `update_network_groups` → `life_story::update_time_category` → `respawn::server_fall` |
 | `Housekeeping` | 1 Hz | `kick_unresponsive` → `log_status` → `spawn_tick` |
 
 **Per-player updates** (`entity/admission.rs`, BasePlayer.ServerUpdateParallel /
@@ -62,14 +62,21 @@ updates every second interval (125 ms) at its own phase, drawn at its first upda
 player runs UpdateSubscriptions before the frame's positions, then flushes its SnapshotQueue and
 its update queue (vanilla's `networkQueue[Update]`: every `SendNetworkUpdate` — `NetworkDirty` —
 joins the queue of each subscriber it `ShouldNetworkTo` at the frame's end; an entity in both
-queues goes once), then EnterGame. So a queued update reaches each viewer 0–125 ms later, at that
-viewer's phase; `SendNetworkUpdateImmediate` (and Spawn's, incl. dropped items and world objects)
-goes at once. A replay pins each user's phase per 10 s chunk (`rsf.pins`
-`update_phases_by_user`, `tools/replay/src/phases.rs`: the peak of its `Entities` send times mod
-125 ms; the phase drifts against the tap clock, ~18 ms over 270 s in the M5 capture); before the
-pins' clock starts the first update takes phase 0 (no draw). Not ported: vanilla's queued sends
-go out unordered (`num` 0xffffffff) when the entity's network cache is valid; ours are ordered.
-Metabolism keeps its own 8 Hz skip flag (docs/server/METABOLISM.md).
+queues goes once), then EnterGame, then the metabolism of the alive ones already in game. So a
+queued update reaches each viewer 0–125 ms later, at that viewer's phase;
+`SendNetworkUpdateImmediate` (and Spawn's, incl. dropped items and world objects) goes at once.
+The flush (`entity/entity_updates.rs`, `UsePlayerUpdateJobs` 3) gathers every admitted player's
+pairs first, each kept only if it still `ShouldNetworkTo` the player (incl. the group
+subscription; a held entity inherits its player's), then sends: a dependency chain whose every
+entity has a valid network cache for that connection (`entity/net_cache.rs`: set by a cacheable
+serialization, dropped by `SendNetworkUpdate[Immediate]` and group changes; never for players to
+admins or their owner, cupboards, code locks, bags, turrets…) goes unordered (`num` 0xffffffff),
+the rest ordered — so the first viewer to flush an update gets it ordered, later ones unordered.
+A replay pins each user's phase per 10 s chunk (`rsf.pins` `update_phases_by_user`,
+`tools/replay/src/phases.rs`: the peak of its `Entities` send times mod 125 ms; the phase drifts
+against the tap clock, ~18 ms over 270 s in the M5 capture); before the pins' clock starts the
+first update takes phase 0 (no draw), and once it starts such a player snaps onto its pinned grid
+(a window's compressed rejoins).
 
 Same instant ⇒ Inbound → Network → Housekeeping. A late fixed-rate run does not queue a backlog
 (`FixedRate::due`). Iteration over players is sorted (by `ConnId` / `NetId`) wherever output order

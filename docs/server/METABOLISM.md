@@ -26,9 +26,9 @@ PlayerInventory.cs (GetDropVelocity).
   `serverTickInterval` (GatherPlayersToUpdate pushes `lastPlayerTick` past now, then waits a full
   interval more), so it runs at 8 Hz while each call adds 1/16 s: a metabolism tick every
   2.125 s of real time, of `delta` 1.0625. Corpus `UpdateMetabolism` cadence and values confirm it
-  (2026-10-19 and both 2026-10-24 sessions). `update::server_update` models it with a per-player
-  skip flag inside the 16 Hz Network schedule. Only the metabolism is gated so; the other
-  per-player work (entity updates, inventory) still runs at 16 Hz.
+  (2026-10-19 and both 2026-10-24 sessions). `update::update_metabolism` runs from the per-player
+  update (`entity::admission`, docs/server/SERVER.md § Per-player updates), at the player's own
+  phase, after its queued snapshots and EnterGame (not on the update that enters the game).
 - Every run: core temperature towards the environment (less wetness, plus clothing ColdExposure
   insulation and 5 × heartrate), comfort,
   regen (calories > 100, health < 60 % (+40 % × comfort), not bleeding, warm ≥ 10 °C, hydration >
