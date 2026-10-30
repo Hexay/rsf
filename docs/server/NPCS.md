@@ -13,12 +13,16 @@ and `Combat`, never `Player` (no connection, tick, AntiHack or metabolism).
 | A replay's NPCs and their held entities, spawned at startup with vanilla's uids as their first snapshot showed them (`EquipLoadout` rolls) | `npc::spawn::init` (rsf.pins `npcs`) |
 | `mortarCooldown = -GetNetworkTime` per send | `npc::save` |
 | Damage: `BasePlayer.OnAttacked` → `ScarecrowNPC.Hurt` (soul release, `scarecrow_body_dmg_modifier`) → `BasePlayer.Hurt` / `ScaleDamage` (worn area protection from its snapshot's wear, else `baseProtection`; weapon `DamageProperties`; `pveBulletDamageMultiplier`), flinch signals, headshot effect | `npc::damage` (from `melee::on_attacked`) |
-| Death: `BasePlayer.OnDied` → `NPCPlayer.CreateCorpse` (type's corpse prefab, `Reserved2`/`Reserved5`, clothes kept, `ApplyLoot` = its `LootSpawnSlots`), `Strip`, the dead snapshot, `KillMessage` next frame (children die with it); `NPCPlayerCorpse.PreDropItems` keeps the clothes out of the drop | `npc::corpse`, `combat::corpse::drop_items` |
+| Death: `BasePlayer.OnDied` → `NPCPlayer.CreateCorpse` (type's corpse prefab, `Reserved2`/`Reserved5`, clothes kept, `ApplyLoot` = its `LootSpawnSlots`, plus `bonusLootSlots` for a soul-released scarecrow), `SetLootableIn(2)`, `Strip`, the dead snapshot, `KillMessage` next frame (children die with it); `NPCPlayerCorpse.PreDropItems` keeps the clothes out of the drop | `npc::corpse`, `combat::corpse::drop_items` |
+| Looting a corpse (player's or NPC's): `LootableCorpse.RPC_LootCorpse` (`IsVisible(3)`, an NPC's once lootable, its main only), MoveItem out, `PlayerStoppedLooting` (Open off, despawn clock restarted) | `combat::corpse_loot` (+ `loot::panel`) |
+| The player collider (`EnablePlayerCollider`'s capsule): explosions and LOS find NPCs | `entity::colliders` |
+| A projectile hit's bone check (`hitEntity as BasePlayer`): NPCs too | `guns::attack_check` |
+| Grenades the AI threw (`ThrownWeapon.ServerThrow`): spawned at vanilla's pose, flown along vanilla's track; fuse draw, blast and damage ours | pinned: `npc::throws` (`npc_throws`) |
 | Movement, look, flags, model state, held item, AI signals (`Signal.Attack` swings), strikes on players | pinned: `animal::puppet` (`npcs`), `combat::npc_hits` |
 
-Not ported: AI (brains, navigation, senses, target choice, thrown beancans), `SetLootableIn`
-(corpses are not lootable here yet), a soul-released scarecrow's `bonusLootSlots`, worn-item
-condition loss, `HumanNPC` mounting, the NPC's own `Hurt` → `Senses.Memory`.
+Not ported: AI (brains, navigation, senses, target choice), worn-item condition loss (the
+snapshots carry vanilla's wear: `snaps`), `HumanNPC` mounting, the NPC's own `Hurt` →
+`Senses.Memory`.
 
 ## Pins (`rsf.pins` → `npcs`)
 
@@ -29,6 +33,8 @@ children (held entities), with:
 - `snapshot`: its last snapshot before the window opens, else its first (hex `ProtoBuf.Entity`);
 - `start` / `track` / `leaves` / `rpcs` as the animals' (`animal::pins`); a destroy followed
   within 0.5 s by a snapshot is a group switch (the snapshot's group reproduces it), not a leave;
+  nor is one after which another viewer still gets its poses or RPCs (that viewer left it: ours
+  drops it by group subscription, it does not hide);
 - `snaps`: later snapshots whose state (not pose) changed — `npc::apply_snapshot` takes vanilla's
   flags, model state and held item, keeping our health and life state.
 
@@ -36,7 +42,13 @@ Left out of `rpcs`: what the server sends itself (`Client_SetJustAttacked`, the 
 5–9) and sends to nobody (`capdiff::session::Pkt::unheard`: an NPC's owner RPCs —
 `SetHostileLength`, `UpdateMetabolism`, `HitNotify` — have no connection).
 
-The NPC's children follow its group switches and hiding (`npc::follow`).
+The NPC's children follow its group switches and hiding (`npc::follow`). Gotcha: `EntityPosition`
+steps do not regroup to the grid cell (tried: 5× vanilla's NPC and bear destroys); vanilla's group
+moves come as snapshot steps.
+
+`npc_throws` (`tools/replay/src/npc_throws.rs`): a `grenade.*.deployed` whose first snapshot lies
+within 3 m of a pinned NPC with no client `DoThrow`/`DoDrop` in the second before: uid, prefab,
+thrower, pose, group, its later poses, and its `Kill(Gib)` time (`boom`), which sets the fuse.
 
 ## Replay status (2026-10-30, botfarm batch-3)
 
