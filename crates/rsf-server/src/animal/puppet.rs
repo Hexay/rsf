@@ -172,9 +172,9 @@ pub fn frame(world: &mut World) {
     }
 }
 
-/// A pinned pose: moved there, into its group (vanilla's when the step came from a snapshot, else
-/// the grid's), out of hiding; a snapshot step is a `SendNetworkUpdate`, an `EntityPosition` one a
-/// `SendNetworkUpdate_Position`.
+/// A pinned pose: moved there; out of hiding into its group (vanilla's when the step came from
+/// a snapshot, else the grid's); a snapshot step is a `SendNetworkUpdate`, an `EntityPosition`
+/// one a `SendNetworkUpdate_Position`.
 fn pose(world: &mut World, e: Entity, s: &Step, send: bool) {
     let hidden = world.get::<LimitNetworking>(e).is_some();
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
@@ -187,8 +187,8 @@ fn pose(world: &mut World, e: Entity, s: &Step, send: bool) {
         world.entity_mut(e).remove::<LimitNetworking>();
     }
     let was = world.get::<Networkable>(e).and_then(|n| n.group);
-    // port: BaseEntity.UpdateNetworkGroup — a moved entity takes its position's cell.
-    if switch_group(world, e, group) && was.is_some() {
+    // Gotcha: no grid regroup on `EntityPosition` steps (tried: 5x vanilla's bear/NPC destroys).
+    if (hidden || s.group.is_some()) && switch_group(world, e, group) && was.is_some() {
         send_network_group_change(world, e);
     }
     crate::npc::follow(world, e);

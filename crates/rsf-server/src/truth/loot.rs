@@ -38,6 +38,8 @@ pub struct LootSlot {
 pub struct LootTable {
     pub definition: Option<LootSpawn>,
     pub slots: Vec<LootSlot>,
+    /// `ScarecrowNPC.bonusLootSlots`: a soul-released scarecrow's extra corpse loot.
+    pub bonus_slots: Vec<LootSlot>,
     pub max_definitions_to_spawn: i32,
     pub scrap_amount: i32,
     pub min_refresh: f32,
@@ -100,6 +102,19 @@ fn spawn(v: &Value) -> LootSpawn {
     }
 }
 
+fn slots(loot: &Value, key: &str) -> Vec<LootSlot> {
+    let Some(a) = loot.get(key).and_then(Value::as_array) else { return Vec::new() };
+    a.iter()
+        .filter_map(|s| {
+            Some(LootSlot {
+                definition: spawn(s.get("definition").filter(|d| d.is_object())?),
+                number_to_spawn: num(s, "numberToSpawn") as i32,
+                probability: num(s, "probability"),
+            })
+        })
+        .collect()
+}
+
 impl LootTables {
     pub fn from_json(json: &str, prefabs: &Prefabs) -> Result<Self, Error> {
         let list: Vec<Value> = serde_json::from_str(json).map_err(|e| format!("loot.json: {e}"))?;
@@ -113,21 +128,8 @@ impl LootTables {
                 continue;
             };
             let loot = rec.get("loot").cloned().unwrap_or_default();
-            let slots = loot
-                .get("LootSpawnSlots")
-                .and_then(Value::as_array)
-                .map(|a| {
-                    a.iter()
-                        .filter_map(|s| {
-                            Some(LootSlot {
-                                definition: spawn(s.get("definition").filter(|d| d.is_object())?),
-                                number_to_spawn: num(s, "numberToSpawn") as i32,
-                                probability: num(s, "probability"),
-                            })
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
+            let bonus_slots = slots(&loot, "bonusLootSlots");
+            let slots = slots(&loot, "LootSpawnSlots");
             let b = |k: &str, d: bool| rec.get(k).and_then(Value::as_bool).unwrap_or(d);
             out.insert(
                 id,
@@ -137,6 +139,7 @@ impl LootTables {
                         .filter(|d| d.is_object())
                         .map(spawn),
                     slots,
+                    bonus_slots,
                     max_definitions_to_spawn: num(&rec, "maxDefinitionsToSpawn") as i32,
                     scrap_amount: num(&rec, "scrapAmount") as i32,
                     min_refresh: num(&rec, "minSecondsBetweenRefresh"),

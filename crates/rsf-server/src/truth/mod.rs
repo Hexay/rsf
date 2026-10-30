@@ -11,6 +11,7 @@ pub mod consume;
 pub mod debris;
 pub mod fields;
 pub mod fireball;
+pub mod firework;
 pub mod item_container;
 pub mod item_pickup;
 pub mod items;

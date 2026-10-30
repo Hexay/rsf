@@ -7,6 +7,7 @@
 pub mod assist;
 pub mod convars;
 pub mod corpse;
+pub mod corpse_loot;
 pub mod data;
 pub mod death;
 pub mod direction;
