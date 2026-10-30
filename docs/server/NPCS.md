@@ -38,6 +38,11 @@ Left out of `rpcs`: what the server sends itself (`Client_SetJustAttacked`, the 
 
 The NPC's children follow its group switches and hiding (`npc::follow`).
 
-## Replay status
+## Replay status (2026-10-30, botfarm batch-3)
 
-See the commit and docs/net/REPLAY.md.
+On master fece213 the NPCs cut batch-3 from 6706 to 6657 differing actions (of 14152): missing
+`signalfromserverex(other)` 3207 → 2600 (the scarecrows' attack swings). Left: ours sends ~10 %
+more NPC signals and snapshots than vanilla's recipients got (no per-viewer leaves: a viewer that
+lost the NPC keeps it until the NPC switches group); NPC-thrown beancans (AI) are not spawned, so
+the scarecrow that blew itself up in s4 lives on; a few player hits on a scarecrow that vanilla
+did not land (no `HitNotify`/flinch in vanilla) land in ours.

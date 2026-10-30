@@ -132,7 +132,10 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     Slash followed by `ServerUse_Strike`'s Flesh `ImpactEffect`. A hit an animal's `bites` pin
     also claims (both within range) lands once (`split_with_bites`): a Bite is the animal's,
     anything else the NPC's — it landed twice before (batch-2: bears beside the scarecrow).
-    The NPC itself (its `Signal.Attack`, its own hurts) is not spawned.
+    The NPC itself is spawned and puppeted from the `npcs` pins below.
+  - `npcs` (`npcs.rs`): each unsaved player-type NPC's snapshot, children, poses, state-changing
+    snapshots and AI RPCs (`Signal.Attack` swings), replayed by `animal::puppet`; what hits it,
+    its death and corpse are ours — docs/server/NPCS.md.
   - `fireballs` (`fire.rs`), `bodies` + `fixed_grid` (`bodies.rs`): fireball rest/first `Think`
     and lifetime; the falls of explosives knocked loose after their first contact, and vanilla's
     `FixedUpdate` phase per body — docs/server/COMBAT.md.
