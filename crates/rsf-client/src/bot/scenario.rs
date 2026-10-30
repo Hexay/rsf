@@ -153,8 +153,8 @@ async fn step(bot: &mut Bot) -> Result<()> {
     match theme {
         Some(t) if bot.rng.chance(THEME_SHARE) && t.ready(&bot.sh, &bot.view(), bot.idx) => t.run(bot).await?,
         _ => {
-            let shares = if bot.sh.cfg.scenario == "reach" { catalog::REACH } else { catalog::AUTO };
-            pick_and_run(bot, &shares).await?;
+            let (shares, focus) = catalog::shares(&bot.sh.cfg.scenario);
+            pick_and_run(bot, &shares, focus).await?;
         }
     }
     let pause = bot.rng.below(120) as u64;
@@ -195,10 +195,10 @@ async fn roam(bot: &mut Bot, r: &rsf_net::Vector3) -> Result<()> {
     Ok(())
 }
 
-async fn pick_and_run(bot: &mut Bot, shares: &catalog::Shares) -> Result<()> {
+async fn pick_and_run(bot: &mut Bot, shares: &catalog::Shares, focus: bool) -> Result<()> {
     let v = bot.view();
     let cands = catalog::candidates(&bot.sh, &v, bot.idx);
-    let Some(i) = catalog::pick(bot, &cands, shares) else {
+    let Some(i) = catalog::pick(bot, &cands, shares, focus) else {
         return bot.idle(300).await;
     };
     match cands[i].choice.clone() {

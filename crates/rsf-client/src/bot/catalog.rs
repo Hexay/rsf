@@ -107,6 +107,17 @@ pub type Shares = [f32; 4];
 pub const AUTO: Shares = [0.35, 0.15, 0.15, 0.35];
 /// The `reach` scenario: mostly setups of unexercised classes.
 pub const REACH: Shares = [0.15, 0.05, 0.05, 0.75];
+/// The `gaps` scenario: only calls vanilla never accepted, on whatever stands near or a setup.
+pub const GAPS: Shares = [0.35, 0.0, 0.03, 0.62];
+
+/// The kind shares of `scenario`, and whether it ignores keys vanilla already accepted.
+pub fn shares(scenario: &str) -> (Shares, bool) {
+    match scenario {
+        "reach" => (REACH, false),
+        "gaps" => (GAPS, true),
+        _ => (AUTO, false),
+    }
+}
 
 fn kind(c: &Candidate) -> usize {
     match c.choice {
@@ -117,9 +128,10 @@ fn kind(c: &Candidate) -> usize {
     }
 }
 
-/// A kind by `shares`, then within it: by coverage (never-exercised keys dominate, repeats fade)
-/// or the candidate's own weight, or uniformly for the `explore` share.
-pub fn pick(bot: &mut Bot, cands: &[Candidate], shares: &Shares) -> Option<usize> {
+/// A kind by `shares`, then within it: by coverage (never-exercised keys dominate, repeats fade,
+/// all but vanish when `focus`) or the candidate's own weight, or uniformly for the `explore`
+/// share.
+pub fn pick(bot: &mut Bot, cands: &[Candidate], shares: &Shares, focus: bool) -> Option<usize> {
     let present: Vec<f32> = (0..shares.len())
         .map(|k| if cands.iter().any(|c| kind(c) == k) { shares[k] } else { 0.0 })
         .collect();
@@ -140,6 +152,7 @@ pub fn pick(bot: &mut Bot, cands: &[Candidate], shares: &Shares) -> Option<usize
                 .iter()
                 .map(|k| match bot.sh.times_exercised(k) {
                     0 => 8.0,
+                    _ if focus => 0.01,
                     n => 1.0 / (1.0 + n as f32).sqrt(),
                 })
                 .fold(0.0_f32, f32::max);
