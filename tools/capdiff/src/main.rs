@@ -9,6 +9,7 @@
 //! capdiff health <capture.jsonl> [--origin UNIX] [--names FILE]
 //! capdiff sessions <capture.jsonl>
 //! capdiff spawns <capture.jsonl> [--origin UNIX] [--prefab SUBSTR] [--names FILE]
+//! capdiff io <capture.jsonl> [--origin UNIX] [--prefab SUBSTR] [--names FILE]
 //! ```
 //! Exit 0 when every difference is allow-listed, 1 otherwise, 2 on usage or input errors.
 
@@ -19,6 +20,7 @@ mod dump;
 mod fields;
 mod flatten;
 mod health;
+mod io;
 mod items;
 mod report;
 mod seq;
@@ -133,6 +135,11 @@ fn run(args: &[String]) -> Result<bool, String> {
         [cmd, path] if cmd == "health" => {
             let origin = o.flag("origin").map(str::parse).transpose().map_err(|e| format!("--origin: {e}"))?;
             health::print(&session::load(path)?, &o.names()?, origin);
+            Ok(true)
+        }
+        [cmd, path] if cmd == "io" => {
+            let origin = o.flag("origin").map(str::parse).transpose().map_err(|e| format!("--origin: {e}"))?;
+            io::print(&session::load(path)?, &o.names()?, origin, o.flag("prefab"));
             Ok(true)
         }
         [cmd, path] if cmd == "spawns" => {
