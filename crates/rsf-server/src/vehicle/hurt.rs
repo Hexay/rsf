@@ -31,6 +31,8 @@ pub struct HurtState(Vec<TriggerState>);
 struct TriggerState {
     entered: HashMap<Entity, f32>,
     next_tick: Option<f32>,
+    /// The overlap the previous physics step saw (it takes effect one step later).
+    seen: Vec<Entity>,
 }
 
 /// The entity's hurt triggers; a toggled one is kept inactive (empty box) so indices stay stable.
@@ -106,7 +108,8 @@ pub fn frame(world: &mut World) {
         state.resize(list.len(), TriggerState::default());
         for ((t, on), st) in list.iter().zip(state.iter_mut()) {
             if step {
-                let inside = if *on { occupants(world, host, t) } else { Vec::new() };
+                let now_inside = if *on { occupants(world, host, t) } else { Vec::new() };
+                let inside = std::mem::replace(&mut st.seen, now_inside);
                 st.entered.retain(|p, _| inside.contains(p));
                 for p in &inside {
                     st.entered.entry(*p).or_insert(now);
