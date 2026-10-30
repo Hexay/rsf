@@ -4,6 +4,7 @@
 //! medical tools (`medical`). Design and deviations: docs/server/METABOLISM.md.
 
 pub mod attribute;
+pub mod climate;
 pub mod consume;
 pub mod environment;
 pub mod medical;
