@@ -4,6 +4,7 @@
 //! forces the client back. Violation levels over `antihack.maxviolation` kick.
 
 use bevy_ecs::prelude::*;
+use rsf_antihack::env::model_flags;
 use rsf_antihack::{
     AntiHackState, Config, ForceRpc, MoveContext, PositionChange, Receipt, Subject,
     TickInput, terrain_due,
@@ -35,24 +36,12 @@ pub struct AntiHack {
 #[derive(Resource, Debug, Default)]
 pub struct PendingKicks(pub Vec<(ConnId, String)>);
 
-/// port: BasePlayer.RespawnAt's AntiHack reset — a fresh state at the spawn.
-pub fn reset(world: &mut World, e: Entity) {
-    let (Some(pos), Some(model_flags)) = (
-        world.get::<Transform>(e).map(|t| t.position),
-        world.get::<Player>(e).map(|p| p.model_state.flags),
-    ) else {
-        return;
-    };
-    world.entity_mut(e).insert(AntiHack {
-        state: AntiHackState::new(pos.into()),
-        model_flags,
-    });
-}
+pub use super::antihack_life::{reset, respawn};
 
 /// `AntiHack.ShouldIgnore`'s view of the player, with `modelState.flags` = `model_flags`.
 fn subject(p: &Player, model_flags: i32) -> Subject {
     Subject {
-        flying: model_flags & rsf_antihack::env::model_flags::FLYING != 0,
+        flying: model_flags & model_flags::FLYING != 0,
         admin: p.has(flags::IS_ADMIN),
         developer: p.has(flags::IS_DEVELOPER),
         spectating: p.has(flags::SPECTATING),
@@ -87,14 +76,18 @@ fn force(world: &mut World, e: Entity, which: ForceRpc, pos: rsf_physics::Vec3) 
     rpc::client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, name, args);
 }
 
-/// port: BasePlayer.UpdatePositionFromTick — the tick's position into the AntiHack tick path
-/// (no parents or mounts yet).
+/// port: BasePlayer.UpdatePositionFromTick — the tick's position into the AntiHack tick path.
+/// No parents or mount entities yet: a tick whose model state (finalized or its own) says
+/// mounted is dropped, as vanilla drops a mounted player's.
 pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, now: f32) {
     let cfg = world.get_resource_or_init::<AntiHackConfig>().0.clone();
-    let Some(who) = world
+    let Some((who, mounted)) = world
         .get::<AntiHack>(e)
         .zip(world.get::<Player>(e))
-        .map(|(ah, p)| subject(p, ah.model_flags))
+        .map(|(ah, p)| {
+            let flags = ah.model_flags | p.model_state.flags;
+            (subject(p, ah.model_flags), flags & model_flags::MOUNTED != 0)
+        })
     else {
         return;
     };
@@ -102,7 +95,7 @@ pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, now: f32) {
         position: rsf_physics::v3(tick.position.x, tick.position.y, tick.position.z),
         eye_pos: rsf_physics::v3(tick.eye_pos.x, tick.eye_pos.y, tick.eye_pos.z),
         parent_matches: tick.parent_id.0 == 0,
-        mounted: world.get::<crate::vehicle::Mounted>(e).is_some(),
+        mounted: mounted || world.get::<crate::vehicle::Mounted>(e).is_some(),
         stalled: false,
         has_parent: false,
         who,
@@ -113,9 +106,10 @@ pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, now: f32) {
     match ah.state.receive_tick(&cfg, &input, now) {
         Receipt::Added | Receipt::Dropped => {}
         Receipt::Rejected { force_to, too_far } => {
+            let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
             tracing::debug!(
                 target: "rsf_server::validate",
-                "AntiHack tick rejected (too_far {too_far}): forced to {force_to:?}"
+                "AntiHack tick rejected (too_far {too_far}): forced to {force_to:?} [player {id}]"
             );
             force(world, e, ForceRpc::PositionToParentOffset, force_to)
         }
@@ -127,8 +121,9 @@ pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, now: f32) {
 }
 
 /// port: BasePlayer.ServerFinalizePlayers + AntiHack.ValidateAgainstTerrain + EnforceViolations,
-/// every frame (Inbound) for alive, awake, loaded players, in net id order; the terrain check
-/// skips `ShouldIgnore` players.
+/// every frame (Inbound) in net id order: the finalize for alive, awake, loaded players; the
+/// terrain check (skipping `ShouldIgnore` players) and enforcement for every connected one —
+/// that `ShouldIgnore` is what first stamps an admin's `LastAdminCheatTime`, during the join.
 pub fn antihack_frame(world: &mut World) {
     let time = *world.resource::<SimTime>();
     let cfg = world.get_resource_or_init::<AntiHackConfig>().0.clone();
@@ -148,6 +143,8 @@ pub fn antihack_frame(world: &mut World) {
         let active = p.lifestate == life::ALIVE
             && !p.has(flags::SLEEPING)
             && !p.has(flags::RECEIVING_SNAPSHOT);
+        // `PlayerCache` holds every connected player, loading, asleep or dead too.
+        let cached = p.owner.is_some();
         let (model_flags, ducking) = (p.model_state.flags, p.model_state.ducking);
         let who = subject(p, model_flags);
         let pos: rsf_physics::Vec3 = world
@@ -158,15 +155,15 @@ pub fn antihack_frame(world: &mut World) {
             continue;
         };
         ah.state.advance(time.delta);
-        if !active {
+        if !cached && !active {
             world.entity_mut(e).insert(ah);
             continue;
         }
         let now = time.seconds();
         let claimed = (ah.state.path.start(), ah.state.path.end());
-        let (tick_dt, finalizing) = (ah.state.dt, ah.state.pending);
+        let (tick_dt, finalizing) = (ah.state.dt, ah.state.pending && active);
         // port: BasePlayer.CheckModelState — the tick's model state becomes `modelState`.
-        let outcome = ah.state.pending.then(|| {
+        let outcome = finalizing.then(|| {
             ah.model_flags = model_flags;
             let ctx = MoveContext {
                 model_flags,
@@ -176,6 +173,10 @@ pub fn antihack_frame(world: &mut World) {
             };
             ah.state.finalize(&cfg, &game, &env, &ctx, pos, now)
         });
+        let who = Subject {
+            flying: ah.model_flags & model_flags::FLYING != 0,
+            ..who
+        };
         let terrain = (terrain_due(&cfg, time.frame, id)
             && !ah.state.should_ignore(&cfg, &who, now))
         .then(|| ah.state.terrain_check(&cfg, &game, &env, pos, now))
@@ -191,9 +192,10 @@ pub fn antihack_frame(world: &mut World) {
             }
             for v in &out.violations {
                 let what = v.collider.and_then(|c| phys.world.describe(c));
+                let prefab = what.map_or("", |(_, owner)| owner_prefab(world, owner));
                 tracing::debug!(
                     target: "rsf_server::validate",
-                    "AntiHack {:?} {} (level {}), collider (layer, owner) {what:?}, path {:?} -> {:?}",
+                    "AntiHack {:?} {} (level {}), collider (layer, owner) {what:?} {prefab}, path {:?} -> {:?} [player {id}]",
                     v.kind,
                     v.amount,
                     v.level,
@@ -212,6 +214,19 @@ pub fn antihack_frame(world: &mut World) {
         if let Some(r) = kick_reason {
             kick(world, e, &r);
         }
+    }
+}
+
+/// The prefab path of a dynamic collider's owning entity, for the rejection log.
+fn owner_prefab(world: &World, owner: rsf_physics::Owner) -> &str {
+    let prefab = world
+        .get_resource::<super::NetIndex>()
+        .and_then(|ix| ix.0.get(&super::NetId(owner)))
+        .and_then(|&e| world.get::<Networkable>(e))
+        .map(|n| n.prefab_id);
+    match (prefab, world.get_resource::<crate::truth::StringPool>()) {
+        (Some(id), Some(pool)) => pool.name(id),
+        _ => "",
     }
 }
 

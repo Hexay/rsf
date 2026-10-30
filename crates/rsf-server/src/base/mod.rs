@@ -88,6 +88,7 @@ pub fn on_placed(world: &mut World, e: Entity, player: Entity) {
 pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
     door::on_flags_changed(world, e, old, new);
     heat::sync(world, e);
+    crate::entity::cast_noclip::on_flags_changed(world, e);
 }
 
 /// Per frame (Inbound): door animations, code-lock lockouts, the oven cook queue.
