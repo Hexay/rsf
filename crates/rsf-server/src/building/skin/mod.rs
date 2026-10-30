@@ -55,6 +55,7 @@ pub fn update_skin(world: &mut World, e: Entity, force: bool) {
         return;
     }
     change_skin(world, e, force);
+    crate::entity::cast_noclip::mark_placed(world, e);
 }
 
 /// port: BuildingBlock.ChangeSkin — the grade's `skinObject` (else the default grade's), its

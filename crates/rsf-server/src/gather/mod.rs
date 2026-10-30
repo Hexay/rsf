@@ -5,6 +5,7 @@ pub mod dispenser;
 pub mod give;
 pub mod ore;
 mod ore_spot;
+mod action_pins;
 pub mod pins;
 pub mod stream_pins;
 pub mod resource;

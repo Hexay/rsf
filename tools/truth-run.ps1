@@ -6,7 +6,9 @@ See docs/truth/TRUTH-EXTRACTOR.md.
 #>
 param(
     [string]$ServerDir = 'C:\rust-builds\staging-26139947',
-    [int]$TimeoutSeconds = 1200
+    [int]$TimeoutSeconds = 1200,
+    # Default out/truth/<build>; another dir leaves the shared dump untouched (copy files over by hand).
+    [string]$Dest = ''
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -21,7 +23,7 @@ if (Get-Process RustDedicated -ErrorAction SilentlyContinue | Where-Object { $_.
 $acf = @((Join-Path $ServerDir '..\..\appmanifest_258550.acf'), (Join-Path $ServerDir 'steamapps\appmanifest_258550.acf')) |
     Where-Object { Test-Path $_ } | Select-Object -First 1
 $build = if ($acf) { (Select-String -Path $acf -Pattern '"buildid"\s+"(\d+)"').Matches[0].Groups[1].Value } else { 'unknown' }
-$dest = Join-Path $root "out\truth\$build"
+$dest = if ($Dest) { $Dest } else { Join-Path $root "out\truth\$build" }
 New-Item -ItemType Directory -Force $dest | Out-Null
 
 # Built per install: the game DLLs differ between builds and the mod binds to their members directly.

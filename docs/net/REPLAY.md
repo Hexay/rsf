@@ -148,6 +148,9 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     in the same frame (≤ 5 ms, no other destroy between) by `stack.world.fx` on the stack it
     joined: time, both vanilla uids and whether each is fresh (an `impacts` body) or saved. The
     server merges ours at that time in place of its contacts (docs/server/METABOLISM.md).
+  - `missions` (`missions.rs`, several sessions): the first `Client_ReceiveValidMissionStates`
+    as `[provider, mission, canAccept]` rows — monument NPC providers and validity checks the
+    server does not run (docs/server/SERVER.md § Client console commands).
 - **Diff** (`events.rs`, `align.rs`): each non-tick client packet is an action; its window runs
   to the next action or 1.5 s. Keys per side: RPCs (minus per-frame noise), `note.inv` toasts,
   effects, spawns within 12 m, updates of the action's target, destroys (`destroy <prefab>` when

@@ -1,0 +1,174 @@
+//! `ConsoleSystem` variables (`[ServerVar]` fields) run from a client's console: get and set by
+//! full name with vanilla's reply line. Values start at `<rsf.truth>/convars.json`'s `current`
+//! (vanilla's live values at extraction; 509 of 509 the botfarm queried equal them). Most are not
+//! read by the server: a set only changes the reply, except the ones forwarded in [`apply`].
+
+use std::collections::HashMap;
+
+use bevy_ecs::prelude::*;
+
+use crate::Error;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    Int,
+    Float,
+    Bool,
+    Text,
+}
+
+#[derive(Debug, Clone)]
+struct ConVar {
+    value: String,
+    kind: Kind,
+    /// `ServerAdmin` without `RconOnly`: what a connection with an auth level may run.
+    admin: bool,
+}
+
+/// `ConsoleSystem.Index` variables by lowercase full name.
+#[derive(Resource, Debug, Clone, Default)]
+pub struct ConsoleVars(HashMap<String, ConVar>);
+
+impl ConsoleVars {
+    /// convars.json: `[{fullName, current, type, flags, variable}]`; commands are skipped.
+    pub fn from_json(json: &str) -> Result<Self, Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Raw {
+            full_name: String,
+            current: Option<String>,
+            #[serde(rename = "type", default)]
+            ty: String,
+            flags: Vec<String>,
+            variable: bool,
+        }
+        let raw: Vec<Raw> = serde_json::from_str(json).map_err(|e| format!("convars.json: {e}"))?;
+        let has = |r: &Raw, f: &str| r.flags.iter().any(|x| x == f);
+        Ok(Self(
+            raw.into_iter()
+                .filter(|r| r.variable)
+                .map(|r| {
+                    let kind = match r.ty.as_str() {
+                        "Int32" => Kind::Int,
+                        "Single" => Kind::Float,
+                        "Boolean" => Kind::Bool,
+                        _ => Kind::Text,
+                    };
+                    let admin = has(&r, "ServerAdmin") && !has(&r, "RconOnly");
+                    let v = ConVar { value: r.current.clone().unwrap_or_default(), kind, admin };
+                    (r.full_name.to_lowercase(), v)
+                })
+                .collect(),
+        ))
+    }
+
+    pub fn get(&self, name: &str) -> Option<&str> {
+        self.0.get(name).map(|v| v.value.as_str())
+    }
+}
+
+/// port: ConsoleSystem.Internal — a variable's run from a client: `None` when `name` is no
+/// variable this connection may run (`Arg.HasPermission`: every variable is `ServerAdmin`), else
+/// the reply `name: "value"` after a set (`Command.Set(GetString(0))`). The decompile's
+/// "changed from" branch compares the value read after the call with itself, so it never fires.
+pub fn run(world: &mut World, name: &str, args: &str, admin: bool) -> Option<String> {
+    let var = world.get_resource::<ConsoleVars>()?.0.get(name)?.clone();
+    if !(var.admin && admin) {
+        return None;
+    }
+    let args = crate::console_args::Args::parse(args);
+    let value = match args.0.first() {
+        Some(raw) => {
+            let v = parse(var.kind, raw);
+            apply(world, name, &v);
+            world.resource_mut::<ConsoleVars>().0.get_mut(name)?.value = v.clone();
+            v
+        }
+        None => var.value,
+    };
+    Some(format!("{name}: {}", quote_safe(&value)))
+}
+
+/// The generated `SetOveride` then `GetOveride`: the string parsed as the field's type and
+/// printed back (`int`/`float`/`bool.ToString()`).
+fn parse(kind: Kind, raw: &str) -> String {
+    use crate::console_args::{to_decimal, to_float};
+    match kind {
+        Kind::Int => {
+            let d = to_decimal(raw).unwrap_or(0.0);
+            if d <= f64::from(i32::MIN) {
+                i32::MIN.to_string()
+            } else if d >= f64::from(i32::MAX) {
+                i32::MAX.to_string()
+            } else {
+                (d.trunc() as i32).to_string()
+            }
+        }
+        Kind::Float => to_float(raw).to_string(),
+        Kind::Bool => if to_bool(raw) { "True" } else { "False" }.to_owned(),
+        Kind::Text => raw.to_owned(),
+    }
+}
+
+/// port: StringExtensions.ToBool(StringView)
+fn to_bool(s: &str) -> bool {
+    match s.trim() {
+        "1" | "True" => true,
+        "0" | "False" | "" => false,
+        t if t.eq_ignore_ascii_case("true") => true,
+        t => t.parse::<f64>().is_ok_and(|v| v != 0.0),
+    }
+}
+
+/// port: StringExtensions.QuoteSafe — `"…"` with `"` escaped and a trailing `\` doubled.
+fn quote_safe(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    out.push('"');
+    for ch in s.replace('\n', "").chars() {
+        if ch == '"' {
+            out.push('\\');
+        }
+        out.push(ch);
+    }
+    if out.ends_with('\\') {
+        out.push('\\');
+    }
+    out.push('"');
+    out
+}
+
+/// The variables the server reads live (the same groups `ServerConfig` takes at startup).
+fn apply(world: &mut World, name: &str, value: &str) {
+    let Some(mut cfg) = world.get_resource_mut::<crate::config::ServerConfig>() else {
+        return;
+    };
+    let r = if crate::stability::StabilityConvars::owns(name) {
+        cfg.stability.set(name, value)
+    } else if crate::building::convars::DecayConvars::owns(name) {
+        cfg.decay.set(name, value)
+    } else if crate::privilege::UpkeepConvars::owns(name) {
+        cfg.upkeep.set(name, value)
+    } else if crate::occlusion::OcclusionConvars::owns(name) {
+        cfg.occlusion.set(name, value)
+    } else {
+        Ok(())
+    };
+    if let Err(e) = r {
+        tracing::debug!("{name} {value}: {e}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn values_print_as_their_type() {
+        assert_eq!(parse(Kind::Int, "3.9"), "3");
+        assert_eq!(parse(Kind::Int, "x"), "0");
+        assert_eq!(parse(Kind::Float, "0.50"), "0.5");
+        assert_eq!(parse(Kind::Bool, "true"), "True");
+        assert_eq!(parse(Kind::Bool, "0"), "False");
+        assert_eq!(quote_safe(r#"a"b"#), r#""a\"b""#);
+    }
+}

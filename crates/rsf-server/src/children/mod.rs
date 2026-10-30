@@ -1,0 +1,64 @@
+//! Child entities: what an entity's spawn creates besides itself (mount points, fuel storage, map
+//! markers, boat privilege, io children — vanilla's per-type `ServerInit` spawns, replayed from
+//! truth's `children.json`), and the kill cascade (`DoServerDestroy` → `OnParentRemoved` →
+//! `Kill`, and the types that kill what they made in `DestroyShared`). Docs:
+//! docs/server/CHILDREN.md.
+
+pub mod spawn;
+pub mod templates;
+
+use bevy_ecs::prelude::*;
+
+pub use spawn::{spawn_for, spawn_for_restored};
+pub use templates::ChildTemplates;
+
+use crate::entity::saved::{LimitNetworking, Restored};
+use crate::entity::world_item::WorldItem;
+use crate::entity::{NetId, NetIndex, Networkable};
+
+/// Dies when that entity is killed: a parented child (`OnParentRemoved`) or one its owner kills
+/// in `DestroyShared` (a vending machine's or a hackable crate's map marker).
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SpawnedBy(pub Entity);
+
+/// The children `kill` takes down before `e`, in net id order.
+pub fn children_of(world: &mut World, e: Entity) -> Vec<Entity> {
+    let mut v: Vec<(NetId, Entity)> = world
+        .query::<(Entity, &Networkable, &SpawnedBy)>()
+        .iter(world)
+        .filter(|(_, _, s)| s.0 == e)
+        .map(|(c, n, _)| (n.id, c))
+        .collect();
+    v.sort_unstable_by_key(|(id, _)| *id);
+    v.into_iter().map(|(_, c)| c).collect()
+}
+
+/// `GetParentEntity`: a template child's parent, or a restored child's (its record's `parent`).
+pub fn parent_of(world: &World, e: Entity) -> Option<Entity> {
+    if let Some(p) = crate::base::slots::parent_of(world, e) {
+        return Some(p);
+    }
+    if let Some(p) = world.get::<crate::weapons::world_object::Parented>(e) {
+        return Some(p.parent);
+    }
+    let uid = world.get::<Restored>(e)?.0.parent.as_deref()?.uid.0;
+    world.resource::<NetIndex>().0.get(&NetId(uid)).copied()
+}
+
+/// Saved children (a record whose `parent` is another loaded record) die with their parent.
+/// Held entities (`entity::held`), Limbo entities and world items stuck to something
+/// (`DroppedItem.OnParentRemoved` drops them) are left to their own paths.
+pub fn link_restored(world: &mut World) {
+    let links: Vec<(Entity, u64)> = world
+        .query_filtered::<(Entity, &Restored), (Without<LimitNetworking>, Without<WorldItem>, Without<SpawnedBy>)>()
+        .iter(world)
+        .filter(|(e, _)| world.get::<crate::entity::held::Held>(*e).is_none())
+        .filter_map(|(e, r)| Some((e, r.0.parent.as_deref()?.uid.0)))
+        .filter(|&(_, p)| p != 0)
+        .collect();
+    for (e, parent) in links {
+        if let Some(&p) = world.resource::<NetIndex>().0.get(&NetId(parent)) {
+            world.entity_mut(e).insert(SpawnedBy(p));
+        }
+    }
+}

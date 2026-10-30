@@ -1,6 +1,6 @@
 //! `Deployer.DoDeploy` (guard `IsActiveItem`): a held lock item deployed into a door's, box's or
 //! cupboard's lock slot (`DoDeploy_Slot`). `DoDeploy_Regular` has no subject (every in-scope
-//! deployer item goes to a slot) and is not ported.
+//! deployer item goes to a slot): only its no-permission toast is ported.
 
 use bevy_ecs::prelude::*;
 use rsf_net::{NetReader, NetResult};
@@ -74,11 +74,25 @@ fn do_deploy(world: &mut World, player: Entity, held: Entity, args: &[u8]) -> Ne
     if dep.to_slot {
         let fx = dep.place_effect.as_deref();
         deploy_slot(world, (player, held), uid, prefab, dep.slot, fx, target);
+    } else {
+        deploy_regular(world, player, uid);
     }
     Ok(())
 }
 
-/// port: Deployer.DoDeploy_Slot — no monuments, tutorials or creative mode.
+/// port: Deployer.DoDeploy_Regular — only its `CanBuild` refusal. TODO: the placement (no
+/// in-scope deployer item lands here yet).
+fn deploy_regular(world: &mut World, player: Entity, uid: u64) {
+    let has_item = world
+        .get::<PlayerInventory>(player)
+        .and_then(|i| i.containers.item(uid))
+        .is_some_and(|i| i.amount > 0);
+    if has_item && !crate::privilege::lookup::can_build(world, player) {
+        show_toast(world, player, NO_PERMISSION, &[]);
+    }
+}
+
+/// port: Deployer.DoDeploy_Slot — no tutorials or creative mode.
 fn deploy_slot(
     world: &mut World,
     (player, held): (Entity, Entity),

@@ -86,6 +86,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
             bp.metabolism = Some(Box::new(crate::combat::metabolism::save(world, e)));
         }
     }
+    crate::vehicle::save(world, e, info, &mut msg);
     if info.for_disk {
         crate::persist::disk::finish(world, e, info, &mut msg);
     }

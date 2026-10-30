@@ -197,6 +197,26 @@ impl<'a> Client<'a> {
         }
     }
 
+    /// The vanilla entity id an `entid` console line in queue item `it` names, when this client
+    /// can not map it itself (`remote_ids`).
+    pub fn unmapped_entid(&self, it: Item) -> Option<u64> {
+        let Item::Packet(i) = it else { return None };
+        let Some(Packet::ConsoleCommandC2S(c)) = &self.plan.session.packets[i].packet else {
+            return None;
+        };
+        let id = crate::rewrite::entid_target(&c.0)?;
+        (!self.van.ents.contains_key(&id) && !self.rw.remap.map.contains_key(&id)).then_some(id)
+    }
+
+    pub fn vanilla_entity(&self, id: u64) -> Option<&crate::view::Ent> {
+        self.van.ents.get(&id)
+    }
+
+    /// A vanilla → ours id found outside this client's views.
+    pub fn learn(&mut self, vanilla: u64, ours: u64) {
+        self.rw.remap.map.insert(vanilla, ours);
+    }
+
     pub fn finish(mut self) -> Outcome {
         self.out.remap = std::mem::take(&mut self.rw.remap);
         self.out
