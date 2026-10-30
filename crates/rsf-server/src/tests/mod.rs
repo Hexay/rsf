@@ -84,6 +84,7 @@ mod spawn_vanilla;
 mod stability;
 mod stability_timing;
 mod stability_vanilla;
+mod teams;
 mod users_cfg;
 mod vanilla;
 mod vanilla_world;
