@@ -128,6 +128,18 @@ start runs one (answered one frame later to waiters awake and connected), else t
 at once. The providers (monument `NPCMissionProvider`s, not spawned) and validity are not ported:
 the botfarm replay pins vanilla's first list (`rsf.pins` `missions`); without it nothing is sent.
 
+Contacts (`notify/contacts.rs`, `contacts_seen.rs`; `RelationshipManager`): each frame every
+connected player whose last update is ≥ 1 s old runs `UpdateAcquaintancesFor` — connected,
+alive, awake players within 10 m get an entry; one it sees (occlusion frame cache, then
+`IsPlayerVisibleToUs`'s two-way rays) gains `ceil(age)` acquaintance weight up to 60 (none in a
+safe zone), asking `CLIENT_DoMugshot` when calm, facing (dot ≥ 0.6) and no mugshot is stored. A
+player killed by another makes the killer its enemy. Changed owners are sent their list
+(`CLIENT_RecieveLocalRelationships`) by the manager's 5 s `SendRelationships` invoke; replays pin
+its phase (`rsf.pins` `contacts_phase`). Relations load from the manager's save record — gotcha: a
+botfarm window's save carries earlier scenarios' acquaintances, most at the cap; without them every
+nearby bot pair restarts and is re-sent every 5 s. Not ported: reputation, teams, mugshot uploads,
+notes, eviction at 128 contacts, the contact RPCs.
+
 ## Join order (what a client receives)
 
 ClientReady tries `SpawnPlayerSleeping` (that user's sleeper, `persist::sleeper`: PlayerInit,

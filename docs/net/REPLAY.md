@@ -154,9 +154,13 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
   - `missions` (`missions.rs`, several sessions): the first `Client_ReceiveValidMissionStates`
     as `[provider, mission, canAccept]` rows — monument NPC providers and validity checks the
     server does not run (docs/server/SERVER.md § Client console commands).
+  - `contacts_phase` (`missions.rs`, several sessions): the first
+    `CLIENT_RecieveLocalRelationships` on the pins' clock — vanilla's 5 s `SendRelationships`
+    phase (docs/server/SERVER.md § Contacts).
 - **Diff** (`events.rs`, `align.rs`): each non-tick client packet is an action; its window runs
   to the next action or 1.5 s. Keys per side: RPCs (minus per-frame noise), `note.inv` toasts,
-  effects, spawns within 12 m, updates of the action's target, destroys (`destroy <prefab>` when
+  effects, spawns within 12 m (a parented spawn by its root's position, resolved when the root
+  first shows up: vanilla may send a crate's marker before the crate), updates of the action's target, destroys (`destroy <prefab>` when
   its spawn was seen), each fresh dropped item's first `EntityPosition` (`position
   generic_world`: networked while it falls; later ones follow rigid-body tumbling; *fresh* = an
   `UpdateItem` within 0.5 s of its first snapshot, `InitializeItem`'s — an item already lying
@@ -170,6 +174,12 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
 - **Allow-list** `data/replay-allow.toml`: differences accepted per key (and optionally per
   action), each with a one-line reason; actions whose target is unmapped are shown (`~`), not
   counted.
+- **Console replies** (`--console`, `replies.rs`): each action's `ConsoleMessage` replies
+  (`ReplyWith`: admin commands, convars) as `reply <text>` keys (one line, bracketed entity ids
+  masked), diffed and neighbour-cancelled like the others but kept apart: per action `replies`
+  `{command, vanilla, ours, missing, extra}` (`c` in report.txt), a `console replies` line, and in
+  a multi report a top-level `console {actions, differ, causes}` (`console <command>
+  missing|extra <reply>`). `differ` and `causes` stay what they are without the flag.
 
 ## Several sessions, marker windows (botfarm)
 

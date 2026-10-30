@@ -10,10 +10,13 @@ task botfarm -- [--run NAME] [--bots 3] [--groups 1] [--scenarios reach,auto,<te
     [--world default|bigmap] [--colliders out/physics/26139947/colliders.bin]
     [--max-scenarios N] [--stub] [--seed 1] [--server-dir C:\rust-builds\staging-26139947]
     [--port 28955] [--world-seed 12345] [--stop-file out/botfarm/STOP] [--surface F] [--rsre EXE]
-    [--bin-dir DIR] [--replay-timeout 900] [--tap-mb 2048]          # background; stop: touch out/botfarm/STOP
+    [--bin-dir DIR] [--replay-timeout 900] [--tap-mb 2048] [--console]   # background; stop: touch out/botfarm/STOP
 botfarm report out/botfarm/<run>                                   # rebuild report.md + summary.json
-[OUT=rereplay] sh tools/botfarm-replay.sh <run> [s1 s2 …]           # re-replay saved scenarios against this build
+[OUT=rereplay] [CONSOLE=1] sh tools/botfarm-replay.sh <run> [s1 s2 …]   # re-replay saved scenarios against this build
 ```
+`--console` / `CONSOLE=1` replay with `replay --console` (ConsoleMessage replies compared,
+docs/net/REPLAY.md § Console replies): reply causes (`console <command> …`) rank beside the others
+and the script prints `console replied/differ` per scenario; action totals are unchanged.
 `tools/botfarm-replay.sh` writes `<run>/<s>/$OUT/`; worktrees replaying the same run at once each
 set their own `OUT`. It passes the farm's `+rsf.maxconnectionsperip 64` (without it a 9-bot
 window lost its 6th connection: "no player session Conn(6)").
