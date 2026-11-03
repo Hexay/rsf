@@ -154,6 +154,9 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
     {
         return Ok(true);
     }
+    if ballista::rpc::on_rpc(world, player, target, msg)? {
+        return Ok(true);
+    }
     mount::on_rpc(world, player, target, msg.name_id)
 }
 

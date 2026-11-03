@@ -93,3 +93,64 @@ fn = "MortarServerProjectile.GetVelocityStep"
 args = []
 watch = ["this.baseEntity"]
 ret = true
+
+[[probe]]
+fn = "BallistaGun.SERVER_ReloadStart"
+args = []
+watch = ["this.reloadProgress", "this.magazine.contents"]
+
+[[probe]]
+fn = "BallistaGun.SERVER_CancelReload"
+args = []
+watch = ["this.reloadProgress"]
+
+[[probe]]
+fn = "BallistaGun.SERVER_SwitchAmmoTo"
+args = []
+watch = ["this.magazine.contents", "this.magazine.ammoType.itemid"]
+
+[[probe]]
+fn = "BallistaGun.ReloadProgress"
+args = []
+watch = ["this.reloadProgress"]
+
+[[probe]]
+fn = "BallistaGun.StopReload"
+args = []
+watch = ["this.reloadProgress"]
+
+[[probe]]
+fn = "Cannon.StopReload"
+args = []
+watch = ["this.reloadProgress"]
+
+[[probe]]
+fn = "BallistaGun.LoadAmmo"
+args = []
+watch = ["this.reloadProgress", "this.magazine.contents", "this.magazine.ammoType.itemid"]
+
+[[probe]]
+fn = "Mortar.LoadAmmo"
+args = []
+watch = ["this.reloadProgress", "this.magazine.contents"]
+
+[[probe]]
+fn = "Cannon.UnableToStartReloadServer"
+args = []
+ret = true
+
+[[probe]]
+fn = "Mortar.UnableToStartReloadServer"
+args = []
+ret = true
+
+[[probe]]
+fn = "BallistaGun.CanSeeFirePoint"
+args = ["radius"]
+watch = ["player.eyes.position", "player.eyes.center", "this.muzzle.position"]
+ret = true
+
+[[probe]]
+fn = "BallistaGun.AdminReload"
+args = ["ammo"]
+watch = ["this.reloadProgress"]

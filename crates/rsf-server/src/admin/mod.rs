@@ -1,4 +1,5 @@
-//! `ConVar.Admin`'s moderation commands (and `server.writecfg`): every one `[ServerVar]`, so only
+//! `ConVar.Admin`'s moderation commands (and `server.writecfg`, the siege guns' admin commands
+//! from `vehicle::ballista::ammo`): every one `[ServerVar]`, so only
 //! an admin source runs them (`console::Source::is_admin`). docs/server/ADMIN.md.
 
 pub mod groups;
@@ -40,6 +41,8 @@ const COMMANDS: &[(&str, Command)] = &[
     ("rcon.ban_ip", crate::rcon::commands::ban_ip),
     ("rcon.unban_ip", crate::rcon::commands::unban_ip),
     ("rcon.clear_rcon_failed_logins", crate::rcon::commands::clear_rcon_failed_logins),
+    ("ballistagun.reload", crate::vehicle::ballista::ammo::reload_command),
+    ("cannon.adminfire", crate::vehicle::ballista::ammo::admin_fire),
 ];
 
 /// The command named `name` (full, lowercase).

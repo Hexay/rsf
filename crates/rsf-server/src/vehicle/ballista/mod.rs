@@ -1,15 +1,19 @@
 //! `BallistaGun` and its subtypes `Cannon` and `Mortar`: mountable siege guns the rider aims.
 //! Aim and rotation (`aim`, over the node poses in `pose` and the physics in `checks`), the
-//! mount hooks and `CLIENT_ReceiveAimDir` (`hooks`), the `ServerTick` and the save here. Port
-//! plan and status: docs/server/BALLISTA-PLAN.md.
+//! mount hooks and `CLIENT_ReceiveAimDir` (`hooks`), reload and ammo (`reload`, `ammo`; RPCs in
+//! `rpc`), the `ServerTick` and the save here. Port plan and status: docs/server/BALLISTA-PLAN.md.
 
 pub mod aim;
+pub mod ammo;
 pub mod checks;
 pub mod clipping;
 pub mod collider;
 pub mod defs;
+pub mod fire;
 pub mod hooks;
 pub mod pose;
+pub mod reload;
+pub mod rpc;
 
 use std::sync::Arc;
 
@@ -49,6 +53,12 @@ pub struct Gun {
     pub reload_progress: f32,
     pub magazine: Magazine,
     pub pose: Pose,
+    /// `reloadingPlayer`
+    pub reloader: Option<Entity>,
+    /// The `ReloadProgress` invoke's next run, while reloading.
+    next_reload: Option<f32>,
+    /// The post-reload `SendAimDirImmediate(true)` invoke.
+    aim_sync_at: Option<f32>,
     /// `ServerTick`'s next run, and when the last one ran (`timeSinceLastServerTick`).
     next_tick: f32,
     last_tick: f32,
@@ -75,6 +85,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         last_sent: Vec3::ZERO,
         reload_progress: 0.0,
         magazine,
+        reloader: None,
+        next_reload: None,
+        aim_sync_at: None,
         next_tick: now + delay,
         last_tick: 0.0,
         next_send_aim: None,
@@ -132,13 +145,14 @@ fn server_tick(world: &mut World, e: Entity, now: f32) {
     }
 }
 
-/// Per frame: due `ServerTick`s, then due `SendAimDir`s, each in net id order.
+/// Per frame: due `ServerTick`s, `SendAimDir`s, `ReloadProgress`es, then the post-reload aim
+/// syncs, each in net id order.
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    for e in due(world, |g| g.next_tick <= now) {
+    for e in guns_where(world, |g| g.next_tick <= now) {
         server_tick(world, e, now);
     }
-    for e in due(world, |g| g.next_send_aim.is_some_and(|t| t <= now)) {
+    for e in guns_where(world, |g| g.next_send_aim.is_some_and(|t| t <= now)) {
         hooks::send_aim_dir(world, e);
         if let Some(mut g) = world.get_mut::<Gun>(e)
             && let Some(at) = g.next_send_aim
@@ -148,9 +162,24 @@ pub fn frame(world: &mut World) {
             g.next_send_aim = Some(now + repeat - (now - at) % repeat + jitter);
         }
     }
+    for e in guns_where(world, |g| g.next_reload.is_some_and(|t| t <= now)) {
+        if let Some(mut g) = world.get_mut::<Gun>(e)
+            && let Some(at) = g.next_reload
+        {
+            g.next_reload = Some(now + reload::TICK - (now - at) % reload::TICK);
+        }
+        reload::reload_progress(world, e);
+    }
+    for e in guns_where(world, |g| g.aim_sync_at.is_some_and(|t| t <= now)) {
+        if let Some(mut g) = world.get_mut::<Gun>(e) {
+            g.aim_sync_at = None;
+        }
+        hooks::send_aim_dir_immediate(world, e, true);
+    }
 }
 
-fn due(world: &mut World, when: impl Fn(&Gun) -> bool) -> Vec<Entity> {
+/// The guns `when` picks, in net id order.
+fn guns_where(world: &mut World, when: impl Fn(&Gun) -> bool) -> Vec<Entity> {
     let mut v: Vec<(u64, Entity)> =
         world.query::<(Entity, &Networkable, &Gun)>().iter(world).filter(|(_, _, g)| when(g)).map(|(e, n, _)| (n.id.0, e)).collect();
     v.sort_unstable();

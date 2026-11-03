@@ -35,10 +35,12 @@ pub fn on_mounted(world: &mut World, seat: Entity) {
     }
 }
 
-/// port: BallistaGun.OnPlayerDismounted — the `SendAimDir` invoke stops.
+/// port: BallistaGun.OnPlayerDismounted — a reload stops, so does the `SendAimDir` invoke.
 pub fn on_dismounted(world: &mut World, seat: Entity) {
     super::collider::toggle(world, seat, false);
-    // TODO(T6): Reserved4 → StopReload.
+    if crate::base::flags::has(world, seat, crate::base::flags::RESERVED4) {
+        super::reload::stop_reload(world, seat);
+    }
     if let Some(mut g) = world.get_mut::<Gun>(seat) {
         g.next_send_aim = None;
     }

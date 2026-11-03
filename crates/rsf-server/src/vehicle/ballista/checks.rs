@@ -1,5 +1,6 @@
 //! The physics checks a gun runs from its node poses (layer mask 1503731969): ground under the
-//! wheels, side blockers, the mount anchor's ground snap, and the bounds sweep of a rotation.
+//! wheels, side blockers, the mount anchor's ground snap, and the bounds sweep of a rotation;
+//! the rider's sight of the muzzle (`CanSeeFirePoint`, its own mask).
 
 use bevy_ecs::prelude::*;
 use rsf_physics::vanilla::Obb;
@@ -7,8 +8,9 @@ use rsf_physics::{Hit, Quat, QueryFilter, Vec3, v3};
 
 use super::Gun;
 use super::pose::{self, UP, chain, forward_of, position, rotation, transform_point, up_of};
-use crate::entity::Networkable;
+use crate::entity::{Networkable, bounds};
 use crate::math::mathf;
+use crate::probe::{self, Site, V};
 use crate::math::unity::{self as u, transform};
 use crate::physics::Physics;
 use crate::truth::ballista_fields::GunKind;
@@ -168,6 +170,46 @@ pub fn try_rotate(world: &World, e: Entity, gun: &mut Gun, node: usize, target: 
     let reached = blocked.map(|j| u::slerp(start, target, ((wide(j as f32) - 1.0) / wide(steps as f32)) as f32));
     set_rotation(world, e, gun, node, reached.unwrap_or(target));
     blocked.is_none()
+}
+
+/// `CanSeeFirePoint`'s layers.
+const SIGHT_MASK: i32 = 2_162_689;
+
+/// The rider's `eyes.center` and `eyes.position`: the gun's eye node (`eyeCenterOverride` and
+/// `eyePositionOverride` are both `eyePos` on every gun prefab); a dump without it, the unmounted eyes.
+fn rider_eyes(world: &World, e: Entity, gun: &Gun, player: Entity) -> (Vec3, Vec3) {
+    match gun.def.nodes.eye {
+        Some(n) => {
+            let p = position(world, e, gun, n);
+            (p, p)
+        }
+        None => (bounds::eyes_center(world, player), bounds::eyes_position(world, player)),
+    }
+}
+
+/// port: BallistaGun.CanSeeFirePoint — eye centre → eyes → muzzle, each a `LineOfSightRadius`
+/// ignoring the gun.
+pub fn can_see_fire_point(world: &World, e: Entity, player: Entity, radius: f32) -> bool {
+    let Some(gun) = world.get::<Gun>(e) else { return false };
+    let (center, eyes) = rider_eyes(world, e, gun, player);
+    let muzzle = gun.def.nodes.muzzle.map(|m| position(world, e, gun, m));
+    let p = probe::call(world, "BallistaGun.CanSeeFirePoint", |w| Site {
+        ent: probe::ent(w, e),
+        user: probe::user(w, player),
+        v: vec![
+            ("radius", radius.into()),
+            ("player.eyes.position", eyes.into()),
+            ("player.eyes.center", center.into()),
+            ("this.muzzle.position", muzzle.map_or(V::Null, Into::into)),
+        ],
+    });
+    let (Some(muzzle), Some(net)) = (muzzle, world.get::<Networkable>(e)) else { return probe::ret(p, false) };
+    let Some(phys) = world.get_resource::<Physics>() else { return probe::ret(p, true) };
+    let game = phys.game();
+    let ignore = Some(crate::entity::colliders::owner(net.id));
+    let seen = game.line_of_sight_radius(center, eyes, SIGHT_MASK, radius, 0.0, 0.0, ignore)
+        && game.line_of_sight_radius(eyes, muzzle, SIGHT_MASK, radius, 0.0, 0.0, ignore);
+    probe::ret(p, seen)
 }
 
 /// The pitch node's forward (`pitchTransform.forward`).

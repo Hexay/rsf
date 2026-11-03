@@ -15,6 +15,8 @@ pub enum GunKind {
 #[derive(Debug, Clone, PartialEq)]
 pub struct GunFields {
     pub kind: GunKind,
+    /// `ammoPrefabs[].item` shortnames (`AdminReload`'s index).
+    pub ammo_prefabs: Vec<String>,
     /// `BaseMountable.pitchClamp` / `yawClamp`: (min, max) degrees.
     pub pitch_clamp: (f32, f32),
     pub yaw_clamp: (f32, f32),
@@ -73,8 +75,12 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<GunFields> {
     } else {
         GunKind::Ballista
     };
+    let ammo_prefabs = v.get("ammoPrefabs").and_then(Value::as_array).map_or_else(Vec::new, |a| {
+        a.iter().filter_map(|p| p.get("item")?.as_str()).map(|s| super::fields::ref_name(s).to_owned()).collect()
+    });
     Some(GunFields {
         kind,
+        ammo_prefabs,
         pitch_clamp: pair(v, "pitchClamp", (-80.0, 50.0)),
         yaw_clamp: pair(v, "yawClamp", (-80.0, 80.0)),
         turn_sensivity: f(v, "turnSensivity", 2.0),
