@@ -7,7 +7,7 @@ pub mod mutate;
 pub mod surface;
 pub mod tick;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use crate::case::Op;
 use crate::rng::Rng;
@@ -41,7 +41,7 @@ pub struct Gen {
     pub by_name: BTreeMap<u32, Vec<usize>>,
     /// Those and every surface RPC id.
     pub names: Vec<u32>,
-    /// Surface RPCs the corpus has samples of: what our server handles.
+    /// Surface RPCs our server handles (`handled.rs`).
     pub hot: Vec<usize>,
     pub console: console::Console,
     pub surface: surface::Surface,
@@ -50,7 +50,13 @@ pub struct Gen {
 }
 
 impl Gen {
-    pub fn new(seeds: Vec<Seed>, surface: surface::Surface, items: Vec<i32>, shortnames: Vec<String>) -> Self {
+    pub fn new(
+        seeds: Vec<Seed>,
+        surface: surface::Surface,
+        handled: &HashSet<u32>,
+        items: Vec<i32>,
+        shortnames: Vec<String>,
+    ) -> Self {
         let mut by_name: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
         let mut cmds = Vec::new();
         for (i, s) in seeds.iter().enumerate() {
@@ -69,7 +75,7 @@ impl Gen {
         names.sort_unstable();
         names.dedup();
         let seed_names = by_name.keys().copied().collect();
-        let hot = (0..surface.rpcs.len()).filter(|&i| by_name.contains_key(&surface.rpcs[i].id)).collect();
+        let hot = (0..surface.rpcs.len()).filter(|&i| handled.contains(&surface.rpcs[i].id)).collect();
         Self { seeds, seed_names, by_name, names, hot, console: console::Console::new(cmds), surface, items, shortnames }
     }
 

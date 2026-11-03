@@ -34,8 +34,8 @@ pwsh tools/physics-oracle.ps1 -Probes probes.bin -Answers answers.bin   # boots 
 rsf-physics compare --map <map> --library <bin> --probes probes.bin --answers answers.bin
 ```
 
-`bake` reads `Bundles/shared/*.bundle` (not preloads) and `Bundles/maps/maps.bundle` through
-rustmap-assets (path dependency), unpacking once to `out/physics/cache/` (~9 GB). It walks each
+`bake` reads `Bundles/shared/*.bundle` (not preloads) and `Bundles/maps/maps.bundle` in place
+through rsf-assets' mmap reader (every block is stored; no unpack cache). It walks each
 placed prefab's hierarchy for enabled, non-trigger Box/Sphere/Capsule/MeshColliders and their
 GameObject layer, storing each collider's local TRS chain. Ids → paths come from the truth dump's
 `stringpool.json`. Bake is build-pinned like the proto codecs: re-bake per game build (and map:

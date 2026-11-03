@@ -7,8 +7,8 @@ publish.workspace = true
 
 [dependencies]
 rayon = "1.12"
-rustmap-assets = { path = "../../../rust-map-explorer/viewer/crates/rustmap-assets" }
-rustmap-format = { path = "../../../rust-map-explorer/viewer/crates/rustmap-format" }
+rsf-assets = { path = "../rsf-assets" }
+rsf-map = { path = "../rsf-map" }
 
 [lints]
 workspace = true

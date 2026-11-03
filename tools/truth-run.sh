@@ -1,0 +1,41 @@
+#!/bin/sh
+# Linux port of tools/truth-run.ps1: builds tools/truth against the install, deploys it, boots the
+# server until the dump's manifest.json appears, copies the dump to out/truth/<build>/ and
+# undeploys. See docs/truth/TRUTH-EXTRACTOR.md.
+# usage: SERVER_DIR=<install> [TIMEOUT=1200] [DEST=dir] tools/truth-run.sh   (from the checkout root)
+. tools/vanilla-lib.sh
+vanilla_check_idle
+build=$(vanilla_build)
+dest=${DEST:-out/truth/$build}
+mkdir -p "$dest" || exit 1
+dest=$(realpath "$dest")
+bin=$(realpath -m "out/truth-bin/$build")
+
+# Per install: the mod binds to the game DLLs' members directly.
+dotnet build tools/truth/RsfTruth.csproj -c Release -nologo -v q \
+  -p:RustManagedDir="$SERVER_DIR/RustDedicated_Data/Managed" -o "$bin" | grep -E 'error|Build succeeded' || die "dotnet build failed"
+
+identity=rsf-truth
+mods=$SERVER_DIR/HarmonyMods
+dump=$mods/rsf-truth
+mkdir -p "$mods" && rm -rf "$dump" && cp "$bin/RsfTruth.dll" "$mods/RsfTruth.dll" || die "deploy failed"
+cleanup() {
+  vanilla_stop
+  rm -rf "$SERVER_DIR/server/$identity" "$dump" "$mods/RsfTruth.dll"
+}
+trap cleanup EXIT INT TERM
+
+# Off 28015 so the run never collides with another server on this machine.
+export RSF_TRUTH=1 RSF_TRUTH_BUILD="$build"
+vanilla_start "$dest/server.log" \
+  +server.identity $identity +server.seed 1 +server.worldsize 1000 +server.encryption 0 \
+  +server.port 28935 +server.queryport 28937 +rcon.port 28936
+unset RSF_TRUTH RSF_TRUTH_BUILD
+vanilla_wait "${TIMEOUT:-1200}" test -f "$dump/manifest.json"
+[ -f "$dump/manifest.json" ] && sleep 2 && cp "$dump"/*.json "$dest/"
+
+echo "--- [rsf-truth] log lines"
+grep -a '\[rsf-truth\]' "$dest/server.log" | head -n 10
+[ -f "$dest/manifest.json" ] || die "no dump within ${TIMEOUT:-1200}s; see $dest/server.log"
+echo "--- $dest"
+ls -l "$dest"/*.json | awk '{printf "%-18s %12s bytes\n", $NF, $5}' | sed "s|$dest/||"

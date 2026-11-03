@@ -1,0 +1,12 @@
+[package]
+name = "rsf-map"
+description = "Parser for Rust's .map world files (WorldSerialization)"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+lz4_flex = { version = "0.11", default-features = false, features = ["safe-decode", "std"] }
+
+[lints]
+workspace = true

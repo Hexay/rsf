@@ -244,10 +244,10 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     })
 }
 
-fn load_map(path: &std::path::Path) -> Result<Arc<rustmap_format::Map>, Box<dyn Error>> {
+fn load_map(path: &std::path::Path) -> Result<Arc<rsf_map::Map>, Box<dyn Error>> {
     let t = Instant::now();
     let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let map = rustmap_format::parse(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+    let map = rsf_map::parse(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
     eprintln!(
         "map {}: size {}, {} layers, {} prefabs, {} paths ({:.2}s)",
         path.display(),

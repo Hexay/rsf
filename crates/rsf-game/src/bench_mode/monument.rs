@@ -18,7 +18,7 @@ use std::sync::Arc;
 const SCENE: &str = "BuildPlayer-MonumentBenchmark";
 const MONUMENTS: &str = "assets/bundled/prefabs/autospawn/monument/";
 
-pub(super) fn load(db: &AssetDb, args: &BenchArgs) -> Result<(Bench, Arc<rustmap_format::Map>), String> {
+pub(super) fn load(db: &AssetDb, args: &BenchArgs) -> Result<(Bench, Arc<rsf_map::Map>), String> {
     let res = db.res;
     let id = res.cab(SCENE).ok_or(format!("no {SCENE} in the install"))?;
     let e = |e: std::io::Error| format!("{SCENE}: {e}");
@@ -48,7 +48,7 @@ pub(super) fn load(db: &AssetDb, args: &BenchArgs) -> Result<(Bench, Arc<rustmap
         terrain.size[0],
         points.len()
     );
-    let map = rustmap_format::Map::from_layers(terrain.size[0] as u32, terrain.layers);
+    let map = rsf_map::Map::from_layers(terrain.size[0] as u32, terrain.layers);
     let only = args.only.as_deref().unwrap_or("");
     let items = db
         .catalog

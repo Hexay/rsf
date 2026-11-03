@@ -112,7 +112,8 @@ players are separate entities linked by `ConnId` (`Connections`, `SubscriberInde
    The provider (`Auth`: begin/end session, update user, poll responses) only talks to Steam:
    `+rsf.auth steam` (default; Steamworks game server, anonymous logon, not advertised, shared
    query port so `net/query.rs` keeps A2S and the process binds only the game socket; needs a Steam
-   install — not a running client — and steam_api64.dll, which `cargo run` puts on PATH) or `+rsf.auth dev` (`DevAuth`: every session an immediate OK — tests,
+   install — not a running client — and steam_api64.dll, which `cargo run` puts on PATH; on Linux the binary needs libsteam_api.so even for
+   `dev` — `cargo run` sets the path, a direct launch needs it beside the binary (RUNPATH `$ORIGIN`, `build.rs`)) or `+rsf.auth dev` (`DevAuth`: every session an immediate OK — tests,
    replay, fuzz, capdiff, scripts; loopback only).
 4. `ConnectionAuth.Approve`: "You are already connected as a player!", then (no queue in M1)
    `ServerMgr.JoinGame`: `Approved` {level, hostname, seed, size, checksum, encryption 0,
@@ -223,7 +224,7 @@ RPC Message"; on the sender's own player (`FromOwner`):
 
 ## World
 
-`world::map::load`: `rustmap-format` parses the `.map`; the seed comes from the vanilla file name
+`world::map::load`: `rsf-map` parses the `.map`; the seed comes from the vanilla file name
 `proceduralmap.<size>.<seed>.<save protocol>.map` (a disagreeing `server.seed` or a file name size
 that differs from `WorldData.size` is an error). `World.Checksum` is ported
 (`WorldSerialization.Hash` + `Checksum`: id LE + top three bytes of each transform float, MD5).

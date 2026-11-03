@@ -74,11 +74,32 @@ fn default_dismount(world: &World, seat: Entity) -> Vec3 {
     }
 }
 
+/// port: DismountPlayer's `TestNoClipping(res, res, overlapVehicleLayer)` →
+/// `PauseVehicleNoClipDetection(5)`, then `BasePlayer.DismountObject`'s speed and tick-distance
+/// pauses: the client's ticks from before it saw the dismount must not be judged.
+fn pause_antihack(world: &mut World, player: Entity, res: Vec3) {
+    use crate::entity::antihack::{AntiHack, AntiHackConfig};
+    let clipping = world.get_resource::<crate::physics::Physics>().cloned().is_some_and(|phys| {
+        let cfg = world.get_resource_or_init::<AntiHackConfig>().0.clone();
+        let env = crate::entity::antihack_env::ServerEnv::snapshot(world);
+        let p = rsf_physics::Vec3::from(res);
+        rsf_antihack::noclip::test_no_clipping_vehicles(&cfg, &phys.game(), &env, p, p).is_some()
+    });
+    if let Some(mut ah) = world.get_mut::<AntiHack>(player) {
+        if clipping {
+            ah.state.pause_vehicle_noclip(5.0);
+        }
+        ah.state.pause_speedhack(5.0);
+        ah.state.pause_tick_distance(5.0);
+    }
+}
+
 /// port: BaseMountable.DismountPlayer — to the dismount point (unpinned: `default_dismount`),
 /// an immediate update, `ForcePositionTo` the owner and `ForceResetRotation` its group, then the
 /// mount flags.
 pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, res: Option<Vec3>) {
     let res = res.unwrap_or_else(|| default_dismount(world, seat));
+    pause_antihack(world, player, res);
     world.entity_mut(player).remove::<Mounted>();
     if let Ok(mut s) = world.get_entity_mut(seat) {
         s.remove::<Rider>();

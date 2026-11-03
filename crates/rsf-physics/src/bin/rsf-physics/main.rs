@@ -1,7 +1,7 @@
 //! rsf-physics — bake a prefab collider library from a game install, and load-test a world.
 //!
 //!   rsf-physics bake --install <dir> --map <f.map> --stringpool <stringpool.json> --out <colliders.bin>
-//!                    [--cache <dir>] [--build <id>] [--entity-prefixes <path prefix,…>]
+//!                    [--build <id>] [--entity-prefixes <path prefix,…>]
 //!                    [--entities <truth entities.json> [--skip-prefixes <path prefix,…>]]
 //!   rsf-physics bench --map <f.map> --library <colliders.bin> [--rays N] [--seed S]
 //!   rsf-physics sample --map <f.map> --library <colliders.bin> --out <probes.bin> [--rays N]
@@ -53,9 +53,9 @@ pub(crate) fn required(argv: &[String], name: &str) -> Result<String, String> {
     flag(argv, name).ok_or_else(|| format!("{name} is required"))
 }
 
-pub(crate) fn load_map(path: &str) -> Result<rustmap_format::Map, String> {
+pub(crate) fn load_map(path: &str) -> Result<rsf_map::Map, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
-    rustmap_format::parse(&bytes).map_err(|e| format!("{path}: {e}"))
+    rsf_map::parse(&bytes).map_err(|e| format!("{path}: {e}"))
 }
 
 pub(crate) fn load_library(path: &str) -> Result<ColliderLibrary, String> {
@@ -100,8 +100,6 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
     let map = load_map(&required(argv, "--map")?)?;
     let pool = required(argv, "--stringpool")?;
     let out = PathBuf::from(required(argv, "--out")?);
-    let cache_dir =
-        PathBuf::from(flag(argv, "--cache").unwrap_or_else(|| "out/physics/cache".into()));
     let build = flag(argv, "--build").unwrap_or_else(|| {
         let name = install
             .file_name()
@@ -141,7 +139,6 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
     let input = BakeInput {
         build,
         bundles,
-        cache_dir,
         paths,
         ids,
     };

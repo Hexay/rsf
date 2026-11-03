@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use rustmap_assets::object::Value;
+use rsf_assets::Value;
 
 use super::PartShape;
 use super::Trs;
@@ -17,16 +17,16 @@ use super::components::{
 use super::walk::{RawKind, RawPart, Site, Skipped, Sources};
 use crate::layers::layer::PREVENT_BUILDING;
 
-/// A cycle guard for malformed hierarchies, not a filter (rustmap-assets corpus.rs uses 24).
+/// A cycle guard for malformed hierarchies, not a filter (rust-map-explorer's corpus.rs uses 24).
 const MAX_DEPTH: usize = 24;
 
-type Collider = (i64, i32, Value);
+type Collider<'v> = (i64, i32, Value<'v>);
 
-impl Sources {
+impl Sources<'_> {
     /// Every enabled, non-trigger collider under the GameObject at `root`, every
     /// `TerrainCollisionTrigger` volume and every enabled Prevent_Building collider (triggers
     /// too), skipping inactive subtrees.
-    pub(super) fn walk(&mut self, root: Site, skipped: &mut Skipped) -> Vec<RawPart> {
+    pub(super) fn walk(&self, root: Site, skipped: &mut Skipped) -> Vec<RawPart> {
         let mut out = Vec::new();
         let mut removed = HashSet::new();
         let mut stack = vec![(root.path_id(), Vec::<Trs>::new(), 0usize)];
@@ -56,7 +56,7 @@ impl Sources {
                 })
                 .collect();
             let mut own_chain = chain;
-            let mut colliders: Vec<Collider> = Vec::new();
+            let mut colliders: Vec<Collider<'_>> = Vec::new();
             let mut children = Vec::new();
             let mut volume = TerrainVolume::default();
             let mut tag = None;
@@ -165,7 +165,7 @@ impl Sources {
     }
 
     /// A collider component's shape: a primitive's own, or a MeshCollider's mesh (by site).
-    fn shape_of(&mut self, go_site: Site, class: i32, v: &Value, skipped: &mut Skipped) -> Option<(PartShape, Option<Site>)> {
+    fn shape_of(&self, go_site: Site, class: i32, v: &Value<'_>, skipped: &mut Skipped) -> Option<(PartShape, Option<Site>)> {
         if let Some(shape) = primitive(class, v) {
             return Some((shape, None));
         }

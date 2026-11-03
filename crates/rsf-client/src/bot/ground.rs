@@ -14,11 +14,11 @@ pub struct Ground {
 pub fn load(path: &Path) -> Result<Ground> {
     let err = |e: String| ClientError::Protocol(format!("{}: {e}", path.display()));
     let bytes = std::fs::read(path).map_err(|e| err(e.to_string()))?;
-    let map = rustmap_format::parse(&bytes).map_err(|e| err(format!("{e:?}")))?;
+    let map = rsf_map::parse(&bytes).map_err(|e| err(format!("{e:?}")))?;
     from_map(&map).map_err(err)
 }
 
-pub fn from_map(map: &rustmap_format::Map) -> std::result::Result<Ground, String> {
+pub fn from_map(map: &rsf_map::Map) -> std::result::Result<Ground, String> {
     Ok(Ground { terrain: Terrain::from_map(map)? })
 }
 

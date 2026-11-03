@@ -29,7 +29,7 @@ impl Physics {
     }
 
     /// The map's terrain and placements, entity prefabs from `library`.
-    pub fn from_map(map: &rustmap_format::Map, library: ColliderLibrary) -> Result<Self, Error> {
+    pub fn from_map(map: &rsf_map::Map, library: ColliderLibrary) -> Result<Self, Error> {
         let (world, built) = PhysicsWorld::from_map(map, &library)?;
         tracing::info!(
             "physics: {} placements, {} with colliders, {} static colliders, {} entity prefabs",
@@ -59,14 +59,14 @@ impl Physics {
 }
 
 /// The `.map` again, parsed whole (physics and spawn layers need more than `WorldInfo`).
-pub fn parse_map(map_path: &Path) -> Result<rustmap_format::Map, Error> {
+pub fn parse_map(map_path: &Path) -> Result<rsf_map::Map, Error> {
     let bytes = std::fs::read(map_path).map_err(|e| format!("{}: {e}", map_path.display()))?;
-    Ok(rustmap_format::parse(&bytes).map_err(|e| format!("bad .map: {e:?}"))?)
+    Ok(rsf_map::parse(&bytes).map_err(|e| format!("bad .map: {e:?}"))?)
 }
 
 /// `+rsf.colliders <path>` over `map`; a missing or foreign library fails startup (`task
 /// physics:bake` writes it).
-pub fn load(map: &rustmap_format::Map, colliders: Option<&Path>) -> Result<Physics, Error> {
+pub fn load(map: &rsf_map::Map, colliders: Option<&Path>) -> Result<Physics, Error> {
     let library = match colliders {
         Some(p) => ColliderLibrary::load(p).map_err(|e| {
             format!(

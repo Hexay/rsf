@@ -155,7 +155,9 @@ is deliberately no override flag (M1.md, "Client vs vanilla"). It makes one conn
 
 Steam: `steam_api64.dll` is delay-loaded (`build.rs`), so the `dev` path needs no DLL, and a
 missing DLL gives an error message instead of a loader crash. `cargo run` puts steamworks-sys's copy
-on PATH. To run the exe directly, copy the DLL next to it. If Steam is not running, not logged in,
+on PATH. To run the exe directly, copy the DLL next to it. Linux has no delay-load: every launch
+needs `libsteam_api.so` (from `target/<profile>/build/steamworks-sys-*/out/`) beside the binary,
+which has RUNPATH `$ORIGIN`; `cargo run` needs nothing. If Steam is not running, not logged in,
 or offline, `SteamAuth::init` reports that.
 
 ## What the client sends, and why

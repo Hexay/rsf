@@ -1,15 +1,15 @@
 //! `StagedDestructionEntityInfo` on a prefab root (ore nodes): each destruction stage's collider
 //! meshes, which `StagedResourceEntity.UpdateStage` swaps into its `ResourceMeshColliders`.
 
-use rustmap_assets::object::Value;
+use rsf_assets::Value;
 
 use super::components::{CLASS_GAMEOBJECT, CLASS_MONOBEHAVIOUR};
 use super::walk::{Site, Sources};
 
-impl Sources {
+impl Sources<'_> {
     /// Per stage, the mesh of each `StageCollider` (`None` where the reference is empty); empty
     /// when the root has no such attribute.
-    pub(super) fn stage_meshes(&mut self, root: Site) -> Vec<Vec<Option<Site>>> {
+    pub(super) fn stage_meshes(&self, root: Site) -> Vec<Vec<Option<Site>>> {
         let Some((CLASS_GAMEOBJECT, go)) = self.read(root) else {
             return Vec::new();
         };

@@ -4,7 +4,7 @@
 
 use super::rules::Cell;
 use crate::terrain::heights::Heights;
-use rustmap_format::Map;
+use rsf_map::Map;
 use std::sync::Arc;
 
 /// `TerrainBiome.Enum`: Arid, Temperate, Tundra, Arctic, Jungle.
@@ -72,7 +72,7 @@ impl MapLayers {
             heights,
             splat: map.layer("splat").and_then(|l| Planes::new(l, 8)),
             biome: map.layer("biome").and_then(|l| {
-                let (planes, _) = rustmap_format::layers::biome_planes(l.len())?;
+                let (planes, _) = rsf_map::biome_planes(l.len())?;
                 Planes::new(l, planes)
             }),
             topology,

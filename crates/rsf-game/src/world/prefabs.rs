@@ -37,7 +37,7 @@ fn cell_of(x: f32, z: f32) -> (i32, i32) {
 
 impl WorldPrefabs {
     /// Resolves every map prefab id to a catalog path (StringPool hash, `manifest.asset`).
-    pub fn resolve(map: &rustmap_format::Map, db: &AssetDb, radius: f32) -> Self {
+    pub fn resolve(map: &rsf_map::Map, db: &AssetDb, radius: f32) -> Self {
         let mut placed = Vec::new();
         let mut unresolved = BTreeMap::new();
         for p in &map.world.prefabs {
@@ -115,7 +115,7 @@ impl WorldPrefabs {
 
 /// `--map-prefabs <substr>`: prints each placement whose catalog path contains `needle`, at its
 /// Unity position (for picking `+rsf.spawn` / autopilot targets).
-pub fn print_map_prefabs(map: &rustmap_format::Map, db: &AssetDb, needle: &str) {
+pub fn print_map_prefabs(map: &rsf_map::Map, db: &AssetDb, needle: &str) {
     for p in &map.world.prefabs {
         let Some(path) = db.catalog.pool_path(p.id) else {
             continue;

@@ -44,7 +44,7 @@ struct Topology {
 }
 
 impl Topology {
-    fn of(map: &rustmap_format::Map) -> Option<Self> {
+    fn of(map: &rsf_map::Map) -> Option<Self> {
         let bytes = map.layer("topology")?;
         let res = ((bytes.len() / 4) as f64).sqrt() as usize;
         let data: Vec<i32> = bytes.as_chunks::<4>().0.iter().map(|b| i32::from_le_bytes(*b)).collect();
@@ -73,7 +73,7 @@ impl Topology {
 }
 
 /// Grid points that pass every check, at least [`SPACING`] apart, best (most open) first.
-pub fn find(map: &rustmap_format::Map, ground: &Ground, world: &PhysicsWorld) -> Vec<(f32, f32)> {
+pub fn find(map: &rsf_map::Map, ground: &Ground, world: &PhysicsWorld) -> Vec<(f32, f32)> {
     let Some(topo) = Topology::of(map) else {
         tracing::warn!("the map has no topology layer");
         return Vec::new();
@@ -189,7 +189,7 @@ pub fn main(mut args: impl Iterator<Item = String>) -> Result<()> {
     let (Some(map_path), Some(out)) = (map, out) else { return Err(usage()) };
     let err = |p: &Path, e: String| ClientError::Protocol(format!("{}: {e}", p.display()));
     let bytes = std::fs::read(&map_path).map_err(|e| err(&map_path, e.to_string()))?;
-    let map = rustmap_format::parse(&bytes).map_err(|e| err(&map_path, format!("{e:?}")))?;
+    let map = rsf_map::parse(&bytes).map_err(|e| err(&map_path, format!("{e:?}")))?;
     let ground = super::ground::from_map(&map).map_err(|e| err(&map_path, e))?;
     let library = ColliderLibrary::load(&colliders).map_err(|e| err(&colliders, e.to_string()))?;
     let (world, _) = PhysicsWorld::from_map(&map, &library).map_err(|e| err(&map_path, e))?;

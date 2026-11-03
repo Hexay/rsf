@@ -106,7 +106,7 @@ pub fn spawn_water_and_paths(
     commands: &mut Commands,
     meshes: &mut Assets<Mesh>,
     materials: &mut Assets<StandardMaterial>,
-    map: &rustmap_format::Map,
+    map: &rsf_map::Map,
     terrain: &Heights,
 ) -> (usize, usize) {
     let water = materials.add(water_material());

@@ -54,7 +54,7 @@ impl Surface {
     }
 
     /// `(packet, note)`, or `None` with no RPCs. `hot`: indices of RPCs our server handles
-    /// (the corpus sent them), drawn most of the time.
+    /// (`handled.rs`), drawn most of the time.
     pub fn rpc(&self, rng: &mut Rng, view: &View, hot: &[usize]) -> Option<(Vec<u8>, String)> {
         let r = match rng.pick(hot) {
             Some(&i) if rng.chance(0.7) => self.rpcs.get(i)?,
@@ -65,7 +65,8 @@ impl Surface {
             Some(v) if rng.chance(0.85) => *rng.pick(v)?,
             _ => *rng.pick(&view.entities)?,
         };
-        self.encode(rng, view, r, entity)
+        let adversarial = rng.chance(0.5);
+        encode(rng, view, r, entity, adversarial)
     }
 
     /// An RPC declared on a type of `entity`'s chain, aimed at it.
@@ -76,24 +77,25 @@ impl Surface {
             .filter(|r| view.by_type.get(&r.ty).is_some_and(|v| v.binary_search(&entity).is_ok()))
             .collect();
         let r = *rng.pick(&fits)?;
-        self.encode(rng, view, r, entity)
-    }
-
-    fn encode(&self, rng: &mut Rng, view: &View, r: &Rpc, entity: u64) -> Option<(Vec<u8>, String)> {
         let adversarial = rng.chance(0.5);
-        let mut w = NetWriter::new(rsf_net::MessageType::RPCMessage);
-        for a in &r.args {
-            let edge = adversarial && rng.chance(0.5);
-            if a.proto.is_some() {
-                w.raw(&proto_junk(rng, edge));
-            } else {
-                arg(&mut w, &a.read, rng, view, edge);
-            }
-        }
-        let args = w.finish()[1..].to_vec();
-        let p = RpcMessage { entity, name_id: r.id, args }.encode().ok()?;
-        Some((p, format!("surface:{}.{}{}", r.ty, r.name, if adversarial { " adv" } else { "" })))
+        encode(rng, view, r, entity, adversarial)
     }
+}
+
+/// `r`'s read sequence filled in; `adversarial` mixes edge values into half the args.
+pub fn encode(rng: &mut Rng, view: &View, r: &Rpc, entity: u64, adversarial: bool) -> Option<(Vec<u8>, String)> {
+    let mut w = NetWriter::new(rsf_net::MessageType::RPCMessage);
+    for a in &r.args {
+        let edge = adversarial && rng.chance(0.5);
+        if a.proto.is_some() {
+            w.raw(&proto_junk(rng, edge));
+        } else {
+            arg(&mut w, &a.read, rng, view, edge);
+        }
+    }
+    let args = w.finish()[1..].to_vec();
+    let p = RpcMessage { entity, name_id: r.id, args }.encode().ok()?;
+    Some((p, format!("surface:{}.{}{}", r.ty, r.name, if adversarial { " adv" } else { "" })))
 }
 
 fn arg(w: &mut NetWriter, read: &str, rng: &mut Rng, view: &View, edge: bool) {

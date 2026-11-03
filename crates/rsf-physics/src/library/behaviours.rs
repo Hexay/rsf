@@ -2,7 +2,7 @@
 //! not resolve `m_Script`): `RealmedCollider`, the terrain-ignore volumes and
 //! `PreventBuildingMonumentTag`.
 
-use rustmap_assets::object::{AssetRef, Value};
+use rsf_assets::{AssetRef, Value};
 
 use super::PartShape;
 use super::components::{CLASS_BOX_COLLIDER, vec3};
@@ -11,7 +11,7 @@ use crate::math::Vec3;
 /// port: RealmedCollider.PreProcess (serverside, `tree.simplified_collider` false — the default):
 /// the `ServerCollider` is removed and the `ClientCollider` kept. Trees carry one: a simplified
 /// capsule fatter than the trunk mesh, which would block hits on the bark.
-pub(super) fn realmed_server_collider(v: &Value) -> Option<i64> {
+pub(super) fn realmed_server_collider(v: &Value<'_>) -> Option<i64> {
     let id = |k: &str| match v.get(k) {
         Some(Value::Pptr(0, id)) => Some(*id),
         _ => None,
@@ -21,7 +21,7 @@ pub(super) fn realmed_server_collider(v: &Value) -> Option<i64> {
 }
 
 /// A MonoBehaviour's own serialized fields (the `m_*` base ones left out).
-fn own_fields(v: &Value) -> Vec<&str> {
+fn own_fields<'v>(v: &'v Value<'_>) -> Vec<&'v str> {
     match v {
         Value::Map(m) => m.keys().map(String::as_str).filter(|k| !k.starts_with("m_")).collect(),
         _ => Vec::new(),
@@ -41,7 +41,7 @@ impl TerrainVolume {
     /// Notes a MonoBehaviour: `TerrainCollisionTrigger` serializes exactly `Center` and `Size`
     /// (`WaterVisibilityTrigger`, the other `EnvironmentVolumeTrigger`, adds toggles);
     /// `EnvironmentVolume` has `Type` and `NetworkType` beside them.
-    pub(super) fn note(&mut self, v: &Value) {
+    pub(super) fn note(&mut self, v: &Value<'_>) {
         let fields = own_fields(v);
         let cs = || (vec3(v.get("Center")), vec3(v.get("Size")));
         if fields == ["Center", "Size"] {
@@ -68,13 +68,13 @@ impl TerrainVolume {
 
 /// A `PreventBuildingMonumentTag` (serializes exactly `AttachedMonument` and `autoFindMonument`):
 /// its `AttachedMonument` reference, `None` when null.
-pub(super) fn monument_tag(v: &Value) -> Option<Option<AssetRef>> {
+pub(super) fn monument_tag(v: &Value<'_>) -> Option<Option<AssetRef>> {
     (own_fields(v) == ["AttachedMonument", "autoFindMonument"])
         .then(|| v.get("AttachedMonument").and_then(Value::as_asset_ref))
 }
 
 /// A `MonumentInfo`'s `displayPhrase` English (`legacyEnglish`; what `translated` is on a server).
-pub(super) fn monument_name(v: &Value) -> Option<String> {
+pub(super) fn monument_name(v: &Value<'_>) -> Option<String> {
     v.get("displayPhrase")?
         .get("legacyEnglish")?
         .as_str()

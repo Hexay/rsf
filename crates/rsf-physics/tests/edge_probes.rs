@@ -17,7 +17,7 @@ fn write_edge_probes() {
         "../../out/physics/25675327/colliders.bin",
     ))
     .unwrap();
-    let map = rustmap_format::parse(
+    let map = rsf_map::parse(
         &std::fs::read("../../out/maps/proceduralmap.1000.12345.289.map").unwrap(),
     )
     .unwrap();

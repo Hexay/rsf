@@ -195,13 +195,11 @@ pub fn seats_of(world: &mut World, vehicle: Entity) -> Vec<Entity> {
     let mut v: Vec<(u64, Entity)> = world
         .query::<(Entity, &Networkable)>()
         .iter(world)
+        .filter(|&(e, _)| parent_of(world, e) == Some(vehicle) && prefab(world, e).is_some_and(|i| i.is("BaseMountable")))
         .map(|(e, n)| (n.id.0, e))
         .collect();
     v.sort_unstable();
-    v.into_iter()
-        .map(|(_, e)| e)
-        .filter(|&e| parent_of(world, e) == Some(vehicle) && prefab(world, e).is_some_and(|i| i.is("BaseMountable")))
-        .collect()
+    v.into_iter().map(|(_, e)| e).collect()
 }
 
 /// Whether `seat` is one of its vehicle's driver mount points (`MountPointInfo.isDriver`).

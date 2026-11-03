@@ -31,6 +31,8 @@ in the background and never run two at once.
 1. **Boot** (`vanilla.rs`): `pwsh -Command tools/tap-run.ps1 -LoopbackAuth -Owners <bot ids> -Relay $false
    -Seed <seed> -Size <size> [-Save <world .sav>] -Port 28955 -StopFile <run>/vanilla-<k>/stop.flag -Out <run>/vanilla-<k>`,
    which builds and deploys the tap mod and undeploys it on exit (seed/size/save from `--world`, § Worlds).
+   Linux: `tools/tap-run.sh` with the same settings as env vars, plus web RCON for the console
+   (docs/truth/LINUX-INSTALL.md § Console and capture).
    `-Command`, not `-File`: with `-File` the owner list arrives as one string.
    Before deploying, botfarm waits (up to 30 min) while any RustDedicated from that install runs:
    the install is shared with other sessions. Ready = `Server startup complete` in its server.log.
@@ -77,7 +79,8 @@ buildable spot):
 | `bigmap` | 2026 / 2000 | `out/m2-26139947-2000/proceduralmap.2000.2026.289.sav` + its `.map` | 259 of 1006 grid points; 233 rally spots |
 
 Per-world data and where ours finds it — everything else (truth, placement.json, spawns.json) is per build:
-- `.map` + `.sav`: `pwsh tools/map-sav.ps1 -Seed S -Size N -OutDir out\m2-26139947-<size>` (then rename the
+- `.map` + `.sav` (Linux: `SEED=S SIZE=N OUT=out/m2-26139947-<size> tools/map-sav.sh`, which keeps vanilla's
+  names and also copies the occlusion grid): `pwsh tools/map-sav.ps1 -Seed S -Size N -OutDir out\m2-26139947-<size>` (then rename the
   `.sav` to `proceduralmap.<size>.<seed>.289.sav`, the name tap-run's `-Save` wants). The replays get the
   `.map` vanilla ran (copied per run) and each scenario's `window.sav`; topology, splat and spawn areas
   come from the `.map`. Vanilla regenerates the identical `.map` (same hash) and loads the `.sav`.

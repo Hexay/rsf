@@ -31,11 +31,11 @@ const EPSILON: f32 = 1e-3;
 
 /// Biome planes (Arid, Temperate, Tundra, Arctic, Jungle) at the texel under Unity (x, z);
 /// Jungle is what the four stored planes leave.
-pub fn biome_weights(map: &rustmap_format::Map, x: f32, z: f32) -> [f32; 5] {
+pub fn biome_weights(map: &rsf_map::Map, x: f32, z: f32) -> [f32; 5] {
     let Some(layer) = map.layer("biome") else {
         return NO_MAP;
     };
-    let Some((planes, res)) = rustmap_format::layers::biome_planes(layer.len()) else {
+    let Some((planes, res)) = rsf_map::biome_planes(layer.len()) else {
         return NO_MAP;
     };
     let size = map.world.size as f32;

@@ -48,7 +48,7 @@ pub fn distribution(v: &mut [f32]) -> String {
 /// Prints dy = entity y - terrain y per group, for the mesh and the height-map paths.
 pub fn print_placement_check(
     db: &AssetDb,
-    map: &rustmap_format::Map,
+    map: &rsf_map::Map,
     replay: ReplayOptions,
 ) -> io::Result<()> {
     let layer = |name: &str| {

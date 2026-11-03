@@ -145,7 +145,7 @@ impl Gen {
         Some((p, format!("rpc:{name}")))
     }
 
-    /// Our entity matching the seed's vanilla target: own player, same prefab, same id.
+    /// Our entity matching the seed's target: own player, same prefab or declaring type, same id.
     fn target(&self, rng: &mut Rng, s: &Seed, raw: &[u8], view: &View) -> u64 {
         if s.own
             && rng.chance(0.85)
@@ -153,7 +153,8 @@ impl Gen {
         {
             return own;
         }
-        if let Some(v) = s.prefab.and_then(|p| view.by_prefab.get(&p))
+        let like = s.prefab.and_then(|p| view.by_prefab.get(&p)).or_else(|| s.on.as_ref().and_then(|t| view.by_type.get(t)));
+        if let Some(v) = like
             && rng.chance(0.8)
             && let Some(id) = rng.pick(v)
         {

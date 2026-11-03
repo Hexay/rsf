@@ -23,7 +23,7 @@ pub struct Physics {
 /// Terrain from the map and the placements' colliders from `colliders` (None or a missing file:
 /// terrain only, with a warning naming the bake task).
 pub fn load_physics(
-    map: &rustmap_format::Map,
+    map: &rsf_map::Map,
     colliders: Option<&Path>,
 ) -> Result<Physics, String> {
     let library = match colliders {

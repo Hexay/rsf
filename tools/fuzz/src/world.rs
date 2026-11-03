@@ -14,6 +14,12 @@ use rsf_server::{ServerConfig, Sim};
 pub const MAP: &str = "out/m2-26139947/proceduralmap.1000.12345.289.map";
 pub const SAVE: &str = "out/m2-26139947/proceduralmap.1000.12345.289.sav";
 
+/// `real` when its files are present, else `synthetic`.
+pub fn default_name() -> &'static str {
+    let have = [MAP, SAVE, DEFAULT_TRUTH, DEFAULT_COLLIDERS].iter().all(|p| std::path::Path::new(p).exists());
+    if have { "real" } else { "synthetic" }
+}
+
 pub struct World0 {
     pub name: String,
     cfg: ServerConfig,

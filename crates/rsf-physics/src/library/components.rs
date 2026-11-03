@@ -1,7 +1,7 @@
 //! Unity component class ids and the serialized fields of the colliders and transforms we read.
 
-use rustmap_assets::object::Value;
-use rustmap_assets::transform::{xyz, xyzw};
+use rsf_assets::Value;
+use rsf_assets::transform::{xyz, xyzw};
 
 use super::{PartShape, Trs};
 use crate::math::{Vec3, quat, v3};
@@ -16,7 +16,7 @@ pub(super) const CLASS_CAPSULE_COLLIDER: i32 = 136;
 pub(super) const CLASS_RECT_TRANSFORM: i32 = 224;
 
 /// A Box/Sphere/CapsuleCollider's shape; `None` for any other class (a MeshCollider).
-pub(super) fn primitive(class: i32, v: &Value) -> Option<PartShape> {
+pub(super) fn primitive(class: i32, v: &Value<'_>) -> Option<PartShape> {
     let center = vec3(v.get("m_Center"));
     let float = |k: &str| v.get(k).and_then(Value::as_f64).unwrap_or(0.0) as f32;
     match class {
@@ -38,12 +38,12 @@ pub(super) fn primitive(class: i32, v: &Value) -> Option<PartShape> {
     }
 }
 
-pub(super) fn vec3(v: Option<&Value>) -> Vec3 {
+pub(super) fn vec3(v: Option<&Value<'_>>) -> Vec3 {
     let [x, y, z] = xyz(v);
     v3(x, y, z)
 }
 
-pub(super) fn trs(v: &Value) -> Trs {
+pub(super) fn trs(v: &Value<'_>) -> Trs {
     let [qx, qy, qz, qw] = xyzw(v.get("m_LocalRotation"));
     Trs {
         position: vec3(v.get("m_LocalPosition")),
