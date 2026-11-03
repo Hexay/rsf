@@ -1,0 +1,24 @@
+note = "repro template siege: mortar deploy, mount, aim, ammo switch, reload, fire, dismount"
+source = "out/botfarm/repro/r1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "59182f244566e539273204d715554938baa76ca616a7c7407365a794a5bef122"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "c58b5f5401541dc33a1866bd45f7fee2c5d2c87bf85c6adcdc812614c4bb9cf7"
+"tap.jsonl" = "ddfd25c96ec78659c7f87dc417ce02881df20b35519a0bc8c899395f8d0af3b1"
+"window.sav" = "5c587b5213d36ee0ef0631114fa190d3c3374e2728b6244ebfff32632c2150d4"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 1218
+absent = []
+causes = ["ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -"]

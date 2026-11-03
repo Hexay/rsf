@@ -1,0 +1,29 @@
+note = "repro template siege: mortar deploy, mount, aim, ammo switch, reload, fire, dismount"
+source = "out/botfarm/repro/r6"
+
+[replay]
+from_mark = "start-6"
+to_mark = "end-6"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "2f7c0bcf5cc00d7f1f651690edd0a0554b7d49890d4dae31d013011beb92ee60"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "481e41577f596360d3610015780ec47eb98345e27650cbdbf91e1413ca985368"
+"tap.jsonl" = "14965cd19121888252a37be196a7d308134ce97fb5091a70dfa5a2aee7599132"
+"window.sav" = "284fcac19a9c785d79af5b5d307b50353046d54ecdae2f09282092a03d36d669"
+
+[expect]
+max_differ = 6
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 1614
+absent = []
+causes = [
+    "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc sethostilelength @ -: -",
+    "ConsoleCommand missing rpc updateitem @ -: -",
+]

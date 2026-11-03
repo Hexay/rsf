@@ -1,0 +1,27 @@
+note = "repro template siege: mortar deploy, mount, aim, ammo switch, reload, fire, dismount"
+source = "out/botfarm/repro/r11"
+
+[replay]
+from_mark = "start-11"
+to_mark = "end-11"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "616d4bad3704579bbae639b8d387e17950a6086d3c8c6bd76e8122e66719b6c3"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "c406d91387874f43f2f178a6a34308eb4b60b6487d58bbbe44c386d0b0259f74"
+"tap.jsonl" = "6d986a3231f05c1c58a7ba8d6fcb86ed7ced7448782ac0b81d2a8310756fe3c7"
+"window.sav" = "5fa4a017d2865c35abcdd49f26d9e80a76fb0e357509b1728a0d8666e9f37af5"
+
+[expect]
+max_differ = 2
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 2156
+absent = []
+causes = [
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc server_switchammoto missing rpc client_receiveaimdir @ mortar.entity: -",
+]

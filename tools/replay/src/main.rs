@@ -12,6 +12,7 @@
 //! `--console`: ConsoleMessage replies compared too, reported apart (`replies.rs`).
 //! Several sessions or a marker window: one sim for all (`multi.rs`, lockstep only).
 //! Exit 0 when no life diverges, 1 otherwise, 2 on bad input.
+//! `replay regress pin|run …`: the pinned regression set (`regress/mod.rs`).
 
 mod aim_ticks;
 mod align;
@@ -44,6 +45,7 @@ mod pins;
 mod plan;
 mod probe_report;
 mod probes;
+mod regress;
 mod remap;
 mod remote_ids;
 mod replies;
@@ -113,6 +115,10 @@ impl Args {
 }
 
 fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("regress") {
+        return regress::main(args[1..].to_vec());
+    }
     let sink = LogSink::default();
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("warn,replay=info"));
     tracing_subscriber::registry()

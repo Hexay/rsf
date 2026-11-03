@@ -71,6 +71,8 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
 - `tools/replay` — re-sends a real client's vanilla corpus session to rsf-server on its original
   timeline and diffs our responses per action, with our rejection reasons; allow-list
   `data/replay-allow.toml` — see `docs/net/REPLAY.md`. Corpus index: `docs/corpus/CORPUS.md`.
+  Regression set: pinned botfarm/repro windows, `data/regress/*.toml` → `out/regress/`, ratcheted
+  (`task regress`, in the gate; `task regress:pin`) — REPLAY.md § Regression set.
 - `tools/fuzz` — robustness fuzzer, ours only: junk/adversarial input into the in-process Sim and
   rsf-raknet's state machine; minimized cases in `out/fuzz/<sig>/`, `task fuzz -- --seconds N`,
   `fuzz repro <case.json>`; allow-list `data/fuzz-allow.toml` — see `docs/server/FUZZ.md`.

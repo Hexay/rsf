@@ -1,0 +1,24 @@
+note = "repro siege: mortar deploy, mount, aim, ammo switch, reload, fire"
+source = "out/botfarm/repro/r3"
+
+[replay]
+from_mark = "start-3"
+to_mark = "end-3"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "d3d707bfaf42e9133936760c8fe591a929556336111eb4233ac335044e4dd7c4"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "e567096fd08a4100927ce951f99e00344331d131df679cbf0a468c7b0951df87"
+"tap.jsonl" = "477218845429c7195c6f65cf172a09a71a95f3d2aa7d5791fc8980d7d97e4759"
+"window.sav" = "449b8ace6fb17493e09d30c0c24ecf18d09dd2002e0e58b4f3292ac4d4b38615"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 732
+absent = []
+causes = ["rpc server_switchammoto extra rpc client_receiveaimdir @ mortar.entity: -"]

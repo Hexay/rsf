@@ -1,0 +1,30 @@
+note = "repro template siege: ballista deploy, mount, aim, ammo switch, reload, fire, dismount"
+source = "out/botfarm/repro/r10"
+
+[replay]
+from_mark = "start-10"
+to_mark = "end-10"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "04b40fe6c7e55ee30501a35cff27ddcde30eab1f9efdfb87e54a857af2fcb6e4"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "063b554d625f0ec70deb0950ca252e5df506d8e8b7aded91f83dbd7e491691ac"
+"tap.jsonl" = "2110b76e1ea7120ef86a72a516e4b3ca043a926a9670780807712504ac35ae01"
+"window.sav" = "f196aa78a26316101a33903511d58bf64783d178859238ff41d93935584eef79"
+
+[expect]
+max_differ = 5
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 1209
+absent = []
+causes = [
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem extra destroy building_planner.entity @ -: -",
+    "rpc moveitem missing rpc client_setjustattacked @ -: -",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_switchammoto missing rpc client_receiveaimdir @ ballistagun.static.entity: -",
+]

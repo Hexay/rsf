@@ -132,8 +132,16 @@ tasks:
     cmds: ['target/sim/botfarm repro down']
 
   gate:
-    desc: 'server gate: four corpus replays in parallel + tests + clippy (sim profile); TAG names out/replay/gate-TAG-*'
+    desc: 'server gate: four corpus replays in parallel (skipped without out/corpus) + tests + clippy + task regress (sim profile); TAG names out/replay/gate-TAG-*'
     cmds: ['sh tools/replay-gate.sh {{.TAG | default "main"}}']
+
+  regress:
+    desc: 'pinned botfarm/repro windows replayed against ours, -j 4; e.g. task regress -- [name…] [--update] (docs/net/REPLAY.md § Regression set)'
+    cmds: ['cargo run -q --profile sim -p replay -- regress run {{.CLI_ARGS}}']
+
+  regress:pin:
+    desc: 'pin a run dir as a regression entry, e.g. task regress:pin -- out/botfarm/repro/r3 mortar-r3 --note "…"'
+    cmds: ['cargo run -q --profile sim -p replay -- regress pin {{.CLI_ARGS}}']
 
   capcheck:real:
     desc: capcheck both real-client captures (vanilla and ours)

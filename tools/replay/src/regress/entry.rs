@@ -1,0 +1,110 @@
+//! One regression entry: `data/regress/<name>.toml` → its pinned files in `out/regress/<name>/`.
+
+use std::collections::BTreeMap;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+use super::{ENTRIES, STORE};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Entry {
+    #[serde(default)]
+    pub note: String,
+    /// The run directory it was pinned from (gitignored, may be gone).
+    pub source: String,
+    pub replay: Replay,
+    /// File name in the store → blake3 hex.
+    pub files: BTreeMap<String, String>,
+    pub expect: Expect,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Replay {
+    pub from_mark: String,
+    pub to_mark: String,
+    /// The `.map`'s file name in the store (the server reads seed and size from it).
+    pub map: String,
+    /// `None` = rsf_server's default bake for the build.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colliders: Option<String>,
+    pub moderators: Vec<u64>,
+    #[serde(default)]
+    pub console: bool,
+}
+
+/// Ceilings; `regress run --update` lowers them to the current numbers, never raises them.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct Expect {
+    pub max_differ: u64,
+    pub max_unmapped: u64,
+    pub max_kicked: u64,
+    pub max_unequal_probes: u64,
+    /// Cause keys (`outcome::cause_key`), matched as substrings: any present = regressed.
+    #[serde(default)]
+    pub absent: Vec<String>,
+    /// The causes at the last pin/update; one gone by the next `--update` moves to `absent`.
+    #[serde(default)]
+    pub causes: Vec<String>,
+}
+
+pub fn toml_path(name: &str) -> PathBuf {
+    Path::new(ENTRIES).join(format!("{name}.toml"))
+}
+
+pub fn store(name: &str) -> PathBuf {
+    Path::new(STORE).join(name)
+}
+
+pub fn load(name: &str) -> Result<Entry, String> {
+    let p = toml_path(name);
+    let s = std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))?;
+    toml::from_str(&s).map_err(|e| format!("{}: {e}", p.display()))
+}
+
+pub fn save(name: &str, e: &Entry) -> Result<(), String> {
+    let p = toml_path(name);
+    std::fs::create_dir_all(ENTRIES).map_err(|e| format!("{ENTRIES}: {e}"))?;
+    let s = toml::to_string_pretty(e).map_err(|e| e.to_string())?;
+    std::fs::write(&p, s).map_err(|e| format!("{}: {e}", p.display()))
+}
+
+/// Every entry name, sorted.
+pub fn names() -> Result<Vec<String>, String> {
+    let Ok(rd) = std::fs::read_dir(ENTRIES) else { return Ok(Vec::new()) };
+    let mut out: Vec<String> = rd
+        .filter_map(Result::ok)
+        .filter_map(|d| d.file_name().to_str()?.strip_suffix(".toml").map(str::to_owned))
+        .collect();
+    out.sort();
+    Ok(out)
+}
+
+pub fn checksum(p: &Path) -> Result<String, String> {
+    let mut f = std::fs::File::open(p).map_err(|e| format!("{}: {e}", p.display()))?;
+    let mut h = blake3::Hasher::new();
+    let mut buf = vec![0u8; 1 << 20];
+    loop {
+        let n = f.read(&mut buf).map_err(|e| format!("{}: {e}", p.display()))?;
+        if n == 0 {
+            return Ok(h.finalize().to_hex().to_string());
+        }
+        h.update(&buf[..n]);
+    }
+}
+
+/// `Err` names the first pinned file that is missing or no longer matches its checksum.
+pub fn verify(name: &str, e: &Entry) -> Result<(), String> {
+    let dir = store(name);
+    for (f, sum) in &e.files {
+        let p = dir.join(f);
+        if !p.exists() {
+            return Err(format!("MISSING {}", p.display()));
+        }
+        if &checksum(&p)? != sum {
+            return Err(format!("CHANGED {}", p.display()));
+        }
+    }
+    Ok(())
+}

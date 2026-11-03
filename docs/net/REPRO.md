@@ -28,6 +28,8 @@ task repro:down                     # always, when done: the install is shared
   `out/botfarm/repro/r<n>/` (bots/, replay/, replay.log, tap/coverage slices).
   The rally is `--rally x,z`, else the rallies file's first spot (with one group rsf-client would
   take the last, next to Harbor on bigmap).
+- A window worth keeping (a fix it shows): `task regress:pin -- out/botfarm/repro/r<n> <name>`
+  (docs/net/REPLAY.md § Regression set); `r<n>` is overwritten by the next `up`'s runs.
 - `repro:run` rebuilds `replay` (ours, in-process) first, so the loop is: edit ours → `task repro:run`.
 - `down` writes tap-run's stop file (it stops the server and undeploys the mod).
 

@@ -29,7 +29,7 @@ same results (2026-10-27 check: equal everywhere but one M5 door `update` count 
 jitter moved). Build it with `--profile sim` (the tasks do): the M5 session replays in ~20 s there
 (240 fps frame stepping) vs several minutes in dev. `task gate TAG=x` (`tools/replay-gate.sh`) builds once, runs the four corpus
 replays in parallel next to tests and clippy: ~45 s warm after an rsf-server edit, ~20 s with
-`REPLAYS_ONLY=1`. A fresh target dir builds the sim profile's dependencies once (~15 min). It does not exercise RakNet (framing, splits,
+`REPLAYS_ONLY=1`; then `task regress` (§ Regression set; `NO_REGRESS=1` skips it). A fresh target dir builds the sim profile's dependencies once (~15 min). It does not exercise RakNet (framing, splits,
 ordering, resends, the driver's `+rsf.capture` path): run real time for those, and before
 trusting a lockstep-only result. Without the flag the tool runs real time (`drive.rs`).
 
@@ -266,6 +266,43 @@ InventoryUpdate apart). Synthetic markers in a copy of the M5-2 capture: a windo
 join to mid-session, 0/7; one opening with the player in game (default save, so it rejoins as a
 new player: the flag above), the rejoin, wake and clock hold run, 5/13 differ on its missing
 inventory. No capture yet has two players in game at once; the botfarm's are the first.
+
+## Regression set (`task regress`, `regress/`)
+
+```
+task regress:pin -- <run-dir> <name> [--map F] [--colliders F] [--note T] [--from-mark L --to-mark L]
+task regress -- [name…] [--update] [-j N]          # = replay regress run; -j 4 default
+```
+Captured windows (a botfarm scenario dir or `repro` `r<n>`) that must not get worse.
+`pin` copies tap.jsonl, window.sav, rand.jsonl, probe.jsonl and the world's `.map` (default
+`<run-dir>/../vanilla*/*.map`) into `out/regress/<name>/` (reflinks on btrfs), replays it once
+and writes `data/regress/<name>.toml`: the replay flags botfarm used (marks `start-<n>`/`end-<n>`,
+the members as moderators), a blake3 per file, and `[expect]` = today's numbers. `run` replays
+every entry in parallel (output `out/regress/<name>/last/`, log `last.log`) and prints one line
+each: `PASS`, `FAIL` (a ceiling exceeded, or an `absent` cause back), `MISSING` (a pinned file
+gone or changed: re-pin, never skipped), `ERROR`; exit 0 only when all pass. Ratchet: `max_differ`,
+`max_unmapped`, `max_kicked`, `max_unequal_probes` only go down (`--update` lowers them to the
+current numbers); `causes` is the list at the last pin/update, and a cause gone by the next
+`--update` (or gone between the capture's own replay and the pin) joins `absent`, matched as a
+substring of `<kind> @ <target>: <reason>`. Loosening is a hand edit with a reason in the commit.
+Seeded with the siege windows of 2026-11-03: repro r1/r3/r6/r11/r12 (mortar), r2/r5/r10
+(ballista), r7 (console-spawned guns), siege-wire s1–s4 (6 bots, 50–90 s each; the set takes
+~2 min at -j 4, ~1 GB per replay).
+
+## Data for the full gate (copy from the Windows box)
+
+`task gate` skips a corpus replay whose files are absent; on a box with only 26139947 data it
+runs tests, clippy and `task regress`. For all four, copy into `out/` (whole directories):
+- `out/corpus/2026-10-24-vanilla-build-realclient-1/`, `…-2/` (b1, b2)
+- `out/corpus/2026-10-27-vanilla-m5-realclient-1/` (m5: tap.jsonl + server.log)
+- `out/corpus/2026-10-19-vanilla-gather-realclient/` (gather) and 25675327's data:
+  `out/m2/proceduralmap.1000.12345.289.{map,sav}`, `out/truth/25675327/`,
+  `out/physics/25675327/colliders.bin`, `out/building/25675327/` (placement.json, extra.json)
+- 26139947 defaults, already on Linux (`task truth m2:sav bake:all`): `out/m2-26139947/`,
+  `out/truth|physics|building|combat|climate|occlusion/26139947/`
+
+Ignored tests (`task server:vanilla`) additionally read `out/tap/25675327/tap.jsonl`,
+`out/tap/m2-vanilla/`, `out/tap/m2-spectator/`, `out/maps/proceduralmap.1000.12345.289.map`.
 
 ## Status (2026-10-24, out/corpus/2026-10-24-vanilla-build-realclient-2, moderator session)
 

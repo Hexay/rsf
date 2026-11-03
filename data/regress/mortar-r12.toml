@@ -1,0 +1,24 @@
+note = "repro template siege: mortar deploy, mount, aim, ammo switch, reload, fire, dismount"
+source = "out/botfarm/repro/r12"
+
+[replay]
+from_mark = "start-12"
+to_mark = "end-12"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "5cdd32ab57c03024597e1ef266831d6e48429d180070cd76b9805523c55c1403"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "d1c5e5ba25462565a958f61a83e365b2fe58b60a69e2f001634c32988b13a2e0"
+"tap.jsonl" = "907e9613ebe2e0bd29412c2d451d7f9c94c8decf9e7d7070bce7d5b15e46b779"
+"window.sav" = "c816125657f20b5d45f68c552e72fe752ec5b9dcf150f3311b456c06a47a96f4"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 1690
+absent = []
+causes = ["ConsoleCommand missing rpc sethostilelength @ -: -"]

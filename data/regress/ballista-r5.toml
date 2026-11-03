@@ -1,0 +1,28 @@
+note = "repro template siege: ballista deploy, mount, aim, ammo switch, reload, fire, dismount"
+source = "out/botfarm/repro/r5"
+
+[replay]
+from_mark = "start-5"
+to_mark = "end-5"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "eedce225a978013787a148b3662f7b6b21de5029425f27b8d97eb6aacb54ec9d"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "b09a590d41eae881ce94bffc4ad0428df0d9449f61b239670af38b5e5d1feac7"
+"tap.jsonl" = "b26f68282b3a1e27240a59f6bcbe625fd3fdfa24ad26a50762c0d370c0b27398"
+"window.sav" = "83310b973302d2cdd80ad94016e19d3dee32d1a5e24b7c66926adfab2b76475b"
+
+[expect]
+max_differ = 3
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 1552
+absent = []
+causes = [
+    'rpc doplace missing position generic_world @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc moveitem extra destroy building_planner.entity @ -: -",
+    "rpc server_reloadstart missing rpc client_receiveaimdir @ ballistagun.static.entity: -",
+]

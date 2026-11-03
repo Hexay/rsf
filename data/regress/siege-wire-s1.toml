@@ -1,0 +1,125 @@
+note = "botfarm siege-wire scenario 1 (gaps, 6 bots): mortar patterns, mounts"
+source = "out/botfarm/siege-wire/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+    76561190000000003,
+    76561190000000004,
+    76561190000000005,
+]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "6962d03edd1f9d932c65c66b127a10c0ec582aef71ee1bb4687687731636200d"
+"tap.jsonl" = "24776e264a6433820a84f4d9a0e633839901adb7388d2425e0e11490e264f81b"
+"window.sav" = "b278fa561f8c6946f0fa66a97ee4acda6a858d651735fd594786d4c5467cee15"
+
+[expect]
+max_differ = 101
+max_unmapped = 4
+max_kicked = 0
+max_unequal_probes = 0
+absent = []
+causes = [
+    "ConsoleCommand extra console gametip.showtoast_translated @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy autoturret_deployed @ -: -",
+    "ConsoleCommand extra destroy cardgameplayerstorage @ -: -",
+    "ConsoleCommand extra destroy cardgameplayerstorage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/card table/cardtable.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy lock.key @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra destroy slotmachinestorage @ -: -",
+    "ConsoleCommand extra destroy smallengine.deployed @ -: SprayCan.BeginFreehandSpray: CanSprayFreehand",
+    "ConsoleCommand extra destroy weaponrack_tall.deployed @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand extra destroy weaponrack_tall.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_domugshot @ -: -",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing destroy autoturret_deployed @ -: -",
+    "ConsoleCommand missing destroy cardgameplayerstorage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/minicopter/minicopter.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy cardgameplayerstorage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy lock.key @ -: -",
+    "ConsoleCommand missing destroy weaponrack_tall.deployed @ -: -",
+    "ConsoleCommand missing effect barricade_spawn @ -: -",
+    "ConsoleCommand missing rpc client_domugshot @ -: -",
+    "ConsoleCommand missing rpc client_domugshot @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "rpc beginfreehandspray missing rpc client_domugshot @ spraycan.weapon: SprayCan.BeginFreehandSpray: CanSprayFreehand",
+    "rpc broadcastsignalfromclient missing rpc client_recievelocalrelationships @ spraycan.weapon: -",
+    "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: GrowableEntity.RPC_RemoveDying: not dying (growth not modelled)",
+    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
+    "rpc dodemolish missing destroy smallengine.deployed @ smallengine.deployed: DoDemolish rejected: CanDemolish",
+    "rpc dodemolish missing position generic_world @ industrialconveyor.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/card table/cardtable.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc doimmediatedemolish missing destroy arrow @ tincan.alarm.deployed: -",
+    "rpc doimmediatedemolish missing destroy fuel_storage @ fuel_storage: -",
+    "rpc doimmediatedemolish missing destroy hab_storage @ hab_storage: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish missing destroy marketterminal @ marketterminal: -",
+    "rpc doimmediatedemolish missing destroy slotmachinestorage @ slotmachinestorage: -",
+    "rpc fogimageupdate missing destroy marketterminal @ -: -",
+    "rpc itemcmd extra destroy marketterminal @ -: -",
+    "rpc onfeedbackreport extra rpc client_domugshot @ -: -",
+    "rpc paste missing console echo @ copy_paste: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc paste missing console echo @ copy_paste: MixingTable.SVSwitch: mixing recipes not ported",
+    "rpc reload missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc requestparachutedeploy missing rpc client_domugshot @ -: -",
+    "rpc rpc_changefilters missing update @ industrialconveyor.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/card table/cardtable.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_editor_makerandommove extra rpc forcepositiontoparentoffset @ cardtable.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/card table/cardtable.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_editor_spawntestplayer extra rpc forcepositiontoparentoffset @ cardtable.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/card table/cardtable.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_leavetable missing rpc updateitem @ cardtable.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/card table/cardtable.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_openfuel missing update @ submarineduo.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
+    "rpc rpc_openloot extra rpc forcepositiontoparentoffset @ cardtable.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/card table/cardtable.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: -",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/minicopter/minicopter.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ snowmachine: -",
+    "rpc rpc_pickupstart extra destroy lock.key @ industrialcrafter.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_pickupstart missing destroy codelockedhackablecrate_oilrig @ hazmat_youtooz.deployed: -",
+    "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: -",
+    "rpc rpc_pickupstart missing update @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_play missing position generic_world @ cardtable.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/card table/cardtable.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_playerinput extra rpc forcepositiontoparentoffset @ cardtable.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/card table/cardtable.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_reqdorestrainedpush missing update @ player: -",
+    "rpc rpc_reqremovecuffs missing rpc updateditemcontainer @ -: -",
+    "rpc rpc_requestchangecolor missing destroy marketterminal @ wiretool.entity: -",
+    "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ blue_berry.entity: -",
+    "rpc rpc_setendpoint missing spawn loot_barrel_2 @ tincan.alarm.deployed: -",
+    "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
+    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_wantsdismount missing update @ minicopter.entity: -",
+    "rpc rpc_wantsdismount missing update @ submarineduo.entity: -",
+    "rpc rpc_wantsmount missing update @ magnetcrane.entity: DoDemolish rejected: CanDemolish",
+    "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsPush: refused",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_clearmapmarkers missing destroy cardgameplayerstorage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/minicopter/minicopter.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_overfishingcheck extra rpc client_domugshot @ fishing_rod.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
+    "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: DoDemolish rejected: CanDemolish",
+    "rpc server_startdeploying missing rpc client_startdeploying @ electric.fairylights.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc serverfractionalreloadinsert missing rpc client_resetline @ m249.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
+    "rpc serverrpc_underwearchange missing destroy @ -: -",
+    "rpc setconfig missing update @ hbhfsensor.deployed: -",
+    "rpc setshellfuselength missing update @ mortarpattern: -",
+    "rpc setstrobe missing update @ strobelight: GrowableEntity.RPC_TakeClone: no stage resources (growth not modelled)",
+    "rpc sv_requestfile extra spawn loot_barrel_2 @ tincan.alarm.deployed: -",
+    "rpc svswitch missing update @ industrialcrafter.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc switchammoto missing rpc updateditemcontainer @ m249.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
+    "rpc turnon missing destroy hab_storage @ smallengine.deployed: -",
+]
