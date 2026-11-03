@@ -45,6 +45,16 @@ pub fn v3(v: &Vector3) -> PVec3 {
     PVec3 { x: v.x, y: v.y, z: v.z }
 }
 
+/// Inverse of a yaw-`ry`° Unity rotation applied to a direction.
+fn local_dir(ry: f32, d: &Vector3) -> Vector3 {
+    let (s, c) = ry.to_radians().sin_cos();
+    Vector3 { x: d.x * c - d.z * s, y: d.y, z: d.x * s + d.z * c }
+}
+
+fn local_point(origin: &Vector3, ry: f32, p: &Vector3) -> Vector3 {
+    local_dir(ry, &Vector3 { x: p.x - origin.x, y: p.y - origin.y, z: p.z - origin.z })
+}
+
 pub fn eye(v: &View) -> Vector3 {
     Vector3 { y: v.pos.y + EYE_HEIGHT, ..v.pos.clone() }
 }
@@ -139,13 +149,25 @@ impl Bot {
     }
 
     /// Planner `DoPlace` of `block` on the surface of entity `target` (0 = the terrain) at `at`.
+    /// Gotcha: with a target, DoPlace reads ray/position/normal in its local space
+    /// (`transform.TransformPoint`); the target's pose is taken as upright (yaw only).
     pub async fn place_on(&mut self, held: u64, block: u32, at: &Vector3, target: u64, normal: PVec3) -> Result<Outcome> {
         self.face(at)?;
         let v = self.view();
         let from = eye(&v);
         let d = Vector3 { x: at.x - from.x, y: at.y - from.y, z: at.z - from.z };
         let l = (d.x * d.x + d.y * d.y + d.z * d.z).sqrt().max(1e-3);
+        let dir = Vector3 { x: d.x / l, y: d.y / l, z: d.z / l };
         let yaw = self.client()?.mover_mut().map_or(0.0, |m| m.yaw);
+        let pose = (target != 0).then(|| self.client().ok()?.cache.get(target).map(|e| (e.pos.clone(), e.rot.y))).flatten();
+        let (at, from, dir, normal) = match pose {
+            Some((o, ry)) => {
+                let n = Vector3 { x: normal.x, y: normal.y, z: normal.z };
+                (local_point(&o, ry, at), local_point(&o, ry, &from), local_dir(ry, &dir), v3(&local_dir(ry, &n)))
+            }
+            None => (at.clone(), from, dir, normal),
+        };
+        let at = &at;
         let msg = CreateBuilding {
             block_id: block,
             entity: rsf_proto::generated::global::NetworkableId(target),
@@ -154,7 +176,7 @@ impl Bot {
             normal,
             ray: Ray {
                 origin: v3(&from),
-                direction: PVec3 { x: d.x / l, y: d.y / l, z: d.z / l },
+                direction: v3(&dir),
             },
             rotation: PVec3 { x: 0.0, y: yaw, z: 0.0 },
             ..CreateBuilding::default()
