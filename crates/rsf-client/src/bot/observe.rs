@@ -4,6 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use rsf_net::{NetReader, Packet};
+use rsf_proto::generated::protobuf::Entity;
 use serde::Serialize;
 
 use super::truth::Truth;
@@ -101,21 +102,34 @@ fn mine(v: &View, target: u64) -> BTreeSet<u64> {
         .collect()
 }
 
+/// New entities farther than this from us and the target don't answer an intent: the other
+/// bots' spawns and the world streaming in after a teleport ran settles to their cap.
+const AROUND: f32 = 15.0;
+
 /// Which packets answer an intent: what [`drain`] counts, plus snapshots of entities that were
-/// not around before it. The settle wait ends once these go quiet.
+/// not around before it, near us or the target. The settle wait ends once these go quiet.
 pub struct Watch {
     mine: BTreeSet<u64>,
     known: HashSet<u64>,
     close: HashSet<u64>,
+    around: Vec<(f32, f32)>,
 }
 
 impl Watch {
     pub fn new(before: &View, target: u64) -> Self {
+        let at = before.near.iter().find(|n| n.id == target && target != 0).map(|n| (n.pos.x, n.pos.z));
         Self {
             mine: mine(before, target),
             known: before.near.iter().map(|n| n.id).collect(),
             close: before.near.iter().filter(|n| n.dist < 10.0).map(|n| n.id).collect(),
+            around: [(before.pos.x, before.pos.z)].into_iter().chain(at).collect(),
         }
+    }
+
+    /// A child's position is parent-local: it counts as near.
+    fn near(&self, e: &Entity) -> bool {
+        e.parent.is_some()
+            || e.base_entity.as_deref().is_none_or(|b| self.around.iter().any(|p| (p.0 - b.pos.x).hypot(p.1 - b.pos.z) < AROUND))
     }
 
     pub fn related(&self, p: &Packet, truth: &Truth) -> bool {
@@ -129,7 +143,7 @@ impl Watch {
                 .entity
                 .base_networkable
                 .as_deref()
-                .is_some_and(|n| self.mine.contains(&n.uid.0) || !self.known.contains(&n.uid.0)),
+                .is_some_and(|n| self.mine.contains(&n.uid.0) || (!self.known.contains(&n.uid.0) && self.near(&e.entity))),
             Packet::EntityDestroy(m) => self.mine.contains(&m.id) || self.close.contains(&m.id),
             Packet::EntityFlags(m) => self.mine.contains(&m.id),
             Packet::DisconnectReason(_) => true,

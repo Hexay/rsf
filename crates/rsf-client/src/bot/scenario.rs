@@ -206,7 +206,7 @@ async fn pick_and_run(bot: &mut Bot, shares: &catalog::Shares, focus: bool) -> R
         return bot.idle(300).await;
     };
     match cands[i].choice.clone() {
-        Choice::Rpc { entry, targets } => catalog::run_rpc(bot, entry, &targets).await,
+        Choice::Rpc { entry, targets } => catalog::run_rpc(bot, entry, &targets).await.map(drop),
         Choice::Console(c) => catalog::run_console(bot, c).await,
         Choice::Template(t) => {
             bot.note("template", t.name(), Value::Null, &Outcome::default());
