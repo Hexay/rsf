@@ -88,7 +88,7 @@ pub fn encode(rng: &mut Rng, view: &View, r: &Rpc, entity: u64, adversarial: boo
     for a in &r.args {
         let edge = adversarial && rng.chance(0.5);
         if a.proto.is_some() {
-            w.raw(&proto_junk(rng, edge));
+            w.raw(&rsf_net::junk::proto_fields(rng, edge));
         } else {
             arg(&mut w, &a.read, rng, view, edge);
         }
@@ -137,31 +137,3 @@ fn arg(w: &mut NetWriter, read: &str, rng: &mut Rng, view: &View, edge: bool) {
     };
 }
 
-/// Field 1..20 tags of every wire type with random payloads; empty is the valid default.
-fn proto_junk(rng: &mut Rng, adversarial: bool) -> Vec<u8> {
-    let mut out = Vec::new();
-    if !adversarial && rng.chance(0.5) {
-        return out;
-    }
-    for _ in 0..rng.range(1, 8) {
-        let field = rng.range(1, 20) as u8;
-        match rng.below(3) {
-            0 => {
-                out.push(field << 3);
-                out.extend(std::iter::repeat_n(0xFF, rng.below(10)));
-                out.push(0x01);
-            }
-            1 => {
-                out.push(field << 3 | 5);
-                out.extend(f32::NAN.to_le_bytes());
-            }
-            _ => {
-                let n = rng.below(40);
-                out.push(field << 3 | 2);
-                out.push(if adversarial { 0x7F } else { n as u8 });
-                out.extend(rng.bytes(n));
-            }
-        }
-    }
-    out
-}

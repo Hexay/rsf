@@ -1,0 +1,11 @@
+# Differential fuzzing: mutated surface input to vanilla, replayed against ours
+# (docs/net/BOTFARM-RUN.md § Mutate). Each `template mutate` = 6 seeded actions; vary
+# `repro run --seed S` for other draws.
+box
+template mutate
+template mutate
+template mutate
+open
+template mutate
+template mutate
+template mutate

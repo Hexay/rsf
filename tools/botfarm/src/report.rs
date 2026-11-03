@@ -218,6 +218,13 @@ pub fn write(run_dir: &Path, root: &Path, surface: &Surface) -> Result<PathBuf, 
             );
         }
     }
+    let thrown: Vec<&Record> = records.iter().filter(|r| !r.vanilla_exceptions.is_empty()).collect();
+    if !thrown.is_empty() {
+        md.push_str("\n## Vanilla exceptions (server.log during the window, RCON's own left out)\n\n");
+        for r in &thrown {
+            _ = writeln!(md, "- [s{0}](s{0}/vanilla.log) ({1}): {2}", r.n, r.scenario, r.vanilla_exceptions.join("; "));
+        }
+    }
     let (rt, rs, rg) = coverage::totals(surface, |k| stats.get(k));
     let (ct, cs, _) = coverage::totals(surface, |k| cumulative.get(k));
     let new: Vec<&String> = records.iter().flat_map(|r| &r.new_keys).collect();

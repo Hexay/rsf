@@ -16,6 +16,7 @@ use crate::surface::{CONSOLE, MESSAGE, Surface};
 use crate::throughput::{self, Phases, timed};
 use crate::handle::Handle;
 use crate::vanilla::Vanilla;
+use crate::vlog;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Record {
@@ -45,6 +46,9 @@ pub struct Record {
     pub bots_total: u32,
     #[serde(default)]
     pub bot_actions: usize,
+    /// Exceptions in vanilla's server.log during the window (`vlog::exceptions`).
+    #[serde(default)]
+    pub vanilla_exceptions: Vec<String>,
 }
 
 impl Record {
@@ -79,7 +83,8 @@ pub type Recorded = ((f64, f64), Outcome, Vec<CovLine>);
 /// `Err` = the setup broke.
 pub fn record_window(v: &Handle, n: u32, dir: &Path, ph: &mut Phases, play: impl FnOnce() -> Outcome) -> Result<Recorded, String> {
     let tap = v.live("tap.jsonl");
-    let offsets = Offsets::take(&[tap.clone(), v.live("rand.jsonl"), v.live("coverage.jsonl"), v.live("probe.jsonl")]);
+    let offsets = Offsets::take(&[tap.clone(), v.live("rand.jsonl"), v.live("coverage.jsonl"), v.live("probe.jsonl")])
+        .also(v.dir.join("server.log"), vlog::FILE);
     let from = capture::len(&tap);
     timed(&mut ph.save, || v.save_to(&dir.join("window.sav")))?;
     let t0 = timed(&mut ph.capture, || {
@@ -149,6 +154,7 @@ pub fn run(cx: &mut Ctx, v: &mut Vanilla, vanilla_k: u32, n: u32, scenario: &str
     };
     let recorded = record_window(v, n, &dir, &mut rec.phases, || bots::run(cx.cfg, &plan));
     rec.bot_actions = throughput::count_actions(&dir.join("bots").join("bot.jsonl"));
+    rec.vanilla_exceptions = vlog::exceptions_in(&dir);
     let (window, bots, lines) = match recorded {
         Ok(x) => x,
         Err(e) => {
@@ -271,7 +277,7 @@ fn finish(cx: &mut Ctx, mut rec: Record, dir: &Path, stats: &Stats) -> Record {
         .iter()
         .map(|(k, s)| (k.0.to_owned(), k.1.clone(), s.clone()))
         .collect();
-    rec.kept = rec.status != "ok" || rec.diverged() || !rec.new_keys.is_empty();
+    rec.kept = rec.status != "ok" || rec.diverged() || !rec.new_keys.is_empty() || !rec.vanilla_exceptions.is_empty();
     if !rec.kept {
         for f in PRUNE {
             _ = std::fs::remove_file(dir.join(f));

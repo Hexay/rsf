@@ -6,6 +6,7 @@ mod codec;
 mod console;
 mod entities;
 mod handshake;
+pub mod junk;
 mod message_type;
 mod packet;
 pub mod tap;

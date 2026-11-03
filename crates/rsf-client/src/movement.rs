@@ -164,6 +164,14 @@ impl Mover {
         self.sent += 1;
         Ok(packet)
     }
+
+    /// An extra tick `t` (a caller-edited [`Mover::build`]), encoded in the stream so the next
+    /// regular tick deltas against it as the server's baseline does.
+    pub fn tick_with(&mut self, t: &PlayerTick) -> NetResult<Vec<u8>> {
+        let packet = self.stream.encode(t)?;
+        self.sent += 1;
+        Ok(packet)
+    }
 }
 
 #[cfg(test)]

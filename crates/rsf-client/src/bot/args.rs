@@ -41,7 +41,7 @@ impl Encoded {
         Self { bytes: Vec::new(), json: Vec::new() }
     }
 
-    fn u64(&mut self, v: u64) {
+    pub fn u64(&mut self, v: u64) {
         self.bytes.extend(v.to_le_bytes());
         self.json.push(json!(v));
     }
@@ -50,6 +50,12 @@ impl Encoded {
         self.bytes.extend((s.len() as u32).to_le_bytes());
         self.bytes.extend(s.as_bytes());
         self.json.push(json!(s));
+    }
+
+    /// Raw bytes for one argument, logged as `note`.
+    pub fn raw(&mut self, b: &[u8], note: Value) {
+        self.bytes.extend(b);
+        self.json.push(note);
     }
 
     fn vector3(&mut self, v: &Vector3) {
@@ -224,13 +230,28 @@ pub fn melee_attack(cx: &Ctx) -> Option<PlayerAttack> {
 
 /// The entry's arguments; `None` when one cannot be generated (an unknown proto).
 pub fn generate(entry: &RpcEntry, cx: &Ctx, rng: &mut Rng) -> Option<Encoded> {
-    let mut e = Encoded::new();
     if entry.proto.as_deref().is_some_and(super::surface::is_melee) {
+        let mut e = Encoded::new();
         e.bytes = melee_attack(cx)?.to_bytes().ok()?;
         e.json.push(json!({"PlayerAttack": {"hit": cx.aim?.id}}));
         return Some(e);
     }
+    generate_with(entry, cx, rng, |_, _, _| false)
+}
+
+/// The entry's plain arguments, each offered to `edge` first: it may write its own value for
+/// the read (and return true) instead.
+pub fn generate_with(
+    entry: &RpcEntry,
+    cx: &Ctx,
+    rng: &mut Rng,
+    mut edge: impl FnMut(&mut Encoded, &str, &mut Rng) -> bool,
+) -> Option<Encoded> {
+    let mut e = Encoded::new();
     for (i, a) in entry.args.iter().enumerate() {
+        if edge(&mut e, &a.read, rng) {
+            continue;
+        }
         // The surface names most args "?": the method name carries the hint (UnlockWithCode).
         let mut hint = format!("{} {}", entry.name, a.name);
         if entry.args.get(i + 1).is_some_and(|n| n.dynamic) {
