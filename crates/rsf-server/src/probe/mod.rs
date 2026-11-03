@@ -81,10 +81,10 @@ impl ProbeConfig {
         Ok(Self(m))
     }
 
-    /// The fns ours records when reached: hand-probed ones and every `#[port]` function's.
+    /// The configured fns a `#[port]` function records when reached. (A hand-written
+    /// `probe::call` site is not registered: the replay counts the fns ours recorded too.)
     pub fn instrumented(&self) -> Vec<String> {
-        let mut out: BTreeSet<&str> = self.0.values().filter(|s| !s.auto).map(|s| s.f.as_str()).collect();
-        out.extend(scope::ports().filter_map(|t| self.0.get(t)).map(|s| s.f.as_str()));
+        let out: BTreeSet<&str> = scope::ports().filter_map(|t| self.0.get(t)).map(|s| s.f.as_str()).collect();
         out.into_iter().map(str::to_owned).collect()
     }
 }

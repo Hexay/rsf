@@ -78,7 +78,6 @@ impl DamageTypes {
     }
 
     /// port: Rust.DamageTypeList.Total — NaN and infinities are skipped.
-    #[crate::probe::port(ent = None, user = None)]
     pub fn total(&self) -> f32 {
         self.0.iter().filter(|a| a.is_finite()).sum()
     }

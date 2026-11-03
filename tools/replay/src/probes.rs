@@ -41,14 +41,17 @@ pub fn load(path: &Path) -> Result<Vec<Rec>, String> {
     Ok(recs)
 }
 
-/// Ours' `probe.fns.json` beside its records: the fns ours can record; `None` without one.
-pub fn instrumented(ours: &Path) -> Option<HashSet<String>> {
+/// The fns ours can record: its `probe.fns.json` beside the records (the `#[port]` ones) plus
+/// every fn it did record (hand-written sites); `None` without the file.
+pub fn instrumented(ours: &Path, recs: &[Rec]) -> Option<HashSet<String>> {
     #[derive(Deserialize)]
     struct F {
         fns: HashSet<String>,
     }
     let text = std::fs::read_to_string(ours.with_file_name("probe.fns.json")).ok()?;
-    serde_json::from_str::<F>(&text).ok().map(|f| f.fns)
+    let mut fns = serde_json::from_str::<F>(&text).ok()?.fns;
+    fns.extend(recs.iter().map(|r| r.f.clone()));
+    Some(fns)
 }
 
 /// A replayed action: whose, and its window on each side (unix seconds, end exclusive).

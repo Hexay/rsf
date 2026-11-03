@@ -66,7 +66,7 @@ pub struct Compared {
 pub fn compare(s: &Setup, ours: &Path, members: &[Member], text: &mut String) -> Result<Compared, String> {
     let van = probes::load(&s.vanilla)?;
     let our = if ours.exists() { probes::load(ours)? } else { Vec::new() };
-    let probed = probes::instrumented(ours);
+    let probed = probes::instrumented(ours, &our);
     let slots = slots(members);
     let scope = probes::Scope { instrumented: probed.as_ref() };
     let d = probes::diff(&van, &our, &slots, &|m, v| members[m].remap.last(v), &scope);

@@ -18,6 +18,51 @@ AntiHackJobs.*                        # Burst jobs: the managed body never runs
 ServerOcclusionJobs.*                 # Burst jobs
 TerrainHeightMapJobs.*                # Burst jobs
 
+# Hot: past the 40/s cap in nearly every second of the 2026-11-03 siege window (repro, 1 bot,
+# 226 s; their capped seconds hide every window) — per frame or per entity.
+BaseNetworkable.InvalidateNetworkCache
+BaseCombatEntity.Health
+BaseCombatEntity.MaxHealth
+BaseEntity.WorldSpaceBounds
+BaseEntity.CenterPoint
+BaseEntity.ToggleNetworkPositionTick
+BaseEntity.ShouldNetworkTo
+BaseVehicle.HasDriver
+GroundVehicle.GetSpeed
+ServerFileRequestQueue.Cycle
+ServerBuildingManager.Cycle
+BasePlayer.GatherPlayersToFinalize
+BasePlayer.GatherPlayersPosChanged
+BasePlayer.ServerFinalizePlayers
+BasePlayer.ServerUpdatePlayerMutes
+BasePlayer.ServerKickUnresponsivePlayers
+BasePlayer.InventoryUpdate
+BasePlayer.GetUnmountedWaterFactor
+BasePlayer.GetActiveItem
+BasePlayer+RelationshipUpdateQueue.RunJob
+AntiHack.ValidateAgainstTerrain
+AntiHack.EnforceViolations
+TreeManager.SendPendingTrees
+ItemContainer.GetSlot
+ItemDefinition.MatchesItemId
+Decay.GetDecayTickOverride
+SpawnFilter.GetFactor
+BaseNetworkable.OnNetworkGroupChange
+BaseNetworkable.OnNetworkSubscribersEnter
+BaseNetworkable.OnNetworkSubscribersLeave
+
+# Patching JITs the method at mod load, before `server.identity` is set: one touching
+# `FileStorage.server` runs its static constructor against the default identity, it throws,
+# and the type stays broken (the save fails to load). 2026-11-03, tap log "FileStorage".
+BaseEntity.Save
+BaseEntity.SendRequestedFile
+BasePlayer.EnterGame
+PhoneController.ServerDeleteVoicemail
+PhotoFrame.UpdateSign
+Signage.UpdateSign
+WantedPoster.ClearPlayer
+WantedPoster.UpdatePoster
+
 # Network plumbing: the replay already compares what it sends, message by message.
 BaseNetworkable.SendNetworkUpdate*    # every entity change
 BaseEntity.SendNetworkUpdate_Flags    # every flag change

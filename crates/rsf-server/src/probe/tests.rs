@@ -110,7 +110,7 @@ fn port_functions_record_by_canonical_name_only_inside_a_scope() {
     assert_eq!(got[0]["v"], json!({ "deployPos": "0x3fc00000", "flag": false, "ret": "0x40400000" }));
     assert_eq!(got[1]["v"]["ret"], json!("0x40000000"), "an early return is recorded");
     let cfg = ProbeConfig::parse(TOML).unwrap();
-    assert_eq!(cfg.instrumented(), ["A.Canon", "A.Inner", "A.Outer"]);
+    assert_eq!(cfg.instrumented(), ["A.Canon"]);
 }
 
 #[test]
@@ -118,10 +118,10 @@ fn the_checked_in_configs_parse_and_auto_probes_alias_their_tags() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
     ProbeConfig::load(&dir.join("probes.toml")).unwrap();
     let auto = ProbeConfig::load(&dir.join("probes.auto.toml")).unwrap();
-    assert_eq!(auto.0["Rust.DamageTypeList.Total"].f, "Rust.DamageTypeList.Total");
+    let alias = &auto.0["BaseEntity.RPC_Server.FromMounted.Test"];
+    assert_eq!(alias.f, "BaseEntity+RPC_Server+FromMounted.Test", "a tag aliases its fn");
     let probed = auto.instrumented();
     assert!(probed.iter().any(|f| f == "DecayEntity.CanDemolish"), "a #[port] function");
-    assert!(probed.iter().any(|f| f == "Planner.HasLineOfSight"), "a hand-written probe");
     assert!(!probed.iter().any(|f| f == "BaseOven.StartCooking"), "auto, without #[port]");
 }
 

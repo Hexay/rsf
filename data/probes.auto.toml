@@ -265,7 +265,7 @@ fn = "Mortar.ApplyServerPitchRecoil"
 args = []
 watch = ["this.aimDir"]
 
-# ---- auto: 1097 fns
+# ---- auto: 1059 fns
 
 [[probe]]
 fn = "AimConeUtil.GetModifiedAimConeDirection"
@@ -293,12 +293,6 @@ cap = 40
 
 [[probe]]
 fn = "AntiHack.AddViolation"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "AntiHack.EnforceViolations"
 ret = true
 auto = true
 cap = 40
@@ -341,12 +335,6 @@ cap = 40
 
 [[probe]]
 fn = "AntiHack.TestNoClipping"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "AntiHack.ValidateAgainstTerrain"
 ret = true
 auto = true
 cap = 40
@@ -610,12 +598,6 @@ auto = true
 cap = 40
 
 [[probe]]
-fn = "BaseCombatEntity.Health"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
 fn = "BaseCombatEntity.Load"
 ret = true
 auto = true
@@ -623,12 +605,6 @@ cap = 40
 
 [[probe]]
 fn = "BaseCombatEntity.MarkHostileFor"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "BaseCombatEntity.MaxHealth"
 ret = true
 auto = true
 cap = 40
@@ -767,12 +743,6 @@ auto = true
 cap = 40
 
 [[probe]]
-fn = "BaseEntity.CenterPoint"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
 fn = "BaseEntity.ClientRPC"
 ret = true
 auto = true
@@ -899,18 +869,6 @@ auto = true
 cap = 40
 
 [[probe]]
-fn = "BaseEntity.Save"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "BaseEntity.SendRequestedFile"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
 fn = "BaseEntity.ServerInit"
 ret = true
 auto = true
@@ -918,12 +876,6 @@ cap = 40
 
 [[probe]]
 fn = "BaseEntity.SetSlot"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "BaseEntity.ShouldNetworkTo"
 ret = true
 auto = true
 cap = 40
@@ -942,18 +894,6 @@ cap = 40
 
 [[probe]]
 fn = "BaseEntity.ToString"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "BaseEntity.ToggleNetworkPositionTick"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "BaseEntity.WorldSpaceBounds"
 ret = true
 auto = true
 cap = 40
@@ -1139,31 +1079,7 @@ auto = true
 cap = 40
 
 [[probe]]
-fn = "BaseNetworkable.InvalidateNetworkCache"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
 fn = "BaseNetworkable.Kill"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "BaseNetworkable.OnNetworkGroupChange"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "BaseNetworkable.OnNetworkSubscribersEnter"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "BaseNetworkable.OnNetworkSubscribersLeave"
 ret = true
 auto = true
 cap = 40
@@ -1309,13 +1225,6 @@ auto = true
 cap = 40
 
 [[probe]]
-fn = "BasePlayer+RelationshipUpdateQueue.RunJob"
-tags = ["BasePlayer.RelationshipUpdateQueue.RunJob"]
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
 fn = "BasePlayer.ApplyFallDamageFromVelocity"
 ret = true
 auto = true
@@ -1418,12 +1327,6 @@ auto = true
 cap = 40
 
 [[probe]]
-fn = "BasePlayer.EnterGame"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
 fn = "BasePlayer.EnterVisibility"
 ret = true
 auto = true
@@ -1455,24 +1358,6 @@ cap = 40
 
 [[probe]]
 fn = "BasePlayer.ForceCastNoClip"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "BasePlayer.GatherPlayersPosChanged"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "BasePlayer.GatherPlayersToFinalize"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "BasePlayer.GetActiveItem"
 ret = true
 auto = true
 cap = 40
@@ -1514,12 +1399,6 @@ auto = true
 cap = 40
 
 [[probe]]
-fn = "BasePlayer.GetUnmountedWaterFactor"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
 fn = "BasePlayer.GiveItem"
 ret = true
 auto = true
@@ -1551,12 +1430,6 @@ cap = 40
 
 [[probe]]
 fn = "BasePlayer.Hurt"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "BasePlayer.InventoryUpdate"
 ret = true
 auto = true
 cap = 40
@@ -1857,24 +1730,6 @@ cap = 40
 
 [[probe]]
 fn = "BasePlayer.ServerFall"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "BasePlayer.ServerFinalizePlayers"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "BasePlayer.ServerKickUnresponsivePlayers"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "BasePlayer.ServerUpdatePlayerMutes"
 ret = true
 auto = true
 cap = 40
@@ -2206,12 +2061,6 @@ cap = 40
 
 [[probe]]
 fn = "BaseVehicle.GetIdealMountPoint"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "BaseVehicle.HasDriver"
 ret = true
 auto = true
 cap = 40
@@ -3236,12 +3085,6 @@ auto = true
 cap = 40
 
 [[probe]]
-fn = "Decay.GetDecayTickOverride"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
 fn = "Decay.GetHealScale"
 ret = true
 auto = true
@@ -3750,12 +3593,6 @@ auto = true
 cap = 40
 
 [[probe]]
-fn = "GroundVehicle.GetSpeed"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
 fn = "GroundWatch.HasBuildingBlock"
 ret = true
 auto = true
@@ -4128,12 +3965,6 @@ auto = true
 cap = 40
 
 [[probe]]
-fn = "ItemContainer.GetSlot"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
 fn = "ItemContainer.Insert"
 ret = true
 auto = true
@@ -4297,12 +4128,6 @@ cap = 40
 
 [[probe]]
 fn = "ItemCrafter.ServerUpdate"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "ItemDefinition.MatchesItemId"
 ret = true
 auto = true
 cap = 40
@@ -4872,12 +4697,6 @@ auto = true
 cap = 40
 
 [[probe]]
-fn = "PhoneController.ServerDeleteVoicemail"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
 fn = "PhoneController.ServerHangUp"
 ret = true
 auto = true
@@ -4969,12 +4788,6 @@ cap = 40
 
 [[probe]]
 fn = "PhotoFrame.CanUpdateSign"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "PhotoFrame.UpdateSign"
 ret = true
 auto = true
 cap = 40
@@ -5655,12 +5468,6 @@ auto = true
 cap = 40
 
 [[probe]]
-fn = "ServerBuildingManager.Cycle"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
 fn = "ServerBuildingManager.NewBuildingID"
 ret = true
 auto = true
@@ -5668,12 +5475,6 @@ cap = 40
 
 [[probe]]
 fn = "ServerConsole.OnInputText"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "ServerFileRequestQueue.Cycle"
 ret = true
 auto = true
 cap = 40
@@ -5848,12 +5649,6 @@ cap = 40
 
 [[probe]]
 fn = "Signage.UnLockSign"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "Signage.UpdateSign"
 ret = true
 auto = true
 cap = 40
@@ -6082,12 +5877,6 @@ cap = 40
 
 [[probe]]
 fn = "Socket_Terrain.DoPlacement"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "SpawnFilter.GetFactor"
 ret = true
 auto = true
 cap = 40
@@ -6575,12 +6364,6 @@ auto = true
 cap = 40
 
 [[probe]]
-fn = "TreeManager.SendPendingTrees"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
 fn = "TreeManager.ToCellIndices"
 ret = true
 auto = true
@@ -6786,18 +6569,6 @@ cap = 40
 
 [[probe]]
 fn = "WallpaperPlanner.SERVER_SwitchMode"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "WantedPoster.ClearPlayer"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "WantedPoster.UpdatePoster"
 ret = true
 auto = true
 cap = 40

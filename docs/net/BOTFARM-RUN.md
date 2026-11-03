@@ -11,7 +11,9 @@ task botfarm -- [--run NAME] [--bots 3] [--groups 1] [--scenarios reach,auto,gap
     [--max-scenarios N] [--stub] [--seed 1] [--server-dir C:\rust-builds\staging-26139947]
     [--port 28955] [--world-seed 12345] [--stop-file out/botfarm/STOP] [--surface F] [--rsre EXE]
     [--bin-dir DIR] [--replay-timeout 900] [--tap-mb 2048] [--console]   # background; stop: touch out/botfarm/STOP
+    [--probes data/probes.auto.toml]                                # function probes, both sides (PROBES.md)
 botfarm report out/botfarm/<run>                                   # rebuild report.md + summary.json
+botfarm triage <run>                                               # out/botfarm/<run>/triage.md: causes + repros (PROBES.md § Triage)
 [OUT=rereplay] [CONSOLE=1] sh tools/botfarm-replay.sh <run> [s1 s2 …]   # re-replay saved scenarios against this build
 ```
 One scripted window on a warm vanilla instead (seconds, not minutes): `botfarm repro`,

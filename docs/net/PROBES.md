@@ -28,7 +28,9 @@ enable them; no config = off, zero cost. Botfarm and `repro run` pass the same f
 verbatim, then one `auto` probe (all simple params, `ret`) per resolved method of the ledger
 (`task ledger -- <build>`). Skipped: accessors, operators, constructors, generics, Span/pointer
 params (Harmony boxes `__args`), and the globs of `data/probes.exclude.txt` (per-frame/per-entity
-fns, network plumbing, pure helpers — each with its reason). Regenerate after a ledger change.
+fns, network plumbing, pure helpers, fns whose patching breaks a static constructor — each with
+its reason). Regenerate after a ledger change. Gotcha: the tap patches at mod load; a new
+`not patched: The type initializer for … threw` in the server log means a fn to exclude.
 
 ## Caps
 
@@ -36,6 +38,8 @@ A capped fn records at most `cap` calls per wall second on vanilla; the first ca
 `{"t","seq","fn","capped":true}` and the rest of that second records nothing. The replay drops the
 fn from every action window that overlaps a capped second, on both sides, so occurrence pairing
 holds. `probe-done.json` (beside `probe.jsonl`): `records`, `capped` (calls skipped), `ms` in the tap.
+Measured 2026-11-03 (staging, 1 bot, siege window, all 1297 auto probes armed): 0.3 % of wall
+time, ~9 µs per record; before the "Hot" excludes 1.6 % and 8.4 M capped calls.
 
 ## Record: one JSON object per line, `probe.jsonl` (beside `tap.jsonl` / in the replay `--out`)
 
@@ -62,9 +66,8 @@ holds. `probe-done.json` (beside `probe.jsonl`): `records`, `capped` (calls skip
 ## Ours
 
 - `crates/rsf-server/src/probe/` (API and cost in its module doc). Ours writes `probe.jsonl`
-  beside `+rsf.capture` (the replay's `--out`), else in the cwd, plus `probe.fns.json`: the fns it
-  can record (hand-probed ones and every `#[port]` function's, via `inventory`). `t` = the sim's
-  epoch plus sim time.
+  beside `+rsf.capture` (the replay's `--out`), else in the cwd, plus `probe.fns.json`: the
+  configured fns of every `#[port]` function (via `inventory`). `t` = the sim's epoch plus sim time.
 - Two ways in. `probe::call(world, "Type.Method", |w| Site {..})` + `probe::ret` for full control
   (watch paths, ent/user from components). Or `#[crate::probe::port(..)]` on the `/// port:`
   function (proc macro `crates/rsf-port`): records every parameter that converts
@@ -84,7 +87,8 @@ holds. `probe-done.json` (beside `probe.jsonl`): `records`, `capped` (calls skip
 Records pair by (`fn`, `user`, `ent`, occurrence order within the replay action's window); a fn
 ours ever records `loose` pairs by (`fn`, occurrence) on both sides. Only fields both sides
 recorded compare (ours may name a parameter differently or not convert it). Vanilla records of
-fns missing from ours' `probe.fns.json` count as `unprobed` and are not paired. An action's first
+fns ours cannot make — neither in its `probe.fns.json` nor in its records (hand-written sites
+are not registered) — count as `unprobed` and are not paired. An action's first
 differing call is the earliest (vanilla `seq`) of: an unequal pair, a call only vanilla made; else
 a call only ours made of a fn vanilla recorded somewhere.
 
