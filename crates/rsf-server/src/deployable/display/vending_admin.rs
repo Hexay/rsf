@@ -157,7 +157,7 @@ pub fn set_skin_mode(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: VendingMachine.RPC_UpdateShopName — `String(32)`; `SendNetworkUpdate` either way.
 pub fn update_shop_name(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    let name: String = rpc.read().string().or_kick(rpc)?.chars().take(32).collect();
+    let name = rpc.read().game_string(32).or_kick(rpc)?;
     if can_player_admin(world, rpc.target, rpc.player) {
         let by = ctx::userid(world, rpc.player);
         if let Some(mut v) = world.get_mut::<Vending>(rpc.target) {

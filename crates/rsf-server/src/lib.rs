@@ -45,6 +45,7 @@ pub mod probe;
 pub mod rand;
 pub mod rcon;
 pub mod rpc_router;
+pub mod rpc_surface;
 pub mod runtime;
 pub mod schedule;
 pub mod sim;

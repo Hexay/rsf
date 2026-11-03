@@ -3,17 +3,14 @@
 `crates/rsf-server/src/deployable/`: client RPCs on deployables, IO entities and their held
 tools that no other module handles. Citations: build 26139947 (`out/decomp/26139947/src/`).
 
-## Dispatch (`mod.rs`, `surface.rs`, `guards.rs`, `ctx.rs`)
+## Dispatch (`mod.rs`, `ctx.rs`; `rpc_surface/`)
 
 `rpc_router` tries `deployable::on_rpc` after the gameplay, base, privilege and vehicle routers.
-The call resolves like vanilla's per-class `OnRpcMessage`: the first class in the target's type
-chain (entities.json `typeChain`, most derived first) that declares the RPC id in
-`data/surface/26139947/surface.json` (embedded with `include_str!`). That declaration's
-conditionals run first, in the generated order: CallsPerSecond, then IsVisible /
-IsVisibleTwoWay / MaxDistance (`CheckParent` too) / FromOwner / IsActiveItem / FromMounted.
-`InputValidation` is not modelled. A failed guard drops the call and logs `Class.Method: <guard>`
-under `rsf_server::validate`. Then the family's `Class.Method` handler runs; a short read is the
-"RPC Error in <Method>" kick. A declaration with no handler falls through (unhandled, as before).
+The call resolves through `rpc_surface` (docs/server/SERVER.md § Client→server RPCs) to the
+declaring class and its conditionals; a failed guard drops the call and logs
+`Class.Method: <guard>` under `rsf_server::validate`. Then the family's `Class.Method` handler
+runs; a short read is the "RPC Error in <Method>" kick. A declaration with no handler falls
+through to `rpc_surface::dispatch::unported`.
 
 `ctx.rs`: argument reads/writes, flags wherever the entity keeps them (`Placed`, `BaseFlags`,
 `Restored`, `Held`; an entity with none gets `BaseFlags`), `update` (queued

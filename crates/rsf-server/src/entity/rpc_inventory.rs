@@ -9,6 +9,7 @@ use rsf_net::{NetReader, NetResult};
 use super::inventory::{PlayerInventory, server_update, update_active_item};
 use super::player::{Player, flags};
 use super::NetIds;
+use crate::building::errors::show_toast;
 use crate::item::{Item, item_flags};
 use crate::item::moves::{BELT, MAIN, MoveOpts, Moving, WEAR};
 use crate::truth::ItemDefinitions;
@@ -20,6 +21,9 @@ pub const ITEM_CMD: u32 = 3_482_449_460;
 pub const SWAP_HOTBAR: u32 = 4_227_594_113;
 /// `ItemMoveModifier.Alt`.
 const MODIFIER_ALT: i32 = 2;
+/// `PlayerInventoryErrors.InvalidItem` / `InvalidContainer`.
+const INVALID_ITEM: (&str, &str) = ("error_invaliditem", "Invalid item");
+const INVALID_CONTAINER: (&str, &str) = ("error_invalidcontainer", "Invalid container");
 
 /// port: PlayerInventory.MoveItem — args `ItemID, ItemContainerID, Int8 slot, UInt32 amount,
 /// Int32 modifier`. Checks in vanilla's order: slot ≥ -1, the item is one of ours, neither it
@@ -41,7 +45,8 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
     let cs = &inv.containers;
     let Some((from, i)) = cs.find(uid) else {
         tracing::debug!(target: "rsf_server::validate", "MoveItem: no item {uid}");
-        return Ok(()); // TODO ShowToast(InvalidItem)
+        show_toast(world, player, INVALID_ITEM, &[]);
+        return Ok(());
     };
     let item = cs.0[from].items[i].clone();
     if item.has_flag(item_flags::IS_LOCKED) || cs.0[from].is_locked() {
@@ -74,11 +79,17 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
             .get::<PlayerInventory>(player)
             .and_then(|i| i.containers.container_of_uid(container))
         else {
-            if let Some(src) = crate::loot::deposit::looted_container(world, player, container) {
-                crate::loot::deposit::move_to_loot(world, player, src, container, uid, slot, amount);
-                server_update(world, player);
+            match crate::loot::deposit::looted_container(world, player, container) {
+                Some(src) => {
+                    crate::loot::deposit::move_to_loot(world, player, src, container, uid, slot, amount);
+                    server_update(world, player);
+                }
+                None => {
+                    tracing::debug!(target: "rsf_server::validate", "MoveItem: no container {container}");
+                    show_toast(world, player, INVALID_CONTAINER, &[]);
+                }
             }
-            return Ok(()); // TODO ShowToast(InvalidContainer)
+            return Ok(());
         };
         to
     };

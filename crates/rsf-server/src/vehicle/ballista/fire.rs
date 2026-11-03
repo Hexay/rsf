@@ -208,7 +208,7 @@ pub fn fire_client_projectile(world: &mut World, player: Entity, e: Entity, args
     let _p = probe::call(world, "BallistaGun.SERVER_FireClientProjectile", |w| site(w, e, None, vec![]));
     let Some((itemid, ammo)) = fire_ammo(world, e, player) else { return Ok(()) };
     let shoot: ProjectileShoot =
-        NetReader::new(args).proto(Limits::rpc()).map_err(|_| RpcError::InHandler("SERVER_FireClientProjectile"))?;
+        NetReader::new(args).game_proto(Limits::rpc()).map_err(|_| RpcError::InHandler("SERVER_FireClientProjectile"))?;
     if shoot.projectiles.len() != 1 {
         log("ProjectileHack", &format!("Projectile count mismatch ({})", short_name(world, e)));
         return Ok(());

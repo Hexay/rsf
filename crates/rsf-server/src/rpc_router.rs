@@ -14,10 +14,26 @@ use crate::loot::{panel, pickup};
 use crate::melee;
 use crate::net::ConnId;
 
-/// port: ServerMgr.OnRPCMessage — an unknown target or a connection without a player is
-/// dropped; failures are the caller's kick.
-pub fn on_rpc_message(world: &mut World, conn: ConnId, data: &[u8]) -> Result<(), RpcError> {
-    let msg = RpcMessage::decode(data)?;
+const INVALID: &str = "Invalid Packet: RPC Message";
+
+/// port: ServerMgr.OnRPCMessage — the kick reason when the message or its handler threw.
+pub fn on_rpc_message(world: &mut World, conn: ConnId, data: &[u8]) -> Option<String> {
+    let Ok(msg) = RpcMessage::decode(data) else {
+        return Some(INVALID.to_owned());
+    };
+    match route(world, conn, &msg) {
+        Ok(()) => None,
+        Err(RpcError::Invalid) => Some(INVALID.to_owned()),
+        Err(RpcError::InHandler(name)) => Some(format!("RPC Error in {name}")),
+        Err(RpcError::Read) => Some(format!(
+            "RPC Error in {}",
+            crate::rpc_surface::method_name(msg.name_id).unwrap_or("?")
+        )),
+    }
+}
+
+/// An unknown target or a connection without a player is dropped.
+fn route(world: &mut World, conn: ConnId, msg: &RpcMessage) -> Result<(), RpcError> {
     let Some(&target) = world.resource::<NetIndex>().0.get(&NetId(msg.entity)) else {
         return Ok(());
     };
@@ -25,8 +41,11 @@ pub fn on_rpc_message(world: &mut World, conn: ConnId, data: &[u8]) -> Result<()
         return Ok(());
     };
     if msg.name_id == world.resource::<crate::truth::StringPool>().get("SV_RequestFile") {
-        return crate::entity::file_request::sv_request_file(world, conn, target, &msg)
+        return crate::entity::file_request::sv_request_file(world, conn, target, msg)
             .map_err(|_| RpcError::InHandler("SV_RequestFile"));
+    }
+    if crate::vehicle::climb::on_rpc(world, player, target, msg)? {
+        return Ok(());
     }
     if target == player {
         // An item from the open loot panel: PlayerInventory.FindItemByUID's loot branch.
@@ -47,23 +66,27 @@ pub fn on_rpc_message(world: &mut World, conn: ConnId, data: &[u8]) -> Result<()
             }
             return Ok(());
         }
-        if crate::guns::on_player_rpc(world, player, &msg)?
-            || crate::notify::on_player_rpc(world, player, &msg)
-            || on_player_rpc(world, player, &msg)?
+        if crate::guns::on_player_rpc(world, player, msg)?
+            || crate::notify::on_player_rpc(world, player, msg)
+            || on_player_rpc(world, player, msg)?
         {
             return Ok(());
         }
     } else if msg.name_id == crate::entity::rpc_server::ids::BROADCAST_SIGNAL_FROM_CLIENT
         && (crate::entity::held::owner_player(world, target) == Some(player) || crate::vehicle::from_mounted(world, target, player))
     {
-        return crate::entity::rpc_server::broadcast_signal_from_client(world, player, target, &msg);
-    } else if on_gameplay_rpc(world, player, target, &msg)?
-        || crate::base::on_rpc(world, player, target, &msg)?
-        || crate::privilege::on_rpc(world, player, target, &msg).map_err(RpcError::InHandler)?
-        || crate::vehicle::on_rpc(world, player, target, &msg)?
-        || crate::deployable::on_rpc(world, player, target, &msg)?
-        || on_entity_rpc(world, player, target, &msg)
+        return crate::entity::rpc_server::broadcast_signal_from_client(world, player, target, msg);
+    } else if on_gameplay_rpc(world, player, target, msg)?
+        || crate::base::on_rpc(world, player, target, msg)?
+        || crate::privilege::on_rpc(world, player, target, msg).map_err(RpcError::InHandler)?
+        || crate::vehicle::on_rpc(world, player, target, msg)?
+        || crate::deployable::on_rpc(world, player, target, msg)?
+        || crate::admin::paste::on_rpc(world, player, target, msg)?
+        || on_entity_rpc(world, player, target, msg)
     {
+        return Ok(());
+    }
+    if crate::rpc_surface::dispatch::unported(world, player, target, msg)? {
         return Ok(());
     }
     note_once(world, msg.name_id);

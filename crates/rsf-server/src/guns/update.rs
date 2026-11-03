@@ -55,7 +55,7 @@ pub fn on_projectile_update(
     player: Entity,
     args: &[u8],
 ) -> Result<(), NetError> {
-    let u: PlayerProjectileUpdate = NetReader::new(args).proto(Limits::rpc())?;
+    let u: PlayerProjectileUpdate = NetReader::new(args).game_proto(Limits::rpc())?;
     let (cur, cur_vel) = (v(&u.cur_position), v(&u.cur_velocity));
     let id = u.projectile_id;
     if !cur.is_finite() || !cur_vel.is_finite() || !u.travel_time.is_finite() {
@@ -238,7 +238,7 @@ pub fn on_projectile_ricochet(
     player: Entity,
     args: &[u8],
 ) -> Result<(), NetError> {
-    let r: PlayerProjectileRicochet = NetReader::new(args).proto(Limits::rpc())?;
+    let r: PlayerProjectileRicochet = NetReader::new(args).game_proto(Limits::rpc())?;
     let id = r.projectile_id;
     let vecs = [
         &r.hit_position,

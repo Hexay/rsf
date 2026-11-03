@@ -121,7 +121,7 @@ pub fn on_rpc(world: &mut World, player: Entity, bag: Entity, id: u32, args: &[u
     let deployer = world.get::<Bag>(bag).map_or(0, |b| b.deployer);
     let me = user(world, player);
     match id {
-        RENAME if can => rename(world, bag, &r.string()?),
+        RENAME if can => rename(world, bag, &r.game_string(256)?),
         ASSIGN_TO_FRIEND if can && deployer == me && f.can_reassign_to_friends => {
             assign_to_friend(world, player, bag, r.u64()?);
         }

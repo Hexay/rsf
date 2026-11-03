@@ -83,7 +83,7 @@ pub fn arcade_relay(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         "BroadcastEntityMessage" => {
             let mut r = rpc.read();
             let id = r.u32().or_kick(rpc)?;
-            let text = r.string().or_kick(rpc)?;
+            let text = r.game_string(256).or_kick(rpc)?;
             ("GetEntityMessage", ctx::Args::new().u32(id).string(&text))
         }
         "DestroyMessageFromHost" => ("DestroyEntity", ctx::Args::new().u32(rpc.read().u32().or_kick(rpc)?)),

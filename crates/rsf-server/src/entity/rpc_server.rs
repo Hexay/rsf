@@ -54,17 +54,19 @@ pub struct RpcNotes(HashSet<u32>);
 #[derive(Component, Debug, Default)]
 pub struct RpcHistory(HashMap<u32, TimeAverage>);
 
-/// Why an RPC kicks: a bad message ("Invalid Packet: RPC Message"), or a handler that threw on
-/// its arguments (the generated `OnRpcMessage`'s "RPC Error in <name>").
+/// Why an RPC kicks: a bad message ("Invalid Packet: RPC Message": its header, or a read in the
+/// generated conditionals), or a handler that threw (the generated `OnRpcMessage`'s "RPC Error
+/// in <name>"). `Read` is a handler's read failure the router names after the RPC.
 #[derive(Debug)]
 pub enum RpcError {
     Invalid,
+    Read,
     InHandler(&'static str),
 }
 
 impl From<rsf_net::NetError> for RpcError {
     fn from(_: rsf_net::NetError) -> Self {
-        Self::Invalid
+        Self::Read
     }
 }
 
@@ -133,7 +135,7 @@ pub fn broadcast_signal_from_client(world: &mut World, player: Entity, target: E
     let mut r = NetReader::new(&msg.args);
     let (signal, arg) = r
         .i32()
-        .and_then(|s| Ok((s, r.string()?)))
+        .and_then(|s| Ok((s, r.game_string(256)?)))
         .map_err(|_| RpcError::InHandler("BroadcastSignalFromClient"))?;
     let gun = world
         .get::<Networkable>(target)

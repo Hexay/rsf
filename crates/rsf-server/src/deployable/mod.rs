@@ -4,8 +4,6 @@
 //! the family's port. Status and what is not ported: docs/server/DEPLOYABLES.md.
 
 pub mod ctx;
-pub mod guards;
-pub mod surface;
 
 pub mod display;
 pub mod electric;
@@ -82,20 +80,16 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
 
 /// A client RPC on a world or held entity; `false` when no family ports it.
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
-    let Some(chain) = ctx::prefab(world, target).map(|p| p.chain.clone()) else {
-        return Ok(false);
-    };
-    let Some(decl) = surface::resolve(msg.name_id, &chain) else {
+    let Some(decl) = crate::rpc_surface::dispatch::decl_for(world, target, msg.name_id) else {
         return Ok(false);
     };
     let Some(run) = handler(decl.key) else {
         return Ok(false);
     };
-    let rpc = Rpc { player, target, key: decl.key, args: &msg.args };
-    if let Some(failed) = guards::first_failed(world, &rpc, msg.name_id, &decl.guards) {
-        rpc.reject(&format!("{failed:?}"));
+    if !crate::rpc_surface::dispatch::conditions(world, player, target, decl, msg)? {
         return Ok(true);
     }
+    let rpc = Rpc { player, target, key: decl.key, args: &msg.args };
     run(world, &rpc)?;
     Ok(true)
 }

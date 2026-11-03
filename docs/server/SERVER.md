@@ -200,8 +200,23 @@ Ticks: nothing moves while ReceivingSnapshot or dead. A client's first tick is a
 
 ## Client→server RPCs (`entity/rpc_server.rs`)
 
-ServerMgr.OnRPCMessage: unknown target entity → dropped; read failure → kick "Invalid Packet:
-RPC Message"; on the sender's own player (`FromOwner`):
+ServerMgr.OnRPCMessage: unknown target entity → dropped; a short header, or a short read in
+the generated conditionals (`InputValidation`), → kick "Invalid Packet: RPC Message"; anything
+the handler throws → kick "RPC Error in <Method>" (`rpc_router::on_rpc_message` names a port's
+read failure after the RPC). Reads follow `NetRead` (`rsf_net::NetReader::game_*`): a fixed-size
+read, a length prefix or a varint past the end throws; an empty/oversized/overrunning string is
+"", an unfit blob null, a proto stops at a 0 key and ignores the rest. `async` handlers (clans,
+reports, app pairing) only log their exceptions: no kick.
+
+`rpc_surface/` (from `data/surface/<build>/surface.json`, `rsre surface`) resolves a call to its
+declaring class (the target's type chain, then a player's PlayerInventory/SteamInventory
+components) and runs its conditionals in the generated order (CallsPerSecond first,
+InputValidation's reads included). A call no port takes still gets them, then its handler's
+leading static reads (`dispatch::unported`): one that throws kicks as above. Reads a return can
+precede (surface `guarded`: not mounted, not admin, wounded, …) count only when that early
+return is ported in `rpc_surface::prologue`; otherwise no kick.
+
+On the sender's own player (`FromOwner`):
 
 | RPC (real client, both captures) | M1 |
 |---|---|
@@ -210,6 +225,9 @@ RPC Message"; on the sender's own player (`FromOwner`):
 | ClientLoadingComplete | no-op (never transfer-protected) |
 | ClientKeepConnectionAlive | refreshes `lastTickTime` |
 | OnPlayerLanded(f32) | read (bad args kick, as vanilla); fall damage TODO |
+| RPC_StartClimb (any player's, for the sender) | InputValidation; a relative point on a missing entity throws (kick); unmounted → nothing; the climb TODO (`vehicle::climb`) |
+| Paste (CopyPasteEntity, admin) | no paste data → "Pasted 0 entities" echo, as vanilla's caught NRE; pasting TODO (`admin::paste`) |
+| RPC_OpenFuelWithKeycode, RPC_TryMountWithKeycode (ModularCar), RPC_TryOpenWithKeycode (its storage modules) | car code locks not modelled: CodeEntryFailed to the car's group (`vehicle::keycode`) |
 | RequestServerEmoji | CallsPerSecond(1); no server emoji → no reply |
 | PlayerAttack, Pickup, RPC_OpenLoot, MoveItem from loot | M2 W5, `rpc_router.rs` — see GATHER.md |
 | CLProject, StartReload, Reload, SwitchAmmoTo, ToggleFireMode (guns); OnProjectileUpdate/Ricochet/Attack | M4 W2, `guns/` — see COMBAT.md |
@@ -220,7 +238,7 @@ RPC Message"; on the sender's own player (`FromOwner`):
 | Server_RequestValidMissionsUpdate | CallsPerSecond(1) → `BaseMission.PlayerRequestedValidStatesUpdate` (`notify::missions`, below) |
 | SV_RequestFile (any entity) | `ServerFileRequestQueue` byte budget; no FileStorage, so only `respondIfNotFound` gets an empty file on its response RPC (`entity::file_request`) |
 | UpdateSteamInventory, Ignite (other targets) | ignored, logged once |
-| anything else | ignored, logged once by id |
+| anything else | conditionals + leading reads (`rpc_surface::dispatch::unported`), then ignored, logged once by id |
 
 ## World
 

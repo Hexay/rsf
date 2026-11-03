@@ -81,6 +81,6 @@ fn rpcs_to_unknown_or_foreign_entities_are_dropped_and_bad_args_kick() {
     let out = h.send(1, rpc(A_ID, ids::ON_PLAYER_LANDED, vec![1]));
     assert_eq!(
         kicked(&out, 1).as_deref(),
-        Some("Invalid Packet: RPC Message")
+        Some("RPC Error in OnPlayerLanded")
     );
 }

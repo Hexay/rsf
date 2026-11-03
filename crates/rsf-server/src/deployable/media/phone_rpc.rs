@@ -9,8 +9,6 @@ use super::phone::{self, Phone};
 use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
 use crate::entity::rpc_server::RpcError;
 
-/// `NetRead.BytesWithSize`'s default cap.
-const MAX_BYTES: u32 = 10 * 1024 * 1024;
 /// `Telephone.MaxPhoneNameLength` / `MaxSavedNumbers`.
 const MAX_NAME: usize = 30;
 const MAX_SAVED: usize = 10;
@@ -86,7 +84,7 @@ pub fn update_phone_name(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !is_user(world, rpc) {
         return Ok(());
     }
-    let name = rpc.read().string().or_kick(rpc)?;
+    let name = rpc.read().game_string(256).or_kick(rpc)?;
     let name = if utf16_len(&name) > MAX_NAME { truncate_utf16(&name, MAX_NAME) } else { name };
     if let Some(mut p) = world.get_mut::<Phone>(rpc.target) {
         p.name = name;
@@ -115,7 +113,7 @@ pub fn add_saved_number(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     }
     let mut r = rpc.read();
     let number = r.i32().or_kick(rpc)?;
-    let name = r.string().or_kick(rpc)?;
+    let name = r.game_string(256).or_kick(rpc)?;
     let len = utf16_len(&name);
     let valid = len > 0 && len <= MAX_NAME && (10_000_000..100_000_000).contains(&number);
     let Some(mut p) = world.get_mut::<Phone>(rpc.target) else { return Ok(()) };
@@ -160,7 +158,7 @@ pub fn request_current_state(world: &mut World, rpc: &Rpc) -> Result<(), RpcErro
 /// and dropped.
 pub fn send_voicemail(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
-    r.bytes_with_size(MAX_BYTES).or_kick(rpc)?;
+    r.game_bytes(rsf_net::BYTES_MAX).or_kick(rpc)?;
     r.i32().or_kick(rpc)?;
     phone(world, rpc);
     Ok(())

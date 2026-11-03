@@ -4,11 +4,13 @@
 //! status: docs/server/VEHICLES.md.
 
 pub mod ballista;
+pub mod climb;
 pub mod death;
 pub mod dismount;
 pub mod dpv;
 pub mod fire_projectile;
 pub mod hurt;
+pub mod keycode;
 pub mod loot;
 pub mod mount;
 pub mod pins;
@@ -149,6 +151,7 @@ fn reschedule(world: &mut World, e: Entity, now: f32) {
 /// Client RPCs on vehicles and mountables; `false` when none takes it.
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
     if loot::on_rpc(world, player, target, msg.name_id)
+        || keycode::on_rpc(world, player, target, msg)?
         || push::on_rpc(world, player, target, msg.name_id)
         || siege::on_rpc(world, player, target, msg.name_id)
     {
