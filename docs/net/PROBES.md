@@ -1,0 +1,40 @@
+# Probes — function-level records from vanilla and from ours
+
+A probe records one call of a named function: its inputs, chosen state, and result. Vanilla's come
+from the tap mod (Harmony, `tools/tap/src/Probe*.cs`); ours from rsf-server at the matching
+`/// port: Type.Method` function. The replay aligns the two streams per action and reports the
+first function whose record differs — where in the code we diverge, with the values.
+
+## Config: `data/probes.toml` (checked in; both sides read it)
+
+```toml
+[[probe]]
+fn = "Planner.HasLineOfSight"     # Type.Method, as in `/// port:` and the decompile
+args = ["deployPos"]              # parameter names to record; omit = all simple-typed params
+watch = ["player.eyes.position", "target.ray.origin"]   # member paths off `this`/params
+ret = true                        # record the return value
+```
+
+`+rsf.probes data/probes.toml` (ours) / `RSF_PROBES=<file>` (tap mod) enable them; no config = off,
+zero cost.
+
+## Record: one JSON object per line, `probe.jsonl` (beside `tap.jsonl` / in the replay `--out`)
+
+```json
+{"t":1793716676.079,"seq":17,"fn":"Planner.HasLineOfSight","depth":0,"ent":24855,"user":76561190000000000,
+ "v":{"deployPos":[1,2,3],"player.eyes.position":[1,2,3],"ret":false}}
+```
+
+- `t`: unix seconds (vanilla wall clock, same clock as `tap.jsonl`); ours: the replay's mapped time.
+- `seq`: per-stream call counter; `depth`: nesting of probed calls (a probed fn inside another).
+- `ent`: net id of `this` when it is a networkable, else null; `user`: SteamID of the player arg or
+  `this` player when there is one, else null.
+- `v`: name → value. Values: bool, int, string, f32 → **its bits as a u32 hex string `"0x3f800000"`**
+  (bit-exact, no decimal round-trip), Vector3/Quaternion → array of those, entity → net id, null.
+  A path that throws or is null → null.
+
+## Comparing
+
+Records pair by (`fn`, `user`, `ent`, occurrence order within the replay action's window).
+Equal = identical `v` (bits). The replay report prints, per diverging action, the first unequal pair:
+fn, field, vanilla value, ours, as floats and bits.
