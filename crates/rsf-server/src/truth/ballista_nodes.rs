@@ -42,6 +42,8 @@ pub struct BallistaNodes {
     /// `Cannon.FirePoint`.
     pub fire_point: Option<usize>,
     pub mount_anchor: Option<usize>,
+    /// `BaseMountable.eyePositionOverride` (dumps before 2026-11-03 lack it).
+    pub eye: Option<usize>,
     pub left_ground_check: Option<usize>,
     pub right_ground_check: Option<usize>,
     /// `Cannon.middleGroundCheck`.
@@ -142,6 +144,7 @@ pub fn parse(c: &Value) -> Option<BallistaNodes> {
         muzzle: one("muzzle"),
         fire_point: one("FirePoint"),
         mount_anchor: one("mountAnchor"),
+        eye: one("eyePositionOverride"),
         left_ground_check: one("leftGroundCheckTransform"),
         right_ground_check: one("rightGroundCheckTransform"),
         middle_ground_check: one("middleGroundCheck"),

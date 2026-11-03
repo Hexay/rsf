@@ -75,7 +75,21 @@ fn player_collider(at: rsf_physics::Vec3, owner: Owner) -> Collider {
     }
 }
 
+/// A collider disabled in the prefab (so not in the bake) that the entity's code enables at
+/// runtime and keeps placed itself (`vehicle::ballista::collider`); dropped on kill with the rest.
+#[derive(Component, Debug)]
+pub struct ToggledCollider(pub DynamicHandle);
+
+/// Drops the entity's prefab and toggled colliders.
 pub fn remove_colliders(world: &mut World, e: Entity) {
+    remove_prefab_colliders(world, e);
+    let Some(ToggledCollider(h)) = world.entity_mut(e).take::<ToggledCollider>() else { return };
+    if let Some(phys) = world.get_resource::<Physics>() {
+        phys.world.remove_dynamic(h);
+    }
+}
+
+fn remove_prefab_colliders(world: &mut World, e: Entity) {
     let Some(EntityColliders(handles)) = world.entity_mut(e).take::<EntityColliders>() else {
         return;
     };
@@ -86,10 +100,10 @@ pub fn remove_colliders(world: &mut World, e: Entity) {
     }
 }
 
-/// After a transform change: the colliders follow (rebuilt; entities have few parts).
+/// After a transform change: the prefab colliders follow (rebuilt; entities have few parts).
 pub fn move_colliders(world: &mut World, e: Entity) {
     if world.get::<EntityColliders>(e).is_some() {
-        remove_colliders(world, e);
+        remove_prefab_colliders(world, e);
         add_colliders(world, e);
     }
 }

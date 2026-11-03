@@ -30,10 +30,10 @@ pub const ANCHOR_Y: f32 = -0.089;
 
 const DATA: &str = include_str!("data/ballista_fixture.json");
 
-/// The fixture's truth, the gun's entities.json `fields` patched first.
+/// The fixture's truth, patched first (the whole fixture: `entities`, `components`, `items`).
 pub fn content(patch: impl FnOnce(&mut Value)) -> Content {
     let mut d: Value = serde_json::from_str(DATA).unwrap();
-    patch(&mut d["entities"][0]["fields"]);
+    patch(&mut d);
     let mut files = truth_files();
     let mut pool: Value = serde_json::from_str(&files[0]).unwrap();
     pool["byName"]["client_receiveaimdir"] = json!(RECEIVE_AIM_DIR);
@@ -86,6 +86,11 @@ impl Bal {
 
     /// `patch` edits the gun's fields; `grounded` lays the slab under it.
     pub fn with(patch: impl FnOnce(&mut Value), grounded: bool) -> Self {
+        Self::with_fixture(|d| patch(&mut d["entities"][0]["fields"]), grounded)
+    }
+
+    /// `patch` edits the whole fixture (`content`).
+    pub fn with_fixture(patch: impl FnOnce(&mut Value), grounded: bool) -> Self {
         let mut h = Harness::with_content(|_| {}, content(patch));
         h.join(1, 7);
         let pos = h.sim.world().get::<Transform>(player(&h, 1)).unwrap().position;

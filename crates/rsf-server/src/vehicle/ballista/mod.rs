@@ -5,6 +5,8 @@
 
 pub mod aim;
 pub mod checks;
+pub mod clipping;
+pub mod collider;
 pub mod defs;
 pub mod hooks;
 pub mod pose;
@@ -81,7 +83,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(gun);
 }
 
-/// Stores the gun's changed state; a turned root moves the entity (`pose::apply_root`).
+/// Stores the gun's changed state; a turned root moves the entity (`pose::apply_root`), and an
+/// enabled rider collider follows the pose.
 pub(super) fn commit(world: &mut World, e: Entity, gun: Gun) {
     let before = world.get::<Gun>(e).map(|g| g.pose.root);
     let root = gun.pose.root;
@@ -89,6 +92,7 @@ pub(super) fn commit(world: &mut World, e: Entity, gun: Gun) {
     if before != Some(root) {
         pose::apply_root(world, e, root);
     }
+    collider::sync(world, e);
 }
 
 /// `HasOwner()`: the gun is a `Ballista`'s (`Ballista.OnChildAdded` sets `ballistaOwner`).
@@ -119,8 +123,13 @@ fn server_tick(world: &mut World, e: Entity, now: f32) {
         aim::rotate_ballista(world, e, &mut gun, dt);
     }
     commit(world, e, gun);
-    // TODO: `!HasOwner() && AnyMounted() && IsSeatClipping(this)` → DismountAllPlayers; seat
-    // clipping is unported (vehicle::mount leaves it to the recording).
+    if !has_owner(world, e)
+        && let Some(rider) = super::mount::mounted_on(world, e)
+        && let Some(gun) = world.get::<Gun>(e)
+        && clipping::is_seat_clipping(world, e, gun)
+    {
+        super::dismount::dismount_player(world, rider, e, None);
+    }
 }
 
 /// Per frame: due `ServerTick`s, then due `SendAimDir`s, each in net id order.

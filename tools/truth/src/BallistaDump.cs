@@ -25,6 +25,7 @@ namespace Rsf.Truth
                 if (t != null) Chain(t, root, nodes);
             }
             Note("mountAnchor", gun.mountAnchor);
+            Note("eyePositionOverride", gun.eyePositionOverride);
             for (var type = gun.GetType(); type != null && typeof(BallistaGun).IsAssignableFrom(type); type = type.BaseType)
                 foreach (var f in type.GetFields(Declared))
                 {

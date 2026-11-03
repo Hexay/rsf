@@ -214,10 +214,13 @@ T2 RandTap.cs: 4 new sites (tap mod rebuild for new captures).
 T3 Math helpers + unit tests.
 T4 (a) Gun component, server_init, save, mount/dismount hooks, tick input plumbing, aim, rotation, SendAimDir.
    Done: `vehicle/ballista/` (`checks.rs` holds the physics half of §2(a)'s `pose.rs`); fixture
-   `tests/data/ballista_fixture.json` (static ballista). Open: IsSeatClipping dismount (TODO in
-   `server_tick`), `Transform.InverseTransformPoint` (MoveMountAnchor) not oracle-checked, a
-   spawned child's networked rot still goes through `world_object::euler_of`.
+   `tests/data/ballista_fixture.json` (static ballista). Open: `Transform.InverseTransformPoint` (MoveMountAnchor) not
+   oracle-checked, a spawned child's networked rot still goes through `world_object::euler_of`.
 T5 (e) collider toggle (needs T1, T4 hooks; `hooks::on_mounted/on_dismounted` TODO(T5)).
+   Done: `ballista/collider.rs` (`entity::colliders::ToggledCollider`, re-placed on every
+   `commit`, dropped by `remove_colliders`); `ballista/clipping.rs` = BaseMountable.IsSeatClipping
+   (mount gate + ServerTick dismount, probed). Open: the eye node needs a `task truth` re-run
+   (BallistaDump now notes `eyePositionOverride`); until then IsSeatClipping returns false.
 T6 (b) ammo/reload/admin console.
 T7 weapons/data+flight: initial velocity, spawn hit checks, mortar lateral; guns/fired Option weapon.
 T8 (c) fire.rs, fire_projectile.rs, mortar.rs (needs T6, T7).

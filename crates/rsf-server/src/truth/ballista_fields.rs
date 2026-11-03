@@ -33,6 +33,31 @@ pub struct GunFields {
     /// `Cannon.reloadAimDirHeight`.
     pub reload_aim_dir_height: f32,
     pub magazine: MagazineDef,
+    pub clipping: Clipping,
+}
+
+/// `BaseMountable`'s seat clipping fields (`IsSeatClipping`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Clipping {
+    /// `clippingAndVisChecks`
+    pub checks: bool,
+    /// `clippingCheckRadius`, already capped by `customPlayerCollider.radius` when
+    /// `modifiesPlayerCollider`.
+    pub radius: f32,
+    /// `clippingChecksLocation == HeadOnly`
+    pub head_only: bool,
+}
+
+fn clipping(v: &Value) -> Clipping {
+    let mut radius = f(v, "clippingCheckRadius", 0.4);
+    if b(v, "modifiesPlayerCollider", false) {
+        radius = radius.min(v.get("customPlayerCollider").map_or(0.0, |c| f(c, "radius", 0.0)));
+    }
+    Clipping {
+        checks: b(v, "clippingAndVisChecks", false),
+        radius,
+        head_only: v.get("clippingChecksLocation").and_then(Value::as_str).is_none_or(|s| s == "HeadOnly"),
+    }
 }
 
 /// `None` unless the prefab is a `BallistaGun`.
@@ -65,5 +90,6 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<GunFields> {
         sync_aim_dir_on_reload: b(v, "syncAimDirOnReload", true),
         reload_aim_dir_height: f(v, "reloadAimDirHeight", 0.0),
         magazine: magazine(v.get("magazine").unwrap_or(&Value::Null)),
+        clipping: clipping(v),
     })
 }

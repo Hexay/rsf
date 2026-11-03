@@ -19,7 +19,7 @@ const SEND_ANGLE: f32 = 0.03;
 /// to its parent keeps it parent-local), is sent at once, then every 0.2 ± 0.05 s.
 pub fn on_mounted(world: &mut World, seat: Entity) {
     let Some(mut gun) = world.get::<Gun>(seat).cloned() else { return };
-    // TODO(T5): TogglePlayerServerCollider(true).
+    super::collider::toggle(world, seat, true);
     gun.aim_dir = pitch_forward(world, seat, &gun);
     if gun.def.fields.align_rotation_to_parent
         && let Some(p) = pose::parent(world, seat)
@@ -37,16 +37,20 @@ pub fn on_mounted(world: &mut World, seat: Entity) {
 
 /// port: BallistaGun.OnPlayerDismounted — the `SendAimDir` invoke stops.
 pub fn on_dismounted(world: &mut World, seat: Entity) {
-    // TODO(T5): TogglePlayerServerCollider(false). TODO(T6): Reserved4 → StopReload.
+    super::collider::toggle(world, seat, false);
+    // TODO(T6): Reserved4 → StopReload.
     if let Some(mut g) = world.get_mut::<Gun>(seat) {
         g.next_send_aim = None;
     }
 }
 
-/// port: BallistaGun.AttemptMount — both wheels need ground (`HasGround`); not a gun: true.
+/// port: BallistaGun.AttemptMount — both wheels need ground (`HasGround`), then base's seat
+/// clipping check; not a gun: true.
 pub fn can_attempt_mount(world: &World, seat: Entity) -> bool {
     let Some(gun) = world.get::<Gun>(seat) else { return true };
-    has_ground(world, seat, gun, gun.def.right_ground) && has_ground(world, seat, gun, gun.def.left_ground)
+    has_ground(world, seat, gun, gun.def.right_ground)
+        && has_ground(world, seat, gun, gun.def.left_ground)
+        && !super::clipping::is_seat_clipping(world, seat, gun)
 }
 
 /// port: BallistaGun.OnParentChanging — a gun without an aim takes its new parent's forward. A
