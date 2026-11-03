@@ -1,6 +1,7 @@
 mod codec;
 mod console;
 mod entities;
+mod game_read;
 mod handshake;
 mod tap;
 

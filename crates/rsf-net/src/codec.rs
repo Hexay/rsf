@@ -184,6 +184,11 @@ impl<'a> NetReader<'a> {
         self.buf[self.pos..].to_vec()
     }
 
+    /// The unread bytes, left unread.
+    pub fn peek_rest(&self) -> &'a [u8] {
+        &self.buf[self.pos..]
+    }
+
     /// `NetRead.Proto<T>`: `Deserialize(stream)` to the end or a 0x00 key; bytes after it are trailing.
     pub fn proto<M: Message>(self, limits: Limits) -> NetResult<M> {
         let tail = &self.buf[self.pos..];

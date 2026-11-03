@@ -5,6 +5,7 @@
 mod codec;
 mod console;
 mod entities;
+mod game_read;
 mod handshake;
 pub mod junk;
 mod message_type;
@@ -24,6 +25,7 @@ pub use entities::{
     DestroyMode, Effect, Entities, EntityDestroy, EntityFlags, EntityPosition, GroupChange,
     GroupDestroy, GroupEnter, GroupLeave, PackedSyncVar, RpcMessage, SyncVar, UNORDERED,
 };
+pub use game_read::{BYTES_MAX, SEGMENT_MAX};
 pub use handshake::{
     Approved, ConsoleReplicatedVars, GiveUserInformation, PROTOCOL, QueueUpdate, Ready,
     RequestUserInformation, USER_INFO_MAGIC, WorldData, WorldRequest,
