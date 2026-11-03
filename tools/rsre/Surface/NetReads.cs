@@ -4,7 +4,7 @@ using Mono.Cecil.Cil;
 namespace Rsre.Surface;
 
 /// <summary>One read from the message stream. <see cref="Via"/> names a helper the walker did not enter.</summary>
-internal sealed record ReadOp(string Read, string Name, bool Dynamic, string? Proto, string? Via = null);
+internal sealed record ReadOp(string Read, string Name, bool Dynamic, string? Proto, string? Via = null, bool Guarded = false);
 
 /// <summary>
 /// The ordered <c>Network.NetRead</c> calls a handler makes, following helpers that receive the
@@ -52,7 +52,7 @@ internal sealed class NetReads(LoadedBuild build, int maxDepth, bool followVirtu
             if (ins.OpCode.Code is not (Code.Call or Code.Callvirt) || ins.Operand is not MethodReference r) continue;
             if (Xref.Name(r.DeclaringType) == NetRead)
             {
-                if (ReadOf(r) is { } op) ops.Add(new ReadOp(op.Read, NameOf(ins), cfg.IsConditional(ins), op.Proto));
+                if (ReadOf(r) is { } op) ops.Add(new ReadOp(op.Read, NameOf(ins), cfg.IsConditional(ins), op.Proto, Guarded: cfg.CanReturnBefore(ins)));
                 continue;
             }
             if (IsBytesDeserialize(r) && ops.LastOrDefault(o => o.Read == "BytesWithSize" && o.Proto is null) is { } bytes)
@@ -69,7 +69,8 @@ internal sealed class NetReads(LoadedBuild build, int maxDepth, bool followVirtu
                 continue;
             }
             var dyn = cfg.IsConditional(ins) || overridable;
-            ops.AddRange(Walk(def, depth + 1, active).Select(o => dyn ? o with { Dynamic = true } : o));
+            var guarded = cfg.CanReturnBefore(ins);
+            ops.AddRange(Walk(def, depth + 1, active).Select(o => o with { Dynamic = o.Dynamic || dyn, Guarded = o.Guarded || guarded }));
         }
         active.Remove(m);
         return ops;

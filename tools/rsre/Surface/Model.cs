@@ -14,11 +14,12 @@ internal sealed record Arg(
     [property: JsonPropertyName("read")] string Read,
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("dynamic")] bool? Dynamic,
+    [property: JsonPropertyName("guarded")] bool? Guarded,
     [property: JsonPropertyName("proto")] string? Proto,
     [property: JsonPropertyName("via")] string? Via)
 {
     public static List<Arg> From(IEnumerable<ReadOp> ops) =>
-        ops.Select(o => new Arg(o.Read, o.Name, o.Dynamic ? true : null, o.Proto, o.Via)).ToList();
+        ops.Select(o => new Arg(o.Read, o.Name, o.Dynamic ? true : null, o.Guarded ? true : null, o.Proto, o.Via)).ToList();
 }
 
 internal sealed record RpcEntry(
@@ -28,7 +29,8 @@ internal sealed record RpcEntry(
     [property: JsonPropertyName("id")] uint Id,
     [property: JsonPropertyName("guards")] List<List<object>> Guards,
     [property: JsonPropertyName("args")] List<Arg> Args,
-    [property: JsonPropertyName("proto")] string? Proto)
+    [property: JsonPropertyName("proto")] string? Proto,
+    [property: JsonPropertyName("async")] bool? Async)
 {
     [JsonIgnore] public bool Static => Args.All(a => a.Dynamic != true);
 }

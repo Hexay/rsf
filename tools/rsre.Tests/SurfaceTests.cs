@@ -12,16 +12,16 @@ public class SurfaceTests
     {
         var m = Build.Types.First(t => t.FullName == "SurfaceFixture").Methods.First(x => x.Name == method);
         var ops = SurfaceRpcs.Ordered(new NetReads(Build, 3, followVirtual: true).Walk(m));
-        return string.Join(" ", ops.Select(o => o.Read + (o.Dynamic ? "*" : "")));
+        return string.Join(" ", ops.Select(o => o.Read + (o.Dynamic ? "*" : "") + (o.Guarded ? "!" : "")));
     }
 
     [Theory]
     [InlineData("Straight", "Int32 Float")]
-    [InlineData("GuardExit", "Int32 UInt32")]
-    [InlineData("OptionalTrailing", "Int32 UInt64*")]
-    [InlineData("Loop", "UInt16 EntityID*")]
+    [InlineData("GuardExit", "Int32! UInt32!")]
+    [InlineData("OptionalTrailing", "Int32 UInt64*!")]
+    [InlineData("Loop", "UInt16 EntityID*!")]
     [InlineData("ViaHelper", "Int32 Float")]
-    public void Reads_are_ordered_and_marked_dynamic_only_when_layout_varies(string method, string expected) =>
+    public void Reads_are_ordered_and_marked_dynamic_when_layout_varies_guarded_when_a_return_precedes(string method, string expected) =>
         Assert.Equal(expected, Walk(method));
 
     [Fact]
@@ -31,7 +31,7 @@ public class SurfaceTests
         Assert.Equal("Stored", new NetReads(Build, 3, followVirtual: true).Walk(m)[0].Name);
     }
 
-    private static Arg A(string read, bool dynamic = false) => new(read, "?", dynamic ? true : null, null, null);
+    private static Arg A(string read, bool dynamic = false) => new(read, "?", dynamic ? true : null, null, null, null);
 
     [Fact]
     public void Payload_match_reports_exact_short_and_trailing()
