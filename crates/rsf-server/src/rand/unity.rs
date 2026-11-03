@@ -59,7 +59,7 @@ impl UnityRandom {
     pub fn inside_unit_circle(&mut self) -> (f32, f32) {
         let a = self.range(0.0, 2.0 * PI);
         let r = self.range(0.0, 1.0).sqrt();
-        (r * a.cos(), r * a.sin())
+        (r * cos(a), r * sin(a))
     }
 
     /// `Random.onUnitSphere`.
@@ -67,7 +67,7 @@ impl UnityRandom {
         let z = self.range(-1.0, 1.0);
         let a = self.range(0.0, 2.0 * PI);
         let r = (1.0 - z * z).sqrt();
-        [r * a.cos(), r * a.sin(), z]
+        [r * cos(a), r * sin(a), z]
     }
 
     /// `Random.rotation`: `[x, y, z, w]`, four `Range(1, -1)` normalized.
@@ -80,9 +80,19 @@ impl UnityRandom {
     /// `Random.insideUnitSphere`: a direction, then `value^(1/3)` (`value`, not `Range(0, 1)`).
     pub fn inside_unit_sphere(&mut self) -> [f32; 3] {
         let d = self.on_unit_sphere();
-        let r = self.value().powf(1.0 / 3.0);
+        let r = (f64::from(self.value()).powf(f64::from(1.0f32 / 3.0))) as f32;
         d.map(|c| c * r)
     }
+}
+
+// f32 sin/cos/pow come from the platform libm: glibc's sinf is an ulp off vanilla's on cal #39.
+// Evaluating in f64 and rounding matches every cal entry (verified on Linux only).
+fn sin(a: f32) -> f32 {
+    f64::from(a).sin() as f32
+}
+
+fn cos(a: f32) -> f32 {
+    f64::from(a).cos() as f32
 }
 
 #[cfg(test)]
