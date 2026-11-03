@@ -67,6 +67,7 @@ fn check_triggers(cx: &Cx, v: &DeployVolume, vol: &Volume) -> Option<DeployHit> 
 
 /// port: ConstructionErrors.IsBuildBlockedByMonument — a 0.1 m sphere at `pos` inside a
 /// Prevent_Building collider tagged with a monument.
+#[crate::probe::port(ent = None, user = None)]
 pub fn build_blocked_by_monument(world: &World, pos: Vec3) -> bool {
     let Some(phys) = world.get_resource::<crate::physics::Physics>() else {
         return false;

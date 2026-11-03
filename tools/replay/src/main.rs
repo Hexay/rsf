@@ -11,6 +11,7 @@
 //! `--fast`: lockstep on a virtual clock, no RakNet (`fast.rs`); the default is real time.
 //! `--console`: ConsoleMessage replies compared too, reported apart (`replies.rs`).
 //! Several sessions or a marker window: one sim for all (`multi.rs`, lockstep only).
+//! `replay probes-gen [--ledger …]`: writes data/probes.auto.toml (`probes_gen.rs`).
 //! Exit 0 when no life diverges, 1 otherwise, 2 on bad input.
 
 mod aim_ticks;
@@ -44,6 +45,7 @@ mod pins;
 mod plan;
 mod probe_report;
 mod probes;
+mod probes_gen;
 mod remap;
 mod remote_ids;
 mod replies;
@@ -52,6 +54,7 @@ mod rewrite;
 mod saved;
 mod server;
 mod ticks;
+mod triage;
 mod vehicle_deaths;
 mod vehicle_tracks;
 mod vehicles;
@@ -131,6 +134,9 @@ fn main() -> ExitCode {
 
 fn run(sink: &LogSink) -> Result<bool, String> {
     let a = Args::parse()?;
+    if a.capture == "probes-gen" {
+        return probes_gen::main(&a.flags).map(|()| true);
+    }
     let default_names = format!("{DEFAULT_TRUTH}/stringpool.json");
     let names = Names::load(a.get("names").unwrap_or(&default_names))?;
     let allow_path = a.get("allow").unwrap_or("data/replay-allow.toml");
@@ -232,7 +238,7 @@ fn run(sink: &LogSink) -> Result<bool, String> {
         text.push_str(&report::text(&r));
         if let Some(p) = &probes {
             let m = probe_report::Member { conn: plan.session.conn, user: plan.session.userid, report: &r, remap: &remap };
-            probe_json.push(probe_report::compare(p, &out.join("probe.jsonl"), &[m], &mut text)?);
+            probe_json.push(probe_report::compare(p, &out.join("probe.jsonl"), &[m], &mut text)?.json);
         }
         reports.push(r);
     }

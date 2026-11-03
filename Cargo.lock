@@ -4948,6 +4948,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rsf-port"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "rsf-proto"
 version = "0.1.0"
 
@@ -4968,12 +4977,14 @@ dependencies = [
  "bytes",
  "fidelity",
  "futures-util",
+ "inventory",
  "md-5",
  "rsf-antihack",
  "rsf-client",
  "rsf-map",
  "rsf-net",
  "rsf-physics",
+ "rsf-port",
  "rsf-proto",
  "rsf-raknet",
  "serde",

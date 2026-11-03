@@ -105,8 +105,11 @@ namespace Rsf.Tap
         }
 
         /// The tap stream's clock (unix seconds); coverage.jsonl shares it.
-        internal static string Now() =>
-            (DateTime.UtcNow - DateTime.UnixEpoch).TotalSeconds.ToString("F6", CultureInfo.InvariantCulture);
+        internal static string Now() => Format(Seconds());
+
+        internal static double Seconds() => (DateTime.UtcNow - DateTime.UnixEpoch).TotalSeconds;
+
+        internal static string Format(double t) => t.ToString("F6", CultureInfo.InvariantCulture);
 
         public void Fail(Exception ex)
         {

@@ -29,7 +29,29 @@ ret = true
 
 [[probe]]
 fn = "A.Inner"
+
+[[probe]]
+fn = "A.Canon"
+tags = ["A.Ported"]
+ret = true
+auto = true
 "#;
+
+/// port: A.Ported(Single,Boolean) — the macro path.
+#[port(user = Some(9))]
+fn ported(deploy_pos: f32, _w: &World, flag: bool) -> f32 {
+    if flag {
+        return 2.0;
+    }
+    deploy_pos * 2.0
+}
+
+/// port: A.Unit
+#[port]
+fn unit(x: i32, s: &str) -> &str {
+    let _ = x;
+    s
+}
 
 fn world(sink: &Sink) -> World {
     let mut w = World::new();
@@ -66,6 +88,41 @@ fn records_configured_fields_with_float_bits_and_nesting() {
         got[1]["v"],
         json!({ "x": "0x3f800000", "absent": null, "this.aim": ["0x3f000000", "0x80000000", "0x40000000"], "ret": false })
     );
+}
+
+#[test]
+fn port_functions_record_by_canonical_name_only_inside_a_scope() {
+    let sink = Sink::default();
+    let w = world(&sink);
+    assert_eq!(ported(1.5, &w, false), 3.0);
+    assert!(lines(&sink).is_empty());
+    {
+        let _s = scope(&w);
+        assert_eq!(ported(1.5, &w, false), 3.0);
+        assert_eq!(ported(1.5, &w, true), 2.0);
+        assert_eq!(unit(4, "s"), "s");
+    }
+    assert_eq!(ported(1.5, &w, false), 3.0);
+    let got = lines(&sink);
+    assert_eq!(got.len(), 2, "A.Unit is not configured");
+    assert_eq!((got[0]["fn"].as_str(), got[0]["user"].as_u64(), got[0]["loose"].as_bool()), (Some("A.Canon"), Some(9), Some(true)));
+    assert_eq!(got[0]["t"], json!(1001.5));
+    assert_eq!(got[0]["v"], json!({ "deployPos": "0x3fc00000", "flag": false, "ret": "0x40400000" }));
+    assert_eq!(got[1]["v"]["ret"], json!("0x40000000"), "an early return is recorded");
+    let cfg = ProbeConfig::parse(TOML).unwrap();
+    assert_eq!(cfg.instrumented(), ["A.Canon", "A.Inner", "A.Outer"]);
+}
+
+#[test]
+fn the_checked_in_configs_parse_and_auto_probes_alias_their_tags() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    ProbeConfig::load(&dir.join("probes.toml")).unwrap();
+    let auto = ProbeConfig::load(&dir.join("probes.auto.toml")).unwrap();
+    assert_eq!(auto.0["Rust.DamageTypeList.Total"].f, "Rust.DamageTypeList.Total");
+    let probed = auto.instrumented();
+    assert!(probed.iter().any(|f| f == "DecayEntity.CanDemolish"), "a #[port] function");
+    assert!(probed.iter().any(|f| f == "Planner.HasLineOfSight"), "a hand-written probe");
+    assert!(!probed.iter().any(|f| f == "BaseOven.StartCooking"), "auto, without #[port]");
 }
 
 #[test]

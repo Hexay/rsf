@@ -202,6 +202,7 @@ fn do_check(cx: &Cx, s: &Socket, mods: &[SocketModDef], i: usize, place: &mut Pl
 
 /// port: Socket_Base.CheckSocketMods — every ungrouped mod (groupings check their children);
 /// a parenting placement with an area check must have found its parent.
+#[crate::probe::port(ent = None, user = None)]
 pub fn check_socket_mods(cx: &Cx, c: &Construction, si: usize, place: &mut Placement) -> bool {
     let s = &c.sockets[si];
     let mut area = false;

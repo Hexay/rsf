@@ -12,6 +12,7 @@ pub const RPC_ASSIST: u32 = 970_468_557;
 
 /// port: BasePlayer.RPC_Assist (guard IsVisible(3)) — someone else who can interact stops the
 /// target's wounding (no stats). `false`: the target is not a player.
+#[crate::probe::port(this = target)]
 pub fn rpc_assist(world: &mut World, helper: Entity, target: Entity) -> bool {
     let Some(p) = world.get::<Player>(target) else {
         return false;

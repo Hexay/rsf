@@ -96,6 +96,7 @@ pub fn attach_to(world: &mut World, e: Entity, other: Option<Entity>) {
 
 /// port: DecayEntity.GetNearbyBuildingBlock — the block nearest the pivot within 1.5 m (a
 /// non-grounded one counts 1 m² farther). High walls' 16 m oldest-block rule is not ported.
+#[crate::probe::port(this = e)]
 pub fn nearby_building_block(world: &World, e: Entity) -> Option<Entity> {
     let pivot = crate::entity::bounds::position(world, e)?;
     let phys = world.get_resource::<crate::physics::Physics>()?;
@@ -138,6 +139,7 @@ fn building_neighbours(world: &mut World, e: Entity) -> Vec<Entity> {
 
 /// port: ServerBuildingManager.CheckMerge — every connected block of another building brings
 /// that whole building over (`Merge`).
+#[crate::probe::port(ent = None, user = None)]
 pub fn check_merge(world: &mut World, e: Entity) {
     let Some(id) = world
         .get::<Decay>(e)

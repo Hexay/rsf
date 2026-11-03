@@ -183,6 +183,7 @@ pub fn run(cx: &mut Ctx, v: &mut Vanilla, vanilla_k: u32, n: u32, scenario: &str
             ids: &cx.cfg.ids(),
             timeout: Duration::from_secs(u64::from(cx.cfg.replay_timeout)),
             console: cx.cfg.console,
+            probes: cx.cfg.probes.as_deref(),
         };
         let replayed = timed(&mut rec.phases.replay, || {
             replay::run(&job).and_then(|_| replay::load(&dir.join("replay").join("report.json")))

@@ -28,6 +28,15 @@ namespace Rsf.Tap
             public (string Key, int Root, string[] Members)[] Watch;
             /// Index of the first BasePlayer parameter, else -1.
             public int UserArg;
+            /// Shared by the fn's overloads.
+            public Budget Budget;
+        }
+
+        private sealed class Budget
+        {
+            public int Cap;
+            public long Second = -1;
+            public int Count;
         }
 
         private const int This = -1, Missing = -2;
@@ -37,7 +46,7 @@ namespace Rsf.Tap
         private static StreamWriter _out;
         private static int _mainThread;
         private static int _depth;
-        private static long _seq, _records, _bytes, _dropped, _ticks;
+        private static long _seq, _records, _bytes, _dropped, _capped, _ticks;
 
         public static bool Armed => _out != null;
 
@@ -62,11 +71,12 @@ namespace Rsf.Tap
                 var methods = type == null ? new List<MethodInfo>()
                     : AccessTools.GetDeclaredMethods(type).Where(m => m.Name == name && !m.IsAbstract && !m.IsGenericMethodDefinition).ToList();
                 if (methods.Count == 0) Debug.LogWarning("[rsf-tap] probe fn missing: " + spec.Fn);
+                var budget = new Budget { Cap = spec.Cap };
                 foreach (var m in methods)
                 {
                     try
                     {
-                        Bounds[m] = Bind(spec, m);
+                        Bounds[m] = Bind(spec, m, budget);
                         var ret = spec.Ret && m.ReturnType != typeof(void);
                         harmony.Patch(m, prefix: prefix, finalizer: ret ? finRet : fin);
                         patched++;
@@ -77,7 +87,7 @@ namespace Rsf.Tap
             Debug.Log($"[rsf-tap] probes: {patched} methods patched from {path}");
         }
 
-        private static Bound Bind(ProbeSpec spec, MethodInfo m)
+        private static Bound Bind(ProbeSpec spec, MethodInfo m, Budget budget)
         {
             var ps = m.GetParameters();
             int Index(string n) => n == "this" ? (m.IsStatic ? Missing : This) : Array.FindIndex(ps, p => p.Name == n) is var i && i >= 0 ? i : Missing;
@@ -89,6 +99,7 @@ namespace Rsf.Tap
                 Args = args.ToArray(),
                 Watch = spec.Watch.Select(w => { var s = w.Split('.'); return (w, Index(s[0]), s); }).ToArray(),
                 UserArg = Array.FindIndex(ps, p => typeof(BasePlayer).IsAssignableFrom(p.ParameterType.IsByRef ? p.ParameterType.GetElementType() : p.ParameterType)),
+                Budget = budget,
             };
         }
 
@@ -97,8 +108,14 @@ namespace Rsf.Tap
             __state = null;
             if (_out == null || Thread.CurrentThread.ManagedThreadId != _mainThread || !Bounds.TryGetValue(__originalMethod, out var b)) return;
             var t0 = Stopwatch.GetTimestamp();
+            var now = TapWriter.Seconds();
+            if (OverBudget(b, now))
+            {
+                _ticks += Stopwatch.GetTimestamp() - t0;
+                return;
+            }
             var sb = new StringBuilder(192);
-            sb.Append("{\"t\":").Append(TapWriter.Now()).Append(",\"seq\":").Append(_seq++).Append(",\"fn\":");
+            sb.Append("{\"t\":").Append(TapWriter.Format(now)).Append(",\"seq\":").Append(_seq++).Append(",\"fn\":");
             ProbeValue.Str(sb, b.Fn);
             sb.Append(",\"depth\":").Append(_depth++).Append(",\"ent\":");
             ProbeValue.Append(sb, __instance as BaseNetworkable);
@@ -114,6 +131,31 @@ namespace Rsf.Tap
                 Field(sb, ref first, key, root == Missing ? null : ProbeValue.Walk(root == This ? __instance : __args[root], members, 1));
             __state = sb;
             _ticks += Stopwatch.GetTimestamp() - t0;
+        }
+
+        /// Past the fn's cap this wall second: the first call over it writes the `capped` marker
+        /// (docs/net/PROBES.md § Caps), the rest of the second records nothing.
+        private static bool OverBudget(Bound b, double now)
+        {
+            var bu = b.Budget;
+            if (bu.Cap <= 0) return false;
+            var sec = (long)now;
+            if (sec != bu.Second)
+            {
+                bu.Second = sec;
+                bu.Count = 0;
+            }
+            if (++bu.Count <= bu.Cap) return false;
+            if (bu.Count == bu.Cap + 1)
+            {
+                var sb = new StringBuilder(96);
+                sb.Append("{\"t\":").Append(TapWriter.Format(now)).Append(",\"seq\":").Append(_seq++).Append(",\"fn\":");
+                ProbeValue.Str(sb, b.Fn);
+                sb.Append(",\"capped\":true}\n");
+                Write(sb);
+            }
+            _capped++;
+            return true;
         }
 
         private static void Field(StringBuilder sb, ref bool first, string key, object value)
@@ -148,6 +190,12 @@ namespace Rsf.Tap
                 ProbeValue.Append(sb, ret);
             }
             sb.Append("}}\n");
+            Write(sb);
+            _ticks += Stopwatch.GetTimestamp() - t0;
+        }
+
+        private static void Write(StringBuilder sb)
+        {
             lock (Gate)
             {
                 if (_out != null && _bytes + sb.Length <= MaxBytes)
@@ -158,7 +206,6 @@ namespace Rsf.Tap
                 }
                 else _dropped++;
             }
-            _ticks += Stopwatch.GetTimestamp() - t0;
         }
 
         public static void Flush()
@@ -179,7 +226,7 @@ namespace Rsf.Tap
         public static string Summary()
         {
             var ms = _ticks * 1000.0 / Stopwatch.Frequency;
-            return $"{{\"records\":{_records},\"dropped\":{_dropped},\"bytes\":{_bytes},\"ms\":{ms.ToString("F1", CultureInfo.InvariantCulture)}}}";
+            return $"{{\"records\":{_records},\"dropped\":{_dropped},\"capped\":{_capped},\"bytes\":{_bytes},\"ms\":{ms.ToString("F1", CultureInfo.InvariantCulture)}}}";
         }
     }
 }

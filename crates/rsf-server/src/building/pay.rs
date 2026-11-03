@@ -24,6 +24,7 @@ pub enum Toast {
 }
 
 /// port: PlayerInventory.GetAmount(int)
+#[crate::probe::port(ent = None, user = None)]
 pub fn get_amount(world: &World, player: Entity, itemid: i32) -> i32 {
     world.get::<PlayerInventory>(player).map_or(0, |inv| {
         player_amount(&inv.containers, world.resource::<ItemDefinitions>(), itemid)

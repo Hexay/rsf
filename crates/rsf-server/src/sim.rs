@@ -187,6 +187,7 @@ impl Sim {
         time.delta = now.saturating_sub(time.now).as_secs_f32();
         time.now = now;
         time.frame += 1;
+        let _probes = crate::probe::scope(&self.world);
         self.world.resource_mut::<Inbox>().0.extend(events);
         self.world.run_schedule(Inbound);
         if self.network.due(now) {
@@ -229,6 +230,7 @@ impl Sim {
 
     /// A server-console line (`console::run_server`); what it sends goes out with the next step.
     pub fn console(&mut self, line: &str) -> Option<String> {
+        let _probes = crate::probe::scope(&self.world);
         crate::console::run_server(&mut self.world, line)
     }
 

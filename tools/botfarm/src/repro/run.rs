@@ -104,6 +104,7 @@ pub fn run(args: Vec<String>) -> Result<(), String> {
         ids: &cfg.ids(),
         timeout: Duration::from_secs(u64::from(cfg.replay_timeout)),
         console: cfg.console,
+        probes: cfg.probes.as_deref(),
     };
     let replayed = timed(&mut ph.replay, || {
         replay::run(&job).and_then(|_| replay::load(&dir.join("replay").join("report.json")))

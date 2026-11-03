@@ -79,6 +79,7 @@ fn force(world: &mut World, e: Entity, which: ForceRpc, pos: rsf_physics::Vec3) 
 /// port: BasePlayer.UpdatePositionFromTick — the tick's position into the AntiHack tick path.
 /// No parents or mount entities yet: a tick whose model state (finalized or its own) says
 /// mounted is dropped, as vanilla drops a mounted player's.
+#[crate::probe::port(this = e)]
 pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, now: f32) {
     let cfg = world.get_resource_or_init::<AntiHackConfig>().0.clone();
     let Some((who, mounted)) = world

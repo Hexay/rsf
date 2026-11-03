@@ -117,6 +117,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 }
 
 /// port: BaseCombatEntity.OnAttacked — `DoHitNotify` while alive, then `Hurt` (a non-player).
+#[crate::probe::port(this = e)]
 pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
     if world.get::<Combat>(e).is_some_and(|c| !c.dead) {
         do_hit_notify(world, e, info);
@@ -167,6 +168,7 @@ pub fn do_hit_notify(world: &mut World, e: Entity, info: &HitInfo) {
 
 /// port: BaseCombatEntity.Hurt — `scale` is the entity's `ScaleDamage`. Returns `Health() <= 0`
 /// (the caller runs its `Die`). No raid windows, game modes or paintball overalls.
+#[crate::probe::port(this = e)]
 pub fn base_hurt(
     world: &mut World,
     e: Entity,
@@ -213,6 +215,7 @@ pub fn base_hurt(
 }
 
 /// port: BaseCombatEntity.SetJustAttacked — `Client_SetJustAttacked` to the group.
+#[crate::probe::port(this = e)]
 pub fn set_just_attacked(world: &mut World, e: Entity) {
     let now = world.resource::<SimTime>().seconds();
     world.entity_mut(e).insert(LastAttacked(now));
@@ -222,6 +225,7 @@ pub fn set_just_attacked(world: &mut World, e: Entity) {
 
 /// port: BaseCombatEntity.Die (a non-player) — health 0, lifestate Dead; `OnDied` is the
 /// caller's. `false` when it was already dead.
+#[crate::probe::port(this = e)]
 pub fn die(world: &mut World, e: Entity) -> bool {
     let Some(mut c) = world.get_mut::<Combat>(e).filter(|c| !c.dead) else {
         return false;

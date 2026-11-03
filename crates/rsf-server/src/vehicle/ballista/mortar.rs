@@ -34,6 +34,7 @@ fn magnitude2(x: f32, y: f32) -> f32 {
 }
 
 /// port: Mortar.GetAimingPitch
+#[crate::probe::port(this = e)]
 fn aiming_pitch(world: &World, e: Entity, gun: &Gun) -> f32 {
     if u::eq_v(gun.aim_dir, Vec3::ZERO) {
         return 0.0;
@@ -50,6 +51,7 @@ fn pitch01(world: &World, e: Entity, gun: &Gun) -> f32 {
 }
 
 /// port: Mortar.GetDesiredDistance
+#[crate::probe::port(this = e)]
 fn desired_distance(world: &World, e: Entity, gun: &Gun) -> f32 {
     let (near, far) = gun.def.fields.mortar.min_max_distance;
     mathf::lerp_exact(near, far, pitch01(world, e, gun))
@@ -76,6 +78,7 @@ fn prefab_id(world: &World, path: &str) -> Option<u32> {
 }
 
 /// port: Mortar.GetProjectileDestination
+#[crate::probe::port(this = e)]
 fn destination(world: &World, e: Entity, gun: &Gun, offset: f32) -> Vec3 {
     let me = pose::self_chain(world, e, gun);
     let d = (wide(desired_distance(world, e, gun)) + wide(offset)) as f32;

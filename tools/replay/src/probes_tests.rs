@@ -5,10 +5,11 @@ use super::*;
 fn rec(t: f64, seq: u64, f: &str, ent: Option<u64>, user: Option<u64>, v: Value) -> Rec {
     let Value::Object(v) = v else { panic!("v: {v}") };
     let v = v.into_iter().collect();
-    Rec { t, seq, f: f.into(), ent, user, v }
+    Rec { t, seq, f: f.into(), ent, user, v, loose: false, capped: false }
 }
 
 const U: u64 = 76_561_190_000_000_000;
+const ALL: Scope = Scope { instrumented: None };
 
 /// Two actions of one member: vanilla at 100.0/100.5, ours at 1000.0/1000.4.
 fn slots() -> Vec<Slot> {
@@ -38,11 +39,11 @@ fn pairs_per_action_and_reports_the_first_unequal_field() {
         los(1000.5, 12, 9, "0x3f800000", true),
         los(1000.6, 13, 9, "0x40000001", true),
     ];
-    let d = diff(&van, &ours, &slots(), &ids);
+    let d = diff(&van, &ours, &slots(), &ids, &ALL);
     assert_eq!((d.totals.paired, d.totals.unequal, d.totals.unpaired_vanilla, d.totals.unpaired_ours), (4, 1, 0, 0));
     assert!(!d.first.contains_key(&0));
     let u = &d.first[&1];
-    assert_eq!((u.field.as_str(), u.seq), ("deployPos", (3, 13)));
+    assert_eq!((u.kind, u.field.as_str(), u.seq), ("unequal", "deployPos", (Some(3), Some(13))));
     assert_eq!(u.fields, ["deployPos", "ret"], "inputs before ret");
     assert_eq!((u.vanilla.clone(), u.ours.clone()), (json!(["0x40000000", "0x0"]), json!(["0x40000001", "0x0"])));
 }
@@ -52,10 +53,45 @@ fn user_less_records_go_to_the_latest_window_and_count_unpaired_and_outside() {
     let aim = |t, seq, ent, user| rec(t, seq, "BallistaGun.RotateBallista", Some(ent), user, json!({ "dt": "0x3c75c28f" }));
     let van = vec![aim(100.6, 0, 500, None), aim(100.7, 1, 500, None), aim(99.0, 2, 500, None), aim(100.8, 3, 500, Some(U + 1))];
     let ours = vec![aim(1000.5, 0, 9, None)];
-    let d = diff(&van, &ours, &slots(), &ids);
+    let d = diff(&van, &ours, &slots(), &ids, &ALL);
     let t = &d.totals;
     assert_eq!((t.paired, t.unequal, t.unpaired_vanilla, t.unpaired_ours), (1, 0, 1, 0));
     assert_eq!((t.outside_vanilla, t.outside_ours), (2, 0), "before the first window; another player's");
+    assert_eq!((d.first[&1].kind, d.first[&1].seq), ("vanilla only", (Some(1), None)));
+}
+
+#[test]
+fn a_call_ours_skipped_ranks_before_a_later_unequal_one() {
+    let a = |t, seq, x: i32| rec(t, seq, "A.F", None, Some(U), json!({ "x": x }));
+    let b = |t, seq| rec(t, seq, "A.G", None, Some(U), json!({}));
+    let van = vec![a(100.6, 0, 1), b(100.7, 1), a(100.8, 2, 2)];
+    let ours = vec![a(1000.5, 0, 1), a(1000.6, 1, 3)];
+    let d = diff(&van, &ours, &slots(), &ids, &ALL);
+    assert_eq!((d.first[&1].f.as_str(), d.first[&1].kind), ("A.G", "vanilla only"));
+}
+
+#[test]
+fn loose_fns_pair_on_order_alone_and_one_sided_fields_are_not_compared() {
+    let van = vec![rec(100.6, 0, "A.F", Some(500), Some(U), json!({ "pos": 1, "this.x": 2, "ret": true }))];
+    let mut o = rec(1000.5, 0, "A.F", None, None, json!({ "pos": 1, "posRust": 7, "ret": false }));
+    o.loose = true;
+    let d = diff(&van, &[o], &slots(), &ids, &ALL);
+    assert_eq!((d.totals.paired, d.totals.unpaired_vanilla), (1, 0));
+    assert_eq!(d.first[&1].fields, ["ret"]);
+}
+
+#[test]
+fn capped_and_unprobed_fns_drop_out() {
+    let f = |t, seq, name: &str| rec(t, seq, name, None, Some(U), json!({ "x": seq }));
+    let mut cap = f(100.55, 1, "A.Hot");
+    cap.capped = true;
+    let van = vec![f(100.52, 0, "A.Hot"), cap, f(100.6, 2, "A.Cold"), f(100.7, 3, "A.Unported")];
+    let ours = vec![f(1000.45, 0, "A.Hot"), f(1000.5, 1, "A.Hot"), f(1000.6, 2, "A.Cold")];
+    let probed: HashSet<String> = ["A.Hot", "A.Cold"].map(String::from).into();
+    let d = diff(&van, &ours, &slots(), &ids, &Scope { instrumented: Some(&probed) });
+    let t = &d.totals;
+    assert_eq!((t.capped, t.unprobed_vanilla, t.paired, t.unequal), (3, 1, 1, 0), "A.Cold seq 2 = 2");
+    assert!(d.first.is_empty());
 }
 
 #[test]
