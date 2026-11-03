@@ -15,8 +15,8 @@ use crate::weapons::server_projectile;
 /// The launch raycast's mask (`ServerProjectile.mask`'s value).
 const LAUNCH_MASK: i32 = 1_237_003_025;
 
-/// port: BaseMountable.FireProjectile(GameObjectRef, Vector3, Vector3, BasePlayer, float, float,
-/// out ServerProjectile) — `prefab` is the resolved `GameObjectRef` (the caller applies
+/// port: BaseMountable.FireProjectile(GameObjectRef,Vector3,Vector3,BasePlayer,float,float,out ServerProjectile)
+/// — `prefab` is the resolved `GameObjectRef` (the caller applies
 /// `ItemModProjectile.GetOverrideProjectile`). `None` only for a prefab we cannot create.
 /// `OwnerID` is not kept (it is networked only to disk; flying projectiles are not saved).
 #[allow(clippy::too_many_arguments)]

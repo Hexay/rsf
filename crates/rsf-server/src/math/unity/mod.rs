@@ -87,7 +87,7 @@ pub fn euler(degrees: Vec3) -> Quat {
     from_euler_rad(v3(degrees.x * k, degrees.y * k, degrees.z * k))
 }
 
-/// port: Mathx.Lerp(Quaternion, Quaternion, float speed, float deltaTime)
+/// port: Mathx.Lerp(Quaternion,Quaternion,float,float)
 pub fn mathx_lerp(from: Quat, to: Quat, speed: f32, dt: f32) -> Quat {
     lerp(to, from, mathf::pow(2.0, ((0.0 - wide(speed)) * wide(dt)) as f32))
 }

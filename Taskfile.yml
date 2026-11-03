@@ -8,6 +8,10 @@ vars:
   # That build's world (tools/map-sav.ps1); 25675327's is out/m2/ (out/maps/ for the M1 join).
   MAP: '{{.MAP | default "out/m2-26139947/proceduralmap.1000.12345.289.map"}}'
 
+env:
+  # net9.0 tools on a box with only a newer runtime (Linux devbox has .NET 10).
+  DOTNET_ROLL_FORWARD: Major
+
 tasks:
   rsre:build:
     desc: build the rsre decompile/index tool
@@ -20,12 +24,12 @@ tasks:
   rsre:
     desc: 'run rsre, e.g. task rsre -- diff 25675327 25902425 (see tools/rsre/README.md)'
     deps: [rsre:build]
-    cmds: ['tools/rsre/bin/Release/net9.0/rsre.exe {{.CLI_ARGS}}']
+    cmds: ['dotnet tools/rsre/bin/Release/net9.0/rsre.dll {{.CLI_ARGS}}']
 
   surface:
     desc: 'client→server wire surface → data/surface/<build>/surface.json, checked against out/corpus (tools/rsre/README.md § surface)'
     deps: [rsre:build]
-    cmds: ['tools/rsre/bin/Release/net9.0/rsre.exe surface {{.PROTO_BUILD}} --check']
+    cmds: ['dotnet tools/rsre/bin/Release/net9.0/rsre.dll surface {{.PROTO_BUILD}} --check']
 
   proto:schema:
     desc: extract the ProtoBuf schema of a build into data/schema/<build>/
@@ -230,7 +234,7 @@ tasks:
   ledger:
     desc: 'port ledger, e.g. task ledger -- 25902425 --since 25675327 (exits 1 on unresolved tags)'
     deps: [rsre:build]
-    cmds: ['tools/rsre/bin/Release/net9.0/rsre.exe ledger {{.CLI_ARGS}}']
+    cmds: ['dotnet tools/rsre/bin/Release/net9.0/rsre.dll ledger {{.CLI_ARGS}}']
 
   mods:
     desc: build wasm mods (wasm32-wasip2)

@@ -21,6 +21,8 @@ public class LedgerTests
         M("Network.Server::OnNewConnection(Network.Connection)", "c2"),
         M("TerrainHeightMapJobs/HeightMapData::GetHeight01(UnityEngine.Vector2,Unity.Collections.NativeArray`1/ReadOnly<System.Int16>,System.Int32)"),
         M("TerrainHeightMapJobs/HeightMapData::GetHeight01(System.Int32,System.Int32)"),
+        M("OBB::Trace(UnityEngine.Ray,UnityEngine.RaycastHit&,System.Single)"),
+        M("OBB::Trace(UnityEngine.Ray,System.Single)"),
         M("Checksum::Add(System.Int32)"),
         M("Checksum::Get()"),
         M("A.Server::Run()"),
@@ -54,6 +56,7 @@ public class LedgerTests
     [InlineData("/// port: Network.Server.OnNewConnection(ulong,string)", "method", "Network.Server::OnNewConnection(System.UInt64,System.String)")]
     [InlineData("/// port: TerrainHeightMapJobs.HeightMapData.GetHeight01(Vector2,ReadOnly,int)", "method",
         "TerrainHeightMapJobs/HeightMapData::GetHeight01(UnityEngine.Vector2,Unity.Collections.NativeArray`1/ReadOnly<System.Int16>,System.Int32)")]
+    [InlineData("/// port: OBB.Trace(Ray,out RaycastHit,float)", "method", "OBB::Trace(UnityEngine.Ray,UnityEngine.RaycastHit&,System.Single)")]
     [InlineData("/// port: BasePlayer.IsSleeping", "method", "BasePlayer::get_IsSleeping()")]
     [InlineData("/// port: Checksum", "type", "Checksum::Add(System.Int32),Checksum::Get()")]
     public void Resolves(string line, string kind, string keys)

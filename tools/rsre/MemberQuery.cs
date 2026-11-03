@@ -45,6 +45,9 @@ internal sealed partial record MemberQuery(string Type, string Member, string[]?
     /// <summary>Full name, or short names with C# aliases; a wanted name without <c>&lt;…&gt;</c> matches any generic arguments.</summary>
     private static bool ParamMatches(string actual, string wanted)
     {
+        // Cecil names by-ref params `T&`; hints spell them `out T` / `ref T` / `in T`.
+        foreach (var kw in new[] { "out ", "ref ", "in " })
+            if (wanted.StartsWith(kw)) wanted = wanted[kw.Length..].Trim() + "&";
         if (IlHasher.Normalize(actual) == wanted) return true;
         var a = Short(actual);
         var w = Short(Alias().Replace(wanted, m => Aliases[m.Value]));

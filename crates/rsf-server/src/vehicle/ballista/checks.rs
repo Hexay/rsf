@@ -113,7 +113,7 @@ struct Sweep<'a> {
 }
 
 impl Sweep<'_> {
-    /// port: TryRotate's CheckRotationStep
+    /// port: BallistaGun.TryRotate — its CheckRotationStep
     fn step(&self, from: f32, to: f32, padding: f32, remaining: u32) -> bool {
         let mid = ((wide(from) + wide(to)) * 0.5) as f32;
         let q = u::mul(u::slerp(self.start, self.target, mid), self.inverse_start);
