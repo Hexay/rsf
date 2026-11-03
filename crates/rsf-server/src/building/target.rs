@@ -8,6 +8,7 @@ use rsf_physics::{Quat, Vec3};
 
 use super::defs::Construction;
 use super::geom::{euler, euler_angles, mul, trs_point};
+use crate::math::unity::transform::{Local, transform_direction, transform_point};
 use super::socket_def::Socket;
 
 /// The entity a target is on: its pose and construction (for its sockets).
@@ -134,16 +135,19 @@ pub struct Aim {
 /// port: Planner.DoBuild(CreateBuilding) — the entity-relative branch. Gotcha: `msg.rotation`
 /// is a `Vector3`, so `transform.rotation * msg.rotation` rotates the Euler angles as a point.
 pub fn to_world(aim: Aim, pos: Vec3, rot: Quat, snapped: bool) -> Aim {
+    let node = [Local { position: pos, rotation: rot, scale: Vec3::ONE }];
+    let point = |p| transform_point(&node, p);
+    let dir = |d| transform_direction(&node, d);
     let mut out = Aim {
-        ray_origin: trs_point(pos, rot, aim.ray_origin),
-        ray_dir: rot.rotate(aim.ray_dir),
-        position: trs_point(pos, rot, aim.position),
-        normal: rot.rotate(aim.normal),
+        ray_origin: point(aim.ray_origin),
+        ray_dir: dir(aim.ray_dir),
+        position: point(aim.position),
+        normal: dir(aim.normal),
         rotation: super::geom::rot(rot, aim.rotation),
         ..aim
     };
     if snapped {
-        out.snapped_position = trs_point(pos, rot, aim.snapped_position);
+        out.snapped_position = point(aim.snapped_position);
         out.snapped_rotation = euler_angles(mul(rot, euler(aim.snapped_rotation)));
     }
     out

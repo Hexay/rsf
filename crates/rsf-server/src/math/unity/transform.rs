@@ -68,6 +68,15 @@ pub fn transform_direction(chain: &[Local], v: Vec3) -> Vec3 {
     chain.iter().rev().fold(v, |v, n| rotate_native(n.rotation, v))
 }
 
+/// `Transform.TransformPoint` on the chain's last node [inferred: the per-level step of
+/// `world_position`; not in the oracle — checked by the planner's probe pairs instead].
+pub fn transform_point(chain: &[Local], p: Vec3) -> Vec3 {
+    chain.iter().rev().fold(p, |p, n| {
+        let r = rotate_native(n.rotation, p.mul_elem(n.scale));
+        v3(r.x + n.position.x, r.y + n.position.y, r.z + n.position.z)
+    })
+}
+
 /// A root (or child) with a stored rotation, at `position`, scale one.
 pub fn local(position: Vec3, rotation: Quat) -> Local {
     Local { position, rotation: store(rotation), scale: Vec3::ONE }
