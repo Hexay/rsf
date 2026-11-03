@@ -17,6 +17,8 @@ namespace Rsf.Truth
             {
                 var d = Obj("MountPoints");
                 d["mountAnchor"] = m.mountAnchor != null ? Pose(ser, go.transform, m.mountAnchor) : null;
+                d["eyePositionOverride"] = m.eyePositionOverride != null ? Pose(ser, go.transform, m.eyePositionOverride) : null;
+                d["eyeCenterOverride"] = m.eyeCenterOverride != null ? Pose(ser, go.transform, m.eyeCenterOverride) : null;
                 var dis = new List<object>();
                 foreach (var t in m.dismountPositions ?? new Transform[0])
                     dis.Add(t != null ? ser.Value(go.transform.InverseTransformPoint(t.position)) : null);

@@ -193,16 +193,14 @@ fn sweep_rotate(world: &World, e: Entity, gun: &mut Gun, node: usize, target: Qu
 /// `CanSeeFirePoint`'s layers.
 const SIGHT_MASK: i32 = 2_162_689;
 
-/// The rider's `eyes.center` and `eyes.position`: the gun's eye node (`eyeCenterOverride` and
-/// `eyePositionOverride` are both `eyePos` on every gun prefab); a dump without it, the unmounted eyes.
+/// The rider's `eyes.center` and `eyes.position` (`EyeCenterForPlayer` / `EyePositionForPlayer`):
+/// the gun's `eyeCenterOverride` / `eyePositionOverride` nodes; a dump without them, the unmounted eyes.
 fn rider_eyes(world: &World, e: Entity, gun: &Gun, player: Entity) -> (Vec3, Vec3) {
-    match gun.def.nodes.eye {
-        Some(n) => {
-            let p = position(world, e, gun, n);
-            (p, p)
-        }
-        None => (bounds::eyes_center(world, player), bounds::eyes_position(world, player)),
-    }
+    let nodes = &gun.def.nodes;
+    let node = |n: Option<usize>| n.map(|n| position(world, e, gun, n));
+    let eyes = node(nodes.eye).unwrap_or_else(|| bounds::eyes_position(world, player));
+    let center = node(nodes.eye_center.or(nodes.eye)).unwrap_or_else(|| bounds::eyes_center(world, player));
+    (center, eyes)
 }
 
 /// port: BallistaGun.CanSeeFirePoint — eye centre → eyes → muzzle, each a `LineOfSightRadius`

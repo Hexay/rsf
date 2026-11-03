@@ -57,6 +57,7 @@ fn every_gun_prefab_has_its_nodes() {
         let path = |i: Option<usize>| n.nodes[i.unwrap()].path.clone();
         assert!(path(n.yaw).ends_with(yaw), "{id} yaw {}", path(n.yaw));
         assert!(path(n.pitch).ends_with(pitch), "{id} pitch {}", path(n.pitch));
+        assert!(path(n.eye).ends_with("eyePos") && n.eye_center == n.eye, "{id} eye {}", path(n.eye));
         for i in [n.muzzle, n.mount_anchor, n.left_ground_check, n.right_ground_check] {
             assert!(i.is_some(), "{id}");
         }

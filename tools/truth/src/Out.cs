@@ -12,7 +12,26 @@ namespace Rsf.Truth
         {
             Formatting = Formatting.Indented,
             FloatFormatHandling = FloatFormatHandling.String,
+            Converters = { new SignedZero() },
         };
+
+        /// <summary>Mono's "R" formats -0 as "0", so Newtonsoft drops the sign (node rotations like (0,-0,-0,1)).</summary>
+        private sealed class SignedZero : JsonConverter
+        {
+            public override bool CanConvert(Type t) => t == typeof(float) || t == typeof(double);
+            public override bool CanRead => false;
+
+            public override void WriteJson(JsonWriter w, object value, JsonSerializer s)
+            {
+                var d = Convert.ToDouble(value);
+                if (d == 0 && BitConverter.DoubleToInt64Bits(d) < 0) w.WriteRawValue("-0.0");
+                else if (value is float f) w.WriteValue(f);
+                else w.WriteValue(d);
+            }
+
+            public override object ReadJson(JsonReader r, Type t, object existing, JsonSerializer s) =>
+                throw new NotSupportedException();
+        }
 
         private readonly string _dir;
         public readonly SortedDictionary<string, object> Counts = new SortedDictionary<string, object>(StringComparer.Ordinal);

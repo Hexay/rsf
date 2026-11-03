@@ -219,16 +219,16 @@ T4 (a) Gun component, server_init, save, mount/dismount hooks, tick input plumbi
 T5 (e) collider toggle (needs T1, T4 hooks; `hooks::on_mounted/on_dismounted` TODO(T5)).
    Done: `ballista/collider.rs` (`entity::colliders::ToggledCollider`, re-placed on every
    `commit`, dropped by `remove_colliders`); `ballista/clipping.rs` = BaseMountable.IsSeatClipping
-   (mount gate + ServerTick dismount, probed). Open: the eye node needs a `task truth` re-run
-   (BallistaDump now notes `eyePositionOverride`); until then IsSeatClipping returns false.
+   (mount gate + ServerTick dismount, probed). Eye nodes (`eyePositionOverride`/`eyeCenterOverride`,
+   `eyePos` on all five prefabs) are in the 2026-11-03 truth; IsSeatClipping probes equal vanilla's.
 T6 (b) ammo/reload/admin console.
 T7 weapons/data+flight: initial velocity, spawn hit checks, mortar lateral; guns/fired Option weapon.
 T8 (c) fire.rs, fire_projectile.rs, mortar.rs (needs T6, T7).
    Done: `ballista/fire.rs` (client bolt, checks, fuse via `Gun.fuse` in `frame`), `ballista/mortar.rs`
    (spread, launch speed, lateral curve, recoil, condition loss), all probed; `math::curve::evaluate` =
    Unity's cached cubic (bit-exact vs a vanilla shot, `tests/ballista_mortar.rs`). Open: mortar
-   FirePoint pose drifts ~1e-3 from vanilla (pose, not fire math); a mounted rider's eyes (CanSeeFirePoint
-   input) sit ~0.3 m off vanilla's, `eyes.center` ≠ `eyes.position` (vanilla: equal) — see T5's eye node.
+   FirePoint, muzzle and rider eyes (CanSeeFirePoint inputs) drift ≤ 2 mm from vanilla: the yaw/pitch
+   pose (ServerTick's wall-clock dt Lerp, MoveMountAnchor's non-PhysX sweep), not the eye model.
 T9 (d) load/post_load, hurt redirect, mounted protection, mortar condition, Reserved7.
    Done: `ballista/load.rs` (Load from `SavedRecord` in `server_init`, ours and vanilla's `.sav`;
    `post_load` from `persist::load::post_load`), `ballista/damage.rs` (`structure::hurt` passes an
