@@ -41,7 +41,7 @@ pub enum Template {
     LootSleeper,
     /// Place a box and pick it up with the hammer.
     DeployPickup,
-    /// Spawn a ballista, cannon or mortar: mount, aim, reload, fire.
+    /// Deploy a ballista or mortar: mount, aim, reload, fire.
     Siege,
 }
 
@@ -99,7 +99,6 @@ impl Template {
                 "BallistaGun.SERVER_ReloadStart",
                 "BallistaGun.SERVER_CancelReload",
                 "BallistaGun.SERVER_FireClientProjectile",
-                "Cannon.RequestLightFuse",
             ],
         }
     }

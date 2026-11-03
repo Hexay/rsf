@@ -1,4 +1,4 @@
-//! Siege guns (`BallistaGun`, `Cannon`, `Mortar`): spawn one, mount, aim with the mouse, switch
+//! Siege guns (`BallistaGun`, `Mortar`): deploy one, mount, aim with the mouse, switch
 //! ammo, reload (sometimes cancelled), fire as that gun fires, the admin commands, dismount.
 
 use rsf_net::Vector3;
@@ -9,42 +9,42 @@ use serde_json::json;
 use crate::bot::agent::Bot;
 use crate::bot::precond;
 use crate::bot::steps::{eye, v3};
+use crate::bot::view::Near;
 use crate::error::Result;
 
 const SWITCH_AMMO: u32 = 4_118_009_042;
 const RELOAD_START: u32 = 2_817_383_917;
 const CANCEL_RELOAD: u32 = 1_188_838_966;
 const FIRE_CLIENT_PROJECTILE: u32 = 296_086_248;
-const LIGHT_FUSE: u32 = 2_658_947_749;
 /// Hammerhead bolt speed (items.json `projectile`), m/s.
 const BOLT_SPEED: f32 = 80.0;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
     Ballista,
-    Cannon,
     Mortar,
 }
 
 struct Gun {
     kind: Kind,
+    item: i32,
     prefab: u32,
     ammo: i32,
     reload_ms: u64,
 }
 
-const GUNS: [Gun; 3] = [
-    Gun { kind: Kind::Ballista, prefab: 1_853_547_378, ammo: -19_318_653, reload_ms: 4_000 },
-    Gun { kind: Kind::Cannon, prefab: 4_179_234_465, ammo: -411_735_114, reload_ms: 3_000 },
-    Gun { kind: Kind::Mortar, prefab: 3_181_101_008, ammo: 963_150_711, reload_ms: 2_667 },
+// TODO: the cannon (item -34_498_533, cannon.deployed 2_936_999_800, cannonball -411_735_114,
+// 3 s reload) deploys only onto a construction: needs a foundation step first.
+const GUNS: [Gun; 2] = [
+    Gun { kind: Kind::Ballista, item: 1_714_509_152, prefab: 1_853_547_378, ammo: -19_318_653, reload_ms: 4_000 },
+    Gun { kind: Kind::Mortar, item: 1_459_828_804, prefab: 3_181_101_008, ammo: 963_150_711, reload_ms: 2_667 },
 ];
 
 pub async fn siege(bot: &mut Bot) -> Result<()> {
     let gun = &GUNS[bot.rng.below(GUNS.len())];
     bot.ensure_item(gun.ammo, 5).await?;
-    let at = bot.ground_ahead(3.0);
-    let Some(ent) = bot.spawn_entity(gun.prefab, &at).await? else {
-        return super::skipped(bot, "siege", "spawn failed");
+    let Some(ent) = deploy(bot, gun).await? else {
+        return super::skipped(bot, "siege", "not deployed");
     };
     let Some(seat) = precond::mount(bot, &ent).await? else {
         bot.kill_entity(ent.id).await?;
@@ -64,9 +64,6 @@ pub async fn siege(bot: &mut Bot) -> Result<()> {
     bot.idle(gun.reload_ms + 600).await?;
     match gun.kind {
         Kind::Ballista => fire_bolt(bot, seat, gun.ammo).await?,
-        Kind::Cannon => {
-            bot.rpc_named(("Cannon", "RequestLightFuse", LIGHT_FUSE), seat, Vec::new(), json!([]), 1_600).await?;
-        }
         Kind::Mortar => {}
     }
     let admin = if gun.kind == Kind::Ballista { "ballistagun.reload 1" } else { "cannon.adminfire" };
@@ -74,6 +71,43 @@ pub async fn siege(bot: &mut Bot) -> Result<()> {
         .await?;
     precond::dismount(bot).await?;
     bot.kill_entity(ent.id).await?;
+    Ok(())
+}
+
+/// Places the gun from its item. Gotcha: not `entity.spawn` — an ownerless gun's
+/// `BallistaGun.ServerTick` runs `IsSeatClipping` and dismounts its rider at once.
+async fn deploy(bot: &mut Bot, gun: &Gun) -> Result<Option<Near>> {
+    let Some(h) = bot.wield(gun.item, 1).await? else { return Ok(None) };
+    for _ in 0..4 {
+        let before = bot.view();
+        let at = bot.ground_ahead(3.0);
+        let o = bot.place_on_ground(h.entity, gun.prefab, &at).await?;
+        for _ in 0..8 {
+            if let Some(n) = bot.new_entity(&before, gun.prefab, 12.0) {
+                bot.holster().await?;
+                return Ok(Some(n));
+            }
+            if !o.toasts.is_empty() {
+                break;
+            }
+            bot.idle(150).await?;
+        }
+        // Rally spots predate the monuments' no-build volumes ("Cannot build this close to Harbor").
+        if o.toasts.iter().any(|t| t.contains("close to")) {
+            leave_for_far_spot(bot).await?;
+        }
+    }
+    bot.holster().await?;
+    Ok(None)
+}
+
+async fn leave_for_far_spot(bot: &mut Bot) -> Result<()> {
+    let v = bot.view();
+    let far: Vec<(f32, f32)> =
+        bot.sh.spots.iter().copied().filter(|&(x, z)| (x - v.pos.x).hypot(z - v.pos.z) > 300.0).collect();
+    if let Some(&(x, z)) = bot.rng.pick(&far) {
+        bot.teleport(x, v.pos.y, z).await?;
+    }
     Ok(())
 }
 
