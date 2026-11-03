@@ -16,15 +16,18 @@ console = false
 "window.sav" = "3532097c38ab01b1367e64626753d34aafca1dfbd0e40413a90810d817556856"
 
 [expect]
-max_differ = 22
+max_differ = 21
 max_unmapped = 0
 max_kicked = 2
 max_unequal_probes = 0
-absent = ["rpc moveitem missing console gametip.showtoast_translated @ -: MoveItem: no item #"]
-causes = [
+absent = [
+    "rpc moveitem missing console gametip.showtoast_translated @ -: MoveItem: no item #",
     "ConsoleCommand extra rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console echo @ -: -",
+]
+causes = [
     "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc itemcmd missing destroy chicken.corpse @ -: -",

@@ -88,24 +88,36 @@ pub fn weapon_is(world: &World, info: &HitInfo, type_name: &str) -> bool {
         .is_some_and(|p| p.is(type_name))
 }
 
-/// port: BaseCombatEntity.Load + PostServerLoad — the saved health (clamped to the max), or
-/// `startHealth` for a new entity.
+/// port: BaseVehicleModule.MaxHealth — its item's `condition.max`; None for other entities.
+fn vehicle_module_max_health(world: &World, prefab_id: u32) -> Option<f32> {
+    world
+        .get_resource::<crate::truth::ItemDefinitions>()?
+        .iter()
+        .find(|d| d.vehicle_module == Some(prefab_id))
+        .and_then(|d| d.max_condition)
+}
+
+/// port: BaseCombatEntity.Load + PostServerLoad — the saved health (clamped to `MaxHealth`: the
+/// saved `maxHealthOverride`, a vehicle module's item condition, else `startHealth`), or
+/// `StartHealth` for a new entity.
 pub fn server_init(world: &mut World, e: Entity) {
-    let Some(start) = world
+    let Some((prefab_id, start)) = world
         .get::<Networkable>(e)
-        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
-        .filter(|p| p.is("BaseCombatEntity") && !p.is("BasePlayer"))
-        .and_then(|p| p.start_health)
+        .and_then(|n| Some((n.prefab_id, world.resource::<Prefabs>().get(n.prefab_id)?)))
+        .filter(|(_, p)| p.is("BaseCombatEntity") && !p.is("BasePlayer"))
+        .and_then(|(id, p)| Some((id, p.start_health?)))
     else {
         return;
     };
-    let saved = world
-        .get::<Restored>(e)
-        .and_then(|r| r.0.base_combat.as_deref())
-        .map(|c| (c.health, c.state != 0));
+    let saved_combat = world.get::<Restored>(e).and_then(|r| r.0.base_combat.as_deref());
+    let override_max = saved_combat.map(|c| c.max_health_override).filter(|&m| m > 0.0);
+    let saved = saved_combat.map(|c| (c.health, c.state != 0));
+    let module_max = vehicle_module_max_health(world, prefab_id);
+    let start = module_max.unwrap_or(start);
+    let max = override_max.or(module_max).unwrap_or(start);
     let (health, dead) = saved.unwrap_or((start, false));
-    let health = if health.is_nan() || health > start {
-        start
+    let health = if health.is_nan() || health > max {
+        max
     } else {
         health
     };

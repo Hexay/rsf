@@ -59,6 +59,8 @@ pub struct CombatState {
     pub wounding: Wounding,
     /// `nextRespawnTime`.
     pub next_respawn: f32,
+    /// `nextSuicideTime`.
+    pub next_suicide: f32,
     pub cached_non_suicide_hit: Option<DeathBlow>,
     /// `previousLifeStory` as it was saved at `LifeStoryEnd`.
     pub previous_life: Option<PlayerLifeStory>,

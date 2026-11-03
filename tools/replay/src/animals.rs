@@ -63,6 +63,8 @@ pub struct Animals {
 const AGENTS: &str = "assets/rust.ai/agents/";
 /// `DamageType.Bite`.
 pub const BITE: usize = 14;
+/// `DamageType.Suicide`: `kill` (PointStart = the player itself), whatever animal stands near.
+const SUICIDE: usize = 8;
 /// `PointStart` is the attacker's position; ours is its last pose seen, which may lag.
 const ATTACKER_RANGE: f32 = 3.0;
 /// How long after a life's end the replay still collects responses (`fast.rs` / `drive.rs`).
@@ -75,6 +77,18 @@ const BITE_MONTAGE_WINDOW: f64 = 1.0;
 const DEFAULT_BITE_DAMAGE: f32 = 20.0;
 /// `DirectionalDamage` and `TakeDamageHit` of one hit go out in the same frame.
 const SAME_FRAME: f64 = 0.05;
+
+/// `State_AnimalBite.Damage` (FSM data, not in the truth dump) as vanilla's `HitInfo.Init` probes
+/// recorded it on animal targets (botfarm hunt-1, 26139947).
+fn species_bite(prefab: &str) -> Option<f32> {
+    Some(match prefab.rsplit('/').next()? {
+        "bear.prefab" => 35.0,
+        "wolf2.prefab" => 30.0,
+        "panther.prefab" => 60.0,
+        "crocodile.prefab" => 40.0,
+        _ => return None,
+    })
+}
 
 fn is_zero(v: &u64) -> bool {
     *v == 0
@@ -232,6 +246,9 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
                 } else if name == "directionaldamage" && Some(r.entity) == own {
                     last_directional = p.t;
                     let Some((at, kind, amount)) = directional(&r.args) else { continue };
+                    if kind == SUICIDE {
+                        continue;
+                    }
                     let Some(attacker) = nearest(&seen, at, 0, ATTACKER_RANGE) else { continue };
                     player_bites.push((p.t, attacker, amount as f32, kind));
                 } else if name == "client_setjustattacked"
@@ -265,7 +282,11 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
         bites.push(Bite { t, attacker, target: 0, userid: 0, damage, damage_type });
     }
     for (t, target, attacker) in jumps {
-        let (damage, damage_type) = bite_damage.get(&seen[&attacker].prefab).copied().unwrap_or((0.0, BITE));
+        let prefab = seen[&attacker].prefab;
+        let (damage, damage_type) = species_bite(&names.get(prefab))
+            .map(|d| (d, BITE))
+            .or_else(|| bite_damage.get(&prefab).copied())
+            .unwrap_or((0.0, BITE));
         if damage > 0.0 {
             bites.push(Bite { t, attacker, target, userid: 0, damage, damage_type });
         }

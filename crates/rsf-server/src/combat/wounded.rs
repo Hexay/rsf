@@ -89,6 +89,12 @@ pub fn die(world: &mut World, e: Entity, info: Option<&HitInfo>) {
         become_wounded(world, e, Some(info));
         return;
     }
+    base_die(world, e, info);
+}
+
+/// port: BaseCombatEntity.Die (`BasePlayer.Die`'s `base.Die`) — health 0, lifestate Dead, `OnDied`.
+#[crate::probe::port(this = e)]
+fn base_die(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     set_any_health(world, e, 0.0);
     if let Some(mut p) = world.get_mut::<Player>(e) {
         p.lifestate = life::DEAD;
@@ -157,7 +163,7 @@ fn go_to_crawling(world: &mut World, e: Entity) {
 }
 
 /// port: BasePlayer.GoToIncapacitated — health 2–6, `ServerFall`, 10–25 s.
-fn go_to_incapacitated(world: &mut World, e: Entity) {
+pub(super) fn go_to_incapacitated(world: &mut World, e: Entity) {
     if !has(world, e, WOUNDED) {
         wounded_start_shared(world, e);
     }

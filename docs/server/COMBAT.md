@@ -95,6 +95,13 @@ field (BaseMelee's; set the projectile's when it differs — TODO for W2: `Proje
   (`combat::respawn::on_respawn_at` clears the wound state, resets the metabolism, starts the
   life story); health `StartHealth` = `Random.Range(50, 60)` (site `BasePlayer.StartHealth`, or
   the replay's `start_health` pin).
+- Console (`combat::commands`): `kill` = `Hurt(1000, Suicide, self)` unprotected (no wounding;
+  60 s cooldown unless admin/developer), admin `injure` = `BecomeWounded` (a crawler goes
+  incapacitated; refused while incapacitated, asleep or mounted), admin `recover` =
+  `StopWounded`. Bots use all three; before them every bot `kill` left the player alive.
+- Health on load (`hurt::server_init`): clamped to `MaxHealth` = the saved `maxHealthOverride`,
+  else a vehicle module's item `condition.max` (`BaseVehicleModule.MaxHealth`; their prefabs'
+  `startHealth` is 0), else `startHealth`.
 - Fall damage (`combat::fall`): `OnPlayerLanded(velocity)` → `ApplyFallDamageFromVelocity`:
   `f = InverseLerp(−15, −100, v)`, bleeding `+ f × 0.5`, `Hurt(f × 500, Fall)`, the
   `fx/player/fall-damage` effect above 20 [inferred path]. A fall wound incapacitates. The
