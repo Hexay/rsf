@@ -23,11 +23,15 @@ console = false
 "window.sav" = "e129ffa38d2c8280ce7c180c6879d770ebcfc67d5edc7f311d2efda4cb17ec51"
 
 [expect]
-max_differ = 202
+max_differ = 201
 max_unmapped = 15
 max_kicked = 1
 max_unequal_probes = 9667
-absent = []
+absent = [
+    'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
+    'rpc moveitem missing destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
+    "rpc server_reloadstart missing rpc client_setjustattacked @ ballistagun.static.entity: SERVER_ReloadStart: attribute guard",
+]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy @ -: -",
@@ -122,7 +126,7 @@ causes = [
     'rpc doplace extra effect frame_place @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     'rpc doplace extra effect survey_charge_stick @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: no target entity",
-    'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
+    "rpc doplace extra rpc updateditemcontainer @ building_planner.entity: bite # → #: attacker or target not spawned",
     'rpc doplace missing console chat.add @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -162,7 +166,7 @@ causes = [
     "rpc moveitem missing destroy hammer.entity @ -: MoveItem: no item #",
     "rpc moveitem missing destroy hammer.entity @ -: SERVER_CancelReload: attribute guard",
     "rpc moveitem missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    'rpc moveitem missing destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
+    "rpc moveitem missing destroy pistol_revolver.entity @ -: bite # → #: attacker or target not spawned",
     "rpc moveitem missing destroy player @ -: -",
     'rpc moveitem missing destroy player @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc moveitem missing destroy sickle.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -183,10 +187,10 @@ causes = [
     'rpc server_clearpointsofinterest extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     'rpc server_reloadstart extra destroy @ mortar.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     'rpc server_reloadstart extra destroy pistol_revolver.entity @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    'rpc server_reloadstart extra rpc client_setjustattacked @ ballistagun.static.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc server_reloadstart extra rpc updateditemcontainer @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_reloadstart missing destroy building_planner.entity @ mortar.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     'rpc server_reloadstart missing rpc client_receiveteaminfo @ mortar.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
-    "rpc server_reloadstart missing rpc client_setjustattacked @ ballistagun.static.entity: SERVER_ReloadStart: attribute guard",
     'rpc server_switchammoto extra destroy @ mortar.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc server_switchammoto extra destroy building_planner.entity @ ballistagun.static.entity: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     'rpc server_switchammoto extra rpc client_receiveaimdir @ mortar.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',

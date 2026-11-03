@@ -23,7 +23,7 @@ console = false
 "window.sav" = "d1b9c083903b5cc96539e87eb4af0ecb50e017be68a090c33bce25860c290092"
 
 [expect]
-max_differ = 189
+max_differ = 185
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -44,6 +44,17 @@ absent = [
     "rpc startopendesigner missing destroy player @ mortarpattern: -",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     "rpc rpc_updatesplinedistance missing rpc client_batteringramupdate @ pooltable.mountable: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "ConsoleCommand extra destroy modular_car_sleepingbag_campervan @ -: -",
+    "ConsoleCommand extra destroy wheelswitch_wheel_only @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy wheelswitch_wheel_only @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn player @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc dodemolish missing spawn player @ crate_underwater_basic: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc doimmediatedemolish extra rpc client_setjustattacked @ storagemonitor.deployed: DecayEntity.DoImmediateDemolish: MaxDistance { max: #.#, check_parent: false }",
+    "rpc doimmediatedemolish extra rpc forcepositiontoparentoffset @ goldframe.large: DoImmediateDemolish rejected: MaxDistance(#)/CanInteract",
+    "rpc doimmediatedemolish missing destroy modular_car_sleepingbag_campervan @ modular_car_sleepingbag_campervan: -",
+    "rpc doimmediatedemolish missing destroy wheelswitch_wheel_only @ wheelswitch_wheel_only: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc itemcmd missing destroy player @ -: -",
+    "rpc rpc_openfuel missing console echo @ car_4mod_01: -",
 ]
 causes = [
     "ConsoleCommand extra destroy autoturret_deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -53,11 +64,9 @@ causes = [
     "ConsoleCommand extra destroy industrial_autoturret_deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy jukebox.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy mobileinventory.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy modular_car_sleepingbag_campervan @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     "ConsoleCommand extra destroy syringe_medical.entity @ -: -",
-    "ConsoleCommand extra destroy wheelswitch_wheel_only @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -101,7 +110,6 @@ causes = [
     "ConsoleCommand missing destroy player_corpse @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy scrapframe.ioent.standing @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy scrapframe.ioent.standing @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy wheelswitch_wheel_only @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing effect fleshbloodimpact @ -: RPC_WantsMount: IsVisible(#)",
@@ -126,7 +134,7 @@ causes = [
     "ConsoleCommand missing spawn item_drop @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn item_drop @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn player @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing spawn player @ -: DoDemolish rejected: CanDemolish",
     "rpc addselfauthorize missing rpc signalfromserverex @ legacy.shelter.wood.small_privilege: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc beginrotate missing update @ wheelswitch_wheel_only: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra destroy chickencoop.deployed @ pooltable.mountable: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
@@ -140,12 +148,10 @@ causes = [
     "rpc clentitythrow missing update @ handcuffs.entity: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc dodemolish extra rpc client_setjustattacked @ chickencoop.deployed: DoDemolish rejected: CanDemolish",
     "rpc dodemolish extra rpc forcepositiontoparentoffset @ woodbox_deployed: DoDemolish rejected: CanDemolish",
-    "rpc dodemolish missing spawn player @ crate_underwater_basic: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc dodemolish missing spawn player @ crate_underwater_basic: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish extra destroy scrapframe.ioent.standing @ woodbox_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc doimmediatedemolish extra rpc client_setjustattacked @ storagemonitor.deployed: DecayEntity.DoImmediateDemolish: MaxDistance { max: #.#, check_parent: false }",
-    "rpc doimmediatedemolish extra rpc forcepositiontoparentoffset @ goldframe.large: DoImmediateDemolish rejected: MaxDistance(#)/CanInteract",
-    "rpc doimmediatedemolish missing destroy modular_car_sleepingbag_campervan @ modular_car_sleepingbag_campervan: -",
-    "rpc doimmediatedemolish missing destroy wheelswitch_wheel_only @ wheelswitch_wheel_only: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc doimmediatedemolish extra rpc client_setjustattacked @ storagemonitor.deployed: RPC # rejected: MaxDistance(#)",
+    "rpc doimmediatedemolish extra rpc forcepositiontoparentoffset @ goldframe.large: RPC # rejected: MaxDistance(#)",
     "rpc doplace extra rpc client_setjustattacked @ building_planner.entity: Signage.UpdateSign: frame out of range",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
@@ -155,7 +161,7 @@ causes = [
     "rpc dothrow missing rpc client_bodyvelocity @ survey_charge: -",
     "rpc itemcmd extra destroy cassetterecorder.weapon @ -: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc itemcmd missing destroy player @ -: -",
+    "rpc itemcmd missing destroy player @ -: DoDemolish rejected: CanDemolish",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc itemcmd missing spawn 50cal.single.entity @ -: Signage.UpdateSign: frame out of range",
     "rpc locksign missing destroy @ paintable_reactive_target.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -172,7 +178,7 @@ causes = [
     "rpc rpc_lock extra destroy pistol_revolver.entity @ lock.key: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_lower missing update @ paintable_reactive_target.deployed: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc rpc_opendoor missing rpc client_addnewdeathmarker @ batteringram.entity: -",
-    "rpc rpc_openfuel missing console echo @ car_4mod_01: -",
+    "rpc rpc_openfuel missing console echo @ car_4mod_01: fuelStoragePrefab loot RPC: out of fuel range",
     "rpc rpc_openfuel missing update @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_openloot extra rpc forcepositiontoparentoffset @ woodbox_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_pickupstart extra destroy mobileinventory.entity @ woodbox_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

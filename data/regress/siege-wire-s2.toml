@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5c1f4a9266ec1ff85e21b5af01f0c876e334fbffa8ffcd95262b541d6a4fe36f"
 
 [expect]
-max_differ = 123
+max_differ = 114
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 0
@@ -44,18 +44,26 @@ absent = [
     "rpc rpc_openfuel missing rpc rpc_openlootpanel @ hotairballoon: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ fusebox: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     'rpc sv_openstorage missing rpc rpc_openlootpanel @ drone.deployed: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand extra destroy crate_underwater_advanced @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy crate_underwater_advanced @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra destroy spraylinedecal @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy spraylinedecal @ -: -",
+    'rpc dodemolish extra destroy pistol_revolver.entity @ fusebox: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc doimmediatedemolish missing destroy crate_underwater_advanced @ crate_underwater_advanced: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc doimmediatedemolish missing destroy drone.storage @ drone.storage: -",
+    "rpc doimmediatedemolish missing destroy fusebox @ fusebox: -",
+    "rpc doimmediatedemolish missing destroy spraylinedecal @ spraylinedecal: -",
+    "rpc rpc_pickupstart extra destroy drone.storage @ drone.deployed: -",
+    'rpc server_setenginestatus extra destroy pistol_revolver.entity @ jackhammer.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra destroy chicken @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "ConsoleCommand extra destroy chicken @ -: RPC #: IsActiveItem failed",
-    "ConsoleCommand extra destroy crate_underwater_advanced @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra destroy crate_underwater_advanced @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy lock.code @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
-    "ConsoleCommand extra destroy spraylinedecal @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -76,7 +84,6 @@ causes = [
     "ConsoleCommand missing destroy jackhammer.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy player @ -: -",
     "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy spraylinedecal @ -: -",
     "ConsoleCommand missing position generic_world @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc sethostilelength @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -93,14 +100,10 @@ causes = [
     "rpc adminforceaddbookmark missing destroy waterpistol.entity @ twitchrivals2023_desk: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "rpc deletebookmark missing rpc signalfromserverex @ twitchrivals2023_desk: -",
-    'rpc dodemolish extra destroy pistol_revolver.entity @ fusebox: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc dodemolish extra destroy pistol_revolver.entity @ fusebox: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing destroy pistol_revolver.entity @ spinner.wheel.deployed: DoDemolish rejected: CanDemolish",
     "rpc dodeploy extra console chat.add @ generic_deploy: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc dodeploy missing rpc signalfromserverex @ generic_deploy: -",
-    "rpc doimmediatedemolish missing destroy crate_underwater_advanced @ crate_underwater_advanced: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc doimmediatedemolish missing destroy drone.storage @ drone.storage: -",
-    "rpc doimmediatedemolish missing destroy fusebox @ fusebox: -",
-    "rpc doimmediatedemolish missing destroy spraylinedecal @ spraylinedecal: -",
     'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "rpc doplace extra destroy pistol_revolver.entity @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
@@ -127,7 +130,6 @@ causes = [
     "rpc rpc_engineswitch missing rpc client_setjustattacked @ small_fuel_generator.deployed: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc rpc_lootcorpse missing destroy chicken @ player_corpse: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc rpc_openloot missing rpc updateditemcontainer @ woodbox_deployed: -",
-    "rpc rpc_pickupstart extra destroy drone.storage @ drone.deployed: -",
     "rpc rpc_pickupstart missing rpc updateditemcontainer @ fusebox: -",
     "rpc rpc_pickupstart missing update @ tomahasnowmobile: -",
     "rpc rpc_setalarms missing update @ electric.digitalclock.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -144,7 +146,7 @@ causes = [
     "rpc server_removesavednumber missing destroy building_planner.entity @ mobilephone.weapon: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc server_requestdata missing spawn jackhammer.entity @ fusebox: -",
     "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: LiquidWeapon.StopFiring: IsActiveItem",
-    'rpc server_setenginestatus extra destroy pistol_revolver.entity @ jackhammer.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc server_setenginestatus extra destroy pistol_revolver.entity @ jackhammer.entity: DoDemolish rejected: CanDemolish",
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_togglebroadcasting missing update @ megaphone.weapon: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_updateplayernote missing rpc client_setjustattacked @ relationship_manager: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
