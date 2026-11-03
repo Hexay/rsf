@@ -153,7 +153,8 @@ fn strip(world: &mut World, e: Entity) {
         return;
     };
     let mut removed = Vec::new();
-    for c in &mut inv.containers.0 {
+    // ItemContainer.Clear returns early (no MarkDirty) when empty.
+    for c in inv.containers.0.iter_mut().filter(|c| !c.items.is_empty()) {
         removed.append(&mut c.items);
         c.dirty = true;
     }

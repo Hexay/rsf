@@ -167,7 +167,8 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
     loading::start_loading(world, e);
 }
 
-/// port: BasePlayer.StartSleeping (flags; `SetServerFall(true)` arms the fall invoke).
+/// port: BasePlayer.StartSleeping (flags; `SetServerFall(true)` arms the fall invoke;
+/// `CancelInvoke(InventoryUpdate)`, `inventory.loot.Clear`).
 pub fn start_sleeping(world: &mut World, e: Entity) {
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
@@ -177,6 +178,10 @@ pub fn start_sleeping(world: &mut World, e: Entity) {
     }
     p.set(flags::SLEEPING, true);
     p.set(flags::SERVER_FALL, true);
+    if let Some(mut inv) = world.get_mut::<super::inventory::PlayerInventory>(e) {
+        inv.next_update = None;
+    }
+    crate::loot::panel::clear(world, e);
 }
 
 /// port: BasePlayer.ServerFall — invoked from the frame after `SetServerFall(true)`: a dead,
