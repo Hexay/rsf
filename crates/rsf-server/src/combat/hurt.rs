@@ -54,6 +54,19 @@ pub fn set_health(world: &mut World, e: Entity, health: f32) {
 pub enum Outcome {
     Alive,
     Died,
+    /// The hit went on to this entity (`BallistaGun.Hurt` → its Ballista), which died.
+    PassedOnDied(Entity),
+}
+
+impl Outcome {
+    /// Who the hit on `target` killed (whose `OnDied` runs).
+    pub fn killed(self, target: Entity) -> Option<Entity> {
+        match self {
+            Self::Alive => None,
+            Self::Died => Some(target),
+            Self::PassedOnDied(e) => Some(e),
+        }
+    }
 }
 
 /// The prefab's `BaseCombatEntity` fields.

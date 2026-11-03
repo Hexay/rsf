@@ -152,9 +152,10 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) {
     state(world, e).cached_non_suicide_hit = blow;
 }
 
-/// port: BasePlayer.ScaleDamage — not mounted, no NPC protection. `info.damageProperties` is
-/// the melee weapon's (`BaseMelee.damageProperties`, set by PlayerAttack).
+/// port: BasePlayer.ScaleDamage — no NPC protection. `info.damageProperties` is the melee
+/// weapon's (`BaseMelee.damageProperties`, set by PlayerAttack).
 pub fn scale_damage(world: &mut World, e: Entity, info: &mut HitInfo) {
+    crate::vehicle::scale_damage_for_player(world, e, info);
     if info.use_protection {
         let a = bone_area(world, info);
         let p = if a != area::NONE {

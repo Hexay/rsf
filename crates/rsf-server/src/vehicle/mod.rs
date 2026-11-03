@@ -173,6 +173,13 @@ pub fn player_server_input(world: &mut World, player: Entity) {
     ballista::player_server_input(world, player, seat);
 }
 
+/// port: BasePlayer.ScaleDamage's `GetMounted().ScaleDamageForPlayer(this, info)` — only the siege
+/// guns' override is ported (`ballista::damage`); the vehicles' own (`IsSafe`, …) are not.
+pub fn scale_damage_for_player(world: &World, player: Entity, info: &mut crate::combat::hit::HitInfo) {
+    let Some(seat) = world.get::<Mounted>(player).map(|m| m.seat) else { return };
+    ballista::damage::scale_damage_for_player(world, seat, info);
+}
+
 /// port: BaseEntity.RPC_Server.FromMounted — the target is a mountable the player sits on (its
 /// own rider: a vehicle with child seats has none, the Ballista's is its driver), or the target's
 /// parent is.

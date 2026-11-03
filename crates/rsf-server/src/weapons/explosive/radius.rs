@@ -11,7 +11,7 @@ use rsf_physics::math::unity::normalized_managed as normalized;
 use super::Explosive;
 use crate::building::Block;
 use crate::combat::hit::HitInfo;
-use crate::combat::hurt::{Combat, Outcome};
+use crate::combat::hurt::Combat;
 use crate::entity::bounds::{center_point, closest_point};
 use crate::entity::guards::is_visible_from;
 use crate::entity::player::Player;
@@ -126,9 +126,9 @@ fn hurt(world: &mut World, t: Entity, info: &mut HitInfo) {
         return crate::combat::player::hurt(world, t, info);
     }
     if world.get::<Combat>(t).is_some()
-        && crate::combat::structure::hurt(world, t, info) == Outcome::Died
+        && let Some(dead) = crate::combat::structure::hurt(world, t, info).killed(t)
     {
-        crate::melee::on_died(world, t, info);
+        crate::melee::on_died(world, dead, info);
     }
 }
 

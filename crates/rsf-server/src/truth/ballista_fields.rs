@@ -39,6 +39,8 @@ pub struct GunFields {
     /// `Cannon.AmmoPrefab`'s path (a Mortar reads its `ServerProjectile` for the launch speed).
     pub ammo_prefab: Option<String>,
     pub fuse_light_time: f32,
+    /// `Cannon.mountedProtection`'s name.
+    pub mounted_protection: Option<String>,
     pub mortar: MortarFields,
 }
 
@@ -123,6 +125,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<GunFields> {
         clipping: clipping(v),
         ammo_prefab: v.get("AmmoPrefab").and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_owned),
         fuse_light_time: f(v, "fuseLightTime", 3.0),
+        mounted_protection: v.get("mountedProtection").and_then(Value::as_str).map(|s| super::fields::ref_name(s).to_owned()),
         mortar: mortar(v),
     })
 }

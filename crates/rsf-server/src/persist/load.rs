@@ -107,7 +107,8 @@ fn is_staged(world: &World, e: Entity) -> bool {
 /// port: BaseEntity.PostServerLoad (+ the Load parts that land on `ServerInit`'s state): decay
 /// clocks (DecayEntity.Load), a cupboard's recent group members (BuildingPrivlidge.Load), a
 /// resource's saved health (ResourceEntity.Load; a staged one restarts full), health clamped to
-/// the grade's max (BaseCombatEntity.PostServerLoad). Then the records go.
+/// the grade's max (BaseCombatEntity.PostServerLoad), a siege gun's first turn
+/// (`vehicle::ballista::post_load`). Then the records go.
 pub fn post_load(world: &mut World) {
     let mut es: Vec<(u64, Entity)> = world
         .query_filtered::<(Entity, &Networkable), With<SavedRecord>>()
@@ -152,6 +153,7 @@ pub fn post_load(world: &mut World) {
                 set_health(world, e, if h.is_nan() || h > max { max } else { h });
             }
         }
+        crate::vehicle::ballista::post_load(world, e);
     }
     super::sleeper::post_load(world, &sleepers);
 }

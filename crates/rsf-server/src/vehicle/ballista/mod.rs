@@ -1,7 +1,8 @@
 //! `BallistaGun` and its subtypes `Cannon` and `Mortar`: mountable siege guns the rider aims.
 //! Aim and rotation (`aim`, over the node poses in `pose` and the physics in `checks`), the
 //! mount hooks and `CLIENT_ReceiveAimDir` (`hooks`), reload and ammo (`reload`, `ammo`; RPCs in
-//! `rpc`), firing (`fire`, the Mortar's in `mortar`), the `ServerTick` and the save here.
+//! `rpc`), firing (`fire`, the Mortar's in `mortar`), the owner Ballista (`owner`), damage
+//! (`damage`), the load (`load`), the `ServerTick` and the save here.
 //! Port plan and status: docs/server/BALLISTA-PLAN.md.
 
 pub mod aim;
@@ -10,10 +11,13 @@ pub mod body;
 pub mod checks;
 pub mod clipping;
 pub mod collider;
+pub mod damage;
 pub mod defs;
 pub mod fire;
 pub mod hooks;
+pub mod load;
 pub mod mortar;
+pub mod owner;
 pub mod pose;
 pub mod reload;
 pub mod rpc;
@@ -25,8 +29,9 @@ use rsf_physics::Vec3;
 use rsf_proto::generated::protobuf::{BallistaGun as ProtoGun, Entity as ProtoEntity, Magazine as ProtoMagazine};
 
 pub use hooks::{can_attempt_mount, on_dismounted, on_mounted, on_parent_changing, player_server_input};
+pub use load::post_load;
+pub use owner::has_owner;
 
-use crate::base::flags::{self, RESERVED7};
 use crate::building::spawn::PlacedRotation;
 use crate::entity::{Networkable, Transform};
 use crate::math::unity::{self as u, transform};
@@ -75,7 +80,8 @@ pub struct Gun {
     jitter: UnityRandom,
 }
 
-/// port: BallistaGun.ServerInit — `InvokeRepeating(ServerTick, Random.Range(0, 1), 0.015)`.
+/// port: BallistaGun.ServerInit — `InvokeRepeating(ServerTick, Random.Range(0, 1), 0.015)`;
+/// a loading gun's saved state first (`load::load`).
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(net) = world.get::<Networkable>(e).cloned() else { return };
     let Some(def) = defs::get(world, net.prefab_id) else { return };
@@ -85,7 +91,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     let now = world.resource::<SimTime>().seconds();
     let m = &def.fields.magazine;
     let magazine = Magazine { capacity: m.capacity, contents: m.contents, ammo_type: def.ammo_type };
-    let gun = Gun {
+    let mut gun = Gun {
         pose: Pose::initial(&def, transform::store(root)),
         def,
         aim_dir: Vec3::ZERO,
@@ -101,6 +107,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         next_send_aim: None,
         jitter: UnityRandom::init_state(net.id.0 as i32),
     };
+    load::load(world, e, &mut gun);
     world.entity_mut(e).insert(gun);
 }
 
@@ -119,31 +126,13 @@ pub(super) fn commit(world: &mut World, e: Entity, gun: Gun) {
     collider::sync(world, e);
 }
 
-/// `HasOwner()`: the gun is a `Ballista`'s (`Ballista.OnChildAdded` sets `ballistaOwner`).
-pub fn has_owner(world: &World, e: Entity) -> bool {
-    owner(world, e).is_some()
-}
-
-fn owner(world: &World, e: Entity) -> Option<Entity> {
-    pose::parent(world, e).filter(|&p| super::prefab(world, p).is_some_and(|i| i.is("Ballista")))
-}
-
-/// port: BallistaGun.CanRotate — an owned gun while its Ballista is not stationary (`Reserved7`),
-/// else while mounted.
-fn can_rotate(world: &World, e: Entity) -> bool {
-    match owner(world, e) {
-        Some(o) => !flags::has(world, o, RESERVED7),
-        None => super::mount::mounted_on(world, e).is_some(),
-    }
-}
-
 /// port: BallistaGun.ServerTick
 fn server_tick(world: &mut World, e: Entity, now: f32) {
     let Some(mut gun) = world.get::<Gun>(e).cloned() else { return };
     let dt = now - gun.last_tick;
     gun.last_tick = now;
     gun.next_tick = now + TICK - (now - gun.next_tick) % TICK;
-    if can_rotate(world, e) {
+    if owner::can_rotate(world, e) {
         aim::rotate_ballista(world, e, &mut gun, dt);
     }
     commit(world, e, gun);
@@ -156,9 +145,10 @@ fn server_tick(world: &mut World, e: Entity, now: f32) {
     }
 }
 
-/// Per frame: due `ServerTick`s, `SendAimDir`s, `ReloadProgress`es, then the post-reload aim
-/// syncs, each in net id order.
+/// Per frame: the Ballistas' stationary flag (FixedUpdate), then due `ServerTick`s, `SendAimDir`s,
+/// `ReloadProgress`es and the post-reload aim syncs, each in net id order.
 pub fn frame(world: &mut World) {
+    owner::update_stationary(world);
     let now = world.resource::<SimTime>().seconds();
     for e in guns_where(world, |g| g.next_tick <= now) {
         server_tick(world, e, now);

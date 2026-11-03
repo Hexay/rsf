@@ -11,7 +11,7 @@ use rsf_proto::generated::protobuf::PlayerAttack;
 
 use crate::combat::effects::impact_effect;
 use crate::combat::hit::HitInfo;
-use crate::combat::hurt::{self, Outcome};
+use crate::combat::hurt;
 use crate::entity::attack::start_attack_cooldown;
 use crate::entity::held::{Held, owner_item_lose_condition, owner_player};
 use crate::entity::inventory::PlayerInventory;
@@ -226,10 +226,9 @@ pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
         crate::combat::corpse::reset_removal_time(world, target);
     }
     let node = world.get::<HotspotOwner>(target).map(|h| h.0);
-    if hurt::on_attacked(world, target, info) == Outcome::Died {
-        on_died(world, target, info);
-    } else {
-        crate::base::firework::on_attacked(world, target, info);
+    match hurt::on_attacked(world, target, info).killed(target) {
+        Some(dead) => on_died(world, dead, info),
+        None => crate::base::firework::on_attacked(world, target, info),
     }
     if let Some(n) = node.filter(|&n| world.get_entity(n).is_ok()) {
         ore::on_attacked(world, n, info);

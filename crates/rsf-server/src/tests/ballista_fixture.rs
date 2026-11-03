@@ -166,20 +166,7 @@ pub fn gun(kind: Option<&str>, fields: impl FnOnce(&mut Value)) -> Bal {
 pub fn gun_as(kind: Option<&str>, patch: impl FnOnce(&mut Value)) -> Bal {
     let mut b = Bal::with_fixture(
         |d| {
-            d["items"][0]["components"] = json!([{"$type": "ItemModProjectile", "ammoType": "BALLISTA_ARROW"}]);
-            let mut other = d["items"][0].clone();
-            other["itemid"] = json!(HAMMERHEAD);
-            other["shortname"] = json!("ballista.bolt.hammerhead");
-            d["items"].as_array_mut().unwrap().push(other);
-            let e = &mut d["entities"][0];
-            e["fields"]["ammoPrefabs"] =
-                json!([{"item": "item:ballista.bolt.pitchfork"}, {"item": "item:ballista.bolt.hammerhead"}]);
-            let chain = e["typeChain"].as_array_mut().unwrap();
-            match kind {
-                Some("Mortar") => chain.splice(0..0, [json!("Mortar"), json!("Cannon")]).for_each(drop),
-                Some(k) => chain.insert(0, json!(k)),
-                None => {}
-            }
+            as_kind(kind, d);
             patch(d);
         },
         true,
@@ -196,6 +183,23 @@ pub fn gun_as(kind: Option<&str>, patch: impl FnOnce(&mut Value)) -> Bal {
         pool.insert(n, id);
     }
     b
+}
+
+/// [`gun`]'s fixture patch: the gun as `kind`, its ammo items and `ammoPrefabs`.
+pub fn as_kind(kind: Option<&str>, d: &mut Value) {
+    d["items"][0]["components"] = json!([{"$type": "ItemModProjectile", "ammoType": "BALLISTA_ARROW"}]);
+    let mut other = d["items"][0].clone();
+    other["itemid"] = json!(HAMMERHEAD);
+    other["shortname"] = json!("ballista.bolt.hammerhead");
+    d["items"].as_array_mut().unwrap().push(other);
+    let e = &mut d["entities"][0];
+    e["fields"]["ammoPrefabs"] = json!([{"item": "item:ballista.bolt.pitchfork"}, {"item": "item:ballista.bolt.hammerhead"}]);
+    let chain = e["typeChain"].as_array_mut().unwrap();
+    match kind {
+        Some("Mortar") => chain.splice(0..0, [json!("Mortar"), json!("Cannon")]).for_each(drop),
+        Some(k) => chain.insert(0, json!(k)),
+        None => {}
+    }
 }
 
 pub fn rpc(b: &mut Bal, name_id: u32, args: Vec<u8>) -> Vec<NetCommand> {

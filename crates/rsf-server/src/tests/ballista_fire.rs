@@ -198,15 +198,19 @@ fn pin(sites: &mut HashMap<String, Vec<[u32; 8]>>, site: &str, seed: i32, n: usi
     g
 }
 
-/// A mortar shell flying at 15 m/s under half gravity; pinned spread `[2, 1, 3]` curves.
+/// A mortar shell flying at 15 m/s under half gravity; pinned spread `[2, 1, 3]` curves; a
+/// `baseProtection` its condition loss skips.
 fn mortar() -> Bal {
     let fields = json!({"minMaxDistance": {"x": 35.0, "y": 200.0}, "conditionLossPerShot": 15.0,
-        "shotPitchRecoilMinMax": {"x": 5.0, "y": 15.0},
+        "shotPitchRecoilMinMax": {"x": 5.0, "y": 15.0}, "baseProtection": "ProtectionProperties:Half",
         "distanceRandomnessCurve": [[0.0, 2.0, 0.0, 0.0], [1.0, 2.0, 0.0, 0.0]],
         "distanceRandomnessXCurve": [[0.0, 1.0, 0.0, 0.0], [1.0, 1.0, 0.0, 0.0]],
         "distanceRandomnessZCurve": [[0.0, 3.0, 0.0, 0.0], [1.0, 3.0, 0.0, 0.0]]});
     let shell = ServerProjectileDef { speed: 15.0, gravity_modifier: 0.5, mortar: true, ..CANNONBALL };
-    armed(Some("Mortar"), fields, shell)
+    let mut b = armed(Some("Mortar"), fields, shell);
+    let half = crate::truth::protection::Protection([0.5; crate::truth::fields::DAMAGE_TYPES]);
+    b.h.sim.world_mut().resource_mut::<crate::truth::Protections>().insert("Half", half);
+    b
 }
 
 #[test]
@@ -226,7 +230,7 @@ fn a_mortar_fires_the_round_it_loads_then_recoils() {
     let g = b.state();
     assert_eq!((g.magazine.contents, g.reload_progress), (0, 0.0));
     assert!(!has(&b, RESERVED5) && !has(&b, RESERVED4));
-    assert_eq!(b.h.sim.world().get::<Combat>(b.gun).unwrap().health, 235.0, "conditionLossPerShot");
+    assert_eq!(b.h.sim.world().get::<Combat>(b.gun).unwrap().health, 235.0, "conditionLossPerShot, no protection");
     let r = recoil.range(5.0, 15.0);
     assert!((u::angle_v(before, g.aim_dir) - r).abs() < 1e-3, "pitched up by the recoil draw");
     assert!(g.aim_dir.y > before.y);

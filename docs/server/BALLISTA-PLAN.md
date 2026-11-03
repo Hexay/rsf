@@ -230,6 +230,16 @@ T8 (c) fire.rs, fire_projectile.rs, mortar.rs (needs T6, T7).
    FirePoint pose drifts ~1e-3 from vanilla (pose, not fire math); a mounted rider's eyes (CanSeeFirePoint
    input) sit ~0.3 m off vanilla's, `eyes.center` ≠ `eyes.position` (vanilla: equal) — see T5's eye node.
 T9 (d) load/post_load, hurt redirect, mounted protection, mortar condition, Reserved7.
+   Done: `ballista/load.rs` (Load from `SavedRecord` in `server_init`, ours and vanilla's `.sav`;
+   `post_load` from `persist::load::post_load`), `ballista/damage.rs` (`structure::hurt` passes an
+   owned gun's hit to its Ballista: `Outcome::PassedOnDied`; Cannon/Mortar `mountedProtection` via
+   `vehicle::scale_damage_for_player`), `ballista/owner.rs` (Ballista `Reserved7` = no pinned move
+   within 0.25 s && !InUse). Tests `tests/ballista_load.rs`, `ballista_owner.rs`. Vanilla: three
+   `entity.spawn <prefab> <pos> <dir>` guns + `ballistagun.reload 1` in one repro window, the next
+   window's `window.sav` loaded into ours: `ballistaGun` bytes equal vanilla's (0 diffs); hurt
+   redirect, mounted protection and Reserved7 are unit-tested only. OnDied's owner
+   `Die()` unreachable in vanilla (Kill unparents first): not ported. Open: Reserved7 for other
+   vehicles; a fresh Ballista's first awake moments.
 T10 rsf-client mouse_delta hook + `siege` template; botfarm run; triage; VEHICLES.md section + ledger.
 
 ## 5. Open questions (recommendation first)

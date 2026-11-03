@@ -20,8 +20,15 @@ use crate::entity::{Networkable, Transform};
 use crate::truth::{Prefabs, Protections};
 
 /// port: BuildingBlock.Hurt → BaseCombatEntity.Hurt for any non-player combat entity. Under
-/// `server.pve` a player hitting a block takes the damage instead. No wallpaper or tutorials.
+/// `server.pve` a player hitting a block takes the damage instead; a siege gun on its Ballista
+/// passes the hit on (`vehicle::ballista::damage::hurt_owner`). No wallpaper or tutorials.
 pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
+    if let Some(owner) = crate::vehicle::ballista::damage::hurt_owner(world, e) {
+        return match hurt(world, owner, info).killed(owner) {
+            Some(d) => Outcome::PassedOnDied(d),
+            None => Outcome::Alive,
+        };
+    }
     if is_dead(world, e) {
         return Outcome::Alive;
     }

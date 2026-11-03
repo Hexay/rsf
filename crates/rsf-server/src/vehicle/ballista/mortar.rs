@@ -227,12 +227,12 @@ pub(super) fn fire(world: &mut World, e: Entity, player: Entity) {
 
 /// `Hurt(amount, DamageType.Generic, null, useProtection: false)`.
 fn hurt_self(world: &mut World, e: Entity, amount: f32) {
-    use crate::combat::{hit::HitInfo, hurt::Outcome};
+    use crate::combat::hit::HitInfo;
     let at = world.get::<Gun>(e).map_or(Vec3::ZERO, |g| pose::position(world, e, g, 0));
     let mut info = HitInfo::new_damage(None, e, crate::combat::damage::GENERIC, amount, at, Vec3::ZERO);
     info.use_protection = false;
-    if crate::combat::structure::hurt(world, e, &mut info) == Outcome::Died {
-        crate::melee::on_died(world, e, &info);
+    if let Some(dead) = crate::combat::structure::hurt(world, e, &mut info).killed(e) {
+        crate::melee::on_died(world, dead, &info);
     }
 }
 
