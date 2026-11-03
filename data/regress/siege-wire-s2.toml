@@ -27,7 +27,15 @@ max_differ = 131
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 0
-absent = []
+absent = [
+    "ConsoleCommand missing rpc signalfromserver @ -: -",
+    'rpc itemcmd extra destroy mobileinventory.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "rpc pumpwater missing rpc signalfromserver @ waterpistol.entity: -",
+    "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
+    'rpc setshellfuselength missing rpc client_recievelocalrelationships @ mortarpattern: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "rpc startfiring missing rpc updateditemcontainer @ waterpistol.entity: -",
+    "rpc stopfiring missing update @ waterpistol.entity: -",
+]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra destroy chicken @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
@@ -66,7 +74,7 @@ causes = [
     "ConsoleCommand missing position generic_world @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc sethostilelength @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing rpc signalfromserver @ -: -",
+    "ConsoleCommand missing rpc signalfromserver @ -: LiquidWeapon.StartFiring: IsActiveItem",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: PlayerAttack: IsActiveItem failed",
@@ -93,7 +101,7 @@ causes = [
     "rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc doplace missing note.inv @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc engineswitch missing rpc client_setjustattacked @ hotairballoon: RPC #: IsActiveItem failed",
-    'rpc itemcmd extra destroy mobileinventory.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
     "rpc itemcmd missing rpc updateditemcontainer @ -: -",
     "rpc moveitem extra destroy building_planner.entity @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
@@ -109,7 +117,7 @@ causes = [
     "rpc playerattack missing rpc client_setjustattacked @ player: -",
     "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing rpc client_setjustattacked @ player: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
-    "rpc pumpwater missing rpc signalfromserver @ waterpistol.entity: -",
+    "rpc pumpwater missing rpc signalfromserver @ waterpistol.entity: LiquidWeapon.PumpWater: IsActiveItem",
     "rpc rpc_assist missing spawn building_planner.entity @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_engineswitch missing rpc client_setjustattacked @ small_fuel_generator.deployed: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc rpc_lootcorpse missing destroy chicken @ player_corpse: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
@@ -132,15 +140,15 @@ causes = [
     "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_removesavednumber missing destroy building_planner.entity @ mobilephone.weapon: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc server_requestdata missing spawn jackhammer.entity @ fusebox: -",
-    "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
+    "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: LiquidWeapon.StopFiring: IsActiveItem",
     'rpc server_setenginestatus extra destroy pistol_revolver.entity @ jackhammer.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_togglebroadcasting missing update @ megaphone.weapon: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_updateplayernote missing rpc client_setjustattacked @ relationship_manager: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     'rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
-    'rpc setshellfuselength missing rpc client_recievelocalrelationships @ mortarpattern: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
-    "rpc startfiring missing rpc updateditemcontainer @ waterpistol.entity: -",
-    "rpc stopfiring missing update @ waterpistol.entity: -",
+    "rpc setshellfuselength missing rpc client_recievelocalrelationships @ mortarpattern: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
+    "rpc startfiring missing rpc updateditemcontainer @ waterpistol.entity: LiquidWeapon.StartFiring: IsActiveItem",
+    "rpc stopfiring missing update @ waterpistol.entity: LiquidWeapon.StopFiring: IsActiveItem",
     'rpc sv_openstorage missing rpc rpc_openlootpanel @ drone.deployed: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc sv_requestfile missing destroy chicken @ hotairballoon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile missing rpc clientupdateshieldpowertime @ woodenshield.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
