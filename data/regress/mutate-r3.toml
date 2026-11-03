@@ -1,0 +1,50 @@
+note = "mutate-scenario window r3 (RPC error parity)"
+source = "/srv/agents/work/rustframework/out/botfarm/mutate-20261103/r3"
+
+[replay]
+from_mark = "start-3"
+to_mark = "end-3"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "1767097fd780fb57c469485baecb796419a064fc5c00cb3cf0fc88217b84bca4"
+"tap.jsonl" = "851e76aa6b965593bfd54f4e78139ed7c6098840255b9ca37bdd61e8f99ccac3"
+"window.sav" = "2d8557fbe0a3b15515b629fa31f73a9383c609ecf15dfa83956d7a317edff32d"
+
+[expect]
+max_differ = 27
+max_unmapped = 3
+max_kicked = 1
+max_unequal_probes = 0
+absent = [
+    "rpc moveitem missing console gametip.showtoast_translated @ -: -",
+    "rpc rpc_openfuelwithkeycode missing rpc codeentryfailed @ 4module_car_spawned.entity: -",
+]
+causes = [
+    "ConsoleCommand missing console chat.add2 @ -: -",
+    "ConsoleCommand missing console echo @ -: -",
+    "ConsoleCommand missing destroy sheep @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing position generic_world @ -: -",
+    "ConsoleCommand missing rpc client_getwoundedinformation @ -: -",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
+    "rpc moveitem missing position generic_world @ -: MoveItem: no container #",
+    "rpc moveitem missing rpc client_setjustattacked @ -: -",
+    "rpc rpc_reqforceswapseat missing destroy chicken @ rock.entity: -",
+    "rpc rpc_startclimb missing rpc client_setjustattacked @ -: RPC_StartClimb: climb not ported",
+    "rpc rpc_wantsdismount missing rpc client_receiveteaminfo @ modularcarpassengerseatleft: -",
+    "rpc rpc_wantsdismount missing rpc client_setjustattacked @ 4module_car_spawned.entity: -",
+    "rpc rpc_wantsmount missing update @ 4module_car_spawned.entity: -",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getclanmetadata missing destroy chicken @ clan_manager: -",
+    "rpc server_invite missing destroy chicken @ clan_manager: -",
+    "rpc server_receivemugshot missing rpc client_receiveteaminfo @ relationship_manager: -",
+    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc trycreateteam missing rpc client_receiveteaminfo @ relationship_manager: -",
+]
