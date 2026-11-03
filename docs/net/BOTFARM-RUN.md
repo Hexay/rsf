@@ -6,7 +6,7 @@ vanilla server, each scenario's window replayed against rsf-server, coverage of
 stop file appears.
 
 ```
-task botfarm -- [--run NAME] [--bots 3] [--groups 1] [--scenarios reach,auto,gaps,<template>,…] [--duration 90]
+task botfarm -- [--run NAME] [--bots 3] [--groups 1] [--vanillas 1] [--scenarios reach,auto,gaps,<template>,…] [--duration 90]
     [--world bigmap|default] [--colliders out/physics/26139947/colliders.bin]
     [--max-scenarios N] [--stub] [--seed 1] [--server-dir C:\rust-builds\staging-26139947]
     [--port 28955] [--world-seed 12345] [--stop-file out/botfarm/STOP] [--surface F] [--rsre EXE]
@@ -25,8 +25,20 @@ window lost its 6th connection: "no player session Conn(6)").
 Wounding/death per player, vanilla against ours: `capdiff health` (docs/net/CAPDIFF.md) on
 `<s>/tap.jsonl` and `<s>/$OUT/ours.jsonl` with the report's origins.
 The task builds `botfarm`, `replay` and `rsf-client` with `--profile sim`; botfarm runs the other two
-from its own directory (`--bin-dir`). Run it from the repo root. A run boots a server, so keep it
-in the background and never run two at once.
+from its own directory (`--bin-dir`). Run it from the repo root, in the background.
+
+**Lanes and pipeline** (`lane.rs`, `farm.rs`, `install.rs`): `--vanillas N` runs N vanillas side by
+side, each a lane playing its own scenarios (numbers handed out in turn, so `s<n>`'s scenario and
+seed don't depend on the lane). Lane 0 runs from `--server-dir` on `--port` when no server runs
+there and `out/botfarm/repro.lock` (the `botfarm repro` lock, same port) is free; otherwise, like
+lane i, from `<server-dir>-farm<i>` on `--port + 20·(i+1)` (+1 rcon, +2 query), holding
+`<clone>.lock`. A clone is `cp -a --reflink=always` of the install, made on first use (btrfs: 0.4 s,
+0 B exclusive) and reused. tap-run.sh builds the mod under a `flock` (lanes share
+`out/tap-bin/<build>`). ~5 GB per RustDedicated: check `free -g` before `--vanillas 3`.
+A played scenario's vanilla-side coverage (`count`, `exercised`, rejects, new entries) is merged at
+once, so the next bots steer by it; its replay (`land.rs`) runs in a background thread while the
+lane plays on, at most 2 replays at a time (a lane waits for a slot); the verdicts, `scenario.json`
+and the report row follow when it lands.
 
 ## What one run does
 
@@ -166,7 +178,9 @@ before FinishLoading or on unmapped targets stay unmatched. Message entries are 
 `scenario.json` `phases`/`bots_total`/`bot_actions`): wall seconds by phase (boot — charged to the
 scenario after it —, save, play, capture = markers + flush + slices, replay), bot actions (bot.jsonl
 `rpc`/`console`/`invalid_*` lines) per bot-second of play, verified coverage lines and new entries
-per wall minute. Watch these for regressions.
+per wall minute. Wall = first scenario start (its boot included) to last replay landing
+(`scenario.json` `started`/`ended`); phases overlap across lanes and the pipeline, so their sum is
+shown beside it. Watch these for regressions.
 
 **report.md**: scenario table; throughput; coverage (entries exercised / accepted / verified, this run and all
 runs, per section and per declaring type); divergences by cause (report.json causes merged across
@@ -297,3 +311,21 @@ colliders at the rally spots (bots standing where a box was spawned), `RPC_Chang
 `MaxDistance(CheckParent)` on locks in a box's slot, DoDeploy without vanilla's
 `gametip.showtoast_translated`, and a few DoPlace that ours rejects (road, box, Harbor volume) and
 vanilla accepts.
+
+## Lanes + pipeline (2026-11-03, 26139947, `--bots 3 --groups 2 --duration 60 --max-scenarios 6 --scenarios gaps,auto`)
+
+Both runs from the same coverage.json/causes.json snapshot, same `replay` binary.
+
+| run | wall | bot actions / bot-second | verified / min | new entries / min |
+|---|---|---|---|---|
+| `ab-before` (master 3e3bb8b, one vanilla) | 809 s | 0.40 | 107.5 | 5.49 |
+| `ab-after` (`--vanillas 2`, pipeline, burst/settle cuts) | 442 s | 0.56 | 243.5 | 14.39 |
+
+Bot idleness (bot.jsonl gaps): a reach burst re-walked a target 6× after a failed approach (~1.7 s
+each, 109–194 `walk stopped short` per scenario); generic RPC settles ran to their 800 ms cap
+(new entities streaming in anywhere kept them alive); and `walk_to` never arrived: its last step
+lands an ulp short of `stand`, so every walk idled to `max_ticks`. With the arrival fix
+(`ab-after2`, host at load ~60 from other sessions, two scenarios lost to a starved vanilla) the
+healthy scenarios ran 0.51–1.01 actions per bot-second; stopped-short walks left are corrected (by
+the server) or blocked (every heading). Siege's 3 s waits after a teleport (AntiHack cooldown) and
+the 2.5 s join gap are untouched. Boot is ~2 min per lane (mod build serialized + bigmap load).

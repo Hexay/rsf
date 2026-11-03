@@ -25,15 +25,19 @@ impl Bot {
         let c = self.client()?;
         let seen = c.corrections();
         let mut reached = false;
+        let (mut left_last, mut ticks, mut blocked) = (far, 0, false);
         let r = c
             .drive(|c, n| {
+                ticks = n;
                 if c.corrections() != seen || n >= max_ticks {
                     return None;
                 }
                 let m = c.mover.as_mut()?;
                 let (dx, dz) = (target.x - m.pos.x, target.z - m.pos.z);
                 let left = dx.hypot(dz);
-                if left <= stand {
+                left_last = left;
+                // Gotcha: the last step lands an ulp short of `stand`; without slack it idled to max_ticks.
+                if left <= stand + 0.01 {
                     reached = true;
                     return None;
                 }
@@ -45,10 +49,11 @@ impl Bot {
                     let (x, z) = (px + r.sin() * step, pz + r.cos() * step);
                     obstacles.iter().all(|o| (o.0 - x).hypot(o.1 - z) > CLEARANCE)
                 };
-                m.yaw = [0.0, 30.0, -30.0, 60.0, -60.0, 90.0, -90.0]
-                    .into_iter()
-                    .map(|d| want + d)
-                    .find(|y| clear(*y))?;
+                let Some(yaw) = [0.0, 30.0, -30.0, 60.0, -60.0, 90.0, -90.0].into_iter().map(|d| want + d).find(|y| clear(*y)) else {
+                    blocked = true;
+                    return None;
+                };
+                m.yaw = yaw;
                 m.pitch = 0.0;
                 m.step(step);
                 if let Some(y) = sh.ground(m.pos.x, m.pos.z) {
@@ -59,7 +64,8 @@ impl Bot {
             .await;
         self.on_result(r)?;
         if !reached {
-            warn!(bot = self.idx, ?to, "walk stopped short");
+            let corrected = self.client()?.corrections() != seen;
+            warn!(bot = self.idx, ?to, far, left = left_last, ticks, max_ticks, blocked, corrected, "walk stopped short");
         }
         Ok(reached)
     }

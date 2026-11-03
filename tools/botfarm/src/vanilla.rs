@@ -169,8 +169,14 @@ impl Vanilla {
                     self.dir.with_extension("log").display()
                 ));
             }
-            if std::fs::read_to_string(&log).is_ok_and(|s| s.contains("Server startup complete")) {
+            let text = std::fs::read_to_string(&log).unwrap_or_default();
+            if text.contains("Server startup complete") {
                 return Ok(());
+            }
+            // A taken port hangs the server after this line instead of exiting.
+            if text.contains("SocketException: Address already in use") {
+                _ = std::fs::write(&self.stop, b"stop");
+                return Err(format!("port {} (+1, +2) in use; see {}", self.rcon_port - 1, log.display()));
             }
             std::thread::sleep(Duration::from_secs(1));
         }

@@ -171,19 +171,20 @@ fn invalid_variant(bot: &mut Bot, e: &RpcEntry, t: &Near) -> Option<(&'static st
     (t.dist > e.reach() && bot.rng.chance(INVALID_SHARE)).then(|| ("invalid_far", t.clone()))
 }
 
-/// Runs a generic surface RPC: pick a target, walk inside its guards, face it, send.
-pub async fn run_rpc(bot: &mut Bot, entry: usize, targets: &[Near]) -> Result<()> {
+/// Runs a generic surface RPC: pick a target, walk inside its guards, face it, send. False when
+/// the target could not be made ready (walk stopped short, seat refused): a burst on it stops.
+pub async fn run_rpc(bot: &mut Bot, entry: usize, targets: &[Near]) -> Result<bool> {
     let e = bot.sh.surface.rpcs[entry].clone();
-    let Some(t) = bot.rng.pick(targets).cloned() else { return Ok(()) };
+    let Some(t) = bot.rng.pick(targets).cloned() else { return Ok(true) };
     if let Some((kind, t)) = invalid_variant(bot, &e, &t) {
-        return send_invalid(bot, &e, kind, &t).await;
+        return send_invalid(bot, &e, kind, &t).await.map(|()| true);
     }
-    let Some(ready) = prepare(bot, &e, &t).await? else { return Ok(()) };
+    let Some(ready) = prepare(bot, &e, &t).await? else { return Ok(false) };
     let r = send(bot, &e, &t).await;
     if let Some(s) = ready.seat {
         precond::dismount_from(bot, s).await?;
     }
-    r
+    r.map(|()| true)
 }
 
 /// A call's target made ready; leave `seat` after the call.
@@ -220,6 +221,9 @@ pub async fn prepare(bot: &mut Bot, e: &RpcEntry, t: &Near) -> Result<Option<Rea
     Ok(Some(Ready { seat }))
 }
 
+/// Settle cap of a generic RPC, ms: vanilla answers on loopback within a frame or two.
+const RPC_SETTLE: u64 = 500;
+
 /// Builds `e`'s arguments against `t` (a melee swing aims at the nearest hittable) and sends it;
 /// nothing when `t` is gone (demolished, picked up: vanilla answers `no-entity`).
 async fn send(bot: &mut Bot, e: &RpcEntry, t: &Near) -> Result<()> {
@@ -243,7 +247,7 @@ async fn send(bot: &mut Bot, e: &RpcEntry, t: &Near) -> Result<()> {
         bot.intent("rpc", &e.key(), args, t.id, 900, |c| c.attack_with(t.id, &pa)).await?;
     } else {
         let (id, bytes) = (e.id, enc.bytes);
-        bot.intent("rpc", &e.key(), args, t.id, 800, |c| c.rpc(t.id, id, bytes)).await?;
+        bot.intent("rpc", &e.key(), args, t.id, RPC_SETTLE, |c| c.rpc(t.id, id, bytes)).await?;
     }
     Ok(())
 }
@@ -255,7 +259,7 @@ async fn send_invalid(bot: &mut Bot, e: &RpcEntry, kind: &str, t: &Near) -> Resu
     let Some(enc) = generate(e, &cx, &mut bot.rng) else { return Ok(()) };
     let args = json!({"target": t.id, "dist": t.dist, "args": enc.json});
     let (id, bytes, target) = (e.id, enc.bytes, t.id);
-    bot.intent(kind, &e.key(), args, target, 800, |c| c.rpc(target, id, bytes)).await?;
+    bot.intent(kind, &e.key(), args, target, RPC_SETTLE, |c| c.rpc(target, id, bytes)).await?;
     Ok(())
 }
 

@@ -1,5 +1,6 @@
 //! `out/botfarm/coverage.json`: per surface entry, what every run so far exercised (format in
-//! docs/design/BOTFARM.md § coverage.json). `count` = accepted calls, what the bots steer by.
+//! docs/design/BOTFARM.md § coverage.json). `count` = accepted calls, what the bots steer by:
+//! merged once a window is captured, its replay's verdicts when they land (`land.rs`).
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -103,6 +104,13 @@ impl Coverage {
             e.add(s);
         }
         new
+    }
+
+    /// Adds the replay's `verified`/`diverged` counts of a scenario [`Self::merge`] already took.
+    pub fn add_verdicts(&mut self, stats: &Stats) {
+        for (k, s) in stats {
+            self.section(k.0).entry(k.1.clone()).or_default().add(s);
+        }
     }
 
     /// Surface entries no run got accepted, by group.

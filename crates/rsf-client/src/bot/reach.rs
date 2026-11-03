@@ -99,7 +99,10 @@ async fn burst(bot: &mut Bot, t: &Near) -> Result<()> {
         if !bot.connected() || bot.view().dead {
             break;
         }
-        catalog::run_rpc(bot, i, std::slice::from_ref(&at)).await?;
+        // A walk that stopped short once stops short again: each try cost ~1.7 s.
+        if !catalog::run_rpc(bot, i, std::slice::from_ref(&at)).await? {
+            break;
+        }
     }
     Ok(())
 }

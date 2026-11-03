@@ -12,7 +12,8 @@ Decisions (2026-10-28, with the user):
 - **Generator:** hybrid. Admin commands set up a situation; a randomized loop picks valid
   actions for that state, biased to surface entries no session has exercised. Short templates cover
   multi-step flows (raid, revive, trade, sleeper loot).
-- **Runs:** continuous batches, one vanilla server at a time, stopped by a stop file.
+- **Runs:** continuous batches, one vanilla per install clone (`--vanillas`), replays pipelined
+  behind play, stopped by a stop file (docs/net/BOTFARM-RUN.md § Lanes and pipeline).
 - **Findings:** a ranked report grouped by cause; the user/main session triages and dispatches
   ports. Each kept session becomes a regression case.
 
