@@ -13,9 +13,9 @@ use crate::item::Item;
 use crate::truth::{ItemDefinitions, Prefabs};
 
 type Phrase = (&'static str, &'static str);
-const LOCKED_MESSAGE: Phrase = ("storage.locked", "Can't loot right now");
+pub(crate) const LOCKED_MESSAGE: Phrase = ("storage.locked", "Can't loot right now");
 const IN_USE: Phrase = ("storage.in_use", "Already in use");
-const CONTAINER_LOCKED: Phrase = ("error_containerlocked", "Container locked");
+pub(crate) const CONTAINER_LOCKED: Phrase = ("error_containerlocked", "Container locked");
 
 /// port: StorageContainer.PlayerOpenLoot's checks before `StartLootingEntity` — `IsLocked`
 /// (Red_Normal "storage.locked"), `onlyOneUser` while open (Red_Normal "storage.in_use"),
@@ -35,6 +35,9 @@ pub fn can_open(world: &mut World, player: Entity, e: Entity) -> bool {
     };
     if base.only_one_user && flags::has(world, e, OPEN) {
         super::toast(world, player, 1, IN_USE);
+        return false;
+    }
+    if !crate::vehicle::loot::modules_allow_loot(world, e, player) {
         return false;
     }
     if base.needs_building_privilege_to_use && !crate::privilege::lookup::can_build(world, player) {

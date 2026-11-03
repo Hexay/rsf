@@ -1,0 +1,120 @@
+//! Inventories of entities that are no `StorageContainer` (`truth::container_io`): created at
+//! `ServerInit` (or loaded from the save's `storageBox`) and looted through `RPC_OpenLoot`.
+//! Not ported: subclass behaviour around the panel (`FogMachine`'s fuel flag on close, a
+//! `BiofuelGenerator`'s processing update); the types `truth::container_io` leaves out.
+
+use bevy_ecs::prelude::*;
+
+use super::LootInventory;
+use super::panel::{self, Looting};
+use crate::base::flags::{self, OPEN};
+use crate::base::storage::{CONTAINER_LOCKED, LOCKED_MESSAGE};
+use crate::entity::saved::Disk;
+use crate::entity::{NetIds, Networkable};
+use crate::item::ItemContainer;
+use crate::item::container::Accept;
+use crate::truth::container_io::{ContainerIoFields, IoKind};
+use crate::truth::{ItemDefinitions, Prefabs};
+
+pub fn fields(world: &World, e: Entity) -> Option<ContainerIoFields> {
+    world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .and_then(|p| p.fields.base.container_io.clone())
+}
+
+/// port: ContainerIOEntity.ServerInit → CreateInventory (+ Load's `storageBox` at `numSlots`;
+/// `LiquidContainer.ServerInit`'s `startingAmount`), ItemBasedFlowRestrictor /
+/// PowergridFuseBox the same.
+pub fn server_init(world: &mut World, e: Entity) {
+    let Some(f) = fields(world, e) else { return };
+    if world.get::<LootInventory>(e).is_some() {
+        return;
+    }
+    let disk = world.entity_mut(e).take::<Disk>();
+    let saved = disk
+        .as_ref()
+        .and_then(|d| d.0.storage_box.as_deref())
+        .and_then(|b| b.contents.as_deref())
+        .cloned();
+    let mut c = match saved {
+        Some(p) => {
+            let mut c = crate::persist::rehydrate::container(world, &p, Accept::Any);
+            if c.uid == 0 {
+                c.uid = world.resource_mut::<NetIds>().take().0;
+            }
+            c.capacity = f.num_slots;
+            c
+        }
+        None => {
+            let uid = world.resource_mut::<NetIds>().take().0;
+            ItemContainer::server_initialize(uid, f.num_slots, 0, 0, Accept::Any)
+        }
+    };
+    let defs = world.resource::<ItemDefinitions>();
+    c.allowed_contents = f.allowed_contents;
+    c.max_stack_size = f.max_stack_size;
+    c.allowed_items = f.allowed_items.iter().filter_map(|n| defs.by_name(n).map(|d| d.itemid)).collect();
+    let liquid = f
+        .starting_liquid
+        .as_ref()
+        .filter(|_| disk.is_none())
+        .and_then(|(l, amount)| Some((defs.by_name(l)?.itemid, *amount)));
+    if let Some((itemid, amount)) = liquid
+        && let Some(item) = crate::item_create::create(world, itemid, amount)
+    {
+        let _ = super::move_to(world, &mut c, item);
+    }
+    world.entity_mut(e).insert(LootInventory(c));
+}
+
+/// port: ContainerIOEntity.RPC_OpenLoot (guard IsVisible(3)) → PlayerOpenLoot(lootPanelName);
+/// ItemBasedFlowRestrictor / PowergridFuseBox.RPC_OpenLoot. `false`: `target` has none.
+pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool {
+    let Some(f) = fields(world, target) else { return false };
+    if !crate::entity::guards::is_visible(world, target, player, 3.0)
+        || world.get::<LootInventory>(target).is_none()
+        || !super::pickup::can_interact(world, player)
+    {
+        return true;
+    }
+    if f.kind == IoKind::ContainerIo && !can_open(world, player, target) {
+        return true;
+    }
+    panel::clear(world, player);
+    world.entity_mut(player).insert(Looting { source: Some(target), send_at: None });
+    panel::set_open(world, target, true);
+    panel::send_update(world, player);
+    panel::open_panel(world, player, &f.loot_panel_name);
+    true
+}
+
+/// port: ContainerIOEntity.PlayerOpenLoot's gates — `needsBuildingPrivilegeToUse` needs
+/// `CanBuild` (silent; `requireAuthIfNotLocked` is off with `canRequireAuthIfNoLock`),
+/// `onlyOneUser` while open (Red_Normal "storage.locked"), `CanOpenLootPanel`'s lock.
+fn can_open(world: &mut World, player: Entity, e: Entity) -> bool {
+    let Some(base) = world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .map(|p| p.fields.base.clone())
+    else {
+        return false;
+    };
+    if base.needs_building_privilege_to_use && !crate::privilege::lookup::can_build(world, player) {
+        return false;
+    }
+    if base.only_one_user && flags::has(world, e, OPEN) {
+        crate::base::toast(world, player, 1, LOCKED_MESSAGE);
+        return false;
+    }
+    if !crate::base::lock::entity_can_open(world, e, player) {
+        crate::base::toast(world, player, 5, CONTAINER_LOCKED);
+        return false;
+    }
+    true
+}
+
+/// `PlayerStoppedLooting` of the fuse boxes is empty: `Open` stays set.
+pub fn keeps_open(world: &World, e: Entity) -> bool {
+    fields(world, e).is_some_and(|f| f.kind == IoKind::FuseBox)
+}

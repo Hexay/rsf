@@ -52,9 +52,10 @@ fn v3(v: Option<&Value>) -> [f32; 3] {
     ["x", "y", "z"].map(|k| v.and_then(|o| o.get(k)).and_then(Value::as_f64).unwrap_or(0.0) as f32)
 }
 
-/// `None` unless the prefab is a `BaseMountable`.
+/// `None` unless the prefab is a `BaseMountable` or a `HotAirBalloon` (no mountable, but its
+/// `fuelStoragePrefab` is opened by `vehicle::loot`).
 pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
-    if !chain.iter().any(|c| c == "BaseMountable") {
+    if !chain.iter().any(|c| c == "BaseMountable" || c == "HotAirBalloon") {
         return None;
     }
     let mount_points = v

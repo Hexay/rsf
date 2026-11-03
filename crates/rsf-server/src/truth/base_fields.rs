@@ -98,6 +98,7 @@ pub struct BaseFields {
     /// `Door.useCastNoClipChecks` / `BuildingBlock.useCastNoClipChecks`.
     pub use_cast_noclip_checks: bool,
     pub firework: Option<super::firework::FireworkFields>,
+    pub container_io: Option<super::container_io::ContainerIoFields>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -208,6 +209,7 @@ impl BaseFields {
             needs_building_privilege_to_use: b(v, "needsBuildingPrivilegeToUse", false),
             use_cast_noclip_checks: b(v, "useCastNoClipChecks", false),
             firework: super::firework::parse(v, chain),
+            container_io: super::container_io::parse(v, chain),
         }
     }
 }

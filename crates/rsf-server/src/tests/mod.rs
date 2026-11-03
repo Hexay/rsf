@@ -67,6 +67,7 @@ mod inventory;
 mod inventory_split;
 mod item_actions;
 mod liquids;
+mod loot_container_io;
 mod items;
 mod item_merge;
 mod item_physics;

@@ -12,6 +12,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::gather::resource::server_init(world, e);
     crate::combat::hurt::server_init(world, e);
     crate::loot::server_init(world, e);
+    crate::loot::container_io::server_init(world, e);
     crate::stability::server_init(world, e);
     crate::privilege::server_init(world, e);
     crate::base::server_init(world, e);

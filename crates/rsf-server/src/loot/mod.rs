@@ -1,7 +1,9 @@
 //! Loot: `LootContainer` inventories (restored from the save or rolled from loot.json), their
 //! drops on death (barrels), the loot panel (`panel`), and pickups (`pickup`).
 
+pub mod container_io;
 pub mod deposit;
+pub mod drone;
 pub mod nested;
 pub mod panel;
 pub mod pickup;

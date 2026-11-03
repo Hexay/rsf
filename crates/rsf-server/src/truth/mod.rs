@@ -10,6 +10,7 @@ pub mod base_items;
 pub mod blueprints;
 pub mod components;
 pub mod consume;
+pub mod container_io;
 pub mod debris;
 pub mod fields;
 pub mod fireball;

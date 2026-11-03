@@ -98,7 +98,7 @@ pub(crate) fn open_panel(world: &mut World, player: Entity, panel: &str) {
     client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, name, args);
 }
 
-fn set_open(world: &mut World, e: Entity, open: bool) {
+pub(crate) fn set_open(world: &mut World, e: Entity, open: bool) {
     crate::building::block::set_flag(world, e, OPEN, open);
     if let Some(mut r) = world.get_mut::<Restored>(e)
         && let Some(b) = r.0.base_entity.as_mut()
@@ -167,6 +167,9 @@ pub fn clear(world: &mut World, player: Entity) {
     }
     if crate::combat::corpse_loot::is_corpse(world, source) {
         return crate::combat::corpse_loot::stopped_looting(world, source);
+    }
+    if super::container_io::keeps_open(world, source) {
+        return;
     }
     set_open(world, source, false);
     let empty = world

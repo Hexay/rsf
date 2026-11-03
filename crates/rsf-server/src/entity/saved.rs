@@ -185,7 +185,7 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo) -> Entity {
     if bn.group == LIMBO_GROUP || info.is("HeldEntity") {
         ent.insert(LimitNetworking);
     }
-    if info.is("StorageContainer") {
+    if info.is("StorageContainer") || info.fields.base.container_io.is_some() {
         ent.insert(Disk(Box::new(disk.clone())));
     }
     if let Some(s) = disk.spawnable.as_deref().filter(|s| s.population != 0) {

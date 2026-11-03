@@ -5,6 +5,7 @@
 use bevy_ecs::prelude::*;
 
 use super::mount::Mounted;
+use super::parent_of;
 use crate::base::flags::{self, ON, RESERVED11};
 use crate::entity::bounds::{distance, eyes_position};
 use crate::entity::guards::{is_visible, max_distance};
@@ -82,9 +83,13 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
         tracing::debug!(target: "rsf_server::validate", "{field} loot RPC: vehicle refused");
         return true;
     }
-    let Some(storage) = child_storage(world, &info, target, field) else { return true };
+    let Some(storage) = child_storage(world, &info, target, field) else {
+        tracing::debug!(target: "rsf_server::validate", "{field} loot RPC: no such child");
+        return true;
+    };
     // EntityFuelSystem.LootFuel: IsInFuelInteractionRange.
     if rpc == Rpc::Fuel && distance(world, storage, eyes_position(world, player)) > 3.0 {
+        tracing::debug!(target: "rsf_server::validate", "{field} loot RPC: out of fuel range");
         return true;
     }
     player_open_loot(world, player, storage);
@@ -112,6 +117,42 @@ fn can_open(world: &mut World, info: &PrefabInfo, rpc: Rpc, player: Entity, vehi
         Rpc::Ammo => !flags::has(world, vehicle, RESERVED11),
         _ => true,
     }
+}
+
+/// port: StorageContainer.CanBeLooted's module part (each `BaseVehicleModule` ancestor) and
+/// EngineStorage.CanBeLooted (its engine module) → BaseVehicleModule.CanBeLooted: off a vehicle
+/// refuses; a `ModularCar` lets a player mounted on it loot, anyone else only while it is off.
+/// `PlayerCanUseThis` (car code locks) is not ported.
+pub fn modules_allow_loot(world: &World, storage: Entity, player: Entity) -> bool {
+    let is = |e: Entity, t: &str| super::prefab(world, e).is_some_and(|i| i.is(t));
+    let mut up = parent_of(world, storage);
+    if is(storage, "EngineStorage") && up.is_none_or(|m| !is(m, "VehicleModuleEngine")) {
+        return false;
+    }
+    while let Some(e) = up {
+        if is(e, "BaseVehicleModule") {
+            let Some(car) = parent_of(world, e).filter(|&v| is(v, "BaseModularVehicle")) else {
+                return false;
+            };
+            if is(car, "ModularCar") && !mounted_under(world, player, car) && flags::has(world, car, ON) {
+                return false;
+            }
+        }
+        up = parent_of(world, e);
+    }
+    true
+}
+
+/// The player sits on a mountable somewhere under `vehicle`.
+fn mounted_under(world: &World, player: Entity, vehicle: Entity) -> bool {
+    let mut e = world.get::<Mounted>(player).map(|m| m.seat);
+    while let Some(x) = e {
+        if x == vehicle {
+            return true;
+        }
+        e = parent_of(world, x);
+    }
+    false
 }
 
 /// port: BaseVehicle.GetDriver
