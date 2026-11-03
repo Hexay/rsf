@@ -59,7 +59,7 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
     })
 }
 
-pub fn replay_life(cx: &LifeCx, life: &plan::Life, until: Option<f64>) -> Result<align::LifeReport, String> {
+pub fn replay_life(cx: &LifeCx, life: &plan::Life, until: Option<f64>) -> Result<(align::LifeReport, crate::remap::Remap), String> {
     let LifeCx { plan, names, allow, opts, out, sink, .. } = *cx;
     let capture = out.join(format!("life{}-ours.jsonl", life.index));
     tracing::info!("life {}: booting rsf-server at {:?}", life.index, life.spawn);
@@ -98,5 +98,5 @@ pub fn replay_life(cx: &LifeCx, life: &plan::Life, until: Option<f64>) -> Result
         names,
     )?;
     let sides = align::Sides { plan, ours: &ours, names, logs: &logs, allow, ours_start: None, console: cx.replies };
-    align::life_report(&sides, life, &outcome, until)
+    Ok((align::life_report(&sides, life, &outcome, until)?, outcome.remap))
 }

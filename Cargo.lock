@@ -4982,6 +4982,7 @@ dependencies = [
  "steamworks-sys",
  "tokio",
  "tokio-tungstenite",
+ "toml",
  "tracing",
  "tracing-subscriber",
 ]

@@ -9,6 +9,12 @@ use super::defs::Construction;
 use super::geom::{magnitude, normalized, rot};
 use super::target::{Placement, Target};
 use crate::entity::bounds::{eyes_center, eyes_position};
+use crate::entity::inventory::PlayerInventory;
+use crate::probe::{self, Site, V};
+
+/// Both overloads; the static one has no player (vanilla records its watch paths through
+/// `player` as null).
+const FN: &str = "Planner.HasLineOfSight";
 
 /// `antihack.build_losradius` / `build_losradius_sleepingbag` (convars.json defaults).
 const LOS_RADIUS: f32 = 0.01;
@@ -72,8 +78,22 @@ fn eyes_clear(cx: &Cx, target: &Target, l: &Los) -> bool {
 
 /// port: Planner.HasLineOfSight(BasePlayer, Vector3, Construction.Target, Construction)
 pub fn has_line_of_sight(cx: &Cx, deploy: Vec3, target: &Target, c: &Construction) -> bool {
+    let probe = probe::call(cx.world, FN, |w| {
+        let player = target.player;
+        Site {
+            ent: w.get::<PlayerInventory>(player).and_then(|i| i.active()).map(|i| i.held_entity),
+            user: probe::user(w, player),
+            v: vec![
+                ("player", V::ent(w, player)),
+                ("deployPos", deploy.into()),
+                ("player.eyes.position", eyes_position(w, player).into()),
+                ("player.eyes.center", eyes_center(w, player).into()),
+                ("target.ray.origin", target.ray_origin.into()),
+            ],
+        }
+    });
     let l = setup(cx, deploy, target, c);
-    eyes_clear(cx, target, &l)
+    let ok = eyes_clear(cx, target, &l)
         && cx.game().line_of_sight_radius(
             target.ray_origin,
             l.to,
@@ -82,7 +102,8 @@ pub fn has_line_of_sight(cx: &Cx, deploy: Vec3, target: &Target, c: &Constructio
             0.0,
             l.padding,
             None,
-        )
+        );
+    probe::ret(probe, ok)
 }
 
 /// port: Planner.HasLineOfSight(ref Construction.Placement, Construction, Construction.Target)
@@ -93,6 +114,15 @@ pub fn placement_has_line_of_sight(
     c: &Construction,
     target: &Target,
 ) -> bool {
+    let probe = probe::call(cx.world, FN, |_| Site {
+        ent: None,
+        user: None,
+        v: vec![("target.ray.origin", target.ray_origin.into())],
+    });
+    probe::ret(probe, placement_los(cx, p, c, target))
+}
+
+fn placement_los(cx: &Cx, p: &Placement, c: &Construction, target: &Target) -> bool {
     let deploy = target.world_position().unwrap_or(target.position);
     let l = setup(cx, deploy, target, c);
     if !eyes_clear(cx, target, &l) {

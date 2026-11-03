@@ -128,6 +128,7 @@ impl Sim {
         world.insert_resource(crate::users::ServerUsers::new(cfg.cfg_dir.clone()));
         let startup = cfg.startup.clone();
         crate::persist::init(&mut world, &cfg, content.save.as_ref());
+        crate::probe::install(&mut world, &cfg);
         world.insert_resource(cfg);
         world.insert_resource(map);
         crate::occlusion::install(&mut world);

@@ -12,7 +12,7 @@ use rsf_net::tap::Record;
 use serde_json::json;
 
 use crate::server::{LogSink, ServerOpts};
-use crate::{align, allow, causes, draws, group, inject, marks, multi_drive, multi_pins, report, server};
+use crate::{align, allow, causes, draws, group, inject, marks, multi_drive, multi_pins, probe_report, report, server};
 
 pub struct Cx<'a> {
     pub names: &'a Names,
@@ -25,6 +25,7 @@ pub struct Cx<'a> {
     pub console: Option<&'a (String, HashMap<String, Vec<i32>>)>,
     /// `--console`: ConsoleMessage replies compared (`replies.rs`).
     pub replies: bool,
+    pub probes: Option<&'a probe_report::Setup>,
 }
 
 pub struct Selection<'a> {
@@ -137,6 +138,16 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         "connections": conns_json,
         "causes": grouped,
     });
+    if let Some(p) = cx.probes {
+        let members: Vec<_> = g
+            .members
+            .iter()
+            .zip(&reports)
+            .zip(&outcome.seats)
+            .map(|((m, r), o)| probe_report::Member { conn: m.plan.session.conn, user: m.plan.session.userid, report: r, remap: &o.remap })
+            .collect();
+        json["probes"] = probe_report::compare(p, &cx.out.join("probe.jsonl"), &members, &mut text)?;
+    }
     if cx.replies {
         json["console"] = console_section(&mut text, &g.members.iter().map(|m| m.plan.session.conn).zip(&reports).collect::<Vec<_>>());
     }

@@ -2,7 +2,7 @@
 //! (`out/truth/26139947/convars.json`) except where noted.
 
 use std::net::SocketAddr;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use bevy_ecs::prelude::Resource;
@@ -56,6 +56,8 @@ pub struct ServerConfig {
     pub pins: Option<PathBuf>,
     /// `rsf.capture <path>`: record every packet in the tap's JSONL format (`net::capture`).
     pub capture: Option<PathBuf>,
+    /// `rsf.probes <toml>`: function probes (`probe`, docs/net/PROBES.md).
+    pub probes: Option<crate::probe::ProbeConfig>,
     /// `rsf.query` (true): answer Steam A2S_INFO queries (`net::query`).
     pub query: bool,
     /// `server.queryport`; 0 (vanilla's default) answers on the game port.
@@ -132,6 +134,7 @@ impl ServerConfig {
             spawn_point: None,
             pins: None,
             capture: None,
+            probes: None,
             query: true,
             query_port: 0,
             save: None,
@@ -202,6 +205,7 @@ impl ServerConfig {
                 }
                 "rsf.pins" => cfg.pins = Some(value.into()),
                 "rsf.capture" => cfg.capture = Some(value.into()),
+                "rsf.probes" => cfg.probes = Some(crate::probe::ProbeConfig::load(Path::new(&value))?),
                 "rsf.query" => cfg.query = flag()?,
                 "rsf.save" => cfg.save = Some(value.into()),
                 "rsf.truth" => cfg.truth = value.into(),

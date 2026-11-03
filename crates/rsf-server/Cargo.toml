@@ -28,6 +28,7 @@ steamworks = { version = "0.13.1", optional = true }
 # BUpdateUserData, which steamworks does not wrap; the version steamworks 0.13.1 uses.
 steamworks-sys = { version = "0.13.0", optional = true }
 tokio = { version = "1.53.3", features = ["rt", "net", "sync", "time", "macros", "signal", "io-util"] }
+toml = "1.1.8"
 # WebRCON (`rcon/`): the handshake is ours (vanilla's refusal has no HTTP reply), frames are theirs.
 tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["handshake"] }
 tracing = "0.1.44"

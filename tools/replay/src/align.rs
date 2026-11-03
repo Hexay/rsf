@@ -65,6 +65,8 @@ pub struct LifeReport {
     pub spawn: [f32; 3],
     pub yaw: f32,
     pub window: (f64, f64),
+    /// Unix seconds action times count from: (vanilla, ours).
+    pub origins: (f64, f64),
     pub end_reason: String,
     pub kicked: Option<String>,
     pub actions: Vec<Action>,
@@ -200,6 +202,7 @@ pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) ->
         spawn: life.spawn,
         yaw: life.yaw,
         window: (fl_van, end_van),
+        origins: (van.start + fl_van, s.ours.start + fl_ours),
         end_reason: life.end_reason.into(),
         kicked: out.kicked.clone(),
         notes_vanilla: rel(ve.notes(), fl_van, end_van),

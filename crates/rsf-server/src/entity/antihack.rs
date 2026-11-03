@@ -234,6 +234,11 @@ fn owner_prefab(world: &World, owner: rsf_physics::Owner) -> &str {
 /// port: BasePlayer.Teleport(Vector3) — `MovePosition` (the AntiHack tick path restarts there,
 /// `TickCache.Reset`), then `ForcePositionTo` to the owner.
 pub fn teleport(world: &mut World, e: Entity, to: crate::math::Vec3) {
+    let _probe = crate::probe::call(world, "BasePlayer.Teleport", |w| crate::probe::Site {
+        ent: crate::probe::ent(w, e),
+        user: crate::probe::user(w, e),
+        v: vec![("position", to.into())],
+    });
     let now = world.resource::<SimTime>().seconds();
     if let Some(mut ah) = world.get_mut::<AntiHack>(e) {
         ah.state.teleport(to.into());

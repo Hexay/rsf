@@ -1,0 +1,109 @@
+//! Probes in a replay: `--probes <toml>` (default data/probes.toml when vanilla's `probe.jsonl`
+//! sits beside the capture; `none` = off) runs ours with `+rsf.probes`, then the two streams are
+//! paired per action (`probes.rs`) and each diverging action's first unequal record reported.
+
+use std::fmt::Write as _;
+use std::path::{Path, PathBuf};
+
+use serde_json::Value;
+
+use crate::align::{LifeReport, WINDOW};
+use crate::probes::{self, Diff, Slot};
+use crate::remap::Remap;
+
+const DEFAULT: &str = "data/probes.toml";
+
+/// Vanilla's probe.jsonl and the config, when both exist.
+pub struct Setup {
+    pub vanilla: PathBuf,
+    pub config: PathBuf,
+}
+
+pub fn setup(capture: &str, flag: Option<&str>) -> Option<Setup> {
+    let vanilla = Path::new(capture).with_file_name("probe.jsonl");
+    let config = PathBuf::from(flag.unwrap_or(DEFAULT));
+    (flag != Some("none") && vanilla.exists() && config.exists()).then_some(Setup { vanilla, config })
+}
+
+impl Setup {
+    pub fn server_args(&self) -> [String; 2] {
+        ["+rsf.probes".into(), self.config.display().to_string()]
+    }
+}
+
+pub struct Member<'a> {
+    pub conn: u64,
+    pub user: u64,
+    pub report: &'a LifeReport,
+    pub remap: &'a Remap,
+}
+
+/// Each action's windows, as `align::life_report` cuts them.
+fn slots(members: &[Member]) -> Vec<Slot> {
+    let mut out = Vec::new();
+    for (m, mem) in members.iter().enumerate() {
+        let (r, (vo, oo)) = (mem.report, mem.report.origins);
+        for (k, a) in r.actions.iter().enumerate() {
+            let next = r.actions.get(k + 1);
+            let vend = next.map_or(f64::INFINITY, |b| b.vanilla_t).min(a.vanilla_t + WINDOW);
+            let oend = next.map_or(f64::INFINITY, |b| b.ours_t).min(a.ours_t + WINDOW);
+            out.push(Slot { member: m, n: k, user: mem.user, van: (vo + a.vanilla_t, vo + vend), ours: (oo + a.ours_t, oo + oend) });
+        }
+    }
+    out
+}
+
+/// Vanilla's records against ours (`ours`: the replay's `probe.jsonl`): the totals line and
+/// the first unequal pair of each diverging action, appended to `text`; the JSON for report.json.
+pub fn compare(s: &Setup, ours: &Path, members: &[Member], text: &mut String) -> Result<Value, String> {
+    let van = probes::load(&s.vanilla)?;
+    let our = if ours.exists() { probes::load(ours)? } else { Vec::new() };
+    let slots = slots(members);
+    let d = probes::diff(&van, &our, &slots, &|m, v| members[m].remap.last(v));
+    text.push_str(&self::text(&d, &slots, members));
+    Ok(serde_json::json!({ "vanilla": s.vanilla, "ours": ours, "totals": d.totals, "first": d.first }))
+}
+
+pub fn text(d: &Diff, slots: &[Slot], members: &[Member]) -> String {
+    let t = &d.totals;
+    let mut s = format!(
+        "\n== probes: {} paired, {} unequal, unpaired {} vanilla / {} ours, outside action windows {} vanilla / {} ours\n",
+        t.paired, t.unequal, t.unpaired_vanilla, t.unpaired_ours, t.outside_vanilla, t.outside_ours
+    );
+    for (&i, u) in &d.first {
+        let (slot, m) = (&slots[i], &members[slots[i].member]);
+        let a = &m.report.actions[slot.n];
+        let more = if u.fields.len() > 1 { format!(" (also {})", u.fields[1..].join(", ")) } else { String::new() };
+        _ = writeln!(s, "  conn {} #{} {} at {:.3}s: {} ent {} user {}", m.conn, a.n, a.label, a.vanilla_t, u.f, opt(u.ent), opt(u.user));
+        _ = writeln!(s, "      {}{more}: vanilla {}  ours {}", u.field, show(&u.vanilla), show(&u.ours));
+    }
+    s
+}
+
+fn opt(v: Option<u64>) -> String {
+    v.map_or("-".into(), |x| x.to_string())
+}
+
+/// A value as floats and bits: `"0x3f800000"` → `1 (0x3f800000)`, vectors element-wise.
+pub fn show(v: &Value) -> String {
+    match v {
+        Value::Array(xs) if xs.iter().all(|x| float(x).is_some()) => {
+            let fs: Vec<String> = xs.iter().filter_map(float).collect();
+            let bs: Vec<&str> = xs.iter().filter_map(Value::as_str).collect();
+            format!("[{}] ({})", fs.join(", "), bs.join(" "))
+        }
+        _ => match (float(v), v.as_str()) {
+            (Some(f), Some(b)) => format!("{f} ({b})"),
+            _ => v.to_string(),
+        },
+    }
+}
+
+fn float(v: &Value) -> Option<String> {
+    let h = v.as_str()?.strip_prefix("0x")?;
+    match h.len() {
+        8 => u32::from_str_radix(h, 16).ok().map(|b| f32::from_bits(b).to_string()),
+        16 => u64::from_str_radix(h, 16).ok().map(|b| f64::from_bits(b).to_string()),
+        _ => None,
+    }
+}

@@ -11,6 +11,7 @@ cargo run -p replay -- <vanilla tap.jsonl> [--out DIR] [--life N|all] [--until S
     [--session first|last|#N|<conn>] [--map F] [--save F] [--truth DIR] [--colliders F|none]
     [--allow data/replay-allow.toml] [--pins false] [--server "+k v …"] [--server-log F] [--fast]
     [--session all|<list>] [--from-mark L] [--to-mark L]     # several sessions: § Several sessions
+    [--probes F|none]                                        # function probes: docs/net/PROBES.md
 ```
 
 **Modes.** `--fast` (the tasks' default; `RT=1` for real time) is lockstep (`fast.rs`): the

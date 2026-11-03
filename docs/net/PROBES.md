@@ -44,3 +44,16 @@ zero cost.
 Records pair by (`fn`, `user`, `ent`, occurrence order within the replay action's window).
 Equal = identical `v` (bits). The replay report prints, per diverging action, the first unequal pair:
 fn, field, vanilla value, ours, as floats and bits.
+
+## Ours and the replay
+
+- rsf-server: `crates/rsf-server/src/probe/` (API and cost in its module doc). Ours writes
+  `probe.jsonl` beside `+rsf.capture` (the replay's `--out`), else in the cwd; `t` = the sim's
+  epoch plus sim time, the clock of our capture.
+- replay: vanilla's `probe.jsonl` beside the capture turns probes on (`--probes <toml>`, default
+  `data/probes.toml`; `none` = off). Report: a `== probes` totals line and, per action, its first
+  unequal pair; report.json `probes`. Code: `tools/replay/src/probes.rs`, `probe_report.rs`.
+- Window: a record goes to the latest-starting action window holding its `t` of the member whose
+  `user` it is; `user` null → any member's. Records in no window count as "outside".
+- `ent` and entity-valued numbers compare through the replay's id remap (vanilla's id → ours);
+  `user` is not remapped (dev auth keeps the SteamIDs).

@@ -11,6 +11,7 @@ use crate::base::flags::{self, RESERVED4};
 use crate::entity::player::buttons;
 use crate::math::mathf;
 use crate::math::unity::{self as u, FORWARD, transform};
+use crate::probe::{self, Site};
 use crate::truth::ballista_fields::GunFields;
 
 /// `Mathx.Lerp`'s speed in RotateBallista.
@@ -63,6 +64,11 @@ fn applied_aim(world: &World, e: Entity, gun: &Gun) -> Option<Quat> {
 /// port: BallistaGun.RotateBallista — yaw, then pitch, toward the aim at `Mathx.Lerp` speed 50;
 /// a blocked rotation resets the aim to where the gun points.
 pub fn rotate_ballista(world: &World, e: Entity, gun: &mut Gun, dt: f32) {
+    let _probe = probe::call(world, "BallistaGun.RotateBallista", |w| Site {
+        ent: probe::ent(w, e),
+        user: None,
+        v: vec![("dt", dt.into()), ("this.aimDir", gun.aim_dir.into())],
+    });
     let Some((v, frame)) = local_aim(world, e, gun) else { return };
     if zero(v) {
         return;
@@ -101,6 +107,19 @@ fn reset_aim(world: &World, e: Entity, gun: &mut Gun) {
 /// 1.25° per key tick), the mount anchor's ground snap tilts it, clamped to the prefab's limits;
 /// a reload of a `reloadPreventsAiming` gun holds it. Returns whether the aim changed.
 pub fn update_manual_aim(world: &World, e: Entity, gun: &mut Gun, held: i32, mouse: Vec3) -> bool {
+    let probe = probe::call(world, "BallistaGun.UpdateManualAim", |w| Site {
+        ent: probe::ent(w, e),
+        user: None,
+        v: vec![
+            ("inputState.current.buttons", held.into()),
+            ("inputState.current.mouseDelta", mouse.into()),
+            ("this.aimDir", gun.aim_dir.into()),
+        ],
+    });
+    probe::ret(probe, manual_aim(world, e, gun, held, mouse))
+}
+
+fn manual_aim(world: &World, e: Entity, gun: &mut Gun, held: i32, mouse: Vec3) -> bool {
     let anchor = gun.def.mount_anchor;
     let y = position(world, e, gun, anchor).y;
     move_mount_anchor(world, e, gun);

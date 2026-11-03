@@ -5,8 +5,9 @@
 //! replay <vanilla tap.jsonl> [--out DIR] [--life N|all] [--until SECONDS] [--session first|last|#N|<conn>|all|<a,b,…>]
 //!        [--from-mark LABEL] [--to-mark LABEL]
 //!        [--map FILE] [--save FILE] [--truth DIR] [--colliders FILE|none] [--names FILE] [--server "+k v …"]
-//!        [--server-log <vanilla server.log>] [--fast] [--console]
+//!        [--server-log <vanilla server.log>] [--fast] [--console] [--probes FILE|none]
 //! ```
+//! `--probes`: with vanilla's probe.jsonl beside the capture, function probes compared (`probe_report.rs`).
 //! `--fast`: lockstep on a virtual clock, no RakNet (`fast.rs`); the default is real time.
 //! `--console`: ConsoleMessage replies compared too, reported apart (`replies.rs`).
 //! Several sessions or a marker window: one sim for all (`multi.rs`, lockstep only).
@@ -40,6 +41,8 @@ mod npc_throws;
 mod npcs;
 mod pins;
 mod plan;
+mod probe_report;
+mod probes;
 mod remap;
 mod remote_ids;
 mod replies;
@@ -140,13 +143,17 @@ fn run(sink: &LogSink) -> Result<bool, String> {
     let out = a.path("out", "out/replay/latest");
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
     let colliders = a.get("colliders").unwrap_or(DEFAULT_COLLIDERS);
-    let opts = ServerOpts {
+    let mut opts = ServerOpts {
         map: a.path("map", MAP),
         save: a.path("save", SAVE),
         truth: a.path("truth", DEFAULT_TRUTH),
         colliders: (!colliders.eq_ignore_ascii_case("none")).then(|| colliders.into()),
         extra: a.get("server").map_or(Vec::new(), |s| s.split_whitespace().map(str::to_owned).collect()),
     };
+    let probes = probe_report::setup(&a.capture, a.get("probes"));
+    if let Some(p) = &probes {
+        opts.extra.extend(p.server_args());
+    }
     let until = a.get("until").map(str::parse::<f64>).transpose().map_err(|e| format!("--until: {e}"))?;
     let console = match a.get("server-log") {
         Some(p) => {
@@ -165,7 +172,8 @@ fn run(sink: &LogSink) -> Result<bool, String> {
         }
         let pins = a.get("pins") != Some("false");
         let replies = a.get("console").is_some();
-        let cx = multi::Cx { names: &names, allow: &allow, opts: &opts, out: &out, sink, pins, console: console.as_ref(), replies };
+        let probes = probes.as_ref();
+        let cx = multi::Cx { names: &names, allow: &allow, opts: &opts, out: &out, sink, pins, console: console.as_ref(), replies, probes };
         return multi::run(&cx, &recs, &marks, &rand, &multi::Selection { which, from, to, until });
     }
     let plan = plan::build(session::select(&recs, Select::parse(which)?, &names)?, &names)?;
@@ -193,6 +201,7 @@ fn run(sink: &LogSink) -> Result<bool, String> {
         .collect();
     let mut clean = true;
     let mut reports = Vec::new();
+    let mut probe_json = Vec::new();
     for life in &lives {
         let pin_spots = a.get("pins") != Some("false");
         let injects = console
@@ -215,12 +224,16 @@ fn run(sink: &LogSink) -> Result<bool, String> {
             fast: a.get("fast").is_some(),
             replies: a.get("console").is_some(),
         };
-        let r = life::replay_life(&cx, life, until)?;
+        let (r, remap) = life::replay_life(&cx, life, until)?;
         clean &= r.first_divergence.is_none() && r.kicked.is_none();
         text.push_str(&report::text(&r));
+        if let Some(p) = &probes {
+            let m = probe_report::Member { conn: plan.session.conn, user: plan.session.userid, report: &r, remap: &remap };
+            probe_json.push(probe_report::compare(p, &out.join("probe.jsonl"), &[m], &mut text)?);
+        }
         reports.push(r);
     }
-    let json = serde_json::json!({ "census": census, "lives": reports });
+    let json = serde_json::json!({ "census": census, "lives": reports, "probes": probe_json });
     write(&out.join("report.json"), &serde_json::to_string_pretty(&json).map_err(|e| e.to_string())?)?;
     write(&out.join("report.txt"), &text)?;
     print!("{text}");
