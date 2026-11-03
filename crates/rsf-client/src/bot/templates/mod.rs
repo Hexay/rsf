@@ -3,6 +3,7 @@
 
 mod base;
 mod fight;
+mod siege;
 mod social;
 
 pub use fight::nearest_hittable;
@@ -40,9 +41,11 @@ pub enum Template {
     LootSleeper,
     /// Place a box and pick it up with the hammer.
     DeployPickup,
+    /// Spawn a ballista, cannon or mortar: mount, aim, reload, fire.
+    Siege,
 }
 
-pub const ALL: [Template; 10] = [
+pub const ALL: [Template; 11] = [
     Template::BoxLoot,
     Template::LockBox,
     Template::TryLock,
@@ -53,6 +56,7 @@ pub const ALL: [Template; 10] = [
     Template::Sleep,
     Template::LootSleeper,
     Template::DeployPickup,
+    Template::Siege,
 ];
 
 impl Template {
@@ -68,6 +72,7 @@ impl Template {
             Self::Sleep => "sleep",
             Self::LootSleeper => "loot_sleeper",
             Self::DeployPickup => "deploy_pickup",
+            Self::Siege => "siege",
         }
     }
 
@@ -88,6 +93,14 @@ impl Template {
             Self::Sleep => &[],
             Self::LootSleeper => &["BasePlayer.RPC_LootPlayer"],
             Self::DeployPickup => &["Planner.DoPlace", "BaseCombatEntity.RPC_PickupStart"],
+            Self::Siege => &[
+                "BaseMountable.RPC_WantsMount",
+                "BallistaGun.SERVER_SwitchAmmoTo",
+                "BallistaGun.SERVER_ReloadStart",
+                "BallistaGun.SERVER_CancelReload",
+                "BallistaGun.SERVER_FireClientProjectile",
+                "Cannon.RequestLightFuse",
+            ],
         }
     }
 
@@ -115,6 +128,7 @@ impl Template {
             Self::TryLock => base::try_lock(bot).await,
             Self::Craft => base::craft(bot).await,
             Self::DeployPickup => base::deploy_pickup(bot).await,
+            Self::Siege => siege::siege(bot).await,
             Self::Melee => fight::melee(bot).await,
             Self::Shoot => fight::shoot(bot).await,
             Self::Duel => social::duel_revive(bot).await,

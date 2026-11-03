@@ -60,6 +60,8 @@ pub struct Mover {
     pub flags: i32,
     /// `ModelState.ducking` (0 standing .. 1 crouched); lowers the eyes.
     pub ducking: f32,
+    /// `InputMessage.mouseDelta`, sent with every tick until reset (mounted guns aim with it).
+    pub mouse_delta: Vector3,
     stream: TickStream,
     sent: u64,
 }
@@ -73,6 +75,7 @@ impl Mover {
             active_item: 0,
             flags: ON_GROUND,
             ducking: 0.0,
+            mouse_delta: Vector3::default(),
             stream: TickStream::default(),
             sent: 0,
         }
@@ -134,7 +137,7 @@ impl Mover {
                     y: self.yaw,
                     z: 0.0,
                 },
-                mouse_delta: Vector3::default(),
+                mouse_delta: self.mouse_delta.clone(),
             })),
             position: self.pos.clone(),
             model_state: Some(Box::new(ModelState {
