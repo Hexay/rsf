@@ -96,6 +96,11 @@ impl Bot {
     /// ForcePosition moves the mover. Its outcome is "corrected" when it worked.
     pub async fn teleport(&mut self, x: f32, y: f32, z: f32) -> Result<Outcome> {
         let y = self.sh.ground(x, z).unwrap_or(y) + 0.05;
+        self.teleport_exact(x, y, z).await
+    }
+
+    /// Admin `teleportpos` to exactly (x, y, z), e.g. onto a building block.
+    pub async fn teleport_exact(&mut self, x: f32, y: f32, z: f32) -> Result<Outcome> {
         let line = format!("global.teleportpos {x},{y},{z}");
         let args = serde_json::json!([x, y, z]);
         self.intent("setup", "global.teleportpos", args, 0, 1500, |c| c.console(&line))

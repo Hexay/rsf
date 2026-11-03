@@ -5,7 +5,8 @@
 # REPLAYS_ONLY=1 skips tests and clippy. DETERMINISM=1 adds tools/determinism-check.sh after.
 tag=${1:-main}
 cargo build -q --profile sim -p replay || exit 1
-bin=${CARGO_TARGET_DIR:-target}/sim/replay.exe
+bin=${CARGO_TARGET_DIR:-target}/sim/replay
+[ -x "$bin" ] || bin=$bin.exe
 log=out/replay/gate-$tag
 mkdir -p out/replay
 mod="+moderatorid 76561199362959075"

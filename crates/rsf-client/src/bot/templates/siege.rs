@@ -4,11 +4,12 @@
 use rsf_net::Vector3;
 use rsf_proto::Message;
 use rsf_proto::generated::protobuf::{ProjectileShoot, ProjectileShootProjectile};
+use rsf_proto::generated::unityengine::Vector3 as PVec3;
 use serde_json::json;
 
 use crate::bot::agent::Bot;
 use crate::bot::precond;
-use crate::bot::steps::{eye, v3};
+use crate::bot::steps::{eye, item, prefab, v3};
 use crate::bot::view::Near;
 use crate::error::Result;
 
@@ -74,17 +75,63 @@ pub async fn siege(bot: &mut Bot) -> Result<()> {
     Ok(())
 }
 
-/// Places the gun from its item. Gotcha: not `entity.spawn` — an ownerless gun's
-/// `BallistaGun.ServerTick` runs `IsSeatClipping` and dismounts its rider at once.
+/// A foundation, then the gun on it: `ballistagun.static` wants a construction under it
+/// (`SocketMod_AreaCheck`), the mortar level ground (1°). Gotcha: not `entity.spawn` — an
+/// ownerless gun's `BallistaGun.ServerTick` runs `IsSeatClipping` and dismounts its rider.
 async fn deploy(bot: &mut Bot, gun: &Gun) -> Result<Option<Near>> {
-    let Some(h) = bot.wield(gun.item, 1).await? else { return Ok(None) };
+    let up = PVec3 { x: 0.0, y: 1.0, z: 0.0 };
+    for round in 0..3 {
+        if round > 0 {
+            leave_for_far_spot(bot).await?;
+        }
+        let near = bot.view().near.into_iter().find(|n| n.prefab == prefab::FOUNDATION && n.dist < 8.0);
+        let f = match near {
+            Some(f) => f,
+            None => {
+                give_wood(bot).await?;
+                match place_new(bot, item::BUILDING_PLAN, prefab::FOUNDATION, None).await? {
+                    Some(f) => f,
+                    None => continue,
+                }
+            }
+        };
+        if let Some(g) = place_new(bot, gun.item, gun.prefab, Some((&f, up.clone()))).await? {
+            bot.holster().await?;
+            return Ok(Some(g));
+        }
+    }
+    bot.holster().await?;
+    Ok(None)
+}
+
+/// Other templates spend the kit's wood (`ensure_item` only tops up at zero); a twig
+/// foundation costs 50.
+async fn give_wood(bot: &mut Bot) -> Result<()> {
+    let line = format!("inventory.giveid {} 200", item::WOOD);
+    bot.intent("setup", "inventory.giveid", json!([item::WOOD, 200]), 0, 700, |c| c.console(&line)).await?;
+    Ok(())
+}
+
+/// Places `prefab` from `item` near us (on `on`'s surface when given) and returns it; retries
+/// elsewhere, and leaves a no-build spot.
+async fn place_new(bot: &mut Bot, item: i32, prefab: u32, on: Option<(&Near, PVec3)>) -> Result<Option<Near>> {
+    let Some(h) = bot.wield(item, 1).await? else { return Ok(None) };
     for _ in 0..4 {
         let before = bot.view();
-        let at = bot.ground_ahead(3.0);
-        let o = bot.place_on_ground(h.entity, gun.prefab, &at).await?;
+        let o = match &on {
+            Some((t, n)) => {
+                let (stand, at) = on_top(&bot.view().pos, &t.pos);
+                bot.teleport_exact(stand.x, stand.y, stand.z).await?;
+                bot.idle(3_000).await?;
+                bot.place_on(h.entity, prefab, &at, t.id, n.clone()).await?
+            }
+            None => {
+                let at = bot.ground_ahead(3.0);
+                bot.place_on_ground(h.entity, prefab, &at).await?
+            }
+        };
         for _ in 0..8 {
-            if let Some(n) = bot.new_entity(&before, gun.prefab, 12.0) {
-                bot.holster().await?;
+            if let Some(n) = bot.new_entity(&before, prefab, 12.0) {
                 return Ok(Some(n));
             }
             if !o.toasts.is_empty() {
@@ -92,12 +139,19 @@ async fn deploy(bot: &mut Bot, gun: &Gun) -> Result<Option<Near>> {
             }
             bot.idle(150).await?;
         }
+        // Under a World mesh (AntiHack.IsInsideMesh) or a sloped block: this foundation won't do.
+        if on.is_some() && o.toasts.iter().any(|t| t.contains("inside objects") || t.contains("even ground")) {
+            return Ok(None);
+        }
         // Rally spots predate the monuments' no-build volumes ("Cannot build this close to Harbor").
-        if o.toasts.iter().any(|t| t.contains("close to")) {
+        if on.is_none() && o.toasts.iter().any(|t| t.contains("close to")) {
             leave_for_far_spot(bot).await?;
         }
+        // Planner refuses while a movement violation is recent (TriggeredMovementAntiHack).
+        if o.toasts.iter().any(|t| t.contains("Anti hack")) {
+            bot.idle(3_000).await?;
+        }
     }
-    bot.holster().await?;
     Ok(None)
 }
 
@@ -105,10 +159,31 @@ async fn leave_for_far_spot(bot: &mut Bot) -> Result<()> {
     let v = bot.view();
     let far: Vec<(f32, f32)> =
         bot.sh.spots.iter().copied().filter(|&(x, z)| (x - v.pos.x).hypot(z - v.pos.z) > 300.0).collect();
-    if let Some(&(x, z)) = bot.rng.pick(&far) {
-        bot.teleport(x, v.pos.y, z).await?;
-    }
-    Ok(())
+    let to = match bot.rng.pick(&far) {
+        Some(&p) => p,
+        None => {
+            let a = bot.rng.range_f32(0.0, std::f32::consts::TAU);
+            let (x, z) = (v.pos.x + 300.0 * a.cos(), v.pos.z + 300.0 * a.sin());
+            bot.sh.ground.as_ref().and_then(|g| g.rally_near(x, z)).unwrap_or((x, z))
+        }
+    };
+    // The scenario loop walks back to the group's rally: move it, not only us.
+    let rally = bot.sh.rally_at(to.0, to.1, v.pos.y);
+    bot.board().borrow_mut().rally = Some(rally);
+    bot.teleport(to.0, v.pos.y, to.1).await?;
+    bot.idle(3_000).await
+}
+
+/// Where to stand on the foundation (its near edge; its pivot is its top) and the point to
+/// place at (its centre: the mortar wants construction under every corner). Gotcha: from the
+/// terrain beside it the ray to its top clips the edge (Planner.HasLineOfSight).
+fn on_top(from: &Vector3, top: &Vector3) -> (Vector3, Vector3) {
+    let (dx, dz) = (from.x - top.x, from.z - top.z);
+    let l = dx.hypot(dz).max(1e-3);
+    let (ux, uz) = (dx / l, dz / l);
+    let stand = Vector3 { x: top.x + ux * 1.3, y: top.y + 0.05, z: top.z + uz * 1.3 };
+    let at = Vector3 { x: top.x, y: top.y + 0.01, z: top.z };
+    (stand, at)
 }
 
 /// Drags the mouse for a moment: `PlayerServerInput` turns `mouseDelta` into aim while mounted.

@@ -26,6 +26,7 @@ pub mod item {
     pub const CODE_LOCK: i32 = 1_159_991_980;
     pub const CAMPFIRE: i32 = 1_946_219_319;
     pub const WOOD: i32 = -151_838_493;
+    pub const BUILDING_PLAN: i32 = 1_525_520_776;
     pub const STONES: i32 = -2_099_697_608;
     pub const CLOTH: i32 = -858_312_878;
     pub const REVOLVER: i32 = 649_912_614;
@@ -36,6 +37,7 @@ pub mod item {
 /// Deployed prefab ids.
 pub mod prefab {
     pub const WOODBOX: u32 = 1_560_881_570;
+    pub const FOUNDATION: u32 = 72_949_757;
     pub const CODE_LOCK: u32 = 3_518_824_735;
 }
 
@@ -132,6 +134,12 @@ impl Bot {
 
     /// Planner `DoPlace` of `block` (a deployable prefab) on the terrain at `at`.
     pub async fn place_on_ground(&mut self, held: u64, block: u32, at: &Vector3) -> Result<Outcome> {
+        let normal = self.terrain_normal(at.x, at.z);
+        self.place_on(held, block, at, 0, normal).await
+    }
+
+    /// Planner `DoPlace` of `block` on the surface of entity `target` (0 = the terrain) at `at`.
+    pub async fn place_on(&mut self, held: u64, block: u32, at: &Vector3, target: u64, normal: PVec3) -> Result<Outcome> {
         self.face(at)?;
         let v = self.view();
         let from = eye(&v);
@@ -140,9 +148,10 @@ impl Bot {
         let yaw = self.client()?.mover_mut().map_or(0.0, |m| m.yaw);
         let msg = CreateBuilding {
             block_id: block,
+            entity: rsf_proto::generated::global::NetworkableId(target),
             onterrain: true,
             position: v3(at),
-            normal: self.terrain_normal(at.x, at.z),
+            normal,
             ray: Ray {
                 origin: v3(&from),
                 direction: PVec3 { x: d.x / l, y: d.y / l, z: d.z / l },
