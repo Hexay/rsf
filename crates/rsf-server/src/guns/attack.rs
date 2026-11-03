@@ -57,7 +57,7 @@ pub fn register_hit(
     player: Entity,
     args: &[u8],
 ) -> Result<Option<ProjectileStrike>, NetError> {
-    let msg: PlayerProjectileAttack = NetReader::new(args).proto(Limits::rpc())?;
+    let msg: PlayerProjectileAttack = NetReader::new(args).game_proto(Limits::rpc())?;
     let Some(pa) = msg.player_attack.as_deref() else {
         return Ok(None);
     };

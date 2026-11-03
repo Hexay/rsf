@@ -1,19 +1,55 @@
 //! The `RPC_Server` conditionals of a declaration, in the generated `OnRpcMessage`'s order
-//! (CallsPerSecond first; `surface::by_id` sorts them).
+//! (CallsPerSecond first; `rpc_surface::by_id` sorts them).
 
 use bevy_ecs::prelude::*;
+use rsf_net::NetReader;
 
-use super::ctx::Rpc;
-use super::surface::Guard;
+use super::{Guard, Validated};
 use crate::entity::guards::{is_visible, is_visible_two_way, max_distance};
+use crate::entity::rpc_server::RpcError;
 
-/// The first guard the call fails, if any.
-pub fn first_failed(world: &mut World, rpc: &Rpc, id: u32, guards: &[Guard]) -> Option<Guard> {
-    guards.iter().copied().find(|&g| !passes(world, rpc, id, g))
+/// The first guard the call fails, if any. `InputValidation` reads its values outside the
+/// handler's try/catch: one past the end is ServerMgr's "Invalid Packet: RPC Message".
+pub fn first_failed(
+    world: &mut World,
+    player: Entity,
+    target: Entity,
+    id: u32,
+    guards: &[Guard],
+    args: &[u8],
+) -> Result<Option<Guard>, RpcError> {
+    for &g in guards {
+        let ok = match g {
+            Guard::InputValidation(values) => input_valid(values, args).ok_or(RpcError::Invalid)?,
+            _ => passes(world, player, target, id, g),
+        };
+        if !ok {
+            return Ok(Some(g));
+        }
+    }
+    Ok(None)
 }
 
-fn passes(world: &mut World, rpc: &Rpc, id: u32, g: Guard) -> bool {
-    let (p, t) = (rpc.player, rpc.target);
+/// port: BaseEntity.RPC_Server.InputValidation.Test — `None` when a read runs past the end; a
+/// non-finite float fails before the later values are read.
+fn input_valid(values: &[Validated], args: &[u8]) -> Option<bool> {
+    let mut r = NetReader::new(args);
+    for v in values {
+        let finite = match v {
+            Validated::Bool => r.take(1).map(|_| true),
+            Validated::Int32 => r.take(4).map(|_| true),
+            Validated::NetworkableId => r.take(8).map(|_| true),
+            Validated::Single => r.f32().map(f32::is_finite),
+            Validated::Vector3 => r.vector3().map(|v| v.x.is_finite() && v.y.is_finite() && v.z.is_finite()),
+        };
+        if !finite.ok()? {
+            return Some(false);
+        }
+    }
+    Some(true)
+}
+
+fn passes(world: &mut World, p: Entity, t: Entity, id: u32, g: Guard) -> bool {
     match g {
         Guard::CallsPerSecond(n) => crate::entity::rpc_server::calls_per_second(world, p, id, n),
         Guard::IsVisible(d) => is_visible(world, t, p, d),
@@ -27,6 +63,7 @@ fn passes(world: &mut World, rpc: &Rpc, id: u32, g: Guard) -> bool {
         Guard::IsActiveItem => crate::melee::is_active_item(world, p, t),
         Guard::FromMounted => from_mounted(world, p, t),
         Guard::FromOwnerOrMounted => from_owner(world, p, t) || from_mounted(world, p, t),
+        Guard::InputValidation(_) => true,
     }
 }
 

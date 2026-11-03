@@ -43,6 +43,8 @@ Decisions (2026-10-28, with the user):
 `args` is the ordered sequence of `msg.read.*` calls the handler makes (`proto` on an arg and on the
 rpc = the ProtoBuf message type it parses, schema.json's name), statically extracted. Unknown or
 branchy reads are marked `"dynamic": true`; `"read": "?"` + `via` = a helper the walker did not enter.
+`"guarded": true` on an arg = a return can come before it (and every later one).
+`"async": true` on an rpc = an `async` handler (its exceptions never reach the generated catch).
 Null/false fields are omitted. Console: `var` = a convar (one optional value arg), `dynamic` = args
 not positional-constant, `global` = owns its bare short name. Exact rules: tools/rsre/README.md § surface.
 

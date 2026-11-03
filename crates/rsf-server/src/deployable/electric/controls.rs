@@ -170,8 +170,8 @@ pub fn alarm_set_text(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         return Ok(());
     }
     let mut r = rpc.read();
-    let title: String = r.string().or_kick(rpc)?.chars().take(128).collect();
-    let body: String = r.string().or_kick(rpc)?.chars().take(512).collect();
+    let title = r.game_string(128).or_kick(rpc)?;
+    let body = r.game_string(512).or_kick(rpc)?;
     let mut text = world.get::<AlarmText>(rpc.target).cloned().unwrap_or_default();
     if !title.trim().is_empty() {
         text.0 = title;

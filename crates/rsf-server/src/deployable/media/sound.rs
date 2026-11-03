@@ -112,7 +112,7 @@ fn lose_item_condition(world: &mut World, held: Entity, amount: f32) {
 /// `boombox.serverurllist`, built-in radios) are not in our data, so every URL is refused, as
 /// vanilla refused every one the bots sent.
 pub fn update_radio_ip(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    rpc.read().string().or_kick(rpc)?;
+    rpc.read().game_string(256).or_kick(rpc)?;
     Ok(())
 }
 
@@ -165,16 +165,11 @@ pub fn set_mode(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: InstrumentTool.Server_PlayNote / StaticInstrument.Server_PlayNote — `Client_PlayNote` to
-/// the group (the played-notes stats are not kept). `InputValidation` drops a non-finite
-/// velocity.
+/// the group (the played-notes stats are not kept).
 pub fn play_note(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     let (note, kind, octave) = (r.i32().or_kick(rpc)?, r.i32().or_kick(rpc)?, r.i32().or_kick(rpc)?);
     let velocity = r.f32().or_kick(rpc)?;
-    if !velocity.is_finite() {
-        rpc.reject("InputValidation");
-        return Ok(());
-    }
     let args = Args::new().i32(note).i32(kind).i32(octave).f32(velocity);
     ctx::rpc_group(world, rpc.target, "Client_PlayNote", args);
     Ok(())

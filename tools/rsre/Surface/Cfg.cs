@@ -73,6 +73,13 @@ internal sealed class Cfg
         return _conditional[b] = c;
     }
 
+    /// <summary>True when some path from the method entry returns without passing <paramref name="i"/>.</summary>
+    public bool CanReturnBefore(Instruction i)
+    {
+        var b = _blockOf[i];
+        return b != 0 && Reach(new[] { 0 }, b).Any(x => _blocks[x][^1].OpCode.FlowControl == FlowControl.Return);
+    }
+
     private HashSet<int> Reach(IEnumerable<int> from, int blocked)
     {
         var seen = new HashSet<int>();

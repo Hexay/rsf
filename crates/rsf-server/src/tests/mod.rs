@@ -84,6 +84,7 @@ mod privilege;
 mod privilege_fixture;
 mod query;
 mod rpc;
+mod rpc_errors;
 mod saved;
 mod schedule;
 mod server_projectile;

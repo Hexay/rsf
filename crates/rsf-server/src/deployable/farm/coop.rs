@@ -90,8 +90,7 @@ pub fn request_name_change(world: &mut World, rpc: &Rpc) -> Result<(), RpcError>
         rpc.reject("CanBuild");
         return Ok(());
     }
-    let name = rpc.read().string().or_kick(rpc)?;
-    let name: String = name.chars().take(12).collect();
+    let name = rpc.read().game_string(12).or_kick(rpc)?;
     if name.trim().is_empty() {
         return Ok(());
     }

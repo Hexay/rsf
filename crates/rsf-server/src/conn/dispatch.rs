@@ -1,11 +1,10 @@
 //! The Inbound schedule's first system: every delivered event, in arrival order.
 
 use bevy_ecs::prelude::*;
-use rsf_net::{DisconnectReason, MessageType, Payload, Ready, WorldRequest, packet_type};
+use rsf_net::{DisconnectReason, MessageType, NetReader, Payload, Ready, packet_type};
 
 use super::{connection, handshake, kick, on_disconnected, ready, world_transfer};
 use crate::config::ServerConfig;
-use crate::entity::rpc_server::RpcError;
 use crate::entity::tick::on_player_tick;
 use crate::net::{ConnId, Inbox, NetEvent};
 use crate::rpc_router::on_rpc_message;
@@ -45,9 +44,10 @@ fn route(world: &mut World, conn: ConnId, data: &[u8]) {
                 kick(world, conn, "Invalid Packet: Player Tick");
             }
         }
+        // WorldNetworking.OnServerMessageReceived reads one Int32; whatever follows is ignored.
         MessageType::World if connected && world.resource::<ServerConfig>().level_transfer => {
-            match WorldRequest::decode(data) {
-                Ok(r) => world_transfer::on_server_message_received(world, conn, r.0),
+            match NetReader::packet(data, MessageType::World).and_then(|mut r| r.i32()) {
+                Ok(request) => world_transfer::on_server_message_received(world, conn, request),
                 Err(_) => kick(world, conn, "Invalid Packet: World"),
             }
         }
@@ -59,11 +59,11 @@ fn route(world: &mut World, conn: ConnId, data: &[u8]) {
             }
             Err(_) => kick(world, conn, "Invalid Packet: Disconnect Reason"),
         },
-        MessageType::RPCMessage if connected => match on_rpc_message(world, conn, data) {
-            Ok(()) => {}
-            Err(RpcError::Invalid) => kick(world, conn, "Invalid Packet: RPC Message"),
-            Err(RpcError::InHandler(name)) => kick(world, conn, &format!("RPC Error in {name}")),
-        },
+        MessageType::RPCMessage if connected => {
+            if let Some(reason) = on_rpc_message(world, conn, data) {
+                kick(world, conn, &reason);
+            }
+        }
         MessageType::ConsoleCommand if connected => {
             super::console::on_client_command(world, conn, data)
         }

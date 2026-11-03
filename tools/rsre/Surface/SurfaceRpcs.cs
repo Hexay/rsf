@@ -18,19 +18,22 @@ internal static class SurfaceRpcs
             var args = Arg.From(Ordered(reads.Walk(m)));
             var g = m.CustomAttributes.Where(a => guards.Contains(Xref.Name(a.AttributeType))).Select(Guard).ToList();
             rows.Add(new RpcEntry(Xref.Name(t), m.Name, m.Name, Rpcs.ManifestHash(m.Name), g, args,
-                args.Select(a => a.Proto).FirstOrDefault(p => p != null)));
+                args.Select(a => a.Proto).FirstOrDefault(p => p != null),
+                m.CustomAttributes.Any(a => a.AttributeType.Name == "AsyncStateMachineAttribute") ? true : null));
         }
         return rows.OrderBy(r => r.Type, StringComparer.Ordinal).ThenBy(r => r.Name, StringComparer.Ordinal).ToList();
     }
 
-    /// <summary>Once one read's position or presence is uncertain, so is every later one.</summary>
+    /// <summary>Once one read's position or presence is uncertain, so is every later one; once a
+    /// return can come before one, it can before every later one.</summary>
     public static IEnumerable<ReadOp> Ordered(IEnumerable<ReadOp> ops)
     {
-        var dynamic = false;
+        var (dynamic, guarded) = (false, false);
         foreach (var o in ops)
         {
             dynamic |= o.Dynamic;
-            yield return o with { Dynamic = dynamic };
+            guarded |= o.Guarded;
+            yield return o with { Dynamic = dynamic, Guarded = guarded };
         }
     }
 

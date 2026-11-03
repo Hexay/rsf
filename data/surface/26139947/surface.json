@@ -22,6 +22,7 @@
         {
           "read": "Proto",
           "name": "?",
+          "guarded": true,
           "proto": "ProtoBuf.ClientReady"
         }
       ],
@@ -45,12 +46,14 @@
           "read": "?",
           "name": "?",
           "dynamic": true,
+          "guarded": true,
           "via": "BaseNetworkable::OnRpcMessage(BasePlayer,System.UInt32,Network.Message)"
         },
         {
           "read": "?",
           "name": "?",
           "dynamic": true,
+          "guarded": true,
           "via": "EntityComponentBase::OnRpcMessage(BasePlayer,System.UInt32,Network.Message)"
         }
       ]
@@ -63,7 +66,8 @@
       "args": [
         {
           "read": "StringRaw",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -88,6 +92,7 @@
         {
           "read": "Proto",
           "name": "?",
+          "guarded": true,
           "proto": "PlayerTick"
         }
       ],
@@ -101,58 +106,70 @@
       "args": [
         {
           "read": "UInt8",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "UInt64",
-          "name": "userid"
+          "name": "userid",
+          "guarded": true
         },
         {
           "read": "UInt32",
-          "name": "protocol"
+          "name": "protocol",
+          "guarded": true
         },
         {
           "read": "String",
-          "name": "os"
+          "name": "os",
+          "guarded": true
         },
         {
           "read": "String",
-          "name": "username"
+          "name": "username",
+          "guarded": true
         },
         {
           "read": "String",
           "name": "?",
-          "dynamic": true
+          "dynamic": true,
+          "guarded": true
         },
         {
           "read": "BytesWithSize",
           "name": "token",
-          "dynamic": true
+          "dynamic": true,
+          "guarded": true
         },
         {
           "read": "StringRaw",
           "name": "anticheatId",
-          "dynamic": true
+          "dynamic": true,
+          "guarded": true
         },
         {
           "read": "StringRaw",
           "name": "anticheatToken",
-          "dynamic": true
+          "dynamic": true,
+          "guarded": true
         },
         {
           "read": "Int32",
           "name": "clientChangeset",
-          "dynamic": true
+          "dynamic": true,
+          "guarded": true
         },
         {
           "read": "Int64",
           "name": "clientBuildTime",
-          "dynamic": true
+          "dynamic": true,
+          "guarded": true
         },
         {
           "read": "String",
           "name": "language",
-          "dynamic": true
+          "dynamic": true,
+          "guarded": true
         }
       ]
     },
@@ -164,7 +181,8 @@
       "args": [
         {
           "read": "BytesSegmentWithSize",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -176,7 +194,8 @@
       "args": [
         {
           "read": "TemporaryBytesWithSize",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -298,7 +317,8 @@
           5
         ]
       ],
-      "args": []
+      "args": [],
+      "async": true
     },
     {
       "type": "AttackHelicopter",
@@ -366,7 +386,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -444,7 +465,8 @@
       "args": [
         {
           "read": "UInt64",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -548,11 +570,13 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -612,6 +636,7 @@
         {
           "read": "Proto",
           "name": "?",
+          "guarded": true,
           "proto": "ProtoBuf.ProjectileShoot"
         }
       ],
@@ -647,7 +672,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -703,6 +729,7 @@
         {
           "read": "Proto",
           "name": "?",
+          "guarded": true,
           "proto": "ProtoBuf.AIDesign"
         }
       ],
@@ -726,11 +753,13 @@
       "args": [
         {
           "read": "UInt32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -748,7 +777,8 @@
       "args": [
         {
           "read": "UInt32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -771,6 +801,7 @@
         {
           "read": "Proto",
           "name": "?",
+          "guarded": true,
           "proto": "ProtoBuf.ArcadeGame"
         }
       ],
@@ -794,7 +825,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -877,11 +909,13 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "value"
+          "name": "value",
+          "guarded": true
         }
       ]
     },
@@ -911,11 +945,13 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -941,12 +977,14 @@
         {
           "read": "UInt32",
           "name": "?",
-          "dynamic": true
+          "dynamic": true,
+          "guarded": true
         },
         {
           "read": "Bit",
           "name": "?",
-          "dynamic": true
+          "dynamic": true,
+          "guarded": true
         }
       ]
     },
@@ -1025,15 +1063,18 @@
       "args": [
         {
           "read": "Vector3",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Vector3",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Bit",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -1108,11 +1149,13 @@
       "args": [
         {
           "read": "Vector3",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Vector3",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -1133,6 +1176,7 @@
         {
           "read": "Proto",
           "name": "?",
+          "guarded": true,
           "proto": "ProtoBuf.ProjectileShoot"
         }
       ],
@@ -1152,6 +1196,7 @@
         {
           "read": "Proto",
           "name": "?",
+          "guarded": true,
           "proto": "ProtoBuf.PlayerAttack"
         }
       ],
@@ -1180,7 +1225,8 @@
       "args": [
         {
           "read": "Vector3",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -1201,7 +1247,8 @@
       "args": [
         {
           "read": "Bit",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -1301,7 +1348,8 @@
         },
         {
           "read": "BytesWithSize",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -1314,15 +1362,18 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Ray",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -1335,15 +1386,18 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Ray",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -1372,21 +1426,26 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "StringMultiLine",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "StringMultiLine",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "BasePlayer",
@@ -1440,7 +1499,8 @@
           "read": "String",
           "name": "?"
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "BasePlayer",
@@ -1908,6 +1968,7 @@
         {
           "read": "Proto",
           "name": "?",
+          "guarded": true,
           "proto": "ProtoBuf.MapNote"
         }
       ],
@@ -1938,15 +1999,18 @@
       "args": [
         {
           "read": "Vector3",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Bit",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -2011,7 +2075,8 @@
       "args": [
         {
           "read": "Bool",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -2078,12 +2143,14 @@
       "args": [
         {
           "read": "UInt16",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "EntityID",
           "name": "uid",
-          "dynamic": true
+          "dynamic": true,
+          "guarded": true
         }
       ]
     },
@@ -2136,7 +2203,8 @@
       "args": [
         {
           "read": "UInt32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -2162,6 +2230,7 @@
         {
           "read": "Proto",
           "name": "?",
+          "guarded": true,
           "proto": "ProtoBuf.MapNote"
         }
       ],
@@ -2198,7 +2267,8 @@
       "args": [
         {
           "read": "Vector3",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -2236,6 +2306,7 @@
         {
           "read": "Proto",
           "name": "?",
+          "guarded": true,
           "proto": "ProtoBuf.ProjectileShoot"
         }
       ],
@@ -2290,7 +2361,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -2341,7 +2413,8 @@
       "args": [
         {
           "read": "TemporaryBytesWithSize",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -2440,7 +2513,8 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -2641,11 +2715,13 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "UInt64",
-          "name": "iSkin"
+          "name": "iSkin",
+          "guarded": true
         }
       ]
     },
@@ -2663,7 +2739,8 @@
       "args": [
         {
           "read": "Bool",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -2681,7 +2758,8 @@
       "args": [
         {
           "read": "UInt64",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -2797,7 +2875,8 @@
       "args": [
         {
           "read": "EntityID",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -2845,16 +2924,19 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "BytesWithSize",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Bit",
           "name": "?",
-          "dynamic": true
+          "dynamic": true,
+          "guarded": true
         }
       ]
     },
@@ -2872,7 +2954,8 @@
       "args": [
         {
           "read": "BytesWithSize",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -3011,7 +3094,8 @@
       "args": [
         {
           "read": "Bool",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -3081,13 +3165,16 @@
       "args": [
         {
           "read": "Int32",
-          "name": "requestId"
+          "name": "requestId",
+          "guarded": true
         },
         {
           "read": "Int64",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "ClanManager",
@@ -3103,13 +3190,16 @@
       "args": [
         {
           "read": "Int32",
-          "name": "requestId"
+          "name": "requestId",
+          "guarded": true
         },
         {
           "read": "Int64",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "ClanManager",
@@ -3125,13 +3215,16 @@
       "args": [
         {
           "read": "Int32",
-          "name": "requestId"
+          "name": "requestId",
+          "guarded": true
         },
         {
           "read": "UInt64",
-          "name": "steamId"
+          "name": "steamId",
+          "guarded": true
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "ClanManager",
@@ -3147,13 +3240,16 @@
       "args": [
         {
           "read": "Int32",
-          "name": "requestId"
+          "name": "requestId",
+          "guarded": true
         },
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "ClanManager",
@@ -3169,13 +3265,16 @@
       "args": [
         {
           "read": "Int32",
-          "name": "requestId"
+          "name": "requestId",
+          "guarded": true
         },
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "ClanManager",
@@ -3191,13 +3290,16 @@
       "args": [
         {
           "read": "Int32",
-          "name": "requestId"
+          "name": "requestId",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "roleId"
+          "name": "roleId",
+          "guarded": true
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "ClanManager",
@@ -3213,9 +3315,11 @@
       "args": [
         {
           "read": "Int32",
-          "name": "requestId"
+          "name": "requestId",
+          "guarded": true
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "ClanManager",
@@ -3233,7 +3337,8 @@
           "read": "Int64",
           "name": "clanId"
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "ClanManager",
@@ -3249,9 +3354,11 @@
       "args": [
         {
           "read": "Int32",
-          "name": "requestId"
+          "name": "requestId",
+          "guarded": true
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "ClanManager",
@@ -3267,9 +3374,11 @@
       "args": [
         {
           "read": "Int32",
-          "name": "requestId"
+          "name": "requestId",
+          "guarded": true
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "ClanManager",
@@ -3285,9 +3394,11 @@
       "args": [
         {
           "read": "Int32",
-          "name": "requestId"
+          "name": "requestId",
+          "guarded": true
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "ClanManager",
@@ -3303,9 +3414,11 @@
       "args": [
         {
           "read": "Int32",
-          "name": "requestId"
+          "name": "requestId",
+          "guarded": true
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "ClanManager",
@@ -3321,13 +3434,16 @@
       "args": [
         {
           "read": "Int32",
-          "name": "requestId"
+          "name": "requestId",
+          "guarded": true
         },
         {
           "read": "UInt64",
-          "name": "steamId"
+          "name": "steamId",
+          "guarded": true
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "ClanManager",
@@ -3343,13 +3459,16 @@
       "args": [
         {
           "read": "Int32",
-          "name": "requestId"
+          "name": "requestId",
+          "guarded": true
         },
         {
           "read": "UInt64",
-          "name": "steamId"
+          "name": "steamId",
+          "guarded": true
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "ClanManager",
@@ -3365,13 +3484,16 @@
       "args": [
         {
           "read": "Int32",
-          "name": "requestId"
+          "name": "requestId",
+          "guarded": true
         },
         {
           "read": "Color32",
-          "name": "newColor"
+          "name": "newColor",
+          "guarded": true
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "ClanManager",
@@ -3387,13 +3509,16 @@
       "args": [
         {
           "read": "Int32",
-          "name": "requestId"
+          "name": "requestId",
+          "guarded": true
         },
         {
           "read": "BytesWithSize",
-          "name": "newLogo"
+          "name": "newLogo",
+          "guarded": true
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "ClanManager",
@@ -3409,13 +3534,16 @@
       "args": [
         {
           "read": "Int32",
-          "name": "requestId"
+          "name": "requestId",
+          "guarded": true
         },
         {
           "read": "StringMultiLine",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "ClanManager",
@@ -3431,17 +3559,21 @@
       "args": [
         {
           "read": "Int32",
-          "name": "requestId"
+          "name": "requestId",
+          "guarded": true
         },
         {
           "read": "UInt64",
-          "name": "steamId"
+          "name": "steamId",
+          "guarded": true
         },
         {
           "read": "StringMultiLine",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "ClanManager",
@@ -3457,17 +3589,21 @@
       "args": [
         {
           "read": "Int32",
-          "name": "requestId"
+          "name": "requestId",
+          "guarded": true
         },
         {
           "read": "UInt64",
-          "name": "steamId"
+          "name": "steamId",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "newRoleId"
+          "name": "newRoleId",
+          "guarded": true
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "ClanManager",
@@ -3483,17 +3619,21 @@
       "args": [
         {
           "read": "Int32",
-          "name": "requestId"
+          "name": "requestId",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "roleIdA"
+          "name": "roleIdA",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "roleIdB"
+          "name": "roleIdB",
+          "guarded": true
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "ClanManager",
@@ -3509,15 +3649,18 @@
       "args": [
         {
           "read": "Int32",
-          "name": "requestId"
+          "name": "requestId",
+          "guarded": true
         },
         {
           "read": "Proto",
           "name": "role",
+          "guarded": true,
           "proto": "ProtoBuf.ClanInfo/Role"
         }
       ],
-      "proto": "ProtoBuf.ClanInfo/Role"
+      "proto": "ProtoBuf.ClanInfo/Role",
+      "async": true
     },
     {
       "type": "CoalingTower",
@@ -3573,11 +3716,13 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Bit",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -3624,7 +3769,8 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -3698,7 +3844,8 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -3795,7 +3942,8 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -3808,7 +3956,8 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -3829,7 +3978,8 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -3842,7 +3992,8 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -3855,7 +4006,8 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -3920,6 +4072,7 @@
         {
           "read": "Proto",
           "name": "?",
+          "guarded": true,
           "proto": "ProtoBuf.PasteRequest"
         }
       ],
@@ -3952,7 +4105,8 @@
       "args": [
         {
           "read": "Float",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -4009,7 +4163,8 @@
       "args": [
         {
           "read": "Vector3",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -4148,7 +4303,8 @@
       "args": [
         {
           "read": "Bit",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -4195,11 +4351,13 @@
       "args": [
         {
           "read": "Ray",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "EntityID",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -4225,7 +4383,8 @@
       "args": [
         {
           "read": "Bit",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -4288,6 +4447,7 @@
         {
           "read": "Proto",
           "name": "?",
+          "guarded": true,
           "proto": "ProtoBuf.DigitalClockMessage"
         }
       ],
@@ -4319,7 +4479,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -4500,15 +4661,18 @@
       "args": [
         {
           "read": "Vector3",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Vector3",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Bit",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -4548,7 +4712,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -4702,7 +4867,8 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -5093,15 +5259,18 @@
       "args": [
         {
           "read": "Bit",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Bit",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -5167,7 +5336,8 @@
       "args": [
         {
           "read": "EntityID",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -5238,7 +5408,8 @@
       "args": [
         {
           "read": "Bit",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -5264,7 +5435,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -5346,11 +5518,13 @@
       "args": [
         {
           "read": "Int32",
-          "name": "mode"
+          "name": "mode",
+          "guarded": true
         },
         {
           "read": "Proto",
           "name": "?",
+          "guarded": true,
           "proto": "ProtoBuf.IndustrialConveyor/ItemFilterList"
         }
       ],
@@ -5457,7 +5631,8 @@
       "args": [
         {
           "read": "BytesWithSize",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -5817,7 +5992,8 @@
       "args": [
         {
           "read": "Vector3",
-          "name": "worldPos"
+          "name": "worldPos",
+          "guarded": true
         }
       ]
     },
@@ -5888,19 +6064,23 @@
       "args": [
         {
           "read": "UInt8",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "UInt8",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "UInt32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "BytesWithSize",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -5922,15 +6102,18 @@
       "args": [
         {
           "read": "EntityID",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -5964,7 +6147,8 @@
       "args": [
         {
           "read": "EntityID",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -6006,7 +6190,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -6063,11 +6248,13 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -6108,7 +6295,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -6162,7 +6350,8 @@
       "args": [
         {
           "read": "UInt32",
-          "name": "arg2"
+          "name": "arg2",
+          "guarded": true
         }
       ]
     },
@@ -6180,11 +6369,13 @@
       "args": [
         {
           "read": "BytesWithSize",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "number"
+          "name": "number",
+          "guarded": true
         }
       ]
     },
@@ -6221,11 +6412,13 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -6246,7 +6439,8 @@
       "args": [
         {
           "read": "UInt32",
-          "name": "number"
+          "name": "number",
+          "guarded": true
         }
       ]
     },
@@ -6279,7 +6473,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -6312,7 +6507,8 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -6333,7 +6529,8 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -6351,7 +6548,8 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -6442,7 +6640,8 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -6464,7 +6663,8 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -6681,7 +6881,8 @@
       "args": [
         {
           "read": "Bit",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -6712,6 +6913,7 @@
         {
           "read": "Proto",
           "name": "?",
+          "guarded": true,
           "proto": "ProtoBuf.ServersideMountedWeaponSnapshot"
         }
       ],
@@ -6855,23 +7057,28 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Color",
-          "name": "color"
+          "name": "color",
+          "guarded": true
         },
         {
           "read": "Color",
-          "name": "color"
+          "name": "color",
+          "guarded": true
         },
         {
           "read": "Color",
-          "name": "color"
+          "name": "color",
+          "guarded": true
         },
         {
           "read": "Color",
-          "name": "color"
+          "name": "color",
+          "guarded": true
         }
       ]
     },
@@ -6932,7 +7139,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -6949,7 +7157,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -6967,7 +7176,8 @@
       "args": [
         {
           "read": "BytesWithSize",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -7046,6 +7256,7 @@
         {
           "read": "Proto",
           "name": "?",
+          "guarded": true,
           "proto": "ProtoBuf.PatternFirework/Design"
         }
       ],
@@ -7069,7 +7280,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -7134,7 +7346,8 @@
       "args": [
         {
           "read": "BytesWithSize",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -7152,6 +7365,7 @@
         {
           "read": "Proto",
           "name": "?",
+          "guarded": true,
           "proto": "ProtoBuf.CreateBuilding"
         }
       ],
@@ -7225,26 +7439,31 @@
       "args": [
         {
           "read": "ItemID",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
           "name": "?",
-          "dynamic": true
+          "dynamic": true,
+          "guarded": true
         },
         {
           "read": "Float",
           "name": "?",
-          "dynamic": true
+          "dynamic": true,
+          "guarded": true
         },
         {
           "read": "Float",
           "name": "?",
-          "dynamic": true
+          "dynamic": true,
+          "guarded": true
         }
       ]
     },
@@ -7261,23 +7480,28 @@
       "args": [
         {
           "read": "ItemID",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "ItemContainerID",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int8",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "UInt32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -7310,11 +7534,13 @@
       "args": [
         {
           "read": "ItemID",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -7384,11 +7610,13 @@
       "args": [
         {
           "read": "Vector3",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Float",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -7435,7 +7663,8 @@
       "args": [
         {
           "read": "Float",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -7453,11 +7682,13 @@
       "args": [
         {
           "read": "Int32",
-          "name": "targetCounterNumber"
+          "name": "targetCounterNumber",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "resetTargetNumber"
+          "name": "resetTargetNumber",
+          "guarded": true
         }
       ]
     },
@@ -7475,7 +7706,8 @@
       "args": [
         {
           "read": "Bit",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -7514,11 +7746,13 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -7634,7 +7868,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "freq"
+          "name": "freq",
+          "guarded": true
         }
       ]
     },
@@ -7673,7 +7908,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "freq"
+          "name": "freq",
+          "guarded": true
         }
       ]
     },
@@ -7843,7 +8079,8 @@
         },
         {
           "read": "BytesWithSize",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -7930,11 +8167,13 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -8090,31 +8329,38 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "UInt8",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "UInt64",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "UInt64",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -8132,11 +8378,13 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -8167,7 +8415,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -8198,11 +8447,13 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -8243,7 +8494,8 @@
         {
           "read": "UInt64",
           "name": "?",
-          "dynamic": true
+          "dynamic": true,
+          "guarded": true
         }
       ]
     },
@@ -8300,7 +8552,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -8322,7 +8575,8 @@
       "args": [
         {
           "read": "Bool",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -8340,7 +8594,8 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -8379,7 +8634,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -8439,7 +8695,8 @@
       "args": [
         {
           "read": "Bit",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -8474,7 +8731,8 @@
       "args": [
         {
           "read": "Bit",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -8560,7 +8818,8 @@
       "args": [
         {
           "read": "Bit",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -8582,7 +8841,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -8681,7 +8941,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -8721,7 +8982,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -8846,16 +9108,19 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "BytesWithSize",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Bit",
           "name": "?",
-          "dynamic": true
+          "dynamic": true,
+          "guarded": true
         }
       ]
     },
@@ -8877,7 +9142,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -8890,7 +9156,8 @@
       "args": [
         {
           "read": "String",
-          "name": "text"
+          "name": "text",
+          "guarded": true
         }
       ]
     },
@@ -8908,7 +9175,8 @@
       "args": [
         {
           "read": "UInt64",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -8939,7 +9207,8 @@
       "args": [
         {
           "read": "Bit",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -8957,7 +9226,8 @@
       "args": [
         {
           "read": "Bit",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -8975,7 +9245,8 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -9036,7 +9307,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -9122,11 +9394,13 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -9220,7 +9494,8 @@
       "args": [
         {
           "read": "Bit",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -9277,19 +9552,23 @@
       "args": [
         {
           "read": "Vector3",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Vector3",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -9373,19 +9652,23 @@
       "args": [
         {
           "read": "Vector3",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Vector3",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Vector3",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -9439,11 +9722,13 @@
       "args": [
         {
           "read": "Vector3",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Vector3",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -9456,11 +9741,13 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Proto",
           "name": "?",
+          "guarded": true,
           "proto": "ProtoBuf.SprayList"
         }
       ],
@@ -9557,7 +9844,8 @@
           "read": "BytesWithSize",
           "name": "?"
         }
-      ]
+      ],
+      "async": true
     },
     {
       "type": "SteeringWheel",
@@ -9577,7 +9865,8 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -9599,7 +9888,8 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -9617,7 +9907,8 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -9645,7 +9936,8 @@
       "args": [
         {
           "read": "Float",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -9744,15 +10036,18 @@
       "args": [
         {
           "read": "Vector3",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Vector3",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Float",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -9874,7 +10169,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -9926,7 +10222,8 @@
       "args": [
         {
           "read": "UInt32",
-          "name": "arg2"
+          "name": "arg2",
+          "guarded": true
         }
       ]
     },
@@ -9944,11 +10241,13 @@
       "args": [
         {
           "read": "BytesWithSize",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "number"
+          "name": "number",
+          "guarded": true
         }
       ]
     },
@@ -9987,11 +10286,13 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -10013,7 +10314,8 @@
       "args": [
         {
           "read": "UInt32",
-          "name": "number"
+          "name": "number",
+          "guarded": true
         }
       ]
     },
@@ -10035,7 +10337,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -10070,7 +10373,8 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -10239,7 +10543,8 @@
       "args": [
         {
           "read": "Bit",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -10356,7 +10661,8 @@
       "args": [
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -10387,7 +10693,8 @@
       "args": [
         {
           "read": "UInt64",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -10448,11 +10755,13 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -10474,11 +10783,13 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -10496,31 +10807,38 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "UInt8",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "UInt64",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "UInt64",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -10569,7 +10887,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -10587,11 +10906,13 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -10661,7 +10982,8 @@
       "args": [
         {
           "read": "Bit",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -10718,11 +11040,13 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -10766,7 +11090,8 @@
       "args": [
         {
           "read": "Bool",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -10815,7 +11140,8 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -10854,15 +11180,18 @@
       "args": [
         {
           "read": "UInt64",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "String",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "BytesWithSize",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -10901,11 +11230,13 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -10931,11 +11262,13 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -10961,11 +11294,13 @@
       "args": [
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -10995,7 +11330,8 @@
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         }
       ]
     },
@@ -11208,15 +11544,18 @@
         },
         {
           "read": "Int32",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Bit",
-          "name": "?"
+          "name": "?",
+          "guarded": true
         },
         {
           "read": "Int32",
-          "name": "i"
+          "name": "i",
+          "guarded": true
         }
       ]
     },

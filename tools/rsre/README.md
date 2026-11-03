@@ -85,12 +85,14 @@ runs it with `--check` for `PROTO_BUILD`.
   `args` = the `Network.NetRead` calls in IL order (`Read<T>` mapped to its named form, `Proto<T>` /
   `ProtoDelta<T>` → `"Proto"` + `proto`, `BytesWithSize` followed by a static `T.Deserialize(byte[])` →
   `proto` T), inlining callees that take `RPCMessage`/`NetRead`/`Message` up to 3 levels. Async/iterator
-  handlers are walked in their state machine's `MoveNext`. `name` = the field the value is stored to
+  handlers are walked in their state machine's `MoveNext`; `async` marks an `AsyncStateMachine` one. `name` = the field the value is stored to
   (hoisted locals unwrapped) or the parameter it is passed as, else `"?"`.
 - `dynamic`: the read is skipped on a path that rejoins real work (a call or store), or sits in a loop
   or handler (`Surface/Cfg.cs`). Paths that skip it and only return — guard exits, async completion —
   do not count, since the payload layout is the same. Once one read is dynamic, every later one is.
   A callvirt to an overridable helper marks its reads dynamic.
+- `guarded`: some path from the entry returns before the read (those guard exits); once one read
+  is guarded, every later one is. rsf-server replays only unguarded reads for its kick parity.
 - `console`: `ConsoleGen.All`'s `.cctor` object initializers; kept when `ServerAdmin` or `ServerUser`
   and not `RconOnly` (`Arg.HasPermission`); `admin` = no `ServerUser`. Commands: `arg.GetX(i)` /
   `ArgEx` getters with a constant index, in the `Call` delegate and callees taking the `Arg` (3 levels);

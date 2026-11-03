@@ -76,7 +76,7 @@ pub fn cl_project(
         );
         return Ok(());
     }
-    let shoot: ProjectileShoot = NetReader::new(args).proto(Limits::rpc())?;
+    let shoot: ProjectileShoot = NetReader::new(args).game_proto(Limits::rpc())?;
     if shoot.projectiles.len() > 64 {
         return Err(NetError::Rejected("CLProject: too many projectiles"));
     }

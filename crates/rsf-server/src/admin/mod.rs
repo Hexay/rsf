@@ -1,10 +1,12 @@
 //! `ConVar.Admin`'s moderation commands (and `server.writecfg`, the siege guns' admin commands
 //! from `vehicle::ballista::ammo`): every one `[ServerVar]`, so only
-//! an admin source runs them (`console::Source::is_admin`). docs/server/ADMIN.md.
+//! an admin source runs them (`console::Source::is_admin`); and the admin `Paste` RPC (`paste`).
+//! docs/server/ADMIN.md.
 
 pub mod groups;
 pub mod kick;
 pub mod mute;
+pub mod paste;
 pub mod status;
 
 use bevy_ecs::prelude::*;

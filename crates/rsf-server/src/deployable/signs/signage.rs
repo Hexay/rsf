@@ -11,13 +11,9 @@ use crate::base::flags::{LOCKED, RESERVED1};
 use crate::deployable::ctx::{self, ReadOr, Rpc};
 use crate::entity::rpc_server::RpcError;
 
-/// `NetRead.BytesWithSize()`: `None` for length 0, past the 10 MiB cap or the bytes left.
+/// `NetRead.BytesWithSize()`.
 pub fn bytes_or_null(r: &mut NetReader, rpc: &Rpc) -> Result<Option<Vec<u8>>, RpcError> {
-    let n = r.u32().or_kick(rpc)?;
-    if n == 0 || n > 10_485_760 || n as usize > r.remaining() {
-        return Ok(None);
-    }
-    Ok(Some(r.take(n as usize).or_kick(rpc)?.to_vec()))
+    Ok(r.game_bytes(rsf_net::BYTES_MAX).or_kick(rpc)?.map(<[u8]>::to_vec))
 }
 
 /// `NetRead.Color()`.
@@ -127,7 +123,7 @@ pub fn neon_update_colors(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> 
 /// port: OrnateFrame.RPC_ConfigureFrame — text and colour go out as sync vars, not an update.
 pub fn configure_frame(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
-    r.string().or_kick(rpc)?;
+    r.game_string(256).or_kick(rpc)?;
     read_color(&mut r, rpc)?;
     Ok(())
 }
@@ -135,7 +131,7 @@ pub fn configure_frame(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 /// port: PartyBalloon.RPC_ConfigureBalloon — text and two colours, as sync vars.
 pub fn configure_balloon(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
-    r.string().or_kick(rpc)?;
+    r.game_string(256).or_kick(rpc)?;
     read_color(&mut r, rpc)?;
     read_color(&mut r, rpc)?;
     Ok(())
@@ -149,7 +145,7 @@ pub fn update_poster(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     }
     let mut r = rpc.read();
     r.u64().or_kick(rpc)?;
-    r.string().or_kick(rpc)?;
+    r.game_string(256).or_kick(rpc)?;
     let image = bytes_or_null(&mut r, rpc)?;
     ctx::set_local(world, rpc.target, RESERVED1, true);
     if let Some(jpg) = image {

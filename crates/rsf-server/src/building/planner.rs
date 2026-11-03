@@ -54,7 +54,7 @@ pub fn do_place(
         tracing::debug!(target: "rsf_server::validate", "DoPlace: cannot interact");
         return Ok(());
     }
-    let msg = NetReader::new(args).proto::<CreateBuilding>(Limits::rpc())?;
+    let msg = NetReader::new(args).game_proto::<CreateBuilding>(Limits::rpc())?;
     do_build_msg(world, planner, &msg);
     Ok(())
 }

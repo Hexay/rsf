@@ -21,7 +21,7 @@ const EYE_HEIGHT: f32 = 1.5;
 pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Option<(u64, String)>> {
     let mut r = NetReader::new(args);
     let uid = r.u64()?;
-    let cmd = r.string()?;
+    let cmd = r.game_string(256)?;
     let Some(inv) = world.get::<PlayerInventory>(player) else {
         return Ok(None);
     };

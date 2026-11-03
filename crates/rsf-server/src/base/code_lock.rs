@@ -107,7 +107,7 @@ fn change_code(world: &mut World, player: Entity, l: Entity, r: &mut NetReader) 
         tracing::debug!(target: "rsf_server::validate", "RPC_ChangeCode: CanInteract failed");
         return Ok(());
     }
-    let text = r.string()?;
+    let text = r.game_string(256)?;
     let guest = r.bool()?;
     let Some(c) = code(world, l) else {
         return Ok(());
@@ -187,7 +187,7 @@ fn unlock_with_code(world: &mut World, player: Entity, l: Entity, r: &mut NetRea
     {
         return Ok(());
     }
-    let text = r.string()?;
+    let text = r.game_string(256)?;
     let Some(c) = code(world, l) else {
         return Ok(());
     };

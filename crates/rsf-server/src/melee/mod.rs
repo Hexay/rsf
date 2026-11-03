@@ -60,7 +60,7 @@ pub fn player_attack(
     args: &[u8],
 ) -> Result<(), NetError> {
     let hit = NetReader::new(args)
-        .proto::<PlayerAttack>(Limits::rpc())
+        .game_proto::<PlayerAttack>(Limits::rpc())
         .ok()
         .and_then(|a| a.attack)
         .map_or(0, |a| a.hit_id.0);
@@ -84,7 +84,7 @@ fn player_attack_checked(
         world.entity_mut(weapon).insert(NetworkDirty);
         return Ok(());
     }
-    let msg: PlayerAttack = NetReader::new(args).proto(Limits::rpc())?;
+    let msg: PlayerAttack = NetReader::new(args).game_proto(Limits::rpc())?;
     let attack = msg
         .attack
         .ok_or(NetError::Rejected("PlayerAttack without attack"))?;
