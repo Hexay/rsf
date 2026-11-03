@@ -2,6 +2,7 @@
 //! the ram's door and attack swing. The forces these put on the body (pull, recoil, the falling
 //! door) are vanilla's rigidbody, which a replay's pinned poses carry (`super::track`).
 
+use crate::base::flags::{RESERVED4, RESERVED12, UNUSED23};
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
 
@@ -15,11 +16,6 @@ use crate::entity::{NetworkDirty, Transform};
 use crate::sim::SimTime;
 use crate::truth::StringPool;
 
-/// `BaseEntity.Flags`: `Reserved4` (catapult reloading), `Reserved12` (being pulled), `Unused23`
-/// (the ram's door open).
-const RESERVED4: i32 = 0x800;
-const RESERVED12: i32 = 0x10_0000;
-const UNUSED23: i32 = 0x4000_0000;
 /// `Catapult.progressTickRate`.
 const RELOAD_TICK: f32 = 0.1;
 /// The ram door's local position (`doorTransform.localPosition`, from a recording's effects).

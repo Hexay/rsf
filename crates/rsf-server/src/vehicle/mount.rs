@@ -3,6 +3,7 @@
 //! not run: in a replay the recording decides them and the positions (`super::pins::outcome`);
 //! unpinned, the prefab's mount anchor and first dismount point (components.json) are used.
 
+use crate::base::flags::{IN_USE, RESERVED17};
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{BaseMountable as ProtoMountable, Entity as ProtoEntity};
@@ -20,9 +21,6 @@ use crate::sim::SimTime;
 
 pub const RPC_WANTS_MOUNT: u32 = 4_014_300_952;
 pub const RPC_WANTS_DISMOUNT: u32 = 1_735_799_362;
-/// `BaseEntity.Flags.InUse`, `Reserved17`.
-const IN_USE: i32 = 0x10_0000;
-const RESERVED17: i32 = 0x2000_0000;
 /// `ModelState.Flag.Mounted`.
 const MODEL_MOUNTED: i32 = 0x200;
 

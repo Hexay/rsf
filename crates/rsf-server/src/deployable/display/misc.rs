@@ -1,5 +1,6 @@
 //! Small stashes (hiding) and door closers (taking one off its door).
 
+use crate::base::flags::{RESERVED5};
 use bevy_ecs::prelude::*;
 
 use super::{Timer, timer};
@@ -12,8 +13,6 @@ use crate::entity::Networkable;
 use crate::gather::give::{GiveReason, give_item};
 use crate::truth::ItemDefinitions;
 
-/// `BaseEntity.Flags.Reserved5` (`StashContainer.IsHidden`).
-const RESERVED5: i32 = 0x800;
 
 /// `StashContainer.lastToggleTime`.
 #[derive(Component, Debug, Clone, Copy)]

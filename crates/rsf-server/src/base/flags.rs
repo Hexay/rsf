@@ -7,17 +7,39 @@ use crate::building::Placed;
 use crate::entity::NetworkDirty;
 use crate::entity::saved::Restored;
 
-/// `BaseEntity.Flags`.
+/// `BaseEntity.Flags` (all of it: modules import these rather than re-declaring bits).
+pub const PLACEHOLDER: i32 = 0x1;
 pub const ON: i32 = 0x2;
+pub const ON_FIRE: i32 = 0x4;
 pub const OPEN: i32 = 0x8;
 pub const LOCKED: i32 = 0x10;
+pub const DEBUGGING: i32 = 0x20;
+pub const DISABLED: i32 = 0x40;
 pub const RESERVED1: i32 = 0x80;
+pub const RESERVED2: i32 = 0x100;
 pub const RESERVED3: i32 = 0x200;
+pub const RESERVED4: i32 = 0x400;
+pub const RESERVED5: i32 = 0x800;
+pub const BROKEN: i32 = 0x1000;
 pub const BUSY: i32 = 0x2000;
+pub const RESERVED6: i32 = 0x4000;
+pub const RESERVED7: i32 = 0x8000;
 pub const RESERVED8: i32 = 0x10000;
+pub const RESERVED9: i32 = 0x20000;
 pub const RESERVED10: i32 = 0x40000;
 pub const RESERVED11: i32 = 0x80000;
-pub const RESERVED14: i32 = 0x400_0000;
+pub const IN_USE: i32 = 0x100000;
+pub const RESERVED12: i32 = 0x200000;
+pub const RESERVED13: i32 = 0x400000;
+pub const UNUSED23: i32 = 0x800000;
+pub const PROTECTED: i32 = 0x1000000;
+pub const TRANSFERRING: i32 = 0x2000000;
+pub const RESERVED14: i32 = 0x4000000;
+pub const RESERVED15: i32 = 0x8000000;
+pub const RESERVED16: i32 = 0x10000000;
+pub const RESERVED17: i32 = 0x20000000;
+pub const RESERVED18: i32 = 0x40000000;
+pub const RESERVED19: i32 = i32::MIN;
 
 /// The flags of an entity that is not a placed construction (locks).
 #[derive(Component, Debug, Clone, Copy, Default, PartialEq, Eq)]

@@ -1,6 +1,7 @@
 //! `BaseVehicle.RPC_WantsPush`: the pusher pays 3 calories; the push itself (`DoPushAction`'s
 //! forces) is vanilla's rigidbody, which a replay's pinned poses carry (`super::track`).
 
+use crate::base::flags::{RESERVED12};
 use bevy_ecs::prelude::*;
 
 use crate::base::flags::{self, ON};
@@ -12,8 +13,6 @@ use crate::truth::StringPool;
 #[derive(Component, Debug, Clone, Copy)]
 pub struct LastPush(f32);
 
-/// `BaseEntity.Flags.Reserved12`: a siege weapon being pulled.
-const RESERVED12: i32 = 0x10_0000;
 
 /// port: BaseVehicle.RPC_WantsPush (MaxDistance 5) — not mounted, not pushed within 1 s,
 /// `CanPushNow` (engine off; a siege weapon not being pulled); `false` for another RPC.

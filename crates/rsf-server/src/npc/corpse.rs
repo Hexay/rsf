@@ -4,6 +4,7 @@
 //! next frame (its children die with it), lootable 2 s later (`combat::corpse_loot`); a
 //! soul-released scarecrow's `bonusLootSlots` on top.
 
+use crate::base::flags::{RESERVED2, RESERVED5};
 use bevy_ecs::prelude::*;
 
 use super::wear;
@@ -22,9 +23,6 @@ const MURDERER_CORPSE: &str = "assets/prefabs/npc/murderer/murderer_corpse.prefa
 const NPC_CORPSE_DESPAWN: f32 = 600.0;
 /// `NPCPlayer.CreateCorpse`'s `SetLootableIn(2f)`.
 const LOOTABLE_IN: f32 = 2.0;
-/// `BaseEntity.Flags`.
-const RESERVED2: i32 = 256;
-const RESERVED5: i32 = 2048;
 /// `PlayerFlags.DisplaySash`.
 const DISPLAY_SASH: i32 = crate::entity::sash::DISPLAY_SASH;
 const MAIN_SLOTS: i32 = 24;

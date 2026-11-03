@@ -1,5 +1,6 @@
 //! Lights and effect machines: candles, search lights, chandeliers, fog and snow machines.
 
+use crate::base::flags::{RESERVED5, RESERVED9};
 use bevy_ecs::prelude::*;
 
 use super::{Timer, can_build, timer};
@@ -8,8 +9,6 @@ use crate::deployable::ctx::{self, ReadOr, Rpc};
 use crate::entity::Transform;
 use crate::entity::rpc_server::RpcError;
 
-const RESERVED5: i32 = 0x800;
-const RESERVED9: i32 = 0x20000;
 
 /// port: Candle.SetWantsOn — `On` with a queued update. The burn (`InvokeRandomized(Burn)`,
 /// decay damage every ~10 s) is not ported.

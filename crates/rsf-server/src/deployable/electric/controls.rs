@@ -1,6 +1,7 @@
 //! Switch-like IO entities and their configuration RPCs: branches, timers, counters, buttons,
 //! seismic sensors, conveyors, smart switches and alarms, sound lights.
 
+use crate::base::flags::{RESERVED6, RESERVED9, RESERVED10};
 use bevy_ecs::prelude::*;
 
 use super::{Timer, can_build, set_switch, timer};
@@ -8,9 +9,6 @@ use crate::base::flags::{ON, RESERVED3};
 use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
 use crate::entity::rpc_server::RpcError;
 
-const RESERVED6: i32 = 0x4000;
-const RESERVED9: i32 = 0x20000;
-const RESERVED10: i32 = 0x40000;
 
 /// port: SmartSwitch.ToggleSwitch → SetSwitch
 pub fn smart_toggle(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {

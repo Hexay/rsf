@@ -34,12 +34,7 @@ pub struct Parented {
 pub struct EntityFlags(pub i32);
 
 /// `BaseEntity.Flags`.
-pub mod flags {
-    pub const ON: i32 = 0x2;
-    pub const RESERVED1: i32 = 0x80;
-    pub const RESERVED2: i32 = 0x100;
-    pub const BROKEN: i32 = 0x1000;
-}
+pub use crate::base::flags;
 
 /// `Quaternion.LookRotation(dir)` as the Euler degrees `Transform` stores.
 pub fn look_euler(dir: PVec3) -> PVec3 {

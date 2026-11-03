@@ -1,6 +1,7 @@
 //! RF devices (detonators, broadcasters, receivers, pagers) and tin-can alarms. No RF signal
 //! runs: frequencies are only remembered and shown.
 
+use crate::base::flags::{RESERVED5};
 use bevy_ecs::prelude::*;
 
 use super::can_build;
@@ -9,7 +10,6 @@ use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
 use crate::entity::held::Held;
 use crate::entity::rpc_server::RpcError;
 
-const RESERVED5: i32 = 0x800;
 /// `RFManager.reserveRangeMin/Max`.
 const RESERVED_FREQS: std::ops::RangeInclusive<i32> = 4760..=4790;
 

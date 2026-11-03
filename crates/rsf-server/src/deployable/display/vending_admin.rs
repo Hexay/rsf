@@ -2,6 +2,7 @@
 //! skin mode, the shop name, the stats panels. No purchase history is kept (`DoTransaction` is
 //! not ported), so the stats are always empty; the map marker is not spawned.
 
+use crate::base::flags::{RESERVED4, RESERVED9};
 use bevy_ecs::prelude::*;
 use rsf_proto::Message;
 use rsf_proto::generated::protobuf::{VendingMachineLongTermStats, VendingMachinePurchaseHistoryMessage,
@@ -12,10 +13,6 @@ use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
 use crate::entity::rpc_server::RpcError;
 use crate::truth::ItemDefinitions;
 
-/// `BaseEntity.Flags.Reserved4` (broadcasting).
-const RESERVED4: i32 = 0x400;
-/// `BaseEntity.Flags.Reserved9` (skin mode).
-const RESERVED9: i32 = 0x20000;
 /// `VendingMachine.RPC_AddSellOrder`'s cap.
 const MAX_SELL_ORDERS: usize = 7;
 
