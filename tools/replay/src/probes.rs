@@ -169,8 +169,11 @@ pub fn diff(van: &[Rec], ours: &[Rec], slots: &[Slot], ids: &dyn Fn(usize, u64) 
             // A fn vanilla never recorded may be one its tap could not patch (or one the JIT inlined).
             found.extend(pair(&mut d.totals, vs, os, &id).filter(|u| u.kind != "ours only" || van_fns.contains(u.f.as_str())));
         }
-        // Vanilla's call order first; a call only ours made ranks after every vanilla one.
-        if let Some(u) = found.into_iter().min_by_key(|u| (u.seq.0.is_none(), u.seq.0, u.seq.1)) {
+        // The member's own calls first (a gun or shell no one owns ticks in every window and
+        // would name every action), then vanilla's call order; a call only ours made ranks after
+        // every vanilla one.
+        let others = |u: &Unequal| u.user != Some(slot.user);
+        if let Some(u) = found.into_iter().min_by_key(|u| (others(u), u.seq.0.is_none(), u.seq.0, u.seq.1)) {
             d.first.insert(i, u);
         }
     }

@@ -18,6 +18,8 @@ pub struct Remap {
     pub weak: HashMap<u64, u64>,
     /// Vanilla ids nothing in ours matched, with what vanilla knew of them.
     pub unresolved: BTreeMap<u64, String>,
+    /// Entities no message named, matched for reports only (`settle`): never used to rewrite.
+    pub settled: HashMap<u64, u64>,
 }
 
 fn same_role(a: ItemRole, b: ItemRole) -> bool {
@@ -73,7 +75,18 @@ impl Remap {
 
     /// What `v` was last resolved to, without resolving.
     pub fn last(&self, v: u64) -> Option<u64> {
-        self.map.get(&v).or_else(|| self.weak.get(&v)).copied()
+        self.map.get(&v).or_else(|| self.settled.get(&v)).or_else(|| self.weak.get(&v)).copied()
+    }
+
+    /// Matches vanilla entity `v` (one in `van` no message named yet) for reports: probe records
+    /// of a gun or a shell name ids the client never sends. Called before `v` leaves the view.
+    pub fn settle(&mut self, v: u64, van: &View, ours: &View) {
+        if self.map.contains_key(&v) || self.settled.contains_key(&v) {
+            return;
+        }
+        if let Some(o) = self.find_entity(v, van, ours).filter(|o| !self.settled.values().any(|s| s == o)) {
+            self.settled.insert(v, o);
+        }
     }
 
     /// Like `resolve`, falling back to the vanilla id.
@@ -184,6 +197,22 @@ mod tests {
         let mut r = Remap::default();
         assert_eq!(r.resolve(12, &van, &ours), Some(72));
         assert_eq!(r.resolve(11, &van, &ours), Some(71));
+    }
+
+    /// hunt-1 s4: a mortar no message named ticks in every window; its probes pair through a
+    /// match made only for reports, which the rewriter never sees.
+    #[test]
+    fn an_unnamed_entity_settles_for_reports_only() {
+        use crate::view::Ent;
+        let ent = |prefab, pos| Ent { prefab, pos, parent: 0, item: (0, 0) };
+        let (mut van, mut ours) = (View::new(1), View::new(1));
+        van.ents.insert(31695, ent(7, [-579.0, 3.0, 527.0]));
+        ours.ents.insert(33752, ent(7, [-572.0, 3.6, 529.0]));
+        ours.ents.insert(33754, ent(7, [-579.0, 3.0, 527.2]));
+        let mut r = Remap::default();
+        r.settle(31695, &van, &ours);
+        assert_eq!(r.last(31695), Some(33754));
+        assert!(r.map.is_empty());
     }
 
     /// bigmap-build2 s6: every code lock sits at its box's local zero; nearest position picked an

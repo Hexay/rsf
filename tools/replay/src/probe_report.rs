@@ -54,6 +54,17 @@ fn slots(members: &[Member]) -> Vec<Slot> {
     out
 }
 
+/// Ours for vanilla's net id `v` in member `m`'s slot. Net ids are server-wide, so an id only
+/// another member's messages named (a gun this one never touched, ticking in its window) takes
+/// that member's match: its own first, then any member's sure match, then a look-alike.
+fn ours_id(members: &[Member], m: usize, v: u64) -> Option<u64> {
+    members[m]
+        .remap
+        .last(v)
+        .or_else(|| members.iter().find_map(|x| x.remap.map.get(&v).copied()))
+        .or_else(|| members.iter().find_map(|x| x.remap.last(v)))
+}
+
 /// What a comparison yields: report.json's `probes`, and each action's first differing call
 /// by `(conn, action n)` for the triage.
 pub struct Compared {
@@ -69,7 +80,7 @@ pub fn compare(s: &Setup, ours: &Path, members: &[Member], text: &mut String) ->
     let probed = probes::instrumented(ours, &our);
     let slots = slots(members);
     let scope = probes::Scope { instrumented: probed.as_ref() };
-    let d = probes::diff(&van, &our, &slots, &|m, v| members[m].remap.last(v), &scope);
+    let d = probes::diff(&van, &our, &slots, &|m, v| ours_id(members, m, v), &scope);
     text.push_str(&self::text(&d, &slots, members));
     let json = serde_json::json!({ "vanilla": s.vanilla, "ours": ours, "totals": d.totals, "first": d.first });
     let first = d
