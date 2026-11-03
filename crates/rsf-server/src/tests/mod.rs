@@ -3,7 +3,9 @@
 mod animals;
 mod ballista;
 mod ballista_collider;
+mod ballista_fire;
 mod ballista_fixture;
+mod ballista_mortar;
 mod ballista_reload;
 mod building;
 mod building_deploy;

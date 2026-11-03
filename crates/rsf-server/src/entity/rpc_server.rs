@@ -138,7 +138,7 @@ pub fn broadcast_signal_from_client(world: &mut World, player: Entity, target: E
     let gun = world
         .get::<Networkable>(target)
         .and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id))
-        .is_some_and(|p| p.is("BaseProjectile"));
+        .is_some_and(|p| p.is("BaseProjectile") || p.is("BallistaGun"));
     if gun && signal == SIGNAL_ATTACK {
         return Ok(());
     }

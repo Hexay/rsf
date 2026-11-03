@@ -2,6 +2,7 @@
 
 /// Keys `[time, value, inTangent, outTangent]` in time order; clamped outside the keys (the
 /// default wrap mode), cubic Hermite between them, a non-finite tangent holds the left value.
+/// Bit-exact: native f32, as UnityPlayer's segment cache evaluates (mortar spread probes).
 pub fn evaluate(keys: &[[f32; 4]], t: f32) -> f32 {
     let (Some(first), Some(last)) = (keys.first(), keys.last()) else {
         return 0.0;
@@ -14,17 +15,22 @@ pub fn evaluate(keys: &[[f32; 4]], t: f32) -> f32 {
     }
     let i = keys.iter().rposition(|k| k[0] <= t).unwrap_or(0);
     let (a, b) = (keys[i], keys[(i + 1).min(keys.len() - 1)]);
-    let dt = b[0] - a[0];
-    if dt <= 0.0 || !a[3].is_finite() || !b[2].is_finite() {
-        return a[1];
+    let [c0, c1, c2, c3] = segment(a, b);
+    let s = t - a[0];
+    (s * (s * (s * c0 + c1) + c2)) + c3
+}
+
+/// The cubic's coefficients for `t − lhs.time` (`AnimationCurve`'s `CalculateCacheData`).
+fn segment(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
+    let (m1, m2) = (a[3], b[2]);
+    if !m1.is_finite() || !m2.is_finite() {
+        return [0.0, 0.0, 0.0, a[1]];
     }
-    let s = (t - a[0]) / dt;
-    let (s2, s3) = (s * s, s * s * s);
-    let (m0, m1) = (a[3] * dt, b[2] * dt);
-    (2.0 * s3 - 3.0 * s2 + 1.0) * a[1]
-        + (s3 - 2.0 * s2 + s) * m0
-        + (-2.0 * s3 + 3.0 * s2) * b[1]
-        + (s3 - s2) * m1
+    let dx = (b[0] - a[0]).max(0.0001);
+    let dy = b[1] - a[1];
+    let length = 1.0 / (dx * dx);
+    let (d1, d2) = (m1 * dx, m2 * dx);
+    [(d1 + d2 - dy - dy) * length / dx, (dy + dy + dy - d1 - d1 - d2) * length, m1, a[1]]
 }
 
 #[cfg(test)]

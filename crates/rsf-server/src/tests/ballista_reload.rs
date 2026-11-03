@@ -2,92 +2,17 @@
 //! what stops a reload (cancel, dismount, distance), the Cannon's ammo gate and progress reset,
 //! the Mortar's sight of its muzzle, SwitchAmmoTo's give-back, the admin reload commands.
 
-use rsf_net::{ConsoleCommandC2S, Packet, Payload, RpcMessage};
-use serde_json::{Value, json};
+use rsf_net::{ConsoleCommandC2S, Packet, Payload};
+use serde_json::json;
 
 use super::ballista_fixture::*;
 use super::damage_fixture::player;
 use super::harness::packets;
-use crate::base::flags::{self, RESERVED4, RESERVED5};
+use crate::base::flags::{RESERVED4, RESERVED5};
 use crate::entity::{Networkable, Transform};
-use crate::guns::ammo::{amount_of, find_items_by_itemid, give_to_inventory};
 use crate::math::Vec3;
 use crate::net::{ConnId, NetCommand};
-use crate::truth::StringPool;
 use crate::vehicle::ballista::{pose, reload};
-
-const RELOAD_START: u32 = 2_817_383_917;
-const CANCEL_RELOAD: u32 = 1_188_838_966;
-const SWITCH_AMMO: u32 = 4_118_009_042;
-const START_RELOADING: u32 = 0x7200_0002;
-const HAMMERHEAD: i32 = 1_000_001;
-
-/// The static ballista as `kind` (`None`, "Cannon", "Mortar"), its bolt an `ItemModProjectile`
-/// ammo, a second bolt type, `ammoPrefabs` = [pitchfork, hammerhead]; `fields` patched last.
-fn gun(kind: Option<&str>, fields: impl FnOnce(&mut Value)) -> Bal {
-    let mut b = Bal::with_fixture(
-        |d| {
-            d["items"][0]["components"] = json!([{"$type": "ItemModProjectile", "ammoType": "BALLISTA_ARROW"}]);
-            let mut other = d["items"][0].clone();
-            other["itemid"] = json!(HAMMERHEAD);
-            other["shortname"] = json!("ballista.bolt.hammerhead");
-            d["items"].as_array_mut().unwrap().push(other);
-            let e = &mut d["entities"][0];
-            e["fields"]["ammoPrefabs"] =
-                json!([{"item": "item:ballista.bolt.pitchfork"}, {"item": "item:ballista.bolt.hammerhead"}]);
-            let chain = e["typeChain"].as_array_mut().unwrap();
-            match kind {
-                Some("Mortar") => chain.splice(0..0, [json!("Mortar"), json!("Cannon")]).for_each(drop),
-                Some(k) => chain.insert(0, json!(k)),
-                None => {}
-            }
-            fields(&mut e["fields"]);
-        },
-        true,
-    );
-    let mut pool = b.h.sim.world_mut().resource_mut::<StringPool>();
-    for (n, id) in [
-        ("CLIENT_StartReloading", START_RELOADING),
-        ("SERVER_ReloadStart", RELOAD_START),
-        ("SERVER_CancelReload", CANCEL_RELOAD),
-        ("SERVER_SwitchAmmoTo", SWITCH_AMMO),
-    ] {
-        pool.insert(n, id);
-    }
-    b
-}
-
-fn rpc(b: &mut Bal, name_id: u32, args: Vec<u8>) -> Vec<NetCommand> {
-    let msg = RpcMessage { entity: b.gun_id, name_id, args };
-    b.h.send(1, msg.encode().unwrap())
-}
-
-fn give(b: &mut Bal, itemid: i32, n: i32) {
-    let p = player(&b.h, 1);
-    give_to_inventory(b.h.sim.world_mut(), p, itemid, n);
-}
-
-fn count(b: &Bal, itemid: i32) -> i32 {
-    let (w, p) = (b.h.sim.world(), player(&b.h, 1));
-    find_items_by_itemid(w, p, itemid).iter().map(|&u| amount_of(w, p, u)).sum()
-}
-
-fn has(b: &Bal, flag: i32) -> bool {
-    flags::has(b.h.sim.world(), b.gun, flag)
-}
-
-fn rpcs(out: &[NetCommand], gun: u64, name_id: u32) -> Vec<Vec<u8>> {
-    let f = |p| match p {
-        Packet::RpcMessage(r) if r.name_id == name_id && r.entity == gun => Some(r.args),
-        _ => None,
-    };
-    packets(out, 1).into_iter().filter_map(f).collect()
-}
-
-fn snapshots(out: &[NetCommand], gun: u64) -> usize {
-    let of_gun = |p: &Packet| matches!(p, Packet::Entities(e) if super::building::id_of(&e.entity) == gun);
-    packets(out, 1).iter().filter(|p| of_gun(p)).count()
-}
 
 /// A mounted rider with `bolts` pitchfork bolts who has sent `SERVER_ReloadStart`.
 fn reloading(kind: Option<&str>, bolts: i32) -> (Bal, Vec<NetCommand>) {

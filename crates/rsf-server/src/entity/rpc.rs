@@ -65,17 +65,27 @@ pub fn signal_broadcast(
     arg: &str,
     source: u64,
 ) {
-    let Some(net) = world.get::<super::Networkable>(e).cloned() else {
-        return;
-    };
-    let Some(g) = net.group else { return };
-    let name_id = world
-        .resource::<crate::truth::StringPool>()
-        .get("SignalFromServerEx");
     let mut args = signal.to_le_bytes().to_vec();
     args.extend((arg.len() as u32).to_le_bytes());
     args.extend(arg.as_bytes());
     args.extend(source.to_le_bytes());
+    send_signal(world, e, "SignalFromServerEx", args);
+}
+
+/// port: BaseEntity.SignalBroadcast(Signal,Connection) — `SignalFromServer(int, ulong source
+/// userid)` to the group, unreliable and immediate.
+pub fn signal_broadcast_no_arg(world: &mut bevy_ecs::world::World, e: bevy_ecs::entity::Entity, signal: i32, source: u64) {
+    let mut args = signal.to_le_bytes().to_vec();
+    args.extend(source.to_le_bytes());
+    send_signal(world, e, "SignalFromServer", args);
+}
+
+fn send_signal(world: &mut bevy_ecs::world::World, e: bevy_ecs::entity::Entity, name: &str, args: Vec<u8>) {
+    let Some(net) = world.get::<super::Networkable>(e).cloned() else {
+        return;
+    };
+    let Some(g) = net.group else { return };
+    let name_id = world.resource::<crate::truth::StringPool>().get(name);
     let msg = RpcMessage {
         entity: net.id.0,
         name_id,

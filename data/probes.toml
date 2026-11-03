@@ -187,3 +187,77 @@ ret = true
 fn = "BallistaGun.AdminReload"
 args = ["ammo"]
 watch = ["this.reloadProgress"]
+
+[[probe]]
+fn = "BallistaGun.SERVER_FireClientProjectile"
+args = []
+watch = ["this.reloadProgress", "this.magazine.contents"]
+
+[[probe]]
+fn = "BallistaGun.IsFireRPCInvalid"
+args = []
+ret = true
+
+[[probe]]
+fn = "Cannon.IsFireRPCInvalid"
+args = []
+ret = true
+
+[[probe]]
+fn = "BallistaGun.VerifyClientRPC"
+args = []
+ret = true
+
+[[probe]]
+fn = "BallistaGun.ValidateFirePos"
+args = ["firePos"]
+watch = ["this.muzzle.position"]
+ret = true
+
+[[probe]]
+fn = "BallistaGun.SERVER_OnProjectileFired"
+args = []
+watch = ["this.reloadProgress", "this.magazine.contents"]
+
+[[probe]]
+fn = "Cannon.RequestLightFuse"
+args = []
+
+[[probe]]
+fn = "Cannon.Fire"
+args = ["minSpeed"]
+watch = ["this.FirePoint.position"]
+
+[[probe]]
+fn = "Mortar.Fire"
+args = []
+watch = ["this.aimDir", "this.FirePoint.position"]
+
+[[probe]]
+fn = "Mortar.GetPitch01"
+args = []
+watch = ["this.aimDir"]
+ret = true
+
+[[probe]]
+fn = "Mortar.GetRandomFireOffset"
+args = []
+ret = true
+
+[[probe]]
+fn = "Mortar.GetRequiredVelocity"
+args = ["distanceOffset"]
+ret = true
+
+[[probe]]
+fn = "Mortar.CalculateDesiredLaunchVelocity"
+ret = true
+
+[[probe]]
+fn = "Mortar.ApplyLateralCurve"
+args = ["lateralOffset", "forwardSpeed"]
+
+[[probe]]
+fn = "Mortar.ApplyServerPitchRecoil"
+args = []
+watch = ["this.aimDir"]

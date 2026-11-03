@@ -7,14 +7,17 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use bevy_ecs::entity::Entity;
-use rsf_net::{Payload, RpcMessage, TickStream};
+use rsf_net::{Packet, Payload, RpcMessage, TickStream};
 use rsf_physics::{Collider, Geom, PhysicsWorld, v3};
 use rsf_proto::generated::global::{InputMessage, ModelState, PlayerTick};
 use serde_json::{Value, json};
 
 use super::damage_fixture::{player, truth_files};
-use super::harness::Harness;
+use super::harness::{Harness, packets};
+use crate::base::flags;
 use crate::entity::{Networkable, Transform};
+use crate::guns::ammo::{amount_of, find_items_by_itemid, give_to_inventory};
+use crate::truth::StringPool;
 use crate::math::Vec3;
 use crate::net::NetCommand;
 use crate::physics::Physics;
@@ -23,7 +26,14 @@ use crate::vehicle::ballista::Gun;
 
 pub const STATIC_GUN: u32 = 1_853_547_378;
 pub const PITCHFORK: i32 = -357_442_017;
+pub const HAMMERHEAD: i32 = 1_000_001;
 pub const RECEIVE_AIM_DIR: u32 = 0x7200_0001;
+pub const START_RELOADING: u32 = 0x7200_0002;
+pub const RELOAD_START: u32 = 2_817_383_917;
+pub const CANCEL_RELOAD: u32 = 1_188_838_966;
+pub const SWITCH_AMMO: u32 = 4_118_009_042;
+pub const FIRE_CLIENT_PROJECTILE: u32 = 296_086_248;
+pub const REQUEST_LIGHT_FUSE: u32 = 2_658_947_749;
 const WANTS_MOUNT: u32 = crate::vehicle::mount::RPC_WANTS_MOUNT;
 /// `Yaw/MountAnchor`'s local height: the slab's top, so the anchor's ground snap is a no-op.
 pub const ANCHOR_Y: f32 = -0.089;
@@ -144,4 +154,80 @@ impl Bal {
     pub fn run(&mut self, n: usize) -> Vec<NetCommand> {
         (0..n).flat_map(|_| self.h.advance(Duration::from_millis(15))).collect()
     }
+}
+
+/// The static ballista as `kind` (`None`, "Cannon", "Mortar"), its bolt an `ItemModProjectile`
+/// ammo, a second bolt type, `ammoPrefabs` = [pitchfork, hammerhead]; `fields` patched last.
+pub fn gun(kind: Option<&str>, fields: impl FnOnce(&mut Value)) -> Bal {
+    gun_as(kind, |d| fields(&mut d["entities"][0]["fields"]))
+}
+
+/// [`gun`], with `patch` editing the whole fixture last.
+pub fn gun_as(kind: Option<&str>, patch: impl FnOnce(&mut Value)) -> Bal {
+    let mut b = Bal::with_fixture(
+        |d| {
+            d["items"][0]["components"] = json!([{"$type": "ItemModProjectile", "ammoType": "BALLISTA_ARROW"}]);
+            let mut other = d["items"][0].clone();
+            other["itemid"] = json!(HAMMERHEAD);
+            other["shortname"] = json!("ballista.bolt.hammerhead");
+            d["items"].as_array_mut().unwrap().push(other);
+            let e = &mut d["entities"][0];
+            e["fields"]["ammoPrefabs"] =
+                json!([{"item": "item:ballista.bolt.pitchfork"}, {"item": "item:ballista.bolt.hammerhead"}]);
+            let chain = e["typeChain"].as_array_mut().unwrap();
+            match kind {
+                Some("Mortar") => chain.splice(0..0, [json!("Mortar"), json!("Cannon")]).for_each(drop),
+                Some(k) => chain.insert(0, json!(k)),
+                None => {}
+            }
+            patch(d);
+        },
+        true,
+    );
+    let mut pool = b.h.sim.world_mut().resource_mut::<StringPool>();
+    for (n, id) in [
+        ("CLIENT_StartReloading", START_RELOADING),
+        ("SERVER_ReloadStart", RELOAD_START),
+        ("SERVER_CancelReload", CANCEL_RELOAD),
+        ("SERVER_SwitchAmmoTo", SWITCH_AMMO),
+        ("SERVER_FireClientProjectile", FIRE_CLIENT_PROJECTILE),
+        ("RequestLightFuse", REQUEST_LIGHT_FUSE),
+    ] {
+        pool.insert(n, id);
+    }
+    b
+}
+
+pub fn rpc(b: &mut Bal, name_id: u32, args: Vec<u8>) -> Vec<NetCommand> {
+    let msg = RpcMessage { entity: b.gun_id, name_id, args };
+    b.h.send(1, msg.encode().unwrap())
+}
+
+pub fn give(b: &mut Bal, itemid: i32, n: i32) {
+    let p = player(&b.h, 1);
+    give_to_inventory(b.h.sim.world_mut(), p, itemid, n);
+}
+
+pub fn count(b: &Bal, itemid: i32) -> i32 {
+    let (w, p) = (b.h.sim.world(), player(&b.h, 1));
+    find_items_by_itemid(w, p, itemid).iter().map(|&u| amount_of(w, p, u)).sum()
+}
+
+pub fn has(b: &Bal, flag: i32) -> bool {
+    flags::has(b.h.sim.world(), b.gun, flag)
+}
+
+/// The args of every `name_id` RPC on `gun` to player 1.
+pub fn rpcs(out: &[NetCommand], gun: u64, name_id: u32) -> Vec<Vec<u8>> {
+    let f = |p| match p {
+        Packet::RpcMessage(r) if r.name_id == name_id && r.entity == gun => Some(r.args),
+        _ => None,
+    };
+    packets(out, 1).into_iter().filter_map(f).collect()
+}
+
+/// Snapshots of `gun` to player 1.
+pub fn snapshots(out: &[NetCommand], gun: u64) -> usize {
+    let of_gun = |p: &Packet| matches!(p, Packet::Entities(e) if super::building::id_of(&e.entity) == gun);
+    packets(out, 1).iter().filter(|p| of_gun(p)).count()
 }

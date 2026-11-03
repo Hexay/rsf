@@ -97,6 +97,13 @@ impl From<rsf_physics::Quat> for V {
     }
 }
 
+/// A `Vector2`.
+impl From<[f32; 2]> for V {
+    fn from(v: [f32; 2]) -> Self {
+        V::Floats(v.to_vec())
+    }
+}
+
 impl<T: Into<V>> From<Option<T>> for V {
     fn from(o: Option<T>) -> Self {
         o.map_or(V::Null, Into::into)

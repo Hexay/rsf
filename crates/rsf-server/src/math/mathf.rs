@@ -45,6 +45,16 @@ pub fn clamp(v: f32, min: f32, max: f32) -> f32 {
     }
 }
 
+/// port: Mathf.Lerp (bit-exact; `lerp` above narrows each step)
+pub fn lerp_exact(a: f32, b: f32, t: f32) -> f32 {
+    (a as f64 + (b as f64 - a as f64) * clamp01(t) as f64) as f32
+}
+
+/// port: Mathf.InverseLerp (bit-exact)
+pub fn inverse_lerp_exact(a: f32, b: f32, v: f32) -> f32 {
+    if a != b { clamp01(((v as f64 - a as f64) / (b as f64 - a as f64)) as f32) } else { 0.0 }
+}
+
 /// port: Mathf.Repeat
 pub fn repeat(t: f32, length: f32) -> f32 {
     let floor = ((t as f64 / length as f64) as f32).floor();

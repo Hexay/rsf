@@ -1,7 +1,8 @@
 //! `BallistaGun` and its subtypes `Cannon` and `Mortar`: mountable siege guns the rider aims.
 //! Aim and rotation (`aim`, over the node poses in `pose` and the physics in `checks`), the
 //! mount hooks and `CLIENT_ReceiveAimDir` (`hooks`), reload and ammo (`reload`, `ammo`; RPCs in
-//! `rpc`), the `ServerTick` and the save here. Port plan and status: docs/server/BALLISTA-PLAN.md.
+//! `rpc`), firing (`fire`, the Mortar's in `mortar`), the `ServerTick` and the save here.
+//! Port plan and status: docs/server/BALLISTA-PLAN.md.
 
 pub mod aim;
 pub mod ammo;
@@ -12,6 +13,7 @@ pub mod collider;
 pub mod defs;
 pub mod fire;
 pub mod hooks;
+pub mod mortar;
 pub mod pose;
 pub mod reload;
 pub mod rpc;
@@ -61,6 +63,8 @@ pub struct Gun {
     next_reload: Option<f32>,
     /// The post-reload `SendAimDirImmediate(true)` invoke.
     aim_sync_at: Option<f32>,
+    /// A lit Cannon fuse: when it burns down, and who lit it.
+    fuse: Option<(f32, Entity)>,
     /// `ServerTick`'s next run, and when the last one ran (`timeSinceLastServerTick`).
     next_tick: f32,
     last_tick: f32,
@@ -91,6 +95,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         reloader: None,
         next_reload: None,
         aim_sync_at: None,
+        fuse: None,
         next_tick: now + delay,
         last_tick: 0.0,
         next_send_aim: None,
@@ -181,6 +186,11 @@ pub fn frame(world: &mut World) {
             g.aim_sync_at = None;
         }
         hooks::send_aim_dir_immediate(world, e, true);
+    }
+    for e in guns_where(world, |g| g.fuse.is_some_and(|(t, _)| t <= now)) {
+        if let Some((_, player)) = world.get_mut::<Gun>(e).and_then(|mut g| g.fuse.take()) {
+            fire::fuse_burnt(world, e, player);
+        }
     }
 }
 

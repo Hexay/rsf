@@ -15,8 +15,8 @@ use crate::melee::check::history_distance;
 use crate::physics::Physics;
 
 /// `antihack.eye_protection` and the convars it reads (26139947 defaults).
-const EYE_PROTECTION: i32 = 4;
-const EYE_FORGIVENESS: f32 = 0.4;
+pub(crate) const EYE_PROTECTION: i32 = 4;
+pub(crate) const EYE_FORGIVENESS: f32 = 0.4;
 const EYE_LOS_RADIUS: f32 = 0.158;
 const EYE_NOCLIP_CUTOFF: f32 = 0.06;
 const EYE_NOCLIP_MARGIN: f32 = 0.25;

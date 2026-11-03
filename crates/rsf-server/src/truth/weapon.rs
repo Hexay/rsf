@@ -68,7 +68,7 @@ pub struct FlameFields {
     pub spread_curve: Vec<[f32; 4]>,
 }
 
-fn curve(v: &Value, key: &str) -> Vec<[f32; 4]> {
+pub(super) fn curve(v: &Value, key: &str) -> Vec<[f32; 4]> {
     let k = |x: &Value, i: usize| x.get(i).and_then(Value::as_f64).map_or(0.0, |n| n as f32);
     match v.get(key).and_then(Value::as_array) {
         Some(a) => a.iter().map(|x| [k(x, 0), k(x, 1), k(x, 2), k(x, 3)]).collect(),

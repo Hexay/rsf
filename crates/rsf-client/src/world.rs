@@ -33,6 +33,8 @@ pub struct CachedEntity {
     pub flags: i32,
     pub parent: u64,
     pub player: Option<PlayerInfo>,
+    /// A siege gun's `ballistaGun.aimDir`.
+    pub aim_dir: Option<Vector3>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -141,6 +143,7 @@ impl EntityCache {
                 flags: base.map_or(0, |b| b.flags),
                 parent: e.parent.as_deref().map_or(0, |p| p.uid.0),
                 player,
+                aim_dir: e.ballista_gun.as_deref().map(|g| g.aim_dir.clone()),
             },
         );
     }

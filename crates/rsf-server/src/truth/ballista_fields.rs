@@ -36,6 +36,30 @@ pub struct GunFields {
     pub reload_aim_dir_height: f32,
     pub magazine: MagazineDef,
     pub clipping: Clipping,
+    /// `Cannon.AmmoPrefab`'s path (a Mortar reads its `ServerProjectile` for the launch speed).
+    pub ammo_prefab: Option<String>,
+    pub fuse_light_time: f32,
+    pub mortar: MortarFields,
+}
+
+/// `Mortar`'s firing fields.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MortarFields {
+    pub min_max_distance: (f32, f32),
+    /// `distanceRandomnessCurve`, `…XCurve`, `…ZCurve`: AnimationCurve keys.
+    pub randomness: [Vec<[f32; 4]>; 3],
+    pub shot_pitch_recoil: (f32, f32),
+    pub condition_loss_per_shot: f32,
+}
+
+fn mortar(v: &Value) -> MortarFields {
+    let c = |k| super::weapon::curve(v, k);
+    MortarFields {
+        min_max_distance: pair(v, "minMaxDistance", (0.0, 200.0)),
+        randomness: [c("distanceRandomnessCurve"), c("distanceRandomnessXCurve"), c("distanceRandomnessZCurve")],
+        shot_pitch_recoil: pair(v, "shotPitchRecoilMinMax", (0.0, 2.5)),
+        condition_loss_per_shot: f(v, "conditionLossPerShot", 0.0),
+    }
 }
 
 /// `BaseMountable`'s seat clipping fields (`IsSeatClipping`).
@@ -97,5 +121,8 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<GunFields> {
         reload_aim_dir_height: f(v, "reloadAimDirHeight", 0.0),
         magazine: magazine(v.get("magazine").unwrap_or(&Value::Null)),
         clipping: clipping(v),
+        ammo_prefab: v.get("AmmoPrefab").and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_owned),
+        fuse_light_time: f(v, "fuseLightTime", 3.0),
+        mortar: mortar(v),
     })
 }

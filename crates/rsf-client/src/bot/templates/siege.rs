@@ -216,12 +216,39 @@ fn set_mouse(bot: &mut Bot, d: Vector3) -> Result<()> {
     Ok(())
 }
 
-/// `SERVER_FireClientProjectile` from in front of the eyes along the look direction (the muzzle
-/// check may reject it: the bot has no gun node poses).
+/// The static ballista's muzzle (`ValidateFirePos` wants the shot within 0.4 m of it) and its aim.
+/// Node chain from truth components.json `BallistaNodes` (26139947): the root is the yaw node, then
+/// the rig at (0, 1.0872, 0.0035), the pitch node `motion` and `Muzzle` at (0, 0.1858, 1.1215)
+/// under it. A gun turned to its aim has `motion.rotation` = LookRotation(aim, up).
+fn ballista_muzzle(pos: &Vector3, yaw_deg: f32, aim: &Vector3) -> (Vector3, Vector3) {
+    const RIG: (f32, f32) = (1.0872, 0.0035);
+    const MUZZLE: (f32, f32) = (0.1858, 1.1215);
+    let (sy, cy) = yaw_deg.to_radians().sin_cos();
+    let l = (aim.x * aim.x + aim.y * aim.y + aim.z * aim.z).sqrt().max(1e-6);
+    let f = Vector3 { x: aim.x / l, y: aim.y / l, z: aim.z / l };
+    let flat = f.x.hypot(f.z).max(1e-6);
+    let up = Vector3 { x: -f.y * f.x / flat, y: flat, z: -f.y * f.z / flat };
+    let at = |a: f32, b: f32, c: f32| a + b * MUZZLE.0 + c * MUZZLE.1;
+    let muzzle = Vector3 {
+        x: at(pos.x + sy * RIG.1, up.x, f.x),
+        y: at(pos.y + RIG.0, up.y, f.y),
+        z: at(pos.z + cy * RIG.1, up.z, f.z),
+    };
+    (muzzle, f)
+}
+
+/// `SERVER_FireClientProjectile` from the muzzle along the gun's last snapshot aim (else from in
+/// front of the eyes along the look).
 async fn fire_bolt(bot: &mut Bot, seat: u64, ammo: i32) -> Result<()> {
-    let from = eye(&bot.view());
-    let f = bot.client()?.mover_mut().map(|m| m.look()).unwrap_or(Vector3 { x: 0.0, y: 0.0, z: 1.0 });
-    let start = Vector3 { x: from.x + f.x, y: from.y + f.y, z: from.z + f.z };
+    let gun = bot.client()?.cache.get(seat).cloned();
+    let (start, f) = match gun.as_ref().and_then(|g| Some((g, g.aim_dir.clone()?))) {
+        Some((g, aim)) => ballista_muzzle(&g.pos, g.rot.y, &aim),
+        None => {
+            let from = eye(&bot.view());
+            let f = bot.client()?.mover_mut().map(|m| m.look()).unwrap_or(Vector3 { x: 0.0, y: 0.0, z: 1.0 });
+            (Vector3 { x: from.x + f.x, y: from.y + f.y, z: from.z + f.z }, f)
+        }
+    };
     let vel = Vector3 { x: f.x * BOLT_SPEED, y: f.y * BOLT_SPEED, z: f.z * BOLT_SPEED };
     let id = 1 + bot.rng.below(1 << 20) as i32;
     let shot = ProjectileShoot {

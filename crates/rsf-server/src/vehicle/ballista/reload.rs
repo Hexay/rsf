@@ -211,7 +211,7 @@ fn load_ammo(world: &mut World, e: Entity, player: Entity) {
         return;
     }
     fire::fire(world, e, player);
-    fire::apply_server_pitch_recoil(world, e);
+    super::mortar::apply_server_pitch_recoil(world, e);
 }
 
 /// port: BallistaGun.LoadAmmo — the rider's ammo into an unloaded gun: `Reserved5`, the item's
