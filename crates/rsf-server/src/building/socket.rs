@@ -93,7 +93,7 @@ fn free_placement(s: &Socket, f: &FreeDef, target: &Target) -> Placement {
         let mut up = f.ideal_placement_normal;
         if f.blend_aim_angle || target.normal.y.abs() > 0.98 {
             let aim = normalized(target.position - target.ray_origin);
-            up = lerp(aim, f.ideal_placement_normal, aim.dot(normal).abs());
+            up = lerp(aim, f.ideal_placement_normal, rsf_physics::vanilla::dot_managed(aim, normal).abs());
         }
         mul(
             mul(look_rotation(normal, up), inverse(s.rotation)),

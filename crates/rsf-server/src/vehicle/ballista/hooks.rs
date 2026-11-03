@@ -19,6 +19,7 @@ const SEND_ANGLE: f32 = 0.03;
 /// to its parent keeps it parent-local), is sent at once, then every 0.2 ± 0.05 s.
 pub fn on_mounted(world: &mut World, seat: Entity) {
     let Some(mut gun) = world.get::<Gun>(seat).cloned() else { return };
+    let _probe = crate::probe::call(world, "BallistaGun.OnPlayerMounted", |w| pose::nodes_probe(w, seat, &gun));
     super::collider::toggle(world, seat, true);
     gun.aim_dir = pitch_forward(world, seat, &gun);
     if gun.def.fields.align_rotation_to_parent

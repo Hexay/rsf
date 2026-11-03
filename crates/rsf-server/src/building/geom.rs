@@ -84,10 +84,11 @@ pub fn dot_degrees(a: Vec3, b: Vec3) -> f32 {
     c.acos() * 57.29578
 }
 
-/// `Vector3.Lerp` (t clamped).
+/// `Vector3.Lerp` (t clamped; managed, wide).
 pub fn lerp(a: Vec3, b: Vec3, t: f32) -> Vec3 {
-    let t = t.clamp(0.0, 1.0);
-    a + (b - a) * t
+    let t = t.clamp(0.0, 1.0) as f64;
+    let l = |a: f32, b: f32| (a as f64 + (b as f64 - a as f64) * t) as f32;
+    v3(l(a.x, b.x), l(a.y, b.y), l(a.z, b.z))
 }
 
 /// `Vector3Ex.XZ3D`.

@@ -10,6 +10,7 @@ use super::defs::Def;
 use crate::entity::Transform;
 use crate::math::unity::transform::{self, Local};
 use crate::math::unity::{self as u, FORWARD};
+use crate::probe::{self, Site, V};
 use crate::weapons::world_object::Parented;
 
 pub const UP: Vec3 = v3(0.0, 1.0, 0.0);
@@ -32,6 +33,16 @@ impl Pose {
             yaw: n[def.yaw].local.rotation,
             pitch: n[def.pitch].local.rotation,
             anchor: n[def.mount_anchor].local.position,
+        }
+    }
+
+    /// `node.localRotation` of a node the gun rotates (the root, yaw or pitch node; a gun's yaw
+    /// node may be its root).
+    pub fn local_rotation(&self, def: &Def, node: usize) -> Quat {
+        match node {
+            0 => self.root,
+            n if n == def.yaw => self.yaw,
+            _ => self.pitch,
         }
     }
 
@@ -133,6 +144,26 @@ pub fn position(world: &World, e: Entity, gun: &Gun, node: usize) -> Vec3 {
 /// `node.rotation`
 pub fn rotation(world: &World, e: Entity, gun: &Gun, node: usize) -> Quat {
     transform::world_rotation(&chain(world, e, gun, node))
+}
+
+/// A probe record of a call on the gun `e` (no player parameter).
+pub fn probe_site(world: &World, e: Entity, v: Vec<(&'static str, V)>) -> Site {
+    Site { ent: probe::ent(world, e), user: None, v }
+}
+
+/// A probe record of the gun's node poses (the entity, its yaw and pitch nodes).
+pub fn nodes_probe(world: &World, e: Entity, gun: &Gun) -> Site {
+    let me = self_chain(world, e, gun);
+    let pitch = chain(world, e, gun, gun.def.pitch);
+    probe_site(world, e, vec![
+        ("this.transform.position", transform::world_position(&me).into()),
+        ("this.transform.rotation", transform::world_rotation(&me).into()),
+        ("this.transform.localRotation", gun.pose.root.into()),
+        ("this.yawTransform.localRotation", gun.pose.local_rotation(&gun.def, gun.def.yaw).into()),
+        ("this.pitchTransform.localRotation", gun.pose.local_rotation(&gun.def, gun.def.pitch).into()),
+        ("this.pitchTransform.rotation", transform::world_rotation(&pitch).into()),
+        ("this.pitchTransform.forward", forward_of(&pitch).into()),
+    ])
 }
 
 /// `Transform.forward` of a chain (managed: `rotation * Vector3.forward`).

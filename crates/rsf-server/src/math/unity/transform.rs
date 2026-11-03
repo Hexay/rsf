@@ -43,10 +43,11 @@ pub fn world_position(chain: &[Local]) -> Vec3 {
     })
 }
 
-/// `Transform.rotation = q` on the chain's last node: the local rotation it stores.
+/// `Transform.rotation = q` on the chain's last node: the local rotation it stores — the parent's
+/// world rotation, inverted, times `q` (not unwound level by level: a deep chain rounds otherwise).
 pub fn local_for_world(chain: &[Local], q: Quat) -> Quat {
-    let ancestors = &chain[..chain.len() - 1];
-    store(ancestors.iter().fold(q, |q, a| mul(a.rotation.conjugate(), q)))
+    let parent = world_rotation(&chain[..chain.len() - 1]);
+    store(mul(parent.conjugate(), q))
 }
 
 /// `Transform.InverseTransformDirection` on the chain's last node.

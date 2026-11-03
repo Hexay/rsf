@@ -26,13 +26,46 @@ ret = true
 [[probe]]
 fn = "BallistaGun.UpdateManualAim"
 args = []
-watch = ["this.aimDir"]
+watch = ["this.aimDir", "inputState.current.buttons", "inputState.current.mouseDelta", "this.mountAnchor.position", "this.yawTransform.localRotation", "this.pitchTransform.localRotation"]
 ret = true
 
 [[probe]]
 fn = "BallistaGun.RotateBallista"
+args = ["dt"]
+watch = ["this.aimDir", "this.yawTransform.localRotation", "this.pitchTransform.localRotation"]
+
+[[probe]]
+fn = "BallistaGun.OnPlayerMounted"
 args = []
-watch = ["this.aimDir"]
+watch = ["this.transform.position", "this.transform.rotation", "this.transform.localRotation", "this.yawTransform.localRotation", "this.pitchTransform.localRotation", "this.pitchTransform.rotation", "this.pitchTransform.forward"]
+
+[[probe]]
+fn = "BallistaGun.ClampPitch"
+ret = true
+
+[[probe]]
+fn = "BallistaGun.ClampYaw"
+ret = true
+
+[[probe]]
+fn = "BallistaGun.MoveMountAnchor"
+args = []
+watch = ["this.mountAnchor.position", "this.mountAnchor.localPosition"]
+
+[[probe]]
+fn = "BallistaGun.CanRotateInDirection"
+ret = true
+
+[[probe]]
+fn = "BallistaGun.TryRotate"
+args = ["targetRotation"]
+watch = ["rotatingTransform.localRotation"]
+ret = true
+
+[[probe]]
+fn = "BallistaGun.ResetAimToCurrentRotation"
+args = []
+watch = ["this.aimDir", "this.pitchTransform.forward"]
 
 [[probe]]
 fn = "BasePlayer.Teleport"

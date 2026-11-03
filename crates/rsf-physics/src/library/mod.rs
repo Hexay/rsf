@@ -247,6 +247,12 @@ impl ColliderLibrary {
         }
     }
 
+    /// One part under `root` (a caller that poses the part's chain itself); `None` for a mesh
+    /// index outside the library.
+    pub fn place_part(&self, part: &Part, root: &Trs) -> Option<crate::shape::Geom> {
+        place::place(&self.meshes, part, root)
+    }
+
     /// Prefab `id`'s `TerrainCollisionTrigger` volumes at a placement, as `instantiate` places
     /// colliders (owner 0).
     pub fn instantiate_ignores(&self, id: u32, position: Vec3, rotation: Quat, scale: Vec3, out: &mut Vec<Collider>) {

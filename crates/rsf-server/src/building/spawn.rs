@@ -30,6 +30,11 @@ pub struct Builder {
     pub instance_data: Option<i32>,
 }
 
+/// The placement's `transform.rotation` (`CreateEntity(prefab, pos, rot)`): not
+/// `Quaternion.Euler` of the networked angles, which round-trip it only to a few ulps.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct PlacedRotation(pub Quat);
+
 fn is(world: &World, prefab: u32, t: &str) -> bool {
     world
         .resource::<Prefabs>()
@@ -78,6 +83,7 @@ pub fn spawn_construction(
     if rotatable {
         fl |= flags::CAN_ROTATE;
     }
+    world.entity_mut(e).insert(PlacedRotation(rot));
     world.entity_mut(e).insert(Placed {
         construction: c.clone(),
         flags: fl,

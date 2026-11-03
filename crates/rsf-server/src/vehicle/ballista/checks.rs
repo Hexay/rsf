@@ -52,24 +52,34 @@ pub fn has_ground(world: &World, e: Entity, gun: &Gun, node: usize) -> bool {
 
 /// port: BallistaGun.CanRotateInDirection (+ HasColliderBlockingRotation)
 pub fn can_rotate_in_direction(world: &World, e: Entity, gun: &Gun, rotating_left: bool) -> bool {
+    let p = probe::call(world, "BallistaGun.CanRotateInDirection", |w| {
+        pose::probe_site(w, e, vec![("rotatingLeft", rotating_left.into())])
+    });
     let (check, sides) = if rotating_left {
         (gun.def.left_ground, &gun.def.nodes.left_side_checks)
     } else {
         (gun.def.right_ground, &gun.def.nodes.right_side_checks)
     };
     if !has_ground(world, e, gun, check) {
-        return false;
+        return probe::ret(p, false);
     }
-    !gun.def.fields.run_side_checks
+    let clear = !gun.def.fields.run_side_checks
         || sides.iter().all(|&s| {
             let c = chain(world, e, gun, s);
             sphere_cast(world, transform::world_position(&c), 0.05, forward_of(&c), 0.2).is_none()
-        })
+        });
+    probe::ret(p, clear)
 }
 
 /// port: BallistaGun.MoveMountAnchor — snaps the anchor to ground found within half a metre of
 /// its prefab height.
 pub fn move_mount_anchor(world: &World, e: Entity, gun: &mut Gun) {
+    let _probe = probe::call(world, "BallistaGun.MoveMountAnchor", |w| {
+        pose::probe_site(w, e, vec![
+            ("this.mountAnchor.position", position(w, e, gun, gun.def.mount_anchor).into()),
+            ("this.mountAnchor.localPosition", gun.pose.anchor.into()),
+        ])
+    });
     let anchor = gun.def.mount_anchor;
     let Some(parent) = gun.def.nodes.nodes[anchor].parent else { return };
     let c = chain(world, e, gun, parent);
@@ -135,6 +145,14 @@ impl Sweep<'_> {
 /// port: BallistaGun.TryRotate — without bounds checks the node takes `target`; with them the
 /// sweep is checked in arc steps of 2.5 cm and a blocked one stops at the last clear step.
 pub fn try_rotate(world: &World, e: Entity, gun: &mut Gun, node: usize, target: Quat) -> bool {
+    let local = gun.pose.local_rotation(&gun.def, node);
+    let p = probe::call(world, "BallistaGun.TryRotate", |w| {
+        pose::probe_site(w, e, vec![("targetRotation", target.into()), ("rotatingTransform.localRotation", local.into())])
+    });
+    probe::ret(p, sweep_rotate(world, e, gun, node, target))
+}
+
+fn sweep_rotate(world: &World, e: Entity, gun: &mut Gun, node: usize, target: Quat) -> bool {
     if !gun.def.fields.run_bounds_checks {
         set_rotation(world, e, gun, node, target);
         return true;

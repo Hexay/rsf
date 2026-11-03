@@ -5,6 +5,7 @@
 
 pub mod aim;
 pub mod ammo;
+pub mod body;
 pub mod checks;
 pub mod clipping;
 pub mod collider;
@@ -24,6 +25,7 @@ use rsf_proto::generated::protobuf::{BallistaGun as ProtoGun, Entity as ProtoEnt
 pub use hooks::{can_attempt_mount, on_dismounted, on_mounted, on_parent_changing, player_server_input};
 
 use crate::base::flags::{self, RESERVED7};
+use crate::building::spawn::PlacedRotation;
 use crate::entity::{Networkable, Transform};
 use crate::math::unity::{self as u, transform};
 use crate::rand::UnityRandom;
@@ -74,12 +76,13 @@ pub fn server_init(world: &mut World, e: Entity) {
     let Some(net) = world.get::<Networkable>(e).cloned() else { return };
     let Some(def) = defs::get(world, net.prefab_id) else { return };
     let rot = world.get::<Transform>(e).map_or(Vec3::ZERO, |t| t.rotation.into());
+    let root = world.get::<PlacedRotation>(e).map_or_else(|| u::euler(rot), |p| p.0);
     let delay = crate::rand::range(world, "BallistaGun.ServerInit", 0.0, 1.0);
     let now = world.resource::<SimTime>().seconds();
     let m = &def.fields.magazine;
     let magazine = Magazine { capacity: m.capacity, contents: m.contents, ammo_type: def.ammo_type };
     let gun = Gun {
-        pose: Pose::initial(&def, transform::store(u::euler(rot))),
+        pose: Pose::initial(&def, transform::store(root)),
         def,
         aim_dir: Vec3::ZERO,
         last_sent: Vec3::ZERO,
@@ -96,14 +99,17 @@ pub fn server_init(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(gun);
 }
 
-/// Stores the gun's changed state; a turned root moves the entity (`pose::apply_root`), and an
-/// enabled rider collider follows the pose.
+/// Stores the gun's changed state; a turned root moves the entity (`pose::apply_root`), and its
+/// node-borne colliders and an enabled rider collider follow the pose.
 pub(super) fn commit(world: &mut World, e: Entity, gun: Gun) {
-    let before = world.get::<Gun>(e).map(|g| g.pose.root);
-    let root = gun.pose.root;
+    let before = world.get::<Gun>(e).map(|g| g.pose);
+    let pose = gun.pose;
     world.entity_mut(e).insert(gun);
-    if before != Some(root) {
-        pose::apply_root(world, e, root);
+    if before.map(|p| p.root) != Some(pose.root) {
+        pose::apply_root(world, e, pose.root);
+    }
+    if before != Some(pose) {
+        body::place(world, e);
     }
     collider::sync(world, e);
 }
