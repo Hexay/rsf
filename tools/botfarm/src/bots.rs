@@ -30,6 +30,10 @@ pub struct Plan<'a> {
     pub rallies: Option<&'a Path>,
     /// Uncovered user console commands with their argument types (stub only).
     pub gaps: Vec<(String, Vec<String>)>,
+    /// `rsf-client bot --script`: the bots run these steps instead of the scenario loop.
+    pub script: Option<&'a Path>,
+    /// Group 0's rally (`--rally x,z`), instead of the one picked from `rallies`.
+    pub rally: Option<(f32, f32)>,
 }
 
 /// A command line for a gap: placeholder values per argument type; `None` if one can't be made.
@@ -92,6 +96,12 @@ pub fn run(cfg: &Config, p: &Plan) -> Outcome {
         }
         if let Some(r) = p.rallies {
             cmd.arg("--rallies").arg(r);
+        }
+        if let Some(s) = p.script {
+            cmd.arg("--script").arg(s);
+        }
+        if let Some((x, z)) = p.rally {
+            cmd.arg("--rally").arg(format!("{x},{z}"));
         }
         return match proc::spawn_logged(&mut cmd, &dir.join("bot.log")) {
             Ok(mut c) => proc::wait_until(&mut c, deadline),

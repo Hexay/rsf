@@ -111,6 +111,22 @@ tasks:
       - cargo build -q --profile sim -p botfarm -p replay -p rsf-client
       - cargo run -q --profile sim -p botfarm -- {{.CLI_ARGS}}
 
+  repro:up:
+    desc: 'warm vanilla for botfarm repro (docs/net/REPRO.md), e.g. task repro:up -- --probes data/probes.toml (background)'
+    cmds:
+      - cargo build -q --profile sim -p botfarm -p replay -p rsf-client
+      - cargo run -q --profile sim -p botfarm -- repro up {{.CLI_ARGS}}
+
+  repro:run:
+    desc: 'one scripted window on the warm vanilla, replayed against ours, e.g. task repro:run -- data/repro/box-open.txt --reset'
+    cmds:
+      - cargo build -q --profile sim -p botfarm -p replay -p rsf-client
+      - target/sim/botfarm repro run {{.CLI_ARGS}}
+
+  repro:down:
+    desc: stop the warm repro vanilla
+    cmds: ['target/sim/botfarm repro down']
+
   gate:
     desc: 'server gate: four corpus replays in parallel + tests + clippy (sim profile); TAG names out/replay/gate-TAG-*'
     cmds: ['sh tools/replay-gate.sh {{.TAG | default "main"}}']

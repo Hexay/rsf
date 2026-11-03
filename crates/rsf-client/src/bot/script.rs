@@ -1,0 +1,136 @@
+//! `rsf-client bot --script <file>`: one fixed step sequence per bot instead of the scenario
+//! loop, for `botfarm repro` (docs/net/REPRO.md § Scripts). One step per line, `#` comments:
+//! `template <name>` · `teleport <x> <z>` · `give <itemid> <amount>` · `console <command…>` ·
+//! `box` (place a wooden box) · `open` (open the nearest storage container, end the loot) ·
+//! `wait <ms>`. After the steps the bot writes `placed-<bot>.json` to `--out`: the entities that
+//! appeared near it since its join, for the next run's reset.
+
+use std::path::Path;
+use std::time::Instant;
+
+use serde_json::{Value, json};
+use tracing::warn;
+
+use super::agent::Bot;
+use super::observe::Outcome;
+use super::scenario;
+use super::templates::Template;
+use super::view::NEARBY;
+use crate::error::{ClientError, Result};
+
+/// `StorageContainer.RPC_OpenLoot` (surface id, used when the surface lacks the name).
+const RPC_OPEN_LOOT: u32 = 331_989_034;
+/// Classes `placed.json` leaves out: what walks in by itself.
+const NOT_PLACED: [&str; 3] = ["BasePlayer", "BaseNpc", "BaseNPC2"];
+/// Ticks after the join before the newest net id in view is taken.
+const SETTLE_MS: u64 = 1000;
+
+#[derive(Debug, Clone)]
+pub enum Step {
+    Template(Template),
+    Teleport(f32, f32),
+    Give(i32, i32),
+    Console(String),
+    PlaceBox,
+    Open,
+    Wait(u64),
+}
+
+fn num<T: std::str::FromStr>(s: Option<&str>, line: &str) -> std::result::Result<T, String> {
+    s.and_then(|s| s.parse().ok()).ok_or_else(|| format!("bad number in script line: {line}"))
+}
+
+pub fn parse(text: &str) -> std::result::Result<Vec<Step>, String> {
+    let mut steps = Vec::new();
+    for line in text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+        let (verb, rest) = line.split_once(' ').unwrap_or((line, ""));
+        let mut w = rest.split_whitespace();
+        steps.push(match verb {
+            "template" => Step::Template(Template::by_name(rest.trim()).ok_or_else(|| format!("unknown template: {line}"))?),
+            "teleport" => Step::Teleport(num(w.next(), line)?, num(w.next(), line)?),
+            "give" => Step::Give(num(w.next(), line)?, num(w.next(), line)?),
+            "console" if !rest.trim().is_empty() => Step::Console(rest.trim().to_owned()),
+            "box" => Step::PlaceBox,
+            "open" => Step::Open,
+            "wait" => Step::Wait(num(w.next(), line)?),
+            _ => return Err(format!("unknown script line: {line}")),
+        });
+    }
+    Ok(steps)
+}
+
+pub fn load(path: &Path) -> Result<Vec<Step>> {
+    let text = std::fs::read_to_string(path).map_err(|e| ClientError::Protocol(format!("{}: {e}", path.display())))?;
+    parse(&text).map_err(|e| ClientError::Protocol(format!("{}: {e}", path.display())))
+}
+
+async fn open_nearest(bot: &mut Bot) -> Result<()> {
+    let v = bot.view();
+    let Some(b) = v.near_of(&bot.sh.truth, "StorageContainer").find(|n| n.dist < NEARBY).cloned() else {
+        bot.note("script", "open", Value::Null, &Outcome::failed("no storage container near"));
+        return Ok(());
+    };
+    bot.go_to(&b.pos, 1.5).await?;
+    bot.face(&rsf_net::Vector3 { y: b.pos.y + 0.4, ..b.pos.clone() })?;
+    bot.rpc_named(("StorageContainer", "RPC_OpenLoot", RPC_OPEN_LOOT), b.id, Vec::new(), Value::Null, 900).await?;
+    bot.end_loot().await.map(drop)
+}
+
+async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
+    match step {
+        Step::Template(t) => t.run(bot).await,
+        Step::Teleport(x, z) => bot.teleport(*x, 0.0, *z).await.map(drop),
+        Step::Give(id, n) => {
+            let line = format!("inventory.giveid {id} {n}");
+            bot.intent("setup", "inventory.giveid", json!([id, n]), 0, 700, |c| c.console(&line)).await.map(drop)
+        }
+        Step::Console(line) => {
+            let name = line.split(' ').next().unwrap_or(line);
+            bot.intent("console", name, json!(line), 0, 1500, |c| c.console(line)).await.map(drop)
+        }
+        Step::PlaceBox => bot.place_box().await.map(drop),
+        Step::Open => open_nearest(bot).await,
+        Step::Wait(ms) => bot.idle(*ms).await,
+    }
+}
+
+/// Entities in view now with a net id past `newest` (vanilla allocates ids in order, so they
+/// were spawned since), minus players and NPCs.
+fn placed(bot: &Bot, newest: u64) -> Vec<u64> {
+    let t = &bot.sh.truth;
+    bot.view()
+        .near
+        .iter()
+        .filter(|n| n.parent == 0 && n.player.is_none() && n.id > newest)
+        .filter(|n| !NOT_PLACED.iter().any(|c| t.is(n.prefab, c)))
+        .map(|n| n.id)
+        .collect()
+}
+
+/// Joins (kit, rally), runs `steps` in order until done or `deadline`, leaves alive.
+pub async fn run_bot(mut bot: Bot, steps: std::rc::Rc<Vec<Step>>, out: Option<std::path::PathBuf>, deadline: Instant) {
+    if let Err(e) = scenario::join(&mut bot).await {
+        bot.note("setup", "join", Value::Null, &Outcome::failed(e.to_string()));
+        return;
+    }
+    // The rally's snapshots arrive after the teleport: the threshold must see them.
+    if let Err(e) = bot.idle(SETTLE_MS).await {
+        warn!(bot = bot.idx, "settle: {e}");
+    }
+    let newest = bot.view().near.iter().map(|n| n.id).max().unwrap_or(0);
+    for (i, step) in steps.iter().enumerate() {
+        if Instant::now() >= deadline || !bot.connected() {
+            warn!(bot = bot.idx, step = i, "script stopped early");
+            break;
+        }
+        bot.note("script", &format!("{step:?}"), json!(i), &Outcome::default());
+        if let Err(e) = run_step(&mut bot, step).await {
+            bot.note("script", "step failed", json!(i), &Outcome::failed(e.to_string()));
+        }
+    }
+    if let Some(dir) = out {
+        let ids = placed(&bot, newest);
+        _ = std::fs::write(dir.join(format!("placed-{}.json", bot.idx)), json!(ids).to_string());
+    }
+    scenario::leave(&mut bot).await;
+}

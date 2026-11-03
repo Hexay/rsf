@@ -1,0 +1,3 @@
+# botfarm repro script (docs/net/REPRO.md): place a wooden box, open it.
+box
+open

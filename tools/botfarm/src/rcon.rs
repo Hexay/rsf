@@ -1,4 +1,6 @@
-//! Vanilla's web RCON (`+rcon.web 1`): one command per connection, answered by its Identifier.
+//! Vanilla's web RCON (`+rcon.web 1`): commands over one connection, each answered by its
+//! Identifier. Gotcha: vanilla resets connections opened in a quick burst (dozens in a second),
+//! so a batch goes through [`commands`], not a loop over [`command`].
 
 use std::net::TcpStream;
 use std::time::{Duration, Instant};
@@ -9,30 +11,44 @@ const TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Runs `line` on the server's console and returns its reply.
 pub fn command(port: u16, password: &str, line: &str) -> Result<String, String> {
-    let err = |e: &dyn std::fmt::Display| format!("rcon 127.0.0.1:{port} '{line}': {e}");
+    commands(port, password, &[line.to_owned()]).map(|mut r| r.pop().unwrap_or_default())
+}
+
+/// Runs each line in order on one connection; the replies, in the same order.
+pub fn commands(port: u16, password: &str, lines: &[String]) -> Result<Vec<String>, String> {
+    let first = lines.first().map_or("", String::as_str);
+    let err = |e: &dyn std::fmt::Display| format!("rcon 127.0.0.1:{port} '{first}': {e}");
     let stream = TcpStream::connect(("127.0.0.1", port)).map_err(|e| err(&e))?;
     stream.set_read_timeout(Some(Duration::from_secs(1))).map_err(|e| err(&e))?;
     let (mut ws, _) =
         tungstenite::client(format!("ws://127.0.0.1:{port}/{password}"), stream).map_err(|e| err(&e))?;
-    let id = 1001;
-    let req = serde_json::json!({ "Identifier": id, "Message": line, "Name": "WebRcon" });
-    ws.send(Message::text(req.to_string())).map_err(|e| err(&e))?;
+    let mut replies = Vec::with_capacity(lines.len());
+    for (i, line) in lines.iter().enumerate() {
+        let id = 1001 + i as i64;
+        let req = serde_json::json!({ "Identifier": id, "Message": line, "Name": "WebRcon" });
+        ws.send(Message::text(req.to_string())).map_err(|e| err(&e))?;
+        replies.push(reply(&mut ws, id).map_err(|e| format!("rcon 127.0.0.1:{port} '{line}': {e}"))?);
+    }
+    // Vanilla's close handshake can hang: drop the socket instead.
+    Ok(replies)
+}
+
+fn reply(ws: &mut tungstenite::WebSocket<TcpStream>, id: i64) -> Result<String, String> {
     let end = Instant::now() + TIMEOUT;
     // Broadcast log lines (Identifier 0/-1) arrive interleaved with the reply.
     while Instant::now() < end {
         match ws.read() {
             Ok(Message::Text(t)) => {
-                let v: serde_json::Value = serde_json::from_str(&t).map_err(|e| err(&e))?;
+                let v: serde_json::Value = serde_json::from_str(&t).map_err(|e| e.to_string())?;
                 if v["Identifier"] == id {
-                    // Vanilla's close handshake can hang: drop the socket instead.
                     return Ok(v["Message"].as_str().unwrap_or_default().to_owned());
                 }
             }
             Ok(_) => {}
             Err(tungstenite::Error::Io(e))
                 if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) => {}
-            Err(e) => return Err(err(&e)),
+            Err(e) => return Err(e.to_string()),
         }
     }
-    Err(err(&"no reply within 30 s"))
+    Err("no reply within 30 s".into())
 }

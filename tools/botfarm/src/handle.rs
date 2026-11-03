@@ -1,0 +1,98 @@
+//! A running staging vanilla without its process: console commands (web RCON on Linux, typed
+//! into its window via tools/vanilla-console.ps1 on Windows), `server.save`, the mod's live
+//! output files. Serializable, so `botfarm repro` reattaches to a server an earlier call booted.
+
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
+
+use serde::{Deserialize, Serialize};
+
+use crate::proc;
+
+pub const IDENTITY: &str = "rsf-botfarm";
+/// tap-run.sh's web RCON password (loopback-only staging server).
+#[cfg(unix)]
+pub const RCON_PASSWORD: &str = "rsf-botfarm";
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Handle {
+    /// tap-run's output dir (`server.log`, the world's `.map` copy).
+    pub dir: PathBuf,
+    /// tap-run stops the server when this file appears.
+    pub stop: PathBuf,
+    pub server_dir: PathBuf,
+    #[cfg_attr(windows, allow(dead_code))]
+    pub rcon_port: u16,
+}
+
+fn mtime(p: &Path) -> Option<SystemTime> {
+    std::fs::metadata(p).and_then(|m| m.modified()).ok()
+}
+
+impl Handle {
+    /// The mod's live output (`tap.jsonl`, `rand.jsonl`, `coverage.jsonl`).
+    pub fn live(&self, name: &str) -> PathBuf {
+        self.server_dir.join("HarmonyMods").join("rsf-tap").join(name)
+    }
+
+    fn identity_file(&self, ext: &str) -> Option<PathBuf> {
+        let dir = self.server_dir.join("server").join(IDENTITY);
+        std::fs::read_dir(dir)
+            .ok()?
+            .filter_map(Result::ok)
+            .map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|x| x == ext))
+            .max_by_key(|p| mtime(p))
+    }
+
+    /// The world's `.map` (to replay against).
+    pub fn map(&self) -> Option<PathBuf> {
+        self.identity_file("map")
+    }
+
+    #[cfg(unix)]
+    pub fn console(&self, line: &str) -> Result<String, String> {
+        crate::rcon::command(self.rcon_port, RCON_PASSWORD, line)
+    }
+
+    /// Several lines over one RCON connection (see rcon.rs on bursts).
+    #[cfg(unix)]
+    pub fn console_batch(&self, lines: &[String]) -> Result<Vec<String>, String> {
+        crate::rcon::commands(self.rcon_port, RCON_PASSWORD, lines)
+    }
+
+    #[cfg(windows)]
+    pub fn console(&self, line: &str) -> Result<String, String> {
+        let out = std::process::Command::new("pwsh")
+            .args(["-NoProfile", "-NonInteractive", "-File", "tools/vanilla-console.ps1", "-ServerDir"])
+            .arg(&self.server_dir)
+            .arg(line)
+            .output()
+            .map_err(|e| format!("vanilla-console: {e}"))?;
+        if !out.status.success() {
+            return Err(format!("vanilla-console '{line}': {}", String::from_utf8_lossy(&out.stderr).trim()));
+        }
+        Ok(String::new())
+    }
+
+    /// `server.save`, then the `.sav` copied to `dest` once its size holds still.
+    pub fn save_to(&self, dest: &Path) -> Result<(), String> {
+        let before = self.identity_file("sav").and_then(|p| mtime(&p));
+        self.console("server.save")?;
+        let mut last = None;
+        let sav = proc::poll(Duration::from_secs(120), || {
+            let p = self.identity_file("sav")?;
+            let m = mtime(&p)?;
+            if before.is_some_and(|b| m <= b) {
+                return None;
+            }
+            let len = std::fs::metadata(&p).ok()?.len();
+            let stable = last == Some((m, len));
+            last = Some((m, len));
+            stable.then_some(p)
+        })
+        .ok_or("server.save wrote no new .sav within 120 s")?;
+        std::fs::copy(&sav, dest).map_err(|e| format!("{} → {}: {e}", sav.display(), dest.display()))?;
+        Ok(())
+    }
+}

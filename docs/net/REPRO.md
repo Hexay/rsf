@@ -1,0 +1,54 @@
+# botfarm repro — a warm vanilla for scripted vanilla-vs-ours checks
+
+`botfarm repro` keeps one staging vanilla running (botfarm's tap-run boot, bigmap by default)
+and, per `run`, records one scripted bot window on it and replays that window against ours —
+the same save / markers / slice / replay a botfarm scenario does (docs/net/BOTFARM-RUN.md
+§ What one run does), minus the boot and the random loop.
+
+```
+task repro:up -- [--probes data/probes.toml] [botfarm flags: --world --port --colliders …]   # background, ~minutes
+task repro:run -- data/repro/box-open.txt [--reset] [--duration 120] [--rally x,z]
+target/sim/botfarm repro status
+task repro:down                     # always, when done: the install is shared
+```
+
+- `up` waits (30 min max) while any RustDedicated from the install runs, boots tap-run in its own
+  process group, copies the `.map`, computes rally spots, writes `out/botfarm/repro/state.json`
+  (tap-run pid, RCON port, the `up` flags, map, run counter, placed entity ids). Other botfarm
+  flags pass through (`config.rs`); the bot is `76561190000000000`, an owner.
+- `run`: `--reset` first (one RCON connection: vanilla resets a burst of them) kills with
+  `entid kill` every entity earlier runs' scripts placed (net id above the newest in view after
+  the join, not a player/NPC) and the bot with `killplayer` (`entid` refuses players; each join
+  adds a kit, so a kept sleeper's inventory fills up and `giveid` fails "inventory full"); the bot
+  then joins dead and respawns inside the window. Then `server.save` → `r<n>/window.sav`, `rsf.mark start-<n>`, `rsf-client bot --bots 1
+  --script <file>` (joins, kit, rally teleport, the steps, leaves alive), `rsf.mark end-<n>`,
+  slices, `replay … --from-mark start-<n> --to-mark end-<n> --save r<n>/window.sav`. Prints the
+  script steps with vanilla's toasts/errors and the window's rejected calls (coverage.jsonl), the
+  replay's per-connection totals and top causes, and wall time per phase. Outputs:
+  `out/botfarm/repro/r<n>/` (bots/, replay/, replay.log, tap/coverage slices).
+  The rally is `--rally x,z`, else the rallies file's first spot (with one group rsf-client would
+  take the last, next to Harbor on bigmap).
+- `repro:run` rebuilds `replay` (ours, in-process) first, so the loop is: edit ours → `task repro:run`.
+- `down` writes tap-run's stop file (it stops the server and undeploys the mod).
+
+## Scripts
+
+One step per line, `#` comments (`crates/rsf-client/src/bot/script.rs`):
+`template <name>` (any bot template: `siege`, `box_loot`, …) · `teleport <x> <z>` ·
+`give <itemid> <amount>` · `console <command…>` · `box` (place a wooden box) · `open` (open the
+nearest storage container, end loot) · `wait <ms>`. Examples in `data/repro/`.
+
+## Timing (2026-11-03, staging 26139947, bigmap, warm)
+
+`up` 25 s once. Per `run`: reset 0.1–0.4 s, save 0.6, capture 1.7, replay 4–7 s, plus play:
+`box-open` 14 s total (0/18 actions differ); `template siege` 25–30 s when it fails fast, 128 s
+when the template walks its three relocation rounds (play 86 s, replay 40 s). `task repro:run`
+adds cargo's up-to-date check (~1 s; a rebuild of ours when it changed).
+
+## Limits
+
+- Without `--reset` entities and the sleeper (position, inventory) carry over. The corpse
+  `killplayer` leaves and anything the bot did not see spawn stay (they despawn on their own).
+- A template's own retries (siege's far-spot rounds) set the play time; `--duration` caps it.
+- `--seed` = run number: templates' RNG differs per run.
+- Linux only (web RCON, process groups).

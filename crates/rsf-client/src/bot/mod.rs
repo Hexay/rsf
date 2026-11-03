@@ -15,6 +15,7 @@ mod reach;
 mod rng;
 mod routes;
 mod scenario;
+mod script;
 mod shared;
 mod steps;
 pub mod surface;
@@ -35,6 +36,7 @@ use crate::error::Result;
 /// Runs every bot until `duration`, then prints the action × outcome histogram.
 pub async fn run(cfg: BotConfig) -> Result<()> {
     crate::target::check_target(cfg.server)?;
+    let steps = cfg.script.as_deref().map(script::load).transpose()?.map(Rc::new);
     let surface = surface::Surface::load(cfg.surface.as_deref())?;
     let coverage = surface::Coverage::load(cfg.coverage.as_deref())?;
     let truth = truth::Truth::load(&cfg.truth)?;
@@ -81,7 +83,10 @@ pub async fn run(cfg: BotConfig) -> Result<()> {
     let set = tokio::task::LocalSet::new();
     for i in 0..sh.cfg.total() {
         let bot = agent::Bot::new(i, sh.clone());
-        set.spawn_local(scenario::run_bot(bot, deadline));
+        match &steps {
+            Some(s) => set.spawn_local(script::run_bot(bot, s.clone(), sh.cfg.out.clone(), deadline)),
+            None => set.spawn_local(scenario::run_bot(bot, deadline)),
+        };
     }
     set.await;
     let mut l = log.borrow_mut();

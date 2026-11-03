@@ -78,7 +78,8 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   against ours; coverage of surface.json + ranked divergences in `out/botfarm/<run>/report.md`,
   until `out/botfarm/STOP` (`task botfarm`, background; `--world bigmap` = 2000/2026, buildable
   ground) — see `docs/net/BOTFARM-RUN.md`
-  (design: `docs/design/BOTFARM.md`).
+  (design: `docs/design/BOTFARM.md`). `botfarm repro`: warm vanilla + one scripted bot window
+  replayed against ours, ~15–30 s per run (`task repro:up|run|down`) — see `docs/net/REPRO.md`.
 - `tools/il2cpp/` — client `GameAssembly.dll` decompiler (Ghidra headless, on-demand functions,
   raw xrefs, literal decryption): `task il2cpp:setup -- <build>`, `task il2cpp:serve`
   (background), `task il2cpp -- decomp|find|refs|sym|sig`. Read client formulas here instead of

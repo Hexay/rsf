@@ -14,6 +14,7 @@ use crate::proc::Outcome;
 use crate::replay;
 use crate::surface::{CONSOLE, MESSAGE, Surface};
 use crate::throughput::{self, Phases, timed};
+use crate::handle::Handle;
 use crate::vanilla::Vanilla;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -72,32 +73,29 @@ pub struct Ctx<'a> {
 }
 
 /// Window, bots outcome and the scenario's coverage lines.
-type Recorded = ((f64, f64), Outcome, Vec<CovLine>);
+pub type Recorded = ((f64, f64), Outcome, Vec<CovLine>);
 
+/// Save to `<dir>/window.sav`, `start-<n>`, `play`, `end-<n>`, the live files sliced into `dir`.
 /// `Err` = the setup broke.
-fn record_window(cx: &Ctx, v: &Vanilla, n: u32, plan: &bots::Plan, ph: &mut Phases) -> Result<Recorded, String> {
+pub fn record_window(v: &Handle, n: u32, dir: &Path, ph: &mut Phases, play: impl FnOnce() -> Outcome) -> Result<Recorded, String> {
     let tap = v.live("tap.jsonl");
     let offsets = Offsets::take(&[tap.clone(), v.live("rand.jsonl"), v.live("coverage.jsonl"), v.live("probe.jsonl")]);
     let from = capture::len(&tap);
-    timed(&mut ph.save, || v.save_to(&plan.dir.join("window.sav")))?;
+    timed(&mut ph.save, || v.save_to(&dir.join("window.sav")))?;
     let t0 = timed(&mut ph.capture, || {
         v.console(&format!("rsf.mark start-{n}"))?;
         capture::wait_mark(&tap, from, &format!("start-{n}"))
     })?;
-    let bots = timed(&mut ph.play, || bots::run(cx.cfg, plan));
+    let bots = timed(&mut ph.play, play);
     let t1 = timed(&mut ph.capture, || -> Result<f64, String> {
         v.console(&format!("rsf.mark end-{n}"))?;
         let t1 = capture::wait_mark(&tap, from, &format!("end-{n}"))?;
         // The mod flushes tap/coverage every second.
         std::thread::sleep(Duration::from_millis(1500));
-        offsets.slice_into(plan.dir)?;
+        offsets.slice_into(dir)?;
         Ok(t1)
     })?;
-    Ok((
-        (t0, t1),
-        bots,
-        capture::coverage_lines(&plan.dir.join("coverage.jsonl"), (t0, t1)),
-    ))
+    Ok(((t0, t1), bots, capture::coverage_lines(&dir.join("coverage.jsonl"), (t0, t1))))
 }
 
 pub fn run(cx: &mut Ctx, v: &mut Vanilla, vanilla_k: u32, n: u32, scenario: &str) -> Record {
@@ -146,8 +144,10 @@ pub fn run(cx: &mut Ctx, v: &mut Vanilla, vanilla_k: u32, n: u32, scenario: &str
         map: cx.map,
         rallies: cx.rallies,
         gaps: stub_gaps,
+        script: None,
+        rally: None,
     };
-    let recorded = record_window(cx, v, n, &plan, &mut rec.phases);
+    let recorded = record_window(v, n, &dir, &mut rec.phases, || bots::run(cx.cfg, &plan));
     rec.bot_actions = throughput::count_actions(&dir.join("bots").join("bot.jsonl"));
     let (window, bots, lines) = match recorded {
         Ok(x) => x,

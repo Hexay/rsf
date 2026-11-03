@@ -7,11 +7,14 @@ mod capture;
 mod config;
 mod coverage;
 mod findings;
+mod handle;
 mod proc;
 #[cfg(unix)]
 mod rcon;
 mod replay;
 mod report;
+#[cfg(unix)]
+mod repro;
 mod scenario;
 mod surface;
 #[cfg(test)]
@@ -44,6 +47,13 @@ struct Server {
 fn boot(cfg: &Config, k: u32) -> Result<Server, String> {
     let started = std::time::Instant::now();
     let v = Vanilla::boot(cfg, k)?;
+    let (map, rallies) = world_files(cfg, &v);
+    let boot_s = started.elapsed().as_secs_f64();
+    Ok(Server { v, k, map, rallies, boot_s })
+}
+
+/// The booted world's `.map`, copied beside tap-run's output, and its rally spots.
+fn world_files(cfg: &Config, v: &handle::Handle) -> (Option<PathBuf>, Option<PathBuf>) {
     let map = v.map().and_then(|m| {
         // The server reads the seed and size from the file name.
         let dest = v.dir.join(m.file_name()?);
@@ -53,8 +63,7 @@ fn boot(cfg: &Config, k: u32) -> Result<Server, String> {
         eprintln!("botfarm: no .map in the identity; replays use their default world");
     }
     let rallies = map.as_deref().and_then(|m| rallies(cfg, m));
-    let boot_s = started.elapsed().as_secs_f64();
-    Ok(Server { v, k, map, rallies, boot_s })
+    (map, rallies)
 }
 
 /// The map's rally spots (`rsf-client rallies`), computed once per map and collider bake under
@@ -180,6 +189,17 @@ fn surface_build(p: &Path) -> Result<u32, String> {
 
 fn main() -> ExitCode {
     let mut args = std::env::args().skip(1).peekable();
+    #[cfg(unix)]
+    if args.peek().map(String::as_str) == Some("repro") {
+        args.next();
+        return repro::main(args.collect()).map_or_else(
+            |e| {
+                eprintln!("botfarm repro: {e}");
+                ExitCode::from(2)
+            },
+            |()| ExitCode::SUCCESS,
+        );
+    }
     let result = if args.peek().map(String::as_str) == Some("report") {
         args.next();
         let cfg = config::parse(std::iter::empty()).map_err(|e| e.to_string());

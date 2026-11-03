@@ -54,11 +54,15 @@ pub async fn run_bot(mut bot: Bot, deadline: Instant) {
             warn!(bot = bot.idx, "step: {e}");
         }
     }
+    leave(&mut bot).await;
+}
+
+pub(super) async fn leave(bot: &mut Bot) {
     // A player that leaves dead rejoins dead in the next scenario, which the replay cannot plan
     // (no sleeping spawn snapshot): leave as a live sleeper, on dry ground.
     if bot.connected()
         && bot.view().dead
-        && let Err(e) = respawn_at_rally(&mut bot).await
+        && let Err(e) = respawn_at_rally(bot).await
     {
         warn!(bot = bot.idx, "respawn before leaving: {e}");
     }
@@ -67,7 +71,7 @@ pub async fn run_bot(mut bot: Bot, deadline: Instant) {
     }
 }
 
-async fn join(bot: &mut Bot) -> Result<()> {
+pub(super) async fn join(bot: &mut Bot) -> Result<()> {
     bot.connect().await?;
     bot.note("setup", "join", json!({"userid": bot.userid, "group": bot.sh.group(bot.idx)}), &Outcome::default());
     // Its sleeper died since it left (bears, the cold): a dead player gets no kit.

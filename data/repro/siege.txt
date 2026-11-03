@@ -1,0 +1,2 @@
+# botfarm repro script (docs/net/REPRO.md): one siege template run (foundation, gun, mount, fire).
+template siege

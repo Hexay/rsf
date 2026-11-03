@@ -14,6 +14,8 @@ task botfarm -- [--run NAME] [--bots 3] [--groups 1] [--scenarios reach,auto,gap
 botfarm report out/botfarm/<run>                                   # rebuild report.md + summary.json
 [OUT=rereplay] [CONSOLE=1] sh tools/botfarm-replay.sh <run> [s1 s2 …]   # re-replay saved scenarios against this build
 ```
+One scripted window on a warm vanilla instead (seconds, not minutes): `botfarm repro`,
+docs/net/REPRO.md.
 `--console` / `CONSOLE=1` replay with `replay --console` (ConsoleMessage replies compared,
 docs/net/REPLAY.md § Console replies): reply causes (`console <command> …`) rank beside the others
 and the script prints `console replied/differ` per scenario; action totals are unchanged.

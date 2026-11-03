@@ -42,6 +42,8 @@ pub struct BotConfig {
     pub rally: Option<(f32, f32)>,
     /// `rsf-client rallies` output: build-OK spots the groups are spread over.
     pub rallies: Option<PathBuf>,
+    /// Fixed steps instead of the scenario loop (`script.rs`).
+    pub script: Option<PathBuf>,
 }
 
 impl BotConfig {

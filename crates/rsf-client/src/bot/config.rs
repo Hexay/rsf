@@ -8,7 +8,7 @@ use super::shared::BotConfig;
 pub const USAGE: &str = "usage: rsf-client bot --server 127.0.0.1:PORT [--bots N] [--groups G] [--scenario auto|reach|gaps|<template>] \
 [--seed S] [--surface surface.json] [--coverage coverage.json] [--auth dev|loopback|steam] \
 [--duration SECS] [--out DIR] [--truth out/truth/<build>] [--map F.map] [--explore 0.15] [--rally x,z] \
-[--rallies rallies.json] [-v]\n\
+[--rallies rallies.json] [--script steps.txt] [-v]\n\
 templates: box_loot lock_box try_lock craft melee shoot duel_revive sleep loot_sleeper deploy_pickup";
 
 fn num<T: std::str::FromStr>(s: &str) -> Result<T, String> {
@@ -34,6 +34,7 @@ pub fn parse(mut it: impl Iterator<Item = String>) -> Result<(BotConfig, bool), 
         explore: 0.15,
         rally: None,
         rallies: None,
+        script: None,
     };
     let mut verbose = false;
     while let Some(flag) = it.next() {
@@ -43,6 +44,7 @@ pub fn parse(mut it: impl Iterator<Item = String>) -> Result<(BotConfig, bool), 
             "--bots" => cfg.bots = num(&val()?)?,
             "--groups" => cfg.groups = num(&val()?)?,
             "--rallies" => cfg.rallies = Some(val()?.into()),
+            "--script" => cfg.script = Some(val()?.into()),
             "--scenario" => cfg.scenario = val()?,
             "--seed" => cfg.seed = num(&val()?)?,
             "--surface" => cfg.surface = Some(val()?.into()),
