@@ -24,6 +24,7 @@ pub struct LifeCx<'a> {
     pub saved: &'a HashSet<u64>,
     pub injects: &'a [inject::Inject],
     pub rand: &'a [draws::Rec],
+    pub aim: &'a [crate::aim_ticks::Rec],
     pub fast: bool,
     /// `--console` (`replies.rs`).
     pub replies: bool,
@@ -44,6 +45,7 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
         "launches": pins::launches(plan, life, names),
         "fireballs": fire::fireballs(plan, life, names),
         "draws": draws::for_life(cx.rand, plan, life),
+        "ballista_ticks": crate::aim_ticks::for_life(cx.aim, plan, life),
         "animals": animals::animals(plan, life, names),
         "lookups": pins::lookups(plan, life, names),
         "despawns": pins::despawns(plan, life),

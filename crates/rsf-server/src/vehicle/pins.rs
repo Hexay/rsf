@@ -50,6 +50,11 @@ pub struct VehiclePins {
     pub vehicle_tracks: Vec<super::track::TrackPin>,
     #[serde(default)]
     pub vehicle_deaths: VecDeque<super::death::DeathPin>,
+    #[serde(default)]
+    pub ballista_ticks: HashMap<String, VecDeque<super::ballista::tick_pins::TickPin>>,
+    /// Per rider, the `UpdateManualAim` calls so far (`ballista::tick_pins`).
+    #[serde(skip)]
+    pub ballista_inputs: HashMap<u64, u32>,
 }
 
 /// A vehicle of ours near the effect, as one of vanilla's played it (they rest where spawned).

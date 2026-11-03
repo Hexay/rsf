@@ -9,6 +9,7 @@ mod ballista_load;
 mod ballista_mortar;
 mod ballista_owner;
 mod ballista_reload;
+mod ballista_tick_pins;
 mod building;
 mod building_deploy;
 mod building_fixture;

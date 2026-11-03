@@ -13,6 +13,7 @@
 //! Several sessions or a marker window: one sim for all (`multi.rs`, lockstep only).
 //! Exit 0 when no life diverges, 1 otherwise, 2 on bad input.
 
+mod aim_ticks;
 mod align;
 mod allow;
 mod animals;
@@ -139,6 +140,7 @@ fn run(sink: &LogSink) -> Result<bool, String> {
         allow::AllowList::default()
     };
     let rand = draws::load(&a.capture)?;
+    let aim = aim_ticks::load(&a.capture)?;
     let (recs, marks) = session::load_with_marks(&a.capture)?;
     let out = a.path("out", "out/replay/latest");
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
@@ -173,7 +175,7 @@ fn run(sink: &LogSink) -> Result<bool, String> {
         let pins = a.get("pins") != Some("false");
         let replies = a.get("console").is_some();
         let probes = probes.as_ref();
-        let cx = multi::Cx { names: &names, allow: &allow, opts: &opts, out: &out, sink, pins, console: console.as_ref(), replies, probes };
+        let cx = multi::Cx { names: &names, allow: &allow, opts: &opts, out: &out, sink, pins, console: console.as_ref(), replies, probes, aim: &aim };
         return multi::run(&cx, &recs, &marks, &rand, &multi::Selection { which, from, to, until });
     }
     let plan = plan::build(session::select(&recs, Select::parse(which)?, &names)?, &names)?;
@@ -221,6 +223,7 @@ fn run(sink: &LogSink) -> Result<bool, String> {
             saved: &saved,
             injects: &injects,
             rand: &rand,
+            aim: &aim,
             fast: a.get("fast").is_some(),
             replies: a.get("console").is_some(),
         };

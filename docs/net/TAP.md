@@ -77,7 +77,9 @@ is untouched): `{"t":<unix s>,"site":"Type.Method","depth":<open recorded calls>
 line holds seeded outputs of every Random API (state saved and restored), the test vectors for
 `rsf_server::rand::unity`. `rand-done.json`: calls, records, ms spent. Replay: docs/net/REPLAY.md
 § Pins `draws`. Cost (staging 26139947, M2 save, relay, boot + 120 s): 1,768 calls, 1,484 records,
-9.6 ms total.
+9.6 ms total. The same file takes BallistaGun's wall-clock aim timing (`AimTickTap.cs`):
+`{"t","aim":"tick","ent","user","dt":<f32 bits>}` per `RotateBallista` and `{"t","aim":"input",
+"ent","user"}` per `UpdateManualAim` (`user` = the rider, 0 = none) — pins `ballista_ticks`.
 
 Function probes (`Probe*.cs`; on with `RSF_PROBES=<probes.toml>`, `tools/tap-run.sh PROBES=`,
 `botfarm --probes`): the fns in `data/probes.toml` get a prefix (args + watch paths, pre-call) and

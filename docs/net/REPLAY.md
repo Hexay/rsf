@@ -167,6 +167,11 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
   - `contacts_phase` (`missions.rs`, several sessions): the first
     `CLIENT_RecieveLocalRelationships` on the pins' clock — vanilla's 5 s `SendRelationships`
     phase (docs/server/SERVER.md § Contacts).
+  - `ballista_ticks` (`aim_ticks.rs`, the `aim` records of `rand.jsonl`): per rider, each
+    `RotateBallista` vanilla's `ServerTick` ran — pins-clock time, its wall-clock `dt` (f32 bits)
+    and the rider's `UpdateManualAim` calls before it. A pinned rider's gun drops its own 15 ms
+    schedule: ticks run before the next input when vanilla's did, else on their time
+    (`vehicle::ballista::tick_pins`), with vanilla's dt.
 - **Diff** (`events.rs`, `align.rs`): each non-tick client packet is an action; its window runs
   to the next action or 1.5 s. Keys per side: RPCs (minus per-frame noise), `note.inv` toasts,
   effects, spawns within 12 m (a parented spawn by its root's position, resolved when the root

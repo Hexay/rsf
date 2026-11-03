@@ -80,9 +80,11 @@ Parity:
 
 Known divergences:
 
-- `ServerTick` dt is our frame's wall clock, not vanilla's invoke time: the `Mathx.Lerp` pose
-  drifts ≤ 2 mm (muzzle, FirePoint, rider eyes → `CanSeeFirePoint` inputs). Being pinned.
-- rsf-physics `SphereCast` is 1 ulp off PhysX (`MoveMountAnchor`, ground/side checks).
+- `ServerTick` dt is wall clock (`RealTimeSinceEx`); replays pin vanilla's ticks and dts
+  (docs/net/REPLAY.md § Pins `ballista_ticks`), so `RotateBallista` runs and dt match vanilla's.
+- rsf-physics `SphereCast` is 1–4 ulps off PhysX (`MoveMountAnchor` from its first call with equal
+  inputs; ground/side checks). Its lift goes ×50 into aimDir, so the pose still drifts ≤ 2 mm
+  (muzzle, FirePoint, rider eyes → `CanSeeFirePoint` inputs).
 - A fresh Ballista is `Reserved7` from its first frame; vanilla's body is awake for its first
   moments. `Reserved7` for other vehicles: not ported.
 - Cannon is unit-tested only: the bot cannot deploy it yet (needs a construction; on a

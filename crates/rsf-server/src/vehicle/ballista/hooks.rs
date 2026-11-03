@@ -71,6 +71,10 @@ pub fn on_parent_changing(world: &mut World, e: Entity, parent: Entity) {
 
 /// port: BallistaGun.PlayerServerInput → UpdateManualAim with the rider's current input.
 pub fn player_server_input(world: &mut World, player: Entity, seat: Entity) {
+    if world.get::<Gun>(seat).is_none() {
+        return;
+    }
+    super::tick_pins::before_input(world, seat);
     let Some(mut gun) = world.get::<Gun>(seat).cloned() else { return };
     let Some((held, mouse)) = world.get::<Player>(player).map(|p| (p.buttons.0, p.mouse_delta)) else { return };
     super::aim::update_manual_aim(world, seat, &mut gun, held, mouse.into());

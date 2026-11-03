@@ -21,6 +21,7 @@ pub mod owner;
 pub mod pose;
 pub mod reload;
 pub mod rpc;
+pub mod tick_pins;
 
 use std::sync::Arc;
 
@@ -126,12 +127,21 @@ pub(super) fn commit(world: &mut World, e: Entity, gun: Gun) {
     collider::sync(world, e);
 }
 
-/// port: BallistaGun.ServerTick
-fn server_tick(world: &mut World, e: Entity, now: f32) {
-    let Some(mut gun) = world.get::<Gun>(e).cloned() else { return };
+/// The gun's `ServerTick` invoke, when due now: its dt (`timeSinceLastServerTick`).
+fn scheduled_tick(world: &mut World, e: Entity, now: f32) -> Option<f32> {
+    let mut gun = world.get_mut::<Gun>(e)?;
+    if gun.next_tick > now {
+        return None;
+    }
     let dt = now - gun.last_tick;
     gun.last_tick = now;
     gun.next_tick = now + TICK - (now - gun.next_tick) % TICK;
+    Some(dt)
+}
+
+/// port: BallistaGun.ServerTick
+fn server_tick(world: &mut World, e: Entity, dt: f32) {
+    let Some(mut gun) = world.get::<Gun>(e).cloned() else { return };
     if owner::can_rotate(world, e) {
         aim::rotate_ballista(world, e, &mut gun, dt);
     }
@@ -145,13 +155,19 @@ fn server_tick(world: &mut World, e: Entity, now: f32) {
     }
 }
 
-/// Per frame: the Ballistas' stationary flag (FixedUpdate), then due `ServerTick`s, `SendAimDir`s,
-/// `ReloadProgress`es and the post-reload aim syncs, each in net id order.
+/// Per frame: the Ballistas' stationary flag (FixedUpdate), then due `ServerTick`s (a replay's
+/// pinned ones in place of the schedule: `tick_pins`), `SendAimDir`s, `ReloadProgress`es and the
+/// post-reload aim syncs, each in net id order.
 pub fn frame(world: &mut World) {
     owner::update_stationary(world);
     let now = world.resource::<SimTime>().seconds();
-    for e in guns_where(world, |g| g.next_tick <= now) {
-        server_tick(world, e, now);
+    for e in guns_where(world, |_| true) {
+        let pinned = tick_pins::run_due(world, e);
+        if let Some(dt) = scheduled_tick(world, e, now)
+            && !pinned
+        {
+            server_tick(world, e, dt);
+        }
     }
     for e in guns_where(world, |g| g.next_send_aim.is_some_and(|t| t <= now)) {
         hooks::send_aim_dir(world, e);

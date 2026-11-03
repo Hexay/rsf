@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 
 use crate::group::{Group, Member};
 use crate::{
-    animals, bodies, draws, fire, impacts, merges, missions, npc_hits, npc_throws, npcs, pins, saved, ticks,
+    aim_ticks, animals, bodies, draws, fire, impacts, merges, missions, npc_hits, npc_throws, npcs, pins, saved, ticks,
     vehicle_tracks, vehicles, world, wounds,
 };
 
@@ -21,7 +21,7 @@ fn shift(g: &Group, m: &Member) -> f64 {
 }
 
 /// `live_save`: the `.sav` was copied from the running vanilla server at the window's start.
-pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names, live_save: bool) -> Value {
+pub fn build(g: &Group, saved: &HashSet<u64>, (rand, aim): (&[draws::Rec], &[aim_ticks::Rec]), names: &Names, live_save: bool) -> Value {
     let (plan, span) = (&g.merged, &g.span);
     let w = world::runtime_world(plan, span, saved, names);
     let mut gives = Vec::new();
@@ -59,6 +59,7 @@ pub fn build(g: &Group, saved: &HashSet<u64>, rand: &[draws::Rec], names: &Names
         "launches": pins::launches(plan, span, names),
         "fireballs": fire::fireballs(plan, span, names),
         "draws": draws::for_life(rand, plan, span),
+        "ballista_ticks": aim_ticks::for_life(aim, plan, span),
         "animals": a,
         "lookups": pins::lookups(plan, span, names),
         "despawns": pins::despawns(plan, span),

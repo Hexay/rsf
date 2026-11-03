@@ -77,6 +77,7 @@ namespace Rsf.Tap
                 }
             }
             Debug.Log($"[rsf-tap] rand: {patched} methods patched");
+            AimTickTap.Arm(harmony);
         }
 
         private static void Prefix(out Random.State __state)
@@ -155,7 +156,9 @@ namespace Rsf.Tap
             return $"{{\"calls\":{_calls},\"records\":{_records},\"ms\":{ms.ToString("F1", CultureInfo.InvariantCulture)}}}";
         }
 
-        private static void Write(string line)
+        internal static bool OnMain => _out != null && Thread.CurrentThread.ManagedThreadId == _mainThread;
+
+        internal static void Write(string line)
         {
             lock (Gate)
             {
@@ -165,7 +168,7 @@ namespace Rsf.Tap
             }
         }
 
-        private static string Now() =>
+        internal static string Now() =>
             (DateTime.UtcNow - DateTime.UnixEpoch).TotalSeconds.ToString("F6", CultureInfo.InvariantCulture);
 
         /// Random.State's four ints, as unsigned (the generator's words).

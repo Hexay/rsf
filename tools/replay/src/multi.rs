@@ -26,6 +26,7 @@ pub struct Cx<'a> {
     /// `--console`: ConsoleMessage replies compared (`replies.rs`).
     pub replies: bool,
     pub probes: Option<&'a probe_report::Setup>,
+    pub aim: &'a [crate::aim_ticks::Rec],
 }
 
 pub struct Selection<'a> {
@@ -73,7 +74,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
     let mut opts = cx.opts.clone();
     if cx.pins {
         let pins_path = cx.out.join("pins.json");
-        let pins = multi_pins::build(&g, &saved, rand, cx.names, sel.from.is_some());
+        let pins = multi_pins::build(&g, &saved, (rand, cx.aim), cx.names, sel.from.is_some());
         write(&pins_path, &serde_json::to_string_pretty(&pins).map_err(|e| e.to_string())?)?;
         opts.extra.extend(["+rsf.pins".into(), pins_path.display().to_string()]);
     }
