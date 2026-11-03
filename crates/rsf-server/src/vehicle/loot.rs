@@ -101,12 +101,13 @@ fn can_open(world: &mut World, info: &PrefabInfo, rpc: Rpc, player: Entity, vehi
         .get::<Mounted>(player)
         .is_some_and(|m| super::vehicle_of(world, m.seat) == Some(vehicle));
     let mounted = world.get::<Mounted>(player).is_some();
-    let driver = driver_of(world, vehicle);
+    // driver_of scans the world: only the arms that read it call it.
+    let free_or_me = |d: Option<Entity>| d.is_none_or(|d| d == player);
     match rpc {
-        Rpc::Fuel if info.is("Snowmobile") || info.is("MotorRowboat") => driver == Some(player),
-        Rpc::Fuel if info.is("PlayerHelicopter") => driver.is_none_or(|d| d == player),
-        Rpc::Storage if info.is("AttackHelicopter") => !mounted && driver.is_none_or(|d| d == player),
-        Rpc::Storage => !flags::has(world, vehicle, ON) && !mounted && driver.is_none_or(|d| d == player),
+        Rpc::Fuel if info.is("Snowmobile") || info.is("MotorRowboat") => driver_of(world, vehicle) == Some(player),
+        Rpc::Fuel if info.is("PlayerHelicopter") => free_or_me(driver_of(world, vehicle)),
+        Rpc::Storage if info.is("AttackHelicopter") => !mounted && free_or_me(driver_of(world, vehicle)),
+        Rpc::Storage => !flags::has(world, vehicle, ON) && !mounted && free_or_me(driver_of(world, vehicle)),
         Rpc::TorpedoStorage => mounted_here,
         Rpc::Ammo => !flags::has(world, vehicle, RESERVED11),
         _ => true,

@@ -118,3 +118,5 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
 - Pinned `ilspycmd` 9.0.0.7889 and ICSharpCode.Decompiler 9.0.0.7889 move together.
 - `C:\steamcmd` is the newest install (shared with other sessions); `C:\rust-builds\` holds archives.
   Never deploy into an install while a server from it runs.
+- Linux: install = `/srv/agents/work/rust-builds/<build>` (DepotDownloader, pinned manifests), then
+  `task truth m2:sav bake:all` — see `docs/truth/LINUX-INSTALL.md`.

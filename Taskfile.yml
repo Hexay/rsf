@@ -126,8 +126,12 @@ tasks:
     cmds: [cargo run -q -p capdiff -- out/tap/25675327-realclient/tap.jsonl out/capdiff/realclient.jsonl --vanilla last]
 
   m2:sav:
-    desc: boot staging on map 1000/12345, save over web RCON, copy .sav/.map to out/m2/ (slow; background it)
-    cmds: [pwsh -NoProfile -File tools/map-sav.ps1]
+    desc: boot staging on map 1000/12345, save, copy .sav/.map to out/m2-<build>/ (slow; background it; Linux also the occlusion grid — docs/truth/LINUX-INSTALL.md)
+    cmds:
+      - cmd: pwsh -NoProfile -File tools/map-sav.ps1
+        platforms: [windows]
+      - cmd: tools/map-sav.sh
+        platforms: [linux]
 
   m2:ref:
     desc: headless-client vanilla reference capture on the M2 save (background; needs Steam)
@@ -159,7 +163,16 @@ tasks:
 
   truth:
     desc: dump the game's runtime data to out/truth/<build>/ (slow; background it; no server from that install may run)
-    cmds: ['pwsh -NoProfile -File tools/truth-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"']
+    cmds:
+      - cmd: 'pwsh -NoProfile -File tools/truth-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"'
+        platforms: [windows]
+      - cmd: tools/truth-run.sh
+        platforms: [linux]
+
+  bake:all:
+    desc: every per-build bake (colliders, placement, extra, combat, explosives, corpses, climate) from a Linux install (docs/truth/LINUX-INSTALL.md)
+    platforms: [linux]
+    cmds: [tools/bake-all.sh]
 
   physics:bake:
     desc: bake prefab + server-entity colliders for the test map from the install's bundles

@@ -29,7 +29,7 @@ pub struct Baseline {
 
 impl Baseline {
     pub fn take(world: &mut World) -> Self {
-        Self { entities: world.entities().len() as usize, colliders: colliders(world) }
+        Self { entities: world.entities().count_spawned() as usize, colliders: colliders(world) }
     }
 }
 
@@ -41,7 +41,7 @@ fn colliders(world: &World) -> usize {
 pub fn check(world: &mut World, base: &Baseline) -> Vec<Failure> {
     let mut v: Vec<Failure> = [positions(world), net_ids(world)].into_iter().filter_map(Result::err).collect();
     v.extend(items(world));
-    let n = world.entities().len() as usize;
+    let n = world.entities().count_spawned() as usize;
     if n > base.entities + GROWTH {
         v.push(Failure::Growth { what: "entities".into(), detail: format!("{} → {n}", base.entities) });
     }
