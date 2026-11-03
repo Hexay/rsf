@@ -116,3 +116,43 @@ NullReferenceException: Object reference not set\nBasePlayer:OnRpcMessage(BasePl
         ["2× NullReferenceException: Object reference not set — at BasePlayer:OnRpcMessage(BasePlayer, UInt32, Message)"]
     );
 }
+
+#[test]
+fn verdicts_add_to_a_merged_scenario_without_counting_it_twice() {
+    let key = (CONSOLE, "chat.say".to_owned());
+    let mut played = Stats::new();
+    played.entry(key.clone()).or_default().count = 1;
+    let mut verdicts = Stats::new();
+    verdicts.entry(key.clone()).or_default().verified = 1;
+    let mut cov = Coverage::default();
+    assert_eq!(cov.merge(&played, "r/s1").len(), 1);
+    cov.add_verdicts(&verdicts);
+    let s = cov.get(&key).unwrap_or_else(|| panic!("merged"));
+    assert_eq!((cov.scenarios, s.count, s.verified), (1, 1, 1));
+}
+
+#[test]
+fn overlapping_scenarios_count_their_span_not_their_phase_sum() {
+    let rec = |started: f64, ended: f64| crate::scenario::Record {
+        started,
+        ended,
+        phases: crate::throughput::Phases { play: ended - started, ..Default::default() },
+        ..Default::default()
+    };
+    let t = crate::throughput::of(&[rec(0.0, 100.0), rec(50.0, 160.0)]);
+    assert_eq!((t.wall_s, t.phases.wall()), (160.0, 210.0));
+    // Records from before the spans existed fall back to the phase sum.
+    assert_eq!(crate::throughput::of(&[rec(0.0, 0.0)]).wall_s, 0.0);
+}
+
+#[test]
+fn the_farm_hands_out_max_scenarios_then_none() {
+    let mut cfg = crate::config::parse(["--max-scenarios", "2", "--stop-file", "/nonexistent/STOP"].map(String::from).into_iter())
+        .unwrap_or_else(|e| panic!("{e}"));
+    cfg.vanillas = 2;
+    let s = surface();
+    let farm = crate::farm::Farm::new(&cfg, &s, Coverage::default(), "/nonexistent/coverage.json".into());
+    let got: Vec<_> = (0..4).map(|_| farm.take_scenario()).collect();
+    assert_eq!(got, vec![Some(1), Some(2), None, None]);
+    assert_eq!((farm.take_vanilla(), farm.take_vanilla()), (1, 2));
+}

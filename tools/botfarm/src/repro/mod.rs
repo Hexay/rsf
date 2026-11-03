@@ -77,7 +77,7 @@ fn up(args: Vec<String>) -> Result<(), String> {
     let v = vanilla::Vanilla::start(&cfg, &dir, |c| {
         c.process_group(0);
     })?;
-    let (map, rallies) = crate::world_files(&cfg, &v);
+    let (map, rallies) = crate::lane::world_files(&cfg, &v);
     let (pid, handle) = v.detach();
     State { pid, handle, args, map, rallies, runs: 0, placed: Vec::new() }.save()?;
     println!("repro: vanilla up in {:.0} s (tap-run pid {pid}, port {}); log {}", t.elapsed().as_secs_f64(), cfg.port, dir.display());

@@ -1,0 +1,88 @@
+//! A played scenario's replay half, run in the background while its lane plays the next one:
+//! the replay against ours, each coverage line's verdict, the verdicts merged, the big files of an
+//! uneventful scenario pruned, `s<n>/scenario.json` written.
+
+use std::path::Path;
+use std::time::Duration;
+
+use crate::capture::CovLine;
+use crate::coverage::Stats;
+use crate::farm::Farm;
+use crate::replay;
+use crate::scenario::{Played, Record};
+use crate::surface::Surface;
+use crate::throughput::{timed, unix_now};
+
+/// Big files of a scenario that neither diverged nor added coverage.
+const PRUNE: [&str; 7] = [
+    "tap.jsonl",
+    "rand.jsonl",
+    "window.sav",
+    "replay/ours.jsonl",
+    "replay/server.log",
+    "replay/pins.json",
+    "replay/report.json",
+];
+
+/// Replays `p` (when its bots ran clean) against the world `.map` its vanilla ran, and records it.
+pub fn land(farm: &Farm, map: Option<&Path>, p: Played) -> Record {
+    let Played { mut rec, dir, lines, mut stats } = p;
+    if rec.status == "ok" {
+        let cfg = farm.cfg;
+        let job = replay::Job {
+            exe: &cfg.exe("replay"),
+            dir: &dir,
+            n: rec.n,
+            map,
+            colliders: &cfg.colliders,
+            ids: &cfg.ids(),
+            timeout: Duration::from_secs(u64::from(cfg.replay_timeout)),
+            console: cfg.console,
+        };
+        let replayed = timed(&mut rec.phases.replay, || {
+            replay::run(&job).and_then(|_| replay::load(&dir.join("replay").join("report.json")))
+        });
+        match replayed {
+            Ok(report) => {
+                let v = verdict_stats(farm.surface, &lines, &replay::verify(&report, &lines));
+                farm.with_coverage(|c| c.add_verdicts(&v));
+                for (k, s) in &v {
+                    stats.entry(k.clone()).or_default().add(s);
+                }
+                rec.replay = Some(replay::summarize(&report));
+            }
+            Err(e) => {
+                rec.status = "replay-failed".into();
+                rec.error = Some(e);
+            }
+        }
+    }
+    rec.stats = stats.iter().map(|(k, s)| (k.0.to_owned(), k.1.clone(), s.clone())).collect();
+    rec.kept = rec.status != "ok" || rec.diverged() || !rec.new_keys.is_empty() || !rec.vanilla_exceptions.is_empty();
+    if !rec.kept {
+        for f in PRUNE {
+            _ = std::fs::remove_file(dir.join(f));
+        }
+    }
+    rec.ended = unix_now();
+    if let Ok(s) = serde_json::to_string_pretty(&rec) {
+        _ = std::fs::write(dir.join("scenario.json"), s);
+    }
+    rec
+}
+
+/// Per entry: the window's lines whose replayed action got equal (verified) or different
+/// (diverged) responses from ours.
+fn verdict_stats(surface: &Surface, lines: &[CovLine], verdicts: &[Option<bool>]) -> Stats {
+    let mut out = Stats::new();
+    for (l, v) in lines.iter().zip(verdicts) {
+        let (Some(v), Some(key)) = (v, surface.resolve(l)) else { continue };
+        let s = out.entry(key).or_default();
+        if *v {
+            s.verified += 1;
+        } else {
+            s.diverged += 1;
+        }
+    }
+    out
+}

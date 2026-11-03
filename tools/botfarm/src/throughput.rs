@@ -45,6 +45,10 @@ pub fn timed<T>(slot: &mut f64, f: impl FnOnce() -> T) -> T {
     r
 }
 
+pub fn unix_now() -> f64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64())
+}
+
 /// Kinds of bot.jsonl lines that sent a game action (setup, walks and template markers don't).
 const ACTION_KINDS: [&str; 5] = ["rpc", "console", "invalid_far", "invalid_wrong", "mutate"];
 
@@ -61,6 +65,8 @@ pub fn count_actions(bot_jsonl: &Path) -> usize {
 pub struct Throughput {
     pub scenarios: usize,
     pub phases: Phases,
+    /// First start to last landing; the phases' sum when a record has no span (older runs).
+    /// Lanes and the replay pipeline overlap phases, so this is below `phases.wall()`.
     pub wall_s: f64,
     pub bot_actions: usize,
     /// Bot actions per bot per second of play.
@@ -96,7 +102,13 @@ pub fn of(records: &[Record]) -> Throughput {
         t.replayed_actions += replayed(r);
         t.new_entries += r.new_keys.len();
     }
-    t.wall_s = t.phases.wall();
+    t.wall_s = if records.iter().all(|r| r.ended > 0.0) && !records.is_empty() {
+        let first = records.iter().map(|r| r.started).fold(f64::INFINITY, f64::min);
+        let last = records.iter().map(|r| r.ended).fold(0.0, f64::max);
+        last - first
+    } else {
+        t.phases.wall()
+    };
     t.actions_per_bot_s = if bot_seconds > 0.0 { t.bot_actions as f64 / bot_seconds } else { 0.0 };
     t.verified_per_min = per_min(t.verified as f64, t.wall_s);
     t.new_entries_per_min = per_min(t.new_entries as f64, t.wall_s);
@@ -106,15 +118,18 @@ pub fn of(records: &[Record]) -> Throughput {
 pub fn md(md: &mut String, records: &[Record]) {
     let t = of(records);
     let p = &t.phases;
-    let pct = |x: f64| if t.wall_s > 0.0 { 100.0 * x / t.wall_s } else { 0.0 };
+    let busy = p.wall();
+    let pct = |x: f64| if busy > 0.0 { 100.0 * x / busy } else { 0.0 };
     _ = write!(
         md,
-        "\n## Throughput\n\n{:.0} s wall over {} scenarios: boot {:.0} s ({:.0}%), save {:.0} s ({:.0}%), \
+        "\n## Throughput\n\n{:.0} s wall over {} scenarios ({:.0} s of phases, lanes and replays overlapping): \
+         boot {:.0} s ({:.0}%), save {:.0} s ({:.0}%), \
          play {:.0} s ({:.0}%), capture {:.0} s ({:.0}%), replay {:.0} s ({:.0}%).\n\n\
          | | bot actions | per bot-second | replayed actions | verified | verified / min | new entries / min |\n|---|---|---|---|---|---|---|\n\
          | **run** | {} | {:.2} | {} | {} | {:.1} | {:.2} |\n",
         t.wall_s,
         t.scenarios,
+        busy,
         p.boot,
         pct(p.boot),
         p.save,

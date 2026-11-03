@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use crate::world::{self, World};
 
-pub const USAGE: &str = "usage: botfarm [--run NAME] [--bots N] [--groups G] [--scenarios reach,auto,<template>,…] [--duration SECS]
+pub const USAGE: &str = "usage: botfarm [--run NAME] [--bots N] [--groups G] [--vanillas V] [--scenarios reach,auto,<template>,…] [--duration SECS]
     [--world bigmap|default] [--colliders out/physics/<build>/colliders.bin]
     [--max-scenarios N] [--stub] [--seed S] [--server-dir DIR] [--port P] [--world-seed S]
     [--stop-file F] [--surface F] [--rsre EXE] [--bin-dir DIR] [--replay-timeout SECS] [--tap-mb MB] [--console] [--probes data/probes.toml]
@@ -12,6 +12,8 @@ botfarm report <out/botfarm/RUN>      rebuild report.md + summary.json from a ru
 
 /// First fake SteamID; bot i is `BOT_BASE + i` (BOTFARM.md "Bot CLI").
 pub const BOT_BASE: u64 = 76_561_190_000_000_000;
+/// Port slot `s` (install.rs) is `--port + LANE_PORTS * s` (+1 rcon, +2 query); 28965 is map-sav's.
+const LANE_PORTS: u16 = 20;
 
 #[derive(Debug, Clone)]
 pub struct Config {
@@ -21,6 +23,8 @@ pub struct Config {
     pub bots: u32,
     /// Isolated bot groups per scenario, each at its own rally spot (docs/net/BOTFARM-RUN.md).
     pub groups: u32,
+    /// Vanillas run side by side, one per install (`install.rs`), each playing its own scenarios.
+    pub vanillas: u32,
     /// The build's collider bake: `rsf-client rallies` reads monument no-build volumes and rocks
     /// from it, the replays collide against it.
     pub colliders: PathBuf,
@@ -53,6 +57,11 @@ impl Config {
     /// Every bot of every group.
     pub fn ids(&self) -> Vec<u64> {
         (0..u64::from(self.bots * self.groups)).map(|i| BOT_BASE + i).collect()
+    }
+
+    /// A lane's copy: its install and port slot's range.
+    pub fn lane(&self, slot: u32, server_dir: PathBuf) -> Self {
+        Self { server_dir, port: self.port + LANE_PORTS * slot as u16, ..self.clone() }
     }
 
     pub fn run_dir(&self) -> PathBuf {
@@ -105,6 +114,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
         root: PathBuf::from("out/botfarm"),
         bots: 3,
         groups: 1,
+        vanillas: 1,
         colliders: PathBuf::from("out/physics/26139947/colliders.bin"),
         scenarios: vec!["reach".into(), "auto".into()],
         duration: 90,
@@ -135,6 +145,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
             "--run" => c.run = val()?,
             "--bots" => c.bots = num(&val()?)?,
             "--groups" => c.groups = num(&val()?)?,
+            "--vanillas" => c.vanillas = num(&val()?)?,
             "--world" => c.world = world::find(&val()?)?,
             "--colliders" => c.colliders = val()?.into(),
             "--scenarios" => c.scenarios = val()?.split(',').map(str::to_owned).collect(),
@@ -157,8 +168,8 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
         }
     }
     c.world_seed = world_seed.unwrap_or(c.world.seed);
-    if c.bots == 0 || c.groups == 0 || c.scenarios.is_empty() {
-        return Err(format!("need at least one bot, group and scenario\n{USAGE}"));
+    if c.bots == 0 || c.groups == 0 || c.vanillas == 0 || c.scenarios.is_empty() {
+        return Err(format!("need at least one bot, group, vanilla and scenario\n{USAGE}"));
     }
     Ok(c)
 }

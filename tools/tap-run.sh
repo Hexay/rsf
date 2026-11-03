@@ -26,15 +26,20 @@ dest=$(realpath "$dest")
 find "$dest" -maxdepth 1 -type f -delete
 bin=$(realpath -m "out/tap-bin/$build")
 
-# Per install: the mod binds to the game's network members directly.
-dotnet build tools/tap/RsfTap.csproj -c Release -nologo -v q \
-  -p:RustManagedDir="$SERVER_DIR/RustDedicated_Data/Managed" -o "$bin" | grep -E 'error|Build succeeded' || die "dotnet build failed"
-
 mods=$SERVER_DIR/HarmonyMods
 tapdir=$mods/rsf-tap
 idir=$SERVER_DIR/server/$identity
 rm -rf "$tapdir" "$idir"
-mkdir -p "$mods" && cp "$bin/RsfTap.dll" "$mods/RsfTap.dll" || die "deploy failed"
+# Per install: the mod binds to the game's network members directly. Locked: botfarm lanes on
+# install clones build into the same $bin and tools/tap/obj at once. `9>&-`: dotnet's build server
+# (VBCSCompiler) outlives the build and would keep the lock held.
+mkdir -p "$(dirname "$bin")" "$mods"
+(
+  flock 9
+  dotnet build tools/tap/RsfTap.csproj -c Release -nologo -v q \
+    -p:RustManagedDir="$SERVER_DIR/RustDedicated_Data/Managed" -o "$bin" 9>&- | grep -E 'error|Build succeeded' || exit 1
+  cp "$bin/RsfTap.dll" "$mods/RsfTap.dll"
+) 9>"$bin.lock" || die "dotnet build or deploy failed"
 [ -n "$STOP_FILE" ] && rm -f "$STOP_FILE"
 cleanup() {
   vanilla_stop
