@@ -278,7 +278,7 @@ Captured windows (a botfarm scenario dir or `repro` `r<n>`) that must not get wo
 `<run-dir>/../vanilla*/*.map`) into `out/regress/<name>/` (reflinks on btrfs), replays it once
 and writes `data/regress/<name>.toml`: the replay flags botfarm used (marks `start-<n>`/`end-<n>`,
 the members as moderators), a blake3 per file, and `[expect]` = today's numbers. `run` replays
-every entry in parallel (output `out/regress/<name>/last/`, log `last.log`) and prints one line
+every entry in parallel (output `out/regress/<name>/last-<pid>/`, log `last-<pid>.log`, per process so parallel runs don't collide) and prints one line
 each: `PASS`, `FAIL` (a ceiling exceeded, or an `absent` cause back), `MISSING` (a pinned file
 gone or changed: re-pin, never skipped), `ERROR`; exit 0 only when all pass. Ratchet: `max_differ`,
 `max_unmapped`, `max_kicked`, `max_unequal_probes` only go down (`--update` lowers them to the

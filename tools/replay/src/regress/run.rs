@@ -10,10 +10,11 @@ use super::outcome::{self, Outcome};
 use super::{DEFAULT_JOBS, flag, parse_flags};
 
 /// The pinned window replayed by this binary, as botfarm's `replay::run` does; output in
-/// `out/regress/<name>/last/`.
+/// `out/regress/<name>/last-<pid>/` (per process: parallel agents' runs must not delete each
+/// other's output).
 pub fn replay(name: &str, e: &Entry) -> Result<Outcome, String> {
     let dir = entry::store(name);
-    let last = dir.join("last");
+    let last = dir.join(format!("last-{}", std::process::id()));
     _ = std::fs::remove_dir_all(&last);
     std::fs::create_dir_all(&last).map_err(|err| format!("{}: {err}", last.display()))?;
     let mods: String = e.replay.moderators.iter().map(|id| format!("+moderatorid {id} ")).collect();
@@ -34,7 +35,7 @@ pub fn replay(name: &str, e: &Entry) -> Result<Outcome, String> {
     if e.replay.console {
         cmd.arg("--console");
     }
-    let log_path = dir.join("last.log");
+    let log_path = last.with_extension("log");
     let log = std::fs::File::create(&log_path).map_err(|err| format!("{}: {err}", log_path.display()))?;
     let err_log = log.try_clone().map_err(|err| err.to_string())?;
     let status = cmd
