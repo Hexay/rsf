@@ -11,14 +11,13 @@ use super::BuildingDefs;
 use crate::sim::SimTime;
 use crate::truth::Prefabs;
 
-/// The parts `lifecycle::server_init` builds on; `true` when it is a decay entity, whose
-/// `CheckMerge` [`after_server_init`] runs.
-pub fn before_server_init(world: &mut World, e: Entity) -> bool {
+/// The parts `lifecycle::server_init` builds on.
+pub fn before_server_init(world: &mut World, e: Entity) {
     let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else {
-        return false;
+        return;
     };
     let Some(c) = world.get_resource::<BuildingDefs>().and_then(|d| d.get(prefab)) else {
-        return false;
+        return;
     };
     let decay = world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is("DecayEntity"));
     let now = world.resource::<SimTime>().seconds();
@@ -56,13 +55,5 @@ pub fn before_server_init(world: &mut World, e: Entity) -> bool {
     }
     if c.entity_type == "Workbench" {
         world.entity_mut(e).insert(Extra::Workbench);
-    }
-    decay
-}
-
-/// port: DecayEntity.ServerInit's `CheckMerge` once the entity's links exist.
-pub fn after_server_init(world: &mut World, e: Entity, decay: bool) {
-    if decay {
-        super::manager::check_merge(world, e);
     }
 }

@@ -30,10 +30,31 @@ fn has_demolish_privilege(world: &World, player: Entity, e: Entity) -> bool {
         .is_some_and(|o| crate::privilege::lookup::is_building_authed_at(world, player, &o))
 }
 
+/// port: DecayEntity.OnRpcMessage — both RPCs' `[RPC_Server.MaxDistance(3)]` gates the handler.
+pub fn on_rpc(world: &mut World, player: Entity, e: Entity, rpc: u32) {
+    if !crate::entity::guards::max_distance(world, e, player, 3.0) {
+        tracing::debug!(target: "rsf_server::validate", "RPC {rpc} rejected: MaxDistance(3)");
+        return;
+    }
+    match rpc {
+        DO_DEMOLISH => do_demolish(world, player, e),
+        DO_IMMEDIATE_DEMOLISH => do_immediate_demolish(world, player, e),
+        _ => {}
+    }
+}
+
+fn can_interact(world: &World, player: Entity, rpc: &str) -> bool {
+    let ok = crate::loot::pickup::can_interact(world, player);
+    if !ok {
+        tracing::debug!(target: "rsf_server::validate", "{rpc} rejected: CanInteract");
+    }
+    ok
+}
+
 /// port: DecayEntity.DoDemolish
-#[crate::probe::port(this = e, player = player)]
-pub fn do_demolish(world: &mut World, player: Entity, e: Entity) {
-    if !super::hammer::may_use(world, player, e, "DoDemolish") {
+#[crate::probe::port(this = e)]
+fn do_demolish(world: &mut World, player: Entity, e: Entity) {
+    if !can_interact(world, player, "DoDemolish") {
         return;
     }
     if !can_demolish(world, player, e) {
@@ -44,9 +65,9 @@ pub fn do_demolish(world: &mut World, player: Entity, e: Entity) {
 }
 
 /// port: DecayEntity.DoImmediateDemolish — admins only, no window.
-#[crate::probe::port(this = e, player = player)]
-pub fn do_immediate_demolish(world: &mut World, player: Entity, e: Entity) {
-    if !super::hammer::may_use(world, player, e, "DoImmediateDemolish") {
+#[crate::probe::port(this = e)]
+fn do_immediate_demolish(world: &mut World, player: Entity, e: Entity) {
+    if !can_interact(world, player, "DoImmediateDemolish") {
         return;
     }
     if !world
@@ -59,7 +80,13 @@ pub fn do_immediate_demolish(world: &mut World, player: Entity, e: Entity) {
     crate::entity::kill::kill_mode(world, e, rsf_net::DestroyMode::GIB);
 }
 
-/// Whether `e` takes the `DecayEntity` RPCs.
+/// Whether `e` takes the `DecayEntity` RPCs: by its class, as decay entities restored or spawned
+/// outside building lack the `Decay` component.
 pub fn is_decay_entity(world: &World, e: Entity) -> bool {
     world.get::<Decay>(e).is_some()
+        || world
+            .get::<crate::entity::Networkable>(e)
+            .zip(world.get_resource::<crate::truth::Prefabs>())
+            .and_then(|(n, p)| p.get(n.prefab_id))
+            .is_some_and(|p| p.is("DecayEntity"))
 }
