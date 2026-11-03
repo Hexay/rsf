@@ -42,6 +42,8 @@ absent = [
     'rpc server_requestdata missing rpc client_setjustattacked @ electric.seismicsensor.deployed: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc serversetfireworkdesign extra destroy jukebox.deployed @ mortarpattern: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc startopendesigner missing destroy player @ mortarpattern: -",
+    "ConsoleCommand missing rpc client_batteringramupdate @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "rpc rpc_updatesplinedistance missing rpc client_batteringramupdate @ pooltable.mountable: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
 ]
 causes = [
     "ConsoleCommand extra destroy autoturret_deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -62,6 +64,7 @@ causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     'ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "ConsoleCommand extra rpc client_setjustattacked @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     "ConsoleCommand extra rpc client_setjustattacked @ -: RepairBench.RepairItem: IsVisible(#.#)",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn syringe_medical.entity @ -: -",
@@ -107,7 +110,7 @@ causes = [
     "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc client_batteringramupdate @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "ConsoleCommand missing rpc client_batteringramupdate @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: Signage.UpdateSign: frame out of range",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
@@ -179,7 +182,6 @@ causes = [
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_stringholdstatus extra destroy jukebox.deployed @ compound_bow.entity: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_updatesplinedistance missing rpc client_batteringramupdate @ pooltable.mountable: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     'rpc rpc_wantsdismount extra destroy chickencoop.deployed @ mlrs.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ craneoperator: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/crane_magnet/magnetcrane.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mlrs.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",

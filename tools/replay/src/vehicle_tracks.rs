@@ -28,7 +28,22 @@ pub struct Track {
     pub at: Option<f64>,
     pub spawn: [f32; 3],
     pub steps: Vec<Step>,
+    /// Each `UpdateClients` RPC vanilla sent: its `InvokeRandomized` jitter is the global `Random`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub updates: Vec<f64>,
 }
+
+/// The `UpdateClients` RPCs (rsf_server::vehicle::update).
+const UPDATE_RPCS: [&str; 8] = [
+    "client_batteringramupdate",
+    "bikeupdate",
+    "bikeupdatesc",
+    "bikeupdatesp",
+    "snowmobileupdate",
+    "submarineupdate",
+    "modularcarupdate",
+    "cl_updatecosmetics",
+];
 
 fn is_vehicle(path: &str) -> bool {
     path.starts_with("assets/content/vehicles/") && !path.contains("subents/") && !path.contains("/ammo/")
@@ -79,7 +94,7 @@ pub fn tracks(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>) -> 
                     }
                     let at = (fresh && !saved.contains(&uid) && p.t >= fl).then_some(p.t - fl);
                     slot.insert(out.len());
-                    out.push(Track { uid, prefab: n.prefab_id, at, spawn: pos, steps: Vec::new() });
+                    out.push(Track { uid, prefab: n.prefab_id, at, spawn: pos, steps: Vec::new(), updates: Vec::new() });
                     continue;
                 }
                 // A child whose spawn snapshot predates its SetParent: its poses are local.
@@ -93,6 +108,13 @@ pub fn tracks(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>) -> 
                 let (pos, rot) = ([e.position.x, e.position.y, e.position.z], [e.rotation.x, e.rotation.y, e.rotation.z]);
                 (e.id, Step { t: p.t - fl, pos, rot, group: None })
             }
+            Some(Packet::RpcMessage(r)) if index.contains_key(&r.entity) && UPDATE_RPCS.iter().any(|n| names.get(r.name_id) == *n) => {
+                // Two runs a frame apart are vanilla's invoke catching up after a hitch.
+                if p.t >= fl {
+                    out[index[&r.entity]].updates.push(p.t - fl);
+                }
+                continue;
+            }
             _ => continue,
         };
         // A pose resent unchanged (a viewer streaming it in, a flag update) is no movement.
@@ -102,6 +124,6 @@ pub fn tracks(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>) -> 
         }
         track.steps.push(step.1);
     }
-    out.retain(|t| !t.steps.is_empty() && !parented.contains(&t.uid));
+    out.retain(|t| (!t.steps.is_empty() || !t.updates.is_empty()) && !parented.contains(&t.uid));
     out
 }

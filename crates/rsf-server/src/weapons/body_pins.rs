@@ -62,7 +62,12 @@ pub fn on_enter_game(world: &mut World) {
     }
 }
 
+/// A held clock (a marker window, players already in game) starts when the window opens, not at
+/// the first FinishLoading.
 pub(crate) fn clock(world: &World) -> Option<f64> {
+    if world.get_resource::<SpawnPins>().is_some_and(|p| p.hold_clock) {
+        return crate::populate::pinned::clock(world);
+    }
     let start = world.get_resource::<FinishLoaded>()?.0;
     Some(f64::from(world.resource::<crate::sim::SimTime>().seconds() - start))
 }
@@ -84,6 +89,26 @@ pub fn next_fixed_step(world: &World) -> f32 {
             grid + ((now - grid) / dt).floor() * dt + dt
         }
         _ => now + dt,
+    }
+}
+
+/// The recording's hitches passed on the pins' clock: every body's next fixed step moves later by
+/// the game time vanilla lost, as its steps did.
+pub fn apply_lag(world: &mut World) {
+    let Some(clock) = clock(world) else { return };
+    let mut lost = 0.0;
+    if let Some(mut p) = world.get_resource_mut::<SpawnPins>() {
+        while let Some(&[at, l]) = p.game_lag.front()
+            && at <= clock
+        {
+            lost += l;
+            p.game_lag.pop_front();
+        }
+    }
+    if lost > 0.0 {
+        for mut b in world.query::<&mut Body>().iter_mut(world) {
+            b.next_step += lost as f32;
+        }
     }
 }
 

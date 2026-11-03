@@ -116,20 +116,30 @@ pub fn server_init(world: &mut World, e: Entity) {
     track::claim_fresh(world, e);
 }
 
-/// Per frame (Inbound): due `UpdateClients` invokes in net id order, then the replay's pinned
-/// collisions.
+/// Per frame (Inbound): due `UpdateClients` invokes (a replay's pinned runs in place of a pinned
+/// vehicle's schedule: `track::UpdatePins`) in net id order, then the replay's pinned collisions.
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let mut due: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable, &Vehicle), (), _>(world, |q, world| {
-        q.iter(world)
-            .filter(|(_, _, v)| v.next_update <= now && v.kind.cadence().is_some())
-            .map(|(e, n, _)| (n.id.0, e))
-            .collect()
-    });
+    let mut due: Vec<(u64, Entity, Option<usize>)> =
+        with_query::<(Entity, &Networkable, &Vehicle), Without<track::UpdatePins>, _>(world, |q, world| {
+            q.iter(world)
+                .filter(|(_, _, v)| v.next_update <= now && v.kind.cadence().is_some())
+                .map(|(e, n, _)| (n.id.0, e, None))
+                .collect()
+        });
+    for (e, runs) in track::due_updates(world) {
+        if let Some(n) = world.get::<Networkable>(e).filter(|_| runs > 0) {
+            due.push((n.id.0, e, Some(runs)));
+        }
+    }
     due.sort_unstable();
-    for (_, e) in due {
-        update::update_clients(world, e);
-        reschedule(world, e, now);
+    for (_, e, pinned) in due {
+        for _ in 0..pinned.unwrap_or(1) {
+            update::update_clients(world, e);
+        }
+        if pinned.is_none() {
+            reschedule(world, e, now);
+        }
     }
     track::frame(world);
     mount::sync(world);

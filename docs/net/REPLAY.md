@@ -145,9 +145,10 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     its death and corpse are ours — docs/server/NPCS.md.
   - `npc_throws` (`npc_throws.rs`): grenades the NPCs' AI threw — vanilla's uid, first pose and
     group, flight and explosion time; the fuse draw, blast and damage are ours (docs/server/NPCS.md).
-  - `fireballs` (`fire.rs`), `bodies` + `fixed_grid` (`bodies.rs`): fireball rest/first `Think`
-    and lifetime; the falls of explosives knocked loose after their first contact, and vanilla's
-    `FixedUpdate` phase per body — docs/server/COMBAT.md.
+  - `fireballs` (`fire.rs`), `bodies` + `fixed_grid` + `game_lag` (`bodies.rs`): fireball
+    rest/first `Think` and lifetime; the falls of explosives knocked loose after their first
+    contact, vanilla's `FixedUpdate` phase per body and the game time its hitches lost —
+    docs/server/COMBAT.md.
   - `inventory_ticks` (`ticks.rs`): when vanilla's `InventoryUpdate` invoke ran (its
     `note.craft_start`/`craft_done` and own `UpdatedItemContainer`s no client packet caused); the
     server's next run snaps to the recorded one within half a period (`entity::inventory`), as the

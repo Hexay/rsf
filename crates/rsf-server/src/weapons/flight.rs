@@ -108,6 +108,7 @@ pub fn next_due(world: &mut World) -> Option<f32> {
 /// first), a resting one sends its last `STOPPED_TICKS` position ticks
 /// (`BaseEntity.NetworkPositionTick`).
 pub fn tick(world: &mut World) {
+    super::body_pins::apply_lag(world);
     let now = world.resource::<SimTime>().seconds();
     let mut due: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable, &Body), (), _>(world, |q, world| {
         q.iter(world).filter(|(_, _, b)| b.next_step <= now).map(|(e, n, _)| (n.id.0, e)).collect()

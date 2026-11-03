@@ -66,6 +66,7 @@ pub fn build(g: &Group, saved: &HashSet<u64>, (rand, aim): (&[draws::Rec], &[aim
         "impacts": impacts,
         "bodies": bodies::bodies(plan, span, names),
         "fixed_grid": bodies::fixed_grid(plan, span, names),
+        "game_lag": bodies::game_lag(plan, span, names),
         "inventory_ticks_by_user": by_user,
         "spawns": spawns,
         "hold_clock": true,

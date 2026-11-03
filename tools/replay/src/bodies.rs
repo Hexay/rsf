@@ -90,8 +90,56 @@ fn close(t: &mut Track, out: &mut Vec<BodyPin>) {
 /// it — the smallest send-minus-fixedTime is the grid's offset. Gotcha: one phase per body, not
 /// per life — the game clock falls behind the wall clock in a hitch, moving the grid.
 pub fn fixed_grid(plan: &Plan, life: &Life, names: &Names) -> Vec<[f64; 2]> {
+    let mut out: Vec<[f64; 2]> = tick_runs(plan, life, names)
+        .iter()
+        .filter_map(|s| {
+            let offset = s.iter().map(|(t, f)| t - f).min_by(f64::total_cmp)?;
+            let (t, f) = s[0];
+            let at = t - life.finish_loading;
+            (at >= 0.0).then(|| [at, (f + offset - life.finish_loading).rem_euclid(FIXED_DT)])
+        })
+        .collect();
+    out.sort_by(|a, b| a[0].total_cmp(&b[0]));
+    out
+}
+
+/// A hitch's lost game time beyond this moves the bodies in flight (s).
+const LAG: f64 = 0.03;
+
+/// Hitches where vanilla's game clock fell behind the wall clock while a body flew: (life
+/// seconds of the body's last tick before it, seconds lost). A run's send-minus-fixedTime
+/// baseline is the minimum of what is left of it; a lasting rise of it is lost time.
+pub fn game_lag(plan: &Plan, life: &Life, names: &Names) -> Vec<[f64; 2]> {
+    let mut out: Vec<[f64; 2]> = Vec::new();
+    for s in tick_runs(plan, life, names) {
+        let off: Vec<f64> = s.iter().map(|(t, f)| t - f).collect();
+        let mut rest = off.clone();
+        for i in (0..rest.len().saturating_sub(1)).rev() {
+            rest[i] = rest[i].min(rest[i + 1]);
+        }
+        let mut base = rest.first().copied().unwrap_or_default();
+        let mut mine = Vec::new();
+        for i in 1..s.len() {
+            if rest[i] - base > LAG {
+                let at = s[i - 1].0 - life.finish_loading;
+                if at >= 0.0 {
+                    mine.push([at, rest[i] - base]);
+                }
+                base = rest[i];
+            }
+        }
+        // Bodies in flight together see the same hitch; one body's hitches may be close.
+        let seen = out.clone();
+        out.extend(mine.into_iter().filter(|m| !seen.iter().any(|o| (o[0] - m[0]).abs() < 0.1)));
+    }
+    out.sort_by(|a, b| a[0].total_cmp(&b[0]));
+    out
+}
+
+/// Per body, runs of consecutive position ticks: (unix send time, `Time.fixedTime`).
+fn tick_runs(plan: &Plan, life: &Life, names: &Names) -> Vec<Vec<(f64, f64)>> {
     let packets = || plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t < life.end);
-    // Thrown charges (their body velocity) and server projectiles (rockets, under ammo/).
+    // Thrown charges (their body velocity) and server projectiles.
     let bodies: std::collections::HashSet<u64> = packets()
         .filter_map(|p| match &p.packet {
             Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "client_bodyvelocity" => Some(r.entity),
@@ -99,7 +147,7 @@ pub fn fixed_grid(plan: &Plan, life: &Life, names: &Names) -> Vec<[f64; 2]> {
                 .entity
                 .base_networkable
                 .as_ref()
-                .filter(|n| names.get(n.prefab_id).starts_with("assets/prefabs/ammo/"))
+                .filter(|n| server_projectile(&names.get(n.prefab_id)))
                 .map(|n| n.uid.0),
             _ => None,
         })
@@ -122,20 +170,17 @@ pub fn fixed_grid(plan: &Plan, life: &Life, names: &Names) -> Vec<[f64; 2]> {
         };
         runs[i].push((p.t, f64::from(e.time)));
     }
-    let mut out: Vec<[f64; 2]> = runs
-        .iter()
-        .filter_map(|s| {
-            let offset = s.iter().map(|(t, f)| t - f).min_by(f64::total_cmp)?;
-            let (t, f) = s[0];
-            let at = t - life.finish_loading;
-            (at >= 0.0).then(|| [at, (f + offset - life.finish_loading).rem_euclid(FIXED_DT)])
-        })
-        .collect();
-    out.sort_by(|a, b| a[0].total_cmp(&b[0]));
-    out
+    runs
 }
 
 const FIXED_DT: f64 = 0.0625;
+
+/// A `TimedExplosive` with a `ServerProjectile`: rockets (under ammo/), mortar shells, cannonballs.
+fn server_projectile(prefab: &str) -> bool {
+    prefab.starts_with("assets/prefabs/ammo/")
+        || prefab.starts_with("assets/prefabs/deployable/mortar/mortar_shell")
+        || prefab == "assets/prefabs/deployable/boatbuilding/cannon/cannonball.prefab"
+}
 
 /// Each fall in the life, in order.
 pub fn bodies(plan: &Plan, life: &Life, names: &Names) -> Vec<BodyPin> {
