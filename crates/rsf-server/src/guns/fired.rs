@@ -110,7 +110,9 @@ pub struct Shot<'a> {
     pub id: i32,
     pub start_pos: PVec3,
     pub start_vel: PVec3,
-    pub weapon: Entity,
+    /// `attackEnt`; `None` (a mounted gun's shot, `BallistaGun`) records velocity scale 1 and
+    /// `Modifier::DEFAULT` whatever the two fields below say.
+    pub weapon: Option<Entity>,
     /// `BaseProjectile.GetProjectileVelocityScale` (1 for a thrown melee weapon).
     pub velocity_scale: f32,
     pub modifier: Modifier,
@@ -127,9 +129,12 @@ pub fn note_fired(world: &mut World, player: Entity, shot: Shot) {
     if !shot.start_pos.is_finite() || !shot.start_vel.is_finite() {
         return log("ProjectileHack", &format!("Contains NaN ({name})"));
     }
+    let (scale, modifier) = match shot.weapon {
+        Some(_) => (shot.velocity_scale, shot.modifier),
+        None => (1.0, Modifier::DEFAULT),
+    };
     if PROTECTION >= 1 {
         let speed = magnitude(shot.start_vel);
-        let scale = shot.velocity_scale;
         let min = (shot.ammo.projectile_velocity - shot.ammo.projectile_velocity_spread)
             * scale
             * (1.0 - FORGIVENESS);
@@ -152,8 +157,8 @@ pub fn note_fired(world: &mut World, player: Entity, shot: Shot) {
     let p = FiredProjectile {
         ammo_itemid: shot.ammo_itemid,
         ammo: shot.ammo.clone(),
-        weapon: Some(shot.weapon),
-        modifier: shot.modifier,
+        weapon: shot.weapon,
+        modifier,
         fired_time: world.resource::<SimTime>().seconds(),
         travel_time: 0.0,
         partial_time: 0.0,

@@ -1,8 +1,8 @@
-//! How explosives move, one `Time.fixedDeltaTime` step at a time: a rocket's
-//! `ServerProjectile.DoMovement` (gravity, a cast along the path, `ProcessHit` → impact), and a
-//! thrown satchel/C4/grenade's `Rigidbody` — a swept sphere under gravity and drag that sticks to
-//! the entity it meets (`TimedExplosive.OnCollision`) or comes to rest (TODO W4: bounces, rolling
-//! and settling belong to the dropped-item physics).
+//! How explosives move, one `Time.fixedDeltaTime` step at a time: a rocket's or shell's
+//! `ServerProjectile.DoMovement` (`weapons::server_projectile`), and a thrown satchel/C4/grenade's
+//! `Rigidbody` — a swept sphere under gravity and drag that sticks to the entity it meets
+//! (`TimedExplosive.OnCollision`) or comes to rest (TODO W4: bounces, rolling and settling belong
+//! to the dropped-item physics).
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
@@ -10,7 +10,7 @@ use rsf_physics::math::unity::normalized_managed as normalized;
 
 use super::data::BodyDef;
 use super::explosive::{Explosive, stick};
-use super::world_object::{Parented, look_euler};
+use super::world_object::Parented;
 use crate::combat::data::CombatData;
 use crate::entity::rpc::{client_rpc, vector_arg};
 use crate::entity::{NetIndex, NetId, Networkable, Transform, colliders, network};
@@ -23,7 +23,7 @@ use crate::truth::StringPool;
 pub const FIXED_DT: f32 = 0.0625;
 const GRAVITY: f32 = -9.81;
 /// `ServerProjectile.mask`.
-const PROJECTILE_MASK: i32 = 1_237_003_025;
+pub(super) const PROJECTILE_MASK: i32 = 1_237_003_025;
 /// What a thrown body collides with: the projectile mask without other physics projectiles
 /// [inferred: the layer collision matrix is not in the dump].
 const BODY_MASK: i32 = PROJECTILE_MASK & !(1 << 20);
@@ -44,6 +44,9 @@ pub struct Body {
     pub stopped_ticks: u8,
     /// Knocked loose (`UnStick`): a recorded fall may take over at its first contact.
     pub unstuck: bool,
+    /// A mortar shell's `lateralAcceleration` and `curveTimeRemaining`
+    /// (`server_projectile::start_lateral_curve`).
+    pub lateral: Option<(PVec3, f32)>,
 }
 
 /// `NetworkPositionTick` keeps calling `TransformChanged` this many ticks after a stop.
@@ -63,11 +66,12 @@ impl Body {
             moving: velocity != PVec3::ZERO || def.server_projectile.is_none(),
             next_step: super::body_pins::next_fixed_step(world),
             def,
-            forward: normalized(velocity),
+            forward: if velocity == PVec3::ZERO { velocity } else { super::server_projectile::facing(velocity).1 },
             last_bounce: now,
             angular: PVec3::ZERO,
             stopped_ticks: 0,
             unstuck: false,
+            lateral: None,
         }
     }
 
@@ -144,7 +148,7 @@ fn creator_owner(world: &World, e: Entity) -> Option<u64> {
 }
 
 /// The nearest hit along `dir` that is neither the body nor its creator.
-fn cast(world: &World, e: Entity, from: PVec3, dir: PVec3, radius: f32, len: f32, mask: i32) -> Option<rsf_physics::Hit> {
+pub(super) fn cast(world: &World, e: Entity, from: PVec3, dir: PVec3, radius: f32, len: f32, mask: i32) -> Option<rsf_physics::Hit> {
     let me = world.get::<Networkable>(e).map(|n| colliders::owner(n.id));
     let creator = creator_owner(world, e);
     let mut hits = Vec::new();
@@ -156,7 +160,7 @@ fn cast(world: &World, e: Entity, from: PVec3, dir: PVec3, radius: f32, len: f32
         .min_by(|a, b| a.distance.total_cmp(&b.distance))
 }
 
-fn hit_entity(world: &World, h: &rsf_physics::Hit) -> Option<Entity> {
+pub(super) fn hit_entity(world: &World, h: &rsf_physics::Hit) -> Option<Entity> {
     (h.owner != 0)
         .then(|| world.resource::<NetIndex>().0.get(&NetId(h.owner)).copied())
         .flatten()
@@ -168,45 +172,12 @@ fn step(world: &mut World, e: Entity) {
     };
     let pos: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into());
     match b.def.server_projectile {
-        Some(sp) => projectile_step(world, e, b, sp, pos),
+        Some(sp) => super::server_projectile::projectile_step(world, e, b, sp, pos),
         None => rigidbody_step(world, e, b, pos),
     }
     if world.get_entity(e).is_ok() {
         moved(world, e);
     }
-}
-
-/// port: ServerProjectile.DoMovement + DoHitDetection + ProcessHit (no swim, no AI filter):
-/// gravity first, the cast along the new velocity, the move along the old facing.
-fn projectile_step(world: &mut World, e: Entity, mut b: Body, sp: super::data::ServerProjectileDef, pos: PVec3) {
-    b.velocity.y += GRAVITY * sp.gravity_modifier * FIXED_DT;
-    let dist = crate::entity::tick_history::magnitude(b.velocity) * FIXED_DT;
-    let dir = normalized(b.velocity);
-    if let Some(h) = cast(world, e, pos, dir, sp.radius, dist + sp.scan_range, PROJECTILE_MASK) {
-        tracing::debug!(
-            "projectile {pos:?} → hit owner {} (live {}) layer {:?} at {:?} ({:.2} m)",
-            h.owner,
-            hit_entity(world, &h).is_some(),
-            h.layer,
-            h.point,
-            h.distance
-        );
-        let at = pos + b.forward * (h.distance - 0.1).max(0.0);
-        set_pose(world, e, at, None);
-        b.stop();
-        world.entity_mut(e).insert(b);
-        // port: TimedExplosive.ProjectileImpact — the hit normal, then `Explode`.
-        if let Some(mut x) = world.get_mut::<Explosive>(e) {
-            x.hit_normal = Some(h.normal);
-        }
-        return super::explosive::dud::explode(world, e);
-    }
-    let at = pos + b.forward * dist;
-    if b.velocity != PVec3::ZERO {
-        b.forward = dir;
-    }
-    world.entity_mut(e).insert(b);
-    set_pose(world, e, at, Some(look_euler(dir)));
 }
 
 /// A rigidbody's step: gravity, PhysX damping `1 / (1 + drag·dt)`, a swept sphere; on contact
@@ -245,7 +216,7 @@ fn rigidbody_step(world: &mut World, e: Entity, mut b: Body, pos: PVec3) {
     stick::on_collision(world, e, &h, target, speed, b.last_bounce);
 }
 
-fn set_pose(world: &mut World, e: Entity, at: PVec3, rotation: Option<PVec3>) {
+pub(super) fn set_pose(world: &mut World, e: Entity, at: PVec3, rotation: Option<PVec3>) {
     if let Some(mut t) = world.get_mut::<Transform>(e) {
         t.position = at.into();
         if let Some(r) = rotation {

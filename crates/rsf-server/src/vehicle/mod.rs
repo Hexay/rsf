@@ -7,6 +7,7 @@ pub mod ballista;
 pub mod death;
 pub mod dismount;
 pub mod dpv;
+pub mod fire_projectile;
 pub mod hurt;
 pub mod loot;
 pub mod mount;

@@ -120,7 +120,7 @@ pub fn cl_project(
             id: p.projectile_id,
             start_pos: start,
             start_vel: v(&p.start_vel),
-            weapon: w,
+            weapon: Some(w),
             velocity_scale: fields.projectile_velocity_scale,
             modifier: Modifier::of(&fields),
             ammo_itemid: mag.ammo_type,

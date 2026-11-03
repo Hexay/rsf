@@ -12,6 +12,7 @@ pub mod fire_pins;
 pub mod fireball;
 pub mod flight;
 pub mod launcher;
+pub mod server_projectile;
 pub mod throw;
 pub mod thrown;
 pub mod world_object;

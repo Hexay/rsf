@@ -6,15 +6,15 @@ use rsf_net::{NetError, NetReader};
 use rsf_physics::Vec3 as PVec3;
 use rsf_physics::math::unity::normalized_managed as normalized;
 
-use super::explosive::{self, Explosive};
+use super::explosive::Explosive;
 use super::flight::Body;
-use super::world_object::look_euler;
+use super::server_projectile;
 use crate::building::geom::{euler, look_rotation, mul, rot};
 use crate::entity::attack::start_attack_cooldown;
 use crate::entity::held::owner_item_lose_condition;
 use crate::entity::player::Player;
 use crate::entity::rpc::signal_broadcast;
-use crate::entity::{NetworkDirty, Networkable, network, spawn};
+use crate::entity::{NetworkDirty, Networkable, spawn};
 use crate::guns::fire::infinite_ammo;
 use crate::guns::magazine::{Magazine, ammo_def, modify_ammo_count, weapon_fields};
 use crate::guns::reload::{ReloadState, has_reload_cooldown};
@@ -110,7 +110,7 @@ pub fn sv_launch(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> R
 }
 
 /// The rocket: created at `at`, `creatorEntity` the shooter, `InitializeVelocity(dir × speed ×
-/// initialSpeedMultiplier)` (facing it), spawned (ServerInit: its fuse).
+/// initialSpeedMultiplier)` (facing it), spawned (`server_projectile::spawn`).
 fn launch(world: &mut World, player: Entity, w: Entity, path: &str, at: PVec3, dir: PVec3) -> Option<Entity> {
     let prefab = world.resource::<Prefabs>().id_of(path)?;
     let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
@@ -125,13 +125,8 @@ fn launch(world: &mut World, player: Entity, w: Entity, path: &str, at: PVec3, d
         .server_projectile
         .unwrap_or_default()
         .speed;
-    let velocity = dir * speed * mult;
-    let body = Body::new(world, e, velocity);
-    if let Some(mut t) = world.get_mut::<crate::entity::Transform>(e) {
-        t.rotation = look_euler(velocity).into();
-    }
+    let body = server_projectile::initialize_velocity(world, e, dir * speed * mult);
     world.entity_mut(e).insert((Explosive::new(Some(player)), body));
-    explosive::server_init(world, e);
-    network::send_network_update_immediate(world, e);
+    server_projectile::spawn(world, e);
     Some(e)
 }

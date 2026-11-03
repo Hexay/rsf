@@ -62,3 +62,34 @@ ret = true
 [[probe]]
 fn = "BaseMountable.MountPlayer"
 args = ["player"]
+
+[[probe]]
+fn = "BaseMountable.FireProjectile"
+args = ["firingPos", "firingDir", "launchOffset", "minSpeed"]
+ret = true
+
+[[probe]]
+fn = "ServerProjectile.InitializeVelocity"
+args = ["overrideVel"]
+
+[[probe]]
+fn = "ServerProjectile.CheckSpawnedInsideCollider"
+args = ["direction"]
+watch = ["this.baseEntity", "this.transform.position"]
+
+[[probe]]
+fn = "ServerProjectile.DoMovement"
+args = []
+watch = ["this.baseEntity", "this.CurrentVelocity", "this.transform.position"]
+ret = true
+
+[[probe]]
+fn = "MortarServerProjectile.StartLateralCurve"
+args = ["acceleration", "duration"]
+watch = ["this.baseEntity"]
+
+[[probe]]
+fn = "MortarServerProjectile.GetVelocityStep"
+args = []
+watch = ["this.baseEntity"]
+ret = true

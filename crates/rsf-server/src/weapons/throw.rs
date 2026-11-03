@@ -101,7 +101,7 @@ pub fn cl_project(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> 
             id: p.projectile_id,
             start_pos: start,
             start_vel: v(&p.start_vel),
-            weapon: w,
+            weapon: Some(w),
             velocity_scale: 1.0,
             modifier: Modifier::DEFAULT,
             ammo_itemid: item.itemid,

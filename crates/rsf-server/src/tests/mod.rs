@@ -79,6 +79,7 @@ mod query;
 mod rpc;
 mod saved;
 mod schedule;
+mod server_projectile;
 mod sleeper;
 mod spawn;
 mod spawn_data;
