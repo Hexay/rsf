@@ -339,6 +339,10 @@ replay statediff <vanilla.sav> <ours.sav> [--idmap idmap.json] [--start window.s
     [--allow data/statediff-allow.toml] [--json F] [--schema F] [--names F] [--top N]
 replay statediff <vanilla.sav> --roundtrip [--map F] [--server "+k v …"] [--out DIR]   # identity check
 ```
+`--roundtrip` compares `ours.roundtrip.sav` with `vanilla.loaded.sav`: vanilla's save as vanilla's
+own `Load(fromDisk)` leaves it (blocks' Reserved1, demolishable decay entities' Reserved2, players
+asleep and not Connected, overdue craft tasks unstarted; `statediff/roundtrip.rs`). Test:
+`statediff::tests::a_loaded_window_saved_at_once_is_identical` (siege-wire s1/s4 when pinned).
 Exit 0 when nothing differs (allow-listed aside), 1 otherwise, 2 on bad input.
 
 - **Leaves** (`tree.rs`): each record re-encoded and walked off the wire with
@@ -364,15 +368,12 @@ Exit 0 when nothing differs (allow-listed aside), 1 otherwise, 2 on bad input.
   `window.end.sav` when present; entries get `max_state_diffs` (`state.totals.differences`),
   ratcheted like the others; absent = not checked, and the first `--update` that measures sets it.
 
-Identity check 2026-11-03 (`--roundtrip`: our boot on vanilla's window.sav, saved at once): siege-wire
-s1 7906 records, 7855 equal, 51 differ, 15 extra, 765 differences; mortar-r1 the same classes. Only
-`environment.engineTime` and `harborCrane.time` are normalisation (allow-listed); the rest are our
-persistence gaps on a live save: player-type NPCs (shopkeepers, mission providers) saved without
-their disk fields (inventory, metabolism, life story), NPC vending stock (`shopkeeper_vm_invis`,
-`npcvendingmachine_fishexchange`) saved empty, modular-car cockpits' `baseCombat.health`,
-`baseOven.cookSpeed` written by ours only, and `vending_mapmarker`/`missionprovidermarker` saved
-by ours only. Vanilla's s1 vs s2 saves (same server, later) differ in positions, flags and
-time-relative timers that both sides advance over a window: not normalisation.
+Identity check 2026-11-03: every pinned window (out/regress, 23) and botfarm hunt-1's are at 0
+differences beside the two uptime clocks (allow-listed); before the persist fixes siege-wire s1 had
+760 (NPC players' disk fields, NPC vending stock, cockpit health, oven `cookSpeed`, map markers,
+sleepers' life-story/timer fields; PERSISTENCE.md § Disk form). Vanilla's s1 vs s2 saves (same
+server, later) differ in positions, flags and time-relative timers that both sides advance over a
+window: not normalisation.
 
 ## Data for the full gate (copy from the Windows box)
 

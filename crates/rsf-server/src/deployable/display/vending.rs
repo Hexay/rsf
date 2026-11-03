@@ -35,9 +35,10 @@ pub struct Vending {
     pub npc: bool,
 }
 
-/// port: VendingMachine.ServerInit (+ ContainerIOEntity.CreateInventory) — `numSlots` 30 (NPC
-/// machines 128); a player machine starts with no sell orders (`InstallDefaultSellOrders`), an
-/// NPC machine keeps the saved ones (its `vendingOrders` asset is not in the dump).
+/// port: VendingMachine.ServerInit (+ ContainerIOEntity.CreateInventory / Load fromDisk) —
+/// `numSlots` 30 (NPC machines 128), a loaded record's `storageBox` contents; a player machine
+/// starts with no sell orders (`InstallDefaultSellOrders`), an NPC machine keeps the saved ones
+/// (its `vendingOrders` asset is not in the dump).
 pub fn server_init(world: &mut World, e: Entity) {
     if !ctx::is(world, e, "VendingMachine") || world.get::<Vending>(e).is_some() {
         return;
@@ -45,11 +46,23 @@ pub fn server_init(world: &mut World, e: Entity) {
     let npc = ctx::is(world, e, "NPCVendingMachine");
     let saved = world.get::<Restored>(e).and_then(|r| r.0.vending_machine.as_deref().cloned());
     if world.get::<LootInventory>(e).is_none() {
-        // A restored machine's contents (and uid) are in the disk record's storageBox, which the
-        // network form drops: it reopens empty.
-        let uid = if world.get::<Restored>(e).is_some() { 0 } else { world.resource_mut::<crate::entity::NetIds>().take().0 };
         let slots = if npc { 128 } else { 30 };
-        world.entity_mut(e).insert(LootInventory(ItemContainer::server_initialize(uid, slots, 0, 0, Accept::Any)));
+        let record = world.get::<crate::persist::load::SavedRecord>(e);
+        let stored = record.and_then(|r| r.0.storage_box.as_deref()?.contents.as_deref().cloned());
+        let c = match stored {
+            Some(p) => {
+                let mut c = crate::persist::rehydrate::container(world, &p, Accept::Any);
+                c.capacity = slots;
+                c
+            }
+            // PreServerLoad's CreateInventory(giveUID: false).
+            None if world.get::<Restored>(e).is_some() => ItemContainer::server_initialize(0, slots, 0, 0, Accept::Any),
+            None => {
+                let uid = world.resource_mut::<crate::entity::NetIds>().take().0;
+                ItemContainer::server_initialize(uid, slots, 0, 0, Accept::Any)
+            }
+        };
+        world.entity_mut(e).insert(LootInventory(c));
     }
     let orders = match &saved {
         Some(v) if npc => v.sell_order_container.as_ref().map(|c| c.sell_orders.clone()).unwrap_or_default(),

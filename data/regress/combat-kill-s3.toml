@@ -23,8 +23,9 @@ console = false
 "window.sav" = "d5f46f971633d634f06c922b809220f215a0616bf806efd0a0935b3c49b8f1e5"
 
 [expect]
-max_differ = 259
-max_unmapped = 40
+# 259 → 262 with fix-persist: cockpit health keeps car modules alive, 25 mount actions now map (3 differ in mount code).
+max_differ = 262
+max_unmapped = 15
 max_kicked = 27
 max_unequal_probes = 0
 absent = [

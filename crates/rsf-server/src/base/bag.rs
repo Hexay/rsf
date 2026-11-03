@@ -11,7 +11,7 @@ use super::flags::{self, RESERVED3};
 use crate::entity::bounds::position;
 use crate::entity::player::Player;
 use crate::entity::{NetworkDirty, Networkable};
-use crate::net::ConnId;
+use crate::entity::save::SaveInfo;
 use crate::sim::SimTime;
 use crate::truth::Prefabs;
 use crate::truth::base_fields::BagFields;
@@ -253,14 +253,26 @@ pub fn is_public(world: &World, bag: Entity) -> bool {
     flags::has(world, bag, RESERVED3)
 }
 
-/// port: SleepingBag.Save (network) — the name, the viewer's `clientAssigned`, `isAssigned`,
-/// `showOnCompass` for the deployer; team labels (`UseTeamLabels`): the deployer's own name
-/// and id for the deployer (no teams).
-pub fn save(world: &World, bag: Entity, viewer: ConnId, msg: &mut ProtoEntity) {
+/// port: SleepingBag.Save — disk: the name, `deployerID`, `showOnCompass`, `favourite`.
+/// Network: the name, the viewer's `clientAssigned`, `isAssigned`, `showOnCompass` for the
+/// deployer; team labels (`UseTeamLabels`): the deployer's own name and id for the deployer (no teams).
+pub fn save(world: &World, bag: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(b) = world.get::<Bag>(bag) else {
         return;
     };
-    let uid = super::viewer_userid(world, viewer);
+    if info.for_disk {
+        msg.sleeping_bag = Some(Box::new(ProtoBag {
+            name: Some(b.nice_name.clone()),
+            deployer_id: b.deployer,
+            show_on_compass: b.show_on_compass,
+            favourite: b.favourite,
+            // Gotcha: a pooled ProtoBuf.SleepingBag comes back with "" here, so vanilla writes it.
+            team_member_name: Some(String::new()),
+            ..Default::default()
+        }));
+        return;
+    }
+    let uid = super::viewer_userid(world, info.for_connection);
     let mine = b.deployer == uid;
     let name = world
         .iter_entities()

@@ -101,9 +101,12 @@ fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u3
         position: at.pos.into(),
         rotation: euler_of(at.rot).into(),
     };
-    let e = world
-        .spawn((net, tf, Restored(crate::entity::saved::network_form(&disk, &info))))
-        .id();
+    let restored = Restored(crate::entity::saved::network_form(&disk, &info));
+    let e = if d.saved {
+        world.spawn((net, tf, restored)).id()
+    } else {
+        world.spawn((net, tf, restored, crate::persist::save_list::Unsaved)).id()
+    };
     world.resource_mut::<NetIndex>().0.insert(id, e);
     // A special group wins over the parent's: a map marker is global wherever its parent is.
     let group = match (d.special_group, parent) {

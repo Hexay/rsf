@@ -6,7 +6,8 @@
 //!                  [--schema F] [--names F] [--top N]
 //! replay statediff <vanilla.sav> --roundtrip [--map F] [--server "+k v …"] [--out DIR] [...]
 //! ```
-//! `--roundtrip`: ours = our load of `<vanilla.sav>` saved at once (the identity check).
+//! `--roundtrip`: ours = our load of `<vanilla.sav>` saved at once, against `<vanilla.sav>` with
+//! vanilla's own `Load(fromDisk)` flag resets (the identity check, `roundtrip`).
 //! Exit 0 when nothing differs (allow-listed aside), 1 otherwise, 2 on bad input.
 
 mod allow;
@@ -114,8 +115,8 @@ fn run(args: &[String]) -> Result<bool, String> {
     let get = |k: &str| flag(&flags, k);
     let path = |k: &str| get(k).map(PathBuf::from);
     let vanilla = PathBuf::from(pos.first().ok_or("usage: see tools/replay/src/statediff/mod.rs")?);
-    let ours = match (pos.get(1), get("roundtrip")) {
-        (Some(o), None) => PathBuf::from(o),
+    let (vanilla, ours) = match (pos.get(1), get("roundtrip")) {
+        (Some(o), None) => (vanilla, PathBuf::from(o)),
         (None, Some(_)) => roundtrip::save(&vanilla, get("map"), get("server"), &path("out").unwrap_or_else(|| "out/statediff/roundtrip".into()))?,
         _ => return Err("give <ours.sav> or --roundtrip".into()),
     };

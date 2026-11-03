@@ -18,6 +18,11 @@ use crate::truth::Prefabs;
 /// Gotcha: AI NPCs (`ScarecrowNPC`, `HumanNPC`) are prefabs with saving off; shopkeepers save.
 const UNSAVED: &[&str] = &["CollectibleEntity", "OreHotSpot", "TreeMarker", "ScarecrowNPC", "HumanNPC"];
 
+/// `enableSaving` off on this one entity (a template child whose prefab vanilla never saves, e.g.
+/// a vending machine's map marker); must be in the spawn bundle, before `on_add` runs.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct Unsaved;
+
 #[derive(Debug, Clone)]
 pub enum Slot {
     Live(Entity),
@@ -94,7 +99,7 @@ pub fn on_add(mut world: DeferredWorld, ctx: HookContext) {
     let Some(prefab) = world.get::<Networkable>(ctx.entity).map(|n| n.prefab_id) else {
         return;
     };
-    if !saves_prefab(world.get_resource::<Prefabs>(), prefab) {
+    if world.get::<Unsaved>(ctx.entity).is_some() || !saves_prefab(world.get_resource::<Prefabs>(), prefab) {
         return;
     }
     if let Some(mut list) = world.get_resource_mut::<SaveList>() {

@@ -281,9 +281,11 @@ pub fn server_init(world: &mut World, e: Entity, restored: bool) {
     }
 }
 
-/// port: BaseOven.Save (network) — `baseOven {cookSpeed}` (visual food items: TODO).
-pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
-    if let Some(f) = fields(world, e) {
+/// port: BaseOven.Save — `baseOven {cookSpeed}` for the network only (visual food items: TODO).
+pub fn save(world: &World, e: Entity, for_disk: bool, msg: &mut ProtoEntity) {
+    if for_disk {
+        msg.base_oven = None;
+    } else if let Some(f) = fields(world, e) {
         msg.base_oven = Some(Box::new(ProtoOven {
             cook_speed: f.smelt_speed as f32,
             cooking_items: Vec::new(),
