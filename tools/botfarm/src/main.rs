@@ -24,6 +24,7 @@ mod surface;
 #[cfg(test)]
 mod tests;
 mod throughput;
+mod triage;
 mod vanilla;
 mod vlog;
 mod world;
@@ -92,7 +93,13 @@ fn main() -> ExitCode {
             |()| ExitCode::SUCCESS,
         );
     }
-    let result = if args.peek().map(String::as_str) == Some("report") {
+    let result = if args.peek().map(String::as_str) == Some("triage") {
+        args.next();
+        match args.next() {
+            Some(run) => config::parse(args).and_then(|cfg| triage::write(&cfg, &run)),
+            None => Err(config::USAGE.into()),
+        }
+    } else if args.peek().map(String::as_str) == Some("report") {
         args.next();
         let cfg = config::parse(std::iter::empty()).map_err(|e| e.to_string());
         match (args.next(), cfg) {

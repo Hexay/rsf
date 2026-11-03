@@ -1,0 +1,106 @@
+# Ported fns `replay probes-gen` leaves out of data/probes.auto.toml (docs/net/PROBES.md § Auto probes).
+# One glob per line (`*` = any run), on the probe name `Type.Method` (nested types `Outer+Inner`).
+# Built-in skips (no entry needed): accessors, operators, constructors, generics, Span/pointer params.
+
+# Per frame or per entity, not caused by a player: no action window would hold them.
+ServerMgr.DoTick                      # every server frame
+BaseVehicle.VehicleFixedUpdate        # every vehicle, every physics step
+Climate.*                             # world weather
+TickInterpolatorCache.*               # per player tick, internal buffer
+ByteQuadtree*                         # spawn density bookkeeping
+SpawnHandler.*                        # population ticks
+SpawnDistribution.*                   # population ticks
+SpawnPopulationBase.*                 # population ticks
+DensitySpawnPopulation.*              # population ticks
+DecayEntity.DecayTick                 # every decaying entity
+BuildingPrivlidge.DecayTick           # every TC
+AntiHackJobs.*                        # Burst jobs: the managed body never runs
+ServerOcclusionJobs.*                 # Burst jobs
+TerrainHeightMapJobs.*                # Burst jobs
+
+# Hot: past the 40/s cap in nearly every second of the 2026-11-03 siege window (repro, 1 bot,
+# 226 s; their capped seconds hide every window) — per frame or per entity.
+BaseNetworkable.InvalidateNetworkCache
+BaseCombatEntity.Health
+BaseCombatEntity.MaxHealth
+BaseEntity.WorldSpaceBounds
+BaseEntity.CenterPoint
+BaseEntity.ToggleNetworkPositionTick
+BaseEntity.ShouldNetworkTo
+BaseVehicle.HasDriver
+GroundVehicle.GetSpeed
+ServerFileRequestQueue.Cycle
+ServerBuildingManager.Cycle
+BasePlayer.GatherPlayersToFinalize
+BasePlayer.GatherPlayersPosChanged
+BasePlayer.ServerFinalizePlayers
+BasePlayer.ServerUpdatePlayerMutes
+BasePlayer.ServerKickUnresponsivePlayers
+BasePlayer.InventoryUpdate
+BasePlayer.GetUnmountedWaterFactor
+BasePlayer.GetActiveItem
+BasePlayer+RelationshipUpdateQueue.RunJob
+AntiHack.ValidateAgainstTerrain
+AntiHack.EnforceViolations
+TreeManager.SendPendingTrees
+ItemContainer.GetSlot
+ItemDefinition.MatchesItemId
+Decay.GetDecayTickOverride
+SpawnFilter.GetFactor
+BaseNetworkable.OnNetworkGroupChange
+BaseNetworkable.OnNetworkSubscribersEnter
+BaseNetworkable.OnNetworkSubscribersLeave
+
+# Patching JITs the method at mod load, before `server.identity` is set: one touching
+# `FileStorage.server` runs its static constructor against the default identity, it throws,
+# and the type stays broken (the save fails to load). 2026-11-03, tap log "FileStorage".
+BaseEntity.Save
+BaseEntity.SendRequestedFile
+BasePlayer.EnterGame
+PhoneController.ServerDeleteVoicemail
+PhotoFrame.UpdateSign
+Signage.UpdateSign
+WantedPoster.ClearPlayer
+WantedPoster.UpdatePoster
+
+# Network plumbing: the replay already compares what it sends, message by message.
+BaseNetworkable.SendNetworkUpdate*    # every entity change
+BaseEntity.SendNetworkUpdate_Flags    # every flag change
+BaseEntity.NetworkPositionTick        # every moving entity
+BasePlayer.NetworkPositionTick        # every player tick
+BaseNetworkable.UpdateNetworkGroup    # every move
+BaseEntity.TryScheduleUpdateNetworkGroup
+Network.*                             # subscriptions, groups
+NetworkVisibilityGrid*                # grid queries
+BasePlayer.ServerUpdateOcclusionParallel
+BasePlayer.OcclusionSendUpdates
+BasePlayer.GatherPlayersToUpdate
+BasePlayer.ConnectedPlayersUpdate
+BasePlayer.UpdateSubscriptions
+ServerOcclusion*                      # per player pair per tick
+Facepunch.Network.*                   # transport
+Facepunch.Rcon.*                      # RCON transport
+Facepunch.RCon.*                      # RCON transport
+
+# Pure helpers called from everywhere (thousands per second, no state of their own).
+Mathx.*
+UnityEngine.*Ex*.*
+Facepunch.Extend.*
+StringBuilderExtensions.*
+StringPool.*
+BitUtility.*
+TerrainHeightMap.*
+TerrainBiomeMap.*
+TerrainSplatMap.*
+TerrainTopologyMap.*
+TerrainMeta.*
+TerrainMap.*
+GamePhysics.*
+OBB.*
+Sphere.*
+Line.*
+SeedRandom.*
+TextTable.*
+NameHelper.*
+WorldSerialization.*                  # map load
+SaveRestore.*                         # save/load, not in a window

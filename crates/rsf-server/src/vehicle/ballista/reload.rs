@@ -42,6 +42,7 @@ pub(super) fn site(world: &World, e: Entity, user: Option<Entity>, extra: Vec<(&
 }
 
 /// port: BallistaGun.IsLoaded
+#[crate::probe::port(this = e)]
 pub fn is_loaded(world: &World, e: Entity) -> bool {
     world.get::<Gun>(e).is_some_and(|g| {
         flags::has(world, e, RESERVED5) && g.magazine.contents == g.magazine.capacity && g.reload_progress >= 0.94

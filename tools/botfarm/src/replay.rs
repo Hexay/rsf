@@ -21,10 +21,22 @@ pub struct Job<'a> {
     pub ids: &'a [u64],
     pub timeout: Duration,
     pub console: bool,
+    /// The probe config vanilla ran with (`--probes`), so ours records the same fns.
+    pub probes: Option<&'a Path>,
 }
 
 /// Runs the replay; `Ok(code)` for 0 (all equal) and 1 (diverged), else the failure.
 pub fn run(j: &Job) -> Result<i32, String> {
+    let mut cmd = command(j, &j.dir.join("replay"));
+    std::fs::create_dir_all(j.dir.join("replay")).map_err(|e| e.to_string())?;
+    match proc::run_logged(&mut cmd, &j.dir.join("replay.log"), j.timeout) {
+        Outcome::Exited(c @ (0 | 1)) => Ok(c),
+        other => Err(format!("replay {other}")),
+    }
+}
+
+/// The scenario window's replay command into `out` (`triage.rs` reuses it for repros).
+pub fn command(j: &Job, out: &Path) -> Command {
     let mods: String = j.ids.iter().map(|id| format!("+moderatorid {id} ")).collect();
     let mut cmd = Command::new(j.exe);
     cmd.arg(j.dir.join("tap.jsonl"))
@@ -42,18 +54,17 @@ pub fn run(j: &Job) -> Result<i32, String> {
         // tap-run's loopback-auth vanilla allows 64 connections per IP (ours defaults to 5).
         .args(["--server", &format!("{mods}+rsf.maxconnectionsperip 64")])
         .arg("--out")
-        .arg(j.dir.join("replay"));
+        .arg(out);
     if let Some(m) = j.map {
         cmd.arg("--map").arg(m);
     }
     if j.console {
         cmd.arg("--console");
     }
-    std::fs::create_dir_all(j.dir.join("replay")).map_err(|e| e.to_string())?;
-    match proc::run_logged(&mut cmd, &j.dir.join("replay.log"), j.timeout) {
-        Outcome::Exited(c @ (0 | 1)) => Ok(c),
-        other => Err(format!("replay {other}")),
+    if let Some(p) = j.probes {
+        cmd.arg("--probes").arg(p);
     }
+    cmd
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

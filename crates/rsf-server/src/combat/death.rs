@@ -101,6 +101,7 @@ fn death_info(
 /// corpse gets them): the corpse takes the inventory,
 /// the rest is stripped, the console line, the death snapshot, the life story's end, then
 /// `SendRespawnOptions` and `SendDeathInformation` (`OnDied`).
+#[crate::probe::port(this = e)]
 pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     let flags_on_death = world.get::<Player>(e).map_or(0, |p| p.flags);
     crate::entity::player::end_sleeping(world, e);

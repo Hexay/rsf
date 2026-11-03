@@ -107,6 +107,7 @@ fn connection_blocked(
 /// port: BuildingProximity.Check — `true` (blocked, with the error set) when connecting to an
 /// unauthorised or a second cupboard building, or too close to a neighbouring block it does not
 /// connect to.
+#[crate::probe::port(world = cx.world, ent = None, player = player)]
 pub fn check(cx: &Cx, c: &Construction, player: Entity, position: Vec3, rotation: Quat) -> bool {
     let box_ = obb(position, rotation, c.bounds);
     let radius = super::geom::magnitude(box_.extents) + 2.0;

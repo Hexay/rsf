@@ -20,6 +20,7 @@ pub fn has_owner(world: &World, e: Entity) -> bool {
 
 /// port: BallistaGun.CanRotate — an owned gun while its Ballista is not stationary (`Reserved7`),
 /// else while mounted.
+#[crate::probe::port(this = e)]
 pub(super) fn can_rotate(world: &World, e: Entity) -> bool {
     match owner(world, e) {
         Some(o) => !flags::has(world, o, RESERVED7),

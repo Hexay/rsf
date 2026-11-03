@@ -1,8 +1,8 @@
 //! Function probes (docs/net/PROBES.md): vanilla's `probe.jsonl` against ours, each record put in
-//! the replayed action whose window holds it, then paired per (fn, user, ent) in call order.
-//! Report text and wiring: `probe_report.rs`.
+//! the replayed action whose window holds it, then paired per (fn, user, ent) in call order — per
+//! fn alone for a fn ours records `loose`. Report text and wiring: `probe_report.rs`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -14,10 +14,18 @@ pub struct Rec {
     pub seq: u64,
     #[serde(rename = "fn")]
     pub f: String,
+    #[serde(default)]
     pub ent: Option<u64>,
+    #[serde(default)]
     pub user: Option<u64>,
     #[serde(default)]
     pub v: BTreeMap<String, Value>,
+    /// Ours: the call site could not tell ent/user.
+    #[serde(default)]
+    pub loose: bool,
+    /// Vanilla: a cap marker — `f` records nothing for the rest of this wall second.
+    #[serde(default)]
+    pub capped: bool,
 }
 
 /// In call order (`seq`).
@@ -33,6 +41,19 @@ pub fn load(path: &Path) -> Result<Vec<Rec>, String> {
     Ok(recs)
 }
 
+/// The fns ours can record: its `probe.fns.json` beside the records (the `#[port]` ones) plus
+/// every fn it did record (hand-written sites); `None` without the file.
+pub fn instrumented(ours: &Path, recs: &[Rec]) -> Option<HashSet<String>> {
+    #[derive(Deserialize)]
+    struct F {
+        fns: HashSet<String>,
+    }
+    let text = std::fs::read_to_string(ours.with_file_name("probe.fns.json")).ok()?;
+    let mut fns = serde_json::from_str::<F>(&text).ok()?.fns;
+    fns.extend(recs.iter().map(|r| r.f.clone()));
+    Some(fns)
+}
+
 /// A replayed action: whose, and its window on each side (unix seconds, end exclusive).
 #[derive(Debug, Clone, Copy)]
 pub struct Slot {
@@ -43,18 +64,22 @@ pub struct Slot {
     pub ours: (f64, f64),
 }
 
-#[derive(Debug, Serialize)]
+/// A slot's first differing call: an unequal pair, or a call only one side made.
+#[derive(Debug, Clone, Serialize)]
 pub struct Unequal {
     pub f: String,
-    /// Vanilla's.
+    /// `unequal`, `vanilla only` or `ours only`.
+    pub kind: &'static str,
+    /// Vanilla's (ours' for `ours only`).
     pub ent: Option<u64>,
     pub user: Option<u64>,
+    /// `-` for a one-sided call; its values are the side's whole `v`.
     pub field: String,
     pub vanilla: Value,
     pub ours: Value,
     /// Every field that differs.
     pub fields: Vec<String>,
-    pub seq: (u64, u64),
+    pub seq: (Option<u64>, Option<u64>),
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -67,12 +92,16 @@ pub struct Totals {
     /// another player's).
     pub outside_vanilla: usize,
     pub outside_ours: usize,
+    /// Vanilla records of fns ours has no probe at (not in its probe.fns.json).
+    pub unprobed_vanilla: usize,
+    /// Records left out of slots where vanilla capped their fn.
+    pub capped: usize,
 }
 
 #[derive(Debug, Default, Serialize)]
 pub struct Diff {
     pub totals: Totals,
-    /// Slot index → its first unequal pair (by vanilla's call order).
+    /// Slot index → its first differing call (vanilla's call order, then ours').
     pub first: BTreeMap<usize, Unequal>,
 }
 
@@ -91,23 +120,40 @@ fn slot_of(slots: &[Slot], r: &Rec, w: fn(&Slot) -> (f64, f64)) -> Option<usize>
 type Key = (String, Option<u64>, Option<u64>);
 type Buckets<'a> = BTreeMap<usize, BTreeMap<Key, Vec<&'a Rec>>>;
 
+/// What the two streams have to agree on: `instrumented` (ours' probe.fns.json) drops vanilla
+/// records ours cannot make; vanilla's cap markers drop their fn from the slots they overlap.
+pub struct Scope<'a> {
+    pub instrumented: Option<&'a HashSet<String>>,
+}
+
 /// `ids(member, vanilla id)`: ours for vanilla's net id, as that member's replay mapped it.
-pub fn diff(van: &[Rec], ours: &[Rec], slots: &[Slot], ids: &dyn Fn(usize, u64) -> Option<u64>) -> Diff {
+pub fn diff(van: &[Rec], ours: &[Rec], slots: &[Slot], ids: &dyn Fn(usize, u64) -> Option<u64>, scope: &Scope) -> Diff {
     let mut d = Diff::default();
+    let loose: HashSet<&str> = ours.iter().filter(|r| r.loose).map(|r| r.f.as_str()).collect();
+    let van_fns: HashSet<&str> = van.iter().map(|r| r.f.as_str()).collect();
+    let caps: Vec<(&str, f64, f64)> = van.iter().filter(|r| r.capped).map(|r| (r.f.as_str(), r.t, r.t.floor() + 1.0)).collect();
+    let capped = |i: usize, f: &str| caps.iter().any(|&(c, a, b)| c == f && a < slots[i].van.1 && slots[i].van.0 < b);
+    let key = |r: &Rec, ent: Option<u64>| if loose.contains(r.f.as_str()) { (r.f.clone(), None, None) } else { (r.f.clone(), r.user, ent) };
     let mut vb: Buckets = BTreeMap::new();
     let mut ob: Buckets = BTreeMap::new();
-    for r in van {
+    for r in van.iter().filter(|r| !r.capped) {
+        if scope.instrumented.is_some_and(|s| !s.contains(&r.f)) {
+            d.totals.unprobed_vanilla += 1;
+            continue;
+        }
         match slot_of(slots, r, |s| s.van) {
+            Some(i) if capped(i, &r.f) => d.totals.capped += 1,
             Some(i) => {
                 let ent = r.ent.map(|e| ids(slots[i].member, e).unwrap_or(e));
-                vb.entry(i).or_default().entry((r.f.clone(), r.user, ent)).or_default().push(r);
+                vb.entry(i).or_default().entry(key(r, ent)).or_default().push(r);
             }
             None => d.totals.outside_vanilla += 1,
         }
     }
     for r in ours {
         match slot_of(slots, r, |s| s.ours) {
-            Some(i) => ob.entry(i).or_default().entry((r.f.clone(), r.user, r.ent)).or_default().push(r),
+            Some(i) if capped(i, &r.f) => d.totals.capped += 1,
+            Some(i) => ob.entry(i).or_default().entry(key(r, r.ent)).or_default().push(r),
             None => d.totals.outside_ours += 1,
         }
     }
@@ -115,46 +161,73 @@ pub fn diff(van: &[Rec], ours: &[Rec], slots: &[Slot], ids: &dyn Fn(usize, u64) 
     for (i, slot) in slots.iter().enumerate() {
         let (v, o) = (vb.get(&i).unwrap_or(&empty), ob.get(&i).unwrap_or(&empty));
         let id = |x: u64| ids(slot.member, x);
-        for (k, vs) in v {
+        let keys: BTreeSet<&Key> = v.keys().chain(o.keys()).collect();
+        let mut found = Vec::new();
+        for k in keys {
+            let vs = v.get(k).map_or(&[][..], Vec::as_slice);
             let os = o.get(k).map_or(&[][..], Vec::as_slice);
-            pair(&mut d, i, vs, os, &id);
+            // A fn vanilla never recorded may be one its tap could not patch (or one the JIT inlined).
+            found.extend(pair(&mut d.totals, vs, os, &id).filter(|u| u.kind != "ours only" || van_fns.contains(u.f.as_str())));
         }
-        d.totals.unpaired_ours += o.iter().filter(|(k, _)| !v.contains_key(*k)).map(|(_, os)| os.len()).sum::<usize>();
+        // Vanilla's call order first; a call only ours made ranks after every vanilla one.
+        if let Some(u) = found.into_iter().min_by_key(|u| (u.seq.0.is_none(), u.seq.0, u.seq.1)) {
+            d.first.insert(i, u);
+        }
     }
     d
 }
 
-fn pair(d: &mut Diff, slot: usize, vs: &[&Rec], os: &[&Rec], id: &dyn Fn(u64) -> Option<u64>) {
+/// Pairs one key's records in call order; the first differing call of them, if any.
+fn pair(t: &mut Totals, vs: &[&Rec], os: &[&Rec], id: &dyn Fn(u64) -> Option<u64>) -> Option<Unequal> {
     let n = vs.len().min(os.len());
-    d.totals.paired += n;
-    d.totals.unpaired_vanilla += vs.len() - n;
-    d.totals.unpaired_ours += os.len() - n;
+    t.paired += n;
+    t.unpaired_vanilla += vs.len() - n;
+    t.unpaired_ours += os.len() - n;
+    let mut first = None;
     for (a, b) in vs.iter().zip(os) {
         let fields = differing(&a.v, &b.v, id);
         let Some(field) = fields.first().cloned() else { continue };
-        d.totals.unequal += 1;
-        if d.first.get(&slot).is_some_and(|u| u.seq.0 < a.seq) {
-            continue;
+        t.unequal += 1;
+        if first.is_none() {
+            let get = |m: &BTreeMap<String, Value>| m.get(&field).cloned().unwrap_or(Value::Null);
+            first = Some(Unequal {
+                f: a.f.clone(),
+                kind: "unequal",
+                ent: a.ent,
+                user: a.user,
+                vanilla: get(&a.v),
+                ours: get(&b.v),
+                field,
+                fields,
+                seq: (Some(a.seq), Some(b.seq)),
+            });
         }
-        let get = |m: &BTreeMap<String, Value>| m.get(&field).cloned().unwrap_or_else(|| Value::String("<absent>".into()));
-        d.first.insert(
-            slot,
-            Unequal { f: a.f.clone(), ent: a.ent, user: a.user, vanilla: get(&a.v), ours: get(&b.v), field, fields, seq: (a.seq, b.seq) },
-        );
+    }
+    let whole = |r: &Rec| serde_json::to_value(&r.v).unwrap_or_default();
+    let one_sided = |r: &Rec, vanilla: bool| Unequal {
+        f: r.f.clone(),
+        kind: if vanilla { "vanilla only" } else { "ours only" },
+        ent: r.ent,
+        user: r.user,
+        field: "-".into(),
+        vanilla: if vanilla { whole(r) } else { Value::Null },
+        ours: if vanilla { Value::Null } else { whole(r) },
+        fields: Vec::new(),
+        seq: if vanilla { (Some(r.seq), None) } else { (None, Some(r.seq)) },
+    };
+    let extra = vs.get(n).map(|r| one_sided(r, true)).or_else(|| os.get(n).map(|r| one_sided(r, false)));
+    match (first, extra) {
+        (Some(u), Some(e)) => Some(if e.seq.0.is_some_and(|s| u.seq.0.is_some_and(|f| s < f)) { e } else { u }),
+        (u, e) => u.or(e),
     }
 }
 
-/// Fields whose values differ, inputs before `ret`.
+/// Fields both sides recorded whose values differ, inputs before `ret`. A field only one side has
+/// (a parameter ours names differently or cannot convert) is not compared.
 fn differing(a: &BTreeMap<String, Value>, b: &BTreeMap<String, Value>, id: &dyn Fn(u64) -> Option<u64>) -> Vec<String> {
-    let mut keys: Vec<&String> = a.keys().chain(b.keys().filter(|k| !a.contains_key(*k))).collect();
+    let mut keys: Vec<&String> = a.keys().filter(|k| b.contains_key(*k)).collect();
     keys.sort_by_key(|k| (k.as_str() == "ret", k.as_str()));
-    keys.into_iter()
-        .filter(|k| match (a.get(*k), b.get(*k)) {
-            (Some(x), Some(y)) => !same(x, y, id),
-            _ => true,
-        })
-        .cloned()
-        .collect()
+    keys.into_iter().filter(|k| !same(&a[*k], &b[*k], id)).cloned().collect()
 }
 
 /// Identical, or a number that is vanilla's net id for ours' (an entity-valued field).

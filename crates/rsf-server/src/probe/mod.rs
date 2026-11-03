@@ -1,7 +1,9 @@
 //! Function probes (`+rsf.probes <toml>`): one record per call of a configured `/// port:`
 //! function into `probe.jsonl` — beside `rsf.capture` when set, else the cwd. Spec, config and
-//! record format: docs/net/PROBES.md. Off (no `Probes` resource), a call site costs one resource
-//! lookup; on, one hash lookup per unconfigured function.
+//! record format: docs/net/PROBES.md. Two ways in: `#[port]` on the function (rsf-port; records
+//! what converts generically, `scope.rs`), or `probe::call` with a hand-built [`Site`] (ent, user,
+//! watch paths). Off (no `Probes` resource), a call site costs one resource lookup or one
+//! thread-local read; on, one hash lookup per unconfigured function.
 //!
 //! ```ignore
 //! let p = probe::call(world, "Planner.HasLineOfSight", |w| Site {
@@ -12,9 +14,11 @@
 //! probe::ret(p, ok)
 //! ```
 
+mod arg;
+mod scope;
 mod value;
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -23,6 +27,10 @@ use bevy_ecs::prelude::{Entity, Resource, World};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
+pub use arg::{Arg, ProbeArg, RecArg, SkipArg};
+pub use inventory;
+pub use rsf_port::port;
+pub use scope::{Port, Scope, enter, exit, scope};
 pub use value::{V, bits};
 
 use crate::config::ServerConfig;
@@ -40,8 +48,15 @@ pub struct Spec {
     pub watch: Vec<String>,
     #[serde(default)]
     pub ret: bool,
+    /// `/// port:` tags that name this fn other than `fn` itself; a call site may use either.
+    #[serde(default)]
+    pub tags: Vec<String>,
+    /// Generated (data/probes.auto.toml): recorded by `#[port]` functions only.
+    #[serde(default)]
+    pub auto: bool,
 }
 
+/// Specs by `fn` and by each of their `tags`.
 #[derive(Debug, Clone, Default)]
 pub struct ProbeConfig(pub HashMap<String, Spec>);
 
@@ -58,12 +73,25 @@ impl ProbeConfig {
             probe: Vec<Spec>,
         }
         let f: File = toml::from_str(text).map_err(|e| e.to_string())?;
-        Ok(Self(f.probe.into_iter().map(|s| (s.f.clone(), s)).collect()))
+        let mut m = HashMap::new();
+        for s in &f.probe {
+            s.tags.iter().for_each(|t| _ = m.insert(t.clone(), s.clone()));
+        }
+        f.probe.into_iter().for_each(|s| _ = m.insert(s.f.clone(), s));
+        Ok(Self(m))
+    }
+
+    /// The configured fns a `#[port]` function records when reached. (A hand-written
+    /// `probe::call` site is not registered: the replay counts the fns ours recorded too.)
+    pub fn instrumented(&self) -> Vec<String> {
+        let out: BTreeSet<&str> = scope::ports().filter_map(|t| self.0.get(t)).map(|s| s.f.as_str()).collect();
+        out.into_iter().map(str::to_owned).collect()
     }
 }
 
 /// What a call site knows of the call: `this`'s net id, the player's SteamID, the values by name
 /// (parameters, and watch paths read before the call).
+#[derive(Default)]
 pub struct Site {
     pub ent: Option<u64>,
     pub user: Option<u64>,
@@ -97,6 +125,11 @@ impl Probes {
     pub fn flush(&self) {
         _ = self.out().w.flush();
     }
+
+    /// The record time of a call now: the sim's epoch plus sim time.
+    fn t(&self, world: &World) -> f64 {
+        self.0.epoch0 + world.resource::<SimTime>().now.as_secs_f64()
+    }
 }
 
 /// Where ours writes `probe.jsonl`.
@@ -105,18 +138,23 @@ pub fn out_path(cfg: &ServerConfig) -> PathBuf {
     dir.join("probe.jsonl")
 }
 
-/// Inserts [`Probes`] when `cfg` names a config. Needs `Persist` (the epoch).
+/// Inserts [`Probes`] when `cfg` names a config, and writes `probe.fns.json` beside the records
+/// (`{"fns": [...]}`, [`ProbeConfig::instrumented`]). Needs `Persist` (the epoch).
 pub fn install(world: &mut World, cfg: &ServerConfig) {
     let Some(pc) = cfg.probes.clone() else { return };
     let path = out_path(cfg);
-    let file = match std::fs::File::create(&path) {
+    let fns = serde_json::json!({ "fns": pc.instrumented() });
+    let file = match std::fs::File::create(&path).and_then(|f| {
+        std::fs::write(path.with_file_name("probe.fns.json"), fns.to_string())?;
+        Ok(f)
+    }) {
         Ok(f) => f,
         Err(e) => {
             tracing::error!("probes off: {}: {e}", path.display());
             return;
         }
     };
-    tracing::info!("probes: {} functions → {}", pc.0.len(), path.display());
+    tracing::info!("probes: {} functions → {}", fns["fns"].as_array().map_or(0, Vec::len), path.display());
     let epoch0 = world.resource::<crate::persist::Persist>().epoch0;
     let w = Box::new(std::io::BufWriter::with_capacity(1 << 16, file));
     world.insert_resource(Probes::new(pc, epoch0, w));
@@ -134,9 +172,11 @@ pub struct Call {
 pub fn call(world: &World, f: &'static str, site: impl FnOnce(&World) -> Site) -> Option<Call> {
     let probes = world.get_resource::<Probes>()?;
     let spec = probes.0.fns.get(f)?;
-    let p = probes.clone();
-    let s = site(world);
-    let t = p.0.epoch0 + world.resource::<SimTime>().now.as_secs_f64();
+    Some(start(probes, spec, probes.t(world), site(world), false))
+}
+
+/// `loose`: the site could not tell `ent`/`user` (docs/net/PROBES.md § Comparing).
+fn start(p: &Probes, spec: &Spec, t: f64, s: Site, loose: bool) -> Call {
     let (seq, depth) = {
         let mut o = p.out();
         o.seq += 1;
@@ -146,12 +186,15 @@ pub fn call(world: &World, f: &'static str, site: impl FnOnce(&World) -> Site) -
     let mut head = Map::new();
     head.insert("t".into(), t.into());
     head.insert("seq".into(), seq.into());
-    head.insert("fn".into(), f.into());
+    head.insert("fn".into(), spec.f.clone().into());
     head.insert("depth".into(), depth.into());
     head.insert("ent".into(), s.ent.into());
     head.insert("user".into(), s.user.into());
+    if loose {
+        head.insert("loose".into(), true.into());
+    }
     let v = select(spec, s.v);
-    Some(Call { p, ret: spec.ret, head, v })
+    Call { p: p.clone(), ret: spec.ret, head, v }
 }
 
 /// The fields `spec` asks for, from what the site provides; asked-for and not provided → null,

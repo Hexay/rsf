@@ -172,6 +172,7 @@ fn upgrade_effect(world: &mut World, block: Entity, to: i32, skin: u64) {
 /// grade `SetHealthToMax` and `StartBeingRotatable`; `UpdateSkin` (the grade's colliders);
 /// `SendNetworkUpdate`; `ResetUpkeepTime`; `UpdateSurroundingEntities`; the building's `Dirty`.
 /// No navmesh or global network.
+#[crate::probe::port(this = block)]
 pub fn change_grade_and_skin(world: &mut World, block: Entity, to: i32, skin: u64) {
     let Some(before) = world.get::<Block>(block).copied() else {
         return;
@@ -219,6 +220,7 @@ fn start_being_rotatable(world: &mut World, block: Entity) {
 /// not building-blocked, no `IsRotationBlocked` volume hit; no timed explosives exist):
 /// `localRotation *= Euler(rotationAmount)`, links refreshed, surroundings re-checked, the skin
 /// rebuilt, `SendNetworkUpdateImmediate`, `RefreshSkin` to the group.
+#[crate::probe::port(this = block)]
 pub fn do_rotation(world: &mut World, player: Entity, block: Entity) {
     if !may_use(world, player, block, "DoRotation") {
         return;

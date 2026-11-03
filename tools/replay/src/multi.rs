@@ -12,7 +12,7 @@ use rsf_net::tap::Record;
 use serde_json::json;
 
 use crate::server::{LogSink, ServerOpts};
-use crate::{align, allow, causes, draws, group, inject, marks, multi_drive, multi_pins, probe_report, report, server};
+use crate::{align, allow, causes, draws, group, inject, marks, multi_drive, multi_pins, probe_report, probes_gen, report, server, triage};
 
 pub struct Cx<'a> {
     pub names: &'a Names,
@@ -139,6 +139,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         "connections": conns_json,
         "causes": grouped,
     });
+    let mut first = HashMap::new();
     if let Some(p) = cx.probes {
         let members: Vec<_> = g
             .members
@@ -147,8 +148,15 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
             .zip(&outcome.seats)
             .map(|((m, r), o)| probe_report::Member { conn: m.plan.session.conn, user: m.plan.session.userid, report: r, remap: &o.remap })
             .collect();
-        json["probes"] = probe_report::compare(p, &cx.out.join("probe.jsonl"), &members, &mut text)?;
+        let c = probe_report::compare(p, &cx.out.join("probe.jsonl"), &members, &mut text)?;
+        (json["probes"], first) = (c.json, c.first);
     }
+    let rows: Vec<_> =
+        g.members.iter().zip(&reports).zip(&prefabs).map(|((m, r), p)| triage::Row { conn: m.plan.session.conn, report: r, prefabs: p }).collect();
+    let repro = |until: f64| triage::command(until, &cx.out.join("repro"));
+    let causes = triage::group(&rows, &first, &probes_gen::locations(triage::LEDGER), g.origin(), &repro);
+    text.push_str(&triage::text(&causes));
+    json["triage"] = serde_json::to_value(&causes).map_err(|e| e.to_string())?;
     if cx.replies {
         json["console"] = console_section(&mut text, &g.members.iter().map(|m| m.plan.session.conn).zip(&reports).collect::<Vec<_>>());
     }

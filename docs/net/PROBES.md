@@ -5,18 +5,41 @@ from the tap mod (Harmony, `tools/tap/src/Probe*.cs`); ours from rsf-server at t
 `/// port: Type.Method` function. The replay aligns the two streams per action and reports the
 first function whose record differs — where in the code we diverge, with the values.
 
-## Config: `data/probes.toml` (checked in; both sides read it)
+## Config: `data/probes.toml` (hand-written) / `data/probes.auto.toml` (generated)
 
 ```toml
 [[probe]]
-fn = "Planner.HasLineOfSight"     # Type.Method, as in `/// port:` and the decompile
+fn = "Planner.HasLineOfSight"     # Type.Method, as in the decompile (nested types: Outer+Inner)
 args = ["deployPos"]              # parameter names to record; omit = all simple-typed params
 watch = ["player.eyes.position", "target.ray.origin"]   # member paths off `this`/params
 ret = true                        # record the return value
+tags = ["Admin.moderatorid"]      # `/// port:` tags naming this fn other than `fn` (ours looks up either)
+auto = true                       # generated: only `#[port]` functions record it on ours
+cap = 40                          # vanilla: records per wall second (§ Caps); 0/absent = no cap
 ```
 
-`+rsf.probes data/probes.toml` (ours) / `RSF_PROBES=<file>` (tap mod) enable them; no config = off,
-zero cost.
+`+rsf.probes <toml>` (ours) / `RSF_PROBES=<file>` (tap mod; `botfarm --probes`, `repro up --probes`)
+enable them; no config = off, zero cost. Botfarm and `repro run` pass the same file to the replay.
+
+## Auto probes
+
+`replay probes-gen` (defaults: `--ledger out/ledger/26139947.json --hand data/probes.toml
+--exclude data/probes.exclude.txt --cap 40 --out data/probes.auto.toml`) writes the hand file
+verbatim, then one `auto` probe (all simple params, `ret`) per resolved method of the ledger
+(`task ledger -- <build>`). Skipped: accessors, operators, constructors, generics, Span/pointer
+params (Harmony boxes `__args`), and the globs of `data/probes.exclude.txt` (per-frame/per-entity
+fns, network plumbing, pure helpers, fns whose patching breaks a static constructor — each with
+its reason). Regenerate after a ledger change. Gotcha: the tap patches at mod load; a new
+`not patched: The type initializer for … threw` in the server log means a fn to exclude.
+
+## Caps
+
+A capped fn records at most `cap` calls per wall second on vanilla; the first call over writes
+`{"t","seq","fn","capped":true}` and the rest of that second records nothing. The replay drops the
+fn from every action window that overlaps a capped second, on both sides, so occurrence pairing
+holds. `probe-done.json` (beside `probe.jsonl`): `records`, `capped` (calls skipped), `ms` in the tap.
+Measured 2026-11-03 (staging, 1 bot, siege window, all 1297 auto probes armed): 0.3 % of wall
+time, ~9 µs per record; before the "Hot" excludes 1.6 % and 8.4 M capped calls.
 
 ## Record: one JSON object per line, `probe.jsonl` (beside `tap.jsonl` / in the replay `--out`)
 
@@ -29,7 +52,8 @@ zero cost.
 - `seq`: per-stream call counter, taken at entry; `depth`: nesting of probed calls (a probed fn
   inside another; outermost 0). A record is written at exit, so nested records precede their parent's.
 - `ent`: net id of `this` when it is a networkable, else null; `user`: SteamID of the first
-  BasePlayer-typed param, else of `this` when it is a player, else null.
+  BasePlayer-typed param, else of `this` when it is a player, else null. Ours adds `"loose":true`
+  when the call site could not tell them.
 - Timing: `args` and `watch` are read **before** the call, `ret` after it (absent for void fns or
   `ret = false`; null when the fn threw). Main thread only.
 - Names: a path's first segment is a param name or `this` (`this.aimDir`); the rest are fields or
@@ -39,21 +63,51 @@ zero cost.
   (bit-exact, no decimal round-trip), Vector3/Quaternion → array of those, entity → net id, null.
   A path that throws or is null → null.
 
+## Ours
+
+- `crates/rsf-server/src/probe/` (API and cost in its module doc). Ours writes `probe.jsonl`
+  beside `+rsf.capture` (the replay's `--out`), else in the cwd, plus `probe.fns.json`: the
+  configured fns of every `#[port]` function (via `inventory`). `t` = the sim's epoch plus sim time.
+- Two ways in. `probe::call(world, "Type.Method", |w| Site {..})` + `probe::ret` for full control
+  (watch paths, ent/user from components). Or `#[crate::probe::port(..)]` on the `/// port:`
+  function (proc macro `crates/rsf-port`): records every parameter that converts
+  (`probe::ProbeArg`: numbers, bool, str, vectors, quats, Options of those) under its camelCase
+  name, and the return value; the rest is skipped. It reaches the probes through a thread-local
+  `Sim::step`/`Sim::console` set (`probe::scope`), so it needs no world parameter.
+- Converting a function: add the attribute under its doc comment —
+  `#[crate::probe::port(this = e)]` (`this` = vanilla's `this` entity → `ent`; `user` = it when a
+  player), `player = p` for vanilla's first BasePlayer param, `world = cx.world` when the world
+  is not `world`, `ent = None` / `user = None` for a static or non-networkable `this`. Without
+  both ent and user the record is loose. Not for `const`/`async` fns; a fn returning a
+  reference or `impl` records no `ret`. Don't put it on a fn that also calls `probe::call` for
+  the same name. Converted so far: `rg 'probe::port' crates/rsf-server`.
+
 ## Comparing
 
-Records pair by (`fn`, `user`, `ent`, occurrence order within the replay action's window).
-Equal = identical `v` (bits). The replay report prints, per diverging action, the first unequal pair:
-fn, field, vanilla value, ours, as floats and bits.
+Records pair by (`fn`, `user`, `ent`, occurrence order within the replay action's window); a fn
+ours ever records `loose` pairs by (`fn`, occurrence) on both sides. Only fields both sides
+recorded compare (ours may name a parameter differently or not convert it). Vanilla records of
+fns ours cannot make — neither in its `probe.fns.json` nor in its records (hand-written sites
+are not registered) — count as `unprobed` and are not paired. An action's first
+differing call is the earliest (vanilla `seq`) of: an unequal pair, a call only vanilla made; else
+a call only ours made of a fn vanilla recorded somewhere.
 
-## Ours and the replay
-
-- rsf-server: `crates/rsf-server/src/probe/` (API and cost in its module doc). Ours writes
-  `probe.jsonl` beside `+rsf.capture` (the replay's `--out`), else in the cwd; `t` = the sim's
-  epoch plus sim time, the clock of our capture.
 - replay: vanilla's `probe.jsonl` beside the capture turns probes on (`--probes <toml>`, default
   `data/probes.toml`; `none` = off). Report: a `== probes` totals line and, per action, its first
-  unequal pair; report.json `probes`. Code: `tools/replay/src/probes.rs`, `probe_report.rs`.
+  differing call; report.json `probes`. Code: `tools/replay/src/probes.rs`, `probe_report.rs`.
 - Window: a record goes to the latest-starting action window holding its `t` of the member whose
   `user` it is; `user` null → any member's. Records in no window count as "outside".
 - `ent` and entity-valued numbers compare through the replay's id remap (vanilla's id → ours);
   `user` is not remapped (dev auth keeps the SteamIDs).
+
+## Triage
+
+Multi-session replays (botfarm, `repro run`) group differing actions by cause = `probe <fn>` (the
+action's first differing call) else `message <kind>` (`causes::key`): report.txt `== triage`,
+report.json `triage: [{cause, fn, count, examples, where, repro}]` (`tools/replay/src/triage.rs`).
+`where` = the fn's `/// port:` locations from `out/ledger/26139947.json`; `repro` = this replay's
+command with `--until` just past the earliest example and `--out <out>/repro` (offline, no vanilla).
+
+`botfarm triage <run>` merges a run's scenarios into `out/botfarm/<run>/triage.md`, ranked by
+count, with the scenarios per cause, an example and its repro. Reports from before the triage
+section fall back to their message-kind causes and a repro rebuilt from the scenario.

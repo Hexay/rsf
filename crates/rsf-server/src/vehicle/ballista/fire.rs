@@ -96,6 +96,7 @@ pub(super) fn on_projectile_fired(world: &mut World, e: Entity, player: Entity) 
 }
 
 /// port: BallistaGun.CanFire — loaded, not reloading (no owner is ever waterlogged here).
+#[crate::probe::port(this = e)]
 fn can_fire(world: &World, e: Entity) -> bool {
     is_loaded(world, e) && !flags::has(world, e, RESERVED4)
 }
@@ -258,6 +259,7 @@ pub fn request_light_fuse(world: &mut World, player: Entity, e: Entity) {
 }
 
 /// port: Cannon.LightFuse — the `Deploy` signal, `Reserved6` (fuse lit), the fuse invoke.
+#[crate::probe::port(this = e, player = player)]
 fn light_fuse(world: &mut World, e: Entity, player: Entity) {
     signal_broadcast_no_arg(world, e, SIGNAL_DEPLOY, 0);
     flags::set(world, e, RESERVED6, true);

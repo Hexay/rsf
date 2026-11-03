@@ -63,6 +63,7 @@ pub fn containers(world: &World, corpse: Entity) -> Vec<ProtoContainer> {
 /// port: LootableCorpse.RPC_LootCorpse (guard IsVisible(3)) — interactable looter, `CanLoot`,
 /// `StartLootingEntity`, Open, the containers, `SendImmediate`, `RPC_ClientLootCorpse` to the
 /// looter, `SendNetworkUpdate`. `false`: not a corpse.
+#[crate::probe::port(this = corpse)]
 pub fn rpc_loot_corpse(world: &mut World, looter: Entity, corpse: Entity) -> bool {
     if !is_corpse(world, corpse) {
         return false;

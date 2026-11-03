@@ -12,6 +12,7 @@ pub const DO_IMMEDIATE_DEMOLISH: u32 = 216_608_990;
 
 /// port: DecayEntity.CanDemolish — `IsDemolishSupported` (every `BuildingBlock`, else
 /// `canBeDemolished`), `IsDemolishable` (`server.pve` or `Reserved2`), `HasDemolishPrivilege`.
+#[crate::probe::port(this = e, player = player)]
 fn can_demolish(world: &World, player: Entity, e: Entity) -> bool {
     let Some(p) = world.get::<Placed>(e) else {
         return false;
@@ -23,12 +24,14 @@ fn can_demolish(world: &World, player: Entity, e: Entity) -> bool {
 
 /// port: DecayEntity.HasDemolishPrivilege — `IsBuildingAuthed` at the entity: an authorising
 /// cupboard is required.
+#[crate::probe::port(this = e, player = player)]
 fn has_demolish_privilege(world: &World, player: Entity, e: Entity) -> bool {
     crate::privilege::lookup::entity_obb(world, e)
         .is_some_and(|o| crate::privilege::lookup::is_building_authed_at(world, player, &o))
 }
 
 /// port: DecayEntity.DoDemolish
+#[crate::probe::port(this = e, player = player)]
 pub fn do_demolish(world: &mut World, player: Entity, e: Entity) {
     if !super::hammer::may_use(world, player, e, "DoDemolish") {
         return;
@@ -41,6 +44,7 @@ pub fn do_demolish(world: &mut World, player: Entity, e: Entity) {
 }
 
 /// port: DecayEntity.DoImmediateDemolish — admins only, no window.
+#[crate::probe::port(this = e, player = player)]
 pub fn do_immediate_demolish(world: &mut World, player: Entity, e: Entity) {
     if !super::hammer::may_use(world, player, e, "DoImmediateDemolish") {
         return;

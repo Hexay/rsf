@@ -33,20 +33,38 @@ impl Offsets {
         self
     }
 
-    /// Copies each file's bytes past its offset into `dir`, cut at the last newline (the mod may
-    /// be mid-line).
+    /// Copies each file's whole lines past its offset into `dir` (as its name): the mod flushes
+    /// buffers, not lines, so either end may fall mid-line.
     pub fn slice_into(&self, dir: &Path) -> Result<(), String> {
         for (p, name, off) in &self.0 {
             let mut buf = Vec::new();
             if let Ok(mut f) = std::fs::File::open(p) {
-                f.seek(SeekFrom::Start(*off)).map_err(|e| e.to_string())?;
+                f.seek(SeekFrom::Start(off.saturating_sub(1))).map_err(|e| e.to_string())?;
                 f.read_to_end(&mut buf)
                     .map_err(|e| format!("{}: {e}", p.display()))?;
             }
-            let end = buf.iter().rposition(|&b| b == b'\n').map_or(0, |i| i + 1);
-            std::fs::write(dir.join(name), &buf[..end]).map_err(|e| e.to_string())?;
+            std::fs::write(dir.join(name), whole_lines(&buf, *off == 0)).map_err(|e| e.to_string())?;
         }
         Ok(())
+    }
+}
+
+/// `buf` read from the byte before the offset (`at_start`: from the file's start): from the
+/// first line that starts at or after the offset to the last newline.
+fn whole_lines(buf: &[u8], at_start: bool) -> &[u8] {
+    let start = if at_start { 0 } else { buf.iter().position(|&b| b == b'\n').map_or(buf.len(), |i| i + 1) };
+    let end = buf.iter().rposition(|&b| b == b'\n').map_or(0, |i| i + 1).max(start);
+    &buf[start..end]
+}
+
+#[cfg(test)]
+mod slice_tests {
+    #[test]
+    fn a_slice_keeps_whole_lines_only() {
+        assert_eq!(super::whole_lines(b"\na\nb\npart", false), b"a\nb\n");
+        assert_eq!(super::whole_lines(b"xx\na\npart", false), b"a\n", "the offset fell mid-line");
+        assert_eq!(super::whole_lines(b"a\nb", true), b"a\n");
+        assert_eq!(super::whole_lines(b"x", false), b"");
     }
 }
 

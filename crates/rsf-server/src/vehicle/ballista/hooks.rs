@@ -82,6 +82,7 @@ pub fn player_server_input(world: &mut World, player: Entity, seat: Entity) {
 }
 
 /// port: BallistaGun.SendAimDir
+#[crate::probe::port(this = e)]
 pub fn send_aim_dir(world: &mut World, e: Entity) {
     let Some(g) = world.get::<Gun>(e) else { return };
     if u::eq_v(g.last_sent, rsf_physics::Vec3::ZERO) || u::angle_v(g.last_sent, g.aim_dir) > SEND_ANGLE {

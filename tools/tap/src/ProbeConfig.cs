@@ -12,6 +12,8 @@ namespace Rsf.Tap
         public string[] Args;
         public string[] Watch = Array.Empty<string>();
         public bool Ret;
+        /// Records per wall second, 0 = no cap; past it the second's rest is a `capped` marker.
+        public int Cap;
     }
 
     /// <summary>
@@ -45,15 +47,22 @@ namespace Rsf.Tap
                 switch (t)
                 {
                     case "fn": cur.Fn = Str(v); break;
-                    case "ret": cur.Ret = v == "true" || (v == "false" ? false : throw new FormatException("probes: ret must be a bool")); break;
+                    case "ret": cur.Ret = Bool(v, "ret"); break;
                     case "args": cur.Args = Array(v); break;
                     case "watch": cur.Watch = Array(v); break;
+                    case "cap": cur.Cap = int.TryParse(v, out var cap) && cap >= 0 ? cap : throw new FormatException("probes: cap must be a count"); break;
+                    // ours' keys (rsf-server probe::Spec)
+                    case "tags": Array(v); break;
+                    case "auto": Bool(v, "auto"); break;
                     default: throw new FormatException("probes: unknown key " + t);
                 }
             }
             foreach (var s in specs)
                 if (s.Fn == null || s.Fn.IndexOf('.') <= 0) throw new FormatException("probes: a [[probe]] needs fn = \"Type.Method\"");
             return specs;
+
+            bool Bool(string v, string key) =>
+                v == "true" || (v == "false" ? false : throw new FormatException($"probes: {key} must be a bool"));
 
             string[] Array(string first)
             {

@@ -1,14 +1,15 @@
 //! Probes in a replay: `--probes <toml>` (default data/probes.toml when vanilla's `probe.jsonl`
 //! sits beside the capture; `none` = off) runs ours with `+rsf.probes`, then the two streams are
-//! paired per action (`probes.rs`) and each diverging action's first unequal record reported.
+//! paired per action (`probes.rs`) and each diverging action's first differing call reported.
 
+use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
 use crate::align::{LifeReport, WINDOW};
-use crate::probes::{self, Diff, Slot};
+use crate::probes::{self, Diff, Slot, Unequal};
 use crate::remap::Remap;
 
 const DEFAULT: &str = "data/probes.toml";
@@ -53,31 +54,61 @@ fn slots(members: &[Member]) -> Vec<Slot> {
     out
 }
 
-/// Vanilla's records against ours (`ours`: the replay's `probe.jsonl`): the totals line and
-/// the first unequal pair of each diverging action, appended to `text`; the JSON for report.json.
-pub fn compare(s: &Setup, ours: &Path, members: &[Member], text: &mut String) -> Result<Value, String> {
+/// What a comparison yields: report.json's `probes`, and each action's first differing call
+/// by `(conn, action n)` for the triage.
+pub struct Compared {
+    pub json: Value,
+    pub first: HashMap<(u64, usize), Unequal>,
+}
+
+/// Vanilla's records against ours (`ours`: the replay's `probe.jsonl`, `probe.fns.json` beside
+/// it): the totals line and the first differing call of each diverging action, appended to `text`.
+pub fn compare(s: &Setup, ours: &Path, members: &[Member], text: &mut String) -> Result<Compared, String> {
     let van = probes::load(&s.vanilla)?;
     let our = if ours.exists() { probes::load(ours)? } else { Vec::new() };
+    let probed = probes::instrumented(ours, &our);
     let slots = slots(members);
-    let d = probes::diff(&van, &our, &slots, &|m, v| members[m].remap.last(v));
+    let scope = probes::Scope { instrumented: probed.as_ref() };
+    let d = probes::diff(&van, &our, &slots, &|m, v| members[m].remap.last(v), &scope);
     text.push_str(&self::text(&d, &slots, members));
-    Ok(serde_json::json!({ "vanilla": s.vanilla, "ours": ours, "totals": d.totals, "first": d.first }))
+    let json = serde_json::json!({ "vanilla": s.vanilla, "ours": ours, "totals": d.totals, "first": d.first });
+    let first = d
+        .first
+        .into_iter()
+        .map(|(i, u)| {
+            let m = &members[slots[i].member];
+            ((m.conn, m.report.actions[slots[i].n].n), u)
+        })
+        .collect();
+    Ok(Compared { json, first })
 }
 
 pub fn text(d: &Diff, slots: &[Slot], members: &[Member]) -> String {
     let t = &d.totals;
     let mut s = format!(
-        "\n== probes: {} paired, {} unequal, unpaired {} vanilla / {} ours, outside action windows {} vanilla / {} ours\n",
-        t.paired, t.unequal, t.unpaired_vanilla, t.unpaired_ours, t.outside_vanilla, t.outside_ours
+        "\n== probes: {} paired, {} unequal, unpaired {} vanilla / {} ours, outside action windows {} vanilla / {} ours, \
+         {} vanilla at fns ours has no probe at, {} in capped seconds\n",
+        t.paired, t.unequal, t.unpaired_vanilla, t.unpaired_ours, t.outside_vanilla, t.outside_ours, t.unprobed_vanilla, t.capped
     );
     for (&i, u) in &d.first {
         let (slot, m) = (&slots[i], &members[slots[i].member]);
         let a = &m.report.actions[slot.n];
-        let more = if u.fields.len() > 1 { format!(" (also {})", u.fields[1..].join(", ")) } else { String::new() };
         _ = writeln!(s, "  conn {} #{} {} at {:.3}s: {} ent {} user {}", m.conn, a.n, a.label, a.vanilla_t, u.f, opt(u.ent), opt(u.user));
-        _ = writeln!(s, "      {}{more}: vanilla {}  ours {}", u.field, show(&u.vanilla), show(&u.ours));
+        _ = writeln!(s, "      {}", detail(u));
     }
     s
+}
+
+/// One line: the first differing field and both values, or which side alone made the call.
+pub fn detail(u: &Unequal) -> String {
+    match u.kind {
+        "unequal" => {
+            let more = if u.fields.len() > 1 { format!(" (also {})", u.fields[1..].join(", ")) } else { String::new() };
+            format!("{}{more}: vanilla {}  ours {}", u.field, show(&u.vanilla), show(&u.ours))
+        }
+        "vanilla only" => format!("called by vanilla only: {}", u.vanilla),
+        _ => format!("called by ours only: {}", u.ours),
+    }
 }
 
 fn opt(v: Option<u64>) -> String {

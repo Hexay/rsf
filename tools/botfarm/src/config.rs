@@ -8,7 +8,8 @@ pub const USAGE: &str = "usage: botfarm [--run NAME] [--bots N] [--groups G] [--
     [--world bigmap|default] [--colliders out/physics/<build>/colliders.bin]
     [--max-scenarios N] [--stub] [--seed S] [--server-dir DIR] [--port P] [--world-seed S]
     [--stop-file F] [--surface F] [--rsre EXE] [--bin-dir DIR] [--replay-timeout SECS] [--tap-mb MB] [--console] [--probes data/probes.toml]
-botfarm report <out/botfarm/RUN>      rebuild report.md + summary.json from a run's scenario.json files";
+botfarm report <out/botfarm/RUN>      rebuild report.md + summary.json from a run's scenario.json files
+botfarm triage <RUN|out/botfarm/RUN> [--colliders F] [--bin-dir DIR]   divergences by cause → <run>/triage.md";
 
 /// First fake SteamID; bot i is `BOT_BASE + i` (BOTFARM.md "Bot CLI").
 pub const BOT_BASE: u64 = 76_561_190_000_000_000;

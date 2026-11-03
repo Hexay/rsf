@@ -1,0 +1,154 @@
+//! `#[port]` on a `/// port: Type.Method` function of rsf-server: each call becomes a function
+//! probe (`crate::probe`, docs/net/PROBES.md § Ours) — the parameters that convert to a probe
+//! value under their camelCase names, and the return value. Off (no `+rsf.probes`), a call costs
+//! one thread-local read.
+//!
+//! `#[port(this = <Entity>, player = <Entity>, world = <&World>, ent = <Option<u64>>,
+//! user = <Option<u64>>, tag = "Type.Method")]`, all optional, expressions over the parameters:
+//! `this` = vanilla's `this` (record `ent` = its net id), `player` = its first BasePlayer
+//! parameter (`user`; without one, `this` when it is a player — vanilla's rule), `world` = how to
+//! reach the world (default `world`); `ent`/`user` set the values directly (`ent = None` for a
+//! static or non-networkable `this`). A record without both is `loose` (paired on fn and order
+//! only). `tag` overrides the doc line's.
+
+use proc_macro::TokenStream;
+use proc_macro2::TokenStream as Tokens;
+use quote::{ToTokens, quote};
+use syn::punctuated::Punctuated;
+use syn::{Error, Expr, ExprLit, FnArg, ItemFn, Lit, Meta, MetaNameValue, Pat, ReturnType, Token, Type, parse_macro_input};
+
+#[proc_macro_attribute]
+pub fn port(attr: TokenStream, item: TokenStream) -> TokenStream {
+    let opts = parse_macro_input!(attr with Punctuated::<MetaNameValue, Token![,]>::parse_terminated);
+    let f = parse_macro_input!(item as ItemFn);
+    expand(opts, f).unwrap_or_else(Error::into_compile_error).into()
+}
+
+fn expand(opts: Punctuated<MetaNameValue, Token![,]>, f: ItemFn) -> syn::Result<Tokens> {
+    let (mut tag, mut ent, mut user, mut this, mut player, mut world) = (None, None, None, None, None, None);
+    for nv in opts {
+        let v = Some(nv.value.to_token_stream());
+        match nv.path.get_ident().map(ToString::to_string).as_deref() {
+            Some("ent") => ent = v,
+            Some("user") => user = v,
+            Some("this") => this = v,
+            Some("player") => player = v,
+            Some("world") => world = v,
+            Some("tag") => tag = Some(lit_str(&nv.value)?),
+            _ => return Err(Error::new_spanned(nv.path, "#[port]: expected this, player, world, ent, user or tag")),
+        }
+    }
+    let w = world.unwrap_or_else(|| quote! { world });
+    let ent = ent.or_else(|| this.as_ref().map(|t| quote! { crate::probe::ent(&*#w, #t) }));
+    let user = user.or_else(|| player.or(this).map(|p| quote! { crate::probe::user(&*#w, #p) }));
+    if f.sig.constness.is_some() || f.sig.asyncness.is_some() {
+        return Err(Error::new_spanned(&f.sig, "#[port] needs a non-const, non-async fn"));
+    }
+    let tag = match tag.or_else(|| doc_tag(&f)) {
+        Some(t) => t,
+        None => return Err(Error::new_spanned(&f.sig.ident, "#[port]: no `/// port: Type.Method` doc line")),
+    };
+    let loose = ent.is_none() || user.is_none();
+    let ent = ent.map(|e| quote! { __rsf_site.ent = #e; });
+    let user = user.map(|u| quote! { __rsf_site.user = #u; });
+    let pushes = f.sig.inputs.iter().filter_map(|a| {
+        let FnArg::Typed(t) = a else { return None };
+        let Pat::Ident(p) = &*t.pat else { return None };
+        let (id, name) = (&p.ident, camel(&p.ident.to_string()));
+        (!name.is_empty()).then(|| quote! {
+            if let Some(v) = (&crate::probe::Arg(&#id)).probe_arg() { __rsf_site.v.push((#name, v)); }
+        })
+    });
+    let enter = quote! {
+        let __rsf_probe = crate::probe::enter(#tag, #loose, |__rsf_site| {
+            #[allow(unused_imports)]
+            use crate::probe::{RecArg as _, SkipArg as _};
+            #ent #user #(#pushes)*
+        });
+    };
+    let block = &f.block;
+    let body = match &f.sig.output {
+        ReturnType::Type(_, ty) if f.sig.unsafety.is_none() && recordable(ty) => quote! {{
+            #enter
+            #[allow(clippy::redundant_closure_call)]
+            let __rsf_ret: #ty = (move || -> #ty #block)();
+            crate::probe::exit(__rsf_probe, || {
+                #[allow(unused_imports)]
+                use crate::probe::{RecArg as _, SkipArg as _};
+                (&crate::probe::Arg(&__rsf_ret)).probe_arg()
+            });
+            __rsf_ret
+        }},
+        _ => quote! {{ #enter #block }},
+    };
+    let (attrs, vis, sig) = (&f.attrs, &f.vis, &f.sig);
+    Ok(quote! {
+        #(#attrs)* #vis #sig {
+            crate::probe::inventory::submit! { crate::probe::Port(#tag) }
+            #body
+        }
+    })
+}
+
+fn lit_str(e: &Expr) -> syn::Result<String> {
+    match e {
+        Expr::Lit(ExprLit { lit: Lit::Str(s), .. }) => Ok(s.value()),
+        _ => Err(Error::new_spanned(e, "#[port]: expected a string")),
+    }
+}
+
+/// The tag of the `/// port:` line, as rsre's ledger reads it (tools/rsre/PortTags.cs).
+fn doc_tag(f: &ItemFn) -> Option<String> {
+    f.attrs.iter().filter(|a| a.path().is_ident("doc")).find_map(|a| {
+        let Meta::NameValue(nv) = &a.meta else { return None };
+        let line = lit_str(&nv.value).ok()?;
+        let rest = line.trim_start().strip_prefix("port:")?.trim_start();
+        if !rest.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_') {
+            return None;
+        }
+        let end = rest.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '.')).unwrap_or(rest.len());
+        Some(rest[..end].trim_end_matches('.').to_owned())
+    })
+}
+
+/// A Rust parameter name as C# spells it: `deploy_pos` → `deployPos`; `_` alone → empty.
+fn camel(s: &str) -> String {
+    let mut out = String::new();
+    for (i, part) in s.split('_').filter(|p| !p.is_empty()).enumerate() {
+        let mut cs = part.chars();
+        if i > 0
+            && let Some(c) = cs.next()
+        {
+            out.extend(c.to_uppercase());
+        }
+        out.push_str(cs.as_str());
+    }
+    out
+}
+
+/// Whether the return type can annotate the wrapping closure: no references, `impl` or `'_`.
+fn recordable(ty: &Type) -> bool {
+    let s = ty.to_token_stream().to_string();
+    !s.split_whitespace().any(|w| w == "impl" || w == "!" || w.starts_with('&') || w.contains("'_"))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn names_go_camel_case() {
+        assert_eq!(super::camel("deploy_pos"), "deployPos");
+        assert_eq!(super::camel("_unused_arg"), "unusedArg");
+        assert_eq!(super::camel("dt"), "dt");
+        assert_eq!(super::camel("_"), "");
+    }
+
+    #[test]
+    fn the_tag_is_the_first_dotted_token() {
+        let f: syn::ItemFn = syn::parse_quote! {
+            /// Something first.
+            /// port: BallistaGun.TryRotate(Transform,Quaternion) — prose.
+            fn f() {}
+        };
+        assert_eq!(super::doc_tag(&f).as_deref(), Some("BallistaGun.TryRotate"));
+    }
+}
