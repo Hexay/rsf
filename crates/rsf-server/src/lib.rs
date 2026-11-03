@@ -51,6 +51,7 @@ pub mod schedule;
 pub mod sim;
 pub mod spawn;
 pub mod stability;
+pub mod teams;
 pub mod testing;
 pub mod truth;
 pub mod users;

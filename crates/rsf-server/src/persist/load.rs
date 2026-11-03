@@ -94,6 +94,7 @@ pub fn load_record(world: &mut World, e: Entity) {
     super::rehydrate::corpse(world, e, &rec);
     if let Some(rm) = rec.relationship_manager.as_deref() {
         crate::notify::contacts::load(world, rm);
+        crate::teams::load(world, rm);
     }
 }
 

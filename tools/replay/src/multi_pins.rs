@@ -11,8 +11,8 @@ use serde_json::{Value, json};
 
 use crate::group::{Group, Member};
 use crate::{
-    aim_ticks, animals, bodies, draws, fire, impacts, merges, missions, npc_hits, npc_throws, npcs, pins, saved, ticks,
-    vehicle_tracks, vehicles, world, wounds,
+    aim_ticks, animals, bodies, draws, fire, impacts, merges, missions, npc_hits, npc_throws, npcs, pins, saved, teams,
+    ticks, vehicle_tracks, vehicles, world, wounds,
 };
 
 /// Seconds after `m`'s life start → seconds on the pins' clock.
@@ -35,6 +35,9 @@ pub fn build(
     let mut gives = Vec::new();
     let mut consumes = Vec::new();
     let mut by_user: BTreeMap<String, Vec<f64>> = BTreeMap::new();
+    let mut team_updates: BTreeMap<String, Vec<f64>> = BTreeMap::new();
+    let mut mission_sends: BTreeMap<String, Vec<f64>> = BTreeMap::new();
+    let mut mission_at_once: BTreeMap<String, Vec<f64>> = BTreeMap::new();
     let mut spawns: BTreeMap<String, Vec<[f32; 4]>> = BTreeMap::new();
     let mut a = animals::animals(plan, span, names);
     if let Some(bites) = probe_bites {
@@ -49,6 +52,14 @@ pub fn build(
         let user = m.plan.session.userid;
         let ticks = ticks::inventory_ticks(&m.plan, &m.life, names).into_iter().map(|t| t + d);
         by_user.entry(user.to_string()).or_default().extend(ticks);
+        let heard = teams::team_updates(&m.plan, &m.life, names).into_iter().map(|t| t + d);
+        team_updates.entry(user.to_string()).or_default().extend(heard);
+        for (t, at_once) in missions::mission_sends(&m.plan, &m.life, names) {
+            mission_sends.entry(user.to_string()).or_default().push(t + d);
+            if at_once {
+                mission_at_once.entry(user.to_string()).or_default().push(t + d);
+            }
+        }
         spawns.entry(user.to_string()).or_default().extend(&m.spawns);
         let own = animals::animals(&m.plan, &m.life, names).bites.into_iter().filter(|b| b.target == 0);
         a.bites.extend(own.map(|b| animals::Bite { t: b.t + d, userid: user, ..b }));
@@ -62,7 +73,8 @@ pub fn build(
     consumes.sort_by(|x, y| x.0.total_cmp(&y.0));
     let (saved_fires, spreads) = crate::fire_saved::saved_fireballs(plan, span, names, saved);
     let npcs = npcs::npcs(plan, span, saved, names);
-    json!({
+    let contacts: Vec<f64> = missions::contacts_sends(plan, names).into_iter().map(|t| t - g.origin()).collect();
+    let mut out = json!({
         "spots": pins::bonus_spots(plan, span, names),
         "world": w.world,
         "gone": w.gone,
@@ -98,8 +110,20 @@ pub fn build(
         "fireball_spreads": spreads,
         "update_phases_by_user": crate::phases::by_user_of_group(g),
         "vehicle_deaths": crate::vehicle_deaths::deaths(plan, span, names),
-        "contacts_phase": missions::contacts_send(plan, names).map(|t| t - g.origin()),
+        "contacts_phase": contacts.first().copied(),
         "npc_throws": npc_throws::throws(plan, span, saved, names, &npcs),
         "npcs": npcs,
-    })
+    });
+    // json!'s recursion limit caps the literal's keys.
+    let social = [
+        ("contacts_sends", json!(contacts)),
+        ("team_ids", json!(teams::team_ids(plan, names))),
+        ("team_updates_by_user", json!(team_updates)),
+        ("mission_sends_by_user", json!(mission_sends)),
+        ("mission_at_once_by_user", json!(mission_at_once)),
+    ];
+    for (k, v) in social {
+        out[k] = v;
+    }
+    out
 }

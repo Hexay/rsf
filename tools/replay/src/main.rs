@@ -62,6 +62,7 @@ mod rewrite;
 mod saved;
 mod server;
 mod statediff;
+mod teams;
 mod ticks;
 mod triage;
 mod vehicle_deaths;

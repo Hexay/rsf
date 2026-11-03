@@ -191,6 +191,7 @@ pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdent
         super::rpc::command(world, e, "debug.setinvis_ui", &off);
     }
     crate::craft::crafter::send_to_owner(world, e);
+    crate::teams::update::on_player_init(world, e);
 }
 
 /// port: ServerMgr.SpawnPlayerSleeping — PlayerInit into this user's sleeper (`persist::sleeper`),
@@ -230,6 +231,7 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(NetworkDirty);
     super::inventory::start_inventory_updates(world, e);
     super::antihack_life::on_end_sleeping(world, e);
+    crate::teams::update::on_end_sleeping(world, e);
     if let Some(conn) = world.get::<Player>(e).and_then(|p| p.owner) {
         tracing::info!("{conn:?} join: woke up (EndSleeping)");
     }

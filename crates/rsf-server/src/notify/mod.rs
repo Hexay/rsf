@@ -5,6 +5,7 @@ pub mod contacts;
 mod contacts_seen;
 pub mod gesture;
 pub mod missions;
+pub mod pins;
 
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;

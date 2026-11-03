@@ -82,6 +82,7 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
             crate::base::respawn::respawn_sleepingbag_remove(world, player, args)
         }
         ("global" | "server", "combatlog" | "combatlog_outgoing") => combatlog(world, player, args, admin),
+        ("relationshipmanager", sub) => crate::teams::console::run(world, player, sub, args, admin)?,
         ("inventory", "endloot") => {
             end_loot(world, player);
             None

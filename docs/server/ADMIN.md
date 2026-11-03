@@ -38,6 +38,23 @@ All `[ServerVar]`: an admin source only. Saves = writes both cfg files.
 | mute `<player> [dur]` / unmute / mutelist | – | `ChatMute` flag; expiry swept each 60 s; mute state not persisted (TODO) |
 | status, players, say | – | ping/violation/kicks/queue columns are 0 |
 
+Player life commands `kill` / `injure` / `recover`: `combat::commands`, see COMBAT.md.
+
+## Teams (`crates/rsf-server/src/teams/`)
+
+`RelationshipManager.PlayerTeam`s: loaded from the save's `teamList` (`teams::load`), created by
+`relationshipmanager.trycreateteam` (admin) or the manager's `TryCreateTeam` RPC; `currentTeam`
+is read off `playerToTeam` (snapshot: the id to owner/admin/disk, else -1).
+- Commands (`console.rs`): `promote_id`, `leaveteam`, `acceptinvite`, `rejectinvite`,
+  `kickmember`, `sendinvite <net id>` (7 m), `sendofflineinvite <steamid>`. TODO: `promote`
+  (look-at raycast), `addtoteam`, `forceaddtoteam`, `fakeinvite`, `createAndAddToTeam`, team chat,
+  map notes/pings in the team info, team persistence in our own saves.
+- Sends (`update.rs`): `CLIENT_ReceiveTeamInfo` on every membership/leader change, 1 s after
+  EnterGame (`DelayedTeamUpdate`; teamless → `CLIENT_ClearTeam`) and every 4 ± 1 s while awake;
+  `CLIENT_PendingInvite` on invite, on answer (cleared) and at PlayerInit.
+- Replays: vanilla's team-id counter lives in `relationship.289.db`, so pins `team_ids` give the
+  next id; the randomized invoke follows pins `team_updates_by_user` (tools/replay `teams.rs`).
+
 Durations: `GetTimestamp` (number + s/m/h/d/w/M/Y, default hours; ≤ 315360000 relative).
 
 ## Command sources (`crates/rsf-server/src/console/`)

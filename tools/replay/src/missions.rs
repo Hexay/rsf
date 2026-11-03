@@ -8,7 +8,7 @@ use rsf_net::{Direction, NetReader, Packet};
 use rsf_proto::Limits;
 use rsf_proto::generated::protobuf::MissionAcceptStatesList;
 
-use crate::plan::Plan;
+use crate::plan::{Life, Plan};
 
 /// `[provider net id, mission id, canAccept 0|1]` of the first `Client_ReceiveValidMissionStates`
 /// in the capture, in vanilla's order (`server_missionInstanceValidStates`).
@@ -31,13 +31,41 @@ pub fn missions(plan: &Plan, names: &Names) -> Vec<[u64; 3]> {
     Vec::new()
 }
 
-/// Unix time of the capture's first `CLIENT_RecieveLocalRelationships`: a run of vanilla's
-/// 5 s `RelationshipManager.SendRelationships` invoke (`rsf_server::notify::contacts`).
-pub fn contacts_send(plan: &Plan, names: &Names) -> Option<f64> {
-    plan.session
-        .packets
-        .iter()
-        .filter(|p| p.dir == Direction::ServerToClient)
-        .find(|p| matches!(&p.packet, Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "client_recievelocalrelationships"))
-        .map(|p| plan.session.start + p.t)
+/// Seconds after the life's FinishLoading of each `Client_ReceiveValidMissionStates` to the
+/// player (`BaseMission`'s work queue finishes when its CPU budget allows), and whether it went
+/// out with a FinishLoading: `PlayerRequestedValidStatesUpdate` answering at once, its queue done.
+pub fn mission_sends(plan: &Plan, life: &Life, names: &Names) -> Vec<(f64, bool)> {
+    let rpc_times = |name: &str| -> Vec<f64> {
+        plan.session
+            .packets
+            .iter()
+            .filter(|p| p.dir == Direction::ServerToClient)
+            .filter(|p| matches!(&p.packet, Some(Packet::RpcMessage(r)) if names.get(r.name_id) == name))
+            .map(|p| p.t)
+            .collect()
+    };
+    let loads = rpc_times("finishloading");
+    rpc_times("client_receivevalidmissionstates")
+        .into_iter()
+        .filter(|&t| t >= life.finish_loading && t < life.end)
+        .map(|t| (t - life.finish_loading, loads.iter().any(|&l| (t - l).abs() <= 0.01)))
+        .collect()
+}
+
+/// Unix times of the capture's `CLIENT_RecieveLocalRelationships` runs (one per frame): vanilla's
+/// 5 s `RelationshipManager.SendRelationships` invoke (`rsf_server::notify::contacts`), which
+/// server hitches delay.
+pub fn contacts_sends(plan: &Plan, names: &Names) -> Vec<f64> {
+    let mut out: Vec<f64> = Vec::new();
+    let sends = plan.session.packets.iter().filter(|p| {
+        p.dir == Direction::ServerToClient
+            && matches!(&p.packet, Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "client_recievelocalrelationships")
+    });
+    for p in sends {
+        let t = plan.session.start + p.t;
+        if out.last().is_none_or(|&l| t - l > 0.1) {
+            out.push(t);
+        }
+    }
+    out
 }

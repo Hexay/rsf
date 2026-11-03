@@ -51,7 +51,7 @@ impl Rewriter {
                 self.our_ticks.encode(&t).map_err(|e| format!("tick: {e}"))
             }
             Some(Packet::RpcMessage(m)) => self.rpc(m, cx),
-            Some(Packet::ConsoleCommandC2S(c)) => match self.entid(&c.0, cx) {
+            Some(Packet::ConsoleCommandC2S(c)) => match self.entid(&c.0, cx).or_else(|| self.invite(&c.0, cx)) {
                 Some(line) => ConsoleCommandC2S(line).encode().map_err(|e| e.to_string()),
                 None => Ok(raw.to_vec()),
             },
@@ -66,6 +66,17 @@ impl Rewriter {
         let (cmd, verb) = (words.next()?, words.next()?);
         let ours = self.remap.id(id, cx.van, cx.ours);
         Some(format!("{cmd} {verb} {ours}"))
+    }
+
+    /// `relationshipmanager.sendinvite <id>` (the invited player's net id) with the id remapped.
+    fn invite(&mut self, line: &str, cx: &Ctx) -> Option<String> {
+        let mut words = line.split_whitespace();
+        let cmd = words.next()?;
+        if !cmd.eq_ignore_ascii_case("relationshipmanager.sendinvite") {
+            return None;
+        }
+        let id: u64 = words.next()?.trim_matches('"').parse().ok()?;
+        Some(format!("{cmd} {}", self.remap.id(id, cx.van, cx.ours)))
     }
 
     fn rpc(&mut self, m: &RpcMessage, cx: &Ctx) -> Result<Vec<u8>, String> {

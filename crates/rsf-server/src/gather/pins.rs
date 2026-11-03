@@ -132,6 +132,10 @@ struct Full {
     contacts_phase: Option<f64>,
     #[serde(default)]
     npc_throws: Vec<crate::npc::pins::ThrowPin>,
+    #[serde(flatten)]
+    teams: crate::teams::pins::TeamPins,
+    #[serde(flatten)]
+    notify: crate::notify::pins::NotifyPins,
 }
 
 #[derive(Deserialize)]
@@ -195,6 +199,8 @@ pub struct SpawnPins {
     pub contacts_phase: Option<f64>,
     /// Grenades the NPCs' AI threw (`crate::npc::throws`), taken with `npcs`.
     pub npc_throws: Vec<crate::npc::pins::ThrowPin>,
+    pub teams: crate::teams::pins::TeamPins,
+    pub notify: crate::notify::pins::NotifyPins,
 }
 
 pub use super::action_pins::{
@@ -256,6 +262,8 @@ impl SpawnPins {
             npcs: f.npcs,
             contacts_phase: f.contacts_phase,
             npc_throws: f.npc_throws,
+            teams: f.teams,
+            notify: f.notify,
         })
     }
 

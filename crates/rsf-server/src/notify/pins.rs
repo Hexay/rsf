@@ -1,0 +1,33 @@
+//! A replay's notification pins (`rsf.pins`, read off vanilla's capture by tools/replay `missions`).
+
+use std::collections::HashMap;
+
+use serde::Deserialize;
+
+#[derive(Deserialize, Debug, Clone, Default)]
+pub struct NotifyPins {
+    /// Per userid (string keys: see `gather::pins::Full`), when vanilla sent it
+    /// `Client_ReceiveValidMissionStates`, pins' clock seconds (`missions::frame`).
+    #[serde(default)]
+    mission_sends_by_user: HashMap<String, Vec<f64>>,
+    /// The subset that went out with a FinishLoading: answered at once, the queue done.
+    #[serde(default)]
+    mission_at_once_by_user: HashMap<String, Vec<f64>>,
+    /// The `SendRelationships` runs that sent something, pins' clock seconds (`contacts::frame`).
+    #[serde(default)]
+    pub contacts_sends: Vec<f64>,
+}
+
+fn of(map: &HashMap<String, Vec<f64>>, userid: u64) -> &[f64] {
+    map.get(&userid.to_string()).map_or(&[], Vec::as_slice)
+}
+
+impl NotifyPins {
+    pub fn mission_sends_of(&self, userid: u64) -> &[f64] {
+        of(&self.mission_sends_by_user, userid)
+    }
+
+    pub fn mission_at_once_of(&self, userid: u64) -> &[f64] {
+        of(&self.mission_at_once_by_user, userid)
+    }
+}

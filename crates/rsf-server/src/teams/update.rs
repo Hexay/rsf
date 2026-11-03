@@ -1,0 +1,225 @@
+//! What a player hears about its team: `BasePlayer.TeamUpdate` (`CLIENT_ReceiveTeamInfo`, also
+//! its `InvokeRandomized(TeamUpdate, 1, 4, 1)` while awake and the `DelayedTeamUpdate` 1 s after
+//! EnterGame), `ClearTeam` and the pending invite.
+
+use bevy_ecs::prelude::*;
+use rsf_proto::Message;
+use rsf_proto::generated::protobuf::{PlayerTeam, PlayerTeamTeamMember};
+use rsf_proto::generated::unityengine::Vector3;
+
+use super::{MAX_TEAM_SIZE, current_team, find, find_player, is_dead, userid};
+use crate::combat::state::PLAYER_MAX_HEALTH;
+use crate::deployable::ctx::Args;
+use crate::entity::player::{Player, flags};
+use crate::entity::{NetworkDirty, Networkable};
+use crate::net::Outbox;
+use crate::sim::SimTime;
+use crate::truth::StringPool;
+
+/// `InvokeRandomized(TeamUpdate, 1f, 4f, 1f)`.
+const PERIOD: f32 = 4.0;
+const PERIOD_RANDOM: f32 = 1.0;
+const FIRST: f32 = 1.0;
+
+/// The player's pending team invokes, sim seconds.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct TeamInvokes {
+    delayed: Option<f32>,
+    periodic: Option<f32>,
+}
+
+/// `entity.ClientRPC(RpcTarget.Player(name, player), args)` on the player itself.
+fn own_rpc(world: &mut World, player: Entity, name: &str, args: Vec<u8>) {
+    let (Some(conn), Some(id)) = (
+        world.get::<Player>(player).and_then(|p| p.owner),
+        world.get::<Networkable>(player).map(|n| n.id),
+    ) else {
+        return;
+    };
+    let name_id = world.resource::<StringPool>().get(name);
+    crate::entity::rpc::client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, name_id, args);
+}
+
+fn edit_invokes(world: &mut World, player: Entity, edit: impl FnOnce(&mut TeamInvokes)) {
+    match world.get_mut::<TeamInvokes>(player) {
+        Some(mut inv) => edit(&mut inv),
+        None => {
+            let mut inv = TeamInvokes::default();
+            edit(&mut inv);
+            world.entity_mut(player).insert(inv);
+        }
+    }
+}
+
+/// port: BasePlayer.ClearTeam
+pub fn clear_team(world: &mut World, player: Entity) {
+    own_rpc(world, player, "CLIENT_ClearTeam", Vec::new());
+    world.entity_mut(player).insert(NetworkDirty);
+}
+
+/// `CLIENT_PendingInvite(leaderName, leaderID, teamID)`; all empty = `ClearPendingInvite`.
+pub fn pending_invite(world: &mut World, player: Entity, leader_name: &str, leader: u64, team: u64) {
+    let args = Args::new().string(leader_name).u64(leader).u64(team).0;
+    own_rpc(world, player, "CLIENT_PendingInvite", args);
+}
+
+/// port: BasePlayer.UpdateTeam — `ClearTeam` when the team is gone, else `TeamUpdate`.
+pub fn update_team(world: &mut World, player: Entity, team: u64) {
+    world.entity_mut(player).insert(NetworkDirty);
+    if find(world, team).is_none() {
+        clear_team(world, player);
+    } else {
+        team_update(world, player, false);
+    }
+}
+
+fn connected(world: &World, e: Entity) -> bool {
+    world.get::<Player>(e).is_some_and(|p| p.owner.is_some())
+}
+
+/// port: BasePlayer.TeamUpdate(bool) — the team as this player sees it; a full update first
+/// refreshes every other member found, then the leader. No tutorials, achievements, map notes
+/// or pings.
+pub fn team_update(world: &mut World, player: Entity, full: bool) {
+    let team_id = current_team(world, player);
+    if MAX_TEAM_SIZE == 0 || !connected(world, player) || team_id == 0 {
+        return;
+    }
+    let Some(team) = find(world, team_id).cloned() else {
+        return;
+    };
+    let now = world.resource::<SimTime>().seconds();
+    let mut msg = PlayerTeam {
+        team_id,
+        team_leader: team.leader,
+        team_name: team.name.clone(),
+        team_lifetime: now - team.start,
+        ..Default::default()
+    };
+    for &m in &team.members {
+        let found = find_player(world, m);
+        msg.members.push(member(world, m, found));
+        if let Some(p) = found.filter(|&p| full && p != player) {
+            team_update(world, p, false);
+        }
+    }
+    match msg.to_bytes() {
+        Ok(args) => own_rpc(world, player, "CLIENT_ReceiveTeamInfo", args),
+        Err(e) => tracing::error!("encoding PlayerTeam: {e}"),
+    }
+    if let Some(l) = find_player(world, team.leader).filter(|&l| full && l != player) {
+        team_update(world, l, false);
+    }
+}
+
+fn member(world: &World, userid: u64, found: Option<Entity>) -> PlayerTeamTeamMember {
+    let saved = || world.resource::<super::Teams>().saved_names.get(&userid).cloned();
+    let Some(e) = found else {
+        return PlayerTeamTeamMember {
+            display_name: Some(saved().unwrap_or_else(|| "DEAD".to_owned())),
+            user_id: userid,
+            ..Default::default()
+        };
+    };
+    let p = world.get::<Player>(e);
+    let pos = crate::entity::bounds::position(world, e).unwrap_or_default();
+    PlayerTeamTeamMember {
+        display_name: p.map(|p| p.name.clone()),
+        user_id: userid,
+        health_fraction: if is_dead(world, e) { 0.0 } else { p.map_or(0.0, |p| p.health / PLAYER_MAX_HEALTH) },
+        position: Vector3 { x: pos.x, y: pos.y, z: pos.z },
+        online: p.is_some_and(|p| !p.has(flags::SLEEPING)),
+        wounded: p.is_some_and(|p| p.has(crate::combat::wounded::WOUNDED)),
+        team_id: 0,
+    }
+}
+
+/// port: BasePlayer.PlayerInit's pending invite — a player in no team with an invite whose
+/// leader is found hears it again.
+pub fn on_player_init(world: &mut World, player: Entity) {
+    if current_team(world, player) != 0 {
+        return;
+    }
+    let id = userid(world, player);
+    let Some(team) = world.get_resource::<super::Teams>().and_then(|t| t.pending_invite(id)) else {
+        return;
+    };
+    let Some(leader) = find(world, team).map(|t| t.leader) else {
+        return;
+    };
+    let Some(lp) = find_player(world, leader) else {
+        return;
+    };
+    let name = crate::admin::display_name(world, lp);
+    pending_invite(world, player, &name, leader, team);
+}
+
+/// port: BasePlayer.EnterGame's `Invoke(DelayedTeamUpdate, 1f)`.
+pub fn on_enter_game(world: &mut World, player: Entity) {
+    let at = world.resource::<SimTime>().seconds() + FIRST;
+    edit_invokes(world, player, |i| i.delayed = Some(at));
+}
+
+/// port: BasePlayer.EndSleeping's `InvokeRandomized(TeamUpdate, 1f, 4f, 1f)` (StartSleeping
+/// cancels it: [`frame`] drops it from a sleeper).
+pub fn on_end_sleeping(world: &mut World, player: Entity) {
+    if MAX_TEAM_SIZE > 0 {
+        let at = world.resource::<SimTime>().seconds() + FIRST;
+        edit_invokes(world, player, |i| i.periodic = Some(at));
+    }
+}
+
+/// Runs the due team invokes.
+pub fn frame(world: &mut World) {
+    let now = world.resource::<SimTime>().seconds();
+    let mut q = world.query::<(Entity, &TeamInvokes)>();
+    let due: Vec<(Entity, TeamInvokes)> = q.iter(world).map(|(e, t)| (e, *t)).collect();
+    for (e, t) in due {
+        if t.delayed.is_some_and(|at| now >= at) {
+            edit_invokes(world, e, |i| i.delayed = None);
+            let team = current_team(world, e);
+            update_team(world, e, team);
+        }
+        let Some(at) = t.periodic.filter(|&at| now >= at) else {
+            continue;
+        };
+        if world.get::<Player>(e).is_none_or(|p| p.has(flags::SLEEPING)) {
+            edit_invokes(world, e, |i| i.periodic = None);
+            continue;
+        }
+        let next = next_periodic(world, e, at, now);
+        edit_invokes(world, e, |i| i.periodic = Some(next));
+        team_update(world, e, false);
+    }
+}
+
+/// `InvokeHandlerBase.DoTick`'s next run of a randomized repeat — or, in a replay, vanilla's
+/// recorded run within the random's reach (pins `team_updates_by_user`).
+fn next_periodic(world: &mut World, e: Entity, at: f32, now: f32) -> f32 {
+    let late = (now - at) % PERIOD;
+    let nominal = now + PERIOD - late;
+    match pinned_run(world, e, nominal) {
+        Some(pinned) => pinned.unwrap_or(nominal),
+        None => nominal + crate::rand::range(world, "BasePlayer.TeamUpdate.invoke", -PERIOD_RANDOM, PERIOD_RANDOM),
+    }
+}
+
+/// In a replay (`None` otherwise): the recorded `CLIENT_ReceiveTeamInfo` nearest `nominal`
+/// within ±`PERIOD_RANDOM`, on the sim clock.
+fn pinned_run(world: &World, e: Entity, nominal: f32) -> Option<Option<f32>> {
+    let clock = crate::populate::pinned::clock(world)?;
+    let pins = world.get_resource::<crate::gather::pins::SpawnPins>()?;
+    let offset = f64::from(world.resource::<SimTime>().seconds()) - clock;
+    let target = f64::from(nominal) - offset;
+    let run = pins
+        .teams
+        .updates_of(userid(world, e))
+        .iter()
+        .filter(|&&t| (t - target).abs() <= f64::from(PERIOD_RANDOM))
+        .min_by(|a, b| (*a - target).abs().total_cmp(&(*b - target).abs()))
+        .map(|&t| (t + offset) as f32 - SEND_LAG);
+    Some(run)
+}
+
+/// A recorded send trails its frame's start by about this much (`entity::inventory`'s).
+const SEND_LAG: f32 = 0.002;

@@ -104,15 +104,22 @@ pub fn player_requested_update(world: &mut World, player: Entity) {
             world.insert_resource(m);
         }
     }
-    let Some(mut m) = world.get_resource_mut::<Missions>() else {
+    let Some(m) = world.get_resource::<Missions>() else {
         return;
     };
     if !m.pending.is_empty() {
-        if !m.waiters.contains(&player) {
-            m.waiters.push(player);
+        if answered_at_once(world, player, m.last_queue) {
+            finish_queue(world, now);
+            send_valid_states(world, player);
+        } else {
+            let mut m = world.resource_mut::<Missions>();
+            if !m.waiters.contains(&player) {
+                m.waiters.push(player);
+            }
         }
         return;
     }
+    let mut m = world.resource_mut::<Missions>();
     if now - m.last_queue > QUEUE_COOLDOWN {
         m.last_queue = now;
         if !m.waiters.contains(&player) {
@@ -140,17 +147,27 @@ fn start_queue(m: &mut Missions, now: f32) {
 }
 
 /// port: BaseMission.UpdateMissionValidStateWorkQueue — the queue's jobs run on the next frame
-/// (its 0.1 ms budget fits vanilla's few missions: they answer one frame after the request);
-/// each stores its state (`Server_UpdateMissionValidState`), and the last one sends the table to
-/// every waiting player still connected and awake (`Server_SendValidMissionStatesIfWorkQueueComplete`).
+/// (its 0.1 ms budget fits vanilla's few missions: they answer one frame after the request; a
+/// replay waits for vanilla's recorded finish, [`pinned_completion`]), then [`finish_queue`].
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let Some(mut m) = world.get_resource_mut::<Missions>() else {
+    let Some(m) = world.get_resource::<Missions>() else {
         return;
     };
     if m.pending.is_empty() {
         return;
     }
+    let (waiters, started) = (m.waiters.clone(), m.last_queue);
+    if pinned_completion(world, &waiters, started).is_some_and(|at| now < at) {
+        return;
+    }
+    finish_queue(world, now);
+}
+
+/// port: BaseMission.Server_SendValidMissionStatesIfWorkQueueComplete — stores the queued
+/// states (`Server_UpdateMissionValidState`) and sends the table to every waiter still connected and awake.
+fn finish_queue(world: &mut World, now: f32) {
+    let mut m = world.resource_mut::<Missions>();
     for i in std::mem::take(&mut m.pending) {
         let c = State { updated: now, ..m.catalog[i] };
         match m.states.iter_mut().find(|s| s.provider == c.provider && s.mission == c.mission) {
@@ -166,6 +183,41 @@ pub fn frame(world: &mut World) {
             send_valid_states(world, p);
         }
     }
+}
+
+/// How long after its start a replay looks for vanilla's queue to finish.
+const QUEUE_REACH: f64 = 0.5;
+/// In a replay, a request while the queue started at `started` runs: vanilla answered
+/// `player`'s re-request at once in that span, so its queue had already finished (gotcha:
+/// [`pinned_completion`] takes that send for the finish and would keep ours running past a
+/// respawn's StartSleeping).
+fn answered_at_once(world: &World, player: Entity, started: f32) -> bool {
+    let (Some(clock), Some(pins), Some(p)) = (
+        crate::populate::pinned::clock(world),
+        world.get_resource::<SpawnPins>(),
+        world.get::<Player>(player),
+    ) else {
+        return false;
+    };
+    let from = f64::from(started) - (f64::from(world.resource::<SimTime>().seconds()) - clock);
+    pins.notify.mission_at_once_of(p.userid).iter().any(|&t| t >= from && t <= from + QUEUE_REACH)
+}
+
+/// In a replay: when vanilla's queue finished — its first recorded send to a waiter within
+/// `QUEUE_REACH` of the start (the queue's 0.1 ms per frame budget is CPU time, so vanilla's
+/// takes 0–0.35 s and a player asleep by then hears nothing), sim seconds.
+fn pinned_completion(world: &World, waiters: &[Entity], started: f32) -> Option<f32> {
+    let clock = crate::populate::pinned::clock(world)?;
+    let pins = world.get_resource::<SpawnPins>()?;
+    let offset = f64::from(world.resource::<SimTime>().seconds()) - clock;
+    let from = f64::from(started) - offset;
+    waiters
+        .iter()
+        .filter_map(|&p| world.get::<Player>(p))
+        .flat_map(|p| pins.notify.mission_sends_of(p.userid).iter().copied())
+        .filter(|&t| t >= from && t <= from + QUEUE_REACH)
+        .min_by(f64::total_cmp)
+        .map(|t| (t + offset) as f32 - 0.002)
 }
 
 /// port: BasePlayer.Server_SendValidMissionStates

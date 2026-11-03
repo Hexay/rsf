@@ -122,7 +122,7 @@ pub fn killed_by(world: &mut World, victim: Entity, killer: Entity) {
 }
 
 /// The manager entity (restored from the save; vanilla creates it with the server).
-pub(super) fn manager(world: &mut World) -> Option<Entity> {
+pub(crate) fn manager(world: &mut World) -> Option<Entity> {
     world
         .query::<(Entity, &Networkable)>()
         .iter(world)
@@ -138,7 +138,9 @@ pub fn frame(world: &mut World) {
         world.insert_resource(Contacts::default());
     }
     super::contacts_seen::update_queue(world);
-    let phase = world.get_resource::<crate::gather::pins::SpawnPins>().and_then(|p| p.contacts_phase);
+    let pins = world.get_resource::<crate::gather::pins::SpawnPins>();
+    let phase = pins.and_then(|p| p.contacts_phase);
+    let sends = pins.map(|p| p.notify.contacts_sends.clone()).unwrap_or_default();
     let now = match phase {
         Some(_) => match crate::populate::pinned::clock(world) {
             Some(c) => c,
@@ -151,12 +153,22 @@ pub fn frame(world: &mut World) {
         Some(p) => p + ((now - p) / SEND_PERIOD).ceil() * SEND_PERIOD,
         None => 0.0,
     });
-    if now < next {
+    let due = pinned_run(&sends, next).unwrap_or(next);
+    if now < due {
         return;
     }
-    c.next_send = Some(next + SEND_PERIOD);
+    c.next_send = Some(due + SEND_PERIOD);
     send_relationships(world);
 }
+
+/// The recorded run that is this one (`SEND_REACH` around `next`): the invoke's game clock falls
+/// behind on server hitches, so vanilla's runs drift late from the 5 s grid.
+fn pinned_run(sends: &[f64], next: f64) -> Option<f64> {
+    sends.iter().copied().filter(|&t| t >= next - SEND_REACH.0 && t <= next + SEND_REACH.1).min_by(|a, b| (a - next).abs().total_cmp(&(b - next).abs()))
+}
+
+/// How far before / after its nominal time a recorded run may be.
+const SEND_REACH: (f64, f64) = (0.5, 2.5);
 
 /// port: RelationshipManager.SendRelationships — every dirty player still connected and awake.
 fn send_relationships(world: &mut World) {
