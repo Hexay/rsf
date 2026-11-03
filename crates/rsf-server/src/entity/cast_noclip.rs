@@ -2,12 +2,14 @@
 //! noclip test hands to the ray/sphere recheck instead of blocking on the capsule overlap, so a
 //! player standing inside one (just placed, animating, or always-cast) can walk out of it.
 
-use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use bevy_ecs::prelude::*;
 use rsf_physics::shape::Owner;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::Networkable;
+use super::net_cached::{net_cached, with_query};
 use crate::base::flags::{self, BUSY};
 use crate::sim::SimTime;
 use crate::truth::Prefabs;
@@ -31,7 +33,7 @@ enum Rule {
 
 /// The rule per prefab id, built once from the truth prefabs.
 #[derive(Resource, Default)]
-struct Rules(HashMap<u32, Rule>);
+struct Rules(FxHashMap<u32, Rule>);
 
 /// Overrides that always cast: VendingMachine, ModularCarGarage, SleepingBag, JunkPile,
 /// SlidingProgressDoor.
@@ -105,24 +107,60 @@ pub fn on_flags_changed(world: &mut World, e: Entity) {
 /// owners of the colliders the noclip overlap defers to the casts. The base rule (a moving
 /// entity, `GetWorldVelocity().magnitude > 0`) holds for the replay's pinned bodies only
 /// (`vehicle::track::moving`).
-pub fn casting_owners(world: &mut World) -> HashSet<Owner> {
+pub fn casting_owners(world: &mut World) -> Casting {
     ensure_rules(world);
-    let moving: Vec<Owner> = crate::vehicle::track::moving(world).into_iter().map(super::colliders::owner).collect();
+    let candidates = net_cached(world, (), build_candidates);
+    let mut current: FxHashSet<Owner> =
+        crate::vehicle::track::moving(world).into_iter().map(super::colliders::owner).collect();
     let now = world.resource::<SimTime>().seconds();
-    let mut q = world.query::<(Entity, &Networkable, Option<&TimePlaced>, Option<&AnimationStateChange>)>();
-    let world = &*world;
+    // Registers TimePlaced, then AnimationStateChange, as a scan of every networkable did.
+    with_query::<(&Networkable, &TimePlaced, Option<&AnimationStateChange>), (), _>(world, |q, world| {
+        let rules = world.resource::<Rules>();
+        current.extend(
+            q.iter(world)
+                .filter(|(n, p, _)| rules.0.get(&n.prefab_id) == Some(&Rule::Decay) && now - p.0 <= 5.0)
+                .map(|(n, ..)| super::colliders::owner(n.id)),
+        );
+    });
+    // `isAnimating`: a door's leaf is moving while `Busy`.
+    let animating = |e: Entity| {
+        world.get::<AnimationStateChange>(e).is_some_and(|a| now - a.0 <= 10.0) || flags::has(world, e, BUSY)
+    };
+    current.extend(candidates.animated.iter().filter(|&&(e, _)| animating(e)).map(|&(_, o)| o));
+    Casting { candidates, current }
+}
+
+/// `casting_owners`' answer: the `Always` owners, shared until a networkable comes or goes, and
+/// this frame's timed ones.
+pub struct Casting {
+    candidates: Arc<Candidates>,
+    current: FxHashSet<Owner>,
+}
+
+impl Casting {
+    pub fn contains(&self, owner: Owner) -> bool {
+        self.candidates.always.contains(&owner) || self.current.contains(&owner)
+    }
+}
+
+/// The owners whose rule is `Always`, and the entities whose rule is `Animated`.
+struct Candidates {
+    always: FxHashSet<Owner>,
+    animated: Vec<(Entity, Owner)>,
+}
+
+fn build_candidates(world: &mut World) -> Candidates {
+    let mut q = world.query::<(Entity, &Networkable)>();
+    let mut c = Candidates { always: FxHashSet::default(), animated: Vec::new() };
     let rules = world.resource::<Rules>();
-    q.iter(world)
-        .filter(|(e, n, placed, anim)| match rules.0.get(&n.prefab_id) {
-            Some(Rule::Always) => true,
-            // `isAnimating`: a door's leaf is moving while `Busy`.
-            Some(Rule::Animated) => {
-                anim.is_some_and(|a| now - a.0 <= 10.0) || flags::has(world, *e, BUSY)
+    for (e, n) in q.iter(world) {
+        match rules.0.get(&n.prefab_id) {
+            Some(Rule::Always) => {
+                c.always.insert(super::colliders::owner(n.id));
             }
-            Some(Rule::Decay) => placed.is_some_and(|p| now - p.0 <= 5.0),
-            None => false,
-        })
-        .map(|(_, n, _, _)| super::colliders::owner(n.id))
-        .chain(moving)
-        .collect()
+            Some(Rule::Animated) => c.animated.push((e, super::colliders::owner(n.id))),
+            _ => {}
+        }
+    }
+    c
 }

@@ -34,6 +34,7 @@ pub use load::post_load;
 pub use owner::has_owner;
 
 use crate::building::spawn::PlacedRotation;
+use crate::entity::net_cached::with_query;
 use crate::entity::{Networkable, Transform};
 use crate::math::unity::{self as u, transform};
 use crate::rand::UnityRandom;
@@ -202,8 +203,9 @@ pub fn frame(world: &mut World) {
 
 /// The guns `when` picks, in net id order.
 fn guns_where(world: &mut World, when: impl Fn(&Gun) -> bool) -> Vec<Entity> {
-    let mut v: Vec<(u64, Entity)> =
-        world.query::<(Entity, &Networkable, &Gun)>().iter(world).filter(|(_, _, g)| when(g)).map(|(e, n, _)| (n.id.0, e)).collect();
+    let mut v: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable, &Gun), (), _>(world, |q, world| {
+        q.iter(world).filter(|(_, _, g)| when(g)).map(|(e, n, _)| (n.id.0, e)).collect()
+    });
     v.sort_unstable();
     v.into_iter().map(|(_, e)| e).collect()
 }

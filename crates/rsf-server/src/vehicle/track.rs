@@ -9,6 +9,7 @@ use bevy_ecs::prelude::*;
 use serde::Deserialize;
 
 use crate::entity::groups::switch_group;
+use crate::entity::net_cached::with_query;
 use crate::entity::network::{send_network_group_change, send_network_update_position};
 use crate::entity::{NetId, NetIndex, NetworkDirty, Networkable, Transform, colliders};
 use crate::gather::pins::SpawnPins;
@@ -56,12 +57,9 @@ const MOVING_WINDOW: f64 = 0.25;
 /// for pinned bodies: the ones moved within [`MOVING_WINDOW`].
 pub fn moving(world: &mut World) -> Vec<NetId> {
     let Some(t) = crate::populate::pinned::clock(world) else { return Vec::new() };
-    world
-        .query::<(&Networkable, &Track)>()
-        .iter(world)
-        .filter(|(_, tr)| tr.1.is_some_and(|m| t - m <= MOVING_WINDOW))
-        .map(|(n, _)| n.id)
-        .collect()
+    with_query::<(&Networkable, &Track), (), _>(world, |q, world| {
+        q.iter(world).filter(|(_, tr)| tr.1.is_some_and(|m| t - m <= MOVING_WINDOW)).map(|(n, _)| n.id).collect()
+    })
 }
 
 /// The saved vehicles' tracks were handed out.

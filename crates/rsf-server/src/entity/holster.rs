@@ -7,6 +7,7 @@ use bevy_ecs::prelude::*;
 use super::held::{Held, entity_flags, hand_bone, owner_player, set_limit_networking};
 use super::inventory::PlayerInventory;
 use super::invoke::{self, Invoke};
+use super::net_cached::with_query;
 use super::player::{Player, life};
 use super::{NetId, NetIndex, NetworkDirty, Networkable};
 use crate::truth::prefabs::{HolsterInfo, HolsterSlot};
@@ -153,25 +154,26 @@ pub struct Holdables(Vec<(usize, u64, i32)>);
 /// containers' contents; moves within one container are not add/removes. A player's first
 /// frame only records them (loaded and new inventories).
 pub fn watch_holdables(world: &mut World) {
-    let mut q = world.query::<(Entity, &PlayerInventory, Option<&Holdables>)>();
-    let defs = world.resource::<ItemDefinitions>();
-    let now: Vec<(Entity, Holdables, Option<Holdables>)> = q
-        .iter(world)
-        .map(|(e, inv, old)| {
-            let mut v: Vec<(usize, u64, i32)> = inv
-                .containers
-                .0
-                .iter()
-                .enumerate()
-                .flat_map(|(ci, c)| c.items.iter().map(move |i| (ci, i)))
-                .filter(|(_, i)| defs.get(i.itemid).is_some_and(|d| d.held_entity.is_some()))
-                .map(|(ci, i)| (ci, i.uid, i.itemid))
-                .collect();
-            v.sort_unstable();
-            (e, Holdables(v), old.cloned())
-        })
-        .filter(|(_, new, old)| old.as_ref() != Some(new))
-        .collect();
+    type Q = (Entity, &'static PlayerInventory, Option<&'static Holdables>);
+    let now: Vec<(Entity, Holdables, Option<Holdables>)> = with_query::<Q, (), _>(world, |q, world| {
+        let defs = world.resource::<ItemDefinitions>();
+        q.iter(world)
+            .map(|(e, inv, old)| {
+                let mut v: Vec<(usize, u64, i32)> = inv
+                    .containers
+                    .0
+                    .iter()
+                    .enumerate()
+                    .flat_map(|(ci, c)| c.items.iter().map(move |i| (ci, i)))
+                    .filter(|(_, i)| defs.get(i.itemid).is_some_and(|d| d.held_entity.is_some()))
+                    .map(|(ci, i)| (ci, i.uid, i.itemid))
+                    .collect();
+                v.sort_unstable();
+                (e, Holdables(v), old.cloned())
+            })
+            .filter(|(_, new, old)| old.as_ref() != Some(new))
+            .collect()
+    });
     for (e, new, old) in now {
         world.entity_mut(e).insert(new.clone());
         let Some(old) = old else { continue };
