@@ -25,11 +25,14 @@ namespace Rsf.Truth
         }
 
         /// <summary>Writes via a temp file so the runner never copies a partial file.</summary>
-        public void Write(string file, object tree, int count)
+        public void Write(string file, object tree, int count) =>
+            WriteText(file, JsonConvert.SerializeObject(tree, Settings) + "\n", count);
+
+        public void WriteText(string file, string text, int count)
         {
             var path = Path.Combine(_dir, file);
             var tmp = path + ".tmp";
-            File.WriteAllText(tmp, JsonConvert.SerializeObject(tree, Settings) + "\n");
+            File.WriteAllText(tmp, text);
             if (File.Exists(path)) File.Delete(path);
             File.Move(tmp, path);
             if (count >= 0) Counts[file] = count;

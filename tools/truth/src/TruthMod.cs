@@ -84,6 +84,8 @@ namespace Rsf.Truth
             o.Run("loot", WorldDataDump.Loot);
             o.Run("spawns", WorldDataDump.Spawns);
             o.Run("missions", MissionDump.Missions);
+            o.Run("unitymath", MathOracle.Dump);
+            o.Run("unitymath_icalls", MathIcalls.Dump);
             // Last: it spawns and kills every entity prefab.
             o.Run("children", ChildrenDump.Children);
             // The manifest (the runner's done signal) waits for the watch's frames.

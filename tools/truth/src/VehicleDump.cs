@@ -23,6 +23,7 @@ namespace Rsf.Truth
                 d["dismountPositions"] = dis;
                 comps.Add(d);
             }
+            if (ent is BallistaGun gun) BallistaDump.Add(ser, go, gun, comps);
             foreach (var h in go.GetComponentsInChildren<TriggerHurtNotChild>(true))
             {
                 var d = ser.Expand(h);
@@ -48,7 +49,7 @@ namespace Rsf.Truth
                 ["$path"] = Path(t, root),
             };
 
-        private static SortedDictionary<string, object> Collider(Ser ser, Transform root, Collider c)
+        internal static SortedDictionary<string, object> Collider(Ser ser, Transform root, Collider c)
         {
             var d = Obj(c.GetType().Name);
             d["isTrigger"] = c.isTrigger;
@@ -79,7 +80,7 @@ namespace Rsf.Truth
             return d;
         }
 
-        private static string Path(Transform t, Transform root)
+        internal static string Path(Transform t, Transform root)
         {
             var parts = new List<string>();
             for (; t != null && t != root; t = t.parent) parts.Add(t.name);
