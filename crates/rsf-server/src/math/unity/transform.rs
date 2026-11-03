@@ -54,6 +54,15 @@ pub fn inverse_transform_direction(chain: &[Local], v: Vec3) -> Vec3 {
     chain.iter().fold(v, |v, n| rotate_native(n.rotation.conjugate(), v))
 }
 
+/// `Transform.InverseTransformPoint` on the chain's last node [inferred: per level as
+/// `inverse_transform_direction`; not in the oracle].
+pub fn inverse_transform_point(chain: &[Local], p: Vec3) -> Vec3 {
+    chain.iter().fold(p, |p, n| {
+        let r = rotate_native(n.rotation.conjugate(), p - n.position);
+        v3(r.x / n.scale.x, r.y / n.scale.y, r.z / n.scale.z)
+    })
+}
+
 /// `Transform.TransformDirection` on the chain's last node.
 pub fn transform_direction(chain: &[Local], v: Vec3) -> Vec3 {
     chain.iter().rev().fold(v, |v, n| rotate_native(n.rotation, v))

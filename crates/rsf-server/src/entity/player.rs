@@ -44,6 +44,10 @@ pub mod model_flags {
 
 /// `BUTTON` (Assembly-CSharp/BUTTON.cs), the ones that end sleeping.
 pub mod buttons {
+    pub const FORWARD: i32 = 0x2;
+    pub const BACKWARD: i32 = 0x4;
+    pub const LEFT: i32 = 0x8;
+    pub const RIGHT: i32 = 0x10;
     pub const JUMP: i32 = 0x20;
     pub const DUCK: i32 = 0x40;
     pub const FIRE_PRIMARY: i32 = 0x400;
@@ -79,6 +83,8 @@ pub struct Player {
     pub last_tick_time: Option<f32>,
     /// `serverInput` current and previous buttons (`InputState.Flip`).
     pub buttons: (i32, i32),
+    /// `serverInput.current.mouseDelta`.
+    pub mouse_delta: crate::math::Vec3,
     /// `PlayerState.missions` exists (created by EnterGame's wipe; saved for the owner).
     pub missions: bool,
     /// `lifeStory`: set by RespawnAt, `None` while dead.

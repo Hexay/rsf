@@ -3,6 +3,7 @@
 //! dismounting seats, and, in a replay, the collisions vanilla's physics produced. Boundary and
 //! status: docs/server/VEHICLES.md.
 
+pub mod ballista;
 pub mod death;
 pub mod dismount;
 pub mod dpv;
@@ -106,6 +107,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         let jitter = UnityRandom::init_state(net.id.0 as i32);
         world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter });
     }
+    ballista::server_init(world, e);
     // Any rigid body, not only vehicles (hackable crates settle too).
     track::claim_fresh(world, e);
 }
@@ -128,6 +130,7 @@ pub fn frame(world: &mut World) {
     track::frame(world);
     mount::sync(world);
     siege::frame(world);
+    ballista::frame(world);
     hurt::frame(world);
     death::frame(world);
     pins::frame(world);
@@ -153,9 +156,17 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
     mount::on_rpc(world, player, target, msg.name_id)
 }
 
-/// The vehicle and mountable parts of `Save`: who is mounted where.
+/// The vehicle and mountable parts of `Save`: who is mounted where, a gun's aim.
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::generated::protobuf::Entity) {
     mount::save(world, e, info, msg);
+    ballista::save(world, e, msg);
+}
+
+/// port: BasePlayer.OnReceiveTick's `GetMounted().PlayerServerInput(serverInput, this)` — the
+/// vehicle's own input (`BaseVehicleSeat`) is not ported; a gun aims.
+pub fn player_server_input(world: &mut World, player: Entity) {
+    let Some(seat) = world.get::<Mounted>(player).map(|m| m.seat) else { return };
+    ballista::player_server_input(world, player, seat);
 }
 
 /// port: BaseEntity.RPC_Server.FromMounted — the target is a mountable the player sits on (its

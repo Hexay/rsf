@@ -133,9 +133,11 @@ fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u3
             world.entity_mut(e).insert(Transform { position: d.pos.into(), rotation: euler_of(d.rot).into() });
             crate::entity::network::send_network_update_immediate(world, e);
             world.entity_mut(e).insert((tf, p, crate::entity::NetworkDirty));
+            crate::vehicle::ballista::on_parent_changing(world, e, p.parent);
         }
         Some(p) => {
             world.entity_mut(e).insert(p);
+            crate::vehicle::ballista::on_parent_changing(world, e, p.parent);
             crate::entity::network::send_network_update_immediate(world, e);
         }
         None => crate::entity::network::send_network_update_immediate(world, e),

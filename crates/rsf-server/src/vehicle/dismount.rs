@@ -104,6 +104,7 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, res: Opt
     if let Ok(mut s) = world.get_entity_mut(seat) {
         s.remove::<Rider>();
     }
+    super::ballista::on_dismounted(world, seat);
     world.entity_mut(player).insert(NetworkDirty);
     if let Some(mut p) = world.get_mut::<Player>(player) {
         p.view_angles = Vec3::ZERO;

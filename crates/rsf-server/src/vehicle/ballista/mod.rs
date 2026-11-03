@@ -1,0 +1,169 @@
+//! `BallistaGun` and its subtypes `Cannon` and `Mortar`: mountable siege guns the rider aims.
+//! Aim and rotation (`aim`, over the node poses in `pose` and the physics in `checks`), the
+//! mount hooks and `CLIENT_ReceiveAimDir` (`hooks`), the `ServerTick` and the save here. Port
+//! plan and status: docs/server/BALLISTA-PLAN.md.
+
+pub mod aim;
+pub mod checks;
+pub mod defs;
+pub mod hooks;
+pub mod pose;
+
+use std::sync::Arc;
+
+use bevy_ecs::prelude::*;
+use rsf_physics::Vec3;
+use rsf_proto::generated::protobuf::{BallistaGun as ProtoGun, Entity as ProtoEntity, Magazine as ProtoMagazine};
+
+pub use hooks::{can_attempt_mount, on_dismounted, on_mounted, on_parent_changing, player_server_input};
+
+use crate::base::flags::{self, RESERVED7};
+use crate::entity::{Networkable, Transform};
+use crate::math::unity::{self as u, transform};
+use crate::rand::UnityRandom;
+use crate::sim::SimTime;
+use defs::Def;
+use pose::Pose;
+
+/// `InvokeRepeating(ServerTick, …, 0.015)`.
+const TICK: f32 = 0.015;
+/// `InvokeRandomized(SendAimDir, …, 0.2, 0.05)`.
+const SEND_AIM: (f32, f32) = (0.2, 0.05);
+
+/// `BaseProjectile.Magazine`'s state on a gun (`ammo_type` 0: none).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Magazine {
+    pub capacity: i32,
+    pub contents: i32,
+    pub ammo_type: i32,
+}
+
+#[derive(Component, Debug, Clone)]
+pub struct Gun {
+    pub def: Arc<Def>,
+    pub aim_dir: Vec3,
+    /// `lastSentAimDir`
+    pub last_sent: Vec3,
+    pub reload_progress: f32,
+    pub magazine: Magazine,
+    pub pose: Pose,
+    /// `ServerTick`'s next run, and when the last one ran (`timeSinceLastServerTick`).
+    next_tick: f32,
+    last_tick: f32,
+    /// The `SendAimDir` invoke's next run, while mounted.
+    next_send_aim: Option<f32>,
+    /// The invoke's `Random.Range` jitter. Gotcha: vanilla draws it from the global stream; a
+    /// gun-local generator keeps it from shifting every other unpinned draw.
+    jitter: UnityRandom,
+}
+
+/// port: BallistaGun.ServerInit — `InvokeRepeating(ServerTick, Random.Range(0, 1), 0.015)`.
+pub fn server_init(world: &mut World, e: Entity) {
+    let Some(net) = world.get::<Networkable>(e).cloned() else { return };
+    let Some(def) = defs::get(world, net.prefab_id) else { return };
+    let rot = world.get::<Transform>(e).map_or(Vec3::ZERO, |t| t.rotation.into());
+    let delay = crate::rand::range(world, "BallistaGun.ServerInit", 0.0, 1.0);
+    let now = world.resource::<SimTime>().seconds();
+    let m = &def.fields.magazine;
+    let magazine = Magazine { capacity: m.capacity, contents: m.contents, ammo_type: def.ammo_type };
+    let gun = Gun {
+        pose: Pose::initial(&def, transform::store(u::euler(rot))),
+        def,
+        aim_dir: Vec3::ZERO,
+        last_sent: Vec3::ZERO,
+        reload_progress: 0.0,
+        magazine,
+        next_tick: now + delay,
+        last_tick: 0.0,
+        next_send_aim: None,
+        jitter: UnityRandom::init_state(net.id.0 as i32),
+    };
+    world.entity_mut(e).insert(gun);
+}
+
+/// Stores the gun's changed state; a turned root moves the entity (`pose::apply_root`).
+pub(super) fn commit(world: &mut World, e: Entity, gun: Gun) {
+    let before = world.get::<Gun>(e).map(|g| g.pose.root);
+    let root = gun.pose.root;
+    world.entity_mut(e).insert(gun);
+    if before != Some(root) {
+        pose::apply_root(world, e, root);
+    }
+}
+
+/// `HasOwner()`: the gun is a `Ballista`'s (`Ballista.OnChildAdded` sets `ballistaOwner`).
+pub fn has_owner(world: &World, e: Entity) -> bool {
+    owner(world, e).is_some()
+}
+
+fn owner(world: &World, e: Entity) -> Option<Entity> {
+    pose::parent(world, e).filter(|&p| super::prefab(world, p).is_some_and(|i| i.is("Ballista")))
+}
+
+/// port: BallistaGun.CanRotate — an owned gun while its Ballista is not stationary (`Reserved7`),
+/// else while mounted.
+fn can_rotate(world: &World, e: Entity) -> bool {
+    match owner(world, e) {
+        Some(o) => !flags::has(world, o, RESERVED7),
+        None => super::mount::mounted_on(world, e).is_some(),
+    }
+}
+
+/// port: BallistaGun.ServerTick
+fn server_tick(world: &mut World, e: Entity, now: f32) {
+    let Some(mut gun) = world.get::<Gun>(e).cloned() else { return };
+    let dt = now - gun.last_tick;
+    gun.last_tick = now;
+    gun.next_tick = now + TICK - (now - gun.next_tick) % TICK;
+    if can_rotate(world, e) {
+        aim::rotate_ballista(world, e, &mut gun, dt);
+    }
+    commit(world, e, gun);
+    // TODO: `!HasOwner() && AnyMounted() && IsSeatClipping(this)` → DismountAllPlayers; seat
+    // clipping is unported (vehicle::mount leaves it to the recording).
+}
+
+/// Per frame: due `ServerTick`s, then due `SendAimDir`s, each in net id order.
+pub fn frame(world: &mut World) {
+    let now = world.resource::<SimTime>().seconds();
+    for e in due(world, |g| g.next_tick <= now) {
+        server_tick(world, e, now);
+    }
+    for e in due(world, |g| g.next_send_aim.is_some_and(|t| t <= now)) {
+        hooks::send_aim_dir(world, e);
+        if let Some(mut g) = world.get_mut::<Gun>(e)
+            && let Some(at) = g.next_send_aim
+        {
+            let (repeat, random) = SEND_AIM;
+            let jitter = g.jitter.range(-random, random);
+            g.next_send_aim = Some(now + repeat - (now - at) % repeat + jitter);
+        }
+    }
+}
+
+fn due(world: &mut World, when: impl Fn(&Gun) -> bool) -> Vec<Entity> {
+    let mut v: Vec<(u64, Entity)> =
+        world.query::<(Entity, &Networkable, &Gun)>().iter(world).filter(|(_, _, g)| when(g)).map(|(e, n, _)| (n.id.0, e)).collect();
+    v.sort_unstable();
+    v.into_iter().map(|(_, e)| e).collect()
+}
+
+/// port: BallistaGun.Save — `ballistaGun` unless the gun belongs on a vehicle it is not on.
+pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
+    let Some(g) = world.get::<Gun>(e) else { return };
+    if g.def.fields.is_mounted_on_vehicle && !has_owner(world, e) {
+        msg.ballista_gun = None;
+        return;
+    }
+    let m = g.magazine;
+    let loaded = m.ammo_type != 0;
+    msg.ballista_gun = Some(Box::new(ProtoGun {
+        magazine: Some(Box::new(ProtoMagazine {
+            capacity: m.capacity,
+            contents: if loaded { m.contents } else { 0 },
+            ammo_type: m.ammo_type,
+        })),
+        reload_progress: g.reload_progress,
+        aim_dir: crate::math::Vec3::from(g.aim_dir).proto(),
+    }));
+}

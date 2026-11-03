@@ -44,6 +44,7 @@ fn on_receive_tick(
     };
     if let Some(input) = &tick.input_state {
         p.buttons = (input.buttons, p.buttons.0);
+        p.mouse_delta = Vec3::from_proto(&input.mouse_delta);
     }
     if p.has(flags::RECEIVING_SNAPSHOT) || p.lifestate == life::DEAD {
         return;
@@ -66,9 +67,20 @@ fn on_receive_tick(
     if let Some(ms) = &tick.model_state {
         p.model_state = (**ms).clone();
     }
+    // port: the `isMounted` → `GetMounted().PlayerServerInput` step (skipped while incapacitated).
+    if !p.has(crate::combat::wounded::INCAPACITATED) {
+        crate::vehicle::player_server_input(world, e);
+    }
+    let Some(mut p) = world.get_mut::<Player>(e) else {
+        return;
+    };
+    // port: UpdateRotationFromTick's NaN kick (the decoder's ValidateFiniteValue already rejects them).
+    let finite = |v: &rsf_proto::generated::unityengine::Vector3| v.x.is_finite() && v.y.is_finite() && v.z.is_finite();
+    let invalid = tick.input_state.as_ref().is_some_and(|i| !finite(&i.aim_angles) || !finite(&i.mouse_delta));
     let angles = tick
         .input_state
         .as_ref()
+        .filter(|_| !invalid)
         .map(|i| euler(Vec3::from_proto(&i.aim_angles)));
     if let Some(a) = angles.filter(|a| *a != p.view_angles) {
         p.view_angles = a;
@@ -78,6 +90,12 @@ fn on_receive_tick(
     // (`antihack::antihack_frame`) is what zeroes `estimatedVelocity` once the player stands
     // still (UpdatePositionFromTick / UpdateRotationFromTick set `TickNeedsFinalizing`).
     super::antihack::receive_tick(world, e, tick, now);
+    if invalid {
+        if let Some(conn) = world.get::<Player>(e).and_then(|p| p.owner) {
+            crate::conn::kick(world, conn, "Kicked: Invalid Rotation");
+        }
+        return;
+    }
     let Some(mut tf) = world.get_mut::<Transform>(e) else {
         return;
     };

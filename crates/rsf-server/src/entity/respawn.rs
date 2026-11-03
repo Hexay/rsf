@@ -88,6 +88,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
         ticks: TickStream::default(),
         last_tick_time: None,
         buttons: (0, 0),
+        mouse_delta: crate::math::Vec3::ZERO,
         missions: false,
         life_story: None,
     };

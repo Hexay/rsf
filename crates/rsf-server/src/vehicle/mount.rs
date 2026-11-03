@@ -137,8 +137,12 @@ pub(super) fn seat_position(world: &World, seat: Entity) -> rsf_physics::Vec3 {
     seat_frame(world, seat).0
 }
 
-/// port: BaseMountable.GetMountedPosition — the mount anchor (components.json), else the seat.
+/// port: BaseMountable.GetMountedPosition — the mount anchor (a gun's node chain, else
+/// components.json), else the seat.
 pub(super) fn anchor_position(world: &World, seat: Entity) -> rsf_physics::Vec3 {
+    if let Some(a) = super::ballista::pose::anchor_position(world, seat) {
+        return a;
+    }
     let (p, q) = seat_frame(world, seat);
     match super::prefab(world, seat).and_then(|i| i.components.mount.as_ref()?.anchor) {
         Some((a, _)) => p + q.rotate(a),
@@ -147,8 +151,8 @@ pub(super) fn anchor_position(world: &World, seat: Entity) -> rsf_physics::Vec3 
 }
 
 /// port: BaseMountable.AttemptMount — the checks with a subject here (seat taken, dead,
-/// `CanMountMountablesNow`); `HasValidDismountPosition`, seat clipping and the anchor distance
-/// are the recording's call.
+/// `CanMountMountablesNow`; unpinned, a gun's `BallistaGun.AttemptMount` ground check);
+/// `HasValidDismountPosition`, seat clipping and the anchor distance are the recording's call.
 fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
     if mounted_on(world, seat).is_some() || world.get::<Player>(player).is_none() {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: seat taken");
@@ -167,6 +171,10 @@ fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
             return;
         }
         Outcome::Accept { pos, .. } => Vec3::new(pos[0], pos[1], pos[2]),
+        Outcome::Unpinned if !super::ballista::can_attempt_mount(world, seat) => {
+            tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: BallistaGun.HasGround");
+            return;
+        }
         Outcome::Unpinned => anchor_position(world, seat).into(),
     };
     mount_player(world, player, seat, pos);
@@ -182,6 +190,7 @@ fn mount_player(world: &mut World, player: Entity, seat: Entity, anchor: Vec3) {
     move_position(world, player, anchor);
     send_network_update_immediate(world, player);
     update_mount_flags(world, seat);
+    super::ballista::on_mounted(world, seat);
     world.entity_mut(seat).insert(NetworkDirty);
 }
 
@@ -237,10 +246,11 @@ pub fn sync(world: &mut World) {
             if seat_ok {
                 world.entity_mut(m.seat).remove::<Rider>();
                 update_mount_flags(world, m.seat);
+                super::ballista::on_dismounted(world, m.seat);
             }
             continue;
         }
-        let anchor = m.anchor(world);
+        let anchor = super::ballista::pose::anchor_position(world, m.seat).map_or_else(|| m.anchor(world), Vec3::from);
         if world.get::<Transform>(player).is_some_and(|t| t.position != anchor) {
             move_position(world, player, anchor);
         }
