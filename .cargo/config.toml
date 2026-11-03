@@ -1,4 +1,6 @@
 [build]
+# Deps via sccache, workspace crates incremental — see tools/rustc-wrap.sh.
+rustc-wrapper = "tools/rustc-wrap.sh"
 # Parallel rustc on this machine OOMs (STATUS_STACK_BUFFER_OVERRUN in winapi/wasmtime builds).
 # Gotcha: this also caps rustc's codegen threads (jobserver): an rsf-game edit takes ~12 min in
 # release at 2 jobs vs 9 s with `cargo fid`.
