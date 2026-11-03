@@ -202,6 +202,11 @@ impl AntiHackState {
         self.noclip.force_cast_time = self.noclip.force_cast_time.max(seconds);
     }
 
+    /// port: BasePlayer.PauseVehicleNoClipDetection (BasePlayer.cs:4386).
+    pub fn pause_vehicle_noclip(&mut self, seconds: f32) {
+        self.noclip.vehicle_pause_time = self.noclip.vehicle_pause_time.max(seconds);
+    }
+
     /// port: BasePlayer.PauseTickDistanceDetection (BasePlayer.cs:4423).
     pub fn pause_tick_distance(&mut self, seconds: f32) {
         self.player.tick_distance_pausetime = self.player.tick_distance_pausetime.max(seconds);

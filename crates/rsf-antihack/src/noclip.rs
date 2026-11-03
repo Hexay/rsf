@@ -220,6 +220,23 @@ pub fn test_no_clipping(
     test_no_clipping_with(game, env, old, new, radius, cfg.noclip_backtracking, false)
 }
 
+/// port: AntiHack.TestNoClipping (AntiHack.cs:233) with `overlapVehicleLayer: true` — vehicle
+/// colliders block outright (`BaseMountable.DismountPlayer`'s test at the dismount point).
+pub fn test_no_clipping_vehicles(
+    cfg: &Config,
+    game: &GamePhysics,
+    env: &dyn Env,
+    old: Vec3,
+    new: Vec3,
+) -> Option<ColliderRef> {
+    let (radius, layer_mask) = (cfg.noclip_radius(), mask::SERVER_PLAYER_MOVEMENT);
+    match overlap(game, env, old, new, radius, layer_mask, false, false) {
+        Overlap::Clear => None,
+        Overlap::Blocked(c) => Some(c),
+        Overlap::Recheck(r) => recast(game, old, new, radius, cfg.noclip_backtracking, layer_mask, r.terrain),
+    }
+}
+
 /// port: AntiHack.TestNoClipping (AntiHack.cs:233) with an explicit radius, backtracking and
 /// `forceCast` (no ignore entity, vehicle layers deferred to the casts) — `ValidateEyePos`'s.
 pub fn test_no_clipping_with(
