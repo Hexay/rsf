@@ -25,10 +25,16 @@ zero cost.
  "v":{"deployPos":[1,2,3],"player.eyes.position":[1,2,3],"ret":false}}
 ```
 
-- `t`: unix seconds (vanilla wall clock, same clock as `tap.jsonl`); ours: the replay's mapped time.
-- `seq`: per-stream call counter; `depth`: nesting of probed calls (a probed fn inside another).
-- `ent`: net id of `this` when it is a networkable, else null; `user`: SteamID of the player arg or
-  `this` player when there is one, else null.
+- `t`: unix seconds at entry (vanilla wall clock, same clock as `tap.jsonl`); ours: the replay's mapped time.
+- `seq`: per-stream call counter, taken at entry; `depth`: nesting of probed calls (a probed fn
+  inside another; outermost 0). A record is written at exit, so nested records precede their parent's.
+- `ent`: net id of `this` when it is a networkable, else null; `user`: SteamID of the first
+  BasePlayer-typed param, else of `this` when it is a player, else null.
+- Timing: `args` and `watch` are read **before** the call, `ret` after it (absent for void fns or
+  `ret = false`; null when the fn threw). Main thread only.
+- Names: a path's first segment is a param name or `this` (`this.aimDir`); the rest are fields or
+  properties. All overloads of `fn` are probed; a name an overload lacks records null.
+  `args = []` records no params.
 - `v`: name → value. Values: bool, int, string, f32 → **its bits as a u32 hex string `"0x3f800000"`**
   (bit-exact, no decimal round-trip), Vector3/Quaternion → array of those, entity → net id, null.
   A path that throws or is null → null.

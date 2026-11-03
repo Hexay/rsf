@@ -79,6 +79,13 @@ line holds seeded outputs of every Random API (state saved and restored), the te
 § Pins `draws`. Cost (staging 26139947, M2 save, relay, boot + 120 s): 1,768 calls, 1,484 records,
 9.6 ms total.
 
+Function probes (`Probe*.cs`; on with `RSF_PROBES=<probes.toml>`, `tools/tap-run.sh PROBES=`,
+`botfarm --probes`): the fns in `data/probes.toml` get a prefix (args + watch paths, pre-call) and
+finalizer (ret) and write `HarmonyMods/rsf-tap/probe.jsonl`; botfarm slices it per scenario.
+`probe-done.json` (records, dropped, bytes, ms) is refreshed every second. Config and record
+format: docs/net/PROBES.md. Cost (botfarm bigmap siege, 1 bot, seeded config, 11 overloads):
+129 records, 6.0 ms total (~47 µs/record, mostly reflection on first use).
+
 ### Handler coverage (`CoverageHooks.cs`, `CoverageLog.cs`; off with `RSF_TAP_COVERAGE=0`)
 
 `HarmonyMods/rsf-tap/coverage.jsonl`, one line per client RPC / console command the server

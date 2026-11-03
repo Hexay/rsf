@@ -59,6 +59,9 @@ fn tap_run(cfg: &Config, dir: &Path, stop: &Path) -> Command {
     if let Some(s) = cfg.world.save {
         c.env("SAVE", s);
     }
+    if let Some(p) = &cfg.probes {
+        c.env("PROBES", p);
+    }
     c
 }
 
@@ -262,7 +265,7 @@ impl Vanilla {
         if out == proc::Outcome::Hung {
             eprintln!("botfarm: tap-run did not exit after its stop file; killed it");
         }
-        for f in ["tap.jsonl", "rand.jsonl"] {
+        for f in ["tap.jsonl", "rand.jsonl", "probe.jsonl"] {
             _ = std::fs::remove_file(self.dir.join(f));
         }
     }

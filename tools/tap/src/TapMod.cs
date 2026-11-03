@@ -47,6 +47,7 @@ namespace Rsf.Tap
                     _harmony.Patch(AccessTools.Method(typeof(RustRelay), nameof(RustRelay.EnqueuePacket)),
                         prefix: new HarmonyMethod(self, nameof(RelayEnqueuePrefix)));
                 if (Environment.GetEnvironmentVariable("RSF_TAP_RAND") != "0") RandTap.Arm(_harmony, _dir);
+                ProbeTap.Arm(_harmony, _dir);
                 if (Environment.GetEnvironmentVariable("RSF_TAP_COVERAGE") != "0")
                 {
                     _coverage = new CoverageLog(Path.Combine(_dir, "coverage.jsonl"));
@@ -67,6 +68,7 @@ namespace Rsf.Tap
                 _tap?.Close();
                 _coverage?.Close();
                 RandTap.Close();
+                ProbeTap.Close();
             }
             catch (Exception ex) { Debug.LogError("[rsf-tap] unload failed: " + ex); }
         }
@@ -110,6 +112,8 @@ namespace Rsf.Tap
                     // Refreshed every second: a stop-file run kills the server before the close below.
                     if (_coverage != null) File.WriteAllText(Path.Combine(_dir, "coverage-done.json"), _coverage.Summary());
                     RandTap.Flush();
+                    ProbeTap.Flush();
+                    if (ProbeTap.Armed) File.WriteAllText(Path.Combine(_dir, "probe-done.json"), ProbeTap.Summary());
                 }
                 if (_stopAt > 0 && Time.realtimeSinceStartup >= _stopAt)
                 {
@@ -118,6 +122,7 @@ namespace Rsf.Tap
                     var rand = RandTap.Close();
                     var coverage = _coverage?.Close() ?? "{}";
                     File.WriteAllText(Path.Combine(_dir, "rand-done.json"), rand);
+                    if (ProbeTap.Armed) File.WriteAllText(Path.Combine(_dir, "probe-done.json"), ProbeTap.Close());
                     File.WriteAllText(Path.Combine(_dir, "coverage-done.json"), coverage);
                     File.WriteAllText(Path.Combine(_dir, "done.json"), summary);
                     Debug.Log("[rsf-tap] done: " + summary + " rand " + rand + " coverage " + coverage);

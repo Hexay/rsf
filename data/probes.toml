@@ -1,0 +1,39 @@
+# Function probes: vanilla (tap mod, RSF_PROBES / botfarm --probes) and ours (+rsf.probes).
+# Format and record spec: docs/net/PROBES.md. Overloads of a fn share one entry; a name an
+# overload lacks records null.
+
+[[probe]]
+fn = "Planner.HasLineOfSight"
+args = ["deployPos"]
+watch = ["player.eyes.position", "player.eyes.center", "target.ray.origin"]
+ret = true
+
+[[probe]]
+fn = "AntiHack.IsInsideMesh"
+args = ["pos"]
+ret = true
+
+[[probe]]
+fn = "AntiHack.TestIsBuildingInsideSomething"
+args = ["deployPos"]
+ret = true
+
+[[probe]]
+fn = "BaseMountable.IsSeatClipping"
+args = ["mountable"]
+ret = true
+
+[[probe]]
+fn = "BallistaGun.UpdateManualAim"
+args = []
+watch = ["this.aimDir"]
+ret = true
+
+[[probe]]
+fn = "BallistaGun.RotateBallista"
+args = []
+watch = ["this.aimDir"]
+
+[[probe]]
+fn = "BasePlayer.Teleport"
+args = ["position"]

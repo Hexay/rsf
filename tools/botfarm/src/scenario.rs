@@ -77,7 +77,7 @@ type Recorded = ((f64, f64), Outcome, Vec<CovLine>);
 /// `Err` = the setup broke.
 fn record_window(cx: &Ctx, v: &Vanilla, n: u32, plan: &bots::Plan, ph: &mut Phases) -> Result<Recorded, String> {
     let tap = v.live("tap.jsonl");
-    let offsets = Offsets::take(&[tap.clone(), v.live("rand.jsonl"), v.live("coverage.jsonl")]);
+    let offsets = Offsets::take(&[tap.clone(), v.live("rand.jsonl"), v.live("coverage.jsonl"), v.live("probe.jsonl")]);
     let from = capture::len(&tap);
     timed(&mut ph.save, || v.save_to(&plan.dir.join("window.sav")))?;
     let t0 = timed(&mut ph.capture, || {

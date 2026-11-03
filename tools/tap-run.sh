@@ -7,6 +7,7 @@
 # usage (env, all optional): SERVER_DIR CAPTURE_SECONDS=120 MAX_MB=256 RELAY=1 TIMEOUT=1500 STOP_FILE
 #   SEED=1 SIZE=1000 SAVE=<map-sav .sav, .map beside it> OUT=out/tap/<build> IDENTITY=rsf-tap
 #   PORT=28945 (rcon +1, query +2) MODERATORS/OWNERS=<comma SteamIDs> LOOPBACK_AUTH=1
+#   PROBES=<probes.toml> (function probes -> probe.jsonl, docs/net/PROBES.md)
 #   tools/tap-run.sh   (from the checkout root)
 . tools/vanilla-lib.sh
 vanilla_check_idle
@@ -70,8 +71,13 @@ set -- +server.identity "$identity" +server.seed "$seed" +server.worldsize "$siz
 [ -n "$LOOPBACK_AUTH" ] && set -- "$@" +rsf.loopbackauth 1 +server.maxconnectionsperip 64
 [ -n "$RCON_PASSWORD" ] && set -- "$@" +rcon.web 1 +rcon.password "$RCON_PASSWORD"
 export RSF_TAP=1 RSF_TAP_SECONDS="$seconds" RSF_TAP_MAX_MB="${MAX_MB:-256}" RSF_TAP_RELAY="$relay"
+# The server runs from SERVER_DIR, so the config path must be absolute.
+if [ -n "$PROBES" ]; then
+  RSF_PROBES=$(realpath "$PROBES") || die "no probe config $PROBES"
+  export RSF_PROBES
+fi
 vanilla_start "$dest/server.log" "$@"
-unset RSF_TAP RSF_TAP_SECONDS RSF_TAP_MAX_MB RSF_TAP_RELAY
+unset RSF_TAP RSF_TAP_SECONDS RSF_TAP_MAX_MB RSF_TAP_RELAY RSF_PROBES
 
 stopped=
 deadline=$(($(date +%s) + timeout))

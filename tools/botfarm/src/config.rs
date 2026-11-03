@@ -7,7 +7,7 @@ use crate::world::{self, World};
 pub const USAGE: &str = "usage: botfarm [--run NAME] [--bots N] [--groups G] [--scenarios reach,auto,<template>,…] [--duration SECS]
     [--world bigmap|default] [--colliders out/physics/<build>/colliders.bin]
     [--max-scenarios N] [--stub] [--seed S] [--server-dir DIR] [--port P] [--world-seed S]
-    [--stop-file F] [--surface F] [--rsre EXE] [--bin-dir DIR] [--replay-timeout SECS] [--tap-mb MB] [--console]
+    [--stop-file F] [--surface F] [--rsre EXE] [--bin-dir DIR] [--replay-timeout SECS] [--tap-mb MB] [--console] [--probes data/probes.toml]
 botfarm report <out/botfarm/RUN>      rebuild report.md + summary.json from a run's scenario.json files";
 
 /// First fake SteamID; bot i is `BOT_BASE + i` (BOTFARM.md "Bot CLI").
@@ -45,6 +45,8 @@ pub struct Config {
     pub tap_mb: u64,
     /// Replays compare ConsoleMessage replies too (`replay --console`); their causes rank apart.
     pub console: bool,
+    /// The tap mod's function probes (docs/net/PROBES.md); each scenario keeps its probe.jsonl slice.
+    pub probes: Option<PathBuf>,
 }
 
 impl Config {
@@ -124,6 +126,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
         replay_timeout: 900,
         tap_mb: 2048,
         console: false,
+        probes: None,
     };
     let mut it = args;
     while let Some(flag) = it.next() {
@@ -149,6 +152,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
             "--replay-timeout" => c.replay_timeout = num(&val()?)?,
             "--tap-mb" => c.tap_mb = num(&val()?)?,
             "--console" => c.console = true,
+            "--probes" => c.probes = Some(val()?.into()),
             other => return Err(format!("unknown flag {other}\n{USAGE}")),
         }
     }
