@@ -26,7 +26,8 @@ console = false
 max_differ = 201
 max_unmapped = 15
 max_kicked = 1
-max_unequal_probes = 2528
+# Raised from 2528: aa94ddd (replay probe pairing) pairs gun/shell ids, 4600 → 17689 pairs on s4.
+max_unequal_probes = 9667
 absent = [
     'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     'rpc moveitem missing destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
