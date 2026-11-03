@@ -32,7 +32,7 @@ pub fn on_player_tick(world: &mut World, conn: ConnId, packet: &[u8]) -> NetResu
 /// port: BasePlayer.OnReceiveTick — input flips first; nothing moves while receiving the
 /// snapshot or dead; a sleeper only wakes (just-pressed fire/jump/duck → EndSleeping + immediate
 /// update) and holsters (`UpdateActiveItem(0)`). Awake: the tick's active item, model state,
-/// then position and view angles. No antihack in M1.
+/// then (not incapacitated) mount input, position and view angles.
 fn on_receive_tick(
     world: &mut World,
     e: Entity,
@@ -67,10 +67,11 @@ fn on_receive_tick(
     if let Some(ms) = &tick.model_state {
         p.model_state = (**ms).clone();
     }
-    // port: the `isMounted` → `GetMounted().PlayerServerInput` step (skipped while incapacitated).
-    if !p.has(crate::combat::wounded::INCAPACITATED) {
-        crate::vehicle::player_server_input(world, e);
+    // Incapacitated: the tick ends here — no mount input, position or rotation.
+    if p.has(crate::combat::wounded::INCAPACITATED) {
+        return;
     }
+    crate::vehicle::player_server_input(world, e);
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
     };

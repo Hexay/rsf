@@ -177,7 +177,12 @@ impl<'a> Client<'a> {
             let p = &pk[self.cursor];
             match (&p.packet, p.dir) {
                 (Some(Packet::Tick(body)), Direction::ClientToServer) => self.rw.skip_tick(body),
-                (Some(q), Direction::ServerToClient) => self.van.feed(q, self.names),
+                (Some(q), Direction::ServerToClient) => {
+                    if let Packet::EntityDestroy(d) = q {
+                        self.rw.remap.settle(d.id, &self.van, &self.ours);
+                    }
+                    self.van.feed(q, self.names)
+                }
                 _ => {}
             }
             self.cursor += 1;
@@ -224,6 +229,10 @@ impl<'a> Client<'a> {
     }
 
     pub fn finish(mut self) -> Outcome {
+        let ids: Vec<u64> = self.van.ents.keys().copied().collect();
+        for v in ids {
+            self.rw.remap.settle(v, &self.van, &self.ours);
+        }
         self.out.remap = std::mem::take(&mut self.rw.remap);
         self.out
     }

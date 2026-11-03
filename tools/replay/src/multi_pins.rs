@@ -78,6 +78,7 @@ pub fn build(
         "impacts": impacts,
         "bodies": bodies::bodies(plan, span, names),
         "fixed_grid": bodies::fixed_grid(plan, span, names),
+        "game_lag": bodies::game_lag(plan, span, names),
         "inventory_ticks_by_user": by_user,
         "spawns": spawns,
         "hold_clock": true,

@@ -70,6 +70,19 @@ fn a_call_ours_skipped_ranks_before_a_later_unequal_one() {
     assert_eq!((d.first[&1].f.as_str(), d.first[&1].kind), ("A.G", "vanilla only"));
 }
 
+/// hunt-1: a gun no one rides ticks (and drifts) in every window; the member's own differing call
+/// names the action, the gun only when nothing of the member's differs.
+#[test]
+fn the_members_own_call_ranks_before_an_earlier_ownerless_one() {
+    let gun = |t, seq, ent, x: i32| rec(t, seq, "BallistaGun.CanRotate", Some(ent), None, json!({ "ret": x }));
+    let own = |t, seq, x: i32| rec(t, seq, "A.F", None, Some(U), json!({ "x": x }));
+    let van = vec![gun(100.6, 0, 500, 1), own(100.7, 1, 1), gun(100.1, 2, 500, 1)];
+    let ours = vec![gun(1000.5, 0, 9, 0), own(1000.6, 1, 2), gun(1000.1, 2, 9, 0)];
+    let d = diff(&van, &ours, &slots(), &ids, &ALL);
+    assert_eq!(d.first[&1].f, "A.F");
+    assert_eq!(d.first[&0].f, "BallistaGun.CanRotate");
+}
+
 #[test]
 fn loose_fns_pair_on_order_alone_and_one_sided_fields_are_not_compared() {
     let van = vec![rec(100.6, 0, "A.F", Some(500), Some(U), json!({ "pos": 1, "this.x": 2, "ret": true }))];

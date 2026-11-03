@@ -32,6 +32,35 @@ pub struct TrackPin {
     pub at: Option<f64>,
     pub spawn: [f32; 3],
     pub steps: VecDeque<StepPin>,
+    /// Pins'-clock times of vanilla's `UpdateClients` RPCs.
+    #[serde(default)]
+    pub updates: VecDeque<f64>,
+}
+
+/// A replayed vehicle's `UpdateClients` runs: vanilla's, in place of the jittered invoke.
+#[derive(Component, Debug, Clone, Default)]
+pub struct UpdatePins(VecDeque<f64>);
+
+/// The pinned vehicles' `UpdateClients` runs due now, consumed; vehicles without pins are not
+/// listed (they keep their invoke).
+pub fn due_updates(world: &mut World) -> Vec<(Entity, usize)> {
+    let Some(t) = crate::populate::pinned::clock(world) else { return Vec::new() };
+    let mut q = world.query::<(Entity, &mut UpdatePins)>();
+    q.iter_mut(world)
+        .map(|(e, mut u)| {
+            let n = u.0.iter().take_while(|&&at| at <= t).count();
+            u.0.drain(..n);
+            (e, n)
+        })
+        .collect()
+}
+
+fn claim(world: &mut World, e: Entity, k: TrackPin) {
+    let mut ent = world.entity_mut(e);
+    ent.insert(Track::new(k.steps));
+    if !k.updates.is_empty() {
+        ent.insert(UpdatePins(k.updates));
+    }
 }
 
 /// The poses still to come; the last one applied (pins' clock) and the velocity it implies.
@@ -86,7 +115,7 @@ pub fn claim_fresh(world: &mut World, e: Entity) {
     let pin = take(world, |k| k.prefab == prefab && k.at.is_none() && k.uid == uid)
         .or_else(|| take(world, |k| k.prefab == prefab && k.at.is_some_and(|a| (a - t).abs() <= SPAWN_TIME) && near(k.spawn)));
     if let Some(k) = pin {
-        world.entity_mut(e).insert(Track::new(k.steps));
+        claim(world, e, k);
     }
 }
 
@@ -104,9 +133,7 @@ fn claim_saved(world: &mut World) {
     let mut later = Vec::new();
     for k in saved {
         match world.resource::<NetIndex>().0.get(&NetId(k.uid)).copied() {
-            Some(e) if world.get::<Networkable>(e).is_some_and(|n| n.prefab_id == k.prefab) => {
-                world.entity_mut(e).insert(Track::new(k.steps));
-            }
+            Some(e) if world.get::<Networkable>(e).is_some_and(|n| n.prefab_id == k.prefab) => claim(world, e, k),
             _ => later.push(k),
         }
     }

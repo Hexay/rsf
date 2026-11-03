@@ -106,6 +106,8 @@ struct Full {
     #[serde(default)]
     fixed_grid: Vec<[f64; 2]>,
     #[serde(default)]
+    game_lag: Vec<[f64; 2]>,
+    #[serde(default)]
     inventory_ticks: Vec<f64>,
     // Gotcha: string keys — `flatten` above buffers the map, and u64 keys then fail to parse.
     #[serde(default)]
@@ -164,6 +166,9 @@ pub struct SpawnPins {
     /// Where the recording's `FixedUpdate` grid lay on the pins' clock, (seconds, phase) per
     /// moving body (`weapons::body_pins`).
     pub fixed_grid: Vec<[f64; 2]>,
+    /// Hitches that set the recording's game clock back while bodies flew: (seconds, lost);
+    /// consumed as they pass (`weapons::body_pins::apply_lag`).
+    pub game_lag: VecDeque<[f64; 2]>,
     /// When vanilla's `InventoryUpdate` ran, pin-clock seconds (`entity::inventory`).
     pub inventory_ticks: Vec<f64>,
     /// The same per player (userid), when several replayed players are pinned.
@@ -238,6 +243,7 @@ impl SpawnPins {
             stream: f.stream,
             bodies: f.bodies,
             fixed_grid: f.fixed_grid,
+            game_lag: f.game_lag.into(),
             inventory_ticks: f.inventory_ticks,
             inventory_ticks_by_user: by_user(f.inventory_ticks_by_user)?,
             spawns: by_user(f.spawns)?.into_iter().map(|(u, v)| (u, v.into())).collect(),

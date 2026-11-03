@@ -90,14 +90,18 @@ recorded compare (ours may name a parameter differently or not convert it). Vani
 fns ours cannot make — neither in its `probe.fns.json` nor in its records (hand-written sites
 are not registered) — count as `unprobed` and are not paired. An action's first
 differing call is the earliest (vanilla `seq`) of: an unequal pair, a call only vanilla made; else
-a call only ours made of a fn vanilla recorded somewhere.
+a call only ours made of a fn vanilla recorded somewhere — the member's own calls (`user`) before
+calls of no or another player (a gun ticking in every window would otherwise name every action).
 
 - replay: vanilla's `probe.jsonl` beside the capture turns probes on (`--probes <toml>`, default
   `data/probes.toml`; `none` = off). Report: a `== probes` totals line and, per action, its first
   differing call; report.json `probes`. Code: `tools/replay/src/probes.rs`, `probe_report.rs`.
 - Window: a record goes to the latest-starting action window holding its `t` of the member whose
   `user` it is; `user` null → any member's. Records in no window count as "outside".
-- `ent` and entity-valued numbers compare through the replay's id remap (vanilla's id → ours);
+- `ent` and entity-valued numbers compare through the replay's id remap (vanilla's id → ours):
+  the slot member's, else any member's (`probe_report::ours_id`); an entity no message named (a
+  gun ticking, a shell) is matched by prefab and position as it leaves a view or at the end
+  (`Remap::settle`, reports only, never used to rewrite);
   `user` is not remapped (dev auth keeps the SteamIDs).
 
 ## Triage

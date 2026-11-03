@@ -383,6 +383,9 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   steps every body on one `FixedUpdate` grid (the explosives' `EntityPosition.time` is
   `fixedTime`); the nearest recorded body's phase places a new or unstuck body's first step.
   Gotcha: the grid moves over a life (the game clock falls behind in hitches) — one phase per body.
+  `game_lag`: a lasting rise of a body's send-minus-`fixedTime` is game time vanilla lost in a
+  hitch; when the pins' clock passes it every body's next step moves later by it (`apply_lag`).
+  Bodies: rockets (ammo/), mortar shells, cannonballs, thrown charges.
 - Deadlines: `weapons::NextDue` (fuses, body steps, fireball `Think`s) feeds `Sim::next_deadline`,
   so they run on their own time, not the next packet's.
 - `FireBall` (`fireball`, explosive 5.56's `fireball_small`): `InvokeRepeating(Think,

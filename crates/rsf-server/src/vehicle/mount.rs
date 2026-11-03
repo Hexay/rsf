@@ -151,8 +151,8 @@ pub(super) fn anchor_position(world: &World, seat: Entity) -> rsf_physics::Vec3 
 }
 
 /// port: BaseMountable.AttemptMount — the checks with a subject here (seat taken, dead,
-/// `CanMountMountablesNow`; unpinned, a gun's `BallistaGun.AttemptMount` ground check);
-/// `HasValidDismountPosition`, seat clipping and the anchor distance are the recording's call.
+/// `CanMountMountablesNow`, a gun's `BallistaGun.AttemptMount` ground and seat-clip checks);
+/// `HasValidDismountPosition`, other seats' clipping and the anchor distance are the recording's.
 fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
     if mounted_on(world, seat).is_some() || world.get::<Player>(player).is_none() {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: seat taken");
@@ -165,16 +165,18 @@ fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: dead or wounded");
         return;
     }
-    let pos = match outcome(world, userid, true) {
+    let pinned = outcome(world, userid, true);
+    // A gun's ground and seat-clip checks are ported: they run (and decide) under a pin too.
+    if !super::ballista::can_attempt_mount(world, seat) {
+        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: BallistaGun.HasGround / IsSeatClipping");
+        return;
+    }
+    let pos = match pinned {
         Outcome::Reject => {
             tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: not mounted in the recording [user {userid}]");
             return;
         }
         Outcome::Accept { pos, .. } => Vec3::new(pos[0], pos[1], pos[2]),
-        Outcome::Unpinned if !super::ballista::can_attempt_mount(world, seat) => {
-            tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: BallistaGun.HasGround");
-            return;
-        }
         Outcome::Unpinned => anchor_position(world, seat).into(),
     };
     mount_player(world, player, seat, pos);
