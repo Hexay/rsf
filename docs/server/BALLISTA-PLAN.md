@@ -227,7 +227,8 @@ T8 (c) fire.rs, fire_projectile.rs, mortar.rs (needs T6, T7).
    Done: `ballista/fire.rs` (client bolt, checks, fuse via `Gun.fuse` in `frame`), `ballista/mortar.rs`
    (spread, launch speed, lateral curve, recoil, condition loss), all probed; `math::curve::evaluate` =
    Unity's cached cubic (bit-exact vs a vanilla shot, `tests/ballista_mortar.rs`). Open: mortar
-   FirePoint pose drifts ~1e-3 from vanilla (pose, not fire math); ballista bolt not yet repro-paired.
+   FirePoint pose drifts ~1e-3 from vanilla (pose, not fire math); a mounted rider's eyes (CanSeeFirePoint
+   input) sit ~0.3 m off vanilla's, `eyes.center` ≠ `eyes.position` (vanilla: equal) — see T5's eye node.
 T9 (d) load/post_load, hurt redirect, mounted protection, mortar condition, Reserved7.
 T10 rsf-client mouse_delta hook + `siege` template; botfarm run; triage; VEHICLES.md section + ledger.
 
