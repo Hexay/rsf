@@ -112,7 +112,8 @@ players are separate entities linked by `ConnId` (`Connections`, `SubscriberInde
    The provider (`Auth`: begin/end session, update user, poll responses) only talks to Steam:
    `+rsf.auth steam` (default; Steamworks game server, anonymous logon, not advertised, shared
    query port so `net/query.rs` keeps A2S and the process binds only the game socket; needs a Steam
-   install — not a running client — and steam_api64.dll, which `cargo run` puts on PATH) or `+rsf.auth dev` (`DevAuth`: every session an immediate OK — tests,
+   install — not a running client — and steam_api64.dll, which `cargo run` puts on PATH; on Linux the binary needs libsteam_api.so even for
+   `dev` — `cargo run` sets the path, a direct launch needs it beside the binary (RUNPATH `$ORIGIN`, `build.rs`)) or `+rsf.auth dev` (`DevAuth`: every session an immediate OK — tests,
    replay, fuzz, capdiff, scripts; loopback only).
 4. `ConnectionAuth.Approve`: "You are already connected as a player!", then (no queue in M1)
    `ServerMgr.JoinGame`: `Approved` {level, hostname, seed, size, checksum, encryption 0,

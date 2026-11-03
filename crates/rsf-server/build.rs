@@ -10,4 +10,8 @@ fn main() {
         // LNK4199: targets that never call Steam (the test harnesses) import nothing from it.
         println!("cargo:rustc-link-arg=/IGNORE:4199");
     }
+    // ELF has no delay-load: libsteam_api.so must sit beside the binary (cargo run/test set the path).
+    if target.contains("linux") && std::env::var_os("CARGO_FEATURE_STEAM").is_some() {
+        println!("cargo:rustc-link-arg=-Wl,-rpath,$ORIGIN");
+    }
 }
