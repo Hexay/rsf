@@ -15,7 +15,7 @@ pub fn euler(x: f32, y: f32, z: f32) -> Quat {
 }
 
 // Gotcha: `sin`/`cos` must be the f32 libm entry points (UCRT on windows-msvc), not a wide spelling.
-fn euler_to_quaternion(x: f32, y: f32, z: f32) -> Quat {
+pub fn euler_to_quaternion(x: f32, y: f32, z: f32) -> Quat {
     let half = |v: f32| ((v / 2.0).sin(), (v / 2.0).cos());
     let ((sx, cx), (sy, cy), (sz, cz)) = (half(x), half(y), half(z));
     let qx = quat(sx, 0.0, 0.0, cx);
@@ -28,10 +28,11 @@ fn euler_to_quaternion(x: f32, y: f32, z: f32) -> Quat {
 /// SetPositionAndRotation): SSE lanes summing squares in a rotated order, `sqrtps`, `divps`.
 pub fn normalize_on_store(q: Quat) -> Quat {
     let (a, b, c, d) = (q.x * q.x, q.y * q.y, q.z * q.z, q.w * q.w);
-    let lane = |v: f32, dot: f32| if 1e-30 < dot { v / dot.sqrt() } else { 0.0 };
+    // At or below 1e-30 a lane takes the identity's (`w` = 1).
+    let lane = |v: f32, dot: f32, identity: f32| if 1e-30 < dot { v / dot.sqrt() } else { identity };
     let xz = (c + d) + (a + b);
     let yw = (d + a) + (b + c);
-    quat(lane(q.x, xz), lane(q.y, yw), lane(q.z, xz), lane(q.w, yw))
+    quat(lane(q.x, xz, 0.0), lane(q.y, yw, 0.0), lane(q.z, xz, 0.0), lane(q.w, yw, 1.0))
 }
 
 /// One level of `Transform.position` for a child: `local` scaled by the parent's stored scale,
@@ -43,12 +44,23 @@ pub fn transform_point_native(
     parent_scale: Vec3,
     local: Vec3,
 ) -> Vec3 {
-    let (x, y, z, w) = (q.x, q.y, q.z, q.w);
     let p = v3(
         local.x * parent_scale.x,
         local.y * parent_scale.y,
         local.z * parent_scale.z,
     );
+    let r = rotate_native(q, p);
+    v3(
+        r.x + parent_position.x,
+        r.y + parent_position.y,
+        r.z + parent_position.z,
+    )
+}
+
+/// The hierarchy's SIMD rotate (`TransformPoint`/`TransformDirection` per level): columns from
+/// `±2` products, `(c2·z + c1·y) + (c0·x + p)`.
+pub fn rotate_native(q: Quat, p: Vec3) -> Vec3 {
+    let (x, y, z, w) = (q.x, q.y, q.z, q.w);
     let c0 = v3(
         (y * -2.0) * y - (z * 2.0) * z,
         (y * 2.0) * x - (z * -2.0) * w,
@@ -65,9 +77,9 @@ pub fn transform_point_native(
         (x * -2.0) * x - (y * 2.0) * y,
     );
     v3(
-        ((c0.x * p.x + p.x) + (c1.x * p.y + c2.x * p.z)) + parent_position.x,
-        ((c0.y * p.x + p.y) + (c1.y * p.y + c2.y * p.z)) + parent_position.y,
-        ((c0.z * p.x + p.z) + (c1.z * p.y + c2.z * p.z)) + parent_position.z,
+        (c0.x * p.x + p.x) + (c1.x * p.y + c2.x * p.z),
+        (c0.y * p.x + p.y) + (c1.y * p.y + c2.y * p.z),
+        (c0.z * p.x + p.z) + (c1.z * p.y + c2.z * p.z),
     )
 }
 

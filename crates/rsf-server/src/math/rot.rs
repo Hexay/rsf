@@ -1,7 +1,7 @@
 //! Unity rotation helpers the server's spawn code needs: `Quaternion.LookRotation`,
-//! `QuaternionEx.LookRotationForcedUp/Normal` and `Quaternion.eulerAngles` (f32, not bit-exact).
+//! `QuaternionEx.LookRotationForcedUp/Normal` and `Quaternion.eulerAngles` (bit-exact: `math::unity`).
 
-use rsf_physics::{Quat, Vec3, quat, v3};
+use rsf_physics::{Quat, Vec3, v3};
 
 fn normalize(v: Vec3) -> Vec3 {
     v.normalize_or_zero()
@@ -9,32 +9,7 @@ fn normalize(v: Vec3) -> Vec3 {
 
 /// `Quaternion.LookRotation(forward, up)`: +Z along `forward`, +Y as close to `up` as allowed.
 pub fn look_rotation(forward: Vec3, up: Vec3) -> Quat {
-    let z = normalize(forward);
-    if z == Vec3::ZERO {
-        return Quat::IDENTITY;
-    }
-    let mut x = normalize(up.cross(z));
-    if x == Vec3::ZERO {
-        x = normalize(v3(0.0, 0.0, 1.0).cross(z));
-    }
-    let y = z.cross(x);
-    let (m00, m01, m02) = (x.x, y.x, z.x);
-    let (m10, m11, m12) = (x.y, y.y, z.y);
-    let (m20, m21, m22) = (x.z, y.z, z.z);
-    let trace = m00 + m11 + m22;
-    if trace > 0.0 {
-        let s = (trace + 1.0).sqrt() * 2.0;
-        quat((m21 - m12) / s, (m02 - m20) / s, (m10 - m01) / s, 0.25 * s)
-    } else if m00 > m11 && m00 > m22 {
-        let s = (1.0 + m00 - m11 - m22).sqrt() * 2.0;
-        quat(0.25 * s, (m01 + m10) / s, (m02 + m20) / s, (m21 - m12) / s)
-    } else if m11 > m22 {
-        let s = (1.0 + m11 - m00 - m22).sqrt() * 2.0;
-        quat((m01 + m10) / s, 0.25 * s, (m12 + m21) / s, (m02 - m20) / s)
-    } else {
-        let s = (1.0 + m22 - m00 - m11).sqrt() * 2.0;
-        quat((m02 + m20) / s, (m12 + m21) / s, 0.25 * s, (m10 - m01) / s)
-    }
+    super::unity::look_rotation(forward, up)
 }
 
 /// port: QuaternionEx.LookRotationForcedUp
@@ -62,14 +37,9 @@ pub fn look_rotation_normal(normal: Vec3) -> Quat {
     look_rotation_forced_up(-normal.cross(rhs), normal)
 }
 
-/// `Quaternion.eulerAngles` (Unity's ZXY order), degrees in [0, 360).
+/// `Quaternion.eulerAngles` (Unity's ZXY order), degrees in [−0.0057, 360.0057).
 pub fn euler_angles(q: Quat) -> Vec3 {
-    let sinx = (2.0 * (q.w * q.x - q.y * q.z)).clamp(-1.0, 1.0);
-    let x = sinx.asin();
-    let y = (2.0 * (q.w * q.y + q.x * q.z)).atan2(1.0 - 2.0 * (q.x * q.x + q.y * q.y));
-    let z = (2.0 * (q.w * q.z + q.x * q.y)).atan2(1.0 - 2.0 * (q.x * q.x + q.z * q.z));
-    let wrap = |a: f32| a.to_degrees().rem_euclid(360.0);
-    v3(wrap(x), wrap(y), wrap(z))
+    super::unity::euler_angles(q)
 }
 
 /// `Vector3Ex.Direction2D(from, to)`: the XZ direction, normalised.
