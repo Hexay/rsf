@@ -27,7 +27,8 @@ vanilla_check_idle() {
   return 0
 }
 
-# vanilla_start LOG ARGS... — backgrounds the server; sets VANILLA_PID.
+# vanilla_start LOG ARGS... — backgrounds the server; sets VANILLA_PID. stdin is ignored by the
+# Linux server unless a TTY: send console commands over web RCON (+rcon.web 1).
 vanilla_start() {
   log=$1; shift
   [ -x "$SERVER_DIR/RustDedicated" ] || die "no RustDedicated in $SERVER_DIR"

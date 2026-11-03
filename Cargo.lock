@@ -1792,6 +1792,7 @@ dependencies = [
  "rsf-net",
  "serde",
  "serde_json",
+ "tungstenite",
 ]
 
 [[package]]

@@ -8,6 +8,8 @@ mod config;
 mod coverage;
 mod findings;
 mod proc;
+#[cfg(unix)]
+mod rcon;
 mod replay;
 mod report;
 mod scenario;
@@ -192,7 +194,10 @@ fn main() -> ExitCode {
             (_, Err(e)) => Err(e),
         }
     } else {
-        config::parse(args).and_then(|cfg| run(&cfg))
+        config::parse(args).and_then(|cfg| {
+            cfg.stage_steam_lib()?;
+            run(&cfg)
+        })
     };
     match result {
         Ok(path) => {

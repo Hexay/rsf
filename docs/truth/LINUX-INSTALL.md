@@ -30,3 +30,17 @@ manifest gids: `https://api.steamcmd.net/v1/info/258550` (`depots.<id>.manifests
 
 `task truth`, `task m2:sav` and `task bake:all` run the same on Linux. Only one vanilla server may
 run from an install at a time (`vanilla_check_idle`). A vanilla server takes ~3 GB RSS.
+
+Botfarm's `--world bigmap`: `SEED=2026 SIZE=2000 OUT=out/m2-26139947-2000 tools/map-sav.sh` (~8 min).
+rsre (botfarm's class hierarchy): `task rsre:build`, then
+`DOTNET_ROLL_FORWARD=Major tools/rsre/bin/Release/net9.0/rsre snapshot <install> --build <id> --no-source`
+(net9 tool, .NET 10 runtime).
+
+## Console and capture
+
+- `tools/tap-run.sh` = `tap-run.ps1` (env vars instead of switches; usage in its header).
+- Gotcha: the Linux server ignores stdin unless it is a TTY, so there is no console-window
+  equivalent of `vanilla-console.ps1`. Commands go over web RCON (`RCON_PASSWORD` → `+rcon.web 1`
+  on PORT+1); botfarm's client is `tools/botfarm/src/rcon.rs`.
+- Binaries run outside `cargo run` need `libsteam_api.so` beside them (RUNPATH `$ORIGIN`); botfarm
+  copies it from `target/<profile>/build/steamworks-sys-*/out/` at startup.

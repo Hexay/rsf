@@ -61,6 +61,23 @@ impl Config {
         self.bin_dir
             .join(format!("{name}{}", std::env::consts::EXE_SUFFIX))
     }
+
+    /// Copies libsteam_api.so beside rsf-client/replay when missing: ELF has no delay-load and
+    /// steamworks-sys leaves it in its build dir (docs/client/HEADLESS-CLIENT.md). No-op elsewhere.
+    pub fn stage_steam_lib(&self) -> Result<(), String> {
+        const LIB: &str = "libsteam_api.so";
+        if !cfg!(target_os = "linux") || self.bin_dir.join(LIB).exists() {
+            return Ok(());
+        }
+        let found = std::fs::read_dir(self.bin_dir.join("build"))
+            .map_err(|e| format!("{}: {e}", self.bin_dir.join("build").display()))?
+            .filter_map(Result::ok)
+            .filter(|d| d.file_name().to_string_lossy().starts_with("steamworks-sys-"))
+            .map(|d| d.path().join("out").join(LIB))
+            .find(|p| p.exists())
+            .ok_or_else(|| format!("no {LIB} under {}/build/steamworks-sys-*/out", self.bin_dir.display()))?;
+        std::fs::copy(&found, self.bin_dir.join(LIB)).map(drop).map_err(|e| format!("{}: {e}", found.display()))
+    }
 }
 
 fn num<T: std::str::FromStr>(s: &str) -> Result<T, String> {
@@ -92,13 +109,17 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
         max_scenarios: None,
         stub: false,
         seed: 1,
-        server_dir: PathBuf::from(r"C:\rust-builds\staging-26139947"),
+        server_dir: PathBuf::from(if cfg!(windows) {
+            r"C:\rust-builds\staging-26139947"
+        } else {
+            "/srv/agents/work/rust-builds/26139947"
+        }),
         port: 28955,
         world: w,
         world_seed: 0,
         stop_file: PathBuf::from("out/botfarm/STOP"),
         surface: PathBuf::from("data/surface/26139947/surface.json"),
-        rsre: PathBuf::from("tools/rsre/bin/Release/net9.0/rsre.exe"),
+        rsre: PathBuf::from(format!("tools/rsre/bin/Release/net9.0/rsre{}", std::env::consts::EXE_SUFFIX)),
         bin_dir,
         replay_timeout: 900,
         tap_mb: 2048,

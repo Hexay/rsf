@@ -1,0 +1,95 @@
+#!/bin/sh
+# Linux port of tools/tap-run.ps1: builds tools/tap against the install, deploys it, boots the
+# server, records every game packet for SECONDS after startup, copies the capture to OUT and
+# undeploys. RELAY=1 (default) enables the RustRelay fake spectator, so the capture holds real
+# traffic with no client connected. See docs/net/TAP.md. RCON_PASSWORD=<pw> enables web RCON
+# on PORT+1 (the console: botfarm's rcon.rs).
+# usage (env, all optional): SERVER_DIR CAPTURE_SECONDS=120 MAX_MB=256 RELAY=1 TIMEOUT=1500 STOP_FILE
+#   SEED=1 SIZE=1000 SAVE=<map-sav .sav, .map beside it> OUT=out/tap/<build> IDENTITY=rsf-tap
+#   PORT=28945 (rcon +1, query +2) MODERATORS/OWNERS=<comma SteamIDs> LOOPBACK_AUTH=1
+#   tools/tap-run.sh   (from the checkout root)
+. tools/vanilla-lib.sh
+vanilla_check_idle
+build=$(vanilla_build)
+seconds=${CAPTURE_SECONDS:-120}
+seed=${SEED:-1}
+size=${SIZE:-1000}
+port=${PORT:-28945}
+identity=${IDENTITY:-rsf-tap}
+relay=${RELAY:-1}
+timeout=${TIMEOUT:-1500}
+dest=${OUT:-out/tap/$build}
+mkdir -p "$dest" || exit 1
+dest=$(realpath "$dest")
+# A stale done.json would pass the success check below.
+find "$dest" -maxdepth 1 -type f -delete
+bin=$(realpath -m "out/tap-bin/$build")
+
+# Per install: the mod binds to the game's network members directly.
+dotnet build tools/tap/RsfTap.csproj -c Release -nologo -v q \
+  -p:RustManagedDir="$SERVER_DIR/RustDedicated_Data/Managed" -o "$bin" | grep -E 'error|Build succeeded' || die "dotnet build failed"
+
+mods=$SERVER_DIR/HarmonyMods
+tapdir=$mods/rsf-tap
+idir=$SERVER_DIR/server/$identity
+rm -rf "$tapdir" "$idir"
+mkdir -p "$mods" && cp "$bin/RsfTap.dll" "$mods/RsfTap.dll" || die "deploy failed"
+[ -n "$STOP_FILE" ] && rm -f "$STOP_FILE"
+cleanup() {
+  vanilla_stop
+  [ -d "$tapdir" ] && find "$tapdir" -maxdepth 1 -type f -exec cp {} "$dest/" \;
+  # The install is shared with other captures; leave nothing of ours behind.
+  rm -rf "$idir" "$tapdir" "$mods/RsfTap.dll"
+}
+trap cleanup EXIT INT TERM
+
+if [ "$relay" = 1 ]; then
+  # Read by `relay.cfg_reload` (Bootstrap): no URL/token, so only the fake player is created.
+  mkdir -p "$idir/cfg"
+  cat >"$idir/cfg/relay_cfg.json" <<'EOF'
+{"Enabled":true,"ServerUrl":"","AuthToken":null,"EncryptPackets":false,"FakePlayer":true,"RPCFilterMode":1,"RPCWhitelist":[],"EnableVoiceData":false,"EnableConsoleData":false,"AutoReconnect":false,"MaxReconnectsInWindow":5,"ReconnectWindowMinutes":30,"ReconnectDelaySeconds":5}
+EOF
+fi
+if [ -n "$MODERATORS$OWNERS" ]; then
+  mkdir -p "$idir/cfg"
+  {
+    for id in $(echo "$MODERATORS" | tr ',' ' '); do echo "moderatorid $id \"rsf\" \"tap session\""; done
+    for id in $(echo "$OWNERS" | tr ',' ' '); do echo "ownerid $id \"rsf\" \"tap session\""; done
+  } >"$idir/cfg/users.cfg"
+fi
+if [ -n "$SAVE" ]; then
+  # SaveRestore.Load reads World.SaveFileName from the identity; the .map beside it is reused.
+  base=proceduralmap.$size.$seed.289
+  mkdir -p "$idir" && cp "$SAVE" "$idir/$base.sav" && cp "$(dirname "$SAVE")/$base.map" "$idir/$base.map" ||
+    die "copy $SAVE (and its .map) failed"
+fi
+
+set -- +server.identity "$identity" +server.seed "$seed" +server.worldsize "$size" +server.encryption 0 \
+  +server.port "$port" +rcon.port $((port + 1)) +server.queryport $((port + 2))
+# Every bot connects from 127.0.0.1; vanilla allows 5 connections per IP.
+[ -n "$LOOPBACK_AUTH" ] && set -- "$@" +rsf.loopbackauth 1 +server.maxconnectionsperip 64
+[ -n "$RCON_PASSWORD" ] && set -- "$@" +rcon.web 1 +rcon.password "$RCON_PASSWORD"
+export RSF_TAP=1 RSF_TAP_SECONDS="$seconds" RSF_TAP_MAX_MB="${MAX_MB:-256}" RSF_TAP_RELAY="$relay"
+vanilla_start "$dest/server.log" "$@"
+unset RSF_TAP RSF_TAP_SECONDS RSF_TAP_MAX_MB RSF_TAP_RELAY
+
+stopped=
+deadline=$(($(date +%s) + timeout))
+while [ ! -f "$tapdir/done.json" ] && vanilla_running && [ "$(date +%s)" -lt "$deadline" ]; do
+  if [ -n "$STOP_FILE" ] && [ -f "$STOP_FILE" ]; then stopped=1; sleep 2; break; fi
+  sleep 1
+done
+cleanup
+trap - EXIT INT TERM
+
+echo "--- [rsf-tap] / [RustRelay] log lines"
+grep -a '\[rsf-tap\]\|\[RustRelay\]' "$dest/server.log" | head -n 12
+if [ -n "$stopped" ]; then
+  echo "--- stopped early by $STOP_FILE"
+elif [ ! -f "$dest/done.json" ]; then
+  die "capture did not finish within ${timeout}s; see $dest/server.log"
+fi
+echo "--- $dest"
+for f in "$dest"/*; do [ -f "$f" ] && printf '%-18s %14s bytes\n' "$(basename "$f")" "$(stat -c %s "$f")"; done
+[ -f "$dest/done.json" ] && cat "$dest/done.json"
+exit 0

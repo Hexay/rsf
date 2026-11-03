@@ -12,25 +12,91 @@ use crate::proc;
 const IDENTITY: &str = "rsf-botfarm";
 /// tap-run.ps1 closes the capture after this many seconds; a run restarts long before.
 const FOREVER: &str = "604800";
+/// tap-run.sh's web RCON password (loopback-only staging server).
+#[cfg(unix)]
+const RCON_PASSWORD: &str = "rsf-botfarm";
 
 pub struct Vanilla {
     child: Child,
     pub dir: PathBuf,
     stop: PathBuf,
     server_dir: PathBuf,
+    #[cfg_attr(windows, allow(dead_code))]
+    rcon_port: u16,
 }
 
+#[cfg(windows)]
 fn ps_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', "''"))
 }
 
+#[cfg(windows)]
 fn pwsh(command: &str) -> Command {
     let mut c = Command::new("pwsh");
     c.args(["-NoProfile", "-NonInteractive", "-Command", command]);
     c
 }
 
+/// tap-run with loopback auth, the bots as owners, no relay, capturing until `stop` exists.
+#[cfg(unix)]
+fn tap_run(cfg: &Config, dir: &Path, stop: &Path) -> Command {
+    let owners: Vec<String> = cfg.ids().iter().map(u64::to_string).collect();
+    let mut c = Command::new("tools/tap-run.sh");
+    c.env("SERVER_DIR", &cfg.server_dir)
+        .env("CAPTURE_SECONDS", FOREVER)
+        .env("TIMEOUT", FOREVER)
+        .env("MAX_MB", cfg.tap_mb.to_string())
+        .env("RELAY", "0")
+        .env("STOP_FILE", stop)
+        .env("SEED", cfg.world_seed.to_string())
+        .env("SIZE", cfg.world.size.to_string())
+        .env("OUT", dir)
+        .env("IDENTITY", IDENTITY)
+        .env("PORT", cfg.port.to_string())
+        .env("LOOPBACK_AUTH", "1")
+        .env("RCON_PASSWORD", RCON_PASSWORD)
+        .env("OWNERS", owners.join(","));
+    if let Some(s) = cfg.world.save {
+        c.env("SAVE", s);
+    }
+    c
+}
+
+#[cfg(windows)]
+fn tap_run(cfg: &Config, dir: &Path, stop: &Path) -> Command {
+    let owners: Vec<String> = cfg.ids().iter().map(|i| ps_quote(&i.to_string())).collect();
+    let p = cfg.port;
+    let save = cfg.world.save.map(|s| format!(" -Save {}", ps_quote(s))).unwrap_or_default();
+    pwsh(&format!(
+        "& tools/tap-run.ps1 -ServerDir {} -CaptureSeconds {FOREVER} -TimeoutSeconds {FOREVER} -MaxMB {} -Relay $false \
+         -StopFile {} -Seed {} -Size {}{save} -Out {} -Identity {IDENTITY} -Port {p} -RconPort {} -QueryPort {} \
+         -LoopbackAuth -Owners {}",
+        ps_quote(&cfg.server_dir.display().to_string()),
+        cfg.tap_mb,
+        ps_quote(&stop.display().to_string()),
+        cfg.world_seed,
+        cfg.world.size,
+        ps_quote(&dir.display().to_string()),
+        p + 1,
+        p + 2,
+        owners.join(","),
+    ))
+}
+
 /// PIDs of RustDedicated processes started from `server_dir`'s exe.
+#[cfg(unix)]
+pub fn running(server_dir: &Path) -> Result<Vec<u32>, String> {
+    let Ok(exe) = server_dir.join("RustDedicated").canonicalize() else { return Ok(Vec::new()) };
+    let procs = std::fs::read_dir("/proc").map_err(|e| format!("/proc: {e}"))?;
+    Ok(procs
+        .filter_map(Result::ok)
+        .filter_map(|p| p.file_name().to_str()?.parse::<u32>().ok().map(|pid| (pid, p.path())))
+        .filter(|(_, p)| std::fs::read_link(p.join("exe")).is_ok_and(|e| e == exe))
+        .map(|(pid, _)| pid)
+        .collect())
+}
+
+#[cfg(windows)]
 pub fn running(server_dir: &Path) -> Result<Vec<u32>, String> {
     let exe = server_dir.join("RustDedicated.exe");
     let script = format!(
@@ -77,29 +143,13 @@ impl Vanilla {
         std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         let dir = std::path::absolute(&dir).map_err(|e| e.to_string())?;
         let stop = dir.join("stop.flag");
-        let owners: Vec<String> = cfg.ids().iter().map(|i| ps_quote(&i.to_string())).collect();
-        let p = cfg.port;
-        let save = cfg.world.save.map(|s| format!(" -Save {}", ps_quote(s))).unwrap_or_default();
-        let script = format!(
-            "& tools/tap-run.ps1 -ServerDir {} -CaptureSeconds {FOREVER} -TimeoutSeconds {FOREVER} -MaxMB {} -Relay $false \
-             -StopFile {} -Seed {} -Size {}{save} -Out {} -Identity {IDENTITY} -Port {p} -RconPort {} -QueryPort {} \
-             -LoopbackAuth -Owners {}",
-            ps_quote(&cfg.server_dir.display().to_string()),
-            cfg.tap_mb,
-            ps_quote(&stop.display().to_string()),
-            cfg.world_seed,
-            cfg.world.size,
-            ps_quote(&dir.display().to_string()),
-            p + 1,
-            p + 2,
-            owners.join(","),
-        );
-        let child = proc::spawn_logged(&mut pwsh(&script), &dir.with_extension("log"))?;
+        let child = proc::spawn_logged(&mut tap_run(cfg, &dir, &stop), &dir.with_extension("log"))?;
         let mut v = Self {
             child,
             dir,
             stop,
             server_dir: cfg.server_dir.clone(),
+            rcon_port: cfg.port + 1,
         };
         v.wait_ready()?;
         Ok(v)
@@ -153,6 +203,13 @@ impl Vanilla {
         self.identity_file("map")
     }
 
+    /// A console command: web RCON (Linux), typed into the server's window (Windows).
+    #[cfg(unix)]
+    pub fn console(&self, line: &str) -> Result<(), String> {
+        crate::rcon::command(self.rcon_port, RCON_PASSWORD, line).map(drop)
+    }
+
+    #[cfg(windows)]
     pub fn console(&self, line: &str) -> Result<(), String> {
         let out = Command::new("pwsh")
             .args([

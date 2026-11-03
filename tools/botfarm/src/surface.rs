@@ -160,7 +160,9 @@ pub fn hierarchy(rsre: &Path, build: u32, root: &Path) -> HashMap<String, String
     }
     let mut out = HashMap::new();
     for root_type in ["BaseNetworkable", "EntityComponentBase"] {
+        // rsre targets net9; Linux installs may only carry a newer runtime.
         let rows = Command::new(rsre)
+            .env("DOTNET_ROLL_FORWARD", "Major")
             .args([
                 "xref",
                 &build.to_string(),
