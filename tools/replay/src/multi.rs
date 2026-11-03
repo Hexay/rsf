@@ -12,7 +12,7 @@ use rsf_net::tap::Record;
 use serde_json::json;
 
 use crate::server::{LogSink, ServerOpts};
-use crate::{align, allow, causes, draws, group, inject, marks, multi_drive, multi_pins, probe_report, probes_gen, report, server, triage};
+use crate::{align, allow, causes, draws, group, inject, marks, multi_drive, multi_pins, probe_report, probes_gen, report, server, statediff, triage};
 
 pub struct Cx<'a> {
     pub names: &'a Names,
@@ -48,6 +48,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
     let mut window = marks::window(marks_, sel.from, sel.to)?;
     let conns = group::conns(recs, sel.which)?;
     let mut g = group::build(recs, &conns, window, &saved, cx.names)?;
+    let marked_end = window.1;
     if let Some(u) = sel.until {
         window.1 = Some(window.1.map_or(g.origin() + u, |e| e.min(g.origin() + u)));
         g = group::build(recs, &conns, window, &saved, cx.names)?;
@@ -154,7 +155,13 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
     let rows: Vec<_> =
         g.members.iter().zip(&reports).zip(&prefabs).map(|((m, r), p)| triage::Row { conn: m.plan.session.conn, report: r, prefabs: p }).collect();
     let repro = |until: f64| triage::command(until, &cx.out.join("repro"));
-    let causes = triage::group(&rows, &first, &probes_gen::locations(triage::LEDGER), g.origin(), &repro);
+    let mut causes = triage::group(&rows, &first, &probes_gen::locations(triage::LEDGER), g.origin(), &repro);
+    // Vanilla's end save is at the marked end: a window cut short by --until has nothing to compare.
+    let state = if window.1 == marked_end { statediff::section(&cx.opts.save, cx.out, cx.names, &mut text)? } else { None };
+    if let Some(s) = state {
+        causes.extend(triage::state(&s.groups, window.1.map_or(0.0, |e| triage::until(e, g.origin())), &repro));
+        json["state"] = serde_json::to_value(&s).map_err(|e| e.to_string())?;
+    }
     text.push_str(&triage::text(&causes));
     json["triage"] = serde_json::to_value(&causes).map_err(|e| e.to_string())?;
     if cx.replies {

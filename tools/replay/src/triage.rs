@@ -40,6 +40,29 @@ pub struct Cause {
     /// The repro's `--until`: seconds of replay up to the earliest example.
     pub until: f64,
     pub repro: String,
+    /// A `state:` cause's example (it has no action).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+}
+
+const STATE: &str = "state:";
+
+/// The world-state diff's groups as causes `state:<prefab>.<field path>`; their repro is the
+/// whole window (`until`), whose end the saves were taken at.
+pub fn state(groups: &[crate::statediff::Group], until: f64, repro: &dyn Fn(f64) -> String) -> Vec<Cause> {
+    groups
+        .iter()
+        .map(|g| Cause {
+            cause: format!("{STATE}{}.{}", g.prefab, g.path),
+            f: None,
+            count: g.count,
+            examples: Vec::new(),
+            at: Vec::new(),
+            until,
+            repro: repro(until),
+            detail: Some(crate::statediff::example(g)),
+        })
+        .collect()
 }
 
 pub struct Row<'a> {
@@ -79,7 +102,7 @@ pub fn group(
             let at = f.as_ref().and_then(|f| at.get(f)).cloned().unwrap_or_default();
             let (count, until) = (exs.len(), until(exs[0].0, origin));
             let examples = exs.into_iter().take(EXAMPLES).map(|e| e.1).collect();
-            Cause { cause, count, at, until, repro: repro(until), f, examples }
+            Cause { cause, count, at, until, repro: repro(until), f, examples, detail: None }
         })
         .collect();
     out.sort_by(|a, b| b.count.cmp(&a.count).then_with(|| a.cause.cmp(&b.cause)));
@@ -97,11 +120,15 @@ fn head(keys: &[String]) -> String {
 /// The `== triage` lines of report.txt.
 pub fn text(causes: &[Cause]) -> String {
     let mut s = format!("\n== triage: {} causes\n", causes.len());
-    for c in causes.iter().take(20) {
+    let is_state = |c: &&Cause| c.cause.starts_with(STATE);
+    let actions = causes.iter().filter(|c| !is_state(c)).take(20);
+    for c in actions.chain(causes.iter().filter(is_state).take(10)) {
         let at = if c.at.is_empty() { String::new() } else { format!(" @ {}", c.at.join(", ")) };
         _ = writeln!(s, "  {}× {}{at}", c.count, c.cause);
         if let Some(e) = c.examples.first() {
             _ = writeln!(s, "      e.g. conn {} #{} {} at {:.3}s: {}", e.conn, e.n, e.label, e.vanilla_t, e.what);
+        } else if let Some(d) = &c.detail {
+            _ = writeln!(s, "      {d}");
         }
         _ = writeln!(s, "      repro: {}", c.repro);
     }

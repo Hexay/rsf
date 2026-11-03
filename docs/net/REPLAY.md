@@ -289,6 +289,50 @@ Seeded with the siege windows of 2026-11-03: repro r1/r3/r6/r11/r12 (mortar), r2
 (ballista), r7 (console-spawned guns), siege-wire s1–s4 (6 bots, 50–90 s each; the set takes
 ~2 min at -j 4, ~1 GB per replay).
 
+## World-state diff
+
+### Diff engine (`statediff/`)
+
+```
+replay statediff <vanilla.sav> <ours.sav> [--idmap idmap.json] [--start window.sav]
+    [--allow data/statediff-allow.toml] [--json F] [--schema F] [--names F] [--top N]
+replay statediff <vanilla.sav> --roundtrip [--map F] [--server "+k v …"] [--out DIR]   # identity check
+```
+Exit 0 when nothing differs (allow-listed aside), 1 otherwise, 2 on bad input.
+
+- **Leaves** (`tree.rs`): each record re-encoded and walked off the wire with
+  `data/schema/26139947/schema.json`: C# field names (`baseEntity.pos.x`), floats as bits, the
+  `NetworkableId`/`ItemId`/`ItemContainerId` wrappers tagged as ids. Repeated messages are indexed
+  `[n]`, items by slot `[@slot]`; a present all-default sub-message is a `{}` leaf. Groups strip
+  indices (`storageBox.contents.contents[].amount`). Not `persist::compare::flatten`: its Debug
+  parse drops tuple-struct ids and collapses list elements onto one path.
+- **Pairing** (`ids.rs`): `idmap.json` `net` pairs first; an unmapped vanilla id pairs with
+  ours' same id when `identity_for_loaded` (default true) and, with `--start`, the id is in the
+  window's start save, and only with the same prefab. Unpaired = `<missing>` (vanilla only) /
+  `<extra>` (ours only), grouped by prefab. Vanilla's inner ids (parent, held entity, item and
+  container uids, …) go through `net`/`uid` (same fallback) before comparing.
+- **Compare** (`diff.rs`): leaf by leaf, floats bit-exact with the ulps distance reported (group
+  `max_ulps`); groups by (short prefab name, field path), most frequent first, 3 examples each.
+  `totals.differences` = missing + extra + differing fields, allow-listed ones apart (`allowed`).
+- **Allow-list** `data/statediff-allow.toml`: `[[allow]] prefab, path, ulps?, reason` (`*` = prefix;
+  `ulps` bounds a float entry). Entries only from evidence: today the two uptime clocks.
+- **In the replay report** (`multi.rs`): when `window.end.sav` lies beside `--save` and the run
+  wrote `ours.end.sav` (+ `idmap.json`) into `--out`, report.txt gets `== state` (totals, top 20
+  groups), report.json `state` (`{totals, groups, allowed}`), and the triage `state:<prefab>.<path>`
+  causes (repro = the whole window; skipped when `--until` cut the window). `regress pin` copies
+  `window.end.sav` when present; entries get `max_state_diffs` (`state.totals.differences`),
+  ratcheted like the others; absent = not checked, and the first `--update` that measures sets it.
+
+Identity check 2026-11-03 (`--roundtrip`: our boot on vanilla's window.sav, saved at once): siege-wire
+s1 7906 records, 7855 equal, 51 differ, 15 extra, 765 differences; mortar-r1 the same classes. Only
+`environment.engineTime` and `harborCrane.time` are normalisation (allow-listed); the rest are our
+persistence gaps on a live save: player-type NPCs (shopkeepers, mission providers) saved without
+their disk fields (inventory, metabolism, life story), NPC vending stock (`shopkeeper_vm_invis`,
+`npcvendingmachine_fishexchange`) saved empty, modular-car cockpits' `baseCombat.health`,
+`baseOven.cookSpeed` written by ours only, and `vending_mapmarker`/`missionprovidermarker` saved
+by ours only. Vanilla's s1 vs s2 saves (same server, later) differ in positions, flags and
+time-relative timers that both sides advance over a window: not normalisation.
+
 ## Data for the full gate (copy from the Windows box)
 
 `task gate` skips a corpus replay whose files are absent; on a box with only 26139947 data it

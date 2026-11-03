@@ -41,6 +41,10 @@ pub struct Expect {
     pub max_unmapped: u64,
     pub max_kicked: u64,
     pub max_unequal_probes: u64,
+    /// World-state differences at the window's end (report `state.totals.differences`); absent =
+    /// not checked (a pin without end saves).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_state_diffs: Option<u64>,
     /// Cause keys (`outcome::cause_key`), matched as substrings: any present = regressed.
     #[serde(default)]
     pub absent: Vec<String>,

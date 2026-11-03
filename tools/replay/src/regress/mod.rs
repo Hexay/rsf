@@ -38,7 +38,7 @@ pub fn main(args: Vec<String>) -> ExitCode {
 type Flags = Vec<(String, String)>;
 
 /// `--k v` pairs and positionals; `switches` take no value.
-fn parse_flags(args: &[String], switches: &[&str]) -> Result<(Vec<String>, Flags), String> {
+pub(crate) fn parse_flags(args: &[String], switches: &[&str]) -> Result<(Vec<String>, Flags), String> {
     let (mut pos, mut flags) = (Vec::new(), Vec::new());
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -51,6 +51,6 @@ fn parse_flags(args: &[String], switches: &[&str]) -> Result<(Vec<String>, Flags
     Ok((pos, flags))
 }
 
-fn flag<'a>(flags: &'a [(String, String)], k: &str) -> Option<&'a str> {
+pub(crate) fn flag<'a>(flags: &'a [(String, String)], k: &str) -> Option<&'a str> {
     flags.iter().rev().find(|f| f.0 == k).map(|f| f.1.as_str())
 }
