@@ -66,9 +66,8 @@ pub fn spawn(world: &mut World, args: &str) -> String {
     let Some(e) = crate::entity::spawn::create_prefab(world, prefab, position, rotation, one) else {
         return format!("Couldn't spawn {name}");
     };
-    let decay = crate::building::unplanned::before_server_init(world, e);
+    crate::building::unplanned::before_server_init(world, e);
     crate::lifecycle::server_init(world, e);
-    crate::building::unplanned::after_server_init(world, e, decay);
     crate::entity::network::send_network_update_immediate(world, e);
     crate::children::spawn_for(world, e);
     let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);

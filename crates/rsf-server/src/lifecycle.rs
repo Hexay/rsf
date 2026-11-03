@@ -23,6 +23,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     // port: BuildingBlock.ServerInit's UpdateSkin (a restored block's Load(fromDisk) one too): the
     // links exist by now, unlinked while a save loads, as vanilla's are.
     crate::building::skin::update_skin(world, e, false);
+    crate::building::manager::server_init(world, e);
 }
 
 /// Every restored entity, in net id order so RNG draws replay, under `isLoadingSave`; then the

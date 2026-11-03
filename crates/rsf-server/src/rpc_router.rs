@@ -139,16 +139,10 @@ fn on_gameplay_rpc(
             crate::building::hammer::do_rotation(world, player, target);
             Ok(true)
         }
-        crate::building::demolish::DO_DEMOLISH
+        crate::building::demolish::DO_DEMOLISH | crate::building::demolish::DO_IMMEDIATE_DEMOLISH
             if crate::building::demolish::is_decay_entity(world, target) =>
         {
-            crate::building::demolish::do_demolish(world, player, target);
-            Ok(true)
-        }
-        crate::building::demolish::DO_IMMEDIATE_DEMOLISH
-            if crate::building::demolish::is_decay_entity(world, target) =>
-        {
-            crate::building::demolish::do_immediate_demolish(world, player, target);
+            crate::building::demolish::on_rpc(world, player, target, msg.name_id);
             Ok(true)
         }
         crate::building::growable::RPC_REQUEST_QUALITY_UPDATE => Ok(

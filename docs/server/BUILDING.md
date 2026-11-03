@@ -99,6 +99,13 @@ the held item (vanilla doesn't); all open with `MaxDistance(3)` + `CanInteract`;
 | `DoDemolish` | `CanDemolish`: `IsDemolishSupported` (a block, or `canBeDemolished`), `IsDemolishable` (`server.pve` or `Reserved2`, cleared by `StopBeingDemolishable` after `decayentity.demolish_seconds`) → `Kill(DestroyMode.Gib)`; W3's removal hook re-checks the neighbours (unsupported blocks collapse) |
 | `DoImmediateDemolish` | admins (`IsAdmin` flag) only, no window → `Kill(Gib)` |
 
+Both demolish RPCs route for every `DecayEntity` class (`demolish::is_decay_entity`: storage,
+deployables, world props from the save), not only placed ones; `MaxDistance(3)` gates the
+handler before it runs (as `OnRpcMessage` does, so its probe records only passing calls),
+`CanInteract` is checked inside. `DecayEntity.ServerInit`'s `CheckMerge` runs at the end of
+`lifecycle::server_init` for every decay entity spawned outside a save load
+(`manager::server_init`), whatever spawned it.
+
 Cost: `CostToBuild(from)` = per base cost `Mathf.Ceil(amount × construction.costMultiplier ×
 (0.2 when from == the grade's own type, else 1) × Decay.GetCostMultiplier(type))`, the product
 evaluated wide (Mono) and narrowed at the call; from `None` it equals the dump's `costToBuild` for

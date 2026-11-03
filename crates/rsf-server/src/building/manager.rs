@@ -163,6 +163,24 @@ pub fn check_merge(world: &mut World, e: Entity) {
     }
 }
 
+/// port: DecayEntity.ServerInit's `CheckMerge` — every decay entity spawned outside a save load,
+/// whatever spawned it; run last in `lifecycle::server_init`, once its links exist.
+pub fn server_init(world: &mut World, e: Entity) {
+    if world.contains_resource::<crate::stability::LoadingSave>() {
+        return;
+    }
+    let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else {
+        return;
+    };
+    if world
+        .get_resource::<crate::truth::Prefabs>()
+        .and_then(|p| p.get(prefab))
+        .is_some_and(|p| p.is("DecayEntity"))
+    {
+        check_merge(world, e);
+    }
+}
+
 /// `EntityLinkBroadcast(onlyBuildingConnections)` from `start`: every entity reached, in BFS order.
 fn broadcast(world: &mut World, start: Entity) -> Vec<Entity> {
     let mut seen = vec![start];

@@ -118,10 +118,6 @@ pub fn spawn_construction(
     }
     crate::base::on_placed(world, e, b.player);
     crate::lifecycle::server_init(world, e);
-    if decay {
-        // port: DecayEntity.ServerInit — `CheckMerge` now that the links exist.
-        super::manager::check_merge(world, e);
-    }
     // After ServerInit: hurt's would clamp a block's grade health to the prefab's start health.
     init_health(world, e, c, block, b.condition);
     crate::entity::network::send_network_update_immediate(world, e);
