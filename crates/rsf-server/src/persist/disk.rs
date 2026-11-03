@@ -8,7 +8,7 @@ use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{
     BaseResource, BuildingPrivilege, BuildingPrivilegeGroupMember, Entity as ProtoEntity,
-    LootableCorpsePrivate, Magazine as ProtoMagazine, OwnerInfo, PlayerNameID, Spawnable,
+    LootableCorpse as ProtoLootable, LootableCorpsePrivate, Magazine as ProtoMagazine, OwnerInfo, PlayerNameID, Spawnable,
     StorageBox,
 };
 
@@ -43,6 +43,13 @@ impl DiskOnly {
             resource: disk.resource.clone(),
             base_oven: disk.base_oven.clone(),
             base_vehicle: disk.base_vehicle.clone(),
+            base_player: disk.base_player.clone(),
+            lootable_corpse: disk.lootable_corpse.as_deref().map(|c| {
+                Box::new(ProtoLootable {
+                    streamer_name: c.streamer_name.clone(),
+                    ..Default::default()
+                })
+            }),
             ..Default::default()
         }))
     }
@@ -100,11 +107,30 @@ pub fn finish(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         bp.primary_magazine = Some(Box::new(magazine(m)));
     }
     if let Some(c) = world.get::<PlayerCorpse>(e) {
-        corpse(world, c, msg);
+        corpse(world, e, c, msg);
     }
     if world.get::<Player>(e).is_some() {
         super::player_disk::save(world, e, info, msg);
+    } else if crate::npc::is(world, e) {
+        npc_player(world, e, msg);
     }
+}
+
+/// port: BasePlayer.Save (forDisk) of a restored player-type NPC (shopkeepers, mission
+/// providers): the server runs none of its disk-only state (main inventory, metabolism, life
+/// stories, crafter, timers), so the loaded `basePlayer` goes back under the live flags, held
+/// item and model state.
+fn npc_player(world: &World, e: Entity, msg: &mut ProtoEntity) {
+    let Some(saved) = world.get::<DiskOnly>(e).and_then(|d| d.0.base_player.as_deref()) else {
+        return;
+    };
+    let mut bp = saved.clone();
+    if let Some(live) = msg.base_player.take() {
+        bp.player_flags = live.player_flags;
+        bp.held_entity = live.held_entity;
+        bp.model_state = live.model_state;
+    }
+    msg.base_player = Some(Box::new(bp));
 }
 
 /// port: BaseEntity.Save — `ownerInfo.steamid = OwnerID` on disk when it is set.
@@ -178,13 +204,17 @@ fn magazine(m: &Magazine) -> ProtoMagazine {
 }
 
 /// port: LootableCorpse.Save + PlayerCorpse.Save + BaseCorpse.Save (forDisk) — every container as
-/// `privateData`, no `storageBox`; `corpse.parentID` only while the parent exists.
-fn corpse(world: &World, c: &PlayerCorpse, msg: &mut ProtoEntity) {
+/// `privateData`, no `storageBox`; `corpse.parentID` only while the parent exists; a loaded
+/// corpse's `streamerName` as it loaded (an NPC's is null).
+fn corpse(world: &World, e: Entity, c: &PlayerCorpse, msg: &mut ProtoEntity) {
     msg.storage_box = None;
     if let Some(lc) = msg.lootable_corpse.as_mut() {
         lc.private_data = Some(Box::new(LootableCorpsePrivate {
             container: c.containers.iter().map(save_container).collect(),
         }));
+        if let Some(saved) = world.get::<DiskOnly>(e).and_then(|d| d.0.lootable_corpse.as_deref()) {
+            lc.streamer_name = saved.streamer_name.clone();
+        }
     }
     let alive = world.resource::<NetIndex>().0.contains_key(&NetId(c.parent.0));
     if let Some(k) = msg.corpse.as_mut() {

@@ -20,6 +20,8 @@ pub struct LifeStory {
     pub total_damage_taken: f32,
     pub total_healing: f32,
     pub killed_players: i32,
+    /// The loaded `currentLife` of this life (a sleeper's): saved back under the tracked fields.
+    pub loaded: Option<Box<rsf_proto::generated::protobuf::PlayerLifeStory>>,
 }
 
 /// port: BasePlayer.UpdateTimeCategory — vanilla re-evaluates every 7-14 s of life

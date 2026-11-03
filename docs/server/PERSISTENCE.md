@@ -24,7 +24,8 @@ else the start's), `289`; then `[u32 len][ProtoBuf.Entity]` per entity. The orde
 (LIFO), all reset when empty. `Networkable`'s `on_add`/`on_remove` hooks keep it, so every
 spawn site — ours and the other workstreams' — is covered. `CollectibleEntity`, `OreHotSpot` and
 `TreeMarker` are never added (`enableSaving` off: none occurs in any vanilla save; the dump lacks
-the field). Records the server loads but does not run (`entity::saved`'s deferred types: NPCs,
+the field), nor a template child whose children.json `saved` is false (`save_list::Unsaved`: the
+map markers vending machines and mission providers make again on load). Records the server loads but does not run (`entity::saved`'s deferred types: NPCs,
 animals, vehicles …) keep their slot as `Dormant` and are written back as they loaded.
 
 ## Disk form (`disk.rs`, `player_disk.rs`)
@@ -33,8 +34,8 @@ animals, vehicles …) keep their slot as `Dormant` and are written back as they
 `createdThisFrame`, `baseEntity.time` and `scale` are network-only. `disk::begin` turns the
 network form a restored entity carries (`Restored`) back into its disk base with the loaded
 record's disk-only fields (`DiskOnly`: spawnable, ownerInfo, storageBox, lootContainer, vending
-pricing, generator/puzzle, decay timers, resource, baseOven). `disk::finish` applies the disk
-branches of the M1–M4 types:
+pricing, generator/puzzle, decay timers, resource, baseOven; `basePlayer` and the corpse's
+`streamerName` for `finish`). `disk::finish` applies the disk branches of the M1–M4 types:
 
 | Vanilla | Disk |
 |---|---|
@@ -45,8 +46,10 @@ branches of the M1–M4 types:
 | BuildingPrivlidge | `users` (userid only), `recentGroupMembers`; no network fields |
 | StorageContainer | `storageBox.contents` (cupboard, workbench, boxes, loot) |
 | BaseMelee / BaseProjectile | no `baseMelee`; `primaryMagazine` always |
-| LootableCorpse / PlayerCorpse / BaseCorpse | `privateData` containers, no `storageBox`, `parentID` while the parent lives |
-| BasePlayer | unredacted flags and health, all three containers, metabolism, modifiers, `currentLife`/`previousLife`, `itemCrafter` queue, `respawnId`, body yaw as `rot` |
+| LootableCorpse / PlayerCorpse / BaseCorpse | `privateData` containers, no `storageBox`, `parentID` while the parent lives, a loaded `streamerName` |
+| BasePlayer | unredacted flags and health, all three containers, metabolism, modifiers, `currentLife`/`previousLife`, `itemCrafter` queue, `respawnId`, body yaw as `rot`; a loaded sleeper's record kept where `BasePlayer.Load` keeps it (`respawnId`, `reputation`, paintball/tutorial, `persistantData` while unowned, the life story's untracked stats and `timeBorn`, `loadingTimeout`/`mortarCooldown` counting down: `LoadedTimers`) |
+| NPCPlayer (restored shopkeepers, mission providers) | the loaded `basePlayer` under the live flags, held item and model state |
+| BaseOven | no `baseOven` (`cookSpeed` is network-only) |
 | Item | the fields the server does not simulate (`name`, `text`, `cooktime`, `removetime`, `contents` …) come back as loaded (`Item.unmodelled`) |
 
 ## Opting in (new entity types)
@@ -75,7 +78,9 @@ sleepers (`BasePlayer.Load`: inventory, health, `metabolism::load`, life stories
 not Connected; a botfarm window's live save (`rsf.pins` `live_save`) keeps an overdue task's
 negative `remainingTime`, so it finishes at the next `ServerUpdate` as in the running vanilla
 instead of restarting). `post_load` (`PostServerLoad`): decay clocks, cupboard recent members, a resource's
-saved health (staged ones restart full), health clamped to the grade's max, wounded sleepers die.
+saved health (staged ones restart full), health clamped to `maxHealthOverride` or the grade's max
+(none when the dump has no max: vehicle modules), wounded sleepers die. A vending machine
+(`ContainerIOEntity`, not a `StorageContainer`) loads its stock in `vending::server_init`.
 
 ## Sleepers (`sleeper.rs`, `sleeper_loot.rs`)
 
@@ -101,6 +106,9 @@ Wall clock: `Persist.epoch0` (one read at startup) makes `Epoch.Current` (cupboa
 - Fixed on the way: loaded containers keep their saved slots/flags (the dump's `inventorySlots`
   is wrong for ovens and workbenches; a dispenser's NoItemInput), items keep nested contents and
   cook times.
+- Live botfarm saves (2026-11-03, `replay statediff --roundtrip`, docs/net/REPLAY.md § World-state
+  diff): every pinned window loads and re-saves with 0 differences against vanilla's save as its own
+  `Load(fromDisk)` leaves it (shopkeepers, NPC vending stock, vehicles, sleepers, corpses, ovens).
 - `tests::persist` (fixture): a foundation, doorway, door and a cupboard (auth list, a recent
   member, 120 wood) plus decay clocks and the builder's inventory survive save → restart with the
   same ids and state; every record but the builder's (connected → sleeper) saves equal; the

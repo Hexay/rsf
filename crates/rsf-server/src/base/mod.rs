@@ -137,7 +137,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     key_lock::save(world, e, info.for_connection, msg);
     bag::save(world, e, info.for_connection, msg);
     if world.get::<oven::Oven>(e).is_some() {
-        oven::save(world, e, msg);
+        oven::save(world, e, info.for_disk, msg);
     }
 }
 

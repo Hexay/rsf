@@ -134,3 +134,35 @@ fn an_item_amount_is_a_field_difference_with_both_values() -> R {
     assert!(Allow::parse("[[allow]]\npath = \"x\"\nreason = \" \"\n").is_err());
     Ok(())
 }
+
+/// The identity check (`--roundtrip`) on pinned windows: our boot on each `window.sav`, saved at
+/// once, equals it, allow-listed differences aside. A window whose files are absent is skipped.
+#[test]
+fn a_loaded_window_saved_at_once_is_identical() -> R {
+    const WINDOWS: &[&str] = &["siege-wire-s1", "siege-wire-s4"];
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().map_err(|e| e.to_string())?;
+    // Gotcha: the server's data defaults (out/truth, out/physics …) are cwd-relative.
+    std::env::set_current_dir(&root).map_err(|e| e.to_string())?;
+    let names = capdiff::names::Names::load(&format!("{}/stringpool.json", rsf_server::config::DEFAULT_TRUTH));
+    for w in WINDOWS {
+        let dir = root.join("out/regress").join(w);
+        let (sav, map) = (dir.join("window.sav"), dir.join("proceduralmap.2000.2026.289.map"));
+        let Ok(names) = names.as_ref().filter(|_| sav.exists() && map.exists()) else {
+            eprintln!("skipped {w}: out/regress/{w} or the truth dump absent");
+            continue;
+        };
+        let (reference, ours) = super::roundtrip::save(&sav, map.to_str(), None, &root.join("out/statediff/test").join(w))?;
+        let inputs = super::Inputs {
+            vanilla: &reference,
+            ours: &ours,
+            idmap: None,
+            start: None,
+            allow: Path::new(super::ALLOW),
+            schema: Path::new(super::DEFAULT_SCHEMA),
+            names,
+        };
+        let r = super::compare(&inputs)?;
+        assert_eq!(r.totals.differences, 0, "{w}\n{}", r.text(20));
+    }
+    Ok(())
+}

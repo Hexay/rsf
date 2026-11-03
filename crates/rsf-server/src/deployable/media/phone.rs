@@ -77,9 +77,11 @@ pub fn ensure(world: &mut World, e: Entity) {
     let mobile = ctx::is(world, e, "MobilePhone");
     let path = ctx::prefab(world, e).map(|p| p.path.to_ascii_lowercase()).unwrap_or_default();
     let booth = path.contains("phonebooth");
+    // A loading record first: a held phone's `Restored` is gone by now (`persist::rehydrate::held`).
     let saved = world
-        .get::<crate::entity::saved::Restored>(e)
-        .and_then(|r| r.0.telephone.as_deref().cloned());
+        .get::<crate::persist::load::SavedRecord>(e)
+        .and_then(|r| r.0.telephone.as_deref().cloned())
+        .or_else(|| world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.telephone.as_deref().cloned()));
     let mut phone = Phone {
         can_modify_name: !booth,
         require_power: !mobile && !booth,

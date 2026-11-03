@@ -91,6 +91,7 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
             total_damage_taken: l.total_damage_taken,
             total_healing: l.total_healing,
             killed_players: l.killed_players,
+            loaded: Some(Box::new(l.clone())),
             ..Default::default()
         }),
         None => (lifestate == life::ALIVE).then(|| LifeStory {
@@ -106,7 +107,7 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
         p.set(flags::SERVER_FALL, false);
         p.set(flags::CONNECTED, false);
     }
-    world.entity_mut(e).insert(inv);
+    world.entity_mut(e).insert((inv, super::player_disk::LoadedTimers::of(&bp, now)));
     if let Some(c) = crafter {
         world.entity_mut(e).insert(c);
     }

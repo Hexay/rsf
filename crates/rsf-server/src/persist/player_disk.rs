@@ -1,13 +1,14 @@
 //! `BasePlayer.Save` with `forDisk`, over the network form `entity::save` built for no viewer:
 //! flags and health unredacted, every container, metabolism and modifiers, the life stories,
-//! the crafting queue, `respawnId`. `ItemCrafter` both ways lives here too (Save / Load).
+//! the crafting queue, `respawnId`; what a loaded sleeper's record had that the server does not
+//! run comes back as `BasePlayer.Load` kept it. `ItemCrafter` both ways lives here too.
 
 use std::collections::VecDeque;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{
-    BaseCombat, Entity as ProtoEntity, ItemCrafter as ProtoCrafter, ItemCrafterTask,
+    BaseCombat, BasePlayer, Entity as ProtoEntity, ItemCrafter as ProtoCrafter, ItemCrafterTask,
     PlayerLifeStory, PlayerModifiers,
 };
 
@@ -20,11 +21,29 @@ use crate::entity::{NetId, NetIndex, Networkable, player::Player};
 use crate::item::save::{load_item, save_item};
 use crate::truth::ItemDefinitions;
 
+/// A loaded sleeper's `TimeUntil`s (`BasePlayer.Load` fromDisk: `timeUntilLoadingExpires`,
+/// `mortarCooldown`), as sim times; saved as what is left of them.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct LoadedTimers {
+    pub loading_until: f32,
+    pub mortar_until: f32,
+}
+
+impl LoadedTimers {
+    pub fn of(bp: &BasePlayer, now: f32) -> Self {
+        Self {
+            loading_until: now + bp.loading_timeout,
+            mortar_until: now + bp.mortar_cooldown,
+        }
+    }
+}
+
 /// port: BasePlayer.Save (the `forDisk` branches)
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(p) = world.get::<Player>(e) else {
         return;
     };
+    let loaded = world.get::<super::disk::DiskOnly>(e).and_then(|d| d.0.base_player.as_deref());
     msg.base_combat = Some(Box::new(BaseCombat {
         state: p.lifestate,
         health: p.health,
@@ -46,6 +65,19 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     bp.missions = None;
     bp.respawn_id = Some(String::new());
     bp.loading_timeout = 0.0;
+    if let Some(t) = world.get::<LoadedTimers>(e) {
+        bp.loading_timeout = t.loading_until - info.time;
+        bp.mortar_cooldown = t.mortar_until - info.time;
+    }
+    // Kept by BasePlayer.Load, not run here; `persistantData` (cached) only while unowned.
+    if let Some(l) = loaded {
+        bp.respawn_id = l.respawn_id.clone();
+        bp.reputation = l.reputation;
+        bp.current_team = l.current_team;
+        bp.paintball_color = l.paintball_color;
+        bp.tutorial_allowance = l.tutorial_allowance;
+        bp.persistant_data = l.persistant_data.clone().filter(|_| p.owner.is_none());
+    }
     bp.current_life = current_life(world, p, info.time).map(Box::new);
     bp.previous_life = world
         .get::<CombatState>(e)
@@ -58,19 +90,24 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     )));
 }
 
-/// `lifeStory` (`LifeStoryStart`'s `wipeId`; `timeBorn` in Epoch seconds).
+/// `lifeStory` (`LifeStoryStart`'s `wipeId`; `timeBorn` in Epoch seconds); a loaded life keeps
+/// its record (born, wipe, the stats the server does not count) under the tracked fields.
 fn current_life(world: &World, p: &Player, now: f32) -> Option<PlayerLifeStory> {
     let s = p.life_story.as_ref()?;
     let persist = world.get_resource::<Persist>();
-    Some(PlayerLifeStory {
-        seconds_alive: now - s.born,
-        time_born: persist.map_or(0, |ps| ps.epoch_at(s.born)),
-        total_damage_taken: s.total_damage_taken,
-        total_healing: s.total_healing,
-        killed_players: s.killed_players,
-        wipe_id: persist.and_then(|ps| ps.extra.wipe_id.clone()),
-        ..Default::default()
-    })
+    let mut l = match &s.loaded {
+        Some(l) => l.as_ref().clone(),
+        None => PlayerLifeStory {
+            time_born: persist.map_or(0, |ps| ps.epoch_at(s.born)),
+            wipe_id: persist.and_then(|ps| ps.extra.wipe_id.clone()),
+            ..Default::default()
+        },
+    };
+    l.seconds_alive = now - s.born;
+    l.total_damage_taken = s.total_damage_taken;
+    l.total_healing = s.total_healing;
+    l.killed_players = s.killed_players;
+    Some(l)
 }
 
 /// port: ItemCrafter.Save — `remainingTime` of a started task, else 0.
