@@ -20,7 +20,9 @@ fn line(kind: &str, ty: Option<&str>, name: &str, id: Option<u32>, t: f64) -> Co
 }
 
 fn surface() -> Surface {
-    let dir = std::env::temp_dir().join(format!("botfarm-test-{}", std::process::id()));
+    // Per test thread: tests run in parallel and each removes its dir.
+    let t = format!("{:?}", std::thread::current().id()).replace(|c: char| !c.is_ascii_digit(), "");
+    let dir = std::env::temp_dir().join(format!("botfarm-test-{}-{t}", std::process::id()));
     _ = std::fs::create_dir_all(&dir);
     let p = dir.join("surface.json");
     let s = json!({"build": 1, "messages": [{"type": "Tick"}],
