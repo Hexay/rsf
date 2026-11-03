@@ -14,6 +14,7 @@
 //! `replay probes-gen [--ledger …]`: writes data/probes.auto.toml (`probes_gen.rs`).
 //! Exit 0 when no life diverges, 1 otherwise, 2 on bad input.
 //! `replay regress pin|run …`: the pinned regression set (`regress/mod.rs`).
+//! `replay statediff …`: end-of-window world-state diff of two saves (`statediff/mod.rs`).
 
 mod aim_ticks;
 mod align;
@@ -55,6 +56,7 @@ mod report;
 mod rewrite;
 mod saved;
 mod server;
+mod statediff;
 mod ticks;
 mod triage;
 mod vehicle_deaths;
@@ -119,8 +121,10 @@ impl Args {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.first().map(String::as_str) == Some("regress") {
-        return regress::main(args[1..].to_vec());
+    match args.first().map(String::as_str) {
+        Some("regress") => return regress::main(args[1..].to_vec()),
+        Some("statediff") => return statediff::main(&args[1..]),
+        _ => {}
     }
     let sink = LogSink::default();
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("warn,replay=info"));
