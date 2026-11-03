@@ -3,6 +3,7 @@
 //! file is a startup error.
 
 pub mod associated;
+pub mod ballista_fields;
 pub mod ballista_nodes;
 pub mod base_fields;
 pub mod base_items;

@@ -136,7 +136,7 @@ pub fn ammo_types(s: &str) -> i32 {
         .fold(0, |a, b| a | b)
 }
 
-fn f(v: &Value, key: &str, default: f32) -> f32 {
+pub(super) fn f(v: &Value, key: &str, default: f32) -> f32 {
     match v.get(key) {
         Some(Value::Number(n)) => n.as_f64().map_or(default, |x| x as f32),
         Some(Value::String(s)) => s.parse().unwrap_or(default),
@@ -144,7 +144,7 @@ fn f(v: &Value, key: &str, default: f32) -> f32 {
     }
 }
 
-fn b(v: &Value, key: &str, default: bool) -> bool {
+pub(super) fn b(v: &Value, key: &str, default: bool) -> bool {
     v.get(key).and_then(Value::as_bool).unwrap_or(default)
 }
 
@@ -155,7 +155,7 @@ fn s(v: &Value, key: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
-fn pair(v: &Value, key: &str, default: (f32, f32)) -> (f32, f32) {
+pub(super) fn pair(v: &Value, key: &str, default: (f32, f32)) -> (f32, f32) {
     v.get(key)
         .map_or(default, |p| (f(p, "x", default.0), f(p, "y", default.1)))
 }
@@ -165,8 +165,6 @@ pub fn weapon(v: &Value, chain: &[String]) -> Option<WeaponFields> {
     if !chain.iter().any(|c| c == "BaseProjectile") {
         return None;
     }
-    let m = v.get("primaryMagazine").cloned().unwrap_or(Value::Null);
-    let def = m.get("definition").cloned().unwrap_or(Value::Null);
     Some(WeaponFields {
         deploy_delay: f(v, "deployDelay", 1.0),
         repeat_delay: f(v, "repeatDelay", 0.5),
@@ -190,19 +188,22 @@ pub fn weapon(v: &Value, chain: &[String]) -> Option<WeaponFields> {
         projectile_velocity_scale: f(v, "projectileVelocityScale", 1.0),
         internal_burst_fire_rate_scale: f(v, "internalBurstFireRateScale", 0.8),
         aim_cone: f(v, "aimCone", 0.0),
-        magazine: MagazineDef {
-            built_in_size: f(&def, "builtInSize", 0.0) as i32,
-            ammo_types: def
-                .get("ammoTypes")
-                .and_then(Value::as_str)
-                .map_or(0, ammo_types),
-            capacity: f(&m, "capacity", 0.0) as i32,
-            contents: f(&m, "contents", 0.0) as i32,
-            ammo_type: s(&m, "ammoType").map(|r| ref_name(&r).to_owned()),
-            allow_ammo_switching: b(&m, "allowAmmoSwitching", true),
-            allow_player_reloading: b(&m, "allowPlayerReloading", true),
-        },
+        magazine: magazine(v.get("primaryMagazine").unwrap_or(&Value::Null)),
     })
+}
+
+/// A serialized `BaseProjectile.Magazine`.
+pub fn magazine(m: &Value) -> MagazineDef {
+    let def = m.get("definition").unwrap_or(&Value::Null);
+    MagazineDef {
+        built_in_size: f(def, "builtInSize", 0.0) as i32,
+        ammo_types: def.get("ammoTypes").and_then(Value::as_str).map_or(0, ammo_types),
+        capacity: f(m, "capacity", 0.0) as i32,
+        contents: f(m, "contents", 0.0) as i32,
+        ammo_type: s(m, "ammoType").map(|r| ref_name(&r).to_owned()),
+        allow_ammo_switching: b(m, "allowAmmoSwitching", true),
+        allow_player_reloading: b(m, "allowPlayerReloading", true),
+    }
 }
 
 fn projectile(p: &Value) -> ProjectileDef {
