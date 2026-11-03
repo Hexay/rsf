@@ -47,7 +47,7 @@ pub struct Bench {
 }
 
 /// The scene and the terrain it stands on (a map built from the scene's TerrainMeta).
-pub fn load(db: &AssetDb, args: &BenchArgs) -> Result<(Bench, Arc<rustmap_format::Map>), String> {
+pub fn load(db: &AssetDb, args: &BenchArgs) -> Result<(Bench, Arc<rsf_map::Map>), String> {
     let scene = args.scene.as_deref().unwrap_or_default();
     let (mut bench, map) = match scene {
         "monument" => monument::load(db, args)?,

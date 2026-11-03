@@ -67,7 +67,7 @@ fn interleave(layer: &[u8], res: usize, planes: usize, from: usize) -> Vec<u8> {
     out
 }
 
-pub fn layer_images(map: &rustmap_format::Map) -> LayerImages {
+pub fn layer_images(map: &rsf_map::Map) -> LayerImages {
     let splat = map
         .layer("splat")
         .and_then(|l| Some((l, side(l.len(), 8)?)));
@@ -82,7 +82,7 @@ pub fn layer_images(map: &rustmap_format::Map) -> LayerImages {
     let biome = map
         .layer("biome")
         .and_then(|l| {
-            let (planes, res) = rustmap_format::layers::biome_planes(l.len())?;
+            let (planes, res) = rsf_map::biome_planes(l.len())?;
             Some(rgba(res, interleave(l, res, planes, 0)))
         })
         // All temperate.

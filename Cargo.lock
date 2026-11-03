@@ -4845,11 +4845,11 @@ version = "0.1.0"
 dependencies = [
  "flate2",
  "rsf-client",
+ "rsf-map",
  "rsf-net",
  "rsf-physics",
  "rsf-proto",
  "rsf-raknet",
- "rustmap-format",
  "serde",
  "serde_json",
  "tokio",
@@ -4873,11 +4873,11 @@ name = "rsf-client"
 version = "0.1.0"
 dependencies = [
  "bytes",
+ "rsf-map",
  "rsf-net",
  "rsf-physics",
  "rsf-proto",
  "rsf-raknet",
- "rustmap-format",
  "serde",
  "serde_json",
  "steamworks",
@@ -4900,10 +4900,10 @@ dependencies = [
  "rsf-antihack",
  "rsf-assets",
  "rsf-client",
+ "rsf-map",
  "rsf-net",
  "rsf-physics",
  "rsf-proto",
- "rustmap-format",
  "serde_json",
  "tokio",
 ]
@@ -4914,6 +4914,13 @@ version = "0.1.0"
 dependencies = [
  "wasmtime",
  "wasmtime-wasi",
+]
+
+[[package]]
+name = "rsf-map"
+version = "0.1.0"
+dependencies = [
+ "lz4_flex",
 ]
 
 [[package]]
@@ -4935,8 +4942,8 @@ name = "rsf-physics"
 version = "0.1.0"
 dependencies = [
  "rayon",
- "rustmap-assets",
- "rustmap-format",
+ "rsf-assets",
+ "rsf-map",
 ]
 
 [[package]]
@@ -4963,11 +4970,11 @@ dependencies = [
  "md-5",
  "rsf-antihack",
  "rsf-client",
+ "rsf-map",
  "rsf-net",
  "rsf-physics",
  "rsf-proto",
  "rsf-raknet",
- "rustmap-format",
  "serde",
  "serde_json",
  "steamworks",
@@ -5039,30 +5046,6 @@ checksum = "2fc84bf7e9aa16c4f2c758f27412dc9841341e16aa682d9c7ac308fe3ee12056"
 dependencies = [
  "once_cell",
  "rustix 1.1.5",
-]
-
-[[package]]
-name = "rustmap-assets"
-version = "0.1.0"
-dependencies = [
- "lz4_flex",
- "rustmap-format",
- "rustmap-spawn",
- "texture2ddecoder",
-]
-
-[[package]]
-name = "rustmap-format"
-version = "0.1.0"
-dependencies = [
- "lz4_flex",
-]
-
-[[package]]
-name = "rustmap-spawn"
-version = "0.1.0"
-dependencies = [
- "rustmap-format",
 ]
 
 [[package]]
@@ -5201,8 +5184,8 @@ dependencies = [
  "pollster",
  "rayon",
  "rsf-assets",
+ "rsf-map",
  "rsf-physics",
- "rustmap-format",
  "serde",
  "serde_json",
  "shader-oracle-bevy-shim",

@@ -10,7 +10,7 @@ use rsf_assets::typed::TextureSettings;
 use rsf_assets::upload::GpuFormat;
 use rsf_physics::terrain::normal_texture::normal_texture;
 use rsf_physics::terrain::{POSITION_Y, SHORT_2_FLOAT, SIZE_Y};
-use rustmap_format::Map;
+use rsf_map::Map;
 
 const CLAMPED_BILINEAR: TextureSettings = TextureSettings {
     filter_mode: 1,
@@ -90,7 +90,7 @@ pub fn textures(map: &Map, terrain: &rsf_physics::Terrain) -> Res<MapTextures> {
     let sres = side(splat.len(), 8).ok_or("splat layer is not 8 square planes")?;
     let biome = map.layer("biome").ok_or("map has no biome layer")?;
     let (bplanes, bres) =
-        rustmap_format::layers::biome_planes(biome.len()).ok_or("biome layer size")?;
+        rsf_map::biome_planes(biome.len()).ok_or("biome layer size")?;
     let alpha = match map.layer("alpha").and_then(|l| Some((l, side(l.len(), 1)?))) {
         Some((l, res)) => rgba("Terrain_Alpha", res, l.iter().map(|&a| [0, 0, 0, a]).collect()),
         None => rgba("Terrain_Alpha", 1, vec![[0, 0, 0, 255]]),

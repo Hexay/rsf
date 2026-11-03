@@ -155,7 +155,7 @@ fn flat_ground_square_with_sprint_crouch_and_jumps_passes_antihack() {
 #[ignore = "needs out/m2 map and out/physics colliders"]
 fn real_map_hill_passes_antihack() {
     let map = match std::fs::read("../../out/m2/proceduralmap.1000.12345.289.map") {
-        Ok(b) => rustmap_format::parse(&b).unwrap_or_else(|e| panic!("map: {e:?}")),
+        Ok(b) => rsf_map::parse(&b).unwrap_or_else(|e| panic!("map: {e:?}")),
         Err(e) => panic!("map: {e}"),
     };
     let mut failed = Vec::new();

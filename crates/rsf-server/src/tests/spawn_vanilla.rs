@@ -61,7 +61,7 @@ fn prefab_list(json: &str) -> Vec<(u32, String)> {
 fn spawn_vanilla_target_counts() {
     let out = Path::new(OUT);
     let bytes = std::fs::read(out.join("m2/proceduralmap.1000.12345.289.map")).unwrap();
-    let map = rustmap_format::parse(&bytes).unwrap();
+    let map = rsf_map::parse(&bytes).unwrap();
     let world = MapWorld {
         layers: TerrainLayers::from_map(&map).unwrap(),
         height: HeightMap::from_layer(map.world.size, map.layer("height").unwrap()).unwrap(),

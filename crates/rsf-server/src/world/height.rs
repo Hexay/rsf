@@ -28,14 +28,14 @@ impl HeightMap {
 
     /// The `.map` "height" layer: little-endian shorts, resolution recovered from the length.
     pub fn from_layer(size: u32, bytes: &[u8]) -> Option<Self> {
-        let grid = rustmap_format::Grid::new(bytes, 1, 2)?;
+        let res = rsf_map::square_res(bytes.len(), 2)?;
         let data = bytes
             .as_chunks::<2>()
             .0
             .iter()
             .map(|b| i16::from_le_bytes(*b))
             .collect();
-        Self::new(size, grid.res, data)
+        Self::new(size, res, data)
     }
 
     pub fn res(&self) -> usize {

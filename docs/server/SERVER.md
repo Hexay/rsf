@@ -223,7 +223,7 @@ RPC Message"; on the sender's own player (`FromOwner`):
 
 ## World
 
-`world::map::load`: `rustmap-format` parses the `.map`; the seed comes from the vanilla file name
+`world::map::load`: `rsf-map` parses the `.map`; the seed comes from the vanilla file name
 `proceduralmap.<size>.<seed>.<save protocol>.map` (a disagreeing `server.seed` or a file name size
 that differs from `WorldData.size` is an error). `World.Checksum` is ported
 (`WorldSerialization.Hash` + `Checksum`: id LE + top three bytes of each transform float, MD5).

@@ -42,7 +42,7 @@ pub fn setup<'a>(
     };
     let t = std::time::Instant::now();
     let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
-    let map = rustmap_format::parse(&bytes).map_err(|e| format!("{path}: {e}"))?;
+    let map = rsf_map::parse(&bytes).map_err(|e| format!("{path}: {e}"))?;
     let heights = rsf_physics::Terrain::from_map(&map)?;
     let cfg = config::read(res, colors)?;
     for (name, v) in &cfg.globals {

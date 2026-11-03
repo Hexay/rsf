@@ -30,13 +30,13 @@ impl Plugin for BiomeSwitchPlugin {
 }
 
 /// `TerrainBiome` bit of the strongest biome plane at Unity (x, z); ties go to the later plane.
-pub fn biome_max_type(map: &rustmap_format::Map, x: f32, z: f32) -> u32 {
+pub fn biome_max_type(map: &rsf_map::Map, x: f32, z: f32) -> u32 {
     map.layer("biome")
         .map_or(NO_MAP, |l| layer_max_type(l, map.world.size as f32, x, z))
 }
 
 fn layer_max_type(layer: &[u8], size: f32, x: f32, z: f32) -> u32 {
-    let Some((planes, res)) = rustmap_format::layers::biome_planes(layer.len()) else {
+    let Some((planes, res)) = rsf_map::biome_planes(layer.len()) else {
         return NO_MAP;
     };
     let index = |c: f32| (((c + size * 0.5) / size * res as f32) as isize).clamp(0, res as isize - 1) as usize;

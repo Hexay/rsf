@@ -27,7 +27,7 @@ pub fn default_world_paths() -> (PathBuf, PathBuf) {
 
 pub fn load_world(map: &Path, colliders: &Path) -> Result<PhysicsWorld, String> {
     let bytes = std::fs::read(map).map_err(|e| format!("{}: {e}", map.display()))?;
-    let map = rustmap_format::parse(&bytes).map_err(|e| format!("{}: {e}", map.display()))?;
+    let map = rsf_map::parse(&bytes).map_err(|e| format!("{}: {e}", map.display()))?;
     let lib =
         ColliderLibrary::load(colliders).map_err(|e| format!("{}: {e}", colliders.display()))?;
     PhysicsWorld::from_map(&map, &lib).map(|(w, _)| w)

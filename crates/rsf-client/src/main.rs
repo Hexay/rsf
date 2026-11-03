@@ -163,7 +163,7 @@ async fn run(a: Args) -> rsf_client::Result<()> {
 fn load_terrain(path: &str) -> rsf_client::Result<rsf_physics::Terrain> {
     let err = |e: String| rsf_client::ClientError::Protocol(format!("{path}: {e}"));
     let bytes = std::fs::read(path).map_err(|e| err(e.to_string()))?;
-    let map = rustmap_format::parse(&bytes).map_err(|e| err(format!("{e:?}")))?;
+    let map = rsf_map::parse(&bytes).map_err(|e| err(format!("{e:?}")))?;
     rsf_physics::Terrain::from_map(&map).map_err(err)
 }
 

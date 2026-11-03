@@ -1,9 +1,9 @@
-//! Loading a `.map` with `rustmap-format` into a [`WorldInfo`].
+//! Loading a `.map` with `rsf-map` into a [`WorldInfo`].
 
 use std::path::Path;
 
 use rsf_proto::generated::protobuf::{PathData, PrefabData, VectorData};
-use rustmap_format::Vec3 as MapVec3;
+use rsf_map::Vec3 as MapVec3;
 
 use super::checksum::world_checksum;
 use super::{HeightMap, WorldInfo};
@@ -49,7 +49,7 @@ pub fn load(path: &Path, seed: Option<u32>) -> Result<WorldInfo, Error> {
 
 /// port: WorldSerialization.ReadWorldData
 pub fn from_bytes(bytes: &[u8], seed: u32) -> Result<WorldInfo, Error> {
-    let map = rustmap_format::parse(bytes).map_err(|e| format!("bad .map: {e:?}"))?;
+    let map = rsf_map::parse(bytes).map_err(|e| format!("bad .map: {e:?}"))?;
     let size = map.world.size;
     let height = map
         .layer("height")
@@ -95,7 +95,7 @@ fn vector(v: MapVec3) -> VectorData {
     }
 }
 
-fn path_data(p: &rustmap_format::Path) -> PathData {
+fn path_data(p: &rsf_map::Path) -> PathData {
     PathData {
         name: Some(p.name.clone()),
         spline: p.spline,

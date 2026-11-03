@@ -162,7 +162,7 @@ tasks:
     cmds: ['pwsh -NoProfile -File tools/truth-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"']
 
   physics:bake:
-    desc: bake prefab + server-entity colliders for the test map from the install's bundles (slow first time; ~9 GB cache)
+    desc: bake prefab + server-entity colliders for the test map from the install's bundles
     cmds: ['cargo run -q -p rsf-physics --release -- bake --install "{{.RUST_SERVER_DIR}}" --map {{.MAP}} --stringpool out/truth/{{.PROTO_BUILD}}/stringpool.json --out out/physics/{{.PROTO_BUILD}}/colliders.bin --entity-prefixes "assets/bundled/prefabs/autospawn/,assets/bundled/prefabs/radtown/,assets/prefabs/player/player.prefab,assets/prefabs/misc/burlap sack/,assets/prefabs/misc/item drop/,assets/prefabs/misc/orebonus/,assets/prefabs/building core/,assets/prefabs/building/,assets/prefabs/debris/,assets/prefabs/deployable/,assets/prefabs/plants/" --entities out/truth/{{.PROTO_BUILD}}/entities.json']
 
   occlusion:grid:

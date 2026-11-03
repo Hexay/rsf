@@ -51,7 +51,7 @@ impl Terrain {
         })
     }
 
-    pub fn from_map(map: &rustmap_format::Map) -> Result<Terrain, String> {
+    pub fn from_map(map: &rsf_map::Map) -> Result<Terrain, String> {
         let shorts = |name: &str| -> Result<Vec<i16>, String> {
             let bytes = map
                 .layer(name)

@@ -5,6 +5,8 @@ use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use rsf_assets::Library;
+
 use super::walk::{RawKind, RawPart, Site, Skipped, Sources};
 use super::{ColliderLibrary, NO_MESH, Part, PartShape};
 use crate::mesh::TriMesh;
@@ -13,8 +15,6 @@ pub struct BakeInput {
     pub build: String,
     /// Opened in this order; a name found in several keeps the walk with the most colliders.
     pub bundles: Vec<PathBuf>,
-    /// Where bundles unpack to (gigabytes, once per bundle path).
-    pub cache_dir: PathBuf,
     /// Prefab id → asset path (`read_stringpool`).
     pub paths: HashMap<u32, String>,
     pub ids: Vec<u32>,
@@ -56,7 +56,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
             input
                 .paths
                 .get(id)
-                .map(|p| (*id, p.to_lowercase(), rustmap_assets::corpus::stem(p)))
+                .map(|p| (*id, p.to_lowercase(), stem(p)))
         })
         .collect();
     report.unnamed = ids.len() - keys.len();
@@ -65,7 +65,8 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         .flat_map(|(_, full, stem)| [full.clone(), stem.clone()])
         .collect();
 
-    let mut sources = Sources::open(&input.bundles, &input.cache_dir)?;
+    let lib = Library::open_files(&input.bundles)?;
+    let sources = Sources::parse_all(&lib);
     let by_name = sources.index_names(&wanted);
 
     let mut prefabs = HashMap::new();
@@ -97,7 +98,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         let staged: Vec<Vec<u32>> = sources
             .stage_meshes(best_site)
             .into_iter()
-            .map(|s| s.into_iter().map(|m| m.and_then(|m| cache.get(&mut sources, m)).unwrap_or(NO_MESH)).collect())
+            .map(|s| s.into_iter().map(|m| m.and_then(|m| cache.get(&sources,m)).unwrap_or(NO_MESH)).collect())
             .collect();
         if !staged.is_empty() {
             stages.insert(*id, staged);
@@ -107,7 +108,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         for raw in best {
             let shape = match (raw.shape, raw.mesh) {
                 (PartShape::Mesh { convex, .. }, Some(site)) => {
-                    let Some(mesh) = cache.get(&mut sources, site) else {
+                    let Some(mesh) = cache.get(&sources,site) else {
                         report.broken_meshes += 1;
                         continue;
                     };
@@ -174,7 +175,7 @@ struct MeshCache<'a> {
 }
 
 impl MeshCache<'_> {
-    fn get(&mut self, sources: &mut Sources, site: Site) -> Option<u32> {
+    fn get(&mut self, sources: &Sources<'_>, site: Site) -> Option<u32> {
         if let Some(&i) = self.index.get(&site) {
             return i;
         }
@@ -189,4 +190,14 @@ impl MeshCache<'_> {
         self.index.insert(site, i);
         i
     }
+}
+
+/// `assets/.../rock_formation_small_a.prefab` -> `rock_formation_small_a`, lowercased because
+/// scene object names do not always match the path's capitalisation.
+fn stem(path: &str) -> String {
+    path.rsplit(['/', '\\'])
+        .next()
+        .unwrap_or(path)
+        .trim_end_matches(".prefab")
+        .to_lowercase()
 }

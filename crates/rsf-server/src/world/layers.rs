@@ -2,7 +2,7 @@
 //! plane-major `(plane * res + z) * res + x` (`TerrainMap.FromByteArray` is a raw copy), and the
 //! resolution (`alphamapResolution`) is recovered from the byte length.
 
-use rustmap_format::layers::biome_planes;
+use rsf_map::biome_planes;
 
 use crate::Error;
 
@@ -39,14 +39,14 @@ impl TopologyMap {
 
     /// The "topology" layer: one little-endian `int` per texel.
     pub fn from_layer(bytes: &[u8]) -> Option<Self> {
-        let grid = rustmap_format::Grid::new(bytes, 1, 4)?;
+        let res = rsf_map::square_res(bytes.len(), 4)?;
         let data = bytes
             .as_chunks::<4>()
             .0
             .iter()
             .map(|b| i32::from_le_bytes(*b))
             .collect();
-        Self::new(grid.res, data)
+        Self::new(res, data)
     }
 
     pub fn res(&self) -> usize {
@@ -164,8 +164,8 @@ impl SplatMap {
     }
 
     pub fn from_layer(bytes: &[u8]) -> Option<Self> {
-        let grid = rustmap_format::Grid::new(bytes, SPLAT_PLANES, 1)?;
-        Self::new(grid.res, bytes.to_vec())
+        let res = rsf_map::square_res(bytes.len(), SPLAT_PLANES)?;
+        Self::new(res, bytes.to_vec())
     }
 
     fn texel(&self, plane: usize, x: usize, z: usize) -> u8 {
@@ -233,7 +233,7 @@ pub struct TerrainLayers {
 }
 
 impl TerrainLayers {
-    pub fn from_map(map: &rustmap_format::Map) -> Result<Self, Error> {
+    pub fn from_map(map: &rsf_map::Map) -> Result<Self, Error> {
         let layer = |name: &str| {
             map.layer(name)
                 .ok_or_else(|| format!("map has no {name} layer"))

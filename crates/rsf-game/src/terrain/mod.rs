@@ -30,7 +30,7 @@ use std::sync::Arc;
 /// The loaded `.map` and its decoded rendered heights; the plugin's input.
 #[derive(Resource, Clone)]
 pub struct WorldMap {
-    pub map: Arc<rustmap_format::Map>,
+    pub map: Arc<rsf_map::Map>,
     pub heights: Arc<Heights>,
     /// The `.map` file, when it came from one.
     pub path: Option<String>,

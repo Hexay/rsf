@@ -58,7 +58,7 @@ fn stringpool(argv: &[String]) -> Result<std::collections::HashMap<u32, String>,
 
 /// The placement (prefab id, map index) whose colliders hold static `i`: `from_map` appends each
 /// placement's parts in map order.
-fn placement_of(map: &rustmap_format::Map, library: &rsf_physics::library::ColliderLibrary, i: usize) -> Option<(u32, usize)> {
+fn placement_of(map: &rsf_map::Map, library: &rsf_physics::library::ColliderLibrary, i: usize) -> Option<(u32, usize)> {
     let mut end = 0;
     map.world.prefabs.iter().enumerate().find_map(|(k, p)| {
         end += library.prefab(p.id).map_or(0, <[_]>::len);
@@ -68,7 +68,7 @@ fn placement_of(map: &rustmap_format::Map, library: &rsf_physics::library::Colli
 
 /// The map's placements within `r` m (horizontally) of `at`: prefab, position, baked parts and
 /// terrain-ignore volumes; names with `--stringpool`.
-fn near(argv: &[String], map: &rustmap_format::Map, library: &rsf_physics::library::ColliderLibrary, at: rsf_physics::Vec3, r: f32) -> Result<(), String> {
+fn near(argv: &[String], map: &rsf_map::Map, library: &rsf_physics::library::ColliderLibrary, at: rsf_physics::Vec3, r: f32) -> Result<(), String> {
     let names = stringpool(argv)?;
     for p in &map.world.prefabs {
         let (dx, dz) = (p.position.x - at.x, p.position.z - at.z);

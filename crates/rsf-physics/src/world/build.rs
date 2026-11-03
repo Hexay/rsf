@@ -17,7 +17,7 @@ pub struct MapBuild {
 
 impl PhysicsWorld {
     pub fn from_map(
-        map: &rustmap_format::Map,
+        map: &rsf_map::Map,
         library: &ColliderLibrary,
     ) -> Result<(PhysicsWorld, MapBuild), String> {
         let terrain = Terrain::from_map(map)?;

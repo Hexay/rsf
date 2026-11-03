@@ -58,8 +58,10 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   `docs/antihack/ANTIHACK.md`. The server depends on it with `default-features = false`.
 - `crates/rsf-client` — headless client. Joins only 127.0.0.1 (enforced in the library); against
   vanilla it needs Steam running and logged in — see `docs/client/HEADLESS-CLIENT.md`.
-- `crates/rsf-assets` — mmap Unity bundle reader for the graphical client (forked from
-  rustmap-assets); reads the player's own client install, never ships assets. `rsf-assets-scan`
+- `crates/rsf-map` — `.map` parser (world records + raw layers); byte layout in its README.
+  No out-of-repo path dependencies — keep it that way.
+- `crates/rsf-assets` — mmap Unity bundle reader for the graphical client and the physics bake
+  (forked from rustmap-assets); reads the player's own client install, never ships assets. `rsf-assets-scan`
   checks a build — see `docs/design/CLIENT.md`.
 - `tools/bench` + `rsf-game --bench <scene>` — Facepunch's client benchmark scenes run from the
   install (no server), JSON reports + `bench compare`, Tracy via `--features tracy` — see

@@ -32,10 +32,10 @@ half = "2.7.1"
 rayon = "1.12.0"
 rsf-assets = { path = "../rsf-assets" }
 rsf-client = { path = "../rsf-client" }
+rsf-map = { path = "../rsf-map" }
 rsf-net = { path = "../rsf-net" }
 rsf-physics = { path = "../rsf-physics" }
 rsf-proto = { path = "../rsf-proto" }
-rustmap-format = { path = "../../../rust-map-explorer/viewer/crates/rustmap-format" }
 serde_json = "1"
 tokio = { version = "1.53.3", features = ["rt", "sync"] }
 

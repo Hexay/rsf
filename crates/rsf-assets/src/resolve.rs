@@ -23,11 +23,16 @@ pub struct Library<B: AsRef<[u8]> = Mmap> {
 impl Library<Mmap> {
     /// Maps every `*.bundle` under `dir` (a client `Bundles` directory).
     pub fn open_dir(dir: &Path) -> io::Result<Self> {
-        let mut bundles = Vec::new();
-        for path in install::bundles_under(dir)? {
-            let b = Bundle::open(&path)
+        Self::open_files(&install::bundles_under(dir)?)
+    }
+
+    /// Maps `paths`, keeping their order (which is [`Resolver::ids`]' order).
+    pub fn open_files(paths: &[PathBuf]) -> io::Result<Self> {
+        let mut bundles = Vec::with_capacity(paths.len());
+        for path in paths {
+            let b = Bundle::open(path)
                 .map_err(|e| io::Error::new(e.kind(), format!("{}: {e}", path.display())))?;
-            bundles.push((path, b));
+            bundles.push((path.clone(), b));
         }
         Ok(Self { bundles })
     }
