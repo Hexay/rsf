@@ -63,7 +63,7 @@ fn targets_for(sh: &Shared, v: &View, e: &RpcEntry) -> Vec<Near> {
 
 /// Whether a random pick may run the command: a convar is only queried (no value), so the deny
 /// list keeps just its session-ending head for those.
-fn console_ok(name: &str, admin: bool, var: bool) -> bool {
+pub fn console_ok(name: &str, admin: bool, var: bool) -> bool {
     match (admin, var) {
         (_, true) => !CONSOLE_DENY[..5].iter().any(|d| name.contains(d)),
         (false, false) => !CONSOLE_DENY.iter().any(|d| name.contains(d)),
@@ -178,6 +178,22 @@ pub async fn run_rpc(bot: &mut Bot, entry: usize, targets: &[Near]) -> Result<()
     if let Some((kind, t)) = invalid_variant(bot, &e, &t) {
         return send_invalid(bot, &e, kind, &t).await;
     }
+    let Some(ready) = prepare(bot, &e, &t).await? else { return Ok(()) };
+    let r = send(bot, &e, &t).await;
+    if let Some(s) = ready.seat {
+        precond::dismount_from(bot, s).await?;
+    }
+    r
+}
+
+/// A call's target made ready; leave `seat` after the call.
+pub struct Ready {
+    pub seat: Option<u64>,
+}
+
+/// Holds `t`'s item when it is a held entity, sits on its mountable when the guards want it,
+/// walks inside its reach and faces it; `None` when that failed.
+pub async fn prepare(bot: &mut Bot, e: &RpcEntry, t: &Near) -> Result<Option<Ready>> {
     let v = bot.view();
     let held = v.items.iter().find(|i| i.entity == t.id && t.id != 0).copied();
     if let Some(h) = held
@@ -188,24 +204,20 @@ pub async fn run_rpc(bot: &mut Bot, entry: usize, targets: &[Near]) -> Result<()
     }
     let global = v.globals.iter().any(|g| g.id == t.id);
     let world = t.id != v.own_id && held.is_none() && t.parent != v.own_id && !global;
-    let seated = precond::needs_mount(&e, &v, &t);
-    let seat = if seated { precond::mount(bot, &t).await? } else { None };
+    let seated = precond::needs_mount(e, &v, t);
+    let seat = if seated { precond::mount(bot, t).await? } else { None };
     if seated && seat.is_none() {
         bot.note("setup", &e.key(), json!("not mounted"), &Outcome::failed("not mounted"));
-        return Ok(());
+        return Ok(None);
     }
     let reach = e.reach();
     if world && !seated && t.dist > reach * 0.8 && t.dist < NEARBY && !bot.go_to(&t.pos, (reach * 0.6).max(1.0)).await? {
-        return Ok(());
+        return Ok(None);
     }
     if world {
         bot.face(&rsf_net::Vector3 { y: t.pos.y + 0.5, ..t.pos.clone() })?;
     }
-    let r = send(bot, &e, &t).await;
-    if let Some(s) = seat {
-        precond::dismount_from(bot, s).await?;
-    }
-    r
+    Ok(Some(Ready { seat }))
 }
 
 /// Builds `e`'s arguments against `t` (a melee swing aims at the nearest hittable) and sends it;

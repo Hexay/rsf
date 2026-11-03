@@ -106,6 +106,18 @@ impl Client {
         Ok(())
     }
 
+    /// Any packet as is (id byte first): the `mutate` bots' malformed messages.
+    pub fn send_packet(&mut self, packet: Vec<u8>) -> Result<()> {
+        self.conn.send_raw(packet, RELIABLE, Priority::Normal)
+    }
+
+    /// An extra tick `t`, sent now (`Mover::tick_with`).
+    pub fn send_tick(&mut self, t: &rsf_proto::generated::global::PlayerTick) -> Result<()> {
+        let mover = self.mover.as_mut().ok_or(ClientError::Protocol("not spawned".into()))?;
+        let packet = mover.tick_with(t)?;
+        self.send_packet(packet)
+    }
+
     fn own_id(&self) -> Result<u64> {
         self.cache
             .own_player()

@@ -64,5 +64,5 @@ adds cargo's up-to-date check (~1 s; a rebuild of ours when it changed).
 - Without `--reset` entities and the sleeper (position, inventory) carry over. The corpse
   `killplayer` leaves and anything the bot did not see spawn stay (they despawn on their own).
 - A template's own retries (siege's far-spot rounds) set the play time; `--duration` caps it.
-- `--seed` = run number: templates' RNG differs per run.
+- The bots' seed = run number (templates' RNG differs per run); `run --seed S` fixes it.
 - Linux only (web RCON, process groups).

@@ -103,3 +103,16 @@ fn coverage_lines_match_replayed_actions_by_label_and_time() {
         vec![Some(true), Some(false), Some(true), None]
     );
 }
+
+#[test]
+fn vanilla_exceptions_group_by_head_and_frame_without_rcon_noise() {
+    let log = "x\n\
+ObjectDisposedException: Cannot access a disposed object.\n  at System.Net.Sockets.NetworkStream.EndWrite (IAsyncResult r) [0x00015] in <a>:0\n\
+Facepunch.Rcon.<>c__DisplayClass27_0:<OnConnection>b__3(Exception)\n\n\
+NullReferenceException: Object reference not set\nUnityEngine.Debug:LogException(Exception)\nBasePlayer:OnRpcMessage(BasePlayer, UInt32, Message)\n\n\
+NullReferenceException: Object reference not set\nBasePlayer:OnRpcMessage(BasePlayer, UInt32, Message)\n";
+    assert_eq!(
+        crate::vlog::exceptions(log),
+        ["2× NullReferenceException: Object reference not set — at BasePlayer:OnRpcMessage(BasePlayer, UInt32, Message)"]
+    );
+}

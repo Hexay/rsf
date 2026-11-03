@@ -9,7 +9,7 @@ use serde_json::Value;
 use super::{State, config};
 use crate::capture::CovLine;
 use crate::throughput::{Phases, timed};
-use crate::{bots, replay, scenario};
+use crate::{bots, replay, scenario, vlog};
 
 /// Causes printed, most frequent first.
 const TOP_CAUSES: usize = 12;
@@ -19,10 +19,11 @@ struct Args {
     reset: bool,
     duration: Option<u32>,
     rally: Option<(f32, f32)>,
+    seed: Option<u64>,
 }
 
 fn parse(args: Vec<String>) -> Result<Args, String> {
-    let mut a = Args { script: PathBuf::new(), reset: false, duration: None, rally: None };
+    let mut a = Args { script: PathBuf::new(), reset: false, duration: None, rally: None, seed: None };
     let mut it = args.into_iter();
     while let Some(f) = it.next() {
         match f.as_str() {
@@ -33,6 +34,7 @@ fn parse(args: Vec<String>) -> Result<Args, String> {
                 a.rally = Some(xz.ok_or(format!("--rally wants x,z: {v}"))?);
             }
             "--duration" => a.duration = Some(it.next().and_then(|v| v.parse().ok()).ok_or("--duration wants seconds")?),
+            "--seed" => a.seed = Some(it.next().and_then(|v| v.parse().ok()).ok_or("--seed wants a number")?),
             s if !s.starts_with("--") && a.script.as_os_str().is_empty() => a.script = s.into(),
             other => return Err(format!("unknown repro run argument {other}")),
         }
@@ -80,7 +82,7 @@ pub fn run(args: Vec<String>) -> Result<(), String> {
     let coverage = cfg.root.join("coverage.json");
     let plan = bots::Plan {
         scenario: "auto",
-        seed: u64::from(n),
+        seed: a.seed.unwrap_or(u64::from(n)),
         dir: &dir,
         coverage: &coverage,
         map: st.map.as_deref(),
@@ -90,11 +92,18 @@ pub fn run(args: Vec<String>) -> Result<(), String> {
         rally: a.rally.or_else(|| first_spot(st.rallies.as_deref()?)),
     };
     let mut ph = Phases::default();
-    let (_, bots, lines) = scenario::record_window(&st.handle, n, &dir, &mut ph, || bots::run(&cfg, &plan))?;
+    let (_, bots, lines) = scenario::record_window(&st.handle, n, &dir, &mut ph, || bots::run(&cfg, &plan))
+        .map_err(|e| if st.alive() { e } else { format!("VANILLA DIED during r{n} ({e}): see {}", st.handle.dir.join("server.log").display()) })?;
     st.placed.extend(placed(&dir.join("bots")));
     st.save()?;
-    println!("r{n}: {} — bots {bots}, log {}", script.display(), dir.join("bots/bot.log").display());
+    println!("r{n}: {} seed {} — bots {bots}, log {}", script.display(), plan.seed, dir.join("bots/bot.log").display());
     print_vanilla(&dir.join("bots/bot.jsonl"), &lines);
+    for x in vlog::exceptions_in(&dir) {
+        println!("  vanilla threw: {x}");
+    }
+    if !st.alive() {
+        println!("VANILLA DIED during r{n}: see {}", st.handle.dir.join("server.log").display());
+    }
     let job = replay::Job {
         exe: &cfg.exe("replay"),
         dir: &dir,

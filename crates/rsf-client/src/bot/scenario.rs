@@ -173,7 +173,7 @@ async fn respawn(bot: &mut Bot) -> Result<()> {
 
 /// Vanilla respawns on a random beach, knee-deep in the sea (soaked, then cold damage): back to
 /// the rally's dry ground at once.
-async fn respawn_at_rally(bot: &mut Bot) -> Result<()> {
+pub(super) async fn respawn_at_rally(bot: &mut Bot) -> Result<()> {
     respawn(bot).await?;
     let rally = bot.board().borrow().rally.clone();
     match rally {

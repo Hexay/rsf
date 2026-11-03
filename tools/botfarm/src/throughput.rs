@@ -46,7 +46,7 @@ pub fn timed<T>(slot: &mut f64, f: impl FnOnce() -> T) -> T {
 }
 
 /// Kinds of bot.jsonl lines that sent a game action (setup, walks and template markers don't).
-const ACTION_KINDS: [&str; 4] = ["rpc", "console", "invalid_far", "invalid_wrong"];
+const ACTION_KINDS: [&str; 5] = ["rpc", "console", "invalid_far", "invalid_wrong", "mutate"];
 
 /// Game actions the bots logged in `bot.jsonl`.
 pub fn count_actions(bot_jsonl: &Path) -> usize {

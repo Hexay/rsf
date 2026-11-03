@@ -81,6 +81,8 @@ pub struct Board {
     pub userids: HashMap<usize, u64>,
     /// No placement templates until then: the rally had nowhere better to go after a no-build toast.
     pub no_place_until: Option<Instant>,
+    /// Net ids that vanished from close by (destroyed): the `mutate` scenario's dead targets.
+    pub gone: Vec<u64>,
 }
 
 pub struct Shared {

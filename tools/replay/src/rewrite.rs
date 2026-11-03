@@ -42,10 +42,10 @@ impl Rewriter {
     pub fn rewrite(&mut self, raw: &[u8], packet: Option<&Packet>, cx: &Ctx) -> Result<Vec<u8>, String> {
         match packet {
             Some(Packet::Tick(body)) => {
-                let mut t = self
-                    .vanilla_ticks
-                    .decode(&tick_packet(body))
-                    .map_err(|e| format!("vanilla tick: {e}"))?;
+                // A tick vanilla could not decode either (NaN: "Invalid Packet") goes to ours as is.
+                let Ok(mut t) = self.vanilla_ticks.decode(&tick_packet(body)) else {
+                    return Ok(raw.to_vec());
+                };
                 t.active_item.0 = self.remap.id(t.active_item.0, cx.van, cx.ours);
                 t.parent_id.0 = self.remap.id(t.parent_id.0, cx.van, cx.ours);
                 self.our_ticks.encode(&t).map_err(|e| format!("tick: {e}"))

@@ -43,31 +43,10 @@ impl Rng {
     }
 }
 
-/// Floats a handler should survive: non-finite, huge, denormal, signed zero.
-pub const FLOATS: [f32; 10] = [
-    f32::NAN,
-    f32::INFINITY,
-    f32::NEG_INFINITY,
-    f32::MAX,
-    f32::MIN,
-    1e30,
-    -1e30,
-    f32::MIN_POSITIVE,
-    -0.0,
-    1e-45,
-];
+impl rsf_net::junk::JunkRng for Rng {
+    fn next_u64(&mut self) -> u64 {
+        self.u64()
+    }
+}
 
-pub const INTS: [i64; 12] = [
-    0,
-    -1,
-    1,
-    i32::MAX as i64,
-    i32::MIN as i64,
-    u32::MAX as i64,
-    i64::MAX,
-    i64::MIN,
-    i16::MAX as i64,
-    255,
-    65_536,
-    1 << 31,
-];
+pub use rsf_net::junk::{FLOATS, INTS};

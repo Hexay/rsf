@@ -10,8 +10,8 @@ use serde::Deserialize;
 
 use crate::proc;
 
-/// The live files a scenario slices, and where each one started.
-pub struct Offsets(Vec<(PathBuf, u64)>);
+/// The live files a scenario slices: source, name in the scenario dir, where it started.
+pub struct Offsets(Vec<(PathBuf, String, u64)>);
 
 pub fn len(p: &Path) -> u64 {
     std::fs::metadata(p).map_or(0, |m| m.len())
@@ -19,13 +19,24 @@ pub fn len(p: &Path) -> u64 {
 
 impl Offsets {
     pub fn take(files: &[PathBuf]) -> Self {
-        Self(files.iter().map(|p| (p.clone(), len(p))).collect())
+        let named = files.iter().map(|p| {
+            let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            (p.clone(), name, len(p))
+        });
+        Self(named.collect())
     }
 
-    /// Copies each file's bytes past its offset into `dir` under the same name, cut at the last
-    /// newline (the mod may be mid-line).
+    /// Also slices `src`, saved as `name`.
+    pub fn also(mut self, src: PathBuf, name: &str) -> Self {
+        let off = len(&src);
+        self.0.push((src, name.to_owned(), off));
+        self
+    }
+
+    /// Copies each file's bytes past its offset into `dir`, cut at the last newline (the mod may
+    /// be mid-line).
     pub fn slice_into(&self, dir: &Path) -> Result<(), String> {
-        for (p, off) in &self.0 {
+        for (p, name, off) in &self.0 {
             let mut buf = Vec::new();
             if let Ok(mut f) = std::fs::File::open(p) {
                 f.seek(SeekFrom::Start(*off)).map_err(|e| e.to_string())?;
@@ -33,7 +44,6 @@ impl Offsets {
                     .map_err(|e| format!("{}: {e}", p.display()))?;
             }
             let end = buf.iter().rposition(|&b| b == b'\n').map_or(0, |i| i + 1);
-            let name = p.file_name().ok_or("no file name")?;
             std::fs::write(dir.join(name), &buf[..end]).map_err(|e| e.to_string())?;
         }
         Ok(())

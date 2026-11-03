@@ -43,6 +43,8 @@ pub enum Template {
     DeployPickup,
     /// Deploy a ballista or mortar: mount, aim, reload, fire.
     Siege,
+    /// Mutated surface input (`bot/mutate`); only its own scenario runs it, never a random pick.
+    Mutate,
 }
 
 pub const ALL: [Template; 11] = [
@@ -73,11 +75,12 @@ impl Template {
             Self::LootSleeper => "loot_sleeper",
             Self::DeployPickup => "deploy_pickup",
             Self::Siege => "siege",
+            Self::Mutate => "mutate",
         }
     }
 
     pub fn by_name(s: &str) -> Option<Self> {
-        ALL.into_iter().find(|t| t.name() == s)
+        ALL.into_iter().chain([Self::Mutate]).find(|t| t.name() == s)
     }
 
     /// The surface keys it exercises: its coverage weight.
@@ -90,7 +93,7 @@ impl Template {
             Self::Melee => &["BaseMelee.PlayerAttack"],
             Self::Shoot => &["BaseProjectile.CLProject", "BasePlayer.OnProjectileAttack", "BaseProjectile.StartReload", "BaseProjectile.Reload"],
             Self::Duel => &["BaseMelee.PlayerAttack", "BasePlayer.RPC_Assist", "MedicalTool.UseOther"],
-            Self::Sleep => &[],
+            Self::Sleep | Self::Mutate => &[],
             Self::LootSleeper => &["BasePlayer.RPC_LootPlayer"],
             Self::DeployPickup => &["Planner.DoPlace", "BaseCombatEntity.RPC_PickupStart"],
             Self::Siege => &[
@@ -133,6 +136,7 @@ impl Template {
             Self::Duel => social::duel_revive(bot).await,
             Self::Sleep => social::sleep(bot).await,
             Self::LootSleeper => social::loot_sleeper(bot).await,
+            Self::Mutate => super::mutate::run(bot).await,
         }
     }
 }

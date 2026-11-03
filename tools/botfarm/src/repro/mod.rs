@@ -14,7 +14,7 @@ use crate::handle::Handle;
 use crate::{capture, proc, vanilla};
 
 const USAGE: &str = "usage: botfarm repro up [--probes data/probes.toml] [botfarm flags: --world --port --colliders …]
-       botfarm repro run <script> [--reset] [--duration SECS]
+       botfarm repro run <script> [--reset] [--duration SECS] [--rally x,z] [--seed S]
        botfarm repro status | down";
 
 #[derive(Debug, Serialize, Deserialize)]

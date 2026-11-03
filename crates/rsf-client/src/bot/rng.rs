@@ -41,6 +41,14 @@ impl Rng {
         (!xs.is_empty()).then(|| &xs[self.below(xs.len())])
     }
 
+    pub fn edge_f32(&mut self) -> f32 {
+        self.pick(&rsf_net::junk::FLOATS).copied().unwrap_or(f32::NAN)
+    }
+
+    pub fn edge_int(&mut self) -> i64 {
+        self.pick(&rsf_net::junk::INTS).copied().unwrap_or(-1)
+    }
+
     /// An index drawn in proportion to `weights`; `None` when they sum to 0.
     pub fn weighted(&mut self, weights: &[f32]) -> Option<usize> {
         let total: f32 = weights.iter().sum();
@@ -55,5 +63,11 @@ impl Rng {
             x -= w;
         }
         Some(weights.len() - 1)
+    }
+}
+
+impl rsf_net::junk::JunkRng for Rng {
+    fn next_u64(&mut self) -> u64 {
+        Rng::next_u64(self)
     }
 }

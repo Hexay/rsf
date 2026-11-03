@@ -8,6 +8,7 @@ mod config;
 mod gaps;
 mod ground;
 mod log;
+mod mutate;
 mod observe;
 mod precond;
 pub mod rally;

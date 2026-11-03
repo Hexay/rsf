@@ -1,6 +1,8 @@
 //! Console commands with junk arguments: every command our server runs, every one the corpus
 //! clients sent, and the surface's.
 
+use rsf_net::junk::WORDS;
+
 use crate::rng::Rng;
 use crate::view::View;
 
@@ -41,12 +43,6 @@ pub const OURS: &[&str] = &[
     "decay.high_wall_upkeep",
 ];
 
-const WORDS: &[&str] = &[
-    "", "0", "-1", "1", "2147483647", "2147483648", "-2147483649", "4294967296", "9223372036854775807",
-    "NaN", "nan", "inf", "-Infinity", "1e40", "-0", "0x10", "1.5", "true", "\"\"", "\"", "main", "belt", "wear",
-    "3", "99999999", "-99999999", ",", "1,2", "NaN,NaN,NaN", "1e38,1e38,1e38", "0,-1e9,0", "\u{0}", "\u{202e}",
-    "ﾟ", "🦀", "\\", "%s%n", "\r\n",
-];
 
 pub struct Console {
     /// Every known command with its surface arg types (empty: unknown).

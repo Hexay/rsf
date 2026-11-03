@@ -69,6 +69,36 @@ in the background and never run two at once.
    file, the full capture copies in `vanilla-<k>/` are deleted (the scenarios hold their slices) and
    the stop file is removed.
 
+## Mutate (differential fuzzing)
+
+`--scenarios mutate` (or `repro run data/repro/mutate.txt [--seed S]`): half the steps run the
+`mutate` template (`crates/rsf-client/src/bot/mutate/`; never a random pick elsewhere), six actions
+each, against vanilla; the window's replay is the diff. Kinds: surface RPCs on targets the catalog
+finds, made ready as a valid call (edge args by read type — `rsf_net::junk` FLOATS/INTS/WORDS,
+shared with tools/fuzz —, wrong/zero/max/unknown/vanished/other-kind ids, byte mutations, trailing
+or truncated bytes, a wrong target, a burst past `CallsPerSecond`); user console commands (catalog
+deny list) and setup's admin `giveid`/`give`/`teleportpos` with edge, missing, extra, 70 KB or
+invalid-UTF-8 args; `MoveItem`/`ItemCmd` with edge slots, amounts and ids; extra ticks with edge
+fields (in the bot's tick stream); raw World/VoiceData/EAC/second Ready/unknown-id messages; and
+the above from a dead (`kill`), wounded (`injure`) or seated player. Each bot.jsonl line has kind
+`mutate`, `{"seed", "mut", …}`: `Rng::for_bot(seed, 0)` redraws it. A kick is that line's outcome;
+the bot rejoins (3 per template run) and goes on.
+Vanilla's exceptions during a window (its `server.log` slice `s<n>/vanilla.log`, web RCON's own
+dropped) go to `scenario.json` `vanilla_exceptions` and report.md § Vanilla exceptions; repro
+prints them, and reports a vanilla that died.
+A tick the replay cannot decode (NaN) goes to ours as is (`tools/replay/src/rewrite.rs`).
+Limits: the replay remaps ids only in MoveItem/ItemCmd/DoDeploy/PlayerAttack args, so an id
+argument elsewhere reaches ours unmapped (melee PlayerAttack is never mutated: the replay decodes it).
+
+Verified 2026-11-03 (staging 26139947, bigmap, `repro run data/repro/mutate.txt --reset`, seeds
+11/22/33/44/55/44, 29–55 mutate actions per ~45 s window). Vanilla never died. Kicks, vanilla vs ours:
+NaN tick `Invalid Packet: Player Tick` (equal once the replay forwarded it), second Ready
+`Invalid connection state` (equal), `RPC Error in OnProjectileUpdate` (equal), InsideTerrain
+(equal); `RPC Error in` `RPC_OpenFuelWithKeycode`/`RPC_StartClimb`/`UpdateAccessoryOnItem`: ours
+does not kick; a junk World message: ours kicks `Invalid Packet: World`, vanilla ignores it.
+Vanilla exceptions without a kick: `CopyPaste.PrepareEntityProtos` NRE (paste), `ClanManager.Server_GetClan`
+read past end.
+
 ## Worlds
 
 `--world` (`tools/botfarm/src/world.rs`; default `bigmap` since 2026-10-30: every scenario places
