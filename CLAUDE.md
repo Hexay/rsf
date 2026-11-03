@@ -35,7 +35,7 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   `rsf.pins` `animals`): `docs/server/ANIMALS.md`. Player-type NPCs (`npc/`: scarecrows,
   scientists, shopkeepers; damage, corpse; no AI — replays puppet them, `rsf.pins` `npcs`):
   `docs/server/NPCS.md`. Vehicles and siege weapons (`vehicle/`: update
-  RPCs, mounting, loot RPCs, hurt triggers, siege pull/reload/door; replays pin rigid-body poses, collisions, mount
+  RPCs, mounting, loot RPCs, hurt triggers, siege pull/reload/door, siege guns; replays pin rigid-body poses, collisions, mount
   decisions, helicopter deaths; anchors/triggers = truth components.json): `docs/server/VEHICLES.md`.
   Server occlusion (`occlusion/`; grid = vanilla's `.dat` from `task occlusion:grid`, read not
   generated): `docs/server/OCCLUSION.md`. Child entities and the kill cascade (`children/`; data =

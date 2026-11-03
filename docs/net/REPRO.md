@@ -31,12 +31,24 @@ task repro:down                     # always, when done: the install is shared
 - `repro:run` rebuilds `replay` (ours, in-process) first, so the loop is: edit ours → `task repro:run`.
 - `down` writes tap-run's stop file (it stops the server and undeploys the mod).
 
+## Sharing one vanilla between agents
+
+Wrap every `up`, `run` and `down` in `flock -o out/botfarm/repro.lock task repro:… -- …`.
+`-o` closes the lock fd before exec: without it the fd is inherited by tap-run, RustDedicated and
+VBCSCompiler, which outlive the command, so the lock stays held. `repro status` before `up`: reuse
+a running vanilla; `down` only when no other agent still needs it.
+
 ## Scripts
 
 One step per line, `#` comments (`crates/rsf-client/src/bot/script.rs`):
 `template <name>` (any bot template: `siege`, `box_loot`, …) · `teleport <x> <z>` ·
 `give <itemid> <amount>` · `console <command…>` · `box` (place a wooden box) · `open` (open the
 nearest storage container, end loot) · `wait <ms>`. Examples in `data/repro/`.
+
+`data/repro/siege.txt` = `template siege`: foundation, deploy a ballista or mortar, mount, aim,
+switch ammo, reload, fire, `ballistagun.reload` / `cannon.adminfire`, dismount. Run with
+`--probes data/probes.toml` on `up` to pair the gun's probes (docs/net/PROBES.md; status in
+docs/server/VEHICLES.md § Siege guns).
 
 ## Timing (2026-11-03, staging 26139947, bigmap, warm)
 

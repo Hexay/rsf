@@ -29,6 +29,70 @@ the shared `SimRng`, so other unpinned draws are not shifted. The animal bite pi
 whose Flesh impact sits at the player's local (0, 1, 0) in the same frame: that is a hurt
 trigger's (docs/server/ANIMALS.md).
 
+## Siege guns (BallistaGun family)
+
+`BallistaGun` (ballistagun.static, and the seat of `ballista.entity`) → `Cannon`
+(cannon.deployed, cannon.land.static) → `Mortar` (mortar.entity), in `vehicle/ballista/`. Fully
+ported and deterministic, nothing pinned. Each fn carries `/// port:`; unported vanilla calls are
+named in its tag.
+
+| Module | Ports |
+|---|---|
+| `mod.rs` | `Gun` component, `ServerInit` (draw `BallistaGun.ServerInit`), `ServerTick` (0.015 s), `Save`, per-frame timers in net-id order |
+| `aim.rs` | `UpdateManualAim` (tick `mouseDelta` + keys), `ClampPitch/Yaw`, `TryGetAppliedAimDir`, `RotateBallista`, `ResetAimToCurrentRotation` |
+| `pose.rs`, `body.rs`, `defs.rs` | node world poses through the prefab chain (`math::unity::transform`); prefab colliders on yaw/pitch nodes follow the pose; per-prefab defs |
+| `checks.rs` | `HasGround` (+Cannon's), `CanRotateInDirection`, `MoveMountAnchor`, `TryRotate`/`CheckBallistaBounds` sweep, `CanSeeFirePoint` |
+| `collider.rs`, `clipping.rs` | `TogglePlayerServerCollider` (truth capsule, dynamic, owner = gun); `BaseMountable.IsSeatClipping` (mount gate; ownerless gun dismounts its rider in `ServerTick`) |
+| `hooks.rs` | `OnPlayerMounted/Dismounted`, `AttemptMount`, `OnParentChanging`, `SendAimDir(Immediate)` (0.2 ± 0.05 s, 0.03° threshold) |
+| `reload.rs`, `ammo.rs` | `ReloadStart/Progress/StopReload/CancelReload` (+Cannon/Mortar overrides), `LoadAmmo`, `SwitchAmmoTo`, `GetAmmoFromPlayerInventory`, `AdminReload` |
+| `fire.rs` | `FireClientProjectile`, `VerifyClientRPC`, `IsFireRPCInvalid` (+Cannon), `ValidateFirePos`, `SERVER_OnProjectileFired`, Cannon `RequestLightFuse`/`LightFuse`/`Fire` (via `vehicle/fire_projectile.rs`) |
+| `mortar.rs` | `Mortar.Fire`: spread (`GetRandomFireOffset`), `GetRequiredVelocity`/`CalculateDesiredLaunchVelocity`, lateral curve, recoil, condition −15 |
+| `load.rs` | `Load` from `SavedRecord` (ours and vanilla's `.sav`), `PostServerLoad` → `RotateBallista(1000)` |
+| `damage.rs` | `Hurt` → owner Ballista (`Outcome::PassedOnDied`); Cannon/Mortar `ScaleDamageForPlayer` (`mountedProtection`) |
+| `owner.rs` | `CanRotate`; Ballista `Reserved7` = no pinned move within 0.25 s && !`InUse` |
+
+- RPCs (`rpc.rs`, generated guard order): `SERVER_SwitchAmmoTo` (CPS 5), `SERVER_ReloadStart` /
+  `SERVER_CancelReload` (CPS 3, FromMounted), `SERVER_FireClientProjectile` (CPS 1, FromMounted),
+  `RequestLightFuse` (CPS 5, IsVisible + MaxDistance 3; Cannon only, Mortar no-op). Out:
+  `CLIENT_ReceiveAimDir`, `CLIENT_StartReloading`.
+- Console (`admin/mod.rs`): `ballistagun.reload <ammo>` (guns ≤ 10 m), `cannon.adminfire`.
+  Convars read: `antihack.eye_protection` / `eye_forgiveness` (`guns/eye.rs`).
+  `cannon.ignore_boat_mount_restrictions` not ported (unused server-side).
+- Data: entities.json gun fields (`truth::ballista_fields`); components.json `BallistaNodes`
+  (`truth::ballista_nodes`: root-first node chain with local TRS for every Transform field,
+  `areaChecks`, `playerServerCollider`, eye nodes `eyePositionOverride`/`eyeCenterOverride`);
+  explosives.json (`initialVelocity`, `runSpawnHitChecks`, `MortarServerProjectile`). Truth keeps
+  -0's sign (`Out.SignedZero`): node rotations compose bit-exact only with it — a truth older
+  than 2026-11-03 lacks eye nodes and signs, re-run `task truth`.
+- Math: `math::unity` (managed + native UnityPlayer ops, bit-exact vs `unity_math_cal.json`).
+- Tests: `src/tests/ballista*.rs`. Probes: the family's fns in `data/probes.toml`; live
+  checks: `task repro:run -- data/repro/siege.txt` (docs/net/REPRO.md).
+
+Parity:
+
+| Area | Status |
+|---|---|
+| Mount, aim, clamps, `MoveMountAnchor`, `CanRotateInDirection`, `TryRotate`, `IsSeatClipping` | probes equal vanilla (repro) |
+| Reload progress, ammo, switch | probes equal vanilla bit-for-bit (Mono double intermediates) |
+| Ballista bolt fire, mortar fire (spread, speed, lateral, recoil; `math::curve` cubic) | probes equal vanilla; mortar curve bit-exact vs a vanilla shot |
+| Save/Load (`ballistaGun`) | vanilla repro `window.sav` → ours: 0 byte diffs |
+| Cannon (fuse, `Fire`), hurt redirect, mounted protection, `Reserved7` | unit-tested only |
+
+Known divergences:
+
+- `ServerTick` dt is our frame's wall clock, not vanilla's invoke time: the `Mathx.Lerp` pose
+  drifts ≤ 2 mm (muzzle, FirePoint, rider eyes → `CanSeeFirePoint` inputs). Being pinned.
+- rsf-physics `SphereCast` is 1 ulp off PhysX (`MoveMountAnchor`, ground/side checks).
+- A fresh Ballista is `Reserved7` from its first frame; vanilla's body is awake for its first
+  moments. `Reserved7` for other vehicles: not ported.
+- Cannon is unit-tested only: the bot cannot deploy it yet (needs a construction; on a
+  `PlayerBoat` needs boat building, out of scope). Ballista hit redirect never seen live.
+- Not modelled: `RefreshLastUseTime`, NPC noise, `InSafeZone`, waterlogging, `DoRepair` (with the
+  hammer's), `OnDied`'s owner `Die()` (unreachable, see `damage.rs`); on impact
+  `ItemModProjectileRagdoll`, water explosion effects, vehicle deaths from hits.
+- `Transform.InverseTransformPoint` (`MoveMountAnchor`) not oracle-checked; a spawned child's
+  networked rotation still goes through `world_object::euler_of`.
+
 ## Replay status (2026-10-30, vehicles2 on master 982ebf9)
 
 botfarm differ/actions: batch-3 6613 → 6431 of 14152, batch-2 11979 → 10929 of 26911,
