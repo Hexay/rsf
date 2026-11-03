@@ -3,9 +3,11 @@
 //!
 //! ```text
 //! fuzz run [--seconds 60] [--jobs 2] [--seed 1] [--world real|synthetic] [--slow-ms 100]
+//!          (--world defaults to real when its out/ files exist, else synthetic)
 //!          [--mode sim|raknet|all] [--out out/fuzz]
 //! fuzz repro <case.json> [--slow-ms 100]      replays one case; exit 1 if it still fails
 //! fuzz seeds [--corpus out/corpus]            rebuilds out/fuzz/seeds.jsonl from the corpus taps
+//!                                             (optional: synthesized seeds are always added)
 //! fuzz raknet [--seconds 30] [--seed 1]
 //! ```
 //! Exit 0: no failures; 1: failures (report in `<out>/report.md`); 2: bad input.
@@ -16,6 +18,7 @@ mod case;
 mod cputime;
 mod failure;
 mod generate;
+mod handled;
 mod minimize;
 mod oracle;
 mod orchestrate;
@@ -25,6 +28,7 @@ mod report;
 mod rng;
 mod runner;
 mod seeds;
+mod synth;
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests;
@@ -39,6 +43,7 @@ use crate::generate::{ADMINS, Gen};
 use crate::world::World0;
 
 const SEEDS: &str = "out/fuzz/seeds.jsonl";
+const CORPUS: &str = "out/corpus";
 const SURFACE: &str = "data/surface/26139947/surface.json";
 
 struct Args {
@@ -89,16 +94,29 @@ fn main() -> ExitCode {
     }
 }
 
+/// Corpus seeds when there is a corpus (or an extracted pool), plus the synthesized ones always.
 fn load(a: &Args) -> Result<(World0, Gen), String> {
     let seeds_path = a.path("seeds", SEEDS);
-    if !seeds_path.exists() {
-        let n = seeds::extract(Path::new("out/corpus"), &seeds_path)?;
+    let corpus = Path::new(CORPUS);
+    if !seeds_path.exists() && corpus.exists() {
+        let n = seeds::extract(corpus, &seeds_path)?;
         eprintln!("fuzz: {n} seeds → {}", seeds_path.display());
     }
-    let pool = seeds::load(&seeds_path)?;
+    let mut pool = if seeds_path.exists() { seeds::load(&seeds_path)? } else { Vec::new() };
+    let recorded = pool.len();
     let surface = generate::surface::Surface::load(&a.path("surface", SURFACE))?;
-    let w = World0::load(a.get("world").unwrap_or("real"), &ADMINS)?;
-    let g = Gen::new(pool, surface, w.item_ids(), w.shortnames());
+    pool.extend(synth::seeds(&surface));
+    let handled = handled::scan(&a.path("server-src", handled::SERVER_SRC), &surface);
+    if a.cmd == "batch" {
+        eprintln!(
+            "fuzz: {recorded} corpus + {} synthesized seeds; {} of {} surface RPCs handled",
+            pool.len() - recorded,
+            handled.len(),
+            surface.rpcs.len()
+        );
+    }
+    let w = World0::load(a.get("world").unwrap_or(world::default_name()), &ADMINS)?;
+    let g = Gen::new(pool, surface, &handled, w.item_ids(), w.shortnames());
     Ok((w, g))
 }
 
@@ -124,7 +142,7 @@ fn run() -> Result<bool, String> {
                     seconds,
                     jobs: a.num("jobs", 2)?,
                     seed,
-                    world: a.get("world").unwrap_or("real").to_owned(),
+                    world: a.get("world").unwrap_or(world::default_name()).to_owned(),
                     slow_ms,
                     out: out.clone(),
                 };

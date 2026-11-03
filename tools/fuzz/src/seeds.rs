@@ -1,6 +1,7 @@
-//! The seed pool: real client→server packets from the corpus taps, a few samples per message
-//! type / RPC name / console command, each with what its target was on vanilla (own player or a
-//! prefab), so the generator can aim it at the matching entity in our world.
+//! The seed pool's corpus half: real client→server packets from the corpus taps, a few samples
+//! per message type / RPC name / console command, each with what its target was on vanilla (own
+//! player or a prefab), so the generator can aim it at the matching entity in our world. The
+//! other half is synthesized (`synth.rs`); a missing corpus leaves only that.
 
 use std::collections::{BTreeMap, HashMap};
 use std::fs::File;
@@ -16,7 +17,7 @@ use crate::case::{hex, unhex};
 /// Samples kept per key.
 const PER_KEY: usize = 12;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Seed {
     pub ty: String,
     /// RPC name id.
@@ -28,6 +29,9 @@ pub struct Seed {
     /// The RPC target's prefab id, when vanilla had sent it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prefab: Option<u32>,
+    /// The entity type the RPC is declared on (synthesized seeds have no vanilla prefab).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub on: Option<String>,
     pub hex: String,
 }
 
@@ -116,7 +120,7 @@ fn learn(c: &mut Conn, r: &Record) {
 }
 
 fn seed_of(c: &mut Conn, r: &Record) -> Option<Seed> {
-    let mut s = Seed { ty: r.ty.clone(), name: None, own: false, prefab: None, hex: hex(&r.raw) };
+    let mut s = Seed { ty: r.ty.clone(), hex: hex(&r.raw), ..Seed::default() };
     match r.ty.as_str() {
         "GiveUserInformation" => {
             if let Ok(Packet::GiveUserInformation(g)) = Packet::decode(Direction::ClientToServer, &r.raw) {

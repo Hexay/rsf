@@ -12,15 +12,17 @@ cargo run -q --profile sim -p fuzz -- run --seconds N [--jobs 2] [--seed 1] [--w
 fuzz repro out/fuzz/<sig>/case.json          # replays one case; exit 1 while it still fails
 fuzz raknet-repro out/fuzz/raknet-<sig>/case.json
 fuzz batch --seed S [--log ops.jsonl]        # one seed's Sim, stats on stdout
-fuzz seeds                                    # rebuilds out/fuzz/seeds.jsonl from the corpus
+fuzz seeds                                    # rebuilds out/fuzz/seeds.jsonl from the corpus (optional)
 FUZZ_TRACE=1 fuzz repro …                     # steps of 10 ms+ and panic backtraces on stderr
 ```
 Exit 0 clean, 1 failures (`out/fuzz/report.md`, `report-raknet.md`), 2 bad input.
 
 ## Sim mode
 
-- **World:** `real` (default) = the staging build's map + vanilla `.sav` + truth + colliders, as
-  `task replay:new`; `synthetic` = the unit tests' world. Loaded once per process; every Sim gets
+- **World:** `real` = the staging build's map + vanilla `.sav` + truth + colliders, as
+  `task replay:new`; `synthetic` = the unit tests' world (`rsf_server::testing`: no physics, a
+  handful of items and entity types, so RPCs of absent types land on whatever exists). The
+  default is `real` when its `out/` files exist, else `synthetic`. Loaded once per process; every Sim gets
   a clone (`world.rs`). Gotcha: `Physics.world` is an `Arc` shared by every clone, so each new
   Sim clears its dynamic colliders (`PhysicsWorld::clear_dynamics`) — without that, colliders of
   dropped Sims piled up and the spawn tick at 60 s went from 45 ms to 300 ms in one process.
@@ -33,9 +35,12 @@ Exit 0 clean, 1 failures (`out/fuzz/report.md`, `report-raknet.md`), 2 bad input
   dead or wounded (`Kill`); after disconnect (the sleeper stays); two players aiming at each
   other's entities. Half the episodes are admins (`+moderatorid`), sharing six SteamIDs, so
   reconnects into sleepers and "already connected" happen too.
-- **Junk** (`generate/junk.rs`): corpus packets (`seeds.rs`: a few samples per message type, RPC
-  name and console command from every `out/corpus/*/tap.jsonl`, with the vanilla target's
-  prefab), retargeted at our entity of the same prefab / own player / id; byte mutations
+- **Seeds:** synthesized always (`synth.rs`: a valid packet of every client→server layout from
+  rsf-net's encoders, and two valid-shaped samples of every surface RPC tagged with its declaring
+  type), plus corpus packets when `out/corpus` exists (`seeds.rs`: a few samples per message
+  type, RPC name and console command from every `tap.jsonl`, with the vanilla target's prefab).
+- **Junk** (`generate/junk.rs`): seeds retargeted at our entity of the same prefab or declaring
+  type / own player / id; byte mutations
   (bit flips, truncation, extension, edge ints/floats, length prefixes, splices); id swaps
   (u64 windows that look like ids ← our item, container and entity ids); real RPCs on entities
   of another type, or renamed; equip-then-use sequences on our own held items (surface or corpus
@@ -45,8 +50,9 @@ Exit 0 clean, 1 failures (`out/fuzz/report.md`, `report-raknet.md`), 2 bad input
   step); reordered/duplicated bursts; raw garbage; oversized RPC args and console lines.
 - **Surface** (`generate/surface.rs`): `data/surface/<build>/surface.json`'s read sequence per
   RPC, filled valid-shaped (our ids, small numbers) or adversarial (edges, NaN, 70 KB strings,
-  junk proto fields), aimed at an entity whose type chain has the RPC's type; RPCs the corpus
-  exercised (what we implement) are drawn 70% of the time.
+  junk proto fields), aimed at an entity whose type chain has the RPC's type; RPCs our server
+  handles are drawn 70% of the time. "Handled" = the RPC's id or name appears as a literal in
+  `crates/rsf-server/src` (`handled.rs`; `fuzz batch` prints the count).
 
 ### Oracles
 

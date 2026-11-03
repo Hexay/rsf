@@ -11,9 +11,9 @@ use crate::world::World0;
 
 fn synthetic() -> (World0, Gen) {
     let w = World0::load("synthetic", &ADMINS).unwrap();
-    let seed = |ty: &str, hex: &str| Seed { ty: ty.into(), name: None, own: false, prefab: None, hex: hex.into() };
+    let seed = |ty: &str, hex: &str| Seed { ty: ty.into(), hex: hex.into(), ..Seed::default() };
     let pool = vec![seed("Tick", "9b"), seed("ConsoleCommand", "980500000068656c6c6f")];
-    let g = Gen::new(pool, Surface::default(), w.item_ids(), w.shortnames());
+    let g = Gen::new(pool, Surface::default(), &Default::default(), w.item_ids(), w.shortnames());
     (w, g)
 }
 
