@@ -48,6 +48,8 @@ pub struct Components {
     /// A mountable's anchor and dismount points (newer dumps only).
     pub mount: Option<super::vehicle_parts::MountParts>,
     pub hurt_triggers: Vec<super::vehicle_parts::HurtTrigger>,
+    /// A BallistaGun's (Cannon, Mortar) named nodes and collider (newer dumps only).
+    pub ballista: Option<super::ballista_nodes::BallistaNodes>,
 }
 
 /// `RandomItemDispenser`: `Chances` in order, `OnlyAwardOne`.
@@ -197,6 +199,7 @@ fn parse_components(list: &[Value]) -> Components {
             "RandomItemDispenser" => out.random_items = Some(random_items(c)),
             "MountPoints" => out.mount = Some(super::vehicle_parts::mount_parts(c)),
             "TriggerHurtNotChild" => out.hurt_triggers.extend(super::vehicle_parts::hurt_trigger(c)),
+            "BallistaNodes" => out.ballista = super::ballista_nodes::parse(c),
             t if t.starts_with("Decor") => out.decor.push(c.clone()),
             _ => {}
         }
