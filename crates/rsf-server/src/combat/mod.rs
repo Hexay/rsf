@@ -5,6 +5,7 @@
 //! hit is `gather`. Design and the projectile hand-off: docs/server/COMBAT.md.
 
 pub mod assist;
+pub mod commands;
 pub mod convars;
 pub mod corpse;
 pub mod corpse_box;

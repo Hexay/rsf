@@ -21,7 +21,15 @@ fn shift(g: &Group, m: &Member) -> f64 {
 }
 
 /// `live_save`: the `.sav` was copied from the running vanilla server at the window's start.
-pub fn build(g: &Group, saved: &HashSet<u64>, (rand, aim): (&[draws::Rec], &[aim_ticks::Rec]), names: &Names, live_save: bool) -> Value {
+/// `probe_bites`: vanilla's probed animal-on-animal bites, which replace the wire's.
+pub fn build(
+    g: &Group,
+    saved: &HashSet<u64>,
+    (rand, aim): (&[draws::Rec], &[aim_ticks::Rec]),
+    names: &Names,
+    live_save: bool,
+    probe_bites: Option<Vec<animals::Bite>>,
+) -> Value {
     let (plan, span) = (&g.merged, &g.span);
     let w = world::runtime_world(plan, span, saved, names);
     let mut gives = Vec::new();
@@ -29,6 +37,10 @@ pub fn build(g: &Group, saved: &HashSet<u64>, (rand, aim): (&[draws::Rec], &[aim
     let mut by_user: BTreeMap<String, Vec<f64>> = BTreeMap::new();
     let mut spawns: BTreeMap<String, Vec<[f32; 4]>> = BTreeMap::new();
     let mut a = animals::animals(plan, span, names);
+    if let Some(bites) = probe_bites {
+        a.bites.retain(|b| b.target == 0);
+        a.bites.extend(bites);
+    }
     for m in &g.members {
         let at = |t: f64| m.unix(t);
         gives.extend(pins::gives_at(&m.plan, &m.life, names).into_iter().map(|(t, x)| (at(t), x)));

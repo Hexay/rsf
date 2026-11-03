@@ -16,13 +16,12 @@ console = false
 "window.sav" = "86e226e2e41c3670387034b50552550374d96cb070c9530a5748d253a9484a2e"
 
 [expect]
-max_differ = 23
+max_differ = 12
 max_unmapped = 1
 max_kicked = 3
 max_unequal_probes = 0
-absent = ["rpc paste missing console echo @ copy_paste: -"]
-causes = [
-    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
+absent = [
+    "rpc paste missing console echo @ copy_paste: -",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console echo @ -: -",
     "ConsoleCommand missing note.inv @ -: -",
@@ -30,9 +29,15 @@ causes = [
     "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn bandage.entity @ -: -",
     "ConsoleCommand missing spawn generic_deploy @ -: -",
+    "rpc moveitem extra destroy syringe_medical.entity @ -: -",
+]
+causes = [
+    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing position generic_world @ -: -",
+    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
     "EAC missing rpc updateditemcontainer @ -: -",
     "rpc itemcmd missing rpc updateditemcontainer @ -: -",
-    "rpc moveitem extra destroy syringe_medical.entity @ -: -",
     "rpc rpc_wantspush missing update @ 4module_car_spawned.entity: -",
     "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: -",

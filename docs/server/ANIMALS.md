@@ -51,8 +51,13 @@ across action windows).
   `CL_PlayMontage*` is that animal's bite (damage: the species' bite seen elsewhere, else
   `State_AnimalBite.Damage`'s default 20 — immaterial to an immortal target); on
   another animal a `Client_SetJustAttacked` no client attack on it explains (≤ 1 s), attacker = the
-  nearest other animal (≤ 4 m), damage = that species' bite on the player elsewhere in the
-  session (none known: not pinned). A hit (`DirectionalDamage` or a lone `TakeDamageHit`) with a
+  nearest other animal (≤ 4 m), damage = the species' `State_AnimalBite.Damage` (bear 35, wolf2
+  30, panther 60, crocodile 40: vanilla's `HitInfo.Init` probes, botfarm hunt-1; FSM data is not
+  in the truth dump), else its bite on the player elsewhere in the session (none known: not
+  pinned). With vanilla's `probe.jsonl` beside a multi-session capture, animal-on-animal bites
+  come from its `HitInfo.Init` (Bite) records instead (`tools/replay/src/probe_bites.rs`): exact,
+  and they include fights no bot saw (`Client_SetJustAttacked` reaches only the target's group).
+  A `DirectionalDamage` of type Suicide (`kill`) is never a bite. A hit (`DirectionalDamage` or a lone `TakeDamageHit`) with a
   Flesh impact at the player's local (0, 1, 0) and no normal in the same frame is a vehicle's
   `TriggerHurtNotChild` (docs/server/VEHICLES.md), not a bite, whatever animal stands near.
 

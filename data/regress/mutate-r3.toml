@@ -23,13 +23,14 @@ max_unequal_probes = 0
 absent = [
     "rpc moveitem missing console gametip.showtoast_translated @ -: -",
     "rpc rpc_openfuelwithkeycode missing rpc codeentryfailed @ 4module_car_spawned.entity: -",
+    "ConsoleCommand missing console echo @ -: -",
+    "ConsoleCommand missing rpc client_getwoundedinformation @ -: -",
 ]
 causes = [
     "ConsoleCommand missing console chat.add2 @ -: -",
-    "ConsoleCommand missing console echo @ -: -",
     "ConsoleCommand missing destroy sheep @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing position generic_world @ -: -",
-    "ConsoleCommand missing rpc client_getwoundedinformation @ -: -",
+    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",

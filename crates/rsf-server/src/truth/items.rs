@@ -78,6 +78,8 @@ pub struct ItemDefinition {
     pub despawn_multiplier: i32,
     /// An `ItemModAssociatedEntity` (`entity::associated`).
     pub associated: Option<super::associated::AssociatedDef>,
+    /// `ItemModVehicleModule.entityPrefab` (`BaseVehicleModule.AssociatedItemDef`).
+    pub vehicle_module: Option<u32>,
 }
 
 impl ItemDefinition {
@@ -211,6 +213,11 @@ impl ItemDefinitions {
                 quick_despawn: r.quick_despawn,
                 despawn_multiplier: despawn,
                 associated: super::associated::parse(&r.components, prefabs),
+                vehicle_module: r
+                    .components
+                    .iter()
+                    .find(|c| kind(c) == "ItemModVehicleModule")
+                    .and_then(|c| prefabs.id_of(c.get("entityPrefab")?.as_str()?)),
                 stackable: r.stackable,
                 shortname: r.shortname,
                 category: r.category,

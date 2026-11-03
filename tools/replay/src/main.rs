@@ -45,6 +45,7 @@ mod npc_throws;
 mod npcs;
 mod pins;
 mod plan;
+mod probe_bites;
 mod probe_report;
 mod probes;
 mod probes_gen;

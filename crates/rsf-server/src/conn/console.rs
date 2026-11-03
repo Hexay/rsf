@@ -1,6 +1,6 @@
 //! Client console commands (`ConsoleNetwork.OnClientCommand`) through `console::run`, and the
 //! commands that act on the caller's player: `global.teleportpos`, `inventory.give*`,
-//! `entity.spawn`, `entid kill` (admin, `ServerVar`), `inventory.endloot`, `craft.*`, `chat.*say`
+//! `entity.spawn`, `entid kill`, `injure`, `recover` (admin, `ServerVar`), `kill` (`combat::commands`), `inventory.endloot`, `craft.*`, `chat.*say`
 //! (`ServerUserVar`). Commands from a connection without a player are ignored; an admin command
 //! from a non-admin is `PermissionDenied`, which replies nothing.
 
@@ -52,6 +52,18 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
         }
         ("global", "respawn") => {
             crate::combat::respawn::console_respawn(world, player);
+            None
+        }
+        ("global", "kill") => {
+            crate::combat::commands::kill(world, player);
+            None
+        }
+        ("global", "injure") if admin => {
+            crate::combat::commands::injure(world, player);
+            None
+        }
+        ("global", "recover") if admin => {
+            crate::combat::commands::recover(world, player);
             None
         }
         ("entity", "spawn") if admin => Some(super::admin_entity::spawn(world, args)),

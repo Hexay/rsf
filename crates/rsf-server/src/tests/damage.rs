@@ -203,6 +203,25 @@ fn a_lethal_hit_downs_the_next_kills_and_the_corpse_holds_the_items_until_respaw
     assert_eq!(inv.containers.0[1].items.len(), 2, "rock and torch again");
 }
 
+/// ConVar.Global.kill: Hurt(1000, Suicide) kills outright (no wounding), leaves a corpse; a
+/// non-admin's second suicide within 60 s is refused.
+#[test]
+fn kill_dies_at_once_and_a_second_suicide_waits_a_minute() {
+    let mut f = Fight::new();
+    let b = f.b();
+    let kill = || rsf_net::ConsoleCommandC2S("kill".into()).encode().unwrap();
+    let out = f.h.send(2, kill());
+    let p = f.h.sim.world().get::<Player>(b).unwrap();
+    assert_eq!(p.lifestate, life::DEAD);
+    assert!(!p.has(WOUNDED));
+    assert!(rpcs(&out, 2).contains(&ON_DIED));
+    let w = f.h.sim.world_mut();
+    assert_eq!(w.query::<&PlayerCorpse>().iter(w).count(), 1);
+    f.h.send(2, rsf_net::ConsoleCommandC2S("respawn".into()).encode().unwrap());
+    f.h.send(2, kill());
+    assert_eq!(f.h.sim.world().get::<Player>(b).unwrap().lifestate, life::ALIVE);
+}
+
 /// BasePlayer.RPC_Assist: another player picks the downed one up; the downed one cannot.
 #[test]
 fn an_assist_from_another_player_stops_the_wounding() {

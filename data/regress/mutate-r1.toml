@@ -16,7 +16,7 @@ console = false
 "window.sav" = "3e8fe4b5ceb68c724e44eec1c85f21ee0e483586c000a96ed576c295a8888fe3"
 
 [expect]
-max_differ = 25
+max_differ = 22
 max_unmapped = 2
 max_kicked = 2
 max_unequal_probes = 0
@@ -24,19 +24,21 @@ absent = [
     "rpc moveitem missing console gametip.showtoast_translated @ -: -",
     "rpc moveitem missing console gametip.showtoast_translated @ -: MoveItem: no item #",
     "rpc rpc_reqequiphood missing spawn american_beech_e @ -: -",
+    "ConsoleCommand missing rpc client_setpetprefabid @ -: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console echo @ -: -",
     "ConsoleCommand missing console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
     "ConsoleCommand missing rpc client_getwoundedinformation @ -: -",
     "ConsoleCommand missing rpc client_pendinginvite @ -: -",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
-    "ConsoleCommand missing rpc client_setpetprefabid @ -: -",
     "ConsoleCommand missing rpc forcepositionto @ -: -",
-    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateloot @ -: -",
     "rpc itemcmd extra rpc updateditemcontainer @ -: -",
