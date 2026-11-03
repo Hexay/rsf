@@ -47,6 +47,7 @@ pub async fn siege(bot: &mut Bot) -> Result<()> {
     let Some(ent) = deploy(bot, gun).await? else {
         return super::skipped(bot, "siege", "not deployed");
     };
+    step_behind(bot, &ent).await?;
     let Some(seat) = precond::mount(bot, &ent).await? else {
         bot.kill_entity(ent.id).await?;
         return super::skipped(bot, "siege", "mount refused");
@@ -174,16 +175,30 @@ async fn leave_for_far_spot(bot: &mut Bot) -> Result<()> {
     bot.idle(3_000).await
 }
 
-/// Where to stand on the foundation (its near edge; its pivot is its top) and the point to
+/// A foundation's floor over its pivot (its `block-female` socket; the probe-replay hit, 2026-11-03).
+const FOUNDATION_TOP: f32 = 0.1;
+
+/// Where to stand on the foundation (its near edge, on its floor) and the point to
 /// place at (its centre: the mortar wants construction under every corner). Gotcha: from the
 /// terrain beside it the ray to its top clips the edge (Planner.HasLineOfSight).
-fn on_top(from: &Vector3, top: &Vector3) -> (Vector3, Vector3) {
+fn on_top(from: &Vector3, pivot: &Vector3) -> (Vector3, Vector3) {
+    let top = Vector3 { y: pivot.y + FOUNDATION_TOP, ..pivot.clone() };
     let (dx, dz) = (from.x - top.x, from.z - top.z);
     let l = dx.hypot(dz).max(1e-3);
     let (ux, uz) = (dx / l, dz / l);
     let stand = Vector3 { x: top.x + ux * 1.3, y: top.y + 0.05, z: top.z + uz * 1.3 };
     let at = Vector3 { x: top.x, y: top.y + 0.01, z: top.z };
     (stand, at)
+}
+
+/// To 0.8 m behind the gun (it faces away from us), staying on the floor: AttemptMount wants us
+/// within `maxMountDistance` (1.5) of its anchor, and a walk would snap us to the terrain below.
+async fn step_behind(bot: &mut Bot, gun: &Near) -> Result<()> {
+    let me = bot.view().pos;
+    let (dx, dz) = (me.x - gun.pos.x, me.z - gun.pos.z);
+    let l = dx.hypot(dz).max(1e-3);
+    bot.teleport_exact(gun.pos.x + dx / l * 0.8, me.y, gun.pos.z + dz / l * 0.8).await?;
+    bot.idle(3_000).await
 }
 
 /// Drags the mouse for a moment: `PlayerServerInput` turns `mouseDelta` into aim while mounted.

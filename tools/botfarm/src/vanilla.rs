@@ -146,6 +146,10 @@ impl Vanilla {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         let dir = std::path::absolute(dir).map_err(|e| e.to_string())?;
         let stop = dir.join("stop.flag");
+        // A reused dir (repro) still holds the last boot's "Server startup complete".
+        for stale in [&dir.join("server.log"), &stop] {
+            _ = std::fs::remove_file(stale);
+        }
         let mut cmd = tap_run(cfg, &dir, &stop);
         tweak(&mut cmd);
         let child = proc::spawn_logged(&mut cmd, &dir.with_extension("log"))?;

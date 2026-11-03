@@ -37,3 +37,28 @@ watch = ["this.aimDir"]
 [[probe]]
 fn = "BasePlayer.Teleport"
 args = ["position"]
+
+[[probe]]
+fn = "BaseMountable.AttemptMount"
+args = ["doMountChecks"]
+watch = ["player.eyes.position", "this.mountAnchor.position", "this.checkPlayerLosOnMount", "this.maxMountDistance"]
+
+[[probe]]
+fn = "BaseMountable.HasValidDismountPosition"
+args = []
+ret = true
+
+[[probe]]
+fn = "BaseMountable.GetDistanceFromMountAnchor"
+args = []
+ret = true
+
+[[probe]]
+fn = "BallistaGun.HasGround"
+args = []
+watch = ["checkTransform.position"]
+ret = true
+
+[[probe]]
+fn = "BaseMountable.MountPlayer"
+args = ["player"]
