@@ -147,7 +147,7 @@ fn a_loaded_window_saved_at_once_is_identical() -> R {
     for w in WINDOWS {
         let dir = root.join("out/regress").join(w);
         let (sav, map) = (dir.join("window.sav"), dir.join("proceduralmap.2000.2026.289.map"));
-        let Ok(names) = names.as_ref().filter(|_| sav.exists() && map.exists()) else {
+        let (Ok(names), true) = (names.as_ref(), sav.exists() && map.exists()) else {
             eprintln!("skipped {w}: out/regress/{w} or the truth dump absent");
             continue;
         };

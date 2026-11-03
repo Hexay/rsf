@@ -77,6 +77,10 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         bp.paintball_color = l.paintball_color;
         bp.tutorial_allowance = l.tutorial_allowance;
         bp.persistant_data = l.persistant_data.clone().filter(|_| p.owner.is_none());
+        // Modifiers tick only for active players (unported): a loaded life keeps them as loaded.
+        if p.life_story.as_ref().is_some_and(|s| s.loaded.is_some()) && l.modifiers.is_some() {
+            bp.modifiers = l.modifiers.clone();
+        }
     }
     bp.current_life = current_life(world, p, info.time).map(Box::new);
     bp.previous_life = world

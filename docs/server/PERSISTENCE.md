@@ -47,9 +47,10 @@ pricing, generator/puzzle, decay timers, resource, baseOven; `basePlayer` and th
 | StorageContainer | `storageBox.contents` (cupboard, workbench, boxes, loot) |
 | BaseMelee / BaseProjectile | no `baseMelee`; `primaryMagazine` always |
 | LootableCorpse / PlayerCorpse / BaseCorpse | `privateData` containers, no `storageBox`, `parentID` while the parent lives, a loaded `streamerName` |
-| BasePlayer | unredacted flags and health, all three containers, metabolism, modifiers, `currentLife`/`previousLife`, `itemCrafter` queue, `respawnId`, body yaw as `rot`; a loaded sleeper's record kept where `BasePlayer.Load` keeps it (`respawnId`, `reputation`, paintball/tutorial, `persistantData` while unowned, the life story's untracked stats and `timeBorn`, `loadingTimeout`/`mortarCooldown` counting down: `LoadedTimers`) |
+| BasePlayer | unredacted flags and health, all three containers, metabolism, modifiers, `currentLife`/`previousLife`, `itemCrafter` queue, `respawnId`, body yaw as `rot`; a loaded sleeper's record kept where `BasePlayer.Load` keeps it (`respawnId`, `reputation`, `currentTeam`, paintball/tutorial, `persistantData` while unowned, the loaded life's `modifiers`, the life story's untracked stats and `timeBorn`, `loadingTimeout`/`mortarCooldown` counting down: `LoadedTimers`) |
 | NPCPlayer (restored shopkeepers, mission providers) | the loaded `basePlayer` under the live flags, held item and model state |
 | BaseOven | no `baseOven` (`cookSpeed` is network-only) |
+| SleepingBag | `name`, `deployerID`, `showOnCompass`, `favourite`, an empty `teamMemberName` (a pooled proto's) |
 | Item | the fields the server does not simulate (`name`, `text`, `cooktime`, `removetime`, `contents` …) come back as loaded (`Item.unmodelled`) |
 
 ## Opting in (new entity types)
