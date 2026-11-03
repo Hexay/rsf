@@ -222,6 +222,10 @@ T10 rsf-client mouse_delta hook + `siege` template; botfarm run; triage; VEHICLE
 
 ## 5. Open questions (recommendation first)
 
+**Decided 2026-11-03:** Q1 = **bit-exact** (Unity native math matched against a vanilla oracle dump,
+like `rand/unity.rs`'s cal table; no tolerance). Q2 = **full impact** (ragdoll mods, water explosion
+effects, vehicle deaths from hits included). Q3–Q9: the recommendations below.
+
 1. aimDir/rotation exactness: **tolerance 1e-4 in replay compare** (allow-list "native quaternion math")
    over chasing bit-exact Unity native LookRotation/eulerAngles; add a replay pin re-syncing aimDir to
    vanilla's sent `CLIENT_ReceiveAimDir` only if drift flips SendAimDir's 0.03° threshold in practice.

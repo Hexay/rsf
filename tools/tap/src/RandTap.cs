@@ -43,6 +43,8 @@ namespace Rsf.Tap
             "DecayEntity.SpawnDebris", "FireBall.ServerInit", "FireBall.TryToSpread", "FireBall.Think",
             "ItemModProjectile.ServerProjectileHit", "ItemModProjectileSpawn.ServerProjectileHit",
             "EffectDictionary.LookupEffect",
+            "BallistaGun.ServerInit", "BallistaGun.OnPlayerMounted", "Mortar.GetRandomFireOffset",
+            "Mortar.ApplyServerPitchRecoil",
         };
 
         private static readonly FieldInfo[] StateFields =
