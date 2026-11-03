@@ -32,7 +32,7 @@ impl EndSave {
             (None, Some(t)) => ("end-mark", Some(t)),
             (None, None) => ("replay-end", None),
         };
-        Self { vanilla: vanilla.into(), ours: out.join("ours.end.sav"), label, how, at, written: None }
+        Self { vanilla: vanilla.into(), ours: out.join(crate::statediff::OURS_END), label, how, at, written: None }
     }
 
     pub fn pending(&self) -> bool {
@@ -59,11 +59,11 @@ impl EndSave {
     }
 
     /// report.json's `end_save` (with the idmap's path and counts).
-    pub fn json(&self, idmap: &Path, counts: (usize, usize, usize)) -> Value {
+    pub fn json(&self, idmap: &Path, counts: &crate::idmap::Counts) -> Value {
         json!({
             "vanilla": self.vanilla, "vanilla_exists": self.vanilla.exists(), "ours": self.ours, "idmap": idmap,
             "mark": self.label, "how": self.how, "vanilla_unix": self.at, "written": self.written,
-            "idmap_counts": { "net": counts.0, "uid": counts.1, "conflicts": counts.2 },
+            "idmap_counts": counts,
         })
     }
 }

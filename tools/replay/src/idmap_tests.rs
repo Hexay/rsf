@@ -1,0 +1,50 @@
+use rsf_proto::generated::global::NetworkableId;
+use rsf_proto::generated::protobuf::{BaseEntity, BaseNetworkable, ParentInfo};
+use rsf_proto::generated::unityengine::Vector3;
+
+use super::*;
+
+fn ent(uid: u64, prefab: u32, parent: u64, x: f32) -> ProtoEntity {
+    ProtoEntity {
+        base_networkable: Some(Box::new(BaseNetworkable { uid: NetworkableId(uid), prefab_id: prefab, ..Default::default() })),
+        base_entity: Some(Box::new(BaseEntity { pos: Vector3 { x, y: 0.0, z: 0.0 }, ..Default::default() })),
+        parent: (parent != 0).then(|| Box::new(ParentInfo { uid: NetworkableId(parent), bone: 0 })),
+        ..Default::default()
+    }
+}
+
+fn scratch(name: &str) -> Result<std::path::PathBuf, String> {
+    let dir = std::env::temp_dir().join(format!("replay-idmap-{name}-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir.join("idmap.json"))
+}
+
+fn read(path: &Path) -> Result<serde_json::Value, String> {
+    serde_json::from_str(&std::fs::read_to_string(path).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
+}
+
+#[test]
+fn identity_pairs_of_loaded_ids_are_left_out_and_the_first_member_wins() -> Result<(), String> {
+    let path = scratch("merge")?;
+    let a = IdPairs { net: [(5, 5), (900, 901)].into(), uid: [(7, 7), (950, 950)].into() };
+    let b = IdPairs { net: [(900, 902)].into(), uid: BTreeMap::new() };
+    let loaded: HashSet<u64> = [5, 7].into();
+    let c = write(&path, &[a, b], &loaded, None)?;
+    assert_eq!(c, Counts { net: 1, uid: 1, conflicts: 1, from_saves: 0 });
+    assert_eq!(read(&path)?, json!({ "identity_for_loaded": true, "net": { "900": 901 }, "uid": { "950": 950 } }));
+    Ok(())
+}
+
+/// repro r21 (box-open): the two boxes vanilla placed were never networked to the bot, so only
+/// the end saves pair them; a lock on one pairs through its parent.
+#[test]
+fn records_no_client_saw_pair_across_the_end_saves() -> Result<(), String> {
+    let path = scratch("saves")?;
+    let loaded: HashSet<u64> = [1].into();
+    let van = [ent(1, 9, 0, 0.0), ent(540, 7, 0, 10.0), ent(542, 7, 0, 20.0), ent(543, 8, 542, 0.0), ent(600, 7, 0, 50.0)];
+    let ours = [ent(1, 9, 0, 0.0), ent(912, 7, 0, 20.5), ent(914, 7, 0, 10.0), ent(915, 8, 912, 0.0), ent(990, 7, 0, 80.0)];
+    let c = write(&path, &[IdPairs::default()], &loaded, Some((&van, &ours)))?;
+    assert_eq!(c.from_saves, 3);
+    assert_eq!(read(&path)?["net"], json!({ "540": 914, "542": 912, "543": 915 }), "600 has nothing within 2 m");
+    Ok(())
+}

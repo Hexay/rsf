@@ -310,7 +310,10 @@ A window's end state, vanilla's vs ours, as three files:
   vanilla's `server.save` runs ≥ 1 frame after its marker (the marker's RCON reply comes back
   first; `SaveRestore.Save(AndWait: true)` then serializes in that frame), ours exactly at the
   marker on its tick grid; the bots have left by `end-<n>`, so only sim ticks (decay, despawn,
-  growth timers) fall in between.
+  growth timers) fall in between. The larger offset is the start's: `window.sav` is serialized
+  before `start-<n>` by however long `server.save` took (ours loads it at sim 0 and opens the
+  window at once), so vanilla's timers run that much longer — repro r21 (box-open, load ~100):
+  every `lootContainer.countdownTimeRemaining` 5.0 s lower in vanilla's end save.
 - **Ids.** Entities, containers and items loaded from `window.sav` keep their uid in ours (the
   sav loader registers them, `persist/load.rs`, as `Item.Load` does), so the map leaves out
   identity pairs of anything the save held (`identity_for_loaded`); an id it lacks that the save
@@ -319,9 +322,12 @@ A window's end state, vanilla's vs ours, as three files:
   same rules (`Remap::paired` on a copy; vanilla's stream fed on to the window's end): own
   player, containers and items by role, other players by userid, `entity.spawn` replies, else
   prefab + nearest position (2 m; 8 m dropped items). Members merge first-come; disagreements
-  count as `conflicts`. Entities no client saw stay unpaired.
+  count as `conflicts`. Last, window-created records still unpaired (vanilla networked them to
+  no replayed client: repro r21's placed boxes) pair across the two end saves, same prefab within
+  2 m, roots first, then children through their paired parent (`from_saves`). Items inside such
+  records stay unpaired.
 - **report.json `end_save`**: `{vanilla, vanilla_exists, ours, idmap, mark, how, vanilla_unix,
-  written{ours_unix, entities, bytes, late}, idmap_counts{net, uid, conflicts}}`; botfarm copies
+  written{ours_unix, entities, bytes, late}, idmap_counts{net, uid, conflicts, from_saves}}`; botfarm copies
   it into `scenario.json` (`replay.end_save`). botfarm keeps the three files only for diverged
   scenarios (`pruned: true` otherwise).
 

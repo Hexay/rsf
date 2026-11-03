@@ -98,10 +98,12 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
     tracing::info!("{} sessions replayed in {:.1}s", g.members.len(), started.elapsed().as_secs_f64());
     let end_json = match (&end_save, &loaded) {
         (Some(es), Some(loaded)) => {
-            let path = cx.out.join("idmap.json");
-            let counts = idmap::write(&path, &outcome.pairs, loaded)?;
-            _ = writeln!(text, "end save ({}): ours {}, vanilla {}, idmap {} ({} net, {} uid, {} conflicts)", es.how, es.ours.display(), es.vanilla.display(), path.display(), counts.0, counts.1, counts.2);
-            Some(es.json(&path, counts))
+            let path = cx.out.join(statediff::IDMAP);
+            let load = |p: &Path| rsf_server::world::sav::load(p).map(|s| s.entities).map_err(|e| format!("{}: {e}", p.display()));
+            let saves = if es.vanilla.exists() { Some((load(&es.vanilla)?, load(&es.ours)?)) } else { None };
+            let c = idmap::write(&path, &outcome.pairs, loaded, saves.as_ref().map(|(v, o)| (&v[..], &o[..])))?;
+            _ = writeln!(text, "end save ({}): ours {}, vanilla {}, idmap {} {c:?}", es.how, es.ours.display(), es.vanilla.display(), path.display());
+            Some(es.json(&path, &c))
         }
         _ => None,
     };
