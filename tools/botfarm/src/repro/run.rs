@@ -182,6 +182,10 @@ fn print_replay(s: &replay::Summary, dir: &Path) {
             c.first_divergence.as_deref().map(|d| format!(", first: {d}")).unwrap_or_default(),
         );
     }
+    let e = &s.end_save;
+    if e.is_object() {
+        println!("  end state ({}): vanilla {} ours {} idmap {} {}", e["how"], e["vanilla"], e["ours"], e["idmap"], e["idmap_counts"]);
+    }
     let mut causes: Vec<_> = s.causes.iter().collect();
     causes.sort_by_key(|c| std::cmp::Reverse(c.count));
     for c in causes.iter().take(TOP_CAUSES) {

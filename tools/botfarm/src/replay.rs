@@ -49,6 +49,8 @@ pub fn command(j: &Job, out: &Path) -> Command {
         ])
         .arg("--save")
         .arg(j.dir.join("window.sav"))
+        .arg("--save-end")
+        .arg(j.dir.join("window.end.sav"))
         .arg("--colliders")
         .arg(j.colliders)
         // tap-run's loopback-auth vanilla allows 64 connections per IP (ours defaults to 5).
@@ -99,6 +101,13 @@ pub struct Summary {
     pub totals: Value,
     pub connections: Vec<Conn>,
     pub causes: Vec<Cause>,
+    /// report.json's `end_save`: both end-of-window saves and the idmap (docs/net/REPLAY.md
+    /// § World-state diff).
+    #[serde(default)]
+    pub end_save: Value,
+    /// World-state difference groups (report.json `state.groups`); 0 = equal or not compared.
+    #[serde(default)]
+    pub state_groups: usize,
 }
 
 fn actions(c: &Value) -> &[Value] {
@@ -164,6 +173,8 @@ pub fn summarize(r: &Value) -> Summary {
         totals: r["totals"].clone(),
         connections,
         causes,
+        end_save: r["end_save"].clone(),
+        state_groups: list(&r["state"]["groups"]).len(),
     }
 }
 

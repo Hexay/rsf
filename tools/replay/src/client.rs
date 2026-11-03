@@ -228,6 +228,18 @@ impl<'a> Client<'a> {
         self.rw.remap.map.insert(vanilla, ours);
     }
 
+    /// Vanilla's stream fed on to session second `end`, then every id the two views pair
+    /// (`Remap::paired`).
+    pub fn id_pairs(&mut self, end: f64) -> crate::idmap::IdPairs {
+        for p in self.plan.session.packets[self.cursor..].iter().take_while(|p| p.t <= end) {
+            if let (Some(q), Direction::ServerToClient) = (&p.packet, p.dir) {
+                self.van.feed(q, self.names);
+            }
+            self.cursor += 1;
+        }
+        self.rw.remap.paired(&self.van, &self.ours)
+    }
+
     pub fn finish(mut self) -> Outcome {
         let ids: Vec<u64> = self.van.ents.keys().copied().collect();
         for v in ids {

@@ -12,7 +12,10 @@ use rsf_net::tap::Record;
 use serde_json::json;
 
 use crate::server::{LogSink, ServerOpts};
-use crate::{align, allow, causes, draws, group, inject, marks, multi_drive, multi_pins, probe_report, probes_gen, report, server, statediff, triage};
+use crate::{
+    align, allow, causes, draws, end_save, group, idmap, inject, marks, multi_drive, multi_pins, probe_report, probes_gen, report, server,
+    statediff, triage,
+};
 
 pub struct Cx<'a> {
     pub names: &'a Names,
@@ -35,16 +38,16 @@ pub struct Selection<'a> {
     pub to: Option<&'a str>,
     /// Seconds after the window's start (or the lead's FinishLoading) to stop at.
     pub until: Option<f64>,
+    /// `--save-end` (vanilla's end-of-window save) and `--save-mark`.
+    pub save_end: Option<(&'a Path, Option<&'a str>)>,
 }
 
 /// Returns whether no connection diverged.
 pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: &Selection) -> Result<bool, String> {
-    let saved: HashSet<u64> = rsf_server::world::sav::load(&cx.opts.save)
-        .map_err(|e| e.to_string())?
-        .entities
-        .iter()
-        .filter_map(|e| e.base_networkable.as_ref().map(|n| n.uid.0))
-        .collect();
+    let save = rsf_server::world::sav::load(&cx.opts.save).map_err(|e| e.to_string())?;
+    let saved: HashSet<u64> = save.entities.iter().filter_map(|e| e.base_networkable.as_ref().map(|n| n.uid.0)).collect();
+    let loaded = sel.save_end.map(|_| idmap::loaded_ids(&save.entities));
+    drop(save);
     let mut window = marks::window(marks_, sel.from, sel.to)?;
     let conns = group::conns(recs, sel.which)?;
     let mut g = group::build(recs, &conns, window, &saved, cx.names)?;
@@ -91,8 +94,23 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         .map(|m| cx.console.map_or(Vec::new(), |(log, ids)| inject::from_server_log(log, ids, &m.plan, &m.life)))
         .collect();
     let cfg = server::config(&opts, None, &capture)?;
-    let outcome = multi_drive::run(cfg, &g, &injects, cx.names, cx.sink)?;
+    let mut end_save = sel.save_end.map(|(vanilla, label)| {
+        let label = label.map(str::to_owned).or_else(|| sel.to.map(|t| format!("save-{t}")));
+        end_save::EndSave::new(vanilla, cx.out, marks_, label, window)
+    });
+    let outcome = multi_drive::run(cfg, &g, &injects, cx.names, cx.sink, end_save.as_mut())?;
     tracing::info!("{} sessions replayed in {:.1}s", g.members.len(), started.elapsed().as_secs_f64());
+    let end_json = match (&end_save, &loaded) {
+        (Some(es), Some(loaded)) => {
+            let path = cx.out.join(statediff::IDMAP);
+            let load = |p: &Path| rsf_server::world::sav::load(p).map(|s| s.entities).map_err(|e| format!("{}: {e}", p.display()));
+            let saves = if es.vanilla.exists() { Some((load(&es.vanilla)?, load(&es.ours)?)) } else { None };
+            let c = idmap::write(&path, &outcome.pairs, loaded, saves.as_ref().map(|(v, o)| (&v[..], &o[..])))?;
+            _ = writeln!(text, "end save ({}): ours {}, vanilla {}, idmap {} {c:?}", es.how, es.ours.display(), es.vanilla.display(), path.display());
+            Some(es.json(&path, &c))
+        }
+        _ => None,
+    };
     let logs = cx.sink.take();
     let log_text: String = logs.iter().map(|l| format!("{:.6} {} {}: {}\n", l.t, l.level, l.target, l.message)).collect();
     write(&cx.out.join("server.log"), &log_text)?;
@@ -144,6 +162,9 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         "connections": conns_json,
         "causes": grouped,
     });
+    if let Some(e) = end_json {
+        json["end_save"] = e;
+    }
     let mut first = HashMap::new();
     if let Some(p) = cx.probes {
         let members: Vec<_> = g

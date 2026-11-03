@@ -35,6 +35,10 @@ pub fn replay(name: &str, e: &Entry) -> Result<Outcome, String> {
     if e.replay.console {
         cmd.arg("--console");
     }
+    let end = dir.join(crate::statediff::VANILLA_END);
+    if end.exists() {
+        cmd.arg("--save-end").arg(end);
+    }
     let log_path = last.with_extension("log");
     let log = std::fs::File::create(&log_path).map_err(|err| format!("{}: {err}", log_path.display()))?;
     let err_log = log.try_clone().map_err(|err| err.to_string())?;

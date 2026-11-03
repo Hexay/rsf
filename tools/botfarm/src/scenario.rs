@@ -94,8 +94,9 @@ pub struct Played {
 /// Window, bots outcome and the scenario's coverage lines.
 pub type Recorded = ((f64, f64), Outcome, Vec<CovLine>);
 
-/// Save to `<dir>/window.sav`, `start-<n>`, `play`, `end-<n>`, the live files sliced into `dir`.
-/// `Err` = the setup broke.
+/// Save to `<dir>/window.sav`, `start-<n>`, `play`, `end-<n>`, `save-end-<n>` + save to
+/// `<dir>/window.end.sav` (a failure there is logged, not fatal), the live files sliced into
+/// `dir`. `Err` = the setup broke.
 pub fn record_window(v: &Handle, n: u32, dir: &Path, ph: &mut Phases, play: impl FnOnce() -> Outcome) -> Result<Recorded, String> {
     let tap = v.live("tap.jsonl");
     let offsets = Offsets::take(&[tap.clone(), v.live("rand.jsonl"), v.live("coverage.jsonl"), v.live("probe.jsonl")])
@@ -107,15 +108,28 @@ pub fn record_window(v: &Handle, n: u32, dir: &Path, ph: &mut Phases, play: impl
         capture::wait_mark(&tap, from, &format!("start-{n}"))
     })?;
     let bots = timed(&mut ph.play, play);
-    let t1 = timed(&mut ph.capture, || -> Result<f64, String> {
+    let t1 = timed(&mut ph.capture, || {
         v.console(&format!("rsf.mark end-{n}"))?;
-        let t1 = capture::wait_mark(&tap, from, &format!("end-{n}"))?;
+        capture::wait_mark(&tap, from, &format!("end-{n}"))
+    })?;
+    if let Err(e) = timed(&mut ph.save, || end_save(v, n, dir, &tap, from)) {
+        eprintln!("botfarm: s{n} end save: {e}");
+    }
+    timed(&mut ph.capture, || {
         // The mod flushes tap/coverage every second.
         std::thread::sleep(Duration::from_millis(1500));
-        offsets.slice_into(dir)?;
-        Ok(t1)
+        offsets.slice_into(dir)
     })?;
     Ok(((t0, t1), bots, capture::coverage_lines(&dir.join("coverage.jsonl"), (t0, t1))))
+}
+
+/// The end-of-window state: the `save-end-<n>` marker the replay saves ours at, then
+/// `server.save` (≥ 1 frame later: the marker's RCON reply comes first) → `window.end.sav`.
+fn end_save(v: &Handle, n: u32, dir: &Path, tap: &Path, from: u64) -> Result<(), String> {
+    let label = format!("save-end-{n}");
+    v.console(&format!("rsf.mark {label}"))?;
+    v.save_to(&dir.join("window.end.sav"))?;
+    capture::wait_mark(tap, from, &label).map(drop)
 }
 
 /// Plays scenario `n` on `v` and merges what vanilla did; the replay is left to [`crate::land`].

@@ -22,7 +22,9 @@ task repro:down                     # always, when done: the install is shared
   adds a kit, so a kept sleeper's inventory fills up and `giveid` fails "inventory full"); the bot
   then joins dead and respawns inside the window. Then `server.save` → `r<n>/window.sav`, `rsf.mark start-<n>`, `rsf-client bot --bots 1
   --script <file>` (joins, kit, rally teleport, the steps, leaves alive), `rsf.mark end-<n>`,
-  slices, `replay … --from-mark start-<n> --to-mark end-<n> --save r<n>/window.sav`. Prints the
+  `rsf.mark save-end-<n>` + `server.save` → `r<n>/window.end.sav`, slices, `replay … --from-mark
+  start-<n> --to-mark end-<n> --save r<n>/window.sav --save-end r<n>/window.end.sav` (also
+  `replay/ours.end.sav`, `replay/idmap.json`: docs/net/REPLAY.md § World-state diff). Prints the
   script steps with vanilla's toasts/errors and the window's rejected calls (coverage.jsonl), the
   replay's per-connection totals and top causes, and wall time per phase. Outputs:
   `out/botfarm/repro/r<n>/` (bots/, replay/, replay.log, tap/coverage slices).
