@@ -287,9 +287,43 @@ current numbers); `causes` is the list at the last pin/update, and a cause gone 
 substring of `<kind> @ <target>: <reason>`. Loosening is a hand edit with a reason in the commit.
 Seeded with the siege windows of 2026-11-03: repro r1/r3/r6/r11/r12 (mortar), r2/r5/r10
 (ballista), r7 (console-spawned guns), siege-wire s1–s4 (6 bots, 50–90 s each; the set takes
-~2 min at -j 4, ~1 GB per replay).
+~2 min at -j 4, ~1 GB per replay). An entry with a pinned `window.end.sav` replays with
+`--save-end` (§ World-state diff).
 
 ## World-state diff
+
+### Capture (botfarm, `--save-end`: `end_save.rs`, `idmap.rs`)
+
+A window's end state, vanilla's vs ours, as three files:
+
+| File | Written by |
+|---|---|
+| `s<n>/window.end.sav` (repro: `r<n>/`) | botfarm: after `rsf.mark end-<n>`, `rsf.mark save-end-<n>` then `server.save` (`Handle::save_to`, as `window.sav`) |
+| `<out>/ours.end.sav` | replay `--save-end <vanilla's end .sav>`: `rsf_server::persist::write::to_bytes` (the `+rsf.persist` writer) on the lockstep world (`end_save.rs`) |
+| `<out>/idmap.json` | the same replay: `{"identity_for_loaded": true, "net": {"<vanilla net id>": ours}, "uid": {"<vanilla item/container uid>": ours}}` (`idmap.rs`) |
+
+- **When ours saves.** At the `--save-mark` marker (default `save-<to-mark>`, i.e. `save-end-<n>`)
+  found after the window's start, else at the window's end, else when the replay ends (`how`:
+  `mark`/`end-mark`/`replay-end`). On our clock that is `origin + (mark − vanilla origin)`
+  (§ Several sessions); `multi_drive` writes it once every event due at or before that moment has
+  run and the next one is after it, and holds the linger open until then. **Inherent offset**:
+  vanilla's `server.save` runs ≥ 1 frame after its marker (the marker's RCON reply comes back
+  first; `SaveRestore.Save(AndWait: true)` then serializes in that frame), ours exactly at the
+  marker on its tick grid; the bots have left by `end-<n>`, so only sim ticks (decay, despawn,
+  growth timers) fall in between.
+- **Ids.** Entities, containers and items loaded from `window.sav` keep their uid in ours (the
+  sav loader registers them, `persist/load.rs`, as `Item.Load` does), so the map leaves out
+  identity pairs of anything the save held (`identity_for_loaded`); an id it lacks that the save
+  held is itself on both sides. Window-created ids: every pairing the replay made while
+  rewriting (`remap.rs`, `remote_ids.rs`), plus, at the end, each member's views swept with the
+  same rules (`Remap::paired` on a copy; vanilla's stream fed on to the window's end): own
+  player, containers and items by role, other players by userid, `entity.spawn` replies, else
+  prefab + nearest position (2 m; 8 m dropped items). Members merge first-come; disagreements
+  count as `conflicts`. Entities no client saw stay unpaired.
+- **report.json `end_save`**: `{vanilla, vanilla_exists, ours, idmap, mark, how, vanilla_unix,
+  written{ours_unix, entities, bytes, late}, idmap_counts{net, uid, conflicts}}`; botfarm copies
+  it into `scenario.json` (`replay.end_save`). botfarm keeps the three files only for diverged
+  scenarios (`pruned: true` otherwise).
 
 ### Diff engine (`statediff/`)
 

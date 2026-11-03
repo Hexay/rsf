@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
+use crate::idmap::IdPairs;
 use crate::view::{ItemRole, View};
 
 /// How far a runtime entity may sit from its vanilla counterpart.
@@ -11,9 +12,11 @@ const NEAR: f32 = 2.0;
 /// For a dropped item of the same itemid and amount: ours has no item physics, vanilla's falls.
 const NEAR_DROPPED: f32 = 8.0;
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct Remap {
     pub map: HashMap<u64, u64>,
+    /// The keys of `map` that are item or container uids (the rest are entity net ids).
+    pub uids: HashSet<u64>,
     /// The latest look-alike match of ids `map` does not hold yet (`find`), for reports.
     pub weak: HashMap<u64, u64>,
     /// Vanilla ids nothing in ours matched, with what vanilla knew of them.
@@ -40,7 +43,7 @@ impl Remap {
         let (found, sure) = self.find(v, van, ours);
         match found {
             Some(o) if sure => {
-                self.map.insert(v, o);
+                self.insert(v, o, van);
                 self.weak.remove(&v);
             }
             Some(o) => {
@@ -69,6 +72,36 @@ impl Remap {
             }
         }
         found
+    }
+
+    fn insert(&mut self, v: u64, o: u64, van: &View) {
+        self.map.insert(v, o);
+        if van.items.contains_key(&v) || van.containers.contains(&v) || van.loot.contains(&v) {
+            self.uids.insert(v);
+        }
+    }
+
+    /// `map` plus every id `van` still shows that `find` pairs for sure, split into entity net
+    /// ids and item/container uids. Works on a copy: the replay's own resolutions stay as they were.
+    pub fn paired(&self, van: &View, ours: &View) -> IdPairs {
+        let mut r = self.clone();
+        let mut ids: Vec<u64> = van.ents.keys().chain(van.items.keys()).chain(&van.containers).chain(&van.loot).copied().collect();
+        ids.sort_unstable();
+        ids.dedup();
+        for v in ids.into_iter().filter(|&v| v != 0) {
+            if r.map.contains_key(&v) {
+                continue;
+            }
+            if let (Some(o), true) = r.find(v, van, ours) {
+                r.insert(v, o, van);
+            }
+        }
+        let mut out = IdPairs::default();
+        for (v, o) in r.map {
+            let side = if r.uids.contains(&v) { &mut out.uid } else { &mut out.net };
+            side.insert(v, o);
+        }
+        out
     }
 
     /// What `v` was last resolved to, without resolving.

@@ -63,9 +63,11 @@ and the report row follow when it lands.
    - `server.save` typed into the server console (`tools/vanilla-console.ps1`; no extra player in
      the capture), the new `.sav` copied to `window.sav` once its size holds still;
    - `rsf.mark start-<n>`, the bots, `rsf.mark end-<n>` (each marker waited for in tap.jsonl);
+   - `rsf.mark save-end-<n>`, `server.save` → `window.end.sav` (a failure is logged, not fatal;
+     docs/net/REPLAY.md § World-state diff);
    - each live file's bytes past its offset sliced into `s<n>/`;
    - `replay s<n>/tap.jsonl --fast --session all --from-mark start-<n> --to-mark end-<n> --save
-     s<n>/window.sav --map <world> --colliders <--colliders> --server "+moderatorid <id> … (one per bot) +rsf.maxconnectionsperip 64"
+     s<n>/window.sav --save-end s<n>/window.end.sav --map <world> --colliders <--colliders> --server "+moderatorid <id> … (one per bot) +rsf.maxconnectionsperip 64"
      --out s<n>/replay` (64 = tap-run's loopback-auth vanilla; ours defaults to 5 and kicked the
      6th bot); a session the replay cannot plan is left out with a warning, not the window;
    - coverage lines of the window resolved to surface entries and merged into
@@ -151,7 +153,8 @@ A new world: generate it as above, check its spots (`rsf-client rallies --map �
 - Disk: a scenario that is `ok`, fully equal and adds no new coverage loses `tap.jsonl`,
   `rand.jsonl`, `window.sav` and the replay's `ours.jsonl`, `server.log`, `pins.json`, `report.json`
   (`kept: false`). Divergent, failed and new-coverage scenarios keep everything (~10 MB per 60 s
-  scenario of 3 bots).
+  scenario of 3 bots). The end state (`window.end.sav`, `replay/ours.end.sav`, `replay/idmap.json`)
+  is kept only where the replay diverged.
 
 ## Outputs
 
@@ -164,7 +167,7 @@ A new world: generate it as above, check its spots (`rsf-client rallies --map �
 | `hierarchy-<build>.json` | class → base class, from `rsre xref <build> subclasses BaseNetworkable` and `EntityComponentBase` (cached; without rsre an RPC id declared by several classes stays `?`) |
 | `<run>/report.md`, `summary.json` | the report (below); summary.json has the same numbers and every cause |
 | `<run>/s<n>/scenario.json` | status, window, bots outcome, per-entry stats, new entries, replay summary (totals, connections, causes with an example action) |
-| `<run>/s<n>/` | `tap.jsonl`, `rand.jsonl`, `coverage.jsonl` (the window's slices), `window.sav`, `gaps.json`, `bots/` (bot.log, bot.jsonl), `replay/` (report.txt/json, ours.jsonl, server.log, pins.json), `replay.log` |
+| `<run>/s<n>/` | `tap.jsonl`, `rand.jsonl`, `coverage.jsonl` (the window's slices), `window.sav`, `window.end.sav`, `gaps.json`, `bots/` (bot.log, bot.jsonl), `replay/` (report.txt/json, ours.jsonl, server.log, pins.json, ours.end.sav, idmap.json), `replay.log` |
 | `<run>/vanilla-<k>/` | tap-run's server.log and coverage copy, the world `.map`; `vanilla-<k>.log` = tap-run's output |
 
 **Coverage mapping** (`surface.rs`): an RPC coverage line names the target's runtime class; its

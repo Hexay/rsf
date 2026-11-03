@@ -6,7 +6,9 @@
 //!        [--from-mark LABEL] [--to-mark LABEL]
 //!        [--map FILE] [--save FILE] [--truth DIR] [--colliders FILE|none] [--names FILE] [--server "+k v …"]
 //!        [--server-log <vanilla server.log>] [--fast] [--console] [--probes FILE|none]
+//!        [--save-end <vanilla's end .sav> [--save-mark LABEL]]
 //! ```
+//! `--save-end`: ours' save + idmap.json at vanilla's end-of-window save (`end_save.rs`).
 //! `--probes`: with vanilla's probe.jsonl beside the capture, function probes compared (`probe_report.rs`).
 //! `--fast`: lockstep on a virtual clock, no RakNet (`fast.rs`); the default is real time.
 //! `--console`: ConsoleMessage replies compared too, reported apart (`replies.rs`).
@@ -25,10 +27,12 @@ mod causes;
 mod client;
 mod drive;
 mod draws;
+mod end_save;
 mod events;
 mod fast;
 mod fire;
 mod group;
+mod idmap;
 mod impacts;
 mod merges;
 mod missions;
@@ -192,7 +196,11 @@ fn run(sink: &LogSink) -> Result<bool, String> {
         let replies = a.get("console").is_some();
         let probes = probes.as_ref();
         let cx = multi::Cx { names: &names, allow: &allow, opts: &opts, out: &out, sink, pins, console: console.as_ref(), replies, probes, aim: &aim };
-        return multi::run(&cx, &recs, &marks, &rand, &multi::Selection { which, from, to, until });
+        let save_end = a.get("save-end").map(|p| (Path::new(p), a.get("save-mark")));
+        return multi::run(&cx, &recs, &marks, &rand, &multi::Selection { which, from, to, until, save_end });
+    }
+    if a.get("save-end").is_some() {
+        return Err("--save-end needs a marker window or several sessions".into());
     }
     let plan = plan::build(session::select(&recs, Select::parse(which)?, &names)?, &names)?;
     drop(recs);
@@ -261,5 +269,9 @@ fn run(sink: &LogSink) -> Result<bool, String> {
 }
 
 pub(crate) fn write(p: &Path, s: &str) -> Result<(), String> {
-    std::fs::write(p, s).map_err(|e| format!("{}: {e}", p.display()))
+    write_bytes(p, s.as_bytes())
+}
+
+pub(crate) fn write_bytes(p: &Path, b: &[u8]) -> Result<(), String> {
+    std::fs::write(p, b).map_err(|e| format!("{}: {e}", p.display()))
 }

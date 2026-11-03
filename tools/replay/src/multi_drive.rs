@@ -15,6 +15,8 @@ use rsf_server::entity::player::Player;
 use rsf_server::net::{ConnId, NetEvent};
 
 use crate::client::{Anchor, Client, Clock, Item, JOIN_TIMEOUT, LINGER, Outcome, queue};
+use crate::end_save::EndSave;
+use crate::idmap::IdPairs;
 use crate::fast::{BYE_GAP, InFlight, LATENCY, Lockstep};
 use crate::group::{Group, Member};
 use crate::inject::Inject;
@@ -52,10 +54,20 @@ pub struct MultiOutcome {
     pub seats: Vec<Outcome>,
     /// Unix seconds on our side of the pins' clock origin.
     pub origin: Option<f64>,
+    /// Per member, the ids it paired (`--save-end` only; else empty).
+    pub pairs: Vec<IdPairs>,
 }
 
 /// `injects`: each member's server-console commands (`inject.rs`), in the group's order.
-pub fn run(cfg: ServerConfig, g: &Group, injects: &[Vec<Inject>], names: &Names, sink: &LogSink) -> Result<MultiOutcome, String> {
+/// `save`: ours' end-of-window save, written on the way (`end_save.rs`).
+pub fn run(
+    cfg: ServerConfig,
+    g: &Group,
+    injects: &[Vec<Inject>],
+    names: &Names,
+    sink: &LogSink,
+    mut save: Option<&mut EndSave>,
+) -> Result<MultiOutcome, String> {
     sink.set_clock(Some(crate::fast::EPOCH));
     let mut ls = Lockstep::boot(cfg)?;
     let mut seats: Vec<Seat> = g
@@ -70,10 +82,14 @@ pub fn run(cfg: ServerConfig, g: &Group, injects: &[Vec<Inject>], names: &Names,
             Seat { m, c, queue, injects: inj, next: 0, conn: ConnId(m.guid), connected: false, gone: false }
         })
         .collect();
-    let origin = drive(&mut ls, g, &mut seats, sink);
+    let origin = drive(&mut ls, g, &mut seats, sink, save.as_deref_mut());
     sink.set_clock(None);
     let origin = origin?;
-    Ok(MultiOutcome { seats: seats.into_iter().map(|s| s.c.finish()).collect(), origin })
+    let pairs = match save {
+        Some(_) => seats.iter_mut().map(|s| s.c.id_pairs(s.m.life.end)).collect(),
+        None => Vec::new(),
+    };
+    Ok(MultiOutcome { seats: seats.into_iter().map(|s| s.c.finish()).collect(), origin, pairs })
 }
 
 /// When `s` connects, sim seconds: at once for the lead and players already in game, else its
@@ -86,7 +102,7 @@ fn connect_at(s: &Seat, g: &Group, reference: Option<(f64, f64)>, lead: bool) ->
     Some((ours + s.m.plan.session.start + s.m.plan.ready - van - HANDSHAKE).max(0.0))
 }
 
-fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink) -> Result<Option<f64>, String> {
+fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut save: Option<&mut EndSave>) -> Result<Option<f64>, String> {
     let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, 50_000));
     let secs = |s: f64| Duration::from_secs_f64(s.max(0.0));
     let mut wire = InFlight::default();
@@ -120,6 +136,14 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink) -> Re
             linger_until = Some(ls.now + secs(LINGER));
         }
         let step_at = wire.next().unwrap_or(Duration::MAX).min(ls.sim.next_deadline()).max(ls.now);
+        // Everything due at or before vanilla's save moment has run; the next thing is after it.
+        let save_at = save.as_deref().filter(|s| s.pending()).and_then(|s| s.due(origin, g.origin()));
+        let next = due.map_or(step_at, |x| secs(x.2).max(ls.now).min(step_at));
+        if let (Some(at), Some(s)) = (save_at, save.as_deref_mut())
+            && next > at
+        {
+            s.write(ls.sim.world(), ls.unix(), false)?;
+        }
         if let Some((i, connect, d)) = due.map(|(i, c, d)| (i, c, secs(d).max(ls.now))).filter(|x| x.2 <= step_at) {
             ls.now = d;
             idle_since = d;
@@ -146,6 +170,7 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink) -> Re
             (None, Some(l)) => l,
             (None, None) => idle_since + secs(JOIN_TIMEOUT),
         };
+        let end = save_at.map_or(end, |at| end.max(at));
         if step_at > end {
             for s in seats.iter_mut().filter(|s| !s.done()) {
                 s.c.out.errors.push(format!("stalled at queue item {} of {}", s.next, s.queue.len()));
@@ -171,6 +196,9 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink) -> Re
         if origin.is_none() {
             origin = open_window(ls, g, seats, step_at);
         }
+    }
+    if let Some(s) = save {
+        s.write(ls.sim.world(), ls.unix(), true)?;
     }
     for s in seats.iter() {
         if ls.is_open(s.conn) {

@@ -24,6 +24,9 @@ const PRUNE: [&str; 7] = [
     "replay/report.json",
 ];
 
+/// The end-of-window state (`--save-end`), kept only where the replay diverged.
+const PRUNE_END_STATE: [&str; 3] = ["window.end.sav", "replay/ours.end.sav", "replay/idmap.json"];
+
 /// Replays `p` (when its bots ran clean) against the world `.map` its vanilla ran, and records it.
 pub fn land(farm: &Farm, map: Option<&Path>, p: Played) -> Record {
     let Played { mut rec, dir, lines, mut stats } = p;
@@ -60,10 +63,13 @@ pub fn land(farm: &Farm, map: Option<&Path>, p: Played) -> Record {
     }
     rec.stats = stats.iter().map(|(k, s)| (k.0.to_owned(), k.1.clone(), s.clone())).collect();
     rec.kept = rec.status != "ok" || rec.diverged() || !rec.new_keys.is_empty() || !rec.vanilla_exceptions.is_empty();
-    if !rec.kept {
-        for f in PRUNE {
-            _ = std::fs::remove_file(dir.join(f));
-        }
+    let prune = if rec.kept { &[][..] } else { &PRUNE[..] };
+    let prune_end = if rec.diverged() { &[][..] } else { &PRUNE_END_STATE[..] };
+    if let Some(e) = rec.replay.as_mut().map(|r| &mut r.end_save).filter(|e| e.is_object() && !prune_end.is_empty()) {
+        e["pruned"] = true.into();
+    }
+    for f in prune.iter().chain(prune_end) {
+        _ = std::fs::remove_file(dir.join(f));
     }
     rec.ended = unix_now();
     if let Ok(s) = serde_json::to_string_pretty(&rec) {
