@@ -20,6 +20,7 @@ pub mod update;
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;
 
+use crate::entity::net_cached::{net_cached, with_query};
 use crate::entity::rpc_server::RpcError;
 use crate::entity::save::SaveInfo;
 use crate::entity::Networkable;
@@ -117,12 +118,12 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// collisions.
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let mut due: Vec<(u64, Entity)> = world
-        .query::<(Entity, &Networkable, &Vehicle)>()
-        .iter(world)
-        .filter(|(_, _, v)| v.next_update <= now && v.kind.cadence().is_some())
-        .map(|(e, n, _)| (n.id.0, e))
-        .collect();
+    let mut due: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable, &Vehicle), (), _>(world, |q, world| {
+        q.iter(world)
+            .filter(|(_, _, v)| v.next_update <= now && v.kind.cadence().is_some())
+            .map(|(e, n, _)| (n.id.0, e))
+            .collect()
+    });
     due.sort_unstable();
     for (_, e) in due {
         update::update_clients(world, e);
@@ -214,15 +215,21 @@ pub fn vehicle_of(world: &World, e: Entity) -> Option<Entity> {
 
 /// The vehicle's mount points (its seats), in net id order.
 pub fn seats_of(world: &mut World, vehicle: Entity) -> Vec<Entity> {
-    let mut v: Vec<(u64, Entity)> = world
-        .query::<(Entity, &Networkable)>()
-        .iter(world)
-        .filter(|&(e, _)| parent_of(world, e) == Some(vehicle) && prefab(world, e).is_some_and(|i| i.is("BaseMountable")))
-        .map(|(e, n)| (n.id.0, e))
-        .collect();
-    v.sort_unstable();
-    v.into_iter().map(|(_, e)| e).collect()
+    let mountables = net_cached(world, (), |world| {
+        let mut v: Vec<(u64, Entity)> = world
+            .query::<(Entity, &Networkable)>()
+            .iter(world)
+            .filter(|&(e, _)| prefab(world, e).is_some_and(|i| i.is("BaseMountable")))
+            .map(|(e, n)| (n.id.0, e))
+            .collect();
+        v.sort_unstable();
+        Mountables(v)
+    });
+    mountables.0.iter().filter(|&&(_, e)| parent_of(world, e) == Some(vehicle)).map(|&(_, e)| e).collect()
 }
+
+/// Every `BaseMountable` networkable, as (net id, entity) in order.
+struct Mountables(Vec<(u64, Entity)>);
 
 /// Whether `seat` is one of its vehicle's driver mount points (`MountPointInfo.isDriver`).
 pub fn is_driver_seat(world: &World, vehicle: Entity, seat: Entity) -> bool {

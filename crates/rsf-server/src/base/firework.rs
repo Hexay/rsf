@@ -10,6 +10,7 @@ use super::flags::{self, ON, RESERVED8};
 use crate::combat::damage;
 use crate::combat::hit::HitInfo;
 use crate::entity::groups::switch_group;
+use crate::entity::net_cached::with_query;
 use crate::entity::network::send_network_group_change;
 use crate::entity::regroup::grid_group;
 use crate::entity::rpc::rpc_to_group;
@@ -173,16 +174,17 @@ fn on_exhausted(world: &mut World, e: Entity, f: &FireworkFields) {
 pub fn tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let mut due: Vec<(u64, f32, Entity, Step)> = Vec::new();
-    let mut q = world.query::<(Entity, &Networkable, &mut Firework)>();
-    for (e, n, mut f) in q.iter_mut(world) {
-        f.pending.retain(|&(at, s)| {
-            let fire = at <= now;
-            if fire {
-                due.push((n.id.0, at, e, s));
-            }
-            !fire
-        });
-    }
+    with_query::<(Entity, &Networkable, &mut Firework), (), _>(world, |q, world| {
+        for (e, n, mut f) in q.iter_mut(world) {
+            f.pending.retain(|&(at, s)| {
+                let fire = at <= now;
+                if fire {
+                    due.push((n.id.0, at, e, s));
+                }
+                !fire
+            });
+        }
+    });
     due.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
     for (_, _, e, step) in due {
         let Some(f) = world.get_entity(e).ok().and_then(|_| fields(world, e)) else { continue };

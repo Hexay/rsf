@@ -3,6 +3,7 @@
 
 use bevy_ecs::prelude::*;
 
+use super::net_cached::with_query;
 use crate::sim::SimTime;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,16 +67,17 @@ pub fn cancel(world: &mut World, e: Entity, kind: Invoke) {
 pub fn take_due(world: &mut World) -> Vec<(u64, f32, Entity, Invoke)> {
     let now = world.resource::<SimTime>().seconds();
     let mut due = Vec::new();
-    let mut q = world.query::<(Entity, &super::Networkable, &mut Invokes)>();
-    for (e, net, mut inv) in q.iter_mut(world) {
-        inv.0.retain(|&(at, kind)| {
-            let fire = at <= now;
-            if fire {
-                due.push((net.id.0, at, e, kind));
-            }
-            !fire
-        });
-    }
+    with_query::<(Entity, &super::Networkable, &mut Invokes), (), _>(world, |q, world| {
+        for (e, net, mut inv) in q.iter_mut(world) {
+            inv.0.retain(|&(at, kind)| {
+                let fire = at <= now;
+                if fire {
+                    due.push((net.id.0, at, e, kind));
+                }
+                !fire
+            });
+        }
+    });
     due.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
     due
 }

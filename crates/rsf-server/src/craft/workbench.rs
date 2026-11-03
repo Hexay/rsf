@@ -8,6 +8,7 @@ use rsf_physics::layers::mask::SERVER_PLAYERS;
 use rsf_physics::{Obb, QueryFilter, Volume, quat, v3};
 
 use crate::entity::bounds::{eyes_position, rotation_of, scale_of};
+use crate::entity::net_cached::with_query;
 use crate::entity::player::Player;
 use crate::entity::{NetworkDirty, Networkable, Transform, guards, rpc};
 use crate::net::Outbox;
@@ -78,8 +79,13 @@ pub fn trigger_obb(world: &World, bench: Entity) -> Option<Obb> {
 
 /// Every workbench in the world with its trigger box.
 fn benches(world: &mut World) -> Vec<(Entity, Obb)> {
-    let mut q = world.query::<(Entity, &Networkable)>();
-    let ids: Vec<Entity> = q.iter(world).map(|(e, _)| e).collect();
+    let ids: Vec<Entity> = with_query::<(Entity, &Networkable), (), _>(world, |q, world| {
+        let Some(prefabs) = world.get_resource::<Prefabs>() else { return Vec::new() };
+        q.iter(world)
+            .filter(|(_, n)| prefabs.get(n.prefab_id).is_some_and(|i| i.fields.workbench_level.is_some()))
+            .map(|(e, _)| e)
+            .collect()
+    });
     ids.into_iter()
         .filter_map(|e| Some((e, trigger_obb(world, e)?)))
         .collect()

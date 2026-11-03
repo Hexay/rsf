@@ -10,6 +10,7 @@
 use bevy_ecs::prelude::*;
 
 use super::groups::{Groups, Subscriber, SubscriberIndex};
+use super::net_cached::with_query;
 use super::network::{subscribers_in_order, update_subscriptions_of};
 use super::player::{Player, flags, life};
 use super::save::should_network_to;
@@ -133,11 +134,10 @@ pub fn connected_players_update(world: &mut World) {
 /// network cache invalidated, then it joins the queue of every subscriber it `ShouldNetworkTo`, by
 /// id.
 pub fn queue_network_updates(world: &mut World) {
-    let mut dirty: Vec<(Entity, u64, Option<u32>)> = world
-        .query_filtered::<(Entity, &Networkable), With<NetworkDirty>>()
-        .iter(world)
-        .map(|(e, n)| (e, n.id.0, n.group))
-        .collect();
+    let mut dirty: Vec<(Entity, u64, Option<u32>)> =
+        with_query::<(Entity, &Networkable), With<NetworkDirty>, _>(world, |q, world| {
+            q.iter(world).map(|(e, n)| (e, n.id.0, n.group)).collect()
+        });
     dirty.sort_by_key(|&(_, id, _)| id);
     for (e, id, group) in dirty {
         world.entity_mut(e).remove::<NetworkDirty>();

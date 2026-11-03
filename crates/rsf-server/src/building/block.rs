@@ -13,6 +13,7 @@ use rsf_proto::generated::protobuf::{
 use super::defs::Construction;
 use super::growable::{Growable, save_growable};
 use crate::entity::NetworkDirty;
+use crate::entity::net_cached::with_query;
 use crate::sim::SimTime;
 
 /// `BaseEntity.Flags` placement sets.
@@ -137,17 +138,18 @@ pub fn set_flag(world: &mut World, e: Entity, flag: i32, on: bool) {
 pub fn placed_timers(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let mut due = Vec::new();
-    let mut q = world.query::<(Entity, &crate::entity::Networkable, &mut Placed)>();
-    for (e, n, mut p) in q.iter_mut(world) {
-        if p.stop_demolishable_at.is_some_and(|t| t <= now) {
-            p.stop_demolishable_at = None;
-            due.push((n.id, e, flags::DEMOLISH));
+    with_query::<(Entity, &crate::entity::Networkable, &mut Placed), (), _>(world, |q, world| {
+        for (e, n, mut p) in q.iter_mut(world) {
+            if p.stop_demolishable_at.is_some_and(|t| t <= now) {
+                p.stop_demolishable_at = None;
+                due.push((n.id, e, flags::DEMOLISH));
+            }
+            if p.stop_rotatable_at.is_some_and(|t| t <= now) {
+                p.stop_rotatable_at = None;
+                due.push((n.id, e, flags::CAN_ROTATE));
+            }
         }
-        if p.stop_rotatable_at.is_some_and(|t| t <= now) {
-            p.stop_rotatable_at = None;
-            due.push((n.id, e, flags::CAN_ROTATE));
-        }
-    }
+    });
     due.sort_by_key(|d| (d.0, d.2));
     for (_, e, flag) in due {
         set_flag(world, e, flag, false);

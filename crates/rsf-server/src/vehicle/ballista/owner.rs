@@ -5,6 +5,8 @@ use bevy_ecs::prelude::*;
 
 use crate::base::flags::{self, IN_USE, RESERVED7};
 use crate::entity::Networkable;
+use crate::entity::net_cached::with_query;
+use crate::truth::Prefabs;
 use crate::vehicle::{Vehicle, mount, prefab, track};
 
 pub(super) fn owner(world: &World, e: Entity) -> Option<Entity> {
@@ -32,12 +34,13 @@ pub(super) fn can_rotate(world: &World, e: Entity) -> bool {
 /// for 1 s, then woken); ours is stationary from its first frame.
 pub(super) fn update_stationary(world: &mut World) {
     let moving = track::moving(world);
-    let ballistas: Vec<(Entity, bool)> = world
-        .query_filtered::<(Entity, &Networkable), With<Vehicle>>()
-        .iter(world)
-        .filter(|&(e, _)| prefab(world, e).is_some_and(|i| i.is("Ballista")))
-        .map(|(e, n)| (e, moving.contains(&n.id)))
-        .collect();
+    let ballistas: Vec<(Entity, bool)> = with_query::<(Entity, &Networkable), With<Vehicle>, _>(world, |q, world| {
+        let prefabs = world.get_resource::<Prefabs>();
+        q.iter(world)
+            .filter(|(_, n)| prefabs.and_then(|p| p.get(n.prefab_id)).is_some_and(|i| i.is("Ballista")))
+            .map(|(e, n)| (e, moving.contains(&n.id)))
+            .collect()
+    });
     for (e, moved) in ballistas {
         let still = !moved && !flags::has(world, e, IN_USE);
         flags::set(world, e, RESERVED7, still);

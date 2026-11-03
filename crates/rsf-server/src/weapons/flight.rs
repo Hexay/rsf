@@ -12,6 +12,7 @@ use super::data::BodyDef;
 use super::explosive::{Explosive, stick};
 use super::world_object::Parented;
 use crate::combat::data::CombatData;
+use crate::entity::net_cached::with_query;
 use crate::entity::rpc::{client_rpc, vector_arg};
 use crate::entity::{NetIndex, NetId, Networkable, Transform, colliders, network};
 use crate::net::Outbox;
@@ -98,12 +99,9 @@ impl Body {
 
 /// The next fixed step of a body whose position tick still runs (a loop deadline).
 pub fn next_due(world: &mut World) -> Option<f32> {
-    world
-        .query_filtered::<&Body, (With<Networkable>, Without<Parented>)>()
-        .iter(world)
-        .filter(|b| b.ticking())
-        .map(|b| b.next_step)
-        .min_by(f32::total_cmp)
+    with_query::<&Body, (With<Networkable>, Without<Parented>), _>(world, |q, world| {
+        q.iter(world).filter(|b| b.ticking()).map(|b| b.next_step).min_by(f32::total_cmp)
+    })
 }
 
 /// Every due fixed step of every body, in net-id order: a moving one moves (its pinned fall
@@ -111,12 +109,9 @@ pub fn next_due(world: &mut World) -> Option<f32> {
 /// (`BaseEntity.NetworkPositionTick`).
 pub fn tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let mut due: Vec<(u64, Entity)> = world
-        .query::<(Entity, &Networkable, &Body)>()
-        .iter(world)
-        .filter(|(_, _, b)| b.next_step <= now)
-        .map(|(e, n, _)| (n.id.0, e))
-        .collect();
+    let mut due: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable, &Body), (), _>(world, |q, world| {
+        q.iter(world).filter(|(_, _, b)| b.next_step <= now).map(|(e, n, _)| (n.id.0, e)).collect()
+    });
     due.sort_unstable_by_key(|d| d.0);
     for (_, e) in due {
         while world.get::<Body>(e).is_some_and(|b| b.next_step <= now) {

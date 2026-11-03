@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use bevy_ecs::prelude::Resource;
+use rustc_hash::FxHashMap;
 use serde::Deserialize;
 
 use super::Prefabs;
@@ -87,7 +88,7 @@ impl ItemDefinition {
 
 #[derive(Resource, Debug, Clone, Default)]
 pub struct ItemDefinitions {
-    by_id: HashMap<i32, ItemDefinition>,
+    by_id: FxHashMap<i32, ItemDefinition>,
     by_name: HashMap<String, i32>,
     /// `ItemManager.itemList` order (items.json's), which partial-name lookups scan.
     order: Vec<i32>,

@@ -27,6 +27,7 @@ pub mod kill;
 pub mod life_story;
 pub mod loading;
 pub mod net_cache;
+pub mod net_cached;
 pub mod network;
 pub mod player;
 pub mod regroup;
@@ -48,9 +49,8 @@ pub mod trees;
 pub mod visibility;
 pub mod world_item;
 
-use std::collections::HashMap;
-
 use bevy_ecs::prelude::*;
+use rustc_hash::FxHashMap;
 
 use crate::math::Vec3;
 
@@ -83,13 +83,18 @@ impl NetIds {
     }
 }
 
-/// Every spawned networkable by id.
+/// Every spawned networkable by id, and the scans kept over them (`net_cached`).
 #[derive(Resource, Debug, Default)]
-pub struct NetIndex(pub HashMap<NetId, Entity>);
+pub struct NetIndex(pub FxHashMap<NetId, Entity>, pub net_cached::Caches);
 
 /// `BaseNetworkable` + its `Networkable`. Spawning one enters `BaseEntity.saveList` (`persist`).
 #[derive(Component, Debug, Clone)]
-#[component(on_add = crate::persist::save_list::on_add, on_remove = crate::persist::save_list::on_remove)]
+#[component(
+    on_add = crate::persist::save_list::on_add,
+    on_insert = net_cached::bump_generation,
+    on_discard = net_cached::bump_generation,
+    on_remove = crate::persist::save_list::on_remove
+)]
 pub struct Networkable {
     pub id: NetId,
     pub prefab_id: u32,

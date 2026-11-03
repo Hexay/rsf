@@ -13,6 +13,7 @@ use super::track::Track;
 use crate::combat::effects::impact_effect;
 use crate::combat::hit::HitInfo;
 use crate::entity::bounds::rotation_of;
+use crate::entity::net_cached::with_query;
 use crate::entity::player::Player;
 use crate::entity::{Networkable, Transform};
 use crate::physics::Physics;
@@ -35,9 +36,18 @@ struct TriggerState {
     seen: Vec<Entity>,
 }
 
+fn hurt_prefab(world: &World, e: Entity) -> Option<&crate::truth::PrefabInfo> {
+    world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+}
+
+/// `triggers(world, e).len()`.
+fn trigger_count(world: &World, e: Entity) -> usize {
+    hurt_prefab(world, e).map_or(0, |p| p.components.hurt_triggers.len())
+}
+
 /// The entity's hurt triggers; a toggled one is kept inactive (empty box) so indices stay stable.
 fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
-    let Some(p) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)) else {
+    let Some(p) = hurt_prefab(world, e) else {
         return Vec::new();
     };
     // Bike / Snowmobile / ModularCar / TrainCar FixedUpdate: the front trigger only above
@@ -95,17 +105,23 @@ fn physics_step_due(world: &mut World) -> bool {
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let step = physics_step_due(world);
-    let mut hosts: Vec<(u64, Entity)> = world
-        .query_filtered::<(Entity, &Networkable), With<super::Vehicle>>()
-        .iter(world)
-        .filter(|(e, _)| !triggers(world, *e).is_empty())
-        .map(|(e, n)| (n.id.0, e))
-        .collect();
+    let mut hosts: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable), With<super::Vehicle>, _>(world, |q, world| {
+        let Some(prefabs) = world.get_resource::<Prefabs>() else { return Vec::new() };
+        q.iter(world)
+            .filter(|(_, n)| prefabs.get(n.prefab_id).is_some_and(|p| !p.components.hurt_triggers.is_empty()))
+            .map(|(e, n)| (n.id.0, e))
+            .collect()
+    });
     hosts.sort_unstable();
     for (_, host) in hosts {
-        let list = triggers(world, host);
         let mut state = world.get_mut::<HurtState>(host).map(|mut s| std::mem::take(&mut s.0)).unwrap_or_default();
-        state.resize(list.len(), TriggerState::default());
+        // With no overlap test this frame and nobody inside, the loop below only clears timers.
+        let quiet = !step && state.iter().all(|st| st.entered.is_empty());
+        let list = if quiet { Vec::new() } else { triggers(world, host) };
+        state.resize(if quiet { trigger_count(world, host) } else { list.len() }, TriggerState::default());
+        if quiet {
+            state.iter_mut().for_each(|st| st.next_tick = None);
+        }
         for ((t, on), st) in list.iter().zip(state.iter_mut()) {
             if step {
                 let now_inside = if *on { occupants(world, host, t) } else { Vec::new() };

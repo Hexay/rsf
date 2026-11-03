@@ -6,6 +6,7 @@ use bevy_ecs::prelude::*;
 use super::auth_list::AuthList;
 use super::convars::UpkeepConvars;
 use crate::config::ServerConfig;
+use crate::entity::net_cached::with_query;
 use crate::entity::saved::Restored;
 use crate::entity::{NetworkDirty, Networkable};
 use crate::sim::SimTime;
@@ -184,30 +185,27 @@ fn delayed_update(world: &mut World, e: Entity) {
 /// cupboard's inventory (a changed contents list queues one), by net id.
 pub fn run_delayed_updates(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let mut q = world.query::<(
-        Entity,
-        &Networkable,
-        &mut Privilege,
-        Option<&crate::loot::LootInventory>,
-    )>();
     let mut due = Vec::new();
     let mut dirty = Vec::new();
-    for (e, n, mut p, inv) in q.iter_mut(world) {
-        let seen: Vec<(u64, i32, i32)> = inv.map_or_else(Vec::new, |i| {
-            i.0.items
-                .iter()
-                .map(|it| (it.uid, it.position, it.amount))
-                .collect()
-        });
-        if seen != p.inventory_seen {
-            p.inventory_seen = seen;
-            dirty.push((n.id.0, e));
+    type Q = (Entity, &'static Networkable, &'static mut Privilege, Option<&'static crate::loot::LootInventory>);
+    with_query::<Q, (), _>(world, |q, world| {
+        for (e, n, mut p, inv) in q.iter_mut(world) {
+            let seen: Vec<(u64, i32, i32)> = inv.map_or_else(Vec::new, |i| {
+                i.0.items
+                    .iter()
+                    .map(|it| (it.uid, it.position, it.amount))
+                    .collect()
+            });
+            if seen != p.inventory_seen {
+                p.inventory_seen = seen;
+                dirty.push((n.id.0, e));
+            }
+            if p.delayed_update_at.is_some_and(|t| t <= now) {
+                p.delayed_update_at = None;
+                due.push((n.id.0, e));
+            }
         }
-        if p.delayed_update_at.is_some_and(|t| t <= now) {
-            p.delayed_update_at = None;
-            due.push((n.id.0, e));
-        }
-    }
+    });
     due.sort_unstable();
     for (_, e) in due {
         delayed_update(world, e);

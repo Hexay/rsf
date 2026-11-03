@@ -11,6 +11,7 @@ use rsf_antihack::{
 };
 use rsf_proto::generated::global::PlayerTick;
 
+use super::net_cached::with_query;
 use super::network::{GROUP_UPDATE_DELAY, PendingGroupUpdate};
 use super::player::{Player, flags, life};
 use super::{Networkable, PositionDirty, Transform, colliders, rpc, tick_history};
@@ -130,11 +131,9 @@ pub fn antihack_frame(world: &mut World) {
     let phys = world.resource::<Physics>().clone();
     let game = phys.game();
     let env = super::antihack_env::ServerEnv::snapshot(world);
-    let mut players: Vec<(u64, Entity)> = world
-        .query::<(Entity, &Networkable, &AntiHack)>()
-        .iter(world)
-        .map(|(e, n, _)| (n.id.0, e))
-        .collect();
+    let mut players: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable, &AntiHack), (), _>(world, |q, world| {
+        q.iter(world).map(|(e, n, _)| (n.id.0, e)).collect()
+    });
     players.sort_unstable();
     for (id, e) in players {
         let Some(p) = world.get::<Player>(e) else {

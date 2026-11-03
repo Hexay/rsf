@@ -15,6 +15,7 @@ use rsf_proto::generated::protobuf::{DudExplosive, Entity as ProtoEntity};
 use super::flight::Body;
 use super::world_object::{EntityFlags, flags};
 use crate::entity::bounds::rotation_of;
+use crate::entity::net_cached::with_query;
 use crate::entity::{NetworkDirty, Networkable, Transform, kill};
 use crate::rand;
 use crate::sim::SimTime;
@@ -140,26 +141,23 @@ pub fn set_fuse(world: &mut World, e: Entity, fuse: f32) {
 
 /// The next fuse or dud kill timer.
 pub fn next_due(world: &mut World) -> Option<f32> {
-    world
-        .query::<&Explosive>()
-        .iter(world)
-        .flat_map(|x| [x.explode_at, x.kill_at])
-        .flatten()
-        .min_by(f32::total_cmp)
+    with_query::<&Explosive, (), _>(world, |q, world| {
+        q.iter(world).flat_map(|x| [x.explode_at, x.kill_at]).flatten().min_by(f32::total_cmp)
+    })
 }
 
 /// The fuses and dud kill timers due now (the frame's `Invoke` pass).
 pub fn tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let mut due: Vec<(u64, Entity, bool)> = world
-        .query::<(Entity, &Networkable, &Explosive)>()
-        .iter(world)
-        .filter_map(|(e, n, x)| {
-            let boom = x.explode_at.is_some_and(|t| t <= now);
-            let gone = x.kill_at.is_some_and(|t| t <= now);
-            (boom || gone).then_some((n.id.0, e, boom))
-        })
-        .collect();
+    let mut due: Vec<(u64, Entity, bool)> = with_query::<(Entity, &Networkable, &Explosive), (), _>(world, |q, world| {
+        q.iter(world)
+            .filter_map(|(e, n, x)| {
+                let boom = x.explode_at.is_some_and(|t| t <= now);
+                let gone = x.kill_at.is_some_and(|t| t <= now);
+                (boom || gone).then_some((n.id.0, e, boom))
+            })
+            .collect()
+    });
     due.sort_by_key(|d| d.0);
     for (_, e, boom) in due {
         if world.get_entity(e).is_err() {

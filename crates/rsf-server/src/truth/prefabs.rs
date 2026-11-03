@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 
 use bevy_ecs::prelude::Resource;
+use rustc_hash::FxHashMap;
 use serde::Deserialize;
 
 use crate::Error;
@@ -77,7 +78,7 @@ impl PrefabInfo {
 
 #[derive(Resource, Debug, Clone, Default)]
 pub struct Prefabs {
-    by_id: HashMap<u32, PrefabInfo>,
+    by_id: FxHashMap<u32, PrefabInfo>,
     /// Lowercase path → id (`StringPool.Get(path)`: paths are pooled lowercase).
     by_path: HashMap<String, u32>,
 }

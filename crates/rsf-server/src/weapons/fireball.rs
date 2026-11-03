@@ -13,6 +13,7 @@ use rsf_physics::math::unity::normalized_managed as normalized;
 use super::explosive::{has_flag, set_flag};
 use super::world_object::{EntityFlags, flags};
 use crate::combat::hit::HitInfo;
+use crate::entity::net_cached::with_query;
 use crate::entity::{Transform, kill, network, spawn};
 use crate::gather::pins::{FirePin, SpawnPins};
 use crate::physics::Physics;
@@ -176,24 +177,26 @@ pub(super) fn rolled(world: &mut World, fields: FireBallFields, at: PVec3) -> Fi
 fn resolve_clock(world: &mut World) {
     let Some(clock) = crate::populate::pinned::clock(world) else { return };
     let now = world.resource::<SimTime>().seconds();
-    for mut f in world.query::<&mut FireBall>().iter_mut(world) {
-        let Some((think, die)) = f.on_clock.take() else { continue };
-        let tick = f64::from(f.fields.tick_rate);
-        f.next_think = now + think.map_or(tick, |t| (t - clock).rem_euclid(tick)) as f32;
-        f.die_at = die.map_or(f32::INFINITY, |d| now + (d - clock) as f32);
-    }
+    with_query::<&mut FireBall, (), _>(world, |q, world| {
+        for mut f in q.iter_mut(world) {
+            let Some((think, die)) = f.on_clock.take() else { continue };
+            let tick = f64::from(f.fields.tick_rate);
+            f.next_think = now + think.map_or(tick, |t| (t - clock).rem_euclid(tick)) as f32;
+            f.die_at = die.map_or(f32::INFINITY, |d| now + (d - clock) as f32);
+        }
+    });
 }
 
 /// The next `Think`, `TryToSpread` or `Extinguish` of any fireball.
 pub fn next_due(world: &mut World) -> Option<f32> {
     let spread = super::fire_pins::spread_next_due(world);
-    world
-        .query::<&FireBall>()
-        .iter(world)
-        .flat_map(|f| [(f.next_think < f.die_at).then_some(f.next_think), Some(f.die_at), f.spread_at])
-        .flatten()
-        .chain(spread)
-        .min_by(f32::total_cmp)
+    with_query::<&FireBall, (), _>(world, |q, world| {
+        q.iter(world)
+            .flat_map(|f| [(f.next_think < f.die_at).then_some(f.next_think), Some(f.die_at), f.spread_at])
+            .flatten()
+            .chain(spread)
+            .min_by(f32::total_cmp)
+    })
 }
 
 /// Every frame: each fireball's `Think`s and `TryToSpread` due, then its `Extinguish`.
@@ -201,12 +204,12 @@ pub fn tick(world: &mut World) {
     resolve_clock(world);
     super::fire_pins::spread_frame(world);
     let now = world.resource::<SimTime>().seconds();
-    let due: Vec<Entity> = world
-        .query::<(Entity, &FireBall)>()
-        .iter(world)
-        .filter(|(_, f)| f.next_think <= now || f.die_at <= now || f.spread_at.is_some_and(|t| t <= now))
-        .map(|(e, _)| e)
-        .collect();
+    let due: Vec<Entity> = with_query::<(Entity, &FireBall), (), _>(world, |q, world| {
+        q.iter(world)
+            .filter(|(_, f)| f.next_think <= now || f.die_at <= now || f.spread_at.is_some_and(|t| t <= now))
+            .map(|(e, _)| e)
+            .collect()
+    });
     for e in due {
         while world.get::<FireBall>(e).is_some_and(|f| f.next_think <= now && f.next_think < f.die_at) {
             think(world, e);
