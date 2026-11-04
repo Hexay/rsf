@@ -23,7 +23,7 @@ console = false
 "window.sav" = "4023c652423754d33c03c7406073fe73d8471e58c6d536b4684bf1f63793a2f0"
 
 [expect]
-max_differ = 329
+max_differ = 327
 max_unmapped = 20
 max_kicked = 1
 max_unequal_probes = 295
@@ -139,6 +139,8 @@ absent = [
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     'rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc playerattack extra spawn halloween-wood-collectable @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc playerattack missing spawn halloween-wood-collectable @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -283,7 +285,6 @@ causes = [
     "rpc playerattack extra rpc signalfromserverex @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack extra rpc updateditemcontainer @ player: -",
     "rpc playerattack extra rpc updateditemcontainer @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc playerattack extra spawn halloween-wood-collectable @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc playerattack extra update @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack missing console chat.add @ player: PlayerAttack: IsActiveItem failed",
     "rpc playerattack missing destroy building_planner.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
@@ -310,7 +311,6 @@ causes = [
     "rpc playerattack missing rpc updateditemcontainer @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack missing rpc updateditemcontainer @ player: WireTool.RPC_RequestChangeColor: IsActiveItem",
     "rpc playerattack missing spawn building_planner.entity @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/vehicle_parts.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc playerattack missing spawn halloween-wood-collectable @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc playerattack missing update @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/loot_barrel_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc playerrequestedtutorialstart extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc reload missing destroy pistol_revolver.entity @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

@@ -24,7 +24,7 @@ console = false
 "window.sav" = "e129ffa38d2c8280ce7c180c6879d770ebcfc67d5edc7f311d2efda4cb17ec51"
 
 [expect]
-max_differ = 172
+max_differ = 171
 max_unmapped = 14
 max_kicked = 1
 max_unequal_probes = 9667
@@ -105,6 +105,7 @@ absent = [
     'ConsoleCommand missing position generic_world @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc moveitem missing position generic_world @ -: -",
     "rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: -",
+    "ConsoleCommand extra spawn halloween-stone-collectable @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -132,7 +133,6 @@ causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: eat → #: no corpse there",
     'ConsoleCommand extra rpc client_startreloading @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "ConsoleCommand extra spawn dead_log_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra spawn halloween-stone-collectable @ -: -",
     "ConsoleCommand missing console chat.add @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/minicopter/minicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing console chat.add @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Fishing Village"))',

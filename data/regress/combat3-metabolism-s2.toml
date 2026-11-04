@@ -21,7 +21,7 @@ console = false
 "window.sav" = "371d95987c1e7a3e3f07e7bb8ff6dd56b814750197d96de27f407e5b520e2a30"
 
 [expect]
-max_differ = 139
+max_differ = 138
 max_unmapped = 1
 max_kicked = 1
 max_unequal_probes = 0
@@ -35,6 +35,7 @@ absent = [
     "rpc server_requestdata extra rpc client_batteringramupdate @ reactivetarget_deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
     "rpc setfiring missing rpc client_batteringramupdate @ flamethrower.entity: -",
     "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_playnote extra rpc updateitem @ drumkit.deployed: StaticInstrument.Server_PlayNote: FromMounted",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -128,7 +129,6 @@ causes = [
     "rpc sendfilling missing rpc client_stopfillingsounds @ bota_bag.entity: -",
     "rpc server_addpoint missing effect lock-code-deploy @ electric.fairylights.deployed: -",
     "rpc server_cancelinvite missing rpc updateditemcontainer @ clan_manager: -",
-    "rpc server_playnote extra rpc updateitem @ drumkit.deployed: StaticInstrument.Server_PlayNote: FromMounted",
     "rpc server_removepoint missing spawn hbhfsensor.deployed @ electric.fairylights.deployed: -",
     "rpc server_requestdata missing rpc client_recievelocalrelationships @ ptz_cctv_deployed: -",
     "rpc server_requestmultiplierchange missing rpc client_domugshot @ slotmachine: -",

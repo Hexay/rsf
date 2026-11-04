@@ -21,11 +21,11 @@ console = false
 "window.sav" = "955fe7f9912a017b0d5ed26e34391f0574fa1c95a6719f53754c878832df67ae"
 
 [expect]
-max_differ = 94
+max_differ = 93
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 865
+max_state_diffs = 854
 absent = [
     "ConsoleCommand extra destroy autoturret_deployed @ -: -",
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
@@ -161,6 +161,10 @@ absent = [
     "rpc onprojectileupdate extra destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra destroy pistol_revolver.entity @ player: -",
     "rpc playerrequestedtutorialstart missing rpc updateitem @ -: -",
+    "rpc milkcow missing update @ cow: -",
+    "rpc rpc_lead missing update @ cow: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
+    "rpc rpc_pickupstart missing update @ cow: -",
+    "rpc sv_requestfile missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: -",
@@ -171,6 +175,8 @@ causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack EffectHack: Tried to run an impact effect outside of entity 'player' bounds by #.#m",
     "ConsoleCommand extra rpc directionaldamage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing destroy cow @ -: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
+    "ConsoleCommand missing destroy cow @ -: AntiHack ReloadHack: T-#.#s (ak#u.glass.entity)",
     "ConsoleCommand missing destroy generic_world @ -: -",
     "ConsoleCommand missing destroy junkpile_c @ -: -",
     "ConsoleCommand missing destroy marketterminal @ -: -",
@@ -197,7 +203,6 @@ causes = [
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
     "rpc doreload missing rpc updateditemcontainer @ militaryflamethrower.entity: -",
     "rpc itemcmd missing rpc updateditemcontainer @ -: -",
-    "rpc milkcow missing update @ cow: -",
     "rpc moveitem missing destroy building_planner.entity @ -: -",
     "rpc moveitem missing effect handcuffs-break @ -: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (minigun.entity)",
@@ -213,8 +218,6 @@ causes = [
     "rpc reload missing rpc updateditemcontainer @ minigun.entity: AntiHack ReloadHack: Request skipped (minigun.entity)",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
-    "rpc rpc_lead missing update @ cow: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
-    "rpc rpc_pickupstart missing update @ cow: -",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
@@ -234,8 +237,8 @@ causes = [
     "rpc sv_requestfile missing rpc clientupdateshieldpowertime @ metalshield.entity: AntiHack ProjectileHack: Missing ID (#)",
     "rpc sv_requestfile missing rpc updateditemcontainer @ militaryflamethrower.entity: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ trumpet.weapon: -",
-    "rpc sv_requestfile missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc switchammoto missing destroy cow @ ak47u.glass.entity: -",
     "rpc throwcontents missing update @ waterpistol.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc toggledefendermode missing update @ sam_site_turret_deployed: -",
     "rpc unlocksign missing rpc signalfromserverex @ carvable.pumpkin: CarvablePumpkin.UnLockSign: CanUnlockSign",

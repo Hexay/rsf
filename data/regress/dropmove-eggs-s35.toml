@@ -25,7 +25,7 @@ max_differ = 71
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 95
-max_state_diffs = 888
+max_state_diffs = 903
 absent = [
     "ConsoleCommand missing position generic_world @ -: -",
     "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -113,3 +113,4 @@ causes = [
     "rpc throwcontents missing rpc updateditemcontainer @ watergun.entity: -",
     "rpc throwcontents missing update @ watergun.entity: RPC_WantsMount: not mounted in the recording [user #]",
 ]
+accepted = ["delayed pins placed at their recorded time each frame (not the 1 Hz tick) plus probe-only unseen spawns: unpinned loot rolls move (randdiff: first parting LootSpawn.SpawnIntoContainer, pin at its time vs sim at boot); trash-pile/crate contents and loot held entities — let through: state≠ 903>888"]

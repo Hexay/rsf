@@ -23,7 +23,7 @@ console = false
 "window.sav" = "02f8c4be1c123df44240db31021f0125ae04e7c0353c00c55f88b3520b8023c7"
 
 [expect]
-max_differ = 227
+max_differ = 219
 max_unmapped = 5
 max_kicked = 1
 max_unequal_probes = 0
@@ -146,6 +146,14 @@ absent = [
     "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: torpedoStoragePrefab loot RPC: vehicle refused",
     "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: -",
+    "ConsoleCommand extra rpc updateitem @ -: -",
+    "ConsoleCommand extra rpc updateitem @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra spawn halloween-wood-collectable @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra spawn halloween-wood-collectable @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing spawn halloween-wood-collectable @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc itemcmd missing spawn halloween-wood-collectable @ -: -",
+    "rpc rpc_pickupstart missing spawn halloween-wood-collectable @ snowmachine: -",
+    "rpc setmotiondetection extra spawn halloween-wood-collectable @ snowmachine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy weaponrack_single1.deployed @ -: -",
@@ -172,10 +180,6 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack EyeHack: Distance (flare.weapon on attack with #.#m > #m)",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
-    "ConsoleCommand extra rpc updateitem @ -: -",
-    "ConsoleCommand extra rpc updateitem @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand extra spawn halloween-wood-collectable @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra spawn halloween-wood-collectable @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand extra spawn spear_wooden.entity @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -218,7 +222,6 @@ causes = [
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: bite # → #: attacker or target not spawned",
-    "ConsoleCommand missing spawn halloween-wood-collectable @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc bowreload extra rpc client_domugshot @ bow_hunting.entity: -",
@@ -250,7 +253,6 @@ causes = [
     "rpc ignite extra rpc client_domugshot @ torch.entity: DoDemolish rejected: CanDemolish",
     "rpc itemcmd extra position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc itemcmd missing effect decal_bullet_flesh_entry_01 @ -: -",
-    "rpc itemcmd missing spawn halloween-wood-collectable @ -: -",
     "rpc lockballoon missing destroy spray.decal @ heart_balloon.deployed: -",
     "rpc locksign missing destroy flamethrower_fireball @ photoframe.landscape: -",
     "rpc moveitem extra destroy spray.decal @ -: bite # → #: attacker or target not spawned",
@@ -288,7 +290,6 @@ causes = [
     "rpc rpc_pickupstart missing rpc client_setjustattacked @ rfreceiver: bite # → #: attacker or target not spawned",
     "rpc rpc_pickupstart missing rpc updateditemcontainer @ heart_balloon.deployed: bite # → #: attacker or target not spawned",
     "rpc rpc_pickupstart missing rpc updateditemcontainer @ spray.decal: -",
-    "rpc rpc_pickupstart missing spawn halloween-wood-collectable @ snowmachine: -",
     "rpc rpc_pump missing update @ waterwellstatic: -",
     "rpc rpc_reqdorestrainedpush missing destroy @ player: -",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
@@ -324,7 +325,6 @@ causes = [
     "rpc serverhangup missing console chat.add @ telephone.deployed: -",
     "rpc serversetfireworkdesign extra effect fleshbloodimpact @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "rpc setfiring missing rpc updateditemcontainer @ flamethrower.entity: -",
-    "rpc setmotiondetection extra spawn halloween-wood-collectable @ snowmachine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc setshellfuselength missing update @ mortarpattern: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc setstrobe missing update @ strobelight: -",
     "rpc setstrobespeed missing update @ strobelight: -",

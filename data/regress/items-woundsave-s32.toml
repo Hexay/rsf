@@ -25,7 +25,7 @@ max_differ = 73
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 515
+max_state_diffs = 532
 absent = [
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -155,3 +155,4 @@ causes = [
     "rpc serverpetchicken extra destroy spear_wooden.entity @ simplechicken.entity: -",
     "rpc sv_drink extra destroy generic_deploy @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
 ]
+accepted = ["delayed pins placed at their recorded time each frame (not the 1 Hz tick) plus probe-only unseen spawns: unpinned loot rolls move (randdiff: first parting LootSpawn.SpawnIntoContainer, pin at its time vs sim at boot); trash-pile/crate contents and loot held entities — let through: state≠ 532>515"]

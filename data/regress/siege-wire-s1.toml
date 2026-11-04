@@ -23,7 +23,7 @@ console = false
 "window.sav" = "b278fa561f8c6946f0fa66a97ee4acda6a858d651735fd594786d4c5467cee15"
 
 [expect]
-max_differ = 64
+max_differ = 62
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
@@ -76,6 +76,8 @@ absent = [
     "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: DoDemolish rejected: CanDemolish",
+    "rpc rpc_setendpoint missing spawn loot_barrel_2 @ tincan.alarm.deployed: -",
+    "rpc sv_requestfile extra spawn loot_barrel_2 @ tincan.alarm.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.key @ -: DoDemolish rejected: CanDemolish",
@@ -114,7 +116,6 @@ causes = [
     "rpc rpc_reqdorestrainedpush missing update @ player: -",
     "rpc rpc_reqremovecuffs missing rpc updateditemcontainer @ -: -",
     "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ blue_berry.entity: -",
-    "rpc rpc_setendpoint missing spawn loot_barrel_2 @ tincan.alarm.deployed: -",
     "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
     "rpc rpc_wantsdismount missing update @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsdismount missing update @ submarineduo.entity: -",
@@ -134,7 +135,6 @@ causes = [
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc setshellfuselength missing update @ mortarpattern: -",
     "rpc setstrobe missing update @ strobelight: GrowableEntity.RPC_TakeClone: no stage resources (growth not modelled)",
-    "rpc sv_requestfile extra spawn loot_barrel_2 @ tincan.alarm.deployed: -",
     "rpc svswitch missing update @ industrialcrafter.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc switchammoto missing rpc updateditemcontainer @ m249.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
 ]
