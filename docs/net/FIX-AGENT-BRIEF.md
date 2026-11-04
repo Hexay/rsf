@@ -35,8 +35,10 @@ and run repro against it with its own port (pick from 29100 + 20·k, k unique to
 - `task regress` must pass: no ceiling exceeded. Improved entries: `regress run --update <names>`.
   A reviewed trade (a fix that pairs more actions and exposes other areas' causes): `--accept
   "<reason>" <names>` — never a blanket loosen.
-- Parallel agents share memory: run every multi-entry regress/pin under one lock,
-  `flock -o out/regress/.gate.lock <command>`; cargo at `-j 4`.
+- Parallel agents share one ~8 GB memory scope, and each rsf-server rustc takes 1–2 GB: run every
+  rsf-server/replay build, test build and clippy under `flock -o out/.build.lock <command>`, and every
+  multi-entry regress/pin under `flock -o out/regress/.gate.lock <command>`; cargo at `-j 4`.
+  Five concurrent builds swap for 1 h+; serialized, each takes minutes.
 - Pin 1–3 windows where your fix removed causes (`task regress:pin`, name `<area>-<cause>`).
 - `cargo test -q -j 4 --profile sim -p rsf-server -p replay` + clippy `-D warnings` on touched crates.
 
