@@ -2,8 +2,9 @@
 //! slices of local poses, root first. Ports assume positive scales (the per-level sign flips for
 //! negative scale are not ported).
 
+pub use rsf_physics::math::unity::mul_hierarchy as mul;
 use rsf_physics::math::unity::{normalize_on_store, rotate_native};
-use rsf_physics::{Quat, Vec3, quat, v3};
+use rsf_physics::{Quat, Vec3, v3};
 
 /// One node's stored local pose.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -18,17 +19,8 @@ pub fn store(q: Quat) -> Quat {
     normalize_on_store(q)
 }
 
-/// The hierarchy's quaternion product `a * b` (its own SIMD operation order).
-pub fn mul(a: Quat, b: Quat) -> Quat {
-    quat(
-        -(((b.y * a.z - b.z * a.y) - b.x * a.w) - b.w * a.x),
-        -(((b.z * a.x - b.x * a.z) - b.y * a.w) - b.w * a.y),
-        -(((b.x * a.y - b.z * a.w) - b.w * a.z) - b.y * a.x),
-        ((b.w * a.w - b.x * a.x) - b.z * a.z) - b.y * a.y,
-    )
-}
-
-/// `Transform.rotation` of the chain's last node (identity for an empty chain).
+/// `Transform.rotation` of the chain's last node (identity for an empty chain). Child-upward:
+/// vanilla's mortar pitch (8 levels) and FirePoint (9) poses match it, not root-down.
 pub fn world_rotation(chain: &[Local]) -> Quat {
     let Some((node, ancestors)) = chain.split_last() else { return Quat::IDENTITY };
     ancestors.iter().rev().fold(node.rotation, |q, a| mul(a.rotation, q))

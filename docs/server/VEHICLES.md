@@ -87,6 +87,9 @@ Known divergences:
 - rsf-physics `SphereCast` is 1–4 ulps off PhysX (`MoveMountAnchor` from its first call with equal
   inputs; ground/side checks). Its lift goes ×50 into aimDir, so the pose still drifts ≤ 2 mm
   (muzzle, FirePoint, rider eyes → `CanSeeFirePoint` inputs).
+- Not the hierarchy fold (2026-11-04): from vanilla's probed root/yaw/pitch locals, our child-upward
+  `transform::world_rotation` gives vanilla's mortar `pitchTransform.rotation` 61/61 and
+  `FirePoint.forward` 66/66 bit-exact; root-down 0/61 and 1/66.
 - A fresh Ballista is `Reserved7` from its first frame; vanilla's body is awake for its first
   moments. `Reserved7` for other vehicles: not ported.
 - Cannon is unit-tested only: the bot cannot deploy it yet (needs a construction; on a

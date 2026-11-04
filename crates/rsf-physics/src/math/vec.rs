@@ -154,7 +154,8 @@ impl Quat {
         self.conjugate().rotate(p)
     }
 
-    /// The quaternion product in per-op f32, as Unity composes a Transform hierarchy natively.
+    /// The quaternion product in per-op f32 (`EulerToQuaternion`'s; a Transform hierarchy is
+    /// `unity::mul_hierarchy`).
     pub fn mul_native(self, b: Quat) -> Quat {
         let a = self;
         quat(

@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use super::{Part, PartShape, Trs};
-use crate::math::unity::transform_point_native;
+use crate::math::unity::{mul_hierarchy, transform_point_native};
 use crate::math::{Quat, Vec3, v3};
 use crate::mesh::TriMesh;
 use crate::narrow::gjk::Obb;
@@ -20,7 +20,7 @@ pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs) -> Option<
             (p, q) = (level.position, level.rotation);
         } else {
             p = transform_point_native(level.rotation, level.position, level.scale, p);
-            q = level.rotation.mul_native(q);
+            q = mul_hierarchy(level.rotation, q);
         }
         // lossyScale ignores the shear a rotated child under a non-uniform parent has.
         lossy = lossy.mul_elem(level.scale);

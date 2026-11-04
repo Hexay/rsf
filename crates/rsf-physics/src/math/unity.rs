@@ -35,6 +35,17 @@ pub fn normalize_on_store(q: Quat) -> Quat {
     quat(lane(q.x, xz, 0.0), lane(q.y, yw, 0.0), lane(q.z, xz, 0.0), lane(q.w, yw, 1.0))
 }
 
+/// The hierarchy's quaternion product `a * b` (`Transform.rotation` per level, Linux UnityPlayer.so
+/// SIMD order; rsf-server's `transform` oracle rows). Fold it child-upward: `root * (r1 * (r2 * …))`.
+pub fn mul_hierarchy(a: Quat, b: Quat) -> Quat {
+    quat(
+        -(((b.y * a.z - b.z * a.y) - b.x * a.w) - b.w * a.x),
+        -(((b.z * a.x - b.x * a.z) - b.y * a.w) - b.w * a.y),
+        -(((b.x * a.y - b.z * a.w) - b.w * a.z) - b.y * a.x),
+        ((b.w * a.w - b.x * a.x) - b.z * a.z) - b.y * a.y,
+    )
+}
+
 /// One level of `Transform.position` for a child: `local` scaled by the parent's stored scale,
 /// rotated by the parent's rotation `q`, then the parent's position added (`CalculateGlobalPosition`).
 /// Apply child-upward, once per ancestor.

@@ -117,7 +117,7 @@ fn rebuild_colliders(world: &mut World, e: Entity, skin_id: u32, models: Option<
     phys.library.instantiate(skin_id, pos, rot, rsf_physics::Vec3::ONE, owner(net.id), &mut parts);
     for (i, m) in models.unwrap_or_default().iter().enumerate().take(64) {
         if state & (1 << i) != 0 && m.on_server {
-            let (p, r) = (pos + rot.rotate(m.position), rot.mul_native(m.rotation));
+            let (p, r) = (pos + rot.rotate(m.position), rsf_physics::math::unity::mul_hierarchy(rot, m.rotation));
             phys.library.instantiate(m.prefab_id, p, r, rsf_physics::Vec3::ONE, owner(net.id), &mut parts);
         }
     }
