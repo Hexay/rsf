@@ -61,6 +61,8 @@ namespace Rsf.Truth
             Transforms(g);
             try { GunOps(g); }
             catch (Exception ex) { Debug.LogWarning("[rsf-truth] unitymath gun ops: " + ex); }
+            LossyScale(g);
+            SetPosition(g);
             _sb.Length--;
             o.WriteText("unitymath.json", _sb.Append("}}\n").ToString(), _rows);
         }
@@ -94,6 +96,96 @@ namespace Rsf.Truth
             {
                 UnityEngine.Object.DestroyImmediate(child.gameObject);
                 UnityEngine.Object.DestroyImmediate(root.gameObject);
+            }
+        }
+
+        /// <summary>A four-level chain, root first, each level (localRotation, localScale): the
+        /// leaf's lossyScale and rotation (rsf-physics `library::place`).</summary>
+        private static void LossyScale(MathInputs g)
+        {
+            var levels = new Transform[4];
+            for (var k = 0; k < levels.Length; k++)
+            {
+                levels[k] = new GameObject("rsf-math-lossy" + k).transform;
+                if (k > 0) levels[k].SetParent(levels[k - 1], false);
+            }
+            try
+            {
+                Op("lossy_scale", 400,
+                    i =>
+                    {
+                        var row = new float[0];
+                        for (var k = 0; k < levels.Length; k++)
+                            row = Cat(row, F(g.Quat(i * 4 + k), Scale(g, i, k)));
+                        return row;
+                    },
+                    a =>
+                    {
+                        for (var k = 0; k < levels.Length; k++)
+                        {
+                            levels[k].localRotation = Q(a, k * 7);
+                            levels[k].localScale = V(a, k * 7 + 4);
+                        }
+                        var leaf = levels[levels.Length - 1];
+                        return F(leaf.lossyScale, leaf.rotation);
+                    });
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(levels[0].gameObject);
+            }
+        }
+
+        /// <summary>BallistaGun.MoveMountAnchor's write: a leaf under (root, mid) gets `position = p`;
+        /// its stored localPosition, position read back, mid.InverseTransformPoint(p) and
+        /// mid.TransformPoint(local) (the sweep origin).</summary>
+        private static void SetPosition(MathInputs g)
+        {
+            var root = new GameObject("rsf-math-setpos-root").transform;
+            var mid = new GameObject("rsf-math-setpos-mid").transform;
+            var leaf = new GameObject("rsf-math-setpos-leaf").transform;
+            mid.SetParent(root, false);
+            leaf.SetParent(mid, false);
+            try
+            {
+                Op("set_position", 300,
+                    i =>
+                    {
+                        var at = new Vector3(g.U(-2000, 2000), g.U(-50, 400), g.U(-2000, 2000));
+                        var s = i % 3 == 0 ? Scale(g, i, 3) : Vector3.one;
+                        return F(g.Quat(i), at, g.Quat(i / 5), new Vector3(g.U(-2, 2), g.U(-2, 2), g.U(-2, 2)), s,
+                            at + new Vector3(g.U(-3, 3), g.U(-3, 3), g.U(-3, 3)), new Vector3(g.U(-2, 2), g.U(-2, 2), g.U(-2, 2)));
+                    },
+                    a =>
+                    {
+                        root.rotation = Q(a, 0);
+                        root.position = V(a, 4);
+                        mid.localRotation = Q(a, 7);
+                        mid.localPosition = V(a, 11);
+                        mid.localScale = V(a, 14);
+                        leaf.localPosition = Vector3.zero;
+                        var p = V(a, 17);
+                        var inverse = mid.InverseTransformPoint(p);
+                        var forward = mid.TransformPoint(V(a, 20));
+                        leaf.position = p;
+                        return F(leaf.localPosition, leaf.position, inverse, forward);
+                    });
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root.gameObject);
+            }
+        }
+
+        /// <summary>Unit (most map parts), uniform, or non-uniform with an occasional mirror.</summary>
+        private static Vector3 Scale(MathInputs g, int i, int k)
+        {
+            switch ((i + k) % 4)
+            {
+                case 0:
+                case 1: return Vector3.one;
+                case 2: return Vector3.one * g.U(0.5f, 3);
+                default: return new Vector3(g.U(0.3f, 3) * (i % 7 == 0 ? -1 : 1), g.U(0.3f, 3), g.U(0.3f, 3));
             }
         }
 

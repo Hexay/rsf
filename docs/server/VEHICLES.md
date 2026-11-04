@@ -86,7 +86,8 @@ Known divergences:
   gun's unturning ticks (`CanRotate` false) are not run: their probes are vanilla-only.
 - rsf-physics `SphereCast` is 1–4 ulps off PhysX (`MoveMountAnchor` from its first call with equal
   inputs; ground/side checks). Its lift goes ×50 into aimDir, so the pose still drifts ≤ 2 mm
-  (muzzle, FirePoint, rider eyes → `CanSeeFirePoint` inputs).
+  (muzzle, FirePoint, rider eyes → `CanSeeFirePoint` inputs). Hunt-4's first diffs (s37, s9)
+  are on non-terrain surfaces (a flat construction/deployable top, an entity collider). Why no port yet: docs/physics/PHYSICS.md § Sphere sweeps.
 - Not the hierarchy fold (2026-11-04): from vanilla's probed root/yaw/pitch locals, our child-upward
   `transform::world_rotation` gives vanilla's mortar `pitchTransform.rotation` 61/61 and
   `FirePoint.forward` 66/66 bit-exact; root-down 0/61 and 1/66.
@@ -97,7 +98,8 @@ Known divergences:
 - Not modelled: `RefreshLastUseTime`, NPC noise, `InSafeZone`, waterlogging, `DoRepair` (with the
   hammer's), `OnDied`'s owner `Die()` (unreachable, see `damage.rs`); on impact
   `ItemModProjectileRagdoll`, water explosion effects, vehicle deaths from hits.
-- `Transform.InverseTransformPoint` (`MoveMountAnchor`) not oracle-checked; a spawned child's
+- `Transform.InverseTransformPoint` and the `position` setter (`MoveMountAnchor`): Linux oracle
+  rows `set_position` are bit-exact under unit-scale parents; non-unit scale is off. A spawned child's
   networked rotation still goes through `world_object::euler_of`.
 - Botfarm triage (hunt-1, 2026-11-03): after the probe pairing fix (docs/net/PROBES.md
   § Comparing), gun-fn causes are the SphereCast drift above, or guns that exist on one side only

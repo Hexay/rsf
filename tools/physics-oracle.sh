@@ -1,0 +1,42 @@
+#!/bin/sh
+# Linux port of tools/physics-oracle.ps1: answers an rsf-physics probe set with vanilla's own
+# physics. Builds tools/truth against the install, deploys it with MAP pre-placed in a fresh
+# identity (the cached-map path), boots until the oracle's .done appears, stops and undeploys.
+# See docs/physics/PHYSICS.md. Hold out/.vanilla.lock around it on a shared machine.
+# usage: [SERVER_DIR=<install>] [MAP=<.map>] [PORT=28975] [TIMEOUT=1200] \
+#        tools/physics-oracle.sh PROBES ANSWERS   (from the checkout root)
+. tools/vanilla-lib.sh
+[ $# -eq 2 ] || die "usage: tools/physics-oracle.sh PROBES ANSWERS"
+vanilla_check_idle
+build=$(vanilla_build)
+map=${MAP:-out/m2-$build/proceduralmap.1000.12345.289.map}
+port=${PORT:-28975}
+[ -f "$map" ] || die "no $map"
+# proceduralmap.<size>.<seed>.<protocol>.map: the server must generate the same name to take it.
+set -- "$(realpath "$1")" "$(realpath -m "$2")" $(basename "$map" | tr '.' ' ')
+probes=$1 answers=$2 size=$4 seed=$5
+bin=$(realpath -m "out/truth-bin/$build")
+
+dotnet build tools/truth/RsfTruth.csproj -c Release -nologo -v q \
+  -p:RustManagedDir="$SERVER_DIR/RustDedicated_Data/Managed" -o "$bin" | grep -E 'error|Build succeeded' || die "dotnet build failed"
+
+identity=rsf-physics
+idir=$SERVER_DIR/server/$identity
+mods=$SERVER_DIR/HarmonyMods
+mkdir -p "$idir" "$mods" && cp "$map" "$idir/" && cp "$bin/RsfTruth.dll" "$mods/RsfTruth.dll" || die "deploy failed"
+cleanup() {
+  vanilla_stop
+  rm -rf "$idir" "$mods/RsfTruth.dll"
+}
+trap cleanup EXIT INT TERM
+
+rm -f "$answers" "$answers.done"
+export RSF_PHYSICS_IN="$probes" RSF_PHYSICS_OUT="$answers"
+vanilla_start "$answers.server.log" \
+  +server.identity $identity +server.seed "$seed" +server.worldsize "$size" +server.encryption 0 \
+  +server.port "$port" +server.queryport $((port + 2)) +rcon.port $((port + 1))
+unset RSF_PHYSICS_IN RSF_PHYSICS_OUT
+vanilla_wait "${TIMEOUT:-1200}" test -f "$answers.done"
+grep -a -m 10 -E '\[rsf-truth\]|Loading World|cached' "$answers.server.log"
+[ -f "$answers.done" ] || die "no oracle answers within ${TIMEOUT:-1200}s; see $answers.server.log"
+echo "--- $answers ($(stat -c %s "$answers") bytes)"
