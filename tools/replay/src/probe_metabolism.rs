@@ -43,20 +43,21 @@ fn f32_bits(v: &Value) -> Option<f32> {
 mod tests {
     use super::*;
 
-    fn rec(line: &str) -> Rec {
-        serde_json::from_str(line).unwrap()
+    fn rec(line: &str) -> Result<Rec, String> {
+        serde_json::from_str(line).map_err(|e| e.to_string())
     }
 
     #[test]
-    fn ticks_per_user_on_the_pins_clock() {
+    fn ticks_per_user_on_the_pins_clock() -> Result<(), String> {
         let recs = [
-            rec(r#"{"t":100.5,"seq":1,"fn":"BasePlayer.Respawn","ent":7,"user":42}"#),
-            rec(r#"{"t":99.0,"seq":2,"fn":"PlayerMetabolism.RunMetabolism","v":{"ownerEntity":7,"delta":"0x3f880000"}}"#),
-            rec(r#"{"t":103.0,"seq":3,"fn":"PlayerMetabolism.RunMetabolism","v":{"ownerEntity":7,"delta":"0x3f880000"}}"#),
-            rec(r#"{"t":104.0,"seq":4,"fn":"PlayerMetabolism.RunMetabolism","v":{"ownerEntity":8,"delta":"0x40000000"}}"#),
+            rec(r#"{"t":100.5,"seq":1,"fn":"BasePlayer.Respawn","ent":7,"user":42}"#)?,
+            rec(r#"{"t":99.0,"seq":2,"fn":"PlayerMetabolism.RunMetabolism","v":{"ownerEntity":7,"delta":"0x3f880000"}}"#)?,
+            rec(r#"{"t":103.0,"seq":3,"fn":"PlayerMetabolism.RunMetabolism","v":{"ownerEntity":7,"delta":"0x3f880000"}}"#)?,
+            rec(r#"{"t":104.0,"seq":4,"fn":"PlayerMetabolism.RunMetabolism","v":{"ownerEntity":8,"delta":"0x40000000"}}"#)?,
         ];
         let out = ticks(&recs, 100.0);
         assert_eq!(out.len(), 1, "an unknown owner is dropped");
         assert_eq!(out["42"], vec![[3.0, 1.0625]], "before the origin is dropped");
+        Ok(())
     }
 }
