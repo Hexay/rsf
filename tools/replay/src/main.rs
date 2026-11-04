@@ -59,6 +59,7 @@ mod remote_ids;
 mod replies;
 mod report;
 mod rewrite;
+mod save_gap;
 mod saved;
 mod server;
 mod statediff;

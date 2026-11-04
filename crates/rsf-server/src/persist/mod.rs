@@ -3,6 +3,7 @@
 //! sleepers for players who left. Design, the vanilla comparison and how a new entity type
 //! opts in: docs/server/PERSISTENCE.md.
 
+pub mod clocks;
 pub mod compare;
 pub mod disk;
 pub mod load;
@@ -76,10 +77,12 @@ fn new_wipe_id(epoch: f64, fixed: bool) -> String {
 /// loaded save (`UtcNow` without one; `rsf.epoch` when set). Inserts [`Persist`]; runs before any
 /// entity spawns.
 pub fn init(world: &mut World, cfg: &ServerConfig, save: Option<&SavFile>) {
-    let epoch0 = cfg.epoch.unwrap_or_else(unix_now);
+    let boot = cfg.epoch.unwrap_or_else(unix_now);
+    // `Epoch.Current` at sim time t is `epoch0 + t`; the sim starts at `rsf.clock`.
+    let epoch0 = boot - cfg.clock.time;
     let mut extra = save.and_then(|s| s.extra.clone()).unwrap_or_default();
     if extra.wipe_id.is_none() {
-        extra.wipe_id = Some(new_wipe_id(epoch0, cfg.epoch.is_some()));
+        extra.wipe_id = Some(new_wipe_id(boot, cfg.epoch.is_some()));
     }
     if extra.discovered_livestock_specials.is_none() {
         extra.discovered_livestock_specials = Some(Vec::new());
@@ -90,7 +93,7 @@ pub fn init(world: &mut World, cfg: &ServerConfig, save: Option<&SavFile>) {
         backups: cfg.save_backup_count,
         last_save: 0.0,
         extra,
-        created: save.and_then(|s| s.created).unwrap_or(epoch0 as i64 as i32),
+        created: save.and_then(|s| s.created).unwrap_or(boot as i64 as i32),
         epoch0,
     });
     world.init_resource::<save_list::SaveList>();

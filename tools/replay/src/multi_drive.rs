@@ -108,7 +108,8 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut s
     let mut wire = InFlight::default();
     let mut origin: Option<f64> = None;
     let mut linger_until: Option<Duration> = None;
-    let mut idle_since = Duration::ZERO;
+    let mut idle_since = ls.now;
+    let preroll = ls.now + save.as_deref().and_then(|s| s.preroll).map_or(Duration::ZERO, |(p, _)| secs(p));
     loop {
         let reference = if g.windowed {
             origin.map(|o| (o, g.origin()))
@@ -135,14 +136,21 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut s
         if seats.iter().all(Seat::done) && linger_until.is_none() {
             linger_until = Some(ls.now + secs(LINGER));
         }
-        let step_at = wire.next().unwrap_or(Duration::MAX).min(ls.sim.next_deadline()).max(ls.now);
         // Everything due at or before vanilla's save moment has run; the next thing is after it.
         let save_at = save.as_deref().filter(|s| s.pending()).and_then(|s| s.due(origin, g.origin()));
+        // A frame at the window's opening and at the save, so both land on vanilla's clock.
+        let exact = [(origin.is_none() && ls.now < preroll).then_some(preroll), save_at.filter(|&at| ls.now < at)];
+        let step_at = exact
+            .into_iter()
+            .flatten()
+            .fold(wire.next().unwrap_or(Duration::MAX).min(ls.sim.next_deadline()), Duration::min)
+            .max(ls.now);
         let next = due.map_or(step_at, |x| secs(x.2).max(ls.now).min(step_at));
         if let (Some(at), Some(s)) = (save_at, save.as_deref_mut())
             && next > at
         {
-            s.write(ls.sim.world(), ls.unix(), false)?;
+            let unix = ls.unix();
+            s.write(ls.sim.world_mut(), unix, false)?;
         }
         if let Some((i, connect, d)) = due.map(|(i, c, d)| (i, c, secs(d).max(ls.now))).filter(|x| x.2 <= step_at) {
             ls.now = d;
@@ -193,12 +201,13 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut s
             }
             s.gone |= s.c.out.kicked.is_some();
         }
-        if origin.is_none() {
+        if origin.is_none() && step_at >= preroll {
             origin = open_window(ls, g, seats, step_at);
         }
     }
     if let Some(s) = save {
-        s.write(ls.sim.world(), ls.unix(), true)?;
+        let unix = ls.unix();
+        s.write(ls.sim.world_mut(), unix, true)?;
     }
     for s in seats.iter() {
         if ls.is_open(s.conn) {

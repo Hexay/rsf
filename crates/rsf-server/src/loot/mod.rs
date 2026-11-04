@@ -7,6 +7,7 @@ pub mod drone;
 pub mod nested;
 pub mod panel;
 pub mod pickup;
+pub mod refresh;
 pub mod swap;
 
 use bevy_ecs::prelude::*;
@@ -30,8 +31,8 @@ pub struct LootInventory(pub ItemContainer);
 
 /// port: StorageContainer.ServerInit → CreateInventory + LootContainer.ServerInit — a saved
 /// container keeps its contents (`isRestoringFromSave`); a new loot container rolls `SpawnLoot`.
-/// `BlockPlayerItemInput` sets `NoItemInput`. Not yet: the refresh timer
-/// (`minSecondsBetweenRefresh`), `maxStackSize`, allowed/blocked items.
+/// `BlockPlayerItemInput` sets `NoItemInput`; the refresh countdown in `refresh`. Not yet:
+/// `maxStackSize`, allowed/blocked items.
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(info) = world
         .get::<Networkable>(e)
@@ -69,6 +70,11 @@ pub fn server_init(world: &mut World, e: Entity) {
         spawn_loot(world, info.id, &mut c);
     }
     world.entity_mut(e).insert(LootInventory(c));
+    match (&disk, loot) {
+        (Some(d), true) => refresh::load(world, e, &d.0),
+        (None, true) => refresh::after_spawn_loot(world, e),
+        _ => {}
+    }
 }
 
 /// port: LootContainer.SpawnLoot → PopulateLoot (FillLoot + GenerateScrap). An NPC's

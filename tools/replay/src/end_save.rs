@@ -19,6 +19,10 @@ pub struct EndSave {
     pub how: &'static str,
     /// Vanilla unix seconds of the save.
     pub at: Option<f64>,
+    /// Seconds the window opens after the load, and the clock that measured it (`save_gap`).
+    pub preroll: Option<(f64, &'static str)>,
+    /// `RealTimeSkew` at the save (`save_gap::real_skew`).
+    pub real_skew: Option<f64>,
     written: Option<Value>,
 }
 
@@ -32,7 +36,7 @@ impl EndSave {
             (None, Some(t)) => ("end-mark", Some(t)),
             (None, None) => ("replay-end", None),
         };
-        Self { vanilla: vanilla.into(), ours: out.join(crate::statediff::OURS_END), label, how, at, written: None }
+        Self { vanilla: vanilla.into(), ours: out.join(crate::statediff::OURS_END), label, how, at, preroll: None, real_skew: None, written: None }
     }
 
     pub fn pending(&self) -> bool {
@@ -47,10 +51,11 @@ impl EndSave {
     }
 
     /// Writes ours' save now (`unix` = our clock) unless already written.
-    pub fn write(&mut self, world: &World, unix: f64, late: bool) -> Result<(), String> {
+    pub fn write(&mut self, world: &mut World, unix: f64, late: bool) -> Result<(), String> {
         if !self.pending() {
             return Ok(());
         }
+        world.insert_resource(rsf_server::sim::RealTimeSkew(self.real_skew.unwrap_or(0.0) as f32));
         let (bytes, n) = rsf_server::persist::write::to_bytes(world);
         crate::write_bytes(&self.ours, &bytes)?;
         tracing::info!("end save: {n} entities to {} ({})", self.ours.display(), self.how);
@@ -63,7 +68,7 @@ impl EndSave {
         json!({
             "vanilla": self.vanilla, "vanilla_exists": self.vanilla.exists(), "ours": self.ours, "idmap": idmap,
             "mark": self.label, "how": self.how, "vanilla_unix": self.at, "written": self.written,
-            "idmap_counts": counts,
+            "idmap_counts": counts, "preroll": self.preroll.map(|(s, clock)| json!({ "seconds": s, "clock": clock, "real_skew": self.real_skew })),
         })
     }
 }

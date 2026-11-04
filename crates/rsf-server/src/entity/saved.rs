@@ -75,6 +75,9 @@ fn defer_reason(info: &PrefabInfo) -> Option<&'static str> {
 /// Must run before anything else takes a net id.
 pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
     let mut report = LoadReport::default();
+    let time = world.resource::<crate::sim::SimTime>().seconds();
+    let real = crate::sim::real_time(world, time);
+    world.insert_resource(crate::persist::clocks::LoadedAt { time, real });
     *world.resource_mut::<NetIds>() = NetIds::default();
     let mut seen = HashSet::new();
     let mut records = Vec::new();

@@ -13,8 +13,8 @@ use serde_json::json;
 
 use crate::server::{LogSink, ServerOpts};
 use crate::{
-    align, allow, causes, draws, end_save, group, idmap, inject, marks, multi_drive, multi_pins, probe_report, probes_gen, report, server,
-    statediff, triage,
+    align, allow, causes, draws, end_save, group, idmap, inject, marks, multi_drive, multi_pins, probe_report, probes_gen, report, save_gap,
+    server, statediff, triage,
 };
 
 pub struct Cx<'a> {
@@ -47,6 +47,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
     let save = rsf_server::world::sav::load(&cx.opts.save).map_err(|e| e.to_string())?;
     let saved: HashSet<u64> = save.entities.iter().filter_map(|e| e.base_networkable.as_ref().map(|n| n.uid.0)).collect();
     let loaded = sel.save_end.map(|_| idmap::loaded_ids(&save.entities));
+    let start_clocks = save_gap::clocks(&save.entities);
     drop(save);
     let mut window = marks::window(marks_, sel.from, sel.to)?;
     let conns = group::conns(recs, sel.which)?;
@@ -76,6 +77,9 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
     tracing::info!("{} sessions, pins' clock origin {:.3}", g.members.len(), g.origin());
     let capture = cx.out.join("ours.jsonl");
     let mut opts = cx.opts.clone();
+    if g.windowed {
+        opts.extra.extend(save_gap::boot_args(start_clocks));
+    }
     if cx.pins {
         let pins_path = cx.out.join("pins.json");
         let probe_bites = match cx.probes {
@@ -101,8 +105,18 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
     let cfg = server::config(&opts, None, &capture)?;
     let mut end_save = sel.save_end.map(|(vanilla, label)| {
         let label = label.map(str::to_owned).or_else(|| sel.to.map(|t| format!("save-{t}")));
-        end_save::EndSave::new(vanilla, cx.out, marks_, label, window)
+        let mut es = end_save::EndSave::new(vanilla, cx.out, marks_, label, window);
+        if let (Some(at), Ok(end)) = (es.at.filter(|_| g.windowed), rsf_server::world::sav::load(vanilla)) {
+            let end = save_gap::clocks(&end.entities);
+            es.preroll = save_gap::preroll(start_clocks, end, at - g.origin());
+            es.real_skew = save_gap::real_skew(end);
+        }
+        es
     });
+    if let Some((s, clock)) = end_save.as_ref().and_then(|e| e.preroll) {
+        let skew = end_save.as_ref().and_then(|e| e.real_skew).unwrap_or(0.0);
+        _ = writeln!(text, "save gap: the window opens {s:.4}s after the load ({clock}); realtime − Time.time at the end save {skew:.4}s");
+    }
     let outcome = multi_drive::run(cfg, &g, &injects, cx.names, cx.sink, end_save.as_mut())?;
     tracing::info!("{} sessions replayed in {:.1}s", g.members.len(), started.elapsed().as_secs_f64());
     let end_json = match (&end_save, &loaded) {

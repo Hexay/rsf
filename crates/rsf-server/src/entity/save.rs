@@ -55,7 +55,8 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         crate::persist::disk::begin(world, e, &mut msg);
     }
     save_base_networkable(net, info, &mut msg);
-    stamp_times(&mut msg, info, world.get::<PinnedEngineTime>(e));
+    let real = crate::sim::real_time(world, info.time);
+    stamp_times(&mut msg, info, world.get::<PinnedEngineTime>(e).map_or(real, |p| p.0));
     if let Some(tf) = world.get::<Transform>(e) {
         save_base_entity(tf, info, &mut msg);
     }
@@ -101,14 +102,15 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
 
 /// The per-send clocks of restored entities: `harborCrane.time = GetNetworkTime`
 /// (HarborCraneContainerPickup.Save) and `environment.engineTime = RealTimeSinceStartup`
-/// (EnvSync.Save; ours is sim uptime, or [`PinnedEngineTime`]). The TOD sky clock (`dateTime`)
-/// does not advance yet.
-fn stamp_times(msg: &mut ProtoEntity, info: SaveInfo, pin: Option<&PinnedEngineTime>) {
-    if let Some(h) = msg.harbor_crane.as_mut() {
+/// (EnvSync.Save; ours is `sim::real_time`, or [`PinnedEngineTime`]). The TOD sky clock
+/// (`dateTime`) does not advance yet.
+fn stamp_times(msg: &mut ProtoEntity, info: SaveInfo, engine_time: f32) {
+    // Only HarborCraneContainerPickup writes it: the other cranes' records load without one.
+    if let Some(h) = msg.harbor_crane.as_mut().filter(|h| h.time != 0.0) {
         h.time = info.time;
     }
     if let Some(env) = msg.environment.as_mut() {
-        env.engine_time = pin.map_or(info.time, |p| p.0);
+        env.engine_time = engine_time;
     }
 }
 

@@ -107,7 +107,8 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
         p.set(flags::SERVER_FALL, false);
         p.set(flags::CONNECTED, false);
     }
-    world.entity_mut(e).insert((inv, super::player_disk::LoadedTimers::of(&bp, now)));
+    let timers = super::player_disk::LoadedTimers::of(world, &bp);
+    world.entity_mut(e).insert((inv, timers));
     if let Some(c) = crafter {
         world.entity_mut(e).insert(c);
     }

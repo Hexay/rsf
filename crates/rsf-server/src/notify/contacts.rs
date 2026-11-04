@@ -33,16 +33,35 @@ pub struct Relation {
     pub kind: i32,
     pub weight: i32,
     pub mugshot_crc: u32,
-    /// `lastSeenTime`, sim seconds.
+    /// `notes` as loaded (no notes RPC here); `""` for a new relation.
+    pub notes: Option<String>,
+    /// `lastSeenTime`, realtime seconds (`sim::real_time`).
     pub last_seen: f32,
     pub last_mugshot: f32,
     pub awaiting_mugshot: bool,
 }
 
+impl Relation {
+    /// port: PlayerRelationshipInfo.ToProto — `realtime` = `realtimeSinceStartup`.
+    pub fn to_proto(&self, realtime: f32) -> RelationshipManagerPlayerRelationshipInfo {
+        RelationshipManagerPlayerRelationshipInfo {
+            player_id: self.player,
+            r#type: self.kind,
+            weight: self.weight,
+            mugshot_crc: self.mugshot_crc,
+            display_name: self.display_name.clone(),
+            notes: Some(self.notes.clone().unwrap_or_default()),
+            time_since_seen: realtime - self.last_seen,
+        }
+    }
+}
+
 #[derive(Resource, Debug, Default)]
 pub struct Contacts {
     /// `relationships`: owner userid → its relations in insertion order (the dictionary's).
-    owners: HashMap<u64, Vec<Relation>>,
+    pub(super) owners: HashMap<u64, Vec<Relation>>,
+    /// The dictionary's key order (no owner is ever removed).
+    pub(super) order: Vec<u64>,
     /// `_dirtyRelationshipPlayers`.
     dirty: Vec<Entity>,
     /// `BasePlayer.lastAcquaintanceUpdate` start, sim seconds; absent = never (runs at once).
@@ -55,7 +74,7 @@ impl Contacts {
     /// port: PlayerRelationships.GetRelations — the entry for `other`, added when missing, with
     /// the online player's current name.
     pub fn relation(&mut self, owner: u64, other: u64, name: Option<&str>) -> &mut Relation {
-        let list = self.owners.entry(owner).or_default();
+        let list = self.owner(owner);
         let i = match list.iter().position(|r| r.player == other) {
             Some(i) => i,
             None => {
@@ -68,6 +87,14 @@ impl Contacts {
             r.display_name = Some(n.to_owned());
         }
         r
+    }
+
+    /// `relationships[owner]`, added (last in key order) when missing.
+    fn owner(&mut self, owner: u64) -> &mut Vec<Relation> {
+        if !self.owners.contains_key(&owner) {
+            self.order.push(owner);
+        }
+        self.owners.entry(owner).or_default()
     }
 
     /// port: RelationshipManager.MarkRelationshipsDirtyFor(BasePlayer)
@@ -83,7 +110,7 @@ impl Contacts {
 /// acquaintances of earlier scenarios, most already at the weight cap — without them every
 /// nearby bot pair starts over and is re-sent every 5 s.
 pub fn load(world: &mut World, saved: &rsf_proto::generated::protobuf::RelationshipManager) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::real_time(world, world.resource::<SimTime>().seconds());
     let mut c = world.get_resource_or_insert_with(Contacts::default);
     for owner in &saved.relationships {
         let list = owner
@@ -95,11 +122,12 @@ pub fn load(world: &mut World, saved: &rsf_proto::generated::protobuf::Relations
                 kind: r.r#type,
                 weight: r.weight,
                 mugshot_crc: r.mugshot_crc,
+                notes: r.notes.clone(),
                 last_seen: now - r.time_since_seen,
                 ..Default::default()
             })
             .collect();
-        c.owners.insert(owner.player_id, list);
+        *c.owner(owner.player_id) = list;
     }
 }
 
@@ -110,7 +138,7 @@ pub fn killed_by(world: &mut World, victim: Entity, killer: Entity) {
     let (Some(v), Some(k)) = (ids(world, victim), ids(world, killer)) else {
         return;
     };
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::real_time(world, world.resource::<SimTime>().seconds());
     let mut c = world.get_resource_or_insert_with(Contacts::default);
     for (owner, other) in [(k, v), (v, k)] {
         let r = c.relation(owner, other, None);
@@ -186,23 +214,9 @@ pub fn send_relationships_for(world: &mut World, player: Entity) {
     let (Some(userid), Some(rm)) = (world.get::<Player>(player).map(|p| p.userid), manager(world)) else {
         return;
     };
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::real_time(world, world.resource::<SimTime>().seconds());
     let mut c = world.resource_mut::<Contacts>();
-    let relations = c
-        .owners
-        .entry(userid)
-        .or_default()
-        .iter()
-        .map(|r| RelationshipManagerPlayerRelationshipInfo {
-            player_id: r.player,
-            r#type: r.kind,
-            weight: r.weight,
-            mugshot_crc: r.mugshot_crc,
-            display_name: r.display_name.clone(),
-            notes: Some(String::new()),
-            time_since_seen: now - r.last_seen,
-        })
-        .collect();
+    let relations = c.owner(userid).iter().map(|r| r.to_proto(now)).collect();
     let msg = RelationshipManagerPlayerRelationships { player_id: userid, relations };
     match msg.to_bytes() {
         Ok(args) => super::rpc_to_player(world, rm, player, "CLIENT_RecieveLocalRelationships", args),

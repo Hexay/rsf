@@ -72,8 +72,8 @@ fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32) {
         return;
     };
     let here = pos(world, player);
-    let now = world.resource::<SimTime>().seconds();
-    let id = |w: &World, e: Entity| w.get::<Networkable>(e).map_or(0, |n| n.id.0);
+    let now = crate::sim::real_time(world, world.resource::<SimTime>().seconds());
+    let id =|w: &World, e: Entity| w.get::<Networkable>(e).map_or(0, |n| n.id.0);
     let close: Vec<Entity> = subscribers_in_order(world)
         .into_iter()
         .filter(|&o| o != player && dist(here, pos(world, o)) <= SEEN_DISTANCE)

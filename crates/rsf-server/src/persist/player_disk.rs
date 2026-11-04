@@ -21,8 +21,8 @@ use crate::entity::{NetId, NetIndex, Networkable, player::Player};
 use crate::item::save::{load_item, save_item};
 use crate::truth::ItemDefinitions;
 
-/// A loaded sleeper's `TimeUntil`s (`BasePlayer.Load` fromDisk: `timeUntilLoadingExpires`,
-/// `mortarCooldown`), as sim times; saved as what is left of them.
+/// A loaded player's `BasePlayer.Load` (fromDisk) timers: `timeUntilLoadingExpires` (a
+/// `RealTimeUntil`) and `mortarCooldown` (a `TimeUntil`), as sim times; saved as what is left of them.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct LoadedTimers {
     pub loading_until: f32,
@@ -30,11 +30,18 @@ pub struct LoadedTimers {
 }
 
 impl LoadedTimers {
-    pub fn of(bp: &BasePlayer, now: f32) -> Self {
+    pub fn of(world: &World, bp: &BasePlayer) -> Self {
+        let now = world.resource::<crate::sim::SimTime>().seconds();
         Self {
-            loading_until: now + bp.loading_timeout,
+            loading_until: crate::sim::real_time(world, now) + bp.loading_timeout,
             mortar_until: now + bp.mortar_cooldown,
         }
+    }
+
+    /// port: BasePlayer.Save (forDisk) — `loadingTimeout`, `mortarCooldown.LeftFrom(Time)`.
+    pub fn save(&self, world: &World, info: SaveInfo, bp: &mut BasePlayer) {
+        bp.loading_timeout = self.loading_until - crate::sim::real_time(world, info.time);
+        bp.mortar_cooldown = self.mortar_until - info.time;
     }
 }
 
@@ -64,10 +71,10 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     bp.modifiers = Some(Box::new(PlayerModifiers::default()));
     bp.missions = None;
     bp.respawn_id = Some(String::new());
-    bp.loading_timeout = 0.0;
+    // A player of this run never sets `timeUntilLoadingExpires`: still `default`, 0.
+    bp.loading_timeout = -crate::sim::real_time(world, info.time);
     if let Some(t) = world.get::<LoadedTimers>(e) {
-        bp.loading_timeout = t.loading_until - info.time;
-        bp.mortar_cooldown = t.mortar_until - info.time;
+        t.save(world, info, bp);
     }
     // Kept by BasePlayer.Load, not run here; `persistantData` (cached) only while unowned.
     if let Some(l) = loaded {

@@ -45,6 +45,25 @@ impl SimTime {
     }
 }
 
+/// How far `realtimeSinceStartup` runs ahead of `Time.time` (the process ran before the first
+/// frame, frames capped at `maximumDeltaTime`, a save read mid-frame): the boot clock's, unless a
+/// replay pins vanilla's at its save.
+#[derive(Resource, Debug, Default, Clone, Copy)]
+pub struct RealTimeSkew(pub f32);
+
+/// The clocks the sim starts at (`rsf.clock`, `rsf.realclock`): a replay of a running server's
+/// save starts at vanilla's `Time.time` and realtime of that save.
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub struct BootClock {
+    pub time: f64,
+    pub real: f64,
+}
+
+/// `realtimeSinceStartup` at sim time `time`.
+pub fn real_time(world: &World, time: f32) -> f32 {
+    time + world.get_resource::<RealTimeSkew>().map_or(0.0, |s| s.0)
+}
+
 /// `UnityEngine.Random` stand-in: splitmix64 with a fixed seed, so runs replay exactly.
 #[derive(Resource, Debug, Clone)]
 pub struct SimRng(u64);
@@ -112,7 +131,11 @@ pub struct Sim {
 impl Sim {
     pub fn new(cfg: ServerConfig, map: WorldInfo, auth: Box<dyn Auth>, content: Content) -> Self {
         let mut world = World::new();
-        world.insert_resource(SimTime::default());
+        let start = Duration::from_secs_f64(cfg.clock.time.max(0.0));
+        world.insert_resource(SimTime { now: start, ..Default::default() });
+        if cfg.clock.real != 0.0 {
+            world.insert_resource(RealTimeSkew((cfg.clock.real - cfg.clock.time) as f32));
+        }
         world.insert_resource(SimRng::default());
         world.insert_resource(Inbox::default());
         world.insert_resource(Outbox::default());
@@ -124,7 +147,7 @@ impl Sim {
         world.insert_resource(Groups::default());
         world.insert_resource(SubscriberIndex::default());
         world.insert_resource(VisibilityGrid::vanilla());
-        let network = FixedRate::new(cfg.network_period(), Duration::ZERO);
+        let network = FixedRate::new(cfg.network_period(), start);
         world.insert_resource(crate::users::ServerUsers::new(cfg.cfg_dir.clone()));
         let startup = cfg.startup.clone();
         crate::persist::init(&mut world, &cfg, content.save.as_ref());
@@ -178,7 +201,7 @@ impl Sim {
         Self {
             world,
             network,
-            housekeeping: FixedRate::new(HOUSEKEEPING_PERIOD, Duration::ZERO),
+            housekeeping: FixedRate::new(HOUSEKEEPING_PERIOD, start),
         }
     }
 

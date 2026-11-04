@@ -309,15 +309,21 @@ A window's end state, vanilla's vs ours, as three files:
 - **When ours saves.** At the `--save-mark` marker (default `save-<to-mark>`, i.e. `save-end-<n>`)
   found after the window's start, else at the window's end, else when the replay ends (`how`:
   `mark`/`end-mark`/`replay-end`). On our clock that is `origin + (mark − vanilla origin)`
-  (§ Several sessions); `multi_drive` writes it once every event due at or before that moment has
-  run and the next one is after it, and holds the linger open until then. **Inherent offset**:
-  vanilla's `server.save` runs ≥ 1 frame after its marker (the marker's RCON reply comes back
-  first; `SaveRestore.Save(AndWait: true)` then serializes in that frame), ours exactly at the
-  marker on its tick grid; the bots have left by `end-<n>`, so only sim ticks (decay, despawn,
-  growth timers) fall in between. The larger offset is the start's: `window.sav` is serialized
-  before `start-<n>` by however long `server.save` took (ours loads it at sim 0 and opens the
-  window at once), so vanilla's timers run that much longer — repro r21 (box-open, load ~100):
-  every `lootContainer.countdownTimeRemaining` 5.0 s lower in vanilla's end save.
+  (§ Several sessions); `multi_drive` steps a frame exactly then and writes it once every event
+  due at or before that moment has run, and holds the linger open until then.
+- **Clocks** (`save_gap.rs`). Vanilla serializes `window.sav` before `start-<n>` (however long
+  `server.save` took: 0.02–0.6 s in hunt-2) and its end save ≥ 1 frame after `save-end-<n>`, so
+  its timers run longer than the window by both gaps. A window replay therefore boots ours on the
+  start save's clocks (`+rsf.clock` = its `harborCrane.time`, vanilla's `Time.time`;
+  `+rsf.realclock` = `environment.engineTime`, its realtime) and holds the window shut for the
+  measured gap: vanilla's `Time.time` between its two saves minus the marks' span (`preroll`,
+  printed as `save gap:`; engineTime when a save has no harbor crane), stepping a frame exactly at
+  the opening. At the save it pins `sim::RealTimeSkew` to the end save's realtime − `Time.time`.
+  Ours then saves on vanilla's clock to the frame: `harborCrane.time`, `bike.time`, `engineTime`
+  equal, loaded `TimeSince`/`TimeUntil` fields one rounding apart (allow-listed at 1 ulp: the
+  countdown's start is not saved). Which loaded clocks ours advances: docs/server/PERSISTENCE.md. The end gap is counted before the window, not after its last
+  event. Left: fields vanilla reads from realtime *while* serializing (`loadingTimeout`,
+  `researchTimeLeft`: ≤ 40 ms behind its `engineTime` snapshot, not allow-listed).
 - **Ids.** Entities, containers and items loaded from `window.sav` keep their uid in ours (the
   sav loader registers them, `persist/load.rs`, as `Item.Load` does), so the map leaves out
   identity pairs of anything the save held (`identity_for_loaded`); an id it lacks that the save
@@ -364,7 +370,8 @@ Exit 0 when nothing differs (allow-listed aside), 1 otherwise, 2 on bad input.
   `max_ulps`); groups by (short prefab name, field path), most frequent first, 3 examples each.
   `totals.differences` = missing + extra + differing fields, allow-listed ones apart (`allowed`).
 - **Allow-list** `data/statediff-allow.toml`: `[[allow]] prefab, path, ulps?, reason` (`*` = prefix;
-  `ulps` bounds a float entry). Entries only from evidence: today the two uptime clocks.
+  `ulps` bounds a float entry). Entries only from evidence: the uptime clocks (`--roundtrip`
+  boots at 0) and the 1-ulp re-based timers (Clocks above).
 - **In the replay report** (`multi.rs`): when `window.end.sav` lies beside `--save` and the run
   wrote `ours.end.sav` (+ `idmap.json`) into `--out`, report.txt gets `== state` (totals, top 20
   groups), report.json `state` (`{totals, groups, allowed}`), and the triage `state:<prefab>.<path>`
