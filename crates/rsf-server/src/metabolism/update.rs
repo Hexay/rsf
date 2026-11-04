@@ -232,6 +232,7 @@ fn hurt(world: &mut World, e: Entity, kind: usize, amount: f32, use_protection: 
     let at: PVec3 = world
         .get::<Transform>(e)
         .map_or(PVec3::ZERO, |t| t.position.into());
+    tracing::debug!("metabolism hurt {:?}: type {kind} {amount}", world.get::<crate::entity::Networkable>(e).map(|n| n.id.0));
     let mut hit = HitInfo::new_damage(None, e, kind, amount, at, PVec3::ZERO);
     hit.use_protection = use_protection;
     crate::combat::player::hurt(world, e, &mut hit);

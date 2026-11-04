@@ -58,8 +58,10 @@ PlayerInventory.cs (GetDropVelocity).
   biome's weight (`FindBlendParameters(Vector3)`; no sun zenith, no weather, no height). Curves:
   `out/climate/<build>/climate.json` from `placebake --bundles <server>/Bundles --climate --out
   FILE` (the server bundles carry "BuildPlayer-AssetScene-world"'s Climate). Hour: the restored
-  EnvSync's `environment.dateTime` plus sim time on `env.daylength` while `env.progresstime`
-  (ours never advances the networked dateTime). Without the file, the EnvSync or the biome map:
+  EnvSync's `environment.dateTime` plus the sim time since startup (a restored world's clock
+  starts at vanilla's `Time.time`, not 0: before 2026-11-04 that offset put hunt-6's TOD up to
+  10 h off, cold damage at noon) on `env.daylength` while `env.progresstime` (ours never
+  advances the networked dateTime). Without the file, the EnvSync or the biome map:
   15 °C, vanilla's uninitialised value. The `ClimateTemperature` resource overrides it (tests).
   batch-3 s5 (10:04, arid/temperate beach): 25.7 °C; core temperatures now follow vanilla's
   (rsfbot0 26.96 vs 27.11), and a cold bot stops regenerating and sending `UpdateMetabolism` as
