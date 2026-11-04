@@ -335,7 +335,8 @@ a fix agent; the full set still runs before push and once per wave.
 `.gitattributes` sends `data/regress/*.toml` through a merge driver, so these files never stop a
 merge. One-time per clone (worktrees share it):
 `git config merge.regress.driver 'python3 -I tools/merge-regress.py %O %A %B'`. It keeps ours'
-values, adds keys only theirs has, takes the lower of each `max_*` and the union of `accepted` and
+values, adds keys only theirs has, takes the lower of each `max_*` (unless a side raised it above
+the merge base with a new `accepted` reason: that raise stays) and the union of `accepted` and
 `absent`. The result may be tighter than the merged code meets; the wave script re-measures:
 
 ```
