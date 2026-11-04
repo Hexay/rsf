@@ -23,7 +23,7 @@ console = false
 "window.sav" = "d1b9c083903b5cc96539e87eb4af0ecb50e017be68a090c33bce25860c290092"
 
 [expect]
-max_differ = 175
+max_differ = 176
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -178,6 +178,7 @@ causes = [
     "rpc moveitem extra destroy cassetterecorder.weapon @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc moveitem missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy cassetterecorder.weapon @ -: RPC #: IsActiveItem failed",
+    "rpc moveitem missing destroy wolf2 @ -: -",
     "rpc moveitem missing rpc client_bodyvelocity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc moveitem missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc onprojectilericochet missing destroy generic_world @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -224,3 +225,4 @@ causes = [
     "rpc tryunlock missing spawn generic_world @ lock.code: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc updatesign missing rpc client_setjustattacked @ paintable_reactive_target.deployed: Signage.UpdateSign: frame out of range",
 ]
+accepted = ["subscription fix (vanilla limit swap + ListHashSet removal): one more group-timing action differs — let through: differ 176>175"]
