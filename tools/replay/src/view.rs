@@ -45,7 +45,7 @@ pub struct View {
 }
 
 /// `spawned <name>[<id>] at (x, y, z)` → (name, id).
-fn spawn_reply(s: &str) -> Option<(String, u64)> {
+pub fn spawn_reply(s: &str) -> Option<(String, u64)> {
     let rest = s.strip_prefix("spawned ")?;
     let (name, rest) = rest.split_once('[')?;
     let (id, _) = rest.split_once(']')?;

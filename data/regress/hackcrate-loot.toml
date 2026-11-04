@@ -1,0 +1,136 @@
+note = "hunt-2 s7: console-spawned crate; era-filtered LootSpawn contents equal vanilla's (item UIDs still ahead)"
+source = "out/botfarm/hunt-2/s7"
+
+[replay]
+from_mark = "start-7"
+to_mark = "end-7"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "5f94c02c41e8e2f4f638cce549a25bd88e7a6f2f24015cb6370dd295be3627ec"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "2b733c82727ac27ed7eaa4e0150e6f279c4e779e602908c1562c32e480663d3d"
+"tap.jsonl" = "6e692d76e4538d566ab8bc0393c8bcdab622c35c09e93d0ad9a26c0d00a17114"
+"window.end.sav" = "8e3462f7f29cb233c692ad8155c65e4771df9e6a128fbad837ce150177898ee2"
+"window.sav" = "e6d5d53d549e0e485f63da8efc46f725cbea420ac195685dd7c67c5f9c2d2380"
+
+[expect]
+max_differ = 108
+max_unmapped = 6
+max_kicked = 0
+max_unequal_probes = 4141
+max_state_diffs = 902
+absent = [
+    "ConsoleCommand extra destroy cow @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: -",
+    "rpc rpc_updatesplinedistance missing rpc client_setjustattacked @ pooltable.mountable: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "rpc server_clearmapmarkers missing rpc client_receiveteaminfo @ -: -",
+    "rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: RPC_WantsMount: not mounted in the recording [user #]",
+]
+causes = [
+    "ConsoleCommand extra destroy generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc forceresetrotation @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra spawn building_planner.entity @ -: -",
+    "ConsoleCommand extra spawn codelockedhackablecrate @ -: -",
+    "ConsoleCommand extra spawn crate_food_1 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack MeleeHack: Entity hit too far from collider",
+    "ConsoleCommand missing destroy ballistagun.static.entity @ -: -",
+    "ConsoleCommand missing destroy building_planner.entity @ -: -",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "ConsoleCommand missing destroy building_planner.entity @ -: MoveItem: no item #",
+    "ConsoleCommand missing destroy chicken.corpse @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
+    "ConsoleCommand missing destroy lasersight.entity @ -: -",
+    "ConsoleCommand missing destroy lasersight.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy waterbucket.entity @ -: -",
+    "ConsoleCommand missing effect ballista.bolt.hammerhead.projectile @ -: AntiHack EyeHack: Distance (ballistagun.static.entity on attack with #.#m > #.#m)",
+    "ConsoleCommand missing effect damage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn cactus-7 @ -: -",
+    "ConsoleCommand missing spawn codelockedhackablecrate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn cow @ -: -",
+    "ConsoleCommand missing spawn halloween-wood-collectable @ -: StaticInstrument.Server_PlayNote: FromMounted",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn xylophone.deployed @ -: -",
+    "rpc broadcastsignalfromclient missing update @ waterbucket.entity: -",
+    "rpc doimmediatedemolish missing destroy industrialcrafter.deployed @ industrialcrafter.deployed: -",
+    'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
+    "rpc doplace extra destroy bear @ building_planner.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc doplace extra destroy mp5.entity @ building_planner.entity: -",
+    'rpc doplace extra destroy mp5.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    'rpc doplace extra destroy stag @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: StaticInstrument.Server_PlayNote: FromMounted",
+    "rpc issuepetcommand extra rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc milkcow missing effect frame_place @ cow: -",
+    "rpc moveitem extra destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra spawn pistol_revolver.entity @ -: -",
+    "rpc moveitem missing destroy building_planner.entity @ -: -",
+    "rpc moveitem missing destroy building_planner.entity @ -: MoveItem: no item #",
+    "rpc moveitem missing destroy waterbucket.entity @ -: -",
+    "rpc moveitem missing destroy waterbucket.entity @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "rpc moveitem missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    'rpc moveitem missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "rpc moveitem missing rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
+    "rpc onprojectileattack missing destroy boar.corpse @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc paste missing destroy lasersight.entity @ copy_paste: -",
+    "rpc playerattack missing effect generic1 @ player_corpse: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc reload missing destroy boar.corpse @ homing_missile_launcher.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
+    "rpc requestanimalstats missing effect damage @ chickencoop.deployed: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
+    "rpc rpc_lead missing destroy building_planner.entity @ cow: -",
+    "rpc rpc_open_dashboard missing rpc rpc_openlootpanel @ mlrs.entity: -",
+    "rpc rpc_pickupstart extra rpc client_setjustattacked @ pooltable.mountable: -",
+    "rpc rpc_pickupstart missing update @ cow: -",
+    "rpc rpc_updatesplinedistance extra rpc client_startreloading @ pooltable.mountable: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "rpc rpc_wantsdismount extra destroy building_planner.entity @ mlrs.entity: -",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ xylophone.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount missing destroy lasersight.entity @ xylophone.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsdismount missing rpc updateloot @ mlrs.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsmount extra rpc forcepositiontoparentoffset @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount extra rpc updateditemcontainer @ mlrs.entity: -",
+    "rpc rpc_wantsmount missing destroy building_planner.entity @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing destroy building_planner.entity @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing spawn building_planner.entity @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc server_fireclientprojectile missing effect ballista.bolt.hammerhead.projectile @ ballistagun.static.entity: AntiHack EyeHack: Distance (ballistagun.static.entity on attack with #.#m > #.#m)",
+    "rpc server_reloadstart missing rpc client_receiveaimdir @ ballistagun.static.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
+    "rpc server_requestmarkers missing effect damage @ -: -",
+    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_stopnote extra rpc forcepositiontoparentoffset @ xylophone.deployed: StaticInstrument.Server_StopNote: FromMounted",
+    "rpc server_switchammoto extra rpc client_receiveaimdir @ mortar.entity: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc sv_launch extra destroy player_corpse @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "rpc sv_requestfile extra destroy squirrel @ pooltable.mountable: -",
+    "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ xylophone.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc sv_requestfile missing destroy lasersight.entity @ mlrs.entity: -",
+    "rpc sv_requestfile missing effect decal_bullet_flesh_entry_01 @ chickencoop.deployed: -",
+    "rpc sv_requestfile missing rpc client_setjustattacked @ cow: -",
+]

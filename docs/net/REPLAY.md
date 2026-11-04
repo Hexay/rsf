@@ -87,15 +87,19 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
   - `world` (`world.rs`): every root non-player entity of vanilla's stream up to the life's end
     that the .sav lacks and that is alive at the life's start or appears during it — collectibles,
     barrels, crates, ore and trees its SpawnHandler placed. An entity is *fresh* (`at`, seconds
-    after FinishLoading) when its uid exceeds every uid seen before and no GroupEnter came in the
-    2 s before (vanilla's ids only grow; group snapshots trail a GroupEnter), or when its first
-    snapshot lacked the `worldItem` a later one has (`ItemPickup.Spawn` sends before
-    `InitializeItem`). The server (`populate::pinned`) spawns the ones whose prefab a run
+    after FinishLoading) when its uid exceeds every uid seen before and either no GroupEnter came
+    in the 2 s before (vanilla's ids only grow; group snapshots trail a GroupEnter) or it exceeds
+    every saved uid, or when its first snapshot lacked the `worldItem` a later one has
+    (`ItemPickup.Spawn` sends before `InitializeItem`). Entities a replayed client's
+    `entity.spawn` reply names in the life are left out: ours spawns them from the command. The
+    server (`populate::pinned`) spawns the ones whose prefab a run
     population has (or that are animals or `ItemPickup`s: monument keycards), with vanilla's uid, at
     startup or `at` after its first player is in game (1 Hz; vanilla's population ticks land
     every ~60 s), and runs no population fill or tick of its own. Every pinned uid is reserved
     first, so ours allocates above them; nothing else depends on vanilla's id sequence (craft
-    task uids are per crafter). Saving follows vanilla's `enableSaving`: a pin `unsaved` (alive
+    task uids are per crafter). So in-window item uids (crate contents) run ahead of vanilla's;
+    reserving pin uids or taking a pin's own ids from its uid shifted the mortar/ballista regress
+    entries (2026-11-04). Saving follows vanilla's `enableSaving`: a pin `unsaved` (alive
     at boot with a uid below the .sav's newest, so alive when it was written yet absent) or loot /
     an `ItemPickup` no population has (SpawnGroup spawns: radtown, junkpile contents) leaves the
     save list (`save_list::disable_saving`); prefab-level flags come from truth `unsaved.json`.
@@ -168,6 +172,9 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     as `[provider, mission, canAccept]` rows: the state of missions whose validity needs the world
     (position generators, deep-sea objectives), or the whole list without a truth missions.json
     (`notify::missions`, docs/server/SERVER.md § Client console commands).
+  - `hack_ticks` (`hack_ticks.rs`, several sessions): per crate uid, each `UpdateHackProgress`
+    broadcast of vanilla's 1 s `HackProgress` invoke; the server snaps its own grid to the nearest
+    (`loot::hackable`; only runs a client saw are on the wire).
   - `contacts_phase` (`missions.rs`, several sessions): the first
     `CLIENT_RecieveLocalRelationships` on the pins' clock — vanilla's 5 s `SendRelationships`
     phase (docs/server/SERVER.md § Contacts).
@@ -275,7 +282,7 @@ inventory. No capture yet has two players in game at once; the botfarm's are the
 
 ```
 task regress:pin -- <run-dir> <name> [--map F] [--colliders F] [--note T] [--from-mark L --to-mark L]
-task regress -- [name…] [--update] [-j N]          # = replay regress run; -j 4 default
+task regress -- [name…] [--update | --accept REASON] [-j N]   # = replay regress run; -j 4 default
 ```
 Captured windows (a botfarm scenario dir or `repro` `r<n>`) that must not get worse.
 `pin` copies tap.jsonl, window.sav, rand.jsonl, probe.jsonl and the world's `.map` (default
@@ -288,7 +295,10 @@ gone or changed: re-pin, never skipped), `ERROR`; exit 0 only when all pass. Rat
 `max_unmapped`, `max_kicked`, `max_unequal_probes` only go down (`--update` lowers them to the
 current numbers); `causes` is the list at the last pin/update, and a cause gone by the next
 `--update` (or gone between the capture's own replay and the pin) joins `absent`, matched as a
-substring of `<kind> @ <target>: <reason>`. Loosening is a hand edit with a reason in the commit.
+substring of `<kind> @ <target>: <reason>`. Loosening is `--accept "<reason>" <name…>` (names
+required): ceilings reset to the current numbers, causes back leave `absent`, and the reason plus
+what it let through is appended to `[expect] accepted` (re-saves drop TOML comments). Use it only
+for a reviewed trade, e.g. a fix that pairs more actions and so exposes other areas' causes.
 Seeded with the siege windows of 2026-11-03: repro r1/r3/r6/r11/r12 (mortar), r2/r5/r10
 (ballista), r7 (console-spawned guns), siege-wire s1–s4 (6 bots, 50–90 s each; the set takes
 ~2 min at -j 4, ~1 GB per replay). An entry with a pinned `window.end.sav` replays with

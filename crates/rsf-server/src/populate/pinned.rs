@@ -110,6 +110,26 @@ pub fn clock(world: &World) -> Option<f64> {
     Some(f64::from(world.resource::<SimTime>().seconds() - start))
 }
 
+/// The recorded run of a repeating invoke (`ticks`, pins' clock) nearest its own `next` (sim
+/// seconds) within `half` a period and still ahead, in sim seconds; `None` unpinned or none near.
+pub fn nearest_tick(world: &World, ticks: &[f64], next: f32, half: f32) -> Option<f32> {
+    let clock = clock(world)?;
+    let now = f64::from(world.resource::<SimTime>().seconds());
+    let offset = now - clock;
+    let target = f64::from(next) - offset;
+    let i = ticks.partition_point(|&t| t < target);
+    [i.checked_sub(1), Some(i)]
+        .into_iter()
+        .flatten()
+        .filter_map(|j| ticks.get(j).copied())
+        .filter(|&t| (t - target).abs() <= f64::from(half) && t + offset > now)
+        .min_by(|a, b| (a - target).abs().total_cmp(&(b - target).abs()))
+        .map(|t| (t + offset) as f32 - SEND_LAG)
+}
+
+/// A recorded send trails its frame's start by about this much.
+const SEND_LAG: f32 = 0.002;
+
 /// The recorded variant among `options` for an effect sent now (`stream_pins` `lookups`).
 pub fn lookup(world: &mut World, window: f64, options: &[String]) -> Option<String> {
     let t = clock(world)?;

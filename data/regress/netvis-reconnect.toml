@@ -20,8 +20,8 @@ console = false
 "window.sav" = "1f75b0cf58aca7e058577f4ce13a1f8900de8f1a9762c758545ca4048a937d60"
 
 [expect]
-max_differ = 119
-max_unmapped = 5
+max_differ = 118
+max_unmapped = 2
 max_kicked = 12
 max_unequal_probes = 3857
 absent = [
@@ -70,9 +70,12 @@ absent = [
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: MoveItem: no container #",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: MoveItem: no item #",
     "ConsoleCommand missing rpc sethostilelength @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy calf @ -: -",
+    "ConsoleCommand extra spawn calf @ -: -",
+    "ConsoleCommand extra spawn calf @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc onprojectileupdate extra spawn lamb @ -: AntiHack ProjectileHack: Missing ID (#)",
 ]
 causes = [
-    "ConsoleCommand extra destroy calf @ -: -",
     "ConsoleCommand extra destroy paintballgun.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     'ConsoleCommand extra destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
@@ -90,8 +93,6 @@ causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
-    "ConsoleCommand extra spawn calf @ -: -",
-    "ConsoleCommand extra spawn calf @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra spawn calfmale @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -123,6 +124,7 @@ causes = [
     "World missing rpc client_receiveteaminfo @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc blast missing destroy player @ confetticannon.deployed: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc cancelclicked extra rpc updateditemcontainer @ modular_car_1mod_trade: ShopFront.CancelClicked: IsVisible(#.#)",
+    "rpc dodemolish missing destroy player @ codelockedhackablecrate_oilrig: RPC # rejected: MaxDistance(#)",
     "rpc doplace missing console chat.add @ building_planner.entity: -",
     "rpc itemcmd extra effect generic1 @ -: -",
     "rpc itemcmd extra rpc signalfromserverex @ -: MoveItem: no container #",
@@ -130,7 +132,6 @@ causes = [
     "rpc moveitem extra destroy stag @ -: MoveItem: no item #",
     "rpc moveitem missing destroy player @ -: MoveItem: no item #",
     "rpc moveitem missing spawn player @ -: -",
-    "rpc onprojectileupdate extra spawn lamb @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra destroy @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack extra destroy paintballgun.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack extra destroy pistol_revolver.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
@@ -139,6 +140,7 @@ causes = [
     'rpc playerattack extra effect generic1 @ player: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     "rpc playerattack missing rpc updateditemcontainer @ player: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: MoveItem: no item #",
+    "rpc rpc_hack missing destroy player @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_lead missing rpc client_remotecancelledgesture @ calf: -",
     "rpc rpc_pickupstart missing destroy door.double.hinged.bardoors @ confetticannon.deployed: RPC_PickupStart: MaxDistance(#)",
     "rpc rpc_pickupstart missing update @ calf: -",

@@ -34,7 +34,8 @@ pub struct Replay {
     pub console: bool,
 }
 
-/// Ceilings; `regress run --update` lowers them to the current numbers, never raises them.
+/// Ceilings; `regress run --update` lowers them to the current numbers, never raises them;
+/// `--accept <reason>` resets named entries to the current numbers and logs why in `accepted`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Expect {
     pub max_differ: u64,
@@ -51,6 +52,9 @@ pub struct Expect {
     /// The causes at the last pin/update; one gone by the next `--update` moves to `absent`.
     #[serde(default)]
     pub causes: Vec<String>,
+    /// Each `--accept`: its reason and what it let through (comments don't survive a re-save).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub accepted: Vec<String>,
 }
 
 pub fn toml_path(name: &str) -> PathBuf {

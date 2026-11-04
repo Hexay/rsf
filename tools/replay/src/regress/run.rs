@@ -66,7 +66,14 @@ struct Line {
     text: String,
 }
 
-fn one(name: &str, update: bool) -> Line {
+#[derive(Clone, Copy)]
+enum Mode<'a> {
+    Check,
+    Update,
+    Accept(&'a str),
+}
+
+fn one(name: &str, mode: Mode) -> Line {
     let t = Instant::now();
     let fail = |status, text: String| line(status, name, &text);
     let e = match entry::load(name) {
@@ -82,9 +89,13 @@ fn one(name: &str, update: bool) -> Line {
     };
     let (worse, better) = outcome::judge(&e.expect, &o);
     let mut note = String::new();
-    if update {
-        let tightened = Entry { expect: outcome::tighten(&e.expect, &o), ..e.clone() };
-        if let Err(err) = entry::save(name, &tightened) {
+    let expect = match mode {
+        Mode::Check => None,
+        Mode::Update => Some(outcome::tighten(&e.expect, &o)),
+        Mode::Accept(reason) => Some(outcome::accept(&e.expect, &o, reason, &worse)),
+    };
+    if let Some(expect) = expect {
+        if let Err(err) = entry::save(name, &Entry { expect, ..e.clone() }) {
             return fail(Status::Error, err);
         }
         if !better.is_empty() {
@@ -93,7 +104,13 @@ fn one(name: &str, update: bool) -> Line {
     } else if !better.is_empty() {
         note = format!(" — better ({}; --update)", better.join(", "));
     }
-    let status = if worse.is_empty() { Status::Pass } else { Status::Fail };
+    let accepted = matches!(mode, Mode::Accept(_));
+    let status = if worse.is_empty() || accepted { Status::Pass } else { Status::Fail };
+    let worse = if worse.is_empty() || !accepted {
+        worse
+    } else {
+        vec![format!("accepted {}", worse.join("; "))]
+    };
     let worse = if worse.is_empty() { String::new() } else { format!(" — WORSE: {}", worse.join("; ")) };
     line(status, name, &format!("{}{worse}{note} [{:.1}s]", outcome::summary(&o), t.elapsed().as_secs_f64()))
 }
@@ -111,7 +128,12 @@ fn line(status: Status, name: &str, text: &str) -> Line {
 /// `Ok(true)` when every entry ran and none got worse.
 pub fn run_all(args: &[String]) -> Result<bool, String> {
     let (only, flags) = parse_flags(args, &["update"])?;
-    let update = flag(&flags, "update").is_some();
+    let mode = match (flag(&flags, "accept"), flag(&flags, "update")) {
+        (Some(_), _) if only.is_empty() => return Err("--accept needs the entry names it accepts".into()),
+        (Some(reason), _) => Mode::Accept(reason),
+        (None, Some(_)) => Mode::Update,
+        (None, None) => Mode::Check,
+    };
     let jobs = flag(&flags, "j").map_or(Ok(DEFAULT_JOBS), str::parse).map_err(|e| format!("-j: {e}"))?.max(1);
     let all = entry::names()?;
     if let Some(n) = only.iter().find(|n| !all.contains(n)) {
@@ -129,7 +151,7 @@ pub fn run_all(args: &[String]) -> Result<bool, String> {
         for _ in 0..jobs.min(names.len()) {
             s.spawn(|| {
                 while let Some(n) = names.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let l = one(n, update);
+                    let l = one(n, mode);
                     println!("{}", l.text);
                     lines.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(l);
                 }

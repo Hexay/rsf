@@ -3,7 +3,7 @@
 //!
 //! ```text
 //! replay regress pin <run-dir> <name> [--map F] [--colliders F] [--note TEXT] [--from-mark L --to-mark L]
-//! replay regress run [name…] [--update] [-j N]
+//! replay regress run [name…] [--update | --accept REASON] [-j N]
 //! ```
 
 mod entry;
@@ -23,7 +23,7 @@ pub fn main(args: Vec<String>) -> ExitCode {
     let res = match args.first().map(String::as_str) {
         Some("pin") => pin::pin(&args[1..]).map(|()| true),
         Some("run") => run::run_all(&args[1..]),
-        _ => Err("usage: replay regress pin <run-dir> <name> [--map F] … | run [name…] [--update] [-j N]".into()),
+        _ => Err("usage: replay regress pin <run-dir> <name> [--map F] … | run [name…] [--update | --accept REASON] [-j N]".into()),
     };
     match res {
         Ok(true) => ExitCode::SUCCESS,

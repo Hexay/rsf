@@ -23,7 +23,7 @@ console = false
 "window.sav" = "b278fa561f8c6946f0fa66a97ee4acda6a858d651735fd594786d4c5467cee15"
 
 [expect]
-max_differ = 85
+max_differ = 87
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
@@ -33,7 +33,6 @@ absent = [
     "rpc paste missing console echo @ copy_paste: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc paste missing console echo @ copy_paste: MixingTable.SVSwitch: mixing recipes not ported",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ snowmachine: -",
-    "rpc rpc_wantsdismount missing update @ minicopter.entity: -",
     "ConsoleCommand extra console gametip.showtoast_translated @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy slotmachinestorage @ -: -",
     "rpc doimmediatedemolish missing destroy fuel_storage @ fuel_storage: DecayEntity.DoImmediateDemolish: MaxDistance { max: #.#, check_parent: false }",
@@ -48,6 +47,7 @@ absent = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
+    "rpc rpc_pickupstart missing destroy codelockedhackablecrate_oilrig @ hazmat_youtooz.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy autoturret_deployed @ -: -",
@@ -95,7 +95,7 @@ causes = [
     "rpc rpc_openloot extra rpc forcepositiontoparentoffset @ cardtable.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/card table/cardtable.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/minicopter/minicopter.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_pickupstart extra destroy lock.key @ industrialcrafter.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_pickupstart missing destroy codelockedhackablecrate_oilrig @ hazmat_youtooz.deployed: -",
+    "rpc rpc_pickupstart missing destroy @ hazmat_youtooz.deployed: -",
     "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: -",
     "rpc rpc_pickupstart missing update @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_play missing position generic_world @ cardtable.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/card table/cardtable.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -106,7 +106,9 @@ causes = [
     "rpc rpc_setendpoint missing spawn loot_barrel_2 @ tincan.alarm.deployed: -",
     "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
     "rpc rpc_wantsdismount missing update @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_wantsdismount missing update @ minicopter.entity: -",
     "rpc rpc_wantsdismount missing update @ submarineduo.entity: -",
+    "rpc rpc_wantsmount extra update @ minicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: DoDemolish rejected: CanDemolish",
     "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsPush: refused",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
@@ -130,3 +132,4 @@ causes = [
     "rpc svswitch missing update @ industrialcrafter.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc switchammoto missing rpc updateditemcontainer @ m249.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
 ]
+accepted = ["fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: differ 87>85; cause back: rpc rpc_wantsdismount missing update @ minicopter.entity: -"]

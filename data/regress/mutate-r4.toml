@@ -17,7 +17,7 @@ console = false
 
 [expect]
 max_differ = 14
-max_unmapped = 1
+max_unmapped = 0
 max_kicked = 1
 max_unequal_probes = 0
 absent = [

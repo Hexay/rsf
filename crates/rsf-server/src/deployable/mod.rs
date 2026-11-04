@@ -30,6 +30,7 @@ fn handler(key: &str) -> Option<Handler> {
         .or_else(|| games::handler(key))
         .or_else(|| farm::handler(key))
         .or_else(|| display::handler(key))
+        .or_else(|| (key == "HackableLockedCrate.RPC_Hack").then_some(crate::loot::hackable::rpc_hack as Handler))
 }
 
 /// Delayed calls of the families (`Invoke` targets).

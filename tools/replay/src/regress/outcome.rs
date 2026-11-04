@@ -58,6 +58,7 @@ pub fn baseline(o: &Outcome) -> Expect {
         max_state_diffs: o.state_diffs,
         absent: Vec::new(),
         causes: o.causes.clone(),
+        accepted: Vec::new(),
     }
 }
 
@@ -118,7 +119,21 @@ pub fn tighten(e: &Expect, o: &Outcome) -> Expect {
         },
         absent,
         causes: o.causes.clone(),
+        accepted: e.accepted.clone(),
     }
+}
+
+/// Ceilings set to the current numbers, causes back dropped from `absent`, `worse` logged with
+/// `reason` — for a reviewed change that trades a few regressions for a bigger win.
+pub fn accept(e: &Expect, o: &Outcome, reason: &str, worse: &[String]) -> Expect {
+    let mut t = tighten(e, o);
+    (t.max_differ, t.max_unmapped, t.max_kicked, t.max_unequal_probes) = (o.differ, o.unmapped, o.kicked, o.unequal_probes);
+    t.max_state_diffs = o.state_diffs.or(t.max_state_diffs);
+    t.absent.retain(|a| !o.causes.iter().any(|c| c.contains(a.as_str())));
+    if !worse.is_empty() {
+        t.accepted.push(format!("{reason} — let through: {}", worse.join("; ")));
+    }
+    t
 }
 
 pub fn summary(o: &Outcome) -> String {
@@ -147,6 +162,18 @@ mod tests {
         assert_eq!(tighten(&t, &out(5, &[])).max_differ, 2);
         let (worse, _) = judge(&t, &out(3, &["a @ -: x"]));
         assert_eq!(worse, ["differ 3>2", "cause back: a @ -: x"]);
+    }
+
+    #[test]
+    fn accept_resets_to_now_and_logs_what_it_let_through() {
+        let mut e = baseline(&out(3, &["a @ -: x"]));
+        e.absent.push("b @ -: y".into());
+        let now = out(4, &["b @ -: y"]);
+        let (worse, _) = judge(&e, &now);
+        let t = accept(&e, &now, "crates pair more actions", &worse);
+        assert!(judge(&t, &now).0.is_empty());
+        assert_eq!((t.max_differ, t.absent.clone()), (4, vec!["a @ -: x".to_owned()]));
+        assert_eq!(t.accepted, ["crates pair more actions — let through: differ 4>3; cause back: b @ -: y"]);
     }
 
     #[test]

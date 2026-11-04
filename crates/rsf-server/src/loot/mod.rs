@@ -4,6 +4,7 @@
 pub mod container_io;
 pub mod deposit;
 pub mod drone;
+pub mod hackable;
 pub mod nested;
 pub mod panel;
 pub mod pickup;
@@ -111,7 +112,8 @@ pub(crate) fn spawn_bonus_loot(world: &mut World, prefab: u32, c: &mut ItemConta
 }
 
 /// port: LootSpawn.SpawnIntoContainer — a weighted sub-category (`1 + extraSpawns` times),
-/// else each ranged item in stacks; no era/game-mode filters or blueprints (TODO).
+/// else each ranged item in stacks (the tree comes era-filtered: `truth::loot`); no game-mode
+/// weights or blueprints (TODO).
 fn spawn_into(world: &mut World, spawn: &LootSpawn, c: &mut ItemContainer) {
     if !spawn.sub.is_empty() {
         let mut total: i32 = spawn.sub.iter().map(|s| s.0).sum();

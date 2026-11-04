@@ -1,0 +1,146 @@
+note = "hunt-2 s29: saved oil-rig crate hacked; UpdateHackProgress 1 Hz broadcast + unlock"
+source = "out/botfarm/hunt-2/s29"
+
+[replay]
+from_mark = "start-29"
+to_mark = "end-29"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "893d16329bd39289ccfaecb95173d7d3b81c4666b209984e771e0ae405faf7b4"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "5ec65015f919fa52f4fb376b418299c0fb73a893705f4638203c6495baf1cc5f"
+"tap.jsonl" = "774ba2e28f45d6cbee4b8fb67b4602f9389f80191eca132c0fcef679a466a5d2"
+"window.end.sav" = "adc398377d4b2278a5645ab8e0061b97aedf41ed76c4408fb54093157cdb24dd"
+"window.sav" = "1607b7081f1b56d12a97641aa7c16c74cd9e0bff40a41820b1251be53bbea716"
+
+[expect]
+max_differ = 91
+max_unmapped = 44
+max_kicked = 0
+max_unequal_probes = 2610
+max_state_diffs = 1957
+absent = [
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updatehackprogress @ -: -",
+    "ConsoleCommand missing rpc updatehackprogress @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc updatehackprogress @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc updatehackprogress @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing rpc updatehackprogress @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updatehackprogress @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updatehackprogress @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updatehackprogress @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing rpc updatehackprogress @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'ConsoleCommand missing rpc updatehackprogress @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
+    'ConsoleCommand missing rpc updatehackprogress @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "ConsoleCommand missing rpc updatehackprogress @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "rpc broadcastsignalfromclient missing rpc updatehackprogress @ wallpaper.tool.entity: -",
+    "rpc doplace missing rpc updatehackprogress @ building_planner.entity: -",
+    "rpc doplace missing rpc updatehackprogress @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace missing rpc updatehackprogress @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Button"))',
+    'rpc doplace missing rpc updatehackprogress @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    'rpc doplace missing rpc updatehackprogress @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'rpc doplace missing rpc updatehackprogress @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
+    'rpc doplace missing rpc updatehackprogress @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
+    'rpc doplace missing rpc updatehackprogress @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
+    'rpc doplace missing rpc updatehackprogress @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    'rpc doplace missing rpc updatehackprogress @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "rpc doplace missing rpc updatehackprogress @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    'rpc moveitem missing rpc updatehackprogress @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc moveitem missing rpc updatehackprogress @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "rpc onfeedbackreport missing rpc updatehackprogress @ -: -",
+    "rpc rpc_wantsdismount missing rpc updatehackprogress @ ballistagun.static.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_wantsmount missing rpc updatehackprogress @ ballistagun.static.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_wantsmount missing rpc updatehackprogress @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc server_changewallpapertoolskin missing rpc updatehackprogress @ wallpaper.tool.entity: -",
+    "rpc server_fireclientprojectile missing rpc updatehackprogress @ ballistagun.static.entity: -",
+    "rpc server_onclientdemorecordingstatechanged missing rpc updatehackprogress @ -: -",
+    "rpc server_reloadstart missing rpc updatehackprogress @ ballistagun.static.entity: -",
+    'rpc server_reloadstart missing rpc updatehackprogress @ ballistagun.static.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
+    "rpc server_reloadstart missing rpc updatehackprogress @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    'rpc server_reloadstart missing rpc updatehackprogress @ mortar.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
+    "rpc server_requesttrees missing rpc updatehackprogress @ tree_manager: -",
+    "rpc server_switchammoto missing rpc client_receiveaimdir @ ballistagun.static.entity: -",
+    'rpc server_switchammoto missing rpc updatehackprogress @ ballistagun.static.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
+    "rpc server_switchmode missing rpc updatehackprogress @ wallpaper.tool.entity: -",
+    "rpc sv_drink missing rpc updatehackprogress @ -: -",
+    'rpc sv_requestfile missing rpc updatehackprogress @ wallpaper.tool.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
+    "ConsoleCommand missing rpc sethostilelength @ -: -",
+    'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
+    "rpc server_switchammoto missing rpc client_setjustattacked @ ballistagun.static.entity: -",
+]
+causes = [
+    "ConsoleCommand extra destroy ballistagun.static.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand extra destroy generic_world @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra effect frame_place @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
+    'ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "ConsoleCommand extra rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra spawn drumkit.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console chat.add @ -: -",
+    "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing console chat.add @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
+    "ConsoleCommand missing console echo @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy ballistagun.static.entity @ -: -",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    "ConsoleCommand missing destroy cow.corpse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy mortar.entity @ -: -",
+    "ConsoleCommand missing destroy mortar_shell_basic @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy player @ -: -",
+    "ConsoleCommand missing effect ballista-deploy @ -: -",
+    "ConsoleCommand missing effect ballista.bolt.hammerhead.projectile @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing position generic_world @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing rpc client_setpetprefabid @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand missing rpc forcepositionto @ -: -",
+    'ConsoleCommand missing rpc forcepositionto @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "ConsoleCommand missing rpc forcepositionto @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn birch_tiny_tundra @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn dead_log_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
+    "rpc doplace extra destroy building_planner.entity @ building_planner.entity: -",
+    "rpc doplace extra destroy pistol_revolver.entity @ building_planner.entity: -",
+    "rpc doplace extra effect frame_place @ building_planner.entity: -",
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
+    "rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    'rpc doplace missing spawn generic_world @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "rpc moveitem missing destroy player @ -: -",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_switchammoto missing console chat.add @ mortar.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "rpc updatesteaminventory missing console chat.add @ -: -",
+]

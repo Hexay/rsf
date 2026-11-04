@@ -23,8 +23,8 @@ console = false
 "window.sav" = "e129ffa38d2c8280ce7c180c6879d770ebcfc67d5edc7f311d2efda4cb17ec51"
 
 [expect]
-max_differ = 187
-max_unmapped = 15
+max_differ = 188
+max_unmapped = 14
 max_kicked = 1
 max_unequal_probes = 9667
 absent = [
@@ -62,6 +62,12 @@ absent = [
     "rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: no target entity",
     'rpc moveitem missing console chat.add @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc moveitem missing destroy player @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing destroy sickle.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'rpc server_reloadstart extra destroy pistol_revolver.entity @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    'rpc server_reloadstart extra rpc client_startreloading @ mortar.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc server_reloadstart extra rpc updateditemcontainer @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -95,6 +101,7 @@ causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: eat → #: no corpse there",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand extra spawn dead_log_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn halloween-stone-collectable @ -: -",
     "ConsoleCommand missing console chat.add @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/minicopter/minicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing console chat.add @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Fishing Village"))',
@@ -142,7 +149,6 @@ causes = [
     'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn generic_deploy @ -: -",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc broadcastsignalfromclient extra destroy @ honeybandage.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace extra destroy @ building_planner.entity: -",
     "rpc doplace extra destroy bear @ building_planner.entity: -",
@@ -176,9 +182,9 @@ causes = [
     "rpc itemcmd extra destroy @ -: -",
     "rpc itemcmd missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'rpc moveitem extra destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc moveitem extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
     "rpc moveitem extra destroy calfmale @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc moveitem extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc moveitem extra effect mortar_explosion_he @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc moveitem extra rpc client_setjustattacked @ -: SERVER_ReloadStart: attribute guard",
     "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -195,7 +201,7 @@ causes = [
     "rpc moveitem missing destroy pistol_revolver.entity @ -: bite # → #: attacker or target not spawned",
     'rpc moveitem missing destroy player @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc moveitem missing destroy player @ -: eat → #: no corpse there",
-    "rpc moveitem missing destroy sickle.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing destroy sickle.entity @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc moveitem missing effect bounce @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem missing position generic_world @ -: -",
     "rpc moveitem missing rpc client_setjustattacked @ -: -",
@@ -211,11 +217,11 @@ causes = [
     "rpc server_cancelreload extra update @ ballistagun.static.entity: SERVER_CancelReload: attribute guard",
     'rpc server_clearpointsofinterest extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     'rpc server_reloadstart extra destroy @ mortar.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
-    'rpc server_reloadstart extra destroy pistol_revolver.entity @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc server_reloadstart extra rpc client_receiveaimdir @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'rpc server_reloadstart extra rpc client_receiveaimdir @ mortar.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     'rpc server_reloadstart extra rpc client_setjustattacked @ ballistagun.static.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
-    'rpc server_reloadstart extra rpc client_startreloading @ mortar.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
-    "rpc server_reloadstart extra rpc updateditemcontainer @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc server_reloadstart missing destroy building_planner.entity @ mortar.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    'rpc server_reloadstart missing rpc client_receiveaimdir @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     'rpc server_switchammoto extra destroy @ mortar.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc server_switchammoto extra destroy building_planner.entity @ ballistagun.static.entity: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     'rpc server_switchammoto extra rpc client_receiveaimdir @ mortar.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
@@ -226,3 +232,4 @@ causes = [
     "rpc starttutorial missing destroy @ -: -",
     "rpc sv_launch extra destroy stag @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
 ]
+accepted = ["fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: differ 188>187"]

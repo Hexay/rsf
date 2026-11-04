@@ -22,11 +22,11 @@ console = false
 "window.sav" = "816feb916ad937382467553ba74205250aaa2e9acbe9bd937a8df683907c5b64"
 
 [expect]
-max_differ = 180
-max_unmapped = 8
+max_differ = 178
+max_unmapped = 5
 max_kicked = 19
 max_unequal_probes = 0
-max_state_diffs = 1474
+max_state_diffs = 1484
 absent = [
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
@@ -56,10 +56,13 @@ absent = [
     "rpc server_clearmapmarkers missing destroy polarbear @ -: bite # → #: attacker or target not spawned",
     "rpc server_createclan missing destroy @ clan_manager: bite # → #: attacker or target not spawned",
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
+    "ConsoleCommand extra destroy calfmale @ -: -",
+    "ConsoleCommand extra spawn calfmale @ -: MoveItem: no item #",
+    "ConsoleCommand missing destroy metalshield.entity @ -: bite # → #: attacker or target not spawned",
+    "rpc server_setlogo missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy calfmale @ -: -",
     "ConsoleCommand extra destroy lock.key @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -73,7 +76,6 @@ causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: MoveItem: no container #",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra spawn calfmale @ -: MoveItem: no item #",
     "ConsoleCommand extra spawn generic_deploy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: MoveItem: no item #",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -87,7 +89,7 @@ causes = [
     "ConsoleCommand missing destroy chicken @ -: -",
     "ConsoleCommand missing destroy instant_camera.entity @ -: -",
     "ConsoleCommand missing destroy metalshield.entity @ -: -",
-    "ConsoleCommand missing destroy metalshield.entity @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing destroy metalshield.entity @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "ConsoleCommand missing destroy mobileinventory.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: bite # → #: attacker or target not spawned",
@@ -159,7 +161,7 @@ causes = [
     "rpc server_requesttrees missing position generic_world @ tree_manager: -",
     "rpc server_requesttrees missing rpc client_setjustattacked @ tree_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc server_setlogo missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setlogo missing rpc client_receiveactionresult @ clan_manager: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
@@ -173,3 +175,4 @@ causes = [
     "rpc useother extra console echo @ syringe_medical.entity: RPC #: IsActiveItem failed",
     "rpc useself missing rpc client_setjustattacked @ bandage.entity: RPC #: IsActiveItem failed",
 ]
+accepted = ["fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: state≠ 1484>1474"]

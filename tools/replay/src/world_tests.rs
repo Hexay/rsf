@@ -59,11 +59,14 @@ fn runtime_world_keeps_unsaved_roots_alive_at_the_life_and_times_fresh_ones() {
         lives: Vec::new(),
     };
     let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
-    let saved: HashSet<u64> = [100].into();
+    let saved: HashSet<u64> = [100, 700].into();
     let w = runtime_world(&plan, &life, &saved, &Names::default());
     let got: Vec<(u64, Option<f64>)> = w.world.iter().map(|p| (p.uid, p.at)).collect();
     assert_eq!(got, vec![(200, None), (650, None), (800, Some(5.0))]);
     assert_eq!(w.gone, vec![100]);
+    // Above every saved uid, a group burst's new uid was spawned after the save.
+    let w = runtime_world(&plan, &life, &[100].into(), &Names::default());
+    assert_eq!(w.world.iter().find(|p| p.uid == 650).and_then(|p| p.at), Some(1.5));
 }
 
 #[test]

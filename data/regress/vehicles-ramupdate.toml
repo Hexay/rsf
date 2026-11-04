@@ -23,8 +23,8 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 277
-max_unmapped = 1
+max_differ = 270
+max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1275
 absent = [
@@ -60,7 +60,6 @@ absent = [
     "rpc rpc_openediting extra rpc updateditemcontainer @ electrical.modularcarlift.deployed: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ paddlingpool.deployed: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ powergrid_fusebox_big: -",
-    'rpc server_reloadstart missing rpc client_receiveaimdir @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc server_stopengine extra rpc updateditemcontainer @ krieg_chainsword.entity: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack EyeHack: Distance (survey_charge on attack with #.#m > #m)",
@@ -121,14 +120,24 @@ absent = [
     "rpc servertoggleplay missing rpc client_setjustattacked @ boomboxportable.weapon: DoDemolish rejected: CanDemolish",
     "rpc startreload missing rpc client_setjustattacked @ ak47u.glass.entity: -",
     "rpc sv_requestfile missing rpc client_setjustattacked @ map: -",
+    "ConsoleCommand extra destroy calf @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy calf @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "ConsoleCommand extra destroy calf @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand extra spawn calf @ -: -",
+    "ConsoleCommand extra spawn codelockedhackablecrate_oilrig @ -: -",
+    "ConsoleCommand extra spawn cow @ -: -",
+    "rpc broadcastsignalfromclient missing spawn halloween-metal-collectable @ detonator.entity: -",
+    "rpc broadcastsignalfromclient missing spawn halloween-metal-collectable @ handcuffs.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc playerattack missing rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_assist missing rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_wantsdismount extra spawn cow @ steeringwheel.deployed: -",
+    "rpc setstrobe missing update @ strobelight: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy bear @ -: -",
     "ConsoleCommand extra destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy calf @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra destroy calf @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
-    "ConsoleCommand extra destroy calf @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra destroy electrical.branch.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy lock.code @ -: PlayerAttack: IsActiveItem failed",
@@ -141,16 +150,13 @@ causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/cannon/cannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra spawn arcadeuser @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra spawn beartrap @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn cactus-4 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra spawn calf @ -: -",
-    "ConsoleCommand extra spawn codelockedhackablecrate_oilrig @ -: -",
-    "ConsoleCommand extra spawn cow @ -: -",
+    "ConsoleCommand extra spawn confetticannon.deployed @ -: -",
     "ConsoleCommand extra spawn cratemarker @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra spawn cratemarker @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -223,8 +229,6 @@ causes = [
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ bandage.entity: PlayerAttack: IsActiveItem failed",
     "rpc broadcastsignalfromclient missing rpc signalfromserverex @ pedaltrike: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc broadcastsignalfromclient missing spawn halloween-metal-collectable @ detonator.entity: -",
-    "rpc broadcastsignalfromclient missing spawn halloween-metal-collectable @ handcuffs.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc clentitythrow missing rpc client_setjustattacked @ handcuffs.entity: -",
     "rpc clentitythrow missing rpc updateitem @ krieg_chainsword.entity: -",
     "rpc dodemolish missing destroy pistol_revolver.entity @ locker.deployed: DoDemolish rejected: CanDemolish",
@@ -275,7 +279,7 @@ causes = [
     "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack missing rpc signalfromserverex @ player: -",
-    "rpc playerattack missing rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc playerattack missing rpc signalfromserverex @ player: PlayerAttack: IsActiveItem failed",
     "rpc playerattack missing rpc updateitem @ player: PlayerAttack: IsActiveItem failed",
     "rpc playerattack missing update @ player: PlayerAttack: IsActiveItem failed",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
@@ -283,10 +287,11 @@ causes = [
     "rpc requestlightfuse missing rpc client_setjustattacked @ cannon.deployed: RequestLightFuse: attribute guard",
     "rpc requestserveremoji missing destroy spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_arm missing rpc client_setjustattacked @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_assist missing rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_assist missing rpc signalfromserverex @ player: PlayerAttack: IsActiveItem failed",
     "rpc rpc_closedoor extra destroy pistol_revolver.entity @ batteringram.entity: -",
     "rpc rpc_configureframe missing rpc client_setjustattacked @ goldframe.xxl: -",
     "rpc rpc_enginetoggle missing update @ rhib: -",
+    "rpc rpc_hack missing rpc signalfromserverex @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_lead missing update @ cow: -",
     "rpc rpc_lower missing update @ reactivetarget_deployed: -",
     "rpc rpc_openfuel extra spawn metalshield.entity @ smallengine.deployed: DoDemolish rejected: CanDemolish",
@@ -311,7 +316,6 @@ causes = [
     "rpc rpc_takelock missing destroy lock.code @ lock.code: PlayerAttack: IsActiveItem failed",
     "rpc rpc_wantsdismount extra rpc client_setjustattacked @ cannon.deployed: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ steeringwheel.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/steeringwheel/steeringwheel.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_wantsdismount extra spawn cow @ steeringwheel.deployed: -",
     "rpc rpc_wantsdismount missing rpc client_setjustattacked @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsdismount missing rpc signalfromserverex @ piano.deployed: -",
     "rpc rpc_wantsmount missing destroy @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
@@ -331,6 +335,7 @@ causes = [
     "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: PlayerAttack: IsActiveItem failed",
     "rpc server_peacekeeper missing effect targetacquired @ industrial_autoturret_deployed: -",
     "rpc server_release missing destroy building_planner.entity @ rhib: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'rpc server_reloadstart missing rpc client_receiveaimdir @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc server_requestdata extra destroy metalshield.entity @ cctv_deployed: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "rpc server_requestdata extra rpc client_setjustattacked @ electric.seismicsensor.deployed: -",
     "rpc server_requestdata extra rpc updateditemcontainer @ command.block.deployed: -",
@@ -350,7 +355,7 @@ causes = [
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "rpc servertoggleplay missing destroy hatchet.entity @ boomboxportable.weapon: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc setshellfuselength missing rpc client_batteringramupdate @ mortarpattern: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
-    "rpc setstrobe missing update @ strobelight: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc setstrobe missing update @ strobelight: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc setwantson missing update @ spookyspeaker: -",
     "rpc startreload missing destroy pistol_revolver.entity @ pistol_revolver.entity: GrowableEntity.RPC_RemoveDying: not dying (growth not modelled)",
     "rpc sv_requestfile extra rpc client_setjustattacked @ powergrid_fusebox_big: -",
@@ -370,3 +375,4 @@ causes = [
     "rpc svdrink missing destroy creosote_bush_d @ paddlingpool.deployed: -",
     "rpc useself missing position generic_world @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
 ]
+accepted = ["""fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: cause back: rpc server_reloadstart missing rpc client_receiveaimdir @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))"""]

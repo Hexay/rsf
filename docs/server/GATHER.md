@@ -87,13 +87,19 @@ pinned like the coin —, kill), `WorldItem.Pickup` (IsVisible 3; PickupSound,
 given as PickedUp, the gesture signal), `StorageContainer.RPC_OpenLoot` (IsVisibleTwoWay 3;
 `isLootable`; `RPC_OpenLootPanel`, `UpdateLoot`, the Open flag, `PlayerLoot.Check` 3 m, close on
 `inventory.endloot`, `destroyOnEmpty` gib) and taking items out through `MoveItem`. Loot
-containers keep their saved contents; new ones roll `LootSpawn` (no era filters). Every world
+containers keep their saved contents; new ones roll `LootSpawn` (era lists and empty categories filtered as
+`EnsureFilterUpdated`/`FillLoot` do for server era `None`: `truth::loot`). Every world
 item sends `WorldItem.SendItemUpdate` (RPC `UpdateItem`) 0.1 s after it is created.
 `RandomItemDispenser` is a prefab attribute: `tools/truth` dumps it into components.json from now
 on; 26139947's dump predates that, so its entries were added from the server bundles
 (`rsf-assets-scan --prefab`, marked `"$source": "rsf-assets-scan"`; chances print to 3 decimals).
 Delayed calls (`entity::invoke`, run by `schedule::invokes`): tree kill/bonus game, ore bonus
 respawn, staged-network update, `SendItemUpdate`, `UseFuel`.
+Hackable crates (`loot/hackable.rs`, restored from the save like any loot container):
+`RPC_Hack` (IsVisible 3) → `StartHacking` (Reserved1, `UpdateHackProgress(0, 900)`), the 1 s
+`HackProgress` invoke (`hackSeconds`, `UpdateHackProgress` to the group, Reserved3 + lootable past
+900), `RefreshDecay`, disk `hackableLockedCrate`; a replay snaps the invoke to vanilla's runs
+(`rsf.pins` `hack_ticks`). Not ported: land check, laptop hits, the looted flag/marker kill.
 
 ## Spawn populations (`spawn/`, `populate/`)
 
@@ -130,5 +136,5 @@ vanilla numbers: `tests/gather.rs`.
   `ForcePositionTo`); ours accepts it — timing of AntiHack's stale-tick check.
 - Admin exemptions (`AntiHack.ShouldIgnore`), terrain-kill (no health model for falls), metabolism
   (eating applies no `ItemModConsumable.effects`), `BaseCombatEntity.DoRepair`.
-- Loot: no era filters in `LootSpawn`, no container refresh; `DropUtil` velocity physics is static.
+- Loot: other server eras and game-mode weights in `LootSpawn`, no container refresh; `DropUtil` velocity physics is static.
 - Skipped populations wait on their entity types.

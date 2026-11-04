@@ -17,8 +17,17 @@ use crate::plan::{Life, Plan};
 mod tests;
 
 /// Prefabs whose only destroy without a client action is their despawn timer: `DroppedItem`'s
-/// `IdleDestroy`, `BaseCorpse`'s `RemoveCorpse`, `DroppedItemContainer`'s `RemoveMe`.
-const TIMED: &[&str] = &["generic_world", "player_corpse", "item_drop_backpack", "item_drop"];
+/// `IdleDestroy`, `BaseCorpse`'s `RemoveCorpse`, `DroppedItemContainer`'s `RemoveMe`,
+/// `HackableLockedCrate`'s `DelayedDestroy`.
+const TIMED: &[&str] = &[
+    "generic_world",
+    "player_corpse",
+    "item_drop_backpack",
+    "item_drop",
+    "codelockedhackablecrate",
+    "codelockedhackablecrate_oilrig",
+    "codelockedhackablecrate_ghostship",
+];
 
 #[derive(Debug, Serialize, PartialEq)]
 pub struct SavedDespawn {
