@@ -203,20 +203,23 @@ pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdent
 }
 
 /// port: ServerMgr.SpawnPlayerSleeping — PlayerInit into this user's sleeper (`persist::sleeper`),
-/// then `inventory.SendSnapshot`.
+/// then `inventory.SendSnapshot`. `FindSleeping` reads `sleepingPlayerLookup[userID]`, which
+/// `StartSleeping` overwrites: of a user's sleepers the last to fall asleep, i.e. the newest
+/// player (a user gets a new one only when no sleeper was found). So: sleepers first, then the
+/// newest net id — never query order, which is archetype-hash order (a replayed window can hold
+/// a save's player and a pinned earlier life). Not ported: destroying any of the user's players
+/// clears the lookup (`Remove(userID)`), so vanilla then finds none.
 pub fn spawn_player_sleeping(
     world: &mut World,
     conn: ConnId,
     who: &PlayerIdentity,
 ) -> Option<Entity> {
-    // Gotcha: a replayed window can hold two of a user's players (a save's and a pinned earlier
-    // life); take the newest by net id, not the query's archetype-hash order.
-    let (e, sleeping) = world
+    let (sleeping, _, e) = world
         .query::<(Entity, &Networkable, &Player)>()
         .iter(world)
         .filter(|(_, _, p)| p.userid == who.userid && p.owner.is_none())
-        .max_by_key(|(_, n, _)| n.id.0)
-        .map(|(e, _, p)| (e, p.has(flags::SLEEPING)))?;
+        .map(|(e, n, p)| (p.has(flags::SLEEPING), n.id.0, e))
+        .max_by_key(|&(sleeping, id, _)| (sleeping, id))?;
     if !sleeping {
         tracing::warn!("Player spawning into sleeper that isn't sleeping!");
         kill::kill(world, e);

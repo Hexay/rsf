@@ -55,8 +55,9 @@ while awake; it writes `members.seen` and, as vanilla, does not refresh the cach
 
 ## Determinism
 
-bevy query order depends on archetypes, so only a member carries `ClanId` (clanless players keep
-their archetype) and `LastSeenInvoke` is inserted for members only. The invokes' jitter
+bevy query order depends on archetypes, so players' `clanId` and pending last-seen invokes live in
+maps on the `Clans` resource, not as components (a first insert moves the player to a new
+archetype and reorders other queries: netvis-reconnect diverged that way). The invokes' jitter
 (`HandleEvents` every 0.25 s from boot, `UpdateClanLastSeen`) draws from a private generator in
 `Clans`, not `SimRng`: vanilla's draws come from Unity's shared `Random`, but they are not recorded,
 so drawing them from `SimRng` would shift every later unrecorded draw (wounded time, loot, …) in
@@ -68,7 +69,8 @@ The botfarm copies vanilla's `clans.289.db` (+ `-wal`) beside `window.sav` as `w
 the replay seeds ours from it when present, and `regress pin` keeps it. Windows recorded before
 that (hunt-4, hunt-5) have none: seed by hand with `--server '+rsf.clans.seed <db>'`. Without the
 seed, a window where the bots' clan already exists diverges (vanilla `DuplicateName`, ours a new
-clan; vanilla's member gets logs, ours `NotFound`).
+clan; vanilla's member gets logs, ours `NotFound`). Pins: `clans-results-s33`, `clans-roles-s18`
+(hunt-4, hand-seeded).
 
 ## Not ported
 

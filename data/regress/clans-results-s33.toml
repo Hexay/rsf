@@ -1,0 +1,114 @@
+note = "botfarm hunt-4 s33: ClanManager action results (create/invite/roles/logs, CantModifyClanHere), seeded with the farm clans db"
+source = "/srv/agents/work/rustframework/out/clans-scratch/pin-s33"
+
+[replay]
+from_mark = "start-33"
+to_mark = "end-33"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "bbf022fd0fec1fcae6542c184576bdb97960f2485550074b2bfac22cf92c04ea"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "01318630c88b081f80bfa90631872657ba9d9c96e64efcd0925e33cde37786fc"
+"tap.jsonl" = "d5d34e138d86f59ce7f2ad4ce72ee8e0cf4f583f0030baa746dbc962000ee389"
+"window.clans.db" = "73b2cf43276ee6dc1616d571fe230f1322aa57d1640c45b7b858c56849d5b1fc"
+"window.end.sav" = "6c163927c1f5fbaacccac803fcc035b91462ce8d3e328706cc4dba5d7a6171af"
+"window.sav" = "c74cf35c1f61e2bc17d00f39c509f6837465a53429258826a978f04d7c946115"
+
+[expect]
+max_differ = 67
+max_unmapped = 8
+max_kicked = 14
+max_unequal_probes = 0
+max_state_diffs = 771
+absent = [
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC #: IsActiveItem failed",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: ClanManager.Server_CancelInvite: CallsPerSecond(#)",
+    "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: ClanManager.Server_CancelInvite: CallsPerSecond(#)",
+    "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: -",
+    "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc server_createrole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
+    "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: ClanManager.Server_SwapRoles: CallsPerSecond(#)",
+    "rpc server_getlogs missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: Ignite/Extinguish: IsActiveItem failed",
+    "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: MoveItem: no item #",
+    "rpc server_setlogo missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    'rpc server_setplayerrole missing rpc client_remotecancelledgesture @ clan_manager: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc sv_requestfile extra destroy pistol_revolver.entity @ food_pie_generic.entity: -",
+    "rpc swaphotbar extra destroy pistol_revolver.entity @ -: -",
+    "rpc switchammoto extra destroy pistol_revolver.entity @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+]
+causes = [
+    "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy food_pie_generic.entity @ -: -",
+    "ConsoleCommand extra destroy food_pie_generic.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy map @ -: RPC # rejected: MaxDistance(#)",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra note.inv @ -: -",
+    "ConsoleCommand extra spawn hemp-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console chat.add2 @ -: -",
+    "ConsoleCommand missing console chat.add2 @ -: BaseFishingRod.Server_Cancel: IsActiveItem",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy map @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy player @ -: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    'ConsoleCommand missing rpc destroyui @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc clentitythrow missing console chat.add2 @ spear_wooden.entity: -",
+    "rpc consume missing destroy food_pie_generic.entity @ food_pie_generic.entity: -",
+    "rpc doplace missing spawn ridablehorse @ building_planner.entity: -",
+    "rpc droprpc missing destroy spear_wooden.entity @ community: -",
+    "rpc ignite missing rpc client_receiveteaminfo @ torch.entity: -",
+    "rpc itemcmd extra destroy map @ -: -",
+    "rpc itemcmd extra rpc signalfromserverex @ -: -",
+    "rpc itemcmd missing spawn pistol_revolver.entity @ -: -",
+    "rpc moveitem extra destroy @ -: ClanManager.Server_CancelInvite: CallsPerSecond(#)",
+    "rpc moveitem missing destroy map @ -: RPC #: IsActiveItem failed",
+    "rpc reload missing rpc client_remotecancelledgesture @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc rpc_lootcorpse extra rpc updateditemcontainer @ player_corpse: -",
+    "rpc rpc_lootplayer missing destroy pistol_revolver.entity @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc rpc_wantsdismount missing destroy player @ chair.deployed: -",
+    "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_addping extra spawn building_planner.entity @ unknown: -",
+    "rpc server_cancelinvitation missing destroy player @ clan_manager: -",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: ClanManager.Server_CancelInvite: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "rpc server_onclientdemorecordingstatechanged missing rpc client_recievelocalrelationships @ -: -",
+    "rpc server_receivemugshot extra rpc client_receiveteaminfo @ relationship_manager: -",
+    "rpc server_requestmarkers missing rpc updateditemcontainer @ -: -",
+    "rpc server_requesttrees extra spawn bear @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc server_setplayerrole missing rpc client_remotecancelledgesture @ clan_manager: ClanManager.Server_SetPlayerRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "rpc server_swaproles missing rpc client_receiveteaminfo @ clan_manager: ClanManager.Server_SwapRoles: CallsPerSecond(#)",
+    "rpc setshellfuselength missing rpc updateditemcontainer @ mortarpattern: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
+    "rpc startopendesigner missing destroy spear_wooden.entity @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
+    "rpc swaphotbar extra destroy @ -: -",
+    "rpc switchammoto missing spawn spear_wooden.entity @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+]

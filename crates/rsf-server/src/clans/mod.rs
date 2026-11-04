@@ -16,6 +16,7 @@ pub mod rpc_edit;
 pub mod tracker;
 pub mod validator;
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use bevy_ecs::prelude::*;
@@ -74,10 +75,6 @@ impl ClanConvars {
     }
 }
 
-/// The player's `clanId` (0: none); sent in network snapshots only, as vanilla.
-#[derive(Component, Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct ClanId(pub i64);
-
 /// `ClanManager.ServerInstance` with its backend.
 #[derive(Resource, Debug)]
 pub struct Clans {
@@ -89,6 +86,10 @@ pub struct Clans {
     pub leaderboard: Option<(Vec<model::LeaderboardEntry>, f32)>,
     /// The invokes' jitter; private, not `SimRng` (see docs/server/CLANS.md § Determinism).
     jitter: crate::rand::unity::UnityRandom,
+    /// Players' `clanId` (absent: 0; network snapshots only, as vanilla) and pending
+    /// `UpdateClanLastSeen` invokes (sim seconds) — here, not components: CLANS.md § Determinism.
+    clan_ids: BTreeMap<Entity, i64>,
+    last_seen_at: BTreeMap<Entity, f32>,
 }
 
 impl Clans {
@@ -120,7 +121,15 @@ pub fn init(world: &mut World) {
     let start = world.resource::<SimTime>().seconds();
     let backend = Backend::new(db, cv.max_member_count);
     let jitter = crate::rand::unity::UnityRandom::init_state(0);
-    world.insert_resource(Clans { backend, convars: cv, next_events: start + 1.0, leaderboard: None, jitter });
+    world.insert_resource(Clans {
+        backend,
+        convars: cv,
+        next_events: start + 1.0,
+        leaderboard: None,
+        jitter,
+        clan_ids: BTreeMap::new(),
+        last_seen_at: BTreeMap::new(),
+    });
     player::load_for_sleepers(world);
 }
 
@@ -167,7 +176,8 @@ pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: 
     if info.for_disk {
         return;
     }
-    if let (Some(id), Some(bp)) = (world.get::<ClanId>(e), msg.base_player.as_deref_mut()) {
-        bp.clan_id = id.0;
+    let id = player::clan_id(world, e);
+    if let (true, Some(bp)) = (id != 0, msg.base_player.as_deref_mut()) {
+        bp.clan_id = id;
     }
 }

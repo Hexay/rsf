@@ -20,7 +20,7 @@ console = false
 "window.sav" = "1f75b0cf58aca7e058577f4ce13a1f8900de8f1a9762c758545ca4048a937d60"
 
 [expect]
-max_differ = 92
+max_differ = 76
 max_unmapped = 2
 max_kicked = 13
 max_unequal_probes = 3857
@@ -115,6 +115,19 @@ absent = [
     "rpc playerattack extra destroy pistol_revolver.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc rpc_wantsdismount extra destroy pistol_revolver.entity @ chair.deployed: MoveItem: no item #",
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
+    "ConsoleCommand extra spawn vending_mapmarker @ -: -",
+    "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getclan missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getlogs missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: WorldItem.RPC_OpenLoot: IsVisible(#.#)",
+    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -127,8 +140,8 @@ causes = [
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
-    "ConsoleCommand extra spawn vending_mapmarker @ -: -",
     "ConsoleCommand extra spawn vending_mapmarker @ -: BasePlayer.RPC_ReqForceSwapSeat: IsVisible(#.#)",
+    "ConsoleCommand extra spawn vending_mapmarker @ -: ClanManager.Server_GetScoreEvents: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: MoveItem: no item #",
@@ -164,29 +177,19 @@ causes = [
     "rpc onprojectileupdate extra spawn vending_mapmarker @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra destroy player @ player: -",
     "rpc playerattack extra effect generic1 @ player: -",
+    "rpc playerattack extra effect generic1 @ player: ClanManager.Server_SetPlayerRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     'rpc playerattack extra effect generic1 @ player: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: MoveItem: no item #",
     "rpc rpc_lead missing rpc client_remotecancelledgesture @ calf: -",
     "rpc rpc_pickupstart extra spawn vending_mapmarker @ confetticannon.deployed: RPC_PickupStart: MaxDistance(#)",
     "rpc rpc_pickupstart missing update @ calf: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
-    "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_fireclientprojectile missing console echo @ ballistagun.static.entity: -",
-    "rpc server_getclan missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
-    "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_getlogs missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: WorldItem.RPC_OpenLoot: IsVisible(#.#)",
     "rpc server_requesttrees extra effect generic1 @ tree_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_switchammoto missing destroy @ ballistagun.static.entity: MoveItem: no item #",
-    "rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_updaterole extra destroy calf @ clan_manager: -",
     "rpc sv_requestfile missing update @ calf: -",
 ]
 accepted = [

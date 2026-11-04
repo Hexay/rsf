@@ -3,7 +3,7 @@
 
 use bevy_ecs::prelude::*;
 
-use super::{ClanId, Clans, now};
+use super::{Clans, now};
 use crate::entity::player::{Player, flags};
 use crate::sim::SimTime;
 
@@ -11,27 +11,21 @@ use crate::sim::SimTime;
 const LAST_SEEN_PERIOD: f32 = 300.0;
 const LAST_SEEN_RANDOM: f32 = 60.0;
 
-/// The pending `UpdateClanLastSeen` invoke, sim seconds.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct LastSeenInvoke(f32);
-
 fn userid(world: &World, p: Entity) -> u64 {
     world.get::<Player>(p).map_or(0, |pl| pl.userid)
 }
 
 pub fn clan_id(world: &World, p: Entity) -> i64 {
-    world.get::<ClanId>(p).map_or(0, |c| c.0)
+    world.get_resource::<Clans>().and_then(|c| c.clan_ids.get(&p).copied()).unwrap_or(0)
 }
 
-/// `clanId = id`. Only a member carries the component, so clanless players keep their archetype
-/// (see docs/server/CLANS.md § Determinism).
+/// `clanId = id`.
 pub(super) fn set_clan_id(world: &mut World, p: Entity, id: i64) {
+    let mut c = world.resource_mut::<Clans>();
     if id == 0 {
-        if world.get::<ClanId>(p).is_some() {
-            world.entity_mut(p).remove::<ClanId>();
-        }
+        c.clan_ids.remove(&p);
     } else {
-        world.entity_mut(p).insert(ClanId(id));
+        c.clan_ids.insert(p, id);
     }
 }
 
@@ -59,7 +53,7 @@ pub fn load_clan_info(world: &mut World, p: Entity) {
 /// port: BasePlayer.UpdateClanLastSeen — the member's `seen`; a clan gone reloads the player's.
 pub fn update_clan_last_seen(world: &mut World, p: Entity) {
     let id = clan_id(world, p);
-    if id == 0 || !world.contains_resource::<Clans>() {
+    if id == 0 {
         return;
     }
     let (steam_id, t) = (userid(world, p), now(world));
@@ -85,7 +79,7 @@ pub fn load_for_sleepers(world: &mut World) {
     sleepers.sort();
     let t = now(world);
     for (steam_id, e) in sleepers {
-        if world.get::<ClanId>(e).is_some() {
+        if clan_id(world, e) != 0 {
             continue;
         }
         let found = world.resource_mut::<Clans>().backend.get_by_member(steam_id, t);
@@ -101,9 +95,9 @@ pub fn load_for_sleepers(world: &mut World) {
 /// port: BasePlayer.EndSleeping's `InvokeRandomized(UpdateClanLastSeen, …)` (StartSleeping
 /// cancels it: [`last_seen_frame`] drops it from a sleeper).
 pub fn on_end_sleeping(world: &mut World, p: Entity) {
-    if world.contains_resource::<Clans>() && clan_id(world, p) != 0 {
+    if clan_id(world, p) != 0 {
         let at = world.resource::<SimTime>().seconds() + LAST_SEEN_PERIOD;
-        world.entity_mut(p).insert(LastSeenInvoke(at));
+        world.resource_mut::<Clans>().last_seen_at.insert(p, at);
     }
 }
 
@@ -112,20 +106,28 @@ pub fn on_disconnected(world: &mut World, p: Entity) {
     update_clan_last_seen(world, p);
 }
 
-/// Runs the due `UpdateClanLastSeen` invokes.
+/// Runs the due `UpdateClanLastSeen` invokes; forgets despawned players.
 pub fn last_seen_frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let Some(mut q) = world.try_query::<(Entity, &LastSeenInvoke)>() else {
+    let Some(c) = world.get_resource::<Clans>() else {
         return;
     };
-    let due: Vec<Entity> = q.iter(world).filter(|(_, i)| now >= i.0).map(|(e, _)| e).collect();
+    let gone: Vec<Entity> = c.clan_ids.keys().copied().filter(|&e| world.get::<Player>(e).is_none()).collect();
+    let due: Vec<Entity> = c.last_seen_at.iter().filter(|&(_, &at)| now >= at).map(|(&e, _)| e).collect();
+    let mut c = world.resource_mut::<Clans>();
+    for e in &gone {
+        c.clan_ids.remove(e);
+        c.last_seen_at.remove(e);
+    }
     for e in due {
-        if world.get::<Player>(e).is_none_or(|p| p.has(flags::SLEEPING)) {
-            world.entity_mut(e).remove::<LastSeenInvoke>();
+        let awake = world.get::<Player>(e).is_some_and(|p| !p.has(flags::SLEEPING));
+        let mut c = world.resource_mut::<Clans>();
+        if !awake || !c.clan_ids.contains_key(&e) {
+            c.last_seen_at.remove(&e);
             continue;
         }
-        let jitter = world.resource_mut::<super::Clans>().jitter(LAST_SEEN_RANDOM);
-        world.entity_mut(e).insert(LastSeenInvoke(now + LAST_SEEN_PERIOD + jitter));
+        let at = now + LAST_SEEN_PERIOD + c.jitter(LAST_SEEN_RANDOM);
+        c.last_seen_at.insert(e, at);
         update_clan_last_seen(world, e);
     }
 }

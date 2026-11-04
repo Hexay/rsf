@@ -1,0 +1,116 @@
+note = "botfarm hunt-4 s18: clan role/notes/invite RPCs incl. truncated payloads (logged, no kick), seeded clans db"
+source = "/srv/agents/work/rustframework/out/clans-scratch/pin-s18"
+
+[replay]
+from_mark = "start-18"
+to_mark = "end-18"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "ba90500e80b441260b29cedd40e5f2eb4a059f9ba098bcbfa8ff43ad0d1e11c5"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "655527630039b752cfb998786bef220594f4610ed0f5438dbcef64c97b8a11fc"
+"tap.jsonl" = "3db86aabe4ed16164a5824d6c5d8e9bfe6e754d894d4a3eb7c6d9025758f780c"
+"window.clans.db" = "447fcf53e0a25b3dd8ef9537d657cc7c78d409bd7fadc3e2352ba483e723b6ac"
+"window.end.sav" = "550cb8068c74e6dfbddb165b0822a5cace1c104d072c08818dcd30333a029a21"
+"window.sav" = "9d537e650916e7aa7d28264888837c5371f89f3bc1675919401a1a192c817e18"
+
+[expect]
+max_differ = 77
+max_unmapped = 30
+max_kicked = 15
+max_unequal_probes = 1922
+max_state_diffs = 1283
+absent = [
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_StartClimb: InputValidation([Bool, Vector#, NetworkableId])",
+    "ConsoleCommand missing destroy building_planner.entity @ -: -",
+    "ConsoleCommand missing note.inv @ -: WorldItem.PickupTimer: IsVisible(#.#)",
+    "rpc dragrpc extra destroy pistol_revolver.entity @ community: -",
+    "rpc onplayerlanded extra destroy pistol_revolver.entity @ -: -",
+    "rpc pickup missing destroy generic_world @ generic_world: Pickup: IsVisible(#)/CanInteract failed (item at Some(Vec# { x: -#.#, y: #.#, z: -#.# }), player at Some(Vec# { x: -#.#, y: #.#, z: -#.# }))",
+    "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: MoveItem: no item #",
+    'rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_createrole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_createrole missing rpc client_receiveactionresult @ clan_manager: bite # → #: attacker or target not spawned",
+    "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_getinvitations missing rpc forcepositiontoparentoffset @ clan_manager: DoRotation rejected: MaxDistance(#)/CanInteract",
+    "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getscoreevents missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: MoveItem: no item #",
+    "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: bite # → #: attacker or target not spawned",
+    "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+]
+causes = [
+    "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: MoveItem: no container #",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn torch.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console chat.add @ -: -",
+    "ConsoleCommand missing console chat.add2 @ -: -",
+    "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing destroy halloween-sulfur-collectible @ -: -",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing destroy syringe_medical.entity @ -: -",
+    "ConsoleCommand missing note.inv @ -: -",
+    "ConsoleCommand missing position generic_world @ -: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc client_horseupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: BasePlayer.RPC_StartClimb: InputValidation([Bool, Vector#, NetworkableId])",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc updateloot @ -: MoveItem: no container #",
+    "ConsoleCommand missing spawn building_planner.entity @ -: -",
+    "ConsoleCommand missing spawn crate_shore @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "World missing destroy halloween-sulfur-collectible @ -: -",
+    "rpc dodemolish missing console chat.add2 @ woodbox_deployed: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish missing destroy pistol_revolver.entity @ foundation: bite # → #: attacker or target not spawned",
+    "rpc doplace missing spawn player @ building_planner.entity: ClanManager.Server_CancelInvitation: CallsPerSecond(#)",
+    "rpc itemcmd missing rpc forcepositiontoparentoffset @ -: -",
+    "rpc moveitem extra rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing destroy @ -: -",
+    "rpc moveitem missing destroy player @ -: -",
+    "rpc moveitem missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing rpc client_horseupdate @ -: MoveItem: no container #",
+    "rpc moveitem missing rpc client_receiveactionresult @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no item #",
+    "rpc moveitem missing spawn player @ -: -",
+    "rpc onplayerlanded missing spawn chair.deployed @ -: bite # → #: attacker or target not spawned",
+    "rpc pickupeat missing destroy halloween-sulfur-collectible @ halloween-sulfur-collectible: -",
+    "rpc playerrequestedtutorialstart missing spawn chair.deployed @ -: MoveItem: no item #",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
+    "rpc rpc_lootplayer missing spawn player_corpse @ -: -",
+    "rpc rpc_wantsmount missing console echo @ vineswingmountable: -",
+    "rpc rpc_wantsmount missing rpc forcepositionto @ vineswingmountable: -",
+    "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_deleterole missing rpc forcepositiontoparentoffset @ clan_manager: -",
+    "rpc server_getclanmetadata missing rpc client_horseupdate @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_getinvitations missing rpc forcepositiontoparentoffset @ clan_manager: ClanManager.Server_GetInvitations: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "rpc server_onclientdemorecordingstatechanged missing spawn chair.deployed @ -: MoveItem: no item #",
+    "rpc server_requesttrees missing spawn chair.deployed @ tree_manager: -",
+    "rpc server_setplayernotes missing rpc client_receiveteaminfo @ clan_manager: bite # → #: attacker or target not spawned",
+    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc sv_descend missing destroy player @ vineswingmountable: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+]
