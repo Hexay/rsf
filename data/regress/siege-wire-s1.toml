@@ -23,7 +23,7 @@ console = false
 "window.sav" = "b278fa561f8c6946f0fa66a97ee4acda6a858d651735fd594786d4c5467cee15"
 
 [expect]
-max_differ = 69
+max_differ = 66
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
@@ -70,6 +70,9 @@ absent = [
     "rpc rpc_play missing position generic_world @ cardtable.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/card table/cardtable.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_playerinput extra rpc forcepositiontoparentoffset @ cardtable.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/card table/cardtable.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_clearmapmarkers missing destroy cardgameplayerstorage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/minicopter/minicopter.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc dodemolish missing position generic_world @ industrialconveyor.deployed: DoDemolish rejected: CanDemolish",
+    "rpc rpc_leavetable missing rpc updateitem @ cardtable.deployed: -",
+    "rpc rpc_play missing position generic_world @ cardtable.deployed: DoDemolish rejected: CanDemolish",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.key @ -: DoDemolish rejected: CanDemolish",
@@ -91,7 +94,6 @@ causes = [
     "rpc broadcastsignalfromclient missing rpc client_recievelocalrelationships @ spraycan.weapon: -",
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
-    "rpc dodemolish missing position generic_world @ industrialconveyor.deployed: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish extra rpc client_recievelocalrelationships @ hab_storage: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing destroy arrow @ tincan.alarm.deployed: -",
     "rpc doimmediatedemolish missing destroy fuel_storage @ fuel_storage: RPC # rejected: MaxDistance(#)",
@@ -100,14 +102,12 @@ causes = [
     "rpc reload missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc requestparachutedeploy missing rpc client_domugshot @ -: -",
     "rpc rpc_changefilters missing update @ industrialconveyor.deployed: -",
-    "rpc rpc_leavetable missing rpc updateitem @ cardtable.deployed: -",
     "rpc rpc_openfuel missing update @ submarineduo.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/minicopter/minicopter.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_pickupstart extra destroy lock.key @ industrialcrafter.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_pickupstart missing destroy @ hazmat_youtooz.deployed: -",
     "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: -",
     "rpc rpc_pickupstart missing update @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc rpc_play missing position generic_world @ cardtable.deployed: DoDemolish rejected: CanDemolish",
     "rpc rpc_reqdorestrainedpush missing update @ player: -",
     "rpc rpc_reqremovecuffs missing rpc updateditemcontainer @ -: -",
     "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ blue_berry.entity: -",

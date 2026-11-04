@@ -21,11 +21,11 @@ console = false
 "window.sav" = "f76bdc217c4217538a473ff0efd5e9594fc2b9856bc58bcb11a445398c26619e"
 
 [expect]
-max_differ = 88
+max_differ = 80
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 552
+max_state_diffs = 530
 absent = [
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -74,9 +74,18 @@ absent = [
     "rpc serverplayvoicemail missing effect pistolbullet @ telephone.deployed: RPC #: IsActiveItem failed",
     "rpc swaphotbar extra destroy bandage.entity @ -: -",
     "rpc unlocksign missing update @ sign.post.town: Signage.UnLockSign: CanUnlockSign",
+    "ConsoleCommand missing position generic_world @ -: -",
+    "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateitem @ -: -",
+    "rpc doplace extra rpc client_setjustattacked @ building_planner.entity: -",
+    "rpc moveitem missing position generic_world @ -: -",
+    "rpc onfeedbackreport extra spawn pistol_revolver.entity @ -: -",
+    "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "ConsoleCommand extra destroy lock.key @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -88,10 +97,7 @@ causes = [
     "ConsoleCommand missing destroy generic_deploy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy lock.code @ -: -",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
-    "ConsoleCommand missing position generic_world @ -: -",
-    "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing position generic_world @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
@@ -103,7 +109,6 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc signalfromserverex @ -: StaticInstrument.Server_PlayNote: FromMounted",
-    "ConsoleCommand missing rpc updateitem @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn item_drop @ -: -",
     "ConsoleCommand missing spawn mortarpattern @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -114,15 +119,14 @@ causes = [
     "rpc doimmediatedemolish missing rpc signalfromserverex @ goldframe.xxl: -",
     "rpc doimmediatedemolish missing rpc signalfromserverex @ mannequin_deployed: -",
     'rpc doplace extra destroy spear_wooden.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
-    "rpc doplace extra rpc client_setjustattacked @ building_planner.entity: -",
+    "rpc doplace extra position generic_world @ building_planner.entity: -",
     "rpc doplace missing destroy easter_basket.entity @ building_planner.entity: -",
     "rpc droprpc missing destroy generic_deploy @ community: -",
     "rpc itemcmd extra position generic_world @ -: -",
     "rpc moveitem missing destroy building_planner.entity @ -: -",
     'rpc moveitem missing destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
-    "rpc moveitem missing position generic_world @ -: -",
     "rpc moveitem missing spawn pooltable.mountable @ -: -",
-    "rpc onfeedbackreport extra spawn pistol_revolver.entity @ -: -",
+    "rpc onfeedbackreport extra spawn generic_world @ -: -",
     "rpc onprojectileattack missing spawn item_drop @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc onprojectileupdate missing note.inv @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra destroy building_planner.entity @ player: -",
@@ -138,7 +142,6 @@ causes = [
     "rpc rpc_wantsmount missing destroy pistol_revolver.entity @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     'rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
     "rpc server_cancelgesture extra rpc client_setjustattacked @ -: -",
-    "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
     "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

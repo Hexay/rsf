@@ -21,11 +21,11 @@ console = false
 "window.sav" = "955fe7f9912a017b0d5ed26e34391f0574fa1c95a6719f53754c878832df67ae"
 
 [expect]
-max_differ = 108
+max_differ = 94
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 877
+max_state_diffs = 875
 absent = [
     "ConsoleCommand extra destroy autoturret_deployed @ -: -",
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
@@ -151,13 +151,22 @@ absent = [
     "rpc throwegg missing console chat.add @ easter_basket.entity: -",
     "rpc togglefiremode missing rpc updateditemcontainer @ ak47u.glass.entity: -",
     "rpc togglepilotlight missing destroy minigun.entity @ militaryflamethrower.entity: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing position generic_world @ -: -",
+    'ConsoleCommand missing position generic_world @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand missing position generic_world @ -: RPC_WantsMount: IsVisible(#)",
+    "rpc moveitem missing position generic_world @ -: -",
+    "rpc moveitem missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    'rpc moveitem missing position generic_world @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc onprojectileupdate extra destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc playerattack extra destroy pistol_revolver.entity @ player: -",
+    "rpc playerrequestedtutorialstart missing rpc updateitem @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: -",
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "ConsoleCommand extra destroy metalshield.entity @ -: -",
     "ConsoleCommand extra destroy metalshield.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra effect genericplacement @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack EffectHack: Tried to run an impact effect outside of entity 'player' bounds by #.#m",
     "ConsoleCommand extra rpc directionaldamage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -167,9 +176,6 @@ causes = [
     "ConsoleCommand missing destroy marketterminal @ -: -",
     "ConsoleCommand missing destroy marketterminal @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing effect handcuffs-break @ -: -",
-    "ConsoleCommand missing position generic_world @ -: -",
-    'ConsoleCommand missing position generic_world @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
-    "ConsoleCommand missing position generic_world @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -194,19 +200,13 @@ causes = [
     "rpc milkcow missing update @ cow: -",
     "rpc moveitem missing destroy building_planner.entity @ -: -",
     "rpc moveitem missing effect handcuffs-break @ -: -",
-    "rpc moveitem missing position generic_world @ -: -",
-    "rpc moveitem missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    'rpc moveitem missing position generic_world @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (minigun.entity)",
     "rpc moveitem missing spawn megaphone.weapon @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc onprojectileattack missing destroy cupboard.tool.deployed @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
-    "rpc onprojectileupdate extra destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc onprojectileupdate missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc playerattack extra destroy pistol_revolver.entity @ player: -",
     "rpc playerattack extra effect genericdig @ player: -",
     "rpc playerattack extra effect genericplacement @ player: -",
     "rpc playerattack extra rpc client_setjustattacked @ player: AntiHack EffectHack: Tried to run an impact effect outside of entity 'player' bounds by #.#m",
-    "rpc playerrequestedtutorialstart missing rpc updateitem @ -: -",
     "rpc pumpwater missing rpc signalfromserver @ waterpistol.entity: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc reload extra effect drink_generic @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc reload missing rpc client_stopfillingsounds @ homing_missile_launcher.entity: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",

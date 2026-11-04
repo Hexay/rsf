@@ -21,11 +21,11 @@ console = false
 "window.sav" = "9cccae42f1a6f894f69c74227fc7412553275931d5c7a2f58c9a2dd2c18521fe"
 
 [expect]
-max_differ = 189
+max_differ = 187
 max_unmapped = 2
 max_kicked = 7
 max_unequal_probes = 0
-max_state_diffs = 1343
+max_state_diffs = 1324
 absent = ["rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -"]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",

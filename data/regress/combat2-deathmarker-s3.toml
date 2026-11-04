@@ -22,11 +22,11 @@ console = false
 "window.sav" = "816feb916ad937382467553ba74205250aaa2e9acbe9bd937a8df683907c5b64"
 
 [expect]
-max_differ = 172
+max_differ = 161
 max_unmapped = 5
 max_kicked = 19
 max_unequal_probes = 0
-max_state_diffs = 1304
+max_state_diffs = 1306
 absent = [
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
@@ -63,17 +63,19 @@ absent = [
     "ConsoleCommand missing destroy bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_clearpointsofinterest extra destroy pistol_revolver.entity @ -: BasePlayer.Server_ClearPointsOfInterest: CallsPerSecond(#)",
     "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
-]
-causes = [
-    "ConsoleCommand extra destroy bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy lock.key @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: bite # → #: attacker or target not spawned",
+    "VoiceData extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsdismount extra destroy pistol_revolver.entity @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
+]
+causes = [
+    "ConsoleCommand extra destroy bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy lock.key @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy player @ -: -",
     "ConsoleCommand extra rpc forcepositionto @ -: eat → #: no corpse there",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
@@ -113,7 +115,6 @@ causes = [
     "ConsoleCommand missing spawn generic_deploy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player_corpse @ -: -",
-    "VoiceData extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "VoiceData missing destroy pistol_revolver.entity @ -: -",
     "World extra destroy sign.hanging @ -: -",
     "rpc clientloadingcomplete missing rpc client_clearteam @ -: bite # → #: attacker or target not spawned",
@@ -141,7 +142,6 @@ causes = [
     "rpc rpc_reqdorestrainedpush extra rpc updateditemcontainer @ unknown: -",
     "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
     "rpc rpc_tryopenwithkeycode missing rpc signalfromserverex @ 1module_taxi: -",
-    "rpc rpc_wantsdismount extra destroy pistol_revolver.entity @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsdismount missing destroy @ 1module_taxi: -",
     "rpc rpc_wantsdismount missing rpc updateditemcontainer @ 1module_taxi: -",
     "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: -",
@@ -176,4 +176,7 @@ causes = [
     "rpc useother extra console echo @ syringe_medical.entity: RPC #: IsActiveItem failed",
     "rpc useself missing rpc client_setjustattacked @ bandage.entity: RPC #: IsActiveItem failed",
 ]
-accepted = ["fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: state≠ 1484>1474"]
+accepted = [
+    "fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: state≠ 1484>1474",
+    "fix-dropmove: pinned chicken eggs (net ids now follow vanilla) and one destroy per viewer for a dead owner's holstered weapon pair more actions (differ down); the causes back, +1 kick (InsideTerrain after a teleport) and +1-2 state are other areas exposed by the shift — let through: state≠ 1306>1304",
+]

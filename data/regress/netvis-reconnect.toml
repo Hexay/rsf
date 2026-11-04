@@ -20,7 +20,7 @@ console = false
 "window.sav" = "1f75b0cf58aca7e058577f4ce13a1f8900de8f1a9762c758545ca4048a937d60"
 
 [expect]
-max_differ = 94
+max_differ = 92
 max_unmapped = 2
 max_kicked = 13
 max_unequal_probes = 3857
@@ -70,7 +70,6 @@ absent = [
     "ConsoleCommand extra spawn calf @ -: -",
     "ConsoleCommand extra spawn calf @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc onprojectileupdate extra spawn lamb @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "ConsoleCommand extra destroy player @ -: -",
     "ConsoleCommand extra destroy player @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -92,11 +91,8 @@ absent = [
     "ConsoleCommand extra spawn calfmale @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra spawn chair.deployed @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "ConsoleCommand extra spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console echo @ -: MoveItem: no container #",
     "ConsoleCommand missing spawn chair.deployed @ -: -",
-    "ConsoleCommand missing spawn generic_deploy @ -: -",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "World missing rpc updateditemcontainer @ -: -",
     "rpc blast missing destroy player @ confetticannon.deployed: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc itemcmd missing rpc updateditemcontainer @ -: -",
@@ -109,14 +105,21 @@ absent = [
     "ConsoleCommand extra effect generic1 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc cl_stopmontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
-]
-causes = [
     "ConsoleCommand extra destroy butcherknife.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy paintballgun.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     'ConsoleCommand extra destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no container #",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
+    "ConsoleCommand missing rpc client_remotecancelledgesture @ -: -",
+    "rpc playerattack extra destroy paintballgun.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack extra destroy pistol_revolver.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc rpc_wantsdismount extra destroy pistol_revolver.entity @ chair.deployed: MoveItem: no item #",
+    "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
+]
+causes = [
+    "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra destroy player @ -: -",
     "ConsoleCommand extra effect generic1 @ -: -",
     "ConsoleCommand extra effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra position generic_world @ -: -",
@@ -127,6 +130,7 @@ causes = [
     "ConsoleCommand extra spawn vending_mapmarker @ -: -",
     "ConsoleCommand extra spawn vending_mapmarker @ -: BasePlayer.RPC_ReqForceSwapSeat: IsVisible(#.#)",
     "ConsoleCommand missing console chat.add @ -: -",
+    "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: MoveItem: no container #",
@@ -137,14 +141,15 @@ causes = [
     "ConsoleCommand missing rpc addui @ -: RPC_StartClimb: not mounted",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
-    "ConsoleCommand missing rpc client_remotecancelledgesture @ -: -",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "ConsoleCommand missing spawn bush_spicebush_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn generic_deploy @ -: -",
     "ConsoleCommand missing spawn mushroom-cluster-5 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -157,8 +162,6 @@ causes = [
     "rpc moveitem extra destroy stag @ -: MoveItem: no item #",
     "rpc moveitem missing spawn pistol_revolver.entity @ -: -",
     "rpc onprojectileupdate extra spawn vending_mapmarker @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc playerattack extra destroy paintballgun.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc playerattack extra destroy pistol_revolver.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack extra destroy player @ player: -",
     "rpc playerattack extra effect generic1 @ player: -",
     'rpc playerattack extra effect generic1 @ player: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
@@ -166,7 +169,6 @@ causes = [
     "rpc rpc_lead missing rpc client_remotecancelledgesture @ calf: -",
     "rpc rpc_pickupstart extra spawn vending_mapmarker @ confetticannon.deployed: RPC_PickupStart: MaxDistance(#)",
     "rpc rpc_pickupstart missing update @ calf: -",
-    "rpc rpc_wantsdismount extra destroy pistol_revolver.entity @ chair.deployed: MoveItem: no item #",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
@@ -181,7 +183,6 @@ causes = [
     "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: WorldItem.RPC_OpenLoot: IsVisible(#.#)",
     "rpc server_requesttrees extra effect generic1 @ tree_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
     "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_switchammoto missing destroy @ ballistagun.static.entity: MoveItem: no item #",
@@ -192,4 +193,5 @@ accepted = [
     "uids: held-entity ids moved; pistol_revolver spawn/destroy lands on neighbouring actions, differ 118->115 — let through: cause back: ConsoleCommand missing rpc client_remotecancelledgesture @ -: -; cause back: rpc itemcmd missing rpc updateditemcontainer @ -: -; cause back: rpc moveitem missing spawn pistol_revolver.entity @ -: -; cause back: rpc server_invite missing destroy pistol_revolver.entity @ clan_manager: -",
     "differ 115->97; the two returned causes (#41 extra destroy pistol_revolver, #54 missing client_receiveactionresult) diverge identically without the settle, only their attributed log line changed — let through: cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no container #; cause back: rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
     "Server_RequestLootCountdowns ported: ours now kicks on its short read like vanilla (the vanilla kick pairs, differ -1) — let through: kicked 13>12",
+    "fix-dropmove: pinned chicken eggs (net ids now follow vanilla) and one destroy per viewer for a dead owner's holstered weapon pair more actions (differ down); the causes back, +1 kick (InsideTerrain after a teleport) and +1-2 state are other areas exposed by the shift — let through: cause back: ConsoleCommand extra destroy player @ -: -; cause back: ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand missing spawn generic_deploy @ -: -; cause back: ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
 ]

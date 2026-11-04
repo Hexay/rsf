@@ -21,11 +21,11 @@ console = false
 "window.sav" = "f935e6bd104c18fe3f02dcdc21d45fcce6d30d08e0d0d72515a92bc0b7ad3d10"
 
 [expect]
-max_differ = 246
+max_differ = 235
 max_unmapped = 23
 max_kicked = 20
 max_unequal_probes = 0
-max_state_diffs = 1657
+max_state_diffs = 1640
 absent = [
     "ConsoleCommand missing rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn cannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -52,7 +52,6 @@ absent = [
     "ConsoleCommand missing destroy chair.deployed @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc client_setjustattacked @ -: ConfettiCannon.Blast: IsVisible(#.#)",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc droprpc missing rpc client_setjustattacked @ community: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd extra rpc client_setjustattacked @ -: MoveItem: no item #",
     "rpc moveitem extra rpc client_setjustattacked @ -: MoveItem: no item #",
@@ -71,21 +70,33 @@ absent = [
     "rpc server_invite extra destroy chair.deployed @ clan_manager: -",
     "rpc updateaccessoryonitem missing destroy pistol_revolver.entity @ -: MoveItem: no item #",
     "rpc updateaccessoryonitem missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand extra destroy hatchet.entity @ -: ConfettiCannon.Blast: IsVisible(#.#)",
+    "ConsoleCommand extra destroy hatchet.entity @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_StartClimb: not mounted",
+    "ConsoleCommand extra spawn hatchet.entity @ -: ResearchTable.DoResearch: no item in slot #",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "rpc clentitythrow extra destroy pistol_revolver.entity @ hatchet.entity: -",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
+    "rpc rpc_wantsmount extra destroy pistol_revolver.entity @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing destroy @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: MoveItem: no item #",
+    "rpc updateaccessoryonitem extra destroy pistol_revolver.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console echo @ -: -",
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy building_planner.entity @ -: ConfettiCannon.Blast: IsVisible(#.#)",
+    "ConsoleCommand extra destroy building_planner.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand extra destroy catapult.ammo_storage @ -: -",
-    "ConsoleCommand extra destroy hatchet.entity @ -: ConfettiCannon.Blast: IsVisible(#.#)",
-    "ConsoleCommand extra destroy hatchet.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_StartClimb: not mounted",
     "ConsoleCommand extra destroy player @ -: -",
     "ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra note.inv @ -: -",
+    "ConsoleCommand extra rpc cl_stopmontage @ -: ResearchTable.DoResearch: no item in slot #",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -94,7 +105,6 @@ causes = [
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: MoveItem: no container #",
     "ConsoleCommand extra spawn 2module_camper @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra spawn hatchet.entity @ -: ResearchTable.DoResearch: no item in slot #",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",
     "ConsoleCommand missing console chat.add @ -: RPC #: IsActiveItem failed",
@@ -136,7 +146,7 @@ causes = [
     "ConsoleCommand missing rpc forcepositionto @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc updateloot @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "ConsoleCommand missing spawn chair.deployed @ -: -",
@@ -153,7 +163,6 @@ causes = [
     "World missing console echo @ -: -",
     "rpc addselfauthorize missing console chat.add @ industrial_autoturret_deployed: -",
     "rpc blast missing destroy pistol_revolver.entity @ confetticannon.deployed: ConfettiCannon.Blast: IsVisible(#.#)",
-    "rpc clentitythrow extra destroy pistol_revolver.entity @ hatchet.entity: -",
     "rpc clientkeepconnectionalive extra rpc updateditemcontainer @ -: -",
     "rpc droprpc missing destroy halloween-sulfur-collectible @ community: -",
     "rpc droprpc missing rpc signalfromserverex @ community: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -171,8 +180,6 @@ causes = [
     "rpc itemcmd missing rpc updateditemcontainer @ -: -",
     "rpc itemcmd missing spawn pistol_revolver.entity @ -: -",
     "rpc itemcmd missing spawn player @ -: -",
-    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
-    "rpc moveitem extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
     "rpc moveitem extra destroy torch.entity @ -: -",
     "rpc moveitem extra rpc client_setjustattacked @ -: -",
     "rpc moveitem extra rpc signalfromserverex @ -: MoveItem: no container #",
@@ -207,8 +214,7 @@ causes = [
     "rpc rpc_startclimb missing rpc client_setjustattacked @ player: RPC_StartClimb: not mounted",
     "rpc rpc_wantsdismount missing effect fleshbloodimpact @ chair.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsdismount missing rpc updateditemcontainer @ chair.deployed: -",
-    "rpc rpc_wantsmount extra destroy pistol_revolver.entity @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantsmount missing destroy @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing destroy pistol_revolver.entity @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing effect metal1 @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing spawn player @ chair.deployed: RPC_WantsMount: CanInteract",
@@ -231,7 +237,6 @@ causes = [
     "rpc server_invite extra destroy stag @ clan_manager: -",
     "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_removepointofinterest missing rpc updateditemcontainer @ -: bite # → #: attacker or target not spawned",
-    "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: MoveItem: no item #",
     "rpc server_requesttrees missing destroy player @ tree_manager: -",
     "rpc server_requesttrees missing rpc signalfromserverex @ tree_manager: -",
     "rpc server_requestvalidmissionsupdate missing rpc updateditemcontainer @ -: -",
@@ -255,9 +260,9 @@ causes = [
     "rpc svswitch missing effect fleshbloodimpact @ bbq.campermodule: -",
     "rpc swaphotbar missing effect fleshbloodimpact @ -: RelationshipManager.SERVER_SendFreshContacts: CallsPerSecond(#)",
     "rpc switchammoto missing rpc client_setjustattacked @ pistol_revolver.entity: RPC #: IsActiveItem failed",
-    "rpc updateaccessoryonitem extra destroy pistol_revolver.entity @ -: -",
 ]
 accepted = [
     "corpses now fall and settle; statediff re-pairs same-player corpses by rest position, moving content fields between pairs (34710/34744/34752/34588 re-paired on the fix-uids base) — let through: state≠ 1985>1698",
     "combat3 metabolism + GroundWatch: differ 268->246, state 1985->1674; 3 held pistol_revolver destroy/updateditemcontainer causes return as actions re-pair — let through: cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing destroy pistol_revolver.entity @ -: -; cause back: ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "fix-dropmove: pinned chicken eggs (net ids now follow vanilla) and one destroy per viewer for a dead owner's holstered weapon pair more actions (differ down); the causes back, +1 kick (InsideTerrain after a teleport) and +1-2 state are other areas exposed by the shift — let through: cause back: ConsoleCommand missing rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
 ]

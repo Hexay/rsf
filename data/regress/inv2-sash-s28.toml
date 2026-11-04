@@ -21,24 +21,29 @@ console = false
 "window.sav" = "6ae5ab9a635cc25efd239f213795246806ee406c1a35cc134aa8dc204a2ae9fa"
 
 [expect]
-max_differ = 197
+max_differ = 187
 max_unmapped = 7
 max_kicked = 17
 max_unequal_probes = 0
 max_state_diffs = 2237
-absent = ["rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -"]
+absent = [
+    "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
+    "ConsoleCommand extra destroy lr300.entity @ -: -",
+    "ConsoleCommand extra destroy lr300.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: IsVisible(#)",
+    "rpc itemcmd extra destroy pistol_revolver.entity @ -: -",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
+    "rpc requestserveremoji missing destroy @ rock.entity: -",
+]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy bandage.entity @ -: -",
     "ConsoleCommand extra destroy generic_world @ -: -",
     "ConsoleCommand extra destroy generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy lr300.entity @ -: -",
-    "ConsoleCommand extra destroy lr300.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: -",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_remotecancelledgesture @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -98,7 +103,6 @@ causes = [
     "rpc dodemolish missing rpc updateditemcontainer @ woodbox_deployed: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing console chat.add @ woodbox_deployed: RPC_WantsMount: IsVisible(#)",
     "rpc issuepetcommandraycast missing rpc updateditemcontainer @ -: -",
-    "rpc itemcmd extra destroy pistol_revolver.entity @ -: -",
     "rpc itemcmd extra destroy torch.entity @ -: -",
     "rpc itemcmd extra rpc client_batteringramupdate @ -: -",
     "rpc itemcmd extra rpc signalfromserverex @ -: -",
@@ -106,7 +110,6 @@ causes = [
     "rpc itemcmd missing destroy spear_wooden.entity @ -: RPC_Assist: IsVisible(#)",
     "rpc itemcmd missing rpc client_setjustattacked @ -: -",
     "rpc itemcmd missing spawn torch.entity @ -: -",
-    "rpc moveitem extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
     "rpc moveitem missing destroy @ -: BasePlayer.RequestJoinGesture: IsVisible(#.#)",
     "rpc moveitem missing destroy hammer.entity @ -: -",
     "rpc moveitem missing destroy hatchet.entity @ -: MoveItem: no container #",
@@ -125,7 +128,7 @@ causes = [
     "rpc reload missing spawn player @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc reqlighttoggle extra spawn pistol_revolver.entity @ -: -",
     "rpc requestjoingesture extra rpc updateditemcontainer @ -: BasePlayer.RequestJoinGesture: IsVisible(#.#)",
-    "rpc requestserveremoji missing destroy @ rock.entity: -",
+    "rpc requestserveremoji missing destroy pistol_revolver.entity @ rock.entity: -",
     "rpc rpc_assist missing update @ player: RPC_Assist: IsVisible(#)",
     "rpc rpc_lootcorpse extra rpc signalfromserverex @ player_corpse: -",
     "rpc rpc_open_rockets missing destroy player @ mlrs.entity: -",

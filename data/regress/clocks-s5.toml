@@ -21,11 +21,11 @@ console = false
 "window.sav" = "20fcd0139616b91e40e38fff7c061922542fd0a647e336c13959b148a42dd0f1"
 
 [expect]
-max_differ = 74
+max_differ = 73
 max_unmapped = 0
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 746
+max_state_diffs = 745
 absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra spawn calfmale @ bandage.entity: Signage.UpdateSign: MaxDistance { max: #.#, check_parent: false }",
@@ -172,6 +172,7 @@ absent = [
     "rpc toggleswitch missing update @ smartswitch: SmartSwitch.ToggleSwitch: IsVisible(#.#)",
     "rpc updatephonename extra rpc forcepositiontoparentoffset @ telephone.deployed: Telephone.UpdatePhoneName: MaxDistance { max: #.#, check_parent: false }",
     "rpc updatesign extra rpc forcepositiontoparentoffset @ spinner.wheel.deployed: Signage.UpdateSign: MaxDistance { max: #.#, check_parent: false }",
+    "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -230,7 +231,6 @@ causes = [
     "rpc server_addping missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
     "rpc server_requesttrees extra spawn boar @ tree_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",

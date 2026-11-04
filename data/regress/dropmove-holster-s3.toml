@@ -1,0 +1,139 @@
+note = "botfarm hunt-5 s3: dead owners holstered revolver/spear destroyed once per viewer"
+source = "out/botfarm/hunt-5/s3"
+
+[replay]
+from_mark = "start-3"
+to_mark = "end-3"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "06a30004eec6deddebc6607250b1875ef2dd8f5617d3ab7a00919b8bb2c545bb"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "e0ab9027b6f87516624143cb41ad7c28b27e51b2884f7362ae9d984cdd4b52ac"
+"tap.jsonl" = "68ad8ca7bc249c56a9adfc3aa47fbe233097fc8cb38a32cbaaff30c13302a303"
+"window.end.sav" = "1c876666f75841858d35f4abfe40ce54f4036b4a6298c27e3eee5d48a2b8c1dd"
+"window.sav" = "338beeb62f9232b2f54b3718a789779017e0f2cb34a8c3e11e87531e5e74594c"
+
+[expect]
+max_differ = 107
+max_unmapped = 4
+max_kicked = 17
+max_unequal_probes = 0
+max_state_diffs = 873
+absent = [
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_cockpit_armored.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack ReloadHack: Fractional reload not allowed (pistol_revolver.entity)",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: ClanManager.Server_Invite: CallsPerSecond(#)",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no container #",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: eat → #: no corpse there",
+    "ConsoleCommand missing position generic_world @ -: -",
+    "rpc dodemolish missing position generic_world @ electric.wallcabinet.deployed: DoDemolish rejected: CanDemolish",
+    "rpc itemcmd missing rpc updateitem @ -: -",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: MoveItem: no container #",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: bite # → #: attacker or target not spawned",
+    "rpc moveitem missing position generic_world @ -: MoveItem: no item #",
+    "rpc rpc_destroylock extra destroy pistol_revolver.entity @ 1module_cockpit_armored: -",
+    "rpc rpc_keepalive extra destroy pistol_revolver.entity @ player: -",
+    "rpc rpc_pickupstart missing rpc updateitem @ electric.wallcabinet.deployed: -",
+    "rpc rpc_reqdorestrainedpush extra destroy pistol_revolver.entity @ player: -",
+    "rpc rpc_reqremovehood extra destroy pistol_revolver.entity @ player: -",
+    "rpc rpc_wantsdismount extra destroy pistol_revolver.entity @ chair.deployed: eat → #: no corpse there",
+    "rpc server_cancelgesture extra destroy pistol_revolver.entity @ -: eat → #: no corpse there",
+    "rpc startdurationplace extra destroy pistol_revolver.entity @ building_planner.entity: -",
+]
+causes = [
+    "ConsoleCommand extra destroy chicken @ -: -",
+    "ConsoleCommand extra rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: -",
+    "ConsoleCommand extra rpc signalfromserverex @ -: ClanManager.Server_Invite: CallsPerSecond(#)",
+    "ConsoleCommand extra rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra rpc signalfromserverex @ -: eat → #: no corpse there",
+    "ConsoleCommand missing console player.cinematic_play @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing effect confetticannon blast @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect generic1 @ -: -",
+    "ConsoleCommand missing effect generic1 @ -: ClanManager.Server_SetMotd: CallsPerSecond(#)",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc client_bodyvelocity @ -: -",
+    "ConsoleCommand missing rpc client_bodyvelocity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: Pickup: MaxDistance(#)/CanInteract failed",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc blast missing effect confetticannon blast @ confetticannon.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc dodeploy missing effect genericdig @ generic_deploy: -",
+    "rpc doimmediatedemolish missing rpc updateditemcontainer @ electrical.branch.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc dragrpc extra destroy stag @ community: -",
+    "rpc extinguish extra console chat.add @ torch.entity: DoDemolish rejected: CanDemolish",
+    "rpc itemcmd extra spawn generic_world @ -: MoveItem: no container #",
+    "rpc moveitem extra destroy mobileinventory.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc moveitem extra destroy stag @ -: -",
+    "rpc moveitem extra rpc signalfromserverex @ -: MoveItem: no container #",
+    "rpc moveitem missing destroy @ -: MoveItem: no item #",
+    "rpc moveitem missing rpc client_bodyvelocity @ -: -",
+    "rpc moveitem missing rpc client_bodyvelocity @ -: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
+    "rpc moveitem missing rpc client_bodyvelocity @ -: MoveItem: no item #",
+    "rpc moveitem missing rpc client_bodyvelocity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc moveitem missing rpc client_bodyvelocity @ -: eat → #: no corpse there",
+    "rpc moveitem missing rpc client_remotecancelledgesture @ -: MoveItem: no container #",
+    "rpc reqlighttoggleentity missing effect genericdig @ -: BasePlayer.Server_UpdateMarker: CallsPerSecond(#)",
+    "rpc requestserveremoji extra update @ player: -",
+    "rpc requestserveremoji missing update @ player: MoveItem: no item #",
+    "rpc rpc_assist extra rpc updateditemcontainer @ torch.entity: eat → #: no corpse there",
+    "rpc rpc_keepalive extra rpc signalfromserverex @ player: -",
+    "rpc rpc_openloot extra destroy chicken @ loot_barrel_2: ClanManager.Server_Invite: CallsPerSecond(#)",
+    "rpc rpc_reqdorestrainedpush extra update @ player: -",
+    "rpc rpc_reqforceswapseat extra update @ player: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
+    "rpc rpc_reqremovehood extra rpc client_receivevalidmissionstates @ player: -",
+    "rpc rpc_reqremovehood missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_startclimb missing rpc client_bodyvelocity @ unknown: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
+    "rpc rpc_switch missing rpc client_bodyvelocity @ simpleswitch_lightswitch: -",
+    "rpc rpc_wantsdismount missing destroy @ 1module_cockpit_armored: -",
+    "rpc rpc_wantsdismount missing rpc forcepositiontoparentoffset @ xylophone.deployed: RPC # rejected: MaxDistance(#)",
+    "rpc rpc_wantsmount missing effect genericdig @ chair.deployed: RPC_WantsMount: CanInteract",
+    "rpc rpc_wantsmount missing rpc forcepositiontoparentoffset @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing spawn boar.corpse @ 1module_cockpit_armored: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_acceptinvitation extra rpc client_setjustattacked @ clan_manager: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: RPC #: IsActiveItem failed",
+    "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: bite # → #: attacker or target not spawned",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_cancelinvite missing effect generic1 @ clan_manager: -",
+    "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
+    "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getscoreevents missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getscoreevents missing rpc client_receiveactionresult @ clan_manager: ClanManager.Server_GetScoreEvents: CallsPerSecond(#)",
+    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: ClanManager.Server_Invite: CallsPerSecond(#)",
+    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: MoveItem: no item #",
+    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_requesttrees extra spawn bear @ tree_manager: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: bite # → #: attacker or target not spawned",
+    "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: eat → #: no corpse there",
+    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: ClanManager.Server_SetMotd: CallsPerSecond(#)",
+    "rpc server_updatemarker missing effect genericdig @ -: BasePlayer.Server_UpdateMarker: CallsPerSecond(#)",
+    "rpc serverfractionalreloadinsert missing destroy generic_deploy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc startreload extra rpc client_setjustattacked @ homing_missile_launcher.entity: -",
+]

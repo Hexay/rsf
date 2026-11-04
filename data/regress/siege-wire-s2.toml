@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5c1f4a9266ec1ff85e21b5af01f0c876e334fbffa8ffcd95262b541d6a4fe36f"
 
 [expect]
-max_differ = 84
+max_differ = 75
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -90,13 +90,21 @@ absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace extra rpc client_setjustattacked @ building_planner.entity: -",
     "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing position generic_world @ -: -",
+    "ConsoleCommand missing rpc updateitem @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc dodemolish extra destroy pistol_revolver.entity @ fusebox: DoDemolish rejected: CanDemolish",
+    "rpc moveitem missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc playerattack extra destroy pistol_revolver.entity @ player: -",
+    "rpc rpc_wantspush missing position generic_world @ tomahasnowmobile: -",
+    "rpc server_setenginestatus extra destroy pistol_revolver.entity @ jackhammer.entity: DoDemolish rejected: CanDemolish",
+    "rpc unlockwithcode extra destroy pistol_revolver.entity @ lock.code: -",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "ConsoleCommand extra destroy chicken @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy lock.code @ -: -",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "ConsoleCommand extra destroy stag @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -109,17 +117,14 @@ causes = [
     "ConsoleCommand missing destroy generic_deploy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy halloween-wood-collectable @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing destroy player @ -: -",
-    "ConsoleCommand missing position generic_world @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc signalfromserver @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing rpc updateitem @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc addbookmark missing rpc client_stopfillingsounds @ twitchrivals2023_desk: -",
     "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
-    "rpc dodemolish extra destroy pistol_revolver.entity @ fusebox: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing destroy pistol_revolver.entity @ spinner.wheel.deployed: DoDemolish rejected: CanDemolish",
     "rpc dodeploy extra console chat.add @ generic_deploy: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
@@ -129,9 +134,7 @@ causes = [
     "rpc moveitem extra destroy building_planner.entity @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
     "rpc moveitem missing destroy lock.code @ -: -",
-    "rpc moveitem missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc pickupeat missing destroy halloween-wood-collectable @ halloween-wood-collectable: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc playerattack extra destroy pistol_revolver.entity @ player: -",
     "rpc playerattack extra rpc client_setjustattacked @ player: -",
     "rpc playerattack missing destroy chicken @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing destroy chicken @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -148,7 +151,6 @@ causes = [
     "rpc rpc_triggerrocketreload missing destroy pistol_revolver.entity @ attackhelicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount missing rpc client_setjustattacked @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_wantspush missing position generic_world @ tomahasnowmobile: -",
     "rpc sendfilling missing rpc client_stopfillingsounds @ waterpistol.entity: -",
     "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_createrole missing rpc client_receiveactionresult @ clan_manager: RPC_WantsMount: not mounted in the recording [user #]",
@@ -158,7 +160,6 @@ causes = [
     "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_reloadstart missing rpc client_setjustattacked @ ballistagun.static.entity: -",
     "rpc server_removesavednumber missing destroy building_planner.entity @ mobilephone.weapon: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
-    "rpc server_setenginestatus extra destroy pistol_revolver.entity @ jackhammer.entity: DoDemolish rejected: CanDemolish",
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_switchammoto missing rpc client_setjustattacked @ ballistagun.static.entity: -",
     "rpc server_updateplayernote missing rpc client_setjustattacked @ relationship_manager: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
@@ -170,6 +171,5 @@ causes = [
     "rpc sv_requestfile missing rpc clientupdateshieldpowertime @ woodenshield.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc throwcontents missing rpc updateditemcontainer @ waterpistol.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc unlocksign extra destroy pistol_revolver.entity @ spinner.wheel.deployed: -",
-    "rpc unlockwithcode extra destroy pistol_revolver.entity @ lock.code: -",
     "rpc updatespectatepositionfromdebugcamera extra destroy building_planner.entity @ -: -",
 ]

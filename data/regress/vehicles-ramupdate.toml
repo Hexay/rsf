@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 250
+max_differ = 243
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1275
@@ -158,6 +158,15 @@ absent = [
     "rpc rpc_wantsdismount extra rpc client_setjustattacked @ cannon.deployed: -",
     "rpc server_requestdata extra rpc client_setjustattacked @ electric.seismicsensor.deployed: -",
     "rpc server_setid extra rpc client_setjustattacked @ cctv_deployed: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "ConsoleCommand missing position generic_world @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc broadcastsignalfromclient missing position generic_world @ krieg_chainsword.entity: -",
+    "rpc clentitythrow missing rpc updateitem @ krieg_chainsword.entity: -",
+    "rpc playerattack missing position generic_world @ player: PlayerAttack: IsActiveItem failed",
+    "rpc playerattack missing rpc updateitem @ player: PlayerAttack: IsActiveItem failed",
+    "rpc rpc_closedoor extra destroy pistol_revolver.entity @ batteringram.entity: -",
+    "rpc rpc_openloot missing position generic_world @ electrical.modularcarlift.deployed: -",
+    "rpc sv_requestfile missing position generic_world @ torchholder.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc useself missing position generic_world @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -208,7 +217,6 @@ causes = [
     "ConsoleCommand missing effect mannequin-change-pose @ -: PlayerAttack: IsActiveItem failed",
     "ConsoleCommand missing effect targetacquired @ -: GrowableEntity.RPC_PickFruitAll: no stage resources (growth not modelled)",
     "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing position generic_world @ -: RPC_WantsMount: not mounted in the recording [user #]",
     'ConsoleCommand missing rpc cl_updatenearest @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_d.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -247,10 +255,9 @@ causes = [
     "rpc broadcastsignalfromclient missing destroy dpvfuelstorage @ piano.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient missing destroy pistol_revolver.entity @ drumkit.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient missing destroy spear_wooden.entity @ hosetool.entity: -",
-    "rpc broadcastsignalfromclient missing position generic_world @ krieg_chainsword.entity: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc broadcastsignalfromclient missing rpc signalfromserverex @ pedaltrike: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc clentitythrow missing rpc updateitem @ krieg_chainsword.entity: -",
+    "rpc clentitythrow missing update @ krieg_chainsword.entity: -",
     "rpc dodemolish extra rpc client_setjustattacked @ smallengine.deployed: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing destroy pistol_revolver.entity @ locker.deployed: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing rpc client_setjustattacked @ paddlingpool.deployed: DoDemolish rejected: CanDemolish",
@@ -286,18 +293,15 @@ causes = [
     "rpc moveitem missing rpc signalfromserverex @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc moveitem missing rpc signalfromserverex @ -: PlayerAttack: IsActiveItem failed",
     "rpc playerattack extra destroy spear_wooden.entity @ player: PlayerAttack: IsActiveItem failed",
-    "rpc playerattack missing position generic_world @ player: PlayerAttack: IsActiveItem failed",
     "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack missing rpc signalfromserverex @ player: -",
     "rpc playerattack missing rpc signalfromserverex @ player: PlayerAttack: IsActiveItem failed",
-    "rpc playerattack missing rpc updateitem @ player: PlayerAttack: IsActiveItem failed",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc requestserveremoji missing destroy spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_arm missing rpc client_setjustattacked @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_assist missing rpc signalfromserverex @ player: PlayerAttack: IsActiveItem failed",
-    "rpc rpc_closedoor extra destroy pistol_revolver.entity @ batteringram.entity: -",
     "rpc rpc_configureframe missing rpc client_setjustattacked @ goldframe.xxl: -",
     "rpc rpc_enginetoggle missing update @ rhib: -",
     "rpc rpc_hack missing rpc signalfromserverex @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
@@ -306,7 +310,6 @@ causes = [
     "rpc rpc_openfuel extra spawn metalshield.entity @ smallengine.deployed: DoDemolish rejected: CanDemolish",
     "rpc rpc_openloot extra destroy metalshield.entity @ fuel_storage: -",
     "rpc rpc_openloot extra rpc updateditemcontainer @ goldframe.xxl: -",
-    "rpc rpc_openloot missing position generic_world @ electrical.modularcarlift.deployed: -",
     "rpc rpc_pickupstart extra rpc client_setjustattacked @ cctv_deployed: -",
     "rpc rpc_pickupstart missing destroy dpvfuelstorage @ dpv.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc rpc_pickupstart missing rpc client_setjustattacked @ command.block.deployed: -",
@@ -367,7 +370,6 @@ causes = [
     "rpc sv_requestfile extra spawn metalshield.entity @ cctv_deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile missing destroy lasersight.entity @ item_drop_buoyant: -",
     "rpc sv_requestfile missing destroy pistol_revolver.entity @ survey_charge: -",
-    "rpc sv_requestfile missing position generic_world @ torchholder.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_requestfile missing rpc client_batteringramupdate @ ziplinelaunchpoint: Signage.UpdateSign: frame out of range",
     "rpc sv_requestfile missing rpc client_setjustattacked @ photoframe.portrait: RPC_WantsMount: not mounted in the recording [user #]",
@@ -378,7 +380,6 @@ causes = [
     'rpc sv_requestfile missing update @ rhib: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc svdrink missing destroy creosote_bush_d @ paddlingpool.deployed: -",
-    "rpc useself missing position generic_world @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
 ]
 accepted = [
     """fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: cause back: rpc server_reloadstart missing rpc client_receiveaimdir @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))""",

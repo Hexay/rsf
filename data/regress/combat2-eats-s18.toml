@@ -22,11 +22,11 @@ console = false
 "window.sav" = "68327386beff72d6efad8e4c4ff6d02bf216ee61e57d16ffe075d0b587da431e"
 
 [expect]
-max_differ = 105
+max_differ = 91
 max_unmapped = 2
 max_kicked = 15
 max_unequal_probes = 0
-max_state_diffs = 1086
+max_state_diffs = 1053
 absent = [
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -176,19 +176,26 @@ absent = [
     "rpc playerattack extra rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc rpc_wantsmount extra destroy bear @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
-]
-causes = [
-    "ConsoleCommand extra console chat.add @ -: -",
-    "ConsoleCommand extra console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy bear @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "ConsoleCommand extra destroy hatchet.entity @ -: -",
-    "ConsoleCommand extra destroy panther @ -: -",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc broadcastsignalfromclient extra destroy pistol_revolver.entity @ sofa.pattern.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
+    "rpc playerattack extra destroy pistol_revolver.entity @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsdismount extra destroy pistol_revolver.entity @ pooltable.mountable: -",
+    "rpc sv_drink extra destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc switchammoto extra destroy hatchet.entity @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+]
+causes = [
+    "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand extra destroy bear @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "ConsoleCommand extra destroy panther @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy ptz_cctv_deployed @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -207,7 +214,6 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "ConsoleCommand missing spawn pipetool.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc broadcastsignalfromclient extra destroy pistol_revolver.entity @ sofa.pattern.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ pipetool.entity: AntiHack ProjectileHack: Missing ID (#)",
     "rpc clproject extra destroy bear @ pistol_revolver.entity: -",
     'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
@@ -215,12 +221,11 @@ causes = [
     "rpc itemcmd extra console chat.add @ -: -",
     "rpc itemcmd missing rpc client_receiveteaminfo @ -: -",
     "rpc itemcmd missing rpc rpc_playnpcattackimpactsound @ -: -",
-    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc onprojectilericochet missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc pickupeat missing destroy halloween-metal-collectable @ halloween-metal-collectable: -",
-    "rpc playerattack extra destroy pistol_revolver.entity @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc playerattack extra destroy @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack missing rpc rpc_playnpcattackimpactsound @ player: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
     "rpc requestserveremoji missing destroy lasersight.entity @ -: MoveItem: no item #",
@@ -228,7 +233,6 @@ causes = [
     "rpc rpc_lead missing rpc client_remotecancelledgesture @ lamb: ClanManager.Server_CreateClan: CallsPerSecond(#)",
     "rpc rpc_pickupstart missing update @ lamb: -",
     "rpc rpc_requestclear extra rpc updateditemcontainer @ pipetool.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_wantsdismount extra destroy pistol_revolver.entity @ pooltable.mountable: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
@@ -255,8 +259,6 @@ causes = [
     "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_updateplayernote missing destroy lasersight.entity @ relationship_manager: -",
     "rpc setshellfuselength extra destroy panther @ unknown: -",
-    "rpc sv_drink extra destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc sv_requestfile missing update @ lamb: -",
-    "rpc switchammoto extra destroy hatchet.entity @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]
 accepted = ["uids: id shift moves client_setjustattacked between adjacent playerattack/pickup actions (+2 differ), 1 cause gone — let through: differ 109>107"]

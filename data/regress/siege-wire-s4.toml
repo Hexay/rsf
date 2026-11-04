@@ -23,13 +23,12 @@ console = false
 "window.sav" = "d1b9c083903b5cc96539e87eb4af0ecb50e017be68a090c33bce25860c290092"
 
 [expect]
-max_differ = 164
+max_differ = 159
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
     'rpc broadcastsignalfromclient extra destroy chickencoop.deployed @ pooltable.mountable: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
@@ -90,6 +89,12 @@ absent = [
     "rpc rpc_stringholdstatus extra destroy jukebox.deployed @ compound_bow.entity: RPC_WantsMount: not mounted in the recording [user #]",
     'rpc rpc_wantsdismount extra destroy chickencoop.deployed @ mlrs.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc serversetfireworkdesign extra destroy jukebox.deployed @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: DismountPlayer: invalid dismount point, killing the player",
+    "ConsoleCommand missing position generic_world @ -: -",
+    "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_opendoor extra destroy pistol_revolver.entity @ batteringram.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy autoturret_deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -97,11 +102,11 @@ causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: DismountPlayer: invalid dismount point, killing the player",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     "ConsoleCommand extra destroy syringe_medical.entity @ -: -",
     "ConsoleCommand extra destroy syringe_medical.entity @ -: Telephone.UpdatePhoneName: MaxDistance { max: #.#, check_parent: false }",
     "ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -134,10 +139,6 @@ causes = [
     "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing effect fleshbloodimpact @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand missing effect handcuffs-break @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "ConsoleCommand missing position generic_world @ -: -",
-    "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: -",
     "ConsoleCommand missing rpc client_clearteam @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: Signage.UpdateSign: frame out of range",
@@ -196,7 +197,7 @@ causes = [
     "rpc rpc_createkey missing console note.craft_add @ lock.key: -",
     "rpc rpc_lock missing destroy building_planner.entity @ lock.key: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_lower missing update @ paintable_reactive_target.deployed: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "rpc rpc_opendoor extra destroy pistol_revolver.entity @ batteringram.entity: -",
+    "rpc rpc_opendoor extra update @ batteringram.entity: -",
     "rpc rpc_openfuel missing console echo @ car_4mod_01: fuelStoragePrefab loot RPC: out of fuel range",
     "rpc rpc_openfuel missing update @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_openloot extra rpc forcepositiontoparentoffset @ woodbox_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -230,4 +231,7 @@ causes = [
     "rpc tryunlock missing spawn generic_world @ lock.code: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc updatesign missing rpc client_setjustattacked @ paintable_reactive_target.deployed: Signage.UpdateSign: frame out of range",
 ]
-accepted = ["subscription fix (vanilla limit swap + ListHashSet removal): one more group-timing action differs — let through: differ 176>175"]
+accepted = [
+    "subscription fix (vanilla limit swap + ListHashSet removal): one more group-timing action differs — let through: differ 176>175",
+    "fix-dropmove: pinned chicken eggs (net ids now follow vanilla) and one destroy per viewer for a dead owner's holstered weapon pair more actions (differ down); the causes back, +1 kick (InsideTerrain after a teleport) and +1-2 state are other areas exposed by the shift — let through: cause back: ConsoleCommand extra rpc client_setjustattacked @ -: -",
+]

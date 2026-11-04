@@ -23,7 +23,7 @@ console = false
 "window.sav" = "88ae562ae4945d08427f2d985c491c9ed554796ae1adb8fe308276e75070da5e"
 
 [expect]
-max_differ = 86
+max_differ = 80
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -73,6 +73,11 @@ absent = [
     'rpc server_reloadstart missing destroy player @ ballistagun.static.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Fishing Village"))',
     "rpc server_switchammoto extra destroy crocodile @ ballistagun.static.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_switchammoto missing destroy @ ballistagun.static.entity: -",
+    "ConsoleCommand missing position generic_world @ -: -",
+    "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing position generic_world @ -: -",
+    'rpc rpc_wantsmount missing position generic_world @ ballistagun.static.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
+    "rpc startreload missing position generic_world @ pistol_revolver.entity: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -95,8 +100,6 @@ causes = [
     'ConsoleCommand missing destroy bear.corpse @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing position generic_world @ -: -",
-    "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -127,10 +130,7 @@ causes = [
     "rpc moveitem extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra spawn generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc moveitem missing position generic_world @ -: -",
     'rpc moveitem missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsdismount missing console chat.add @ ballistagun.static.entity: -",
-    'rpc rpc_wantsmount missing position generic_world @ ballistagun.static.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
-    "rpc startreload missing position generic_world @ pistol_revolver.entity: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
 ]
