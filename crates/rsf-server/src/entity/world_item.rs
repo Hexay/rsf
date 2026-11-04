@@ -98,6 +98,41 @@ pub fn drop_moving(
     Some(e)
 }
 
+/// port: Item.DropAtRest — `Drop(pos, zero)`, then `DroppedItem.SettleOnGround`. `rest`: where a
+/// recording's settled (the world model's collider bounds are not in the truth dump).
+pub fn drop_at_rest(world: &mut World, item: Item, pos: Vec3, rest: Option<Vec3>) -> Option<Entity> {
+    let e = drop(world, item, pos)?;
+    settle_on_ground(world, e, rest);
+    Some(e)
+}
+
+/// `SettleOnGround`'s `traceDistance` default.
+const SETTLE_TRACE: f32 = 4.0;
+
+/// port: DroppedItem.SettleOnGround — a ray from 0.5 m above down `0.5 + traceDistance`
+/// (`item_physics::MASK`); on a hit the pivot goes the collider's bounds-bottom depth above it
+/// (ours: the stand-in sphere's radius), the body stops (`BecomeInactive`: kinematic, so no
+/// position ticks) and `SendSettledPosition` sends the pose. No hit: it keeps falling.
+fn settle_on_ground(world: &mut World, e: Entity, rest: Option<Vec3>) -> bool {
+    let Some(from) = world.get::<Transform>(e).map(|t| t.position) else {
+        return false;
+    };
+    let origin = rsf_physics::Vec3::from(from) + rsf_physics::v3(0.0, 0.5, 0.0);
+    let down = rsf_physics::v3(0.0, -1.0, 0.0);
+    let game = world.resource::<crate::physics::Physics>().game();
+    let Some(hit) = game.trace(origin, down, 0.0, 0.5 + SETTLE_TRACE, crate::item_physics::MASK, None) else {
+        return false;
+    };
+    let at = rest.unwrap_or_else(|| Vec3::new(hit.point.x, hit.point.y + crate::item_physics::ITEM_RADIUS, hit.point.z));
+    if let Some(mut tf) = world.get_mut::<Transform>(e) {
+        tf.position = at;
+    }
+    world.entity_mut(e).remove::<(crate::item_physics::ItemBody, crate::item_physics::net_position::PositionTick)>();
+    let stamp = world.get_resource::<crate::item_physics::PhysicsClock>().map_or(0.0, |c| c.0);
+    super::network::send_position_at(world, e, stamp);
+    true
+}
+
 /// port: ItemPickup.Spawn — a spawned (not loaded) pickup creates its item (`itemDef`, `amount`,
 /// `skinOverride`) and `InitializeItem`s it. `GetDespawnDuration` is infinite: no IdleDestroy.
 pub fn spawn_pickup(world: &mut World, e: Entity) {

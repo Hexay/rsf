@@ -28,6 +28,7 @@ mod clock_ticks;
 mod client;
 mod drive;
 mod draws;
+mod eggs;
 mod end_save;
 mod events;
 mod fast;

@@ -5,6 +5,7 @@
 //! they were saved or placed. See docs/server/ANIMALS.md.
 
 pub mod bite;
+pub mod chicken;
 pub mod corpse;
 pub mod pins;
 pub mod puppet;

@@ -36,7 +36,7 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
     let impacts = impacts::impacts(plan, life, names);
     let merges = merges::merges(plan, life, names, &impacts.iter().map(|i| i.uid).collect());
     let npcs = npcs::npcs(plan, life, cx.saved, names);
-    serde_json::json!({
+    let mut pins = serde_json::json!({
         "spots": pins::bonus_spots(plan, life, names),
         "world": world.world,
         "gone": world.gone,
@@ -60,7 +60,9 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
         "update_phases_by_user": phases::by_user_of_life(plan, life),
         "npc_throws": npc_throws::throws(plan, life, cx.saved, names, &npcs),
         "npcs": npcs,
-    })
+    });
+    pins["animals"]["eggs"] = serde_json::json!(crate::eggs::eggs(plan, life, names));
+    pins
 }
 
 pub fn replay_life(cx: &LifeCx, life: &plan::Life, until: Option<f64>) -> Result<(align::LifeReport, crate::remap::Remap), String> {

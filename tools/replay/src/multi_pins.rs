@@ -131,6 +131,7 @@ pub fn build(
     for (k, v) in rest {
         out[k] = v;
     }
+    out["animals"]["eggs"] = json!(crate::eggs::eggs(plan, span, names));
     out
 }
 

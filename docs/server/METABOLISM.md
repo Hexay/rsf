@@ -202,8 +202,13 @@ extra `position generic_world`). We have no rigid-body sim, so:
   lifetime when that is longer (`stream_pins` `despawns`, docs/net/REPLAY.md): vanilla's Invoke
   clock falls behind wall time in hitches (2026-10-27 M5: a torch and two debris lived 32.0 s).
   Debris (`DebrisEntity.RemoveCorpse`, 30 s) is pinned the same way.
-- Not ported: `CheckValidPosition` (stuck-through-wall recovery), `SettleOnGround` /
-  `DropAtRest`, parenting, hoppers, `OnParentRemoved`'s re-arm, buried items.
+- `DropAtRest` (`world_item::drop_at_rest`; only `Chicken.SpawnEgg` calls it): `SettleOnGround`
+  traces 0.5 m up → 4.5 m down (`MASK`) and rests the item on the hit, kinematic (no position
+  ticks), its pose sent at once. The pivot's height above the hit is the world model's
+  `bounds.min` depth, not in the truth dump: ours uses the sphere's radius; a replay's eggs carry
+  vanilla's rest pose (an egg's is 0.054 m above the terrain, hunt-5).
+- Not ported: `CheckValidPosition` (stuck-through-wall recovery), parenting, hoppers,
+  `OnParentRemoved`'s re-arm, buried items.
 
 ## Tests
 

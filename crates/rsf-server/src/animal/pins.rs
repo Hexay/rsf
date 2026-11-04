@@ -68,6 +68,8 @@ pub struct AnimalPins {
     pub pins: Vec<AnimalPin>,
     #[serde(default)]
     pub bites: Vec<BitePin>,
+    #[serde(default)]
+    pub eggs: Vec<super::chicken::EggPin>,
 }
 
 pub fn hex(s: &str) -> Vec<u8> {

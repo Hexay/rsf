@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use bevy_ecs::prelude::*;
 
+use super::chicken::{EggPin, spawn_egg};
 use super::pins::{AnimalPin, BitePin, RpcPin, Step, hex};
 use crate::entity::groups::switch_group;
 use crate::entity::network::{send_network_group_change, send_network_update_position};
@@ -41,6 +42,7 @@ struct Puppet {
 pub struct Puppets {
     list: Vec<Puppet>,
     bites: VecDeque<BitePin>,
+    eggs: VecDeque<EggPin>,
     /// The pins' clock origin: the first player's FinishLoading.
     start: Option<Duration>,
 }
@@ -84,7 +86,7 @@ pub fn init(world: &mut World) {
     }) else {
         return;
     };
-    if pins.pins.is_empty() && npcs.is_empty() {
+    if pins.pins.is_empty() && npcs.is_empty() && pins.eggs.is_empty() {
         return;
     }
     let mut list = Vec::new();
@@ -114,8 +116,10 @@ pub fn init(world: &mut World) {
     }
     let mut bites: Vec<BitePin> = pins.bites;
     bites.sort_by(|a, b| a.t.total_cmp(&b.t));
-    tracing::info!("pins: {} animals and npcs ({n} npc parts), {} bites", list.len(), bites.len());
-    world.insert_resource(Puppets { list, bites: bites.into(), start: None });
+    let mut eggs = pins.eggs;
+    eggs.sort_by(|a, b| a.t.total_cmp(&b.t));
+    tracing::info!("pins: {} animals and npcs ({n} npc parts), {} bites, {} eggs", list.len(), bites.len(), eggs.len());
+    world.insert_resource(Puppets { list, bites: bites.into(), eggs: eggs.into(), start: None });
 }
 
 fn puppet(p: AnimalPin, mut events: Vec<(f64, Event)>) -> Puppet {
@@ -134,7 +138,7 @@ pub fn next_due(world: &World) -> Option<Duration> {
     let start = p.start?;
     let timed = |ev: &Event| !matches!(ev, Event::Step(s) if s.group.is_none());
     let fronts = p.list.iter().filter_map(|a| a.events.iter().find(|(_, ev)| timed(ev)).map(|(t, _)| *t));
-    let t = fronts.chain(p.bites.front().map(|b| b.t)).min_by(f64::total_cmp)?;
+    let t = fronts.chain(p.bites.front().map(|b| b.t)).chain(p.eggs.front().map(|e| e.t)).min_by(f64::total_cmp)?;
     Some(at(start, t))
 }
 
@@ -146,6 +150,7 @@ pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().now;
     let mut due: Vec<(u64, Event)> = Vec::new();
     let mut bites = Vec::new();
+    let mut eggs = Vec::new();
     {
         let mut p = world.resource_mut::<Puppets>();
         for a in &mut p.list {
@@ -155,6 +160,9 @@ pub fn frame(world: &mut World) {
         }
         while p.bites.front().is_some_and(|b| at(start, b.t) <= now) {
             bites.extend(p.bites.pop_front());
+        }
+        while p.eggs.front().is_some_and(|e| at(start, e.t) <= now) {
+            eggs.extend(p.eggs.pop_front());
         }
     }
     for (uid, ev) in due {
@@ -172,6 +180,9 @@ pub fn frame(world: &mut World) {
             0 => super::bite::eat(world, &b),
             _ => super::bite::bite(world, &b),
         }
+    }
+    for egg in eggs {
+        spawn_egg(world, &egg);
     }
 }
 

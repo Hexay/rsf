@@ -60,6 +60,12 @@ across action windows).
   (`tools/replay/src/probe_bites.rs`): exact, and they include fights no bot saw
   (`Client_SetJustAttacked` reaches only the target's group). Fights between animals that are
   in neither the save nor the pins (no viewer ever saw them) are logged and skipped.
+- `eggs[]` (`tools/replay/src/eggs.rs` → `animal::chicken`): `Chicken.CheckEggDrop`
+  (`InvokeRandomized(30, 30, 15)`, `Random.Range(0, 100) > 50`, a connection within 100 m) lays
+  `{t, itemid, pos, rest}`: a fresh `generic_world` whose first position comes in its spawn's
+  frame (`DropAtRest`, docs/server/METABOLISM.md). Ours spawns it there (`SpawnEgg`). The live
+  invoke is not ported (saved chickens lay nothing outside a replay). Botfarm hunt-5: 146 of the
+  ~170 fresh drops ours lacked were eggs.
 - Eats (`State_EatFood`: `corpse.Hurt(2.5)` each loop, no attacker, Generic) come from the same
   probes as bites with `attacker` 0 and `pos` = the corpse's position (`animal::bite::eat`): the
   pinned id when it names a corpse from the save, else the corpse nearest `pos` (≤ 3 m: ours have
