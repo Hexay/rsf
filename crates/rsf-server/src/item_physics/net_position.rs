@@ -7,7 +7,7 @@
 use bevy_ecs::prelude::*;
 
 use super::PhysicsClock;
-use crate::entity::network::{GROUP_UPDATE_DELAY, PendingGroupUpdate, send_position_at};
+use crate::entity::network::{send_position_at, try_schedule_group_update};
 use crate::sim::SimTime;
 
 /// `BaseEntity.PositionTickRate`: the first run.
@@ -69,9 +69,7 @@ fn tick(t: &mut PositionTick) -> bool {
 /// (`ShouldUpdateNetworkPosition`: the rigidbody is never kinematic here) the position.
 fn transform_changed(world: &mut World, e: Entity) {
     let now = world.resource::<SimTime>().seconds();
-    if world.get::<PendingGroupUpdate>(e).is_none() {
-        world.entity_mut(e).insert(PendingGroupUpdate { at: now + GROUP_UPDATE_DELAY });
-    }
+    try_schedule_group_update(&mut world.entity_mut(e), now);
     let fixed = world.get_resource::<PhysicsClock>().map_or(now, |c| c.0);
     send_position_at(world, e, fixed);
 }

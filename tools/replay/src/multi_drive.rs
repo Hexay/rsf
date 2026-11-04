@@ -228,7 +228,7 @@ fn open_window(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], now: Duration) 
     for s in seats.iter().filter(|s| s.m.awake) {
         let userid = s.m.plan.session.userid;
         let mut q = world.query::<(Entity, &Player)>();
-        let found: Vec<Entity> = q.iter(world).filter(|(_, p)| p.userid == userid).map(|(e, _)| e).collect();
+        let found: Vec<Entity> = q.iter(world).filter(|(_, p)| p.userid == userid && p.owner.is_some()).map(|(e, _)| e).collect();
         for e in found {
             rsf_server::entity::player::end_sleeping(world, e);
         }

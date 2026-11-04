@@ -124,7 +124,7 @@ impl View {
         if let Some(bp) = &e.base_player {
             self.players.insert(bp.userid, n.uid.0);
         }
-        let Some(bp) = e.base_player.as_ref().filter(|b| b.userid == self.userid) else {
+        let Some(bp) = e.base_player.as_ref().filter(|b| crate::plan::is_own(b, self.userid)) else {
             return;
         };
         self.own = Some(n.uid.0);

@@ -129,6 +129,7 @@ pub const PLAYER_RANGE: NetworkRange = NetworkRange::Medium;
 /// `GroupChange` to the new group's subscribers when it moved; parented held entities follow
 /// (BaseEntity.OnNetworkGroupChange → children's UpdateNetworkGroup, group inherited).
 pub fn update_network_group(world: &mut World, e: Entity) {
+    super::network::group_update_ran(world, e);
     let Some(pos) = world.get::<Transform>(e).map(|t| t.position) else {
         return;
     };

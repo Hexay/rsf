@@ -19,6 +19,12 @@ fn suicide_hit(world: &World, player: Entity) -> HitInfo {
     hit
 }
 
+/// `player.Hurt(1000, Suicide, player, useProtection: false)`.
+pub fn suicide(world: &mut World, player: Entity) {
+    let mut hit = suicide_hit(world, player);
+    super::player::hurt(world, player, &mut hit);
+}
+
 fn echo(world: &mut World, player: Entity, msg: &str) {
     crate::entity::rpc::raw_command(world, player, &format!("echo {msg}"));
 }
@@ -38,8 +44,7 @@ pub fn kill(world: &mut World, player: Entity) {
     if !admin && now <= next {
         return echo(world, player, "You can't suicide again so quickly, wait a while");
     }
-    let mut hit = suicide_hit(world, player);
-    super::player::hurt(world, player, &mut hit);
+    suicide(world, player);
     if is_dead(world, player) {
         state(world, player).next_suicide = now + SUICIDE_COOLDOWN;
     }

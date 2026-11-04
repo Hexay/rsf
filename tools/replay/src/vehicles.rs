@@ -56,6 +56,8 @@ pub struct MountPin {
     pub mounted: bool,
     pub pos: [f32; 3],
     pub seat_prefab: u32,
+    /// The dismount killed the player (`rsf_server::vehicle::pins::MountPin::dies`).
+    pub dies: bool,
 }
 
 /// A `TriggerPlayerForce` push (`ApplyInheritedVelocity` → `SetInheritedVelocity`): pins'-clock
@@ -87,6 +89,19 @@ pub fn pushes(g: &Group, names: &Names) -> BTreeMap<String, Vec<Push>> {
     out
 }
 
+/// `DismountPlayer`'s invalid-point branch hurts the player to death in the dismount's frame: an
+/// own snapshot dead within `DIES_WITHIN` of packet `i`.
+const DIES_WITHIN: f64 = 0.25;
+
+fn dies_after(s: &capdiff::session::Session, i: usize) -> bool {
+    let t = s.packets[i].t;
+    s.packets[i..]
+        .iter()
+        .take_while(|p| p.t <= t + DIES_WITHIN)
+        .filter_map(|p| own_entity(p, s.userid))
+        .any(|e| e.base_combat.as_ref().is_some_and(|c| c.state == crate::plan::DEAD))
+}
+
 /// Per userid, every mount and dismount vanilla accepted in the window, in order.
 pub fn mounts(g: &Group) -> BTreeMap<String, Vec<MountPin>> {
     let mut out: BTreeMap<String, Vec<MountPin>> = BTreeMap::new();
@@ -94,7 +109,7 @@ pub fn mounts(g: &Group) -> BTreeMap<String, Vec<MountPin>> {
         let s = &m.plan.session;
         let mut prefab: HashMap<u64, u32> = HashMap::new();
         let mut last = 0u64;
-        for p in &s.packets {
+        for (i, p) in s.packets.iter().enumerate() {
             if let (Some(Packet::Entities(e)), Direction::ServerToClient) = (&p.packet, p.dir)
                 && let Some(n) = &e.entity.base_networkable
             {
@@ -116,6 +131,7 @@ pub fn mounts(g: &Group) -> BTreeMap<String, Vec<MountPin>> {
                 mounted: mounted != 0,
                 pos,
                 seat_prefab: prefab.get(&seat).copied().unwrap_or(0),
+                dies: mounted == 0 && dies_after(s, i),
             });
         }
     }

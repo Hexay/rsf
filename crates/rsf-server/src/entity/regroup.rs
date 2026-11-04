@@ -25,6 +25,7 @@ pub fn grid_group(world: &World, e: Entity) -> u32 {
 /// its position's cell (`GroupChange` to the new cell, `EntityDestroy` to viewers that lose it).
 /// Parented, limited (Limbo) and special-group entities keep theirs.
 pub fn update_world_entity_group(world: &mut World, e: Entity) {
+    super::network::group_update_ran(world, e);
     let Some(net) = world.get::<Networkable>(e) else {
         return;
     };

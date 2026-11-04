@@ -170,7 +170,7 @@ fn asleep_at(plan: &Plan, t: f64) -> bool {
         .take_while(|p| p.t < t)
         .filter(|p| p.dir == Direction::ServerToClient)
         .filter_map(|p| match &p.packet {
-            Some(Packet::Entities(e)) => e.entity.base_player.as_ref().filter(|b| b.userid == s.userid),
+            Some(Packet::Entities(e)) => e.entity.base_player.as_ref().filter(|b| crate::plan::is_own(b, s.userid)),
             _ => None,
         })
         .last()

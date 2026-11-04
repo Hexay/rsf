@@ -42,13 +42,19 @@ pub fn rpc_name(p: &Pkt, names: &Names) -> Option<String> {
     }
 }
 
+/// The connection's own player: its userid, and the owner-only metabolism (`BasePlayer.Save`) —
+/// a dead sleeper left by an earlier session carries the same userid.
+pub fn is_own(bp: &rsf_proto::generated::protobuf::BasePlayer, userid: u64) -> bool {
+    bp.userid == userid && bp.metabolism.is_some()
+}
+
 pub fn own_entity(p: &Pkt, userid: u64) -> Option<&Entity> {
     match &p.packet {
         Some(Packet::Entities(e)) if p.dir == Direction::ServerToClient => e
             .entity
             .base_player
             .as_ref()
-            .is_some_and(|bp| bp.userid == userid)
+            .is_some_and(|bp| is_own(bp, userid))
             .then_some(&e.entity),
         _ => None,
     }
