@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5c1f4a9266ec1ff85e21b5af01f0c876e334fbffa8ffcd95262b541d6a4fe36f"
 
 [expect]
-max_differ = 75
+max_differ = 69
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -99,6 +99,12 @@ absent = [
     "rpc rpc_wantspush missing position generic_world @ tomahasnowmobile: -",
     "rpc server_setenginestatus extra destroy pistol_revolver.entity @ jackhammer.entity: DoDemolish rejected: CanDemolish",
     "rpc unlockwithcode extra destroy pistol_revolver.entity @ lock.code: -",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc server_createrole missing rpc client_receiveactionresult @ clan_manager: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_getclan missing rpc client_receiveactionresult @ clan_manager: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
+    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
@@ -152,15 +158,9 @@ causes = [
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount missing rpc client_setjustattacked @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sendfilling missing rpc client_stopfillingsounds @ waterpistol.entity: -",
-    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc server_createrole missing rpc client_receiveactionresult @ clan_manager: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_fireclientprojectile missing rpc client_setjustattacked @ ballistagun.static.entity: -",
-    "rpc server_getclan missing rpc client_receiveactionresult @ clan_manager: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
-    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
-    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_reloadstart missing rpc client_setjustattacked @ ballistagun.static.entity: -",
     "rpc server_removesavednumber missing destroy building_planner.entity @ mobilephone.weapon: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
-    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_switchammoto missing rpc client_setjustattacked @ ballistagun.static.entity: -",
     "rpc server_updateplayernote missing rpc client_setjustattacked @ relationship_manager: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     'rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',

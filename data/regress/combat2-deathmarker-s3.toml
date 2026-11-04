@@ -22,11 +22,11 @@ console = false
 "window.sav" = "816feb916ad937382467553ba74205250aaa2e9acbe9bd937a8df683907c5b64"
 
 [expect]
-max_differ = 161
+max_differ = 143
 max_unmapped = 5
 max_kicked = 19
 max_unequal_probes = 0
-max_state_diffs = 1306
+max_state_diffs = 1297
 absent = [
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
@@ -71,6 +71,17 @@ absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: bite # → #: attacker or target not spawned",
     "VoiceData extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsdismount extra destroy pistol_revolver.entity @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: bite # → #: attacker or target not spawned",
+    "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: MoveItem: no item #",
+    "rpc server_getlogs missing rpc client_receiveactionresult @ clan_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setlogo missing rpc client_receiveactionresult @ clan_manager: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -88,6 +99,7 @@ causes = [
     "ConsoleCommand missing console echo @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing console player.cinematic_play @ -: ClanManager.Server_GetLeaderboard: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy bandage.entity @ -: -",
     "ConsoleCommand missing destroy chicken @ -: -",
@@ -144,28 +156,18 @@ causes = [
     "rpc rpc_tryopenwithkeycode missing rpc signalfromserverex @ 1module_taxi: -",
     "rpc rpc_wantsdismount missing destroy @ 1module_taxi: -",
     "rpc rpc_wantsdismount missing rpc updateditemcontainer @ 1module_taxi: -",
-    "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: MoveItem: no item #",
-    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_clearmapmarkers missing spawn metalshield.entity @ -: bite # → #: attacker or target not spawned",
     "rpc server_clearpointsofinterest extra destroy pistol_revolver.entity @ -: RPC #: IsActiveItem failed",
-    "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: bite # → #: attacker or target not spawned",
-    "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: MoveItem: no item #",
-    "rpc server_getlogs missing rpc client_receiveactionresult @ clan_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc server_getscoreevents missing destroy mobileinventory.entity @ clan_manager: -",
-    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_invite extra destroy rock.entity @ clan_manager: -",
     "rpc server_requestdata extra destroy stag @ sign.hanging: -",
     "rpc server_requesttrees extra destroy chicken @ tree_manager: -",
     "rpc server_requesttrees extra rpc updateditemcontainer @ tree_manager: -",
     "rpc server_requesttrees missing position generic_world @ tree_manager: -",
     "rpc server_requesttrees missing rpc client_setjustattacked @ tree_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc server_setlogo missing rpc client_receiveactionresult @ clan_manager: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
-    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_updateplayernote missing rpc signalfromserverex @ relationship_manager: MoveItem: no item #",
     "rpc setcurrentuser missing console echo @ building_planner.entity: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc sv_requestfile extra rpc updateditemcontainer @ sign.hanging: -",

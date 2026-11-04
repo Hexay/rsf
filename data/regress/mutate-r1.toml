@@ -16,7 +16,7 @@ console = false
 "window.sav" = "3e8fe4b5ceb68c724e44eec1c85f21ee0e483586c000a96ed576c295a8888fe3"
 
 [expect]
-max_differ = 20
+max_differ = 16
 max_unmapped = 1
 max_kicked = 2
 max_unequal_probes = 0
@@ -29,6 +29,10 @@ absent = [
     "ConsoleCommand missing rpc client_pendinginvite @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "rpc server_setlogo missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -46,8 +50,4 @@ causes = [
     "rpc itemcmd extra rpc updateditemcontainer @ -: -",
     "rpc rpc_reqequiphood missing spawn american_beech_e @ -: BasePlayer.RPC_ReqEquipHood: CallsPerSecond(#)",
     "rpc rpc_wantsmount missing update @ 4module_car_spawned.entity: -",
-    "rpc server_setlogo missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: -",
 ]

@@ -16,7 +16,7 @@ console = false
 "window.sav" = "3532097c38ab01b1367e64626753d34aafca1dfbd0e40413a90810d817556856"
 
 [expect]
-max_differ = 17
+max_differ = 15
 max_unmapped = 0
 max_kicked = 2
 max_unequal_probes = 0
@@ -29,6 +29,9 @@ absent = [
     "rpc requestjoingesture missing rpc client_receiveteaminfo @ -: -",
     "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ 4module_car_spawned.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getclan missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bandage.entity @ -: -",
@@ -41,8 +44,6 @@ causes = [
     "rpc requestjoingesture missing spawn american_beech_e @ -: -",
     "rpc rpc_wantsmount missing update @ 4module_car_spawned.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantspush missing console echo @ 1module_passengers_armored: -",
-    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_getclan missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getclan missing rpc client_recievelocalrelationships @ clan_manager: -",
     "rpc serverrequestemojidata missing rpc signalfromserverex @ foodbox: -",
 ]

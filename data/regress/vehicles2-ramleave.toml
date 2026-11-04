@@ -21,11 +21,11 @@ console = false
 "window.sav" = "29739df67750d022344f632ede2c7ba2c0b51b79bb20db14830e05c256251083"
 
 [expect]
-max_differ = 36
+max_differ = 35
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 4570
-max_state_diffs = 911
+max_state_diffs = 916
 absent = [
     "ConsoleCommand extra destroy ballistagun.static.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -62,6 +62,7 @@ absent = [
     "rpc startreload extra rpc client_batteringramupdate @ pistol_revolver.entity: -",
     "rpc server_reloadstart extra rpc client_receiveaimdir @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_switchammoto missing rpc client_receiveaimdir @ mortar.entity: -",
+    "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -92,7 +93,7 @@ causes = [
     'rpc onfeedbackreport missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsmount missing rpc updateditemcontainer @ mortar.entity: -",
-    "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_reloadstart missing rpc client_getwoundedinformation @ ballistagun.static.entity: SERVER_ReloadStart: attribute guard",
     "rpc server_removeping extra destroy sickle.entity @ -: -",
 ]
+accepted = ["per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 911→916 (+mace/waterbucket/flashlight, -waterbottle/hatchet held entities) — let through: state≠ 916>911"]

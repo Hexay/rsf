@@ -23,28 +23,31 @@ console = false
 "window.sav" = "50ddefa5674db2bbdc315c209660a510e99d3e2a561c7ff5a9da1fa6959a2a36"
 
 [expect]
-max_differ = 88
+max_differ = 87
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 738
+max_state_diffs = 574
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand missing console echo @ -: -",
     "rpc itemcmd extra console echo @ -: bite # → #: attacker or target not spawned",
     "rpc server_removeping extra destroy @ -: -",
     "rpc serverrequestemojidata missing destroy jackhammer.entity @ player: -",
+    "ConsoleCommand extra destroy cupboard.tool.deployed @ -: -",
+    "ConsoleCommand missing spawn jackhammer.entity @ -: Candle.SetWantsOn: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
     "ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra destroy cupboard.tool.deployed @ -: -",
+    "ConsoleCommand extra destroy jackhammer.entity @ -: Candle.SetWantsOn: IsVisible(#.#)",
     "ConsoleCommand extra destroy spraycan.weapon @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/admin_prefabs/#_modules/car_#mod_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand missing destroy chicken @ -: -",
+    "ConsoleCommand missing destroy handcuffs.entity @ -: -",
     "ConsoleCommand missing destroy jackhammer.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy lock.code.a.pilot @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
@@ -61,7 +64,6 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc signalfromserverex @ -: RPC # rejected: MaxDistance(#)",
     "ConsoleCommand missing spawn item_drop @ -: -",
-    "ConsoleCommand missing spawn jackhammer.entity @ -: Candle.SetWantsOn: IsVisible(#.#)",
     "ConsoleCommand missing spawn mortarpattern @ -: -",
     "ConsoleCommand missing spawn telephone.deployed @ -: -",
     "ConsoleCommand missing spawn weaponrack_wide.deployed @ -: -",

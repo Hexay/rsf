@@ -27,7 +27,7 @@ max_differ = 151
 max_unmapped = 5
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 933
+max_state_diffs = 935
 absent = [
     "ConsoleCommand extra destroy bear @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra destroy chainsaw.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -163,3 +163,4 @@ causes = [
     "rpc startopendesigner missing spawn player @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "rpc updatespectatepositionfromdebugcamera extra rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
 ]
+accepted = ["per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 933→935 (+guitar/axe, -hatchet/paddle/waterjug held entities) — let through: state≠ 935>933"]

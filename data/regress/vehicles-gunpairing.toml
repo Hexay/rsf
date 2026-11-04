@@ -24,7 +24,7 @@ console = false
 "window.sav" = "e129ffa38d2c8280ce7c180c6879d770ebcfc67d5edc7f311d2efda4cb17ec51"
 
 [expect]
-max_differ = 173
+max_differ = 172
 max_unmapped = 14
 max_kicked = 1
 max_unequal_probes = 9667
@@ -104,6 +104,7 @@ absent = [
     'rpc doplace missing destroy homing_missile_launcher.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     'ConsoleCommand missing position generic_world @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc moveitem missing position generic_world @ -: -",
+    "rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -245,7 +246,6 @@ causes = [
     "rpc server_switchammoto extra destroy building_planner.entity @ ballistagun.static.entity: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc server_switchammoto missing destroy @ mortar.entity: -",
     "rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: -",
-    "rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc serverfractionalreloadinsert missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc starttutorial missing destroy @ -: -",
     "rpc sv_launch extra destroy stag @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",

@@ -21,11 +21,11 @@ console = false
 "window.sav" = "20fcd0139616b91e40e38fff7c061922542fd0a647e336c13959b148a42dd0f1"
 
 [expect]
-max_differ = 73
+max_differ = 71
 max_unmapped = 0
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 745
+max_state_diffs = 756
 absent = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
     "ConsoleCommand extra destroy door.double.hinged.toptier @ -: -",
@@ -171,6 +171,8 @@ absent = [
     "rpc updatephonename extra rpc forcepositiontoparentoffset @ telephone.deployed: Telephone.UpdatePhoneName: MaxDistance { max: #.#, check_parent: false }",
     "rpc updatesign extra rpc forcepositiontoparentoffset @ spinner.wheel.deployed: Signage.UpdateSign: MaxDistance { max: #.#, check_parent: false }",
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: ConfettiCannon.Blast: IsVisible(#.#)",
+    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -227,13 +229,11 @@ causes = [
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
     "rpc rpc_wantsmount missing rpc forcepositionto @ scraptransporthelicopter: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_addping missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
     "rpc server_requesttrees extra spawn boar @ tree_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_setid missing rpc forceresetrotation @ cctv_deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_stoppainting extra rpc signalfromserverex @ easel.deployed: DismountPlayer: invalid dismount point, killing the player",
     "rpc sv_requestfile extra update @ scraptransporthelicopter: -",
     "rpc sv_requestfile missing update @ calfmale: -",
@@ -241,4 +241,7 @@ causes = [
     "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: -",
     "rpc tryunlock missing effect lock.code.unlock @ lock.code: -",
 ]
-accepted = ["corpses now fall and settle (item_physics::settle); statediff re-pairs same-player corpses by position, so content fields move between pairs (inv2-sash-s28 39078: 37797→37726) or a missing+extra corpse becomes a pair — let through: state≠ 828>819"]
+accepted = [
+    "corpses now fall and settle (item_physics::settle); statediff re-pairs same-player corpses by position, so content fields move between pairs (inv2-sash-s28 39078: 37797→37726) or a missing+extra corpse becomes a pair — let through: state≠ 828>819",
+    "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 745→756 (same window as clocks-s5) — let through: state≠ 756>745",
+]

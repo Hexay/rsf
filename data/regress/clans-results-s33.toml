@@ -26,7 +26,7 @@ max_differ = 67
 max_unmapped = 8
 max_kicked = 14
 max_unequal_probes = 0
-max_state_diffs = 763
+max_state_diffs = 771
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
@@ -112,3 +112,4 @@ causes = [
     "rpc swaphotbar extra destroy @ -: -",
     "rpc switchammoto missing spawn spear_wooden.entity @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]
+accepted = ["per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 763→771 (+guitar/binocular, -knife/hatchet/paddle held entities) — let through: state≠ 771>763"]

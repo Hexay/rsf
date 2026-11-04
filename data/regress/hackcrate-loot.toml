@@ -21,11 +21,11 @@ console = false
 "window.sav" = "e6d5d53d549e0e485f63da8efc46f725cbea420ac195685dd7c67c5f9c2d2380"
 
 [expect]
-max_differ = 97
+max_differ = 95
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 4149
-max_state_diffs = 742
+max_state_diffs = 744
 absent = [
     "ConsoleCommand extra destroy cow @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -54,6 +54,8 @@ absent = [
     "rpc sv_launch extra destroy player_corpse @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "rpc sv_requestfile extra destroy squirrel @ pooltable.mountable: -",
     "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -133,11 +135,9 @@ causes = [
     "rpc rpc_wantsmount missing destroy building_planner.entity @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy generic_world @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack MeleeHack: Entity hit too far from collider",
-    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: AntiHack MeleeHack: Entity hit too far from collider",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack ProjectileHack: Missing ID (#)",
     "rpc server_fireclientprojectile missing effect ballista.bolt.hammerhead.projectile @ ballistagun.static.entity: AntiHack EyeHack: Distance (ballistagun.static.entity on attack with #.#m > #.#m)",
     "rpc server_requestmarkers missing effect damage @ -: -",
-    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_stopnote extra rpc forcepositiontoparentoffset @ xylophone.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc sv_launch extra destroy anchor.deployed @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ xylophone.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -145,4 +145,7 @@ causes = [
     "rpc sv_requestfile missing effect decal_bullet_flesh_entry_01 @ chickencoop.deployed: -",
     "rpc sv_requestfile missing rpc client_setjustattacked @ cow: -",
 ]
-accepted = ["fix-clocks save-gap preroll + vanilla boot clock: updateditemcontainer/setjustattacked(other) sends and pinned spawns move one action with the 1 Hz tick phase vs the window (bisected; state much better) — let through: differ 109>108; probes≠ 4149>4141"]
+accepted = [
+    "fix-clocks save-gap preroll + vanilla boot clock: updateditemcontainer/setjustattacked(other) sends and pinned spawns move one action with the 1 Hz tick phase vs the window (bisected; state much better) — let through: differ 109>108; probes≠ 4149>4141",
+    "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 742→744 (+waterbottle/pickaxe, -sword/hatchet held entities) — let through: state≠ 744>742",
+]

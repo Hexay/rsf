@@ -16,7 +16,7 @@ console = false
 "window.sav" = "2d8557fbe0a3b15515b629fa31f73a9383c609ecf15dfa83956d7a317edff32d"
 
 [expect]
-max_differ = 21
+max_differ = 19
 max_unmapped = 2
 max_kicked = 1
 max_unequal_probes = 0
@@ -33,6 +33,8 @@ absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing position generic_world @ -: -",
     "rpc moveitem missing position generic_world @ -: MoveItem: no container #",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand missing console chat.add2 @ -: -",
@@ -47,10 +49,8 @@ causes = [
     "rpc rpc_wantsdismount missing rpc client_receiveteaminfo @ modularcarpassengerseatleft: -",
     "rpc rpc_wantsdismount missing rpc client_setjustattacked @ 4module_car_spawned.entity: -",
     "rpc rpc_wantsmount missing update @ 4module_car_spawned.entity: -",
-    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_getclanmetadata missing destroy chicken @ clan_manager: -",
     "rpc server_invite missing destroy chicken @ clan_manager: -",
     "rpc server_requestvalidmissionsupdate extra rpc client_receiveteaminfo @ -: -",
-    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
 ]

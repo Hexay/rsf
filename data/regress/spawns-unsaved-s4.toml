@@ -22,11 +22,11 @@ console = false
 "window.sav" = "23f6eef362a2b6dbcba1e748feef8edf4affca51527f5421fe710632378ffd59"
 
 [expect]
-max_differ = 33
+max_differ = 32
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 11530
-max_state_diffs = 528
+max_state_diffs = 529
 absent = [
     "rpc server_switchammoto extra rpc client_receiveaimdir @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ ballistagun.static.entity: -",
@@ -77,6 +77,7 @@ absent = [
     "rpc server_switchammoto missing rpc client_startreloading @ ballistagun.static.entity: -",
     "rpc serverfractionalreloadinsert missing destroy building_planner.entity @ ak47u.glass.entity: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
     "rpc togglefiremode missing rpc updateditemcontainer @ ak47u.glass.entity: -",
+    "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy ballistagun.static.entity @ -: -",
@@ -108,7 +109,6 @@ causes = [
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount missing rpc client_remotecancelledgesture @ ballistagun.static.entity: -",
-    "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_reloadstart extra destroy pistol_revolver.entity @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 accepted = [
@@ -116,4 +116,5 @@ accepted = [
     "uids: held-entity ids moved; ballista ReloadHack cause re-buckets, differ 81->78 — let through: cause back: rpc server_reloadstart missing rpc client_startreloading @ ballistagun.static.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "combat3 metabolism pins: one player's last regen tick lands after the end save (58.48 vs 58.50 hp); calories/hydration/temperature closer elsewhere, state 781->786 — let through: state≠ 786>781",
     "fix-items: saved wounds now conclude (wounded-at-save players die/recover on vanilla's time), more actions pair (differ 169→126 / 77→33, unmapped →0-3); probes≠ rises on the newly paired actions; the planner extra destroy is the held-entity unparent double-destroy (unfixed, see fix-items report) — let through: probes≠ 11530>7738; cause back: ConsoleCommand extra destroy building_planner.entity @ -: -",
+    "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 528→529 (mace/guitar/binocular vs sword held entities) — let through: state≠ 529>528",
 ]

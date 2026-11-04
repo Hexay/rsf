@@ -21,11 +21,11 @@ console = false
 "window.sav" = "8098a87597031eb809e955f7e05e7b26b6f86515cde5899ca84903f624eaffe3"
 
 [expect]
-max_differ = 125
+max_differ = 113
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 4027
-max_state_diffs = 1486
+max_state_diffs = 1484
 absent = [
     "rpc rpc_wantsmount missing destroy drumkit.deployed @ drumkit.deployed: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -93,6 +93,19 @@ absent = [
     "rpc sv_requestfile missing update @ tool_camera: -",
     "rpc svswitch missing spawn fishing_rod.entity @ bbq.campermodule: -",
     "rpc updatephonename missing rpc updateditemcontainer @ telephone.deployed: Telephone.UpdatePhoneName: MaxDistance { max: #.#, check_parent: false }",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing spawn mortarpattern @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "rpc rpc_reqequiphood extra spawn mortarpattern @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_reqforceswapseat extra rpc client_setjustattacked @ player: -",
+    "rpc rpc_wantsdismount extra rpc client_setjustattacked @ ballistagun.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'rpc server_addpoint extra rpc client_setjustattacked @ xmas.advanced.lights.deployed: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: Telephone.UpdatePhoneName: MaxDistance { max: #.#, check_parent: false }",
+    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc sv_requestfile extra rpc client_setjustattacked @ xmas.advanced.lights.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
@@ -104,10 +117,7 @@ causes = [
     "ConsoleCommand extra destroy thompson.entity @ -: -",
     "ConsoleCommand extra destroy waterstorage @ -: -",
     "ConsoleCommand extra destroy waterstorage @ -: AntiHack ReloadHack: Request skipped (thompson.entity)",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack EffectHack: Tried to run an impact effect outside of entity 'player' bounds by #.#m",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc directionaldamage @ -: AntiHack EffectHack: Tried to run an impact effect outside of entity 'player' bounds by #.#m",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
@@ -136,11 +146,12 @@ causes = [
     "ConsoleCommand missing effect minicopter-wheel-impact @ -: -",
     "ConsoleCommand missing effect pistolbullet @ -: -",
     "ConsoleCommand missing rpc client_resetline @ -: -",
+    'ConsoleCommand missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn jukebox.deployed @ -: -",
-    'ConsoleCommand missing spawn mortarpattern @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "ConsoleCommand missing spawn pooltable.mountable @ -: -",
+    'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "rpc itemcmd extra destroy handcuffs.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd extra destroy instant_camera.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc itemcmd extra destroy pistol_revolver.entity @ -: -",
@@ -166,28 +177,20 @@ causes = [
     "rpc rpc_pickupstart missing spawn mortarpattern @ player: -",
     "rpc rpc_pickupstart missing update @ cow: StaticInstrument.Server_StopNote: FromMounted",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
-    "rpc rpc_reqequiphood extra spawn mortarpattern @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_reqforceswapseat extra rpc client_setjustattacked @ player: -",
+    "rpc rpc_reqequiphood missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
-    "rpc rpc_wantsdismount extra rpc client_setjustattacked @ ballistagun.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsdismount missing destroy thompson.entity @ mlrs.entity: -",
     "rpc rpc_wantsdismount missing update @ catapult.entity: -",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ drumkit.deployed: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing spawn thompson.entity @ mlrs.entity: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
-    'rpc server_addpoint extra rpc client_setjustattacked @ xmas.advanced.lights.deployed: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
-    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: Telephone.UpdatePhoneName: MaxDistance { max: #.#, check_parent: false }",
-    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
-    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_stopdeploying extra destroy building_planner.entity @ xmas.advanced.lights.deployed: -",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
     "rpc setshellfuselength missing destroy thompson.entity @ mortarpattern: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
     "rpc startopendesigner extra spawn pistol_revolver.entity @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "rpc starttutorial extra update @ player: -",
-    "rpc sv_requestfile extra rpc client_setjustattacked @ xmas.advanced.lights.deployed: -",
     "rpc sv_requestfile missing destroy @ wallpaper.tool.entity: -",
     "rpc sv_requestfile missing destroy wallpaper.tool.entity @ detonator.entity: -",
     "rpc sv_requestfile missing update @ cow: -",

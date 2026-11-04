@@ -21,11 +21,11 @@ console = false
 "window.sav" = "1607b7081f1b56d12a97641aa7c16c74cd9e0bff40a41820b1251be53bbea716"
 
 [expect]
-max_differ = 80
+max_differ = 81
 max_unmapped = 44
 max_kicked = 0
 max_unequal_probes = 2613
-max_state_diffs = 1776
+max_state_diffs = 1708
 absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc updatehackprogress @ -: -",
@@ -127,7 +127,9 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing rpc client_setpetprefabid @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "ConsoleCommand missing rpc forcepositionto @ -: -",
+    "ConsoleCommand missing rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing rpc forcepositionto @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    'ConsoleCommand missing rpc forcepositionto @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     "ConsoleCommand missing rpc forcepositionto @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -147,4 +149,7 @@ causes = [
     "rpc server_switchammoto missing console chat.add @ mortar.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc updatesteaminventory missing console chat.add @ -: -",
 ]
-accepted = ["fix-clocks save-gap preroll + vanilla boot clock: updateditemcontainer/setjustattacked(other) sends and pinned spawns move one action with the 1 Hz tick phase vs the window (bisected; state much better) — let through: differ 92>91; probes≠ 2613>2610"]
+accepted = [
+    "fix-clocks save-gap preroll + vanilla boot clock: updateditemcontainer/setjustattacked(other) sends and pinned spawns move one action with the 1 Hz tick phase vs the window (bisected; state much better) — let through: differ 92>91; probes≠ 2613>2610",
+    "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned BasePlayer.WoundingTick/RecoverFromWounded (vanilla recorded none in the window) now kill conn 2 at 55.75s: #58 corpse vs vanilla's forceposition, differ 80→81; state 1776→1708 — let through: differ 81>80",
+]

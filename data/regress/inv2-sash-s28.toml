@@ -21,11 +21,11 @@ console = false
 "window.sav" = "6ae5ab9a635cc25efd239f213795246806ee406c1a35cc134aa8dc204a2ae9fa"
 
 [expect]
-max_differ = 187
+max_differ = 174
 max_unmapped = 7
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 2237
+max_state_diffs = 2236
 absent = [
     "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
     "ConsoleCommand extra destroy lr300.entity @ -: -",
@@ -35,6 +35,19 @@ absent = [
     "rpc itemcmd extra destroy pistol_revolver.entity @ -: -",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
     "rpc requestserveremoji missing destroy @ rock.entity: -",
+    "rpc server_cancelinvitation missing destroy hemp-collectable @ clan_manager: -",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: RPC_PickupStart: MaxDistance(#)",
+    "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_createrole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getclan missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
+    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: ClanManager.Server_GetClanMetadata: CallsPerSecond(#)",
+    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -136,24 +149,14 @@ causes = [
     "rpc rpc_reqdorestrainedpush missing rpc updateditemcontainer @ player: BasePlayer.RPC_ReqDoRestrainedPush: IsVisible(#.#)",
     "rpc rpc_wantsmount extra rpc signalfromserverex @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ piano.deployed: RPC_WantsMount: IsVisible(#)",
-    "rpc server_cancelinvitation missing destroy hemp-collectable @ clan_manager: -",
-    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: RPC_PickupStart: MaxDistance(#)",
-    "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_cancelinvitation missing destroy hemp-collectable @ clan_manager: ClanManager.Server_CancelInvitation: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc server_createrole missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_getclan missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
-    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: ClanManager.Server_GetClanMetadata: CallsPerSecond(#)",
+    "rpc server_createrole extra destroy pistol_revolver.entity @ clan_manager: -",
+    "rpc server_getclanmetadata missing rpc signalfromserverex @ clan_manager: -",
     "rpc server_invite extra rpc client_clearteam @ clan_manager: ClanManager.Server_Invite: CallsPerSecond(#)",
-    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc server_playnote missing rpc signalfromserverex @ piano.deployed: StaticInstrument.Server_PlayNote: FromMounted",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_setattacking missing destroy @ chainsaw.entity: Chainsaw.Server_SetAttacking: IsActiveItem",
-    "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_startgesture missing destroy pistol_revolver.entity @ -: -",
     "rpc server_updatemarker extra rpc client_clearteam @ -: -",
     "rpc server_updateplayernote missing rpc client_recievelocalrelationships @ relationship_manager: RPC_WantsMount: not mounted in the recording [user #]",

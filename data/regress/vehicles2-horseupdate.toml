@@ -21,11 +21,11 @@ console = false
 "window.sav" = "df42d4ca7dc64e5eef58ab8fdde7c11422a0a302bf8966ed2d8a658bce4248b5"
 
 [expect]
-max_differ = 213
+max_differ = 188
 max_unmapped = 20
 max_kicked = 20
 max_unequal_probes = 0
-max_state_diffs = 1773
+max_state_diffs = 1787
 absent = [
     "ConsoleCommand extra destroy item_drop_backpack @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_horseupdate @ -: RPC #: IsActiveItem failed",
@@ -57,6 +57,24 @@ absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_createrole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getclan missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc server_getlogs missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getscoreevents missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setlogo missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: ClanManager.Server_SetLogo: CallsPerSecond(#)",
+    "rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -161,31 +179,19 @@ causes = [
     "rpc rpc_wantsmount missing rpc client_horseupdate @ horsesaddlerear: RPC_WantsMount: CanInteract",
     "rpc rpc_wantsmount missing rpc client_horseupdate @ ridablehorse: RPC_WantsMount: CanInteract",
     "rpc rpc_wantsmount missing spawn pistol_revolver.entity @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_clearpointsofinterest missing destroy firecrackers.entity @ -: -",
-    "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_createrole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
+    "rpc server_createclan missing rpc updateditemcontainer @ clan_manager: -",
     "rpc server_deleterole extra destroy pistol_revolver.entity @ clan_manager: ClanManager.Server_DeleteRole: CallsPerSecond(#)",
-    "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_getclan missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc server_getclan extra destroy chicken @ clan_manager: -",
+    "rpc server_getlogs extra rpc client_receiveclanlogs @ clan_manager: -",
     "rpc server_getlogs missing rpc client_horseupdate @ clan_manager: RPC_WantsMount: CanInteract",
-    "rpc server_getlogs missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_getscoreevents missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getscoreevents missing rpc client_receiveclanscoreevents @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_removeping extra rpc signalfromserverex @ -: -",
     "rpc server_requestmarkers missing rpc client_horseupdate @ -: -",
     "rpc server_requestmarkers missing spawn pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/cannon/cannon.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_requesttrees missing rpc client_horseupdate @ tree_manager: -",
-    "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_setlogo missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: ClanManager.Server_SetLogo: CallsPerSecond(#)",
-    "rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setmotd extra destroy cowbell.weapon @ clan_manager: -",
     "rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: attacker or target not spawned",
     "rpc sv_requestfile extra effect fleshbloodimpact @ piano.deployed: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ instant_camera.entity: -",
@@ -197,4 +203,7 @@ causes = [
     "rpc updatespectatepositionfromdebugcamera missing rpc client_horseupdate @ -: BasePlayer.UpdateSpectatePositionFromDebugCamera: InputValidation([Vector#])",
     "rpc updatespectatepositionfromdebugcamera missing rpc updateditemcontainer @ -: BasePlayer.UpdateSpectatePositionFromDebugCamera: CallsPerSecond(#)",
 ]
-accepted = ["social2 loot-countdowns: truncated request kicks 'RPC Error' as vanilla's tap shows (now pairs, differ -1) — let through: kicked 20>19"]
+accepted = [
+    "social2 loot-countdowns: truncated request kicks 'RPC Error' as vanilla's tap shows (now pairs, differ -1) — let through: kicked 20>19",
+    "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 1773→1787 (+pickaxe/waterbucket, -mace/jackhammer held entities) — let through: state≠ 1787>1773",
+]

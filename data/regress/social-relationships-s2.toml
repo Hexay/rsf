@@ -23,7 +23,7 @@ console = false
 "window.sav" = "4023c652423754d33c03c7406073fe73d8471e58c6d536b4684bf1f63793a2f0"
 
 [expect]
-max_differ = 336
+max_differ = 329
 max_unmapped = 20
 max_kicked = 1
 max_unequal_probes = 295
@@ -125,6 +125,20 @@ absent = [
     "rpc sv_requestfile extra destroy modular_car_radio @ heart_balloon.deployed: -",
     "rpc sv_requestfile missing rpc client_setjustattacked @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile missing rpc client_setjustattacked @ reinforcedwoodshield.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getscoreevents missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_getscoreevents missing rpc client_receiveactionresult @ clan_manager: BaseArcadeMachine.DestroyMessageFromHost: IsVisible(#.#)",
+    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_setlogo missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/loot_barrel_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    'rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -334,17 +348,13 @@ causes = [
     "rpc rpc_wantsmount missing rpc signalfromserverex @ 1module_cockpit: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantspush missing position generic_world @ 1module_taxi: bite # → #: attacker or target not spawned",
     "rpc rpc_wirestarted extra rpc client_setjustattacked @ pipetool.entity: WireTool.RPC_WireStarted: IsActiveItem",
-    "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_acceptinvitation extra destroy building_planner.entity @ clan_manager: -",
     "rpc server_addpoint missing rpc updateditemcontainer @ xmas.advanced.lights.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_cancelgesture extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    'rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
-    "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_getscoreevents missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_getscoreevents missing rpc client_receiveactionresult @ clan_manager: BaseArcadeMachine.DestroyMessageFromHost: IsVisible(#.#)",
-    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_getclanmetadata extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_getscoreevents extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_getscoreevents extra rpc forcepositiontoparentoffset @ clan_manager: BaseArcadeMachine.DestroyMessageFromHost: IsVisible(#.#)",
+    "rpc server_kick extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_receivemugshot missing spawn waterwellstatic @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_reloadstart missing rpc signalfromserverex @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_removeping extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/vehicle_parts.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -359,15 +369,12 @@ causes = [
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: PlayerAttack: IsActiveItem failed",
     "rpc server_setcolor missing destroy player @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/loot_barrel_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc server_setlogo missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/loot_barrel_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_setlogo extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/loot_barrel_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_setmotd missing console chat.add @ clan_manager: -",
-    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
-    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc server_setplayerrole extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc server_startgesture missing rpc client_remotecancelledgesture @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_stopnote missing destroy @ drumkit.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc server_switchammoto missing console echo @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    'rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc serverrpc_underwearchange missing console chat.add @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: PlayerAttack: IsActiveItem failed",

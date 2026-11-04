@@ -25,7 +25,7 @@ max_differ = 139
 max_unmapped = 1
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 1109
+max_state_diffs = 1142
 absent = [
     "rpc rpc_openitemstorage missing rpc client_setjustattacked @ tomahasnowmobile: -",
     "rpc rpc_reqremovecuffs missing rpc client_setjustattacked @ player: -",
@@ -34,6 +34,7 @@ absent = [
     "rpc doplace missing rpc client_batteringramupdate @ building_planner.entity: -",
     "rpc server_requestdata extra rpc client_batteringramupdate @ reactivetarget_deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
     "rpc setfiring missing rpc client_batteringramupdate @ flamethrower.entity: -",
+    "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -126,7 +127,7 @@ causes = [
     "rpc rpc_wantsmount missing rpc forcepositionto @ vineswingmountable: -",
     "rpc sendfilling missing rpc client_stopfillingsounds @ bota_bag.entity: -",
     "rpc server_addpoint missing effect lock-code-deploy @ electric.fairylights.deployed: -",
-    "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_cancelinvite missing rpc updateditemcontainer @ clan_manager: -",
     "rpc server_playnote extra rpc updateitem @ drumkit.deployed: StaticInstrument.Server_PlayNote: FromMounted",
     "rpc server_removepoint missing spawn hbhfsensor.deployed @ electric.fairylights.deployed: -",
     "rpc server_requestdata missing rpc client_recievelocalrelationships @ ptz_cctv_deployed: -",
@@ -147,3 +148,4 @@ causes = [
     "rpc throwcontents missing effect waterthrow3p @ bota_bag.entity: -",
     "rpc togglepilotlight missing spawn building_planner.entity @ flamethrower.entity: -",
 ]
+accepted = ["per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned oilrig hackable-crate loot roll: state 1109→1142, all in codelockedhackablecrate_oilrig contents — let through: state≠ 1142>1109"]

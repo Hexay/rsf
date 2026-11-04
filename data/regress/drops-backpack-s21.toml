@@ -21,11 +21,11 @@ console = false
 "window.sav" = "6359349bdf78c3c4625bda3070232d174416c917daae88b2ec934af1b6e27467"
 
 [expect]
-max_differ = 181
+max_differ = 174
 max_unmapped = 5
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 1354
+max_state_diffs = 1375
 absent = [
     "rpc server_requestwaterclear extra spawn generic_world @ spraylinedecal: -",
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
@@ -111,6 +111,13 @@ absent = [
     "rpc useother missing rpc updatehackprogress @ syringe_medical.entity: RPC #: IsActiveItem failed",
     "ConsoleCommand extra rpc updatehackprogress @ -: -",
     "rpc rpc_wantsmount missing rpc updatehackprogress @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
+    "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getlogs missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/xmas/advent_calendar/advendcalendar.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy beartrap @ -: -",
@@ -233,12 +240,9 @@ causes = [
     "rpc rpc_wantsmount missing rpc client_setjustattacked @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing spawn black_berry.entity @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sendfilling missing rpc client_stopfillingsounds @ watergun.entity: -",
-    "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_acceptinvitation missing spawn internalmounteddouble50calturretseat @ clan_manager: -",
     "rpc server_addpoint extra rpc forcepositiontoparentoffset @ xmas.advanced.lights.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
-    "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_getlogs missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getlogs missing spawn boatbuildingstation.deployed @ clan_manager: -",
     "rpc server_notifywoundedopen missing console chat.add @ door.hinged.industrial_a_c: -",
     "rpc server_openammo missing update @ catapult.entity: -",
     "rpc server_removepoint extra rpc forcepositiontoparentoffset @ xmas.advanced.lights.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -248,10 +252,8 @@ causes = [
     "rpc server_setanimationstyle missing rpc client_remotecancelledgesture @ xmas.advanced.lights.deployed: ChristmasLights.SERVER_SetAnimationStyle: IsVisible(#.#)",
     "rpc server_setattacking missing spawn scrapframe.standing @ chainsaw.entity: Chainsaw.Server_SetAttacking: IsActiveItem",
     "rpc server_setcolor missing console chat.add @ clan_manager: RPC #: IsActiveItem failed",
-    "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_setentitycolour missing rpc signalfromserverex @ spraycan.weapon: -",
     "rpc server_setmotd missing console chat.add @ clan_manager: -",
-    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/xmas/advent_calendar/advendcalendar.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_setspinbutton missing update @ minigun.entity: -",
     "rpc server_startarming missing destroy chicken.corpse @ tincan.alarm.deployed: GrowableEntity.RPC_RemoveDying: not dying (growth not modelled)",
     "rpc server_startengine missing destroy playerboat_privilege @ chainsaw.entity: Chainsaw.Server_StartEngine: IsActiveItem",
@@ -279,4 +281,5 @@ causes = [
 accepted = [
     "uids: id-order reshuffle, +1 end-save field (1379 vs 1378) — let through: state≠ 1379>1378",
     "social2 demolish flag kept on load: foundations whose 600 s window expired unwatched keep the flag (+4 state) — let through: state≠ 1354>1350",
+    "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items, carried into the dropped backpack: state 1354→1375 in item_drop_backpack contents — let through: state≠ 1375>1354",
 ]

@@ -21,11 +21,11 @@ console = false
 "window.sav" = "9cccae42f1a6f894f69c74227fc7412553275931d5c7a2f58c9a2dd2c18521fe"
 
 [expect]
-max_differ = 179
+max_differ = 169
 max_unmapped = 2
 max_kicked = 7
 max_unequal_probes = 0
-max_state_diffs = 1319
+max_state_diffs = 1329
 absent = [
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
     "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
@@ -33,6 +33,13 @@ absent = [
     "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_setlogo missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: MoveItem: no item #",
+    "rpc itemcmd extra rpc client_setjustattacked @ -: -",
+    "rpc reqlighttoggleentity extra rpc client_setjustattacked @ -: -",
+    'rpc rpc_reqforcemountnearest extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "rpc rpc_reqremovecuffs extra rpc client_setjustattacked @ player: -",
+    "rpc server_updatemarker extra rpc client_setjustattacked @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
@@ -45,8 +52,6 @@ causes = [
     "ConsoleCommand extra destroy rock.entity @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: MoveItem: no item #",
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand extra rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -87,6 +92,7 @@ causes = [
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
@@ -107,16 +113,12 @@ causes = [
     'rpc doplace missing destroy junkpile_water_b @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     'rpc doplace missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     'rpc doplace missing rpc signalfromserverex @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
-    "rpc itemcmd extra rpc client_setjustattacked @ -: -",
     'rpc itemcmd extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc moveitem extra rpc client_setjustattacked @ -: MoveItem: no item #",
     "rpc onprojectilericochet missing destroy chair.deployed @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc reqlighttoggleentity extra rpc client_setjustattacked @ -: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
     "rpc requestserveremoji missing destroy junkpile_a @ -: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc rpc_pickupstart missing destroy junkpile_h @ calf: -",
-    'rpc rpc_reqforcemountnearest extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
-    "rpc rpc_reqremovecuffs extra rpc client_setjustattacked @ player: -",
     "rpc rpc_trymountwithkeycode missing destroy oil_barrel @ car_chassis_2module.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsdismount extra rpc client_setjustattacked @ minicopter.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ chair.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -126,6 +128,6 @@ causes = [
     "rpc server_addping extra destroy junkpile_g @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",
     "rpc server_requesttrees extra rpc client_receivevalidmissionstates @ tree_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc server_updatemarker extra rpc client_setjustattacked @ -: -",
     "rpc startreload extra destroy junkpile_c @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]
+accepted = ["per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 1316→1329 (+waterbottle/pickaxe/sword, -binocular/mace held entities) — let through: state≠ 1329>1319"]

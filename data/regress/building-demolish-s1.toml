@@ -23,7 +23,7 @@ console = false
 "window.sav" = "02f8c4be1c123df44240db31021f0125ae04e7c0353c00c55f88b3520b8023c7"
 
 [expect]
-max_differ = 238
+max_differ = 227
 max_unmapped = 5
 max_kicked = 1
 max_unequal_probes = 0
@@ -127,6 +127,18 @@ absent = [
     "rpc server_setdir extra destroy anchor.deployed @ ptz_cctv_deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/summer_dlc/abovegroundpool/abovegroundpool.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_cancelgesture extra destroy pistol_revolver.entity @ -: -",
+    "rpc server_createrole missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/drumkit/drumkit.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
+    "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: bite # → #: attacker or target not spawned",
+    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: AntiHack EyeHack: Distance (survey_charge on attack with #.#m > #m)",
+    "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: torpedoStoragePrefab loot RPC: vehicle refused",
+    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy weaponrack_single1.deployed @ -: -",
@@ -287,31 +299,21 @@ causes = [
     "rpc server_addmarker missing console chat.add @ -: AttackHelicopter.RPC_SetRocketAmmoType: IsVisible(#.#)",
     "rpc server_adminupdateidentifier missing destroy flamethrower_fireball @ drone.deployed: -",
     "rpc server_createclan missing destroy @ clan_manager: MoveItem: no container #",
-    "rpc server_createrole missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/drumkit/drumkit.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_createrole missing rpc updateditemcontainer @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/drumkit/drumkit.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_deleterole missing spawn submarinesolo.entity @ clan_manager: -",
     "rpc server_finishediting extra effect fleshbloodimpact @ spraylinedecal: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_getclan missing rpc client_domugshot @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
     "rpc server_getleaderboard missing rpc client_clearteam @ clan_manager: Signage.UnLockSign: CanUnlockSign",
-    "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: bite # → #: attacker or target not spawned",
-    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: AntiHack EyeHack: Distance (survey_charge on attack with #.#m > #m)",
     "rpc server_playnote missing destroy pistol_revolver.entity @ drumkit.deployed: StaticInstrument.Server_PlayNote: FromMounted",
     "rpc server_requestdata missing rpc client_domugshot @ wheelswitch: Workbench.RPC_TechTreeUnlock: tech trees not ported",
     "rpc server_requesttrees missing destroy @ tree_manager: -",
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: -",
-    "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
-    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: torpedoStoragePrefab loot RPC: vehicle refused",
-    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_stopdeploying missing rpc client_stopdeploying @ xmas.advanced.lights.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_stopnote extra rpc client_domugshot @ drumkit.deployed: StaticInstrument.Server_StopNote: FromMounted",
-    "rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc serverhangup missing console chat.add @ telephone.deployed: -",
     "rpc serversetfireworkdesign extra effect fleshbloodimpact @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "rpc setfiring missing rpc updateditemcontainer @ flamethrower.entity: -",
