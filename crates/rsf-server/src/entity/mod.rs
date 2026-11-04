@@ -35,6 +35,7 @@ pub mod respawn;
 pub mod rpc;
 pub mod rpc_inventory;
 mod rpc_item_cmd;
+pub mod swap_hotbar;
 pub mod rpc_server;
 pub mod sash;
 pub mod save;

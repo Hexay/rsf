@@ -23,7 +23,7 @@ console = false
 "window.sav" = "d5f46f971633d634f06c922b809220f215a0616bf806efd0a0935b3c49b8f1e5"
 
 [expect]
-max_differ = 225
+max_differ = 223
 max_unmapped = 15
 max_kicked = 27
 max_unequal_probes = 0
@@ -254,6 +254,10 @@ absent = [
     "rpc trycreateteam missing rpc client_receiveteaminfo @ relationship_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc trycreateteam missing rpc client_receiveteaminfo @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc unlockwithcode missing rpc client_receiveteaminfo @ lock.code: -",
+    "ConsoleCommand missing destroy torch.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc onprojectileupdate missing destroy torch.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc swaphotbar missing destroy rock.entity @ -: -",
+    "rpc swaphotbar missing destroy rock.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -297,7 +301,6 @@ causes = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: BaseMelee.CLEntityThrow: IsActiveItem",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing destroy player @ -: -",
-    "ConsoleCommand missing destroy torch.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy torch.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy torch.entity @ -: BaseMelee.CLEntityThrow: IsActiveItem",
     "ConsoleCommand missing position generic_world @ -: -",
@@ -310,6 +313,8 @@ causes = [
     "ConsoleCommand missing rpc addui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
@@ -356,6 +361,7 @@ causes = [
     "rpc moveitem extra console chat.add @ -: MoveItem: no item #",
     "rpc moveitem extra console gametip.showtoast_translated @ -: MoveItem: no item #",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: MoveItem: no container #",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: bite # → #: attacker or target not spawned",
     "rpc moveitem extra spawn berry-blue-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy @ -: MoveItem: no container #",
@@ -372,7 +378,7 @@ causes = [
     "rpc onfeedbackreport missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc onfeedbackreport missing position generic_world @ -: -",
     "rpc onplayerlanded extra destroy pistol_revolver.entity @ -: -",
-    "rpc onprojectileupdate missing destroy torch.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc onprojectileupdate extra destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc pickupeat missing destroy berry-blue-collectable @ berry-blue-collectable: -",
     "rpc pickupeat missing destroy halloween-bone-collectable @ halloween-bone-collectable: -",
     "rpc pickupeat missing destroy hemp-collectable @ hemp-collectable: -",
@@ -444,8 +450,6 @@ causes = [
     "rpc sv_descend missing position generic_world @ vineswingmountable: VineMountable.SV_Descend: IsVisible(#.#)",
     "rpc sv_drink missing update @ player: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc sv_requestfile missing update @ boomboxportable.weapon: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc swaphotbar missing destroy rock.entity @ -: -",
-    "rpc swaphotbar missing destroy rock.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc switchammoto missing console chat.add @ -: -",
     "rpc trycreateteam missing rpc client_remotecancelledgesture @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc tryunlock missing effect lock.code.unlock @ lock.code: -",

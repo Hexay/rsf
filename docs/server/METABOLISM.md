@@ -116,6 +116,10 @@ extra `position generic_world`). We have no rigid-body sim, so:
   transform; no rotation, rolling or tumbling, no water
   drag/buoyancy, no waking once asleep (a body sleeps after 0.4 s in contact below the 0.05
   energy threshold and loses its `ItemBody`).
+- A loaded item (`persist::rehydrate::world_item`) starts asleep: no `ItemBody`, only its
+  position tick. Vanilla's re-woken rigidbody stays within millimetres of the saved pose (botfarm
+  hunt-2 end saves), while the sphere settled it to its own rest height, up to 1.5 m off where a
+  terrain trigger hides the ground.
 - Velocities: `ItemCmd` drop = `PlayerInventory.GetDropVelocity` (view forward turned by the
   client's angle, × 4), `GiveItem`/craft overflow = `BasePlayer.GetDropVelocity` (forward × 4),
   the death drop = `BasePlayer.Die`'s `(x, 0.2, z).normalized × 3` from its two draws, loot

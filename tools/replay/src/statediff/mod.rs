@@ -3,7 +3,7 @@
 //!
 //! ```text
 //! replay statediff <vanilla.sav> <ours.sav> [--idmap F] [--start <window.sav>] [--allow F] [--json F]
-//!                  [--schema F] [--names F] [--top N]
+//!                  [--schema F] [--names F] [--top N] [--show <vanilla net id | group>]
 //! replay statediff <vanilla.sav> --roundtrip [--map F] [--server "+k v …"] [--out DIR] [...]
 //! ```
 //! `--roundtrip`: ours = our load of `<vanilla.sav>` saved at once, against `<vanilla.sav>` with
@@ -48,6 +48,8 @@ pub struct Inputs<'a> {
     pub allow: &'a Path,
     pub schema: &'a Path,
     pub names: &'a Names,
+    /// `--show <vanilla net id | group name>`: print records beside their pairs (`diff::show`).
+    pub show: Option<&'a str>,
 }
 
 fn records(schema: &Schema, path: &Path) -> Result<Vec<Record>, String> {
@@ -76,6 +78,9 @@ pub fn compare(i: &Inputs) -> Result<Report, String> {
     };
     let (van, ours) = (records(&schema, i.vanilla)?, records(&schema, i.ours)?);
     let name = |p: u32| crate::events::short(&i.names.get(p)).to_owned();
+    if let Some(what) = i.show {
+        print!("{}", diff::show(&van, &ours, &ids, &name, what));
+    }
     Ok(diff::report(&van, &ours, &ids, &allow, &name))
 }
 
@@ -93,6 +98,7 @@ pub fn section(start: &Path, out: &Path, names: &Names, text: &mut String) -> Re
         allow: Path::new(ALLOW),
         schema: Path::new(DEFAULT_SCHEMA),
         names,
+        show: None,
     };
     let r = compare(&inputs)?;
     text.push_str(&r.text(TOP));
@@ -131,6 +137,7 @@ fn run(args: &[String]) -> Result<bool, String> {
         allow: Path::new(get("allow").unwrap_or(ALLOW)),
         schema: Path::new(get("schema").unwrap_or(DEFAULT_SCHEMA)),
         names: &names,
+        show: get("show"),
     };
     let r = compare(&inputs)?;
     let top = get("top").map_or(Ok(TOP), str::parse).map_err(|e| format!("--top: {e}"))?;

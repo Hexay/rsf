@@ -1,5 +1,5 @@
 //! `PlayerInventory`'s client RPCs (all `FromOwner`, no CallsPerSecond in vanilla): MoveItem,
-//! ItemCmd, SwapHotbar. Every check vanilla makes before touching an item is made here; the
+//! ItemCmd (SwapHotbar: `swap_hotbar`). Every check vanilla makes before touching an item is made here; the
 //! ones whose subject M2 lacks (loot panels, restraints, transfers, wounded state, backpacks)
 //! pass by construction and are named in each port line.
 
@@ -7,7 +7,6 @@ use bevy_ecs::prelude::*;
 use rsf_net::{NetReader, NetResult};
 
 use super::inventory::{PlayerInventory, server_update, update_active_item};
-use super::player::{Player, flags};
 use super::NetIds;
 use crate::building::errors::show_toast;
 use crate::item::{Item, item_flags};
@@ -276,15 +275,4 @@ fn give_back(world: &mut World, player: Entity, uid: u64, from: usize) -> NetRes
     });
     server_update(world, player);
     Ok(())
-}
-
-/// port: PlayerInventory.SwapHotbar — admin/developer only; SwapHotbarWithMainRow not ported
-/// (TODO), so it only gates.
-pub fn swap_hotbar(world: &World, player: Entity) {
-    let admin = world
-        .get::<Player>(player)
-        .is_some_and(|p| p.has(flags::IS_ADMIN) || p.has(flags::IS_DEVELOPER));
-    if admin {
-        tracing::info!("SwapHotbar from an admin: SwapHotbarWithMainRow not ported");
-    }
 }
