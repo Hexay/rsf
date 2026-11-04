@@ -24,9 +24,6 @@ pub struct Rec {
     pub ent: u64,
     /// The rider's SteamID; 0 when none.
     pub user: u64,
-    /// The gun's net id.
-    #[serde(default)]
-    pub ent: u64,
     /// The tick's dt, f32 bits.
     #[serde(default)]
     pub dt: Option<u32>,
