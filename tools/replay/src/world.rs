@@ -29,6 +29,10 @@ pub struct WorldPin {
     /// What its spawn groups held then (`SpawnGroup.Clear`): the uids destroyed in that frame.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub sink_group: Vec<u64>,
+    /// Older than the .sav's newest entity, so alive when it was written, yet not in it:
+    /// `enableSaving` was off (a SpawnGroup's spawn).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub unsaved: bool,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -96,6 +100,7 @@ pub fn runtime_world(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Nam
                     at: None,
                     sink: None,
                     sink_group: Vec::new(),
+                    unsaved: false,
                 };
                 let itemless_at = (new_uid && e.entity.world_item.is_none()).then_some(p.t);
                 seen.insert(uid, Seen { pin, fresh_at: fresh.then_some(p.t), itemless_at, destroyed_at: None });
@@ -120,11 +125,13 @@ pub fn runtime_world(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Nam
         }
     }
     let start = life.finish_loading;
+    let newest_saved = saved.iter().max().copied().unwrap_or(0);
     let mut world: Vec<WorldPin> = seen
         .into_values()
         .filter(|s| s.destroyed_at.is_none_or(|t| t >= start))
         .map(|mut s| {
             s.pin.at = s.fresh_at.filter(|&t| t > start).map(|t| t - start);
+            s.pin.unsaved = s.pin.at.is_none() && s.pin.uid < newest_saved;
             if let Some((t, group)) = sinks.remove(&s.pin.uid).filter(|&(t, _)| t >= start) {
                 s.pin.sink = Some(t - start);
                 s.pin.sink_group = group;

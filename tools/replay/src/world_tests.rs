@@ -67,6 +67,28 @@ fn runtime_world_keeps_unsaved_roots_alive_at_the_life_and_times_fresh_ones() {
 }
 
 #[test]
+fn a_boot_pin_older_than_the_newest_saved_entity_is_unsaved() {
+    let packets = vec![
+        ent(1.0, 200, |_| {}),
+        ent(1.0, 300, |_| {}),
+        ent(1.0, 650, |_| {}),
+        pkt(6.0, Packet::GroupEnter(Box::new(GroupEnter(9)))),
+        ent(10.0, 800, |_| {}),
+    ];
+    let plan = Plan {
+        session: Session { conn: 1, start: 0.0, userid: 1, own_id: None, packets, notes: Vec::new() },
+        ready: 0.0,
+        join: Vec::new(),
+        lives: Vec::new(),
+    };
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
+    let saved: HashSet<u64> = [300].into();
+    let w = runtime_world(&plan, &life, &saved, &Names::default());
+    let got: Vec<(u64, bool)> = w.world.iter().map(|p| (p.uid, p.unsaved)).collect();
+    assert_eq!(got, vec![(200, true), (650, false), (800, false)]);
+}
+
+#[test]
 fn a_pickup_spawned_itemless_inside_a_group_window_is_fresh() {
     let with_item = |e: &mut Entity| e.world_item = Some(Box::default());
     let packets = vec![

@@ -20,6 +20,7 @@ combat=out/combat/$build/combat.json
 explosives=out/combat/$build/explosives.json
 corpses=out/combat/$build/corpses.json
 climate=out/climate/$build/climate.json
+unsaved=$truth/unsaved.json
 grids=out/occlusion/$build
 
 # Taskfile physics:bake's list: runtime-spawned entity prefixes, baked as dynamic colliders.
@@ -37,7 +38,7 @@ fresh() {
 step() { echo "=== $*"; rm -f "$@"; }
 made() { for f; do [ -s "$f" ] || die "$f was not written"; done; }
 
-cargo build --release -j 4 -p placebake -p rsf-physics || die "cargo build failed"
+cargo build --release -j 4 -p placebake -p rsf-physics -p rsf-assets --bin placebake --bin rsf-physics --bin rsf-assets-scan || die "cargo build failed"
 bin=${CARGO_TARGET_DIR:-target}/release
 placebake() { "$bin/placebake" --bundles "$SERVER_DIR/Bundles" "$@"; }
 
@@ -67,6 +68,12 @@ if ! fresh "$extra"; then
   grep -q '"missing": \[\]' "$extra" || die "$extra: prefabs missing from the bundles"
 fi
 
+if ! fresh "$unsaved"; then
+  step "$unsaved"
+  "$bin/rsf-assets-scan" "$SERVER_DIR/Bundles" --unsaved "$truth/prefabs.json" --unsaved-out "$unsaved"
+  made "$unsaved"
+fi
+
 if ! fresh "$climate"; then
   step "$climate"
   placebake --climate --out "$climate"
@@ -92,7 +99,7 @@ fi
 
 echo "--- artifacts"
 status=0
-for f in "$colliders" "$placement" "$extra" "$combat" "$explosives" "$corpses" "$climate" "$grid"; do
+for f in "$colliders" "$placement" "$extra" "$combat" "$explosives" "$corpses" "$climate" "$unsaved" "$grid"; do
   if [ -s "$f" ]; then
     printf '%-64s %12s bytes\n' "$f" "$(stat -c %s "$f")"
   else

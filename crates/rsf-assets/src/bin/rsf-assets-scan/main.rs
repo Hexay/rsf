@@ -4,7 +4,7 @@
 //! --array-check <out dir> | --dump-trees <ids> | --shaders [--material <substr>] |
 //! --prefab <path> [--fields <n>] | --behaviour <script> [--fields <n>] |
 //! --scripts <A,B> | --sky | --items [--truth <items.json>] | --root-scripts <a,b> |
-//! --terrain <scene>]
+//! --terrain <scene> | --unsaved <prefabs.json> --unsaved-out <file>]
 
 mod dump;
 mod items;
@@ -16,6 +16,7 @@ mod sky_dump;
 mod stats;
 mod terrain_dump;
 mod textures;
+mod unsaved;
 mod verify;
 
 use report::BundleRow;
@@ -58,6 +59,8 @@ const TAKES_VALUE: &[&str] = &[
     "--truth",
     "--root-scripts",
     "--terrain",
+    "--unsaved",
+    "--unsaved-out",
 ];
 
 fn value_of<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
@@ -98,6 +101,10 @@ fn run() -> Result<(), Box<dyn Error>> {
         .or_else(install::client_bundles)
         .ok_or("no Rust client install found (Steam app 252490); pass its Bundles dir")?;
     println!("scanning {}", dir.display());
+    if let Some(prefabs) = value_of(&args, "--unsaved") {
+        let out = value_of(&args, "--unsaved-out").ok_or("--unsaved needs --unsaved-out <file>")?;
+        return unsaved::run(&dir, prefabs, out);
+    }
     if args.iter().any(|a| a == "--prefab-refs") {
         return prefab_dump::refs(&dir);
     }

@@ -95,7 +95,10 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     startup or `at` after its first player is in game (1 Hz; vanilla's population ticks land
     every ~60 s), and runs no population fill or tick of its own. Every pinned uid is reserved
     first, so ours allocates above them; nothing else depends on vanilla's id sequence (craft
-    task uids are per crafter).
+    task uids are per crafter). Saving follows vanilla's `enableSaving`: a pin `unsaved` (alive
+    at boot with a uid below the .sav's newest, so alive when it was written yet absent) or loot /
+    an `ItemPickup` no population has (SpawnGroup spawns: radtown, junkpile contents) leaves the
+    save list (`save_list::disable_saving`); prefab-level flags come from truth `unsaved.json`.
   - `gone`: saved uids vanilla destroyed before the life (an earlier life's pickups, felled
     trees), killed at startup.
   - `gives` (`pins::gives`): per client action on a node — a PlayerAttack's `hitID`, a Pickup's

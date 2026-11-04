@@ -24,7 +24,9 @@ else the start's), `289`; then `[u32 len][ProtoBuf.Entity]` per entity. The orde
 (LIFO), all reset when empty. `Networkable`'s `on_add`/`on_remove` hooks keep it, so every
 spawn site — ours and the other workstreams' — is covered. `CollectibleEntity`, `OreHotSpot` and
 `TreeMarker` are never added (`enableSaving` off: none occurs in any vanilla save; the dump lacks
-the field), nor a template child whose children.json `saved` is false (`save_list::Unsaved`: the
+the field), nor a prefab in the truth dir's `unsaved.json` (the bundles' `enableSaving` off:
+junkpiles, wild animals, roadsigns, natural beehives, dive sites…; `rsf-assets-scan --unsaved`,
+written by `tools/bake-all.sh`), nor a template child whose children.json `saved` is false (`save_list::Unsaved`: the
 map markers vending machines and mission providers make again on load). Records the server loads but does not run (`entity::saved`'s deferred types: NPCs,
 animals, vehicles …) keep their slot as `Dormant` and are written back as they loaded.
 

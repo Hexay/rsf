@@ -224,6 +224,9 @@ fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usize {
         let tf = Transform { position, rotation };
         let id = pop.map_or(0, |i| pops[i].def.filename_string_id);
         if place(world, Some(NetId(p.uid)), p.prefab, tf, id, &w, children) {
+            if p.unsaved || (pop.is_none() && (pickup || spawn_group_loot(world, p.prefab))) {
+                unsave(world, p.uid);
+            }
             if let Some(i) = pop {
                 s.handler.add_instance(i, p.prefab, position);
             }
@@ -232,4 +235,18 @@ fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usize {
     }
     world.insert_resource(s);
     placed
+}
+
+/// Loot no population has: a SpawnGroup's (radtown, junkpile, roadside), never a hackable crate
+/// (events spawn those, saved).
+fn spawn_group_loot(world: &World, prefab: u32) -> bool {
+    let prefabs = world.resource::<crate::truth::Prefabs>();
+    prefabs.get(prefab).is_some_and(|i| i.is("LootContainer") && !i.is("HackableLockedCrate"))
+}
+
+/// port: SpawnGroup.Spawn's `enableSaving = false` (BlockSpawnedEntitySaving) on a pinned spawn.
+fn unsave(world: &mut World, uid: u64) {
+    if let Some(e) = world.resource::<NetIndex>().0.get(&NetId(uid)).copied() {
+        crate::persist::save_list::disable_saving(world, e);
+    }
 }

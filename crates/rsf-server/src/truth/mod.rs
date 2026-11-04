@@ -126,6 +126,9 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
         truth.children = crate::children::ChildTemplates::from_json(&text, &truth.prefabs)?;
     }
     truth.convars = crate::conn::convars::ConsoleVars::from_json(&read("convars.json")?)?;
+    if let Ok(text) = read("unsaved.json") {
+        truth.prefabs.set_unsaved(&text)?;
+    }
     if let Ok(text) = read("missions.json") {
         truth.missions = missions::MissionData::from_json(&text, &truth.prefabs)?;
     }

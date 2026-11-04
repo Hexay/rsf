@@ -81,6 +81,8 @@ pub struct Prefabs {
     by_id: FxHashMap<u32, PrefabInfo>,
     /// Lowercase path → id (`StringPool.Get(path)`: paths are pooled lowercase).
     by_path: HashMap<String, u32>,
+    /// Prefabs whose `BaseEntity.enableSaving` is off (unsaved.json).
+    unsaved: std::collections::HashSet<u32>,
 }
 
 #[derive(Deserialize)]
@@ -190,6 +192,19 @@ impl Prefabs {
 
     pub fn len(&self) -> usize {
         self.by_id.len()
+    }
+
+    /// unsaved.json (`rsf-assets-scan --unsaved`): lowercase paths of prefabs with `enableSaving`
+    /// off; paths this dump lacks are ignored.
+    pub fn set_unsaved(&mut self, json: &str) -> Result<(), Error> {
+        let paths: Vec<String> = serde_json::from_str(json).map_err(|e| format!("unsaved.json: {e}"))?;
+        self.unsaved = paths.iter().filter_map(|p| self.id_of(p)).collect();
+        Ok(())
+    }
+
+    /// The prefab's `enableSaving` is off.
+    pub fn saving_off(&self, id: u32) -> bool {
+        self.unsaved.contains(&id)
     }
 
     pub fn is_empty(&self) -> bool {

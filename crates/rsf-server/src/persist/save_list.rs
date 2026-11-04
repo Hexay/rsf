@@ -14,7 +14,8 @@ use crate::entity::Networkable;
 use crate::truth::Prefabs;
 
 /// Types vanilla never writes (`enableSaving` off on the prefab) — inferred: none occurs in a
-/// vanilla save (out/m2*, out/proto-sav), and the truth dump lacks the field.
+/// vanilla save (out/m2*, out/proto-sav). Per prefab, the truth dir's unsaved.json adds the
+/// bundles' own flags (`Prefabs::saving_off`).
 /// Gotcha: AI NPCs (`ScarecrowNPC`, `HumanNPC`) are prefabs with saving off; shopkeepers save.
 const UNSAVED: &[&str] = &["CollectibleEntity", "OreHotSpot", "TreeMarker", "ScarecrowNPC", "HumanNPC"];
 
@@ -91,7 +92,7 @@ impl SaveList {
 pub fn saves_prefab(prefabs: Option<&Prefabs>, prefab: u32) -> bool {
     prefabs
         .and_then(|p| p.get(prefab))
-        .is_none_or(|info| !UNSAVED.iter().any(|t| info.is(t)))
+        .is_none_or(|info| !UNSAVED.iter().any(|t| info.is(t)) && !prefabs.is_some_and(|p| p.saving_off(prefab)))
 }
 
 /// port: BaseEntity.ServerInit's `saveList.Add` — on `Networkable` insert (spawn).
@@ -111,6 +112,14 @@ pub fn on_add(mut world: DeferredWorld, ctx: HookContext) {
 pub fn on_remove(mut world: DeferredWorld, ctx: HookContext) {
     if let Some(mut list) = world.get_resource_mut::<SaveList>() {
         list.remove(ctx.entity);
+    }
+}
+
+/// port: BaseEntity.EnableSaving(false) — `e` leaves the save list for good.
+pub fn disable_saving(world: &mut World, e: Entity) {
+    world.entity_mut(e).insert(Unsaved);
+    if let Some(mut list) = world.get_resource_mut::<SaveList>() {
+        list.remove(e);
     }
 }
 

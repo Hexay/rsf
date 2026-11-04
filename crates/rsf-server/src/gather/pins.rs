@@ -48,6 +48,9 @@ pub struct WorldPin {
     /// The uids its spawn groups held at the sink.
     #[serde(default)]
     pub sink_group: Vec<u64>,
+    /// Alive when the recording's .sav was written but not in it: `enableSaving` off.
+    #[serde(default)]
+    pub unsaved: bool,
 }
 
 impl WorldPin {
