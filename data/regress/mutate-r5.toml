@@ -16,7 +16,7 @@ console = false
 "window.sav" = "73393fbbd92a5188815485f53950960384e4ba3d2bc4d5b94bb75692370fc5bd"
 
 [expect]
-max_differ = 26
+max_differ = 18
 max_unmapped = 1
 max_kicked = 2
 max_unequal_probes = 0
@@ -25,16 +25,17 @@ absent = [
     "rpc moveitem missing console gametip.showtoast_translated @ -: MoveItem: no item #",
     "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc startdurationplace extra destroy player_corpse @ building_planner.entity: -",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
+    "rpc rpc_openfuelwithkeycode missing rpc client_receiveteaminfo @ 4module_car_spawned.entity: -",
+    "rpc rpc_reqdorestrainedpush missing rpc client_receiveteaminfo @ -: -",
 ]
 causes = [
     "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console echo @ -: -",
     "ConsoleCommand missing destroy chicken @ -: -",
-    "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc client_setpetprefabid @ -: -",
     "ConsoleCommand missing spawn item_drop_backpack @ -: -",
-    "rpc rpc_openfuelwithkeycode missing rpc client_receiveteaminfo @ 4module_car_spawned.entity: -",
-    "rpc rpc_reqdorestrainedpush missing rpc client_receiveteaminfo @ -: -",
     "rpc rpc_use missing effect fleshbloodimpact @ 1module_passengers_armored: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: ClanManager.Server_GetInvitations: CallsPerSecond(#)",

@@ -16,7 +16,7 @@ console = false
 "window.sav" = "4727273779dcf1a0e71f9c30c4c9f9ddd06c4a8da10c556d2870b6b04d682e02"
 
 [expect]
-max_differ = 30
+max_differ = 15
 max_unmapped = 1
 max_kicked = 1
 max_unequal_probes = 0
@@ -29,28 +29,30 @@ absent = [
     "ConsoleCommand missing console echo @ -: -",
     "ConsoleCommand missing rpc client_getwoundedinformation @ -: -",
     "rpc moveitem extra destroy hammer.entity @ -: -",
-]
-causes = [
-    "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
-    "ConsoleCommand missing rpc updateloot @ -: -",
     "rpc issuepetcommandraycast missing rpc client_receiveteaminfo @ -: -",
-    "rpc itemcmd missing position generic_world @ -: -",
     "rpc moveitem missing rpc client_receiveteaminfo @ -: MoveItem: no item #",
     "rpc playerrequestedtutorialstart missing rpc client_receiveteaminfo @ -: -",
     "rpc reqlighttoggleentity missing rpc client_receiveteaminfo @ -: -",
     "rpc requestparachutedeploy missing rpc client_receiveteaminfo @ -: -",
     "rpc rpc_open missing rpc client_receiveteaminfo @ 1module_engine: -",
     "rpc rpc_reqforcemountnearest missing rpc client_receiveteaminfo @ creosote_bush_d: -",
+    "rpc starttutorial missing rpc client_receiveteaminfo @ -: -",
+    "rpc trycreateteam missing rpc client_receiveteaminfo @ relationship_manager: -",
+]
+causes = [
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc updateloot @ -: -",
+    "rpc itemcmd missing position generic_world @ -: -",
+    "rpc performancereport extra rpc client_receiveteaminfo @ -: -",
+    "rpc rpc_open missing rpc rpc_openlootpanel @ 1module_engine: -",
     "rpc rpc_wantsdismount missing update @ 4module_car_spawned.entity: -",
     "rpc rpc_wantsdismount missing update @ modularcarpassengerseatleft: -",
     "rpc rpc_wantsmount missing update @ 4module_car_spawned.entity: -",
     "rpc selectedrpsoption missing rpc client_receiveteaminfo @ -: -",
     "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc starttutorial missing rpc client_receiveteaminfo @ -: -",
-    "rpc trycreateteam missing rpc client_receiveteaminfo @ relationship_manager: -",
 ]

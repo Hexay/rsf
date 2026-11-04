@@ -16,7 +16,7 @@ console = false
 "window.sav" = "3e8fe4b5ceb68c724e44eec1c85f21ee0e483586c000a96ed576c295a8888fe3"
 
 [expect]
-max_differ = 22
+max_differ = 21
 max_unmapped = 2
 max_kicked = 2
 max_unequal_probes = 0
@@ -26,6 +26,7 @@ absent = [
     "rpc rpc_reqequiphood missing spawn american_beech_e @ -: -",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing rpc client_pendinginvite @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -36,11 +37,11 @@ causes = [
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
     "ConsoleCommand missing rpc client_getwoundedinformation @ -: -",
-    "ConsoleCommand missing rpc client_pendinginvite @ -: -",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateloot @ -: -",
+    "ConsoleCommand missing spawn player_corpse @ -: -",
     "rpc itemcmd extra rpc updateditemcontainer @ -: -",
     "rpc rpc_reqequiphood missing spawn american_beech_e @ -: BasePlayer.RPC_ReqEquipHood: CallsPerSecond(#)",
     "rpc rpc_wantsmount missing update @ 4module_car_spawned.entity: -",
