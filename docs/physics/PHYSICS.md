@@ -31,8 +31,12 @@ rsf-physics bake --install C:\rust-builds\staging-26139947 --map out/m2-26139947
 rsf-physics bench --map <map> --library out/physics/26139947/colliders.bin
 rsf-physics sample --map <map> --library <bin> --out probes.bin
 pwsh tools/physics-oracle.ps1 -Probes probes.bin -Answers answers.bin   # boots staging (background)
-rsf-physics compare --map <map> --library <bin> --probes probes.bin --answers answers.bin
+SERVER_DIR=<install clone> tools/physics-oracle.sh probes.bin answers.bin   # Linux, under out/.vanilla.lock
+rsf-physics compare --map <map> --library <bin> --probes probes.bin --answers answers.bin [--dump d.tsv]
 ```
+
+`sample --siege` adds the siege-weapon sweeps (mask 1503731969: r 0.05 down 2 m, r 0.5 down 1 m,
+r 0.05 level). `compare` buckets by query kind × what vanilla hit (terrain / other / none).
 
 `bake` reads `Bundles/shared/*.bundle` (not preloads) and `Bundles/maps/maps.bundle` in place
 through rsf-assets' mmap reader (every block is stored; no unpack cache). It walks each
@@ -65,7 +69,10 @@ animals; `--skip-prefixes` leaves some out); 26139947 with both: 4985 ids, 3056 
   clip in `world/query.rs`).
 - **Placement pose** is `Quaternion.Euler` (native ZXY), the Transform store-normalise, map scale
   replacing the root's `localScale` (GameManager.cs:82); children compose child-upward with Unity's
-  native `CalculateGlobalPosition` spelling. `lossyScale` is the product of local scales (no shear).
+  native `CalculateGlobalPosition` spelling. `lossyScale` is the engine's `diag(R(q_world)⁻¹·RS_world)`
+  (`math/lossy.rs`): on a unit-scale chain it rounds to 1 ± 1 ulp, and PhysX's bitwise
+  `PxMeshScale::isIdentity` then picks the scaled BV4 path. Exact against Linux oracle rows
+  (`lossy_scale` in rsf-server's `unity_math_cal.json`) except mirrored chains.
 - **`Collider.excludeLayers`** is baked per part (colliders.bin `RSFPHY03`); map statics keep
   theirs by collider index (`PhysicsWorld::static_excludes`), entity colliders through the
   library by prefab. AntiHack's `IsColliderBlocking` skips either when it excludes layer 12.
@@ -106,6 +113,34 @@ animals; `--skip-prefixes` leaves some out); 26139947 with both: 4985 ids, 3056 
 - Vanilla oracle (20,000 player-like probes, four masks, ¼ sphere sweeps): hit/miss **98.44 %**
   agree; of shared hits 97.44 % within 1 cm, 3.2 % bit-exact distance, 97.66 % same layer;
   terrain `GetHeight` and `GetNormal` **100 % bit-exact**.
+
+## Linux oracle (2026-11-04, build 26139947, map 1000/12345)
+
+26,000 probes (20,000 `sample` + 6,000 `--siege`), vanilla on the Linux player. A fresh Linux
+bake is byte-identical to the checked colliders.bin. Hit/miss 97.31 % agree; shared hits 97.95 %
+within 1 cm, 10.94 % bit-exact (4.18 % before lossyScale); `GetHeight` 100 %, `GetNormal` 99.94 %.
+
+| bucket (vanilla hit) | exact % before → after lossyScale |
+|---|---|
+| ray, mesh/primitive | 18.65 → 87.92 (≤4 ulp 88.66) |
+| ray, terrain | 0.45 (1 cm: 100) |
+| sweep r 0.05 / 0.2 / 0.5, terrain | 1.85 / 2.31 / 15.10 |
+| sweep r 0.05 / 0.2 / 0.5, other | 1.82 / 4.72 / 1.32 |
+
+### Sphere sweeps (siege `MoveMountAnchor`, mortar `DoMovement`)
+
+Not bit-exact; no port in. Tried compiling PhysX 4.1's own `Gu::sweepSphereTriangles` (`-msse2
+-mno-fma -ffp-contract=off`) and feeding it our terrain triangles around 7,045 vanilla terrain-hit
+sweeps: 95.2 % exact distances, 99.4 % exact points. That needs heightScale `1000/32766`
+(vertex y = `POSITION_Y + s·(SIZE_Y/32766)`, not `s·SHORT_2_FLOAT·SIZE_Y`) and PhysX's vertex
+order per cell (rotate ours by 2 on even triangles, by 1 on odd). The other 4.8 % is
+`sweepCapsule_HeightFieldGeom` itself: `traceSegment` walks the cells in batches, each batch sweeps
+from scratch with the full distance, and a later batch wins a tie (`<=`). Those `keepTriangle`
+1e-3 ties come out differently unless the trace order is transcribed. The siege probe pairs are
+not on terrain anyway. Hunt-4 s37's first 1-ulp anchor diff sits on a flat y 18.737 surface, and
+s9's on an entity collider. Box sweeps go through the SIMD `gjkRaycastPenetration`, mesh sweeps
+through BV4's sphere sweep. Both need a transcription of their own before the per-triangle core
+pays off. Changing the heightScale also moves terrain rays, which are within 1 cm today.
 
 ## Dropped bodies (2026-11-04, build 26139947, botfarm hunt-3)
 
@@ -149,8 +184,8 @@ Vanilla's dropped items, bags and corpses are PhysX rigidbodies; ours are `item_
   `terrain_helper_fix…`. Likely runtime-generated or runtime-enabled colliders; not baked yet.
 - Terrain hits differ by >1 cm on 24 probes: PhysX heightfield cell diagonal and i16 quantisation
   are modelled (diagonal (x,z)–(x+1,z+1)), not transcribed.
-- Bit-exact distances on composed poses (3 %): lossyScale and the shape-local pose PhysX holds for
-  child colliders are approximated; the BV4 path itself is exact.
+- Mesh rays 87.92 % bit-exact on Linux (§ Linux oracle). The rest are probably the shape-local
+  pose PhysX holds for child colliders, plus mirrored chains. Sweeps: § Sphere sweeps.
 - Not modelled: `WaterSystem.Trace` (water bit in Trace), terrain/water ignore volumes
   (`TerrainCollisionTrigger`, a `GamePhysics::terrain_ignore` hook exists), deep sea,
   `ValidBounds.worldBounds` (pass `outer_bounds`), entities nested in monument prefabs (may

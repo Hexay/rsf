@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use super::{Part, PartShape, Trs};
+use crate::math::lossy::lossy_scale;
 use crate::math::unity::{mul_hierarchy, transform_point_native};
 use crate::math::{Quat, Vec3, v3};
 use crate::mesh::TriMesh;
@@ -14,7 +15,6 @@ use crate::shape::Geom;
 pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs) -> Option<Geom> {
     let levels: Vec<&Trs> = std::iter::once(root).chain(part.chain.iter()).collect();
     let (mut p, mut q) = (Vec3::ZERO, Quat::IDENTITY);
-    let mut lossy = Vec3::ONE;
     for (k, level) in levels.iter().enumerate().rev() {
         if k == levels.len() - 1 {
             (p, q) = (level.position, level.rotation);
@@ -22,9 +22,8 @@ pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs) -> Option<
             p = transform_point_native(level.rotation, level.position, level.scale, p);
             q = mul_hierarchy(level.rotation, q);
         }
-        // lossyScale ignores the shear a rotated child under a non-uniform parent has.
-        lossy = lossy.mul_elem(level.scale);
     }
+    let lossy = lossy_scale(levels.iter().map(|l| (l.rotation, l.scale)), q);
     let offset = |center: Vec3| p + q.rotate(center.mul_elem(lossy));
     let s = lossy.abs();
     Some(match part.shape {

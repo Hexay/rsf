@@ -109,6 +109,30 @@ fn eval(op: &str, a: &[f32], clamps: &Clamps) -> Option<Vec<f32>> {
             out.extend(qs(transform::world_rotation(&chain)));
             out
         }
+        // Mirrored chains: Unity's world rotation absorbs the mirror; not ported.
+        "lossy_scale" if a.chunks(7).any(|l| l[4..].iter().any(|&s| s < 0.0)) => return None,
+        "lossy_scale" => {
+            let chain: Vec<transform::Local> = a
+                .chunks(7)
+                .map(|l| transform::Local { scale: v(&l[4..]), ..transform::local(Vec3::ZERO, q(l)) })
+                .collect();
+            let world = transform::world_rotation(&chain);
+            let levels = chain.iter().map(|l| (l.rotation, l.scale));
+            [vs(rsf_physics::math::lossy::lossy_scale(levels, world)), qs(world)].concat()
+        }
+        // Under a non-unit parent scale InverseTransformPoint is not bit-exact yet (about 1/3 of rows).
+        "set_position" if v(&a[14..]) != Vec3::ONE => return None,
+        "set_position" => {
+            let parents = [
+                transform::local(v(&a[4..]), q(a)),
+                transform::Local { scale: v(&a[14..]), ..transform::local(v(&a[11..]), q(&a[7..])) },
+            ];
+            let p = v(&a[17..]);
+            let local = transform::inverse_transform_point(&parents, p);
+            let chain = [parents[0], parents[1], transform::local(local, Quat::IDENTITY)];
+            let forward = transform::transform_point(&parents, v(&a[20..]));
+            [vs(local), vs(transform::world_position(&chain)), vs(local), vs(forward)].concat()
+        }
         "gun_clamps" => return None,
         "clamp_pitch" => vec![clamp_pitch(gun(), a[1])],
         "clamp_yaw" => vec![clamp_yaw(gun(), a[1], a[2])],
@@ -137,6 +161,8 @@ fn inputs(op: &str) -> usize {
         "transform" => 21,
         "gun_clamps" => 1,
         "applied_aim" => 8,
+        "lossy_scale" => 28,
+        "set_position" => 23,
         op => panic!("unknown op {op}"),
     }
 }

@@ -68,6 +68,33 @@ pub(crate) fn probes(world: &PhysicsWorld, n: usize, seed: u64, max: f32) -> Vec
         .collect()
 }
 
+/// Siege-gun sweeps (rsf-server `vehicle/ballista/checks.rs`, its mask): `MoveMountAnchor`'s
+/// r 0.05 drop from 0.8 m, `HasGround`'s r 0.5 from 0.6 m, a side check's r 0.05 level 0.2 m.
+pub(crate) fn siege_probes(world: &PhysicsWorld, n: usize, seed: u64) -> Vec<Probe> {
+    let half = world.terrain().map_or(500.0, |t| t.size() * 0.45);
+    let mut rng = Rng(seed.max(1));
+    (0..n)
+        .map(|i| {
+            let (x, z) = (rng.range(-half, half), rng.range(-half, half));
+            let ground = world.terrain_height(x, z);
+            let yaw = rng.range(0.0, std::f32::consts::TAU);
+            let down = v3(0.0, -1.0, 0.0);
+            let (lift, dir, max, radius) = match i % 3 {
+                0 => (0.8, down, 2.0, 0.05),
+                1 => (0.6, down, 1.0, 0.5),
+                _ => (rng.range(0.05, 0.4), v3(yaw.cos(), 0.0, yaw.sin()), 0.2, 0.05),
+            };
+            Probe {
+                origin: v3(x, ground + lift + rng.range(-0.2, 0.2), z),
+                dir,
+                max,
+                radius,
+                mask: 1_503_731_969,
+            }
+        })
+        .collect()
+}
+
 fn cast(world: &PhysicsWorld, p: &Probe) -> bool {
     let filter = QueryFilter::mask(p.mask);
     if p.radius > 0.0 {
@@ -161,7 +188,12 @@ pub(crate) fn sample(argv: &[String]) -> Result<(), String> {
     let library = load_library(&required(argv, "--library")?)?;
     let (world, _) = PhysicsWorld::from_map(&map, &library)?;
     let mut bytes = Vec::with_capacity(n * PROBE_BYTES);
-    for p in probes(&world, n, 4242, 100.0) {
+    let set = if argv.iter().any(|a| a == "--siege") {
+        siege_probes(&world, n, 4243)
+    } else {
+        probes(&world, n, 4242, 100.0)
+    };
+    for p in set {
         for f in [
             p.origin.x, p.origin.y, p.origin.z, p.dir.x, p.dir.y, p.dir.z, p.max, p.radius,
         ] {

@@ -4,12 +4,13 @@
 //!                    [--build <id>] [--entity-prefixes <path prefix,…>]
 //!                    [--entities <truth entities.json> [--skip-prefixes <path prefix,…>]]
 //!   rsf-physics bench --map <f.map> --library <colliders.bin> [--rays N] [--seed S]
-//!   rsf-physics sample --map <f.map> --library <colliders.bin> --out <probes.bin> [--rays N]
-//!   rsf-physics compare --map <f.map> --library <colliders.bin> --probes <probes.bin> --answers <answers.bin>
+//!   rsf-physics sample --map <f.map> --library <colliders.bin> --out <probes.bin> [--rays N] [--siege]
+//!   rsf-physics compare --map <f.map> --library <colliders.bin> --probes <probes.bin> --answers <answers.bin> [--dump <tsv>]
 //!   rsf-physics list --library <colliders.bin> --stringpool <stringpool.json> [--prefix <path>]
 //!   rsf-physics probe --map <f.map> --library <colliders.bin> --from x,y,z --dir x,y,z [--len L] [--mask M]
 
 mod bench;
+mod compare;
 mod list;
 mod oracle;
 mod probe;
@@ -26,7 +27,7 @@ fn main() -> ExitCode {
         Some("bake") => run_bake(&argv),
         Some("bench") => bench::run(&argv),
         Some("sample") => bench::sample(&argv),
-        Some("compare") => oracle::compare(&argv),
+        Some("compare") => compare::compare(&argv),
         Some("list") => list::run(&argv),
         Some("probe") => probe::run(&argv),
         _ => {
