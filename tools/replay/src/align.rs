@@ -128,8 +128,11 @@ pub struct Sides<'a> {
 pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) -> Result<LifeReport, String> {
     let van = &s.plan.session;
     let (ve, oe) = (crate::events::collect(van, s.names), crate::events::collect(s.ours, s.names));
+    let fl_van = life.finish_loading;
     let fl_ours = match s.ours_start {
         Some(t) => t - s.ours.start,
+        // Ours rejected the join (multi.rs stubs an empty session): align on vanilla, all missing.
+        None if s.ours.packets.is_empty() => fl_van,
         None => s
             .ours
             .packets
@@ -138,7 +141,6 @@ pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) ->
             .map(|p| p.t)
             .ok_or("our capture has no FinishLoading")?,
     };
-    let fl_van = life.finish_loading;
     let end_van = until.map_or(life.end, |u| u.min(life.end));
     let ours_rel = |abs: f64| abs - s.ours.start - fl_ours;
     let acts: Vec<(usize, f64)> = out

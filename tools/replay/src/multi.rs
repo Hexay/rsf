@@ -118,7 +118,15 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
     let mut reports = Vec::new();
     let mut prefabs = Vec::new();
     for (m, out) in g.members.iter().zip(&outcome.seats) {
-        let ours = session::select(&ours_recs, Select::Conn(m.guid), cx.names)?;
+        // Ours rejected the join (e.g. "already connected"): every action is missing, not a failed window.
+        let ours = session::select(&ours_recs, Select::Conn(m.guid), cx.names).unwrap_or_else(|e| session::Session {
+            conn: m.guid,
+            start: m.plan.session.start,
+            userid: m.plan.session.userid,
+            own_id: None,
+            packets: Vec::new(),
+            notes: vec![format!("never in game on ours: {e}")],
+        });
         let ours_start = if m.preconnected { outcome.origin } else { None };
         let sides =
             align::Sides { plan: &m.plan, ours: &ours, names: cx.names, logs: &logs, allow: cx.allow, ours_start, console: cx.replies };

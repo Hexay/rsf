@@ -24,7 +24,7 @@ const PRUNE: [&str; 7] = [
     "replay/report.json",
 ];
 
-/// The end-of-window state (`--save-end`), kept only where the replies or the state diverged.
+/// The end-of-window state (`--save-end`), pruned with [`PRUNE`].
 const PRUNE_END_STATE: [&str; 3] = ["window.end.sav", "replay/ours.end.sav", "replay/idmap.json"];
 
 /// Replays `p` (when its bots ran clean) against the world `.map` its vanilla ran, and records it.
@@ -68,8 +68,7 @@ pub fn land(farm: &Farm, map: Option<&Path>, p: Played) -> Record {
         || state_differs
         || !rec.new_keys.is_empty()
         || !rec.vanilla_exceptions.is_empty();
-    let prune = if rec.kept { &[][..] } else { &PRUNE[..] };
-    let prune_end = if rec.diverged() || state_differs { &[][..] } else { &PRUNE_END_STATE[..] };
+    let (prune, prune_end) = if rec.kept { (&[][..], &[][..]) } else { (&PRUNE[..], &PRUNE_END_STATE[..]) };
     if let Some(e) = rec.replay.as_mut().map(|r| &mut r.end_save).filter(|e| e.is_object() && !prune_end.is_empty()) {
         e["pruned"] = true.into();
     }
