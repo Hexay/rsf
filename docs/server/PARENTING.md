@@ -34,8 +34,9 @@ has none: nothing is ever parented.
 
 ## Not ported
 
-- `TriggerParentExclusion`, swimming (`parentSwimmers`), `doClippingCheck` / clipping dismount,
-  `checkForObjUnderFeet`, a mounted player's `HasValidDismountPosition` test.
+- `TriggerParentExclusion`, swimming (`parentSwimmers`), the clipping dismount, and everything
+  keyed on `associatedMountable`: its `IsClipping` exemption and the mounted player's
+  `HasValidDismountPosition` test. `doClippingCheck` / `checkForObjUnderFeet` are ported (`checks.rs`).
 - On unparent: the vehicle-noclip pause (`TestNoClipping` with the vehicle layer), a sleeper's
   delayed `SetServerFall`.
 - AntiHack: the hot air balloon's noclip exemption for 5 s after unparenting

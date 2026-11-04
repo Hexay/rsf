@@ -4,6 +4,7 @@
 //! and `EntityPosition` use, and the world pose follows the parent every frame (`follow`).
 
 pub mod antihack;
+mod checks;
 pub mod trigger;
 
 use bevy_ecs::prelude::*;
@@ -85,6 +86,12 @@ fn change_parent(world: &mut World, player: Entity, new: Option<Entity>) -> bool
         uid: world.get::<Networkable>(e).map_or(0, |n| n.id.0),
         local: to_local(world, e, pos),
     });
+    tracing::debug!(
+        "SetParent player {:?}: {:?} -> {:?}",
+        world.get::<Networkable>(player).map(|n| n.id.0),
+        old.map(|p| p.uid),
+        next.map(|p| p.uid)
+    );
     transform_state(world, player, old.map(|p| p.entity), new);
     if let Some(mut p) = world.get_mut::<Player>(player) {
         p.parent = next;

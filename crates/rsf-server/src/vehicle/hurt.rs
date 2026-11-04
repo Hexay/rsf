@@ -84,29 +84,33 @@ fn obb(world: &World, e: Entity, t: &HurtTrigger) -> Option<Obb> {
 }
 
 /// When the physics scene steps next (`FixedUpdate`, on the recording's grid when pinned), and
-/// the frame it last stepped in.
+/// whether this frame's `physics_step_due` stepped.
 #[derive(Resource, Debug, Default)]
 struct PhysicsStep {
     next: Option<f32>,
-    last: Option<f32>,
+    stepped: bool,
 }
 
-/// Whether a physics step falls in this frame (the same answer for every caller in a frame).
-/// Gotcha: trigger enter/leave callbacks run in the physics step (16 Hz) and see a tick's move a
-/// step later; evaluated per frame, ours ran ~60 ms ahead of vanilla's ticks (batch-3), one step
-/// late ~30 ms behind.
-pub(crate) fn physics_step_due(world: &mut World) -> bool {
+/// Whether a physics step falls in this frame; once per frame, here. Gotcha: trigger enter/leave
+/// callbacks run in the physics step (16 Hz) and see a tick's move a step later; evaluated per
+/// frame, ours ran ~60 ms ahead of vanilla's ticks (batch-3), one step late ~30 ms behind.
+fn physics_step_due(world: &mut World) -> bool {
     let now = world.resource::<SimTime>().seconds();
-    let step = world.get_resource::<PhysicsStep>();
-    if step.and_then(|s| s.last) == Some(now) {
-        return true;
-    }
-    if step.and_then(|s| s.next).is_some_and(|n| n > now) {
+    if let Some(mut s) = world.get_resource_mut::<PhysicsStep>()
+        && s.next.is_some_and(|n| n > now)
+    {
+        s.stepped = false;
         return false;
     }
     let next = crate::weapons::body_pins::next_fixed_step(world);
-    world.insert_resource(PhysicsStep { next: Some(next), last: Some(now) });
+    world.insert_resource(PhysicsStep { next: Some(next), stepped: true });
     true
+}
+
+/// Whether this frame's `hurt::frame` stepped physics, for later trigger work in the frame.
+/// Gotcha: a second `physics_step_due` call is wrong: frames can repeat a `SimTime`.
+pub(crate) fn physics_stepped(world: &World) -> bool {
+    world.get_resource::<PhysicsStep>().is_some_and(|s| s.stepped)
 }
 
 /// port: TriggerBase.OnEntityEnter/Leave (each physics step) + OnObjects/OnEmpty

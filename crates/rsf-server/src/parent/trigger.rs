@@ -4,11 +4,12 @@
 
 use bevy_ecs::prelude::*;
 use rsf_physics::layers::{layer, mask::SERVER_PLAYERS};
-use rsf_physics::{Obb, QueryFilter, Vec3 as PVec3, Volume};
+use rsf_physics::{QueryFilter, Volume};
 
+use super::checks::{obb, should_parent};
 use crate::entity::net_cached::{net_cached, with_query};
 use crate::entity::player::{Player, flags, life};
-use crate::entity::{Networkable, Transform};
+use crate::entity::Networkable;
 use crate::physics::Physics;
 use crate::sim::SimTime;
 use crate::truth::Prefabs;
@@ -44,9 +45,13 @@ fn trigger(world: &World, host: Entity, i: usize) -> Option<ParentTrigger> {
     triggers(world, host).get(i).cloned()
 }
 
+/// Own `net_cached` slot (see its gotcha): `()` is `vehicle::mod.rs`' mountables slot.
+#[derive(PartialEq)]
+struct HostsKey;
+
 /// The entities whose prefab carries a `TriggerParent`, by net id.
 fn hosts(world: &mut World) -> std::sync::Arc<Vec<(u64, Entity)>> {
-    net_cached(world, (), |world| {
+    net_cached(world, HostsKey, |world| {
         let mut v: Vec<(u64, Entity)> = world
             .query::<(Entity, &Networkable)>()
             .iter(world)
@@ -56,40 +61,6 @@ fn hosts(world: &mut World) -> std::sync::Arc<Vec<(u64, Entity)>> {
         v.sort_unstable();
         v
     })
-}
-
-/// The trigger's box in world space, `padding` added to its size (`Bounds.Expand`).
-fn obb(world: &World, host: Entity, t: &ParentTrigger, padding: f32) -> Obb {
-    let (pos, rot) = super::frame(world, host);
-    let half = (t.size + PVec3::ONE * padding) * 0.5;
-    Obb { center: pos + rot.rotate(t.center), rotation: rot.mul_native(t.rotation), half }
-}
-
-/// port: TriggerParentEnclosed.IsInside — `OBB.Contains` of the player's trigger point
-/// (`TriggerPoint`: position + `NoClipOffset`) or pivot.
-fn is_inside(world: &World, player: Entity, host: Entity, t: &ParentTrigger) -> bool {
-    let Some(pos) = world.get::<Transform>(player).map(|tf| PVec3::from(tf.position)) else { return false };
-    let at = if t.pivot_point { pos } else { pos + rsf_antihack::noclip::noclip_offset() };
-    let b = obb(world, host, t, t.padding);
-    let d = b.rotation.rotate_inv(at - b.center);
-    d.x.abs() <= b.half.x && d.y.abs() <= b.half.y && d.z.abs() <= b.half.z
-}
-
-/// port: TriggerParent.ShouldParent for a player. Not ported: `TriggerParentExclusion`, swimming,
-/// the clipping and object-under-feet checks, the mounted player's dismount-position test.
-fn should_parent(world: &World, player: Entity, host: Entity, t: &ParentTrigger, bypass_other: bool) -> bool {
-    let Some(p) = world.get::<Player>(player) else { return false };
-    let mounted = world.get::<crate::vehicle::Mounted>(player).is_some();
-    if !bypass_other && !t.override_other_triggers && (mounted || p.parent.is_some_and(|par| par.entity != host)) {
-        return false;
-    }
-    if (!t.parent_mounted_players && mounted) || (!t.parent_sleepers && p.has(flags::SLEEPING)) {
-        return false;
-    }
-    if t.parent_sleepers && p.has(flags::SERVER_FALL) && !p.has(flags::RECEIVING_SNAPSHOT) {
-        return false;
-    }
-    !t.enclosed() || is_inside(world, player, host, t)
 }
 
 /// port: TriggerParent.Parent
@@ -193,7 +164,7 @@ pub fn frame(world: &mut World) {
     super::follow(world);
     let now = world.resource::<SimTime>().seconds();
     let hosts = hosts(world);
-    let step = crate::vehicle::hurt::physics_step_due(world);
+    let step = crate::vehicle::hurt::physics_stepped(world);
     let found = if step && !hosts.is_empty() { overlaps(world, &hosts) } else { Vec::new() };
     let players: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable, &Player), (), _>(world, |q, world| {
         let mut v: Vec<(u64, Entity)> = q
