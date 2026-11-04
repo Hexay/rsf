@@ -45,10 +45,33 @@ fn set_state(world: &mut World, e: Entity, vis: Vis, bone: u32) -> bool {
     true
 }
 
-/// port: HeldEntity.UpdateVisiblity_Invis — back to the hand bone, limitNetworking, Disabled.
+/// port: HeldEntity.UpdateVisiblity_Invis — `SetParent(GetOwnerPlayer(), handBone)`,
+/// limitNetworking, Disabled. A dead owner is no `GetOwnerPlayer`: the entity is unparented first,
+/// so it leaves the owner's group for its local pose's cell before the limit starts (a death's
+/// holstered weapon: one `EntityDestroy` per viewer, not the limit's and Limbo's).
 pub fn update_visibility_invis(world: &mut World, e: Entity) -> bool {
+    if world.get::<Held>(e).is_none_or(|h| h.vis == Vis::Invis) {
+        return false;
+    }
+    let dead_owner = owner_player(world, e)
+        .is_some_and(|p| world.get::<Player>(p).is_none_or(|p| p.lifestate == life::DEAD));
+    if dead_owner {
+        unparent_to_cell(world, e);
+    }
     let bone = hand_bone(world, e);
     set_state(world, e, Vis::Invis, bone)
+}
+
+/// port: BaseEntity.SetParent(null) of an unlimited held entity — `transform.SetParent(null,
+/// false)` keeps the local pose as the world one, and `UpdateNetworkGroup` moves it to that cell.
+fn unparent_to_cell(world: &mut World, e: Entity) {
+    if let Some(mut h) = world.get_mut::<Held>(e) {
+        h.owner = None;
+    }
+    let cell = super::regroup::grid_group(world, e);
+    if super::groups::switch_group(world, e, cell) {
+        super::network::send_network_group_change(world, e);
+    }
 }
 
 fn holster_info(world: &World, e: Entity) -> Option<HolsterInfo> {

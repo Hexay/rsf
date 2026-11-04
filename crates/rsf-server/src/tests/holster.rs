@@ -146,3 +146,29 @@ fn one_weapon_per_slot_the_held_one_moves_to_the_hand() {
     assert_eq!(state(&f, spear), (Vis::Holster, SPINE3, false, false));
     assert_eq!(state(&f, hatchet), (Vis::Invis, R_PROP, true, true));
 }
+
+#[test]
+fn a_dead_owners_holstered_weapon_is_destroyed_once_for_a_viewer() {
+    let mut f = Fight::with(content());
+    let (_, spear) = give(&mut f.h, 1, SPEAR, 1);
+    f.h.advance(Duration::from_millis(10));
+    f.h.advance(Duration::from_millis(200));
+    f.h.advance(NET);
+    assert_eq!(state(&f, spear).0, Vis::Holster);
+    let a = super::damage_fixture::player(&f.h, 1);
+    let w = f.h.sim.world_mut();
+    let e = w.resource::<NetIndex>().0[&NetId(spear)];
+    // The fixture's view spans the origin's cell, where the unparented spear's local pose lands;
+    // on a real map nobody near the dead player sees it.
+    let origin = crate::entity::regroup::grid_group(w, e);
+    for conn in [1, 2] {
+        w.resource_mut::<crate::entity::groups::Groups>().unsubscribe(origin, crate::net::ConnId(conn));
+    }
+    crate::combat::wounded::die(w, a, None);
+    let out = f.h.advance(NET);
+    let destroys = packets(&out, 2)
+        .into_iter()
+        .filter(|p| matches!(p, rsf_net::Packet::EntityDestroy(d) if d.id == spear))
+        .count();
+    assert_eq!(destroys, 1, "the owner's group's leave, not also the limit's");
+}
