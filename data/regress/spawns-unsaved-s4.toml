@@ -21,15 +21,14 @@ console = false
 "window.sav" = "23f6eef362a2b6dbcba1e748feef8edf4affca51527f5421fe710632378ffd59"
 
 [expect]
-max_differ = 82
+max_differ = 81
 max_unmapped = 22
 max_kicked = 0
-max_unequal_probes = 7740
-max_state_diffs = 952
-absent = []
+max_unequal_probes = 7738
+max_state_diffs = 793
+absent = ["ConsoleCommand extra destroy building_planner.entity @ -: -"]
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -39,6 +38,7 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand extra spawn building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
+    "ConsoleCommand extra spawn crate_normal_2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn dead_log_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn wood-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",

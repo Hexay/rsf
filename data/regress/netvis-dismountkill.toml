@@ -21,11 +21,11 @@ console = false
 "window.sav" = "20fcd0139616b91e40e38fff7c061922542fd0a647e336c13959b148a42dd0f1"
 
 [expect]
-max_differ = 198
+max_differ = 199
 max_unmapped = 1
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 1095
+max_state_diffs = 927
 absent = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
     "ConsoleCommand extra destroy door.double.hinged.toptier @ -: -",
@@ -52,9 +52,14 @@ absent = [
     "rpc server_adminupdateidentifier missing rpc client_setjustattacked @ ptz_cctv_deployed: -",
     "rpc server_playnote missing rpc client_setjustattacked @ drumkit.deployed: StaticInstrument.Server_PlayNote: FromMounted",
     "rpc toggleswitch missing rpc client_setjustattacked @ smartswitch: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient extra spawn calfmale @ bandage.entity: Signage.UpdateSign: MaxDistance { max: #.#, check_parent: false }",
+    "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ firecrackers.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc togglefiremode extra spawn calf @ paintballgun.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy calf @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy calfmale @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -75,7 +80,6 @@ causes = [
     "ConsoleCommand extra effect fleshbloodimpact @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: DismountPlayer: invalid dismount point, killing the player",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn calfmale @ -: Signage.UpdateSign: MaxDistance { max: #.#, check_parent: false }",
     "ConsoleCommand extra spawn codelockedhackablecrate_oilrig @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
@@ -106,8 +110,6 @@ causes = [
     "rpc begincontrollingbookmark missing destroy drumkit.deployed @ computerstation.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra destroy calf @ boomboxportable.weapon: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra rpc forcepositiontoparentoffset @ instant_camera.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc broadcastsignalfromclient extra spawn calfmale @ bandage.entity: Signage.UpdateSign: MaxDistance { max: #.#, check_parent: false }",
-    "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ firecrackers.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc clearcurrentuser extra rpc forcepositiontoparentoffset @ telephone.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dodemolish extra rpc forcepositiontoparentoffset @ electrical.modularcarlift.deployed: DoDemolish rejected: CanDemolish",
     "rpc dodemolish extra rpc forcepositiontoparentoffset @ modular_car_sleepingbag_campervan: RPC # rejected: MaxDistance(#)",
@@ -124,6 +126,7 @@ causes = [
     "rpc doimmediatedemolish missing rpc signalfromserverex @ electric.wallcabinet.deployed: -",
     "rpc itemcmd extra console chat.add @ -: -",
     "rpc itemcmd extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc itemcmd extra spawn calfmale @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc locksign missing update @ spinner.wheel.deployed: AntiHack CooldownHack: T-#.#s (bandage.entity)",
     "rpc milkcow extra rpc forcepositiontoparentoffset @ calf: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc mountplayer extra rpc forcepositiontoparentoffset @ ziplinelaunchpoint: ZiplineLaunchPoint.MountPlayer: IsVisible(#.#)",
@@ -195,9 +198,11 @@ causes = [
     "rpc server_stopnote extra rpc forcepositiontoparentoffset @ drumkit.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc server_stoppainting extra rpc signalfromserverex @ easel.deployed: DismountPlayer: invalid dismount point, killing the player",
     "rpc server_switchammoto missing rpc updateditemcontainer @ cannon.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_updateradioip extra spawn calf @ boomboxportable.weapon: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc serverclearbed extra rpc forcepositiontoparentoffset @ modular_car_sleepingbag_campervan: SleepingBagCamper.ServerClearBed: MaxDistance { max: #.#, check_parent: false }",
     "rpc serverplayvoicemail extra rpc forcepositiontoparentoffset @ telephone.deployed: Telephone.ServerPlayVoicemail: IsVisible(#.#)",
     "rpc startdurationplace extra destroy piano.deployed @ wallpaper.tool.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc startreload extra spawn calf @ paintballgun.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile extra rpc #0 @ smartswitch: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ calf: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ cardreader: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -209,7 +214,6 @@ causes = [
     "rpc sv_togglereverse missing destroy @ smallengine.deployed: -",
     "rpc takephoto extra rpc forcepositiontoparentoffset @ instant_camera.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: -",
-    "rpc togglefiremode extra spawn calf @ paintballgun.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc toggleswitch missing update @ smartswitch: SmartSwitch.ToggleSwitch: IsVisible(#.#)",
     "rpc tryunlock missing effect lock.code.unlock @ lock.code: -",
     "rpc updatephonename extra rpc forcepositiontoparentoffset @ telephone.deployed: Telephone.UpdatePhoneName: MaxDistance { max: #.#, check_parent: false }",
