@@ -37,10 +37,39 @@ pub fn on_destroy(world: &mut World, seat: Entity) {
     let Some(player) = mounted_on(world, seat) else { return };
     let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
     let res = match outcome(world, userid, false) {
+        Outcome::Accept { dies: true, .. } => return invalid_dismount(world, player, seat),
         Outcome::Accept { pos, .. } => Some(Vec3::new(pos[0], pos[1], pos[2])),
         Outcome::Reject | Outcome::Unpinned => None,
     };
     dismount_player(world, player, seat, res);
+}
+
+/// port: BaseMountable.DismountPlayer's invalid-dismount-point branch (`GetDismountPosition`
+/// failed or > 10 m, which the recording decided): off the seat where it is, `ForcePositionTo`
+/// there, then `Hurt(1000, Suicide, itself)` — "Killing player due to invalid dismount point".
+fn invalid_dismount(world: &mut World, player: Entity, seat: Entity) {
+    let Some(res) = world.get::<crate::entity::Transform>(player).map(|t| t.position) else { return };
+    tracing::debug!(target: "rsf_server::validate", "DismountPlayer: invalid dismount point, killing the player");
+    leave_seat(world, player, seat);
+    pause_dismount_object(world, player);
+    move_position(world, player, res);
+    if let (Some(conn), Some(id)) = (
+        world.get::<Player>(player).and_then(|p| p.owner),
+        world.get::<Networkable>(player).map(|n| n.id),
+    ) {
+        client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, FORCE_POSITION_TO, vector_arg(res));
+    }
+    crate::combat::commands::suicide(world, player);
+    update_mount_flags(world, seat);
+    world.entity_mut(seat).insert(NetworkDirty);
+}
+
+fn leave_seat(world: &mut World, player: Entity, seat: Entity) {
+    world.entity_mut(player).remove::<Mounted>();
+    if let Ok(mut s) = world.get_entity_mut(seat) {
+        s.remove::<Rider>();
+    }
+    super::ballista::on_dismounted(world, seat);
 }
 
 /// port: BasePlayer.StartSleeping's `EnsureDismounted` (a disconnect) — off a seat that does not
@@ -85,10 +114,15 @@ fn pause_antihack(world: &mut World, player: Entity, res: Vec3) {
         let p = rsf_physics::Vec3::from(res);
         rsf_antihack::noclip::test_no_clipping_vehicles(&cfg, &phys.game(), &env, p, p).is_some()
     });
-    if let Some(mut ah) = world.get_mut::<AntiHack>(player) {
-        if clipping {
-            ah.state.pause_vehicle_noclip(5.0);
-        }
+    if clipping && let Some(mut ah) = world.get_mut::<AntiHack>(player) {
+        ah.state.pause_vehicle_noclip(5.0);
+    }
+    pause_dismount_object(world, player);
+}
+
+/// `BasePlayer.DismountObject`'s speed and tick-distance pauses.
+fn pause_dismount_object(world: &mut World, player: Entity) {
+    if let Some(mut ah) = world.get_mut::<crate::entity::antihack::AntiHack>(player) {
         ah.state.pause_speedhack(5.0);
         ah.state.pause_tick_distance(5.0);
     }
@@ -100,11 +134,7 @@ fn pause_antihack(world: &mut World, player: Entity, res: Vec3) {
 pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, res: Option<Vec3>) {
     let res = res.unwrap_or_else(|| default_dismount(world, seat));
     pause_antihack(world, player, res);
-    world.entity_mut(player).remove::<Mounted>();
-    if let Ok(mut s) = world.get_entity_mut(seat) {
-        s.remove::<Rider>();
-    }
-    super::ballista::on_dismounted(world, seat);
+    leave_seat(world, player, seat);
     world.entity_mut(player).insert(NetworkDirty);
     if let Some(mut p) = world.get_mut::<Player>(player) {
         p.view_angles = Vec3::ZERO;

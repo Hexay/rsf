@@ -11,7 +11,7 @@ use rsf_proto::generated::protobuf::{BaseMountable as ProtoMountable, Entity as 
 use super::pins::{Outcome, outcome};
 use crate::base::flags::{self, BUSY, RESERVED11};
 use crate::entity::antihack::AntiHack;
-use crate::entity::network::{GROUP_UPDATE_DELAY, PendingGroupUpdate, send_network_update_immediate};
+use crate::entity::network::{send_network_update_immediate, try_schedule_group_update};
 use crate::entity::player::Player;
 use crate::entity::rpc_server::RpcError;
 use crate::entity::save::SaveInfo;
@@ -213,9 +213,7 @@ pub(super) fn move_position(world: &mut World, player: Entity, to: Vec3) {
     tf.position = to;
     let mut ent = world.entity_mut(player);
     ent.insert(PositionDirty);
-    if !ent.contains::<PendingGroupUpdate>() {
-        ent.insert(PendingGroupUpdate { at: now + GROUP_UPDATE_DELAY });
-    }
+    try_schedule_group_update(&mut ent, now);
     tick_history::record(world, player);
     colliders::move_colliders(world, player);
 }
