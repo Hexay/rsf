@@ -23,7 +23,7 @@ console = false
 "window.sav" = "02f8c4be1c123df44240db31021f0125ae04e7c0353c00c55f88b3520b8023c7"
 
 [expect]
-max_differ = 245
+max_differ = 238
 max_unmapped = 5
 max_kicked = 1
 max_unequal_probes = 0
@@ -117,12 +117,19 @@ absent = [
     "rpc rpc_open extra destroy cow @ rustigeegg_e.deployed: -",
     "rpc sv_requestfile extra spawn cow @ steeringwheel.deployed: -",
     "rpc updatesign extra spawn cow @ goldframe.xxl: -",
-]
-causes = [
     "ConsoleCommand extra destroy anchor.deployed @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: StaticInstrument.Server_PlayNote: FromMounted",
+    "ConsoleCommand missing destroy anchor.deployed @ -: -",
+    "ConsoleCommand missing destroy anchor.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy dartboard.deployed @ -: -",
+    "rpc rpc_destroylock extra destroy anchor.deployed @ 1module_cockpit_with_engine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantspush missing destroy anchor.deployed @ 1module_cockpit_with_engine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_setdir extra destroy anchor.deployed @ ptz_cctv_deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+]
+causes = [
     "ConsoleCommand extra destroy weaponrack_single1.deployed @ -: -",
     "ConsoleCommand extra destroy weaponrack_single1.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra effect catapult_debris_effect @ -: StaticInstrument.Server_PlayNote: FromMounted",
     "ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -157,11 +164,8 @@ causes = [
     "ConsoleCommand missing destroy @ -: AntiHack EyeHack: Distance (flare.weapon on attack with #.#m > #m)",
     "ConsoleCommand missing destroy @ -: AntiHack ReloadHack: Request skipped (compound_bow.entity)",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy anchor.deployed @ -: -",
-    "ConsoleCommand missing destroy anchor.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing destroy cardreader @ -: bite # → #: attacker or target not spawned",
-    "ConsoleCommand missing destroy dartboard.deployed @ -: -",
     "ConsoleCommand missing destroy door.hinged.industrial_a_c @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing destroy flamethrower_fireball @ -: -",
     "ConsoleCommand missing destroy flamethrower_fireball @ -: MoveItem: no container #",
@@ -246,7 +250,7 @@ causes = [
     "rpc rpc_changefilters missing rpc client_domugshot @ industrialconveyor.deployed: -",
     "rpc rpc_configureballoon missing rpc updateditemcontainer @ heart_balloon.deployed: -",
     "rpc rpc_createkey missing console note.craft_add @ lock.key: -",
-    "rpc rpc_destroylock extra destroy anchor.deployed @ 1module_cockpit_with_engine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_destroylock extra effect fleshbloodimpact @ 1module_cockpit_with_engine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_lootplayer extra update @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/minicopter/minicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_openloot extra rpc updateditemcontainer @ snowmachine: -",
     "rpc rpc_opentorpedostorage missing destroy stair @ submarineduo.entity: torpedoStoragePrefab loot RPC: vehicle refused",
@@ -276,7 +280,6 @@ causes = [
     "rpc rpc_wantsmount missing destroy door.hinged.industrial_a_c @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing effect generic1 @ 2module_camper: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ 1module_cockpit_with_engine: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantspush missing destroy anchor.deployed @ 1module_cockpit_with_engine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sendfilling missing destroy submarineduo.entity @ waterbucket.entity: -",
     "rpc server_addmarker missing console chat.add @ -: AttackHelicopter.RPC_SetRocketAmmoType: IsVisible(#.#)",
     "rpc server_adminupdateidentifier missing destroy flamethrower_fireball @ drone.deployed: -",
@@ -300,7 +303,6 @@ causes = [
     "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: -",
     "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_setdir extra destroy anchor.deployed @ ptz_cctv_deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
     "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: torpedoStoragePrefab loot RPC: vehicle refused",
     "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",

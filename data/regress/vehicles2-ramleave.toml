@@ -21,7 +21,7 @@ console = false
 "window.sav" = "29739df67750d022344f632ede2c7ba2c0b51b79bb20db14830e05c256251083"
 
 [expect]
-max_differ = 38
+max_differ = 36
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 4570
@@ -60,6 +60,8 @@ absent = [
     "rpc server_switchammoto extra rpc client_batteringramupdate @ mortar.entity: -",
     "rpc setshellfuselength extra rpc client_batteringramupdate @ mortarpattern: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
     "rpc startreload extra rpc client_batteringramupdate @ pistol_revolver.entity: -",
+    "rpc server_reloadstart extra rpc client_receiveaimdir @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_switchammoto missing rpc client_receiveaimdir @ mortar.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -91,8 +93,6 @@ causes = [
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsmount missing rpc updateditemcontainer @ mortar.entity: -",
     "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_reloadstart extra rpc client_receiveaimdir @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_reloadstart missing rpc client_getwoundedinformation @ ballistagun.static.entity: SERVER_ReloadStart: attribute guard",
     "rpc server_removeping extra destroy sickle.entity @ -: -",
-    "rpc server_switchammoto missing rpc client_receiveaimdir @ mortar.entity: -",
 ]

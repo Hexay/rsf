@@ -23,7 +23,7 @@ console = false
 "window.sav" = "e129ffa38d2c8280ce7c180c6879d770ebcfc67d5edc7f311d2efda4cb17ec51"
 
 [expect]
-max_differ = 169
+max_differ = 173
 max_unmapped = 14
 max_kicked = 1
 max_unequal_probes = 9667
@@ -43,8 +43,6 @@ absent = [
     "ConsoleCommand missing rpc signalfromserverex @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: no target entity",
     "rpc doplace extra destroy building_planner.entity @ building_planner.entity: DoPlace rejected: no target entity",
-    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
-    "rpc doplace missing note.inv @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     'rpc doplace missing rpc client_receiveteaminfo @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     'rpc doplace missing rpc client_receiveteaminfo @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     "rpc moveitem missing destroy @ -: DoPlace rejected: no target entity",
@@ -77,7 +75,6 @@ absent = [
     "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc cl_playtigersneaktelegraphgrowl @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    'ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand missing destroy @ -: eat → #: no corpse there",
     'ConsoleCommand missing destroy wolf2 @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
@@ -99,6 +96,11 @@ absent = [
     'rpc server_reloadstart extra rpc client_setjustattacked @ ballistagun.static.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc server_reloadstart extra rpc updateditemcontainer @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc server_switchammoto extra destroy @ mortar.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc doplace extra rpc client_setjustattacked @ building_planner.entity: -",
+    'rpc doplace missing console chat.add @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'rpc doplace missing destroy homing_missile_launcher.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -120,10 +122,10 @@ causes = [
     "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra effect mortar_explosion_frag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    'ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    'ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     "ConsoleCommand extra rpc client_setjustattacked @ -: eat → #: no corpse there",
+    'ConsoleCommand extra rpc client_startreloading @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "ConsoleCommand extra spawn dead_log_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn halloween-stone-collectable @ -: -",
     "ConsoleCommand missing console chat.add @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/minicopter/minicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -178,16 +180,17 @@ causes = [
     'rpc doplace extra destroy mortar_shell_basic @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc doplace extra effect frame_place @ building_planner.entity: -",
     'rpc doplace extra effect survey_charge_stick @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
-    "rpc doplace extra rpc client_setjustattacked @ building_planner.entity: -",
+    'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: no target entity",
-    'rpc doplace missing console chat.add @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc doplace extra spawn pistol_revolver.entity @ building_planner.entity: -",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     "rpc doplace missing destroy @ building_planner.entity: eat → #: no corpse there",
     'rpc doplace missing destroy grenade.beancan.deployed @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
-    'rpc doplace missing destroy homing_missile_launcher.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     'rpc doplace missing destroy spear_wooden.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
+    "rpc doplace missing note.inv @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     'rpc doplace missing rpc cl_addpredatorhuntingplayer @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Ore"))',
     'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
@@ -248,4 +251,5 @@ accepted = [
     "fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: differ 188>187",
     """uids: in-window ids moved to vanilla's sequence; per-action setjustattacked/receiveaimdir timing reshuffles between neighbouring actions, differ 188->186 net — let through: cause back: rpc server_reloadstart extra destroy pistol_revolver.entity @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant")); cause back: rpc server_reloadstart extra rpc client_startreloading @ mortar.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space")); cause back: rpc server_reloadstart extra rpc updateditemcontainer @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]""",
     "vehicles2 group-subscription fix: fewer differing actions, 28 causes gone; one stag-destroy window now off by timing — let through: cause back: rpc moveitem extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    """combat3 metabolism pins: a life already diverged on master (missed death at 55.8 s) takes vanilla's tick times; later deaths and held planner shift, differ 169->173 — let through: differ 173>169; cause back: rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None); cause back: rpc doplace missing note.inv @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None); cause back: ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))""",
 ]

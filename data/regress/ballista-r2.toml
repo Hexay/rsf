@@ -16,12 +16,12 @@ console = false
 "window.sav" = "be5c09a296d0396e52ab7a77d7d5d4068bdd4c107128b3586ea0a519bcaac0e9"
 
 [expect]
-max_differ = 2
+max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-absent = ["ConsoleCommand missing rpc sethostilelength @ -: -"]
-causes = [
+absent = [
+    "ConsoleCommand missing rpc sethostilelength @ -: -",
     'rpc doplace missing destroy chicken @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
-    "rpc moveitem extra destroy building_planner.entity @ -: -",
 ]
+causes = ["rpc moveitem extra destroy building_planner.entity @ -: -"]

@@ -21,22 +21,25 @@ console = false
 "window.sav" = "8098a87597031eb809e955f7e05e7b26b6f86515cde5899ca84903f624eaffe3"
 
 [expect]
-max_differ = 168
+max_differ = 169
 max_unmapped = 27
 max_kicked = 0
-max_unequal_probes = 3169
-max_state_diffs = 1549
-absent = ["rpc rpc_wantsmount missing destroy drumkit.deployed @ drumkit.deployed: RPC_WantsMount: IsVisible(#)"]
+max_unequal_probes = 3025
+max_state_diffs = 1550
+absent = [
+    "rpc rpc_wantsmount missing destroy drumkit.deployed @ drumkit.deployed: RPC_WantsMount: IsVisible(#)",
+    "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy player @ -: -",
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy stag @ -: -",
-    "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy waterstorage @ -: -",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing destroy building_planner.entity @ -: DoDemolish rejected: CanDemolish",
@@ -138,6 +141,7 @@ causes = [
     "rpc startopendesigner extra spawn pistol_revolver.entity @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "rpc starttutorial extra update @ player: -",
     "rpc sv_requestfile extra rpc client_receiveteaminfo @ fishing_rod.entity: -",
+    "rpc sv_requestfile extra rpc client_setjustattacked @ xmas.advanced.lights.deployed: -",
     "rpc sv_requestfile missing destroy pistol_revolver.entity @ wallpaper.tool.entity: -",
     "rpc sv_requestfile missing destroy wallpaper.tool.entity @ detonator.entity: -",
     "rpc sv_requestfile missing update @ cow: -",
@@ -146,3 +150,4 @@ causes = [
     "rpc svswitch missing spawn fishing_rod.entity @ bbq.campermodule: -",
     "rpc updatephonename missing rpc updateditemcontainer @ telephone.deployed: Telephone.UpdatePhoneName: MaxDistance { max: #.#, check_parent: false }",
 ]
+accepted = ["rebased onto b54d7e7: pinned on the pre-merge base; master's uid/vehicle/physics changes move one action and one state field (169/1550), probes 3169->3025 — let through: differ 169>168; state≠ 1550>1549"]

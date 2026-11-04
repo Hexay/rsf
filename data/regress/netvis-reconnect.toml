@@ -20,7 +20,7 @@ console = false
 "window.sav" = "1f75b0cf58aca7e058577f4ce13a1f8900de8f1a9762c758545ca4048a937d60"
 
 [expect]
-max_differ = 97
+max_differ = 95
 max_unmapped = 2
 max_kicked = 12
 max_unequal_probes = 3857
@@ -105,9 +105,12 @@ absent = [
     "rpc rpc_hack extra destroy @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_wantsmount missing destroy bear @ chair.deployed: RPC_WantsMount: IsVisible(#)",
     "rpc server_invite missing destroy pistol_revolver.entity @ clan_manager: -",
+    "ConsoleCommand extra destroy bear @ -: -",
+    "ConsoleCommand extra effect generic1 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc cl_stopmontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
-    "ConsoleCommand extra destroy bear @ -: -",
+    "ConsoleCommand extra destroy butcherknife.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy paintballgun.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     'ConsoleCommand extra destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
@@ -115,19 +118,19 @@ causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
     "ConsoleCommand extra effect generic1 @ -: -",
     "ConsoleCommand extra effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "ConsoleCommand extra effect generic1 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra position generic_world @ -: -",
-    "ConsoleCommand extra rpc cl_stopmontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
+    "ConsoleCommand extra spawn vending_mapmarker @ -: -",
     "ConsoleCommand extra spawn vending_mapmarker @ -: BasePlayer.RPC_ReqForceSwapSeat: IsVisible(#.#)",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: MoveItem: no container #",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing note.inv @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: RPC_StartClimb: not mounted",

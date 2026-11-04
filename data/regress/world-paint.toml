@@ -25,8 +25,8 @@ max_differ = 131
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 1504
-max_state_diffs = 1903
-absent = []
+max_state_diffs = 1902
+absent = ["ConsoleCommand extra rpc cl_playadditivemontage @ -: AntiHack ProjectileHack: Missing ID (#)"]
 causes = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy generic_world @ -: -",
@@ -34,7 +34,6 @@ causes = [
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: GrowableEntity.RPC_RemoveDying: not dying (growth not modelled)",
     "ConsoleCommand extra destroy modular_car_sleepingbag_campervan @ -: Rename: IsVisible(#)",
     "ConsoleCommand extra destroy snowmachine @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra rpc cl_playadditivemontage @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -128,6 +127,7 @@ causes = [
     "rpc stopfiring missing update @ watergun.entity: -",
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ pooltable.mountable: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ snowmachine: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc sv_requestfile missing destroy calfmale @ advendcalendar.deployed: -",
     "rpc sv_requestfile missing destroy food_pie_generic.entity @ slotmachine: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",

@@ -21,12 +21,17 @@ console = false
 "window.sav" = "542e865f7492be6764aaecbfcbded82547970516ba0e4b7e059c37dcc4c43237"
 
 [expect]
-max_differ = 173
+max_differ = 170
 max_unmapped = 5
 max_kicked = 17
 max_unequal_probes = 0
 max_state_diffs = 1154
-absent = []
+absent = [
+    "rpc onplayerlanded missing rpc client_setjustattacked @ -: -",
+    "rpc rpc_wantsdismount extra rpc client_setjustattacked @ drumkit.deployed: -",
+    "rpc sv_drink missing rpc client_setjustattacked @ player: StaticInstrument.Server_StopNote: FromMounted",
+    "rpc sv_requestfile missing rpc client_setjustattacked @ wallpaper.tool.entity: bite # → #: attacker or target not spawned",
+]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy bandage.entity @ -: -",
@@ -35,6 +40,7 @@ causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand extra destroy torch.entity @ -: -",
     "ConsoleCommand extra destroy torch.entity @ -: BasePlayer.RPC_ReqEquipHood: CallsPerSecond(#)",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: MoveItem: no container #",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand extra spawn cassetterecorder.deployed @ -: -",
@@ -92,7 +98,6 @@ causes = [
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc moveitem missing rpc updateitem @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc moveitem missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc onplayerlanded missing rpc client_setjustattacked @ -: -",
     "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc pickup extra destroy pistol_revolver.entity @ generic_world: Pickup: IsVisible(#)/CanInteract failed (item at Some(Vec# { x: #.#, y: #.#, z: -#.# }), player at Some(Vec# { x: #.#, y: #.#, z: -#.# }))",
     "rpc pickupeat missing rpc client_setjustattacked @ wood-collectable: CollectibleEntity.PickupEat: MaxDistance { max: #.#, check_parent: false }",
@@ -107,10 +112,10 @@ causes = [
     "rpc rpc_lootcorpse missing spawn hammer.entity @ player_corpse: -",
     "rpc rpc_lootplayer extra destroy pistol_revolver.entity @ -: -",
     "rpc rpc_pickupstart extra destroy pistol_revolver.entity @ wolf2: -",
+    "rpc rpc_pickupstart extra update @ player: -",
     "rpc rpc_reqequiphood extra rpc updateditemcontainer @ -: BasePlayer.RPC_ReqEquipHood: CallsPerSecond(#)",
     "rpc rpc_reqremovecuffs missing update @ player: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc rpc_startclimb extra update @ player: RPC_StartClimb: not mounted",
-    "rpc rpc_wantsdismount extra rpc client_setjustattacked @ drumkit.deployed: -",
     "rpc rpc_wantsmount missing destroy hammer.entity @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
@@ -136,9 +141,7 @@ causes = [
     "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_updateplayernote missing rpc updateditemcontainer @ relationship_manager: RelationshipManager.SERVER_UpdatePlayerNote: CallsPerSecond(#)",
     "rpc startdurationplace missing destroy torch.entity @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
-    "rpc sv_drink missing rpc client_setjustattacked @ player: StaticInstrument.Server_StopNote: FromMounted",
     "rpc sv_drink missing update @ player: bite # → #: attacker or target not spawned",
-    "rpc sv_requestfile missing rpc client_setjustattacked @ wallpaper.tool.entity: bite # → #: attacker or target not spawned",
     "rpc sv_sendsculptureupdate missing spawn hammer.entity @ sculpture.rock.deployed: -",
     "rpc updatespectatepositionfromdebugcamera missing rpc updateditemcontainer @ -: BasePlayer.UpdateSpectatePositionFromDebugCamera: InputValidation([Vector#])",
 ]

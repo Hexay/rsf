@@ -60,6 +60,7 @@ absent = [
     "ConsoleCommand extra spawn calfmale @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy metalshield.entity @ -: bite # → #: attacker or target not spawned",
     "rpc server_setlogo missing rpc client_receiveactionresult @ clan_manager: -",
+    "ConsoleCommand missing destroy bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -85,7 +86,6 @@ causes = [
     "ConsoleCommand missing console player.cinematic_play @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy bandage.entity @ -: -",
-    "ConsoleCommand missing destroy bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy chicken @ -: -",
     "ConsoleCommand missing destroy instant_camera.entity @ -: -",
     "ConsoleCommand missing destroy metalshield.entity @ -: -",
