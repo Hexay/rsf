@@ -297,14 +297,16 @@ inventory. No capture yet has two players in game at once; the botfarm's are the
 
 ```
 task regress:pin -- <run-dir> <name> [--map F] [--colliders F] [--note T] [--from-mark L --to-mark L]
-task regress -- [name…] [--update | --accept REASON] [-j N]   # = replay regress run; -j 4 default
+task regress -- [name…] [--update | --accept REASON] [-j N] [--keep N]   # = replay regress run; -j 4 default
 ```
 Captured windows (a botfarm scenario dir or `repro` `r<n>`) that must not get worse.
 `pin` copies tap.jsonl, window.sav, rand.jsonl, probe.jsonl and the world's `.map` (default
 `<run-dir>/../vanilla*/*.map`) into `out/regress/<name>/` (reflinks on btrfs), replays it once
 and writes `data/regress/<name>.toml`: the replay flags botfarm used (marks `start-<n>`/`end-<n>`,
 the members as moderators), a blake3 per file, and `[expect]` = today's numbers. `run` replays
-every entry in parallel (output `out/regress/<name>/last-<pid>/`, log `last-<pid>.log`, per process so parallel runs don't collide) and prints one line
+every entry in parallel (output `out/regress/<name>/last-<pid>/`, log `last-<pid>.log`, per process so parallel runs don't collide; each run ends by pruning every
+entry to its newest 3 runs plus those of live pids: `--keep N`, `RSF_REGRESS_KEEP`, or
+`regress prune [--keep N]` alone) and prints one line
 each: `PASS`, `FAIL` (a ceiling exceeded, or an `absent` cause back), `MISSING` (a pinned file
 gone or changed: re-pin, never skipped), `ERROR`; exit 0 only when all pass. Ratchet: `max_differ`,
 `max_unmapped`, `max_kicked`, `max_unequal_probes` only go down (`--update` lowers them to the
@@ -318,6 +320,33 @@ Seeded with the siege windows of 2026-11-03: repro r1/r3/r6/r11/r12 (mortar), r2
 (ballista), r7 (console-spawned guns), siege-wire s1–s4 (6 bots, 50–90 s each; the set takes
 ~2 min at -j 4, ~1 GB per replay). An entry with a pinned `window.end.sav` replays with
 `--save-end` (§ World-state diff).
+
+### Quick tier (`regress run --quick <area>`)
+
+Runs the entries of one area plus every `rng_canary = true` entry (the ones a shared-RNG draw
+shift moved before: research/iteration-speed.md § 4). An entry's area is its `area` field, else
+its name up to the first `-` without trailing digits (`combat2-eats-s18` → `combat`); the
+ballista/mortar repros say `area = "siege"`; `regress pin … --area A` sets it. The inner loop of
+a fix agent; the full set still runs before push and once per wave.
+
+### Merging (`tools/merge-regress.py`, `tools/merge-wave.sh`)
+
+`.gitattributes` sends `data/regress/*.toml` through a merge driver, so these files never stop a
+merge. One-time per clone (worktrees share it):
+`git config merge.regress.driver 'python3 -I tools/merge-regress.py %O %A %B'`. It keeps ours'
+values, adds keys only theirs has, takes the lower of each `max_*` and the union of `accepted` and
+`absent`. The result may be tighter than the merged code meets; the wave script re-measures:
+
+```
+tools/merge-wave.sh [--push master] [--test] [-j 2] <branch>…   # from the receiving checkout
+```
+It merges each branch (origin/<branch> if pushed; a code conflict skips that branch), builds once
+(build lock), `regress run --update` once (gate lock), then for failing entries applies the
+branches' commit trailers `Regress-Accept: <entry>: <reason>` as `--accept "<reason> [<branch>]"`.
+All pass: it commits the ratchet (and pushes with `--push`). Else `out/merge-wave/<stamp>/attribution.md`
+lists, per failing entry, each branch's committed ceilings and the failing entries replayed with
+each branch worktree's own `target/sim/replay` (and the base's `out/bin/<base>/replay`), so the
+branch whose numbers moved is named without a rebuild.
 
 ## Draw log (`+rsf.randlog`, `replay randdiff`)
 

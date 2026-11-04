@@ -142,11 +142,17 @@ pub fn run_all(args: &[String]) -> Result<bool, String> {
         (None, None) => Mode::Check,
     };
     let jobs = flag(&flags, "j").map_or(Ok(DEFAULT_JOBS), str::parse).map_err(|e| format!("-j: {e}"))?.max(1);
+    let keep = super::keep_flag(&flags)?;
     let all = entry::names()?;
     if let Some(n) = only.iter().find(|n| !all.contains(n)) {
         return Err(format!("no entry {}", entry::toml_path(n).display()));
     }
-    let names: Vec<String> = if only.is_empty() { all } else { only };
+    let names: Vec<String> = match flag(&flags, "quick") {
+        Some(_) if !only.is_empty() => return Err("--quick picks the entries: no names".into()),
+        Some(area) => entry::quick(area, &all)?,
+        None if only.is_empty() => all,
+        None => only,
+    };
     if names.is_empty() {
         println!("regress: no entries in data/regress");
         return Ok(true);
@@ -173,11 +179,12 @@ pub fn run_all(args: &[String]) -> Result<bool, String> {
         }
     });
     let lines = lines.into_inner().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let pruned = super::prune::prune_store(keep);
     let count = |f: fn(&Status) -> bool| lines.iter().filter(|l| f(&l.status)).count();
     let (pass, fail) = (count(|s| matches!(s, Status::Pass)), count(|s| matches!(s, Status::Fail)));
     let (missing, error) = (count(|s| matches!(s, Status::Missing)), count(|s| matches!(s, Status::Error)));
     println!(
-        "regress: {pass} pass, {fail} fail, {missing} missing/changed, {error} error of {} in {:.1}s",
+        "regress: {pass} pass, {fail} fail, {missing} missing/changed, {error} error of {} in {:.1}s (pruned {pruned} old outputs)",
         lines.len(),
         t.elapsed().as_secs_f64()
     );

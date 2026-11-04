@@ -59,6 +59,8 @@ pub fn pin(args: &[String]) -> Result<(), String> {
     let mut e = Entry {
         note: flag(&flags, "note").unwrap_or_default().to_owned(),
         source: src.display().to_string(),
+        area: flag(&flags, "area").map(str::to_owned),
+        rng_canary: false,
         replay: Replay {
             from_mark,
             to_mark,

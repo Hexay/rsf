@@ -1,5 +1,6 @@
 note = "botfarm hunt-1 s4: animal-on-animal bites (species damage, probed bites)"
 source = "out/botfarm/hunt-1/s4"
+rng_canary = true
 
 [replay]
 from_mark = "start-4"

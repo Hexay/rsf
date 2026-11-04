@@ -14,6 +14,12 @@ pub struct Entry {
     pub note: String,
     /// The run directory it was pinned from (gitignored, may be gone).
     pub source: String,
+    /// `regress run --quick <area>`; `None` = [`default_area`] of the name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub area: Option<String>,
+    /// Moved by shared-RNG draw shifts before: every `--quick` tier runs it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub rng_canary: bool,
     pub replay: Replay,
     /// File name in the store → blake3 hex.
     pub files: BTreeMap<String, String>,
@@ -89,6 +95,23 @@ pub fn names() -> Result<Vec<String>, String> {
     Ok(out)
 }
 
+/// The name up to its first `-`, digits trimmed: `combat2-eats-s18` → `combat`.
+pub fn default_area(name: &str) -> &str {
+    name.split('-').next().unwrap_or(name).trim_end_matches(|c: char| c.is_ascii_digit())
+}
+
+/// `--quick <area>`: the entries of `area`, plus every `rng_canary` one.
+pub fn quick(area: &str, all: &[String]) -> Result<Vec<String>, String> {
+    let mut out = Vec::new();
+    for n in all {
+        let e = load(n)?;
+        if e.rng_canary || e.area.as_deref().unwrap_or_else(|| default_area(n)) == area {
+            out.push(n.clone());
+        }
+    }
+    Ok(out)
+}
+
 pub fn checksum(p: &Path) -> Result<String, String> {
     let mut f = std::fs::File::open(p).map_err(|e| format!("{}: {e}", p.display()))?;
     let mut h = blake3::Hasher::new();
@@ -115,4 +138,14 @@ pub fn verify(name: &str, e: &Entry) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn default_area_drops_the_wave_digit() {
+        assert_eq!(super::default_area("combat2-eats-s18"), "combat");
+        assert_eq!(super::default_area("world-paint"), "world");
+        assert_eq!(super::default_area("solo"), "solo");
+    }
 }

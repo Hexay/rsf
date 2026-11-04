@@ -220,7 +220,26 @@ Rationale: research/divergence-tooling.md § 3.
   changed causes 843 were vanilla-only; the 10 mixed were ours' fixes (genericStats, foundation
   flags: 28 → 8). Differing actions 377 → 347 (capture) → 344 (ours).
 
-## Segments (`--segment K`, `segments.rs`; opt-in)
+## Rebank (`botfarm rebank`, `rebank.rs`)
+
+Rationale: research/iteration-speed.md § 3. Captures don't depend on our code, so after a merge
+wave the last hunts' windows are re-measured with the new build instead of a fresh 37 m hunt:
+
+```
+task rebank -- [RUN…] [--last 3] [--jobs 2]     # builds, then runs under the gate lock
+```
+Each window with a tap and its own `replay/report.json` replays with this build (flags from
+`run.json`, else the report's members + `--probes data/probes.auto.toml`) into
+`s<n>/rebank-<commit10>/` (cached per commit; dirty build → `rebank-dirty/`, always redone). Per
+run: `triage-rebank-<c>.md` (the usual triage) and `triage-rebank-<c>-vs-own.{md,json}` (`--vs`
+against the run itself: prev = prev bin = the run's replays at hunt time, so every Δ is ours).
+Over all runs: `out/botfarm/rebank-<c>.md` (differing actions own → new per run, causes summed).
+
+Measured 2026-11-04 (hunt-4/5/6, 117 windows, `--jobs 2`, host load ~31 on 16 cores): replays
+977 s, triage 3 s, plus 39 min queued on the gate lock. hunt-6 (replayed by 5f4009e, the
+parenting merge) went 4160 → 4214 differing on a d697ccb build: the missing fix shows as ours.
+
+
 
 Rationale and design: research/divergence-tooling.md § 1. Every K s of play a thread sends one RCON
 batch `rsf.mark segend-<n>-<k>`, `server.save`, `rsf.mark seg-<n>-<k>` and copies the save to

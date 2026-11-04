@@ -2,16 +2,19 @@
 //! (docs/net/REPLAY.md § Regression set).
 //!
 //! ```text
-//! replay regress pin <run-dir> <name> [--map F] [--colliders F] [--note TEXT] [--from-mark L --to-mark L]
-//! replay regress run [name…] [--update | --accept REASON] [-j N]
+//! replay regress pin <run-dir> <name> [--map F] [--colliders F] [--note TEXT] [--area A] [--from-mark L --to-mark L]
+//! replay regress run [name… | --quick AREA] [--update | --accept REASON] [-j N]
 //! replay regress run [name…] --canary <default | archetypes=N,resources=N,entities=N,uidbase=K> [-j N]
+//! replay regress prune [--keep N]
 //! ```
-//! `--canary`: order-dependence check (`canary.rs`), not part of a normal run.
+//! `--canary`: order-dependence check (`canary.rs`), not part of a normal run. Every `run` ends
+//! with a prune (`--keep N`, default 3, or `RSF_REGRESS_KEEP`).
 
 mod canary;
 mod entry;
 mod outcome;
 mod pin;
+mod prune;
 mod run;
 
 use std::process::ExitCode;
@@ -26,7 +29,11 @@ pub fn main(args: Vec<String>) -> ExitCode {
     let res = match args.first().map(String::as_str) {
         Some("pin") => pin::pin(&args[1..]).map(|()| true),
         Some("run") => run::run_all(&args[1..]),
-        _ => Err("usage: replay regress pin <run-dir> <name> [--map F] … | run [name…] [--update | --accept REASON] [-j N]".into()),
+        Some("prune") => parse_flags(&args[1..], &[]).and_then(|(_, f)| keep_flag(&f)).map(|keep| {
+            println!("regress: pruned {} old outputs", prune::prune_store(keep));
+            true
+        }),
+        _ => Err("usage: replay regress pin <run-dir> <name> [--map F] … | run [name…] [--update | --accept REASON] [-j N] [--keep N] | prune [--keep N]".into()),
     };
     match res {
         Ok(true) => ExitCode::SUCCESS,
@@ -52,6 +59,14 @@ pub(crate) fn parse_flags(args: &[String], switches: &[&str]) -> Result<(Vec<Str
         }
     }
     Ok((pos, flags))
+}
+
+/// Runs kept per entry by the prune: `--keep N`, else `RSF_REGRESS_KEEP`, else 3.
+fn keep_flag(flags: &[(String, String)]) -> Result<usize, String> {
+    match flag(flags, "keep").map(str::to_owned).or_else(|| std::env::var("RSF_REGRESS_KEEP").ok()) {
+        Some(s) => s.parse().map_err(|e| format!("--keep {s}: {e}")),
+        None => Ok(prune::DEFAULT_KEEP),
+    }
 }
 
 pub(crate) fn flag<'a>(flags: &'a [(String, String)], k: &str) -> Option<&'a str> {

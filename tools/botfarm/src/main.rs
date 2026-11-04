@@ -16,6 +16,7 @@ mod lane;
 mod proc;
 #[cfg(unix)]
 mod rcon;
+mod rebank;
 mod replay;
 mod report;
 #[cfg(unix)]
@@ -108,6 +109,9 @@ fn main() -> ExitCode {
                 .and_then(|(o, cfg)| triage::write(&cfg, &run, &o)),
             None => Err(config::USAGE.into()),
         }
+    } else if args.peek().map(String::as_str) == Some("rebank") {
+        args.next();
+        rebank::main(args.collect())
     } else if args.peek().map(String::as_str) == Some("archive") {
         args.next();
         let rest: Vec<String> = args.collect();

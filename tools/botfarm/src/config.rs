@@ -11,6 +11,7 @@ pub const USAGE: &str = "usage: botfarm [--run NAME] [--bots N] [--groups G] [--
 botfarm report <out/botfarm/RUN>      rebuild report.md + summary.json from a run's scenario.json files
 botfarm triage <RUN|out/botfarm/RUN> [--colliders F] [--bin-dir DIR] [--replay-dir NAME] [--only 3,25] [--segments]
     [--vs PREV-RUN [--vs-bin COMMIT|PATH] [--jobs N] [--probes F]]   divergences by cause → <run>/triage.md (--vs: triage-vs-<prev>.md)
+botfarm rebank [RUN…] [--last K] [--jobs N] [--probes F]   the last K hunts' windows on this build → out/botfarm/rebank-<commit>.md
 botfarm archive [--exe PATH] [--commit SHA [--profile P]]   keep the replay binary in out/bin/<commit>/";
 
 /// First fake SteamID; bot i is `BOT_BASE + i` (BOTFARM.md "Bot CLI").

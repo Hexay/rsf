@@ -1,5 +1,6 @@
 note = "botfarm hunt-1 s3: global.kill/injure (vanilla's suicides and downs), probed animal bites"
 source = "out/botfarm/hunt-1/s3"
+rng_canary = true
 
 [replay]
 from_mark = "start-3"
