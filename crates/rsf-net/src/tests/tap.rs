@@ -6,8 +6,13 @@ fn marks_and_unknown_kinds_are_not_packets() -> Result<(), String> {
         parse_line(r#"{"t":12.5,"kind":"mark","label":"scenario 3 start"}"#)?,
         Line::Mark {
             t: 12.5,
-            label: "scenario 3 start".into()
+            label: "scenario 3 start".into(),
+            uid: None
         }
+    );
+    assert_eq!(
+        parse_line(r#"{"t":1.5,"kind":"mark","label":"start-2","uid":33017}"#)?,
+        Line::Mark { t: 1.5, label: "start-2".into(), uid: Some(33017) }
     );
     assert_eq!(parse_line(r#"{"t":1.0,"kind":"later","x":1}"#)?, Line::Other);
     assert!(parse(r#"{"t":12.5,"kind":"mark","label":"x"}"#).is_err());

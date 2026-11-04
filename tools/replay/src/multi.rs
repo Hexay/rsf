@@ -81,6 +81,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
     if g.windowed {
         opts.extra.extend(save_gap::boot_args(start_clocks));
     }
+    let mut kept = saved.iter().max().copied().unwrap_or(0);
     if cx.pins {
         let pins_path = cx.out.join("pins.json");
         let probe_bites = match cx.probes {
@@ -94,6 +95,8 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         };
         let mut pins = multi_pins::build(&g, &saved, (rand, cx.aim), cx.names, sel.from.is_some(), probe_bites);
         pins["clock_ticks"] = crate::clock_ticks::clock_ticks(cx.clocks, g.origin());
+        pins["uid_base"] = serde_json::json!(marks::uid_at(marks_, sel.from));
+        kept = kept.max(multi_pins::alive_at_start(&pins));
         write(&pins_path, &serde_json::to_string_pretty(&pins).map_err(|e| e.to_string())?)?;
         opts.extra.extend(["+rsf.pins".into(), pins_path.display().to_string()]);
     }
@@ -119,7 +122,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         let skew = end_save.as_ref().and_then(|e| e.real_skew).unwrap_or(0.0);
         _ = writeln!(text, "save gap: the window opens {s:.4}s after the load ({clock}); realtime − Time.time at the end save {skew:.4}s");
     }
-    let outcome = multi_drive::run(cfg, &g, &injects, cx.names, cx.sink, end_save.as_mut())?;
+    let outcome = multi_drive::run(cfg, &g, (&injects, kept), cx.names, cx.sink, end_save.as_mut())?;
     tracing::info!("{} sessions replayed in {:.1}s", g.members.len(), started.elapsed().as_secs_f64());
     let end_json = match (&end_save, &loaded) {
         (Some(es), Some(loaded)) => {

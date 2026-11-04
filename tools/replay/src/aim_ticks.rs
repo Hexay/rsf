@@ -2,10 +2,13 @@
 //! AimTickTap) — into the pins' `ballista_ticks`: per rider, each `RotateBallista` vanilla's
 //! `ServerTick` ran, with its pins-clock time, its `dt` and how many of the rider's
 //! `UpdateManualAim` calls in the life came before it (rsf_server::vehicle::ballista::tick_pins).
+//! Also `ballista_sends`: when the stream shows the rider's gun's `CLIENT_ReceiveAimDir`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use capdiff::names::Names;
+use rsf_net::{Direction, Packet};
 use serde::{Deserialize, Serialize};
 
 use crate::plan::{Life, Plan};
@@ -15,11 +18,45 @@ pub struct Rec {
     pub t: f64,
     /// `tick` (RotateBallista) or `input` (UpdateManualAim).
     pub aim: String,
+    /// The gun's net id.
+    #[serde(default)]
+    pub ent: u64,
     /// The rider's SteamID; 0 when none.
     pub user: u64,
     /// The tick's dt, f32 bits.
     #[serde(default)]
     pub dt: Option<u32>,
+}
+
+/// Same-frame copies of one group send (one per receiving connection).
+const SAME_SEND: f64 = 0.001;
+
+/// Per rider, the pins-clock times of every `CLIENT_ReceiveAimDir` of a gun it rode in the life:
+/// its `SendAimDir` invoke's sends (vanilla jitters that invoke off the global `Random` stream;
+/// rsf_server::vehicle::ballista `frame`), plus immediate ones, which re-send nothing.
+pub fn sends(recs: &[Rec], plan: &Plan, life: &Life, names: &Names) -> BTreeMap<String, Vec<f64>> {
+    let mut guns: BTreeMap<u64, BTreeSet<u64>> = BTreeMap::new();
+    for r in recs.iter().filter(|r| r.user != 0 && r.ent != 0) {
+        guns.entry(r.user).or_default().insert(r.ent);
+    }
+    let mut out: BTreeMap<String, Vec<f64>> = BTreeMap::new();
+    for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
+        if p.t < life.finish_loading || p.t >= life.end {
+            continue;
+        }
+        let Some(Packet::RpcMessage(m)) = &p.packet else { continue };
+        if !names.get(m.name_id).eq_ignore_ascii_case("client_receiveaimdir") {
+            continue;
+        }
+        let t = p.t - life.finish_loading;
+        for (user, _) in guns.iter().filter(|(_, g)| g.contains(&m.entity)) {
+            let v = out.entry(user.to_string()).or_default();
+            if v.last().is_none_or(|&l| t - l > SAME_SEND) {
+                v.push(t);
+            }
+        }
+    }
+    out
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -73,7 +110,7 @@ mod tests {
     use super::*;
 
     fn rec(t: f64, aim: &str, user: u64, dt: Option<u32>) -> Rec {
-        Rec { t, aim: aim.into(), user, dt }
+        Rec { t, aim: aim.into(), ent: 0, user, dt }
     }
 
     #[test]

@@ -26,7 +26,7 @@ console = false
 max_differ = 352
 max_unmapped = 20
 max_kicked = 1
-max_unequal_probes = 291
+max_unequal_probes = 295
 absent = [
     "ConsoleCommand extra destroy gearbox @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy slotmachinestorage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -379,4 +379,7 @@ causes = [
     "rpc unlockballoon missing rpc client_domugshot @ heart_balloon.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc useother missing destroy @ bandage.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/loot_barrel_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
-accepted = ["fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: differ 352>349; cause back: ConsoleCommand missing rpc signalfromserverex @ -: PlayerAttack: IsActiveItem failed"]
+accepted = [
+    "fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: differ 352>349; cause back: ConsoleCommand missing rpc signalfromserverex @ -: PlayerAttack: IsActiveItem failed",
+    "uids: id-order reshuffle, 4 more unequal probe records (295 vs 291), differ unchanged — let through: probes≠ 295>291",
+]

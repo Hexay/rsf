@@ -23,7 +23,7 @@ console = false
 "window.sav" = "d5f46f971633d634f06c922b809220f215a0616bf806efd0a0935b3c49b8f1e5"
 
 [expect]
-max_differ = 180
+max_differ = 179
 max_unmapped = 8
 max_kicked = 27
 max_unequal_probes = 0
@@ -315,6 +315,7 @@ absent = [
     "rpc itemcmd missing destroy pistol_revolver.entity @ -: -",
     "rpc server_clearmapmarkers missing rpc client_receiveteaminfo @ -: -",
     "rpc doimmediatedemolish extra spawn calf @ confetticannon.deployed: RPC # rejected: MaxDistance(#)",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -335,7 +336,6 @@ causes = [
     "ConsoleCommand extra note.inv @ -: -",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra rpc client_remotecancelledgesture @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn bandage.entity @ -: -",
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",

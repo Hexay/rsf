@@ -16,13 +16,12 @@ console = false
 "window.sav" = "83310b973302d2cdd80ad94016e19d3dee32d1a5e24b7c66926adfab2b76475b"
 
 [expect]
-max_differ = 3
+max_differ = 2
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1552
-absent = []
+absent = ["rpc server_reloadstart missing rpc client_receiveaimdir @ ballistagun.static.entity: -"]
 causes = [
     'rpc doplace missing position generic_world @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc moveitem extra destroy building_planner.entity @ -: -",
-    "rpc server_reloadstart missing rpc client_receiveaimdir @ ballistagun.static.entity: -",
 ]

@@ -40,7 +40,8 @@ task repro:down                     # always, when done: the install is shared
 Wrap every `up`, `run` and `down` in `flock -o out/botfarm/repro.lock task repro:… -- …`.
 `-o` closes the lock fd before exec: without it the fd is inherited by tap-run, RustDedicated and
 VBCSCompiler, which outlive the command, so the lock stays held. `repro status` before `up`: reuse
-a running vanilla; `down` only when no other agent still needs it.
+a running vanilla; `down` only when no other agent still needs it. An agent with its own install
+and port sets `BOTFARM_REPRO_RUN=<name>` (state in `out/botfarm/<name>/`, lock of its own).
 
 ## Scripts
 

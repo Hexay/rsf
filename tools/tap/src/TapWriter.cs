@@ -86,12 +86,13 @@ namespace Rsf.Tap
             }
         }
 
-        /// A `{"t","kind":"mark","label"}` record (rsf.mark); returns its t, or null once closed.
-        /// Not counted against maxBytes: a scenario boundary must never be dropped.
-        public string Mark(string label)
+        /// A `{"t","kind":"mark","label","uid"}` record (rsf.mark; `uid` = `Net.sv`'s last id given);
+        /// returns its t, or null once closed. Not counted against maxBytes: a scenario boundary
+        /// must never be dropped.
+        public string Mark(string label, ulong uid)
         {
             var t = Now();
-            var line = "{\"t\":" + t + ",\"kind\":\"mark\",\"label\":\"" + label + "\"}";
+            var line = "{\"t\":" + t + ",\"kind\":\"mark\",\"label\":\"" + label + "\",\"uid\":" + uid + "}";
             lock (_gate)
             {
                 if (_out == null) return null;

@@ -67,6 +67,8 @@ impl Select {
 pub struct Mark {
     pub t: f64,
     pub label: String,
+    /// Vanilla's last net id given at the mark (newer captures).
+    pub uid: Option<u64>,
 }
 
 pub fn load(path: &str) -> Result<Vec<Record>, String> {
@@ -85,7 +87,7 @@ pub fn load_with_marks(path: &str) -> Result<(Vec<Record>, Vec<Mark>), String> {
         // Records of other kinds (rsf_net::tap::Line::Other) are not traffic.
         match tap::parse_line(&line).map_err(|e| format!("{path}:{}: {e}", i + 1))? {
             tap::Line::Packet(r) => out.push(r),
-            tap::Line::Mark { t, label } => marks.push(Mark { t, label }),
+            tap::Line::Mark { t, label, uid } => marks.push(Mark { t, label, uid }),
             tap::Line::Other => {}
         }
     }

@@ -121,6 +121,8 @@ struct Full {
     hold_clock: bool,
     #[serde(default)]
     live_save: bool,
+    #[serde(default)]
+    uid_base: Option<u64>,
     #[serde(flatten)]
     combat: crate::combat::pins::CombatPins,
     #[serde(default)]
@@ -193,6 +195,8 @@ pub struct SpawnPins {
     /// The `.sav` is a running vanilla server's state (a botfarm window), not one vanilla loaded:
     /// held entities keep their saved holster visibility (`persist::rehydrate::held`).
     pub live_save: bool,
+    /// Vanilla's last net id given when the window opened (the start mark's `uid`).
+    pub uid_base: Option<u64>,
     pub combat: crate::combat::pins::CombatPins,
     /// Vanilla's mission valid states `[provider, mission, canAccept]` (`notify::missions`).
     pub missions: Vec<[u64; 3]>,
@@ -267,6 +271,7 @@ impl SpawnPins {
             spawns: by_user(f.spawns)?.into_iter().map(|(u, v)| (u, v.into())).collect(),
             hold_clock: f.hold_clock,
             live_save: f.live_save,
+            uid_base: f.uid_base,
             combat: f.combat,
             missions: f.missions,
             vehicles: f.vehicles,

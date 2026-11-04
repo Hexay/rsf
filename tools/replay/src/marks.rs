@@ -20,12 +20,17 @@ pub fn window(marks: &[Mark], from: Option<&str>, to: Option<&str>) -> Result<(O
     Ok((start, end))
 }
 
+/// Vanilla's last net id given at the `from` marker, when the capture records it.
+pub fn uid_at(marks: &[Mark], from: Option<&str>) -> Option<u64> {
+    marks.iter().find(|m| Some(m.label.as_str()) == from)?.uid
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn m(label: &str, t: f64) -> Mark {
-        Mark { t, label: label.into() }
+        Mark { t, label: label.into(), uid: None }
     }
 
     #[test]

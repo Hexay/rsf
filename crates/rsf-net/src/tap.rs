@@ -58,12 +58,13 @@ pub fn format_line(t: f64, conn: u64, dir: &str, to: u32, raw: &[u8]) -> Option<
 }
 
 /// One line of the tap stream. Packet lines have no `kind`; other records do:
-/// `{"t":<unix s>,"kind":"mark","label":"<text>"}` from the vanilla mod's `rsf.mark`
-/// (docs/design/BOTFARM.md). Readers skip kinds they don't know (`Other`).
+/// `{"t":<unix s>,"kind":"mark","label":"<text>","uid":<n>}` from the vanilla mod's `rsf.mark`
+/// (docs/design/BOTFARM.md; `uid` = `Net.sv.GetLastUIDGiven()`, absent in older captures).
+/// Readers skip kinds they don't know (`Other`).
 #[derive(Debug, Clone, PartialEq)]
 pub enum Line {
     Packet(Record),
-    Mark { t: f64, label: String },
+    Mark { t: f64, label: String, uid: Option<u64> },
     Other,
 }
 
@@ -78,6 +79,7 @@ pub fn parse_line(line: &str) -> Result<Line, String> {
                 .parse()
                 .map_err(|e| format!("t: {e}"))?,
             label: get("label").unwrap_or_default().to_owned(),
+            uid: get("uid").and_then(|u| u.parse().ok()),
         }),
         Some(_) => Ok(Line::Other),
     }

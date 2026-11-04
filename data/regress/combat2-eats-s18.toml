@@ -22,7 +22,7 @@ console = false
 "window.sav" = "68327386beff72d6efad8e4c4ff6d02bf216ee61e57d16ffe075d0b587da431e"
 
 [expect]
-max_differ = 107
+max_differ = 109
 max_unmapped = 2
 max_kicked = 15
 max_unequal_probes = 0
@@ -170,6 +170,7 @@ absent = [
     "rpc server_clearmapmarkers extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc startreload extra rpc forcepositiontoparentoffset @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_startclimb missing console gametip.showtoast_translated @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -213,8 +214,11 @@ causes = [
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc onprojectilericochet missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc pickup missing rpc client_setjustattacked @ halloween-stone-collectable: Pickup: MaxDistance(#)/CanInteract failed",
     "rpc pickupeat missing destroy halloween-metal-collectable @ halloween-metal-collectable: -",
     "rpc playerattack extra destroy pistol_revolver.entity @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc playerattack extra rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing rpc rpc_playnpcattackimpactsound @ player: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
     "rpc requestserveremoji missing destroy lasersight.entity @ -: MoveItem: no item #",
@@ -222,7 +226,6 @@ causes = [
     "rpc rpc_lead missing rpc client_remotecancelledgesture @ lamb: ClanManager.Server_CreateClan: CallsPerSecond(#)",
     "rpc rpc_pickupstart missing update @ lamb: -",
     "rpc rpc_requestclear extra rpc updateditemcontainer @ pipetool.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_startclimb missing console gametip.showtoast_translated @ -: -",
     "rpc rpc_wantsdismount extra destroy pistol_revolver.entity @ pooltable.mountable: -",
     "rpc rpc_wantsmount extra destroy bear @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
@@ -255,3 +258,4 @@ causes = [
     "rpc sv_requestfile missing update @ lamb: -",
     "rpc switchammoto extra destroy hatchet.entity @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]
+accepted = ["uids: id shift moves client_setjustattacked between adjacent playerattack/pickup actions (+2 differ), 1 cause gone — let through: differ 109>107"]

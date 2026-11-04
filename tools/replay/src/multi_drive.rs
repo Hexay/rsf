@@ -59,11 +59,12 @@ pub struct MultiOutcome {
 }
 
 /// `injects`: each member's server-console commands (`inject.rs`), in the group's order.
-/// `save`: ours' end-of-window save, written on the way (`end_save.rs`).
+/// `save`: ours' end-of-window save, written on the way (`end_save.rs`). `kept`: the newest id
+/// alive at the window's start (`Remap::fresh_above`).
 pub fn run(
     cfg: ServerConfig,
     g: &Group,
-    injects: &[Vec<Inject>],
+    (injects, kept): (&[Vec<Inject>], u64),
     names: &Names,
     sink: &LogSink,
     mut save: Option<&mut EndSave>,
@@ -76,6 +77,7 @@ pub fn run(
         .zip(injects)
         .map(|(m, inj)| {
             let mut c = Client::new(&m.plan, names);
+            c.fresh_above(kept);
             c.shared = Clock::Pending;
             c.compress_join = m.preconnected;
             let queue = queue(&m.plan, &m.life, None, inj);
