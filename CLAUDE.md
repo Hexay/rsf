@@ -71,6 +71,8 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
 - `tools/replay` — re-sends a real client's vanilla corpus session to rsf-server on its original
   timeline and diffs our responses per action, with our rejection reasons; allow-list
   `data/replay-allow.toml` — see `docs/net/REPLAY.md`. Corpus index: `docs/corpus/CORPUS.md`.
+  Many entries moved by 1–3: `replay randdiff` the two runs' draw logs; order dependence:
+  `regress run --canary default` — REPLAY.md § Draw log, § Order canaries.
   Regression set: pinned botfarm/repro windows, `data/regress/*.toml` → `out/regress/`, ratcheted
   (`task regress`, in the gate; `task regress:pin`) — REPLAY.md § Regression set.
 - `tools/fuzz` — robustness fuzzer, ours only: junk/adversarial input into the in-process Sim and

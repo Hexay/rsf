@@ -90,11 +90,11 @@ pub fn put(world: &mut World, site: &str, r: SiteRng) {
         SiteRng::Unity(g) => {
             let Some(mut d) = world.get_resource_mut::<Draws>() else { return };
             let mut prior = None;
-            if let Some(s) = d.sites.get_mut(site) {
-                if let Some((live, _)) = s.live.as_mut() {
-                    prior = Some((live.s, s.opened.saturating_sub(1)));
-                    *live = g;
-                }
+            if let Some(s) = d.sites.get_mut(site)
+                && let Some((live, _)) = s.live.as_mut()
+            {
+                prior = Some((live.s, s.opened.saturating_sub(1)));
+                *live = g;
             }
             d.cursor = Some(g.s);
             if let Some((s0, call)) = prior.filter(|(s0, _)| *s0 != g.s) {

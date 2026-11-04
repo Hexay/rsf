@@ -36,8 +36,9 @@ impl DetermConvars {
 /// `archetypes=N` (≤ 63 throwaway archetypes before any real one), `resources=N` (≤ 8
 /// throwaway resources first), `entities=N` (N indices freed before the first real spawn, so
 /// the first spawns get them in reverse), `uidbase=K` (ours' fresh net ids start K later).
-/// Gotcha: bevy 0.20 hands freed indices back to `alloc` in batches of 128 (`local_free`), so
-/// `entities` below 129 reuses nothing.
+/// Gotcha: bevy 0.20 buffers up to 128 freed indices locally before `alloc` can reuse them; a
+/// `free_many` of more goes straight to the shared list, so `entities` + `archetypes` ≤ 128
+/// reuses nothing.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Canary {
     pub archetypes: u32,
@@ -86,10 +87,10 @@ pub fn pad(world: &mut World, c: Canary) {
     res_pad!(0 1 2 3 4 5 6 7);
     let mut spawned: Vec<Entity> = (1..=c.archetypes as u8).map(|mask| spawn_combo(world, mask)).collect();
     spawned.extend((0..c.entities).map(|_| world.spawn_empty().id()));
-    spawned.sort();
-    for e in spawned {
-        world.despawn(e);
-    }
+    // bevy reuses a freed batch first to last: descending makes the first spawns run backwards.
+    spawned.sort_by(|a, b| b.cmp(a));
+    let freed: Vec<Entity> = spawned.into_iter().filter_map(|e| world.despawn_no_free(e)).collect();
+    world.entity_allocator_mut().free_many(&freed);
 }
 
 /// One entity with the `Pad<i>` set whose bits are `mask` (one archetype per mask).

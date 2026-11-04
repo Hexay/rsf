@@ -316,6 +316,39 @@ Seeded with the siege windows of 2026-11-03: repro r1/r3/r6/r11/r12 (mortar), r2
 ~2 min at -j 4, ~1 GB per replay). An entry with a pinned `window.end.sav` replays with
 `--save-end` (§ World-state diff).
 
+## Draw log (`+rsf.randlog`, `replay randdiff`)
+
+Every `rand::` draw of ours goes to `+rsf.randlog <path>` in rand.jsonl's shape plus `gen`
+(`pin`/`sim`/`clone`/`cursor`), `n`, `call`, `frame`, `at` (caller file:line) and, with
+`+rsf.randstack N`, `stack`/`sys` (record format: `crates/rsf-server/src/rand/log.rs`). `regress
+run` always writes `last-<pid>/randlog.jsonl` (~1 MB per window).
+
+```
+replay randdiff <ours A randlog | dir> <ours B randlog | dir>        # a change vs its baseline
+replay randdiff <vanilla rand.jsonl | dir> <ours replay out dir>       # port gaps vs vanilla
+```
+- **A/B** names the first record where the runs part and, separately, the first draw that moved
+  the shared SimRng stream, with how many of B's later SimRng draws start from a state A never had.
+  Use it first when many regress entries move by 1–3 after a change: run the entries with the
+  baseline binary and the new one, then randdiff the two `last-<pid>` dirs.
+- **vs vanilla** uses the replay's `pins.json` `draws` (exactly the calls ours had) and reports per
+  recorded site the first call ours never opened (`Missing`), drew less of (`Incomplete`), drew
+  > `--tol` (0.25 s) off vanilla's time (`Moved`, after the median offset), or ran past (`Extra`);
+  plus the unrecorded sites ours draws from SimRng (each a shift risk for every later SimRng draw).
+
+## Order canaries (`+rsf.canary`, `regress run --canary`)
+
+`+rsf.canary archetypes=N,resources=N,entities=N,uidbase=K` shifts what a correct port can't
+depend on: throwaway archetypes/resources ahead of the real ones (bevy query order follows
+archetype ids), freed entity indices reused in reverse (more than 128 in all: bevy buffers
+fewer locally), ours' fresh net ids K later (the replay remaps them). `regress run [names] --canary
+<default|spec>` replays each entry normally and under the canary: changed numbers are
+`ORDER-DEPENDENT` (fail); same numbers but other `ours.jsonl` bytes or draws are `latent` (pass
+with a note). Each names the first differing `ours.jsonl` record and the first draw where the runs
+part (site, caller, system; both runs use `+rsf.randstack 8`). `default` =
+`archetypes=48,resources=8,entities=512`; run `uidbase=1000` separately (ids then differ by design,
+so only numbers and draws are compared). Not part of `task regress`; run it once per merge wave.
+
 ## World-state diff
 
 ### Capture (botfarm, `--save-end`: `end_save.rs`, `idmap.rs`)

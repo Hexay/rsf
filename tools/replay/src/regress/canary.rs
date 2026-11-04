@@ -34,10 +34,10 @@ pub(super) fn one(name: &str, spec: &str) -> Line {
     };
     let moved = changes(&base, &can);
     let mut notes = Vec::new();
-    if !spec.contains("uidbase") {
-        if let Some(d) = first_line_diff(&dir_a.join("ours.jsonl"), &dir_b.join("ours.jsonl")) {
-            notes.push(d);
-        }
+    if !spec.contains("uidbase")
+        && let Some(d) = first_line_diff(&dir_a.join("ours.jsonl"), &dir_b.join("ours.jsonl"))
+    {
+        notes.push(d);
     }
     if let Some(d) = draw_parting(&dir_a, &dir_b) {
         notes.push(d);

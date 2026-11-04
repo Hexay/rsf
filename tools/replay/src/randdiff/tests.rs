@@ -31,7 +31,7 @@ fn an_inserted_startup_draw_is_named_and_the_shift_counted() {
         sim(3, "Loot.Roll", "c.rs:3", 7),
     ]);
     let d = ab::diff(&base, &new);
-    let p = d.sim.as_ref().expect("parts");
+    let Some(p) = d.sim.as_ref() else { panic!("no parting") };
     assert_eq!((p.index, &p.kind), (0, &Kind::OnlyB(1)));
     assert_eq!(p.b.as_ref().map(|r| r.site.as_str()), Some("LootContainer.StartLootRefreshCountdown"));
     assert_eq!(d.shifted, 3);
@@ -51,7 +51,7 @@ fn identical_logs_do_not_part() {
 fn a_reordered_pair_is_a_parting_of_different_draws() {
     let a = log(vec![sim(0, "X", "a.rs:1", 1), sim(1, "Y", "b.rs:1", 2)]);
     let b = log(vec![sim(0, "Y", "b.rs:1", 1), sim(1, "X", "a.rs:1", 2)]);
-    let p = ab::diff(&a, &b).sim.expect("parts");
+    let Some(p) = ab::diff(&a, &b).sim else { panic!("no parting") };
     assert_eq!(p.index, 0);
     assert_ne!(p.kind, Kind::Changed);
 }
