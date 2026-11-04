@@ -5,9 +5,10 @@
 //! replay randdiff <ours A randlog> <ours B randlog> [--json F]
 //! ```
 //! Vanilla against ours (`vanilla.rs`): per recorded site, ours' pinned calls against vanilla's,
-//! the earliest that is missing, incomplete or at another time; plus the sites ours draws from
-//! the shared SimRng. Ours against ours (`ab.rs`): the first record where the runs part, and the
-//! first draw that moved the shared SimRng stream (what shifts every later unpinned draw).
+//! the earliest that is missing, incomplete or at another time; plus the sites ours draws only
+//! unpinned. Ours against ours (`ab.rs`): the first record where the runs part, the first
+//! unpinned draw that differs, and per site how many of B's unpinned draws start from a state A
+//! never had (per-site streams: only sites whose own draws changed should appear).
 //! Exit 0 when nothing parts, 1 otherwise, 2 on bad input.
 
 pub mod ab;

@@ -2,8 +2,8 @@
 //! shape (`t`, `site`, `depth`, `s0`, `s1`) plus what aligning it needs:
 //!
 //! - `gen`: `pin` (the recorded call's Unity stream, `call` = its index at the site), `sim` (the
-//!   shared [`SimRng`]; `s0`/`s1` = its u64 as `[lo, hi, 0, 0]`), `clone` (a throwaway copy of
-//!   SimRng, which stays as it was), `cursor` (vanilla's stream after the last recorded draw);
+//!   site's own [`SimRng`](crate::sim::SimRng); `s0`/`s1` = its u64 as `[lo, hi, 0, 0]`),
+//!   `cursor` (vanilla's stream after the last recorded draw);
 //! - `n` draws taken, `i` the record's index in the run, `frame`, `at` (the caller, file:line);
 //! - with `+rsf.randstack N`: `stack`, the innermost run of rsf_server frames outside `rand` (at
 //!   most N), and `sys`, the outermost of them (the system or command that drew).
@@ -19,7 +19,7 @@ use std::sync::{Arc, Mutex};
 use bevy_ecs::prelude::*;
 
 use super::UnityRandom;
-use crate::sim::{SIM_GAMMA, SimRng, SimTime};
+use crate::sim::{SIM_GAMMA, SimTime};
 
 #[derive(Resource, Clone)]
 pub struct RandLog(Arc<Mutex<Inner>>);
@@ -36,7 +36,6 @@ struct Inner {
 pub enum Gen {
     Pin(usize),
     Sim,
-    Clone,
     Cursor,
 }
 
@@ -84,7 +83,7 @@ const SIM_GAMMA_INV: u64 = {
 
 fn draws(src: Gen, s0: [u32; 4], s1: [u32; 4]) -> u64 {
     match src {
-        Gen::Sim | Gen::Clone => {
+        Gen::Sim => {
             let w = |s: [u32; 4]| u64::from(s[0]) | (u64::from(s[1]) << 32);
             w(s1).wrapping_sub(w(s0)).wrapping_mul(SIM_GAMMA_INV)
         }
@@ -108,7 +107,6 @@ pub fn record(world: &World, site: &str, src: Gen, s0: [u32; 4], s1: [u32; 4], a
     let (gen_name, call) = match src {
         Gen::Pin(c) => ("pin", Some(c)),
         Gen::Sim => ("sim", None),
-        Gen::Clone => ("clone", None),
         Gen::Cursor => ("cursor", None),
     };
     let mut rec = serde_json::json!({
@@ -168,9 +166,4 @@ fn strip_hash(s: &str) -> String {
         Some((head, h)) if h.len() == 16 && h.bytes().all(|b| b.is_ascii_hexdigit()) => head.to_owned(),
         _ => s.to_owned(),
     }
-}
-
-/// `SimRng`'s state as the log's four words.
-pub fn sim_state(world: &World) -> [u32; 4] {
-    sim_words(world.resource::<SimRng>().state())
 }

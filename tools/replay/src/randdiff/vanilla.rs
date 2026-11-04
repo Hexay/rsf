@@ -196,7 +196,7 @@ impl Report<'_> {
             t.push_str(&format!("  {:<44} {:>4} {:>4} {:>4}  {m}\n", r.site, r.vanilla, r.pinned, r.sim));
         }
         if !self.sim_only.is_empty() {
-            t.push_str("unrecorded sites ours draws from SimRng (each shifts every later SimRng draw):\n");
+            t.push_str("unrecorded sites ours draws unpinned (its own SimRng stream):\n");
             for (s, n, d, r) in &self.sim_only {
                 t.push_str(&format!("  {s:<44} {n:>5} calls {d:>6} draws, first t=+{:.3}s at {}\n", r.t - boot, r.place()));
             }

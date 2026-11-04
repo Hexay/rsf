@@ -16,7 +16,7 @@ fn call(s0: [u32; 4], s1: [u32; 4]) -> [u32; 8] {
 
 fn world(draws: HashMap<String, Vec<[u32; 8]>>) -> World {
     let mut w = World::new();
-    w.insert_resource(SimRng::default());
+    w.insert_resource(SimStreams::default());
     w.insert_resource(Draws::new(draws));
     w
 }
@@ -27,9 +27,20 @@ fn a_pinned_site_replays_vanilla_then_falls_back_to_the_sim_rng() {
     let mut vanilla = UnityRandom::init_state(7);
     assert_eq!(range(&mut w, "A.M", 0.0, 10.0), vanilla.range(0.0, 10.0));
     assert_eq!(range_int(&mut w, "A.M", 0, 100), vanilla.range_int(0, 100));
-    let mut sim = SimRng::default();
-    assert_eq!(value(&mut w, "A.M"), sim.value(), "the recording has no third draw");
-    assert_eq!(value(&mut w, "Other.M"), sim.value());
+    let fresh = SimStreams::default();
+    assert_eq!(value(&mut w, "A.M"), fresh.peek("A.M").value(), "the recording has no third draw");
+    assert_eq!(value(&mut w, "Other.M"), fresh.peek("Other.M").value());
+}
+
+#[test]
+fn an_unpinned_draw_at_one_site_leaves_every_other_site_alone() {
+    let (mut a, mut b) = (world(HashMap::new()), world(HashMap::new()));
+    value(&mut b, "New.Draw");
+    range(&mut b, "New.Draw", 0.0, 1.0);
+    for site in ["X.M", "Y.M"] {
+        assert_eq!(range(&mut a, site, 0.0, 9.0), range(&mut b, site, 0.0, 9.0), "{site}");
+    }
+    assert_ne!(value(&mut a, "X.M"), value(&mut a, "Y.M"), "sites have their own seeds");
 }
 
 #[test]
@@ -63,9 +74,9 @@ fn an_outer_call_first_drawn_after_its_nested_one_starts_where_that_ended() {
 }
 
 #[test]
-fn without_draws_it_is_the_sim_rng_draw_for_draw() {
+fn without_draws_it_is_the_sites_sim_rng_draw_for_draw() {
     let mut w = world(HashMap::new());
-    let mut sim = SimRng::default();
+    let mut sim = SimStreams::default().peek("A.M");
     assert_eq!(range(&mut w, "A.M", -1.0, 1.0), sim.range(-1.0, 1.0));
     assert_eq!(range_int(&mut w, "A.M", 0, 6), sim.range_int(0, 6));
     assert_eq!(value(&mut w, "A.M"), sim.value());

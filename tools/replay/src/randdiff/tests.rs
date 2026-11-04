@@ -34,7 +34,7 @@ fn an_inserted_startup_draw_is_named_and_the_shift_counted() {
     let Some(p) = d.sim.as_ref() else { panic!("no parting") };
     assert_eq!((p.index, &p.kind), (0, &Kind::OnlyB(1)));
     assert_eq!(p.b.as_ref().map(|r| r.site.as_str()), Some("LootContainer.StartLootRefreshCountdown"));
-    assert_eq!(d.shifted, 3);
+    assert_eq!(d.shifted.values().sum::<usize>(), 3);
     let (text, _, clean) = d.render();
     assert!(!clean && text.contains("B has 1 extra record"), "{text}");
 }

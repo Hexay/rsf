@@ -64,8 +64,9 @@ pub fn real_time(world: &World, time: f32) -> f32 {
     time + world.get_resource::<RealTimeSkew>().map_or(0.0, |s| s.0)
 }
 
-/// `UnityEngine.Random` stand-in: splitmix64 with a fixed seed, so runs replay exactly.
-#[derive(Resource, Debug, Clone)]
+/// `UnityEngine.Random` stand-in: splitmix64 with a fixed seed, so runs replay exactly; one per
+/// unpinned draw site (`rand::SimStreams`).
+#[derive(Debug, Clone)]
 pub struct SimRng(u64);
 
 impl Default for SimRng {
@@ -78,6 +79,10 @@ impl Default for SimRng {
 pub const SIM_GAMMA: u64 = 0x9E37_79B9_7F4A_7C15;
 
 impl SimRng {
+    pub fn seeded(seed: u64) -> Self {
+        Self(Self::default().0 ^ seed)
+    }
+
     pub fn state(&self) -> u64 {
         self.0
     }
@@ -145,7 +150,7 @@ impl Sim {
         if cfg.clock.real != 0.0 {
             world.insert_resource(RealTimeSkew((cfg.clock.real - cfg.clock.time) as f32));
         }
-        world.insert_resource(SimRng::default());
+        world.insert_resource(crate::rand::SimStreams::default());
         world.insert_resource(Inbox::default());
         world.insert_resource(Outbox::default());
         world.insert_resource(Connections::default());

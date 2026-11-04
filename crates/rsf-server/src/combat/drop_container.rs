@@ -156,7 +156,7 @@ mod tests {
     #[test]
     fn stacks_come_out_last_to_first_before_the_shuffled_singles() {
         let mut w = World::new();
-        w.init_resource::<crate::sim::SimRng>();
+        w.init_resource::<crate::rand::SimStreams>();
         let out = take_all(&mut w, vec![container(&[5, 1, 7, 1, 1, 9])]);
         let uids: Vec<u64> = out.iter().map(|i| i.uid).collect();
         assert_eq!(uids[..3], [6, 3, 1]);

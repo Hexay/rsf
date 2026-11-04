@@ -1,6 +1,8 @@
 //! Ours against ours: where two runs' draw logs part (a change against its baseline, or a
 //! normal run against a canary run).
 
+use std::collections::BTreeMap;
+
 use serde_json::{Value, json};
 
 use super::{Log, Rec};
@@ -32,10 +34,10 @@ pub struct Ab<'a> {
     pub a: &'a Log,
     pub b: &'a Log,
     pub first: Option<Parting>,
-    /// Over `sim` records only: the draw that moved the shared stream.
+    /// Over `sim` records only: the first unpinned draw that differs.
     pub sim: Option<Parting>,
-    /// B's `sim` draws from [`Ab::sim`] on whose start state A's stream never had.
-    pub shifted: usize,
+    /// Per site, B's `sim` draws from [`Ab::sim`] on whose start state A never had.
+    pub shifted: BTreeMap<String, usize>,
 }
 
 fn same_place(x: &Rec, y: &Rec) -> bool {
@@ -76,10 +78,11 @@ pub fn diff<'a>(a: &'a Log, b: &'a Log) -> Ab<'a> {
     let first = part(&all(a), &all(b), exact);
     let (sa, sb) = (sims(a), sims(b));
     let sim = part(&sa, &sb, |x, y| same_place(x, y) && x.n == y.n);
-    let shifted = sim.as_ref().map_or(0, |p| {
+    let mut shifted: BTreeMap<String, usize> = BTreeMap::new();
+    if let Some(p) = &sim {
         let states: std::collections::HashSet<[u32; 4]> = sa.iter().map(|r| r.s0).collect();
-        sb.iter().skip(p.index).filter(|r| !states.contains(&r.s0)).count()
-    });
+        sb.iter().skip(p.index).filter(|r| !states.contains(&r.s0)).for_each(|r| *shifted.entry(r.site.clone()).or_default() += 1);
+    }
     Ab { a, b, first, sim, shifted }
 }
 
@@ -138,8 +141,12 @@ impl Ab<'_> {
             Some(p) => t.push_str(&parting_text(p, "first parting: record", self)),
         }
         if let Some(p) = &self.sim {
-            t.push_str(&parting_text(p, "SimRng stream parts: draw", self));
-            t.push_str(&format!("  → {} SimRng draws in B from there on start from a state A's stream never had\n", self.shifted));
+            t.push_str(&parting_text(p, "unpinned draws part: draw", self));
+            let total: usize = self.shifted.values().sum();
+            t.push_str(&format!("  → {total} unpinned draws in B from there on start from a state A never had, by site:\n"));
+            for (site, n) in &self.shifted {
+                t.push_str(&format!("      {n:>6} {site}\n"));
+            }
         }
         let json = json!({ "first": parting_json(&self.first), "sim": parting_json(&self.sim), "shifted": self.shifted });
         (t, json, self.first.is_none())

@@ -77,7 +77,8 @@ fn expire(b: &mut Builder, id: u64, rotate: bool, demolish: bool) {
     if demolish {
         p.stop_demolishable_at = Some(now);
     }
-    b.h.advance(Duration::from_millis(100));
+    // Long enough that the flag change's own update is out whatever the update-tick phase draw.
+    b.h.advance(Duration::from_millis(500));
 }
 
 fn flags_of(b: &Builder, id: u64) -> i32 {

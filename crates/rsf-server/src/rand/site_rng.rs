@@ -5,7 +5,7 @@ use std::panic::Location;
 use bevy_ecs::prelude::*;
 
 use super::log::{self, Gen};
-use super::{Draws, UnityRandom};
+use super::{Draws, SimStreams, UnityRandom};
 use crate::sim::SimRng;
 
 /// The draws a function taking a generator makes.
@@ -39,8 +39,8 @@ impl Draw for UnityRandom {
     }
 }
 
-/// A site's generator taken out of the world: the recorded call's (pinned) or the [`SimRng`]
-/// itself. Hand it back with [`put`].
+/// A site's generator taken out of the world: the recorded call's (pinned) or the site's own
+/// [`SimRng`]. Hand it back with [`put`].
 pub enum SiteRng {
     Unity(UnityRandom),
     Sim(SimRng),
@@ -71,7 +71,7 @@ impl Draw for SiteRng {
 pub fn take(world: &mut World, site: &str) -> SiteRng {
     match world.get_resource_mut::<Draws>().and_then(|mut d| d.generator(site).map(|(g, _)| *g)) {
         Some(g) => SiteRng::Unity(g),
-        None => SiteRng::Sim(world.resource::<SimRng>().clone()),
+        None => SiteRng::Sim(world.resource::<SimStreams>().peek(site)),
     }
 }
 
@@ -81,10 +81,11 @@ pub fn put(world: &mut World, site: &str, r: SiteRng) {
     let at = Location::caller();
     match r {
         SiteRng::Sim(g) => {
-            let s0 = log::sim_state(world);
-            *world.resource_mut::<SimRng>() = g;
-            if s0 != log::sim_state(world) {
-                log::record(world, site, Gen::Sim, s0, log::sim_state(world), at);
+            let s0 = world.resource::<SimStreams>().peek(site).state();
+            if s0 != g.state() {
+                let s1 = g.state();
+                world.resource_mut::<SimStreams>().set(site, g);
+                log::record(world, site, Gen::Sim, log::sim_words(s0), log::sim_words(s1), at);
             }
         }
         SiteRng::Unity(g) => {

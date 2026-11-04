@@ -129,8 +129,9 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     checked against vanilla's calibration block (`rand/unity_tests.rs`) — and opens the next
     call once the generator reaches `s1`; vanilla's one global stream is followed by jumping a
     call to the last pinned draw's state when that lies ahead on its path (nested sites). Unpinned
-    sites, and every pre-rand capture, draw from `SimRng` exactly as before; the per-feature pins
-    above still apply to those.
+    sites, and every pre-rand capture, draw from the site's own `SimRng` stream, seeded from the
+    site name (`rand::SimStreams`): a draw added at one site can't shift another site's; the
+    per-feature pins above still apply to those.
   - `animals` (`animals.rs`): each animal's poses, viewer losses, animation RPCs and the bites
     that landed, replayed by `animal::puppet` — docs/server/ANIMALS.md. With `hold_clock` the
     puppets start on the pins' clock (`populate::pinned::start_clock`), not at the first
@@ -351,7 +352,7 @@ branch whose numbers moved is named without a rebuild.
 ## Draw log (`+rsf.randlog`, `replay randdiff`)
 
 Every `rand::` draw of ours goes to `+rsf.randlog <path>` in rand.jsonl's shape plus `gen`
-(`pin`/`sim`/`clone`/`cursor`), `n`, `call`, `frame`, `at` (caller file:line) and, with
+(`pin`/`sim`/`cursor`), `n`, `call`, `frame`, `at` (caller file:line) and, with
 `+rsf.randstack N`, `stack`/`sys` (record format: `crates/rsf-server/src/rand/log.rs`). `regress
 run` always writes `last-<pid>/randlog.jsonl` (~1 MB per window).
 
@@ -359,14 +360,15 @@ run` always writes `last-<pid>/randlog.jsonl` (~1 MB per window).
 replay randdiff <ours A randlog | dir> <ours B randlog | dir>        # a change vs its baseline
 replay randdiff <vanilla rand.jsonl | dir> <ours replay out dir>       # port gaps vs vanilla
 ```
-- **A/B** names the first record where the runs part and, separately, the first draw that moved
-  the shared SimRng stream, with how many of B's later SimRng draws start from a state A never had.
-  Use it first when many regress entries move by 1–3 after a change: run the entries with the
-  baseline binary and the new one, then randdiff the two `last-<pid>` dirs.
+- **A/B** names the first record where the runs part and, separately, the first unpinned draw
+  that differs, with per site how many of B's later unpinned draws start from a state A never
+  had. Each site has its own stream, so only sites whose own draws changed should be listed.
+  Use it first when regress entries move after a change: run the entries with the baseline
+  binary and the new one, then randdiff the two `last-<pid>` dirs.
 - **vs vanilla** uses the replay's `pins.json` `draws` (exactly the calls ours had) and reports per
   recorded site the first call ours never opened (`Missing`), drew less of (`Incomplete`), drew
   > `--tol` (0.25 s) off vanilla's time (`Moved`, after the median offset), or ran past (`Extra`);
-  plus the unrecorded sites ours draws from SimRng (each a shift risk for every later SimRng draw).
+  plus the unrecorded sites ours draws only unpinned (port gaps where vanilla's draws aren't ours).
 
 ## Order canaries (`+rsf.canary`, `regress run --canary`)
 

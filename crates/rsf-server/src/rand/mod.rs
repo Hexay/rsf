@@ -2,8 +2,8 @@
 //! sits in (`rand::range(world, "AimConeUtil.GetModifiedAimConeDirection", a, b)`). A replay of a
 //! recording made with tools/tap's rand records (`rsf.pins` `draws`) re-runs Unity's generator from
 //! the state vanilla had when that method's call began, so the draws are vanilla's bit for bit;
-//! anything else draws from [`SimRng`] exactly as before. See docs/net/REPLAY.md. Every draw
-//! goes to the draw log when `+rsf.randlog` is set ([`log`]).
+//! anything else draws from the site's own [`SimRng`] ([`SimStreams`]). See docs/net/REPLAY.md.
+//! Every draw goes to the draw log when `+rsf.randlog` is set ([`log`]).
 //!
 //! A recorded call is `(s0, s1)`: the state before and after. The first draw of a site opens its
 //! next call at `s0`; once the generator reaches `s1` the call is complete and the next draw opens
@@ -15,6 +15,7 @@
 
 pub mod log;
 mod site_rng;
+mod streams;
 pub mod unity;
 
 use std::collections::{HashMap, VecDeque};
@@ -23,6 +24,7 @@ use std::panic::Location;
 use bevy_ecs::prelude::*;
 
 pub use site_rng::{Draw, SiteRng, put, take};
+pub use streams::SimStreams;
 pub use unity::UnityRandom;
 
 use crate::sim::SimRng;
@@ -114,7 +116,7 @@ pub fn recorded(world: &World, site: &str) -> bool {
     world.get_resource::<Draws>().is_some_and(|d| d.sites.contains_key(site))
 }
 
-/// `site`'s pinned draw when the recording has its calls, else `sim` over [`SimRng`].
+/// `site`'s pinned draw when the recording has its calls, else `sim` over the site's stream.
 fn draw<R>(
     world: &mut World,
     site: &str,
@@ -130,9 +132,12 @@ fn draw<R>(
 }
 
 fn sim_draw<R>(world: &mut World, site: &str, at: &Location, sim: impl FnOnce(&mut SimRng) -> R) -> R {
-    let s0 = log::sim_state(world);
-    let r = sim(&mut world.resource_mut::<SimRng>());
-    log::record(world, site, Gen::Sim, s0, log::sim_state(world), at);
+    let mut streams = world.resource_mut::<SimStreams>();
+    let g = streams.get(site);
+    let s0 = g.state();
+    let r = sim(g);
+    let s1 = g.state();
+    log::record(world, site, Gen::Sim, log::sim_words(s0), log::sim_words(s1), at);
     r
 }
 
@@ -148,17 +153,17 @@ pub fn range(world: &mut World, site: &str, min: f32, max: f32) -> f32 {
     draw(world, site, Location::caller(), |g| g.range(min, max), |g| g.range(min, max))
 }
 
-/// `Random.Range(float, float)` in `site` from [`SimRng`] even when the recording has the site's
-/// calls: ours doesn't make vanilla's draws there (yet), so pinning would misalign the stream.
+/// `Random.Range(float, float)` in `site` from its own stream even when the recording has the
+/// site's calls: ours doesn't make vanilla's draws there (yet), so pinning would misalign them.
 #[track_caller]
 pub fn unpinned_range(world: &mut World, site: &str, min: f32, max: f32) -> f32 {
     sim_draw(world, site, Location::caller(), |g| g.range(min, max))
 }
 
 /// `Random.Range(float, float)` vanilla draws right after a recorded call, in an unrecorded method
-/// `site` (`StartLootRefreshCountdown` after `PopulateLoot`): a replay continues the stream from
-/// the cursor and leaves [`SimRng`] as it is, so the unrecorded draw shifts nothing else — also at
-/// a replay's startup, before [`Draws`] is in (`sim::Sim::new` places pinned containers first).
+/// `site` (`StartLootRefreshCountdown` after `PopulateLoot`): a replay continues vanilla's stream
+/// from the cursor without advancing it; before any pinned draw (a replay's startup) it is the
+/// site's own stream.
 #[track_caller]
 pub fn range_after_recorded(world: &mut World, site: &str, min: f32, max: f32) -> f32 {
     let at = Location::caller();
@@ -168,15 +173,7 @@ pub fn range_after_recorded(world: &mut World, site: &str, min: f32, max: f32) -
         log::record(world, site, Gen::Cursor, c, g.s, at);
         return r;
     }
-    let replay = world.contains_resource::<Draws>()
-        || world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.hold_clock || p.live_save);
-    if !replay {
-        return sim_draw(world, site, at, |g| g.range(min, max));
-    }
-    let mut g = world.resource::<SimRng>().clone();
-    let r = g.range(min, max);
-    log::record(world, site, Gen::Clone, log::sim_state(world), log::sim_words(g.state()), at);
-    r
+    sim_draw(world, site, at, |g| g.range(min, max))
 }
 
 /// `Random.Range(int, int)` in `site`.
