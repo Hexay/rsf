@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 292
+max_differ = 277
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 1275
@@ -112,6 +112,15 @@ absent = [
     "rpc requestserveremoji missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc requestturnonoff missing destroy player @ torchholder.deployed: -",
     "rpc rpc_pickupstart missing spawn player @ calf: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc dodemolish missing rpc client_setjustattacked @ electric.spotlight.tripod.deployed: DoDemolish rejected: CanDemolish",
+    'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc moveitem missing rpc client_setjustattacked @ -: -",
+    'rpc moveitem missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
+    "rpc rpc_closedoor missing rpc client_addnewdeathmarker @ batteringram.entity: -",
+    "rpc rpc_wantsmount missing rpc client_setjustattacked @ cannon.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc servertoggleplay missing rpc client_setjustattacked @ boomboxportable.weapon: DoDemolish rejected: CanDemolish",
+    "rpc startreload missing rpc client_setjustattacked @ ak47u.glass.entity: -",
+    "rpc sv_requestfile missing rpc client_setjustattacked @ map: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -219,7 +228,6 @@ causes = [
     "rpc clentitythrow missing rpc client_setjustattacked @ handcuffs.entity: -",
     "rpc clentitythrow missing rpc updateitem @ krieg_chainsword.entity: -",
     "rpc dodemolish missing destroy pistol_revolver.entity @ locker.deployed: DoDemolish rejected: CanDemolish",
-    "rpc dodemolish missing rpc client_setjustattacked @ electric.spotlight.tripod.deployed: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing rpc client_setjustattacked @ paddlingpool.deployed: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing rpc client_setjustattacked @ reactivetarget_deployed: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing rpc client_setjustattacked @ spookyspeaker: DoDemolish rejected: CanDemolish",
@@ -237,7 +245,6 @@ causes = [
     'rpc doplace extra spawn pistol_revolver.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "rpc doplace missing destroy creosote_bush_d @ building_planner.entity: -",
     "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
     'rpc doplace missing rpc clientongamestarted @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc doreload extra rpc client_setjustattacked @ krieg_chainsword.entity: -",
@@ -253,9 +260,7 @@ causes = [
     "rpc moveitem missing destroy pistol_revolver.entity @ -: StaticInstrument.Server_StopNote: FromMounted",
     "rpc moveitem missing destroy spear_wooden.entity @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing rpc client_batteringramupdate @ -: -",
-    "rpc moveitem missing rpc client_setjustattacked @ -: -",
     "rpc moveitem missing rpc client_setjustattacked @ -: DoDemolish rejected: CanDemolish",
-    'rpc moveitem missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
     'rpc moveitem missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
     "rpc moveitem missing rpc client_setjustattacked @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc moveitem missing rpc signalfromserverex @ -: ConfettiCannon.Blast: IsVisible(#.#)",
@@ -279,7 +284,7 @@ causes = [
     "rpc requestserveremoji missing destroy spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_arm missing rpc client_setjustattacked @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_assist missing rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc rpc_closedoor missing rpc client_addnewdeathmarker @ batteringram.entity: -",
+    "rpc rpc_closedoor extra destroy pistol_revolver.entity @ batteringram.entity: -",
     "rpc rpc_configureframe missing rpc client_setjustattacked @ goldframe.xxl: -",
     "rpc rpc_enginetoggle missing update @ rhib: -",
     "rpc rpc_lead missing update @ cow: -",
@@ -312,7 +317,6 @@ causes = [
     "rpc rpc_wantsmount missing destroy @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy spear_wooden.entity @ cannon.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy spear_wooden.entity @ microphonestand.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantsmount missing rpc client_setjustattacked @ cannon.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc client_setjustattacked @ mortar.entity: -",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ cannon.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ piano.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -345,19 +349,17 @@ causes = [
     "rpc serversetfrequency extra destroy spear_wooden.entity @ detonator.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "rpc servertoggleplay missing destroy hatchet.entity @ boomboxportable.weapon: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc servertoggleplay missing rpc client_setjustattacked @ boomboxportable.weapon: DoDemolish rejected: CanDemolish",
     "rpc setshellfuselength missing rpc client_batteringramupdate @ mortarpattern: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
     "rpc setstrobe missing update @ strobelight: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc setwantson missing update @ spookyspeaker: -",
     "rpc startreload missing destroy pistol_revolver.entity @ pistol_revolver.entity: GrowableEntity.RPC_RemoveDying: not dying (growth not modelled)",
-    "rpc startreload missing rpc client_setjustattacked @ ak47u.glass.entity: -",
+    "rpc sv_requestfile extra rpc client_setjustattacked @ powergrid_fusebox_big: -",
     "rpc sv_requestfile extra spawn metalshield.entity @ cctv_deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile missing destroy lasersight.entity @ item_drop_buoyant: -",
     "rpc sv_requestfile missing destroy pistol_revolver.entity @ survey_charge: -",
     "rpc sv_requestfile missing position generic_world @ torchholder.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_requestfile missing rpc client_batteringramupdate @ ziplinelaunchpoint: Signage.UpdateSign: frame out of range",
-    "rpc sv_requestfile missing rpc client_setjustattacked @ map: -",
     "rpc sv_requestfile missing rpc client_setjustattacked @ photoframe.portrait: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sv_requestfile missing rpc client_setjustattacked @ sam_site_turret_deployed: -",
     "rpc sv_requestfile missing rpc client_setjustattacked @ smallengine.deployed: RPC_WantsMount: not mounted in the recording [user #]",

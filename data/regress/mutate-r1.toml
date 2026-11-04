@@ -27,6 +27,7 @@ absent = [
     "ConsoleCommand missing rpc client_setpetprefabid @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc client_pendinginvite @ -: -",
+    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -35,7 +36,6 @@ causes = [
     "ConsoleCommand missing console echo @ -: -",
     "ConsoleCommand missing console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
     "ConsoleCommand missing rpc client_getwoundedinformation @ -: -",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc forcepositionto @ -: -",

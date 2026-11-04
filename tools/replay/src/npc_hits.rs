@@ -120,7 +120,7 @@ mod tests {
     }
 
     fn bite(t: f64, userid: u64, damage_type: usize) -> Bite {
-        Bite { t, attacker: 2695, target: 0, userid, damage: 35.0, damage_type }
+        Bite { t, attacker: 2695, target: 0, userid, damage: 35.0, damage_type, pos: None }
     }
 
     /// batch-2 s2: a bear and the scarecrow both within 3 m of the same DirectionalDamage — the

@@ -1,13 +1,40 @@
-//! rsf.pins `start_health` / `wounded_before` (rsf_server::combat::pins): what a window's save
-//! cannot carry about a player's wounding.
+//! rsf.pins `start_health` / `wounded_before` / `hostile_before` (rsf_server::combat::pins):
+//! what a window's save cannot carry about a player's wounding and hostility (PlayerState).
 
 use std::collections::BTreeMap;
+
+use capdiff::names::Names;
+use rsf_net::{Direction, Packet};
 
 use crate::group::{Group, Member};
 use crate::plan::{self, DEAD, SLEEPING, WOUNDED};
 
 /// `server.rewounddelay`.
 const REWOUND_DELAY: f64 = 60.0;
+/// `MarkHostileFor`'s default duration.
+const HOSTILE_SECONDS: f64 = 60.0;
+
+/// Per userid, the pins'-clock end of a hostility window vanilla's PlayerState carried into the
+/// recording: a `SetHostileLength(d)` at `t` with `t + d − 60 < 0` (a mark in the window lasts
+/// ≥ 60 s from it, so this one was marked before). The last such RPC before the first in-window
+/// mark, per user.
+pub fn hostile_before(g: &Group, names: &Names) -> BTreeMap<String, f64> {
+    let mut out = BTreeMap::new();
+    for m in &g.members {
+        let own = m.plan.session.own_id;
+        let ends = m.plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient).filter_map(|p| match &p.packet {
+            Some(Packet::RpcMessage(r)) if Some(r.entity) == own && names.get(r.name_id) == "sethostilelength" => {
+                let d = f32::from_le_bytes(r.args.get(..4)?.try_into().ok()?);
+                Some(m.unix(p.t) - g.origin() + f64::from(d))
+            }
+            _ => None,
+        });
+        if let Some(until) = ends.take_while(|u| u - HOSTILE_SECONDS < 0.0).last() {
+            out.insert(m.plan.session.userid.to_string(), until);
+        }
+    }
+    out
+}
 
 /// Per userid, each `RespawnAt`'s health in the window.
 pub fn start_health(g: &Group) -> BTreeMap<String, Vec<Option<f32>>> {

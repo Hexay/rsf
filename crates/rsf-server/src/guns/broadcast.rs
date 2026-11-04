@@ -12,9 +12,8 @@ use crate::entity::held::{Held, owner_player};
 use crate::entity::player::Player;
 use crate::entity::save::should_network_to;
 use crate::entity::visibility::{NetworkRange, VisibilityGrid};
-use crate::entity::{Networkable, rpc};
+use crate::entity::Networkable;
 use crate::net::{ConnId, Outbox, Priority, SendInfo, SendMethod, encode};
-use crate::sim::SimTime;
 use crate::truth::StringPool;
 use crate::world::WorldInfo;
 
@@ -171,30 +170,9 @@ pub fn projectile_effect(
     }
 }
 
-/// `BasePlayer.State.unHostileTimestamp` (sim seconds).
-#[derive(Component, Debug, Clone, Copy, PartialEq)]
-pub struct Hostile {
-    pub until: f32,
-}
-
-/// port: BasePlayer.MarkHostileFor → SetHostileDuration — `max(60, remaining)`, then
-/// `SetHostileLength(duration)` to the player. No safe zones or hostile pauses yet.
+/// The shooter's `MarkHostileFor()` (combat::state::mark_hostile_for).
 pub fn mark_hostile_for(world: &mut World, player: Entity) {
-    let now = world.resource::<SimTime>().seconds();
-    let left = world.get::<Hostile>(player).map_or(0.0, |h| h.until - now);
-    let duration = HOSTILE_SECONDS.max(left).max(0.0);
-    world.entity_mut(player).insert(Hostile {
-        until: now + duration,
-    });
-    let (Some(conn), Some(id)) = (
-        world.get::<Player>(player).and_then(|p| p.owner),
-        world.get::<Networkable>(player).map(|n| n.id),
-    ) else {
-        return;
-    };
-    let name = world.resource::<StringPool>().get("SetHostileLength");
-    let mut out = world.resource_mut::<Outbox>();
-    rpc::client_rpc(&mut out, conn, id, name, duration.to_le_bytes().to_vec());
+    crate::combat::state::mark_hostile_for(world, player, HOSTILE_SECONDS);
 }
 
 /// port: BaseEntity.SendNetworkUpdate_Flags — `EntityFlags` to the subscribers it networks to.

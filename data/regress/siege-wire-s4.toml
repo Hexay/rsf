@@ -72,6 +72,8 @@ absent = [
     "rpc itemcmd missing destroy player @ -: DoDemolish rejected: CanDemolish",
     "rpc rpc_lock extra destroy pistol_revolver.entity @ lock.key: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc startopendesigner missing destroy player @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
+    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: DismountPlayer: invalid dismount point, killing the player",
+    "rpc rpc_opendoor missing rpc client_addnewdeathmarker @ batteringram.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy autoturret_deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -129,7 +131,6 @@ causes = [
     "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: DismountPlayer: invalid dismount point, killing the player",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: -",
     "ConsoleCommand missing rpc client_clearteam @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: Signage.UpdateSign: frame out of range",
@@ -186,7 +187,7 @@ causes = [
     "rpc rpc_createkey missing console note.craft_add @ lock.key: -",
     "rpc rpc_lock missing destroy building_planner.entity @ lock.key: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_lower missing update @ paintable_reactive_target.deployed: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "rpc rpc_opendoor missing rpc client_addnewdeathmarker @ batteringram.entity: -",
+    "rpc rpc_opendoor extra destroy pistol_revolver.entity @ batteringram.entity: -",
     "rpc rpc_openfuel missing console echo @ car_4mod_01: fuelStoragePrefab loot RPC: out of fuel range",
     "rpc rpc_openfuel missing update @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_openloot extra rpc forcepositiontoparentoffset @ woodbox_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

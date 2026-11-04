@@ -16,9 +16,9 @@ console = false
 "window.sav" = "c816125657f20b5d45f68c552e72fe752ec5b9dcf150f3311b456c06a47a96f4"
 
 [expect]
-max_differ = 1
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1690
-absent = []
-causes = ["ConsoleCommand missing rpc sethostilelength @ -: -"]
+absent = ["ConsoleCommand missing rpc sethostilelength @ -: -"]
+causes = []

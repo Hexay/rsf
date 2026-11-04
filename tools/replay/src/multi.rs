@@ -79,7 +79,12 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
     if cx.pins {
         let pins_path = cx.out.join("pins.json");
         let probe_bites = match cx.probes {
-            Some(p) => Some(crate::probe_bites::bites(&crate::probes::load(&p.vanilla)?, g.origin())),
+            Some(p) => {
+                let recs = crate::probes::load(&p.vanilla)?;
+                let mut b = crate::probe_bites::bites(&recs, g.origin());
+                b.extend(crate::probe_bites::eats(&recs, g.origin()));
+                Some(b)
+            }
             None => None,
         };
         let pins = multi_pins::build(&g, &saved, (rand, cx.aim), cx.names, sel.from.is_some(), probe_bites);

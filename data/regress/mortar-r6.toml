@@ -16,14 +16,13 @@ console = false
 "window.sav" = "284fcac19a9c785d79af5b5d307b50353046d54ecdae2f09282092a03d36d669"
 
 [expect]
-max_differ = 6
+max_differ = 5
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1614
-absent = []
+absent = ["ConsoleCommand missing rpc sethostilelength @ -: -"]
 causes = [
     "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
-    "ConsoleCommand missing rpc sethostilelength @ -: -",
     "ConsoleCommand missing rpc updateitem @ -: -",
 ]

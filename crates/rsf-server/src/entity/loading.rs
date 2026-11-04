@@ -80,6 +80,7 @@ pub fn enter_game_of(world: &mut World, e: Entity) {
         }
         crate::teams::update::on_enter_game(world, e);
         crate::notify::missions::player_requested_update(world, e);
+        crate::combat::state::send_hostile_on_enter_game(world, e);
         let mut out = world.resource_mut::<Outbox>();
         let pet = [0u8; 12].to_vec();
         rpc::client_rpc(&mut out, conn, id, rpc::CLIENT_SET_PET_PREFAB_ID, pet);

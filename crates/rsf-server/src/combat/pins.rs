@@ -19,6 +19,10 @@ pub struct CombatPins {
     /// recording: vanilla killed it outright within `server.rewounddelay` of that.
     #[serde(default)]
     wounded_before: HashMap<String, f64>,
+    /// Per userid, the pins'-clock end of a hostility window marked before the recording
+    /// (`State.unHostileTimestamp` lives in PlayerState, not the save).
+    #[serde(default)]
+    hostile_before: HashMap<String, f64>,
     /// The recording's NPC hits on players, in time order (`combat::npc_hits`).
     #[serde(default)]
     npc_hits: VecDeque<super::npc_hits::NpcHit>,
@@ -52,6 +56,13 @@ pub fn wounded_before(world: &World, userid: u64) -> Option<f32> {
     let at = *world.get_resource::<SpawnPins>()?.combat.wounded_before.get(&userid.to_string())?;
     let clock = crate::populate::pinned::clock(world).unwrap_or(0.0);
     Some(world.resource::<crate::sim::SimTime>().seconds() - (clock - at) as f32)
+}
+
+/// The pinned pre-recording `unHostileTimestamp` of `userid`, on the sim clock.
+pub fn hostile_before(world: &World, userid: u64) -> Option<f32> {
+    let until = *world.get_resource::<SpawnPins>()?.combat.hostile_before.get(&userid.to_string())?;
+    let clock = crate::populate::pinned::clock(world).unwrap_or(0.0);
+    Some(world.resource::<crate::sim::SimTime>().seconds() - (clock - until) as f32)
 }
 
 /// `ResetWoundingVars` of `userid`: the pre-recording wound no longer counts.

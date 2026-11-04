@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5c1f4a9266ec1ff85e21b5af01f0c876e334fbffa8ffcd95262b541d6a4fe36f"
 
 [expect]
-max_differ = 89
+max_differ = 88
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
@@ -82,6 +82,8 @@ absent = [
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
     'ConsoleCommand extra spawn player @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc sethostilelength @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc unlockwithcode missing rpc client_addnewdeathmarker @ lock.code: -",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
@@ -106,7 +108,6 @@ causes = [
     "ConsoleCommand missing position generic_world @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing rpc sethostilelength @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc signalfromserver @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateitem @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -167,6 +168,6 @@ causes = [
     "rpc sv_requestfile missing rpc clientupdateshieldpowertime @ woodenshield.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc throwcontents missing rpc updateditemcontainer @ waterpistol.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc unlocksign extra destroy pistol_revolver.entity @ spinner.wheel.deployed: -",
-    "rpc unlockwithcode missing rpc client_addnewdeathmarker @ lock.code: -",
+    "rpc unlockwithcode extra destroy pistol_revolver.entity @ lock.code: -",
     "rpc updatespectatepositionfromdebugcamera extra destroy building_planner.entity @ -: -",
 ]

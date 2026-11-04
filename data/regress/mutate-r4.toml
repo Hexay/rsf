@@ -16,7 +16,7 @@ console = false
 "window.sav" = "4727273779dcf1a0e71f9c30c4c9f9ddd06c4a8da10c556d2870b6b04d682e02"
 
 [expect]
-max_differ = 15
+max_differ = 14
 max_unmapped = 1
 max_kicked = 1
 max_unequal_probes = 0
@@ -40,10 +40,11 @@ absent = [
     "rpc rpc_reqforcemountnearest missing rpc client_receiveteaminfo @ creosote_bush_d: -",
     "rpc starttutorial missing rpc client_receiveteaminfo @ -: -",
     "rpc trycreateteam missing rpc client_receiveteaminfo @ relationship_manager: -",
+    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
 ]
 causes = [
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc updateloot @ -: -",
     "rpc itemcmd missing position generic_world @ -: -",

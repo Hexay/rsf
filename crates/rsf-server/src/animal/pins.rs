@@ -44,7 +44,8 @@ pub struct RpcPin {
     pub args: String,
 }
 
-/// `State_AnimalBite.DoDamage`: `target.OnAttacked(Damage, DamageType, owner)`.
+/// `State_AnimalBite.DoDamage`: `target.OnAttacked(Damage, DamageType, owner)`; with `attacker`
+/// 0, `State_EatFood`'s `corpse.Hurt(damage)` on the corpse `target` (bite::eat).
 #[derive(Debug, Clone, Copy, Default, Deserialize)]
 pub struct BitePin {
     pub t: f64,
@@ -56,6 +57,9 @@ pub struct BitePin {
     pub userid: u64,
     pub damage: f32,
     pub damage_type: usize,
+    /// An eat's corpse position in the recording (finds a corpse spawned with another id here).
+    #[serde(default)]
+    pub pos: Option<[f32; 3]>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

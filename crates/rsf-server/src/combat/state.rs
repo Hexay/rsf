@@ -10,7 +10,7 @@ use super::hurt::{Combat, set_health};
 use super::metabolism::Metabolism;
 use crate::entity::player::{Player, life};
 use crate::entity::{Networkable, rpc};
-use crate::net::Outbox;
+use crate::net::{ConnId, Outbox};
 use crate::sim::SimTime;
 use crate::truth::StringPool;
 
@@ -54,7 +54,7 @@ pub struct CombatState {
     /// `lastDamage` (`DamageType`).
     pub last_damage: usize,
     pub last_dealt_damage: Option<f32>,
-    /// `unHostileTime` / `State.unHostileTimestamp`, sim seconds.
+    /// A non-player's `unHostileTime`, sim seconds (players': `UnHostile`).
     pub un_hostile: f32,
     pub wounding: Wounding,
     /// `nextRespawnTime`.
@@ -125,19 +125,45 @@ pub fn is_dead(world: &World, e: Entity) -> bool {
 /// hostile pauses exist here.
 pub fn mark_hostile_for(world: &mut World, e: Entity, duration: f32) {
     let now = world.resource::<SimTime>().seconds();
-    let player = world.get::<Player>(e).and_then(|p| p.owner);
-    let is_player = world.get::<Player>(e).is_some();
-    let mut s = state(world, e);
-    if !is_player {
-        s.un_hostile = s.un_hostile.max(now + duration);
+    let until = un_hostile(world, e);
+    let Some((userid, conn)) = world.get::<Player>(e).map(|p| (p.userid, p.owner)) else {
+        state(world, e).un_hostile = until.max(now + duration);
         return;
-    }
-    let duration = duration.max(s.un_hostile - now).max(0.0);
-    s.un_hostile = now + duration;
-    let (Some(conn), Some(id)) = (player, world.get::<Networkable>(e).map(|n| n.id)) else {
+    };
+    let duration = duration.max(until - now).max(0.0);
+    world.get_resource_or_insert_with(UnHostile::default).0.insert(userid, now + duration);
+    send_hostile_length(world, e, conn, duration);
+}
+
+/// A player's `State.unHostileTimestamp` (sim seconds) per userid: PlayerState outlives the
+/// player entity (a rejoin after death is a new player).
+#[derive(Resource, Debug, Default)]
+pub struct UnHostile(std::collections::HashMap<u64, f32>);
+
+/// `unHostileTime` / `State.unHostileTimestamp`: ours, or a replay's pinned pre-recording one.
+fn un_hostile(world: &World, e: Entity) -> f32 {
+    let Some(userid) = world.get::<Player>(e).map(|p| p.userid) else {
+        return world.get::<CombatState>(e).map_or(0.0, |s| s.un_hostile);
+    };
+    let own = world.get_resource::<UnHostile>().and_then(|u| u.0.get(&userid).copied()).unwrap_or(0.0);
+    super::pins::hostile_before(world, userid).map_or(own, |p| own.max(p))
+}
+
+fn send_hostile_length(world: &mut World, e: Entity, conn: Option<ConnId>, duration: f32) {
+    let (Some(conn), Some(id)) = (conn, world.get::<Networkable>(e).map(|n| n.id)) else {
         return;
     };
     let name = world.resource::<StringPool>().get("SetHostileLength");
     let args = duration.to_le_bytes().to_vec();
     rpc::client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, name, args);
+}
+
+/// port: BasePlayer.EnterGame's `SetHostileLength(unHostileTimestamp − now)` while still hostile
+/// (a respawn or reconnect keeps the window).
+pub fn send_hostile_on_enter_game(world: &mut World, e: Entity) {
+    let left = un_hostile(world, e) - world.resource::<SimTime>().seconds();
+    if left > 0.0 {
+        let conn = world.get::<Player>(e).and_then(|p| p.owner);
+        send_hostile_length(world, e, conn, left);
+    }
 }

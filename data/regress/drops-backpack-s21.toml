@@ -21,7 +21,7 @@ console = false
 "window.sav" = "6359349bdf78c3c4625bda3070232d174416c917daae88b2ec934af1b6e27467"
 
 [expect]
-max_differ = 273
+max_differ = 266
 max_unmapped = 6
 max_kicked = 1
 max_unequal_probes = 0
@@ -32,6 +32,14 @@ absent = [
     "ConsoleCommand missing destroy 50cal.left.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: -",
     "rpc rpc_wantsmount missing console echo @ ptboat: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ minigun.entity: -",
+    "rpc doimmediatedemolish missing rpc client_setjustattacked @ wantedposter.wantedposter2: -",
+    "rpc itemcmd missing rpc client_setjustattacked @ -: -",
+    "rpc server_notifywoundedclose missing rpc client_setjustattacked @ door.hinged.industrial_a_c: -",
+    "rpc server_requestvalidmissionsupdate missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_toggleplaying missing rpc client_setjustattacked @ cassetterecorder.weapon: -",
+    "rpc switchammoto missing rpc client_setjustattacked @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]
 causes = [
     "ConsoleCommand extra destroy fireplace.deployed @ -: -",
@@ -74,12 +82,12 @@ causes = [
     "ConsoleCommand missing destroy wood-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_remotecancelledgesture @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/xmas/advent_calendar/advendcalendar.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: -",
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: LiquidWeapon.StopFiring: IsActiveItem",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: GrowableEntity.RPC_TakeClone: no stage resources (growth not modelled)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
@@ -103,7 +111,6 @@ causes = [
     "rpc beginfreehandspray missing rpc updatehackprogress @ spraycan.weapon: SprayCan.BeginFreehandSpray: CanSprayFreehand",
     "rpc beginrotate missing rpc updatehackprogress @ gearbox: -",
     "rpc broadcastsignalfromclient missing destroy counter @ spraycan.weapon: -",
-    "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ minigun.entity: -",
     "rpc broadcastsignalfromclient missing rpc signalfromserverex @ easter_basket.entity: -",
     "rpc broadcastsignalfromclient missing rpc updatehackprogress @ bandage.entity: -",
     "rpc broadcastsignalfromclient missing rpc updatehackprogress @ bandage.entity: bite # → #: attacker or target not spawned",
@@ -123,7 +130,6 @@ causes = [
     "rpc doimmediatedemolish missing destroy beartrap @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doimmediatedemolish missing destroy scrapframe.ioent.standing @ modular_car_fuel_storage: Chainsaw.Server_StartEngine: IsActiveItem",
     "rpc doimmediatedemolish missing rpc client_setjustattacked @ fuel_storage: -",
-    "rpc doimmediatedemolish missing rpc client_setjustattacked @ wantedposter.wantedposter2: -",
     "rpc doimmediatedemolish missing rpc updatehackprogress @ spray.decal: -",
     "rpc doimmediatedemolish missing rpc updatehackprogress @ tincan.alarm.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dothrow missing rpc updatehackprogress @ cassetterecorder.weapon: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
@@ -131,7 +137,7 @@ causes = [
     "rpc fogimageupdate missing destroy chainsaw.entity @ -: -",
     "rpc ignite missing destroy black_berry.entity @ torch.entity: bite # → #: attacker or target not spawned",
     "rpc itemcmd extra spawn lamb @ -: -",
-    "rpc itemcmd missing rpc client_setjustattacked @ -: -",
+    "rpc itemcmd missing rpc signalfromserverex @ -: -",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing rpc updatehackprogress @ -: -",
     "rpc itemcmd missing spawn boatbuildingstation.deployed @ -: -",
@@ -203,7 +209,6 @@ causes = [
     "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_getlogs missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_notifywoundedclose missing rpc client_setjustattacked @ door.hinged.industrial_a_c: -",
     "rpc server_notifywoundedopen missing console chat.add @ door.hinged.industrial_a_c: -",
     "rpc server_onclientdemorecordingstatechanged missing rpc updatehackprogress @ -: bite # → #: attacker or target not spawned",
     "rpc server_openammo missing update @ catapult.entity: -",
@@ -211,7 +216,6 @@ causes = [
     "rpc server_requestdata missing destroy smartalarm @ xmas.advanced.lights.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_requestdata missing rpc updatehackprogress @ gearbox: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc server_requestmarkers missing spawn smartalarm @ -: -",
-    "rpc server_requestvalidmissionsupdate missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_setanimationstyle missing rpc client_remotecancelledgesture @ xmas.advanced.lights.deployed: ChristmasLights.SERVER_SetAnimationStyle: IsVisible(#.#)",
     "rpc server_setattacking missing rpc updatehackprogress @ chainsaw.entity: Chainsaw.Server_SetAttacking: IsActiveItem",
@@ -225,7 +229,6 @@ causes = [
     "rpc server_startengine missing destroy playerboat_privilege @ chainsaw.entity: Chainsaw.Server_StartEngine: IsActiveItem",
     "rpc server_startpulling missing rpc signalfromserverex @ catapult.entity: -",
     "rpc server_stopdeploying extra rpc forcepositiontoparentoffset @ xmas.advanced.lights.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_toggleplaying missing rpc client_setjustattacked @ cassetterecorder.weapon: -",
     "rpc serverfractionalreloadinsert missing spawn m249.entity @ minigun.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "rpc startdurationplace missing rpc signalfromserverex @ building_planner.entity: -",
     "rpc startdurationplace missing rpc signalfromserverex @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
@@ -247,7 +250,7 @@ causes = [
     "rpc sv_requestfile missing rpc updatehackprogress @ tincan.alarm.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc svswitch missing rpc signalfromserverex @ recycler_static: -",
     "rpc switchammoto missing console chat.add @ minigun.entity: -",
-    "rpc switchammoto missing rpc client_setjustattacked @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc switchammoto missing rpc updateditemcontainer @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc switchammoto missing rpc updatehackprogress @ homing_missile_launcher.entity: AntiHack ProjectileHack: Missing ID (#)",
     "rpc throwcontents missing rpc updateditemcontainer @ watergun.entity: -",
     "rpc trycreateteam missing rpc updatehackprogress @ relationship_manager: bite # → #: attacker or target not spawned",

@@ -99,6 +99,7 @@ pub fn build(
         "live_save": live_save,
         "start_health": wounds::start_health(g),
         "wounded_before": wounds::wounded_before(g),
+        "hostile_before": wounds::hostile_before(g, names),
         "npc_hits": hits,
         "merges": merges,
         "missions": missions::missions(plan, names),

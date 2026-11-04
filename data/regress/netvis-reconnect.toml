@@ -20,7 +20,7 @@ console = false
 "window.sav" = "1f75b0cf58aca7e058577f4ce13a1f8900de8f1a9762c758545ca4048a937d60"
 
 [expect]
-max_differ = 120
+max_differ = 119
 max_unmapped = 5
 max_kicked = 12
 max_unequal_probes = 3857
@@ -64,10 +64,20 @@ absent = [
     "rpc server_switchammoto missing destroy pistol_revolver.entity @ ballistagun.static.entity: -",
     "rpc server_switchammoto missing spawn player_corpse @ mortar.entity: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc swaphotbar missing destroy rock.entity @ -: -",
+    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
+    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    'ConsoleCommand missing rpc client_addnewdeathmarker @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: MoveItem: no container #",
+    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: MoveItem: no item #",
+    "ConsoleCommand missing rpc sethostilelength @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy calf @ -: -",
+    "ConsoleCommand extra destroy paintballgun.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    'ConsoleCommand extra destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no container #",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
     "ConsoleCommand extra destroy player @ -: -",
     "ConsoleCommand extra destroy player @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
     "ConsoleCommand extra effect generic1 @ -: -",
@@ -94,11 +104,6 @@ causes = [
     "ConsoleCommand missing note.inv @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: RPC_StartClimb: not mounted",
-    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
-    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    'ConsoleCommand missing rpc client_addnewdeathmarker @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: MoveItem: no container #",
-    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: MoveItem: no item #",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
@@ -106,10 +111,10 @@ causes = [
     "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc forcepositionto @ -: -",
-    "ConsoleCommand missing rpc sethostilelength @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
+    "ConsoleCommand missing spawn bush_spicebush_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn generic_deploy @ -: -",
     "ConsoleCommand missing spawn mushroom-cluster-5 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",

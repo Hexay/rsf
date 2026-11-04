@@ -62,7 +62,8 @@ field (BaseMelee's; set the projectile's when it differs — TODO for W2: `Proje
   `IsWeakspot` — the hit from behind the attribute (> 100°) inside its OBB, a weak point visible
   from the attacker's eyes, roof rule), the `server.*damage` scales, Fun_Water 0 for non-players,
   health, `lastDamage`/`lastAttacker`, the attacker's `MarkHostileFor(60)` (players:
-  `SetHostileLength` to them) when the target has `markAttackerHostile`, `SetJustAttacked`
+  `SetHostileLength` to them, and the time left again at each EnterGame — a respawn keeps it;
+  one window per player, `combat::state`, shots included) when the target has `markAttackerHostile`, `SetJustAttacked`
   (`Client_SetJustAttacked` to the group), then `Die`.
 - Non-players (`structure::hurt`): `BuildingBlock.Hurt` (under `server.pve` the attacking player
   takes it), `ScaleDamage` = the grade's `damageProtecton` for a block, else `baseProtection`.
@@ -92,7 +93,9 @@ field (BaseMelee's; set the projectile's when it differs — TODO for W2: `Proje
   `streamerName` = `RandomUsernames.Get(userID)`, `truth::usernames`), `Strip`, the `echo You died: …` line (a non-player killer named by
   `Categorize()`: "Bear", "Polarbear", …, else "entity"), the dead snapshot, the life
   story's end (death info: attacker, distance, weapon, bone; also kept per user,
-  `combat::persistence`), `OnRespawnInformation` with the previous life, RPC `OnDied`. A crawler
+  `combat::persistence`), the death marker (`Server_LogDeathMarker` → `Client_AddNewDeathMarker`;
+  kept per user, listed in `Client_ReceiveMarkers` until `Server_ClearMapMarkers`:
+  `combat::death_marker`), `OnRespawnInformation` with the previous life, RPC `OnDied`. A crawler
   that dies gets 2–6 health back from `StopWounded` (vanilla does too).
 - Respawn: console `respawn` (`global.respawn`, 5 s cooldown) → `Respawn` → `RespawnAt`
   (`combat::respawn::on_respawn_at` clears the wound state, resets the metabolism, starts the
