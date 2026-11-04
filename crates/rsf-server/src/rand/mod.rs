@@ -116,6 +116,19 @@ pub fn range(world: &mut World, site: &str, min: f32, max: f32) -> f32 {
         .unwrap_or_else(|| world.resource_mut::<SimRng>().range(min, max))
 }
 
+/// `Random.Range(float, float)` vanilla draws right after a recorded call, in an unrecorded method
+/// (`StartLootRefreshCountdown` after `PopulateLoot`): a replay continues the stream from the
+/// cursor and leaves [`SimRng`] as it is, so the unrecorded draw shifts nothing else.
+pub fn range_after_recorded(world: &mut World, min: f32, max: f32) -> f32 {
+    let Some(d) = world.get_resource::<Draws>() else {
+        return world.resource_mut::<SimRng>().range(min, max);
+    };
+    match d.cursor {
+        Some(c) => UnityRandom::from_state(c).range(min, max),
+        None => world.resource::<SimRng>().clone().range(min, max),
+    }
+}
+
 /// `Random.Range(int, int)` in `site`.
 pub fn range_int(world: &mut World, site: &str, min: i32, max: i32) -> i32 {
     pinned(world, site, |g| g.range_int(min, max))

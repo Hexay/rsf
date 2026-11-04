@@ -30,6 +30,8 @@ pub enum Invoke {
     ClearEquipping,
     /// A deployable family's delayed call (`crate::deployable::Timer`).
     Deployable(crate::deployable::Timer),
+    /// `LootContainer.SpawnLoot` (the refresh countdown)
+    SpawnLoot,
 }
 
 impl Invoke {

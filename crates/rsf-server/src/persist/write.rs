@@ -47,7 +47,11 @@ pub fn records(world: &World) -> Vec<rsf_proto::generated::protobuf::Entity> {
     list.iter()
         .filter_map(|s| match s {
             Slot::Live(e) => save(world, *e, info),
-            Slot::Dormant(r) => Some(r.as_ref().clone()),
+            Slot::Dormant(r) => {
+                let mut r = r.as_ref().clone();
+                super::clocks::advance(world, info, &mut r);
+                Some(r)
+            }
         })
         .collect()
 }

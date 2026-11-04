@@ -23,6 +23,7 @@ pub fn run_invokes(world: &mut World) {
             Invoke::ClearEquipping => crate::base::locker::clear_equipping(world, e),
             Invoke::GroundWatch => crate::building::ground_watch::on_physics_neighbour_changed(world, e),
             Invoke::Deployable(t) => crate::deployable::run_timer(world, e, t),
+            Invoke::SpawnLoot => crate::loot::refresh::spawn_loot(world, e),
             Invoke::UseFuel => {
                 torch::use_fuel(world, e);
                 // InvokeRepeating keeps its own period, not the frame it ran on.

@@ -57,10 +57,11 @@ impl Lockstep {
             Some(p) => Some(Capture::create(p).map_err(|e| format!("{}: {e}", p.display()))?),
             None => None,
         };
+        let now = Duration::from_secs_f64(cfg.clock.time.max(0.0));
         let mut sim = Sim::new(cfg, map, Box::new(DevAuth::default()), content);
         rsf_server::runtime::install_world_data(&mut sim, combat);
         let base = sim.world().resource::<rsf_server::persist::Persist>().epoch0;
-        Ok(Self { sim, capture, base, now: Duration::ZERO, open: HashSet::new() })
+        Ok(Self { sim, capture, base, now, open: HashSet::new() })
     }
 
     fn secs(&self) -> f64 {

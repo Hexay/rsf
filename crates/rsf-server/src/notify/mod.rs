@@ -2,6 +2,7 @@
 //! valid states, contacts (relationships).
 
 pub mod contacts;
+pub mod contacts_save;
 mod contacts_seen;
 pub mod gesture;
 pub mod missions;

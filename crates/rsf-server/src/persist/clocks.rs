@@ -1,0 +1,72 @@
+//! The time-relative fields of loaded records no system here runs: each type's `Save` writes a
+//! `TimeSince`/`TimeUntil` (or a clock) against `cachedTime`, so a record that loaded with a value
+//! saves it moved on by the time since the load. A type whose system gets ported owns its field
+//! and leaves this table.
+
+use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::Entity as ProtoEntity;
+
+use crate::entity::save::SaveInfo;
+use crate::truth::Prefabs;
+
+/// `Time.time` and `realtimeSinceStartup` when the save loaded.
+#[derive(Resource, Debug, Clone, Copy, Default)]
+pub struct LoadedAt {
+    pub time: f32,
+    pub real: f32,
+}
+
+/// `Time.fixedTime` at `time`: the last whole `fixedDeltaTime` step.
+fn fixed_time(time: f32) -> f32 {
+    let dt = crate::weapons::flight::FIXED_DT;
+    ((f64::from(time) / f64::from(dt)).floor() * f64::from(dt)) as f32
+}
+
+/// A loaded record's clock fields at `info`'s save.
+pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
+    let Some(at) = world.get_resource::<LoadedAt>().copied() else {
+        return;
+    };
+    let dt = info.time - at.time;
+    let real_dt = crate::sim::real_time(world, info.time) - at.real;
+    // BaseBoat.Save: `shoreDriftTimer.PassedSince`.
+    if let Some(b) = rec.base_boat.as_mut() {
+        b.shore_drift_timer_value += dt;
+    }
+    // HotAirBalloon.Save: `sinceLastBlast.PassedSince`.
+    if let Some(h) = rec.hot_air_balloon.as_mut() {
+        h.since_last_blast += dt;
+    }
+    // Bike.Save: `GetNetworkTime` (BaseVehicle: `FixedTime`), only `hasSidecar` (so saved non-zero).
+    if let Some(b) = rec.bike.as_mut().filter(|b| b.time != 0.0) {
+        b.time = fixed_time(info.time);
+    }
+    // InvisibleVendingMachine.Save: `nextOrderRefresh.LeftFrom`.
+    if let Some(v) = rec.npc_vending_machine.as_mut() {
+        v.next_refresh -= dt;
+    }
+    // ResearchTable.Save: `researchFinishedTime − RealTimeSinceStartup`.
+    if let Some(r) = rec.research_table.as_mut() {
+        r.research_time_left -= real_dt;
+    }
+    // LivestockAnimal.Save: `timers.Save` — the running ones, `RemainingFrom`.
+    if let Some(l) = rec.livestock_animal.as_mut() {
+        l.timers.retain_mut(|t| {
+            t.remaining -= dt;
+            t.remaining > 0.0
+        });
+    }
+    // HalloweenDungeon.Save: `secondsUsed` (once started) and `timeAlive`, which its `Update`
+    // adds `deltaTime` to (vanilla's per-frame sum rounds differently).
+    let dungeon = rec
+        .base_networkable
+        .as_deref()
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .is_some_and(|p| p.is("HalloweenDungeon"));
+    if let Some(io) = rec.io_entity.as_mut().filter(|_| dungeon) {
+        if io.generic_float1 > 0.0 {
+            io.generic_float1 += dt;
+        }
+        io.generic_float2 += dt;
+    }
+}

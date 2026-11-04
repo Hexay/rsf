@@ -6,9 +6,33 @@
 [[allow]]
 prefab = "net_env"
 path = "environment.engineTime"
-reason = "RealTimeSinceStartup of the saving process: vanilla's server has run since its boot, ours since the replay's"
+reason = "RealTimeSinceStartup of the saving process: vanilla's server has run since its boot, ours (--roundtrip) since the replay's"
 
 [[allow]]
 prefab = "harbor_crane_dynamic_pickup"
 path = "harborCrane.time"
-reason = "GetNetworkTime of the saving server (process uptime), as engineTime"
+reason = "GetNetworkTime of the saving server (process uptime), as engineTime; window replays boot on the save's clock"
+
+[[allow]]
+path = "bike.time"
+reason = "a sidecar bike's GetNetworkTime (FixedTime): process uptime, as harborCrane.time"
+
+[[allow]]
+path = "lootContainer.countdownTimeRemaining"
+ulps = 1
+reason = "vanilla subtracts from the countdown's unsaved start (len - (t - t0)), a loaded one from its saved remainder: one rounding apart"
+
+[[allow]]
+path = "basePlayer.mortarCooldown"
+ulps = 1
+reason = "a loaded TimeUntil re-based on the load, as countdownTimeRemaining: one rounding apart"
+
+[[allow]]
+path = "baseBoat.shoreDriftTimerValue"
+ulps = 1
+reason = "a loaded TimeSince re-based on the load, as countdownTimeRemaining: one rounding apart"
+
+[[allow]]
+path = "hotAirBalloon.sinceLastBlast"
+ulps = 1
+reason = "a loaded TimeSince re-based on the load, as countdownTimeRemaining: one rounding apart"

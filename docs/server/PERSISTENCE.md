@@ -54,6 +54,18 @@ pricing, generator/puzzle, decay timers, resource, baseOven; `basePlayer` and th
 | BaseOven | no `baseOven` (`cookSpeed` is network-only) |
 | SleepingBag | `name`, `deployerID`, `showOnCompass`, `favourite`, an empty `teamMemberName` (a pooled proto's) |
 | Item | the fields the server does not simulate (`name`, `text`, `cooktime`, `removetime`, `contents` …) come back as loaded (`Item.unmodelled`) |
+| LootContainer | `lootContainer.countdownTimeRemaining` while the refresh countdown runs (`loot::refresh`: resumed from the save, else started by `SpawnLoot`; `SpawnLoot` again when it runs out) |
+| NPCPlayer | `loadingTimeout`/`mortarCooldown` counting down from the load (`LoadedTimers`) |
+| RelationshipManager | `relationships` from the live contacts in key order, `timeSinceSeen` on realtime (`notify::contacts_save`); the team list as loaded |
+
+Clock fields of loaded records nothing here runs (`persist::clocks`, restored and dormant alike):
+`shoreDriftTimerValue`, `sinceLastBlast`, a sidecar bike's `time`, `npcVendingMachine.nextRefresh`,
+`researchTimeLeft`, livestock `timers`, a Halloween dungeon's `timeAlive` — each moved on by the
+time since the load as its `Save` computes it. A ported system owning one takes it out of there.
+Not ported (an unsaved invoke phase, AI or unrecorded draws): `MonumentBlocker.gracePeriodTimer`
+(60 s `DecayTick` from boot), `timeToNextSalesUpdate` (`InvokeRandomized` HourCheck), livestock
+`needs` (work queue + AI), `autoturret.aimDir` (unrecorded idle-sweep draws), the TOD clock
+(`environment.dateTime`), food `dataFloat` (spoil work queue).
 
 ## Opting in (new entity types)
 

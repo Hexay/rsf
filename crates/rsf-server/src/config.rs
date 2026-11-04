@@ -107,6 +107,8 @@ pub struct ServerConfig {
     /// `rsf.epoch <unix seconds>`: the epoch at sim second 0 instead of the wall clock (lockstep
     /// replays, so two runs are bit-identical).
     pub epoch: Option<f64>,
+    /// `rsf.clock` / `rsf.realclock <seconds>`: `Time.time` / `realtimeSinceStartup` at boot (0).
+    pub clock: crate::sim::BootClock,
     /// `rsf.auth steam|dev` (steam), `server.authtimeout`, `server.strictauth_steam`.
     pub auth: crate::conn::auth::AuthConvars,
     /// `rcon.*` and `+rcon.password` (`rcon`).
@@ -156,6 +158,7 @@ impl ServerConfig {
             save_backup_count: 2,
             occlusion: Default::default(),
             epoch: None,
+            clock: Default::default(),
             auth: Default::default(),
             rcon: Default::default(),
         }
@@ -214,6 +217,8 @@ impl ServerConfig {
                 "craft.instant" => cfg.craft_instant = flag()?,
                 "rsf.persist" => cfg.persist = Some(value.into()),
                 "rsf.epoch" => cfg.epoch = Some(value.parse().map_err(|e| bad(&e))?),
+                "rsf.clock" => cfg.clock.time = value.parse().map_err(|e| bad(&e))?,
+                "rsf.realclock" => cfg.clock.real = value.parse().map_err(|e| bad(&e))?,
                 "server.saveinterval" => cfg.save_interval = value.parse().map_err(|e| bad(&e))?,
                 "server.savebackupcount" => {
                     cfg.save_backup_count = value.parse().map_err(|e| bad(&e))?

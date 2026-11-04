@@ -100,6 +100,11 @@ pub fn finish(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
             contents: Some(Box::new(save_container(c))),
         }));
     }
+    crate::loot::refresh::save(world, e, info, msg);
+    crate::notify::contacts_save::save(world, info, msg);
+    if world.get::<crate::entity::saved::Restored>(e).is_some() {
+        super::clocks::advance(world, info, msg);
+    }
     if world.get::<Held>(e).is_some() {
         msg.base_melee = None;
     }
@@ -112,15 +117,15 @@ pub fn finish(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     if world.get::<Player>(e).is_some() {
         super::player_disk::save(world, e, info, msg);
     } else if crate::npc::is(world, e) {
-        npc_player(world, e, msg);
+        npc_player(world, e, info, msg);
     }
 }
 
 /// port: BasePlayer.Save (forDisk) of a restored player-type NPC (shopkeepers, mission
 /// providers): the server runs none of its disk-only state (main inventory, metabolism, life
-/// stories, crafter, timers), so the loaded `basePlayer` goes back under the live flags, held
-/// item and model state.
-fn npc_player(world: &World, e: Entity, msg: &mut ProtoEntity) {
+/// stories, crafter), so the loaded `basePlayer` goes back under the live flags, held item and
+/// model state, its timers counted down (`LoadedTimers`).
+fn npc_player(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(saved) = world.get::<DiskOnly>(e).and_then(|d| d.0.base_player.as_deref()) else {
         return;
     };
@@ -129,6 +134,9 @@ fn npc_player(world: &World, e: Entity, msg: &mut ProtoEntity) {
         bp.player_flags = live.player_flags;
         bp.held_entity = live.held_entity;
         bp.model_state = live.model_state;
+    }
+    if let Some(t) = world.get::<super::player_disk::LoadedTimers>(e) {
+        t.save(world, info, &mut bp);
     }
     msg.base_player = Some(Box::new(bp));
 }

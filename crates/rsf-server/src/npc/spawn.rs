@@ -48,6 +48,13 @@ pub fn restored(world: &mut World, e: Entity) {
         .and_then(|r| r.0.base_combat.as_deref())
         .map_or((0.0, false), |c| (c.health, c.state != 0));
     world.entity_mut(e).insert((Npc, Combat { health, dead, last_notify_frame: 0 }));
+    let timers = world
+        .get::<crate::persist::disk::DiskOnly>(e)
+        .and_then(|d| d.0.base_player.as_deref())
+        .map(|bp| crate::persist::player_disk::LoadedTimers::of(world, bp));
+    if let Some(t) = timers {
+        world.entity_mut(e).insert(t);
+    }
 }
 
 /// port: BasePlayer.Save for a viewer that is not its owner, from its disk record: name, userid,
