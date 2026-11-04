@@ -1,5 +1,6 @@
 note = "botfarm hunt-2 s28: rejoins of a user with a dead sleeper (replay own player = metabolism), no 'already connected' kicks"
 source = "out/botfarm/hunt-2/s28"
+rng_canary = true
 
 [replay]
 from_mark = "start-28"

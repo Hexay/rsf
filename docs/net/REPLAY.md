@@ -321,6 +321,14 @@ Seeded with the siege windows of 2026-11-03: repro r1/r3/r6/r11/r12 (mortar), r2
 ~2 min at -j 4, ~1 GB per replay). An entry with a pinned `window.end.sav` replays with
 `--save-end` (§ World-state diff).
 
+### Quick tier (`regress run --quick <area>`)
+
+Runs the entries of one area plus every `rng_canary = true` entry (the ones a shared-RNG draw
+shift moved before: research/iteration-speed.md § 4). An entry's area is its `area` field, else
+its name up to the first `-` without trailing digits (`combat2-eats-s18` → `combat`); the
+ballista/mortar repros say `area = "siege"`; `regress pin … --area A` sets it. The inner loop of
+a fix agent; the full set still runs before push and once per wave.
+
 ### Merging (`tools/merge-regress.py`, `tools/merge-wave.sh`)
 
 `.gitattributes` sends `data/regress/*.toml` through a merge driver, so these files never stop a

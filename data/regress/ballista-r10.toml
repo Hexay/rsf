@@ -1,5 +1,6 @@
 note = "repro template siege: ballista deploy, mount, aim, ammo switch, reload, fire, dismount"
 source = "out/botfarm/repro/r10"
+area = "siege"
 
 [replay]
 from_mark = "start-10"

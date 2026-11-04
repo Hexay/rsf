@@ -1,5 +1,6 @@
 note = "SpawnGroup/enableSaving-off spawns (radtown loot, junkpiles, wild animals, roadsigns) not saved: state extras 1111->120"
 source = "out/botfarm/hunt-2/s4"
+rng_canary = true
 
 [replay]
 from_mark = "start-4"

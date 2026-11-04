@@ -1,5 +1,6 @@
 note = "repro template siege: mortar deploy, mount, aim, ammo switch, reload, fire, dismount"
 source = "out/botfarm/repro/r12"
+area = "siege"
 
 [replay]
 from_mark = "start-12"

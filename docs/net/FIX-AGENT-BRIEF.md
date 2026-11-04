@@ -32,6 +32,7 @@ and run repro against it with its own port (pick from 29100 + 20·k, k unique to
 
 ## Gate before pushing
 
+- While iterating: `task regress -- --quick <area>` (your area + the RNG-shift canaries).
 - `task regress` must pass: no ceiling exceeded. Improved entries: `regress run --update <names>`.
   A reviewed trade (a fix that pairs more actions and exposes other areas' causes): `--accept
   "<reason>" <names>` — never a blanket loosen — and put each in that commit's message as a

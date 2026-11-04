@@ -1,5 +1,6 @@
 note = "botfarm siege-wire scenario 3 (6 bots): ballista + mortar, mounts, ammo switches"
 source = "out/botfarm/siege-wire/s3"
+rng_canary = true
 
 [replay]
 from_mark = "start-3"

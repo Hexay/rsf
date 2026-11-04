@@ -2,8 +2,8 @@
 //! (docs/net/REPLAY.md § Regression set).
 //!
 //! ```text
-//! replay regress pin <run-dir> <name> [--map F] [--colliders F] [--note TEXT] [--from-mark L --to-mark L]
-//! replay regress run [name…] [--update | --accept REASON] [-j N]
+//! replay regress pin <run-dir> <name> [--map F] [--colliders F] [--note TEXT] [--area A] [--from-mark L --to-mark L]
+//! replay regress run [name… | --quick AREA] [--update | --accept REASON] [-j N]
 //! replay regress run [name…] --canary <default | archetypes=N,resources=N,entities=N,uidbase=K> [-j N]
 //! replay regress prune [--keep N]
 //! ```

@@ -1,5 +1,6 @@
 note = "hunt-1 s4: unnamed gun/shell probe pairing (remap fallback + settle), projectile game_lag on a held clock"
 source = "out/botfarm/hunt-1/s4"
+rng_canary = true
 
 [replay]
 from_mark = "start-4"

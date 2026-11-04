@@ -147,7 +147,12 @@ pub fn run_all(args: &[String]) -> Result<bool, String> {
     if let Some(n) = only.iter().find(|n| !all.contains(n)) {
         return Err(format!("no entry {}", entry::toml_path(n).display()));
     }
-    let names: Vec<String> = if only.is_empty() { all } else { only };
+    let names: Vec<String> = match flag(&flags, "quick") {
+        Some(_) if !only.is_empty() => return Err("--quick picks the entries: no names".into()),
+        Some(area) => entry::quick(area, &all)?,
+        None if only.is_empty() => all,
+        None => only,
+    };
     if names.is_empty() {
         println!("regress: no entries in data/regress");
         return Ok(true);
