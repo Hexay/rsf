@@ -92,6 +92,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         if let Some(bp) = msg.base_player.as_deref_mut() {
             bp.current_team = crate::teams::saved_current_team(world, p.userid, unredacted);
         }
+        crate::clans::save(world, e, info, &mut msg);
         if let Some(bp) = msg.base_player.as_mut()
             && bp.metabolism.is_some()
         {

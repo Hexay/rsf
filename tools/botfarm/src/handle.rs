@@ -107,4 +107,20 @@ impl Handle {
         std::fs::copy(&sav, dest).map_err(|e| format!("{} → {}: {e}", sav.display(), dest.display()))?;
         Ok(())
     }
+
+    /// The clan database (`clans.289.db` and its WAL; vanilla keeps clans out of the save) copied
+    /// beside `dest_sav` as `window.clans.db[-wal]`, which the replay seeds ours with. Absent
+    /// before the clan system first opened it.
+    pub fn copy_clans(&self, dest_sav: &Path) -> Result<(), String> {
+        let src = self.server_dir.join("server").join(IDENTITY).join("clans.289.db");
+        let dest = dest_sav.with_file_name("window.clans.db");
+        for suffix in ["", "-wal"] {
+            let from = PathBuf::from(format!("{}{suffix}", src.display()));
+            if from.is_file() {
+                let to = PathBuf::from(format!("{}{suffix}", dest.display()));
+                std::fs::copy(&from, &to).map_err(|e| format!("{} → {}: {e}", from.display(), to.display()))?;
+            }
+        }
+        Ok(())
+    }
 }

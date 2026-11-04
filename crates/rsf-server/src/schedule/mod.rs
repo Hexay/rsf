@@ -101,6 +101,7 @@ pub fn add_schedules(world: &mut World) {
                 admission::connected_players_update,
                 crate::notify::contacts::frame,
                 crate::teams::update::frame,
+                crate::clans::frame,
             )
                 .chain(),
             trees::send_pending_trees,

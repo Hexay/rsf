@@ -74,6 +74,7 @@ pub fn synthetic_truth_json() -> (String, String, String) {
  {{"prefabID":3255145925,"path":"assets/prefabs/misc/burlap sack/generic_world.prefab","type":"DroppedItem","typeChain":["DroppedItem","WorldItem","BaseEntity"],"fields":{{}}}},
  {{"prefabID":1308421945,"path":"assets/bundled/prefabs/system/tree_manager.prefab","type":"TreeManager","typeChain":["TreeManager","BaseEntity"],"fields":{{}}}},
  {{"prefabID":3337594668,"path":"assets/bundled/prefabs/system/net_global.prefab","type":"GlobalNetworkHandler","typeChain":["GlobalNetworkHandler","BaseEntity"],"fields":{{}}}},
+ {{"prefabID":1817273498,"path":"assets/bundled/prefabs/system/server/clan_manager.prefab","type":"ClanManager","typeChain":["ClanManager","BaseEntity"],"fields":{{}}}},
  {{"prefabID":4108440852,"path":"assets/prefabs/player/player.prefab","type":"BasePlayer","typeChain":["BasePlayer","BaseCombatEntity","BaseEntity"],"fields":{{}}}},
  {jug},{gather}
 ]"#,

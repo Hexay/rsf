@@ -198,6 +198,7 @@ impl Sim {
         crate::base::install(&mut world);
         crate::director::install(&mut world);
         crate::users::cfg::load(&mut world);
+        crate::clans::init(&mut world);
         for line in &startup {
             crate::console::run_server(&mut world, line);
         }

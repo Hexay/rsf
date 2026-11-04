@@ -12,6 +12,7 @@ pub mod animal;
 pub mod base;
 pub mod building;
 pub mod children;
+pub mod clans;
 pub mod clocks;
 pub mod combat;
 pub mod config;

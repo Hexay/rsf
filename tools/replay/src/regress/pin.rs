@@ -11,7 +11,15 @@ use super::entry::{self, Entry, Replay};
 use super::{flag, outcome, parse_flags, run};
 
 /// Copied when present; the first two are required.
-const FILES: [&str; 5] = ["tap.jsonl", "window.sav", "rand.jsonl", "probe.jsonl", crate::statediff::VANILLA_END];
+const FILES: [&str; 7] = [
+    "tap.jsonl",
+    "window.sav",
+    "rand.jsonl",
+    "probe.jsonl",
+    crate::statediff::VANILLA_END,
+    crate::server::CLANS_DB,
+    "window.clans.db-wal",
+];
 
 pub fn pin(args: &[String]) -> Result<(), String> {
     let (pos, flags) = parse_flags(args, &[])?;

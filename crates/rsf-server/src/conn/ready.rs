@@ -41,6 +41,7 @@ pub fn client_ready(world: &mut World, conn: ConnId, ready: ClientReady) {
         None => spawn_new_player(world, conn, who),
     };
     send_respawn_options(world, player);
+    crate::clans::player::load_clan_info(world, player);
     send_replicated_vars(world, conn);
 }
 

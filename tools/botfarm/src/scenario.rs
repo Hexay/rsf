@@ -103,6 +103,7 @@ pub fn record_window(v: &Handle, n: u32, dir: &Path, ph: &mut Phases, play: impl
         .also(v.dir.join("server.log"), vlog::FILE);
     let from = capture::len(&tap);
     timed(&mut ph.save, || v.save_after(&["rsf.clearbodies"], &dir.join("window.sav")))?;
+    v.copy_clans(&dir.join("window.sav"))?;
     let t0 = timed(&mut ph.capture, || {
         v.console(&format!("rsf.mark start-{n}"))?;
         capture::wait_mark(&tap, from, &format!("start-{n}"))

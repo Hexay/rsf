@@ -243,6 +243,7 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
     super::inventory::start_inventory_updates(world, e);
     super::antihack_life::on_end_sleeping(world, e);
     crate::teams::update::on_end_sleeping(world, e);
+    crate::clans::player::on_end_sleeping(world, e);
     if let Some(conn) = world.get::<Player>(e).and_then(|p| p.owner) {
         tracing::info!("{conn:?} join: woke up (EndSleeping)");
     }
@@ -260,5 +261,6 @@ pub fn on_disconnected(world: &mut World, conn: ConnId) {
             groups.unsubscribe(g, conn);
         }
     }
+    crate::clans::player::on_disconnected(world, e);
     crate::persist::sleeper::on_disconnected(world, e);
 }

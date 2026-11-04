@@ -1,7 +1,7 @@
 //! Signs and paintables, neon signs, photo frames, spray cans and wallpaper, easels, sculptures,
 //! trophies, balloons, figurines, wanted posters.
 
-mod access;
+pub mod access;
 mod decor;
 mod fields;
 mod signage;

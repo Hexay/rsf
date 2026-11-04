@@ -113,6 +113,8 @@ pub struct ServerConfig {
     pub auth: crate::conn::auth::AuthConvars,
     /// `rcon.*` and `+rcon.password` (`rcon`).
     pub rcon: crate::rcon::RconConvars,
+    /// `clan.*`, `rsf.clans`, `rsf.clans.seed` (`clans`).
+    pub clans: crate::clans::ClanConvars,
 }
 
 impl ServerConfig {
@@ -161,6 +163,7 @@ impl ServerConfig {
             clock: Default::default(),
             auth: Default::default(),
             rcon: Default::default(),
+            clans: Default::default(),
         }
     }
 
@@ -223,9 +226,7 @@ impl ServerConfig {
                 "server.savebackupcount" => {
                     cfg.save_backup_count = value.parse().map_err(|e| bad(&e))?
                 }
-                "rsf.colliders" => {
-                    cfg.colliders = (!value.eq_ignore_ascii_case("none")).then(|| value.into())
-                }
+                "rsf.colliders" => cfg.colliders = (!value.eq_ignore_ascii_case("none")).then(|| value.into()),
                 "rsf.director" => {
                     let f = fidelity::scenes::SceneFile::load(std::path::Path::new(&value))?;
                     cfg.director = Some(f);
@@ -253,6 +254,7 @@ impl ServerConfig {
                     cfg.auth.set(k, &value).map_err(|e| bad(&e))?
                 }
                 k if crate::rcon::RconConvars::owns(k) => cfg.rcon.set(k, &value).map_err(|e| bad(&e))?,
+                k if crate::clans::ClanConvars::owns(k) => cfg.clans.set(k, &value).map_err(|e| bad(&e))?,
                 k if crate::admin::is_command(k) => cfg.startup.push(format!("{k} {value}")),
                 _ => return Err(format!("unknown setting {name}")),
             }

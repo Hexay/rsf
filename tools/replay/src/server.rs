@@ -83,6 +83,9 @@ pub fn unix_now() -> f64 {
         .map_or(0.0, |d| d.as_secs_f64())
 }
 
+/// The window's clan database, beside its `--save` (botfarm's snapshot of vanilla's).
+pub const CLANS_DB: &str = "window.clans.db";
+
 #[derive(Clone)]
 pub struct ServerOpts {
     pub map: PathBuf,
@@ -123,6 +126,11 @@ pub fn config(o: &ServerOpts, spawn: Option<([f32; 3], f32)>, capture: &Path) ->
     args.extend(["+rsf.capture".into(), capture.display().to_string()]);
     if let Some(c) = &o.colliders {
         args.extend(["+rsf.colliders".into(), c.display().to_string()]);
+    }
+    // Vanilla's clans live in clans.289.db, not the save; botfarm copies it beside window.sav.
+    let clans = o.save.with_file_name(CLANS_DB);
+    if clans.is_file() {
+        args.extend(["+rsf.clans.seed".into(), clans.display().to_string()]);
     }
     args.extend(o.extra.iter().cloned());
     ServerConfig::from_args(args)

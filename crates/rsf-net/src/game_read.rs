@@ -19,6 +19,15 @@ impl<'a> NetReader<'a> {
     /// with the rest consumed (`Read` clips). Invalid UTF-8 is replaced, control characters
     /// become spaces, `max` UTF-16 units are kept.
     pub fn game_string(&mut self, max: usize) -> NetResult<String> {
+        self.game_string_lines(max, false)
+    }
+
+    /// port: Network.NetRead.StringMultiLine — [`Self::game_string`] keeping `\n`.
+    pub fn game_string_multiline(&mut self, max: usize) -> NetResult<String> {
+        self.game_string_lines(max, true)
+    }
+
+    fn game_string_lines(&mut self, max: usize, multiline: bool) -> NetResult<String> {
         let len = self.u32()?;
         if len == 0 || len > STRING_BUFFER {
             return Ok(String::new());
@@ -28,7 +37,7 @@ impl<'a> NetReader<'a> {
             return Ok(String::new());
         }
         let body = self.take(len as usize)?;
-        Ok(crate::sanitize(&String::from_utf8_lossy(body), max, false))
+        Ok(crate::sanitize(&String::from_utf8_lossy(body), max, multiline))
     }
 
     /// port: Network.NetRead.BytesWithSize(maxSize) / BytesSegmentWithSize — `None` (body
