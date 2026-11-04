@@ -214,7 +214,10 @@ pub fn on_physics_neighbour_changed(world: &mut World, e: Entity) {
         }
         retry = true;
     }
-    world.entity_mut(e).insert(fails);
+    // A first insert moves the entity's archetype and reorders queries; skip it while all-zero.
+    if retry || world.get::<GroundWatchFails>(e).is_some() {
+        world.entity_mut(e).insert(fails);
+    }
     if retry {
         schedule(world, e, Invoke::GroundWatch, GROUNDWATCH_DELAY);
     }
