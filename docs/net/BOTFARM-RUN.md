@@ -220,6 +220,39 @@ Rationale: research/divergence-tooling.md § 3.
   changed causes 843 were vanilla-only; the 10 mixed were ours' fixes (genericStats, foundation
   flags: 28 → 8). Differing actions 377 → 347 (capture) → 344 (ours).
 
+## Segments (`--segment K`, `segments.rs`; opt-in)
+
+Rationale and design: research/divergence-tooling.md § 1. Every K s of play a thread sends one RCON
+batch `rsf.mark segend-<n>-<k>`, `server.save`, `rsf.mark seg-<n>-<k>` and copies the save to
+`s<n>/seg-<k>.sav` (`s<n>/segments.json` lists the boundaries; vanilla's save hitch, 0.2–0.4 s, is
+part of the capture). After the whole-window replay, `land.rs` replays each segment from its own
+start save to the next boundary with its own end-state diff (REPLAY.md § Several sessions) into
+`s<n>/replay-seg/<k>/` (report.json/txt, ours.end.sav, idmap; pins/ours.jsonl/server.log dropped).
+`scenario.json` `segments[]`: span, actions, differ, first divergence, first state group, the
+whole replay's actions in the same span, `head_differ` (first 2 s). report.md § Segments sums them
+per segment index; `botfarm report` re-reads them; `botfarm triage <run> --segments` →
+`triage-seg.md` (causes per `s<n>.<k>`).
+
+Measured 2026-11-04 (runs seg-1..3: 12 windows, `gaps,auto,mutate,siege,reach`, K = 15): the
+re-sync is not clean yet, so this stays opt-in, not the hunt default.
+- Segment 0 reproduces the whole replay's first 15 s (seg-1 s1: only the action at 15.03 s, whose
+  replies fall past the cut, differs).
+- Differ rate per window quarter, whole → segmented: 15.1 → 17.4%, 25.2 → 32.6%, 21.6 → 25.2%,
+  20.7 → 23.7%. The whole replays here don't climb the way hunt-5's did (11.5 → 25.7%), and
+  segments add their own: of seg-2's 331 segment-only differing actions, 92 fall in a segment's
+  first 2 s, 41 in its last second (replies past the cut), the rest evenly between.
+- Segment-only kinds (seg-2): `destroy(other)` extra 195 / missing 128, `forcepositiontoparentoffset(own)`
+  extra 105, `destroy(held)` ±58, `update(target)` missing 51, `client_clearteam`/`client_receiveteaminfo(own)`
+  extra 60. They come from the preconnected rejoin: ours' rejoined player gets a fresh network view
+  and team/parent RPCs vanilla's never-disconnected client didn't, and the aligner has no roles or
+  ids for entities its client learned before the segment.
+- End-state diff per segment: ~250 differing entities each, mostly the standing ones
+  (`lootContainer.countdownTimeRemaining`, `livestockAnimal.needs[].needTick`), present in every
+  segment and in the whole window.
+- RCON: segment saves exposed a web RCON fault (a new connection reset right after the previous
+  one closed; a dead console then failed every later scenario: seg-2 lost 4 of 10). Connect
+  retries, a Close frame, and a lane restarting vanilla after `setup-failed`: seg-3 4 of 4.
+
 ## Verified (2026-10-28, staging 26139947)
 
 - `--stub --bots 3 --duration 40`, 3 scenarios: s1 replayed (3 conns, 3/12 actions differ, 17 new
