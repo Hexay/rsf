@@ -48,3 +48,19 @@ fn records_no_client_saw_pair_across_the_end_saves() -> Result<(), String> {
     assert_eq!(read(&path)?["net"], json!({ "540": 914, "542": 912, "543": 915 }), "600 has nothing within 2 m");
     Ok(())
 }
+
+/// hunt-3 s3: bots die on the same spawn point; the nearest corpse was another bot's.
+#[test]
+fn corpses_pair_only_with_the_same_dead_player() -> Result<(), String> {
+    use rsf_proto::generated::protobuf::LootableCorpse;
+    let path = scratch("corpses")?;
+    let corpse = |uid, x, player_id| ProtoEntity {
+        lootable_corpse: Some(Box::new(LootableCorpse { player_id, ..Default::default() })),
+        ..ent(uid, 7, 0, x)
+    };
+    let van = [corpse(540, 0.0, 10), corpse(541, 0.5, 11)];
+    let ours = [corpse(910, 0.4, 11), corpse(911, 1.0, 10)];
+    write(&path, &[IdPairs::default()], &HashSet::new(), Some((&van, &ours)))?;
+    assert_eq!(read(&path)?["net"], json!({ "540": 911, "541": 910 }));
+    Ok(())
+}

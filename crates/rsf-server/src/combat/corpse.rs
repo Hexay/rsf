@@ -51,17 +51,17 @@ fn take_container(world: &mut World, source: &ItemContainer) -> ItemContainer {
 }
 
 /// port: BasePlayer.CreateCorpse (`physics.serversideragdolls` off: player_corpse.prefab) — at
-/// the player's centre, `eyes.bodyRotation`; the corpse takes main, wear and belt, then spawns
-/// (TODO `Reserved5` = the player's DisplaySash, `entity::sash`: the corpse carries no flags).
+/// the player's centre, `eyes.bodyRotation`, `Reserved5` = the player's DisplaySash
+/// (`entity::sash`); the corpse takes main, wear and belt, then spawns.
 #[crate::probe::port(this = player)]
 pub fn create(world: &mut World, player: Entity, _flags_on_death: i32) -> Option<Entity> {
     if !convars::CORPSES {
         return None;
     }
     let prefab = world.resource::<Prefabs>().id_of(CORPSE)?;
-    let (name, steam, view) = world
+    let (name, steam, view, sash) = world
         .get::<Player>(player)
-        .map(|p| (p.name.clone(), p.userid, p.view_angles))?;
+        .map(|p| (p.name.clone(), p.userid, p.view_angles, p.has(crate::entity::sash::DISPLAY_SASH)))?;
     let parent = world.get::<Networkable>(player)?.id;
     let inv = world.get::<PlayerInventory>(player)?.containers.0.clone();
     let [main, belt, wear] = &inv;
@@ -99,6 +99,9 @@ pub fn create(world: &mut World, player: Entity, _flags_on_death: i32) -> Option
         parent,
     });
     crate::lifecycle::server_init(world, e);
+    if sash && let Some(mut r) = world.get_mut::<crate::entity::saved::Restored>(e) {
+        r.0.base_entity.get_or_insert_with(Default::default).flags |= crate::base::flags::RESERVED5;
+    }
     crate::entity::network::send_network_update_immediate(world, e);
     reset_removal_time(world, e);
     Some(e)
@@ -134,12 +137,19 @@ pub fn drop_items(world: &mut World, e: Entity) {
 /// `lootableCorpse {playerName, playerID, streamerName, underwearSkin}`, and the wear container
 /// as `storageBox.contents` (the clothes the client puts on it).
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
+    if let Some(c) = world.get::<PlayerCorpse>(e) {
+        msg.corpse = Some(Box::new(Corpse { parent_id: NetworkableId(c.parent.0) }));
+    }
+    if let Some(c) = msg.corpse.as_mut()
+        && !world.resource::<crate::entity::NetIndex>().0.contains_key(&NetId(c.parent_id.0))
+    {
+        // BaseCorpse.Save: `parentID` only while `parentEnt.IsValid()` (a dead player who left, a
+        // killed animal: gone).
+        c.parent_id = NetworkableId(0);
+    }
     let Some(c) = world.get::<PlayerCorpse>(e) else {
         return;
     };
-    msg.corpse = Some(Box::new(Corpse {
-        parent_id: NetworkableId(c.parent.0),
-    }));
     msg.lootable_corpse = Some(Box::new(ProtoLootable {
         player_name: Some(c.player_name.clone()),
         player_id: c.player_steam_id,

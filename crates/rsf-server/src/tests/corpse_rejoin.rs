@@ -48,6 +48,27 @@ fn a_removed_corpse_drops_its_items_into_the_dead_players_backpack() {
     assert_eq!(removal_time(w, bag), 300.0 * 16.0 * 2.0, "no ItemBasedDespawn on the backpack");
 }
 
+/// hunt-3: vanilla's corpses carry the sash as `Reserved5` and drop `parentID` once the dead
+/// player who left is gone.
+#[test]
+fn the_corpse_shows_the_sash_and_names_its_player_only_while_it_lives() {
+    use crate::entity::save::{SaveInfo, save};
+    let mut f = Fight::new();
+    let b = f.b();
+    let b_id = f.h.sim.world().get::<Networkable>(b).unwrap().id.0;
+    f.h.sim.world_mut().get_mut::<Player>(b).unwrap().set(crate::entity::sash::DISPLAY_SASH, true);
+    kill_b(&mut f);
+    let w = f.h.sim.world_mut();
+    let corpse = w.query_filtered::<bevy_ecs::entity::Entity, bevy_ecs::query::With<PlayerCorpse>>().iter(w).next().unwrap();
+    let saved = |f: &Fight| save(f.h.sim.world(), corpse, SaveInfo::disk(0.0, 0)).unwrap();
+    let msg = saved(&f);
+    assert_ne!(msg.base_entity.unwrap().flags & crate::base::flags::RESERVED5, 0);
+    assert_eq!(msg.corpse.unwrap().parent_id.0, b_id);
+    f.h.disconnect(2);
+    f.h.advance(Duration::from_millis(100));
+    assert_eq!(saved(&f).corpse.unwrap().parent_id.0, 0, "the dead player who left was killed");
+}
+
 #[test]
 fn a_user_that_died_and_left_rejoins_dead_until_it_respawns() {
     let mut f = Fight::new();

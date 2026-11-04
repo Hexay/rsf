@@ -25,7 +25,7 @@ max_differ = 81
 max_unmapped = 21
 max_kicked = 0
 max_unequal_probes = 7738
-max_state_diffs = 783
+max_state_diffs = 781
 absent = [
     "rpc server_reloadstart missing rpc client_startreloading @ ballistagun.static.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc server_switchammoto extra rpc client_receiveaimdir @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",

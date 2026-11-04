@@ -15,6 +15,14 @@ pub struct Ent {
     pub parent: u64,
     /// A dropped item's (itemid, amount); itemid 0 for other entities.
     pub item: (i32, i32),
+    /// A corpse's or dropped container's dead player (`corpse_owner`).
+    pub owner: u64,
+}
+
+/// `lootableCorpse.playerID` (player corpses, backpacks); 0 for other entities. Bots die on the
+/// same spot again and again: position alone pairs one player's corpse with another's.
+pub fn corpse_owner(e: &Entity) -> u64 {
+    e.lootable_corpse.as_ref().map_or(0, |l| l.player_id)
 }
 
 /// `ItemRole::container` of the open loot panel's first container (the k-th is `LOOT + k`).
@@ -112,6 +120,7 @@ impl View {
             .as_ref()
             .and_then(|w| w.item.as_ref())
             .map_or((0, 0), |i| (i.itemid, i.amount));
+        let owner = corpse_owner(e);
         self.ents.insert(
             n.uid.0,
             Ent {
@@ -119,6 +128,7 @@ impl View {
                 pos,
                 parent,
                 item,
+                owner,
             },
         );
         if let Some(bp) = &e.base_player {

@@ -60,6 +60,7 @@ struct Rec {
     prefab: u32,
     parent: u64,
     pos: [f32; 3],
+    owner: u64,
 }
 
 fn recs(entities: &[ProtoEntity], skip: impl Fn(u64) -> bool) -> Vec<Rec> {
@@ -69,13 +70,14 @@ fn recs(entities: &[ProtoEntity], skip: impl Fn(u64) -> bool) -> Vec<Rec> {
             let n = e.base_networkable.as_ref()?;
             let pos = e.base_entity.as_ref().map_or([0.0; 3], |b| [b.pos.x, b.pos.y, b.pos.z]);
             let parent = e.parent.as_ref().map_or(0, |p| p.uid.0);
-            (!skip(n.uid.0)).then_some(Rec { uid: n.uid.0, prefab: n.prefab_id, parent, pos })
+            let owner = crate::view::corpse_owner(e);
+            (!skip(n.uid.0)).then_some(Rec { uid: n.uid.0, prefab: n.prefab_id, parent, pos, owner })
         })
         .collect()
 }
 
 /// Window-created records still unpaired — vanilla networked them to no replayed client — paired
-/// across the two end saves: same prefab, nearest within `NEAR`; roots first, then children
+/// across the two end saves: same prefab and corpse owner, nearest within `NEAR`; roots first, then children
 /// whose parents paired (their positions are parent-local). Returns how many it added.
 fn pair_saved(net: &mut BTreeMap<u64, u64>, van: &[ProtoEntity], ours: &[ProtoEntity], loaded: &HashSet<u64>) -> usize {
     let mut taken: HashSet<u64> = net.values().copied().collect();
@@ -98,7 +100,7 @@ fn pair_saved(net: &mut BTreeMap<u64, u64>, van: &[ProtoEntity], ours: &[ProtoEn
             };
             let best = ours
                 .iter()
-                .filter(|o| o.prefab == v.prefab && o.parent == parent && !taken.contains(&o.uid))
+                .filter(|o| o.prefab == v.prefab && o.parent == parent && o.owner == v.owner && !taken.contains(&o.uid))
                 .map(|o| (o.uid, d2(o.pos, v.pos)))
                 .filter(|&(_, d)| d <= NEAR * NEAR)
                 .min_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));

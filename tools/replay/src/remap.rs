@@ -172,7 +172,7 @@ impl Remap {
         });
         ours.ents
             .iter()
-            .filter(|(id, o)| o.prefab == e.prefab && o.item == e.item && !taken.contains(id))
+            .filter(|(id, o)| o.prefab == e.prefab && o.item == e.item && o.owner == e.owner && !taken.contains(id))
             .filter(|(_, o)| parent.is_none_or(|p| p == Some(o.parent)))
             .map(|(&id, o)| (id, dist(o.pos, e.pos)))
             .filter(|&(_, d)| d <= near)
@@ -237,7 +237,7 @@ mod tests {
     #[test]
     fn an_unnamed_entity_settles_for_reports_only() {
         use crate::view::Ent;
-        let ent = |prefab, pos| Ent { prefab, pos, parent: 0, item: (0, 0) };
+        let ent = |prefab, pos| Ent { prefab, pos, parent: 0, item: (0, 0), owner: 0 };
         let (mut van, mut ours) = (View::new(1), View::new(1));
         van.ents.insert(31695, ent(7, [-579.0, 3.0, 527.0]));
         ours.ents.insert(33752, ent(7, [-572.0, 3.6, 529.0]));
@@ -253,7 +253,7 @@ mod tests {
     #[test]
     fn a_child_maps_through_its_parent() {
         use crate::view::Ent;
-        let ent = |prefab, pos, parent| Ent { prefab, pos, parent, item: (0, 0) };
+        let ent = |prefab, pos, parent| Ent { prefab, pos, parent, item: (0, 0), owner: 0 };
         let (mut van, mut ours) = (View::new(1), View::new(1));
         van.ents.insert(100, ent(7, [10.0, 0.0, 0.0], 0));
         van.ents.insert(101, ent(9, [0.0; 3], 100));

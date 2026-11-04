@@ -173,20 +173,23 @@ fn create(world: &mut World, shortname: &str, amount: i32) -> Option<Item> {
     Some(item)
 }
 
-/// `Item.MoveToContainer(container)` for a loose item: onto a stack of the same item with room,
-/// else the first free slot; the rest comes back when neither.
+/// `Item.MoveToContainer(container)` for a loose item: onto the highest-slot stack of the same
+/// item with room (again for the rest, as vanilla recurses; ownership migrates), else the first
+/// free slot; the rest comes back when neither.
 pub(crate) fn move_to(world: &World, c: &mut ItemContainer, mut item: Item) -> Option<Item> {
     let max = c.max_stackable(&item);
-    for s in c
+    while let Some(s) = c
         .items
         .iter_mut()
         .filter(|s| s.itemid == item.itemid && s.amount < max)
+        .max_by_key(|s| s.position)
     {
         let n = (max - s.amount).min(item.amount);
         s.amount += n;
         item.amount -= n;
+        item.migrate_ownership(s, n);
+        c.dirty = true;
         if item.amount == 0 {
-            c.dirty = true;
             return None;
         }
     }
