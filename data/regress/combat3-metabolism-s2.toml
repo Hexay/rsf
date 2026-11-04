@@ -1,0 +1,145 @@
+note = "hunt-3 s2: metabolism ticks on vanilla's updates (pinned from RunMetabolism probes); cold SetJustAttacked pairs"
+source = "out/botfarm/hunt-3/s2"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "7a06683fef17f595e36fd3a2cf0083843d4d6fe2073e118c76510e82dcfc351e"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "fbcf73344130c2cbcda031dc8a44efd9b4d0e42a6bbaa02708ad48b5c99944b0"
+"tap.jsonl" = "7af7e7b3cbb38065c13db10da3dbb1967d4c7b13b1670c8873b63ade59f03ee3"
+"window.end.sav" = "3cbeb60c2966f30d33560eaa30eec4f96f4a9e7910ec823c1e3e72a8ac0c4fdd"
+"window.sav" = "371d95987c1e7a3e3f07e7bb8ff6dd56b814750197d96de27f407e5b520e2a30"
+
+[expect]
+max_differ = 140
+max_unmapped = 1
+max_kicked = 1
+max_unequal_probes = 0
+max_state_diffs = 1130
+absent = [
+    "rpc rpc_openitemstorage missing rpc client_setjustattacked @ tomahasnowmobile: -",
+    "rpc rpc_reqremovecuffs missing rpc client_setjustattacked @ player: -",
+]
+causes = [
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_domugshot @ -: -",
+    "ConsoleCommand extra rpc client_remotecancelledgesture @ -: RPC_WantsMount: seat taken",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing console chat.add @ -: -",
+    "ConsoleCommand missing destroy @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/batteringram/batteringram.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy carvable.pumpkin @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing destroy collectableegg @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy food_pie_generic.entity @ -: -",
+    "ConsoleCommand missing destroy generic_deploy @ -: -",
+    "ConsoleCommand missing destroy mortar.entity @ -: -",
+    "ConsoleCommand missing destroy rfreceiver @ -: -",
+    "ConsoleCommand missing effect barricade_spawn @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/drumkit/drumkit.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing effect frame_place @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_domugshot @ -: -",
+    "ConsoleCommand missing rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_domugshot @ -: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
+    "ConsoleCommand missing rpc client_domugshot @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc client_stopfillingsounds @ -: -",
+    "ConsoleCommand missing rpc directionaldamage @ -: -",
+    "ConsoleCommand missing rpc forceresetrotation @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient extra rpc client_domugshot @ slotmachine: -",
+    "rpc broadcastsignalfromclient extra rpc signalfromserverex @ vineswingmountable: -",
+    "rpc clearlist missing rpc client_domugshot @ legacy.shelter.wood.small_privilege: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
+    "rpc clientkeepconnectionalive missing rpc client_setjustattacked @ -: -",
+    "rpc clproject extra rpc client_domugshot @ pistol_revolver.entity: -",
+    "rpc dodemolish extra destroy pistol_revolver.entity @ reactivetarget_deployed: DoDemolish rejected: CanDemolish",
+    "rpc dodemolish extra rpc client_batteringramupdate @ mixingtable.deployed: -",
+    "rpc dodemolish missing destroy hbhfsensor.deployed @ electric.fairylights.deployed: DoDemolish rejected: CanDemolish",
+    "rpc dodemolish missing rpc client_domugshot @ small_fuel_generator.deployed: DoDemolish rejected: CanDemolish",
+    "rpc dodemolish missing rpc client_recievelocalrelationships @ spookyspeaker: DoDemolish rejected: CanDemolish",
+    "rpc dodemolish missing spawn building_planner.entity @ mannequin_deployed: DoDemolish rejected: CanDemolish",
+    "rpc dodrop missing rpc updateditemcontainer @ cassetterecorder.weapon: -",
+    "rpc doimmediatedemolish missing destroy hbhfsensor.deployed @ snowmobilefuelstorage: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish missing effect lock.code.updated @ electrical.modularcarlift.deployed: -",
+    "rpc doimmediatedemolish missing rpc updateditemcontainer @ crate_underwater_advanced: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc doplace missing rpc client_batteringramupdate @ building_planner.entity: -",
+    "rpc doreload missing rpc updateditemcontainer @ flamethrower.entity: -",
+    "rpc dorotation missing destroy @ hull.triangle: DoRotation rejected: not rotatable",
+    "rpc extinguish missing effect waterthrow3p @ torch.entity: -",
+    "rpc itemcmd missing destroy building_planner.entity @ -: -",
+    "rpc itemcmd missing destroy rfreceiver @ -: DoDemolish rejected: CanDemolish",
+    "rpc locksign missing console chat.add @ reactivetarget_deployed: -",
+    "rpc moveitem missing console chat.add @ -: DoDemolish rejected: CanDemolish",
+    "rpc moveitem missing destroy @ -: StaticInstrument.Server_PlayNote: FromMounted",
+    "rpc moveitem missing destroy carvable.pumpkin @ -: bite # → #: attacker or target not spawned",
+    "rpc moveitem missing destroy food_pie_generic.entity @ -: -",
+    "rpc moveitem missing destroy hammer.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/batteringram/batteringram.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing destroy vineswingmountable @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc moveitem missing destroy vineswingmountable @ -: RPC_WantsMount: seat taken",
+    "rpc moveitem missing rpc client_domugshot @ -: DoDemolish rejected: CanDemolish",
+    "rpc onprojectilericochet missing spawn generic_deploy @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc performancereport missing spawn dpv.deployed @ -: -",
+    "rpc playerattack missing console chat.add @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc playerattack missing destroy fuel_storage @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc playerattack missing destroy hammer.entity @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc playerattack missing destroy item_drop_backpack @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc playerattack missing destroy researchtable_deployed @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc playerattack missing rpc client_batteringramupdate @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc playerattack missing rpc client_receiveplayers @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc playerattack missing rpc client_remotecancelledgesture @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc playerattack missing rpc forcepositiontoparentoffset @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc playerrequestedtutorialstart missing rpc client_setjustattacked @ -: bite # → #: attacker or target not spawned",
+    "rpc reload missing rpc client_domugshot @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc requestanimalstats missing rpc client_recievelocalrelationships @ calf: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
+    "rpc rpc_deposit missing console chat.add @ slotmachine: -",
+    "rpc rpc_deselectedlootitem missing effect lock-code-deploy @ electrical.modularcarlift.deployed: bite # → #: attacker or target not spawned",
+    "rpc rpc_freecrate missing spawn collectableegg @ crate_underwater_advanced: -",
+    "rpc rpc_lead missing update @ calf: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ crate_underwater_advanced: -",
+    "rpc rpc_pickupstart missing destroy @ slotmachine: DoRotation rejected: not rotatable",
+    "rpc rpc_pickupstart missing destroy building_planner.entity @ woodbox_deployed: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_pickupstart missing update @ calf: -",
+    "rpc rpc_pickupwallpaperstart missing rpc client_domugshot @ hull.triangle: -",
+    "rpc rpc_wantsdismount missing rpc client_domugshot @ vineswingmountable: RPC_WantsDismount: no valid dismount position in the recording",
+    "rpc rpc_wantsmount missing destroy @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing destroy pistol_revolver.entity @ vineswingmountable: RPC_WantsMount: seat taken",
+    "rpc rpc_wantsmount missing effect barricade_spawn @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc client_setjustattacked @ tomahasnowmobile: DoDemolish rejected: CanDemolish",
+    "rpc rpc_wantsmount missing rpc forcepositionto @ vineswingmountable: -",
+    "rpc sendfilling missing rpc client_stopfillingsounds @ bota_bag.entity: -",
+    "rpc server_addpoint missing effect lock-code-deploy @ electric.fairylights.deployed: -",
+    "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_playnote extra rpc updateitem @ drumkit.deployed: StaticInstrument.Server_PlayNote: FromMounted",
+    "rpc server_removepoint missing spawn hbhfsensor.deployed @ electric.fairylights.deployed: -",
+    "rpc server_requestdata extra rpc client_batteringramupdate @ reactivetarget_deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
+    "rpc server_requestdata missing rpc client_recievelocalrelationships @ ptz_cctv_deployed: -",
+    "rpc server_requestmultiplierchange missing rpc client_domugshot @ slotmachine: -",
+    "rpc server_requesttrees missing rpc client_batteringramupdate @ tree_manager: -",
+    "rpc server_startdeploying missing effect lock.code.updated @ electric.fairylights.deployed: -",
+    "rpc server_stopdeploying missing rpc client_stopdeploying @ electric.fairylights.deployed: -",
+    "rpc server_stopnote missing destroy @ drumkit.deployed: StaticInstrument.Server_StopNote: FromMounted",
+    "rpc serverfractionalreloadinsert extra rpc client_domugshot @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc setfiring missing rpc client_batteringramupdate @ flamethrower.entity: -",
+    "rpc setfiring missing rpc updateditemcontainer @ flamethrower.entity: -",
+    "rpc sv_descend missing rpc forcepositionto @ vineswingmountable: -",
+    "rpc sv_requestfile extra rpc client_domugshot @ legacy.shelter.wood.small_privilege: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc sv_requestfile missing destroy generic_deploy @ electric.fairylights.deployed: -",
+    "rpc sv_requestfile missing rpc client_domugshot @ hull.triangle: -",
+    "rpc svswitch extra rpc signalfromserverex @ industrialconveyor.deployed: -",
+    "rpc svswitch missing rpc client_setjustattacked @ mixingtable.deployed: MixingTable.SVSwitch: mixing recipes not ported",
+    "rpc throwcontents missing effect waterthrow3p @ bota_bag.entity: -",
+    "rpc togglepilotlight missing spawn building_planner.entity @ flamethrower.entity: -",
+]
