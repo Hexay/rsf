@@ -209,11 +209,14 @@ pub fn spawn_player_sleeping(
     conn: ConnId,
     who: &PlayerIdentity,
 ) -> Option<Entity> {
+    // Gotcha: a replayed window can hold two of a user's players (a save's and a pinned earlier
+    // life); take the newest by net id, not the query's archetype-hash order.
     let (e, sleeping) = world
-        .query::<(Entity, &Player)>()
+        .query::<(Entity, &Networkable, &Player)>()
         .iter(world)
-        .find(|(_, p)| p.userid == who.userid && p.owner.is_none())
-        .map(|(e, p)| (e, p.has(flags::SLEEPING)))?;
+        .filter(|(_, _, p)| p.userid == who.userid && p.owner.is_none())
+        .max_by_key(|(_, n, _)| n.id.0)
+        .map(|(e, _, p)| (e, p.has(flags::SLEEPING)))?;
     if !sleeping {
         tracing::warn!("Player spawning into sleeper that isn't sleeping!");
         kill::kill(world, e);
