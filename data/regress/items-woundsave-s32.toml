@@ -21,11 +21,11 @@ console = false
 "window.sav" = "f76bdc217c4217538a473ff0efd5e9594fc2b9856bc58bcb11a445398c26619e"
 
 [expect]
-max_differ = 80
+max_differ = 76
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 530
+max_state_diffs = 525
 absent = [
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -82,6 +82,11 @@ absent = [
     "rpc moveitem missing position generic_world @ -: -",
     "rpc onfeedbackreport extra spawn pistol_revolver.entity @ -: -",
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
+    'rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
+    "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
@@ -140,16 +145,12 @@ causes = [
     "rpc rpc_wantsdismount extra rpc client_setjustattacked @ pooltable.mountable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount extra destroy pistol_revolver.entity @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy pistol_revolver.entity @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
-    'rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
     "rpc server_cancelgesture extra rpc client_setjustattacked @ -: -",
-    "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
     "rpc server_onclientdemorecordingstatechanged missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_playnote missing rpc signalfromserverex @ xylophone.deployed: StaticInstrument.Server_PlayNote: FromMounted",
     "rpc server_removesavednumber missing rpc updateditemcontainer @ telephone.deployed: -",
     "rpc server_requestdata missing spawn item_drop @ command.block.deployed: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
-    "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc serverfractionalreloadinsert extra spawn spear_wooden.entity @ paintballgun.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc serverpetchicken extra destroy spear_wooden.entity @ simplechicken.entity: -",
     "rpc sv_drink extra destroy generic_deploy @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",

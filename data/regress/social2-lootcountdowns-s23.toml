@@ -21,11 +21,11 @@ console = false
 "window.sav" = "1a7a57790fd34dc5cce5410bcebf0795619110c86a71d648fc7ccc7795f77258"
 
 [expect]
-max_differ = 112
+max_differ = 94
 max_unmapped = 5
 max_kicked = 13
 max_unequal_probes = 330
-max_state_diffs = 888
+max_state_diffs = 880
 absent = [
     "ConsoleCommand missing destroy @ -: BasePlayer.Server_RequestLootCountdowns: CallsPerSecond(#)",
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
@@ -36,6 +36,21 @@ absent = [
     "rpc itemcmd extra destroy pistol_revolver.entity @ -: -",
     "rpc rpc_deposit extra destroy pistol_revolver.entity @ slotmachine: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount extra destroy pistol_revolver.entity @ xylophone.deployed: RPC_WantsMount: IsVisible(#)",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
+    "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
+    "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_getlogs missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setlogo missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: MoveItem: no container #",
+    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: MoveItem: no item #",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -89,27 +104,14 @@ causes = [
     "rpc rpc_wantsmount extra rpc forcepositiontoparentoffset @ xylophone.deployed: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing console chat.add2 @ slotmachine: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
-    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
-    "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
-    "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_getlogs missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getleaderboard extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_getlogs extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_requestopenpanel extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_requesttrees extra spawn lamb @ tree_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc server_setlogo missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
-    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: MoveItem: no container #",
-    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: MoveItem: no item #",
     "rpc server_startgesture extra rpc forcepositiontoparentoffset @ -: BasePlayer.Server_StartGesture: CallsPerSecond(#)",
     "rpc server_stopnote extra rpc forcepositiontoparentoffset @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_stopnote extra rpc forcepositiontoparentoffset @ xylophone.deployed: StaticInstrument.Server_StopNote: FromMounted",

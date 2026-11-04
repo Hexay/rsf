@@ -72,6 +72,8 @@ pub struct ClockPins {
     pub spoil: HashMap<String, VecDeque<Tick>>,
     #[serde(default)]
     pub needs: HashMap<String, VecDeque<Tick>>,
+    #[serde(default)]
+    pub vending: HashMap<String, VecDeque<Tick>>,
     #[serde(skip)]
     pub turrets: HashMap<u64, Turret>,
     /// `MonumentBlocker.gracePeriodTimer` per net id.
@@ -79,6 +81,9 @@ pub struct ClockPins {
     pub grace: HashMap<u64, f32>,
     #[serde(skip)]
     pub animals: HashMap<u64, Needs>,
+    /// `NPCVendingMachine.timeToNextSalesUpdate` per net id.
+    #[serde(skip)]
+    pub sales: HashMap<u64, f32>,
 }
 
 /// Ticks fall on vanilla's game clock (`tt`): a window replay's sim runs on it from the start

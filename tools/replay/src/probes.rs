@@ -26,6 +26,9 @@ pub struct Rec {
     /// Vanilla: a cap marker — `f` records nothing for the rest of this wall second.
     #[serde(default)]
     pub capped: bool,
+    /// The end of a cap's wall second (moved with `t` by a warp).
+    #[serde(skip)]
+    pub cap_end: f64,
 }
 
 /// In call order (`seq`).
@@ -38,6 +41,7 @@ pub fn load(path: &Path) -> Result<Vec<Rec>, String> {
         .map(|(i, l)| serde_json::from_str::<Rec>(l).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1)))
         .collect::<Result<Vec<_>, _>>()?;
     recs.sort_by_key(|r| r.seq);
+    recs.iter_mut().for_each(|r| r.cap_end = r.t.floor() + 1.0);
     Ok(recs)
 }
 
@@ -131,7 +135,7 @@ pub fn diff(van: &[Rec], ours: &[Rec], slots: &[Slot], ids: &dyn Fn(usize, u64) 
     let mut d = Diff::default();
     let loose: HashSet<&str> = ours.iter().filter(|r| r.loose).map(|r| r.f.as_str()).collect();
     let van_fns: HashSet<&str> = van.iter().map(|r| r.f.as_str()).collect();
-    let caps: Vec<(&str, f64, f64)> = van.iter().filter(|r| r.capped).map(|r| (r.f.as_str(), r.t, r.t.floor() + 1.0)).collect();
+    let caps: Vec<(&str, f64, f64)> = van.iter().filter(|r| r.capped).map(|r| (r.f.as_str(), r.t, r.cap_end)).collect();
     let capped = |i: usize, f: &str| caps.iter().any(|&(c, a, b)| c == f && a < slots[i].van.1 && slots[i].van.0 < b);
     let key = |r: &Rec, ent: Option<u64>| if loose.contains(r.f.as_str()) { (r.f.clone(), None, None) } else { (r.f.clone(), r.user, ent) };
     let mut vb: Buckets = BTreeMap::new();

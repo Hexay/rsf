@@ -16,7 +16,8 @@ namespace Rsf.Tap
     /// The wall-clock ticks of world systems whose phase the save does not carry, into rand.jsonl:
     /// {"t","clock":kind,"ent",…} with dt as f32 bits. turret: AutoTurret.IdleTick's dt and,
     /// when it retargeted, the Random state before ("s0"); turret_send: a SendAimDir invoke run;
-    /// decay: MonumentBlocker.DecayTick's lastDecayTick. Batched per frame and dt ("ids"): spoil,
+    /// decay: MonumentBlocker.DecayTick's lastDecayTick; vending: NPCVendingMachine.HourCheck's
+    /// lastHourCheck. Batched per frame and dt ("ids"): spoil,
     /// FoodSpoilingWorkQueue.RunJob's lastUpdated per item uid (0 on an item's first run); needs,
     /// LivestockNeedsQueue.RunJob's lastNeedsTick with TickNeeds' AI inputs ("flags"). Consumed
     /// by tools/replay clock_ticks.rs (rsf_server::clocks).
@@ -47,6 +48,9 @@ namespace Rsf.Tap
             Patch(typeof(MonumentBlocker), "DecayTick", nameof(DecayPrefix));
             Patch(spoil, "RunJob", nameof(SpoilPrefix));
             Patch(needs, "RunJob", nameof(NeedsPrefix));
+            _hourCheck = AccessTools.Field(typeof(NPCVendingMachine), "lastHourCheck");
+            _canPrice = AccessTools.PropertyGetter(typeof(NPCVendingMachine), "CanApplyDynamicPricing");
+            Patch(typeof(NPCVendingMachine), "HourCheck", nameof(HourPrefix));
             Debug.Log($"[rsf-tap] clock: {patched} methods patched");
         }
 
@@ -149,6 +153,17 @@ namespace Rsf.Tap
         {
             if (!RandTap.OnMain || __instance?.net == null || _timeSinceTime == null) return;
             End(Begin("decay", "ent", __instance.net.ID.Value).Bits("dt", Since(_decayTick.GetValue(__instance))));
+        }
+
+        private static FieldInfo _hourCheck;
+        private static MethodInfo _canPrice;
+
+        /// vending: NPCVendingMachine.HourCheck's lastHourCheck, when it applies dynamic pricing.
+        private static void HourPrefix(NPCVendingMachine __instance)
+        {
+            if (!RandTap.OnMain || __instance?.net == null || _hourCheck == null || _canPrice == null || _timeSinceTime == null) return;
+            if (!(bool)_canPrice.Invoke(__instance, null)) return;
+            End(Begin("vending", "ent", __instance.net.ID.Value).Bits("dt", Since(_hourCheck.GetValue(__instance))));
         }
 
         private static void SpoilPrefix(object __instance, Item foodItem)

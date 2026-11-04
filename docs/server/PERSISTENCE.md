@@ -69,8 +69,10 @@ Clocks on vanilla's frame times and unsaved phases run on a capture's recorded t
 retarget draws from the recorded state) and `SendAimDir`, `MonumentBlocker.gracePeriodTimer`,
 food `dataFloat` in storage containers (arctic multiplier; no fridges, no spoiled swap) and
 livestock `needs` (countdowns, decay, grazing/drinking fill on the recorded AI flags; not
-PersonalSpace, condition or troughs). Live play and older captures: they stay as loaded. Not
-ported: `timeToNextSalesUpdate` (`InvokeRandomized` HourCheck), the TOD clock
+PersonalSpace, condition or troughs), NPC vending `timeToNextSalesUpdate` (`HourCheck`'s
+countdown; not the interval's end). Live play and older captures (vending: before 2026-11-04):
+they stay as loaded. Not ported: livestock dung (`DropDung`: a dung entity and a timer restarted
+with a fresh draw), the relationship queue's phase (`timeSinceSeen` within ~1 s), the TOD clock
 (`environment.dateTime`), new buried items (`BuriedItems.Register`: a `System.Random` 85 % roll).
 
 ## Opting in (new entity types)

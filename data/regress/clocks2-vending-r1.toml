@@ -1,0 +1,28 @@
+note = "repro 50 s idle window with ClockTap vending records: timeToNextSalesUpdate follows HourCheck"
+source = "out/botfarm/repro-clocks2/r1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "bde69b30bdc01e68fd94bdbaeeaca3b5cb1c8df34c2ed06b54f615ccf87926df"
+"tap.jsonl" = "b0b9fe3f4f6bb0c818d35741da218120cf2b05d1a2bf6dc91979f05611fca684"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "3436686ca810f0f9eb0ed1f0bce16739dd531e147476db4cf0c8e7be6bac533f"
+"window.end.sav" = "04465c33b586cb0d951116dff3fa6e1b3f23de3665767221a037c3d148baa5bb"
+"window.sav" = "de37a8a8e98b66b5f0a4c8bfc369410e4314bf47ed163294f16be45a5135bc0b"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 325
+absent = []
+causes = []

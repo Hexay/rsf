@@ -58,6 +58,12 @@ pub fn spoil(world: &mut World, jobs: &[(u64, f32)]) {
     }
 }
 
+/// port: NPCVendingMachine.HourCheck — the countdown only; the interval's end (`while < 0`:
+/// `IntervalSeconds` from the wipe-scaled convars, sales data, map marker) is not ported.
+pub fn hour_check(left: f32, since: f32) -> f32 {
+    left - since
+}
+
 /// The loaded record's needs (`TickableNeed.LoadFrom`).
 pub fn loaded_needs(world: &World, e: Entity) -> Needs {
     world
