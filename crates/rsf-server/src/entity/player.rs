@@ -70,7 +70,7 @@ pub struct Player {
     pub flags: i32,
     pub lifestate: i32,
     pub health: f32,
-    /// `viewAngles`, degrees.
+    /// `viewAngles`, degrees, as the tick's `aimAngles` carried them (not wrapped).
     pub view_angles: Vec3,
     /// `transform.rotation` yaw, degrees: the spawn point's, identity once ticks set view
     /// angles (BasePlayer.cs:15989-15995).
@@ -103,6 +103,13 @@ impl Player {
         } else {
             self.flags &= !flag;
         }
+    }
+
+    /// port: BasePlayer.GetNetworkRotation — `Quaternion.Euler(viewAngles).eulerAngles`, what
+    /// snapshots and `SendNetworkUpdate_Position` carry (`NetworkPositionTick` sends the raw angles).
+    pub fn network_rotation(&self) -> Vec3 {
+        use crate::math::unity::{euler, euler_angles};
+        euler_angles(euler(self.view_angles.into())).into()
     }
 }
 

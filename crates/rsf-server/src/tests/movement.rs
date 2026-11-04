@@ -95,6 +95,26 @@ fn tick_moves_the_player_and_its_position_goes_out_that_frame() {
 }
 
 #[test]
+fn tick_aim_goes_out_raw_and_snapshots_carry_its_euler_angles() {
+    let mut h = Harness::new();
+    let (spawn, mut a) = two_players(&mut h);
+    let to = Vec3::new(spawn.x + 1.0, spawn.y, spawn.z);
+    let aim = Vec3::new(-10.0, -30.0, 0.0);
+    let out = h.send(1, tick(&mut a, to, aim));
+    let rot = packets(&out, 2).into_iter().find_map(|p| match p {
+        Packet::EntityPosition(e) => Some(Vec3::from_proto(&e.rotation)),
+        _ => None,
+    });
+    assert_eq!(rot, Some(aim), "NetworkPositionTick sends viewAngles unwrapped");
+    let w = h.sim.world();
+    let e = w.resource::<SubscriberIndex>().0[&ConnId(1)];
+    let p = w.get::<Player>(e).unwrap();
+    assert_eq!(p.transform_yaw, 0.0, "transform.rotation is reset to identity");
+    let net = p.network_rotation();
+    assert!((net.x - 350.0).abs() < 1e-3 && (net.y - 330.0).abs() < 1e-3, "{net:?}");
+}
+
+#[test]
 fn a_tick_without_position_keeps_the_player_in_place() {
     let mut h = Harness::new();
     let (spawn, mut a) = two_players(&mut h);

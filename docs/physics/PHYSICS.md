@@ -126,10 +126,10 @@ Vanilla's dropped items, bags and corpses are PhysX rigidbodies; ours are `item_
   - item, fresh: 50/198, unchanged. Most of it is launch direction. Vanilla keeps
     `lastReceivedTick` across a reconnect, so a bot that never aims keeps its previous session's
     aim, and its unaimed `ItemCmd` drop leaves along the saved `modelState.lookDir` (hunt-3 s35).
-    Seeding our tick baseline with that aim gave 47/122, but it is not in: a nonzero tick aim
-    also lands in our player `Transform.rotation`, pitch included (`entity/tick.rs`; vanilla
-    resets `transform.rotation` to identity). That costs extra AntiHack `too_far` rejections in
-    regress (combat2-eats-s18 107→124 differ, siege-wire-s4 175→182). Fix the rotation first.
+    Our tick baseline now outlives the session too (`persist::sleeper::on_disconnected`); an
+    earlier seeding gave 47/122. View angles stay raw and off the player's rotation
+    (`entity/tick.rs`), so it no longer costs regress `too_far` rejections (2026-11-04:
+    combat2-eats-s18 105, siege-wire-s4 164 differ, unchanged).
 - Loaded bodies (start-save, ~12k of the cluster's fields): ours keeps them asleep where the save
   put them. Vanilla's pile at the bot spawns wakes up on each new drop, so they creep mm–cm (p50
   0.3–0.5 cm, p90 17–25 cm). The `PhysImpact` `signalfromserverex` signals the replays miss come
