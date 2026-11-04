@@ -47,8 +47,16 @@ pub fn spawn_for_restored(world: &mut World) {
         .map(|(e, n)| (n.id.0, e))
         .collect();
     roots.sort_unstable();
-    for (_, root) in roots {
-        spawn_filtered(world, root, restored_kept);
+    let spawn_all = |world: &mut World| {
+        for (_, root) in roots {
+            spawn_filtered(world, root, restored_kept);
+        }
+    };
+    // A window's live save: vanilla made these markers before the window opened (`uid_base`).
+    if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.uid_base.is_some()) {
+        NetIds::aside(world, spawn_all);
+    } else {
+        spawn_all(world);
     }
 }
 

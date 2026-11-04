@@ -216,7 +216,7 @@ pub fn spawn_tick(world: &mut World) {
     }
     let now = world.resource::<SimTime>().seconds();
     if world.contains_resource::<pinned::Delayed>() {
-        return pinned::tick(world);
+        return;
     }
     let due = world
         .get_resource::<Spawner>()

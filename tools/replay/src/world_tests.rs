@@ -70,6 +70,28 @@ fn runtime_world_keeps_unsaved_roots_alive_at_the_life_and_times_fresh_ones() {
 }
 
 #[test]
+fn a_uid_past_the_windows_base_is_never_a_boot_pin() {
+    let packets = vec![
+        ent(1.0, 200, |_| {}),
+        ent(1.0, 300, |_| {}),
+        ent(4.0, 900, |_| {}),
+        pkt(6.0, Packet::GroupEnter(Box::new(GroupEnter(9)))),
+        ent(6.5, 650, |_| {}),
+    ];
+    let plan = Plan {
+        session: Session { conn: 1, start: 0.0, userid: 1, own_id: None, packets, notes: Vec::new() },
+        ready: 0.0,
+        join: Vec::new(),
+        lives: Vec::new(),
+    };
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
+    let saved: HashSet<u64> = [1000].into();
+    let w = super::runtime_world_since(&plan, &life, &saved, &Names::default(), Some(250));
+    let got: Vec<(u64, Option<f64>)> = w.world.iter().map(|p| (p.uid, p.at)).collect();
+    assert_eq!(got, vec![(200, None), (300, Some(0.0)), (650, Some(1.5)), (900, Some(0.0))]);
+}
+
+#[test]
 fn a_boot_pin_older_than_the_newest_saved_entity_is_unsaved() {
     let packets = vec![
         ent(1.0, 200, |_| {}),

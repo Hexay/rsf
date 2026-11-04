@@ -5,7 +5,7 @@ use super::*;
 fn rec(t: f64, seq: u64, f: &str, ent: Option<u64>, user: Option<u64>, v: Value) -> Rec {
     let Value::Object(v) = v else { panic!("v: {v}") };
     let v = v.into_iter().collect();
-    Rec { t, seq, f: f.into(), ent, user, v, loose: false, capped: false, cap_end: t.floor() + 1.0 }
+    Rec { t, seq, f: f.into(), ent, user, v, depth: 0, loose: false, capped: false, cap_end: t.floor() + 1.0 }
 }
 
 const U: u64 = 76_561_190_000_000_000;

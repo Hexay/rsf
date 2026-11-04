@@ -291,6 +291,11 @@ chunk, a 65² sloped heightmap, two prefabs, one path).
   BasePlayer.cs:15737-15790, 16022-16050), not at `serverTickInterval`, so the owner gets about
   one per moving tick — to every subscriber of the group including the owner, ReliableUnordered
   + Immediate.
+- `ValidBounds` (`entity/valid_bounds.rs`): before the position send, a moved player outside
+  (non-finite, below terrain y -500, or past one world size beyond an edge) dies
+  (`OnInvalidPosition`); a moved dropped item or body is killed. A junk tick right after an
+  admin teleport sticks (AntiHack is off for 2 s) and kills the bot in vanilla. Not checked: the
+  scene's `worldBounds` (not extracted), DeepSea.
 
 ## World entities (`+rsf.save`, `entity/saved.rs`, `entity/trees.rs`)
 

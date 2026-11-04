@@ -47,6 +47,7 @@ pub mod tiles;
 pub mod time_average;
 pub mod torch;
 pub mod trees;
+pub mod valid_bounds;
 pub mod visibility;
 pub mod world_item;
 
@@ -113,6 +114,28 @@ impl NetIds {
         if let Some(outer) = self.outer.take() {
             self.last = self.last.max(outer);
         }
+    }
+
+    pub fn last(&self) -> u64 {
+        self.last
+    }
+
+    /// Takes continue after `last` again; ids registered past it stay known (taken over).
+    pub fn rewind(&mut self, last: u64) {
+        self.last = self.last.min(last);
+    }
+
+    /// Runs `f` with takes far past any id vanilla gives in a window, then resumes where they
+    /// were: entities vanilla had made before the window that ours makes at startup.
+    pub fn aside<R>(world: &mut World, f: impl FnOnce(&mut World) -> R) -> R {
+        const ASIDE: u64 = 1 << 40;
+        let last = std::mem::replace(&mut world.resource_mut::<NetIds>().last, ASIDE);
+        let r = f(world);
+        let mut ids = world.resource_mut::<NetIds>();
+        let taken = ids.last;
+        ids.known.extend(ASIDE + 1..=taken);
+        ids.last = last;
+        r
     }
 
     /// Fresh takes continue `k` later (`rsf.canary uidbase`).

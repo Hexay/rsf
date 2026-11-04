@@ -90,12 +90,16 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
             b.extend(crate::probe_bites::eats(recs, g.origin()));
             b
         });
-        let mut pins = multi_pins::build(&g, &saved, (rand, cx.aim), cx.names, sel.from.is_some(), probe_bites);
+        let uid_base = marks::uid_at(marks_, sel.from);
+        let mut pins = multi_pins::build(&g, &saved, (rand, cx.aim), cx.names, (sel.from.is_some(), uid_base), probe_bites);
         if let Some(recs) = &recs {
             pins["metabolism_ticks_by_user"] = serde_json::json!(crate::probe_metabolism::ticks(recs, g.origin()));
+            if let (Some(base), Some(world)) = (uid_base, pins["world"].as_array_mut()) {
+                crate::probe_spawns::merge(world, recs, g.origin(), base, cx.names);
+            }
         }
         pins["clock_ticks"] = crate::clock_ticks::clock_ticks(cx.clocks, g.origin());
-        pins["uid_base"] = serde_json::json!(marks::uid_at(marks_, sel.from));
+        pins["uid_base"] = serde_json::json!(uid_base);
         kept = kept.max(multi_pins::alive_at_start(&pins));
         write(&pins_path, &serde_json::to_string_pretty(&pins).map_err(|e| e.to_string())?)?;
         opts.extra.extend(["+rsf.pins".into(), pins_path.display().to_string()]);

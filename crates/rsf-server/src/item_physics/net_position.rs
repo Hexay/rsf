@@ -77,8 +77,12 @@ fn tick(t: &mut PositionTick) -> bool {
 
 /// port: BaseEntity.TransformChanged — `TryScheduleUpdateNetworkGroup`, then
 /// (`ShouldUpdateNetworkPosition`: `syncPosition`, and a `DroppedItem`'s rigidbody is never
-/// kinematic here) the position.
+/// kinematic here) the position; outside `ValidBounds`, `OnInvalidPosition` kills it instead.
 fn transform_changed(world: &mut World, e: Entity, fixed_time: bool) {
+    if !crate::entity::valid_bounds::test(world, e) {
+        crate::entity::kill::kill(world, e);
+        return;
+    }
     let now = world.resource::<SimTime>().seconds();
     try_schedule_group_update(&mut world.entity_mut(e), now);
     let stamp = if fixed_time { world.get_resource::<PhysicsClock>().map_or(now, |c| c.0) } else { now };

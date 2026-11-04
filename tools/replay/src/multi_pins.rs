@@ -22,16 +22,17 @@ fn shift(g: &Group, m: &Member) -> f64 {
 
 /// `live_save`: the `.sav` was copied from the running vanilla server at the window's start.
 /// `probe_bites`: vanilla's probed animal-on-animal bites, which replace the wire's.
+/// `uid_base`: vanilla's last given uid at the window's start (`world::runtime_world_since`).
 pub fn build(
     g: &Group,
     saved: &HashSet<u64>,
     (rand, aim): (&[draws::Rec], &[aim_ticks::Rec]),
     names: &Names,
-    live_save: bool,
+    (live_save, uid_base): (bool, Option<u64>),
     probe_bites: Option<Vec<animals::Bite>>,
 ) -> Value {
     let (plan, span) = (&g.merged, &g.span);
-    let w = world::runtime_world(plan, span, saved, names);
+    let w = world::runtime_world_since(plan, span, saved, names, uid_base);
     let mut gives = Vec::new();
     let mut consumes = Vec::new();
     let mut by_user: BTreeMap<String, Vec<f64>> = BTreeMap::new();

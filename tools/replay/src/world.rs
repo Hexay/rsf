@@ -60,6 +60,13 @@ struct Seen {
 /// Root non-player entities of vanilla's stream up to the life's end: the unsaved ones alive at
 /// its start or spawned during it, and the saved ones destroyed before it.
 pub fn runtime_world(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> World {
+    runtime_world_since(plan, life, saved, names, None)
+}
+
+/// [`runtime_world`] for a window that opened at vanilla's last given uid `uid_base`: a uid past
+/// it was allocated in the window, so it is never alive at boot (`at` ≥ 0 from its first sight),
+/// even when first seen in a group's burst after a later uid.
+pub fn runtime_world_since(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names, uid_base: Option<u64>) -> World {
     let mut seen: HashMap<u64, Seen> = HashMap::new();
     let mut destroyed: HashMap<u64, f64> = HashMap::new();
     let mut max_uid = 0;
@@ -83,7 +90,8 @@ pub fn runtime_world(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Nam
                 let uid = n.uid.0;
                 let new_uid = uid > max_uid && max_uid != 0;
                 // Above every saved uid: spawned after the save, even if first seen in a group's burst.
-                let fresh = new_uid && (p.t - entered > GROUP_SNAPSHOT || uid > saved_max);
+                let in_window = uid_base.is_some_and(|b| uid > b);
+                let fresh = in_window || new_uid && (p.t - entered > GROUP_SNAPSHOT || uid > saved_max);
                 max_uid = max_uid.max(uid);
                 destroyed.remove(&uid);
                 if let Some(s) = seen.get_mut(&uid) {
@@ -137,7 +145,11 @@ pub fn runtime_world(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Nam
         .into_values()
         .filter(|s| s.destroyed_at.is_none_or(|t| t >= start) && !commanded.contains(&s.pin.uid))
         .map(|mut s| {
-            s.pin.at = s.fresh_at.filter(|&t| t > start).map(|t| t - start);
+            s.pin.at = if uid_base.is_some_and(|b| s.pin.uid > b) {
+                s.fresh_at.map(|t| (t - start).max(0.0))
+            } else {
+                s.fresh_at.filter(|&t| t > start).map(|t| t - start)
+            };
             s.pin.unsaved = s.pin.at.is_none() && s.pin.uid < newest_saved;
             if let Some((t, group)) = sinks.remove(&s.pin.uid).filter(|&(t, _)| t >= start) {
                 s.pin.sink = Some(t - start);

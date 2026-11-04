@@ -58,6 +58,7 @@ mod plan;
 mod probe_bites;
 mod probe_metabolism;
 mod probe_report;
+mod probe_spawns;
 mod probes;
 mod probes_gen;
 mod randdiff;

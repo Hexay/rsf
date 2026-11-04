@@ -20,6 +20,9 @@ pub struct Rec {
     pub user: Option<u64>,
     #[serde(default)]
     pub v: BTreeMap<String, Value>,
+    /// Probed callers on the stack.
+    #[serde(default)]
+    pub depth: u32,
     /// Ours: the call site could not tell ent/user.
     #[serde(default)]
     pub loose: bool,

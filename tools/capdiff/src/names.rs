@@ -26,4 +26,9 @@ impl Names {
     pub fn get(&self, id: u32) -> String {
         self.0.get(&id).cloned().unwrap_or_else(|| format!("#{id}"))
     }
+
+    /// The id of a (lowercase) name; a scan, for the odd lookup.
+    pub fn id_of(&self, name: &str) -> Option<u32> {
+        self.0.iter().find(|(_, n)| *n == name).map(|(&id, _)| id)
+    }
 }

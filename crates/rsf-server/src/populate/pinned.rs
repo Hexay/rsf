@@ -175,8 +175,9 @@ pub fn merges_due(world: &mut World) -> Vec<crate::gather::stream_pins::MergePin
     world.get_resource_mut::<SpawnPins>().map_or_else(Vec::new, |mut s| s.stream.take_merges(t))
 }
 
-/// Each spawn tick: the delayed pins whose time has come.
-pub fn tick(world: &mut World) {
+/// The delayed pins whose time has come, at their recorded time: a pin's contents take the uids
+/// after it, as vanilla's (an unseen loot barrel's container and loot).
+fn tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     if world.get_resource::<Delayed>().is_none_or(|d| d.queue.is_empty()) {
         return;
@@ -193,13 +194,15 @@ pub fn tick(world: &mut World) {
     }
 }
 
-/// Each frame: pinned junkpile sinks whose time has come, and sinking piles' `KillMe`.
+/// Each frame: the delayed pins and pinned junkpile sinks whose time has come, and sinking piles'
+/// `KillMe`.
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     super::junkpile::tick(world, now);
     if world.get_resource::<Delayed>().is_none() {
         return;
     }
+    tick(world);
     let Some(start) = start(world, now) else { return };
     if world.resource::<Delayed>().sinks.is_empty() {
         return;

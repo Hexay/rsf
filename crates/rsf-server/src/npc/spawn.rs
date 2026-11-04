@@ -19,6 +19,8 @@ pub fn init(world: &mut World) {
     let Some(pins) = world.get_resource::<SpawnPins>().map(|p| p.npcs.clone()) else {
         return;
     };
+    let uid_base = world.get_resource::<SpawnPins>().and_then(|p| p.uid_base);
+    let last = world.resource::<NetIds>().last();
     let mut placed = 0;
     for p in &pins {
         let Some(msg) = decode(&p.snapshot) else {
@@ -35,6 +37,10 @@ pub fn init(world: &mut World) {
         }
         spawn(world, p.uid, p.prefab, msg, parent.flatten());
         placed += 1;
+    }
+    // An NPC first seen late in the window carries uids vanilla gave out after its start.
+    if uid_base.is_some() {
+        world.resource_mut::<NetIds>().rewind(last);
     }
     if !pins.is_empty() {
         tracing::info!("pins: {placed}/{} npcs and their children placed", pins.len());

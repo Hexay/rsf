@@ -94,14 +94,19 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     `entity.spawn` reply names in the life are left out: ours spawns them from the command. The
     server (`populate::pinned`) spawns the ones whose prefab a run
     population has (or that are animals or `ItemPickup`s: monument keycards), with vanilla's uid, at
-    startup or `at` after its first player is in game (1 Hz; vanilla's population ticks land
-    every ~60 s), and runs no population fill or tick of its own. Uid sequence (vanilla:
+    startup or `at` after its first player is in game (each frame, so a pin's contents take the
+    uids after it as vanilla's), and runs no population fill or tick of its own. Uid sequence (vanilla:
     entities and items share `Net.sv.TakeUID`; `entity::NetIds`): the counter starts at the
     newest boot pin's uid or the window's `uid_base` (the start mark's `uid`, vanilla's
     `GetLastUIDGiven`; tap marks carry it since 2026-11-04, older captures have none); the uids
     of placeable pins are reserved (ours takes past them); a boot pin's own containers and items
     take uid+1… as vanilla's did (`NetIds::rebase`). Fresh pins ours makes itself (shells,
-    corpses, drops, foundations) are not reserved. A ridden gun's `SendAimDir` runs at vanilla's
+    corpses, drops, foundations) are not reserved. With a `uid_base`: a pin past it is never a
+    boot pin (`world::runtime_world_since`); NPC pins rewind the counter after boot placement;
+    map markers vanilla made before the window are made under `NetIds::aside` (ids ≥ 2^40);
+    unseen root spawns (depth-0 `GameManager.CreateEntity` in `probe.jsonl`, e.g. a loot barrel
+    respawning out of sight) are added as pins (`probe_spawns`). Unprobed vanilla allocations
+    still shift later ids (s38 of hunt-6: 2 ids at ~15 s). A ridden gun's `SendAimDir` runs at vanilla's
     `client_receiveaimdir` times (`ballista_sends`): its invoke jitter is seeded by net id.
     Saving follows vanilla's `enableSaving`: a pin `unsaved` (alive
     at boot with a uid below the .sav's newest, so alive when it was written yet absent) or loot /
