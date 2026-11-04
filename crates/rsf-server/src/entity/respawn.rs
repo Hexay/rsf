@@ -203,11 +203,7 @@ pub fn server_fall(world: &mut World) {
         world.entity_mut(e).insert(NetworkDirty);
         if grounded {
             send_network_update_position(world, e);
-            if world.get::<super::network::PendingGroupUpdate>(e).is_none() {
-                world.entity_mut(e).insert(super::network::PendingGroupUpdate {
-                    at: now + super::network::GROUP_UPDATE_DELAY,
-                });
-            }
+            super::network::try_schedule_group_update(&mut world.entity_mut(e), now);
         }
     }
 }

@@ -277,7 +277,9 @@ chunk, a 65² sloped heightmap, two prefabs, one path).
 - Server occlusion hides far players whose line of sight is blocked: docs/server/OCCLUSION.md.
 - Group moves: a moved or turned player (every `send_network_positions` entry, as vanilla's
   `NetworkPositionTick`) and ServerFall's landing schedule `UpdateNetworkGroup` 5 s later unless
-  one is pending (`BaseEntity.TryScheduleUpdateNetworkGroup`); `SwitchGroup` queues it for gaining viewers,
+  one is pending (`BaseEntity.TryScheduleUpdateNetworkGroup`); a direct `UpdateNetworkGroup`
+  (RespawnAt) clears `isCallingUpdateNetworkGroup` but leaves the invoke queued, so the next move
+  pushes it to +5 s (`PendingGroupUpdate.calling`); `SwitchGroup` queues it for gaining viewers,
   `EntityDestroy` for losing ones, `GroupChange` to the new group's subscribers.
 - Ticks: `TickStream` per player; a tick moves the player only when it carries a position (delta
   encoding), view angles become the network rotation (wrapped to [0,360)); the position goes

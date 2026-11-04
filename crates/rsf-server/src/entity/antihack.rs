@@ -12,7 +12,7 @@ use rsf_antihack::{
 use rsf_proto::generated::global::PlayerTick;
 
 use super::net_cached::with_query;
-use super::network::{GROUP_UPDATE_DELAY, PendingGroupUpdate};
+use super::network::try_schedule_group_update;
 use super::player::{Player, flags, life};
 use super::{Networkable, PositionDirty, Transform, colliders, rpc, tick_history};
 use crate::net::{ConnId, Outbox};
@@ -255,11 +255,7 @@ fn move_to(world: &mut World, e: Entity, to: rsf_physics::Vec3, now: f32) {
     tf.position = to.into();
     let mut ent = world.entity_mut(e);
     ent.insert(PositionDirty);
-    if !ent.contains::<PendingGroupUpdate>() {
-        ent.insert(PendingGroupUpdate {
-            at: now + GROUP_UPDATE_DELAY,
-        });
-    }
+    try_schedule_group_update(&mut ent, now);
     tick_history::record(world, e);
     colliders::move_colliders(world, e);
 }

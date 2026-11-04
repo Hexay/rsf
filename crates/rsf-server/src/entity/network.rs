@@ -28,13 +28,36 @@ type MovedPlayer = (
     &'static Networkable,
     &'static Transform,
     &'static Player,
-    Has<PendingGroupUpdate>,
+    Option<&'static PendingGroupUpdate>,
 );
 
-/// A scheduled `UpdateNetworkGroup`, due at `at` sim seconds.
+/// A scheduled `UpdateNetworkGroup` invoke, due at `at` sim seconds. `calling` is
+/// `isCallingUpdateNetworkGroup`: a direct `UpdateNetworkGroup` clears it without cancelling the
+/// invoke, so the next move reschedules it (`Invoke` of a queued action replaces its time).
 #[derive(Component, Debug)]
 pub struct PendingGroupUpdate {
     pub at: f32,
+    pub calling: bool,
+}
+
+impl PendingGroupUpdate {
+    fn scheduled(pending: Option<&Self>) -> bool {
+        pending.is_some_and(|p| p.calling)
+    }
+}
+
+/// port: BaseEntity.TryScheduleUpdateNetworkGroup
+pub fn try_schedule_group_update(ent: &mut EntityWorldMut, now: f32) {
+    if !PendingGroupUpdate::scheduled(ent.get::<PendingGroupUpdate>()) {
+        ent.insert(PendingGroupUpdate { at: now + GROUP_UPDATE_DELAY, calling: true });
+    }
+}
+
+/// `UpdateNetworkGroup`'s `isCallingUpdateNetworkGroup = false` (the invoke stays queued).
+pub fn group_update_ran(world: &mut World, e: Entity) {
+    if let Some(mut p) = world.get_mut::<PendingGroupUpdate>(e) {
+        p.calling = false;
+    }
 }
 
 /// port: BaseEntity.TryScheduleUpdateNetworkGroup (the invoke firing)
@@ -153,11 +176,12 @@ pub fn send_network_positions(
 ) {
     let mut moved: Vec<_> = moved.iter().collect();
     moved.sort_by_key(|(_, n, _, _, _)| n.id);
-    for (e, net, tf, p, scheduled) in moved {
+    for (e, net, tf, p, pending) in moved {
         commands.entity(e).remove::<PositionDirty>();
-        if !scheduled {
+        if !PendingGroupUpdate::scheduled(pending) {
             commands.entity(e).insert(PendingGroupUpdate {
                 at: time.seconds() + GROUP_UPDATE_DELAY,
+                calling: true,
             });
         }
         let Some(g) = net.group else { continue };
@@ -240,4 +264,23 @@ pub(crate) fn subscribers_in_order(world: &World) -> Vec<Entity> {
         .collect();
     v.sort_by_key(|&(c, _)| c);
     v.into_iter().map(|(_, e)| e).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn direct_group_update_lets_the_next_move_reschedule() {
+        let mut world = World::new();
+        let e = world.spawn_empty().id();
+        let at = |w: &World| w.get::<PendingGroupUpdate>(e).map(|p| p.at);
+        try_schedule_group_update(&mut world.entity_mut(e), 1.0);
+        try_schedule_group_update(&mut world.entity_mut(e), 2.0);
+        assert_eq!(at(&world), Some(6.0));
+        group_update_ran(&mut world, e);
+        assert_eq!(at(&world), Some(6.0), "the queued invoke stays");
+        try_schedule_group_update(&mut world.entity_mut(e), 3.0);
+        assert_eq!(at(&world), Some(8.0));
+    }
 }
