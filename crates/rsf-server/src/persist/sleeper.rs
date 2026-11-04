@@ -49,6 +49,8 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
         mouse_delta: crate::math::Vec3::ZERO,
         missions: false,
         life_story: None,
+        parent: None,
+        parent_triggers: Default::default(),
     };
     let net = Networkable {
         id,

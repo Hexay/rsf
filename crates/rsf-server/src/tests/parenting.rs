@@ -1,0 +1,98 @@
+//! Player parenting (`crate::parent`): local tick space, the wire, following, the unparent pauses.
+
+use bevy_ecs::prelude::*;
+use rsf_net::{Packet, TickStream};
+use rsf_proto::generated::global::{InputMessage, ModelState, NetworkableId, PlayerTick};
+
+use super::harness::*;
+use crate::entity::antihack::AntiHack;
+use crate::entity::groups::SubscriberIndex;
+use crate::entity::{NetId, Networkable, Transform};
+use crate::math::Vec3;
+use crate::net::ConnId;
+
+const PARENT_ID: u64 = 900_001;
+
+fn player(h: &Harness, conn: u64) -> Entity {
+    h.sim.world().resource::<SubscriberIndex>().0[&ConnId(conn)]
+}
+
+fn position_of(h: &Harness, e: Entity) -> Vec3 {
+    h.sim.world().get::<Transform>(e).unwrap().position
+}
+
+fn near(a: Vec3, b: Vec3) -> bool {
+    (a.x - b.x).abs() < 1e-4 && (a.y - b.y).abs() < 1e-4 && (a.z - b.z).abs() < 1e-4
+}
+
+fn parented_tick(stream: &mut TickStream, local: Vec3, parent: u64) -> Vec<u8> {
+    let t = PlayerTick {
+        input_state: Some(Box::new(InputMessage::default())),
+        position: local.proto(),
+        model_state: Some(Box::new(ModelState::default())),
+        eye_pos: local.proto(),
+        parent_id: NetworkableId(parent),
+        delta_ms: 100,
+        ..Default::default()
+    };
+    stream.encode(&t).unwrap()
+}
+
+/// A awake at its spawn, parented to a bare entity 2 m east of it.
+fn setup() -> (Harness, TickStream, Entity, Entity, Vec3) {
+    let mut h = Harness::new();
+    h.join(1, 11);
+    h.join(2, 22);
+    h.advance(NET);
+    let a = player(&h, 1);
+    let spawn = position_of(&h, a);
+    let (s, _) = h.wake(1, spawn);
+    h.wake(2, spawn);
+    h.advance(NET);
+    let at = Vec3::new(spawn.x + 2.0, spawn.y, spawn.z);
+    let w = h.sim.world_mut();
+    let host = w
+        .spawn((
+            Networkable { id: NetId(PARENT_ID), prefab_id: 0, group: None, creation_frame: 0 },
+            Transform { position: at, rotation: Vec3::ZERO },
+        ))
+        .id();
+    crate::parent::set_parent(w, a, Some(host));
+    (h, s, a, host, spawn)
+}
+
+#[test]
+fn a_parented_player_moves_in_its_parents_space_and_follows_it() {
+    let (mut h, mut s, a, host, spawn) = setup();
+    let par = crate::parent::of(h.sim.world(), a).expect("parented");
+    assert_eq!(par.uid, PARENT_ID);
+    assert!(near(par.local.into(), Vec3::new(-2.0, 0.0, 0.0)));
+
+    let out = h.send(1, tick(&mut s, Vec3::new(spawn.x + 0.5, spawn.y, spawn.z), Vec3::ZERO));
+    assert_eq!(position_of(&h, a), spawn, "a tick naming no parent is dropped");
+    assert!(names(&packets(&out, 1)).iter().all(|n| !n.contains("ForcePosition")));
+
+    let out = h.send(1, parented_tick(&mut s, Vec3::new(-1.5, 0.0, 0.0), PARENT_ID));
+    assert!(near(position_of(&h, a), Vec3::new(spawn.x + 0.5, spawn.y, spawn.z)));
+    let seen = packets(&out, 2).into_iter().find_map(|p| match p {
+        Packet::EntityPosition(e) if e.id == A_ID => Some((Vec3::from_proto(&e.position), e.parent)),
+        _ => None,
+    });
+    assert_eq!(seen, Some((Vec3::new(-1.5, 0.0, 0.0), Some(PARENT_ID))), "local position + parent id");
+
+    h.sim.world_mut().get_mut::<Transform>(host).unwrap().position.z += 3.0;
+    h.advance(NET);
+    assert!(near(position_of(&h, a), Vec3::new(spawn.x + 0.5, spawn.y, spawn.z + 3.0)), "follows the parent");
+}
+
+#[test]
+fn leaving_a_parent_pauses_the_movement_checks_for_five_seconds() {
+    let (mut h, _, a, _, _) = setup();
+    let w = h.sim.world_mut();
+    crate::parent::unparent(w, a);
+    assert!(crate::parent::of(w, a).is_none());
+    let ah = &w.get::<AntiHack>(a).unwrap().state;
+    assert_eq!(ah.fly.pause_time, 5.0);
+    assert_eq!(ah.speed.pause_time, 5.0);
+    assert_eq!(ah.player.tick_distance_pausetime, 5.0);
+}

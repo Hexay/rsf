@@ -1,0 +1,45 @@
+# Player parenting (`crates/rsf-server/src/parent/`)
+
+Vanilla parents a player to a moving entity through a `TriggerParent` on its prefab (hot air
+balloon, boats, trains, elevators, modular car modules, tugboat): the player's transform becomes
+a child, the client ticks in the parent's space and names it (`PlayerTick.parentID`), and leaving
+pauses three movement checks. Riders on seats are not this (they stay `vehicle::Mounted`, never
+parented, as before).
+
+## Data
+
+`components.json` (tools/truth `ParentDump.cs`): every `TriggerParent` / `TriggerParentEnclosed`
+/ `TriggerParentDelayedExit` / `TriggerParentElevator` of an entity prefab with its fields,
+`$interestLayers`, `$associatedMountable` and colliders in prefab space →
+`truth::parent_triggers::ParentTrigger` → `PrefabInfo.components.parent_triggers`. An older dump
+has none: nothing is ever parented.
+
+## Mechanics
+
+| Vanilla | Ours |
+|---|---|
+| `TriggerBase` enter/leave in the physics step | `parent::trigger::frame`: the step's overlap of the trigger box with player server colliders (`hurt::physics_step_due`; the previous step's overlap, `hurt`'s gotcha) |
+| `TriggerParent.ShouldParent` / `RunOnTick` / `Parent` / `Unparent` / `FindSuitableParent` | `trigger.rs`; occupancy on `Player::parent_triggers` (no component, no resource: query-order gotcha) |
+| `TriggerParentEnclosed.IsInside` (TriggerPoint / PivotPoint, `Padding`) | `is_inside` |
+| `TriggerParentDelayedExit` (1 s, `PlayerCanReparent`) | `on_exit` / `run_on_tick` |
+| `BaseEntity.SetParent(…, worldPositionStays, sendImmediate)` + `BasePlayer.OnParentChanging` (`TransformState`) | `parent::set_parent`: tick path re-expressed, `UpdateNetworkGroup`, immediate snapshot |
+| `transform.localPosition`; the child follows its parent | `Player::parent.local`; `Transform` stays world, `parent::follow` every frame |
+| `UpdatePositionFromTick`: `tick.parentID != parentEntity.uid` → drop; `tick_max_distance_parented` | `entity::antihack::receive_tick` |
+| AntiHack checks through the parent's `localToWorldMatrix` | `parent::antihack`: checks on a world copy of the local path, verdict back in local space |
+| `ForcePositionToParentOffset(localPos, parent uid)` | `entity::antihack::force` |
+| Snapshot `pos` = local + `ParentInfo`; `EntityPosition` local + parent id | `entity::save`, `entity::network` (network only; the disk form stays world) |
+| `Unparent`: `UpdateUnparentTime`, flyhack/speedhack/tick-distance paused 5 s | `parent::unparent` |
+| `Teleport` → `MovePosition` (local reset) → `ForceUpdateTriggers` | `entity::antihack::teleport` → `trigger::force_update` |
+| `RespawnAt` → `SetParent(null)`; `MountPlayer` → `SetParent(seat)` | `respawn_at`; `parent::drop_for_mount` |
+
+## Not ported
+
+- `TriggerParentExclusion`, swimming (`parentSwimmers`), `doClippingCheck` / clipping dismount,
+  `checkForObjUnderFeet`, a mounted player's `HasValidDismountPosition` test.
+- On unparent: the vehicle-noclip pause (`TestNoClipping` with the vehicle layer), a sleeper's
+  delayed `SetServerFall`.
+- AntiHack: the hot air balloon's noclip exemption for 5 s after unparenting
+  (`IsColliderBlocking`), the elevator-lift recheck, tick history in parent space.
+- Non-player entities (corpses, dropped items, deployables) are never trigger-parented; NPCs neither.
+- `TriggerParent.TickMode` 1's sleeping-trigger skip: every content is re-checked every frame.
+- Triggers a prefab adds at runtime (`PlayerBoat` blocks, `Lift`, `BaseVehicleModule`).

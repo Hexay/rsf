@@ -83,20 +83,29 @@ fn obb(world: &World, e: Entity, t: &HurtTrigger) -> Option<Obb> {
     Some(Obb { center: pos + rot.rotate(t.center), rotation: rot.mul_native(t.rotation), half: t.size * 0.5 })
 }
 
-/// When the physics scene steps next (`FixedUpdate`, on the recording's grid when pinned).
+/// When the physics scene steps next (`FixedUpdate`, on the recording's grid when pinned), and
+/// the frame it last stepped in.
 #[derive(Resource, Debug, Default)]
-struct PhysicsStep(Option<f32>);
+struct PhysicsStep {
+    next: Option<f32>,
+    last: Option<f32>,
+}
 
-/// Whether a physics step falls in this frame. Gotcha: trigger enter/leave callbacks run in the
-/// physics step (16 Hz) and see a tick's move a step later; evaluated per frame, ours ran ~60 ms
-/// ahead of vanilla's ticks (batch-3), one step late ~30 ms behind.
-fn physics_step_due(world: &mut World) -> bool {
+/// Whether a physics step falls in this frame (the same answer for every caller in a frame).
+/// Gotcha: trigger enter/leave callbacks run in the physics step (16 Hz) and see a tick's move a
+/// step later; evaluated per frame, ours ran ~60 ms ahead of vanilla's ticks (batch-3), one step
+/// late ~30 ms behind.
+pub(crate) fn physics_step_due(world: &mut World) -> bool {
     let now = world.resource::<SimTime>().seconds();
-    if world.get_resource::<PhysicsStep>().and_then(|s| s.0).is_some_and(|n| n > now) {
+    let step = world.get_resource::<PhysicsStep>();
+    if step.and_then(|s| s.last) == Some(now) {
+        return true;
+    }
+    if step.and_then(|s| s.next).is_some_and(|n| n > now) {
         return false;
     }
     let next = crate::weapons::body_pins::next_fixed_step(world);
-    world.insert_resource(PhysicsStep(Some(next)));
+    world.insert_resource(PhysicsStep { next: Some(next), last: Some(now) });
     true
 }
 

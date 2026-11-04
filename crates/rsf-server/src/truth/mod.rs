@@ -22,6 +22,7 @@ pub mod livestock;
 pub mod loot;
 pub mod medical;
 pub mod missions;
+pub mod parent_triggers;
 pub mod prefabs;
 pub mod projectile;
 pub mod projectile_mods;

@@ -192,7 +192,8 @@ pub fn send_network_positions(
             .filter(|_| crate::occlusion::supports(p))
             .and_then(|o| o.unoccluded(net.id.0))
             .unwrap_or(groups.subscribers(g));
-        send_position(&mut outbox, to, net, tf.position, p.view_angles, time.seconds());
+        let (pos, parent) = crate::parent::network_position(p, tf);
+        send_position(&mut outbox, to, net, (pos, parent), p.view_angles, time.seconds());
     }
 }
 
@@ -223,17 +224,20 @@ pub fn send_position_at(world: &mut World, e: Entity, time: f32) {
             .filter(|c| !occluded || index.get(c).is_none_or(|&v| should_network_to(world, e, v)))
             .collect()
     };
-    let rot = world.get::<Player>(e).map_or(tf.rotation, Player::network_rotation);
-    send_position(&mut world.resource_mut::<Outbox>(), &to, &net, tf.position, rot, time);
+    let p = world.get::<Player>(e);
+    let rot = p.map_or(tf.rotation, Player::network_rotation);
+    let at = p.map_or((tf.position, None), |p| crate::parent::network_position(p, &tf));
+    send_position(&mut world.resource_mut::<Outbox>(), &to, &net, at, rot, time);
 }
 
-fn send_position(outbox: &mut Outbox, to: &[ConnId], net: &Networkable, pos: Vec3, rot: Vec3, time: f32) {
+/// `at`: the local position and the parent's id while parented.
+fn send_position(outbox: &mut Outbox, to: &[ConnId], net: &Networkable, at: (Vec3, Option<u64>), rot: Vec3, time: f32) {
     let msg = EntityPosition {
         id: net.id.0,
-        position: pos.proto(),
+        position: at.0.proto(),
         rotation: rot.proto(),
         time,
-        parent: None,
+        parent: at.1,
     };
     if let Some(data) = encode(&msg) {
         outbox.broadcast(to.iter().copied(), &data, SendInfo::IMMEDIATE_UNORDERED);

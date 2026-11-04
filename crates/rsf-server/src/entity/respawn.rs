@@ -91,6 +91,8 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
         mouse_delta: crate::math::Vec3::ZERO,
         missions: false,
         life_story: None,
+        parent: None,
+        parent_triggers: Default::default(),
     };
     let net = Networkable {
         id,
@@ -140,6 +142,8 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
         return;
     };
     p.set(flags::RECEIVING_SNAPSHOT, true);
+    // `SetParent(null)`: the snapshot below carries it.
+    p.parent = None;
     p.transform_yaw = point.yaw;
     p.last_tick_time = None;
     let userid = p.userid;

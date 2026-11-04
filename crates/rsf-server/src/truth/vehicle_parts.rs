@@ -37,7 +37,7 @@ pub struct HurtTrigger {
     pub rotation: Quat,
 }
 
-fn num(v: &Value, key: &str) -> Option<f32> {
+pub(super) fn num(v: &Value, key: &str) -> Option<f32> {
     match v.get(key)? {
         Value::Number(n) => n.as_f64().map(|x| x as f32),
         Value::String(s) => s.parse().ok(),
@@ -45,12 +45,12 @@ fn num(v: &Value, key: &str) -> Option<f32> {
     }
 }
 
-fn vec3(v: Option<&Value>) -> Option<Vec3> {
+pub(super) fn vec3(v: Option<&Value>) -> Option<Vec3> {
     let v = v?;
     Some(rsf_physics::v3(num(v, "x")?, num(v, "y")?, num(v, "z")?))
 }
 
-fn quat(v: Option<&Value>) -> Quat {
+pub(super) fn quat(v: Option<&Value>) -> Quat {
     let q = |k: &str, d: f32| v.and_then(|v| num(v, k)).unwrap_or(d);
     rsf_physics::quat(q("x", 0.0), q("y", 0.0), q("z", 0.0), q("w", 1.0))
 }

@@ -40,6 +40,7 @@ pub mod net;
 pub mod notify;
 pub mod npc;
 pub mod occlusion;
+pub mod parent;
 pub mod persist;
 pub mod physics;
 pub mod populate;
