@@ -113,6 +113,12 @@ pub fn run<'s, 'e: 's>(farm: &'e Farm<'e>, scope: &'s Scope<'s, 'e>, i: u32) -> 
             boot_s: std::mem::take(&mut server.boot_s),
         };
         let played = scenario::play(&mut cx, &mut server.v, server.k, n, name);
+        if played.rec.status == "setup-failed" {
+            // Its console (web RCON) broke: every later scenario on it would fail the same way.
+            eprintln!("botfarm: restarting vanilla {} (s{n} setup failed)", server.k);
+            server.v.stop();
+            server = reboot(farm, &cfg)?;
+        }
         let slot = farm.replay_slot();
         let map = server.map.clone();
         scope.spawn(move || {

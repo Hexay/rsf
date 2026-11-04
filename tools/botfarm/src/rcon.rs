@@ -29,7 +29,11 @@ pub fn commands(port: u16, password: &str, lines: &[String]) -> Result<Vec<Strin
         ws.send(Message::text(req.to_string())).map_err(|e| err(&e))?;
         replies.push(reply(&mut ws, id).map_err(|e| format!("rcon 127.0.0.1:{port} '{line}': {e}"))?);
     }
-    // Vanilla's close handshake can hang: drop the socket instead.
+    // Vanilla's close handshake can hang, so its reply isn't awaited. Gotcha: a socket dropped
+    // without a Close frame gets Fleck writes (ObjectDisposed after each save); in run seg-1 web
+    // RCON then reset every new connection.
+    _ = ws.close(None);
+    _ = ws.flush();
     Ok(replies)
 }
 

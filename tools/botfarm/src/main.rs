@@ -121,6 +121,7 @@ fn main() -> ExitCode {
         match (args.next(), cfg) {
             (Some(dir), Ok(cfg)) => {
                 let dir = PathBuf::from(dir);
+                segments::refresh(&dir);
                 let root = dir.parent().map_or(cfg.root.clone(), Path::to_path_buf);
                 Surface::load(&cfg.surface, std::collections::HashMap::new())
                     .and_then(|s| report::write(&dir, &root, &s))

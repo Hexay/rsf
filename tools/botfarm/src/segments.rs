@@ -123,6 +123,9 @@ pub struct SegResult {
     /// The unsegmented replay's actions (and differing ones) inside `span`.
     pub whole_actions: usize,
     pub whole_differ: usize,
+    /// Differing actions in the segment's first [`HEAD`] s.
+    #[serde(default)]
+    pub head_differ: usize,
     pub error: Option<String>,
 }
 
@@ -158,19 +161,20 @@ pub fn md(md: &mut String, records: &[Record]) {
     if with.is_empty() {
         return;
     }
-    // [windows, actions, differ, whole actions, whole differ, state differ]
-    let mut by_k: BTreeMap<usize, [u64; 6]> = BTreeMap::new();
+    // [windows, actions, differ, head differ, whole actions, whole differ, state differ]
+    let mut by_k: BTreeMap<usize, [u64; 7]> = BTreeMap::new();
     for s in with.iter().flat_map(|r| &r.segments).filter(|s| s.error.is_none()) {
         let e = by_k.entry(s.k).or_default();
-        for (i, v) in [1, s.actions, s.differ, s.whole_actions, s.whole_differ, s.state_differ as usize].into_iter().enumerate() {
+        for (i, v) in [1, s.actions, s.differ, s.head_differ, s.whole_actions, s.whole_differ, s.state_differ as usize].into_iter().enumerate() {
             e[i] += v as u64;
         }
     }
     let pct = |d: u64, a: u64| if a == 0 { "-".into() } else { format!("{:.1}%", 100.0 * d as f64 / a as f64) };
-    md.push_str("\n## Segments\n\nEach segment replayed from vanilla's save at its start (`--segment`), beside the unsegmented replay's actions in the same span.\n\n\
-        | segment | windows | actions | differ | rate | unsegmented actions | differ | rate | state differ |\n|---|---|---|---|---|---|---|---|---|\n");
+    md.push_str("\n## Segments\n\nEach segment replayed from vanilla's save at its start (`--segment`), beside the unsegmented replay's actions in the same span; \
+        `first 2 s` = differing actions right after the segment's re-sync.\n\n\
+        | segment | windows | actions | differ | rate | first 2 s | unsegmented actions | differ | rate | state differ |\n|---|---|---|---|---|---|---|---|---|---|\n");
     for (k, e) in &by_k {
-        _ = writeln!(md, "| {k} | {} | {} | {} | {} | {} | {} | {} | {} |", e[0], e[1], e[2], pct(e[2], e[1]), e[3], e[4], pct(e[4], e[3]), e[5]);
+        _ = writeln!(md, "| {k} | {} | {} | {} | {} | {} | {} | {} | {} | {} |", e[0], e[1], e[2], pct(e[2], e[1]), e[3], e[4], e[5], pct(e[5], e[4]), e[6]);
     }
     md.push_str("\n| scenario | first divergent segment | differ per segment | first state diff per segment |\n|---|---|---|---|\n");
     for r in with {
@@ -178,6 +182,23 @@ pub fn md(md: &mut String, records: &[Record]) {
         let per = r.segments.iter().map(|s| s.error.as_ref().map_or(format!("{}/{}", s.differ, s.actions), |_| "err".into())).collect::<Vec<_>>().join(" ");
         let st = r.segments.iter().map(|s| s.first_state.as_deref().unwrap_or("-")).collect::<Vec<_>>().join("; ");
         _ = writeln!(md, "| s{} | {first} | {per} | {} |", r.n, st.replace('|', "\\|"));
+    }
+}
+
+/// Re-reads every scenario's segment reports into its scenario.json (`botfarm report`), so a
+/// summary change needs no replays.
+pub fn refresh(run_dir: &Path) {
+    for mut rec in crate::report::records(run_dir).into_iter().filter(|r| !r.segments.is_empty()) {
+        let sdir = run_dir.join(format!("s{}", rec.n));
+        let Ok(whole) = replay::load(&sdir.join("replay").join("report.json")) else { continue };
+        for s in &mut rec.segments {
+            if let Ok(rep) = replay::load(&out_dir(&sdir, s.k).join("report.json")) {
+                fill(s, &rep, &whole);
+            }
+        }
+        if let Ok(s) = serde_json::to_string_pretty(&rec) {
+            _ = std::fs::write(sdir.join("scenario.json"), s);
+        }
     }
 }
 
@@ -193,4 +214,9 @@ fn fill(r: &mut SegResult, rep: &Value, whole: &Value) {
     r.state_differ = rep["state"]["totals"]["differ"].as_u64().unwrap_or(0);
     r.first_state = rep["state"]["groups"].get(0).map(|g| format!("{} {}", g["prefab"].as_str().unwrap_or("?"), g["path"].as_str().unwrap_or("?")));
     (r.whole_actions, r.whole_differ) = replay::count_in(whole, r.span);
+    r.head_differ = replay::count_in(rep, (r.span.0, r.span.0 + HEAD)).1;
 }
+
+/// Seconds after a segment's start whose divergences are mostly the re-sync's own (players
+/// rejoining from the save: team info, held items, container updates).
+const HEAD: f64 = 2.0;
