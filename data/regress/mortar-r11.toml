@@ -20,8 +20,8 @@ max_differ = 2
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2143
-absent = []
+absent = ["rpc server_switchammoto missing rpc client_receiveaimdir @ mortar.entity: -"]
 causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc server_switchammoto missing rpc client_receiveaimdir @ mortar.entity: -",
+    "rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: -",
 ]

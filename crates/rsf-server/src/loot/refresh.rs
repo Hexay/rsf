@@ -1,6 +1,8 @@
 //! `LootContainer`'s refresh countdown (`minSecondsBetweenRefresh`..`maxSecondsBetweenRefresh`):
 //! started by `SpawnLoot` or a loaded record, `SpawnLoot` again when it runs out, saved as what is
-//! left of it.
+//! left of it. The countdown is the pending `SpawnLoot` invoke itself (`isLootCountdownRunning` =
+//! `IsInvoking`): no component of its own, since a new archetype on every loot container reorders
+//! other queries (bevy-query-order gotcha, `entity::net_cached`).
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LootContainer as ProtoLootContainer};
@@ -9,15 +11,7 @@ use super::LootInventory;
 use crate::entity::Networkable;
 use crate::entity::invoke::{self, Invoke};
 use crate::entity::save::SaveInfo;
-use crate::sim::SimTime;
 use crate::truth::loot::{LootTable, LootTables};
-
-/// `timeAtLootCountdownStarted`, `currentLootCountdownLength` (`isLootCountdownRunning` while present).
-#[derive(Component, Debug, Clone, Copy, PartialEq)]
-pub struct LootCountdown {
-    pub started: f32,
-    pub length: f32,
-}
 
 fn table(world: &World, e: Entity) -> Option<LootTable> {
     let prefab = world.get::<Networkable>(e)?.prefab_id;
@@ -36,8 +30,6 @@ fn start(world: &mut World, e: Entity, t: &LootTable, length: Option<f32>) {
         // Unity's Range lerps the bounds: equal ones (a hackable crate's ∞) come back as they are.
         if t.min_refresh == t.max_refresh { t.min_refresh } else { r }
     });
-    let started = world.resource::<SimTime>().seconds();
-    world.entity_mut(e).insert(LootCountdown { started, length });
     invoke::schedule(world, e, Invoke::SpawnLoot, length);
 }
 
@@ -77,7 +69,7 @@ pub fn spawn_loot(world: &mut World, e: Entity) {
     }
     c.dirty = true;
     super::spawn_loot(world, prefab, &mut c);
-    world.entity_mut(e).insert(LootInventory(c)).remove::<LootCountdown>();
+    world.entity_mut(e).insert(LootInventory(c));
     after_spawn_loot(world, e);
 }
 
@@ -86,10 +78,9 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     if world.get::<LootInventory>(e).is_none() {
         return;
     }
-    msg.loot_container = world.get::<LootCountdown>(e).map(|c| {
-        let elapsed = info.time - c.started;
+    msg.loot_container = invoke::due_at(world, e, Invoke::SpawnLoot).map(|at| {
         Box::new(ProtoLootContainer {
-            countdown_time_remaining: c.length - elapsed,
+            countdown_time_remaining: at - info.time,
             ..Default::default()
         })
     });

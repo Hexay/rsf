@@ -32,6 +32,8 @@ pub struct HackCrate {
     lootable: bool,
     /// The `HackProgress` invoke's next run (sim seconds) while it repeats.
     next: Option<f32>,
+    /// `next` was set while the pins' clock ran (a loaded crate's first run is set before).
+    snapped: bool,
 }
 
 /// `isLootable` of a hackable crate; `None` for anything else.
@@ -53,6 +55,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         original_hacker: saved.original_hacker_player_id,
         lootable,
         next,
+        snapped: false,
     });
     refresh_decay(world, e);
 }
@@ -76,8 +79,10 @@ pub fn rpc_hack(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 fn start_hacking(world: &mut World, e: Entity) {
     ctx::set(world, e, HACKING, true);
     let next = first_run(world, e);
+    let snapped = crate::populate::pinned::clock(world).is_some();
     if let Some(mut h) = world.get_mut::<HackCrate>(e) {
         h.next = Some(next);
+        h.snapped = snapped;
     }
     ctx::rpc_group(world, e, "UpdateHackProgress", Args::new().i32(0).i32(REQUIRED_HACK_SECONDS as i32));
     refresh_decay(world, e);
@@ -106,6 +111,7 @@ fn refresh_decay(world: &mut World, e: Entity) {
 /// The due `HackProgress` runs (every frame: Inbound), in net id order.
 pub fn frame(world: &mut World) {
     let now = ctx::now(world);
+    snap_loaded(world);
     let mut due: Vec<(u64, Entity, f32)> = with_query::<(Entity, &Networkable, &HackCrate), (), _>(world, |q, world| {
         q.iter(world).filter_map(|(e, n, h)| Some((n.id.0, e, h.next.filter(|&t| t <= now)?))).collect()
     });
@@ -113,10 +119,30 @@ pub fn frame(world: &mut World) {
     for (_, e, at) in due {
         // InvokeHandlerBase.DoTick: the next run stays on the invoke's grid.
         let next = pinned(world, e, now + PERIOD - (now - at) % PERIOD);
+        let snapped = crate::populate::pinned::clock(world).is_some();
         if let Some(mut h) = world.get_mut::<HackCrate>(e) {
             h.next = Some(next);
+            h.snapped = snapped;
         }
         hack_progress(world, e);
+    }
+}
+
+/// A run set before the pins' clock started (a crate loaded hacking: `Init` at load, while a
+/// replay's window opens after the save gap) snaps onto vanilla's recorded runs once it starts.
+fn snap_loaded(world: &mut World) {
+    if crate::populate::pinned::clock(world).is_none() {
+        return;
+    }
+    let pending: Vec<(Entity, f32)> = with_query::<(Entity, &HackCrate), (), _>(world, |q, world| {
+        q.iter(world).filter(|(_, h)| !h.snapped).filter_map(|(e, h)| Some((e, h.next?))).collect()
+    });
+    for (e, next) in pending {
+        let next = pinned(world, e, next);
+        if let Some(mut h) = world.get_mut::<HackCrate>(e) {
+            h.next = Some(next);
+            h.snapped = true;
+        }
     }
 }
 

@@ -118,14 +118,18 @@ pub fn range(world: &mut World, site: &str, min: f32, max: f32) -> f32 {
 
 /// `Random.Range(float, float)` vanilla draws right after a recorded call, in an unrecorded method
 /// (`StartLootRefreshCountdown` after `PopulateLoot`): a replay continues the stream from the
-/// cursor and leaves [`SimRng`] as it is, so the unrecorded draw shifts nothing else.
+/// cursor and leaves [`SimRng`] as it is, so the unrecorded draw shifts nothing else — also at a
+/// replay's startup, before [`Draws`] is in (`sim::Sim::new` places pinned containers first).
 pub fn range_after_recorded(world: &mut World, min: f32, max: f32) -> f32 {
-    let Some(d) = world.get_resource::<Draws>() else {
-        return world.resource_mut::<SimRng>().range(min, max);
-    };
-    match d.cursor {
-        Some(c) => UnityRandom::from_state(c).range(min, max),
-        None => world.resource::<SimRng>().clone().range(min, max),
+    if let Some(c) = world.get_resource::<Draws>().and_then(|d| d.cursor) {
+        return UnityRandom::from_state(c).range(min, max);
+    }
+    let replay = world.contains_resource::<Draws>()
+        || world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.hold_clock || p.live_save);
+    if replay {
+        world.resource::<SimRng>().clone().range(min, max)
+    } else {
+        world.resource_mut::<SimRng>().range(min, max)
     }
 }
 

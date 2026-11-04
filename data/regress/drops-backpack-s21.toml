@@ -21,11 +21,11 @@ console = false
 "window.sav" = "6359349bdf78c3c4625bda3070232d174416c917daae88b2ec934af1b6e27467"
 
 [expect]
-max_differ = 183
+max_differ = 181
 max_unmapped = 5
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 1530
+max_state_diffs = 1378
 absent = [
     "rpc server_requestwaterclear extra spawn generic_world @ spraylinedecal: -",
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
@@ -109,6 +109,8 @@ absent = [
     "rpc switchammoto missing rpc updatehackprogress @ homing_missile_launcher.entity: AntiHack ProjectileHack: Missing ID (#)",
     "rpc trycreateteam missing rpc updatehackprogress @ relationship_manager: bite # → #: attacker or target not spawned",
     "rpc useother missing rpc updatehackprogress @ syringe_medical.entity: RPC #: IsActiveItem failed",
+    "ConsoleCommand extra rpc updatehackprogress @ -: -",
+    "rpc rpc_wantsmount missing rpc updatehackprogress @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra destroy beartrap @ -: -",
@@ -117,7 +119,6 @@ causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/xmas/advent_calendar/advendcalendar.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc updatehackprogress @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add @ -: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -230,7 +231,6 @@ causes = [
     "rpc rpc_wantsmount missing console echo @ ptboat: DismountPlayer: invalid dismount point, killing the player",
     "rpc rpc_wantsmount missing destroy largecandleset @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc client_setjustattacked @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantsmount missing rpc updatehackprogress @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing spawn black_berry.entity @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sendfilling missing rpc client_stopfillingsounds @ watergun.entity: -",
     "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: -",

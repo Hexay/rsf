@@ -64,6 +64,11 @@ pub fn cancel(world: &mut World, e: Entity, kind: Invoke) {
     }
 }
 
+/// When `kind` is next due on `e` (`IsInvoking`), if pending.
+pub fn due_at(world: &World, e: Entity, kind: Invoke) -> Option<f32> {
+    world.get::<Invokes>(e)?.0.iter().find(|(_, k)| *k == kind).map(|(at, _)| *at)
+}
+
 /// Takes every invoke due at `now`: `(net id, due time, entity, kind)` in entity-id then time
 /// order.
 pub fn take_due(world: &mut World) -> Vec<(u64, f32, Entity, Invoke)> {

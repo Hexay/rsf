@@ -21,11 +21,11 @@ console = false
 "window.sav" = "e6d5d53d549e0e485f63da8efc46f725cbea420ac195685dd7c67c5f9c2d2380"
 
 [expect]
-max_differ = 108
+max_differ = 109
 max_unmapped = 6
 max_kicked = 0
-max_unequal_probes = 4141
-max_state_diffs = 902
+max_unequal_probes = 4149
+max_state_diffs = 749
 absent = [
     "ConsoleCommand extra destroy cow @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -33,6 +33,7 @@ absent = [
     "rpc rpc_updatesplinedistance missing rpc client_setjustattacked @ pooltable.mountable: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     "rpc server_clearmapmarkers missing rpc client_receiveteaminfo @ -: -",
     "rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount extra rpc updateditemcontainer @ mlrs.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -74,6 +75,7 @@ causes = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn xylophone.deployed @ -: -",
     "rpc broadcastsignalfromclient missing update @ waterbucket.entity: -",
+    "rpc dodemolish extra rpc updateditemcontainer @ mlrs_dashboard_storage: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing destroy industrialcrafter.deployed @ industrialcrafter.deployed: -",
     'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
     "rpc doplace extra destroy bear @ building_planner.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -111,9 +113,9 @@ causes = [
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ xylophone.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount missing destroy lasersight.entity @ xylophone.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsdismount missing rpc updateditemcontainer @ pooltable.mountable: -",
     "rpc rpc_wantsdismount missing rpc updateloot @ mlrs.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount extra rpc forcepositiontoparentoffset @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantsmount extra rpc updateditemcontainer @ mlrs.entity: -",
     "rpc rpc_wantsmount missing destroy building_planner.entity @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy building_planner.entity @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing spawn building_planner.entity @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
@@ -134,3 +136,4 @@ causes = [
     "rpc sv_requestfile missing effect decal_bullet_flesh_entry_01 @ chickencoop.deployed: -",
     "rpc sv_requestfile missing rpc client_setjustattacked @ cow: -",
 ]
+accepted = ["fix-clocks save-gap preroll + vanilla boot clock: updateditemcontainer/setjustattacked(other) sends and pinned spawns move one action with the 1 Hz tick phase vs the window (bisected; state much better) — let through: differ 109>108; probes≠ 4149>4141"]
