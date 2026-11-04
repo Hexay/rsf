@@ -57,6 +57,7 @@ finally {
     $identityDir = Join-Path $ServerDir "server\$identity"
     if (Test-Path $identityDir) { Remove-Item $identityDir -Recurse -Force }
     if (Test-Path $manifest) { Get-ChildItem $dumpDir -Filter *.json | Copy-Item -Destination $dest -Force }
+    Copy-Item (Join-Path $ServerDir 'RustDedicated_Data\StreamingAssets\RandomUsernames.json') $dest -Force
     # The install is shared with other captures; leave nothing of ours behind.
     Remove-Item $dll -Force -ErrorAction SilentlyContinue
     Remove-Item $dumpDir -Recurse -Force -ErrorAction SilentlyContinue

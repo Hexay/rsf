@@ -337,6 +337,7 @@ A window's end state, vanilla's vs ours, as three files:
 ```
 replay statediff <vanilla.sav> <ours.sav> [--idmap idmap.json] [--start window.sav]
     [--allow data/statediff-allow.toml] [--json F] [--schema F] [--names F] [--top N]
+    [--show <vanilla net id | group>]   # one record's leaves beside its pair's / a group's differing ones
 replay statediff <vanilla.sav> --roundtrip [--map F] [--server "+k v …"] [--out DIR]   # identity check
 ```
 `--roundtrip` compares `ours.roundtrip.sav` with `vanilla.loaded.sav`: vanilla's save as vanilla's

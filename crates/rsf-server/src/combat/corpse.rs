@@ -29,6 +29,8 @@ pub struct PlayerCorpse {
     /// `containers`: main, wear, belt.
     pub containers: [ItemContainer; 3],
     pub player_name: String,
+    /// `RandomUsernames.Get(userID)` for a player's, "" for an NPC's.
+    pub streamer_name: String,
     pub player_steam_id: u64,
     /// `parentEnt`: the player it came from.
     pub parent: NetId,
@@ -85,9 +87,14 @@ pub fn create(world: &mut World, player: Entity, _flags_on_death: i32) -> Option
         view,
         crate::math::Vec3::new(1.0, 1.0, 1.0),
     )?;
+    let streamer_name = world
+        .get_resource::<crate::truth::usernames::RandomUsernames>()
+        .map_or("", |u| u.get(steam))
+        .to_owned();
     world.entity_mut(e).insert(PlayerCorpse {
         containers,
         player_name: name,
+        streamer_name,
         player_steam_id: steam,
         parent,
     });
@@ -115,14 +122,12 @@ pub fn drop_items(world: &mut World, e: Entity) {
         c.containers[1].items.clear();
     }
     let pos = world.get::<crate::entity::Transform>(e).map_or(crate::math::Vec3::ZERO, |t| t.position);
-    let volume = c.containers.iter().map(|c| c.volume).max().unwrap_or(0);
-    let items = c.containers.into_iter().flat_map(|c| c.items).collect();
     let owner = super::drop_container::DroppedItemContainer {
         player_name: Some(c.player_name),
         player_steam_id: c.player_steam_id,
     };
     let at = (pos, crate::math::Vec3::ZERO);
-    super::drop_container::drop_as(world, super::drop_container::ITEM_DROP_BACKPACK, items, volume, at, owner);
+    super::drop_container::drop_as(world, super::drop_container::ITEM_DROP_BACKPACK, c.containers.into(), at, owner);
 }
 
 /// port: PlayerCorpse.Save + LootableCorpse.Save + BaseCorpse.Save (network): `corpse.parentID`,
@@ -138,7 +143,7 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     msg.lootable_corpse = Some(Box::new(ProtoLootable {
         player_name: Some(c.player_name.clone()),
         player_id: c.player_steam_id,
-        streamer_name: Some(String::new()),
+        streamer_name: Some(c.streamer_name.clone()),
         ..Default::default()
     }));
     msg.storage_box = Some(Box::new(StorageBox {

@@ -160,6 +160,7 @@ fn a_loaded_window_saved_at_once_is_identical() -> R {
             allow: Path::new(super::ALLOW),
             schema: Path::new(super::DEFAULT_SCHEMA),
             names,
+            show: None,
         };
         let r = super::compare(&inputs)?;
         assert_eq!(r.totals.differences, 0, "{w}\n{}", r.text(20));

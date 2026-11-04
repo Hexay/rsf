@@ -33,27 +33,28 @@ pub struct DroppedItemContainer {
 /// port: ItemContainer.Drop(string,Vector3,Quaternion,float) with `destroyPercent` 0 —
 /// `DroppedItemContainer.TakeFrom`: a fresh container of `maxItemCount` takes every item
 /// (`MoveToContainer`), then its capacity shrinks to the item count; spawned after.
-pub fn drop(world: &mut World, items: Vec<Item>, volume: i32, pos: Vec3, rot: Vec3) -> Option<Entity> {
-    drop_as(world, ITEM_DROP, items, volume, (pos, rot), DroppedItemContainer::default())
+pub fn drop(world: &mut World, source: ItemContainer, pos: Vec3, rot: Vec3) -> Option<Entity> {
+    drop_as(world, ITEM_DROP, vec![source], (pos, rot), DroppedItemContainer::default())
 }
 
-/// `drop` into `prefab`, owned by `owner` (`LootableCorpse.DropItems` sets the dead player's).
+/// `drop` of several containers into `prefab`, owned by `owner` (`LootableCorpse.DropItems` sets
+/// the dead player's).
 pub fn drop_as(
     world: &mut World,
     prefab: &str,
-    items: Vec<Item>,
-    volume: i32,
+    sources: Vec<ItemContainer>,
     (pos, rot): (Vec3, Vec3),
     owner: DroppedItemContainer,
 ) -> Option<Entity> {
-    if items.is_empty() {
+    if sources.iter().all(|c| c.items.is_empty()) {
         return None;
     }
     let prefab = world.resource::<Prefabs>().id_of(prefab)?;
     let uid = world.resource_mut::<NetIds>().take().0;
     let flags = NO_ITEM_INPUT | DROPPED_ITEM_CONTAINER;
+    let volume = sources.iter().map(|c| c.volume).max().unwrap_or(0);
     let mut c = ItemContainer::server_initialize(uid, MAX_ITEM_COUNT, flags, volume, Accept::Any);
-    for item in items {
+    for item in take_all(world, sources) {
         crate::loot::move_to(world, &mut c, item);
     }
     c.capacity = c.items.len() as i32;
@@ -65,7 +66,38 @@ pub fn drop_as(
     Some(e)
 }
 
-/// `server.itemdespawn`, `itemdespawn_quick`, `itemdespawn_container_scale`.
+const REMOVE_FRACTION: &str = "ItemContainer.RemoveFractionOfContainer";
+
+/// port: DroppedItemContainer.TakeFractionOfItems with `movePercent` 1 — the order the items
+/// reach the drop: per source, `ItemContainer.RemoveFractionOfContainer` takes its stacks last to
+/// first, then its single items in `List.Shuffle` order from one `Random.Range(0, 1e9)` seed.
+fn take_all(world: &mut World, sources: Vec<ItemContainer>) -> Vec<Item> {
+    let mut out = Vec::new();
+    for c in sources {
+        if c.items.is_empty() {
+            continue;
+        }
+        let (mut singles, stacks): (Vec<Item>, Vec<Item>) = c.items.into_iter().rev().partition(|i| i.amount == 1);
+        out.extend(stacks);
+        let seed = crate::rand::range_int(world, REMOVE_FRACTION, 0, 1_000_000_000) as u32;
+        shuffle(&mut singles, seed);
+        out.extend(singles);
+    }
+    out
+}
+
+/// port: ListEx.Shuffle(List, uint) — `Count` swaps of two `SeedRandom.Range` picks.
+fn shuffle<T>(list: &mut [T], seed: u32) {
+    use crate::spawn::SpawnRng;
+    let mut rng = crate::spawn::XorshiftRng(seed);
+    let n = list.len() as i32;
+    for _ in 0..n {
+        let (a, b) = (rng.range_i(0, n), rng.range_i(0, n));
+        list.swap(a as usize, b as usize);
+    }
+}
+
+/// `server.itemdespawn`,`itemdespawn_quick`, `itemdespawn_container_scale`.
 const ITEM_DESPAWN: f32 = 300.0;
 const ITEM_DESPAWN_QUICK: f32 = 30.0;
 const CONTAINER_SCALE: f32 = 2.0;
@@ -91,13 +123,47 @@ pub fn reset_removal_time(world: &mut World, e: Entity) {
 }
 
 /// port: DroppedItemContainer.Save (network) — `lootableCorpse {playerName, playerID}`; the
-/// contents only go to disk.
+/// contents only go to disk. `streamerName` is never set, but a pooled `LootableCorpse` comes back
+/// with it reset to "" (`ResetToPool`), so vanilla's saves carry the empty string.
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     if let Some(d) = world.get::<DroppedItemContainer>(e) {
         msg.lootable_corpse = Some(Box::new(ProtoLootable {
             player_name: d.player_name.clone(),
             player_id: d.player_steam_id,
+            streamer_name: Some(String::new()),
             ..Default::default()
         }));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn container(amounts: &[i32]) -> ItemContainer {
+        let mut c = ItemContainer::server_initialize(1, 24, 0, 0, Accept::Any);
+        let def = crate::truth::ItemDefinition { stackable: 1000, ..Default::default() };
+        c.items = amounts.iter().enumerate().map(|(i, &n)| Item::new(i as u64 + 1, &def, n, 0)).collect();
+        c
+    }
+
+    #[test]
+    fn stacks_come_out_last_to_first_before_the_shuffled_singles() {
+        let mut w = World::new();
+        w.init_resource::<crate::sim::SimRng>();
+        let out = take_all(&mut w, vec![container(&[5, 1, 7, 1, 1, 9])]);
+        let uids: Vec<u64> = out.iter().map(|i| i.uid).collect();
+        assert_eq!(uids[..3], [6, 3, 1]);
+        let mut singles = uids[3..].to_vec();
+        singles.sort();
+        assert_eq!(singles, [2, 4, 5]);
+    }
+
+    /// `SeedRandom.Range(ref seed, 0, n)` = `Xorshift(seed) % n`, two per element.
+    #[test]
+    fn shuffle_swaps_count_pairs_of_xorshift_picks() {
+        let mut list = [0, 1, 2];
+        shuffle(&mut list, 1);
+        assert_eq!(list, [2, 1, 0]);
     }
 }

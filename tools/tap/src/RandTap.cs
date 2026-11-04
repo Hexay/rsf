@@ -44,7 +44,7 @@ namespace Rsf.Tap
             "ItemModProjectile.ServerProjectileHit", "ItemModProjectileSpawn.ServerProjectileHit",
             "EffectDictionary.LookupEffect",
             "BallistaGun.ServerInit", "BallistaGun.OnPlayerMounted", "Mortar.GetRandomFireOffset",
-            "Mortar.ApplyServerPitchRecoil",
+            "Mortar.ApplyServerPitchRecoil", "ItemContainer.RemoveFractionOfContainer",
         };
 
         private static readonly FieldInfo[] StateFields =

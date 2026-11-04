@@ -233,7 +233,7 @@ pub fn on_died(world: &mut World, e: Entity, _initiator: Option<Entity>) {
     if !individually && c.items.len() > 1 {
         let (at, _) = drop_point(world, e);
         let rot = world.get::<crate::entity::Transform>(e).map(|t| t.rotation).unwrap_or_default();
-        crate::combat::drop_container::drop(world, c.items, c.volume, at.into(), rot);
+        crate::combat::drop_container::drop(world, c, at.into(), rot);
         return;
     }
     let at = position(world, e).unwrap_or_default();

@@ -163,6 +163,34 @@ pub fn report(van: &[Record], ours: &[Record], ids: &IdMap, allow: &Allow, name:
     Report { totals: t, groups, allowed }
 }
 
+/// `--show`: a vanilla net id — every leaf of that record (ids translated) beside its pair's, `!`
+/// on differing ones; else a group name — the differing leaves of each paired record of it.
+pub fn show(van: &[Record], ours: &[Record], ids: &IdMap, name: &dyn Fn(u32) -> String, what: &str) -> String {
+    let id = what.parse::<u64>().ok();
+    let mut s = String::new();
+    for (i, j) in pair(van, ours, ids).pairs {
+        if id.map_or(name(van[i].prefab) != what, |id| van[i].uid != id) {
+            continue;
+        }
+        let (v, o) = (ids.translate(&van[i].leaves), &ours[j].leaves);
+        let mut keys: Vec<&String> = v.keys().chain(o.keys().filter(|k| !v.contains_key(*k))).collect();
+        keys.sort();
+        let _ = writeln!(s, "== show {} → {}", van[i].uid, ours[j].uid);
+        for k in keys {
+            let (a, b) = (v.get(k), o.get(k));
+            if id.is_none() && a == b {
+                continue;
+            }
+            let cell = |x: Option<&Val>| x.map_or("-".into(), Val::show);
+            let _ = writeln!(s, "{} {k}: {} | {}", if a == b { ' ' } else { '!' }, cell(a), cell(b));
+        }
+    }
+    if s.is_empty() {
+        s = format!("--show {what}: no paired vanilla record\n");
+    }
+    s
+}
+
 impl Report {
     /// The `== state` lines: totals and the `top` groups.
     pub fn text(&self, top: usize) -> String {

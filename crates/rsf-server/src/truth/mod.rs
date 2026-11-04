@@ -27,6 +27,7 @@ pub mod projectile_mods;
 pub mod protection;
 pub mod rarity;
 pub mod spawns;
+pub mod usernames;
 pub mod vehicle;
 pub mod vehicle_parts;
 pub mod weapon;
@@ -58,6 +59,8 @@ pub struct Truth {
     pub convars: crate::conn::convars::ConsoleVars,
     /// missions.json, optional (older dumps lack it: mission states come from the pins).
     pub missions: missions::MissionData,
+    /// RandomUsernames.json, optional (without it a corpse's `streamerName` is "").
+    pub usernames: usernames::RandomUsernames,
 }
 
 /// `StringPool.Get`, both ways: lowercase name ↔ pooled id (effects and materials travel by it).
@@ -129,6 +132,9 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     if let Ok(text) = read("missions.json") {
         truth.missions = missions::MissionData::from_json(&text, &truth.prefabs)?;
     }
+    if let Ok(text) = read(usernames::FILE) {
+        truth.usernames = usernames::RandomUsernames::from_json(&text)?;
+    }
     Ok(truth)
 }
 
@@ -154,6 +160,7 @@ pub fn parse(texts: &[String]) -> Result<Truth, Error> {
         children: Default::default(),
         convars: Default::default(),
         missions: Default::default(),
+        usernames: Default::default(),
     })
 }
 

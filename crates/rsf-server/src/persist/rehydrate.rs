@@ -134,9 +134,11 @@ pub fn held(world: &mut World, e: Entity, rec: &ProtoEntity) {
     }
 }
 
-/// port: WorldItem.Load — the item it holds; a `DroppedItem`'s rigidbody starts at rest where it
-/// was saved (only the pose is saved) and settles (`item_physics`), and its `ServerInit` arms a
-/// full `IdleDestroy` (the timer is not saved).
+/// port: WorldItem.Load — the item it holds; a `DroppedItem`'s `ServerInit` arms a full
+/// `IdleDestroy` (the timer is not saved) and its position tick. Its rigidbody starts at rest
+/// where it was saved, and vanilla's re-settles it there within millimetres, so it gets no
+/// `ItemBody`: our sphere would settle a resting item to its own rest height instead (hunt-2:
+/// up to 1.5 m off on terrain triggers; docs/server/METABOLISM.md § Dropped items).
 pub fn world_item(world: &mut World, e: Entity, rec: &ProtoEntity) {
     let Some(p) = rec.world_item.as_ref().and_then(|w| w.item.as_deref()) else {
         return;
@@ -148,7 +150,7 @@ pub fn world_item(world: &mut World, e: Entity, rec: &ProtoEntity) {
             crate::entity::world_item::start_despawn(world, e);
         }
         if world.contains_resource::<crate::physics::Physics>() {
-            crate::item_physics::launch(world, e, rsf_physics::Vec3::ZERO);
+            crate::item_physics::net_position::start(world, e);
         }
     }
 }
@@ -174,6 +176,7 @@ pub fn corpse(world: &mut World, e: Entity, rec: &ProtoEntity) {
     world.entity_mut(e).insert(PlayerCorpse {
         containers,
         player_name: lc.player_name.clone().unwrap_or_default(),
+        streamer_name: lc.streamer_name.clone().unwrap_or_default(),
         player_steam_id: lc.player_id,
         parent: NetId(rec.corpse.as_ref().map_or(0, |c| c.parent_id.0)),
     });

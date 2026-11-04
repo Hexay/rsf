@@ -63,6 +63,7 @@ game code.
 | `unitymath_icalls.json` | `MathIcalls.cs`: each Quaternion/Vector3/Transform/Mathf internal call's offset in UnityPlayer.so (stripped), for `objdump -d --start-address`. | ~80 |
 | `children.json` | Every entity prefab spawned as `entity.spawn` does (ConVar.Entity.svspawn) and killed in the same frame: the entities its spawn created (prefab, parent index + bone, pose, group, `enableSaving`, prefab-nested, disk save hex, died with the root). Runs last; docs/server/CHILDREN.md. | 361 |
 | `watch.json` | A few prefabs (cupboards, woodbox, vending machine, repair bench) spawned on terrain and left 10 s: when each destroyed itself. The manifest waits for it. | 5 |
+| `RandomUsernames.json` | Not the mod's: the run script copies the install's `StreamingAssets/RandomUsernames.json` (`Facepunch.RandomUsernames`, firstpass; a player corpse's `streamerName`). Read by `truth::usernames` (optional). | 5163 |
 | `manifest.json` | The build id, `Rust.Protocol` read by reflection (these are consts, so compiled values would come from the build the mod was compiled against), `BuildInfo.Current`, Unity version, manifest CRC, worldsize/seed, per-file counts, errors, and UTC timestamps. | — |
 
 ## Serializer (`src/Ser.cs`)

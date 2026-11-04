@@ -149,6 +149,7 @@ impl Sim {
         world.insert_resource(content.truth.children);
         world.insert_resource(content.truth.convars);
         world.insert_resource(content.truth.missions);
+        world.insert_resource(content.truth.usernames);
         let mut pins = content.pins;
         world.insert_resource(crate::rand::Draws::new(std::mem::take(&mut pins.draws)));
         world.insert_resource(pins);

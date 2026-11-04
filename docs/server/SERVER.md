@@ -369,7 +369,7 @@ RPCs (vanilla: FromOwner only, no CallsPerSecond): `MoveItem` with every vanilla
 subject in M2 (slot ≥ -1, item in our containers, item/container locks, amount clamp, holster the
 moved active item, target ours/unlocked/accepting input, swap rules, split + merge-back),
 `ItemCmd` (locks; "drop" splits and spawns a DroppedItem — no physics, no LOS check until W3;
-others → `Item.ServerCommand`, `item_mod.rs`: eating, no metabolism effects yet), `SwapHotbar` (admin gate only). A handler that cannot read its args
+others → `Item.ServerCommand`, `item_mod.rs`: eating, no metabolism effects yet), `SwapHotbar` (admin/developer: `SwapHotbarWithMainRow`, `entity::swap_hotbar`). A handler that cannot read its args
 kicks "RPC Error in <name>" as vanilla. Not yet: loot panels, backpacks, clothing conflicts,
 temperature/condition decay, birthday/XMas extras, client skins.
 

@@ -86,7 +86,10 @@ field (BaseMelee's; set the projectile's when it differs — TODO for W2: `Proje
   main, wear, belt move into three new containers; `storageBox` = the wear container; removed
   after `server.corpsedespawn` 300 s, its leftovers then dropped into an `item_drop_backpack` with
   the dead player's name and id, `RemoveMe` after 9600 s: `combat::corpse::drop_items`,
-  `combat::drop_container`), `Strip`, the `echo You died: …` line (a non-player killer named by
+  `combat::drop_container`; the drop's slot order is `TakeFractionOfItems`': per container its
+  stacks last to first, then its single items shuffled from one `Random.Range` draw, site
+  `ItemContainer.RemoveFractionOfContainer`, pinned in captures from 2026-11-04 on; the corpse's
+  `streamerName` = `RandomUsernames.Get(userID)`, `truth::usernames`), `Strip`, the `echo You died: …` line (a non-player killer named by
   `Categorize()`: "Bear", "Polarbear", …, else "entity"), the dead snapshot, the life
   story's end (death info: attacker, distance, weapon, bone; also kept per user,
   `combat::persistence`), `OnRespawnInformation` with the previous life, RPC `OnDied`. A crawler

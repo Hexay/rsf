@@ -92,7 +92,7 @@ pub fn on_player_rpc(world: &mut World, e: Entity, msg: &RpcMessage) -> Result<b
     match msg.name_id {
         rpc_inventory::MOVE_ITEM => rpc_inventory::move_item(world, e, &msg.args)
             .map_err(|_| RpcError::InHandler("MoveItem"))?,
-        rpc_inventory::SWAP_HOTBAR => rpc_inventory::swap_hotbar(world, e),
+        rpc_inventory::SWAP_HOTBAR => super::swap_hotbar::swap_hotbar(world, e),
         ids::REQUEST_RESPAWN_INFORMATION => {
             if calls_per_second(world, e, msg.name_id, 1) {
                 send_respawn_options(world, e);
