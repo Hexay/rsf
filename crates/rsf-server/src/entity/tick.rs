@@ -8,7 +8,7 @@ use super::groups::SubscriberIndex;
 use super::inventory::update_active_item;
 use super::network::send_network_update_immediate;
 use super::player::{Player, buttons, end_sleeping, flags, life};
-use super::{PositionDirty, Transform};
+use super::PositionDirty;
 use crate::math::Vec3;
 use crate::net::ConnId;
 use crate::sim::SimTime;
@@ -78,12 +78,15 @@ fn on_receive_tick(
     // port: UpdateRotationFromTick's NaN kick (the decoder's ValidateFiniteValue already rejects them).
     let finite = |v: &rsf_proto::generated::unityengine::Vector3| v.x.is_finite() && v.y.is_finite() && v.z.is_finite();
     let invalid = tick.input_state.as_ref().is_some_and(|i| !finite(&i.aim_angles) || !finite(&i.mouse_delta));
-    let angles = tick
+    // port: ServerFinalizePlayers' `tickViewAngles != viewAngles` (Vector3 ==, approximate):
+    // raw angles, and `transform.rotation` to identity [mobile mounts keep theirs: not modelled].
+    let turned = tick
         .input_state
         .as_ref()
         .filter(|_| !invalid)
-        .map(|i| euler(Vec3::from_proto(&i.aim_angles)));
-    if let Some(a) = angles.filter(|a| *a != p.view_angles) {
+        .map(|i| Vec3::from_proto(&i.aim_angles))
+        .filter(|a| !crate::math::unity::eq_v((*a).into(), p.view_angles.into()));
+    if let Some(a) = turned {
         p.view_angles = a;
         p.transform_yaw = 0.0;
     }
@@ -97,20 +100,7 @@ fn on_receive_tick(
         }
         return;
     }
-    let Some(mut tf) = world.get_mut::<Transform>(e) else {
-        return;
-    };
-    if let Some(a) = angles
-        && tf.rotation != a
-    {
-        tf.rotation = a;
+    if turned.is_some() {
         world.entity_mut(e).insert(PositionDirty);
     }
-}
-
-/// `Quaternion.Euler(v).eulerAngles` keeps each angle in [0, 360) [inferred: pitch beyond ±90
-/// would also re-pose, clients clamp it].
-fn euler(v: Vec3) -> Vec3 {
-    let wrap = |a: f32| a.rem_euclid(360.0);
-    Vec3::new(wrap(v.x), wrap(v.y), wrap(v.z))
 }

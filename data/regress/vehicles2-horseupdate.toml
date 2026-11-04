@@ -21,11 +21,11 @@ console = false
 "window.sav" = "df42d4ca7dc64e5eef58ab8fdde7c11422a0a302bf8966ed2d8a658bce4248b5"
 
 [expect]
-max_differ = 220
+max_differ = 218
 max_unmapped = 20
 max_kicked = 19
 max_unequal_probes = 0
-max_state_diffs = 1843
+max_state_diffs = 1841
 absent = [
     "ConsoleCommand extra destroy item_drop_backpack @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_horseupdate @ -: RPC #: IsActiveItem failed",
@@ -52,6 +52,7 @@ absent = [
     "rpc server_requestmarkers missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/cannon/cannon.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: RPC #: IsActiveItem failed",
     "World extra destroy player @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "rpc rpc_hack missing destroy pistol_revolver.entity @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -140,7 +141,6 @@ causes = [
     "rpc performancereport missing rpc client_horseupdate @ -: -",
     "rpc playerrequestedtutorialstart missing destroy spear_wooden.entity @ -: MoveItem: no item #",
     "rpc reqlighttoggle missing rpc client_horseupdate @ -: RPC_WantsMount: CanInteract",
-    "rpc rpc_hack missing destroy pistol_revolver.entity @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_lead missing rpc client_horseupdate @ lamb: -",
     'rpc rpc_lootplayer extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc rpc_pickupstart extra rpc updateditemcontainer @ mortarpattern: RPC_PickupStart: MaxDistance(#)",

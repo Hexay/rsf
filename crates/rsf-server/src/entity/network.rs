@@ -9,6 +9,7 @@ use super::player::{Player, flags, update_network_group};
 use super::save::{send_snapshot, should_network_to};
 use super::visibility::VisibilityGrid;
 use super::{Networkable, PositionDirty, Transform};
+use crate::math::Vec3;
 use crate::net::{ConnId, Outbox, SendInfo, encode};
 use crate::occlusion::Occlusion;
 use crate::sim::SimTime;
@@ -191,7 +192,7 @@ pub fn send_network_positions(
             .filter(|_| crate::occlusion::supports(p))
             .and_then(|o| o.unoccluded(net.id.0))
             .unwrap_or(groups.subscribers(g));
-        send_position(&mut outbox, to, net, tf, time.seconds());
+        send_position(&mut outbox, to, net, tf.position, p.view_angles, time.seconds());
     }
 }
 
@@ -222,14 +223,15 @@ pub fn send_position_at(world: &mut World, e: Entity, time: f32) {
             .filter(|c| !occluded || index.get(c).is_none_or(|&v| should_network_to(world, e, v)))
             .collect()
     };
-    send_position(&mut world.resource_mut::<Outbox>(), &to, &net, &tf, time);
+    let rot = world.get::<Player>(e).map_or(tf.rotation, Player::network_rotation);
+    send_position(&mut world.resource_mut::<Outbox>(), &to, &net, tf.position, rot, time);
 }
 
-fn send_position(outbox: &mut Outbox, to: &[ConnId], net: &Networkable, tf: &Transform, time: f32) {
+fn send_position(outbox: &mut Outbox, to: &[ConnId], net: &Networkable, pos: Vec3, rot: Vec3, time: f32) {
     let msg = EntityPosition {
         id: net.id.0,
-        position: tf.position.proto(),
-        rotation: tf.rotation.proto(),
+        position: pos.proto(),
+        rotation: rot.proto(),
         time,
         parent: None,
     };

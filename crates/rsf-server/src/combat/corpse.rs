@@ -61,7 +61,9 @@ pub fn create(world: &mut World, player: Entity, _flags_on_death: i32) -> Option
     let prefab = world.resource::<Prefabs>().id_of(CORPSE)?;
     let (name, steam, view, sash) = world
         .get::<Player>(player)
-        .map(|p| (p.name.clone(), p.userid, p.view_angles, p.has(crate::entity::sash::DISPLAY_SASH)))?;
+        .map(|p| (p.name.clone(), p.userid, p.network_rotation(), p.has(crate::entity::sash::DISPLAY_SASH)))?;
+    // port: BasePlayer.Die's rotOnDeath — the body's yaw alone (`eyes.bodyRotation.eulerAngles.y`).
+    let view = crate::math::Vec3::new(0.0, view.y, 0.0);
     let parent = world.get::<Networkable>(player)?.id;
     let inv = world.get::<PlayerInventory>(player)?.containers.0.clone();
     let [main, belt, wear] = &inv;

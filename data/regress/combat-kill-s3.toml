@@ -23,7 +23,7 @@ console = false
 "window.sav" = "d5f46f971633d634f06c922b809220f215a0616bf806efd0a0935b3c49b8f1e5"
 
 [expect]
-max_differ = 171
+max_differ = 167
 max_unmapped = 8
 max_kicked = 27
 max_unequal_probes = 0
@@ -328,6 +328,10 @@ absent = [
     "rpc rpc_keepalive extra update @ player: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
     "rpc rpc_pickupstart extra destroy wolf2 @ paddlingpool.deployed: -",
     "rpc sv_drink missing update @ player: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra spawn berry-blue-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsmount extra spawn pistol_revolver.entity @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_requesttrees extra destroy pistol_revolver.entity @ tree_manager: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -364,7 +368,6 @@ causes = [
     "ConsoleCommand missing destroy generic_deploy @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing destroy halloween-bone-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy hemp-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing destroy torch.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy torch.entity @ -: BaseMelee.CLEntityThrow: IsActiveItem",
@@ -407,7 +410,6 @@ causes = [
     "rpc moveitem extra destroy pistol_revolver.entity @ -: MoveItem: no container #",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: bite # → #: attacker or target not spawned",
-    "rpc moveitem extra spawn berry-blue-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy @ -: MoveItem: no container #",
     "rpc moveitem missing destroy torch.entity @ -: MoveItem: no item #",
     "rpc moveitem missing position generic_world @ -: -",
@@ -434,7 +436,6 @@ causes = [
     "rpc rpc_wantsdismount missing destroy @ pedaltrike: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsdismount missing destroy berry-blue-collectable @ chair.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsdismount missing position generic_world @ 1module_cockpit_with_engine: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
-    "rpc rpc_wantsmount extra spawn pistol_revolver.entity @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing effect lock.code.unlock @ microphonestand.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing effect tree-impact @ pedaltrike: -",
     "rpc rpc_wantsmount missing position generic_world @ 1module_cockpit_with_engine: RPC_WantsMount: not mounted in the recording [user #]",
@@ -457,7 +458,6 @@ causes = [
     "rpc server_removeping missing position generic_world @ -: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
     "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: MoveItem: no item #",
     "rpc server_requestmarkers missing effect tree-impact @ -: -",
-    "rpc server_requesttrees extra destroy pistol_revolver.entity @ tree_manager: -",
     "rpc server_requesttrees missing position generic_world @ tree_manager: -",
     "rpc server_requesttrees missing position generic_world @ tree_manager: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",

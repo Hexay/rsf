@@ -164,7 +164,7 @@ pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
         p.set(flags::SERVER_FALL, false);
         p.set(flags::CONNECTED, false);
         p.owner = None;
-        p.ticks = TickStream::default();
+        // `lastReceivedTick` outlives the session: a reconnect's first (full) tick merges into it.
         p.last_tick_time = None;
         p.buttons = (0, 0);
     }
