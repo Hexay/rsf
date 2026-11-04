@@ -82,7 +82,8 @@ line holds seeded outputs of every Random API (state saved and restored), the te
 "ent","user"}` per `UpdateManualAim` (`user` = the rider, 0 = none) — pins `ballista_ticks`.
 And world clocks (`ClockTap.cs`, `{"t","clock":kind,…}`, dt as f32 bits): `turret` per
 `AutoTurret.IdleTick` (`ent`, `dt`, `aim0`/`target0`/`fwd`, a retarget's `s0` + `target`),
-`turret_send` per `SendAimDir` run, `decay` per `MonumentBlocker.DecayTick`; the spoil and
+`turret_send` per `SendAimDir` run, `decay` per `MonumentBlocker.DecayTick`, `vending` per
+`NPCVendingMachine.HourCheck` with dynamic pricing (`dt` = `lastHourCheck`); the spoil and
 livestock-needs work queues batched per frame and dt (`ids`, needs `flags`) — pins
 `clock_ticks` (`rsf_server::clocks`, docs/server/PERSISTENCE.md § Disk form).
 

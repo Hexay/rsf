@@ -25,7 +25,7 @@ max_differ = 96
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 680
+max_state_diffs = 674
 absent = [
     "ConsoleCommand extra destroy rustigeegg_f.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

@@ -21,12 +21,19 @@ console = false
 "window.sav" = "9cccae42f1a6f894f69c74227fc7412553275931d5c7a2f58c9a2dd2c18521fe"
 
 [expect]
-max_differ = 187
+max_differ = 179
 max_unmapped = 2
 max_kicked = 7
 max_unequal_probes = 0
-max_state_diffs = 1324
-absent = ["rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -"]
+max_state_diffs = 1319
+absent = [
+    "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
+    "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
+    'rpc server_createrole missing rpc client_receiveactionresult @ clan_manager: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setlogo missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: -",
+]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     'ConsoleCommand extra destroy crate_tools @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
@@ -117,13 +124,8 @@ causes = [
     "rpc rpc_wantsmount extra destroy pistol_revolver.entity @ chair.deployed: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_addping extra destroy junkpile_g @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",
-    "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
-    'rpc server_createrole missing rpc client_receiveactionresult @ clan_manager: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
-    "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_requesttrees extra rpc client_receivevalidmissionstates @ tree_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc server_setlogo missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_updatemarker extra rpc client_setjustattacked @ -: -",
     "rpc startreload extra destroy junkpile_c @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]

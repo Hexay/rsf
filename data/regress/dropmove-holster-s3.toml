@@ -21,11 +21,11 @@ console = false
 "window.sav" = "338beeb62f9232b2f54b3718a789779017e0f2cb34a8c3e11e87531e5e74594c"
 
 [expect]
-max_differ = 107
+max_differ = 88
 max_unmapped = 4
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 873
+max_state_diffs = 864
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_cockpit_armored.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -49,6 +49,24 @@ absent = [
     "rpc rpc_wantsdismount extra destroy pistol_revolver.entity @ chair.deployed: eat → #: no corpse there",
     "rpc server_cancelgesture extra destroy pistol_revolver.entity @ -: eat → #: no corpse there",
     "rpc startdurationplace extra destroy pistol_revolver.entity @ building_planner.entity: -",
+    "rpc server_acceptinvitation extra rpc client_setjustattacked @ clan_manager: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: RPC #: IsActiveItem failed",
+    "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: bite # → #: attacker or target not spawned",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
+    "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getscoreevents missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getscoreevents missing rpc client_receiveactionresult @ clan_manager: ClanManager.Server_GetScoreEvents: CallsPerSecond(#)",
+    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: ClanManager.Server_Invite: CallsPerSecond(#)",
+    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: MoveItem: no item #",
+    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: eat → #: no corpse there",
+    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: ClanManager.Server_SetMotd: CallsPerSecond(#)",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
@@ -109,30 +127,15 @@ causes = [
     "rpc rpc_wantsmount missing effect genericdig @ chair.deployed: RPC_WantsMount: CanInteract",
     "rpc rpc_wantsmount missing rpc forcepositiontoparentoffset @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing spawn boar.corpse @ 1module_cockpit_armored: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_acceptinvitation extra rpc client_setjustattacked @ clan_manager: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
-    "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: RPC #: IsActiveItem failed",
-    "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: bite # → #: attacker or target not spawned",
+    "rpc server_acceptinvitation extra rpc client_setjustattacked @ clan_manager: ClanManager.Server_AcceptInvitation: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
-    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_cancelinvite missing effect generic1 @ clan_manager: -",
-    "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
-    "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_getscoreevents missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_getscoreevents missing rpc client_receiveactionresult @ clan_manager: ClanManager.Server_GetScoreEvents: CallsPerSecond(#)",
-    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: ClanManager.Server_Invite: CallsPerSecond(#)",
-    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: MoveItem: no item #",
-    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
+    "rpc server_getscoreevents extra destroy mobileinventory.entity @ clan_manager: -",
     "rpc server_requesttrees extra spawn bear @ tree_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: bite # → #: attacker or target not spawned",
-    "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: eat → #: no corpse there",
-    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: ClanManager.Server_SetMotd: CallsPerSecond(#)",
     "rpc server_updatemarker missing effect genericdig @ -: BasePlayer.Server_UpdateMarker: CallsPerSecond(#)",
     "rpc serverfractionalreloadinsert missing destroy generic_deploy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc startreload extra rpc client_setjustattacked @ homing_missile_launcher.entity: -",

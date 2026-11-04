@@ -1,6 +1,6 @@
 //! World clocks driven by vanilla's frame times and unsaved invoke phases: the bandit-camp auto
-//! turrets' idle sweep, monument blockers' decay grace timer, food spoiling in containers and the
-//! livestock needs. A replay runs them on the recording's ticks (`rsf.pins` `clock_ticks`, tools/tap
+//! turrets' idle sweep, monument blockers' decay grace timer, food spoiling in containers, the
+//! livestock needs and NPC vending machines' sales countdown. A replay runs them on the recording's ticks (`rsf.pins` `clock_ticks`, tools/tap
 //! ClockTap); without them (live play, older captures) they stay as loaded. See
 //! docs/server/PERSISTENCE.md § Disk form.
 
@@ -59,6 +59,12 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
         let needs = c.animals.entry(id).or_insert_with(|| queues::loaded_needs(world, e));
         queues::tick_needs(needs, &f, &tick, dt);
     }
+    for (_, id, tick) in due(&mut c.vending, now) {
+        let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };
+        let loaded = world.get::<crate::persist::disk::DiskOnly>(e).and_then(|d| d.0.vending_dynamic_pricing.as_deref()).map(|v| v.time_to_next_sales_update);
+        let Some(left) = c.sales.get(&id).copied().or(loaded) else { continue };
+        c.sales.insert(id, queues::hour_check(left, dt));
+    }
 }
 
 /// The clocks' fields in `e`'s `Save`, once a recorded tick moved them.
@@ -73,5 +79,8 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     }
     if let (Some(needs), Some(l)) = (c.animals.get(&n.id.0), msg.livestock_animal.as_mut()) {
         l.needs = needs.iter().map(|&(need_value, need_tick)| LivestockNeed { need_value, need_tick }).collect();
+    }
+    if let (Some(&left), Some(v)) = (c.sales.get(&n.id.0), msg.vending_dynamic_pricing.as_mut()) {
+        v.time_to_next_sales_update = left;
     }
 }

@@ -11,6 +11,7 @@ use serde_json::Value;
 use crate::align::{LifeReport, WINDOW};
 use crate::probes::{self, Diff, Slot, Unequal};
 use crate::remap::Remap;
+use crate::warp::Warp;
 
 const DEFAULT: &str = "data/probes.toml";
 
@@ -18,17 +19,28 @@ const DEFAULT: &str = "data/probes.toml";
 pub struct Setup {
     pub vanilla: PathBuf,
     pub config: PathBuf,
+    warp: Warp,
 }
 
-pub fn setup(capture: &str, flag: Option<&str>) -> Option<Setup> {
+pub fn setup(capture: &str, flag: Option<&str>, warp: &Warp) -> Option<Setup> {
     let vanilla = Path::new(capture).with_file_name("probe.jsonl");
     let config = PathBuf::from(flag.unwrap_or(DEFAULT));
-    (flag != Some("none") && vanilla.exists() && config.exists()).then_some(Setup { vanilla, config })
+    (flag != Some("none") && vanilla.exists() && config.exists()).then(|| Setup { vanilla, config, warp: warp.clone() })
 }
 
 impl Setup {
     pub fn server_args(&self) -> [String; 2] {
         ["+rsf.probes".into(), self.config.display().to_string()]
+    }
+
+    /// Vanilla's records on the capture's warped clock (`warp.rs`).
+    pub fn vanilla_recs(&self) -> Result<Vec<probes::Rec>, String> {
+        let mut recs = probes::load(&self.vanilla)?;
+        for r in &mut recs {
+            r.cap_end = self.warp.at(r.cap_end);
+            r.t = self.warp.at(r.t);
+        }
+        Ok(recs)
     }
 }
 
@@ -75,7 +87,7 @@ pub struct Compared {
 /// Vanilla's records against ours (`ours`: the replay's `probe.jsonl`, `probe.fns.json` beside
 /// it): the totals line and the first differing call of each diverging action, appended to `text`.
 pub fn compare(s: &Setup, ours: &Path, members: &[Member], text: &mut String) -> Result<Compared, String> {
-    let van = probes::load(&s.vanilla)?;
+    let van = s.vanilla_recs()?;
     let our = if ours.exists() { probes::load(ours)? } else { Vec::new() };
     let probed = probes::instrumented(ours, &our);
     let slots = slots(members);

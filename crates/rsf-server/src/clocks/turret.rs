@@ -30,8 +30,16 @@ fn forward(world: &World, e: Entity, tick: &Tick) -> Vec3 {
     unity::rotate(unity::euler(v3(r.x, r.y, r.z)), unity::FORWARD)
 }
 
-/// port: AutoTurret.IdleTick — the retarget's two draws come from the recorded state.
+/// port: AutoTurret.IdleTick — the retarget's two draws come from the recorded state. Gotcha:
+/// the rotation and `Mathf.Pow` here are libm-dependent (an ulp or so off Windows), so the
+/// recorded state before the tick and the recorded retarget are taken over ours when present.
 pub fn idle_tick(world: &World, e: Entity, st: &mut Turret, tick: &Tick, dt: f32) {
+    if let Some(aim) = tick.aim0 {
+        st.aim = vec3(aim);
+    }
+    if let Some(target) = tick.target0 {
+        st.target = vec3(target);
+    }
     if let Some(s0) = tick.s0 {
         let mut r = UnityRandom::from_state(s0);
         r.range(4.0, 5.0);
@@ -40,6 +48,7 @@ pub fn idle_tick(world: &World, e: Entity, st: &mut Turret, tick: &Tick, dt: f32
         st.target = unity::rotate(q, unity::FORWARD);
         if let Some(want) = tick.target.map(vec3).filter(|&w| w != st.target) {
             tracing::debug!("turret {e:?}: retarget {:?}, vanilla {want:?}", st.target);
+            st.target = want;
         }
     }
     st.aim = unity::mathx_lerp_v(st.aim, st.target, 2.0, dt);

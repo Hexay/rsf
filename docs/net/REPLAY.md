@@ -412,6 +412,14 @@ A window's end state, vanilla's vs ours, as three files:
   ClockTap's recorded ticks (pins `clock_ticks`) land on this clock by their `Time.time`. The end gap is counted before the window, not after its last
   event. Left: fields vanilla reads from realtime *while* serializing (`loadingTimeout`,
   `researchTimeLeft`: ≤ 40 ms behind its `engineTime` snapshot, not allow-listed).
+- **Warp** (`warp.rs`). Vanilla's `Time.time` falls behind the wall clock in every frame longer
+  than `maximumDeltaTime` (hunt-6: 0–7.6 s per ~95 s window, 0.8+ s in a third of them), so wall
+  spans overstated its game time and the save gap came out negative (clamped to 0): every
+  countdown, need tick, spoil and turret tick ran up to the loss too far. With ClockTap records
+  (`tt` per frame) every capture stamp — packets, marks, draws, aim/clock ticks, vanilla's probes
+  — is moved onto `Time.time` at load (long frames shrink to their game time; anchored at the
+  first frame). The realtime skew still steps from the start save's to the end save's at the save
+  (evolving it with the warp changed nothing measured). `--warp false` = the raw wall clock; captures without `tt` records are untouched.
 - **Ids.** Entities, containers and items loaded from `window.sav` keep their uid in ours (the
   sav loader registers them, `persist/load.rs`, as `Item.Load` does), so the map leaves out
   identity pairs of anything the save held (`identity_for_loaded`); an id it lacks that the save

@@ -6,8 +6,9 @@
 //!        [--from-mark LABEL] [--to-mark LABEL]
 //!        [--map FILE] [--save FILE] [--truth DIR] [--colliders FILE|none] [--names FILE] [--server "+k v …"]
 //!        [--server-log <vanilla server.log>] [--fast] [--console] [--probes FILE|none]
-//!        [--save-end <vanilla's end .sav> [--save-mark LABEL]]
+//!        [--save-end <vanilla's end .sav> [--save-mark LABEL]] [--warp false]
 //! ```
+//! Capture stamps run on vanilla's `Time.time` unless `--warp false` (`warp.rs`).
 //! `--save-end`: ours' save + idmap.json at vanilla's end-of-window save (`end_save.rs`).
 //! `--probes`: with vanilla's probe.jsonl beside the capture, function probes compared (`probe_report.rs`).
 //! `--fast`: lockstep on a virtual clock, no RakNet (`fast.rs`); the default is real time.
@@ -77,6 +78,7 @@ mod vehicle_deaths;
 mod vehicle_tracks;
 mod vehicles;
 mod view;
+mod warp;
 mod world;
 mod wounds;
 
@@ -175,9 +177,13 @@ fn run(sink: &LogSink) -> Result<bool, String> {
     } else {
         allow::AllowList::default()
     };
-    let rand = draws::load(&a.capture)?;
-    let aim = aim_ticks::load(&a.capture)?;
-    let (recs, marks) = session::load_with_marks(&a.capture)?;
+    let mut clocks = clock_ticks::load(&a.capture)?;
+    let warp = warp::Warp::for_capture(&clocks, a.get("warp") != Some("false"));
+    let mut rand = draws::load(&a.capture)?;
+    let mut aim = aim_ticks::load(&a.capture)?;
+    let (mut recs, mut marks) = session::load_with_marks(&a.capture)?;
+    let ts = recs.iter_mut().map(|r| &mut r.t).chain(marks.iter_mut().map(|m| &mut m.t)).chain(rand.iter_mut().map(|r| &mut r.t));
+    ts.chain(aim.iter_mut().map(|r| &mut r.t)).chain(clocks.iter_mut().map(|r| &mut r.t)).for_each(|t| *t = warp.at(*t));
     let out = a.path("out", "out/replay/latest");
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
     let colliders = a.get("colliders").unwrap_or(DEFAULT_COLLIDERS);
@@ -188,7 +194,7 @@ fn run(sink: &LogSink) -> Result<bool, String> {
         colliders: (!colliders.eq_ignore_ascii_case("none")).then(|| colliders.into()),
         extra: a.get("server").map_or(Vec::new(), |s| s.split_whitespace().map(str::to_owned).collect()),
     };
-    let probes = probe_report::setup(&a.capture, a.get("probes"));
+    let probes = probe_report::setup(&a.capture, a.get("probes"), &warp);
     if let Some(p) = &probes {
         opts.extra.extend(p.server_args());
     }
@@ -211,7 +217,6 @@ fn run(sink: &LogSink) -> Result<bool, String> {
         let pins = a.get("pins") != Some("false");
         let replies = a.get("console").is_some();
         let probes = probes.as_ref();
-        let clocks = clock_ticks::load(&a.capture)?;
         let cx = multi::Cx { names: &names, allow: &allow, opts: &opts, out: &out, sink, pins, console: console.as_ref(), replies, probes, aim: &aim, clocks: &clocks };
         let save_end = a.get("save-end").map(|p| (Path::new(p), a.get("save-mark")));
         return multi::run(&cx, &recs, &marks, &rand, &multi::Selection { which, from, to, until, save_end });

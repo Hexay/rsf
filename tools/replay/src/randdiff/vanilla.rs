@@ -88,7 +88,10 @@ fn median(mut v: Vec<f64>) -> Option<f64> {
 }
 
 pub fn diff<'a>(vanilla: &'a Log, ours: &'a Log, pins: &Path, tol: f64) -> Result<Report<'a>, String> {
-    let vrecs = draws::load(&vanilla.path.display().to_string())?;
+    let capture = vanilla.path.display().to_string();
+    let warp = crate::warp::Warp::new(&crate::clock_ticks::load(&capture)?);
+    let mut vrecs = draws::load(&capture)?;
+    vrecs.iter_mut().for_each(|r| r.t = warp.at(r.t));
     let outer = draws::outermost(&vrecs);
     let calls = pinned_calls(pins, &outer)?;
     let mut when: HashMap<(&str, State, State), VecDeque<f64>> = HashMap::new();

@@ -84,7 +84,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
     let mut kept = saved.iter().max().copied().unwrap_or(0);
     if cx.pins {
         let pins_path = cx.out.join("pins.json");
-        let recs = cx.probes.map(|p| crate::probes::load(&p.vanilla)).transpose()?;
+        let recs = cx.probes.map(probe_report::Setup::vanilla_recs).transpose()?;
         let probe_bites = recs.as_ref().map(|recs| {
             let mut b = crate::probe_bites::bites(recs, g.origin());
             b.extend(crate::probe_bites::eats(recs, g.origin()));
