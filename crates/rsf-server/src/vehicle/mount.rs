@@ -122,10 +122,20 @@ fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> Option<Enti
     let free: Vec<Entity> = super::seats_of(world, vehicle).into_iter().filter(|&s| mounted_on(world, s).is_none()).collect();
     let pinned: Vec<Entity> = free.iter().copied().filter(|&s| world.get::<Networkable>(s).map(|n| n.prefab_id) == want).collect();
     let free = if pinned.is_empty() { free } else { pinned };
-    free.into_iter().min_by(|&a, &b| {
-        let d = |s| (anchor_position(world, s) - aim).length();
-        d(a).total_cmp(&d(b))
-    })
+    let check = !super::pins::replaying(world);
+    let (mut best, mut best_d) = (None, f32::INFINITY);
+    for s in free {
+        let d = (anchor_position(world, s) - aim).length();
+        if d > best_d {
+            continue;
+        }
+        // `IsSeatVisible` is not ported; in a replay the recording chose the seat.
+        if check && super::clipping::is_seat_clipping(world, vehicle, s) {
+            continue;
+        }
+        (best, best_d) = (Some(s), d);
+    }
+    best
 }
 
 /// A seat's world pose: a child's pose is local to its parent.
@@ -169,6 +179,12 @@ fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
     // A gun's ground and seat-clip checks are ported: they run (and decide) under a pin too.
     if !super::ballista::can_attempt_mount(world, seat) {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: BallistaGun.HasGround / IsSeatClipping");
+        return;
+    }
+    // The other mountables' clipping check runs only unpinned (physics-precision risk).
+    let unpinned = matches!(pinned, Outcome::Unpinned);
+    if unpinned && world.get::<super::ballista::Gun>(seat).is_none() && super::clipping::is_seat_clipping(world, seat, seat) {
+        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: IsSeatClipping");
         return;
     }
     let pos = match pinned {

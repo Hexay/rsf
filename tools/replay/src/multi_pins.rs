@@ -106,7 +106,7 @@ pub fn build(
         "vehicle_collisions": vehicles::collisions(plan, span, names),
         "mounts": vehicles::mounts(g),
         "vehicle_pushes": vehicles::pushes(g, names),
-        "vehicle_tracks": vehicle_tracks::tracks(plan, span, names, saved),
+        "vehicle_tracks": vehicle_tracks::tracks(plan, span, names, saved, &aim_ticks::unridden(aim, plan, span)),
         "saved_fireballs": saved_fires,
         "fireball_spreads": spreads,
         "update_phases_by_user": crate::phases::by_user_of_group(g),

@@ -31,11 +31,15 @@ pub struct Track {
     /// Each `UpdateClients` RPC vanilla sent: its `InvokeRandomized` jitter is the global `Random`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub updates: Vec<f64>,
+    /// A Ballista's riderless gun `ServerTick`s that turned it: `(time, dt f32 bits)`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub gun_ticks: Vec<(f64, u32)>,
 }
 
 /// The `UpdateClients` RPCs (rsf_server::vehicle::update).
-const UPDATE_RPCS: [&str; 8] = [
+const UPDATE_RPCS: [&str; 9] = [
     "client_batteringramupdate",
+    "client_horseupdate",
     "bikeupdate",
     "bikeupdatesc",
     "bikeupdatesp",
@@ -71,9 +75,11 @@ fn pose(b: &rsf_proto::generated::protobuf::BaseEntity) -> ([f32; 3], [f32; 3]) 
 
 /// Every root rigid body seen in the life that moved after its first sighting: a fresh spawn (a
 /// uid above every one seen before, not in `saved`) with its spawn time, else found by uid.
-pub fn tracks(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>) -> Vec<Track> {
+/// `gun_ticks`: `aim_ticks::unridden`, attached to the gun's parent's track.
+pub fn tracks(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>, gun_ticks: &[(u64, f64, u32)]) -> Vec<Track> {
     let mut max_uid = 0;
     let mut parented: HashSet<u64> = HashSet::new();
+    let mut parent_of: HashMap<u64, u64> = HashMap::new();
     let mut index: HashMap<u64, usize> = HashMap::new();
     let mut out: Vec<Track> = Vec::new();
     let fl = life.finish_loading;
@@ -83,6 +89,9 @@ pub fn tracks(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>) -> 
             Some(Packet::Entities(e)) => {
                 let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else { continue };
                 let uid = n.uid.0;
+                if let Some(p) = e.entity.parent.as_deref().filter(|p| p.uid.0 != 0) {
+                    parent_of.insert(uid, p.uid.0);
+                }
                 let fresh = uid > max_uid;
                 max_uid = max_uid.max(uid);
                 let (pos, rot) = pose(b);
@@ -94,7 +103,7 @@ pub fn tracks(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>) -> 
                     }
                     let at = (fresh && !saved.contains(&uid) && p.t >= fl).then_some(p.t - fl);
                     slot.insert(out.len());
-                    out.push(Track { uid, prefab: n.prefab_id, at, spawn: pos, steps: Vec::new(), updates: Vec::new() });
+                    out.push(Track { uid, prefab: n.prefab_id, at, spawn: pos, steps: Vec::new(), updates: Vec::new(), gun_ticks: Vec::new() });
                     continue;
                 }
                 // A child whose spawn snapshot predates its SetParent: its poses are local.
@@ -124,6 +133,11 @@ pub fn tracks(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>) -> 
         }
         track.steps.push(step.1);
     }
-    out.retain(|t| (!t.steps.is_empty() || !t.updates.is_empty()) && !parented.contains(&t.uid));
+    for &(gun, t, dt) in gun_ticks {
+        if let Some(&i) = parent_of.get(&gun).and_then(|p| index.get(p)) {
+            out[i].gun_ticks.push((t, dt));
+        }
+    }
+    out.retain(|t| (!t.steps.is_empty() || !t.updates.is_empty() || !t.gun_ticks.is_empty()) && !parented.contains(&t.uid));
     out
 }

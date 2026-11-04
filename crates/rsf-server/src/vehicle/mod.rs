@@ -5,6 +5,7 @@
 
 pub mod ballista;
 pub mod climb;
+pub mod clipping;
 pub mod death;
 pub mod dismount;
 pub mod dpv;
@@ -43,6 +44,8 @@ pub enum Kind {
     DiverPropulsion,
     /// `PlayerHelicopter.UpdateNetwork`: no RPC, a network update while driven.
     PlayerHelicopter,
+    /// `RidableHorse.UpdateClients` (`CLIENT_HorseUpdate`) while ridden.
+    Horse,
     /// No client update of its own (yet).
     Other,
 }
@@ -64,6 +67,8 @@ impl Kind {
             Self::DiverPropulsion
         } else if info.is("PlayerHelicopter") {
             Self::PlayerHelicopter
+        } else if info.is("RidableHorse") {
+            Self::Horse
         } else {
             Self::Other
         }
@@ -75,6 +80,7 @@ impl Kind {
             Self::BatteringRam | Self::Bike { .. } => Some((0.1, 0.01)),
             Self::Snowmobile | Self::Submarine | Self::ModularCar | Self::DiverPropulsion => Some((0.15, 0.02)),
             Self::PlayerHelicopter => Some((0.2, 0.05)),
+            Self::Horse => Some((0.333, 0.1)),
             Self::Other => None,
         }
     }
@@ -105,7 +111,7 @@ pub fn restorable(info: &PrefabInfo) -> bool {
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(net) = world.get::<Networkable>(e).cloned() else { return };
     let Some(info) = world.resource::<Prefabs>().get(net.prefab_id) else { return };
-    if info.is("BaseVehicle") && !excluded(info) {
+    if info.is("BaseVehicle") {
         let kind = Kind::of(info);
         let now = world.resource::<SimTime>().seconds();
         let jitter = UnityRandom::init_state(net.id.0 as i32);

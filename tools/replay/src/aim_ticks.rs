@@ -2,6 +2,7 @@
 //! AimTickTap) — into the pins' `ballista_ticks`: per rider, each `RotateBallista` vanilla's
 //! `ServerTick` ran, with its pins-clock time, its `dt` and how many of the rider's
 //! `UpdateManualAim` calls in the life came before it (rsf_server::vehicle::ballista::tick_pins).
+//! Riderless ticks go with their Ballista's `vehicle_tracks` entry (`gun_ticks`).
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -17,6 +18,9 @@ pub struct Rec {
     pub aim: String,
     /// The rider's SteamID; 0 when none.
     pub user: u64,
+    /// The gun's net id.
+    #[serde(default)]
+    pub ent: u64,
     /// The tick's dt, f32 bits.
     #[serde(default)]
     pub dt: Option<u32>,
@@ -47,6 +51,16 @@ pub fn for_life(recs: &[Rec], plan: &Plan, life: &Life) -> BTreeMap<String, Vec<
     since(recs, plan.session.start, life)
 }
 
+/// The life's riderless ticks (a moving Ballista turns its gun): `(gun net id, life time, dt)`.
+pub fn unridden(recs: &[Rec], plan: &Plan, life: &Life) -> Vec<(u64, f64, u32)> {
+    recs.iter()
+        .filter(|r| r.user == 0 && r.aim == "tick")
+        .filter_map(|r| Some((r.ent, r.t - plan.session.start, r.dt?)))
+        .filter(|&(_, t, _)| t >= life.finish_loading && t < life.end)
+        .map(|(e, t, dt)| (e, t - life.finish_loading, dt))
+        .collect()
+}
+
 /// `for_life` with the session's start (unix seconds).
 fn since(recs: &[Rec], start: f64, life: &Life) -> BTreeMap<String, Vec<TickPin>> {
     let mut inputs: BTreeMap<u64, u32> = BTreeMap::new();
@@ -73,7 +87,7 @@ mod tests {
     use super::*;
 
     fn rec(t: f64, aim: &str, user: u64, dt: Option<u32>) -> Rec {
-        Rec { t, aim: aim.into(), user, dt }
+        Rec { t, aim: aim.into(), user, ent: 0, dt }
     }
 
     #[test]

@@ -14,6 +14,10 @@ use crate::truth::{Prefabs, StringPool};
 const THROTTLE_AND_BRAKE_IDLE: u8 = 7;
 /// `BatteringRam.DoorAngle` of a closed door (`doorPhysicsHinge.localEulerAngles.x`).
 const RAM_DOOR_CLOSED: f32 = 90.0;
+/// `RidableHorse.GaitType.Walk`.
+const GAIT_WALK: u8 = 0;
+/// `throttle + 1 | (steer + 1) << 2 | (avoidance + 1) << 4` with no input.
+const HORSE_INPUTS_IDLE: u8 = 1 | (1 << 2) | (1 << 4);
 
 struct Args(Vec<u8>);
 
@@ -61,12 +65,31 @@ fn network_time(world: &World) -> f32 {
     world.resource::<SimTime>().seconds()
 }
 
+/// `BaseVehicle.AnyMounted`: a rider on any of its seats.
+fn any_mounted(world: &mut World, vehicle: Entity) -> bool {
+    super::seats_of(world, vehicle).into_iter().any(|s| super::mount::mounted_on(world, s).is_some())
+}
+
+/// The horse's `currentStamina` / `currentMaxStamina` as restored (field defaults 10).
+fn horse_stamina(world: &World, e: Entity) -> (f32, f32) {
+    world
+        .get::<crate::entity::saved::Restored>(e)
+        .and_then(|r| r.0.horse.as_deref())
+        .map_or((10.0, 10.0), |h| (h.stamina, h.max_stamina))
+}
+
 /// port: BatteringRam.UpdateClients, Bike.UpdateClients, Snowmobile.UpdateClients,
-/// BaseSubmarine.UpdateClients, ModularCar.UpdateClients, DiverPropulsionVehicle.SendClientUpdate
-/// — the ram's always, the others' only with a driver (a mounted rider for the DPV).
+/// BaseSubmarine.UpdateClients, ModularCar.UpdateClients, DiverPropulsionVehicle.SendClientUpdate,
+/// RidableHorse.UpdateClients — the ram's always, a horse's while ridden (`IsLeading` is not
+/// ported), the others' only with a driver (a mounted rider for the DPV).
 pub fn update_clients(world: &mut World, e: Entity) {
     let Some(kind) = world.get::<Vehicle>(e).map(|v| v.kind) else { return };
-    if kind != Kind::BatteringRam && !super::has_driver(world, e) {
+    let sends = match kind {
+        Kind::BatteringRam => true,
+        Kind::Horse => any_mounted(world, e),
+        _ => super::has_driver(world, e),
+    };
+    if !sends {
         return;
     }
     // port: PlayerHelicopter.UpdateNetwork — the wheels' grounded flags are physics.
@@ -103,6 +126,11 @@ pub fn update_clients(world: &mut World, e: Entity) {
             ("ModularCarUpdate", Args(Vec::new()).f(0.0).b(THROTTLE_AND_BRAKE_IDLE).f(0.0).b(fuel).bool(false))
         }
         Kind::DiverPropulsion => ("CL_UpdateCosmetics", Args(Vec::new()).i(pack_neutral_inputs())),
+        Kind::Horse => {
+            let (stamina, max) = horse_stamina(world, e);
+            let a = Args(Vec::new()).f(stamina).f(max).b(GAIT_WALK).b(HORSE_INPUTS_IDLE).b(0);
+            ("CLIENT_HorseUpdate", a)
+        }
         Kind::PlayerHelicopter | Kind::Other => return,
     };
     let id = world.resource::<StringPool>().get(name);

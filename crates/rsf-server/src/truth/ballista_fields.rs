@@ -76,16 +76,10 @@ pub struct Clipping {
     pub head_only: bool,
 }
 
+/// A gun checks its own seat: `this == mountable`.
 fn clipping(v: &Value) -> Clipping {
-    let mut radius = f(v, "clippingCheckRadius", 0.4);
-    if b(v, "modifiesPlayerCollider", false) {
-        radius = radius.min(v.get("customPlayerCollider").map_or(0.0, |c| f(c, "radius", 0.0)));
-    }
-    Clipping {
-        checks: b(v, "clippingAndVisChecks", false),
-        radius,
-        head_only: v.get("clippingChecksLocation").and_then(Value::as_str).is_none_or(|s| s == "HeadOnly"),
-    }
+    let c = super::vehicle::seat_clip(v);
+    Clipping { checks: c.checks, radius: c.radius_for(&c), head_only: c.head_only }
 }
 
 /// `None` unless the prefab is a `BallistaGun`.
