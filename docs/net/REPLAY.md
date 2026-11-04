@@ -297,14 +297,16 @@ inventory. No capture yet has two players in game at once; the botfarm's are the
 
 ```
 task regress:pin -- <run-dir> <name> [--map F] [--colliders F] [--note T] [--from-mark L --to-mark L]
-task regress -- [name…] [--update | --accept REASON] [-j N]   # = replay regress run; -j 4 default
+task regress -- [name…] [--update | --accept REASON] [-j N] [--keep N]   # = replay regress run; -j 4 default
 ```
 Captured windows (a botfarm scenario dir or `repro` `r<n>`) that must not get worse.
 `pin` copies tap.jsonl, window.sav, rand.jsonl, probe.jsonl and the world's `.map` (default
 `<run-dir>/../vanilla*/*.map`) into `out/regress/<name>/` (reflinks on btrfs), replays it once
 and writes `data/regress/<name>.toml`: the replay flags botfarm used (marks `start-<n>`/`end-<n>`,
 the members as moderators), a blake3 per file, and `[expect]` = today's numbers. `run` replays
-every entry in parallel (output `out/regress/<name>/last-<pid>/`, log `last-<pid>.log`, per process so parallel runs don't collide) and prints one line
+every entry in parallel (output `out/regress/<name>/last-<pid>/`, log `last-<pid>.log`, per process so parallel runs don't collide; each run ends by pruning every
+entry to its newest 3 runs plus those of live pids: `--keep N`, `RSF_REGRESS_KEEP`, or
+`regress prune [--keep N]` alone) and prints one line
 each: `PASS`, `FAIL` (a ceiling exceeded, or an `absent` cause back), `MISSING` (a pinned file
 gone or changed: re-pin, never skipped), `ERROR`; exit 0 only when all pass. Ratchet: `max_differ`,
 `max_unmapped`, `max_kicked`, `max_unequal_probes` only go down (`--update` lowers them to the
