@@ -22,6 +22,8 @@ pub mod ids {
     pub const REQUEST_RESPAWN_INFORMATION: u32 = 52_352_806;
     pub const SERVER_REQUEST_MARKERS: u32 = 2_567_683_804;
     pub const SERVER_CLEAR_MAP_MARKERS: u32 = 706_157_120;
+    pub const SERVER_CLEAR_POINTS_OF_INTEREST: u32 = 310_453_544;
+    pub const SERVER_REQUEST_LOOT_COUNTDOWNS: u32 = 2_844_621_823;
     pub const CLIENT_LOADING_COMPLETE: u32 = 3_782_818_894;
     pub const CLIENT_KEEP_CONNECTION_ALIVE: u32 = 935_768_323;
     pub const ON_PLAYER_LANDED: u32 = 1_998_170_713;
@@ -107,6 +109,16 @@ pub fn on_player_rpc(world: &mut World, e: Entity, msg: &RpcMessage) -> Result<b
         ids::SERVER_CLEAR_MAP_MARKERS => {
             if calls_per_second(world, e, msg.name_id, 1) {
                 crate::combat::death_marker::clear(world, e);
+            }
+        }
+        ids::SERVER_CLEAR_POINTS_OF_INTEREST => {
+            if calls_per_second(world, e, msg.name_id, 8) {
+                crate::combat::death_marker::clear_points_of_interest(world, e);
+            }
+        }
+        ids::SERVER_REQUEST_LOOT_COUNTDOWNS => {
+            if calls_per_second(world, e, msg.name_id, 2) {
+                crate::loot::refresh::request_loot_countdowns(world, e, &msg.args).map_err(|_| RpcError::InHandler("Server_RequestLootCountdowns"))?;
             }
         }
         // TryDisableTransferProtectionOnLoaded: no Nexus transfers, never protected.

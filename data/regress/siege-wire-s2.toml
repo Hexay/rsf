@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5c1f4a9266ec1ff85e21b5af01f0c876e334fbffa8ffcd95262b541d6a4fe36f"
 
 [expect]
-max_differ = 85
+max_differ = 84
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -89,6 +89,7 @@ absent = [
     "ConsoleCommand extra position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace extra rpc client_setjustattacked @ building_planner.entity: -",
+    "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
@@ -157,7 +158,6 @@ causes = [
     "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_reloadstart missing rpc client_setjustattacked @ ballistagun.static.entity: -",
     "rpc server_removesavednumber missing destroy building_planner.entity @ mobilephone.weapon: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
-    "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
     "rpc server_setenginestatus extra destroy pistol_revolver.entity @ jackhammer.entity: DoDemolish rejected: CanDemolish",
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_switchammoto missing rpc client_setjustattacked @ ballistagun.static.entity: -",

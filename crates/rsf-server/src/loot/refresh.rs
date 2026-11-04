@@ -73,6 +73,50 @@ pub fn spawn_loot(world: &mut World, e: Entity) {
     after_spawn_loot(world, e);
 }
 
+/// port: LootContainer.GetLootCountdownTimeRemaining — −1 when no countdown runs.
+fn countdown_remaining(world: &World, e: Entity) -> f32 {
+    let now = world.resource::<crate::sim::SimTime>().seconds();
+    invoke::due_at(world, e, Invoke::SpawnLoot).map_or(-1.0, |at| (at - now).max(0.0))
+}
+
+/// StringPool id of `Client_ReceiveLootCountdowns`.
+const CLIENT_RECEIVE_LOOT_COUNTDOWNS: u32 = 1_384_817_453;
+/// `Mathf.Min(count, 32)`.
+const MAX_COUNTDOWNS: u16 = 32;
+
+/// port: BasePlayer.Server_RequestLootCountdowns — admins and developers only: up to 32 entity
+/// ids, each loot container's remaining countdown (truncated to int) back to the sender.
+pub fn request_loot_countdowns(world: &mut World, player: Entity, args: &[u8]) -> Result<(), rsf_net::NetError> {
+    use crate::entity::player::{Player, flags};
+    let Some((conn, net, admin)) = world.get::<Player>(player).and_then(|p| {
+        let net = world.get::<Networkable>(player)?.id;
+        Some((p.owner?, net, p.has(flags::IS_ADMIN) || p.has(flags::IS_DEVELOPER)))
+    }) else {
+        return Ok(());
+    };
+    if !admin {
+        return Ok(());
+    }
+    let mut r = rsf_net::NetReader::new(args);
+    let n = r.u16()?.min(MAX_COUNTDOWNS);
+    let mut found = Vec::new();
+    for _ in 0..n {
+        let id = crate::entity::NetId(r.u64()?);
+        if let Some(&e) = world.resource::<crate::entity::NetIndex>().0.get(&id)
+            && table(world, e).is_some()
+        {
+            found.push((id.0, countdown_remaining(world, e) as i32));
+        }
+    }
+    let mut out = (found.len() as u16).to_le_bytes().to_vec();
+    for (id, secs) in found {
+        out.extend_from_slice(&id.to_le_bytes());
+        out.extend_from_slice(&secs.to_le_bytes());
+    }
+    crate::entity::rpc::client_rpc(&mut world.resource_mut::<crate::net::Outbox>(), conn, net, CLIENT_RECEIVE_LOOT_COUNTDOWNS, out);
+    Ok(())
+}
+
 /// port: LootContainer.Save (forDisk) — the countdown's remaining time while it runs.
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     if world.get::<LootInventory>(e).is_none() {

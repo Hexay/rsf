@@ -61,3 +61,9 @@ pub fn clear(world: &mut World, e: Entity) {
     }
     crate::teams::update::team_update(world, e, false);
 }
+
+/// port: BasePlayer.Server_ClearPointsOfInterest — the (never kept) points of interest, then
+/// `TeamUpdate`.
+pub fn clear_points_of_interest(world: &mut World, e: Entity) {
+    crate::teams::update::team_update(world, e, false);
+}

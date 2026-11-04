@@ -86,6 +86,7 @@ fn arm_saved_despawns(world: &mut World) {
         let kind = if item { Invoke::IdleDestroy } else { Invoke::Kill };
         schedule(world, e, kind, p.at as f32);
     }
+    crate::building::block::arm_window_closes(world);
 }
 
 /// The pins' clock origin: set once a player is in game.

@@ -25,7 +25,7 @@ max_differ = 77
 max_unmapped = 21
 max_kicked = 0
 max_unequal_probes = 7738
-max_state_diffs = 786
+max_state_diffs = 784
 absent = [
     "rpc server_switchammoto extra rpc client_receiveaimdir @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: -",

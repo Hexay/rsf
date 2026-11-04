@@ -21,11 +21,11 @@ console = false
 "window.sav" = "df42d4ca7dc64e5eef58ab8fdde7c11422a0a302bf8966ed2d8a658bce4248b5"
 
 [expect]
-max_differ = 220
+max_differ = 219
 max_unmapped = 20
-max_kicked = 19
+max_kicked = 20
 max_unequal_probes = 0
-max_state_diffs = 1843
+max_state_diffs = 1817
 absent = [
     "ConsoleCommand extra destroy item_drop_backpack @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_horseupdate @ -: RPC #: IsActiveItem failed",
@@ -52,6 +52,7 @@ absent = [
     "rpc server_requestmarkers missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/cannon/cannon.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: RPC #: IsActiveItem failed",
     "World extra destroy player @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -174,7 +175,6 @@ causes = [
     "rpc server_getscoreevents missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_removeping extra rpc signalfromserverex @ -: -",
-    "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
     "rpc server_requestmarkers missing rpc client_horseupdate @ -: -",
     "rpc server_requestmarkers missing spawn pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/cannon/cannon.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_requesttrees missing rpc client_horseupdate @ tree_manager: -",
@@ -197,3 +197,4 @@ causes = [
     "rpc updatespectatepositionfromdebugcamera missing rpc client_horseupdate @ -: BasePlayer.UpdateSpectatePositionFromDebugCamera: InputValidation([Vector#])",
     "rpc updatespectatepositionfromdebugcamera missing rpc updateditemcontainer @ -: BasePlayer.UpdateSpectatePositionFromDebugCamera: CallsPerSecond(#)",
 ]
+accepted = ["Server_RequestLootCountdowns ported: ours now kicks on its short read like vanilla (the vanilla kick pairs, differ -1) — let through: kicked 20>19"]

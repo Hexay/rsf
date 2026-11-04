@@ -1,0 +1,120 @@
+note = "hunt-4 s23: Server_RequestLootCountdowns answered (7 missing replies), Server_ClearPointsOfInterest TeamUpdate (7), live-save demolish flags"
+source = "out/botfarm/hunt-4/s23"
+
+[replay]
+from_mark = "start-23"
+to_mark = "end-23"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "1389faee277ca3f4205f55c4088d56ab86fb742b19b44e88aa0de045c41d50e0"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "88e5e236e6c302bc783657095f2b929dd1dfbafaa54abfd8aaa72cc297054efe"
+"tap.jsonl" = "d55a10932d47044457f0309481eb1384eca94eef01473e633462f29d364d521e"
+"window.end.sav" = "f837e4032fca62bd1baa4551c4dfca1b02e0c63ee98aa5e9509ca8a34ce4e441"
+"window.sav" = "1a7a57790fd34dc5cce5410bcebf0795619110c86a71d648fc7ccc7795f77258"
+
+[expect]
+max_differ = 116
+max_unmapped = 5
+max_kicked = 13
+max_unequal_probes = 330
+max_state_diffs = 911
+absent = [
+    "ConsoleCommand missing destroy @ -: BasePlayer.Server_RequestLootCountdowns: CallsPerSecond(#)",
+    "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
+    "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
+    "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+]
+causes = [
+    "ConsoleCommand extra destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "ConsoleCommand extra destroy building_planner.entity @ -: -",
+    "ConsoleCommand extra destroy generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy torch.entity @ -: -",
+    "ConsoleCommand extra destroy torch.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: GrowableEntity.RPC_EatFruit: no stage resources (growth not modelled)",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: StaticInstrument.Server_StopNote: FromMounted",
+    "ConsoleCommand missing console chat.add2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console chat.add2 @ -: MoveItem: no item #",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy generic_world @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy torch.entity @ -: -",
+    "ConsoleCommand missing destroy torch.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand missing note.inv @ -: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "ConsoleCommand missing spawn torch.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc clientkeepconnectionalive missing console chat.add2 @ -: MoveItem: no item #",
+    "rpc dragrpc missing rpc signalfromserverex @ community: -",
+    "rpc itemcmd extra destroy pistol_revolver.entity @ -: -",
+    "rpc itemcmd extra destroy torch.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "rpc itemcmd extra rpc client_setjustattacked @ -: -",
+    "rpc itemcmd extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra rpc forcepositiontoparentoffset @ -: MoveItem: no container #",
+    "rpc moveitem extra rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
+    "rpc moveitem missing destroy @ -: -",
+    "rpc onfeedbackreport missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc onplayerreported extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc paste extra rpc forcepositiontoparentoffset @ copy_paste: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc playerattack missing destroy torch.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
+    "rpc rpc_assist missing update @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_deposit extra destroy pistol_revolver.entity @ slotmachine: RPC_WantsMount: IsVisible(#)",
+    "rpc rpc_eatfruit extra rpc client_setjustattacked @ corn.entity: GrowableEntity.RPC_EatFruit: no stage resources (growth not modelled)",
+    "rpc rpc_equip extra rpc forcepositiontoparentoffset @ locker.campermodule: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_lootplayer missing update @ player: -",
+    "rpc rpc_openlocker extra rpc forcepositiontoparentoffset @ 2module_camper: VehicleModuleCamper.RPC_OpenLocker: MaxDistance { max: #.#, check_parent: false }",
+    "rpc rpc_reqequiphood missing destroy torch.entity @ -: -",
+    "rpc rpc_wantsdismount extra destroy generic_world @ 2module_camper: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ slotmachine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ xylophone.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsmount extra destroy pistol_revolver.entity @ xylophone.deployed: RPC_WantsMount: IsVisible(#)",
+    "rpc rpc_wantsmount extra rpc client_setjustattacked @ xylophone.deployed: RPC_WantsMount: IsVisible(#)",
+    "rpc rpc_wantsmount extra rpc forcepositiontoparentoffset @ 2module_camper: RPC_WantsMount: IsVisible(#)",
+    "rpc rpc_wantsmount extra rpc forcepositiontoparentoffset @ xylophone.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_passengers.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsmount extra rpc forcepositiontoparentoffset @ xylophone.deployed: RPC_WantsMount: IsVisible(#)",
+    "rpc rpc_wantsmount missing console chat.add2 @ slotmachine: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
+    "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
+    "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_getlogs missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_requestopenpanel extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_requesttrees extra spawn lamb @ tree_manager: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_setlogo missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: MoveItem: no container #",
+    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: MoveItem: no item #",
+    "rpc server_startgesture extra rpc forcepositiontoparentoffset @ -: BasePlayer.Server_StartGesture: CallsPerSecond(#)",
+    "rpc server_stopnote extra rpc forcepositiontoparentoffset @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_stopnote extra rpc forcepositiontoparentoffset @ xylophone.deployed: StaticInstrument.Server_StopNote: FromMounted",
+    "rpc server_swaproles missing destroy generic_world @ -: -",
+    "rpc serverfractionalreloadinsert extra rpc client_setjustattacked @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc sv_launch extra rpc signalfromserverex @ homing_missile_launcher.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc swaphotbar missing destroy torch.entity @ -: -",
+    "rpc switchammoto missing destroy pistol_revolver.entity @ homing_missile_launcher.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+]

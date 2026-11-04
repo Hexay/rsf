@@ -23,7 +23,7 @@ console = false
 "window.sav" = "d5f46f971633d634f06c922b809220f215a0616bf806efd0a0935b3c49b8f1e5"
 
 [expect]
-max_differ = 171
+max_differ = 170
 max_unmapped = 8
 max_kicked = 27
 max_unequal_probes = 0
@@ -328,6 +328,7 @@ absent = [
     "rpc rpc_keepalive extra update @ player: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
     "rpc rpc_pickupstart extra destroy wolf2 @ paddlingpool.deployed: -",
     "rpc sv_drink missing update @ player: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: MoveItem: no item #",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -455,7 +456,6 @@ causes = [
     "rpc server_getscoreevents missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_removeping missing position generic_world @ -: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
-    "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: MoveItem: no item #",
     "rpc server_requestmarkers missing effect tree-impact @ -: -",
     "rpc server_requesttrees extra destroy pistol_revolver.entity @ tree_manager: -",
     "rpc server_requesttrees missing position generic_world @ tree_manager: -",

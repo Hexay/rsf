@@ -36,3 +36,9 @@ reason = "a loaded TimeSince re-based on the load, as countdownTimeRemaining: on
 path = "hotAirBalloon.sinceLastBlast"
 ulps = 1
 reason = "a loaded TimeSince re-based on the load, as countdownTimeRemaining: one rounding apart"
+
+[[allow]]
+prefab = "relationship_manager"
+path = "relationshipManager.relationships[].relations[].timeSinceSeen"
+ulps = 1
+reason = "a loaded lastSeenTime re-based on the load (realtime − timeSinceSeen), as countdownTimeRemaining: one rounding apart"

@@ -124,6 +124,7 @@ pub fn build(
         ("mission_sends_by_user", json!(mission_sends)),
         ("mission_at_once_by_user", json!(mission_at_once)),
         ("hack_ticks", json!(crate::hack_ticks::hack_ticks(plan, names, g.origin()))),
+        ("window_closes", json!(saved::window_closes(plan, span, saved))),
     ];
     for (k, v) in social {
         out[k] = v;

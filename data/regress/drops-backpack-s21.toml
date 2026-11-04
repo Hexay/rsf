@@ -25,7 +25,7 @@ max_differ = 181
 max_unmapped = 5
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 1374
+max_state_diffs = 1378
 absent = [
     "rpc server_requestwaterclear extra spawn generic_world @ spraylinedecal: -",
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
@@ -276,4 +276,7 @@ causes = [
     "rpc switchammoto missing rpc updateditemcontainer @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc throwcontents missing rpc updateditemcontainer @ watergun.entity: -",
 ]
-accepted = ["uids: id-order reshuffle, +1 end-save field (1379 vs 1378) — let through: state≠ 1379>1378"]
+accepted = [
+    "uids: id-order reshuffle, +1 end-save field (1379 vs 1378) — let through: state≠ 1379>1378",
+    "live save keeps foundations' open demolish windows (hunt-4: 542 -> 87 flag diffs); here 14 unseen ones close at age 600 s in the window (decay ticks them too) and stay open in ours — let through: state≠ 1378>1374",
+]
