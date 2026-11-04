@@ -1,0 +1,67 @@
+//! `AutoTurret`'s idle sweep (`IdleTick`) and its `SendAimDir` broadcast, on vanilla's recorded
+//! ticks. Not ported: targeting (`TargetTick`, `UpdateFacingToTarget`), the offline/controlled
+//! branches and the turret's own `ServerThink`/`InvokeRandomized` schedule (live play: no sweep).
+
+use bevy_ecs::prelude::*;
+use rsf_physics::{Vec3, v3};
+
+use super::pins::{Tick, Turret, vec3};
+use crate::deployable::ctx::{self, Args};
+use crate::entity::groups::Groups;
+use crate::entity::{Networkable, Transform};
+use crate::math::unity;
+use crate::rand::unity::UnityRandom;
+
+const UP: Vec3 = v3(0.0, 1.0, 0.0);
+
+/// The loaded record's `aimDir`, else `Vector3.forward` (the field's initializer).
+fn loaded_aim(world: &World, e: Entity) -> Vec3 {
+    world
+        .get::<crate::entity::saved::Restored>(e)
+        .and_then(|r| r.0.autoturret.as_deref())
+        .map_or(unity::FORWARD, |a| v3(a.aim_dir.x, a.aim_dir.y, a.aim_dir.z))
+}
+
+fn forward(world: &World, e: Entity, tick: &Tick) -> Vec3 {
+    if let Some(f) = tick.fwd {
+        return vec3(f);
+    }
+    let r = world.get::<Transform>(e).map_or(crate::math::Vec3::ZERO, |t| t.rotation);
+    unity::rotate(unity::euler(v3(r.x, r.y, r.z)), unity::FORWARD)
+}
+
+/// port: AutoTurret.IdleTick — the retarget's two draws come from the recorded state.
+pub fn idle_tick(world: &World, e: Entity, st: &mut Turret, tick: &Tick, dt: f32) {
+    if let Some(s0) = tick.s0 {
+        let mut r = UnityRandom::from_state(s0);
+        r.range(4.0, 5.0);
+        let q = unity::look_rotation(forward(world, e, tick), UP);
+        let q = unity::mul(q, unity::angle_axis(r.range(-45.0, 45.0), UP));
+        st.target = unity::rotate(q, unity::FORWARD);
+        if let Some(want) = tick.target.map(vec3).filter(|&w| w != st.target) {
+            tracing::debug!("turret {e:?}: retarget {:?}, vanilla {want:?}", st.target);
+        }
+    }
+    st.aim = unity::mathx_lerp_v(st.aim, st.target, 2.0, dt);
+}
+
+/// The turret's idle state at its first recorded tick: vanilla's own when the tick carries it
+/// (the window's slice starts mid-sweep, and `targetAimDir` is not saved).
+pub fn init(world: &World, e: Entity, tick: &Tick) -> Turret {
+    let aim = tick.aim0.map_or_else(|| loaded_aim(world, e), vec3);
+    Turret { aim, target: tick.target0.map_or(unity::FORWARD, vec3), last_sent: aim }
+}
+
+/// port: AutoTurret.SendAimDir — idle, so only when the aim moved over 1° and someone is in the
+/// turret's group (`HasConnections`).
+pub fn send_aim_dir(world: &mut World, e: Entity, st: &mut Turret) {
+    let watched = world
+        .get::<Networkable>(e)
+        .and_then(|n| n.group)
+        .is_some_and(|g| !world.resource::<Groups>().subscribers(g).is_empty());
+    if !watched || unity::angle_v(st.last_sent, st.aim) <= 1.0 {
+        return;
+    }
+    st.last_sent = st.aim;
+    ctx::rpc_group(world, e, "CLIENT_ReceiveAimDir", Args::new().vec3([st.aim.x, st.aim.y, st.aim.z]));
+}

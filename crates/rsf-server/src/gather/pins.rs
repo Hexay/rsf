@@ -137,6 +137,8 @@ struct Full {
     npc_throws: Vec<crate::npc::pins::ThrowPin>,
     #[serde(default)]
     hack_ticks: HashMap<String, Vec<f64>>,
+    #[serde(default)]
+    clock_ticks: crate::clocks::pins::ClockPins,
     #[serde(flatten)]
     teams: crate::teams::pins::TeamPins,
     #[serde(flatten)]
@@ -207,6 +209,8 @@ pub struct SpawnPins {
     /// Per crate uid, when vanilla's `HackProgress` invoke broadcast, pins' clock seconds
     /// (`loot::hackable`).
     pub hack_ticks: HashMap<u64, Vec<f64>>,
+    /// World clocks' recorded ticks and their state (`crate::clocks`).
+    pub clocks: crate::clocks::pins::ClockPins,
     pub teams: crate::teams::pins::TeamPins,
     pub notify: crate::notify::pins::NotifyPins,
 }
@@ -271,6 +275,7 @@ impl SpawnPins {
             contacts_phase: f.contacts_phase,
             npc_throws: f.npc_throws,
             hack_ticks: by_user(f.hack_ticks)?,
+            clocks: f.clock_ticks,
             teams: f.teams,
             notify: f.notify,
         })

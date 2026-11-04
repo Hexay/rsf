@@ -1,0 +1,120 @@
+//! World-system ticks whose phase the save does not carry — the `clock` records of `rand.jsonl`
+//! (tools/tap ClockTap) — into the pins' `clock_ticks`: per kind, per entity net id (`spoil`: item
+//! uid), each tick on the pins' clock in recorded order (rsf_server::clocks). `recorded` tells a
+//! capture whose tap had the hooks from an older one (no ticks: ours leaves those clocks alone).
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct Rec {
+    pub t: f64,
+    #[serde(default)]
+    pub tt: Option<u32>,
+    pub clock: String,
+    #[serde(default)]
+    pub ent: Option<u64>,
+    /// A batch of one frame's jobs with one dt (spoil, needs), with `flags` per id (needs).
+    #[serde(default)]
+    pub ids: Vec<u64>,
+    #[serde(default)]
+    pub flags: Vec<u8>,
+    #[serde(default)]
+    pub dt: Option<u32>,
+    #[serde(default)]
+    pub s0: Option<[u32; 4]>,
+    #[serde(default)]
+    pub aim0: Option<[u32; 3]>,
+    #[serde(default)]
+    pub target0: Option<[u32; 3]>,
+    #[serde(default)]
+    pub fwd: Option<[u32; 3]>,
+    #[serde(default)]
+    pub target: Option<[u32; 3]>,
+}
+
+/// One tick as the server reads it (`rsf_server::clocks::pins::Tick`).
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct Tick {
+    pub t: f64,
+    /// Vanilla's `Time.time` (f32 bits).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tt: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dt: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub flags: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub s0: Option<[u32; 4]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub aim0: Option<[u32; 3]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target0: Option<[u32; 3]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fwd: Option<[u32; 3]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target: Option<[u32; 3]>,
+}
+
+/// The `clock` records of `rand.jsonl` next to `capture`, in file order; empty when there is none.
+pub fn load(capture: &str) -> Result<Vec<Rec>, String> {
+    let path = Path::new(capture).with_file_name("rand.jsonl");
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return Ok(Vec::new());
+    };
+    text.lines()
+        .enumerate()
+        .filter(|(_, l)| l.contains("\"clock\""))
+        .map(|(i, l)| serde_json::from_str(l).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1)))
+        .collect()
+}
+
+/// `turret_send` runs join their turret's `turret` ticks (no `dt`). Every record is kept, before
+/// the window's start too: the server drops those its start save holds (by `tt`). Records
+/// without `tt` (the first ClockTap) are ignored.
+pub fn clock_ticks(recs: &[Rec], origin: f64) -> Value {
+    let recs: Vec<&Rec> = recs.iter().filter(|r| r.tt.is_some()).collect();
+    let mut out: BTreeMap<&str, BTreeMap<String, Vec<Tick>>> = BTreeMap::new();
+    for r in &recs {
+        let kind = if r.clock == "turret_send" { "turret" } else { r.clock.as_str() };
+        let per = out.entry(kind).or_default();
+        let t = r.t - origin;
+        if let Some(ent) = r.ent {
+            let tick = Tick { t, tt: r.tt, dt: r.dt, s0: r.s0, aim0: r.aim0, target0: r.target0, fwd: r.fwd, target: r.target, flags: None };
+            per.entry(ent.to_string()).or_default().push(tick);
+        }
+        for (i, id) in r.ids.iter().enumerate() {
+            let tick = Tick { t, tt: r.tt, dt: r.dt, flags: r.flags.get(i).copied(), ..Default::default() };
+            per.entry(id.to_string()).or_default().push(tick);
+        }
+    }
+    let mut v = json!(out);
+    v["recorded"] = json!(!recs.is_empty());
+    v
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rec(t: f64, clock: &str, ent: Option<u64>, ids: Vec<u64>, dt: Option<u32>) -> Rec {
+        Rec { t, tt: Some(1), clock: clock.into(), ent, ids, dt, ..Default::default() }
+    }
+
+    #[test]
+    fn sends_join_their_turret_and_batches_split_per_id_on_the_pins_clock() {
+        let mut needs = rec(11.0, "needs", None, vec![9, 12], Some(2));
+        needs.flags = vec![1, 10];
+        let recs = [rec(10.5, "turret", Some(7), vec![], Some(1)), rec(10.6, "turret_send", Some(7), vec![], None), needs];
+        let v = clock_ticks(&recs, 10.0);
+        assert_eq!(v["turret"]["7"].as_array().map(Vec::len), Some(2));
+        assert_eq!(v["turret"]["7"][1]["dt"], Value::Null);
+        assert_eq!(v["needs"]["12"][0], json!({"t": 1.0, "tt": 1, "dt": 2, "flags": 10}));
+        assert_eq!(v["recorded"], json!(true));
+        let old = Rec { tt: None, ..recs[0].clone() };
+        assert_eq!(clock_ticks(&[old], 0.0)["recorded"], json!(false));
+    }
+}

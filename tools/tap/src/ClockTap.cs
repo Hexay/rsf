@@ -1,0 +1,171 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using HarmonyLib;
+using Rust.Ai.Gen2;
+using UnityEngine;
+using Random = UnityEngine.Random;
+
+namespace Rsf.Tap
+{
+    /// <summary>
+    /// The wall-clock ticks of world systems whose phase the save does not carry, into rand.jsonl:
+    /// {"t","clock":kind,"ent",…} with dt as f32 bits. turret: AutoTurret.IdleTick's dt and,
+    /// when it retargeted, the Random state before ("s0"); turret_send: a SendAimDir invoke run;
+    /// decay: MonumentBlocker.DecayTick's lastDecayTick. Batched per frame and dt ("ids"): spoil,
+    /// FoodSpoilingWorkQueue.RunJob's lastUpdated per item uid (0 on an item's first run); needs,
+    /// LivestockNeedsQueue.RunJob's lastNeedsTick with TickNeeds' AI inputs ("flags"). Consumed
+    /// by tools/replay clock_ticks.rs (rsf_server::clocks).
+    /// </summary>
+    internal static class ClockTap
+    {
+        private static FieldInfo _decayTick, _spoilLast, _needsTick, _timeSinceTime;
+
+        public static void Arm(Harmony harmony)
+        {
+            var patched = 0;
+            void Patch(Type type, string method, string prefix, string finalizer = null)
+            {
+                var m = type == null ? null : AccessTools.Method(type, method);
+                if (m == null) { Debug.LogWarning($"[rsf-tap] clock site missing: {type?.Name}.{method}"); return; }
+                harmony.Patch(m, prefix: new HarmonyMethod(typeof(ClockTap), prefix),
+                    finalizer: finalizer == null ? null : new HarmonyMethod(typeof(ClockTap), finalizer));
+                patched++;
+            }
+            var spoil = typeof(ItemModFoodSpoiling.FoodSpoilingWorkQueue);
+            var needs = typeof(LivestockAnimal.LivestockNeedsQueue);
+            _decayTick = AccessTools.Field(typeof(MonumentBlocker), "lastDecayTick");
+            _spoilLast = AccessTools.Field(spoil, "lastUpdated");
+            _needsTick = AccessTools.Field(typeof(LivestockAnimal), "lastNeedsTick");
+            _timeSinceTime = _decayTick == null ? null : AccessTools.Field(_decayTick.FieldType, "time");
+            Patch(typeof(AutoTurret), "IdleTick", nameof(IdlePrefix), nameof(IdleFinalizer));
+            Patch(typeof(AutoTurret), "SendAimDir", nameof(SendPrefix));
+            Patch(typeof(MonumentBlocker), "DecayTick", nameof(DecayPrefix));
+            Patch(spoil, "RunJob", nameof(SpoilPrefix));
+            Patch(needs, "RunJob", nameof(NeedsPrefix));
+            Debug.Log($"[rsf-tap] clock: {patched} methods patched");
+        }
+
+        /// `TOD_Sky.Instance.IsNight` (TOD_Sky lives in Assembly-CSharp-firstpass, not referenced).
+        private static bool IsNight()
+        {
+            if (_sky == null)
+            {
+                var t = AccessTools.TypeByName("TOD_Sky");
+                _sky = AccessTools.PropertyGetter(t, "Instance");
+                _night = AccessTools.PropertyGetter(t, "IsNight");
+            }
+            var sky = _sky?.Invoke(null, null);
+            return sky != null && (bool)_night.Invoke(sky, null);
+        }
+
+        private static MethodInfo _sky, _night;
+
+        /// `(float)TimeSince`: Time.time − its private `time`.
+        private static float Since(object timeSince) => Time.time - (float)_timeSinceTime.GetValue(timeSince);
+
+        /// `{"t":<unix>,"tt":<Time.time bits>`: the replay places a tick on vanilla's game clock,
+        /// which its sim runs on (rsf.clock), so ticks before the start save drop out.
+        private static string Head() =>
+            "{\"t\":" + RandTap.Now() + ",\"tt\":" + ((uint)BitConverter.SingleToInt32Bits(Time.time)).ToString(CultureInfo.InvariantCulture);
+
+        private static StringBuilder Begin(string kind, string key, ulong id) =>
+            new StringBuilder(200).Append(Head()).Append(",\"clock\":\"").Append(kind)
+                .Append("\",\"").Append(key).Append("\":").Append(id.ToString(CultureInfo.InvariantCulture));
+
+        private static StringBuilder Bits(this StringBuilder sb, string key, float v) =>
+            sb.Append(",\"").Append(key).Append("\":").Append(((uint)BitConverter.SingleToInt32Bits(v)).ToString(CultureInfo.InvariantCulture));
+
+        private static void End(StringBuilder sb) => RandTap.Write(sb.Append('}').ToString());
+
+        private static FieldInfo _targetAimDir;
+
+        private static Vector3 TargetAimDir(AutoTurret t) =>
+            (Vector3)(_targetAimDir ??= AccessTools.Field(typeof(AutoTurret), "targetAimDir")).GetValue(t);
+
+        private static StringBuilder Vec(this StringBuilder sb, string key, Vector3 v) =>
+            sb.Append(",\"").Append(key).Append("\":[")
+                .Append(string.Join(",", new[] { v.x, v.y, v.z }.Select(f => ((uint)BitConverter.SingleToInt32Bits(f)).ToString(CultureInfo.InvariantCulture))))
+                .Append(']');
+
+        /// Each tick also carries the idle state before it (`aim0`, `target0`: a window's slice
+        /// starts mid-sweep) and `transform.forward` (`fwd`); a retarget, the new `target` (a check
+        /// on the port).
+        private static void IdlePrefix(AutoTurret __instance, out (Random.State, Vector3, Vector3) __state) =>
+            __state = (Random.state, __instance.aimDir, TargetAimDir(__instance));
+
+        private static Exception IdleFinalizer(Exception __exception, AutoTurret __instance, float dt, (Random.State, Vector3, Vector3) __state)
+        {
+            if (!RandTap.OnMain || __instance?.net == null) return __exception;
+            var sb = Begin("turret", "ent", __instance.net.ID.Value).Bits("dt", dt)
+                .Vec("aim0", __state.Item2).Vec("target0", __state.Item3).Vec("fwd", __instance.transform.forward);
+            if (!Random.state.Equals(__state.Item1)) sb.Append(",\"s0\":").Append(RandTap.Ints(__state.Item1)).Vec("target", TargetAimDir(__instance));
+            End(sb);
+            return __exception;
+        }
+
+        /// The work queues' jobs of one frame with one dt, as one record: {"t","clock","dt","ids",
+        /// "flags"?}. Written when the next job differs (so a frame's last batch lands a frame late,
+        /// stamped with its own time).
+        private static string _kind, _t;
+        private static int _frame;
+        private static uint _dt;
+        private static readonly List<ulong> Ids = new List<ulong>();
+        private static readonly List<int> Flags = new List<int>();
+
+        private static void Job(string kind, ulong id, float dt, int? flags)
+        {
+            var bits = (uint)BitConverter.SingleToInt32Bits(dt);
+            if (kind != _kind || Time.frameCount != _frame || bits != _dt) FlushJobs();
+            if (_kind == null) (_kind, _frame, _dt, _t) = (kind, Time.frameCount, bits, Head());
+            Ids.Add(id);
+            if (flags is int f) Flags.Add(f);
+        }
+
+        internal static void FlushJobs()
+        {
+            if (_kind == null) return;
+            var sb = new StringBuilder(64 + 8 * Ids.Count).Append(_t).Append(",\"clock\":\"").Append(_kind)
+                .Append("\",\"dt\":").Append(_dt.ToString(CultureInfo.InvariantCulture))
+                .Append(",\"ids\":[").Append(string.Join(",", Ids.Select(i => i.ToString(CultureInfo.InvariantCulture)))).Append(']');
+            if (Flags.Count > 0) sb.Append(",\"flags\":[").Append(string.Join(",", Flags)).Append(']');
+            End(sb);
+            (_kind, _t) = (null, null);
+            Ids.Clear();
+            Flags.Clear();
+        }
+
+        private static void SendPrefix(AutoTurret __instance)
+        {
+            if (!RandTap.OnMain || __instance?.net == null) return;
+            End(Begin("turret_send", "ent", __instance.net.ID.Value));
+        }
+
+        private static void DecayPrefix(MonumentBlocker __instance)
+        {
+            if (!RandTap.OnMain || __instance?.net == null || _timeSinceTime == null) return;
+            End(Begin("decay", "ent", __instance.net.ID.Value).Bits("dt", Since(_decayTick.GetValue(__instance))));
+        }
+
+        private static void SpoilPrefix(object __instance, Item foodItem)
+        {
+            if (!RandTap.OnMain || foodItem == null || _spoilLast == null) return;
+            var last = (IDictionary)_spoilLast.GetValue(__instance);
+            Job("spoil", foodItem.uid.Value, last != null && last.Contains(foodItem.uid) ? Since(last[foodItem.uid]) : 0f, null);
+        }
+
+        /// flags: 1 = TickNeeds' sleeping scale (night, sleeping or resting), 2 = grazing,
+        /// 4 = from a trough, 8 = drinking.
+        private static void NeedsPrefix(LivestockAnimal entity)
+        {
+            if (!RandTap.OnMain || entity == null || entity.IsDestroyed || entity.net == null || _needsTick == null) return;
+            var flags = (IsNight() || entity.IsSleeping() || entity.IsResting() ? 1 : 0) | (entity.IsGrazing() ? 2 : 0)
+                | (entity.IsGrazingFromTrough ? 4 : 0) | (entity.IsDrinking() ? 8 : 0);
+            Job("needs", entity.net.ID.Value, Since(_needsTick.GetValue(entity)), flags);
+        }
+    }
+}

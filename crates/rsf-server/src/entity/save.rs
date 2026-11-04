@@ -62,6 +62,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     }
     if let Some(h) = world.get::<Held>(e) {
         save_held(h, &mut msg);
+        super::held::save_map(world, e, &mut msg);
         crate::guns::magazine::save(world, e, info, &mut msg);
     }
     super::world_item::save_world_item(world, e, &mut msg);
@@ -95,6 +96,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         }
     }
     crate::vehicle::save(world, e, info, &mut msg);
+    crate::clocks::save(world, e, &mut msg);
     if info.for_disk {
         crate::persist::disk::finish(world, e, info, &mut msg);
     }

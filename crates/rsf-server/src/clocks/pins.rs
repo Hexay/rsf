@@ -1,0 +1,120 @@
+//! `rsf.pins` `clock_ticks` (tools/replay clock_ticks.rs): vanilla's recorded ticks per kind and
+//! entity, and the state ours advances from them. Kept inside `SpawnPins` (no new resource or
+//! component: either would reorder unrelated queries, see `entity::net_cached`).
+
+use std::collections::{HashMap, VecDeque};
+
+use serde::Deserialize;
+
+use rsf_physics::{Vec3, v3};
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct Tick {
+    /// Vanilla's `Time.time`, f32 bits (`Now`).
+    #[serde(default)]
+    pub tt: Option<u32>,
+    /// f32 bits; a turret record without one is a `SendAimDir` run.
+    #[serde(default)]
+    pub dt: Option<u32>,
+    /// needs: 1 sleeping scale, 2 grazing, 4 from a trough, 8 drinking.
+    #[serde(default)]
+    pub flags: Option<u8>,
+    /// turret: the Random state before a retarget's draws.
+    #[serde(default)]
+    pub s0: Option<[u32; 4]>,
+    /// turret: `aimDir` / `targetAimDir` before the tick, `transform.forward`, the retarget's
+    /// result (f32 bits).
+    #[serde(default)]
+    pub aim0: Option<[u32; 3]>,
+    #[serde(default)]
+    pub target0: Option<[u32; 3]>,
+    #[serde(default)]
+    pub fwd: Option<[u32; 3]>,
+    #[serde(default)]
+    pub target: Option<[u32; 3]>,
+}
+
+impl Tick {
+    pub fn dt(&self) -> Option<f32> {
+        self.dt.map(f32::from_bits)
+    }
+
+    pub fn has(&self, flag: u8) -> bool {
+        self.flags.unwrap_or(0) & flag != 0
+    }
+}
+
+pub fn vec3(bits: [u32; 3]) -> Vec3 {
+    v3(f32::from_bits(bits[0]), f32::from_bits(bits[1]), f32::from_bits(bits[2]))
+}
+
+/// `AutoTurret`'s idle aim.
+#[derive(Debug, Clone, Copy)]
+pub struct Turret {
+    pub aim: Vec3,
+    pub target: Vec3,
+    pub last_sent: Vec3,
+}
+
+/// `TickableNeed` (needValue, NextTick) per need.
+pub type Needs = Vec<(f32, f32)>;
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct ClockPins {
+    /// The recording's tap had the clock hooks: ours runs these clocks only then.
+    #[serde(default)]
+    pub recorded: bool,
+    #[serde(default)]
+    pub turret: HashMap<String, VecDeque<Tick>>,
+    #[serde(default)]
+    pub decay: HashMap<String, VecDeque<Tick>>,
+    #[serde(default)]
+    pub spoil: HashMap<String, VecDeque<Tick>>,
+    #[serde(default)]
+    pub needs: HashMap<String, VecDeque<Tick>>,
+    #[serde(skip)]
+    pub turrets: HashMap<u64, Turret>,
+    /// `MonumentBlocker.gracePeriodTimer` per net id.
+    #[serde(skip)]
+    pub grace: HashMap<u64, f32>,
+    #[serde(skip)]
+    pub animals: HashMap<u64, Needs>,
+}
+
+/// Ticks fall on vanilla's game clock (`tt`): a window replay's sim runs on it from the start
+/// save's `rsf.clock`, so a tick at or before `loaded` is already in the save.
+#[derive(Debug, Clone, Copy)]
+pub struct Now {
+    pub loaded: f32,
+    pub game: f32,
+}
+
+impl Tick {
+    fn at(&self) -> f32 {
+        self.tt.map_or(f32::NEG_INFINITY, f32::from_bits)
+    }
+
+    /// `Some(due)`, `None` when the save already holds it.
+    fn due(&self, now: Now) -> Option<bool> {
+        let at = self.at();
+        (at > now.loaded).then_some(at <= now.game)
+    }
+}
+
+/// The ticks of every key in `m` due by `now`, as (time, key, tick), oldest first (key order
+/// breaks ties); ticks the save already holds are dropped.
+pub fn due(m: &mut HashMap<String, VecDeque<Tick>>, now: Now) -> Vec<(f32, u64, Tick)> {
+    let mut out = Vec::new();
+    for (k, q) in m.iter_mut() {
+        let Ok(key) = k.parse::<u64>() else { continue };
+        while let Some(d) = q.front().map(|t| t.due(now)) {
+            match d {
+                Some(false) => break,
+                None => drop(q.pop_front()),
+                Some(true) => out.extend(q.pop_front().map(|t| (t.at(), key, t))),
+            }
+        }
+    }
+    out.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+    out
+}

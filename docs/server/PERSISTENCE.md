@@ -62,10 +62,16 @@ Clock fields of loaded records nothing here runs (`persist::clocks`, restored an
 `shoreDriftTimerValue`, `sinceLastBlast`, a sidecar bike's `time`, `npcVendingMachine.nextRefresh`,
 `researchTimeLeft`, livestock `timers`, a Halloween dungeon's `timeAlive` — each moved on by the
 time since the load as its `Save` computes it. A ported system owning one takes it out of there.
-Not ported (an unsaved invoke phase, AI or unrecorded draws): `MonumentBlocker.gracePeriodTimer`
-(60 s `DecayTick` from boot), `timeToNextSalesUpdate` (`InvokeRandomized` HourCheck), livestock
-`needs` (work queue + AI), `autoturret.aimDir` (unrecorded idle-sweep draws), the TOD clock
-(`environment.dateTime`), food `dataFloat` (spoil work queue).
+`BuriedItems.expiryTimeDiff` moves by the realtime since the load (ms; expired ones pruned).
+
+Clocks on vanilla's frame times and unsaved phases run on a capture's recorded ticks
+(`clocks/`, tap `ClockTap`, pins `clock_ticks`): the turrets' idle sweep (`IdleTick`, its
+retarget draws from the recorded state) and `SendAimDir`, `MonumentBlocker.gracePeriodTimer`,
+food `dataFloat` in storage containers (arctic multiplier; no fridges, no spoiled swap) and
+livestock `needs` (countdowns, decay, grazing/drinking fill on the recorded AI flags; not
+PersonalSpace, condition or troughs). Live play and older captures: they stay as loaded. Not
+ported: `timeToNextSalesUpdate` (`InvokeRandomized` HourCheck), the TOD clock
+(`environment.dateTime`), new buried items (`BuriedItems.Register`: a `System.Random` 85 % roll).
 
 ## Opting in (new entity types)
 

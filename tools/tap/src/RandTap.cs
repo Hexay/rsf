@@ -78,6 +78,7 @@ namespace Rsf.Tap
             }
             Debug.Log($"[rsf-tap] rand: {patched} methods patched");
             AimTickTap.Arm(harmony);
+            ClockTap.Arm(harmony);
         }
 
         private static void Prefix(out Random.State __state)
@@ -172,7 +173,7 @@ namespace Rsf.Tap
             (DateTime.UtcNow - DateTime.UnixEpoch).TotalSeconds.ToString("F6", CultureInfo.InvariantCulture);
 
         /// Random.State's four ints, as unsigned (the generator's words).
-        private static string Ints(Random.State s)
+        internal static string Ints(Random.State s)
         {
             object boxed = s;
             return "[" + string.Join(",", StateFields.Select(f => ((uint)(int)f.GetValue(boxed)).ToString(CultureInfo.InvariantCulture))) + "]";

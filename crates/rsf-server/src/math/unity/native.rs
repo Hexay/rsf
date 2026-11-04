@@ -41,6 +41,18 @@ pub fn look_rotation(forward: Vec3, up: Vec3) -> Quat {
     Quat::IDENTITY
 }
 
+/// port: Quaternion.AngleAxis (`AxisAngleToQuaternionSafe(axis, Deg2Rad(angle))`): identity for
+/// an axis at or below 1e-6. Checked against vanilla's recorded turret targets (clocks::turret).
+pub fn angle_axis(degrees: f32, axis: Vec3) -> Quat {
+    let mag = magnitude(axis);
+    if mag <= 1e-6 {
+        return Quat::IDENTITY;
+    }
+    let half = degrees * (std::f32::consts::PI / 180.0) * 0.5;
+    let s = half.sin() / mag;
+    quat(s * axis.x, s * axis.y, s * axis.z, half.cos())
+}
+
 /// `LookRotationToMatrix`: `None` when `forward` or `up × forward` is shorter than 1e-5, or the
 /// rebuilt `y` is not unit within 1e-6.
 fn look_rotation_matrix(forward: Vec3, up: Vec3) -> Option<[Vec3; 3]> {

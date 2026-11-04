@@ -49,6 +49,15 @@ pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
     if let Some(r) = rec.research_table.as_mut() {
         r.research_time_left -= real_dt;
     }
+    // BuriedItems.Save: `ExpiryTime − UtcNow` in ms (`Load` re-bases it on UtcNow); an item past
+    // it is pruned (`PruneExpiredItems`).
+    if let Some(b) = rec.buried_item_storage.as_mut() {
+        let ms = (f64::from(real_dt) * 1000.0).round() as i64;
+        b.buried_items.retain_mut(|i| {
+            i.expiry_time_diff -= ms;
+            i.expiry_time_diff > 0
+        });
+    }
     // LivestockAnimal.Save: `timers.Save` — the running ones, `RemainingFrom`.
     if let Some(l) = rec.livestock_animal.as_mut() {
         l.timers.retain_mut(|t| {
