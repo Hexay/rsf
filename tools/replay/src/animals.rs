@@ -44,6 +44,7 @@ pub struct Animal {
 #[derive(Debug, Clone, Copy, Serialize)]
 pub struct Bite {
     pub t: f64,
+    /// 0: an animal eating the corpse `target` (`probe_bites::eats`).
     pub attacker: u64,
     /// 0: the own player.
     pub target: u64,
@@ -52,6 +53,10 @@ pub struct Bite {
     pub userid: u64,
     pub damage: f32,
     pub damage_type: usize,
+    /// An eat's `vhitPosition` (the corpse's position): finds a corpse spawned in the window,
+    /// whose id is ours, not vanilla's.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pos: Option<[f32; 3]>,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -270,7 +275,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
     for (t, attacker, damage, damage_type) in player_bites.into_iter().filter(|b| !triggered(b.0)) {
         bite_damage.entry(seen[&attacker].prefab).or_insert((damage, damage_type));
         if bite_in_life(t) {
-            bites.push(Bite { t: t - t0, attacker, target: 0, userid: 0, damage, damage_type });
+            bites.push(Bite { t: t - t0, attacker, target: 0, userid: 0, damage, damage_type, pos: None });
         }
     }
     for (t, attacker) in immortal_bites.into_iter().filter(|b| !triggered(b.0)) {
@@ -279,7 +284,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
             .get(&seen[&attacker].prefab)
             .copied()
             .unwrap_or((DEFAULT_BITE_DAMAGE, BITE));
-        bites.push(Bite { t, attacker, target: 0, userid: 0, damage, damage_type });
+        bites.push(Bite { t, attacker, target: 0, userid: 0, damage, damage_type, pos: None });
     }
     for (t, target, attacker) in jumps {
         let prefab = seen[&attacker].prefab;
@@ -288,7 +293,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
             .or_else(|| bite_damage.get(&prefab).copied())
             .unwrap_or((0.0, BITE));
         if damage > 0.0 {
-            bites.push(Bite { t, attacker, target, userid: 0, damage, damage_type });
+            bites.push(Bite { t, attacker, target, userid: 0, damage, damage_type, pos: None });
         }
     }
     bites.sort_by(|a, b| a.t.total_cmp(&b.t));

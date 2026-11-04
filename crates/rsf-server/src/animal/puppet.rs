@@ -168,7 +168,10 @@ pub fn frame(world: &mut World) {
         }
     }
     for b in bites {
-        super::bite::bite(world, &b);
+        match b.attacker {
+            0 => super::bite::eat(world, &b),
+            _ => super::bite::bite(world, &b),
+        }
     }
 }
 

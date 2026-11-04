@@ -1,4 +1,5 @@
-//! An animal's pinned bite landing (`State_AnimalBite.DoDamage`).
+//! An animal's pinned bite landing (`State_AnimalBite.DoDamage`) or eating loop on a corpse
+//! (`State_EatFood`).
 
 use bevy_ecs::prelude::*;
 
@@ -32,4 +33,50 @@ pub fn bite(world: &mut World, b: &BitePin) {
     let pos = |e: Entity| world.get::<Transform>(e).map_or(rsf_physics::Vec3::ZERO, |t| t.position.into());
     let mut info = HitInfo::new_damage(Some(attacker), t, b.damage_type, b.damage, pos(t), pos(attacker));
     crate::melee::on_attacked(world, t, &mut info);
+}
+
+/// How far from the recording's corpse position a corpse of ours (no ragdoll physics) may lie.
+const EAT_RANGE: f32 = 3.0;
+
+fn is_corpse(world: &World, e: Entity) -> bool {
+    world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id))
+        .is_some_and(|p| p.is("BaseCorpse"))
+}
+
+/// The pinned net id when it is a corpse here (one from the save), else the corpse nearest the
+/// pinned position.
+fn eaten_corpse(world: &mut World, b: &BitePin) -> Option<Entity> {
+    let by_id = world.resource::<NetIndex>().0.get(&NetId(b.target)).copied();
+    if let Some(c) = by_id.filter(|&c| is_corpse(world, c)) {
+        return Some(c);
+    }
+    let [x, y, z] = b.pos?;
+    let p = rsf_physics::v3(x, y, z);
+    let mut q = world.query::<(Entity, &Transform)>();
+    let near: Vec<(Entity, f32)> = q
+        .iter(world)
+        .map(|(e, t)| (e, (rsf_physics::Vec3::from(t.position) - p).length()))
+        .filter(|&(_, d)| d <= EAT_RANGE)
+        .collect();
+    near.into_iter()
+        .filter(|&(e, _)| is_corpse(world, e))
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(e, _)| e)
+}
+
+/// port: State_EatFood.OnStateUpdate — `baseCorpse.Hurt(2.5f)` each eating loop: `Hurt(HitInfo)`
+/// directly (no OnAttacked: no gather, no removal-time reset), a corpse eaten to 0 dies (`Kill(Gib)`).
+/// Which corpse and when is the recording's (no AI); a target that is not a corpse is skipped.
+pub fn eat(world: &mut World, b: &BitePin) {
+    let Some(c) = eaten_corpse(world, b) else {
+        tracing::debug!(target: "rsf_server::validate", "eat → {}: no corpse there", b.target);
+        return;
+    };
+    let at = world.get::<Transform>(c).map_or(rsf_physics::Vec3::ZERO, |t| t.position.into());
+    let mut info = HitInfo::new_damage(None, c, b.damage_type, b.damage, at, rsf_physics::Vec3::ZERO);
+    if crate::combat::structure::hurt(world, c, &mut info) == crate::combat::hurt::Outcome::Died {
+        crate::melee::on_died(world, c, &info);
+    }
 }

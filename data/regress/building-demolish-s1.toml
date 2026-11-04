@@ -96,6 +96,7 @@ absent = [
     "rpc server_requestdata extra rpc client_recievelocalrelationships @ xmas.advanced.lights.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile missing rpc client_recievelocalrelationships @ scrapframe.xl: AntiHack ProjectileHack: Missing ID (#)",
     "rpc trycreateteam missing rpc client_receiveteaminfo @ relationship_manager: -",
+    "rpc server_cancelgesture missing rpc client_addnewdeathmarker @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy anchor.deployed @ -: DoDemolish rejected: CanDemolish",
@@ -271,7 +272,7 @@ causes = [
     "rpc sendfilling missing destroy submarineduo.entity @ waterbucket.entity: -",
     "rpc server_addmarker missing console chat.add @ -: AttackHelicopter.RPC_SetRocketAmmoType: IsVisible(#.#)",
     "rpc server_adminupdateidentifier missing destroy flamethrower_fireball @ drone.deployed: -",
-    "rpc server_cancelgesture missing rpc client_addnewdeathmarker @ -: -",
+    "rpc server_cancelgesture extra destroy pistol_revolver.entity @ -: -",
     "rpc server_createclan missing destroy @ clan_manager: MoveItem: no container #",
     "rpc server_createrole missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/drumkit/drumkit.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: -",

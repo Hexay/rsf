@@ -21,6 +21,7 @@ use crate::sim::SimTime;
 pub mod ids {
     pub const REQUEST_RESPAWN_INFORMATION: u32 = 52_352_806;
     pub const SERVER_REQUEST_MARKERS: u32 = 2_567_683_804;
+    pub const SERVER_CLEAR_MAP_MARKERS: u32 = 706_157_120;
     pub const CLIENT_LOADING_COMPLETE: u32 = 3_782_818_894;
     pub const CLIENT_KEEP_CONNECTION_ALIVE: u32 = 935_768_323;
     pub const ON_PLAYER_LANDED: u32 = 1_998_170_713;
@@ -103,6 +104,11 @@ pub fn on_player_rpc(world: &mut World, e: Entity, msg: &RpcMessage) -> Result<b
                 send_markers_to_client(world, e);
             }
         }
+        ids::SERVER_CLEAR_MAP_MARKERS => {
+            if calls_per_second(world, e, msg.name_id, 1) {
+                crate::combat::death_marker::clear(world, e);
+            }
+        }
         // TryDisableTransferProtectionOnLoaded: no Nexus transfers, never protected.
         ids::CLIENT_LOADING_COMPLETE => {}
         ids::CLIENT_KEEP_CONNECTION_ALIVE => {
@@ -176,8 +182,7 @@ pub fn calls_per_second(world: &mut World, e: Entity, id: u32, limit: u64) -> bo
     }
 }
 
-/// port: BasePlayer.SendMarkersToClient — no death note or points of interest yet, so an
-/// empty `MapNoteList`, which encodes to no bytes.
+/// port: BasePlayer.SendMarkersToClient — the death note; no points of interest yet.
 fn send_markers_to_client(world: &mut World, e: Entity) {
     let (Some(conn), Some(id)) = (
         world.get::<Player>(e).and_then(|p| p.owner),
@@ -185,7 +190,8 @@ fn send_markers_to_client(world: &mut World, e: Entity) {
     ) else {
         return;
     };
-    let args = match MapNoteList::default().to_bytes() {
+    let notes = crate::combat::death_marker::death_note(world, e).into_iter().collect();
+    let args = match (MapNoteList { notes }).to_bytes() {
         Ok(b) => b,
         Err(err) => return tracing::error!("encoding MapNoteList: {err}"),
     };

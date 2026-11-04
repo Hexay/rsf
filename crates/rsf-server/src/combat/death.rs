@@ -99,7 +99,8 @@ fn death_info(
 /// port: BasePlayer.OnDied — no mounts, triggers, teams, game modes, backpacks (TODO
 /// `DropBackpackOnDeath`) or spectating; the craft queue is cancelled (refunds to main, so the
 /// corpse gets them): the corpse takes the inventory,
-/// the rest is stripped, the console line, the death snapshot, the life story's end, then
+/// the rest is stripped, the console line, the death snapshot, the death marker, the life
+/// story's end, then
 /// `SendRespawnOptions` and `SendDeathInformation` (`OnDied`).
 #[crate::probe::port(this = e)]
 pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
@@ -136,6 +137,9 @@ pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     rpc::raw_command(world, e, &format!("echo {line}"));
     network::send_network_update_immediate(world, e);
     let d = death_info(world, e, blow, last_damage);
+    if let Some(at) = position(world, e) {
+        super::death_marker::log_death_marker(world, e, at);
+    }
     life_story_end(world, e, d);
     if world.get::<Player>(e).is_some_and(|p| p.owner.is_none()) {
         // A sleeper's death: `Invoke(KillMessage, 0f)` (persist::sleeper).

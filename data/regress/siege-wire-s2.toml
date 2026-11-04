@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5c1f4a9266ec1ff85e21b5af01f0c876e334fbffa8ffcd95262b541d6a4fe36f"
 
 [expect]
-max_differ = 114
+max_differ = 113
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 0
@@ -55,6 +55,8 @@ absent = [
     "rpc doimmediatedemolish missing destroy spraylinedecal @ spraylinedecal: -",
     "rpc rpc_pickupstart extra destroy drone.storage @ drone.deployed: -",
     'rpc server_setenginestatus extra destroy pistol_revolver.entity @ jackhammer.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "ConsoleCommand missing rpc sethostilelength @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc unlockwithcode missing rpc client_addnewdeathmarker @ lock.code: -",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
@@ -86,7 +88,6 @@ causes = [
     "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing position generic_world @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing rpc sethostilelength @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc signalfromserver @ -: LiquidWeapon.StartFiring: IsActiveItem",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -160,6 +161,6 @@ causes = [
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
     "rpc throwcontents missing rpc updateditemcontainer @ waterpistol.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc unlocksign extra destroy pistol_revolver.entity @ spinner.wheel.deployed: -",
-    "rpc unlockwithcode missing rpc client_addnewdeathmarker @ lock.code: -",
+    "rpc unlockwithcode extra destroy pistol_revolver.entity @ lock.code: -",
     "rpc updatespectatepositionfromdebugcamera extra destroy building_planner.entity @ -: -",
 ]

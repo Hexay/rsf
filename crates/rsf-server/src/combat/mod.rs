@@ -12,6 +12,7 @@ pub mod corpse_box;
 pub mod corpse_loot;
 pub mod data;
 pub mod death;
+pub mod death_marker;
 pub mod direction;
 pub mod drop_container;
 pub mod effects;

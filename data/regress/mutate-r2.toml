@@ -16,7 +16,7 @@ console = false
 "window.sav" = "86e226e2e41c3670387034b50552550374d96cb070c9530a5748d253a9484a2e"
 
 [expect]
-max_differ = 8
+max_differ = 7
 max_unmapped = 1
 max_kicked = 3
 max_unequal_probes = 0
@@ -33,11 +33,12 @@ absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "EAC missing rpc updateditemcontainer @ -: -",
     "rpc itemcmd missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
 ]
 causes = [
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing position generic_world @ -: -",
-    "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
     "rpc rpc_wantspush missing update @ 4module_car_spawned.entity: -",
     "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: -",

@@ -16,6 +16,7 @@ is no AI to move what they would spawn).
 | Death: `FSMComponent.OnDied` keeps the entity for `State_Dead` → `StartRagdoll`: `DropCorpse` at its centre, corpse `parentID`, the animal's `Kill` 0.5 s later | `animal::on_died`, `animal::corpse::start_ragdoll` |
 | Corpse: `BaseCorpse.ServerInit` (dispenser, `ResetRemovalTime` = `server.corpsedespawn`), `OnAttacked` (gather via `ResourceDispenser.DoGather`, else plain damage → `Kill(Gib)`) | `animal::corpse` (+ `gather::resource::do_gather`, which takes a combat entity's health) |
 | Bite: `State_AnimalBite.DoDamage` → `target.OnAttacked(Damage, DamageType, owner)` (`HitInfo.Init`: target position, `PointStart` the attacker's) | `animal::bite` |
+| Eating a corpse: `State_EatFood` → `baseCorpse.Hurt(2.5f)` (Generic, no attacker) | `animal::bite::eat` (when: pinned) |
 | Movement, animations, bite timing | pinned: `animal::puppet` |
 
 Not ported: the FSM, navmesh, senses, mounting; the death clip (its length is FSM data not in
@@ -55,8 +56,14 @@ across action windows).
   30, panther 60, crocodile 40: vanilla's `HitInfo.Init` probes, botfarm hunt-1; FSM data is not
   in the truth dump), else its bite on the player elsewhere in the session (none known: not
   pinned). With vanilla's `probe.jsonl` beside a multi-session capture, animal-on-animal bites
-  come from its `HitInfo.Init` (Bite) records instead (`tools/replay/src/probe_bites.rs`): exact,
-  and they include fights no bot saw (`Client_SetJustAttacked` reaches only the target's group).
+  come from its `HitInfo.Init` (Bite, and the Blunt 15 some species hit with) records instead
+  (`tools/replay/src/probe_bites.rs`): exact, and they include fights no bot saw
+  (`Client_SetJustAttacked` reaches only the target's group). Fights between animals that are
+  in neither the save nor the pins (no viewer ever saw them) are logged and skipped.
+- Eats (`State_EatFood`: `corpse.Hurt(2.5)` each loop, no attacker, Generic) come from the same
+  probes as bites with `attacker` 0 and `pos` = the corpse's position (`animal::bite::eat`): the
+  pinned id when it names a corpse from the save, else the corpse nearest `pos` (≤ 3 m: ours have
+  no ragdoll physics). A corpse that died before the window's save is missing (hunt-2 s16's boar).
   A `DirectionalDamage` of type Suicide (`kill`) is never a bite. A hit (`DirectionalDamage` or a lone `TakeDamageHit`) with a
   Flesh impact at the player's local (0, 1, 0) and no normal in the same frame is a vehicle's
   `TriggerHurtNotChild` (docs/server/VEHICLES.md), not a bite, whatever animal stands near.
