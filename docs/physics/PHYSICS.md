@@ -69,10 +69,12 @@ animals; `--skip-prefixes` leaves some out); 26139947 with both: 4985 ids, 3056 
   clip in `world/query.rs`).
 - **Placement pose** is `Quaternion.Euler` (native ZXY), the Transform store-normalise, map scale
   replacing the root's `localScale` (GameManager.cs:82); children compose child-upward with Unity's
-  native `CalculateGlobalPosition` spelling. `lossyScale` is the engine's `diag(R(q_world)⁻¹·RS_world)`
-  (`math/lossy.rs`): on a unit-scale chain it rounds to 1 ± 1 ulp, and PhysX's bitwise
-  `PxMeshScale::isIdentity` then picks the scaled BV4 path. Exact against Linux oracle rows
-  (`lossy_scale` in rsf-server's `unity_math_cal.json`) except mirrored chains.
+  native `CalculateGlobalPosition` spelling. A mesh's scale is the engine's `lossyScale`,
+  `diag(R(q_world)⁻¹·RS_world)` (`math/lossy.rs`). On a unit-scale chain it rounds to 1 ± 1 ulp,
+  and PhysX's bitwise `PxMeshScale::isIdentity` then picks the scaled BV4 path. It is exact
+  against the Linux oracle rows (`lossy_scale` in rsf-server's `unity_math_cal.json`) except for
+  mirrored chains. Primitives keep the product of local scales: the engine value there made
+  regress probes worse (world-paint 1504→1790), and the oracle buckets did not move.
 - **`Collider.excludeLayers`** is baked per part (colliders.bin `RSFPHY03`); map statics keep
   theirs by collider index (`PhysicsWorld::static_excludes`), entity colliders through the
   library by prefab. AntiHack's `IsColliderBlocking` skips either when it excludes layer 12.

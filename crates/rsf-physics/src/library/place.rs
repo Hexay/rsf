@@ -23,7 +23,9 @@ pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs) -> Option<
             q = mul_hierarchy(level.rotation, q);
         }
     }
-    let lossy = lossy_scale(levels.iter().map(|l| (l.rotation, l.scale)), q);
+    let mesh_scale = lossy_scale(levels.iter().map(|l| (l.rotation, l.scale)), q);
+    // Primitives keep the product of scales: the engine value made 7 regress entries' probes worse.
+    let lossy = levels.iter().fold(Vec3::ONE, |s, l| s.mul_elem(l.scale));
     let offset = |center: Vec3| p + q.rotate(center.mul_elem(lossy));
     let s = lossy.abs();
     Some(match part.shape {
@@ -60,7 +62,7 @@ pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs) -> Option<
             mesh: meshes.get(mesh as usize)?.clone(),
             position: p,
             rotation: q,
-            scale: lossy,
+            scale: mesh_scale,
             convex,
         },
     })
