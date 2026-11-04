@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# Merge a wave of fix branches, verify once, ratchet (docs/net/REPLAY.md § Merging).
+# usage: tools/merge-wave.sh [--push REMOTE-BRANCH] [--test] [-j N] <branch>…
+# Run from the checkout that receives the merges (clean tree). Output: out/merge-wave/<stamp>/.
+set -uo pipefail
+
+push= test= jobs=2 branches=()
+while [ $# -gt 0 ]; do
+  case $1 in
+    --push) push=$2; shift 2 ;;
+    --test) test=1; shift ;;
+    -j) jobs=$2; shift 2 ;;
+    -*) echo "merge-wave: unknown flag $1" >&2; exit 2 ;;
+    *) branches+=("$1"); shift ;;
+  esac
+done
+[ ${#branches[@]} -gt 0 ] || { sed -n '3p' "$0" >&2; exit 2; }
+
+top=$(git rev-parse --show-toplevel) || exit 2
+cd "$top" || exit 2
+git config merge.regress.driver >/dev/null || {
+  echo "merge-wave: run once: git config merge.regress.driver 'python3 -I tools/merge-regress.py %O %A %B'" >&2
+  exit 2
+}
+[ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "merge-wave: tree not clean" >&2; exit 2; }
+
+log=out/merge-wave/$(date +%Y%m%d-%H%M%S)
+mkdir -p "$log" out/regress
+accepts=$log/accepts.tsv
+: >"$accepts"
+t0=$(date +%s)
+stamp() { echo "[$(($(date +%s) - t0))s] $*"; }
+
+git fetch -q origin
+base=$(git rev-parse HEAD)
+declare -A ref_of
+merged=() skipped=()
+for b in "${branches[@]}"; do
+  ref=$b
+  git rev-parse -q --verify "origin/$b" >/dev/null && ref=origin/$b
+  if git merge --no-ff --no-edit -q "$ref" >"$log/merge-$b.txt" 2>&1; then
+    merged+=("$b")
+    ref_of[$b]=$ref
+    git log --format='%(trailers:key=Regress-Accept,valueonly,separator=%x0A)' "$base..$ref" |
+      awk -v b="$b" 'match($0, /^[^:[:space:]]+:[[:space:]]*/) { e = substr($0, 1, index($0, ":") - 1); r = substr($0, RLENGTH + 1); if (r != "") print b "\t" e "\t" r }' >>"$accepts"
+  else
+    stamp "SKIP $b: conflict in $(git diff --name-only --diff-filter=U | tr '\n' ' ')"
+    git merge --abort
+    skipped+=("$b")
+  fi
+done
+stamp "merged ${#merged[@]}: ${merged[*]:-none}; skipped ${#skipped[@]}: ${skipped[*]:-none}; $(wc -l <"$accepts") accept trailer(s)"
+[ ${#merged[@]} -gt 0 ] || exit 1
+
+bin=target/sim/replay
+flock -o out/.build.lock cargo build -q -j 4 --profile sim -p replay >"$log/build.txt" 2>&1 ||
+  { stamp "BUILD FAILED (see $log/build.txt)"; tail -n 20 "$log/build.txt"; exit 1; }
+stamp "built"
+if [ -n "$test" ]; then
+  flock -o out/.build.lock cargo test -q -j 4 --profile sim -p rsf-server -p replay >"$log/test.txt" 2>&1 ||
+    { stamp "TESTS FAILED (see $log/test.txt)"; tail -n 30 "$log/test.txt"; exit 1; }
+  stamp "tests pass"
+fi
+
+flock -o out/regress/.gate.lock "$bin" regress run --update -j "$jobs" >"$log/regress.txt" 2>&1
+stamp "$(tail -n 1 "$log/regress.txt")"
+failing() { awk '$1 == "FAIL" || $1 == "ERROR" || $1 == "MISSING" { print $2 }' "$1"; }
+mapfile -t fails < <(failing "$log/regress.txt")
+
+if [ ${#fails[@]} -gt 0 ] && [ -s "$accepts" ]; then
+  # one --accept run per distinct reason, limited to failing entries a branch accepted
+  awk -F'\t' 'NR == FNR { f[$1] = 1; next } f[$2] { print }' <(printf '%s\n' "${fails[@]}") "$accepts" >"$log/accepts-used.tsv"
+  while IFS=$'\t' read -r reason; do
+    mapfile -t names < <(awk -F'\t' -v r="$reason" '($3 " [" $1 "]") == r { print $2 }' "$log/accepts-used.tsv")
+    flock -o out/regress/.gate.lock "$bin" regress run --accept "$reason" -j "$jobs" "${names[@]}" >>"$log/accept.txt" 2>&1
+  done < <(awk -F'\t' '{ print $3 " [" $1 "]" }' "$log/accepts-used.tsv" | sort -u)
+  if [ -s "$log/accept.txt" ]; then
+    stamp "accepted from trailers: $(cut -f2 "$log/accepts-used.tsv" | sort -u | tr '\n' ' ')"
+    mapfile -t fails < <({ printf '%s\n' "${fails[@]}" | grep -vxF -f <(cut -f2 "$log/accepts-used.tsv"); failing "$log/accept.txt"; } | sort -u)
+  fi
+fi
+
+if [ ${#fails[@]} -eq 0 ]; then
+  git add data/regress
+  git diff --cached --quiet || git commit -q -m "regress: ratchet after merge wave (${merged[*]})"
+  stamp "PASS; HEAD $(git rev-parse --short HEAD)"
+  if [ -n "$push" ]; then
+    git push -q origin "HEAD:$push" && stamp "pushed to origin/$push"
+  fi
+  exit 0
+fi
+
+# Attribution: each branch's committed ceilings for the failing entries, and its own binary's numbers.
+report=$log/attribution.md
+{
+  echo "# Wave failures: ${fails[*]}"
+  echo
+  grep -E '^(FAIL|ERROR)' "$log/regress.txt" "$log/accept.txt" 2>/dev/null | sed 's/^[^:]*://; s/^/    /'
+  for e in "${fails[@]}"; do
+    p=data/regress/$e.toml
+    echo
+    echo "## $e"
+    echo
+    echo "- base $(git rev-parse --short "$base"): $(git show "$base:$p" 2>/dev/null | grep '^max_' | tr '\n' ' ')"
+    for b in "${merged[@]}"; do
+      if git diff --quiet "$base...${ref_of[$b]}" -- "$p"; then echo "- $b: untouched"; else
+        echo "- $b: $(git show "${ref_of[$b]}:$p" 2>/dev/null | grep '^max_' | tr '\n' ' ')"; fi
+    done
+  done
+} >"$report"
+
+# Per-branch replays of the failing entries, with each branch worktree's own build (no rebuild).
+declare -A wt_of
+while read -r k v; do
+  case $k in worktree) w=$v ;; branch) wt_of[${v#refs/heads/}]=$w ;; esac
+done < <(git worktree list --porcelain)
+bins=()
+[ -x "out/bin/$base/replay" ] && bins+=("base=out/bin/$base/replay")
+for b in "${merged[@]}"; do
+  x=${wt_of[$b]:-}/target/sim/replay
+  [ -n "${wt_of[$b]:-}" ] && [ -x "$x" ] || { echo "- $b: no worktree binary" >>"$report"; continue; }
+  info=$("$x" --build-info 2>/dev/null)
+  case $info in *"\"commit\":\"$(git rev-parse "${ref_of[$b]}")\""*'"dirty":false'*) ;;
+    *) echo "- $b: binary is not its pushed head ($info); numbers below are indicative" >>"$report" ;; esac
+  bins+=("$b=$x")
+done
+{
+  echo
+  echo "## Each binary on the failing entries (merged tree's ceilings)"
+  echo
+} >>"$report"
+for kb in "${bins[@]}"; do
+  echo "### ${kb%%=*}" >>"$report"
+  flock -o out/regress/.gate.lock "${kb#*=}" regress run -j "$jobs" "${fails[@]}" 2>&1 | grep -E '^(PASS|FAIL|ERROR|MISSING)' | sed 's/^/    /' >>"$report"
+done
+stamp "FAIL: ${fails[*]} — attribution in $report"
+cat "$report"
+echo "merges are committed locally; regress ceilings tightened but uncommitted. Undo: git reset --hard $base"
+exit 1

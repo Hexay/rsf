@@ -319,6 +319,25 @@ Seeded with the siege windows of 2026-11-03: repro r1/r3/r6/r11/r12 (mortar), r2
 ~2 min at -j 4, ~1 GB per replay). An entry with a pinned `window.end.sav` replays with
 `--save-end` (§ World-state diff).
 
+### Merging (`tools/merge-regress.py`, `tools/merge-wave.sh`)
+
+`.gitattributes` sends `data/regress/*.toml` through a merge driver, so these files never stop a
+merge. One-time per clone (worktrees share it):
+`git config merge.regress.driver 'python3 -I tools/merge-regress.py %O %A %B'`. It keeps ours'
+values, adds keys only theirs has, takes the lower of each `max_*` and the union of `accepted` and
+`absent`. The result may be tighter than the merged code meets; the wave script re-measures:
+
+```
+tools/merge-wave.sh [--push master] [--test] [-j 2] <branch>…   # from the receiving checkout
+```
+It merges each branch (origin/<branch> if pushed; a code conflict skips that branch), builds once
+(build lock), `regress run --update` once (gate lock), then for failing entries applies the
+branches' commit trailers `Regress-Accept: <entry>: <reason>` as `--accept "<reason> [<branch>]"`.
+All pass: it commits the ratchet (and pushes with `--push`). Else `out/merge-wave/<stamp>/attribution.md`
+lists, per failing entry, each branch's committed ceilings and the failing entries replayed with
+each branch worktree's own `target/sim/replay` (and the base's `out/bin/<base>/replay`), so the
+branch whose numbers moved is named without a rebuild.
+
 ## Draw log (`+rsf.randlog`, `replay randdiff`)
 
 Every `rand::` draw of ours goes to `+rsf.randlog <path>` in rand.jsonl's shape plus `gen`
