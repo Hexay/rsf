@@ -9,6 +9,7 @@ use super::state::{DeathBlow, state};
 use super::{damage, wounded};
 use crate::entity::bounds::{eyes_position, position};
 use crate::entity::inventory::PlayerInventory;
+use crate::entity::life_story::add_life_stat;
 use crate::entity::player::Player;
 use crate::entity::{Networkable, held_parent, network, rpc, world_item};
 use crate::item::moves::BELT;
@@ -97,7 +98,7 @@ fn death_info(
     d
 }
 
-/// port: BasePlayer.OnDied — no mounts, triggers, teams, game modes, backpacks (TODO
+/// port: BasePlayer.OnDied — dismounted first; no triggers, teams, game modes, backpacks (TODO
 /// `DropBackpackOnDeath`) or spectating; the craft queue is cancelled (refunds to main, so the
 /// corpse gets them): the corpse takes the inventory,
 /// the rest is stripped, the console line, the death snapshot, the death marker, the life
@@ -106,8 +107,10 @@ fn death_info(
 #[crate::probe::port(this = e)]
 pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     let flags_on_death = world.get::<Player>(e).map_or(0, |p| p.flags);
+    crate::vehicle::mount::ensure_dismounted(world, e);
     crate::entity::player::end_sleeping(world, e);
     crate::loot::panel::clear(world, e);
+    add_life_stat(world, e, "deaths", 1);
     crate::entity::colliders::remove_colliders(world, e);
     let was_wounded = flags_on_death & wounded::WOUNDED != 0;
     wounded::stop_wounded(world, e);
@@ -116,14 +119,16 @@ pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     strip(world, e);
     let (_, last_damage) = super::hurt::last_hit(world, e);
     let cached = state(world, e).cached_non_suicide_hit.take();
-    let blow = if was_wounded && last_damage == damage::SUICIDE && cached.is_some() {
-        cached
-    } else {
-        DeathBlow::from(world, info)
-    };
-    let killer = info
-        .and_then(|i| i.initiator)
-        .filter(|&a| a != e && world.get::<Player>(a).is_some());
+    let recached = was_wounded && last_damage == damage::SUICIDE && cached.is_some();
+    let blow = if recached { cached } else { DeathBlow::from(world, info) };
+    let initiator = info.and_then(|i| i.initiator);
+    if initiator == Some(e) && last_damage == damage::SUICIDE && !recached {
+        add_life_stat(world, e, "death_suicide", 1);
+    }
+    let killer = initiator.filter(|&a| a != e && world.get::<Player>(a).is_some());
+    if let Some(k) = killer {
+        add_life_stat(world, k, "kill_player", 1);
+    }
     // BasePlayer.LifeStoryKill on the killer.
     if let Some(k) = killer
         && let Some(mut p) = world.get_mut::<Player>(k)
@@ -236,7 +241,7 @@ pub(crate) fn category(chain: &[String]) -> &'static str {
 
 /// port: BasePlayer.LifeStoryEnd — the ended life stored for the user (`AddLifeStory`) and kept
 /// as `previousLifeStory` for the respawn screen; `lifeStory` cleared. `secondsAlive` is now −
-/// born (LifeStoryUpdate adds every frame).
+/// born (LifeStoryUpdate adds every frame), `timeDied` Epoch seconds.
 fn life_story_end(world: &mut World, e: Entity, death: PlayerLifeStoryDeathInfo) {
     let t = now(world);
     let Some(story) = world
@@ -246,14 +251,9 @@ fn life_story_end(world: &mut World, e: Entity, death: PlayerLifeStoryDeathInfo)
         return;
     };
     let life = PlayerLifeStory {
-        seconds_alive: t - story.born,
-        time_born: story.born as u32,
-        time_died: t as u32,
-        total_damage_taken: story.total_damage_taken,
-        total_healing: story.total_healing,
-        killed_players: story.killed_players,
+        time_died: crate::persist::epoch_now(world),
         death_info: Some(Box::new(death)),
-        ..Default::default()
+        ..crate::persist::player_disk::life_story_proto(world, &story, t)
     };
     if let Some(userid) = world.get::<Player>(e).map(|p| p.userid) {
         super::persistence::add_life_story(world, userid, life.clone());

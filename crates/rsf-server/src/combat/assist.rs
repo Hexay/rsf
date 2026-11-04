@@ -11,7 +11,8 @@ use crate::loot::pickup::can_interact;
 pub const RPC_ASSIST: u32 = 970_468_557;
 
 /// port: BasePlayer.RPC_Assist (guard IsVisible(3)) — someone else who can interact stops the
-/// target's wounding (no stats). `false`: the target is not a player.
+/// target's wounding (the helper's `wounded_assisted` life stat). `false`: the target is not a
+/// player.
 #[crate::probe::port(this = target)]
 pub fn rpc_assist(world: &mut World, helper: Entity, target: Entity) -> bool {
     let Some(p) = world.get::<Player>(target) else {
@@ -24,6 +25,7 @@ pub fn rpc_assist(world: &mut World, helper: Entity, target: Entity) -> bool {
     }
     if can_interact(world, helper) && helper != target && wounded {
         stop_wounded(world, target);
+        crate::entity::life_story::add_life_stat(world, helper, "wounded_assisted", 1);
     }
     true
 }

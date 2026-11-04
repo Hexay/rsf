@@ -81,11 +81,11 @@ pub fn respawn_information(world: &World, e: Entity) -> RespawnInformation {
         let prev = world
             .get::<CombatState>(e)
             .and_then(|s| s.previous_life.clone());
-        let now = world.resource::<SimTime>().seconds();
+        let now = crate::persist::epoch_now(world);
         msg.fade_in = !SKIP_DEATH_SCREEN_FADE
             && prev
                 .as_ref()
-                .is_some_and(|l| l.time_died as f32 > now - 5.0);
+                .is_some_and(|l| l.time_died + 5 > now);
         msg.previous_life = prev.map(Box::new);
     }
     msg

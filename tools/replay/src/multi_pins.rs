@@ -117,15 +117,17 @@ pub fn build(
         "npcs": npcs,
     });
     // json!'s recursion limit caps the literal's keys.
-    let social = [
+    let rest = [
         ("contacts_sends", json!(contacts)),
         ("team_ids", json!(teams::team_ids(plan, names))),
         ("team_updates_by_user", json!(team_updates)),
         ("mission_sends_by_user", json!(mission_sends)),
         ("mission_at_once_by_user", json!(mission_at_once)),
         ("hack_ticks", json!(crate::hack_ticks::hack_ticks(plan, names, g.origin()))),
+        ("saved_wounds", json!(wounds::saved_wounds(g))),
+        ("previous_life_stories", json!(saved::previous_life_stories(g, names))),
     ];
-    for (k, v) in social {
+    for (k, v) in rest {
         out[k] = v;
     }
     out

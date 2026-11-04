@@ -2,10 +2,12 @@
 //! despawn timers of saved entities (armed before the save, not in it) that ran out in the
 //! window, and the users vanilla's `UserPersistence` had a life story of.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use capdiff::names::Names;
 use rsf_net::{Direction, Packet};
+use rsf_proto::generated::protobuf::RespawnInformation;
+use rsf_proto::{Limits, Message};
 use serde::Serialize;
 
 use crate::events::short;
@@ -71,4 +73,23 @@ pub fn saved_despawns(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Na
 /// had their last life story, so a new player of theirs waits dead.
 pub fn previous_lives(g: &Group) -> Vec<u64> {
     g.members.iter().filter(|m| m.life.dead).map(|m| m.plan.session.userid).collect()
+}
+
+/// Per userid of `previous_lives`, that life story as vanilla's death screen showed it: the
+/// first `OnRespawnInformation`'s `previousLife`, its proto bytes in hex.
+pub fn previous_life_stories(g: &Group, names: &Names) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    for m in g.members.iter().filter(|m| m.life.dead) {
+        let story = m.plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient).find_map(|p| match &p.packet {
+            Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "onrespawninformation" => {
+                RespawnInformation::decode(&r.args, Limits::NONE).ok()?.previous_life?.to_bytes().ok()
+            }
+            _ => None,
+        });
+        if let Some(b) = story {
+            let hex = b.iter().map(|x| format!("{x:02x}")).collect();
+            out.entry(m.plan.session.userid.to_string()).or_insert(hex);
+        }
+    }
+    out
 }

@@ -178,8 +178,10 @@ pub(super) fn go_to_incapacitated(world: &mut World, e: Entity) {
     crate::entity::network::send_network_update_immediate(world, e);
 }
 
-/// port: BasePlayer.WoundedStartSharedCode — the Wounded flag (no backpacks to drop yet).
+/// port: BasePlayer.WoundedStartSharedCode — the `wounded` stat, the Wounded flag (no backpacks
+/// to drop yet).
 fn wounded_start_shared(world: &mut World, e: Entity) {
+    crate::entity::life_story::add_life_stat(world, e, "wounded", 1);
     set_flag(world, e, WOUNDED, true);
 }
 

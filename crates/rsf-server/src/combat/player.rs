@@ -103,6 +103,9 @@ fn flinch(world: &mut World, e: Entity, info: &HitInfo) {
             attacker_id,
             0,
         );
+        if let Some(a) = info.initiator.filter(|&a| world.get::<Player>(a).is_some()) {
+            crate::entity::life_story::add_life_stat(world, a, "headshot", 1);
+        }
         if rear {
             signal::FLINCH_REAR_HEAD
         } else {

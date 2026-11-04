@@ -19,6 +19,10 @@ pub struct CombatPins {
     /// recording: vanilla killed it outright within `server.rewounddelay` of that.
     #[serde(default)]
     wounded_before: HashMap<String, f64>,
+    /// Per userid, the pins'-clock time its wound held by the window's save ended (tools/replay
+    /// wounds.rs `saved_wounds`).
+    #[serde(default)]
+    saved_wounds: HashMap<String, f64>,
     /// Per userid, the pins'-clock end of a hostility window marked before the recording
     /// (`State.unHostileTimestamp` lives in PlayerState, not the save).
     #[serde(default)]
@@ -63,6 +67,30 @@ pub fn hostile_before(world: &World, userid: u64) -> Option<f32> {
     let until = *world.get_resource::<SpawnPins>()?.combat.hostile_before.get(&userid.to_string())?;
     let clock = crate::populate::pinned::clock(world).unwrap_or(0.0);
     Some(world.resource::<crate::sim::SimTime>().seconds() - (clock - until) as f32)
+}
+
+/// When the pins' clock starts (now): each saved wounded player's `WoundingTick` concludes at its
+/// pinned end, the wound started before the window (rewound delay, immortality).
+pub fn resume_saved_wounds(world: &mut World) {
+    let Some(ends) = world.get_resource::<SpawnPins>().map(|p| p.combat.saved_wounds.clone()) else {
+        return;
+    };
+    let now = world.resource::<crate::sim::SimTime>().seconds();
+    let mut q = world.query::<(Entity, &crate::entity::player::Player)>();
+    let wounded: Vec<(Entity, u64)> = q
+        .iter(world)
+        .filter(|(_, p)| p.has(super::wounded::WOUNDED))
+        .map(|(e, p)| (e, p.userid))
+        .collect();
+    for (e, userid) in wounded {
+        let Some(&end) = ends.get(&userid.to_string()) else { continue };
+        let end = now + end as f32;
+        let started = (end - 1.0).min(now);
+        let mut s = super::state::state(world, e);
+        s.wounding.started = Some(started);
+        s.wounding.duration = end - started - 0.5;
+        s.wounding.next_tick = Some(end);
+    }
 }
 
 /// `ResetWoundingVars` of `userid`: the pre-recording wound no longer counts.

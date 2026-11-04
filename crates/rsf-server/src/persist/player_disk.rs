@@ -16,6 +16,7 @@ use super::Persist;
 use crate::combat::state::CombatState;
 use crate::craft::crafter::{CraftTask, ItemCrafter};
 use crate::entity::inventory::PlayerInventory;
+use crate::entity::life_story::LifeStory;
 use crate::entity::save::SaveInfo;
 use crate::entity::{NetId, NetIndex, Networkable, player::Player};
 use crate::item::save::{load_item, save_item};
@@ -101,15 +102,19 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     )));
 }
 
-/// `lifeStory` (`LifeStoryStart`'s `wipeId`; `timeBorn` in Epoch seconds); a loaded life keeps
-/// its record (born, wipe, the stats the server does not count) under the tracked fields.
 fn current_life(world: &World, p: &Player, now: f32) -> Option<PlayerLifeStory> {
-    let s = p.life_story.as_ref()?;
+    p.life_story.as_ref().map(|s| life_story_proto(world, s, now))
+}
+
+/// `lifeStory` at sim time `now` — the save's `currentLife`, `LifeStoryEnd`'s `previousLife`
+/// (`LifeStoryStart`'s `wipeId`; `timeBorn` in Epoch seconds); a loaded life keeps its record
+/// (born, wipe, the stats the server does not count) under the tracked fields.
+pub(crate) fn life_story_proto(world: &World, s: &LifeStory, now: f32) -> PlayerLifeStory {
     let persist = world.get_resource::<Persist>();
     let mut l = match &s.loaded {
         Some(l) => l.as_ref().clone(),
         None => PlayerLifeStory {
-            time_born: persist.map_or(0, |ps| ps.epoch_at(s.born)),
+            time_born: persist.map_or(s.born as u32, |ps| ps.epoch_at(s.born)),
             wipe_id: persist.and_then(|ps| ps.extra.wipe_id.clone()),
             ..Default::default()
         },
@@ -118,7 +123,8 @@ fn current_life(world: &World, p: &Player, now: f32) -> Option<PlayerLifeStory> 
     l.total_damage_taken = s.total_damage_taken;
     l.total_healing = s.total_healing;
     l.killed_players = s.killed_players;
-    Some(l)
+    l.generic_stats = s.generic_stats.clone();
+    l
 }
 
 /// port: ItemCrafter.Save — `remainingTime` of a started task, else 0.

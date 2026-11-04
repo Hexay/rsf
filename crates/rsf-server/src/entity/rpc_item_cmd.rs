@@ -47,6 +47,7 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
     };
     let angle = if r.remaining() >= 4 { r.f32()? } else { 0.0 };
     let was_active = inv.active_item == uid;
+    super::life_story::add_life_stat(world, player, "item_drop", 1);
     let velocity = crate::item_physics::velocity::item_cmd_drop(world, player, angle);
     let eyes = eyes(world, player);
     if was_active {
@@ -93,6 +94,7 @@ fn drop_from_loot(world: &mut World, player: Entity, uid: u64, amount: Option<i3
         return;
     }
     let n = amount.unwrap_or(loot.items[i].amount);
+    super::life_story::add_life_stat(world, player, "item_drop", 1);
     let mut item = if n < loot.items[i].amount {
         loot.items[i].amount -= n.max(1);
         let mut part = loot.items[i].clone();
