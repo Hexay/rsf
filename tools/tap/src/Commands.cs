@@ -37,6 +37,24 @@ namespace Rsf.Tap
             };
             mark.Call = Mark;
             Add(mark);
+            var clear = new ConsoleSystem.Command
+            {
+                Name = "clearbodies", Parent = "rsf", FullName = "rsf.clearbodies", ServerAdmin = true,
+                Description = "Kill every corpse, dropped backpack and dropped item (botfarm, before a window's start save)",
+            };
+            clear.Call = ClearBodies;
+            Add(clear);
+        }
+
+        /// Bodies left by earlier windows are PhysX rigidbodies ours cannot follow (docs/physics/PHYSICS.md § Dropped bodies).
+        private static void ClearBodies(ConsoleSystem.Arg arg)
+        {
+            var doomed = new System.Collections.Generic.List<BaseEntity>();
+            foreach (var e in BaseNetworkable.serverEntities)
+                if (e is BaseCorpse || e is DroppedItemContainer || e is WorldItem) doomed.Add((BaseEntity)e);
+            foreach (var e in doomed)
+                if (!e.IsDestroyed) e.Kill();
+            arg.ReplyWith($"rsf.clearbodies killed {doomed.Count}");
         }
 
         private static void Add(ConsoleSystem.Command c)

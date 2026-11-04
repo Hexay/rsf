@@ -77,8 +77,20 @@ impl Handle {
 
     /// `server.save`, then the `.sav` copied to `dest` once its size holds still.
     pub fn save_to(&self, dest: &Path) -> Result<(), String> {
+        self.save_after(&[], dest)
+    }
+
+    /// [`Self::save_to`] with `pre` run first on the same RCON connection (a separate one right
+    /// before resets: rcon.rs).
+    pub fn save_after(&self, pre: &[&str], dest: &Path) -> Result<(), String> {
         let before = self.identity_file("sav").and_then(|p| mtime(&p));
-        self.console("server.save")?;
+        let lines: Vec<String> = pre.iter().copied().chain(["server.save"]).map(String::from).collect();
+        #[cfg(unix)]
+        self.console_batch(&lines)?;
+        #[cfg(windows)]
+        for l in &lines {
+            self.console(l)?;
+        }
         let mut last = None;
         let sav = proc::poll(Duration::from_secs(120), || {
             let p = self.identity_file("sav")?;
