@@ -156,3 +156,22 @@ fn the_farm_hands_out_max_scenarios_then_none() {
     assert_eq!(got, vec![Some(1), Some(2), None, None]);
     assert_eq!((farm.take_vanilla(), farm.take_vanilla()), (1, 2));
 }
+
+#[test]
+fn segments_chain_marks_and_saves() -> Result<(), String> {
+    let dir = std::env::temp_dir().join(format!("botfarm-seg-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("segments.json"), "[1,2]").map_err(|e| e.to_string())?;
+    let p = crate::segments::plan(7, &dir).ok_or("no plan")?;
+    _ = std::fs::remove_dir_all(&dir);
+    let got: Vec<_> = p.iter().map(|s| (s.from.as_str(), s.to.as_str(), s.save.as_str(), s.save_end.as_str(), s.save_mark.as_deref())).collect();
+    assert_eq!(
+        got,
+        [
+            ("start-7", "segend-7-1", "window.sav", "seg-1.sav", Some("segend-7-1")),
+            ("seg-7-1", "segend-7-2", "seg-1.sav", "seg-2.sav", Some("segend-7-2")),
+            ("seg-7-2", "end-7", "seg-2.sav", "window.end.sav", Some("save-end-7")),
+        ]
+    );
+    Ok(())
+}

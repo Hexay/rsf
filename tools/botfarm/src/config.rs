@@ -7,9 +7,11 @@ use crate::world::{self, World};
 pub const USAGE: &str = "usage: botfarm [--run NAME] [--bots N] [--groups G] [--vanillas V] [--scenarios reach,auto,<template>,…] [--duration SECS]
     [--world bigmap|default] [--colliders out/physics/<build>/colliders.bin]
     [--max-scenarios N] [--stub] [--seed S] [--server-dir DIR] [--port P] [--world-seed S]
-    [--stop-file F] [--surface F] [--rsre EXE] [--bin-dir DIR] [--replay-timeout SECS] [--tap-mb MB] [--console] [--probes data/probes.toml]
+    [--stop-file F] [--surface F] [--rsre EXE] [--bin-dir DIR] [--replay-timeout SECS] [--tap-mb MB] [--console] [--probes data/probes.toml] [--segment SECS]
 botfarm report <out/botfarm/RUN>      rebuild report.md + summary.json from a run's scenario.json files
-botfarm triage <RUN|out/botfarm/RUN> [--colliders F] [--bin-dir DIR]   divergences by cause → <run>/triage.md";
+botfarm triage <RUN|out/botfarm/RUN> [--colliders F] [--bin-dir DIR] [--replay-dir NAME] [--only 3,25] [--segments]
+    [--vs PREV-RUN [--vs-bin COMMIT|PATH] [--jobs N] [--probes F]]   divergences by cause → <run>/triage.md (--vs: triage-vs-<prev>.md)
+botfarm archive [--exe PATH] [--commit SHA [--profile P]]   keep the replay binary in out/bin/<commit>/";
 
 /// First fake SteamID; bot i is `BOT_BASE + i` (BOTFARM.md "Bot CLI").
 pub const BOT_BASE: u64 = 76_561_190_000_000_000;
@@ -52,6 +54,9 @@ pub struct Config {
     pub console: bool,
     /// The tap mod's function probes (docs/net/PROBES.md); each scenario keeps its probe.jsonl slice.
     pub probes: Option<PathBuf>,
+    /// `--segment K`: vanilla saves every K s inside a window; each segment replays from its own
+    /// save (`segments.rs`).
+    pub segment: Option<u32>,
 }
 
 impl Config {
@@ -138,6 +143,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
         tap_mb: 2048,
         console: false,
         probes: None,
+        segment: None,
     };
     let mut it = args;
     while let Some(flag) = it.next() {
@@ -165,6 +171,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
             "--tap-mb" => c.tap_mb = num(&val()?)?,
             "--console" => c.console = true,
             "--probes" => c.probes = Some(val()?.into()),
+            "--segment" => c.segment = Some(num(&val()?)?).filter(|k| *k > 0),
             other => return Err(format!("unknown flag {other}\n{USAGE}")),
         }
     }

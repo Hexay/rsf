@@ -83,8 +83,14 @@ impl Handle {
     /// [`Self::save_to`] with `pre` run first on the same RCON connection (a separate one right
     /// before resets: rcon.rs).
     pub fn save_after(&self, pre: &[&str], dest: &Path) -> Result<(), String> {
+        self.save_around(pre, &[], dest)
+    }
+
+    /// [`Self::save_after`] with `post` sent right after `server.save`'s reply, before the copy
+    /// (vanilla's `server.save` serializes and writes within its frame: `SaveRestore.Save(AndWait)`).
+    pub fn save_around(&self, pre: &[&str], post: &[&str], dest: &Path) -> Result<(), String> {
         let before = self.identity_file("sav").and_then(|p| mtime(&p));
-        let lines: Vec<String> = pre.iter().copied().chain(["server.save"]).map(String::from).collect();
+        let lines: Vec<String> = pre.iter().copied().chain(["server.save"]).chain(post.iter().copied()).map(String::from).collect();
         #[cfg(unix)]
         self.console_batch(&lines)?;
         #[cfg(windows)]

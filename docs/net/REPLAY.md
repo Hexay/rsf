@@ -250,7 +250,10 @@ unchanged (the gate's).
   add what the save lacks. A preconnected player missing from the save is flagged in the report
   (it joins as a new one). Such a save is a running server's state, so the pins carry
   `live_save`: held entities keep their saved holster/hand visibility instead of vanilla's
-  `PostServerLoad` hiding them (vanilla never reloaded).
+  `PostServerLoad` hiding them (vanilla never reloaded). A botfarm segment (`--segment`,
+  docs/net/BOTFARM-RUN.md § Segments) is the same shape mid-window: `--from-mark seg-<n>-<k>
+  --to-mark segend-<n>-<k+1> --save seg-<k>.sav --save-end seg-<k+1>.sav --save-mark
+  segend-<n>-<k+1>`; the pins (draws included) are cut to the window, so no trimming is needed.
 - **Pins** (`multi_pins.rs`): what vanilla rolled for everyone — world, gone, spots, launches,
   fireballs, lookups, despawns, impacts, merges, bodies, fixed grid, animal tracks and the `draws` — is
   read once off the whole capture (`session::global`: every line, each send once) on the pins'

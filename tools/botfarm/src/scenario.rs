@@ -56,6 +56,9 @@ pub struct Record {
     pub started: f64,
     #[serde(default)]
     pub ended: f64,
+    /// `--segment`: each segment's replay (`segments.rs`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub segments: Vec<crate::segments::SegResult>,
 }
 
 impl Record {
@@ -167,7 +170,12 @@ pub fn play(cx: &mut Ctx, v: &mut Vanilla, vanilla_k: u32, n: u32, scenario: &st
         script: None,
         rally: None,
     };
-    let recorded = record_window(v, n, &dir, &mut rec.phases, || bots::run(cx.cfg, &plan));
+    let h: &Handle = v;
+    let play = || match cx.cfg.segment {
+        Some(k) => crate::segments::during(h, n, &dir, Duration::from_secs(u64::from(k)), || bots::run(cx.cfg, &plan)),
+        None => bots::run(cx.cfg, &plan),
+    };
+    let recorded = record_window(h, n, &dir, &mut rec.phases, play);
     rec.bot_actions = throughput::count_actions(&dir.join("bots").join("bot.jsonl"));
     rec.vanilla_exceptions = vlog::exceptions_in(&dir);
     let (window, bots, lines) = match recorded {
