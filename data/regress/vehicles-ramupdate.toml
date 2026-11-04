@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 243
+max_differ = 235
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1275
@@ -167,6 +167,14 @@ absent = [
     "rpc rpc_openloot missing position generic_world @ electrical.modularcarlift.deployed: -",
     "rpc sv_requestfile missing position generic_world @ torchholder.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc useself missing position generic_world @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
+    "ConsoleCommand missing spawn birch_big_tundra @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: PlayerAttack: IsActiveItem failed",
+    "rpc server_release missing destroy building_planner.entity @ rhib: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -242,8 +250,6 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: PlayerAttack: IsActiveItem failed",
     "ConsoleCommand missing rpc signalfromserverex @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: StaticInstrument.Server_StopNote: FromMounted",
-    "ConsoleCommand missing spawn birch_big_tundra @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn confetticannon.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/steeringwheel/steeringwheel.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn confetticannon.deployed @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -339,12 +345,7 @@ causes = [
     "rpc server_changepose missing effect mannequin-change-pose @ mannequin_deployed: PlayerAttack: IsActiveItem failed",
     "rpc server_clearmapmarkers missing destroy @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "rpc server_fireclientprojectile missing destroy pistol_revolver.entity @ cannon.deployed: SERVER_FireClientProjectile: attribute guard",
-    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_kick missing rpc client_receiveactionresult @ clan_manager: PlayerAttack: IsActiveItem failed",
     "rpc server_peacekeeper missing effect targetacquired @ industrial_autoturret_deployed: -",
-    "rpc server_release missing destroy building_planner.entity @ rhib: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_requestdata extra destroy metalshield.entity @ cctv_deployed: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "rpc server_requestdata extra rpc updateditemcontainer @ command.block.deployed: -",
     "rpc server_requestdata missing destroy electrical.branch.deployed @ electrical.branch.deployed: -",
@@ -355,7 +356,6 @@ causes = [
     "rpc server_requestopenrcpanel missing rpc client_openrcpanel @ industrial_autoturret_deployed: -",
     "rpc server_setdir extra destroy bear @ cctv_deployed: -",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.tripod.deployed: -",
-    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_stopnote missing rpc signalfromserverex @ piano.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc server_updateradioip missing destroy spear_wooden.entity @ boomboxportable.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/minicopter/minicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc serverfractionalreloadinsert missing effect electric-spotlight-reorient @ ak47u.glass.entity: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
