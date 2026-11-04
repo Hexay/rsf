@@ -59,9 +59,17 @@ fn same_scenario(a: &Record, b: &Record) -> bool {
     a.scenario == b.scenario && a.seed == b.seed
 }
 
+/// `prev == dir` (`rebank`): prev bin = the run's own replays, nothing re-replayed; every change is ours.
 pub fn write(cfg: &Config, dir: &Path, prev: &Path, o: &Opts) -> Result<PathBuf, String> {
-    let old = old_binary(cfg, prev, o)?;
-    let sub = format!("replay-{}", tag(&old, &archive::bins(cfg)));
+    let own = dir == prev;
+    let (old, sub) = if own {
+        let ri = RunInfo::load(dir);
+        (ri.map_or_else(|| PathBuf::from("(the run's own replays)"), |ri| ri.archived.unwrap_or(ri.exe)), "replay".to_owned())
+    } else {
+        let old = old_binary(cfg, prev, o)?;
+        let sub = format!("replay-{}", tag(&old, &archive::bins(cfg)));
+        (old, sub)
+    };
     let prev_recs: BTreeMap<u32, Record> = crate::report::records(prev).into_iter().map(|r| (r.n, r)).collect();
     let report = |sdir: &Path, d: &str| replay::load(&sdir.join(d).join("report.json")).ok();
     let mut skipped = Vec::new();
@@ -108,7 +116,11 @@ pub fn write(cfg: &Config, dir: &Path, prev: &Path, o: &Opts) -> Result<PathBuf,
         compared.push(r.n);
     }
     let rows = table(&a, &b, &c);
-    let stem = format!("triage-vs-{}", prev.file_name().map_or("prev".into(), |n| n.to_string_lossy().into_owned()));
+    let stem = if own {
+        format!("triage-{}-vs-own", o.replay_dir)
+    } else {
+        format!("triage-vs-{}", prev.file_name().map_or("prev".into(), |n| n.to_string_lossy().into_owned()))
+    };
     let js = json!({ "old_binary": old, "compared": compared, "skipped": skipped, "failed": failed,
         "differ": [a.differ, b.differ, c.differ], "causes": rows.iter().map(|r| json!({"cause": r.0, "prev": r.1, "prev_bin": r.2, "new": r.3, "verdict": verdict(r)})).collect::<Vec<_>>() });
     let path = dir.join(format!("{stem}.md"));
@@ -119,7 +131,7 @@ pub fn write(cfg: &Config, dir: &Path, prev: &Path, o: &Opts) -> Result<PathBuf,
 }
 
 /// Replays `s<n>` with `old` into `s<n>/<sub>`, with the flags the run used.
-fn rerun(cfg: &Config, ri: Option<&RunInfo>, dir: &Path, n: u32, c: &Value, old: &Path, sub: &str) -> Result<(), String> {
+pub fn rerun(cfg: &Config, ri: Option<&RunInfo>, dir: &Path, n: u32, c: &Value, old: &Path, sub: &str) -> Result<(), String> {
     let sdir = dir.join(format!("s{n}"));
     let map = triage::window_map(dir, &sdir);
     let ids = ri.map_or_else(|| triage::report_ids(c), |ri| ri.ids.clone());

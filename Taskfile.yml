@@ -115,6 +115,12 @@ tasks:
       - cargo build -q --profile sim -p botfarm -p replay -p rsf-client
       - cargo run -q --profile sim -p botfarm -- {{.CLI_ARGS}}
 
+  rebank:
+    desc: 'the last hunts'' windows re-measured with this build, no vanilla (docs/net/BOTFARM-RUN.md § Rebank), e.g. task rebank -- --last 3 (background)'
+    cmds:
+      - flock -o out/.build.lock cargo build -q -j 4 --profile sim -p botfarm -p replay
+      - flock -o out/regress/.gate.lock target/sim/botfarm rebank --probes data/probes.auto.toml {{.CLI_ARGS}}
+
   repro:up:
     desc: 'warm vanilla for botfarm repro (docs/net/REPRO.md), e.g. task repro:up -- --probes data/probes.toml (background)'
     cmds:
