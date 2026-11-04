@@ -34,6 +34,10 @@ struct TriggerState {
     next_tick: Option<f32>,
     /// The overlap the previous physics step saw (it takes effect one step later).
     seen: Vec<Entity>,
+    /// When the trigger last went active (`OnEnable`: `timeSinceAcivation`), at a physics step;
+    /// active at the first step ours saw = long active.
+    active_since: Option<f32>,
+    stepped: bool,
 }
 
 fn hurt_prefab(world: &World, e: Entity) -> Option<&crate::truth::PrefabInfo> {
@@ -137,6 +141,9 @@ pub fn frame(world: &mut World) {
         }
         for ((t, on), st) in list.iter().zip(state.iter_mut()) {
             if step {
+                let first = if st.stepped { now } else { f32::NEG_INFINITY };
+                st.active_since = if *on { Some(st.active_since.unwrap_or(first)) } else { None };
+                st.stepped = true;
                 let now_inside = if *on { occupants(world, host, t) } else { Vec::new() };
                 let inside = std::mem::replace(&mut st.seen, now_inside);
                 st.entered.retain(|p, _| inside.contains(p));
@@ -153,6 +160,9 @@ pub fn frame(world: &mut World) {
             let next = *st.next_tick.get_or_insert(now);
             if next <= now {
                 st.next_tick = Some(next + 1.0 / t.tick_rate);
+                if st.active_since.is_some_and(|a| now - a < t.activation_delay) {
+                    continue;
+                }
                 let mut who: Vec<(u64, Entity, f32)> = st
                     .entered
                     .iter()
@@ -187,7 +197,7 @@ fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Entity, entere
         .get::<super::Mounted>(player)
         .is_some_and(|m| super::vehicle_of(world, m.seat) == Some(host) || m.root == host);
     let mounted_any = world.get::<super::Mounted>(player).is_some();
-    if (t.has_source && mounted_here) || (t.ignore_all_vehicle_mounted && mounted_any) {
+    if (t.has_source && (mounted_here || in_parents(world, player, host))) || (t.ignore_all_vehicle_mounted && mounted_any) {
         return;
     }
     if t.damage_delay > 0.0 && entered + t.damage_delay > now {
@@ -229,6 +239,20 @@ fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Entity, entere
     if t.hit_impacts && world.get_entity(player).is_ok() {
         impact_effect(world, &info, None);
     }
+}
+
+/// `BasePlayer.HasEntityInParents(host)`: a player parented (`TriggerParent`) on the host or
+/// on something under it.
+fn in_parents(world: &World, player: Entity, host: Entity) -> bool {
+    let mut at = crate::parent::of(world, player).map(|p| p.entity);
+    for _ in 0..8 {
+        match at {
+            Some(x) if x == host => return true,
+            Some(x) => at = crate::children::parent_of(world, x),
+            None => return false,
+        }
+    }
+    false
 }
 
 /// port: GroundVehicle.GetSpeed — the pinned body's velocity along its forward.

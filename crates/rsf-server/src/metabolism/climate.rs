@@ -21,6 +21,9 @@ pub struct Climate {
     curves: [Vec<[f32; 4]>; 5],
     /// The EnvSync entity whose `dateTime` is the TOD clock at startup.
     env: Option<Entity>,
+    /// `SimTime` at startup. Gotcha: a restored world's clock starts at vanilla's `Time.time`
+    /// (`+rsf.clock`), not 0.
+    start: f32,
 }
 
 fn keys(v: &Value) -> Vec<[f32; 4]> {
@@ -31,7 +34,7 @@ fn keys(v: &Value) -> Vec<[f32; 4]> {
 impl Climate {
     pub fn from_json(json: &str) -> Result<Self, String> {
         let v: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
-        Ok(Self { curves: BIOMES.map(|b| keys(&v[b]["temperature"])), env: None })
+        Ok(Self { curves: BIOMES.map(|b| keys(&v[b]["temperature"])), env: None, start: 0.0 })
     }
 }
 
@@ -45,6 +48,7 @@ pub fn load(world: &mut World, path: &std::path::Path) {
         Ok(mut c) => {
             let mut q = world.query::<(Entity, &Restored)>();
             c.env = q.iter(world).find(|(_, r)| r.0.environment.is_some()).map(|(e, _)| e);
+            c.start = world.resource::<SimTime>().seconds();
             world.insert_resource(c);
             let at_start = c_env_hour(world);
             tracing::info!("climate {}: TOD hour at startup {at_start:?}", path.display());
@@ -54,18 +58,19 @@ pub fn load(world: &mut World, path: &std::path::Path) {
 }
 
 /// `TOD_Sky.Cycle.Hour`: the saved clock plus the time since startup on `env.daylength`.
-fn hour(world: &World, env: Entity) -> Option<f32> {
+fn hour(world: &World, env: Entity, start: f32) -> Option<f32> {
     let dt = world.get::<Restored>(env)?.0.environment.as_ref()?.date_time;
     let vars = world.get_resource::<ConsoleVars>();
     let var = |n| vars.and_then(|v| v.get(n));
     let progress = var("env.progresstime").is_none_or(|v| v.eq_ignore_ascii_case("true"));
     let day_minutes: f32 = var("env.daylength").and_then(|v| v.parse().ok()).unwrap_or(45.0);
-    let elapsed = if progress { world.resource::<SimTime>().seconds() } else { 0.0 };
+    let elapsed = if progress { world.resource::<SimTime>().seconds() - start } else { 0.0 };
     Some((fidelity::clock::hours_of(dt) + elapsed * 24.0 / (day_minutes.max(0.01) * 60.0)) % 24.0)
 }
 
 fn c_env_hour(world: &World) -> Option<f32> {
-    hour(world, world.get_resource::<Climate>()?.env?)
+    let c = world.get_resource::<Climate>()?;
+    hour(world, c.env?, c.start)
 }
 
 fn index(biome_type: i32) -> usize {
@@ -76,7 +81,7 @@ fn index(biome_type: i32) -> usize {
 /// (vanilla's 15 °C then); not DeepSea.
 pub fn temperature(world: &World, at: PVec3) -> Option<f32> {
     let c = world.get_resource::<Climate>()?;
-    let hour = hour(world, c.env?)?;
+    let hour = hour(world, c.env?, c.start)?;
     let layers = world.get_resource::<Spawner>()?.layers();
     let (x, z) = (layers.normalize(at.x), layers.normalize(at.z));
     let first = layers.biome.max_type(x, z, !0);
