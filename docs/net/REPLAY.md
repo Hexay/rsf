@@ -141,6 +141,10 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     wound or respawn in the window was wounded within `server.rewounddelay` before the save
     (`lastWoundedStartTime` is not saved); the pin puts that wound 59.5 s before the death on
     the pins' clock (`combat::pins`), forgotten at the next respawn.
+  - `saved_wounds` (`wounds.rs`, per userid): a user whose first own snapshot in the window is
+    wounded (the save held the wound; its `WoundingTick` invoke and `woundedDuration` are not
+    saved) gets that wound's end, the first snapshot without the flag, on the pins' clock: ours
+    runs the concluding tick (recovery roll or death) then (`combat::pins::resume_saved_wounds`).
   - `npc_hits` (`npc_hits.rs`, several sessions): each `DirectionalDamage` on a replayed player
     whose `PointStart` is nearest an `assets/prefabs/npc/` entity (scarecrows, scientists,
     sentries: AI the server does not run): time, user, type, the post-armor amount, a
@@ -255,7 +259,8 @@ unchanged (the gate's).
   (`spawns`, per userid, in place of `rsf.spawnpoint`; a rejoin into a sleeper or a dead life has
   none). What the window's save cannot carry (`saved.rs`): `previous_lives`, the members with a
   dead life (vanilla's `UserPersistence` had their last life story: their new player waits dead,
-  rsf_server::combat::persistence), and `saved_despawns`, each saved `generic_world`,
+  rsf_server::combat::persistence) with `previous_life_stories`, that story as the member's first
+  `OnRespawnInformation` showed it (proto hex), and `saved_despawns`, each saved `generic_world`,
   `player_corpse`, `item_drop_backpack` or `item_drop` vanilla destroyed in the window with no
   client RPC on it (its despawn timer, armed before the save and not in it, ran out): the server
   re-arms its `IdleDestroy` / removal for that time when the pins' clock starts.

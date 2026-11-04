@@ -134,7 +134,9 @@ pub fn cl_project(
             projectile_effect(world, Some(w), &path, start, v(&p.start_vel), p.seed, source);
         }
     }
-    // MakeNoise, NPC noise, stats and EAC logging have no subject yet.
+    // MakeNoise, NPC noise, Steam stats and EAC logging have no subject yet.
+    let fired = format!("{}_fired", ammo.category);
+    crate::entity::life_story::add_life_stat(world, player, &fired, shoot.projectiles.len() as i32);
     let held_flags = world.get::<Held>(w).map_or(0, |h| h.flags);
     let cooldown =
         scale_repeat_delay(&fields, held_flags, fields.repeat_delay) + fields.animation_delay;

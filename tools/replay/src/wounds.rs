@@ -1,4 +1,4 @@
-//! rsf.pins `start_health` / `wounded_before` / `hostile_before` (rsf_server::combat::pins):
+//! rsf.pins `start_health` / `wounded_before` / `saved_wounds` / `hostile_before` (rsf_server::combat::pins):
 //! what a window's save cannot carry about a player's wounding and hostility (PlayerState).
 
 use std::collections::BTreeMap;
@@ -61,6 +61,29 @@ pub fn wounded_before(g: &Group) -> BTreeMap<String, f64> {
         .filter_map(|(u, ms)| Some((u.to_string(), killed_unwounded(g, &ms)? - REWOUND_DELAY + 0.5)))
         .filter(|(_, at)| *at <= 0.0)
         .collect()
+}
+
+/// Per userid, the pins'-clock time a wound the window's save holds ends (recovered or dead):
+/// the first own snapshot of a member that drops the Wounded flag, when its first one in the
+/// window had it (in game or a sleeper then). `WoundingTick`'s invoke and `woundedDuration` are
+/// not saved.
+pub fn saved_wounds(g: &Group) -> BTreeMap<String, f64> {
+    let mut out = BTreeMap::new();
+    let mut seen = std::collections::HashSet::new();
+    for m in &g.members {
+        if !seen.insert(m.plan.session.userid) {
+            continue;
+        }
+        let states = plan::own_states(&m.plan, m.life.finish_loading, m.life.end);
+        let mut it = states.iter().map(|&(t, _, flags, life)| (t, flags & WOUNDED != 0 && life != DEAD));
+        if it.next().is_none_or(|(_, wounded)| !wounded) {
+            continue;
+        }
+        if let Some((t, _)) = it.find(|&(_, wounded)| !wounded) {
+            out.entry(m.plan.session.userid.to_string()).or_insert(m.unix(t) - g.origin());
+        }
+    }
+    out
 }
 
 /// Pins'-clock seconds of the user's first death in the window (over all its sessions), when no

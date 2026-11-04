@@ -26,6 +26,7 @@ pub fn last_life_story(world: &World, userid: u64) -> Option<PlayerLifeStory> {
     if let Some(s) = world.get_resource::<UserPersistence>().and_then(|p| p.last_life.get(&userid)) {
         return Some(s.clone());
     }
-    let pinned = world.get_resource::<SpawnPins>().is_some_and(|p| p.stream.died_before(userid));
-    pinned.then(PlayerLifeStory::default)
+    let pins = &world.get_resource::<SpawnPins>()?.stream;
+    pins.died_before(userid)
+        .then(|| pins.previous_life_story(userid).unwrap_or_default())
 }

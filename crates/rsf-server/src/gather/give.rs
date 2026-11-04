@@ -36,9 +36,16 @@ pub fn give_split(world: &mut World, player: Entity, mut item: Item, reason: Giv
 
 /// port: BasePlayer.GiveItem(Item,GiveItemReason,GiveItemOptions) — `note.inv itemid amount name
 /// reason` on success (no custom item names: name ""), its held entity to the player
-/// (ItemModEntity.OnParentChanged), else `Item.Drop` at the eyes. No stats or missions yet.
+/// (ItemModEntity.OnParentChanged), else `Item.Drop` at the eyes. A harvest counts
+/// `harvest.<shortname>` (life stat; no Steam/server stats or missions yet).
 pub fn give_item(world: &mut World, player: Entity, item: Item, reason: GiveReason) {
     let (itemid, amount) = (item.itemid, item.amount);
+    if matches!(reason, GiveReason::ResourceHarvested) {
+        let short = world.resource::<ItemDefinitions>().get(itemid).map(|d| d.shortname.clone());
+        if let Some(short) = short {
+            crate::entity::life_story::add_life_stat(world, player, &format!("harvest.{short}"), amount);
+        }
+    }
     match place(world, player, item, |c, defs, item| c.give(defs, item, None)) {
         Ok(()) => command(
             world,

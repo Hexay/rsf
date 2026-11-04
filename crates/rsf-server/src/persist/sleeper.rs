@@ -91,6 +91,7 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
             total_damage_taken: l.total_damage_taken,
             total_healing: l.total_healing,
             killed_players: l.killed_players,
+            generic_stats: l.generic_stats.clone(),
             loaded: Some(Box::new(l.clone())),
             ..Default::default()
         }),

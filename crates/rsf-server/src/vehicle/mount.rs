@@ -213,7 +213,7 @@ fn mount_player(world: &mut World, player: Entity, seat: Entity, anchor: Vec3) {
 }
 
 /// port: BasePlayer.EnsureDismounted
-fn ensure_dismounted(world: &mut World, player: Entity) {
+pub fn ensure_dismounted(world: &mut World, player: Entity) {
     if let Some(m) = world.get::<Mounted>(player).copied() {
         super::dismount::dismount_player(world, player, m.seat, None);
     }

@@ -67,6 +67,7 @@ mod sash;
 mod inventory;
 mod inventory_split;
 mod item_actions;
+mod life_stats;
 mod liquids;
 mod loot_container_io;
 mod items;

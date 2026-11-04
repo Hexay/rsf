@@ -1,4 +1,5 @@
-//! `BasePlayer` life story: only the rich-presence time category the client is told about.
+//! `BasePlayer` life story: the rich-presence time category the client is told about and the
+//! generic stats.
 
 use bevy_ecs::prelude::*;
 
@@ -6,6 +7,7 @@ use super::network::subscribers_in_order;
 use super::player::Player;
 use super::{Networkable, rpc};
 use crate::net::Outbox;
+use rsf_proto::generated::protobuf::PlayerLifeStoryGenericStat as GenericStat;
 
 /// `currentTimeCategory` bit for the wilderness (BasePlayer.UpdateTimeCategory).
 const WILDERNESS: i32 = 1;
@@ -22,6 +24,19 @@ pub struct LifeStory {
     pub killed_players: i32,
     /// The loaded `currentLife` of this life (a sleeper's): saved back under the tracked fields.
     pub loaded: Option<Box<rsf_proto::generated::protobuf::PlayerLifeStory>>,
+    /// `genericStats`, in first-added order.
+    pub generic_stats: Vec<GenericStat>,
+}
+
+/// port: PlayerStatistics.Add's `Stats.Life` part → BasePlayer.LifeStoryGenericStat — adds to
+/// `key`'s count, appended on first use; nothing without a life story.
+pub fn add_life_stat(world: &mut World, e: Entity, key: &str, value: i32) {
+    let Some(mut p) = world.get_mut::<Player>(e) else { return };
+    let Some(story) = p.life_story.as_mut() else { return };
+    match story.generic_stats.iter_mut().find(|s| s.key.as_deref() == Some(key)) {
+        Some(s) => s.value += value,
+        None => story.generic_stats.push(GenericStat { key: Some(key.to_owned()), value }),
+    }
 }
 
 /// port: BasePlayer.UpdateTimeCategory — vanilla re-evaluates every 7-14 s of life

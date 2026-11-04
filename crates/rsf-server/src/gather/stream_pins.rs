@@ -7,6 +7,8 @@
 
 use std::collections::VecDeque;
 
+use rsf_proto::generated::protobuf::PlayerLifeStory;
+use rsf_proto::{Limits, Message};
 use serde::Deserialize;
 
 #[derive(Debug, Clone, Deserialize)]
@@ -55,6 +57,10 @@ pub struct StreamPins {
     /// player waits dead (`combat::persistence`).
     #[serde(default)]
     previous_lives: Vec<u64>,
+    /// Per userid (string key), that story's `PlayerLifeStory` proto as hex (vanilla's death
+    /// screen showed it).
+    #[serde(default)]
+    previous_life_stories: std::collections::HashMap<String, String>,
     /// Saved entities whose despawn timer ran out in the recording (`populate::saved_timers`).
     #[serde(default)]
     pub saved_despawns: Vec<SavedDespawnPin>,
@@ -105,6 +111,16 @@ const DESPAWN_RANGE: f32 = 1.0;
 impl StreamPins {
     pub fn died_before(&self, userid: u64) -> bool {
         self.previous_lives.contains(&userid)
+    }
+
+    /// The pinned life story of a user that `died_before`, when the recording showed it.
+    pub fn previous_life_story(&self, userid: u64) -> Option<PlayerLifeStory> {
+        let hex = self.previous_life_stories.get(&userid.to_string())?;
+        let bytes: Option<Vec<u8>> = (0..hex.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok())
+            .collect();
+        PlayerLifeStory::decode(&bytes?, Limits::NONE).ok()
     }
 
     /// The recorded effect nearest `t` (within `window` seconds) among `options`, consumed; ones

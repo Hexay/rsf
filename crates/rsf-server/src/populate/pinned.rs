@@ -66,6 +66,7 @@ pub fn start_clock(world: &mut World) {
     d.start = Some(now);
     d.held = false;
     arm_saved_despawns(world);
+    crate::combat::pins::resume_saved_wounds(world);
     crate::animal::puppet::start_clock(world);
 }
 
