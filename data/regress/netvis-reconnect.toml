@@ -20,9 +20,9 @@ console = false
 "window.sav" = "1f75b0cf58aca7e058577f4ce13a1f8900de8f1a9762c758545ca4048a937d60"
 
 [expect]
-max_differ = 95
+max_differ = 94
 max_unmapped = 2
-max_kicked = 12
+max_kicked = 13
 max_unequal_probes = 3857
 absent = [
     "ConsoleCommand extra destroy spear_wooden.entity @ -: -",
@@ -108,6 +108,7 @@ absent = [
     "ConsoleCommand extra destroy bear @ -: -",
     "ConsoleCommand extra effect generic1 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc cl_stopmontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy butcherknife.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -169,7 +170,6 @@ causes = [
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
-    "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
     "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_fireclientprojectile missing console echo @ ballistagun.static.entity: -",
     "rpc server_getclan missing rpc client_receiveactionresult @ clan_manager: -",
@@ -191,4 +191,5 @@ causes = [
 accepted = [
     "uids: held-entity ids moved; pistol_revolver spawn/destroy lands on neighbouring actions, differ 118->115 — let through: cause back: ConsoleCommand missing rpc client_remotecancelledgesture @ -: -; cause back: rpc itemcmd missing rpc updateditemcontainer @ -: -; cause back: rpc moveitem missing spawn pistol_revolver.entity @ -: -; cause back: rpc server_invite missing destroy pistol_revolver.entity @ clan_manager: -",
     "differ 115->97; the two returned causes (#41 extra destroy pistol_revolver, #54 missing client_receiveactionresult) diverge identically without the settle, only their attributed log line changed — let through: cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no container #; cause back: rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
+    "Server_RequestLootCountdowns ported: ours now kicks on its short read like vanilla (the vanilla kick pairs, differ -1) — let through: kicked 13>12",
 ]

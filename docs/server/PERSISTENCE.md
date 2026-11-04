@@ -54,7 +54,7 @@ pricing, generator/puzzle, decay timers, resource, baseOven; `basePlayer` and th
 | BaseOven | no `baseOven` (`cookSpeed` is network-only) |
 | SleepingBag | `name`, `deployerID`, `showOnCompass`, `favourite`, an empty `teamMemberName` (a pooled proto's) |
 | Item | the fields the server does not simulate (`name`, `text`, `cooktime`, `removetime`, `contents` …) come back as loaded (`Item.unmodelled`) |
-| LootContainer | `lootContainer.countdownTimeRemaining` while the refresh countdown runs (`loot::refresh`: resumed from the save, else started by `SpawnLoot`; `SpawnLoot` again when it runs out) |
+| LootContainer | `lootContainer.countdownTimeRemaining` while the refresh countdown runs (`loot::refresh`: resumed from the save, else started by `SpawnLoot`; `SpawnLoot` again when it runs out; admins read it through `Server_RequestLootCountdowns`) |
 | NPCPlayer | `loadingTimeout`/`mortarCooldown` counting down from the load (`LoadedTimers`) |
 | RelationshipManager | `relationships` from the live contacts in key order, `timeSinceSeen` on realtime (`notify::contacts_save`); the team list as loaded |
 
@@ -91,7 +91,8 @@ stores items elsewhere adds its containers to `persist::load::containers`.
 `SaveRestore.Load` (`entity::saved::load`) with, per record: `DiskOnly` + `SavedRecord`, item
 uids registered; a `player.prefab` record becomes a sleeper (`sleeper::spawn`). Then
 `lifecycle::server_init` runs `persist::load::load_record` first: constructions (owner, flags
-without the rotate/demolish windows — `BuildingBlock.Load`/`DecayEntity.Load` fromDisk —, grade,
+without the rotate/demolish windows — `BuildingBlock.Load`/`DecayEntity.Load` fromDisk; a live save
+keeps them open, their unsaved invokes taken as outlasting the window —, grade,
 building id with `LoadBuildingID`, grade skin colliders), held entities of a player's items
 (`Held`, magazine), dropped items (`WorldItem`; only the pose is saved, so the item restarts at
 rest there and settles through `item_physics`), corpses (containers, despawn clock restarted),

@@ -159,7 +159,9 @@ player killed by another makes the killer its enemy. Changed owners are sent the
 its phase (`rsf.pins` `contacts_phase`). Relations load from the manager's save record — gotcha: a
 botfarm window's save carries earlier scenarios' acquaintances, most at the cap; without them every
 nearby bot pair restarts and is re-sent every 5 s. Not ported: reputation, teams, mugshot uploads,
-notes, eviction at 128 contacts, the contact RPCs. batch-3 (2026-10-30): 111 relationship
+notes, eviction at 128 contacts, the contact RPCs. A seen contact's saved `timeSinceSeen` is
+vanilla's `realtimeSinceStartup` read mid-frame (two contacts of one update differ by ~0.3 ms):
+bit-equal needs that clock captured per `UpdateAcquaintancesFor` (not in the probes). batch-3 (2026-10-30): 111 relationship
 sends vs vanilla's 110 (missing keys 47 → 0, 16 extra: a send one 5 s cycle early or late), 80
 mugshot requests vs 47 (all extra; gates not yet traced).
 
@@ -363,7 +365,8 @@ unparents it at the origin (`AllowNullParenting`: a corpse taking the items is n
 `Item.Remove` (`building::pay::remove_item`, death strip, IdleDestroy) kills it. An item moved into
 a loot container's top level parents it to that container's entity (`held_parent::on_entered_loot`);
 riding a dropped item it follows the item's group moves (`regroup`, OnNetworkGroupChange: no
-`GroupChange`). `OwnedByParentPlayer` and parenting inside nested containers are not ported.
+`GroupChange`; every inheriting child — slot, template or restored, e.g. a boat's seats — follows,
+recursively, in net id order). `OwnedByParentPlayer` and parenting inside nested containers are not ported.
 `InventoryUpdate` runs 1 s after EndSleeping then every 0.1 s and after each item RPC:
 dirty containers as RPC UpdatedItemContainer (main → owner, belt → group, wear → owner + others).
 

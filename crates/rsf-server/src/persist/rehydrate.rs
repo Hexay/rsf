@@ -33,6 +33,8 @@ pub fn container(world: &World, p: &rsf_proto::generated::protobuf::ItemContaine
 /// port: DecayEntity.Load + BuildingBlock.Load (fromDisk) for a prefab the server builds:
 /// owner, flags without `Reserved1`/`Reserved2` (rotate and demolish windows closed), grade and
 /// model, the saved building (`AttachToBuilding` + `LoadBuildingID`), the grade's skin colliders.
+/// A running server's save (`SpawnPins::live_save`) was never reloaded there: its open windows
+/// stay open (their unsaved `Invoke`s are taken as outlasting the replayed window).
 pub fn construction(world: &mut World, e: Entity, rec: &ProtoEntity) {
     let Some(c) = world
         .get_resource::<BuildingDefs>()
@@ -41,9 +43,11 @@ pub fn construction(world: &mut World, e: Entity, rec: &ProtoEntity) {
         return;
     };
     let be = rec.base_entity.as_deref().cloned().unwrap_or_default();
+    let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
+    let closed = if live { 0 } else { flags::DEMOLISH | flags::CAN_ROTATE };
     world.entity_mut(e).insert(Placed {
         construction: c.clone(),
-        flags: be.flags & !(flags::DEMOLISH | flags::CAN_ROTATE),
+        flags: be.flags & !closed,
         owner: rec.owner_info.as_ref().map_or(0, |o| o.steamid),
         skin: be.skinid,
         stop_demolishable_at: None,

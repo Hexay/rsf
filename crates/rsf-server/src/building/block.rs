@@ -133,6 +133,28 @@ pub fn set_flag(world: &mut World, e: Entity, flag: i32, on: bool) {
     }
 }
 
+/// A live save's open placement windows (`persist::rehydrate::construction`) close when the
+/// recording's did (`stream_pins` `window_closes`, on the pins' clock, which starts now); unseen
+/// ones stay open.
+pub fn arm_window_closes(world: &mut World) {
+    let Some(pins) = world.get_resource::<crate::gather::pins::SpawnPins>().map(|p| p.stream.window_closes.clone()) else {
+        return;
+    };
+    let now = world.resource::<SimTime>().seconds();
+    for p in pins {
+        let e = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(p.uid)).copied();
+        let Some(mut placed) = e.and_then(|e| world.get_mut::<Placed>(e)) else {
+            continue;
+        };
+        let at = Some(now + p.at as f32);
+        match p.flag {
+            flags::DEMOLISH => placed.stop_demolishable_at = at,
+            flags::CAN_ROTATE => placed.stop_rotatable_at = at,
+            _ => {}
+        }
+    }
+}
+
 /// port: DecayEntity.StopBeingDemolishable / BuildingBlock.StopBeingRotatable — the invokes,
 /// every frame (Inbound).
 pub fn placed_timers(world: &mut World) {

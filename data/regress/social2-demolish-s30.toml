@@ -1,0 +1,144 @@
+note = "hunt-4 s30: live-save foundations keep their open demolish/rotate windows (29 flag diffs)"
+source = "out/botfarm/hunt-4/s30"
+
+[replay]
+from_mark = "start-30"
+to_mark = "end-30"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "9200d0036e528f80c3532bf3b0ebabac2ac891821e268b7facdafb80e12f54f5"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "25e29b0d464fc8aa91611ada40744af4ba7d7882c7d0105f0c63c03dd17a52f4"
+"tap.jsonl" = "cee1db23f9e5cf16d2d6fdcdc75d93d93fb33a6fdb3b4cc2f0ae0139b2e07f1f"
+"window.end.sav" = "798a89d7913fdfe19f9b1da157f1d33b3664d92d55aae319014f93c332090557"
+"window.sav" = "423ad9a863f6ce731a3bbb8fe84e8d6d2a0b54f0947d89087e85d51898d07b27"
+
+[expect]
+max_differ = 138
+max_unmapped = 1
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 827
+absent = ["rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -"]
+causes = [
+    "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: -",
+    "ConsoleCommand extra destroy electric.bulbstringlights.deployed @ -: -",
+    "ConsoleCommand extra destroy lock.code.a.pilot @ -: RPC # rejected: MaxDistance(#)",
+    "ConsoleCommand extra destroy metalshield.entity @ -: -",
+    "ConsoleCommand extra destroy sail.deployed @ -: -",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack ReloadHack: Request skipped (bow_hunting.entity)",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra spawn confetticannon.deployed @ -: -",
+    "ConsoleCommand missing destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing destroy hatchet.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: MoveItem: no item #",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: MoveItem: no item #",
+    "ConsoleCommand missing rpc client_getwoundedinformation @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "ConsoleCommand missing rpc client_horseupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: fuelStoragePrefab loot RPC: vehicle refused",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn confetticannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc addauthorize extra rpc client_setjustattacked @ playerboat_privilege: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc addauthorize missing update @ cupboard.tool.retro.deployed: -",
+    "rpc broadcastsignalfromclient missing rpc client_receiveteaminfo @ jackhammer.entity: DoDemolish rejected: CanDemolish",
+    "rpc broadcastsignalfromclient missing update @ bow_hunting.entity: -",
+    "rpc clentitythrow missing update @ chainsaw.entity: -",
+    "rpc destroymessagefromhost extra rpc client_setjustattacked @ chippyarcademachine: -",
+    "rpc dodemolish extra rpc client_setjustattacked @ minecart.planter.deployed: DoDemolish rejected: CanDemolish",
+    "rpc dodemolish extra rpc client_setjustattacked @ repairbench_deployed: DoDemolish rejected: CanDemolish",
+    "rpc dodemolish missing rpc client_setjustattacked @ snowmobilefuelstorage: DoDemolish rejected: CanDemolish",
+    "rpc dodemolish missing rpc updateditemcontainer @ electric.bulbstringlights.deployed: RPC # rejected: MaxDistance(#)",
+    "rpc doimmediatedemolish missing destroy electric.bulbstringlights.deployed @ electric.bulbstringlights.deployed: RPC # rejected: MaxDistance(#)",
+    "rpc doimmediatedemolish missing destroy sail.deployed @ sail.deployed: RPC # rejected: MaxDistance(#)",
+    "rpc itemcmd extra rpc client_setjustattacked @ -: -",
+    "rpc itemcmd extra rpc client_setjustattacked @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc itemcmd extra rpc client_setjustattacked @ -: DoDemolish rejected: CanDemolish",
+    "rpc lowersail extra rpc client_setjustattacked @ sail.deployed: -",
+    "rpc lowersail missing rpc client_setjustattacked @ sail.deployed: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc moveitem extra rpc client_receiveteaminfo @ -: DoDemolish rejected: CanDemolish",
+    "rpc moveitem missing destroy generic_deploy @ -: RPC_WantsMount: CanInteract",
+    "rpc moveitem missing destroy hammer.entity @ -: MoveItem: no item #",
+    "rpc moveitem missing destroy spear_wooden.entity @ -: PlayerAttack: IsActiveItem failed",
+    "rpc moveitem missing effect generic1 @ -: PlayerAttack: IsActiveItem failed",
+    "rpc moveitem missing rpc client_setjustattacked @ -: -",
+    "rpc playerattack extra rpc client_setjustattacked @ player: -",
+    "rpc playerattack extra rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing effect generic1 @ player: PlayerAttack: IsActiveItem failed",
+    "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc removeselfauthorize extra rpc client_setjustattacked @ playerboat_privilege: -",
+    "rpc reqlighttoggle extra destroy metalshield.entity @ -: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
+    "rpc rpc_assist missing update @ player: RPC_Assist: IsVisible(#)",
+    "rpc rpc_openloot extra console chat.add @ drone.storage: -",
+    "rpc rpc_pickupstart extra destroy player @ ridablehorse: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_pickupstart extra rpc client_setjustattacked @ calfmale: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_pickupstart missing destroy cupboard.tool.retro.deployed @ cupboard.tool.retro.deployed: -",
+    "rpc rpc_pickupstart missing effect electric-spotlight-reorient @ sign.artistcanvas.xxl: -",
+    "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
+    "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
+    "rpc rpc_startpickup missing rpc client_receiveteaminfo @ collectableegg: -",
+    "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: RPC # rejected: MaxDistance(#)",
+    "rpc rpc_use missing destroy @ 2module_camper: -",
+    "rpc rpc_wantsdismount extra rpc client_setjustattacked @ piano.deployed: -",
+    "rpc rpc_wantsdismount missing rpc forcepositiontoparentoffset @ 2module_camper: -",
+    "rpc rpc_wantsmount extra effect fleshbloodimpact @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount extra rpc client_setjustattacked @ dartboard.mountable: RPC_WantsMount: IsVisible(#)",
+    "rpc rpc_wantsmount extra update @ ridablehorse: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsmount missing destroy player_temp_ragdoll @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing destroy spear_wooden.entity @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc client_horseupdate @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc forcepositiontoparentoffset @ 2module_camper: RPC_WantsMount: CanInteract",
+    "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_addping extra rpc client_setjustattacked @ -: -",
+    "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: DoDemolish rejected: CanDemolish",
+    "rpc server_playnote extra rpc client_receiveteaminfo @ xylophone.deployed: StaticInstrument.Server_PlayNote: FromMounted",
+    "rpc server_requestdata missing destroy pistol_revolver.entity @ storagemonitor.deployed: -",
+    "rpc server_requestdetach extra rpc client_setjustattacked @ ridablehorse: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_requestfuelextract missing rpc client_setjustattacked @ electrical.modularcarlift.deployed: -",
+    "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.tripod.deployed: -",
+    "rpc server_setenginestatus extra rpc client_setjustattacked @ jackhammer.entity: -",
+    "rpc server_setid extra destroy pistol_revolver.entity @ drone.deployed: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_stopnote extra destroy player @ piano.deployed: StaticInstrument.Server_StopNote: FromMounted",
+    "rpc server_switchmode extra rpc client_setjustattacked @ wallpaper.tool.entity: -",
+    "rpc serverfractionalreloadinsert extra rpc client_setjustattacked @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc serverrequestclear extra rpc client_setjustattacked @ huntingtrophysmall.deployed: -",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
+    "rpc setnotificationtextimpl missing update @ smartalarm: -",
+    "rpc startreload extra destroy pistol_revolver.entity @ bow_hunting.entity: -",
+    "rpc startsetupnotification missing rpc setupnotification @ smartalarm: -",
+    "rpc sv_requestfile extra rpc client_setjustattacked @ sign.post.single: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc sv_requestfile missing rpc #0 @ cupboard.tool.retro.deployed: -",
+    "rpc sv_requestfile missing spawn spear_wooden.entity @ storagemonitor.deployed: -",
+    "rpc svswitch extra rpc client_setjustattacked @ industrialconveyor.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc switchammoto extra rpc client_setjustattacked @ bow_hunting.entity: -",
+    "rpc togglefiremode extra console chat.add @ bow_hunting.entity: -",
+    "rpc updatesign extra rpc client_setjustattacked @ carvable.pumpkin: CarvablePumpkin.UpdateSign: frame out of range",
+]

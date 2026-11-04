@@ -64,6 +64,10 @@ pub struct StreamPins {
     /// Saved entities whose despawn timer ran out in the recording (`populate::saved_timers`).
     #[serde(default)]
     pub saved_despawns: Vec<SavedDespawnPin>,
+    /// Saved constructions whose demolish (`flag` 0x100) or rotate (0x80) window closed in the
+    /// recording (`populate::pinned`).
+    #[serde(default)]
+    pub window_closes: Vec<WindowClosePin>,
     /// The recording's dropped-item merges, in time order (`item_physics::merge`).
     #[serde(default)]
     merges: VecDeque<MergePin>,
@@ -85,6 +89,14 @@ pub struct MergePin {
 #[derive(Debug, Clone, Deserialize)]
 pub struct SavedDespawnPin {
     pub uid: u64,
+    pub at: f64,
+}
+
+/// A saved construction's placement window flag going off at `at` on the pins' clock.
+#[derive(Debug, Clone, Deserialize)]
+pub struct WindowClosePin {
+    pub uid: u64,
+    pub flag: i32,
     pub at: f64,
 }
 

@@ -263,7 +263,10 @@ unchanged (the gate's).
   `OnRespawnInformation` showed it (proto hex), and `saved_despawns`, each saved `generic_world`,
   `player_corpse`, `item_drop_backpack` or `item_drop` vanilla destroyed in the window with no
   client RPC on it (its despawn timer, armed before the save and not in it, ran out): the server
-  re-arms its `IdleDestroy` / removal for that time when the pins' clock starts.
+  re-arms its `IdleDestroy` / removal for that time when the pins' clock starts; and
+  `window_closes`, a saved construction seen losing its demolish (0x100) or rotate (0x80) flag
+  (the unsaved 600 s `Invoke`): the server, which keeps a live save's open windows, closes it
+  then (`building::block::arm_window_closes`); unseen ones stay open.
 - **Per-connection diff.** Each member is diffed with `align::life_report` against vanilla's
   replies to that connection: its own lines plus multi-recipient lines listing it (`conns`,
   docs/design/BOTFARM.md); a capture without recipient lists attributes every such line in the

@@ -95,7 +95,7 @@ field (BaseMelee's; set the projectile's when it differs — TODO for W2: `Proje
   story's end (death info: attacker, distance, weapon, bone; also kept per user,
   `combat::persistence`), the death marker (`Server_LogDeathMarker` → `Client_AddNewDeathMarker`;
   kept per user, listed in `Client_ReceiveMarkers` until `Server_ClearMapMarkers`:
-  `combat::death_marker`), `OnRespawnInformation` with the previous life, RPC `OnDied`. A crawler
+  `combat::death_marker`; `Server_ClearPointsOfInterest` = its `TeamUpdate`, no POIs are kept), `OnRespawnInformation` with the previous life, RPC `OnDied`. A crawler
   that dies gets 2–6 health back from `StopWounded` (vanilla does too).
 - Respawn: console `respawn` (`global.respawn`, 5 s cooldown) → `Respawn` → `RespawnAt`
   (`combat::respawn::on_respawn_at` clears the wound state, resets the metabolism, starts the

@@ -67,6 +67,24 @@ fn calls_per_second_drops_the_excess() {
 }
 
 #[test]
+fn loot_countdowns_answer_admins_only() {
+    let mut h = Harness::new();
+    h.join(1, 7);
+    let ask = || {
+        let mut a = 1u16.to_le_bytes().to_vec();
+        a.extend_from_slice(&99_999u64.to_le_bytes());
+        rpc(A_ID, ids::SERVER_REQUEST_LOOT_COUNTDOWNS, a)
+    };
+    assert!(rpcs_to(&h.send(1, ask()), 1).is_empty(), "not an admin");
+    let w = h.sim.world_mut();
+    let e = w.resource::<crate::entity::groups::SubscriberIndex>().0[&crate::net::ConnId(1)];
+    w.get_mut::<crate::entity::player::Player>(e).unwrap().flags |= crate::entity::player::flags::IS_ADMIN;
+    h.now += Duration::from_secs(3);
+    let out = rpcs_to(&h.send(1, ask()), 1);
+    assert!(out.contains(&(1_384_817_453, 0u16.to_le_bytes().to_vec())), "no loot container among the ids: {out:?}");
+}
+
+#[test]
 fn rpcs_to_unknown_or_foreign_entities_are_dropped_and_bad_args_kick() {
     let mut h = Harness::new();
     h.join(1, 7);

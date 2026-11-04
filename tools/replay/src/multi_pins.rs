@@ -126,6 +126,7 @@ pub fn build(
         ("hack_ticks", json!(crate::hack_ticks::hack_ticks(plan, names, g.origin()))),
         ("saved_wounds", json!(wounds::saved_wounds(g))),
         ("previous_life_stories", json!(saved::previous_life_stories(g, names))),
+        ("window_closes", json!(saved::window_closes(plan, span, saved))),
     ];
     for (k, v) in rest {
         out[k] = v;

@@ -45,13 +45,39 @@ pub fn update_world_entity_group(world: &mut World, e: Entity) {
     }
 }
 
-/// port: BaseNetworkable.OnNetworkGroupChange — slot children (an associated entity riding a
-/// dropped item, a lock in a box) inherit the new group: `net.SwitchGroup`, no `GroupChange`.
+/// `ShouldInheritNetworkGroup` overrides returning false (their `UpdateNetworkGroup` is not ported).
+const OWN_GROUP_TYPES: [&str; 8] =
+    ["BasePlayer", "Drone", "FireBall", "DroppedItem", "HelicopterDebris", "BaseCorpse", "DroppedItemContainer", "CargoShipContainer"];
+
+/// port: BaseNetworkable.OnNetworkGroupChange — children (slot children, template children such
+/// as a boat's seats, restored records parented to it) inherit the new group: `net.SwitchGroup`,
+/// no `GroupChange`; in net id order.
 fn children_follow(world: &mut World, e: Entity, group: u32) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
         return;
     };
-    for child in crate::base::slots::children_of(world, id) {
-        switch_group(world, child, group);
+    let mut kids: Vec<(super::NetId, Entity)> = crate::base::slots::children_of(world, id)
+        .into_iter()
+        .filter_map(|c| Some((world.get::<Networkable>(c)?.id, c)))
+        .collect();
+    let parented = world.query::<(Entity, &Networkable, &crate::weapons::world_object::Parented)>().iter(world).filter(|(_, _, p)| p.parent == e).map(|(c, n, _)| (n.id, c)).collect::<Vec<_>>();
+    let restored = world
+        .query_filtered::<(Entity, &Networkable, &super::saved::Restored), (Without<crate::weapons::world_object::Parented>, Without<crate::base::slots::Child>)>()
+        .iter(world)
+        .filter(|(_, _, r)| r.0.parent.as_deref().is_some_and(|p| p.uid.0 == id.0))
+        .map(|(c, n, _)| (n.id, c))
+        .collect::<Vec<_>>();
+    kids.extend(parented);
+    kids.extend(restored);
+    kids.sort_by_key(|(n, _)| *n);
+    kids.dedup_by_key(|(n, _)| *n);
+    for (_, child) in kids {
+        let own = world
+            .get::<Networkable>(child)
+            .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+            .is_some_and(|p| OWN_GROUP_TYPES.iter().any(|t| p.is(t)));
+        if !own && world.get::<super::world_item::WorldItem>(child).is_none() && switch_group(world, child, group) {
+            children_follow(world, child, group);
+        }
     }
 }

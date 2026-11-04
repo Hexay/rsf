@@ -1,6 +1,7 @@
 //! What a window's save cannot carry, for `rsf.pins` (rsf_server::gather::stream_pins): the
 //! despawn timers of saved entities (armed before the save, not in it) that ran out in the
-//! window, and the users vanilla's `UserPersistence` had a life story of.
+//! window, the placement windows that closed in it, and the users vanilla's `UserPersistence`
+//! had a life story of.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -64,6 +65,45 @@ pub fn saved_despawns(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Na
                 out.push(SavedDespawn { uid: d.id, at: p.t - life.finish_loading });
             }
             _ => {}
+        }
+    }
+    out
+}
+
+/// `DecayEntity.DemolishFlag` (Reserved2) and `BuildingBlock` `CanRotate` (Reserved1): windows
+/// opened by placement, closed by an unsaved `Invoke`.
+const PLACEMENT_WINDOW_FLAGS: [i32; 2] = [0x100, 0x80];
+
+#[derive(Debug, Serialize, PartialEq)]
+pub struct WindowClose {
+    pub uid: u64,
+    pub flag: i32,
+    /// Seconds on the pins' clock (after `life.finish_loading`).
+    pub at: f64,
+}
+
+/// Saved entities seen with a placement window flag and then without it inside `life`, at that
+/// first snapshot without it: the running server's `StopBeingDemolishable`/`StopBeingRotatable`.
+pub fn window_closes(plan: &Plan, life: &Life, saved: &HashSet<u64>) -> Vec<WindowClose> {
+    let mut last: HashMap<u64, i32> = HashMap::new();
+    let mut out: Vec<WindowClose> = Vec::new();
+    for p in plan.session.packets.iter().take_while(|p| p.t < life.end) {
+        let (Some(Packet::Entities(e)), Direction::ServerToClient) = (&p.packet, p.dir) else {
+            continue;
+        };
+        let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else {
+            continue;
+        };
+        if !saved.contains(&n.uid.0) {
+            continue;
+        }
+        if let Some(prev) = last.insert(n.uid.0, b.flags) {
+            for flag in PLACEMENT_WINDOW_FLAGS {
+                let closed = prev & flag != 0 && b.flags & flag == 0;
+                if closed && p.t >= life.finish_loading && !out.iter().any(|c| c.uid == n.uid.0 && c.flag == flag) {
+                    out.push(WindowClose { uid: n.uid.0, flag, at: p.t - life.finish_loading });
+                }
+            }
         }
     }
     out
