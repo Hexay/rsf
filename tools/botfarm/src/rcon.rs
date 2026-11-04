@@ -18,10 +18,7 @@ pub fn command(port: u16, password: &str, line: &str) -> Result<String, String> 
 pub fn commands(port: u16, password: &str, lines: &[String]) -> Result<Vec<String>, String> {
     let first = lines.first().map_or("", String::as_str);
     let err = |e: &dyn std::fmt::Display| format!("rcon 127.0.0.1:{port} '{first}': {e}");
-    let stream = TcpStream::connect(("127.0.0.1", port)).map_err(|e| err(&e))?;
-    stream.set_read_timeout(Some(Duration::from_secs(1))).map_err(|e| err(&e))?;
-    let (mut ws, _) =
-        tungstenite::client(format!("ws://127.0.0.1:{port}/{password}"), stream).map_err(|e| err(&e))?;
+    let mut ws = connect(port, password).map_err(|e| err(&e))?;
     let mut replies = Vec::with_capacity(lines.len());
     for (i, line) in lines.iter().enumerate() {
         let id = 1001 + i as i64;
@@ -29,9 +26,34 @@ pub fn commands(port: u16, password: &str, lines: &[String]) -> Result<Vec<Strin
         ws.send(Message::text(req.to_string())).map_err(|e| err(&e))?;
         replies.push(reply(&mut ws, id).map_err(|e| format!("rcon 127.0.0.1:{port} '{line}': {e}"))?);
     }
-    // Vanilla's close handshake can hang: drop the socket instead.
+    // Send a Close frame but don't await vanilla's reply (its handshake can hang); a socket dropped
+    // without one makes web RCON reset every later connection.
+    _ = ws.close(None);
+    _ = ws.flush();
     Ok(replies)
 }
+
+/// Connect + handshake, retried: a connection right after the last one's close is sometimes
+/// reset (seg-2: the next window's save batch, ~1 s after the end save's). Nothing ran yet, so a
+/// retry is safe.
+fn connect(port: u16, password: &str) -> Result<tungstenite::WebSocket<TcpStream>, String> {
+    let once = || -> Result<_, String> {
+        let stream = TcpStream::connect(("127.0.0.1", port)).map_err(|e| e.to_string())?;
+        stream.set_read_timeout(Some(Duration::from_secs(1))).map_err(|e| e.to_string())?;
+        tungstenite::client(format!("ws://127.0.0.1:{port}/{password}"), stream).map(|(ws, _)| ws).map_err(|e| e.to_string())
+    };
+    let mut last = String::new();
+    for _ in 0..CONNECT_TRIES {
+        match once() {
+            Ok(ws) => return Ok(ws),
+            Err(e) => last = e,
+        }
+        std::thread::sleep(Duration::from_secs(2));
+    }
+    Err(format!("{last} ({CONNECT_TRIES} tries)"))
+}
+
+const CONNECT_TRIES: u32 = 5;
 
 fn reply(ws: &mut tungstenite::WebSocket<TcpStream>, id: i64) -> Result<String, String> {
     let end = Instant::now() + TIMEOUT;

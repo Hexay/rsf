@@ -201,6 +201,7 @@ pub fn write(run_dir: &Path, root: &Path, surface: &Surface) -> Result<PathBuf, 
     );
     scenarios_md(&mut md, &records);
     throughput::md(&mut md, &records);
+    crate::segments::md(&mut md, &records);
     coverage_md(&mut md, surface, &stats, &cumulative);
     causes_md(&mut md, &ranked);
     candidates_md(&mut md, &cands);
@@ -235,6 +236,7 @@ pub fn write(run_dir: &Path, root: &Path, surface: &Surface) -> Result<PathBuf, 
                       "new_entries": new },
         "throughput": throughput::of(&records),
         "causes": ranked, "regression_candidates": cands,
+        "replay_binary": crate::archive::RunInfo::load(run_dir).map(|r| r.replay),
     });
     let s = serde_json::to_string_pretty(&summary).map_err(|e| e.to_string())?;
     std::fs::write(run_dir.join("summary.json"), s).map_err(|e| e.to_string())?;

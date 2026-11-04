@@ -1,18 +1,26 @@
 #!/bin/sh
-# Re-replays saved botfarm scenarios against the current rsf-server (no vanilla needed), JOBS at a time.
-# usage: [JOBS=4] [OUT=rereplay] [CONSOLE=1] tools/botfarm-replay.sh <run> [s1 s2 …] — default: every s* of out/botfarm/<run>.
-# CONSOLE=1 replays with --console (ConsoleMessage replies compared, reported apart).
-# Output: out/botfarm/<run>/<s>/$OUT/ + one totals line per scenario. Set CARGO_TARGET_DIR per worktree,
-# and OUT per worktree when several replay the same run at once. COLLIDERS=<bin> tries another bake.
-# Each replay loads the world (~1-2 GB commit): more than ~4 at once fails to fork on this machine.
+# Re-replays saved botfarm scenarios against the current rsf-server (no vanilla needed), JOBS at a time,
+# with the flags botfarm's own replay used (replay.rs `command`): probes, end save, colliders, moderators.
+# usage: [JOBS=2] [OUT=rereplay] [CONSOLE=1] [PROBES=data/probes.auto.toml|none] [BIN=<replay>] tools/botfarm-replay.sh <run> [s1 s2 …]
+# Default: every s* of out/botfarm/<run> that still has its tap.jsonl. Output: out/botfarm/<run>/<s>/$OUT/
+# + one totals line per scenario; then `botfarm triage <run> --replay-dir $OUT`. Builds under the build
+# lock, replays under the gate lock (docs/net/FIX-AGENT-BRIEF.md). COLLIDERS=<bin> tries another bake.
 if [ "$1" = "--one" ]; then
   dir=$2; s=$3; n=${s#s}; bin=$4; map=$5; out=$6
-  mods="$(for i in $(seq 76561190000000000 76561190000000031); do printf '+moderatorid %s ' $i; done)+rsf.maxconnectionsperip 64"
+  ids=$(python3 -I -c 'import json,sys; print(" ".join(sorted({str(c["userid"]) for c in json.load(open(sys.argv[1]))["connections"]})))' \
+    $dir/$s/replay/report.json 2>/dev/null)
+  [ -n "$ids" ] || ids=$(seq 76561190000000000 76561190000000031)
+  mods="$(for i in $ids; do printf '+moderatorid %s ' $i; done)+rsf.maxconnectionsperip 64"
+  probes=${PROBES:-data/probes.auto.toml}
+  [ "$probes" = none ] || [ ! -f $dir/$s/probe.jsonl ] && probes=
+  end=; [ -f $dir/$s/window.end.sav ] && end=$dir/$s/window.end.sav
   $bin $dir/$s/tap.jsonl --fast --session all --from-mark start-$n --to-mark end-$n \
-    --save $dir/$s/window.sav --server "$mods" ${map:+--map $map} ${COLLIDERS:+--colliders $COLLIDERS} \
+    --save $dir/$s/window.sav ${end:+--save-end $end} --server "$mods" ${map:+--map $map} \
+    --colliders ${COLLIDERS:-out/physics/26139947/colliders.bin} ${probes:+--probes $probes} \
     --out $dir/$s/$out ${CONSOLE:+--console} \
     >$dir/$s/$out.log 2>&1
-  t=$(grep -A6 '"totals"' $dir/$s/$out/report.json 2>/dev/null | grep -oE '"(actions|differ|kicked)": [0-9]+' | tr -d '"' | tr '\n' ' ')
+  t=$(python3 -I -c 'import json,sys; t=json.load(open(sys.argv[1]))["totals"]; print(" ".join(f"{k}: {t[k]}" for k in ("actions","differ","kicked")))' \
+    $dir/$s/$out/report.json 2>/dev/null)
   c=$(grep -oE '^== console replies: [0-9]+ actions with replies, [0-9]+' $dir/$s/$out/report.txt 2>/dev/null | grep -oE '[0-9]+' | tr '\n' '/')
   printf '%-4s %s%s\n' "$s" "${t:-replay failed (see $dir/$s/$out.log)}" "${c:+ console replied/differ: ${c%/}}"
   exit 0
@@ -21,9 +29,12 @@ run=$1; shift
 dir=out/botfarm/$run
 out=${OUT:-rereplay}
 [ -d "$dir" ] || { echo "no $dir"; exit 1; }
-cargo build -q --profile sim -p replay || exit 1
-bin=${CARGO_TARGET_DIR:-target}/sim/replay.exe
+target=${CARGO_TARGET_DIR:-target}
+if [ -z "$BIN" ]; then
+  flock -o out/.build.lock cargo build -q -j 4 --profile sim -p replay || exit 1
+  BIN=$target/sim/replay
+fi
 map=$(ls $dir/vanilla-1/*.map 2>/dev/null | head -1)
-list=${*:-$(ls -d $dir/s[0-9]* | xargs -n1 basename)}
+list=${*:-$(for d in $dir/s[0-9]*; do [ -f $d/tap.jsonl ] && basename $d; done)}
 for s in $list; do rm -f $dir/$s/$out/report.json; done
-printf '%s\n' $list | xargs -P "${JOBS:-4}" -I{} sh "$0" --one "$dir" {} "$bin" "$map" "$out" | sort -V
+printf '%s\n' $list | flock -o out/regress/.gate.lock xargs -P "${JOBS:-2}" -I{} sh "$0" --one "$dir" {} "$BIN" "$map" "$out" | sort -V

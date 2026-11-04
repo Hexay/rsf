@@ -10,6 +10,7 @@ use crate::coverage::Stats;
 use crate::farm::Farm;
 use crate::replay;
 use crate::scenario::{Played, Record};
+use crate::segments;
 use crate::surface::Surface;
 use crate::throughput::{timed, unix_now};
 
@@ -42,12 +43,14 @@ pub fn land(farm: &Farm, map: Option<&Path>, p: Played) -> Record {
             timeout: Duration::from_secs(u64::from(cfg.replay_timeout)),
             console: cfg.console,
             probes: cfg.probes.as_deref(),
+            seg: None,
         };
         let replayed = timed(&mut rec.phases.replay, || {
             replay::run(&job).and_then(|_| replay::load(&dir.join("replay").join("report.json")))
         });
         match replayed {
             Ok(report) => {
+                rec.segments = timed(&mut rec.phases.replay, || segments::replay_all(&job, &report));
                 let v = verdict_stats(farm.surface, &lines, &replay::verify(&report, &lines));
                 farm.with_coverage(|c| c.add_verdicts(&v));
                 for (k, s) in &v {
@@ -74,6 +77,9 @@ pub fn land(farm: &Farm, map: Option<&Path>, p: Played) -> Record {
     }
     for f in prune.iter().chain(prune_end) {
         _ = std::fs::remove_file(dir.join(f));
+    }
+    if !rec.kept {
+        segments::prune(&dir);
     }
     rec.ended = unix_now();
     if let Ok(s) = serde_json::to_string_pretty(&rec) {

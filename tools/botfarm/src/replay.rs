@@ -23,6 +23,8 @@ pub struct Job<'a> {
     pub console: bool,
     /// The probe config vanilla ran with (`--probes`), so ours records the same fns.
     pub probes: Option<&'a Path>,
+    /// One segment of the window instead of the whole (`segments.rs`).
+    pub seg: Option<&'a crate::segments::Seg>,
 }
 
 /// Runs the replay; `Ok(code)` for 0 (all equal) and 1 (diverged), else the failure.
@@ -38,20 +40,20 @@ pub fn run(j: &Job) -> Result<i32, String> {
 /// The scenario window's replay command into `out` (`triage.rs` reuses it for repros).
 pub fn command(j: &Job, out: &Path) -> Command {
     let mods: String = j.ids.iter().map(|id| format!("+moderatorid {id} ")).collect();
+    let whole = crate::segments::Seg::whole(j.n);
+    let s = j.seg.unwrap_or(&whole);
     let mut cmd = Command::new(j.exe);
     cmd.arg(j.dir.join("tap.jsonl"))
         .args(["--fast", "--session", "all"])
-        .args([
-            "--from-mark",
-            &format!("start-{}", j.n),
-            "--to-mark",
-            &format!("end-{}", j.n),
-        ])
+        .args(["--from-mark", &s.from, "--to-mark", &s.to])
         .arg("--save")
-        .arg(j.dir.join("window.sav"))
+        .arg(j.dir.join(&s.save))
         .arg("--save-end")
-        .arg(j.dir.join("window.end.sav"))
-        .arg("--colliders")
+        .arg(j.dir.join(&s.save_end));
+    if let Some(m) = &s.save_mark {
+        cmd.args(["--save-mark", m]);
+    }
+    cmd.arg("--colliders")
         .arg(j.colliders)
         // tap-run's loopback-auth vanilla allows 64 connections per IP (ours defaults to 5).
         .args(["--server", &format!("{mods}+rsf.maxconnectionsperip 64")])
@@ -117,6 +119,31 @@ fn actions(c: &Value) -> &[Value] {
 fn differs(a: &Value) -> bool {
     let empty = |k: &str| a[k].as_array().is_none_or(Vec::is_empty);
     a["unmapped"].is_null() && !(empty("missing") && empty("extra"))
+}
+
+/// Drops a side replay's (segment, other binary) bulky outputs, keeping its report (pins.json alone
+/// is ~50 MB).
+pub fn drop_bulky(out: &Path) {
+    for f in ["pins.json", "ours.jsonl", "server.log", "probe.jsonl"] {
+        _ = std::fs::remove_file(out.join(f));
+    }
+}
+
+/// The report's actions (and differing ones) vanilla handled inside `span` (unix, tap clock).
+pub fn count_in(r: &Value, span: (f64, f64)) -> (usize, usize) {
+    let conns = r["connections"].as_array().map_or(&[][..], Vec::as_slice);
+    let mut out = (0, 0);
+    for c in conns {
+        let base = c["start"].as_f64().unwrap_or(0.0) + c["report"]["window"][0].as_f64().unwrap_or(0.0);
+        for a in actions(c) {
+            let t = base + a["vanilla_t"].as_f64().unwrap_or(f64::NAN);
+            if t >= span.0 && t < span.1 {
+                out.0 += 1;
+                out.1 += usize::from(differs(a));
+            }
+        }
+    }
+    out
 }
 
 pub fn load(report: &Path) -> Result<Value, String> {

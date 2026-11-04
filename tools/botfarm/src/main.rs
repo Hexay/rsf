@@ -2,6 +2,7 @@
 //! stop file appears; coverage + ranked divergences in `out/botfarm/<run>/report.md`.
 //! docs/net/BOTFARM-RUN.md; contracts in docs/design/BOTFARM.md.
 
+mod archive;
 mod bots;
 mod capture;
 mod config;
@@ -20,11 +21,13 @@ mod report;
 #[cfg(unix)]
 mod repro;
 mod scenario;
+mod segments;
 mod surface;
 #[cfg(test)]
 mod tests;
 mod throughput;
 mod triage;
+mod triage_vs;
 mod vanilla;
 mod vlog;
 mod world;
@@ -44,6 +47,10 @@ fn run(cfg: &Config) -> Result<PathBuf, String> {
     if cfg.stop_file.exists() {
         eprintln!("botfarm: removing a stale {}", cfg.stop_file.display());
         _ = std::fs::remove_file(&cfg.stop_file);
+    }
+    match archive::record_run(cfg) {
+        Ok(ri) => eprintln!("botfarm: replays with {} ({}{})", ri.exe.display(), ri.replay.commit, if ri.replay.dirty { ", dirty" } else { "" }),
+        Err(e) => eprintln!("botfarm: no run.json ({e}); triage --vs against this run needs --vs-bin"),
     }
     let build = surface_build(&cfg.surface)?;
     let surface = Surface::load(&cfg.surface, surface::hierarchy(&cfg.rsre, build, &cfg.root))?;
@@ -96,15 +103,25 @@ fn main() -> ExitCode {
     let result = if args.peek().map(String::as_str) == Some("triage") {
         args.next();
         match args.next() {
-            Some(run) => config::parse(args).and_then(|cfg| triage::write(&cfg, &run)),
+            Some(run) => triage::parse_opts(args)
+                .and_then(|(o, rest)| Ok((o, config::parse(rest.into_iter())?)))
+                .and_then(|(o, cfg)| triage::write(&cfg, &run, &o)),
             None => Err(config::USAGE.into()),
         }
+    } else if args.peek().map(String::as_str) == Some("archive") {
+        args.next();
+        let rest: Vec<String> = args.collect();
+        config::parse(std::iter::empty()).and_then(|cfg| {
+            cfg.stage_steam_lib()?;
+            archive::main(&cfg, &rest)
+        })
     } else if args.peek().map(String::as_str) == Some("report") {
         args.next();
         let cfg = config::parse(std::iter::empty()).map_err(|e| e.to_string());
         match (args.next(), cfg) {
             (Some(dir), Ok(cfg)) => {
                 let dir = PathBuf::from(dir);
+                segments::refresh(&dir);
                 let root = dir.parent().map_or(cfg.root.clone(), Path::to_path_buf);
                 Surface::load(&cfg.surface, std::collections::HashMap::new())
                     .and_then(|s| report::write(&dir, &root, &s))
