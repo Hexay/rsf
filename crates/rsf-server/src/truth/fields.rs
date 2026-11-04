@@ -157,6 +157,7 @@ pub struct Fields {
     pub item_pickup: Option<super::item_pickup::ItemPickupFields>,
     /// Vehicles and mountables (`truth::vehicle`).
     pub vehicle: Option<super::vehicle::VehicleFields>,
+    pub livestock: Option<super::livestock::LivestockFields>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -283,10 +284,7 @@ impl Fields {
             finish_effect: s(v, "finishEffect"),
             workbench_level: is("Workbench").then(|| f(v, "Workbenchlevel", 0.0) as i32),
             repair_enabled: v.get("repair").is_some_and(|r| b(r, "enabled", false)),
-            repair_item: v
-                .get("repair")
-                .and_then(|r| s(r, "itemTarget"))
-                .map(|p| ref_name(&p).to_owned()),
+            repair_item: v.get("repair").and_then(|r| s(r, "itemTarget")).map(|p| ref_name(&p).to_owned()),
             projectile: super::projectile::weapon(v, chain),
             weapon: super::weapon::WeaponPrefab::parse(v, chain),
             base: super::base_fields::BaseFields::parse(v, chain),
@@ -294,6 +292,7 @@ impl Fields {
             fireball: super::fireball::parse(v, chain),
             item_pickup: super::item_pickup::parse(v, chain),
             vehicle: super::vehicle::parse(v, chain),
+            livestock: super::livestock::parse(v, chain),
         }
     }
 }

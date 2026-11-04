@@ -30,6 +30,7 @@ pub struct Cx<'a> {
     pub replies: bool,
     pub probes: Option<&'a probe_report::Setup>,
     pub aim: &'a [crate::aim_ticks::Rec],
+    pub clocks: &'a [crate::clock_ticks::Rec],
 }
 
 pub struct Selection<'a> {
@@ -91,7 +92,8 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
             }
             None => None,
         };
-        let pins = multi_pins::build(&g, &saved, (rand, cx.aim), cx.names, sel.from.is_some(), probe_bites);
+        let mut pins = multi_pins::build(&g, &saved, (rand, cx.aim), cx.names, sel.from.is_some(), probe_bites);
+        pins["clock_ticks"] = crate::clock_ticks::clock_ticks(cx.clocks, g.origin());
         write(&pins_path, &serde_json::to_string_pretty(&pins).map_err(|e| e.to_string())?)?;
         opts.extra.extend(["+rsf.pins".into(), pins_path.display().to_string()]);
     }

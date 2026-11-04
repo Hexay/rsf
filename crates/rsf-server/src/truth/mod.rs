@@ -18,6 +18,7 @@ pub mod firework;
 pub mod item_container;
 pub mod item_pickup;
 pub mod items;
+pub mod livestock;
 pub mod loot;
 pub mod medical;
 pub mod missions;

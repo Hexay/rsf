@@ -331,7 +331,8 @@ A window's end state, vanilla's vs ours, as three files:
   the opening. At the save it pins `sim::RealTimeSkew` to the end save's realtime − `Time.time`.
   Ours then saves on vanilla's clock to the frame: `harborCrane.time`, `bike.time`, `engineTime`
   equal, loaded `TimeSince`/`TimeUntil` fields one rounding apart (allow-listed at 1 ulp: the
-  countdown's start is not saved). Which loaded clocks ours advances: docs/server/PERSISTENCE.md. The end gap is counted before the window, not after its last
+  countdown's start is not saved). Which loaded clocks ours advances: docs/server/PERSISTENCE.md;
+  ClockTap's recorded ticks (pins `clock_ticks`) land on this clock by their `Time.time`. The end gap is counted before the window, not after its last
   event. Left: fields vanilla reads from realtime *while* serializing (`loadingTimeout`,
   `researchTimeLeft`: ≤ 40 ms behind its `engineTime` snapshot, not allow-listed).
 - **Ids.** Entities, containers and items loaded from `window.sav` keep their uid in ours (the

@@ -10,7 +10,7 @@ use rsf_physics::{Quat, Vec3, quat, v3};
 
 use super::mathf;
 
-pub use native::{from_euler_rad, inverse, lerp, look_rotation, slerp, to_euler_rad};
+pub use native::{angle_axis, from_euler_rad, inverse, lerp, look_rotation, slerp, to_euler_rad};
 
 pub const FORWARD: Vec3 = v3(0.0, 0.0, 1.0);
 
@@ -90,6 +90,13 @@ pub fn euler(degrees: Vec3) -> Quat {
 /// port: Mathx.Lerp(Quaternion,Quaternion,float,float)
 pub fn mathx_lerp(from: Quat, to: Quat, speed: f32, dt: f32) -> Quat {
     lerp(to, from, mathf::pow(2.0, ((0.0 - wide(speed)) * wide(dt)) as f32))
+}
+
+/// port: Mathx.Lerp(Vector3,Vector3,float,float) — `Vector3.Lerp(to, from, 2^(−speed·dt))`.
+pub fn mathx_lerp_v(from: Vec3, to: Vec3, speed: f32, dt: f32) -> Vec3 {
+    let t = mathf::clamp01(mathf::pow(2.0, ((0.0 - wide(speed)) * wide(dt)) as f32));
+    let l = |a: f32, b: f32| (wide(a) + (wide(b) - wide(a)) * wide(t)) as f32;
+    v3(l(to.x, from.x), l(to.y, from.y), l(to.z, from.z))
 }
 
 /// port: Vector3.magnitude

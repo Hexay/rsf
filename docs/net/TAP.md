@@ -80,6 +80,11 @@ line holds seeded outputs of every Random API (state saved and restored), the te
 9.6 ms total. The same file takes BallistaGun's wall-clock aim timing (`AimTickTap.cs`):
 `{"t","aim":"tick","ent","user","dt":<f32 bits>}` per `RotateBallista` and `{"t","aim":"input",
 "ent","user"}` per `UpdateManualAim` (`user` = the rider, 0 = none) — pins `ballista_ticks`.
+And world clocks (`ClockTap.cs`, `{"t","clock":kind,…}`, dt as f32 bits): `turret` per
+`AutoTurret.IdleTick` (`ent`, `dt`, `aim0`/`target0`/`fwd`, a retarget's `s0` + `target`),
+`turret_send` per `SendAimDir` run, `decay` per `MonumentBlocker.DecayTick`; the spoil and
+livestock-needs work queues batched per frame and dt (`ids`, needs `flags`) — pins
+`clock_ticks` (`rsf_server::clocks`, docs/server/PERSISTENCE.md § Disk form).
 
 Function probes (`Probe*.cs`; on with `RSF_PROBES=<probes.toml>`, `tools/tap-run.sh PROBES=`,
 `botfarm --probes`): the fns in `data/probes.toml` get a prefix (args + watch paths, pre-call) and
