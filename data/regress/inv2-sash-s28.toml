@@ -21,12 +21,12 @@ console = false
 "window.sav" = "6ae5ab9a635cc25efd239f213795246806ee406c1a35cc134aa8dc204a2ae9fa"
 
 [expect]
-max_differ = 198
+max_differ = 197
 max_unmapped = 7
-max_kicked = 16
+max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 2263
-absent = []
+max_state_diffs = 2237
+absent = ["rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -"]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -147,7 +147,6 @@ causes = [
     "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc server_playnote missing rpc signalfromserverex @ piano.deployed: StaticInstrument.Server_PlayNote: FromMounted",
-    "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_setattacking missing destroy @ chainsaw.entity: Chainsaw.Server_SetAttacking: IsActiveItem",
     "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: -",
@@ -160,4 +159,7 @@ causes = [
     "rpc starttutorial missing rpc client_clearteam @ -: -",
     "rpc useself missing destroy pistol_revolver.entity @ bandage.entity: RPC #: IsActiveItem failed",
 ]
-accepted = ["corpses now fall and settle (item_physics::settle); statediff re-pairs same-player corpses by position, so content fields move between pairs (inv2-sash-s28 39078: 37797→37726) or a missing+extra corpse becomes a pair — let through: state≠ 2285>2194"]
+accepted = [
+    "corpses now fall and settle (item_physics::settle); statediff re-pairs same-player corpses by position, so content fields move between pairs (inv2-sash-s28 39078: 37797→37726) or a missing+extra corpse becomes a pair — let through: state≠ 2285>2194",
+    "social2 loot-countdowns: truncated request kicks 'RPC Error' as vanilla's tap shows (now pairs, differ -1) — let through: kicked 17>16",
+]

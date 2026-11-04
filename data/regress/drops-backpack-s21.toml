@@ -25,7 +25,7 @@ max_differ = 181
 max_unmapped = 5
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 1350
+max_state_diffs = 1354
 absent = [
     "rpc server_requestwaterclear extra spawn generic_world @ spraylinedecal: -",
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
@@ -276,4 +276,7 @@ causes = [
     "rpc switchammoto missing rpc updateditemcontainer @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc throwcontents missing rpc updateditemcontainer @ watergun.entity: -",
 ]
-accepted = ["uids: id-order reshuffle, +1 end-save field (1379 vs 1378) — let through: state≠ 1379>1378"]
+accepted = [
+    "uids: id-order reshuffle, +1 end-save field (1379 vs 1378) — let through: state≠ 1379>1378",
+    "social2 demolish flag kept on load: foundations whose 600 s window expired unwatched keep the flag (+4 state) — let through: state≠ 1354>1350",
+]
