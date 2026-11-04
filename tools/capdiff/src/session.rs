@@ -228,7 +228,8 @@ fn own_entity_id(p: &Pkt, userid: u64) -> Option<u64> {
     match &p.packet {
         Some(Packet::Entities(e)) => {
             let bp = e.entity.base_player.as_ref()?;
-            (bp.userid == userid).then(|| e.entity.base_networkable.as_ref().map(|n| n.uid.0))?
+            // Metabolism is owner-only: a dead sleeper of an earlier session shares the userid.
+            (bp.userid == userid && bp.metabolism.is_some()).then(|| e.entity.base_networkable.as_ref().map(|n| n.uid.0))?
         }
         _ => None,
     }
