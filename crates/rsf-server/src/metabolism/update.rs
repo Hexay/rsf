@@ -32,7 +32,7 @@ const MAX_SPEED: f32 = 5.5;
 /// game. Gotcha: a player is admitted only every second interval (GatherPlayersToUpdate advances
 /// `lastPlayerTick` past now, then waits a full interval more), so it runs at 8 Hz, at the
 /// player's own phase, while adding 1/16 s: a metabolism tick every 2.125 s of 1.0625 s (corpus
-/// 2026-10-19/24 `UpdateMetabolism` cadence).
+/// 2026-10-19/24 `UpdateMetabolism` cadence). A replay ticks where vanilla did (`super::pins`).
 pub fn update_metabolism(world: &mut World, players: &[Entity]) {
     let dt = crate::config::ServerConfig::network_period(world.resource()).as_secs_f32();
     for &e in players {
@@ -42,11 +42,20 @@ pub fn update_metabolism(world: &mut World, players: &[Entity]) {
         if !updated {
             continue;
         }
+        let upto = super::get_mut(world, e).pinned_upto;
+        let pinned = super::pins::pinned_tick(world, e, dt, upto);
         let mut m = super::get_mut(world, e);
         m.since_tick += dt;
-        let ran = m.since_tick > METABOLISM_TICK;
-        if ran {
-            let delta = std::mem::take(&mut m.since_tick);
+        let due = match pinned {
+            Some(tick) => tick.map(|(t, delta)| {
+                m.pinned_upto = t;
+                delta
+            }),
+            None => (m.since_tick > METABOLISM_TICK).then_some(m.since_tick),
+        };
+        let ran = due.is_some();
+        if let Some(delta) = due {
+            m.since_tick = 0.0;
             run_metabolism(world, e, delta);
             do_metabolism_damage(world, e, delta);
         }

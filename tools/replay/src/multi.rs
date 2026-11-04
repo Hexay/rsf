@@ -84,16 +84,16 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
     let mut kept = saved.iter().max().copied().unwrap_or(0);
     if cx.pins {
         let pins_path = cx.out.join("pins.json");
-        let probe_bites = match cx.probes {
-            Some(p) => {
-                let recs = crate::probes::load(&p.vanilla)?;
-                let mut b = crate::probe_bites::bites(&recs, g.origin());
-                b.extend(crate::probe_bites::eats(&recs, g.origin()));
-                Some(b)
-            }
-            None => None,
-        };
+        let recs = cx.probes.map(|p| crate::probes::load(&p.vanilla)).transpose()?;
+        let probe_bites = recs.as_ref().map(|recs| {
+            let mut b = crate::probe_bites::bites(recs, g.origin());
+            b.extend(crate::probe_bites::eats(recs, g.origin()));
+            b
+        });
         let mut pins = multi_pins::build(&g, &saved, (rand, cx.aim), cx.names, sel.from.is_some(), probe_bites);
+        if let Some(recs) = &recs {
+            pins["metabolism_ticks_by_user"] = serde_json::json!(crate::probe_metabolism::ticks(recs, g.origin()));
+        }
         pins["clock_ticks"] = crate::clock_ticks::clock_ticks(cx.clocks, g.origin());
         pins["uid_base"] = serde_json::json!(marks::uid_at(marks_, sel.from));
         kept = kept.max(multi_pins::alive_at_start(&pins));

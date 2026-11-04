@@ -159,6 +159,14 @@ pub fn update_surrounding_entities(world: &mut World, e: Entity) {
     update_surrounding_entities_deferred(&mut DeferredWorld::from(world), e);
 }
 
+/// port: BaseCombatEntity.UpdateSurroundingsOnDestroy (`DestroyShared`) — an entity with `Links`
+/// queues from its remove hook. Not modelled: a parent moving faster than √5 m/s notifies at once.
+pub fn update_surroundings_on_destroy(world: &mut World, e: Entity) {
+    if world.get::<super::Links>(e).is_none() && crate::combat::skeleton::is_combat_entity(world, e) {
+        update_surrounding_entities(world, e);
+    }
+}
+
 pub(super) fn update_surrounding_entities_deferred(world: &mut DeferredWorld, e: Entity) {
     let b = aabb_bounds(world, e).unwrap_or_else(|| {
         let p = super::links::pose(world, e).map_or(Vec3::ZERO, |p| p.position);

@@ -8,6 +8,7 @@ pub mod climate;
 pub mod consume;
 pub mod environment;
 pub mod medical;
+pub mod pins;
 pub mod send;
 pub mod update;
 
@@ -38,6 +39,8 @@ pub struct Metabolism {
     pub sent_health: f32,
     /// `timeSinceLastMetabolism`.
     pub since_tick: f32,
+    /// Replays: the last pinned tick taken (pins' clock, `pins::pinned_tick`).
+    pub pinned_upto: f64,
 }
 
 impl Default for Metabolism {
@@ -62,6 +65,7 @@ impl Default for Metabolism {
             needs_full_snapshot: true,
             sent_health: 0.0,
             since_tick: 0.0,
+            pinned_upto: f64::NEG_INFINITY,
         };
         m.reset();
         m

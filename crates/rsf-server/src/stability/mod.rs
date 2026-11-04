@@ -17,7 +17,7 @@ pub use check::Stability;
 pub use convars::StabilityConvars;
 pub use defs::{BlockDef, BlockDefs};
 pub use links::{Links, LoadingSave, refresh_entity_links};
-pub use queue::{StabilityQueues, cycle, update_surrounding_entities};
+pub use queue::{StabilityQueues, cycle, update_surrounding_entities, update_surroundings_on_destroy};
 
 use crate::entity::Networkable;
 use crate::entity::saved::Restored;

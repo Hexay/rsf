@@ -52,6 +52,7 @@ mod npcs;
 mod pins;
 mod plan;
 mod probe_bites;
+mod probe_metabolism;
 mod probe_report;
 mod probes;
 mod probes_gen;

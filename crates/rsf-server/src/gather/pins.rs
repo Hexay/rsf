@@ -145,6 +145,8 @@ struct Full {
     teams: crate::teams::pins::TeamPins,
     #[serde(flatten)]
     notify: crate::notify::pins::NotifyPins,
+    #[serde(flatten)]
+    metabolism: crate::metabolism::pins::MetabolismPins,
 }
 
 #[derive(Deserialize)]
@@ -217,6 +219,7 @@ pub struct SpawnPins {
     pub clocks: crate::clocks::pins::ClockPins,
     pub teams: crate::teams::pins::TeamPins,
     pub notify: crate::notify::pins::NotifyPins,
+    pub metabolism: crate::metabolism::pins::MetabolismPins,
 }
 
 pub use super::action_pins::{
@@ -283,6 +286,7 @@ impl SpawnPins {
             clocks: f.clock_ticks,
             teams: f.teams,
             notify: f.notify,
+            metabolism: f.metabolism,
         })
     }
 

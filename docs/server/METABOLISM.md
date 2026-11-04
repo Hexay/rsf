@@ -29,6 +29,12 @@ PlayerInventory.cs (GetDropVelocity).
   (2026-10-19 and both 2026-10-24 sessions). `update::update_metabolism` runs from the per-player
   update (`entity::admission`, docs/server/SERVER.md § Per-player updates), at the player's own
   phase, after its queued snapshots and EnterGame (not on the update that enters the game).
+- **Replay pin** (`metabolism::pins`, `rsf.pins` `metabolism_ticks_by_user` from vanilla's
+  `PlayerMetabolism.RunMetabolism` probes, tools/replay `probe_metabolism`): the tick counts
+  admitted updates, so a vanilla hitch (an update lost) or a different EnterGame frame moves it by
+  125 ms steps for the rest of the life — hunt-3: most players ±1 update off, some 5. With the pin
+  a user's tick runs on the admitted update within ±62.5 ms of vanilla's, with its `delta`.
+  Not ported: `OfflineMetabolism` (a disconnected sleeper's 1 s invoke, `delta` 1.0).
 - Every run: core temperature towards the environment (less wetness, plus clothing ColdExposure
   insulation and 5 × heartrate), comfort,
   regen (calories > 100, health < 60 % (+40 % × comfort), not bleeding, warm ≥ 10 °C, hydration >
