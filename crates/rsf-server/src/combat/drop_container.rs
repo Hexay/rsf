@@ -2,8 +2,9 @@
 //! container held when it died with more than one item (`StorageContainer.DropItems`), the
 //! `item_drop_backpack.prefab` a player corpse leaves (`LootableCorpse.DropItems`); its network
 //! form (`lootableCorpse` with the dead player's name and id, empty for a container's drop) and
-//! `RemoveMe` after `CalculateRemovalTime`. Not yet: looting it (`RPC_OpenLoot`; so it is never
-//! open when `RemoveMe` runs), the bag's rigidbody (`EvaluateBagConditions`), buried leftovers.
+//! `RemoveMe` after `CalculateRemovalTime`; its rigidbody settles as an `item_physics` sphere.
+//! Not yet: looting it (`RPC_OpenLoot`; so it is never open when `RemoveMe` runs),
+//! `EvaluateBagConditions` (the sleeping-bag flag), buried leftovers.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LootableCorpse as ProtoLootable};
@@ -63,8 +64,13 @@ pub fn drop_as(
     crate::lifecycle::server_init(world, e);
     reset_removal_time(world, e);
     network::send_network_update_immediate(world, e);
+    crate::item_physics::settle(world, e, rsf_physics::Vec3::ZERO, BAG, crate::item_physics::net_position::RATE);
     Some(e)
 }
+
+/// item_drop(_backpack).prefab's bounds (centre 0.257 above the pivot, half-height 0.304) as the
+/// bag's sphere; its prefab Rigidbody's drag is not in the truth dump [inferred: Unity's 0].
+const BAG: crate::item_physics::Shape = crate::item_physics::Shape { radius: 0.304, offset: 0.257, drag: 0.0 };
 
 const REMOVE_FRACTION: &str = "ItemContainer.RemoveFractionOfContainer";
 

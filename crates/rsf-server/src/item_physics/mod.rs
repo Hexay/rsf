@@ -23,10 +23,20 @@ use crate::world::WorldInfo;
 pub struct ItemBody {
     pub velocity: PVec3,
     pub radius: f32,
+    /// The sphere's centre above the transform (a model whose pivot is not its centre).
+    pub offset: f32,
     /// `Rigidbody.drag` (`DroppedItem.AIR_DRAG`).
     pub drag: f32,
     /// Seconds in contact below the sleep energy.
     pub resting: f32,
+}
+
+/// The sphere standing in for a body's collider, and its `Rigidbody.drag`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Shape {
+    pub radius: f32,
+    pub offset: f32,
+    pub drag: f32,
 }
 
 /// `Time.fixedDeltaTime`: `Bootstrap` sets 0.0625 (`ConVar.Time.fps` 16), not Unity's 0.02.
@@ -59,6 +69,7 @@ pub fn launch(world: &mut World, e: Entity, velocity: PVec3) {
     world.entity_mut(e).insert(ItemBody {
         velocity,
         radius: ITEM_RADIUS,
+        offset: 0.0,
         drag: AIR_DRAG,
         resting: 0.0,
     });
@@ -79,6 +90,16 @@ pub fn launch(world: &mut World, e: Entity, velocity: PVec3) {
         }
         None => world.entity_mut(e).insert(effects::PhysicsEffects::new(now)),
     };
+}
+
+/// A corpse's or a dropped bag's rigidbody from `velocity` (no impacts, no merges): it falls
+/// and rests like a world item, its pose networked every `tick_rate` (`PositionTickRate`)
+/// stamped with `Time.time` (docs/server/METABOLISM.md § Dropped items).
+pub fn settle(world: &mut World, e: Entity, velocity: PVec3, shape: Shape, tick_rate: f32) {
+    world.get_resource_or_init::<PhysicsClock>();
+    let Shape { radius, offset, drag } = shape;
+    world.entity_mut(e).insert(ItemBody { velocity, radius, offset, drag, resting: 0.0 });
+    net_position::start_with(world, e, tick_rate, false);
 }
 
 /// Runs the fixed steps due by now (Inbound, every loop), then the pinned impacts and merges due.
@@ -118,14 +139,15 @@ fn simulate(world: &mut World, now: f32) {
             if let Some(mut tick) = tick {
                 tick.changed = true;
             }
+            let lift = rsf_physics::v3(0.0, b.offset, 0.0);
             let mut body = integrate::Body {
-                position: tf.position.into(),
+                position: PVec3::from(tf.position) + lift,
                 velocity: b.velocity,
                 radius: b.radius,
                 drag: b.drag,
             };
             let step = integrate::step(&physics.world, &filter, floor, &mut body, FIXED_DT);
-            tf.position = body.position.into();
+            tf.position = (body.position - lift).into();
             b.velocity = body.velocity;
             moved.push((e, b.radius));
             if let Some(mut fx) = fx

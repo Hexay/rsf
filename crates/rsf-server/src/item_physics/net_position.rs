@@ -1,8 +1,9 @@
-//! A dropped item's `NetworkPositionTick`: `DroppedItem` has `syncPosition`, so `ServerInit`
-//! starts `InvokeRandomized(NetworkPositionTick, 0.1, 0.095, 0.005)`; each run while the transform
-//! changed (and six more after it stops) is a `TransformChanged` → `EntityPosition` stamped with
-//! `Time.fixedTime` (`DroppedItem.GetNetworkTime`), plus the 5 s group update. The 2026-10-27 M5
-//! capture shows that cadence (docs/server/METABOLISM.md § Dropped items).
+//! A physics body's `NetworkPositionTick`: `syncPosition` makes `ServerInit` start
+//! `InvokeRandomized(NetworkPositionTick, rate, rate × 0.95, rate × 0.05)` (`PositionTickRate`:
+//! 0.1, a `PlayerCorpse`'s 0.05); each run while the transform changed (and six more after it
+//! stops) is a `TransformChanged` → `EntityPosition` stamped with `GetNetworkTime` (a
+//! `DroppedItem`'s `Time.fixedTime`, else `Time.time`), plus the 5 s group update. The 2026-10-27
+//! M5 capture shows that cadence (docs/server/METABOLISM.md § Dropped items).
 
 use bevy_ecs::prelude::*;
 
@@ -10,11 +11,8 @@ use super::PhysicsClock;
 use crate::entity::network::{send_position_at, try_schedule_group_update};
 use crate::sim::SimTime;
 
-/// `BaseEntity.PositionTickRate`: the first run.
-const FIRST: f32 = 0.1;
-/// `PositionTickRate - PositionTickRate * 0.05`; the ±0.005 `Random.Range` per run is left out
-/// (its mean; no draw on the shared stream).
-const REPEAT: f32 = 0.095;
+/// `BaseEntity.PositionTickRate`.
+pub const RATE: f32 = 0.1;
 /// `NetworkPositionTick`'s `ticksSinceStopped` limit.
 const TICKS_AFTER_STOP: u8 = 6;
 
@@ -25,12 +23,22 @@ pub struct PositionTick {
     pub next: f32,
     pub stopped: u8,
     pub changed: bool,
+    /// `PositionTickRate`.
+    pub rate: f32,
+    /// `GetNetworkTime` is `Time.fixedTime` (a `DroppedItem`'s), not `Time.time`.
+    pub fixed_time: bool,
 }
 
-/// port: BaseEntity.ToggleNetworkPositionTick — from `ServerInit` (`syncPosition`).
+/// port: BaseEntity.ToggleNetworkPositionTick — a `DroppedItem`'s, from `ServerInit`.
 pub fn start(world: &mut World, e: Entity) {
+    start_with(world, e, RATE, true);
+}
+
+/// `ToggleNetworkPositionTick` at `rate`; the ±5 % `Random.Range` per run is left out (its mean;
+/// no draw on the shared stream).
+pub fn start_with(world: &mut World, e: Entity, rate: f32, fixed_time: bool) {
     let now = world.resource::<SimTime>().seconds();
-    world.entity_mut(e).insert(PositionTick { next: now + FIRST, stopped: 0, changed: true });
+    world.entity_mut(e).insert(PositionTick { next: now + rate, stopped: 0, changed: true, rate, fixed_time });
 }
 
 /// Runs the ticks due this frame, after the fixed steps (Unity: FixedUpdate before the invokes).
@@ -45,9 +53,11 @@ pub fn run(world: &mut World) {
     due.sort_by_key(|&(id, _)| id);
     for (_, e) in due {
         let Some(mut t) = world.get_mut::<PositionTick>(e) else { continue };
-        t.next = now + REPEAT - (now - t.next) % REPEAT;
+        let repeat = t.rate - t.rate * 0.05;
+        t.next = now + repeat - (now - t.next) % repeat;
+        let fixed = t.fixed_time;
         if tick(&mut t) {
-            transform_changed(world, e);
+            transform_changed(world, e, fixed);
         }
     }
 }
@@ -65,13 +75,14 @@ fn tick(t: &mut PositionTick) -> bool {
     true
 }
 
-/// port: DroppedItem.TransformChanged — `TryScheduleUpdateNetworkGroup`, then
-/// (`ShouldUpdateNetworkPosition`: the rigidbody is never kinematic here) the position.
-fn transform_changed(world: &mut World, e: Entity) {
+/// port: BaseEntity.TransformChanged — `TryScheduleUpdateNetworkGroup`, then
+/// (`ShouldUpdateNetworkPosition`: `syncPosition`, and a `DroppedItem`'s rigidbody is never
+/// kinematic here) the position.
+fn transform_changed(world: &mut World, e: Entity, fixed_time: bool) {
     let now = world.resource::<SimTime>().seconds();
     try_schedule_group_update(&mut world.entity_mut(e), now);
-    let fixed = world.get_resource::<PhysicsClock>().map_or(now, |c| c.0);
-    send_position_at(world, e, fixed);
+    let stamp = if fixed_time { world.get_resource::<PhysicsClock>().map_or(now, |c| c.0) } else { now };
+    send_position_at(world, e, stamp);
 }
 
 #[cfg(test)]
@@ -80,7 +91,7 @@ mod tests {
 
     #[test]
     fn six_ticks_follow_the_last_change() {
-        let mut t = PositionTick { next: 0.0, stopped: 0, changed: true };
+        let mut t = PositionTick { next: 0.0, stopped: 0, changed: true, rate: RATE, fixed_time: true };
         assert!(tick(&mut t));
         let sent = (0..10).filter(|_| tick(&mut t)).count();
         assert_eq!(sent, 6);

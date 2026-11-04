@@ -72,6 +72,7 @@ mod loot_container_io;
 mod items;
 mod item_merge;
 mod item_physics;
+mod item_physics_hunt;
 mod item_physics_vanilla;
 mod join;
 mod medical;

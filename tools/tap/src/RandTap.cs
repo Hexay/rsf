@@ -31,6 +31,7 @@ namespace Rsf.Tap
             "ItemModCookable.CycleCooking", "BaseOven.ConsumeFuel", "KeyLock.OnDeployed",
             "ItemModContainerArmorSlot.GetRandomSlotCount",
             "GrowableGenes.GenerateRandom", "PlayerBelt.DropActive",
+            "PlayerInventory.GetDropVelocity", "BasePlayer.GetDropVelocity",
             "BasePlayer.GoToCrawling", "BasePlayer.GoToIncapacitated", "BasePlayer.StartWoundedTick", "BasePlayer.WoundingTick",
             "BasePlayer.RecoverFromWounded", "BasePlayer.CreateWorldProjectile",
             "ResourceDispenser.GiveResources", "ResourceDispenser.GiveResourceFromItem",

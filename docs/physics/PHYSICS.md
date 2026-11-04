@@ -107,6 +107,41 @@ animals; `--skip-prefixes` leaves some out); 26139947 with both: 4985 ids, 3056 
   agree; of shared hits 97.44 % within 1 cm, 3.2 % bit-exact distance, 97.66 % same layer;
   terrain `GetHeight` and `GetNormal` **100 % bit-exact**.
 
+## Dropped bodies (2026-11-04, build 26139947, botfarm hunt-3)
+
+Vanilla's dropped items, bags and corpses are PhysX rigidbodies; ours are `item_physics` spheres
+(docs/server/METABOLISM.md § Dropped items). Measured how far apart they land:
+
+- Oracle `tests/item_physics_hunt.rs` (ignored; vanilla's `Item.Drop` launch bits from hunt-3
+  probes, tap `EntityPosition`s, first `PhysImpact` signal), 298 items: free-flight error p50
+  10 cm / p90 57 cm (vanilla tumbles and its collider is the item mesh, ours a 0.1 m sphere);
+  first contact on vanilla's step for 59/257, ours mostly 1–3 steps later (speculative CCD
+  reports contact a step early, the mesh is bigger than the sphere); rest error p50 33 / p90 92 cm
+  (rolling/tumbling after contact, other bodies in the pile).
+- End-save statediff over 13 hunt-3 windows, pos cm p50/p90:
+  - corpse, fresh: 91/120 before, 54/138 after. It used to stay at the spawn pose; now it
+    falls as an r 0.14 sphere launched at the mean (0, 1, 0). The p90 tail is the horizontal
+    `Range(-1,1)` launch, drawn unrecorded in `BasePlayer.Die`.
+  - backpack, fresh: 15/35 before, 7.5/34 after (r 0.304 at +0.257, from rest).
+  - item, fresh: 50/198, unchanged. Most of it is launch direction. Vanilla keeps
+    `lastReceivedTick` across a reconnect, so a bot that never aims keeps its previous session's
+    aim, and its unaimed `ItemCmd` drop leaves along the saved `modelState.lookDir` (hunt-3 s35).
+    Seeding our tick baseline with that aim gave 47/122, but it is not in: a nonzero tick aim
+    also lands in our player `Transform.rotation`, pitch included (`entity/tick.rs`; vanilla
+    resets `transform.rotation` to identity). That costs extra AntiHack `too_far` rejections in
+    regress (combat2-eats-s18 107→124 differ, siege-wire-s4 175→182). Fix the rotation first.
+- Loaded bodies (start-save, ~12k of the cluster's fields): ours keeps them asleep where the save
+  put them. Vanilla's pile at the bot spawns wakes up on each new drop, so they creep mm–cm (p50
+  0.3–0.5 cm, p90 17–25 cm). The `PhysImpact` `signalfromserverex` signals the replays miss come
+  from those same jostles. **Not reachable**: a save holds no velocities, sleep counters or
+  contact caches, and rsf-physics has no PhysX solver.
+- Not bit-exact even when fresh, for three reasons. Ours never rotates (no angular velocity,
+  so rot is off by up to 180°). Ours has no body–body contacts. And the noise draws are
+  unrecorded: `Vector3Ex.Range` noise in `GetDropVelocity` needs the RandTap sites added
+  2026-11-04, which stay unverified until a new capture.
+- Recommendation: botfarm piles every death at two spawn points. Spreading the bots out, or
+  clearing corpses between windows, would take most of the loaded drift out of the diffs.
+
 ## Open questions
 
 - Missing geometry, largest first in `compare`: the runtime road meshes (`Road 0/Road Mesh`,

@@ -18,6 +18,7 @@ use crate::truth::{Prefabs, StringPool};
 /// port: PlayerBelt.DropActive — the active item thrown from the eyes (BasePlayer.Die's
 /// velocity), `svActiveItemID` cleared. No shields or boomerangs.
 pub fn drop_active(world: &mut World, e: Entity) {
+    // TODO: vanilla draws these in BasePlayer.Die, among the corpse's (PHYSICS.md § Dropped bodies).
     let x = crate::rand::range(world, "PlayerBelt.DropActive", -2.0, 2.0);
     let z = crate::rand::range(world, "PlayerBelt.DropActive", -2.0, 2.0);
     let velocity = crate::item_physics::velocity::death_throw(x, z);

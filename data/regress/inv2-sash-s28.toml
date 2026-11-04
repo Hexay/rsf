@@ -25,7 +25,7 @@ max_differ = 198
 max_unmapped = 7
 max_kicked = 16
 max_unequal_probes = 0
-max_state_diffs = 2194
+max_state_diffs = 2285
 absent = []
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -160,3 +160,4 @@ causes = [
     "rpc starttutorial missing rpc client_clearteam @ -: -",
     "rpc useself missing destroy pistol_revolver.entity @ bandage.entity: RPC #: IsActiveItem failed",
 ]
+accepted = ["corpses now fall and settle (item_physics::settle); statediff re-pairs same-player corpses by position, so content fields move between pairs (inv2-sash-s28 39078: 37797→37726) or a missing+extra corpse becomes a pair — let through: state≠ 2285>2194"]

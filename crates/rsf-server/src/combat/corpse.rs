@@ -2,7 +2,7 @@
 //! `PlayerCorpse.ServerInitCorpse`, `LootableCorpse.TakeFrom` (the dead player's main, wear and
 //! belt move into three new containers), its network form and `RemoveCorpse` after
 //! `server.corpsedespawn`, and the backpack its items drop into then (`DropItems`). Looting:
-//! `corpse_loot`. Not yet: physics.
+//! `corpse_loot`. Its rigidbody falls and rests as an `item_physics` sphere.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::NetworkableId;
@@ -104,8 +104,16 @@ pub fn create(world: &mut World, player: Entity, _flags_on_death: i32) -> Option
     }
     crate::entity::network::send_network_update_immediate(world, e);
     reset_removal_time(world, e);
+    crate::item_physics::settle(world, e, rsf_physics::v3(0.0, 1.0, 0.0), BODY, POSITION_TICK_RATE);
     Some(e)
 }
+
+/// `BaseCorpse.SetupRigidBody`'s box (the ragdoll's primary box × 2, not in the truth dump) as a
+/// sphere resting where hunt-3's corpses rest [measured], `linearDamping` 0.5. Its launch is the
+/// mean of `Vector3Ex.Range(-1, 1) + up` (unrecorded draws, left out), without the spin.
+const BODY: crate::item_physics::Shape = crate::item_physics::Shape { radius: 0.14, offset: 0.0, drag: 0.5 };
+/// `PlayerCorpse.PositionTickRate`.
+const POSITION_TICK_RATE: f32 = 0.05;
 
 /// port: BaseCorpse.ResetRemovalTime — `RemoveCorpse` (Kill; nobody can be looting it yet)
 /// after `server.corpsedespawn`.

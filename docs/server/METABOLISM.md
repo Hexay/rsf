@@ -113,7 +113,10 @@ extra `position generic_world`). We have no rigid-body sim, so:
   (`PhysicsWorld::terrain_ignored`, docs/physics/PHYSICS.md) neither the terrain nor the floor
   holds it.
 - The body is a sphere of radius 0.1 (generic_world.prefab's bounds extent) centred on the
-  transform; no rotation, rolling or tumbling, no water
+  transform (`item_physics::Shape`; a player corpse's is r 0.14, drag 0.5, launched at the mean
+  (0, 1, 0) of `BaseCorpse.SetupRigidBody`'s draws, its pose sent every 0.05 s on `Time.time`; a
+  dropped bag's (item_drop/item_drop_backpack) r 0.304 centred 0.257 above its pivot, the
+  prefab bounds); no rotation, rolling or tumbling, no water
   drag/buoyancy, no waking once asleep (a body sleeps after 0.4 s in contact below the 0.05
   energy threshold and loses its `ItemBody`).
 - A loaded item (`persist::rehydrate::world_item`) starts asleep: no `ItemBody`, only its
@@ -123,8 +126,10 @@ extra `position generic_world`). We have no rigid-body sim, so:
 - Velocities: `ItemCmd` drop = `PlayerInventory.GetDropVelocity` (view forward turned by the
   client's angle, × 4), `GiveItem`/craft overflow = `BasePlayer.GetDropVelocity` (forward × 4),
   the death drop = `BasePlayer.Die`'s `(x, 0.2, z).normalized × 3` from its two draws, loot
-  (`DropUtil.DropItems`) from rest; vanilla's `Vector3Ex.Range(-0.5, 0.5)` noise is left out (its
-  mean; no RNG draw).
+  (`DropUtil.DropItems`) from rest; vanilla's `Vector3Ex.Range(-0.5, 0.5)` noise is drawn when a
+  replay recorded `PlayerInventory.GetDropVelocity` / `BasePlayer.GetDropVelocity` (tap
+  `RandTap` sites since 2026-11-04), else left out (its mean; no RNG draw). How far all this
+  lands from vanilla: docs/physics/PHYSICS.md § Dropped bodies.
 - **Networking** (`net_position`): `DroppedItem` has `syncPosition`, so `ServerInit` starts
   `InvokeRandomized(NetworkPositionTick, 0.1, 0.095, 0.005)`; each run while the transform
   changed (ours: an `ItemBody` stepped since the last run, as PhysX writes an awake body's pose

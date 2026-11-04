@@ -46,9 +46,10 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
         item.amount
     };
     let angle = if r.remaining() >= 4 { r.f32()? } else { 0.0 };
+    let was_active = inv.active_item == uid;
     let velocity = crate::item_physics::velocity::item_cmd_drop(world, player, angle);
     let eyes = eyes(world, player);
-    if inv.active_item == uid {
+    if was_active {
         update_active_item(world, player, 0);
     }
     let split_uid = (amount < item.amount).then(|| world.resource_mut::<NetIds>().take().0);

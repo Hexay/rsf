@@ -25,7 +25,7 @@ max_differ = 194
 max_unmapped = 0
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 819
+max_state_diffs = 828
 absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra spawn calfmale @ bandage.entity: Signage.UpdateSign: MaxDistance { max: #.#, check_parent: false }",
@@ -222,3 +222,4 @@ causes = [
     "rpc updatephonename extra rpc forcepositiontoparentoffset @ telephone.deployed: Telephone.UpdatePhoneName: MaxDistance { max: #.#, check_parent: false }",
     "rpc updatesign extra rpc forcepositiontoparentoffset @ spinner.wheel.deployed: Signage.UpdateSign: MaxDistance { max: #.#, check_parent: false }",
 ]
+accepted = ["corpses now fall and settle (item_physics::settle); statediff re-pairs same-player corpses by position, so content fields move between pairs (inv2-sash-s28 39078: 37797→37726) or a missing+extra corpse becomes a pair — let through: state≠ 828>819"]
