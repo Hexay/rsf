@@ -13,7 +13,7 @@ use crate::entity::player::Player;
 use crate::entity::{NetworkDirty, Networkable, Transform, guards, rpc};
 use crate::net::Outbox;
 use crate::physics::Physics;
-use crate::sim::{SimRng, SimTime};
+use crate::sim::SimTime;
 use crate::truth::Prefabs;
 use crate::truth::components::TriggerBox;
 
@@ -144,7 +144,7 @@ pub fn current_craft_level(world: &mut World, player: Entity) -> f32 {
         return st.cached;
     }
     st.bench = None;
-    st.next_check = now + world.resource_mut::<SimRng>().range(0.4, 0.5);
+    st.next_check = now + crate::rand::range(world, "BasePlayer.get_currentCraftLevel", 0.4, 0.5);
     let eyes = eyes_position(world, player);
     let mut level = 0.0f32;
     for &bench in &st.triggers {

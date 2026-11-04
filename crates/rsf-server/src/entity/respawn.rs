@@ -21,7 +21,7 @@ use crate::config::ServerConfig;
 use crate::gather::pins::SpawnPins;
 use crate::math::Vec3;
 use crate::net::ConnId;
-use crate::sim::{SimRng, SimTime};
+use crate::sim::SimTime;
 use crate::world::WorldInfo;
 use crate::world::spawn::find_spawn_point;
 
@@ -53,7 +53,7 @@ pub fn find_spawn(world: &mut World, userid: u64) -> SpawnPoint {
     };
     let yaw = match forced.and_then(|f| f.1) {
         Some(yaw) => yaw,
-        None => world.resource_mut::<SimRng>().range(0.0, 360.0),
+        None => crate::rand::unpinned_range(world, "ServerMgr.FindSpawnPoint", 0.0, 360.0),
     };
     SpawnPoint { pos, yaw }
 }

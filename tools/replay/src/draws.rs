@@ -25,7 +25,7 @@ pub struct Rec {
 /// Records are written as calls end, so a call's descendants are the run of records just before
 /// it with a greater depth. A descendant of the same site (`SpawnIntoContainer` recursing) is
 /// dropped: the encloser's call already spans its draws, and its record would open first.
-fn outermost(recs: &[Rec]) -> Vec<&Rec> {
+pub fn outermost(recs: &[Rec]) -> Vec<&Rec> {
     let mut keep = vec![true; recs.len()];
     for (i, e) in recs.iter().enumerate() {
         for j in (0..i).rev() {

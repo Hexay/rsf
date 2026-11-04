@@ -17,6 +17,7 @@
 //! Exit 0 when no life diverges, 1 otherwise, 2 on bad input.
 //! `replay regress pin|run …`: the pinned regression set (`regress/mod.rs`).
 //! `replay statediff …`: end-of-window world-state diff of two saves (`statediff/mod.rs`).
+//! `replay randdiff …`: where two draw logs part (`randdiff/mod.rs`).
 
 mod aim_ticks;
 mod align;
@@ -57,6 +58,7 @@ mod probe_metabolism;
 mod probe_report;
 mod probes;
 mod probes_gen;
+mod randdiff;
 mod regress;
 mod remap;
 mod remote_ids;
@@ -135,6 +137,7 @@ fn main() -> ExitCode {
     match args.first().map(String::as_str) {
         Some("regress") => return regress::main(args[1..].to_vec()),
         Some("statediff") => return statediff::main(&args[1..]),
+        Some("randdiff") => return randdiff::main(&args[1..]),
         _ => {}
     }
     let sink = LogSink::default();

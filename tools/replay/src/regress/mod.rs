@@ -4,8 +4,11 @@
 //! ```text
 //! replay regress pin <run-dir> <name> [--map F] [--colliders F] [--note TEXT] [--from-mark L --to-mark L]
 //! replay regress run [name…] [--update | --accept REASON] [-j N]
+//! replay regress run [name…] --canary <default | archetypes=N,resources=N,entities=N,uidbase=K> [-j N]
 //! ```
+//! `--canary`: order-dependence check (`canary.rs`), not part of a normal run.
 
+mod canary;
 mod entry;
 mod outcome;
 mod pin;

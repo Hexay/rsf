@@ -74,9 +74,16 @@ impl Default for SimRng {
     }
 }
 
+/// SimRng's per-draw state increment.
+pub const SIM_GAMMA: u64 = 0x9E37_79B9_7F4A_7C15;
+
 impl SimRng {
+    pub fn state(&self) -> u64 {
+        self.0
+    }
+
     fn next_u64(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        self.0 = self.0.wrapping_add(SIM_GAMMA);
         let mut z = self.0;
         z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
         z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
@@ -131,6 +138,8 @@ pub struct Sim {
 impl Sim {
     pub fn new(cfg: ServerConfig, map: WorldInfo, auth: Box<dyn Auth>, content: Content) -> Self {
         let mut world = World::new();
+        let canary = cfg.determ.canary;
+        crate::determinism::pad(&mut world, canary);
         let start = Duration::from_secs_f64(cfg.clock.time.max(0.0));
         world.insert_resource(SimTime { now: start, ..Default::default() });
         if cfg.clock.real != 0.0 {
@@ -152,6 +161,7 @@ impl Sim {
         let startup = cfg.startup.clone();
         crate::persist::init(&mut world, &cfg, content.save.as_ref());
         crate::probe::install(&mut world, &cfg);
+        crate::rand::log::install(&mut world, cfg.determ.randlog.as_deref(), cfg.determ.randstack);
         world.insert_resource(cfg);
         world.insert_resource(map);
         crate::occlusion::install(&mut world);
@@ -189,6 +199,7 @@ impl Sim {
         crate::children::link_restored(&mut world);
         crate::children::spawn_for_restored(&mut world);
         crate::animal::puppet::init(&mut world);
+        crate::determinism::shift_uids(&mut world, canary);
         // Gotcha: vanilla's draws are the window's; what startup places (restored entities,
         // pinned ones vanilla had before the window) drew long before, so it rolls its own.
         world.insert_resource(draws);
@@ -243,6 +254,7 @@ impl Sim {
             kick(&mut self.world, conn, "Server Shutting Down");
         }
         crate::persist::save_now(&mut self.world);
+        crate::rand::log::flush(&self.world);
         out.extend(self.world.resource_mut::<Outbox>().take());
         out
     }

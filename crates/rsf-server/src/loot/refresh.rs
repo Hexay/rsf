@@ -26,7 +26,7 @@ fn refreshes(t: &LootTable) -> bool {
 /// port: LootContainer.StartLootRefreshCountdown — `length` or a fresh `Random.Range(min, max)`.
 fn start(world: &mut World, e: Entity, t: &LootTable, length: Option<f32>) {
     let length = length.unwrap_or_else(|| {
-        let r = crate::rand::range_after_recorded(world, t.min_refresh, t.max_refresh);
+        let r = crate::rand::range_after_recorded(world, "LootContainer.StartLootRefreshCountdown", t.min_refresh, t.max_refresh);
         // Unity's Range lerps the bounds: equal ones (a hackable crate's ∞) come back as they are.
         if t.min_refresh == t.max_refresh { t.min_refresh } else { r }
     });

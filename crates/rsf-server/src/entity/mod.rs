@@ -115,6 +115,11 @@ impl NetIds {
         }
     }
 
+    /// Fresh takes continue `k` later (`rsf.canary uidbase`).
+    pub fn skip(&mut self, k: u64) {
+        self.last += k;
+    }
+
     /// Forgets the known ids `take` can no longer reach.
     pub fn seal(&mut self) {
         let last = self.last;

@@ -1,5 +1,6 @@
 //! `regress run`: every entry (or the named ones) replayed in parallel, one line each.
 
+use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -11,13 +12,19 @@ use super::{DEFAULT_JOBS, flag, parse_flags};
 
 /// The pinned window replayed by this binary, as botfarm's `replay::run` does; output in
 /// `out/regress/<name>/last-<pid>/` (per process: parallel agents' runs must not delete each
-/// other's output).
+/// other's output), with ours' draw log `randlog.jsonl` (`replay randdiff`).
 pub fn replay(name: &str, e: &Entry) -> Result<Outcome, String> {
+    replay_in(name, e, "", "").map(|(o, _)| o)
+}
+
+/// [`replay`] into `last-<pid><tag>/` with `server` (`+k v …`) added; also returns the dir.
+pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outcome, PathBuf), String> {
     let dir = entry::store(name);
-    let last = dir.join(format!("last-{}", std::process::id()));
+    let last = dir.join(format!("last-{}{tag}", std::process::id()));
     _ = std::fs::remove_dir_all(&last);
     std::fs::create_dir_all(&last).map_err(|err| format!("{}: {err}", last.display()))?;
-    let mods: String = e.replay.moderators.iter().map(|id| format!("+moderatorid {id} ")).collect();
+    let mut mods: String = e.replay.moderators.iter().map(|id| format!("+moderatorid {id} ")).collect();
+    mods.push_str(&format!("+rsf.randlog {} {server} ", last.join("randlog.jsonl").display()));
     let exe = std::env::current_exe().map_err(|err| err.to_string())?;
     let mut cmd = Command::new(exe);
     cmd.arg(dir.join("tap.jsonl"))
@@ -49,19 +56,19 @@ pub fn replay(name: &str, e: &Entry) -> Result<Outcome, String> {
         .status()
         .map_err(|err| err.to_string())?;
     match status.code() {
-        Some(0 | 1) => outcome::load(&last.join("report.json")),
+        Some(0 | 1) => Ok((outcome::load(&last.join("report.json"))?, last)),
         c => Err(format!("replay exit {c:?} (see {})", log_path.display())),
     }
 }
 
-enum Status {
+pub(super) enum Status {
     Pass,
     Fail,
     Missing,
     Error,
 }
 
-struct Line {
+pub(super) struct Line {
     status: Status,
     text: String,
 }
@@ -115,7 +122,7 @@ fn one(name: &str, mode: Mode) -> Line {
     line(status, name, &format!("{}{worse}{note} [{:.1}s]", outcome::summary(&o), t.elapsed().as_secs_f64()))
 }
 
-fn line(status: Status, name: &str, text: &str) -> Line {
+pub(super) fn line(status: Status, name: &str, text: &str) -> Line {
     let label = match status {
         Status::Pass => "PASS",
         Status::Fail => "FAIL",
@@ -145,13 +152,20 @@ pub fn run_all(args: &[String]) -> Result<bool, String> {
         return Ok(true);
     }
     let t = Instant::now();
+    let canary = flag(&flags, "canary").map(|s| if s == "default" { super::canary::DEFAULT } else { s });
+    if canary.is_some() && !matches!(mode, Mode::Check) {
+        return Err("--canary only checks: no --update/--accept".into());
+    }
     let next = AtomicUsize::new(0);
     let lines = Mutex::new(Vec::new());
     std::thread::scope(|s| {
         for _ in 0..jobs.min(names.len()) {
             s.spawn(|| {
                 while let Some(n) = names.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let l = one(n, mode);
+                    let l = match canary {
+                        Some(spec) => super::canary::one(n, spec),
+                        None => one(n, mode),
+                    };
                     println!("{}", l.text);
                     lines.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(l);
                 }

@@ -115,6 +115,8 @@ pub struct ServerConfig {
     pub rcon: crate::rcon::RconConvars,
     /// `clan.*`, `rsf.clans`, `rsf.clans.seed` (`clans`).
     pub clans: crate::clans::ClanConvars,
+    /// `rsf.randlog`, `rsf.randstack`, `rsf.canary` (`determinism`).
+    pub determ: crate::determinism::DetermConvars,
 }
 
 impl ServerConfig {
@@ -164,6 +166,7 @@ impl ServerConfig {
             auth: Default::default(),
             rcon: Default::default(),
             clans: Default::default(),
+            determ: Default::default(),
         }
     }
 
@@ -255,6 +258,7 @@ impl ServerConfig {
                 }
                 k if crate::rcon::RconConvars::owns(k) => cfg.rcon.set(k, &value).map_err(|e| bad(&e))?,
                 k if crate::clans::ClanConvars::owns(k) => cfg.clans.set(k, &value).map_err(|e| bad(&e))?,
+                k if crate::determinism::DetermConvars::owns(k) => cfg.determ.set(k, &value).map_err(|e| bad(&e))?,
                 k if crate::admin::is_command(k) => cfg.startup.push(format!("{k} {value}")),
                 _ => return Err(format!("unknown setting {name}")),
             }
@@ -282,10 +286,7 @@ pub fn parse_bool(s: &str) -> Option<bool> {
 }
 
 fn parse_spawn_point(s: &str) -> Option<([f32; 3], Option<f32>)> {
-    let v: Vec<f32> = s
-        .split(',')
-        .map(|t| t.trim().parse().ok())
-        .collect::<Option<_>>()?;
+    let v: Vec<f32> = s.split(',').map(|t| t.trim().parse().ok()).collect::<Option<_>>()?;
     match *v.as_slice() {
         [x, y, z] => Some(([x, y, z], None)),
         [x, y, z, yaw] => Some(([x, y, z], Some(yaw))),

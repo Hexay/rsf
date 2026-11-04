@@ -14,7 +14,7 @@ use crate::combat::hit::HitInfo;
 use crate::entity::bounds::position;
 use crate::entity::rpc::{rpc_to_group, vector_arg};
 use crate::entity::{NetId, Networkable, kill};
-use crate::sim::{SimRng, SimTime};
+use crate::sim::SimTime;
 use crate::truth::{Prefabs, StringPool};
 
 const BIRDS: &str = "assets/prefabs/npc/birds/birdemission.prefab";
@@ -158,9 +158,7 @@ fn do_birds(world: &mut World, e: Entity) {
     }
     let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0 as u32);
     if seed_range(id.wrapping_add(s.bird_cycle), 0, 2) == 0 {
-        let h = world
-            .resource_mut::<SimRng>()
-            .range(ext_y * 0.65, ext_y * 0.9);
+        let h = crate::rand::range(world, "TreeEntity.DoBirds", ext_y * 0.65, ext_y * 0.9);
         let at = position(world, e).unwrap_or_default() + PVec3::UP * h;
         run_at(world, BIRDS, at, PVec3::UP, 0);
     }
