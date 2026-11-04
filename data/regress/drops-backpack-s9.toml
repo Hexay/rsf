@@ -22,11 +22,11 @@ console = false
 
 [expect]
 max_differ = 61
-max_unmapped = 1
+max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 10793
 max_state_diffs = 1474
-absent = []
+absent = ['ConsoleCommand extra spawn cow @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))']
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy ballistagun.static.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -45,7 +45,6 @@ causes = [
     "ConsoleCommand extra rpc client_startreloading @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_startreloading @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
-    'ConsoleCommand extra spawn cow @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
@@ -63,6 +62,7 @@ causes = [
     'rpc doplace extra effect frame_place @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     'rpc doplace extra rpc client_startreloading @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
     'rpc doplace missing destroy mortar_shell_basic @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
     "rpc doplace missing effect frame_place @ building_planner.entity: -",
@@ -79,6 +79,7 @@ causes = [
     'rpc moveitem missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
     'rpc moveitem missing spawn cactus-3 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
     "rpc moveitem missing spawn generic_world @ -: -",
+    "rpc rpc_hack missing rpc client_setjustattacked @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_switchammoto extra destroy mortar_shell_basic @ ballistagun.static.entity: -",

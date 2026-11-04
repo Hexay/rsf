@@ -86,6 +86,7 @@ pub fn add_schedules(world: &mut World) {
             crate::weapons::frame,
             (
                 crate::loot::panel::loot_tick,
+                crate::loot::hackable::frame,
                 crate::entity::file_request::cycle,
                 crate::notify::missions::frame,
             )

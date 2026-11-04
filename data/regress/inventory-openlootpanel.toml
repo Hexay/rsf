@@ -23,7 +23,7 @@ console = false
 "window.sav" = "02f8c4be1c123df44240db31021f0125ae04e7c0353c00c55f88b3520b8023c7"
 
 [expect]
-max_differ = 250
+max_differ = 245
 max_unmapped = 5
 max_kicked = 1
 max_unequal_probes = 0
@@ -117,10 +117,15 @@ absent = [
     "ConsoleCommand missing spawn player @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn player @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "rpc rpc_lootplayer extra destroy player @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/minicopter/minicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy cow @ -: -",
+    "ConsoleCommand extra spawn cow @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy codelockedhackablecrate_oilrig @ -: -",
+    "rpc rpc_open extra destroy cow @ rustigeegg_e.deployed: -",
+    "rpc sv_requestfile extra spawn cow @ steeringwheel.deployed: -",
+    "rpc updatesign extra spawn cow @ goldframe.xxl: -",
 ]
 causes = [
     "ConsoleCommand extra destroy anchor.deployed @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand extra destroy cow @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: StaticInstrument.Server_PlayNote: FromMounted",
     "ConsoleCommand extra destroy weaponrack_single1.deployed @ -: -",
     "ConsoleCommand extra destroy weaponrack_single1.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -146,7 +151,6 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
     "ConsoleCommand extra rpc updateitem @ -: -",
     "ConsoleCommand extra rpc updateitem @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand extra spawn cow @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra spawn halloween-wood-collectable @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra spawn halloween-wood-collectable @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
@@ -163,7 +167,6 @@ causes = [
     "ConsoleCommand missing destroy anchor.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing destroy cardreader @ -: bite # → #: attacker or target not spawned",
-    "ConsoleCommand missing destroy codelockedhackablecrate_oilrig @ -: -",
     "ConsoleCommand missing destroy dartboard.deployed @ -: -",
     "ConsoleCommand missing destroy door.hinged.industrial_a_c @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing destroy flamethrower_fireball @ -: -",
@@ -251,7 +254,6 @@ causes = [
     "rpc rpc_createkey missing console note.craft_add @ lock.key: -",
     "rpc rpc_destroylock extra destroy anchor.deployed @ 1module_cockpit_with_engine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_lootplayer extra update @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/minicopter/minicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_open extra destroy cow @ rustigeegg_e.deployed: -",
     "rpc rpc_openloot extra rpc updateditemcontainer @ snowmachine: -",
     "rpc rpc_opentorpedostorage missing destroy stair @ submarineduo.entity: torpedoStoragePrefab loot RPC: vehicle refused",
     "rpc rpc_pickupstart extra effect fleshbloodimpact @ pooltable.mountable: -",
@@ -324,7 +326,6 @@ causes = [
     "rpc startdurationplace missing console chat.add @ wallpaper.tool.entity: -",
     "rpc sv_openstorage extra rpc updateditemcontainer @ drone.deployed: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
     "rpc sv_requestfile extra rpc client_domugshot @ anchor.deployed: -",
-    "rpc sv_requestfile extra spawn cow @ steeringwheel.deployed: -",
     "rpc sv_requestfile missing destroy @ flare.weapon: -",
     "rpc sv_requestfile missing destroy building_planner.entity @ spookyspeaker: -",
     "rpc sv_requestfile missing effect decal_bullet_flesh_exit_01 @ waterbucket.entity: -",
@@ -342,7 +343,6 @@ causes = [
     "rpc trylock missing effect lock.code.lock @ lock.code.a.pilot: -",
     "rpc tryunlock missing effect lock.code.unlock @ lock.code.a.pilot: -",
     "rpc unlockballoon missing rpc updateditemcontainer @ heart_balloon.deployed: DoDemolish rejected: CanDemolish",
-    "rpc updatesign extra spawn cow @ goldframe.xxl: -",
     "rpc updatespectatepositionfromdebugcamera extra rpc client_domugshot @ -: AntiHack ReloadHack: Request skipped (bow_hunting.entity)",
     "rpc useother missing destroy @ bandage.entity: RPC #: IsActiveItem failed",
     "rpc useself missing console chat.add @ honeybandage.entity: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",

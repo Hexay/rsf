@@ -87,15 +87,19 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
   - `world` (`world.rs`): every root non-player entity of vanilla's stream up to the life's end
     that the .sav lacks and that is alive at the life's start or appears during it — collectibles,
     barrels, crates, ore and trees its SpawnHandler placed. An entity is *fresh* (`at`, seconds
-    after FinishLoading) when its uid exceeds every uid seen before and no GroupEnter came in the
-    2 s before (vanilla's ids only grow; group snapshots trail a GroupEnter), or when its first
-    snapshot lacked the `worldItem` a later one has (`ItemPickup.Spawn` sends before
-    `InitializeItem`). The server (`populate::pinned`) spawns the ones whose prefab a run
+    after FinishLoading) when its uid exceeds every uid seen before and either no GroupEnter came
+    in the 2 s before (vanilla's ids only grow; group snapshots trail a GroupEnter) or it exceeds
+    every saved uid, or when its first snapshot lacked the `worldItem` a later one has
+    (`ItemPickup.Spawn` sends before `InitializeItem`). Entities a replayed client's
+    `entity.spawn` reply names in the life are left out: ours spawns them from the command. The
+    server (`populate::pinned`) spawns the ones whose prefab a run
     population has (or that are animals or `ItemPickup`s: monument keycards), with vanilla's uid, at
     startup or `at` after its first player is in game (1 Hz; vanilla's population ticks land
     every ~60 s), and runs no population fill or tick of its own. Every pinned uid is reserved
     first, so ours allocates above them; nothing else depends on vanilla's id sequence (craft
-    task uids are per crafter). Saving follows vanilla's `enableSaving`: a pin `unsaved` (alive
+    task uids are per crafter). So in-window item uids (crate contents) run ahead of vanilla's;
+    reserving pin uids or taking a pin's own ids from its uid shifted the mortar/ballista regress
+    entries (2026-11-04). Saving follows vanilla's `enableSaving`: a pin `unsaved` (alive
     at boot with a uid below the .sav's newest, so alive when it was written yet absent) or loot /
     an `ItemPickup` no population has (SpawnGroup spawns: radtown, junkpile contents) leaves the
     save list (`save_list::disable_saving`); prefab-level flags come from truth `unsaved.json`.
@@ -168,6 +172,9 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     as `[provider, mission, canAccept]` rows: the state of missions whose validity needs the world
     (position generators, deep-sea objectives), or the whole list without a truth missions.json
     (`notify::missions`, docs/server/SERVER.md § Client console commands).
+  - `hack_ticks` (`hack_ticks.rs`, several sessions): per crate uid, each `UpdateHackProgress`
+    broadcast of vanilla's 1 s `HackProgress` invoke; the server snaps its own grid to the nearest
+    (`loot::hackable`; only runs a client saw are on the wire).
   - `contacts_phase` (`missions.rs`, several sessions): the first
     `CLIENT_RecieveLocalRelationships` on the pins' clock — vanilla's 5 s `SendRelationships`
     phase (docs/server/SERVER.md § Contacts).

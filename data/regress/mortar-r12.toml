@@ -21,4 +21,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1690
 absent = []
-causes = ["ConsoleCommand missing rpc sethostilelength @ -: -"]
+causes = [
+    "ConsoleCommand missing rpc sethostilelength @ -: -",
+    "rpc server_switchammoto missing rpc client_receiveaimdir @ mortar.entity: -",
+]

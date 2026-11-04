@@ -151,7 +151,7 @@ impl Sim {
         world.insert_resource(content.truth.missions);
         world.insert_resource(content.truth.usernames);
         let mut pins = content.pins;
-        world.insert_resource(crate::rand::Draws::new(std::mem::take(&mut pins.draws)));
+        let draws = crate::rand::Draws::new(std::mem::take(&mut pins.draws));
         world.insert_resource(pins);
         world.insert_resource(content.blocks);
         world.insert_resource(content.building);
@@ -166,6 +166,9 @@ impl Sim {
         crate::children::link_restored(&mut world);
         crate::children::spawn_for_restored(&mut world);
         crate::animal::puppet::init(&mut world);
+        // Gotcha: vanilla's draws are the window's; what startup places (restored entities,
+        // pinned ones vanilla had before the window) drew long before, so it rolls its own.
+        world.insert_resource(draws);
         global::create_if_missing(&mut world);
         trees::init_tree_grid(&mut world);
         add_schedules(&mut world);

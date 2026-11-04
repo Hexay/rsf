@@ -63,20 +63,27 @@ pub fn runtime_world(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Nam
     let mut seen: HashMap<u64, Seen> = HashMap::new();
     let mut destroyed: HashMap<u64, f64> = HashMap::new();
     let mut max_uid = 0;
+    let saved_max = saved.iter().max().copied().unwrap_or(u64::MAX);
     let mut entered = f64::NEG_INFINITY;
     let mut frame_destroys: Vec<(f64, u64)> = Vec::new();
     let mut sinks: HashMap<u64, (f64, Vec<u64>)> = HashMap::new();
+    // A replayed client's `entity.spawn` in the life: ours spawns it from the command itself.
+    let mut commanded: HashSet<u64> = HashSet::new();
     for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
         if p.t >= life.end {
             break;
         }
         match &p.packet {
+            Some(Packet::ConsoleMessage(m)) if p.t >= life.finish_loading => {
+                commanded.extend(crate::view::spawn_reply(&m.0).map(|(_, id)| id));
+            }
             Some(Packet::GroupEnter(_)) => entered = p.t,
             Some(Packet::Entities(e)) => {
                 let Some(n) = &e.entity.base_networkable else { continue };
                 let uid = n.uid.0;
                 let new_uid = uid > max_uid && max_uid != 0;
-                let fresh = new_uid && p.t - entered > GROUP_SNAPSHOT;
+                // Above every saved uid: spawned after the save, even if first seen in a group's burst.
+                let fresh = new_uid && (p.t - entered > GROUP_SNAPSHOT || uid > saved_max);
                 max_uid = max_uid.max(uid);
                 destroyed.remove(&uid);
                 if let Some(s) = seen.get_mut(&uid) {
@@ -128,7 +135,7 @@ pub fn runtime_world(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Nam
     let newest_saved = saved.iter().max().copied().unwrap_or(0);
     let mut world: Vec<WorldPin> = seen
         .into_values()
-        .filter(|s| s.destroyed_at.is_none_or(|t| t >= start))
+        .filter(|s| s.destroyed_at.is_none_or(|t| t >= start) && !commanded.contains(&s.pin.uid))
         .map(|mut s| {
             s.pin.at = s.fresh_at.filter(|&t| t > start).map(|t| t - start);
             s.pin.unsaved = s.pin.at.is_none() && s.pin.uid < newest_saved;

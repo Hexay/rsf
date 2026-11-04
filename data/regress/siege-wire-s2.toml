@@ -24,7 +24,7 @@ console = false
 
 [expect]
 max_differ = 89
-max_unmapped = 2
+max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 absent = [
@@ -82,6 +82,7 @@ absent = [
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
     'ConsoleCommand extra spawn player @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn crate_underwater_advanced @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
@@ -93,7 +94,6 @@ causes = [
     "ConsoleCommand extra position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra spawn crate_underwater_advanced @ -: -",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing destroy chicken @ -: -",
@@ -152,6 +152,7 @@ causes = [
     "rpc server_getclan missing rpc client_receiveactionresult @ clan_manager: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
     "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc server_reloadstart missing rpc client_receiveaimdir @ ballistagun.static.entity: -",
     "rpc server_reloadstart missing rpc client_setjustattacked @ ballistagun.static.entity: -",
     "rpc server_removesavednumber missing destroy building_planner.entity @ mobilephone.weapon: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",

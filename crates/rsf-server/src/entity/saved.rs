@@ -54,7 +54,6 @@ const DEFERRED: &[(&str, &str)] = &[
     ("BaseNpc", "Gen1 animals: no AI"),
     ("BaseVehicle", "vehicles: no physics"),
     ("HotAirBalloon", "physics"),
-    ("HackableLockedCrate", "rigidbody: settles after load"),
 ];
 const PARENT_DEFERRED: &str = "parent deferred";
 
@@ -208,7 +207,8 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo) -> Entity {
 /// port: BaseEntity.Save — the `!forDisk` branches applied to a loaded entity's disk save:
 /// `spawnable` and `ownerInfo` are disk-only (no owner info is networked to non-owners), as are
 /// `resource` (ResourceEntity.Save), `decayEntity` timers (DecayEntity.Save), `storageBox`
-/// (StorageContainer.Save) and `lootContainer` (LootContainer.Save). A staged resource (ores)
+/// (StorageContainer.Save), `lootContainer` (LootContainer.Save) and `hackableLockedCrate`
+/// (HackableLockedCrate.Save). A staged resource (ores)
 /// networks `{health, stage}` and restarts at full health, stage 0 (StagedResourceEntity.Load,
 /// fromDisk). `electricGenerator`/`puzzleReset` (ElectricGenerator.Save) and
 /// `vendingDynamicPricing` (NPCVendingMachine.Save) are disk-only;
@@ -224,6 +224,7 @@ pub fn network_form(disk: &ProtoEntity, info: &PrefabInfo) -> ProtoEntity {
     e.storage_box = None;
     e.loot_container = None;
     e.base_vehicle = None;
+    e.hackable_locked_crate = None;
     if info.is("NPCVendingMachine") {
         e.vending_dynamic_pricing = None;
     }

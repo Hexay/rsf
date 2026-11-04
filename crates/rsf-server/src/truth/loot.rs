@@ -59,6 +59,24 @@ fn num(v: &Value, k: &str) -> f32 {
     }
 }
 
+/// The server's `Era` (`server.era`): `None`, the default. Every item is allowed in it
+/// (`ItemDefinition.IsAllowedInEra`), so only era lists filter.
+const SERVER_ERA: &str = "None";
+
+/// An `eras` / `restrictedEras` list admits the server's era: empty, or naming it.
+fn era_allowed(v: &Value, key: &str) -> bool {
+    v.get(key).and_then(Value::as_array).is_none_or(|a| a.is_empty() || a.iter().any(|e| e.as_str() == Some(SERVER_ERA)))
+}
+
+impl LootSpawn {
+    /// `LootSpawn.HasAnySpawns` (after the filters).
+    fn has_any_spawns(&self) -> bool {
+        !self.sub.is_empty() || !self.items.is_empty()
+    }
+}
+
+/// `LootSpawn` as `EnsureFilterUpdated` leaves it: sub-entries with a category that has spawns
+/// and admits the era (`allowedSubSpawn`).
 fn spawn(v: &Value) -> LootSpawn {
     let items = v
         .get("items")
@@ -81,12 +99,9 @@ fn spawn(v: &Value) -> LootSpawn {
         .map(|a| {
             a.iter()
                 .filter_map(|e| {
-                    let c = e.get("category").filter(|c| c.is_object())?;
-                    Some((
-                        num(e, "weight") as i32,
-                        num(e, "extraSpawns") as i32,
-                        spawn(c),
-                    ))
+                    let c = e.get("category").filter(|c| c.is_object() && era_allowed(e, "restrictedEras"))?;
+                    let c = spawn(c);
+                    c.has_any_spawns().then(|| (num(e, "weight") as i32, num(e, "extraSpawns") as i32, c))
                 })
                 .collect()
         })
@@ -102,9 +117,11 @@ fn spawn(v: &Value) -> LootSpawn {
     }
 }
 
+/// `LootSpawnSlot`s; one whose `eras` leave out the server's is skipped (`FillLoot`).
 fn slots(loot: &Value, key: &str) -> Vec<LootSlot> {
     let Some(a) = loot.get(key).and_then(Value::as_array) else { return Vec::new() };
     a.iter()
+        .filter(|s| era_allowed(s, "eras"))
         .filter_map(|s| {
             Some(LootSlot {
                 definition: spawn(s.get("definition").filter(|d| d.is_object())?),

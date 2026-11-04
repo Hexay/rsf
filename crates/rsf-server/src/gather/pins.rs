@@ -135,6 +135,8 @@ struct Full {
     contacts_phase: Option<f64>,
     #[serde(default)]
     npc_throws: Vec<crate::npc::pins::ThrowPin>,
+    #[serde(default)]
+    hack_ticks: HashMap<String, Vec<f64>>,
     #[serde(flatten)]
     teams: crate::teams::pins::TeamPins,
     #[serde(flatten)]
@@ -202,6 +204,9 @@ pub struct SpawnPins {
     pub contacts_phase: Option<f64>,
     /// Grenades the NPCs' AI threw (`crate::npc::throws`), taken with `npcs`.
     pub npc_throws: Vec<crate::npc::pins::ThrowPin>,
+    /// Per crate uid, when vanilla's `HackProgress` invoke broadcast, pins' clock seconds
+    /// (`loot::hackable`).
+    pub hack_ticks: HashMap<u64, Vec<f64>>,
     pub teams: crate::teams::pins::TeamPins,
     pub notify: crate::notify::pins::NotifyPins,
 }
@@ -265,6 +270,7 @@ impl SpawnPins {
             npcs: f.npcs,
             contacts_phase: f.contacts_phase,
             npc_throws: f.npc_throws,
+            hack_ticks: by_user(f.hack_ticks)?,
             teams: f.teams,
             notify: f.notify,
         })

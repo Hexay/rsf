@@ -191,29 +191,12 @@ pub fn inventory_update(world: &mut World) {
 /// The recorded run nearest `next` (within half a period), when the replay pins vanilla's
 /// (`inventory_ticks`: its period is drawn per wake and hitches shift it); else `next`.
 fn pinned_tick(world: &World, player: Entity, next: f32) -> f32 {
-    let (Some(clock), Some(pins)) = (
-        crate::populate::pinned::clock(world),
-        world.get_resource::<crate::gather::pins::SpawnPins>(),
-    ) else {
+    let Some(pins) = world.get_resource::<crate::gather::pins::SpawnPins>() else {
         return next;
     };
-    let now = world.resource::<SimTime>().seconds();
-    let offset = f64::from(now) - clock;
-    let target = f64::from(next) - offset;
     let ticks = pins.inventory_ticks_of(world.get::<Player>(player).map_or(0, |p| p.userid));
-    let i = ticks.partition_point(|&t| t < target);
-    let half = f64::from(INVENTORY_UPDATE_PERIOD) / 2.0;
-    [i.checked_sub(1), Some(i)]
-        .into_iter()
-        .flatten()
-        .filter_map(|j| ticks.get(j).copied())
-        .filter(|&t| (t - target).abs() <= half && t + offset > f64::from(now))
-        .min_by(|a, b| (a - target).abs().total_cmp(&(b - target).abs()))
-        .map_or(next, |t| (t + offset) as f32 - SEND_LAG)
+    crate::populate::pinned::nearest_tick(world, ticks, next, INVENTORY_UPDATE_PERIOD / 2.0).unwrap_or(next)
 }
-
-/// A recorded send trails its frame's start by about this much.
-const SEND_LAG: f32 = 0.002;
 
 /// port: PlayerInventory.ServerUpdate(0f): containers take the temperature, nothing cooks.
 pub fn server_update(world: &mut World, player: Entity) {

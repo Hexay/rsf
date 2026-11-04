@@ -1,0 +1,146 @@
+//! `HackableLockedCrate` (codelockedhackablecrate, _oilrig, _ghostship): `RPC_Hack`, the 1 s
+//! `HackProgress` invoke and its `UpdateHackProgress` broadcast, the unlock, the decay timer and
+//! the disk record. A replay snaps the invoke onto vanilla's runs (`rsf.pins` `hack_ticks`): the
+//! save does not carry its phase. Not ported: dropped crates' land check, achievements, clan
+//! score, the laptop hit (`OnAttacked` on `laptopcollision`), `OnItemAddedOrRemoved`'s marker kill.
+
+use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::{Entity as ProtoEntity, HackableLockedCrate as ProtoHack};
+
+use crate::base::flags::{RESERVED1, RESERVED3};
+use crate::deployable::ctx::{self, Args, Rpc};
+use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::net_cached::with_query;
+use crate::entity::rpc_server::RpcError;
+use crate::entity::save::SaveInfo;
+use crate::entity::Networkable;
+use crate::persist::load::SavedRecord;
+
+const HACKING: i32 = RESERVED1;
+const FULLY_HACKED: i32 = RESERVED3;
+/// `requiredHackSeconds` (server var, default).
+const REQUIRED_HACK_SECONDS: f32 = 900.0;
+/// `decaySeconds` (server var, default).
+const DECAY_SECONDS: f32 = 7200.0;
+const PERIOD: f32 = 1.0;
+
+#[derive(Component, Debug, Clone, Default)]
+pub struct HackCrate {
+    hack_seconds: f32,
+    original_hacker: u64,
+    /// `isLootable`
+    lootable: bool,
+    /// The `HackProgress` invoke's next run (sim seconds) while it repeats.
+    next: Option<f32>,
+}
+
+/// `isLootable` of a hackable crate; `None` for anything else.
+pub fn is_lootable(world: &World, e: Entity) -> Option<bool> {
+    world.get::<HackCrate>(e).map(|h| h.lootable)
+}
+
+/// port: HackableLockedCrate.ServerInit / PostServerLoad → Init (after `Load`'s fromDisk
+/// `hackSeconds` / `originalHackerPlayerId`). The map marker is a children.json child.
+pub fn server_init(world: &mut World, e: Entity) {
+    if !ctx::is(world, e, "HackableLockedCrate") {
+        return;
+    }
+    let saved = world.get::<SavedRecord>(e).and_then(|r| r.0.hackable_locked_crate.as_deref()).cloned().unwrap_or_default();
+    let next = ctx::has(world, e, HACKING).then(|| first_run(world, e));
+    let lootable = ctx::has(world, e, FULLY_HACKED);
+    world.entity_mut(e).insert(HackCrate {
+        hack_seconds: saved.hack_seconds,
+        original_hacker: saved.original_hacker_player_id,
+        lootable,
+        next,
+    });
+    refresh_decay(world, e);
+}
+
+/// port: HackableLockedCrate.RPC_Hack (guard IsVisible(3)).
+pub fn rpc_hack(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let e = rpc.target;
+    if ctx::has(world, e, HACKING) || ctx::has(world, e, FULLY_HACKED) {
+        return Ok(());
+    }
+    let userid = ctx::userid(world, rpc.player);
+    if let Some(mut h) = world.get_mut::<HackCrate>(e) {
+        h.original_hacker = userid;
+    }
+    start_hacking(world, e);
+    Ok(())
+}
+
+/// port: HackableLockedCrate.StartHacking — `BroadcastEntityMessage("HackingStarted")` reaches
+/// server-side listeners only (none ported).
+fn start_hacking(world: &mut World, e: Entity) {
+    ctx::set(world, e, HACKING, true);
+    let next = first_run(world, e);
+    if let Some(mut h) = world.get_mut::<HackCrate>(e) {
+        h.next = Some(next);
+    }
+    ctx::rpc_group(world, e, "UpdateHackProgress", Args::new().i32(0).i32(REQUIRED_HACK_SECONDS as i32));
+    refresh_decay(world, e);
+}
+
+/// `InvokeRepeating(HackProgress, 1f, 1f)`'s first run.
+fn first_run(world: &World, e: Entity) -> f32 {
+    pinned(world, e, ctx::now(world) + PERIOD)
+}
+
+/// The recorded run nearest `next` (half a period), when the replay pins this crate's.
+fn pinned(world: &World, e: Entity, next: f32) -> f32 {
+    let uid = ctx::net_id(world, e);
+    world
+        .get_resource::<crate::gather::pins::SpawnPins>()
+        .and_then(|p| p.hack_ticks.get(&uid))
+        .and_then(|ticks| crate::populate::pinned::nearest_tick(world, ticks, next, PERIOD / 2.0))
+        .unwrap_or(next)
+}
+
+/// port: HackableLockedCrate.RefreshDecay — `Invoke(DelayedDestroy, decaySeconds)` anew.
+fn refresh_decay(world: &mut World, e: Entity) {
+    schedule(world, e, Invoke::Kill, DECAY_SECONDS);
+}
+
+/// The due `HackProgress` runs (every frame: Inbound), in net id order.
+pub fn frame(world: &mut World) {
+    let now = ctx::now(world);
+    let mut due: Vec<(u64, Entity, f32)> = with_query::<(Entity, &Networkable, &HackCrate), (), _>(world, |q, world| {
+        q.iter(world).filter_map(|(e, n, h)| Some((n.id.0, e, h.next.filter(|&t| t <= now)?))).collect()
+    });
+    due.sort_unstable_by_key(|d| d.0);
+    for (_, e, at) in due {
+        // InvokeHandlerBase.DoTick: the next run stays on the invoke's grid.
+        let next = pinned(world, e, now + PERIOD - (now - at) % PERIOD);
+        if let Some(mut h) = world.get_mut::<HackCrate>(e) {
+            h.next = Some(next);
+        }
+        hack_progress(world, e);
+    }
+}
+
+/// port: HackableLockedCrate.HackProgress
+fn hack_progress(world: &mut World, e: Entity) {
+    let Some(mut h) = world.get_mut::<HackCrate>(e) else { return };
+    h.hack_seconds += 1.0;
+    let seconds = h.hack_seconds;
+    if seconds > REQUIRED_HACK_SECONDS {
+        h.lootable = true;
+        h.next = None;
+        refresh_decay(world, e);
+        ctx::set_local(world, e, FULLY_HACKED, true);
+        ctx::set_local(world, e, HACKING, false);
+        ctx::update(world, e);
+    }
+    let args = Args::new().i32(seconds as i32).i32(REQUIRED_HACK_SECONDS as i32);
+    ctx::rpc_group(world, e, "UpdateHackProgress", args);
+}
+
+/// port: HackableLockedCrate.Save — `hackableLockedCrate` on disk only.
+pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    let Some(h) = world.get::<HackCrate>(e) else { return };
+    msg.hackable_locked_crate = info.for_disk.then(|| {
+        Box::new(ProtoHack { hack_seconds: h.hack_seconds, original_hacker_player_id: h.original_hacker })
+    });
+}
