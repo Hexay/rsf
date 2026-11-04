@@ -1,0 +1,157 @@
+//! Player parenting to moving entities (`TriggerParent`): see docs/server/PARENTING.md.
+//! A parented player's `Transform` stays its world pose (every other system reads that); its
+//! `transform.localPosition` is `Player::parent.local`, which the AntiHack tick path, snapshots
+//! and `EntityPosition` use, and the world pose follows the parent every frame (`follow`).
+
+pub mod antihack;
+mod checks;
+pub mod trigger;
+
+use bevy_ecs::prelude::*;
+use rsf_physics::{Quat, Vec3 as PVec3};
+
+use crate::entity::antihack::AntiHack;
+use crate::entity::bounds::world_frame;
+use crate::entity::network::send_network_update_immediate;
+use crate::entity::player::{Player, update_network_group};
+use crate::entity::{Networkable, Transform, colliders};
+use crate::sim::SimTime;
+
+/// `BaseEntity.parentEntity` of a player and its `transform.localPosition`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Parent {
+    pub entity: Entity,
+    /// The parent's net id (`parentEntity.uid`).
+    pub uid: u64,
+    pub local: PVec3,
+}
+
+/// The parent's `localToWorldMatrix` as a pose (scale is not modelled).
+pub fn frame(world: &World, parent: Entity) -> (PVec3, Quat) {
+    world_frame(world, parent)
+}
+
+pub fn to_world(world: &World, parent: Entity, local: PVec3) -> PVec3 {
+    let (p, q) = frame(world, parent);
+    p + q.rotate(local)
+}
+
+pub fn to_local(world: &World, parent: Entity, pos: PVec3) -> PVec3 {
+    let (p, q) = frame(world, parent);
+    q.rotate_inv(pos - p)
+}
+
+pub fn of(world: &World, player: Entity) -> Option<Parent> {
+    world.get::<Player>(player)?.parent
+}
+
+/// `parentEntity.uid` (0 = none): what a tick's `parentID` must equal.
+pub fn uid(world: &World, player: Entity) -> u64 {
+    of(world, player).map_or(0, |p| p.uid)
+}
+
+/// The pose the network carries: `localPosition` and the parent's id while parented.
+pub fn network_position(p: &Player, tf: &Transform) -> (crate::math::Vec3, Option<u64>) {
+    match p.parent {
+        Some(par) => (par.local.into(), Some(par.uid)),
+        None => (tf.position, None),
+    }
+}
+
+/// port: BaseEntity.SetParent(entity, worldPositionStays: true, sendImmediate: true) for a player,
+/// with BasePlayer.OnParentChanging (`TransformState`: the tick path into the new parent's space).
+/// The bone is 0 (`TriggerParent.Parent`); children's own updates are not resent.
+pub fn set_parent(world: &mut World, player: Entity, new: Option<Entity>) {
+    if change_parent(world, player, new) {
+        update_network_group(world, player);
+        send_network_update_immediate(world, player);
+    }
+}
+
+/// A rider's `SetParent(seat)`: the trigger parent is dropped and the mount's own update carries
+/// the change (riders are not parented to their seat here, `vehicle::Mounted`).
+pub fn drop_for_mount(world: &mut World, player: Entity) {
+    change_parent(world, player, None);
+}
+
+/// The parent swap itself; false when nothing changed.
+fn change_parent(world: &mut World, player: Entity, new: Option<Entity>) -> bool {
+    let Some(old) = world.get::<Player>(player).map(|p| p.parent) else { return false };
+    if old.map(|p| p.entity) == new || new == Some(player) {
+        return false;
+    }
+    let Some(pos) = world.get::<Transform>(player).map(|t| PVec3::from(t.position)) else { return false };
+    let next = new.map(|e| Parent {
+        entity: e,
+        uid: world.get::<Networkable>(e).map_or(0, |n| n.id.0),
+        local: to_local(world, e, pos),
+    });
+    tracing::debug!(
+        "SetParent player {:?}: {:?} -> {:?}",
+        world.get::<Networkable>(player).map(|n| n.id.0),
+        old.map(|p| p.uid),
+        next.map(|p| p.uid)
+    );
+    transform_state(world, player, old.map(|p| p.entity), new);
+    if let Some(mut p) = world.get_mut::<Player>(player) {
+        p.parent = next;
+    }
+    true
+}
+
+/// port: BasePlayer.TransformState — the pending tick path re-expressed from the old parent's
+/// space (world when none) in the new one's.
+fn transform_state(world: &mut World, player: Entity, old: Option<Entity>, new: Option<Entity>) {
+    let Some(path) = world.get::<AntiHack>(player).map(|a| a.state.path.points().to_vec()) else { return };
+    let moved: Vec<PVec3> = path
+        .into_iter()
+        .map(|p| old.map_or(p, |o| to_world(world, o, p)))
+        .map(|p| new.map_or(p, |n| to_local(world, n, p)))
+        .collect();
+    if let Some(mut ah) = world.get_mut::<AntiHack>(player) {
+        ah.state.path = rsf_antihack::path::TickPath::from_points(&moved);
+    }
+}
+
+/// port: TriggerParent.Unparent's player part after `SetParent(null)`: `UpdateUnparentTime` and
+/// 5 s pauses of the flyhack, speedhack and tick-distance checks. Not ported: the vehicle-noclip
+/// pause (its `TestNoClipping` with the vehicle layer), the clipping dismount, a sleeper's fall.
+pub fn unparent(world: &mut World, player: Entity) {
+    set_parent(world, player, None);
+    let now = world.resource::<SimTime>().seconds();
+    if let Some(mut ah) = world.get_mut::<AntiHack>(player) {
+        ah.state.player.unparent_time = now;
+        ah.state.pause_flyhack(5.0);
+        ah.state.pause_speedhack(5.0);
+        ah.state.pause_tick_distance(5.0);
+    }
+}
+
+/// A validated move of a parented player: the new `localPosition`; returns its world position.
+pub fn set_local(world: &mut World, player: Entity, local: PVec3) -> Option<PVec3> {
+    let par = of(world, player)?;
+    let pos = to_world(world, par.entity, local);
+    world.get_mut::<Player>(player)?.parent = Some(Parent { local, ..par });
+    Some(pos)
+}
+
+/// Per frame, after the parents moved: each parented player's world pose follows its parent
+/// (Unity's transform hierarchy); a parent gone is `OnParentRemoved` → `SetParent(null)`.
+pub fn follow(world: &mut World) {
+    let mut parented: Vec<(u64, Entity, Parent)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, &Player), (), _>(world, |q, world| {
+        q.iter(world).filter_map(|(e, n, p)| Some((n.id.0, e, p.parent?))).collect()
+    });
+    parented.sort_unstable_by_key(|p| p.0);
+    for (_, e, par) in parented {
+        if world.get::<Transform>(par.entity).is_none() {
+            set_parent(world, e, None);
+            continue;
+        }
+        let pos = to_world(world, par.entity, par.local);
+        let Some(mut tf) = world.get_mut::<Transform>(e) else { continue };
+        if PVec3::from(tf.position) != pos {
+            tf.position = pos.into();
+            colliders::move_colliders(world, e);
+        }
+    }
+}

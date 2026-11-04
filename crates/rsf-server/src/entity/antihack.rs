@@ -70,16 +70,17 @@ fn force(world: &mut World, e: Entity, which: ForceRpc, pos: rsf_physics::Vec3) 
     let name = match which {
         ForceRpc::PositionTo => FORCE_POSITION_TO,
         ForceRpc::PositionToParentOffset => {
-            args.extend(0u64.to_le_bytes());
+            args.extend(crate::parent::uid(world, e).to_le_bytes());
             FORCE_POSITION_TO_PARENT_OFFSET
         }
     };
     rpc::client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, name, args);
 }
 
-/// port: BasePlayer.UpdatePositionFromTick — the tick's position into the AntiHack tick path.
-/// No parents or mount entities yet: a tick whose model state (finalized or its own) says
-/// mounted is dropped, as vanilla drops a mounted player's.
+/// port: BasePlayer.UpdatePositionFromTick — the tick's position (in its parent's space) into the
+/// AntiHack tick path; a tick naming another parent is dropped. Riders are not parented to their
+/// seat: a tick whose model state (finalized or its own) says mounted is dropped, as vanilla drops
+/// a mounted player's.
 #[crate::probe::port(this = e)]
 pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, now: f32) {
     let cfg = world.get_resource_or_init::<AntiHackConfig>().0.clone();
@@ -93,13 +94,15 @@ pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, now: f32) {
     else {
         return;
     };
+    // A seat's rider names the seat: its ticks are dropped as mounted either way.
+    let parent = crate::parent::uid(world, e);
     let input = TickInput {
         position: rsf_physics::v3(tick.position.x, tick.position.y, tick.position.z),
         eye_pos: rsf_physics::v3(tick.eye_pos.x, tick.eye_pos.y, tick.eye_pos.z),
-        parent_matches: tick.parent_id.0 == 0,
+        parent_matches: tick.parent_id.0 == parent,
         mounted: mounted || world.get::<crate::vehicle::Mounted>(e).is_some(),
         stalled: false,
-        has_parent: false,
+        has_parent: parent != 0,
         who,
     };
     let Some(mut ah) = world.get_mut::<AntiHack>(e) else {
@@ -147,6 +150,7 @@ pub fn antihack_frame(world: &mut World) {
         let cached = p.owner.is_some();
         let (model_flags, ducking) = (p.model_state.flags, p.model_state.ducking);
         let who = subject(p, model_flags);
+        let parent = p.parent;
         let pos: rsf_physics::Vec3 = world
             .get::<Transform>(e)
             .map(|t| t.position.into())
@@ -172,7 +176,12 @@ pub fn antihack_frame(world: &mut World) {
                 who,
                 ..MoveContext::default()
             };
-            ah.state.finalize(&cfg, &game, &env, &ctx, pos, now)
+            let local = crate::parent::antihack::into_world(world, parent, &mut ah.state);
+            let mut out = ah.state.finalize(&cfg, &game, &env, &ctx, pos, now);
+            if let Some(l) = local {
+                l.restore(world, &mut ah.state, &mut out);
+            }
+            out
         });
         let who = Subject {
             flying: ah.model_flags & model_flags::FLYING != 0,
@@ -189,7 +198,8 @@ pub fn antihack_frame(world: &mut World) {
         }
         if let Some(out) = outcome {
             if out.change == PositionChange::Valid {
-                move_to(world, e, out.position, time.seconds());
+                let to = crate::parent::set_local(world, e, out.position).unwrap_or(out.position);
+                move_to(world, e, to, time.seconds());
             }
             for v in &out.violations {
                 let what = v.collider.and_then(|c| phys.world.describe(c));
@@ -231,8 +241,8 @@ fn owner_prefab(world: &World, owner: rsf_physics::Owner) -> &str {
     }
 }
 
-/// port: BasePlayer.Teleport(Vector3) — `MovePosition` (the AntiHack tick path restarts there,
-/// `TickCache.Reset`), then `ForcePositionTo` to the owner.
+/// port: BasePlayer.Teleport(Vector3) — `MovePosition` (the AntiHack tick path restarts there, in
+/// the parent's space; `ForceUpdateTriggers` may unparent), then `ForcePositionTo` to the owner.
 pub fn teleport(world: &mut World, e: Entity, to: crate::math::Vec3) {
     let _probe = crate::probe::call(world, "BasePlayer.Teleport", |w| crate::probe::Site {
         ent: crate::probe::ent(w, e),
@@ -240,10 +250,15 @@ pub fn teleport(world: &mut World, e: Entity, to: crate::math::Vec3) {
         v: vec![("position", to.into())],
     });
     let now = world.resource::<SimTime>().seconds();
+    let local = crate::parent::of(world, e).map(|p| crate::parent::to_local(world, p.entity, to.into()));
     if let Some(mut ah) = world.get_mut::<AntiHack>(e) {
-        ah.state.teleport(to.into());
+        ah.state.teleport(local.unwrap_or(to.into()));
+    }
+    if let Some(l) = local {
+        crate::parent::set_local(world, e, l);
     }
     move_to(world, e, to.into(), now);
+    crate::parent::trigger::force_update(world, e);
     force(world, e, ForceRpc::PositionTo, to.into());
 }
 

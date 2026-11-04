@@ -52,6 +52,7 @@ struct Value<K, T> {
 }
 
 /// `build`'s value, reused while no networkable came, went or changed and `key` is equal.
+/// Gotcha: the slot is the (`K`, `T`) type pair; two callers sharing it evict each other's value.
 pub fn net_cached<K, T>(world: &mut World, key: K, build: impl FnOnce(&mut World) -> T) -> Arc<T>
 where
     K: PartialEq + Send + Sync + 'static,

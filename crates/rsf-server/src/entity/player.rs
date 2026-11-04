@@ -89,6 +89,9 @@ pub struct Player {
     pub missions: bool,
     /// `lifeStory`: set by RespawnAt, `None` while dead.
     pub life_story: Option<LifeStory>,
+    /// `parentEntity` set by a `TriggerParent` (`crate::parent`); a seat's rider is `Mounted`.
+    pub parent: Option<crate::parent::Parent>,
+    pub parent_triggers: crate::parent::trigger::Contacts,
 }
 
 impl Player {

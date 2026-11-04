@@ -202,6 +202,7 @@ fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
 /// immediate update, then the seat's and its vehicle's mount flags.
 fn mount_player(world: &mut World, player: Entity, seat: Entity, anchor: Vec3) {
     ensure_dismounted(world, player);
+    crate::parent::drop_for_mount(world, player);
     let m = Mounted::new(world, seat, anchor);
     world.entity_mut(player).insert(m);
     world.entity_mut(seat).insert(Rider(player));

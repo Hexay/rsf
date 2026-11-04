@@ -83,21 +83,34 @@ fn obb(world: &World, e: Entity, t: &HurtTrigger) -> Option<Obb> {
     Some(Obb { center: pos + rot.rotate(t.center), rotation: rot.mul_native(t.rotation), half: t.size * 0.5 })
 }
 
-/// When the physics scene steps next (`FixedUpdate`, on the recording's grid when pinned).
+/// When the physics scene steps next (`FixedUpdate`, on the recording's grid when pinned), and
+/// whether this frame's `physics_step_due` stepped.
 #[derive(Resource, Debug, Default)]
-struct PhysicsStep(Option<f32>);
+struct PhysicsStep {
+    next: Option<f32>,
+    stepped: bool,
+}
 
-/// Whether a physics step falls in this frame. Gotcha: trigger enter/leave callbacks run in the
-/// physics step (16 Hz) and see a tick's move a step later; evaluated per frame, ours ran ~60 ms
-/// ahead of vanilla's ticks (batch-3), one step late ~30 ms behind.
+/// Whether a physics step falls in this frame; once per frame, here. Gotcha: trigger enter/leave
+/// callbacks run in the physics step (16 Hz) and see a tick's move a step later; evaluated per
+/// frame, ours ran ~60 ms ahead of vanilla's ticks (batch-3), one step late ~30 ms behind.
 fn physics_step_due(world: &mut World) -> bool {
     let now = world.resource::<SimTime>().seconds();
-    if world.get_resource::<PhysicsStep>().and_then(|s| s.0).is_some_and(|n| n > now) {
+    if let Some(mut s) = world.get_resource_mut::<PhysicsStep>()
+        && s.next.is_some_and(|n| n > now)
+    {
+        s.stepped = false;
         return false;
     }
     let next = crate::weapons::body_pins::next_fixed_step(world);
-    world.insert_resource(PhysicsStep(Some(next)));
+    world.insert_resource(PhysicsStep { next: Some(next), stepped: true });
     true
+}
+
+/// Whether this frame's `hurt::frame` stepped physics, for later trigger work in the frame.
+/// Gotcha: a second `physics_step_due` call is wrong: frames can repeat a `SimTime`.
+pub(crate) fn physics_stepped(world: &World) -> bool {
+    world.get_resource::<PhysicsStep>().is_some_and(|s| s.stepped)
 }
 
 /// port: TriggerBase.OnEntityEnter/Leave (each physics step) + OnObjects/OnEmpty

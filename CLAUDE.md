@@ -39,7 +39,9 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   decisions, helicopter deaths; anchors/triggers = truth components.json): `docs/server/VEHICLES.md`.
   Server occlusion (`occlusion/`; grid = vanilla's `.dat` from `task occlusion:grid`, read not
   generated): `docs/server/OCCLUSION.md`. Child entities and the kill cascade (`children/`; data =
-  truth `children.json`): `docs/server/CHILDREN.md`. Deployable/electrical RPC families
+  truth `children.json`): `docs/server/CHILDREN.md`. Player parenting via `TriggerParent`
+  (`parent/`: local tick space, parent id on the wire, 5 s AntiHack pause on leaving; volumes =
+  truth components.json): `docs/server/PARENTING.md`. Deployable/electrical RPC families
   (`deployable/`: guards from surface.json, one folder per family): `docs/server/DEPLOYABLES.md`.
   ServerUsers (`users/`: bans/owners/mods in
   `server/<identity>/cfg`, `+rsf.cfgdir none` for tools, `+moderatorid <id>`), moderation commands

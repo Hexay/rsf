@@ -1,0 +1,99 @@
+//! The `TriggerParent` volumes of components.json (tools/truth `ParentDump`), in prefab space:
+//! what parents players to moving entities (`crate::parent`).
+
+use serde_json::Value;
+
+use rsf_physics::{Quat, Vec3};
+
+use super::vehicle_parts::{num, quat, vec3};
+
+/// `TriggerParent` and the subclasses that change its rules.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Plain,
+    /// `TriggerParentEnclosed`: the entity's trigger (or pivot) point must be inside the padded box.
+    Enclosed,
+    /// `TriggerParentDelayedExit`: leaving waits up to 1 s while `ShouldParent` still holds.
+    DelayedExit,
+    /// `TriggerParentElevator` (an Enclosed one).
+    Elevator,
+}
+
+/// One parenting trigger with its collider as a box (a non-box collider: its bounds).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ParentTrigger {
+    pub kind: Kind,
+    /// Its transform path in the prefab.
+    pub path: String,
+    /// `TriggerBase.interestLayers`.
+    pub interest_layers: i32,
+    pub center: Vec3,
+    pub size: Vec3,
+    pub rotation: Quat,
+    /// `TriggerParentEnclosed.Padding`.
+    pub padding: f32,
+    /// `TriggerParentEnclosed.intersectionMode == PivotPoint` (else `TriggerPoint`).
+    pub pivot_point: bool,
+    pub parent_mounted_players: bool,
+    pub parent_sleepers: bool,
+    pub parent_swimmers: bool,
+    pub override_other_triggers: bool,
+    pub check_for_obj_under_feet: bool,
+    pub do_clipping_check: bool,
+    /// `associatedMountable`'s transform path, when set.
+    pub associated_mountable: Option<String>,
+}
+
+impl ParentTrigger {
+    /// Whether the trigger tests the enclosed box (`TriggerParentEnclosed.IsInside`).
+    pub fn enclosed(&self) -> bool {
+        matches!(self.kind, Kind::Enclosed | Kind::Elevator)
+    }
+}
+
+fn flag(v: &Value, key: &str, default: bool) -> bool {
+    v.get(key).and_then(Value::as_bool).unwrap_or(default)
+}
+
+/// `TriggerMode` as the dump wrote it: its name or its value.
+fn pivot_mode(v: Option<&Value>) -> bool {
+    match v {
+        Some(Value::String(s)) => s == "PivotPoint",
+        Some(Value::Number(n)) => n.as_i64() == Some(1),
+        _ => false,
+    }
+}
+
+/// `None` for a type that is not a `TriggerParent` or a trigger without a collider.
+pub fn parse(c: &Value) -> Option<ParentTrigger> {
+    let kind = match c.get("$type").and_then(Value::as_str)? {
+        "TriggerParent" => Kind::Plain,
+        "TriggerParentEnclosed" => Kind::Enclosed,
+        "TriggerParentDelayedExit" => Kind::DelayedExit,
+        "TriggerParentElevator" => Kind::Elevator,
+        _ => return None,
+    };
+    let col = c.get("$colliders").and_then(Value::as_array)?.first()?;
+    let scale = vec3(col.get("lossyScale")).unwrap_or(rsf_physics::v3(1.0, 1.0, 1.0));
+    let (center, size, rotation) = match col.get("$type").and_then(Value::as_str) {
+        Some("BoxCollider") => (vec3(col.get("center"))?, vec3(col.get("size"))?.mul_elem(scale), quat(col.get("rotation"))),
+        _ => (vec3(col.get("boundsCenter"))?, vec3(col.get("boundsSize"))?, Quat::IDENTITY),
+    };
+    Some(ParentTrigger {
+        kind,
+        path: c.get("$path").and_then(Value::as_str).unwrap_or_default().to_owned(),
+        interest_layers: c.get("$interestLayers").and_then(Value::as_i64).unwrap_or(0) as i32,
+        center,
+        size,
+        rotation,
+        padding: num(c, "Padding").unwrap_or(0.0),
+        pivot_point: pivot_mode(c.get("intersectionMode")),
+        parent_mounted_players: flag(c, "parentMountedPlayers", false),
+        parent_sleepers: flag(c, "parentSleepers", true),
+        parent_swimmers: flag(c, "parentSwimmers", false),
+        override_other_triggers: flag(c, "overrideOtherTriggers", false),
+        check_for_obj_under_feet: flag(c, "checkForObjUnderFeet", false),
+        do_clipping_check: flag(c, "doClippingCheck", false),
+        associated_mountable: c.get("$associatedMountable").and_then(Value::as_str).map(str::to_owned),
+    })
+}

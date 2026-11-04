@@ -28,6 +28,8 @@ Vanilla behaviour worth knowing (all reproduced):
   the frame-start position. That cache is only refreshed when some player moved validly, so after a
   flyhack rewind (`ForcePositionTo(lastGrounded)`, violation level → 0) a lone player is forced back
   to the pre-rewind position anyway and its tick path restarts there.
+- A parented player's tick path and `PlayerLocalPos` are in its parent's space; leaving a parent
+  pauses flyhack, speedhack and tick distance for 5 s — see docs/server/PARENTING.md.
 - **The speedhack slope allowance is dead in vanilla.** `AdjustDistBasedOnNormalsJob` is scheduled
   over `indicesForNormalSample.AsDeferredJobArray().AsReadOnly()` (AntiHack.cs:1422), which captures
   the deferred list's length (0) at schedule time. Oracle evidence: every finalize with

@@ -54,6 +54,7 @@ namespace Rsf.Truth
                         ["$path"] = PathOf(box.transform, go.transform),
                     });
                 VehicleDump.Add(ser, go, ent, comps);
+                ParentDump.Add(ser, go, comps);
                 var rec = Out.Obj();
                 rec["path"] = e.Key;
                 rec["prefabID"] = e.Value;

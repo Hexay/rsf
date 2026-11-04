@@ -80,6 +80,17 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         if !info.for_disk && let Some(b) = msg.base_entity.as_deref_mut() {
             b.rot = p.network_rotation().proto();
         }
+        // port: BaseEntity.Save's `localPosition` and `ParentInfo`; the disk form keeps the world
+        // pose (our loader does not re-parent players).
+        if !info.for_disk && let Some(par) = p.parent {
+            if let Some(b) = msg.base_entity.as_deref_mut() {
+                b.pos = crate::math::Vec3::from(par.local).proto();
+            }
+            msg.parent = Some(Box::new(rsf_proto::generated::protobuf::ParentInfo {
+                uid: NetworkableId(par.uid),
+                bone: 0,
+            }));
+        }
         save_base_combat(p, &mut msg);
         let viewer_admin = !info.for_disk
             && world

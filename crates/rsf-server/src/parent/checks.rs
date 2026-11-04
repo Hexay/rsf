@@ -1,0 +1,98 @@
+//! port: TriggerParent.ShouldParent and its physics checks for a player.
+
+use bevy_ecs::prelude::*;
+use rsf_physics::{Obb, QueryFilter, Vec3 as PVec3, Volume};
+
+use crate::entity::player::{Player, flags};
+use crate::entity::{NetId, NetIndex, Networkable, Transform};
+use crate::physics::Physics;
+use crate::truth::parent_triggers::ParentTrigger;
+
+/// `TriggerParent.CLIP_CHECK_MASK`.
+const CLIP_CHECK_MASK: i32 = 1_218_511_105;
+/// `HasObjUnderFeet`'s trace mask.
+const UNDER_FEET_MASK: i32 = 1_503_731_969;
+
+/// The trigger's box in world space, `padding` added to its size (`Bounds.Expand`).
+pub(super) fn obb(world: &World, host: Entity, t: &ParentTrigger, padding: f32) -> Obb {
+    let (pos, rot) = super::frame(world, host);
+    let half = (t.size + PVec3::ONE * padding) * 0.5;
+    Obb { center: pos + rot.rotate(t.center), rotation: rot.mul_native(t.rotation), half }
+}
+
+fn position(world: &World, player: Entity) -> Option<PVec3> {
+    world.get::<Transform>(player).map(|tf| PVec3::from(tf.position))
+}
+
+/// port: TriggerParentEnclosed.IsInside — `OBB.Contains` of the player's trigger point
+/// (`TriggerPoint`: position + `NoClipOffset`) or pivot.
+fn is_inside(world: &World, player: Entity, host: Entity, t: &ParentTrigger) -> bool {
+    let Some(pos) = position(world, player) else { return false };
+    let at = if t.pivot_point { pos } else { pos + rsf_antihack::noclip::noclip_offset() };
+    let b = obb(world, host, t, t.padding);
+    let d = b.rotation.rotate_inv(at - b.center);
+    d.x.abs() <= b.half.x && d.y.abs() <= b.half.y && d.z.abs() <= b.half.z
+}
+
+fn entity_of(world: &World, owner: u64) -> Option<Entity> {
+    world.resource::<NetIndex>().0.get(&NetId(owner)).copied()
+}
+
+/// `BaseEntity.HasEntityInParents`: `e` is `host` or below it.
+fn has_in_parents(world: &World, e: Entity, host: Entity) -> bool {
+    let mut at = Some(e);
+    for _ in 0..8 {
+        match at {
+            Some(x) if x == host => return true,
+            Some(x) => at = crate::children::parent_of(world, x),
+            None => return false,
+        }
+    }
+    false
+}
+
+/// port: TriggerParent.IsClipping without an `associatedMountable`: any collider of the clip mask
+/// in the player's `WorldSpaceBounds`.
+fn is_clipping(world: &World, player: Entity) -> bool {
+    let Some(b) = crate::entity::bounds::world_bounds(world, player) else { return false };
+    let obb = Obb { center: b.position, rotation: b.rotation, half: b.extents };
+    let mut refs = Vec::new();
+    world.resource::<Physics>().world.overlap(&Volume::Box(obb), &QueryFilter::mask(CLIP_CHECK_MASK), &mut refs);
+    !refs.is_empty()
+}
+
+/// port: TriggerParent.HasObjUnderFeet — the trace from the pivot (+0.1 up) down the trigger's
+/// height + 0.1 hits something that is not the host's.
+fn has_obj_under_feet(world: &World, player: Entity, host: Entity, t: &ParentTrigger) -> bool {
+    let Some(pos) = position(world, player) else { return false };
+    let (_, rot) = super::frame(world, host);
+    let down = rot.mul_native(t.rotation).rotate(PVec3::UP * -1.0);
+    let me = world.get::<Networkable>(player).map(|n| n.id.0);
+    let filter = QueryFilter { mask: UNDER_FEET_MASK, ignore_owner: me };
+    let origin = pos + PVec3::UP * 0.1;
+    let Some(hit) = world.resource::<Physics>().world.raycast(origin, down, t.size.y + 0.1, &filter) else { return false };
+    !(hit.owner != 0 && entity_of(world, hit.owner).is_some_and(|e| has_in_parents(world, e, host)))
+}
+
+/// port: TriggerParent.ShouldParent (+ Enclosed) for a player. Not ported: `TriggerParentExclusion`,
+/// swimming, an `associatedMountable` (its clipping exemption and dismount-position test).
+pub(super) fn should_parent(world: &World, player: Entity, host: Entity, t: &ParentTrigger, bypass_other: bool) -> bool {
+    let Some(p) = world.get::<Player>(player) else { return false };
+    let mounted = world.get::<crate::vehicle::Mounted>(player).is_some();
+    if !bypass_other && !t.override_other_triggers && (mounted || p.parent.is_some_and(|par| par.entity != host)) {
+        return false;
+    }
+    if t.do_clipping_check && is_clipping(world, player) {
+        return false;
+    }
+    if t.check_for_obj_under_feet && has_obj_under_feet(world, player, host, t) {
+        return false;
+    }
+    if (!t.parent_mounted_players && mounted) || (!t.parent_sleepers && p.has(flags::SLEEPING)) {
+        return false;
+    }
+    if t.parent_sleepers && p.has(flags::SERVER_FALL) && !p.has(flags::RECEIVING_SNAPSHOT) {
+        return false;
+    }
+    !t.enclosed() || is_inside(world, player, host, t)
+}
