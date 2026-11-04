@@ -23,6 +23,9 @@ pub struct Remap {
     pub unresolved: BTreeMap<u64, String>,
     /// Entities no message named, matched for reports only (`settle`): never used to rewrite.
     pub settled: HashMap<u64, u64>,
+    /// The newest id alive at the window's start (saved, pinned at boot); ids above it are
+    /// window-created on both sides. `None`: every id may be kept.
+    pub fresh_above: Option<u64>,
 }
 
 fn same_role(a: ItemRole, b: ItemRole) -> bool {
@@ -156,7 +159,10 @@ impl Remap {
             return Some(o);
         }
         let e = van.ents.get(&v)?;
-        if ours.ents.get(&v).is_some_and(|o| o.prefab == e.prefab) {
+        let near = if e.item.0 != 0 { NEAR_DROPPED } else { NEAR };
+        // A window-created id is ours' own allocation: the same entity only where it stands.
+        let kept = self.fresh_above.is_none_or(|f| v <= f);
+        if ours.ents.get(&v).is_some_and(|o| o.prefab == e.prefab && (kept || dist(o.pos, e.pos) <= near)) {
             return Some(v);
         }
         if let Some((user, _)) = van.players.iter().find(|&(_, &id)| id == v)
@@ -165,7 +171,6 @@ impl Remap {
             return Some(o);
         }
         let taken: HashSet<u64> = self.map.values().copied().collect();
-        let near = if e.item.0 != 0 { NEAR_DROPPED } else { NEAR };
         // A child's position is parent-local (a lock in a box's slot is at zero): match its parent.
         let parent = (e.parent != 0).then(|| {
             self.map.get(&e.parent).copied().or_else(|| self.find_entity(e.parent, van, ours))

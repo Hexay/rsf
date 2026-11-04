@@ -77,7 +77,7 @@ pub fn find_mark(tap: &Path, from: u64, label: &str) -> Option<f64> {
     s.lines()
         .filter(|l| l.contains("\"mark\""))
         .find_map(|l| match parse_line(l) {
-            Ok(Line::Mark { t, label: m }) if m == label => Some(t),
+            Ok(Line::Mark { t, label: m, .. }) if m == label => Some(t),
             _ => None,
         })
 }

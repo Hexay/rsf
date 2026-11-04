@@ -56,6 +56,24 @@ pub fn before_input(world: &mut World, gun: Entity) {
     *world.resource_mut::<SpawnPins>().vehicles.ballista_inputs.entry(user).or_default() += 1;
 }
 
+/// How many of `gun`'s pinned `SendAimDir` runs are due on the pins' clock, consumed; `None` when
+/// its rider's sends are not pinned (the invoke's jitter schedule runs instead).
+pub fn sends_due(world: &mut World, gun: Entity) -> Option<usize> {
+    let rider = crate::vehicle::mount::mounted_on(world, gun)?;
+    let user = world.get::<Player>(rider)?.userid.to_string();
+    let now = crate::populate::pinned::clock(world);
+    let mut pins = world.get_resource_mut::<SpawnPins>()?;
+    let q = pins.vehicles.ballista_sends.get_mut(&user)?;
+    let mut due = 0;
+    while let (Some(&t), Some(now)) = (q.front(), now)
+        && t - f64::from(crate::populate::pinned::SEND_LAG) <= now
+    {
+        q.pop_front();
+        due += 1;
+    }
+    Some(due)
+}
+
 /// Runs `gun`'s pinned ticks due on the pins' clock; false when its ticks are not pinned.
 pub fn run_due(world: &mut World, gun: Entity) -> bool {
     let Some(user) = pinned_rider(world, gun) else { return false };

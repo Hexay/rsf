@@ -95,11 +95,15 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     server (`populate::pinned`) spawns the ones whose prefab a run
     population has (or that are animals or `ItemPickup`s: monument keycards), with vanilla's uid, at
     startup or `at` after its first player is in game (1 Hz; vanilla's population ticks land
-    every ~60 s), and runs no population fill or tick of its own. Every pinned uid is reserved
-    first, so ours allocates above them; nothing else depends on vanilla's id sequence (craft
-    task uids are per crafter). So in-window item uids (crate contents) run ahead of vanilla's;
-    reserving pin uids or taking a pin's own ids from its uid shifted the mortar/ballista regress
-    entries (2026-11-04). Saving follows vanilla's `enableSaving`: a pin `unsaved` (alive
+    every ~60 s), and runs no population fill or tick of its own. Uid sequence (vanilla:
+    entities and items share `Net.sv.TakeUID`; `entity::NetIds`): the counter starts at the
+    newest boot pin's uid or the window's `uid_base` (the start mark's `uid`, vanilla's
+    `GetLastUIDGiven`; tap marks carry it since 2026-11-04, older captures have none); the uids
+    of placeable pins are reserved (ours takes past them); a boot pin's own containers and items
+    take uid+1… as vanilla's did (`NetIds::rebase`). Fresh pins ours makes itself (shells,
+    corpses, drops, foundations) are not reserved. A ridden gun's `SendAimDir` runs at vanilla's
+    `client_receiveaimdir` times (`ballista_sends`): its invoke jitter is seeded by net id.
+    Saving follows vanilla's `enableSaving`: a pin `unsaved` (alive
     at boot with a uid below the .sav's newest, so alive when it was written yet absent) or loot /
     an `ItemPickup` no population has (SpawnGroup spawns: radtown, junkpile contents) leaves the
     save list (`save_list::disable_saving`); prefab-level flags come from truth `unsaved.json`.

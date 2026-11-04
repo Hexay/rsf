@@ -78,7 +78,7 @@ mod tests {
     use super::*;
 
     fn m(label: &str, t: f64) -> Mark {
-        Mark { t, label: label.into() }
+        Mark { t, label: label.into(), uid: None }
     }
 
     #[test]

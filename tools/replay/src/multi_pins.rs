@@ -84,6 +84,7 @@ pub fn build(
         "fireballs": fire::fireballs(plan, span, names),
         "draws": draws::for_life(rand, plan, span),
         "ballista_ticks": aim_ticks::for_life(aim, plan, span),
+        "ballista_sends": aim_ticks::sends(aim, plan, span, names),
         "animals": a,
         "lookups": pins::lookups(plan, span, names),
         "despawns": pins::despawns(plan, span),
@@ -128,4 +129,10 @@ pub fn build(
         out[k] = v;
     }
     out
+}
+
+/// The newest id of `pins` alive at the window's start: a boot pin's, or vanilla's last given.
+pub fn alive_at_start(pins: &Value) -> u64 {
+    let boot = pins["world"].as_array().into_iter().flatten().filter(|p| p["at"].is_null());
+    boot.filter_map(|p| p["uid"].as_u64()).chain(pins["uid_base"].as_u64()).max().unwrap_or(0)
 }

@@ -170,7 +170,16 @@ pub fn frame(world: &mut World) {
             server_tick(world, e, dt);
         }
     }
-    for e in guns_where(world, |g| g.next_send_aim.is_some_and(|t| t <= now)) {
+    for e in guns_where(world, |g| g.next_send_aim.is_some()) {
+        match tick_pins::sends_due(world, e) {
+            Some(0) => continue,
+            Some(_) => {
+                hooks::send_aim_dir(world, e);
+                continue;
+            }
+            None if world.get::<Gun>(e).and_then(|g| g.next_send_aim).is_none_or(|t| t > now) => continue,
+            None => {}
+        }
         hooks::send_aim_dir(world, e);
         if let Some(mut g) = world.get_mut::<Gun>(e)
             && let Some(at) = g.next_send_aim

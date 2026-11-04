@@ -49,10 +49,14 @@ namespace Rsf.Tap
             var raw = arg.RawCommand?.Trim() ?? "";
             var space = raw.IndexOf(' ');
             var label = Label(space < 0 ? "" : raw.Substring(space + 1).Trim().Trim('"'));
-            var t = _tap?.Mark(label);
+            var t = _tap?.Mark(label, Server()?.GetLastUIDGiven() ?? 0);
             arg.ReplyWith(t == null ? "rsf.mark: tap closed" : $"rsf.mark {label} t={t}");
             Debug.Log($"[rsf-tap] mark {label} t={t}");
         }
+
+        // Network.Net lives in an assembly the mod does not reference.
+        private static Network.Server Server() =>
+            AccessTools.Field(AccessTools.TypeByName("Network.Net"), "sv")?.GetValue(null) as Network.Server;
 
         /// rsf_net::tap parses string values without escapes: no quotes, backslashes or controls.
         private static string Label(string s)

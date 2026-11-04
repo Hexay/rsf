@@ -51,7 +51,7 @@ pub mod visibility;
 pub mod world_item;
 
 use bevy_ecs::prelude::*;
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::math::Vec3;
 
@@ -60,14 +60,20 @@ use crate::math::Vec3;
 pub struct NetId(pub u64);
 
 /// `Network.Server.TakeUID`: ids start after 1024 (Facepunch.Network/Network/Server.cs:59, 118-139).
+/// A replay also knows ids vanilla gave out later (`reserve`) or earlier (`rebase`): see
+/// docs/net/REPLAY.md § How it works (uid sequence).
 #[derive(Resource, Debug)]
 pub struct NetIds {
     last: u64,
+    /// Registered, reserved, and taken while rebased: `take` skips them. Pruned by `seal`.
+    known: FxHashSet<u64>,
+    /// `last` before `rebase`.
+    outer: Option<u64>,
 }
 
 impl Default for NetIds {
     fn default() -> Self {
-        Self { last: 1024 }
+        Self { last: 1024, known: FxHashSet::default(), outer: None }
     }
 }
 
@@ -75,12 +81,44 @@ impl NetIds {
     /// port: Network.Server.TakeUID
     pub fn take(&mut self) -> NetId {
         self.last += 1;
+        while self.known.contains(&self.last) {
+            self.last += 1;
+        }
+        if self.outer.is_some() {
+            self.known.insert(self.last);
+        }
         NetId(self.last)
     }
 
     /// port: Network.Server.RegisterUID
     pub fn register(&mut self, id: NetId) {
         self.last = self.last.max(id.0);
+        self.known.insert(id.0);
+    }
+
+    /// An id vanilla gave out later in the recording; `take` passes over it.
+    pub fn reserve(&mut self, id: NetId) {
+        self.known.insert(id.0);
+    }
+
+    /// Takes continue after `base` (an entity vanilla spawned back then) until `restore`, passing
+    /// over every known id.
+    pub fn rebase(&mut self, base: u64) {
+        self.outer.get_or_insert(self.last);
+        self.last = base;
+    }
+
+    /// Ends `rebase`: takes go on after the highest id given out.
+    pub fn restore(&mut self) {
+        if let Some(outer) = self.outer.take() {
+            self.last = self.last.max(outer);
+        }
+    }
+
+    /// Forgets the known ids `take` can no longer reach.
+    pub fn seal(&mut self) {
+        let last = self.last;
+        self.known.retain(|&k| k > last);
     }
 }
 

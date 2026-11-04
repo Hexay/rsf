@@ -108,6 +108,11 @@ impl<'a> Client<'a> {
         }
     }
 
+    /// Ids above `floor` are window-created (`Remap::fresh_above`).
+    pub fn fresh_above(&mut self, floor: u64) {
+        self.rw.remap.fresh_above = Some(floor);
+    }
+
     /// When vanilla packet time `t` is due on our clock; `None` until its anchor is known.
     pub fn due(&self, t: f64, a: Anchor, life: &Life) -> Option<f64> {
         let (anchor, base) = match a {

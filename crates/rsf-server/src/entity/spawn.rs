@@ -115,7 +115,14 @@ pub fn create_prefab_as(
     scale: Vec3,
 ) -> Option<Entity> {
     let info = world.resource::<Prefabs>().get(prefab)?.clone();
-    let id = id.unwrap_or_else(|| world.resource_mut::<NetIds>().take());
+    let id = match id {
+        // port: Network.Server.CreateNetworkable(uid)'s RegisterUID
+        Some(id) => {
+            world.resource_mut::<NetIds>().register(id);
+            id
+        }
+        None => world.resource_mut::<NetIds>().take(),
+    };
     let net = Networkable {
         id,
         prefab_id: prefab,

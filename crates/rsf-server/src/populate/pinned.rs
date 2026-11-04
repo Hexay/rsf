@@ -23,8 +23,9 @@ pub struct Delayed {
     sinks: Vec<WorldPin>,
 }
 
-/// Startup: the saved entities the recording had destroyed are killed, every pinned uid is
-/// reserved and the ones without `at` spawned.
+/// Startup: the saved entities the recording had destroyed are killed, the uids of the pins this
+/// places reserved, and the ones without `at` spawned, each one's own ids taken after its uid as
+/// vanilla's were (REPLAY.md § How it works (uid sequence)).
 pub fn init(world: &mut World) {
     let pins = world.resource::<SpawnPins>().clone();
     for uid in &pins.gone {
@@ -32,14 +33,20 @@ pub fn init(world: &mut World) {
             kill::kill(world, e);
         }
     }
-    if let Some(max) = pins.world.iter().map(|p| p.uid).max() {
-        world.resource_mut::<NetIds>().register(NetId(max));
-    }
     let (mut later, now): (Vec<WorldPin>, Vec<WorldPin>) =
         pins.world.iter().cloned().partition(|p| p.at.is_some());
+    if let Some(max) = now.iter().map(|p| p.uid).max().max(pins.uid_base) {
+        world.resource_mut::<NetIds>().register(NetId(max));
+    }
+    if let Some(s) = world.get_resource::<Spawner>() {
+        let reserved: Vec<u64> = pins.world.iter().filter(|p| placeable(world, s, p).is_some()).map(|p| p.uid).collect();
+        let mut ids = world.resource_mut::<NetIds>();
+        reserved.into_iter().for_each(|u| ids.reserve(NetId(u)));
+    }
     let mut sinks: Vec<WorldPin> = pins.world.iter().filter(|p| p.sink.is_some()).cloned().collect();
     sinks.sort_by(|a, b| b.sink.unwrap_or(0.0).total_cmp(&a.sink.unwrap_or(0.0)));
     let placed = spawn(world, &now, false);
+    world.resource_mut::<NetIds>().seal();
     tracing::info!(
         "pins: {placed}/{} recorded entities placed, {} later, {} saved ones removed",
         now.len(),
@@ -128,7 +135,7 @@ pub fn nearest_tick(world: &World, ticks: &[f64], next: f32, half: f32) -> Optio
 }
 
 /// A recorded send trails its frame's start by about this much.
-const SEND_LAG: f32 = 0.002;
+pub(crate) const SEND_LAG: f32 = 0.002;
 
 /// The recorded variant among `options` for an effect sent now (`stream_pins` `lookups`).
 pub fn lookup(world: &mut World, window: f64, options: &[String]) -> Option<String> {
@@ -228,22 +235,21 @@ fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usize {
     };
     let mut placed = 0;
     for p in pins {
-        let pops = &s.handler.populations;
-        let pop = pops.iter().position(|q| q.prefabs.iter().any(|e| e.id == p.prefab));
-        // A junkpile's spawn groups place simulated types no population has (crates, vehicle parts);
-        // a monument's, item pickups (keycards).
-        let pickup = world.resource::<crate::truth::Prefabs>().get(p.prefab).is_some_and(|i| i.fields.item_pickup.is_some());
-        if pop.is_none() && !pickup && !super::simulated(world, p.prefab) && !crate::animal::is_animal(world, p.prefab) {
-            continue;
-        }
+        let Some((pop, pickup)) = placeable(world, &s, p) else { continue };
         if world.resource::<NetIndex>().0.contains_key(&NetId(p.uid)) {
             tracing::warn!("pins: uid {} is taken; not placed", p.uid);
             continue;
         }
         let (position, rotation) = p.pose();
         let tf = Transform { position, rotation };
+        let pops = &s.handler.populations;
         let id = pop.map_or(0, |i| pops[i].def.filename_string_id);
-        if place(world, Some(NetId(p.uid)), p.prefab, tf, id, &w, children) {
+        if !children {
+            world.resource_mut::<NetIds>().rebase(p.uid);
+        }
+        let ok = place(world, Some(NetId(p.uid)), p.prefab, tf, id, &w, children);
+        world.resource_mut::<NetIds>().restore();
+        if ok {
             if p.unsaved || (pop.is_none() && (pickup || spawn_group_loot(world, p.prefab))) {
                 unsave(world, p.uid);
             }
@@ -255,6 +261,17 @@ fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usize {
     }
     world.insert_resource(s);
     placed
+}
+
+/// Whether this places pin `p`: as its population's (index), else as loot / an item pickup
+/// (`true`: a pickup) no population has.
+fn placeable(world: &World, s: &Spawner, p: &WorldPin) -> Option<(Option<usize>, bool)> {
+    let pop = s.handler.populations.iter().position(|q| q.prefabs.iter().any(|e| e.id == p.prefab));
+    // A junkpile's spawn groups place simulated types no population has (crates, vehicle parts);
+    // a monument's, item pickups (keycards).
+    let pickup = world.resource::<crate::truth::Prefabs>().get(p.prefab).is_some_and(|i| i.fields.item_pickup.is_some());
+    let other = pickup || super::simulated(world, p.prefab) || crate::animal::is_animal(world, p.prefab);
+    (pop.is_some() || other).then_some((pop, pickup))
 }
 
 /// Loot no population has: a SpawnGroup's (radtown, junkpile, roadside), never a hackable crate
