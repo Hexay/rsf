@@ -35,7 +35,14 @@ pub struct TrackPin {
     /// Pins'-clock times of vanilla's `UpdateClients` RPCs.
     #[serde(default)]
     pub updates: VecDeque<f64>,
+    /// A Ballista's riderless gun ticks: `(pins'-clock time, dt f32 bits)`.
+    #[serde(default)]
+    pub gun_ticks: VecDeque<(f64, u32)>,
 }
+
+/// A Ballista's riderless gun `RotateBallista` runs: vanilla's (`ballista::tick_pins`).
+#[derive(Component, Debug, Clone, Default)]
+pub struct GunTicks(pub VecDeque<(f64, u32)>);
 
 /// A replayed vehicle's `UpdateClients` runs: vanilla's, in place of the jittered invoke.
 #[derive(Component, Debug, Clone, Default)]
@@ -60,6 +67,9 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
     ent.insert(Track::new(k.steps));
     if !k.updates.is_empty() {
         ent.insert(UpdatePins(k.updates));
+    }
+    if !k.gun_ticks.is_empty() {
+        ent.insert(GunTicks(k.gun_ticks));
     }
 }
 

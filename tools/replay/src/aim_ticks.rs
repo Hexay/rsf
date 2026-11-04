@@ -3,6 +3,7 @@
 //! `ServerTick` ran, with its pins-clock time, its `dt` and how many of the rider's
 //! `UpdateManualAim` calls in the life came before it (rsf_server::vehicle::ballista::tick_pins).
 //! Also `ballista_sends`: when the stream shows the rider's gun's `CLIENT_ReceiveAimDir`.
+//! Riderless ticks go with their Ballista's `vehicle_tracks` entry (`gun_ticks`).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -23,6 +24,9 @@ pub struct Rec {
     pub ent: u64,
     /// The rider's SteamID; 0 when none.
     pub user: u64,
+    /// The gun's net id.
+    #[serde(default)]
+    pub ent: u64,
     /// The tick's dt, f32 bits.
     #[serde(default)]
     pub dt: Option<u32>,
@@ -82,6 +86,16 @@ pub fn load(capture: &str) -> Result<Vec<Rec>, String> {
 /// Per rider (userid as a string: the pins file's keys), the life's ticks in order.
 pub fn for_life(recs: &[Rec], plan: &Plan, life: &Life) -> BTreeMap<String, Vec<TickPin>> {
     since(recs, plan.session.start, life)
+}
+
+/// The life's riderless ticks (a moving Ballista turns its gun): `(gun net id, life time, dt)`.
+pub fn unridden(recs: &[Rec], plan: &Plan, life: &Life) -> Vec<(u64, f64, u32)> {
+    recs.iter()
+        .filter(|r| r.user == 0 && r.aim == "tick")
+        .filter_map(|r| Some((r.ent, r.t - plan.session.start, r.dt?)))
+        .filter(|&(_, t, _)| t >= life.finish_loading && t < life.end)
+        .map(|(e, t, dt)| (e, t - life.finish_loading, dt))
+        .collect()
 }
 
 /// `for_life` with the session's start (unix seconds).

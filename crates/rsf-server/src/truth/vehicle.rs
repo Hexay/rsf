@@ -40,6 +40,41 @@ pub struct VehicleFields {
     pub on_triggers: Vec<String>,
     /// `BallistaGun` and its subtypes.
     pub gun: Option<super::ballista_fields::GunFields>,
+    pub clip: SeatClip,
+}
+
+/// `BaseMountable` / `BaseVehicle` seat clipping fields (`IsSeatClipping`).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct SeatClip {
+    /// `clippingAndVisChecks`
+    pub checks: bool,
+    /// `clippingCheckRadius`
+    pub radius: f32,
+    /// `clippingChecksLocation == HeadOnly`
+    pub head_only: bool,
+    /// `customPlayerCollider.radius` when `modifiesPlayerCollider`.
+    pub collider_radius: Option<f32>,
+    /// `BaseVehicle.checkVehicleClipping`
+    pub vehicle_clipping: bool,
+}
+
+impl SeatClip {
+    /// The check radius of `this` for `mountable`'s seat (`IsSeatClipping(BaseMountable)`).
+    pub fn radius_for(&self, mountable: &SeatClip) -> f32 {
+        mountable.collider_radius.map_or(self.radius, |r| self.radius.min(r))
+    }
+}
+
+pub fn seat_clip(v: &Value) -> SeatClip {
+    let b = |k: &str, d: bool| v.get(k).and_then(Value::as_bool).unwrap_or(d);
+    SeatClip {
+        checks: b("clippingAndVisChecks", false),
+        radius: v.get("clippingCheckRadius").and_then(Value::as_f64).unwrap_or(0.4) as f32,
+        head_only: v.get("clippingChecksLocation").and_then(Value::as_str).is_none_or(|s| s == "HeadOnly"),
+        collider_radius: b("modifiesPlayerCollider", false)
+            .then(|| v.get("customPlayerCollider").and_then(|c| c.get("radius")).and_then(Value::as_f64).unwrap_or(0.0) as f32),
+        vehicle_clipping: b("checkVehicleClipping", false),
+    }
 }
 
 impl VehicleFields {
@@ -104,5 +139,6 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
             .map(|a| a.iter().filter_map(|g| Some(g.as_str()?.trim_start_matches("GameObject:").to_owned())).collect())
             .unwrap_or_default(),
         gun: super::ballista_fields::parse(v, chain),
+        clip: seat_clip(v),
     })
 }

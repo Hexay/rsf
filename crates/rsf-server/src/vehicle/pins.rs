@@ -157,6 +157,11 @@ pub fn pinned_seat(world: &World, userid: u64) -> Option<u32> {
         .map(|m| m.seat_prefab)
 }
 
+/// Whether mounts are pinned: `outcome` never says `Unpinned`.
+pub fn replaying(world: &World) -> bool {
+    clock(world).is_some() && world.contains_resource::<SpawnPins>()
+}
+
 pub fn outcome(world: &mut World, userid: u64, mounted: bool) -> Outcome {
     let Some(t) = clock(world) else { return Outcome::Unpinned };
     let Some(mut pins) = world.get_resource_mut::<SpawnPins>() else { return Outcome::Unpinned };

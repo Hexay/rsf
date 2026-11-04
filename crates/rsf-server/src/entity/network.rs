@@ -15,7 +15,7 @@ use crate::sim::SimTime;
 
 /// `server.entitybatchtime`, seconds between subscription passes once loaded.
 const ENTITY_BATCH_TIME: f32 = 1.0;
-/// `server.entitybatchsize`: remove limit; the add limit is twice it.
+/// `server.entitybatchsize`: add limit; the remove limit is twice it.
 const ENTITY_BATCH_SIZE: usize = 100;
 /// `server.updatebatchspawn` / `server.updatebatch`: snapshots per pass while loading / after.
 const UPDATE_BATCH_SPAWN: usize = 1024;
@@ -98,7 +98,8 @@ pub fn update_subscriptions_of(world: &mut World, e: Entity) {
     let (mut remove_limit, mut add_limit) = if p.has(flags::RECEIVING_SNAPSHOT) {
         (usize::MAX, usize::MAX)
     } else if now > sub.last_subscription_tick + ENTITY_BATCH_TIME {
-        (ENTITY_BATCH_SIZE, ENTITY_BATCH_SIZE * 2)
+        // Gotcha: vanilla passes its two limit lists swapped into `Networkable.UpdateSubscriptions`.
+        (ENTITY_BATCH_SIZE * 2, ENTITY_BATCH_SIZE)
     } else {
         return;
     };
@@ -115,7 +116,7 @@ pub fn update_subscriptions_of(world: &mut World, e: Entity) {
         remove_limit = remove_limit.saturating_sub(world.resource::<Groups>().members(g).len());
         world.resource_mut::<Groups>().unsubscribe(g, conn);
         if let Some(mut s) = world.get_mut::<Subscriber>(e) {
-            s.subscribed.retain(|&x| x != g);
+            super::groups::list_hash_set_remove(&mut s.subscribed, g);
         }
         leave_visibility(&mut world.resource_mut::<Outbox>(), conn, g);
     }

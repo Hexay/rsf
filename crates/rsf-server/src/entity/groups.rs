@@ -42,9 +42,14 @@ impl Groups {
         push_unique(self.members.entry(group).or_default(), id);
     }
 
-    /// port: Network.Visibility.Group.Leave
+    /// port: Network.Visibility.Group.Leave (`networkables` is a ListHashSet)
     pub fn leave(&mut self, group: u32, id: NetId) {
-        remove(&mut self.members, group, id);
+        if let Some(v) = self.members.get_mut(&group) {
+            list_hash_set_remove(v, id);
+            if v.is_empty() {
+                self.members.remove(&group);
+            }
+        }
     }
 
     /// port: Network.Visibility.Subscriber.Subscribe(Group)
@@ -52,9 +57,16 @@ impl Groups {
         push_unique(self.subscribers.entry(group).or_default(), conn);
     }
 
-    /// port: Network.Visibility.Subscriber.Unsubscribe
+    /// port: Network.Visibility.Subscriber.Unsubscribe (`Group.subscribers` is a List)
     pub fn unsubscribe(&mut self, group: u32, conn: ConnId) {
         remove(&mut self.subscribers, group, conn);
+    }
+}
+
+/// port: ListHashSet.Remove — the last element takes the removed one's place.
+pub fn list_hash_set_remove<T: PartialEq>(v: &mut Vec<T>, x: T) {
+    if let Some(i) = v.iter().position(|y| *y == x) {
+        v.swap_remove(i);
     }
 }
 
@@ -242,4 +254,16 @@ fn broadcast(world: &mut World, conns: &[ConnId], data: &Bytes) {
     world
         .resource_mut::<Outbox>()
         .broadcast(conns.iter().copied(), data, SendInfo::RELIABLE);
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn list_hash_set_remove_moves_the_last_into_the_hole() {
+        let mut v = vec![1, 2, 3, 4];
+        super::list_hash_set_remove(&mut v, 2);
+        assert_eq!(v, [1, 4, 3]);
+        super::list_hash_set_remove(&mut v, 9);
+        assert_eq!(v, [1, 4, 3]);
+    }
 }

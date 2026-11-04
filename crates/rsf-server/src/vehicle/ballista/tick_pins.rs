@@ -1,13 +1,15 @@
 //! `rsf.pins` `ballista_ticks` (tools/replay `aim_ticks.rs`): `ServerTick`'s dt is wall clock
 //! (`RealTimeSinceEx`), so a replay runs a ridden gun's `RotateBallista` where vanilla ran it —
 //! between the same two of the rider's `UpdateManualAim` calls, on the pins' clock in between —
-//! with vanilla's dt. Such a gun's own `ServerTick` schedule is off; live play has no pins.
+//! with vanilla's dt. A moving Ballista's riderless gun runs its owner's `track::GunTicks` by
+//! time. Such a gun's own `ServerTick` schedule is off; live play has no pins.
 
 use bevy_ecs::prelude::*;
 use serde::Deserialize;
 
 use crate::entity::player::Player;
 use crate::gather::pins::SpawnPins;
+use crate::vehicle::track::GunTicks;
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct TickPin {
@@ -74,9 +76,32 @@ pub fn sends_due(world: &mut World, gun: Entity) -> Option<usize> {
     Some(due)
 }
 
+/// A riderless gun of a Ballista whose turning ticks the recording pinned (`track::GunTicks`):
+/// its due ticks run now, and its own schedule is off.
+fn run_owner_due(world: &mut World, gun: Entity) -> bool {
+    if crate::vehicle::mount::mounted_on(world, gun).is_some() {
+        return false;
+    }
+    let Some(owner) = super::owner::owner(world, gun).filter(|&o| world.get::<GunTicks>(o).is_some()) else { return false };
+    let Some(now) = crate::populate::pinned::clock(world) else { return true };
+    let mut dts = Vec::new();
+    if let Some(mut q) = world.get_mut::<GunTicks>(owner) {
+        while let Some(&(t, dt)) = q.0.front()
+            && t <= now
+        {
+            dts.push(f32::from_bits(dt));
+            q.0.pop_front();
+        }
+    }
+    for dt in dts {
+        super::server_tick(world, gun, dt);
+    }
+    true
+}
+
 /// Runs `gun`'s pinned ticks due on the pins' clock; false when its ticks are not pinned.
 pub fn run_due(world: &mut World, gun: Entity) -> bool {
-    let Some(user) = pinned_rider(world, gun) else { return false };
+    let Some(user) = pinned_rider(world, gun) else { return run_owner_due(world, gun) };
     if let Some(now) = crate::populate::pinned::clock(world) {
         for dt in take(world, user, |p, n| p.t <= now && (p.after <= n || p.t + STALL <= now)) {
             super::server_tick(world, gun, dt);

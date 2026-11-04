@@ -10,6 +10,8 @@ use rsf_physics::{Quat, Vec3};
 pub struct MountParts {
     pub anchor: Option<(Vec3, Quat)>,
     pub dismounts: Vec<Vec3>,
+    /// `eyePositionOverride`'s position.
+    pub eye: Option<Vec3>,
 }
 
 /// One `TriggerHurtNotChild` with its box collider.
@@ -76,7 +78,8 @@ pub fn mount_parts(c: &Value) -> MountParts {
         .and_then(Value::as_array)
         .map(|a| a.iter().filter_map(|p| vec3(Some(p))).collect())
         .unwrap_or_default();
-    MountParts { anchor, dismounts }
+    let eye = c.get("eyePositionOverride").filter(|a| !a.is_null()).and_then(|a| vec3(a.get("position")));
+    MountParts { anchor, dismounts, eye }
 }
 
 /// `None` without a box collider (the only shape the vehicles' hurt triggers use).
