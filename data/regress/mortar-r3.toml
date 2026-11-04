@@ -16,9 +16,9 @@ console = false
 "window.sav" = "449b8ace6fb17493e09d30c0c24ecf18d09dd2002e0e58b4f3292ac4d4b38615"
 
 [expect]
-max_differ = 1
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 732
-absent = []
-causes = ["rpc server_switchammoto extra rpc client_receiveaimdir @ mortar.entity: -"]
+absent = ["rpc server_switchammoto extra rpc client_receiveaimdir @ mortar.entity: -"]
+causes = []

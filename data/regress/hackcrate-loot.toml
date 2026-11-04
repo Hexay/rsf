@@ -21,7 +21,7 @@ console = false
 "window.sav" = "e6d5d53d549e0e485f63da8efc46f725cbea420ac195685dd7c67c5f9c2d2380"
 
 [expect]
-max_differ = 109
+max_differ = 108
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 4149
@@ -34,6 +34,8 @@ absent = [
     "rpc server_clearmapmarkers missing rpc client_receiveteaminfo @ -: -",
     "rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount extra rpc updateditemcontainer @ mlrs.entity: -",
+    "rpc server_reloadstart missing rpc client_receiveaimdir @ ballistagun.static.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc server_switchammoto extra rpc client_receiveaimdir @ mortar.entity: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra destroy generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -50,6 +52,7 @@ causes = [
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "ConsoleCommand missing destroy building_planner.entity @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "ConsoleCommand missing destroy building_planner.entity @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy chicken.corpse @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "ConsoleCommand missing destroy lasersight.entity @ -: -",
@@ -123,12 +126,11 @@ causes = [
     "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: AntiHack MeleeHack: Entity hit too far from collider",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack ProjectileHack: Missing ID (#)",
     "rpc server_fireclientprojectile missing effect ballista.bolt.hammerhead.projectile @ ballistagun.static.entity: AntiHack EyeHack: Distance (ballistagun.static.entity on attack with #.#m > #.#m)",
-    "rpc server_reloadstart missing rpc client_receiveaimdir @ ballistagun.static.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc server_reloadstart extra rpc client_setjustattacked @ ballistagun.static.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
     "rpc server_requestmarkers missing effect damage @ -: -",
     "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_stopnote extra rpc forcepositiontoparentoffset @ xylophone.deployed: StaticInstrument.Server_StopNote: FromMounted",
-    "rpc server_switchammoto extra rpc client_receiveaimdir @ mortar.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sv_launch extra destroy player_corpse @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "rpc sv_requestfile extra destroy squirrel @ pooltable.mountable: -",
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ xylophone.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
