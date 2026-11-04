@@ -94,7 +94,7 @@ pub struct Played {
 /// Window, bots outcome and the scenario's coverage lines.
 pub type Recorded = ((f64, f64), Outcome, Vec<CovLine>);
 
-/// Save to `<dir>/window.sav`, `start-<n>`, `play`, `end-<n>`, `save-end-<n>` + save to
+/// `rsf.clearbodies` + save to `<dir>/window.sav`, `start-<n>`, `play`, `end-<n>`, `save-end-<n>` + save to
 /// `<dir>/window.end.sav` (a failure there is logged, not fatal), the live files sliced into
 /// `dir`. `Err` = the setup broke.
 pub fn record_window(v: &Handle, n: u32, dir: &Path, ph: &mut Phases, play: impl FnOnce() -> Outcome) -> Result<Recorded, String> {
@@ -102,7 +102,7 @@ pub fn record_window(v: &Handle, n: u32, dir: &Path, ph: &mut Phases, play: impl
     let offsets = Offsets::take(&[tap.clone(), v.live("rand.jsonl"), v.live("coverage.jsonl"), v.live("probe.jsonl")])
         .also(v.dir.join("server.log"), vlog::FILE);
     let from = capture::len(&tap);
-    timed(&mut ph.save, || v.save_to(&dir.join("window.sav")))?;
+    timed(&mut ph.save, || v.save_after(&["rsf.clearbodies"], &dir.join("window.sav")))?;
     let t0 = timed(&mut ph.capture, || {
         v.console(&format!("rsf.mark start-{n}"))?;
         capture::wait_mark(&tap, from, &format!("start-{n}"))
