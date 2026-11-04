@@ -111,7 +111,10 @@ fn main() -> ExitCode {
     } else if args.peek().map(String::as_str) == Some("archive") {
         args.next();
         let rest: Vec<String> = args.collect();
-        config::parse(std::iter::empty()).and_then(|cfg| archive::main(&cfg, &rest))
+        config::parse(std::iter::empty()).and_then(|cfg| {
+            cfg.stage_steam_lib()?;
+            archive::main(&cfg, &rest)
+        })
     } else if args.peek().map(String::as_str) == Some("report") {
         args.next();
         let cfg = config::parse(std::iter::empty()).map_err(|e| e.to_string());
