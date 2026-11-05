@@ -128,6 +128,7 @@ pub fn build(
         ("saved_wounds", json!(wounds::saved_wounds(g))),
         ("previous_life_stories", json!(saved::previous_life_stories(g, names))),
         ("window_closes", json!(saved::window_closes(plan, span, saved))),
+        ("item_tracks", json!(crate::item_tracks::item_tracks(plan, span, names, saved))),
     ];
     for (k, v) in rest {
         out[k] = v;

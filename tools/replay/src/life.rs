@@ -51,6 +51,7 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
         "lookups": pins::lookups(plan, life, names),
         "despawns": pins::despawns(plan, life),
         "impacts": impacts,
+        "item_tracks": crate::item_tracks::item_tracks(plan, life, names, cx.saved),
         "bodies": bodies::bodies(plan, life, names),
         "fixed_grid": bodies::fixed_grid(plan, life, names),
         "game_lag": bodies::game_lag(plan, life, names),
