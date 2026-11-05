@@ -9,10 +9,11 @@ use capdiff::names::Names;
 use rsf_net::{Direction, Packet};
 use serde::Serialize;
 
-use crate::fire::first_think;
+use crate::fire::{first_think, is_fireball};
 use crate::plan::{Life, Plan};
 
-const FIREBALLS: &str = "assets/bundled/prefabs/fireball";
+/// Every `spreadSubEntity` is one of these; the other fireballs only burn (and are pinned when saved).
+const SPREAD_CHILDREN: &str = "assets/bundled/prefabs/fireball";
 /// `FireBall.StationaryFlag` (`Reserved1`).
 const STATIONARY: i32 = 0x80;
 /// How far a burning entity's root may lie from a fireball it took heat from (radius 1 around a
@@ -84,7 +85,8 @@ fn read(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>) -> Stream
                 if e.entity.parent.is_none() {
                     pos.insert(uid, at);
                 }
-                if !names.get(n.prefab_id).starts_with(FIREBALLS) {
+                let path = names.get(n.prefab_id);
+                if !is_fireball(&path) {
                     continue;
                 }
                 if let Some(&i) = spread_of.get(&uid) {
@@ -100,7 +102,7 @@ fn read(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>) -> Stream
                 let is_saved = saved.contains(&uid);
                 let up = [at[0], at[1] - SPREAD_UP, at[2]];
                 let parent = s.fires.values().any(|f| f.die.is_none() && t - f.born >= SPREAD_MIN_AGE && dist(f.pos, up) <= SPREAD_MATCH);
-                if !is_saved && parent {
+                if !is_saved && parent && path.starts_with(SPREAD_CHILDREN) {
                     spread_of.insert(uid, s.spreads.len());
                     s.spreads.push(FireSpread { at: t, prefab: n.prefab_id, pos: at, rest_after: None, rest: None, life: None });
                 }

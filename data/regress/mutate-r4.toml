@@ -16,7 +16,7 @@ console = false
 "window.sav" = "4727273779dcf1a0e71f9c30c4c9f9ddd06c4a8da10c556d2870b6b04d682e02"
 
 [expect]
-max_differ = 10
+max_differ = 9
 max_unmapped = 0
 max_kicked = 1
 max_unequal_probes = 0
@@ -45,10 +45,10 @@ absent = [
     "rpc itemcmd missing position generic_world @ -: -",
     "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
 ]
 causes = [
     "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc updateloot @ -: -",
     "rpc performancereport extra rpc client_receiveteaminfo @ -: -",
     "rpc rpc_open missing rpc rpc_openlootpanel @ 1module_engine: -",

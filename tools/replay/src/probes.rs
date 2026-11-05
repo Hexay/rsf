@@ -2,7 +2,7 @@
 //! the replayed action whose window holds it, then paired per (fn, user, ent) in call order — per
 //! fn alone for a fn ours records `loose`. Report text and wiring: `probe_report.rs`.
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -32,6 +32,22 @@ pub struct Rec {
     /// The end of a cap's wall second (moved with `t` by a warp).
     #[serde(skip)]
     pub cap_end: f64,
+}
+
+/// Each player's net id → its userid: the `user` most of its `BasePlayer.*` records carry. Gotcha:
+/// `user` is the first BasePlayer param's when there is one (`ShouldNetworkTo(player)`), so a
+/// player's records also name the others.
+pub fn player_users(recs: &[Rec]) -> HashMap<u64, u64> {
+    let mut counts: HashMap<u64, HashMap<u64, usize>> = HashMap::new();
+    for r in recs.iter().filter(|r| r.f.starts_with("BasePlayer.")) {
+        if let (Some(ent), Some(user)) = (r.ent, r.user) {
+            *counts.entry(ent).or_default().entry(user).or_default() += 1;
+        }
+    }
+    counts
+        .into_iter()
+        .filter_map(|(ent, c)| c.into_iter().max_by_key(|&(u, n)| (n, u)).map(|(u, _)| (ent, u)))
+        .collect()
 }
 
 /// In call order (`seq`).

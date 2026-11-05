@@ -22,6 +22,13 @@ const SNAPSHOT_LAG: f64 = 0.0625;
 /// How far a damage tick may lie off its `InvokeRepeating` grid (the server's frame).
 const JITTER: f64 = 0.005;
 
+/// Every `FireBall` prefab: the bundled ones, napalm, the flamethrower's, the flame turret's and
+/// the Bradley's oil fires.
+pub fn is_fireball(path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    name.contains("fireball") || name == "napalm.prefab"
+}
+
 /// The first stationary `Think`: the stationary snapshot trails it, but the `Think` that set the
 /// flag also heated what lay around — a `Client_SetJustAttacked` in the snapshot's lag window
 /// that repeats on a fixed period (the tick rate) is it. `None` without such a series.
@@ -59,7 +66,7 @@ pub fn fireballs(plan: &Plan, life: &Life, names: &Names) -> Vec<Fire> {
                 let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else {
                     continue;
                 };
-                if !names.get(n.prefab_id).starts_with("assets/bundled/prefabs/fireball") {
+                if !is_fireball(&names.get(n.prefab_id)) {
                     continue;
                 }
                 let pos = [b.pos.x, b.pos.y, b.pos.z];

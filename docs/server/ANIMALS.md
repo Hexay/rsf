@@ -55,9 +55,14 @@ across action windows).
   nearest other animal (≤ 4 m), damage = the species' `State_AnimalBite.Damage` (bear 35, wolf2
   30, panther 60, crocodile 40: vanilla's `HitInfo.Init` probes, botfarm hunt-1; FSM data is not
   in the truth dump), else its bite on the player elsewhere in the session (none known: not
-  pinned). With vanilla's `probe.jsonl` beside a multi-session capture, animal-on-animal bites
-  come from its `HitInfo.Init` (Bite, and the Blunt 15 some species hit with) records instead
-  (`tools/replay/src/probe_bites.rs`): exact, and they include fights no bot saw
+  pinned). With vanilla's `probe.jsonl` beside a multi-session capture, Bite and Blunt hits
+  (the Blunt 15 some species hit with) come from its `HitInfo.Init` records instead, the
+  players' too (`tools/replay/src/probe_bites.rs`; player = the userid most of its `BasePlayer.*`
+  records carry, `probes::player_users`): exact attacker and pre-armor damage, bites before a
+  player's FinishLoading included (hunt-9 s25: one missed bite left ours bleeding where vanilla
+  went down on the next). A wire hit stays when it isn't Bite/Blunt (scientists' bullets) or its
+  attacker never bites in the probes (a siege tower's `TriggerHurtNotChild`), and all of them
+  when the probes lack `HitInfo.Init` (siege-wire). They include fights no bot saw
   (`Client_SetJustAttacked` reaches only the target's group). Fights between animals that are
   in neither the save nor the pins (no viewer ever saw them) are logged and skipped.
 - `eggs[]` (`tools/replay/src/eggs.rs` → `animal::chicken`): `Chicken.CheckEggDrop`

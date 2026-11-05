@@ -207,6 +207,9 @@ absent = [
     "rpc sv_requestfile missing rpc client_setjustattacked @ sam_site_turret_deployed: -",
     "rpc sv_requestfile missing rpc client_setjustattacked @ smallengine.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sv_requestfile missing rpc client_setjustattacked @ wheelswitch: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "rpc rpc_configureframe missing rpc client_setjustattacked @ goldframe.xxl: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -263,7 +266,7 @@ causes = [
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: SERVER_FireClientProjectile: attribute guard",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/cannon/cannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -323,7 +326,7 @@ causes = [
     "rpc requestserveremoji missing destroy spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_arm extra destroy building_planner.entity @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_assist missing rpc signalfromserverex @ player: PlayerAttack: IsActiveItem failed",
-    "rpc rpc_configureframe missing rpc client_setjustattacked @ goldframe.xxl: -",
+    "rpc rpc_configureframe missing rpc client_setjustattacked @ goldframe.xxl: bite # → #: attacker or target not spawned",
     "rpc rpc_enginetoggle missing update @ rhib: -",
     "rpc rpc_hack missing rpc signalfromserverex @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_lead missing update @ cow: -",
@@ -386,7 +389,7 @@ causes = [
     "rpc sv_requestfile missing update @ cow: RPC_WantsMount: not mounted in the recording [user #]",
     'rpc sv_requestfile missing update @ rhib: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "rpc sv_requestfile missing update @ wheelswitch: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: bite # → #: attacker or target not spawned",
     "rpc svdrink missing destroy creosote_bush_d @ paddlingpool.deployed: -",
 ]
 accepted = [

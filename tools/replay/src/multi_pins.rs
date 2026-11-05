@@ -21,7 +21,7 @@ fn shift(g: &Group, m: &Member) -> f64 {
 }
 
 /// `live_save`: the `.sav` was copied from the running vanilla server at the window's start.
-/// `probe_bites`: vanilla's probed animal-on-animal bites, which replace the wire's.
+/// `probe_bites`: vanilla's probed bites and eats, which replace the wire's (players' included).
 /// `uid_base`: vanilla's last given uid at the window's start (`world::runtime_world_since`).
 pub fn build(
     g: &Group,
@@ -41,8 +41,11 @@ pub fn build(
     let mut mission_at_once: BTreeMap<String, Vec<f64>> = BTreeMap::new();
     let mut spawns: BTreeMap<String, Vec<[f32; 4]>> = BTreeMap::new();
     let mut a = animals::animals(plan, span, names);
+    // A wire "bite" by a non-biter is a hurt trigger's hit (siege tower), which no probe bite replaces.
+    let biters: HashSet<u64> = probe_bites.iter().flatten().map(|b| b.attacker).collect();
+    let replaced = |b: &animals::Bite| crate::probe_bites::covers(b.damage_type) && biters.contains(&b.attacker);
     if let Some(bites) = probe_bites {
-        a.bites.retain(|b| b.target == 0);
+        a.bites.retain(|b| b.target == 0 && !replaced(b));
         a.bites.extend(bites);
     }
     for m in &g.members {
@@ -62,7 +65,8 @@ pub fn build(
             }
         }
         spawns.entry(user.to_string()).or_default().extend(&m.spawns);
-        let own = animals::animals(&m.plan, &m.life, names).bites.into_iter().filter(|b| b.target == 0);
+        let own = animals::animals(&m.plan, &m.life, names).bites.into_iter();
+        let own = own.filter(|b| b.target == 0 && !replaced(b));
         a.bites.extend(own.map(|b| animals::Bite { t: b.t + d, userid: user, ..b }));
     }
     a.bites.sort_by(|x, y| x.t.total_cmp(&y.t));
