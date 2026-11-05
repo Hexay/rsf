@@ -135,6 +135,15 @@ extra `position generic_world`). We have no rigid-body sim, so:
   prefab bounds); no rotation, rolling or tumbling, no water
   drag/buoyancy, no waking once asleep (a body sleeps after 0.4 s in contact below the 0.05
   energy threshold and loses its `ItemBody`).
+- **Poses pinned in a replay** (`track`, tools/replay `item_tracks.rs`, `rsf.pins`
+  `item_tracks`): a dropped item's, bag's or player corpse's recorded poses (spawn snapshot, then
+  each `EntityPosition`, deduplicated by its stamp across the replayed clients) replace the
+  sphere: a fresh item claims the track of its `impacts` uid, a fresh bag/corpse the recorded
+  spawn of its prefab (≤ 1 m, ±1 s), a saved one its uid; it loses its `ItemBody`, takes each pose
+  when due (rotation included) and its position tick sends them. hunt-8: 243/246 differing
+  dropped items were seen by a bot, and 233 of those ended on their last recorded pose. Left: a
+  body still creeping after its last tick (≤ 1e-4 m), and saved bags that vanilla's rigidbody
+  moved where no bot saw them (no PhysX solver to port: rotation, contact manifolds, sleeping).
 - A loaded item (`persist::rehydrate::world_item`) starts asleep: no `ItemBody`, only its
   position tick. Vanilla's re-woken rigidbody stays within millimetres of the saved pose (botfarm
   hunt-2 end saves), while the sphere settled it to its own rest height, up to 1.5 m off where a

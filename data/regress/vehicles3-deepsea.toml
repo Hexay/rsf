@@ -23,7 +23,7 @@ console = false
 "window.sav" = "198c1c2ad8880a4ac0c7d622e612def9b841484295caeeddb9f8552b5c9bffb9"
 
 [expect]
-max_differ = 112
+max_differ = 111
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -48,6 +48,7 @@ absent = [
     "rpc sv_requestfile missing rpc client_setjustattacked @ electrical.branch.deployed: -",
     "rpc sv_requestfile missing rpc client_setjustattacked @ flamethrower.entity: DoDemolish rejected: CanDemolish",
     "rpc togglepilotlight missing rpc client_setjustattacked @ flamethrower.entity: StaticInstrument.Server_PlayNote: FromMounted",
+    "ConsoleCommand missing spawn generic_world @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",

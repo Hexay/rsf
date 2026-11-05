@@ -21,11 +21,11 @@ console = false
 "window.sav" = "e6d5d53d549e0e485f63da8efc46f725cbea420ac195685dd7c67c5f9c2d2380"
 
 [expect]
-max_differ = 95
+max_differ = 93
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 4034
-max_state_diffs = 624
+max_state_diffs = 531
 absent = [
     "ConsoleCommand extra destroy cow @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -56,6 +56,9 @@ absent = [
     "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
     "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: AntiHack MeleeHack: Entity hit too far from collider",
     "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
+    "ConsoleCommand missing destroy anchor.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc doimmediatedemolish missing destroy anchor.deployed @ chickencoop.deployed: -",
+    "rpc sv_launch extra destroy anchor.deployed @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

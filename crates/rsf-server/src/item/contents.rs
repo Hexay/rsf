@@ -26,16 +26,20 @@ pub fn create(def: &ItemDefinition, defs: &ItemDefinitions, capacity: i32, uid: 
     };
     let mut out = ItemContainer::server_initialize(uid, capacity, c.flags, c.volume, Accept::Any);
     out.allowed_contents = if c.allowed_contents == 0 { contents::GENERIC } else { c.allowed_contents };
-    out.allowed_items = c
-        .only_allowed_item
-        .as_deref()
-        .and_then(|n| defs.by_name(n))
-        .map(|d| vec![d.itemid])
-        .unwrap_or_default();
+    out.allowed_items = allowed_items(c, defs);
     out.available_slots = c.available_slots.clone();
     out.max_stack_size = c.max_stack_size;
     out.whitelist = whitelist(def, defs);
     out
+}
+
+/// port: ItemModContainer.SetAllowedItems — `ItemModCassetteContainer`'s override:
+/// `SetOnlyAllowedItems(CassetteItems)` (unknown ones dropped, as nulls are).
+fn allowed_items(c: &ContainerDef, defs: &ItemDefinitions) -> Vec<i32> {
+    if !c.cassette_items.is_empty() {
+        return c.cassette_items.iter().filter_map(|n| defs.by_name(n).map(|d| d.itemid)).collect();
+    }
+    c.only_allowed_item.as_deref().and_then(|n| defs.by_name(n)).map(|d| vec![d.itemid]).unwrap_or_default()
 }
 
 /// The capacity `ItemModContainer.OnItemCreated` creates contents with; `None`: no contents yet

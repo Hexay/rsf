@@ -71,6 +71,9 @@ pub struct StreamPins {
     /// The recording's dropped-item merges, in time order (`item_physics::merge`).
     #[serde(default)]
     merges: VecDeque<MergePin>,
+    /// The recording's dropped items', bags' and corpses' poses (`item_physics::track`).
+    #[serde(default)]
+    pub item_tracks: Vec<crate::item_physics::track::TrackPin>,
 }
 
 /// `from` landed on `into` and joined its stack (`DroppedItem.OnDroppedOn`), at `at` on the pins'

@@ -21,11 +21,11 @@ console = false
 "window.sav" = "542e865f7492be6764aaecbfcbded82547970516ba0e4b7e059c37dcc4c43237"
 
 [expect]
-max_differ = 137
+max_differ = 139
 max_unmapped = 5
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 1066
+max_state_diffs = 1007
 absent = [
     "rpc onplayerlanded missing rpc client_setjustattacked @ -: -",
     "rpc rpc_wantsdismount extra rpc client_setjustattacked @ drumkit.deployed: -",
@@ -153,4 +153,7 @@ causes = [
     "rpc sv_sendsculptureupdate missing spawn hammer.entity @ sculpture.rock.deployed: -",
     "rpc updatespectatepositionfromdebugcamera missing rpc updateditemcontainer @ -: BasePlayer.UpdateSpectatePositionFromDebugCamera: InputValidation([Vector#])",
 ]
-accepted = ["fix-dropmove: pinned chicken eggs (net ids now follow vanilla) and one destroy per viewer for a dead owner's holstered weapon pair more actions (differ down); the causes back, +1 kick (InsideTerrain after a teleport) and +1-2 state are other areas exposed by the shift — let through: state≠ 1143>1142"]
+accepted = [
+    "fix-dropmove: pinned chicken eggs (net ids now follow vanilla) and one destroy per viewer for a dead owner's holstered weapon pair more actions (differ down); the causes back, +1 kick (InsideTerrain after a teleport) and +1-2 state are other areas exposed by the shift — let through: state≠ 1143>1142",
+    "a dropped torch now lies at vanilla's recorded pose, so a pickup sent in the frame its picker dies reaches it; vanilla handled the death first and rejected it (pickup-vs-death order, not item physics) — let through: differ 139>137",
+]

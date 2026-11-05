@@ -8,6 +8,7 @@ pub mod effects;
 pub mod integrate;
 pub mod merge;
 pub mod net_position;
+pub mod track;
 pub mod velocity;
 
 use bevy_ecs::prelude::*;
@@ -63,7 +64,7 @@ pub struct PhysicsClock(pub f32);
 /// `SetVelocity` on a new world item: it falls from its transform. A replay's recorded impacts
 /// of the item (`effects::PinnedImpacts`) replace its `PhysicsEffects`, its recorded uid
 /// (`merge::PinnedBody`) names it in the recorded merges, and a spill's starts at the recorded
-/// spawn.
+/// spawn; a world item with recorded poses follows them (`track`).
 pub fn launch(world: &mut World, e: Entity, velocity: PVec3) {
     let now = world.get_resource_or_init::<PhysicsClock>().0;
     world.entity_mut(e).insert(ItemBody {
@@ -90,6 +91,9 @@ pub fn launch(world: &mut World, e: Entity, velocity: PVec3) {
         }
         None => world.entity_mut(e).insert(effects::PhysicsEffects::new(now)),
     };
+    if is_item {
+        track::claim_fresh(world, e);
+    }
 }
 
 /// A corpse's or a dropped bag's rigidbody from `velocity` (no impacts, no merges): it falls
@@ -100,11 +104,14 @@ pub fn settle(world: &mut World, e: Entity, velocity: PVec3, shape: Shape, tick_
     let Shape { radius, offset, drag } = shape;
     world.entity_mut(e).insert(ItemBody { velocity, radius, offset, drag, resting: 0.0 });
     net_position::start_with(world, e, tick_rate, false);
+    track::claim_fresh(world, e);
 }
 
-/// Runs the fixed steps due by now (Inbound, every loop), then the pinned impacts and merges due.
+/// Runs the fixed steps due by now (Inbound, every loop), the pinned poses, then the pinned
+/// impacts and merges due.
 pub fn step_bodies(world: &mut World) {
     step_fixed(world);
+    track::run(world);
     effects::fire_pinned(world);
     merge::fire_pinned(world);
     net_position::run(world);
