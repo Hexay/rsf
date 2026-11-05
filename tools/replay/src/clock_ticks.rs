@@ -34,6 +34,10 @@ pub struct Rec {
     pub fwd: Option<[u32; 3]>,
     #[serde(default)]
     pub target: Option<[u32; 3]>,
+    #[serde(default)]
+    pub max: Option<u32>,
+    #[serde(default)]
+    pub unsaved: Option<[u32; 3]>,
 }
 
 /// One tick as the server reads it (`rsf_server::clocks::pins::Tick`).
@@ -57,6 +61,10 @@ pub struct Tick {
     pub fwd: Option<[u32; 3]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target: Option<[u32; 3]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unsaved: Option<[u32; 3]>,
 }
 
 /// The `clock` records of `rand.jsonl` next to `capture`, in file order; empty when there is none.
@@ -83,7 +91,19 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> Value {
         let per = out.entry(kind).or_default();
         let t = r.t - origin;
         if let Some(ent) = r.ent {
-            let tick = Tick { t, tt: r.tt, dt: r.dt, s0: r.s0, aim0: r.aim0, target0: r.target0, fwd: r.fwd, target: r.target, flags: None };
+            let tick = Tick {
+                t,
+                tt: r.tt,
+                dt: r.dt,
+                s0: r.s0,
+                aim0: r.aim0,
+                target0: r.target0,
+                fwd: r.fwd,
+                target: r.target,
+                max: r.max,
+                unsaved: r.unsaved,
+                flags: None,
+            };
             per.entry(ent.to_string()).or_default().push(tick);
         }
         for (i, id) in r.ids.iter().enumerate() {
@@ -114,6 +134,8 @@ mod tests {
         assert_eq!(v["turret"]["7"][1]["dt"], Value::Null);
         assert_eq!(v["needs"]["12"][0], json!({"t": 1.0, "tt": 1, "dt": 2, "flags": 10}));
         assert_eq!(v["recorded"], json!(true));
+        let horse = Rec { max: Some(5), unsaved: Some([1, 2, 3]), ..rec(12.0, "horse_decay", Some(3), vec![], None) };
+        assert_eq!(clock_ticks(&[horse], 10.0)["horse_decay"]["3"][0], json!({"t": 2.0, "tt": 1, "max": 5, "unsaved": [1, 2, 3]}));
         let old = Rec { tt: None, ..recs[0].clone() };
         assert_eq!(clock_ticks(&[old], 0.0)["recorded"], json!(false));
     }

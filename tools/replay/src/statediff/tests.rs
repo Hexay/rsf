@@ -124,6 +124,17 @@ fn created_entities_pair_through_the_idmap_and_inner_ids_are_translated() -> R {
 }
 
 #[test]
+fn a_root_entry_allows_only_records_under_that_root() -> R {
+    let van = [entity(1, 3, 1.0, 2), entity(2, 4, 0.0, 6), entity(6, 4, 0.0, 0), entity(5, 3, 1.0, 0)];
+    let ours = [entity(1, 3, 2.0, 2), entity(2, 4, 0.0, 6), entity(6, 4, 0.0, 0), entity(5, 3, 2.0, 0)];
+    let allow = "[[allow]]\nroot = \"p4\"\npath = \"baseEntity.pos.*\"\nreason = \"test\"\n";
+    let r = run(&van, &ours, &IdMap::identity(None), allow)?;
+    assert_eq!((r.totals.differences, r.totals.allowed), (1, 1));
+    assert_eq!(r.groups[0].examples[0].vanilla_id, Some(5));
+    Ok(())
+}
+
+#[test]
 fn an_item_amount_is_a_field_difference_with_both_values() -> R {
     let van = [with_items(entity(5, 9, 0.0, 0), &[(11, 0, 10)])];
     let ours = [with_items(entity(5, 9, 0.0, 0), &[(11, 0, 9)])];

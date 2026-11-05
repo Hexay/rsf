@@ -1,7 +1,7 @@
 //! Paired records compared leaf by leaf (floats bit-exact, their ulps distance reported), and
 //! every difference grouped by (prefab, field path) with counts and examples.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 
 use serde::Serialize;
@@ -99,9 +99,9 @@ struct Acc {
 
 impl Acc {
     /// Whether it was allowed.
-    fn add(&mut self, allow: &Allow, prefab: &str, ex: Example) -> bool {
+    fn add(&mut self, allow: &Allow, (prefab, root): (&str, &str), ex: Example) -> bool {
         let path = group_path(&ex.path);
-        let reason = allow.reason(prefab, &path, ex.ulps).map(str::to_owned);
+        let reason = allow.reason(prefab, root, &path, ex.ulps).map(str::to_owned);
         let into = if reason.is_some() { &mut self.allowed } else { &mut self.groups };
         let g = into.entry((prefab.to_owned(), path.clone())).or_insert_with(|| Group {
             prefab: prefab.to_owned(),
@@ -130,19 +130,42 @@ fn whole(id: (Option<u64>, Option<u64>), path: &str) -> Example {
     Example { vanilla_id: id.0, ours_id: id.1, path: path.into(), vanilla: None, ours: None, ulps: None }
 }
 
+/// Each record's root parent's prefab (its own when unparented, or when the parent is not saved).
+fn root_prefabs(recs: &[Record]) -> Vec<u32> {
+    let by_uid: HashMap<u64, usize> = recs.iter().enumerate().map(|(i, r)| (r.uid, i)).collect();
+    let parent = |i: usize| match recs[i].leaves.get("parent.uid") {
+        Some(Val::Id(_, p)) => by_uid.get(p).copied(),
+        _ => None,
+    };
+    (0..recs.len())
+        .map(|i| {
+            let mut at = i;
+            for _ in 0..16 {
+                match parent(at) {
+                    Some(p) => at = p,
+                    None => break,
+                }
+            }
+            recs[at].prefab
+        })
+        .collect()
+}
+
 /// `name`: a prefab id's group name (`short` prefab path).
 pub fn report(van: &[Record], ours: &[Record], ids: &IdMap, allow: &Allow, name: &dyn Fn(u32) -> String) -> Report {
     let p = pair(van, ours, ids);
+    let (van_root, ours_root) = (root_prefabs(van), root_prefabs(ours));
     let mut acc = Acc::default();
     let mut t = Totals { vanilla: van.len(), ours: ours.len(), paired: p.pairs.len(), missing: p.missing.len(), extra: p.extra.len(), ..Totals::default() };
     for &i in &p.missing {
-        acc.add(allow, &name(van[i].prefab), whole((Some(van[i].uid), None), MISSING));
+        acc.add(allow, (&name(van[i].prefab), &name(van_root[i])), whole((Some(van[i].uid), None), MISSING));
     }
     for &j in &p.extra {
-        acc.add(allow, &name(ours[j].prefab), whole((None, Some(ours[j].uid)), EXTRA));
+        acc.add(allow, (&name(ours[j].prefab), &name(ours_root[j])), whole((None, Some(ours[j].uid)), EXTRA));
     }
     for &(i, j) in &p.pairs {
         let prefab = name(van[i].prefab);
+        let root = name(van_root[i]);
         let mut differs = false;
         for f in fields(&ids.translate(&van[i].leaves), &ours[j].leaves) {
             let ex = Example {
@@ -153,7 +176,7 @@ pub fn report(van: &[Record], ours: &[Record], ids: &IdMap, allow: &Allow, name:
                 ours: f.ours.as_ref().map(Val::show),
                 ulps: f.ulps,
             };
-            differs |= !acc.add(allow, &prefab, ex);
+            differs |= !acc.add(allow, (&prefab, &root), ex);
         }
         if differs { t.differ += 1 } else { t.equal += 1 }
     }

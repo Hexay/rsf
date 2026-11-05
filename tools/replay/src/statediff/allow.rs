@@ -2,6 +2,7 @@
 //! `prefab` is a short prefab name (`player`, `cupboard.tool.deployed`; default `*`), `path` a
 //! grouped field path (`baseEntity.pos.x`, `storageBox.contents.contents[].amount`) or
 //! `<missing>`/`<extra>`; a trailing `*` matches a prefix. `ulps` limits a float entry to that distance.
+//! `root` (default `*`) is the short prefab of the record's root parent (itself when unparented).
 
 use std::path::Path;
 
@@ -11,6 +12,8 @@ use serde::Deserialize;
 struct Entry {
     #[serde(default = "any")]
     prefab: String,
+    #[serde(default = "any")]
+    root: String,
     path: String,
     ulps: Option<u64>,
     reason: String,
@@ -52,10 +55,15 @@ impl Allow {
     }
 
     /// The reason a difference is accepted.
-    pub fn reason(&self, prefab: &str, path: &str, ulps: Option<u64>) -> Option<&str> {
+    pub fn reason(&self, prefab: &str, root: &str, path: &str, ulps: Option<u64>) -> Option<&str> {
         self.allow
             .iter()
-            .find(|e| matches(&e.prefab, prefab) && matches(&e.path, path) && e.ulps.is_none_or(|max| ulps.is_some_and(|u| u <= max)))
+            .find(|e| {
+                matches(&e.prefab, prefab)
+                    && matches(&e.root, root)
+                    && matches(&e.path, path)
+                    && e.ulps.is_none_or(|max| ulps.is_some_and(|u| u <= max))
+            })
             .map(|e| e.reason.as_str())
     }
 }
