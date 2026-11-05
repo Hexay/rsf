@@ -36,6 +36,8 @@ def ceiling(b, o, t, o_acc, t_acc):
 
 
 def merge(base, ours, theirs, acc=(False, False)):
+    if "accepted" in ours or "accepted" in theirs:
+        acc = (accepts(ours, base), accepts(theirs, base))
     out = dict(ours)
     for k, tv in theirs.items():
         if k not in out:
@@ -86,7 +88,7 @@ def main():
     base_path, ours_path, theirs_path = sys.argv[1:4]
     try:
         base, ours, theirs = load(base_path), load(ours_path), load(theirs_path)
-        merged = merge(base, ours, theirs, (accepts(ours, base), accepts(theirs, base)))
+        merged = merge(base, ours, theirs)
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
         print(f"merge-regress: {e}; leaving a conflict", file=sys.stderr)
         return 1
