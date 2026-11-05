@@ -78,8 +78,10 @@ absent = [
     "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: DoDemolish rejected: CanDemolish",
     "rpc rpc_setendpoint missing spawn loot_barrel_2 @ tincan.alarm.deployed: -",
     "rpc sv_requestfile extra spawn loot_barrel_2 @ tincan.alarm.deployed: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
 ]
 causes = [
+    "ConsoleCommand extra destroy arrow @ -: -",
     "ConsoleCommand extra destroy lock.key @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra rpc client_domugshot @ -: -",
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -94,7 +96,6 @@ causes = [
     "ConsoleCommand missing effect barricade_spawn @ -: RPC_StartClimb: not mounted",
     "ConsoleCommand missing rpc client_domugshot @ -: -",
     "ConsoleCommand missing rpc client_domugshot @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "rpc beginfreehandspray missing rpc client_domugshot @ spraycan.weapon: SprayCan.BeginFreehandSpray: CanSprayFreehand",
     "rpc broadcastsignalfromclient missing rpc client_recievelocalrelationships @ spraycan.weapon: -",
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",

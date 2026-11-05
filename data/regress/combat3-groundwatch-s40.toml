@@ -25,7 +25,7 @@ max_differ = 113
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 4027
-max_state_diffs = 987
+max_state_diffs = 1068
 absent = [
     "rpc rpc_wantsmount missing destroy drumkit.deployed @ drumkit.deployed: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -106,6 +106,7 @@ absent = [
     "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc sv_requestfile extra rpc client_setjustattacked @ xmas.advanced.lights.deployed: -",
+    "ConsoleCommand extra rpc updatehackprogress @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
@@ -199,4 +200,5 @@ causes = [
 accepted = [
     "rebased onto b54d7e7: pinned on the pre-merge base; master's uid/vehicle/physics changes move one action and one state field (169/1550), probes 3169->3025 — let through: differ 169>168; state≠ 1550>1549",
     "fix-items: saved wounds now conclude (wounded-at-save players die/recover on vanilla's time), more actions pair (differ 169→126 / 77→33, unmapped →0-3); probes≠ rises on the newly paired actions; the planner extra destroy is the held-entity unparent double-destroy (unfixed, see fix-items report) — let through: probes≠ 4027>3025",
+    "probe bites on players: vanilla's two HitInfo.Init bites (12 pre-armor each) replace the wire's single post-armor 6; differ 155<168 / state +4, one stag destroy cause back — let through: state≠ 1068>1064",
 ]

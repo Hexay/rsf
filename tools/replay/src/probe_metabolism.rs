@@ -3,24 +3,17 @@
 //! (an update lost) or a different EnterGame frame shifts it by 125 ms steps; the pin keeps ours
 //! on vanilla's (`metabolism::update`).
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 
 use serde_json::Value;
 
-use crate::probes::Rec;
+use crate::probes::{Rec, player_users};
 
 /// `{userid: [[t, delta], …]}`, `t` on the pins' clock (`origin`: its unix start), ascending.
 /// Ticks of sleepers no record ties to a user are dropped.
 pub fn ticks(recs: &[Rec], origin: f64) -> BTreeMap<String, Vec<[f64; 2]>> {
-    let mut users: HashMap<u64, u64> = HashMap::new();
+    let users = player_users(recs);
     let mut out: BTreeMap<String, Vec<[f64; 2]>> = BTreeMap::new();
-    for r in recs {
-        if let (Some(ent), Some(user)) = (r.ent, r.user)
-            && r.f.starts_with("BasePlayer.")
-        {
-            users.insert(ent, user);
-        }
-    }
     for r in recs.iter().filter(|r| r.f == "PlayerMetabolism.RunMetabolism" && r.t >= origin) {
         let Some(user) = r.v.get("ownerEntity").and_then(Value::as_u64).and_then(|e| users.get(&e)) else {
             continue;

@@ -24,7 +24,7 @@ console = false
 "window.sav" = "1a2cd8f6235b854c39d0891a79ad0ebe706f0c28a8c3e640451071dc4e7aa09e"
 
 [expect]
-max_differ = 99
+max_differ = 92
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -36,6 +36,19 @@ absent = [
     "rpc rpc_reqforceswapseat extra destroy hull_square @ player: -",
     "rpc rpc_startclimb missing destroy hull_square @ player: RPC_StartClimb: not mounted",
     "rpc sv_requestfile missing rpc #0 @ hull_square: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing destroy flamethrower_fireball @ -: -",
+    "rpc clentitythrow extra rpc client_setjustattacked @ torch.entity: -",
+    "rpc itemcmd extra rpc client_setjustattacked @ -: -",
+    "rpc itemcmd missing destroy flamethrower_fireball @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_assist missing destroy flamethrower_fireball @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_endgame extra rpc client_setjustattacked @ dartboard.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_startmultiplayergame extra rpc client_setjustattacked @ dartboard.deployed: -",
+    "rpc rpc_wantsdismount extra rpc client_setjustattacked @ dartboard.mountable: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc rpc_wantsmount extra rpc client_setjustattacked @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_playnote extra rpc client_setjustattacked @ piano.deployed: StaticInstrument.Server_PlayNote: FromMounted",
+    "rpc sv_requestfile extra rpc client_setjustattacked @ torch.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy dartboard.deployed @ -: RPC_WantsMount: IsVisible(#)",

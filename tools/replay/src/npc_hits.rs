@@ -12,6 +12,8 @@ use crate::animals::{BITE, Bite};
 use crate::group::{Group, Member};
 
 const NPCS: &str = "assets/prefabs/npc/";
+/// The monuments' `NPCAutoTurret`s (bandit camp, outpost, barge): no targeting here either.
+const SENTRIES: &str = "assets/content/props/sentry_scientists/sentry.";
 const PLAYER: &str = "assets/prefabs/player/player.prefab";
 /// `PointStart` is the attacker's position (an NPC's root; a player's eyes).
 const ATTACKER_RANGE: f32 = 3.0;
@@ -70,7 +72,7 @@ fn member_hits(g: &Group, m: &Member, names: &Names) -> Vec<NpcHit> {
             Some(Packet::Entities(e)) => {
                 let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else { continue };
                 let path = names.get(n.prefab_id);
-                let npc = path.starts_with(NPCS) && !path.contains("corpse");
+                let npc = (path.starts_with(NPCS) || path.starts_with(SENTRIES)) && !path.contains("corpse");
                 if !npc && path != PLAYER {
                     continue;
                 }

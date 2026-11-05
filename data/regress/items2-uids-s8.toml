@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f9d08809cca06390163b7cfa713eab650f809b0f4f06883af290a8a3c691bd3f"
 
 [expect]
-max_differ = 109
-max_unmapped = 13
+max_differ = 73
+max_unmapped = 3
 max_kicked = 15
 max_unequal_probes = 0
-max_state_diffs = 634
+max_state_diffs = 417
 absent = [
     "ConsoleCommand extra destroy hatchet.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -44,6 +44,41 @@ absent = [
     "ConsoleCommand missing destroy wood-collectable @ -: -",
     "rpc pickupeat missing destroy wood-collectable @ wood-collectable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_getinvitations missing destroy pistol_revolver.entity @ clan_manager: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing console chat.add @ -: -",
+    "ConsoleCommand missing console chat.add @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console chat.add @ -: MoveItem: no container #",
+    "ConsoleCommand missing console chat.add @ -: MoveItem: no item #",
+    "ConsoleCommand missing destroy @ -: MoveItem: no item #",
+    "ConsoleCommand missing destroy building_planner.entity @ -: MoveItem: no item #",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing note.inv @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing rpc directionaldamage @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_flatbed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc cancelclicked missing rpc signalfromserverex @ modular_car_1mod_trade: ShopFront.CancelClicked: IsVisible(#.#)",
+    "rpc clentitythrow missing rpc client_setjustattacked @ hammer.entity: -",
+    "rpc clientloadingcomplete missing console chat.add @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc itemcmd missing console chat.add @ -: -",
+    "rpc itemcmd missing destroy @ -: -",
+    "rpc moveitem missing console chat.add @ -: -",
+    "rpc moveitem missing destroy building_planner.entity @ -: MoveItem: no item #",
+    "rpc moveitem missing destroy hammer.entity @ -: MoveItem: no item #",
+    "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no item #",
+    "rpc moveitem missing spawn spear_wooden.entity @ -: -",
+    "rpc onprojectileattack missing console chat.add @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc rpc_lead missing rpc client_setjustattacked @ calf: -",
+    "rpc rpc_opendoor missing destroy @ door.hinged.industrial_a_c: MoveItem: no item #",
+    "rpc rpc_wantsdismount missing destroy building_planner.entity @ 2module_camper: -",
+    "rpc rpc_wantsmount missing console chat.add @ 2module_camper: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing console chat.add @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_requesttrees missing destroy @ tree_manager: -",
+    "rpc server_swaproles missing rpc client_setjustattacked @ clan_manager: -",
+    "rpc serverfractionalreloadinsert missing destroy pistol_revolver.entity @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",

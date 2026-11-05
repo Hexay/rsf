@@ -16,7 +16,7 @@ console = false
 "window.sav" = "3532097c38ab01b1367e64626753d34aafca1dfbd0e40413a90810d817556856"
 
 [expect]
-max_differ = 15
+max_differ = 14
 max_unmapped = 0
 max_kicked = 2
 max_unequal_probes = 0
@@ -32,6 +32,7 @@ absent = [
     "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_getclan missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc moveitem missing rpc client_setjustattacked @ -: MoveItem: no item #",
 ]
 causes = [
     "ConsoleCommand extra destroy bandage.entity @ -: -",
@@ -40,7 +41,6 @@ causes = [
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc itemcmd missing destroy chicken.corpse @ -: -",
-    "rpc moveitem missing rpc client_setjustattacked @ -: MoveItem: no item #",
     "rpc requestjoingesture missing spawn american_beech_e @ -: -",
     "rpc rpc_wantsmount missing update @ 4module_car_spawned.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantspush missing console echo @ 1module_passengers_armored: -",

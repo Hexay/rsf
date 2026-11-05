@@ -164,7 +164,10 @@ other:
   clients do (M5: 40 landings, none faster than −15 m/s). No drowning (no water) and no cold
   damage diverged.
 - Left: hit timing shifts from AntiHack `MeleeHack: Line of sight player` / cooldown refusals
-  and player occlusion (other streams), which move who downs whom.
+  and player occlusion (other streams), which move who downs whom. Spear cooldowns end ~0.03 s
+  late in replays (hunt-9 s17/s27): `CalculateCooldownTime`'s frame term is vanilla's
+  `max(deltaTime, smoothDeltaTime)` (~0.031 s at botfarm load) but our lockstep step's Δt
+  (~0.0001 s); needs a recorded frame-time pin. Desync is ~0 on both sides.
 
 ### What a vanilla PvP oracle session must contain
 
@@ -424,7 +427,9 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   `SendMessage("SetGeneration", float)` misses the `int` overload); `DoRadialDamage` skips
   vehicles but siege weapons (×0.2) and NPCs when `ignoreNPC`. A fireball restored from the save
   runs `ServerInit` again (`lifecycle::server_init`), as vanilla's load does. Botfarm windows pin
-  them (tools/replay `fire_saved`): `saved_fireballs` = per saved uid one `Think` (the strongest
+  them (tools/replay `fire_saved`; both pins cover every `FireBall` prefab, `fire::is_fireball` —
+  flamethrower fireballs were missed, so a saved one burned to its rolled lifetime and the
+  flamethrower's `take_pin` found nothing): `saved_fireballs` = per saved uid one `Think` (the strongest
   0.5/0.3 s `Client_SetJustAttacked` grid among entities within 2 m, assigned greedily so
   neighbours split a victim's grids) and the destroy time; `fireball_spreads` = fireballs born
   0.25 m above a fireball older than 1 s, with their rest and lifetime. A hit player corpse

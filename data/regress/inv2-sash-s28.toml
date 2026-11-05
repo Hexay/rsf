@@ -22,10 +22,10 @@ console = false
 
 [expect]
 max_differ = 176
-max_unmapped = 7
+max_unmapped = 6
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 1600
+max_state_diffs = 1308
 absent = [
     "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
     "ConsoleCommand extra destroy lr300.entity @ -: -",
@@ -69,6 +69,42 @@ absent = [
     "rpc pickupeat missing destroy halloween-bone-collectable @ halloween-bone-collectable: -",
     "rpc pickupeat missing destroy hemp-collectable @ hemp-collectable: -",
     "rpc server_cancelinvitation missing destroy hemp-collectable @ clan_manager: ClanManager.Server_CancelInvitation: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy bandage.entity @ -: -",
+    "ConsoleCommand extra destroy generic_world @ -: -",
+    "ConsoleCommand extra rpc client_batteringramupdate @ -: -",
+    "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy building_planner.entity @ -: MoveItem: no container #",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_batteringramupdate @ -: BasePlayer.RequestJoinGesture: IsVisible(#.#)",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: ClanManager.Server_Invite: CallsPerSecond(#)",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack ProjectileHack: Entity out of network range",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing spawn bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "rpc clproject missing effect pistolbullet @ pistol_revolver.entity: -",
+    "rpc dodemolish missing rpc updateditemcontainer @ woodbox_deployed: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish missing console chat.add @ woodbox_deployed: RPC_WantsMount: IsVisible(#)",
+    "rpc issuepetcommandraycast missing rpc updateditemcontainer @ -: -",
+    "rpc itemcmd extra rpc client_batteringramupdate @ -: -",
+    "rpc itemcmd missing rpc client_setjustattacked @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: MoveItem: no container #",
+    "rpc moveitem missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing spawn pistol_revolver.entity @ -: MoveItem: no container #",
+    "rpc onprojectileattack extra rpc client_batteringramupdate @ -: AntiHack ProjectileHack: Entity out of network range",
+    "rpc onprojectilericochet extra rpc client_batteringramupdate @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc reqlighttoggle extra spawn pistol_revolver.entity @ -: -",
+    "rpc requestjoingesture extra rpc updateditemcontainer @ -: BasePlayer.RequestJoinGesture: IsVisible(#.#)",
+    "rpc serverrequestemojidata missing update @ player: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc startreload extra rpc client_batteringramupdate @ pistol_revolver.entity: -",
+    "rpc starttutorial missing rpc client_clearteam @ -: -",
+    "rpc useself missing destroy pistol_revolver.entity @ bandage.entity: RPC #: IsActiveItem failed",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",

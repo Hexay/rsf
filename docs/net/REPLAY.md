@@ -152,8 +152,8 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     saved) gets that wound's end, the first snapshot without the flag, on the pins' clock: ours
     runs the concluding tick (recovery roll or death) then (`combat::pins::resume_saved_wounds`).
   - `npc_hits` (`npc_hits.rs`, several sessions): each `DirectionalDamage` on a replayed player
-    whose `PointStart` is nearest an `assets/prefabs/npc/` entity (scarecrows, scientists,
-    sentries: AI the server does not run): time, user, type, the post-armor amount, a
+    whose `PointStart` is nearest an `assets/prefabs/npc/` entity or a monument sentry
+    (`sentry_scientists/sentry.*`; scarecrows, turrets: AI the server does not run): time, user, type, the post-armor amount, a
     player-type NPC's `displayName (userID)` (`killer`: the death line names it); the server
     lands it as an unprotected, weaponless `OnAttacked` (`combat::npc_hits`; an NPC's melee
     `HitInfo` has no `WeaponPrefab`, so its lethal Slash kills outright, as vanilla's did), a

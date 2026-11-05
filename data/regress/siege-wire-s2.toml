@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5c1f4a9266ec1ff85e21b5af01f0c876e334fbffa8ffcd95262b541d6a4fe36f"
 
 [expect]
-max_differ = 63
+max_differ = 54
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -109,6 +109,22 @@ absent = [
     'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "rpc pickupeat missing destroy halloween-wood-collectable @ halloween-wood-collectable: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing destroy halloween-wood-collectable @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand missing destroy chicken @ -: -",
+    "ConsoleCommand missing destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy chicken @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "rpc engineswitch missing rpc client_setjustattacked @ hotairballoon: RPC #: IsActiveItem failed",
+    "rpc playerattack missing destroy chicken @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing destroy chicken @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing rpc client_setjustattacked @ player: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "rpc rpc_lootcorpse missing destroy chicken @ player_corpse: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc rpc_wantsdismount missing rpc client_setjustattacked @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_fireclientprojectile missing rpc client_setjustattacked @ ballistagun.static.entity: -",
+    "rpc server_reloadstart missing rpc client_setjustattacked @ ballistagun.static.entity: -",
+    "rpc server_switchammoto missing rpc client_setjustattacked @ ballistagun.static.entity: -",
+    "rpc server_updateplayernote missing rpc client_setjustattacked @ relationship_manager: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "rpc sv_requestfile missing destroy chicken @ hotairballoon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
