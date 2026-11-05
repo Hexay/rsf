@@ -8,6 +8,7 @@
 mod horse;
 pub mod pins;
 mod queues;
+pub mod sentry;
 mod turret;
 
 use bevy_ecs::prelude::*;
@@ -82,14 +83,22 @@ pub fn frame(world: &mut World) {
 }
 
 fn run(world: &mut World, c: &mut ClockPins, now: Now) {
-    for (_, id, tick) in due(&mut c.turret, now) {
+    for (at, id, tick) in due(&mut c.turret, now) {
         let Some(e) = entity(world, id) else { continue };
         let st = c.turrets.entry(id).or_insert_with(|| turret::init(world, e, &tick));
         match tick.dt() {
-            Some(dt) => turret::idle_tick(world, e, st, &tick, dt),
-            None => turret::send_aim_dir(world, e, st),
+            Some(dt) => {
+                if !sentry::scheduled_tick(world, e, id, st, &mut c.sentries, at) {
+                    turret::idle_tick(world, e, st, &tick, dt);
+                }
+            }
+            None => {
+                let targeting = c.sentries.has_target(world, id);
+                turret::send_aim_dir(world, e, st, targeting);
+            }
         }
     }
+    sentry::frame(world, &mut c.turrets, &mut c.sentries, now.game);
     for (_, id, tick) in due(&mut c.decay, now) {
         let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };
         let loaded = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.monument_blocker.as_deref()).map_or(0.0, |m| m.grace_period_timer);

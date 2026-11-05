@@ -1,5 +1,5 @@
 //! `AutoTurret`'s idle sweep (`IdleTick`) and its `SendAimDir` broadcast, on vanilla's recorded
-//! ticks. Not ported: targeting (`TargetTick`, `UpdateFacingToTarget`), the offline/controlled
+//! ticks; the sentries' targeting is `clocks::sentry`. Not ported: the offline/controlled
 //! branches and the turret's own `ServerThink`/`InvokeRandomized` schedule (live play: no sweep).
 
 use bevy_ecs::prelude::*;
@@ -61,14 +61,14 @@ pub fn init(world: &World, e: Entity, tick: &Tick) -> Turret {
     Turret { aim, target: tick.target0.map_or(unity::FORWARD, vec3), last_sent: aim }
 }
 
-/// port: AutoTurret.SendAimDir — idle, so only when the aim moved over 1° and someone is in the
-/// turret's group (`HasConnections`).
-pub fn send_aim_dir(world: &mut World, e: Entity, st: &mut Turret) {
+/// port: AutoTurret.SendAimDir — while targeting always, idle only when the aim moved over 1°;
+/// and only with someone in the turret's group (`HasConnections`).
+pub fn send_aim_dir(world: &mut World, e: Entity, st: &mut Turret, targeting: bool) {
     let watched = world
         .get::<Networkable>(e)
         .and_then(|n| n.group)
         .is_some_and(|g| !world.resource::<Groups>().subscribers(g).is_empty());
-    if !watched || unity::angle_v(st.last_sent, st.aim) <= 1.0 {
+    if !watched || (!targeting && unity::angle_v(st.last_sent, st.aim) <= 1.0) {
         return;
     }
     st.last_sent = st.aim;

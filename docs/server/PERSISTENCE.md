@@ -70,7 +70,7 @@ time since the load as its `Save` computes it. A ported system owning one takes 
 
 Clocks on vanilla's frame times and unsaved phases run on a capture's recorded ticks
 (`clocks/`, tap `ClockTap`, pins `clock_ticks`): the turrets' idle sweep (`IdleTick`, its
-retarget draws from the recorded state) and `SendAimDir`, `MonumentBlocker.gracePeriodTimer`,
+retarget draws from the recorded state) and `SendAimDir` (sentry targeting: docs/server/TURRETS.md), `MonumentBlocker.gracePeriodTimer`,
 food `dataFloat` in storage containers (arctic multiplier; no fridges, no spoiled swap) and
 livestock `needs` (countdowns, decay, grazing/drinking fill on the recorded AI flags; not
 PersonalSpace, condition or troughs), NPC vending `timeToNextSalesUpdate` (`HourCheck`'s
