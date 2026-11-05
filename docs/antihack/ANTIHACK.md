@@ -22,6 +22,12 @@ Every ported fn carries `/// port: Type.Method`. `Config` holds the movement con
 
 Vanilla behaviour worth knowing (all reproduced):
 
+- The terrain check runs on frames `frameCount % terrain_timeslice == netId % terrain_timeslice`
+  (every 64 frames, 250–330 ms on a loaded botfarm server). Ours' frame count and net ids are not
+  vanilla's, so a window replay checks each player when vanilla did (`rsf.pins`
+  `clock_ticks.terrain_checks`, `clocks::terrain_check_due`): ClockTap's `terrain` records, else
+  fitted from the probed `TestInsideTerrain`/`ShouldIgnore` calls (tools/replay
+  `terrain_gate_fit.rs`, an estimate), else ours' own phase.
 - A finalize runs noclip → speed → fly → tick overflow; the first failing check takes the player out
   of the pipeline. With `*_reject false` the result is `Same` (no move, no force), not `Valid`.
 - An Invalid finalize forces the client back with `ForcePositionToParentOffset(PlayerLocalPos)`,

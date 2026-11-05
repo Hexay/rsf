@@ -70,6 +70,17 @@ pub fn dung_restart(world: &World, id: u64, save: f32) -> Option<(f32, f32)> {
         .find(|&(at, _)| at > loaded && at <= save)
 }
 
+/// port: AntiHack.ValidateAgainstTerrain's time slice in a replay that pins vanilla's checks
+/// (tools/replay terrain_gate): whether vanilla checked `user` within this frame; `None` without
+/// the pins (ours' own `frameCount`/net id phase, `rsf_antihack::terrain_due`).
+pub fn terrain_check_due(world: &World, user: u64) -> Option<bool> {
+    let checks = &world.get_resource::<SpawnPins>().filter(|p| !p.clocks.terrain_checks.is_empty())?.clocks.terrain_checks;
+    let Some(clock) = crate::populate::pinned::clock(world) else { return Some(false) };
+    let from = clock - f64::from(world.resource::<crate::sim::SimTime>().delta);
+    let ts = checks.get(&user.to_string());
+    Some(ts.is_some_and(|ts| ts.get(ts.partition_point(|&t| t <= from)).is_some_and(|&t| t <= clock)))
+}
+
 /// The recorded ticks due (Inbound, every frame), oldest first per kind.
 pub fn frame(world: &mut World) {
     let now = now(world);

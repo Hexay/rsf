@@ -97,6 +97,10 @@ pub struct ClockPins {
     /// A livestock dung timer's (re)start, its duration (`dt`), per net id (`persist::clocks`).
     #[serde(default)]
     pub dung: HashMap<String, VecDeque<Tick>>,
+    /// Per SteamID, when vanilla's `ValidateAgainstTerrain` checked the player, pins' clock
+    /// seconds ascending (`super::terrain_check_due`; independent of `recorded`).
+    #[serde(default)]
+    pub terrain_checks: HashMap<String, Vec<f64>>,
     #[serde(skip)]
     pub turrets: HashMap<u64, Turret>,
     /// `MonumentBlocker.gracePeriodTimer` per net id.
