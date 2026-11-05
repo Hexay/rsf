@@ -1,0 +1,3 @@
+# botfarm repro script (docs/net/REPRO.md): the bots idle together at the rally, so the
+# relationship queue (ClockTap `relations`) makes and refreshes their acquaintances.
+wait 45000

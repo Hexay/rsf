@@ -36,7 +36,9 @@ fn config(args: &[String]) -> Result<Config, String> {
     let mut c = config::parse(args.iter().cloned())?;
     // Agents sharing out/ each keep their own warm vanilla's state (REPRO.md § Sharing).
     c.run = std::env::var("BOTFARM_REPRO_RUN").unwrap_or_else(|_| "repro".into());
-    c.bots = 1;
+    if !args.iter().any(|a| a == "--bots") {
+        c.bots = 1;
+    }
     c.groups = 1;
     Ok(c)
 }

@@ -25,7 +25,7 @@ max_differ = 93
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 543
+max_state_diffs = 542
 absent = [
     "ConsoleCommand extra destroy rustigeegg_f.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -125,3 +125,4 @@ causes = [
     "rpc updateposter missing rpc signalfromserverex @ wantedposter.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc useother extra rpc forcepositiontoparentoffset @ bandage.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
+accepted = ["loot countdowns kept as (start, length): the saved rest is computed as vanilla rounds it, so it lands closer to vanilla, but a window clock offset of ~60 us now puts more piles 2 ulps off instead of within the 1-ulp allowance — let through: state≠ 593>588"]

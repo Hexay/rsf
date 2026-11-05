@@ -45,6 +45,7 @@ mod merges;
 mod missions;
 mod inject;
 mod life;
+mod loot_ticks;
 mod marks;
 mod multi;
 mod multi_drive;
@@ -174,11 +175,7 @@ fn run(sink: &LogSink) -> Result<bool, String> {
     let default_names = format!("{DEFAULT_TRUTH}/stringpool.json");
     let names = Names::load(a.get("names").unwrap_or(&default_names))?;
     let allow_path = a.get("allow").unwrap_or("data/replay-allow.toml");
-    let allow = if Path::new(allow_path).exists() {
-        allow::AllowList::load(allow_path)?
-    } else {
-        allow::AllowList::default()
-    };
+    let allow = if Path::new(allow_path).exists() { allow::AllowList::load(allow_path)? } else { allow::AllowList::default() };
     let mut clocks = clock_ticks::load(&a.capture)?;
     let warp = warp::Warp::for_capture(&clocks, a.get("warp") != Some("false"));
     let mut rand = draws::load(&a.capture)?;
@@ -186,6 +183,7 @@ fn run(sink: &LogSink) -> Result<bool, String> {
     let (mut recs, mut marks) = session::load_with_marks(&a.capture)?;
     let ts = recs.iter_mut().map(|r| &mut r.t).chain(marks.iter_mut().map(|m| &mut m.t)).chain(rand.iter_mut().map(|r| &mut r.t));
     ts.chain(aim.iter_mut().map(|r| &mut r.t)).chain(clocks.iter_mut().map(|r| &mut r.t)).for_each(|t| *t = warp.at(*t));
+    clocks.extend(loot_ticks::derive(&a.capture, &clocks, &rand, |t| warp.at(t)));
     let out = a.path("out", "out/replay/latest");
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
     let colliders = a.get("colliders").unwrap_or(DEFAULT_COLLIDERS);

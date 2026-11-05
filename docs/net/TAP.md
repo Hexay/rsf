@@ -83,7 +83,10 @@ line holds seeded outputs of every Random API (state saved and restored), the te
 And world clocks (`ClockTap.cs`, `{"t","clock":kind,…}`, dt as f32 bits): `turret` per
 `AutoTurret.IdleTick` (`ent`, `dt`, `aim0`/`target0`/`fwd`, a retarget's `s0` + `target`),
 `turret_send` per `SendAimDir` run, `decay` per `MonumentBlocker.DecayTick`, `vending` per
-`NPCVendingMachine.HourCheck` with dynamic pricing (`dt` = `lastHourCheck`); the spoil and
+`NPCVendingMachine.HourCheck` with dynamic pricing (`dt` = `lastHourCheck`), `horse_decay`,
+`relations` per `RelationshipUpdateQueue` job that updates (`user` SteamID, `dt`, `rt` =
+realtime), `loot` per `StartLootRefreshCountdown` (`dt` = length), `dung` per dung timer start
+(`dt` = duration); the spoil and
 livestock-needs work queues batched per frame and dt (`ids`, needs `flags`) — pins
 `clock_ticks` (`rsf_server::clocks`, docs/server/PERSISTENCE.md § Disk form).
 

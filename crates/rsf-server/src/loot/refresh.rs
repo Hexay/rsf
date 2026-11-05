@@ -9,9 +9,39 @@ use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LootContainer as Pro
 
 use super::LootInventory;
 use crate::entity::Networkable;
-use crate::entity::invoke::{self, Invoke};
+use crate::entity::invoke::{self, Invoke, Invokes};
 use crate::entity::save::SaveInfo;
 use crate::truth::loot::{LootTable, LootTables};
+
+/// `timeAtLootCountdownStarted` / `currentLootCountdownLength`: what is left is `length − (now −
+/// started)` in f32, as vanilla rounds it (a loaded one starts at the load with the saved rest).
+/// One per container, so any two compare equal: the invoke matches by kind.
+#[derive(Debug, Clone, Copy)]
+pub struct Countdown {
+    started: f32,
+    length: f32,
+}
+
+impl PartialEq for Countdown {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for Countdown {}
+
+impl Countdown {
+    fn left(self, now: f32) -> f32 {
+        self.length - (now - self.started)
+    }
+}
+
+fn running(world: &World, e: Entity) -> Option<Countdown> {
+    world.get::<Invokes>(e)?.0.iter().find_map(|(_, k)| match k {
+        Invoke::SpawnLoot(c) => Some(*c),
+        _ => None,
+    })
+}
 
 fn table(world: &World, e: Entity) -> Option<LootTable> {
     let prefab = world.get::<Networkable>(e)?.prefab_id;
@@ -30,7 +60,8 @@ fn start(world: &mut World, e: Entity, t: &LootTable, length: Option<f32>) {
         // Unity's Range lerps the bounds: equal ones (a hackable crate's ∞) come back as they are.
         if t.min_refresh == t.max_refresh { t.min_refresh } else { r }
     });
-    invoke::schedule(world, e, Invoke::SpawnLoot, length);
+    let started = world.resource::<crate::sim::SimTime>().seconds();
+    invoke::schedule(world, e, Invoke::SpawnLoot(Countdown { started, length }), length);
 }
 
 /// port: LootContainer.Load (fromDisk) — a refreshing container resumes its saved countdown, else
@@ -56,9 +87,10 @@ pub fn after_spawn_loot(world: &mut World, e: Entity) {
 }
 
 /// port: LootContainer.SpawnLoot (the countdown's invoke) — the inventory cleared and its items
-/// removed, `PopulateLoot`, the countdown restarted.
+/// removed, `PopulateLoot`, the countdown restarted: in a replay, as long as vanilla's was
+/// (`clocks::loot_countdown`; ids of in-window spawns are ours, so only for this path).
 pub fn spawn_loot(world: &mut World, e: Entity) {
-    let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else {
+    let Some((prefab, id)) = world.get::<Networkable>(e).map(|n| (n.prefab_id, n.id.0)) else {
         return;
     };
     let Some(LootInventory(mut c)) = world.entity_mut(e).take::<LootInventory>() else {
@@ -70,13 +102,21 @@ pub fn spawn_loot(world: &mut World, e: Entity) {
     c.dirty = true;
     super::spawn_loot(world, prefab, &mut c);
     world.entity_mut(e).insert(LootInventory(c));
-    after_spawn_loot(world, e);
+    if let Some(t) = table(world, e).filter(refreshes) {
+        match crate::clocks::loot_countdown(world, id, t.min_refresh, t.max_refresh).filter(|_| t.min_refresh != t.max_refresh) {
+            Some((started, length)) => {
+                let delay = started + length - world.resource::<crate::sim::SimTime>().seconds();
+                invoke::schedule(world, e, Invoke::SpawnLoot(Countdown { started, length }), delay);
+            }
+            None => start(world, e, &t, None),
+        }
+    }
 }
 
 /// port: LootContainer.GetLootCountdownTimeRemaining — −1 when no countdown runs.
 fn countdown_remaining(world: &World, e: Entity) -> f32 {
     let now = world.resource::<crate::sim::SimTime>().seconds();
-    invoke::due_at(world, e, Invoke::SpawnLoot).map_or(-1.0, |at| (at - now).max(0.0))
+    running(world, e).map_or(-1.0, |c| c.left(now).max(0.0))
 }
 
 /// StringPool id of `Client_ReceiveLootCountdowns`.
@@ -122,9 +162,9 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     if world.get::<LootInventory>(e).is_none() {
         return;
     }
-    msg.loot_container = invoke::due_at(world, e, Invoke::SpawnLoot).map(|at| {
+    msg.loot_container = running(world, e).map(|c| {
         Box::new(ProtoLootContainer {
-            countdown_time_remaining: at - info.time,
+            countdown_time_remaining: c.left(info.time),
             ..Default::default()
         })
     });

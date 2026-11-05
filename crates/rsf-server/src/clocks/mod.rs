@@ -1,6 +1,7 @@
 //! World clocks driven by vanilla's frame times and unsaved invoke phases: the bandit-camp auto
 //! turrets' idle sweep, monument blockers' decay grace timer, food spoiling in containers, the
-//! livestock needs, NPC vending machines' sales countdown and horse decay. A replay runs them on the recording's ticks (`rsf.pins` `clock_ticks`, tools/tap
+//! livestock needs, NPC vending machines' sales countdown and horse decay; the relationship update
+//! queue's runs (`relation_runs`) and loot refresh countdowns (`loot_countdown`), dung timer restarts (`dung_restart`) for their owners. A replay runs them on the recording's ticks (`rsf.pins` `clock_ticks`, tools/tap
 //! ClockTap); without them (live play, older captures) they stay as loaded. See
 //! docs/server/PERSISTENCE.md § Disk form.
 
@@ -16,18 +17,62 @@ use rsf_proto::generated::unityengine::Vector3;
 use crate::entity::{NetId, NetIndex, Networkable};
 use crate::gather::pins::SpawnPins;
 use crate::truth::Prefabs;
-use pins::{ClockPins, Now, due};
+use pins::{ClockPins, Now, Tick, due};
 
 fn entity(world: &World, id: u64) -> Option<Entity> {
     world.resource::<NetIndex>().0.get(&NetId(id)).copied()
 }
 
-/// The recorded ticks due (Inbound, every frame), oldest first per kind.
-pub fn frame(world: &mut World) {
-    let now = Now {
+fn now(world: &World) -> Now {
+    Now {
         loaded: world.get_resource::<crate::persist::clocks::LoadedAt>().map_or(f32::NEG_INFINITY, |l| l.time),
         game: world.resource::<crate::sim::SimTime>().seconds(),
-    };
+    }
+}
+
+/// The recorded `relations` runs due now as (SteamID, tick); `None` when the capture has none.
+pub fn relation_runs(world: &mut World) -> Option<Vec<(u64, Tick)>> {
+    let now = now(world);
+    let mut p = world.get_resource_mut::<SpawnPins>().filter(|p| !p.clocks.relations.is_empty())?;
+    Some(due(&mut p.clocks.relations, now).into_iter().map(|(_, user, t)| (user, t)).collect())
+}
+
+/// How far from ours' start a recorded countdown start may be and still be this one.
+const LOOT_REACH: f32 = 1.0;
+
+/// Vanilla's refresh countdown of `id` that started at about this time, as (`Time.time` at its
+/// start, length): the tick's own length (`dt`), else its `Random.Range(min, max)` from the
+/// recovered state (`s0`, tools/replay loot_ticks.rs).
+pub fn loot_countdown(world: &mut World, id: u64, min: f32, max: f32) -> Option<(f32, f32)> {
+    let now = now(world);
+    let mut p = world.get_resource_mut::<SpawnPins>()?;
+    let q = p.clocks.loot.get_mut(&id.to_string())?;
+    let at = |t: &Tick| t.tt.map_or(f32::NEG_INFINITY, f32::from_bits);
+    while q.front().is_some_and(|t| at(t) <= now.loaded || at(t) < now.game - LOOT_REACH) {
+        q.pop_front();
+    }
+    let t = q.front().filter(|t| at(t) <= now.game + LOOT_REACH)?;
+    let len = t.dt().or_else(|| t.s0.map(|s| crate::rand::UnityRandom::from_state(s).range(min, max)));
+    let started = at(t);
+    q.pop_front();
+    Some((started, len?))
+}
+
+/// port: LivestockAnimal.DropDung's timer restart — the last recorded dung timer start of `id`
+/// after the load and by `save`, as (`Time.time` at the start, duration). The dung item itself is
+/// not dropped (TODO: `SpawnDung`'s world item).
+pub fn dung_restart(world: &World, id: u64, save: f32) -> Option<(f32, f32)> {
+    let loaded = now(world).loaded;
+    let q = world.get_resource::<SpawnPins>()?.clocks.dung.get(&id.to_string())?;
+    q.iter()
+        .rev()
+        .filter_map(|t| Some((f32::from_bits(t.tt?), t.dt()?)))
+        .find(|&(at, _)| at > loaded && at <= save)
+}
+
+/// The recorded ticks due (Inbound, every frame), oldest first per kind.
+pub fn frame(world: &mut World) {
+    let now = now(world);
     let Some(mut c) = world.get_resource_mut::<SpawnPins>().filter(|p| p.clocks.recorded).map(|mut p| std::mem::take(&mut p.clocks))
     else {
         return;

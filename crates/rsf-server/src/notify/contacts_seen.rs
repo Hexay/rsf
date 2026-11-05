@@ -32,16 +32,34 @@ const WEIGHT_CAP: i32 = 60;
 // TODO: a player's `lastAcquaintanceUpdate` lives on its BasePlayer (a sleeper keeps it); here
 // it is per connection run.
 pub fn update_queue(world: &mut World) {
+    if let Some(runs) = crate::clocks::relation_runs(world) {
+        return recorded_runs(world, runs);
+    }
     let now = world.resource::<SimTime>().seconds();
     let first = first_age(world, now);
+    let realtime = crate::sim::real_time(world, now);
     for p in subscribers_in_order(world) {
         let last = world.resource::<Contacts>().last_update.get(&p).copied();
         let age = last.map_or(first, |t| now - t);
         if age < UPDATE_EVERY {
             continue;
         }
-        update_acquaintances_for(world, p, age);
+        // Gotcha: lockstep frames can land exactly 1 s apart (ceil = 1); vanilla's age is always
+        // a little over (ceil = 2: weights climb 2 per update in its captures).
+        update_acquaintances_for(world, p, age + 1e-3, realtime);
         world.resource_mut::<Contacts>().last_update.insert(p, now);
+    }
+}
+
+/// A replay's recorded queue runs (ClockTap `relations`): the queue's frame budget and each
+/// player's phase are vanilla's, `lastSeenTime` its realtime at the run.
+fn recorded_runs(world: &mut World, runs: Vec<(u64, crate::clocks::pins::Tick)>) {
+    for (user, tick) in runs {
+        let (Some(dt), Some(rt)) = (tick.dt(), tick.rt()) else { continue };
+        let player = subscribers_in_order(world).into_iter().find(|&p| world.get::<Player>(p).is_some_and(|pl| pl.userid == user));
+        if let Some(p) = player {
+            update_acquaintances_for(world, p, dt, rt);
+        }
     }
 }
 
@@ -66,13 +84,13 @@ fn dist(a: PVec3, b: PVec3) -> f32 {
 /// port: RelationshipManager.UpdateAcquaintancesFor — connected players within `SEEN_DISTANCE`
 /// (`GetCloseConnections`), alive and awake, get an entry and `lastSeenTime`; one this player
 /// sees (occlusion cache, then `IsPlayerVisibleToUs`) gains `ceil(delta)` acquaintance weight
-/// (none in a safe zone) up to `WEIGHT_CAP`.
-fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32) {
+/// (none in a safe zone) up to `WEIGHT_CAP`. `now` = `realtimeSinceStartup`.
+fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32, now: f32) {
     let Some((owner, supports)) = world.get::<Player>(player).map(|p| (p.userid, crate::occlusion::supports(p))) else {
         return;
     };
+    world.resource_mut::<Contacts>().owner(owner);
     let here = pos(world, player);
-    let now = crate::sim::real_time(world, world.resource::<SimTime>().seconds());
     let id =|w: &World, e: Entity| w.get::<Networkable>(e).map_or(0, |n| n.id.0);
     let close: Vec<Entity> = subscribers_in_order(world)
         .into_iter()
@@ -100,9 +118,7 @@ fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32) {
             continue;
         }
         let in_safe = |e| world.get::<Player>(e).is_some_and(|p| p.has(SAFE_ZONE));
-        // Gotcha: lockstep frames can land exactly 1 s apart (ceil = 1); vanilla's realtime age
-        // is always a little over (ceil = 2: weights climb 2 per update in its captures).
-        let n = if in_safe(player) || in_safe(other) { 0 } else { (delta + 1e-3).ceil() as i32 };
+        let n = if in_safe(player) || in_safe(other) { 0 } else { delta.ceil() as i32 };
         if r.kind != kind::ACQUAINTANCE || (r.weight < WEIGHT_CAP && n > 0) {
             set_relationship(world, player, other, kind::ACQUAINTANCE, n);
         }

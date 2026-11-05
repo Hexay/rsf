@@ -37,11 +37,18 @@ pub struct Tick {
     pub max: Option<u32>,
     #[serde(default)]
     pub unsaved: Option<[u32; 3]>,
+    /// relations: vanilla's `realtimeSinceStartup` (f32 bits).
+    #[serde(default)]
+    pub rt: Option<u32>,
 }
 
 impl Tick {
     pub fn dt(&self) -> Option<f32> {
         self.dt.map(f32::from_bits)
+    }
+
+    pub fn rt(&self) -> Option<f32> {
+        self.rt.map(f32::from_bits)
     }
 
     pub fn has(&self, flag: u8) -> bool {
@@ -81,6 +88,15 @@ pub struct ClockPins {
     pub vending: HashMap<String, VecDeque<Tick>>,
     #[serde(default)]
     pub horse_decay: HashMap<String, VecDeque<Tick>>,
+    /// Keyed by SteamID: `RelationshipUpdateQueue` runs (`notify::contacts_seen`).
+    #[serde(default)]
+    pub relations: HashMap<String, VecDeque<Tick>>,
+    /// `StartLootRefreshCountdown`'s length (`dt`), per net id (`loot::refresh`).
+    #[serde(default)]
+    pub loot: HashMap<String, VecDeque<Tick>>,
+    /// A livestock dung timer's (re)start, its duration (`dt`), per net id (`persist::clocks`).
+    #[serde(default)]
+    pub dung: HashMap<String, VecDeque<Tick>>,
     #[serde(skip)]
     pub turrets: HashMap<u64, Turret>,
     /// `MonumentBlocker.gracePeriodTimer` per net id.

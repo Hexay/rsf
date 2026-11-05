@@ -75,8 +75,11 @@ food `dataFloat` in storage containers (arctic multiplier; no fridges, no spoile
 livestock `needs` (countdowns, decay, grazing/drinking fill on the recorded AI flags; not
 PersonalSpace, condition or troughs), NPC vending `timeToNextSalesUpdate` (`HourCheck`'s
 countdown; not the interval's end). Live play and older captures (vending: before 2026-11-04):
-they stay as loaded. Not ported: livestock dung (`DropDung`: a dung entity and a timer restarted
-with a fresh draw), the relationship queue's phase (`timeSinceSeen` within ~1 s), the TOD clock
+they stay as loaded. Since 2026-11-05 also: the relationship queue's runs (`relations`, per
+SteamID with vanilla's realtime: `notify::contacts_seen`), a loot refresh countdown's length
+(`loot`; older captures derive it from the `SpawnLoot` draw, tools/replay `loot_ticks.rs`) and the
+livestock dung timer's restart (`dung`; the dung item itself is not dropped). A loot countdown is
+kept as (start, length), so its saved rest rounds as vanilla's. Not ported: the TOD clock
 (`environment.dateTime`), new buried items (`BuriedItems.Register`: a `System.Random` 85 % roll).
 
 ## Opting in (new entity types)

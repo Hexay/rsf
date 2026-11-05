@@ -25,7 +25,7 @@ max_differ = 174
 max_unmapped = 5
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 968
+max_state_diffs = 961
 absent = [
     "rpc server_requestwaterclear extra spawn generic_world @ spraylinedecal: -",
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
@@ -282,4 +282,5 @@ accepted = [
     "uids: id-order reshuffle, +1 end-save field (1379 vs 1378) — let through: state≠ 1379>1378",
     "social2 demolish flag kept on load: foundations whose 600 s window expired unwatched keep the flag (+4 state) — let through: state≠ 1354>1350",
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items, carried into the dropped backpack: state 1354→1375 in item_drop_backpack contents — let through: state≠ 1375>1354",
+    "loot countdowns kept as (start, length): the saved rest is computed as vanilla rounds it, so it lands closer to vanilla, but a window clock offset of ~60 us now puts more piles 2 ulps off instead of within the 1-ulp allowance — let through: state≠ 1330>1325",
 ]

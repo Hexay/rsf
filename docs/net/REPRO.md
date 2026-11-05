@@ -15,7 +15,8 @@ task repro:down                     # always, when done: the install is shared
 - `up` waits (30 min max) while any RustDedicated from the install runs, boots tap-run in its own
   process group, copies the `.map`, computes rally spots, writes `out/botfarm/repro/state.json`
   (tap-run pid, RCON port, the `up` flags, map, run counter, placed entity ids). Other botfarm
-  flags pass through (`config.rs`); the bot is `76561190000000000`, an owner.
+  flags pass through (`config.rs`); the bot is `76561190000000000`, an owner
+  (`up --bots N`: N bots from `…000` on, all running the script, e.g. `data/repro/relations.txt`).
 - `run`: `--reset` first (one RCON connection: vanilla resets a burst of them) kills with
   `entid kill` every entity earlier runs' scripts placed (net id above the newest in view after
   the join, not a player/NPC) and the bot with `killplayer` (`entid` refuses players; each join

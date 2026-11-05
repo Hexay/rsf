@@ -27,7 +27,7 @@ max_differ = 25
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 6658
-max_state_diffs = 412
+max_state_diffs = 356
 absent = []
 causes = [
     "ConsoleCommand extra destroy @ -: -",

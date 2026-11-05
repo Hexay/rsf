@@ -18,7 +18,9 @@ namespace Rsf.Tap
     /// when it retargeted, the Random state before ("s0"); turret_send: a SendAimDir invoke run;
     /// decay: MonumentBlocker.DecayTick's lastDecayTick; vending: NPCVendingMachine.HourCheck's
     /// lastHourCheck; horse_decay: a RidableHorse.HorseDecay run with MaxHealth ("max") and the
-    /// unsaved lastRiddenTime, lastEatTime, nextDecayTime ("unsaved"). Batched per frame and dt ("ids"): spoil,
+    /// unsaved lastRiddenTime, lastEatTime, nextDecayTime ("unsaved"); relations: RelationshipUpdateQueue
+    /// updates per SteamID ("user") with realtime ("rt"); loot: LootContainer.StartLootRefreshCountdown's
+    /// length ("dt"); dung: a livestock dung timer's start, its duration ("dt"). Batched per frame and dt ("ids"): spoil,
     /// FoodSpoilingWorkQueue.RunJob's lastUpdated per item uid (0 on an item's first run); needs,
     /// LivestockNeedsQueue.RunJob's lastNeedsTick with TickNeeds' AI inputs ("flags"). Consumed
     /// by tools/replay clock_ticks.rs (rsf_server::clocks).
@@ -56,6 +58,12 @@ namespace Rsf.Tap
             _eaten = AccessTools.Field(typeof(RidableHorse), "lastEatTime");
             _nextDecay = AccessTools.Field(typeof(RidableHorse), "nextDecayTime");
             Patch(typeof(RidableHorse), "HorseDecay", nameof(HorsePrefix));
+            _acquaintance = AccessTools.Field(typeof(BasePlayer), "lastAcquaintanceUpdate");
+            Patch(typeof(BasePlayer.RelationshipUpdateQueue), "RunJob", nameof(RelationsPrefix));
+            _lootLength = AccessTools.Field(typeof(LootContainer), "currentLootCountdownLength");
+            Patch(typeof(LootContainer), "StartLootRefreshCountdown", nameof(LootPrefix), nameof(LootFinalizer));
+            _timerOwner = AccessTools.Field(typeof(PersistentTimer), "owner");
+            Patch(typeof(PersistentTimer), "Start", nameof(TimerPrefix));
             Debug.Log($"[rsf-tap] clock: {patched} methods patched");
         }
 
@@ -178,6 +186,40 @@ namespace Rsf.Tap
             if (!RandTap.OnMain || __instance?.net == null || _ridden == null || _eaten == null || _nextDecay == null) return;
             var unsaved = new Vector3((float)_ridden.GetValue(__instance), (float)_eaten.GetValue(__instance), (float)_nextDecay.GetValue(__instance));
             End(Begin("horse_decay", "ent", __instance.net.ID.Value).Bits("max", __instance.MaxHealth()).Vec("unsaved", unsaved));
+        }
+
+        private static FieldInfo _acquaintance;
+
+        /// relations: a RelationshipUpdateQueue job that runs UpdateAcquaintancesFor (its
+        /// lastAcquaintanceUpdate ≥ 1 s), keyed by SteamID, with realtimeSinceStartup ("rt").
+        private static void RelationsPrefix(BasePlayer entity)
+        {
+            if (!RandTap.OnMain || entity == null || _acquaintance == null || _timeSinceTime == null) return;
+            var dt = Since(_acquaintance.GetValue(entity));
+            if (dt < 1f) return;
+            End(Begin("relations", "user", (ulong)entity.userID).Bits("dt", dt).Bits("rt", Time.realtimeSinceStartup));
+        }
+
+        private static FieldInfo _lootLength;
+
+        private static void LootPrefix() { }
+
+        /// loot: a LootContainer's refresh countdown started, its length as "dt".
+        private static Exception LootFinalizer(Exception __exception, LootContainer __instance)
+        {
+            if (!RandTap.OnMain || __instance?.net == null || _lootLength == null) return __exception;
+            End(Begin("loot", "ent", __instance.net.ID.Value).Bits("dt", (float)_lootLength.GetValue(__instance)));
+            return __exception;
+        }
+
+        private static FieldInfo _timerOwner;
+
+        /// dung: a LivestockAnimal's dung timer (PersistentTimer id 4) started, its duration as "dt".
+        private static void TimerPrefix(PersistentTimer __instance, float duration)
+        {
+            if (!RandTap.OnMain || __instance == null || __instance.Id != LivestockAnimal.DungTimerId || _timerOwner == null) return;
+            if (!(_timerOwner.GetValue(__instance) is LivestockAnimal a) || a.net == null) return;
+            End(Begin("dung", "ent", a.net.ID.Value).Bits("dt", duration));
         }
 
         private static void SpoilPrefix(object __instance, Item foodItem)

@@ -89,8 +89,9 @@ impl Contacts {
         r
     }
 
-    /// `relationships[owner]`, added (last in key order) when missing.
-    fn owner(&mut self, owner: u64) -> &mut Vec<Relation> {
+    /// port: RelationshipManager.GetRelationships — `relationships[owner]`, added (last in key
+    /// order) when missing.
+    pub(super) fn owner(&mut self, owner: u64) -> &mut Vec<Relation> {
         if !self.owners.contains_key(&owner) {
             self.order.push(owner);
         }

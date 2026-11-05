@@ -1,0 +1,37 @@
+note = "3 bots idle together: relationship queue runs from ClockTap relations, loot countdowns from loot ticks"
+source = "out/botfarm/clocks3/r2"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "e38c9abb2182b8c2e85b9a1c181fb333e097aa06ccf7ef423a191565a36804ee"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "f6d42a78cf5c3469f57e9bdda06a8b2dafab7034aec402dcaf964b577394c5ee"
+"tap.jsonl" = "77f30085ce954cb9b487e5fbb98b595057a3eee424d1e1ed72fc9aaf1ec8f9ed"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "1a13572cd807840da8e92881d10159120f5a4e04dfe47c81285a31b07c3f3a34"
+"window.end.sav" = "5e8513f67466a349970e6367c9f16eda1b9958ac02a45e96f30947cf3920fe5b"
+"window.sav" = "d02758ecbbc1673e9ad3d3e817bc710dfee866d82ea0c256b3fd7a66012c5f35"
+
+[expect]
+max_differ = 5
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 329
+absent = []
+causes = [
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+]

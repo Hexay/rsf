@@ -38,6 +38,11 @@ pub struct Rec {
     pub max: Option<u32>,
     #[serde(default)]
     pub unsaved: Option<[u32; 3]>,
+    /// relations: the player's SteamID (keys its ticks instead of `ent`) and realtime.
+    #[serde(default)]
+    pub user: Option<u64>,
+    #[serde(default)]
+    pub rt: Option<u32>,
 }
 
 /// One tick as the server reads it (`rsf_server::clocks::pins::Tick`).
@@ -65,6 +70,8 @@ pub struct Tick {
     pub max: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unsaved: Option<[u32; 3]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rt: Option<u32>,
 }
 
 /// The `clock` records of `rand.jsonl` next to `capture`, in file order; empty when there is none.
@@ -90,7 +97,7 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> Value {
         let kind = if r.clock == "turret_send" { "turret" } else { r.clock.as_str() };
         let per = out.entry(kind).or_default();
         let t = r.t - origin;
-        if let Some(ent) = r.ent {
+        if let Some(ent) = r.ent.or(r.user) {
             let tick = Tick {
                 t,
                 tt: r.tt,
@@ -102,6 +109,7 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> Value {
                 target: r.target,
                 max: r.max,
                 unsaved: r.unsaved,
+                rt: r.rt,
                 flags: None,
             };
             per.entry(ent.to_string()).or_default().push(tick);
@@ -136,6 +144,8 @@ mod tests {
         assert_eq!(v["recorded"], json!(true));
         let horse = Rec { max: Some(5), unsaved: Some([1, 2, 3]), ..rec(12.0, "horse_decay", Some(3), vec![], None) };
         assert_eq!(clock_ticks(&[horse], 10.0)["horse_decay"]["3"][0], json!({"t": 2.0, "tt": 1, "max": 5, "unsaved": [1, 2, 3]}));
+        let rel = Rec { user: Some(76), rt: Some(9), ..rec(13.0, "relations", None, vec![], Some(4)) };
+        assert_eq!(clock_ticks(&[rel], 10.0)["relations"]["76"][0], json!({"t": 3.0, "tt": 1, "dt": 4, "rt": 9}));
         let old = Rec { tt: None, ..recs[0].clone() };
         assert_eq!(clock_ticks(&[old], 0.0)["recorded"], json!(false));
     }

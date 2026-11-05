@@ -33,7 +33,7 @@ pub enum Invoke {
     /// A deployable family's delayed call (`crate::deployable::Timer`).
     Deployable(crate::deployable::Timer),
     /// `LootContainer.SpawnLoot` (the refresh countdown)
-    SpawnLoot,
+    SpawnLoot(crate::loot::refresh::Countdown),
 }
 
 impl Invoke {

@@ -16,6 +16,9 @@ pub struct LoadedAt {
     pub real: f32,
 }
 
+/// `LivestockAnimal.DungTimerId`.
+const DUNG_TIMER: i32 = 4;
+
 /// `Time.fixedTime` at `time`: the last whole `fixedDeltaTime` step.
 fn fixed_time(time: f32) -> f32 {
     let dt = crate::weapons::flight::FIXED_DT;
@@ -58,10 +61,16 @@ pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
             i.expiry_time_diff > 0
         });
     }
-    // LivestockAnimal.Save: `timers.Save` — the running ones, `RemainingFrom`.
+    // LivestockAnimal.Save: `timers.Save` — the running ones, `RemainingFrom`; a dung timer that
+    // ran out restarts (`clocks::dung_restart`) where it stood.
+    let uid = rec.base_networkable.as_deref().map_or(0, |n| n.uid.0);
     if let Some(l) = rec.livestock_animal.as_mut() {
+        let dung = crate::clocks::dung_restart(world, uid, info.time);
         l.timers.retain_mut(|t| {
-            t.remaining -= dt;
+            match dung.filter(|_| t.id == DUNG_TIMER) {
+                Some((at, len)) => t.remaining = ((at + len) - info.time).max(0.0),
+                None => t.remaining -= dt,
+            }
             t.remaining > 0.0
         });
     }
