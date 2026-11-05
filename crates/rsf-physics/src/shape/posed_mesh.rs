@@ -1,10 +1,8 @@
 //! A `MeshCollider` at its pose: the convex hull's support map, and triangle candidates for
-//! overlaps and sweeps (the raycast uses the PhysX-exact path in `mesh::raycast` instead).
+//! overlaps (raycasts and sphere sweeps use the PhysX-exact paths in `mesh`).
 
-use super::ShapeHit;
 use crate::math::{Aabb, Quat, Vec3};
 use crate::mesh::TriMesh;
-use crate::narrow::cast::cast_convex;
 use crate::narrow::gjk::Support;
 
 /// A convex `MeshCollider`: PhysX cooks the hull from these vertices, so the support map of the
@@ -77,43 +75,4 @@ pub(super) fn mesh_candidates(
     mesh.bvh().query(&local, |i| {
         visit(world_triangle(mesh, i, position, rotation, scale))
     });
-}
-
-/// Front faces only, as PhysX sweeps a mesh without `eMESH_BOTH_SIDES`.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn sweep_mesh(
-    mesh: &TriMesh,
-    position: Vec3,
-    rotation: Quat,
-    scale: Vec3,
-    radius: f32,
-    origin: Vec3,
-    dir: Vec3,
-    max: f32,
-) -> Option<ShapeHit> {
-    let inv = inverse(scale);
-    // An affine map keeps the ray parameter, so `t` means the same in both spaces.
-    let local_o = rotation.rotate_inv(origin - position).mul_elem(inv);
-    let local_d = rotation.rotate_inv(dir).mul_elem(inv);
-    let inflate = radius * inv.abs().max_element();
-    let mut best: Option<ShapeHit> = None;
-    mesh.bvh().ray(local_o, local_d, max, inflate, |i, reach| {
-        let tri = world_triangle(mesh, i, position, rotation, scale);
-        let n = (tri[1] - tri[0]).cross(tri[2] - tri[0]);
-        if n.dot(dir) >= 0.0 {
-            return None;
-        }
-        let (t, normal) = cast_convex(&tri, radius, origin, dir, reach)?;
-        if best.is_none_or(|b| t < b.t) {
-            best = Some(ShapeHit {
-                t,
-                point: origin + dir * t - normal * radius,
-                normal,
-                feature: i,
-            });
-            return Some(t);
-        }
-        None
-    });
-    best
 }

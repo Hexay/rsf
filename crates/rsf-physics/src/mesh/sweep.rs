@@ -1,0 +1,94 @@
+//! A sphere swept against a static `MeshCollider` as PhysX 4.1's `sweepCapsule_MeshGeom_BV4` runs
+//! it for `Physics.SphereCast`. At unit scale: the sphere taken into mesh space through
+//! `setupWorldMatrix`, `triSphereSweep` per triangle with `keepTriangle`'s choice, the impact
+//! computed in world space from the chosen triangle (`computeImpactDataT`). Any other scale:
+//! `sweep_scaled`. See docs/physics/PHYSICS.md § Sphere sweeps.
+
+use super::TriMesh;
+use super::raycast::MeshHit;
+use super::sweep_scaled::sweep_sphere_scaled;
+use super::sweep_tri::{normalize, sphere_impact, sweep_sphere_vs_tri};
+use crate::math::physx::{mat33_from_quat, quat_normalized};
+use crate::math::{Quat, Vec3, v3};
+
+/// `GU_EPSILON_SAME_DISTANCE`.
+pub(super) const SAME_DISTANCE: f32 = 1e-3;
+
+/// `keepTriangle`.
+pub(super) fn keep(dist: f32, align: f32, best: f32, best_align: f32, max: f32) -> bool {
+    if dist > max {
+        return false;
+    }
+    let eps = SAME_DISTANCE * 1.0f32.max(dist.max(best));
+    dist < best - eps
+        || (dist < best + eps && align < best_align)
+        || (align == best_align && dist < best)
+        || dist == 0.0
+}
+
+/// The front-face hit of a sphere at `center` swept along unit `dir` up to `max`; `None` for no
+/// hit or one already touching at the start (Unity's SphereCast reports neither). `scale` is the
+/// `PxMeshScale`.
+#[allow(clippy::too_many_arguments)]
+pub fn sweep_sphere_physx(
+    mesh: &TriMesh,
+    position: Vec3,
+    rotation: Quat,
+    scale: Vec3,
+    center: Vec3,
+    radius: f32,
+    dir: Vec3,
+    max: f32,
+) -> Option<MeshHit> {
+    if scale != Vec3::ONE {
+        return sweep_sphere_scaled(mesh, position, rotation, scale, center, radius, dir, max);
+    }
+    let q = quat_normalized(rotation);
+    let identity_rot = q.x.to_bits() == 0 && q.y.to_bits() == 0 && q.z.to_bits() == 0 && q.w.to_bits() == 1f32.to_bits();
+    let zero_pos = position.x.to_bits() == 0 && position.y.to_bits() == 0 && position.z.to_bits() == 0;
+    let world = (!identity_rot || !zero_pos).then(|| {
+        let columns = if identity_rot { [v3(1.0, 0.0, 0.0), v3(0.0, 1.0, 0.0), v3(0.0, 0.0, 1.0)] } else { mat33_from_quat(q) };
+        (columns, position)
+    });
+    let dot3 = |c: Vec3, v: Vec3| (c.x * v.x + c.y * v.y) + c.z * v.z;
+    let (local_o, local_d) = match world {
+        Some(([c0, c1, c2], p)) => {
+            let local = |c: Vec3| dot3(c, center) - dot3(c, p);
+            (v3(local(c0), local(c1), local(c2)), v3(dot3(c0, dir), dot3(c1, dir), dot3(c2, dir)))
+        }
+        None => (center, dir),
+    };
+
+    let mut candidates = Vec::new();
+    mesh.bvh().ray(local_o, local_d, max, radius, |i, _| {
+        candidates.push(i);
+        None
+    });
+    candidates.sort_unstable();
+
+    let (mut best, mut best_align, mut stabbed) = (f32::MAX, 2.0f32, None);
+    for i in candidates {
+        let tri = mesh.triangle(i);
+        let mut normal = (tri[1] - tri[0]).cross(tri[2] - tri[0]);
+        if normal.dot(local_d) > 0.0 {
+            continue;
+        }
+        normalize(&mut normal);
+        let Some(dist) = sweep_sphere_vs_tri(&tri, normal, local_o, radius, local_d) else { continue };
+        let align = -normal.dot(local_d).abs();
+        if keep(dist, align, best, best_align, max) {
+            stabbed = Some((dist, i));
+            best = best.min(dist);
+            best_align = align;
+        }
+    }
+
+    let (t, triangle) = stabbed.filter(|&(t, _)| t != 0.0)?;
+    let tri = mesh.triangle(triangle).map(|v| match world {
+        // `PxMat44::transform`: the columns scaled and summed, then the translation.
+        Some(([c0, c1, c2], p)) => c0 * v.x + c1 * v.y + c2 * v.z + p,
+        None => v,
+    });
+    let (point, normal) = sphere_impact(center, dir, t, &tri);
+    Some(MeshHit { distance: t, point, triangle, normal })
+}

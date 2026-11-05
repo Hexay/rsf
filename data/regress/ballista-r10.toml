@@ -20,7 +20,7 @@ console = false
 max_differ = 5
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 1076
+max_unequal_probes = 972
 absent = []
 causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",

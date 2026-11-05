@@ -8,12 +8,14 @@
 //!   rsf-physics compare --map <f.map> --library <colliders.bin> --probes <probes.bin> --answers <answers.bin> [--dump <tsv>]
 //!   rsf-physics list --library <colliders.bin> --stringpool <stringpool.json> [--prefix <path>]
 //!   rsf-physics probe --map <f.map> --library <colliders.bin> --from x,y,z --dir x,y,z [--len L] [--mask M]
+//!   rsf-physics sweep-check < queries   (mesh sphere sweeps, hex f32 lines: sweep_check.rs)
 
 mod bench;
 mod compare;
 mod list;
 mod oracle;
 mod probe;
+mod sweep_check;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -30,6 +32,7 @@ fn main() -> ExitCode {
         Some("compare") => compare::compare(&argv),
         Some("list") => list::run(&argv),
         Some("probe") => probe::run(&argv),
+        Some("sweep-check") => sweep_check::run(),
         _ => {
             Err("usage: rsf-physics <bake|bench|sample> … (see src/bin/rsf-physics/main.rs)".into())
         }

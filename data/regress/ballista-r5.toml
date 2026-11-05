@@ -21,7 +21,7 @@ console = false
 max_differ = 1
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 1552
+max_unequal_probes = 1442
 absent = [
     "rpc server_reloadstart missing rpc client_receiveaimdir @ ballistagun.static.entity: -",
     'rpc doplace missing position generic_world @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',

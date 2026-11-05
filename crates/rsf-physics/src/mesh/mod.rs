@@ -1,10 +1,15 @@
 //! Triangle meshes as a `MeshCollider` holds them: mesh-local (unscaled vertex space) vertices,
 //! a triangle BVH in that space, and the cooking-time `geomEpsilon`.
 
+mod ray_capsule;
 mod raycast;
+mod sweep;
+mod sweep_scaled;
+mod sweep_tri;
 mod triangle;
 
 pub use raycast::{MeshHit, raycast_physx};
+pub use sweep::sweep_sphere_physx;
 pub(crate) use triangle::intersect_ray_triangle;
 
 use crate::bvh::Bvh;
