@@ -26,8 +26,8 @@ Vanilla behaviour worth knowing (all reproduced):
   (every 64 frames, 250–330 ms on a loaded botfarm server). Ours' frame count and net ids are not
   vanilla's, so a window replay checks each player when vanilla did (`rsf.pins`
   `clock_ticks.terrain_checks`, `clocks::terrain_check_due`): ClockTap's `terrain` records, else
-  fitted from the probed `TestInsideTerrain`/`ShouldIgnore` calls (tools/replay
-  `terrain_gate_fit.rs`, an estimate), else ours' own phase.
+  fitted from the probed `TestInsideTerrain`/`ShouldIgnore`/`AddViolation` calls (tools/replay
+  `terrain_gate_fit.rs`, an estimate), else ours' own phase. Live play keeps ours' own phase.
 - A finalize runs noclip → speed → fly → tick overflow; the first failing check takes the player out
   of the pipeline. With `*_reject false` the result is `Same` (no move, no force), not `Valid`.
 - An Invalid finalize forces the client back with `ForcePositionToParentOffset(PlayerLocalPos)`,

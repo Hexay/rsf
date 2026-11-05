@@ -38,17 +38,27 @@ pub fn checks(clocks: &[clock_ticks::Rec], probes: Option<&[probes::Rec]>, origi
 
 const SHOULD_IGNORE: &str = "AntiHack.ShouldIgnore";
 
+/// `AntiHackType.InsideTerrain`.
+const INSIDE_TERRAIN: u64 = 10;
+
 /// The gate's checks off the probes: each top-level `TestInsideTerrain(pos)`; one directly after
-/// a top-level `ShouldIgnore(ply) == false` (its own seq − 1, or − 2 past `UsedAdminCheat`) is
-/// that player's. The rest are attributed by `fit`.
+/// a top-level `ShouldIgnore(ply) == false` (its own seq − 1, or − 2 past `UsedAdminCheat`), or
+/// a hit directly before its `AddViolation(ply, InsideTerrain)` (seq + 1), is that player's.
+/// The rest are attributed by `fit`.
 fn from_probes(recs: &[probes::Rec], origin: f64) -> BTreeMap<String, Vec<f64>> {
+    let top = |f: &str, r: &probes::Rec| r.f == f && r.depth == 0;
     let ignores: BTreeMap<u64, &probes::Rec> =
-        recs.iter().filter(|r| r.f == SHOULD_IGNORE && r.depth == 0 && r.v.get("ret") == Some(&Value::Bool(false))).map(|r| (r.seq, r)).collect();
+        recs.iter().filter(|r| top(SHOULD_IGNORE, r) && r.v.get("ret") == Some(&Value::Bool(false))).map(|r| (r.seq, r)).collect();
+    let violations: BTreeMap<u64, &probes::Rec> = recs
+        .iter()
+        .filter(|r| top("AntiHack.AddViolation", r) && r.v.get("type").and_then(Value::as_u64) == Some(INSIDE_TERRAIN))
+        .map(|r| (r.seq, r))
+        .collect();
     let mut users: BTreeMap<u64, u64> = BTreeMap::new();
     let mut calls = Vec::new();
-    for r in recs.iter().filter(|r| r.f == "AntiHack.TestInsideTerrain" && r.depth == 0) {
+    for r in recs.iter().filter(|r| top("AntiHack.TestInsideTerrain", r)) {
         let Some(pos) = r.v.get("pos").and_then(vec3) else { continue };
-        let by = [1, 2].iter().find_map(|d| ignores.get(&r.seq.checked_sub(*d)?));
+        let by = [1, 2].iter().find_map(|d| ignores.get(&r.seq.checked_sub(*d)?)).or_else(|| violations.get(&(r.seq + 1)));
         let ply = by.and_then(|s| {
             let ply = s.v.get("ply")?.as_u64()?;
             users.insert(ply, s.user?);
@@ -91,10 +101,14 @@ mod tests {
             rec(r#"{"t":100.5,"seq":11,"fn":"BasePlayer.UsedAdminCheat","depth":1,"user":42,"v":{"ret":false}}"#)?,
             rec(r#"{"t":100.5,"seq":12,"fn":"AntiHack.TestInsideTerrain","v":{"pos":["0x0","0x0","0x0"],"ret":false}}"#)?,
             rec(r#"{"t":100.6,"seq":20,"fn":"AntiHack.ShouldIgnore","user":43,"v":{"ply":65,"ret":true}}"#)?,
+            rec(r#"{"t":100.7,"seq":30,"fn":"AntiHack.ShouldIgnore","capped":true}"#)?,
+            rec(r#"{"t":100.7,"seq":31,"fn":"AntiHack.TestInsideTerrain","v":{"pos":["0x3f800000","0x40000000","0x0"],"ret":true}}"#)?,
+            rec(r#"{"t":100.7,"seq":32,"fn":"AntiHack.AddViolation","user":44,"v":{"ply":66,"type":10,"amount":"0x42c80000"}}"#)?,
         ];
         let out = checks(&[], Some(&recs), 100.0);
-        assert_eq!(out.len(), 1, "an ignored player has no check");
+        assert_eq!(out.len(), 2, "an ignored player has no check");
         assert_eq!(out["42"], vec![0.5]);
+        assert_eq!(out["44"].len(), 1, "a hit is its violation's player's");
         assert!(checks(&[], None, 0.0).is_empty(), "no source: ours keeps its own phase");
         Ok(())
     }
