@@ -27,7 +27,7 @@ max_differ = 5
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 329
+max_state_diffs = 295
 absent = []
 causes = [
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",

@@ -9,7 +9,7 @@ use crate::building::pay::use_items;
 use crate::entity::attack::start_attack_cooldown;
 use crate::entity::held::Held;
 use crate::entity::inventory::PlayerInventory;
-use crate::entity::player::{Player, flags, life};
+use crate::entity::player::Player;
 use crate::entity::rpc::{client_rpc, rpc_to_group};
 use crate::entity::rpc_server::RpcError;
 use crate::entity::{NetId, NetIndex, NetworkDirty, Networkable, Transform};
@@ -56,15 +56,7 @@ pub fn on_rpc(
     Ok(true)
 }
 
-/// port: BasePlayer.CanInteract — alive, awake, not wounded (no spectating, restraints,
-/// telephones or transfer protection here).
-pub fn can_interact(world: &World, player: Entity) -> bool {
-    world.get::<Player>(player).is_some_and(|p| {
-        p.lifestate == life::ALIVE
-            && !p.has(flags::SLEEPING)
-            && !p.has(crate::combat::wounded::WOUNDED)
-    })
-}
+pub use crate::loot::pickup::can_interact;
 
 /// The tool's owner item: (uid, itemid, amount).
 fn owner_item(world: &World, player: Entity, tool: Entity) -> Option<(u64, i32, i32)> {

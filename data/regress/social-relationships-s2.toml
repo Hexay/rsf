@@ -23,10 +23,10 @@ console = false
 "window.sav" = "4023c652423754d33c03c7406073fe73d8471e58c6d536b4684bf1f63793a2f0"
 
 [expect]
-max_differ = 327
+max_differ = 331
 max_unmapped = 20
 max_kicked = 1
-max_unequal_probes = 295
+max_unequal_probes = 291
 absent = [
     "ConsoleCommand extra destroy gearbox @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy slotmachinestorage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -141,6 +141,10 @@ absent = [
     'rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc playerattack extra spawn halloween-wood-collectable @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc playerattack missing spawn halloween-wood-collectable @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "ConsoleCommand missing destroy halloween-wood-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc pickupeat missing destroy halloween-wood-collectable @ halloween-wood-collectable: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing destroy halloween-wood-collectable @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc sv_requestfile missing destroy halloween-wood-collectable @ pipetool.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -175,12 +179,12 @@ causes = [
     "ConsoleCommand missing destroy building_planner.entity @ -: PlayerAttack: IsActiveItem failed",
     "ConsoleCommand missing destroy building_planner.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing destroy electric.spotlight.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/loot_barrel_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing destroy halloween-wood-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy hull.triangle @ -: -",
     "ConsoleCommand missing destroy mailbox.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy mortar.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy pipetool.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand missing destroy pipetool.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/loot_barrel_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -241,6 +245,7 @@ causes = [
     "rpc doplace extra rpc forcepositiontoparentoffset @ building_planner.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc doplace extra rpc forcepositiontoparentoffset @ building_planner.entity: DoPlace rejected: movement antihack",
     "rpc doplace missing console chat.add @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace: cannot interact",
     'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
     "rpc doplace missing destroy building_planner.entity @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing destroy electric.spotlight.tripod.deployed @ building_planner.entity: -",
@@ -270,7 +275,7 @@ causes = [
     "rpc onprojectileupdate missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc pairwithapp extra rpc forcepositiontoparentoffset @ smartalarm: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc paste missing destroy @ copy_paste: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc pickupeat missing destroy halloween-wood-collectable @ halloween-wood-collectable: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc pickupeat missing destroy pipetool.entity @ halloween-wood-collectable: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack extra destroy building_planner.entity @ player: -",
     "rpc playerattack extra destroy building_planner.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack extra destroy generic_deploy @ player: -",
@@ -291,7 +296,6 @@ causes = [
     "rpc playerattack missing destroy building_planner.entity @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack missing destroy building_planner.entity @ player: PlayerAttack: IsActiveItem failed",
     "rpc playerattack missing destroy building_planner.entity @ player: bite # → #: attacker or target not spawned",
-    "rpc playerattack missing destroy halloween-wood-collectable @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing destroy pipetool.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing destroy pistol_revolver.entity @ player: PlayerAttack: IsActiveItem failed",
     "rpc playerattack missing destroy player @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -391,8 +395,8 @@ causes = [
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ item_drop_backpack: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ reinforcedwoodshield.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile extra update @ homing_missile_launcher.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_i.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc sv_requestfile missing destroy halloween-wood-collectable @ pipetool.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc sv_requestfile missing rpc signalfromserverex @ survey_crater_oil: PlayerAttack: IsActiveItem failed",
+    "rpc sv_requestfile missing update @ pipetool.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc togglefiremode missing rpc client_recievelocalrelationships @ bow_hunting.entity: -",
     "rpc trycreateteam extra rpc forcepositiontoparentoffset @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc unlockballoon missing rpc client_domugshot @ heart_balloon.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
@@ -401,4 +405,5 @@ causes = [
 accepted = [
     "fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: differ 352>349; cause back: ConsoleCommand missing rpc signalfromserverex @ -: PlayerAttack: IsActiveItem failed",
     "uids: id-order reshuffle, 4 more unequal probe records (295 vs 291), differ unchanged — let through: probes≠ 295>291",
+    "CanInteract now refuses a wounded player: DoPlace while ours is wounded (combat divergence) and vanilla is not — let through: differ 331>327",
 ]

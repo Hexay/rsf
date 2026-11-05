@@ -27,7 +27,7 @@ max_differ = 95
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 392
+max_state_diffs = 325
 absent = []
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",

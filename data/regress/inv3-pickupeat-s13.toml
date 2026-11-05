@@ -1,0 +1,80 @@
+note = "CollectibleEntity.PickupEat; corpse contents pair by slot"
+source = "out/botfarm/hunt-9/s13"
+
+[replay]
+from_mark = "start-13"
+to_mark = "end-13"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "dcffc68b7717650ce03c43baf032756cef1d3617aa6eb02ae77eb3f56719119b"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "996deb975f66adf2ac883c384c5d57b9b26cf74f47e0ccceae2e776e6dbd9d65"
+"tap.jsonl" = "514052d85caa11751f2a44a7a6d96a60d64640dcf6b2685f744e743ac4bdd296"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "2ceb22307dde142c4e115ca0b3af92a2e71d7a5b003f7e84427658dcff213ef6"
+"window.end.sav" = "46222c7ee9de437448c62079cd56a0ce2060f22a96da07ea46cd747cc392fc20"
+"window.sav" = "d62eb9439ba7d2889eac022e40eecde33227176d4541a39c17670adee73027e3"
+
+[expect]
+max_differ = 35
+max_unmapped = 6
+max_kicked = 17
+max_unequal_probes = 0
+max_state_diffs = 243
+absent = [
+    "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing destroy building_planner.entity @ -: -",
+    "rpc dodeploy missing destroy hemp-collectable @ generic_deploy: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc itemcmd missing destroy hemp-collectable @ -: -",
+    "rpc moveitem missing destroy hemp-collectable @ -: MoveItem: no item #",
+    "rpc pickup missing rpc updateditemcontainer @ hemp-collectable: -",
+    "rpc pickupeat missing destroy hemp-collectable @ hemp-collectable: -",
+    "rpc pickupeat missing spawn building_planner.entity @ hemp-collectable: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_openloot extra console chat.add @ codelockedhackablecrate_oilrig: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc rpc_requestaddlock missing destroy pistol_revolver.entity @ steeringwheel.deployed: -",
+    "rpc rpc_uselight missing rpc updateditemcontainer @ searchlight.deployed: -",
+    "rpc server_requestdata extra destroy spear_wooden.entity @ searchlight.deployed: -",
+]
+causes = [
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no container #",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing console chat.add2 @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing destroy cow @ -: -",
+    "ConsoleCommand missing destroy cow @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect confetticannon blast @ -: -",
+    "ConsoleCommand missing effect confetticannon blast @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: BasePlayer.OnPlayerReported: CallsPerSecond(#)",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc destroyui @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing spawn bow_hunting.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc blast missing update @ confetticannon.deployed: -",
+    "rpc cancelrotate missing update @ gearbox: -",
+    "rpc dosimpleupgrade missing destroy cow @ door.hinged.industrial_a_c: -",
+    "rpc itemcmd missing rpc client_getwoundedinformation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing effect confetticannon blast @ -: MoveItem: no item #",
+    "rpc removeselfauthorize missing update @ playerboat_privilege: ShopFront.AcceptClicked: IsVisible(#.#)",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ slotmachine: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc client_recievelocalrelationships @ slotmachine: -",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_createclan missing spawn survey_crater @ clan_manager: RPC_WantsMount: CanInteract",
+    "rpc server_requestvalidmissionsupdate extra rpc client_clearteam @ -: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
+]

@@ -21,11 +21,11 @@ console = false
 "window.sav" = "542e865f7492be6764aaecbfcbded82547970516ba0e4b7e059c37dcc4c43237"
 
 [expect]
-max_differ = 139
+max_differ = 136
 max_unmapped = 5
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 980
+max_state_diffs = 760
 absent = [
     "rpc onplayerlanded missing rpc client_setjustattacked @ -: -",
     "rpc rpc_wantsdismount extra rpc client_setjustattacked @ drumkit.deployed: -",
@@ -54,12 +54,17 @@ absent = [
     "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy generic_world @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: CollectibleEntity.PickupEat: MaxDistance { max: #.#, check_parent: false }",
+    'rpc ignite extra update @ torch.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc pickup extra destroy generic_world @ generic_world: -",
+    "rpc pickupeat missing rpc client_setjustattacked @ wood-collectable: CollectibleEntity.PickupEat: MaxDistance { max: #.#, check_parent: false }",
+    "rpc server_getclanmetadata missing destroy spear_wooden.entity @ clan_manager: CollectibleEntity.PickupEat: MaxDistance { max: #.#, check_parent: false }",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy bandage.entity @ -: -",
-    "ConsoleCommand extra destroy generic_world @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand extra destroy torch.entity @ -: -",
     "ConsoleCommand extra destroy torch.entity @ -: BasePlayer.RPC_ReqEquipHood: CallsPerSecond(#)",
     "ConsoleCommand extra destroy wallpaper.tool.entity @ -: bite # → #: attacker or target not spawned",
@@ -90,7 +95,7 @@ causes = [
     "ConsoleCommand missing rpc client_clearteam @ -: -",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: MoveItem: no item #",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: CollectibleEntity.PickupEat: MaxDistance { max: #.#, check_parent: false }",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: Pickup: MaxDistance(#)/CanInteract failed",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: -",
     "ConsoleCommand missing rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
@@ -111,7 +116,6 @@ causes = [
     "rpc clentitythrow missing rpc directionaldamage @ junkpile_i: -",
     "rpc extinguish missing rpc signalfromserverex @ torch.entity: -",
     "rpc fogimageupdate missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    'rpc ignite extra update @ torch.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc itemcmd extra spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing destroy pistol_revolver.entity @ -: -",
@@ -123,8 +127,7 @@ causes = [
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc moveitem missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc pickup extra destroy generic_world @ generic_world: -",
-    "rpc pickupeat missing rpc client_setjustattacked @ wood-collectable: CollectibleEntity.PickupEat: MaxDistance { max: #.#, check_parent: false }",
+    "rpc pickupeat missing rpc client_setjustattacked @ wood-collectable: Pickup: MaxDistance(#)/CanInteract failed",
     "rpc playerrequestedtutorialstart missing rpc updateditemcontainer @ -: -",
     "rpc reload missing spawn building_planner.entity @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
@@ -141,7 +144,7 @@ causes = [
     "rpc rpc_wantsmount missing destroy hammer.entity @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_clearmapmarkers extra rpc updateditemcontainer @ -: -",
-    "rpc server_getclanmetadata missing destroy spear_wooden.entity @ clan_manager: CollectibleEntity.PickupEat: MaxDistance { max: #.#, check_parent: false }",
+    "rpc server_getclanmetadata missing destroy spear_wooden.entity @ clan_manager: Pickup: MaxDistance(#)/CanInteract failed",
     "rpc server_invite missing rpc signalfromserverex @ clan_manager: -",
     "rpc server_notifywoundedopen extra destroy @ door.hinged.industrial_a_c: -",
     "rpc server_requestdata missing console chat.add @ simpleswitch_lightswitch: -",

@@ -21,11 +21,11 @@ console = false
 "window.sav" = "3acc97658d497dec6fc6cc063e976650f70228c698c554707f2c612007b07b6d"
 
 [expect]
-max_differ = 93
-max_unmapped = 2
+max_differ = 87
+max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 542
+max_state_diffs = 469
 absent = [
     "ConsoleCommand extra destroy rustigeegg_f.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -50,6 +50,12 @@ absent = [
     "rpc serverclearbed extra rpc forcepositiontoparentoffset @ modular_car_sleepingbag_campervan: SleepingBagCamper.ServerClearBed: MaxDistance { max: #.#, check_parent: false }",
     "ConsoleCommand extra destroy ziplinelaunchpoint @ -: -",
     "rpc moveitem extra destroy ziplinelaunchpoint @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy hemp-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc pickupeat missing destroy hemp-collectable @ hemp-collectable: -",
+    "rpc sv_requestfile missing position generic_world @ wantedposter.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc unlockwithcode missing rpc signalfromserverex @ lock.code: WantedPoster.UpdatePoster: IsValidJPG",
+    "rpc updateposter missing rpc signalfromserverex @ wantedposter.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy beartrap @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -61,7 +67,6 @@ causes = [
     "ConsoleCommand extra spawn submarineduo.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_passengers.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
     "ConsoleCommand missing destroy 50cal.left.entity @ -: -",
-    "ConsoleCommand missing destroy hemp-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy player_temp_ragdoll @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc client_horseupdate @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
@@ -69,7 +74,6 @@ causes = [
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc rpcsyncjoints @ -: RPC #: IsActiveItem failed",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing spawn 50cal.left.entity @ -: -",
     "rpc dodemolish extra rpc forcepositiontoparentoffset @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -81,7 +85,6 @@ causes = [
     "rpc moveitem extra effect fleshbloodimpact @ -: -",
     "rpc moveitem missing rpc client_remotecancelledgesture @ -: RustigeEgg.RPC_Open: IsVisible(#.#)",
     "rpc onfeedbackreport missing destroy 50cal.left.entity @ -: -",
-    "rpc pickupeat missing destroy hemp-collectable @ hemp-collectable: -",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_passengers.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc requestanimalstats missing update @ calfmale: -",
     "rpc rpc_arm extra rpc forcepositiontoparentoffset @ beartrap: BearTrap.RPC_Arm: MaxDistance { max: #.#, check_parent: false }",
@@ -113,16 +116,14 @@ causes = [
     "rpc setmode extra rpc forcepositiontoparentoffset @ microphonestand.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ microphonestand.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc sv_requestfile missing position generic_world @ wantedposter.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile missing rpc client_setjustattacked @ pooltable.mountable: -",
     "rpc sv_requestfile missing update @ calfmale: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_passengers.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile missing update @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile missing update @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc switchammoto missing destroy player_temp_ragdoll @ pistol_revolver.entity: RPC #: IsActiveItem failed",
-    "rpc unlockwithcode missing rpc signalfromserverex @ lock.code: WantedPoster.UpdatePoster: IsValidJPG",
     "rpc unlockwithcode missing spawn 50cal.left.entity @ lock.code.a.pilot: -",
     "rpc updateaccessoryonitem extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc updateposter missing rpc signalfromserverex @ wantedposter.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc updateposter missing rpc updateditemcontainer @ wantedposter.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc useother extra rpc forcepositiontoparentoffset @ bandage.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 accepted = ["loot countdowns kept as (start, length): the saved rest is computed as vanilla rounds it, so it lands closer to vanilla, but a window clock offset of ~60 us now puts more piles 2 ulps off instead of within the 1-ulp allowance — let through: state≠ 593>588"]

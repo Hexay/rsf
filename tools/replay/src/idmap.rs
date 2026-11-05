@@ -23,7 +23,7 @@ pub struct Counts {
     pub uid: usize,
     /// Members that paired one vanilla id with different ours (the first kept).
     pub conflicts: usize,
-    /// `net` pairs found only across the two end saves (`pair_saved`).
+    /// `net` pairs found only across the two end saves (`pair_saved`, held entities by `pair_items`).
     pub from_saves: usize,
 }
 
@@ -78,11 +78,16 @@ fn recs(entities: &[ProtoEntity], skip: impl Fn(u64) -> bool) -> Vec<Rec> {
 
 /// Window-created records still unpaired — vanilla networked them to no replayed client — paired
 /// across the two end saves: same prefab and corpse owner, nearest within `NEAR`; roots first, then children
-/// whose parents paired (their positions are parent-local). Returns how many it added.
+/// whose parents paired (their positions are parent-local). Held entities are left to `pair_items`:
+/// a corpse's have no position. Returns how many it added.
 fn pair_saved(net: &mut BTreeMap<u64, u64>, van: &[ProtoEntity], ours: &[ProtoEntity], loaded: &HashSet<u64>) -> usize {
     let mut taken: HashSet<u64> = net.values().copied().collect();
-    let van = recs(van, |u| loaded.contains(&u) || net.contains_key(&u));
-    let ours = recs(ours, |u| loaded.contains(&u) || taken.contains(&u));
+    let held = |side: &[ProtoEntity]| -> HashSet<u64> {
+        side.iter().filter(|e| e.held_entity.is_some()).filter_map(|e| e.base_networkable.as_ref()).map(|n| n.uid.0).collect()
+    };
+    let (van_held, ours_held) = (held(van), held(ours));
+    let van = recs(van, |u| loaded.contains(&u) || net.contains_key(&u) || van_held.contains(&u));
+    let ours = recs(ours, |u| loaded.contains(&u) || taken.contains(&u) || ours_held.contains(&u));
     let d2 = |a: [f32; 3], b: [f32; 3]| (0..3).map(|k| (a[k] - b[k]).powi(2)).sum::<f32>();
     let mut added = 0;
     loop {
@@ -116,6 +121,63 @@ fn pair_saved(net: &mut BTreeMap<u64, u64>, van: &[ProtoEntity], ours: &[ProtoEn
     }
 }
 
+/// Pairs `v` with `o` unless either is spoken for: already paired, or loaded (its own pair).
+fn claim(map: &mut BTreeMap<u64, u64>, taken: &mut HashSet<u64>, loaded: &HashSet<u64>, v: u64, o: u64) -> bool {
+    if v == 0 || o == 0 || map.contains_key(&v) || taken.contains(&o) || loaded.contains(&v) || loaded.contains(&o) {
+        return false;
+    }
+    map.insert(v, o);
+    taken.insert(o);
+    true
+}
+
+/// The contents of every paired entity — container by index, item by slot and itemid, then its
+/// held entity and nested container — paired across the two end saves: what no client was shown
+/// (a corpse's contents, another player's inventory) keeps ours' own uids. Returns the pairs added.
+fn pair_items(ids: &mut IdPairs, van: &[ProtoEntity], ours: &[ProtoEntity], loaded: &HashSet<u64>) -> usize {
+    let uid_of = |e: &ProtoEntity| e.base_networkable.as_ref().map(|n| n.uid.0);
+    let by_uid: BTreeMap<u64, &ProtoEntity> = ours.iter().filter_map(|e| Some((uid_of(e)?, e))).collect();
+    let mut taken_uid: HashSet<u64> = ids.uid.values().copied().collect();
+    let mut taken_net: HashSet<u64> = ids.net.values().copied().collect();
+    let mut items: Vec<(&ProtoItem, &ProtoItem)> = Vec::new();
+    let mut work: Vec<(&ProtoContainer, &ProtoContainer)> = Vec::new();
+    fn world_item(e: &ProtoEntity) -> Option<&ProtoItem> {
+        e.world_item.as_ref().and_then(|w| w.item.as_deref())
+    }
+    for v in van {
+        let Some(vu) = uid_of(v) else { continue };
+        let Some(&o) = ids.net.get(&vu).copied().or_else(|| loaded.contains(&vu).then_some(vu)).and_then(|o| by_uid.get(&o)) else {
+            continue;
+        };
+        let (vc, oc) = (rsf_server::persist::load::containers(v), rsf_server::persist::load::containers(o));
+        if vc.len() == oc.len() {
+            work.extend(vc.into_iter().zip(oc));
+        }
+        if let (Some(vi), Some(oi)) = (world_item(v), world_item(o))
+            && vi.itemid == oi.itemid
+        {
+            items.push((vi, oi));
+        }
+    }
+    let mut added = 0;
+    loop {
+        while let Some((vc, oc)) = work.pop() {
+            added += usize::from(claim(&mut ids.uid, &mut taken_uid, loaded, vc.uid.0, oc.uid.0));
+            for vi in &vc.contents {
+                if let Some(oi) = oc.contents.iter().find(|oi| oi.slot == vi.slot && oi.itemid == vi.itemid) {
+                    items.push((vi, oi));
+                }
+            }
+        }
+        let Some((vi, oi)) = items.pop() else { return added };
+        added += usize::from(claim(&mut ids.uid, &mut taken_uid, loaded, vi.uid.0, oi.uid.0));
+        added += usize::from(claim(&mut ids.net, &mut taken_net, loaded, vi.held_entity.0, oi.held_entity.0));
+        if let (Some(vc), Some(oc)) = (vi.contents.as_deref(), oi.contents.as_deref()) {
+            work.push((vc, oc));
+        }
+    }
+}
+
 /// The members' pairs merged (the first member to pair an id wins), minus identity pairs of ids
 /// the window's save held, plus `pair_saved` over `saves` (vanilla's and ours' end records),
 /// written to `path`.
@@ -130,7 +192,12 @@ pub fn write(path: &Path, members: &[IdPairs], loaded: &HashSet<u64>, saves: Opt
         }
     }
     if let Some((van, ours)) = saves {
-        c.from_saves = pair_saved(&mut merged.net, van, ours, loaded);
+        let net_before = merged.net.len();
+        let mut added = usize::MAX;
+        while added != 0 {
+            added = pair_items(&mut merged, van, ours, loaded) + pair_saved(&mut merged.net, van, ours, loaded);
+        }
+        c.from_saves = merged.net.len() - net_before;
     }
     (c.net, c.uid) = (merged.net.len(), merged.uid.len());
     let keyed = |m: &BTreeMap<u64, u64>| m.iter().map(|(v, o)| (v.to_string(), *o)).collect::<BTreeMap<_, _>>();

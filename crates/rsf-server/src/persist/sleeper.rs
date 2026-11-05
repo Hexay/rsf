@@ -120,6 +120,7 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
     }
     if let Some(prev) = bp.previous_life.as_deref() {
         state(world, e).previous_life = Some(prev.clone());
+        crate::combat::persistence::add_saved_life_story(world, bp.userid, prev.clone());
     }
     crate::entity::colliders::add_colliders(world, e);
 }

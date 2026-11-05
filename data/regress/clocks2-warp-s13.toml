@@ -23,11 +23,11 @@ console = false
 "window.sav" = "5ed92d882d3146a67054390444b3ee5909bd491fd6e72e9dcba055c89218cebe"
 
 [expect]
-max_differ = 151
-max_unmapped = 5
+max_differ = 143
+max_unmapped = 3
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 747
+max_state_diffs = 494
 absent = [
     "ConsoleCommand extra destroy bear @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra destroy chainsaw.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -54,6 +54,16 @@ absent = [
     "rpc server_getclan extra spawn pistol_revolver.entity @ clan_manager: ClanManager.Server_GetClan: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc serverrpc_underwearchange missing update @ player: -",
     "rpc startopendesigner extra spawn marketterminal @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
+    "ConsoleCommand missing destroy halloween-bone-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc clientkeepconnectionalive extra destroy halloween-bone-collectable @ -: MoveItem: no item #",
+    "rpc ignite extra update @ torch.entity: -",
+    "rpc itemcmd extra destroy @ -: MoveItem: no item #",
+    "rpc moveitem extra rpc signalfromserverex @ -: MoveItem: no item #",
+    "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no item #",
+    "rpc pickup extra destroy halloween-bone-collectable @ halloween-bone-collectable: -",
+    "rpc pickupeat missing destroy halloween-stone-collectable @ halloween-stone-collectable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_reqremovehood extra destroy halloween-bone-collectable @ -: BasePlayer.RPC_ReqRemoveHood: CallsPerSecond(#)",
+    "rpc server_startgesture extra rpc updateditemcontainer @ -: MoveItem: no item #",
 ]
 causes = [
     "ConsoleCommand extra destroy bandage.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -78,7 +88,6 @@ causes = [
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy chainsaw.entity @ -: -",
-    "ConsoleCommand missing destroy halloween-bone-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy player @ -: -",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy torch.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -107,35 +116,28 @@ causes = [
     "ConsoleCommand missing spawn spear_wooden.entity @ -: -",
     "rpc blast extra destroy spear_wooden.entity @ confetticannon.deployed: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc clentitythrow missing spawn player @ rock.entity: -",
-    "rpc clientkeepconnectionalive extra destroy halloween-bone-collectable @ -: MoveItem: no item #",
     "rpc clientkeepconnectionalive missing destroy torch.entity @ -: -",
     "rpc doimmediatedemolish extra spawn torch.entity @ marketterminal: -",
-    "rpc ignite extra update @ torch.entity: -",
     "rpc issuepetcommand extra destroy player @ player: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
     "rpc issuepetcommandraycast extra destroy torch.entity @ -: -",
     "rpc issuepetcommandraycast missing destroy @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc itemcmd extra destroy @ -: MoveItem: no item #",
+    "rpc itemcmd extra destroy @ -: -",
     "rpc itemcmd extra destroy pistol_revolver.entity @ -: -",
     "rpc itemcmd extra spawn rock.entity @ -: -",
     "rpc itemcmd missing destroy building_planner.entity @ -: -",
     "rpc itemcmd missing effect generic1 @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc moveitem extra rpc signalfromserverex @ -: MoveItem: no item #",
     "rpc moveitem missing console chat.add @ -: MoveItem: no item #",
     "rpc moveitem missing destroy bear @ -: -",
     "rpc moveitem missing destroy torch.entity @ -: MoveItem: no item #",
-    "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no item #",
     "rpc moveitem missing spawn 2module_camper @ -: MoveItem: no item #",
     "rpc moveitem missing spawn pistol_revolver.entity @ -: MoveItem: no item #",
     "rpc moveitem missing spawn player @ -: -",
     "rpc onprojectilericochet missing destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc pickup extra destroy halloween-bone-collectable @ halloween-bone-collectable: -",
-    "rpc pickupeat missing destroy halloween-stone-collectable @ halloween-stone-collectable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack extra rpc forcepositiontoparentoffset @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack extra rpc forcepositiontoparentoffset @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc reqlighttoggle missing destroy torch.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc requestjoingesture missing update @ player: MoveItem: no container #",
     "rpc requestparachutedeploy extra spawn reinforcedwoodshield.entity @ -: BasePlayer.RequestParachuteDeploy: CallsPerSecond(#)",
-    "rpc rpc_reqremovehood extra destroy halloween-bone-collectable @ -: BasePlayer.RPC_ReqRemoveHood: CallsPerSecond(#)",
     "rpc rpc_reqremovehood extra update @ player: BasePlayer.RPC_ReqRemoveHood: IsVisible(#.#)",
     "rpc rpc_wantsdismount missing destroy player @ chair.deployed: MoveItem: no item #",
     "rpc rpc_wantsdismount missing rpc client_remotecancelledgesture @ chair.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -154,7 +156,7 @@ causes = [
     "rpc server_removepointofinterest missing spawn pistol_revolver.entity @ -: MoveItem: no item #",
     "rpc server_requesttrees missing destroy player @ tree_manager: MoveItem: no item #",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc server_startgesture extra rpc updateditemcontainer @ -: MoveItem: no item #",
+    "rpc server_startgesture extra rpc updateditemcontainer @ -: -",
     "rpc server_updatemarker extra rpc client_clearteam @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_updaterole missing console chat.add2 @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc serverrequestemojidata missing rpc updateditemcontainer @ -: -",

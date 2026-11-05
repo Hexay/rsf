@@ -152,6 +152,7 @@ fn on_gameplay_rpc(
             crate::building::growable::request_quality_update(world, player, target),
         ),
         pickup::PICKUP => Ok(pickup::on_pickup(world, player, target)),
+        pickup::PICKUP_EAT => Ok(pickup::on_collectible(world, player, target, true)),
         panel::RPC_OPEN_LOOT => Ok(panel::rpc_open_loot(world, player, target)
             || crate::loot::container_io::rpc_open_loot(world, player, target)),
         crate::loot::drone::SV_OPEN_STORAGE => Ok(crate::loot::drone::sv_open_storage(world, player, target)),

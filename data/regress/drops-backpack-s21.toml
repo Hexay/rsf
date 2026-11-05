@@ -21,11 +21,11 @@ console = false
 "window.sav" = "6359349bdf78c3c4625bda3070232d174416c917daae88b2ec934af1b6e27467"
 
 [expect]
-max_differ = 174
+max_differ = 173
 max_unmapped = 5
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 961
+max_state_diffs = 892
 absent = [
     "rpc server_requestwaterclear extra spawn generic_world @ spraylinedecal: -",
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
@@ -118,6 +118,8 @@ absent = [
     "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/xmas/advent_calendar/advendcalendar.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy wood-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc pickupeat missing destroy wood-collectable @ wood-collectable: -",
 ]
 causes = [
     "ConsoleCommand extra destroy beartrap @ -: -",
@@ -159,7 +161,6 @@ causes = [
     "ConsoleCommand missing destroy torch.entity @ -: -",
     "ConsoleCommand missing destroy wall.frame.shopfront.metal @ -: -",
     "ConsoleCommand missing destroy watergun.entity @ -: bite # → #: attacker or target not spawned",
-    "ConsoleCommand missing destroy wood-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_remotecancelledgesture @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -213,7 +214,6 @@ causes = [
     "rpc onplayerreported missing rpc signalfromserverex @ -: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
     "rpc performancereport missing rpc signalfromserverex @ -: -",
     "rpc pickup missing destroy megaphone.weapon @ generic_world: -",
-    "rpc pickupeat missing destroy wood-collectable @ wood-collectable: -",
     "rpc pickuptimer missing destroy wheelswitch_wheel_only @ generic_world: -",
     "rpc pickuptimer missing rpc rpc_triggeralarm @ generic_world: -",
     "rpc playerattack missing spawn rock.entity @ player_corpse: PlayerAttack: IsActiveItem failed",

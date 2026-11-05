@@ -22,11 +22,11 @@ console = false
 "window.sav" = "9d537e650916e7aa7d28264888837c5371f89f3bc1675919401a1a192c817e18"
 
 [expect]
-max_differ = 77
+max_differ = 73
 max_unmapped = 30
 max_kicked = 15
 max_unequal_probes = 17
-max_state_diffs = 1019
+max_state_diffs = 989
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_StartClimb: InputValidation([Bool, Vector#, NetworkableId])",
@@ -53,6 +53,12 @@ absent = [
     "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: bite # → #: attacker or target not spawned",
     "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy halloween-sulfur-collectible @ -: -",
+    "ConsoleCommand missing position generic_world @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "rpc dodemolish missing console chat.add2 @ woodbox_deployed: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish missing destroy pistol_revolver.entity @ foundation: bite # → #: attacker or target not spawned",
+    "rpc pickupeat missing destroy halloween-sulfur-collectible @ halloween-sulfur-collectible: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -63,26 +69,23 @@ causes = [
     "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing destroy halloween-sulfur-collectible @ -: -",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing destroy syringe_medical.entity @ -: -",
     "ConsoleCommand missing note.inv @ -: -",
-    "ConsoleCommand missing position generic_world @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc client_horseupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: BasePlayer.RPC_StartClimb: InputValidation([Bool, Vector#, NetworkableId])",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc updateloot @ -: MoveItem: no container #",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "ConsoleCommand missing spawn crate_shore @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "World missing destroy halloween-sulfur-collectible @ -: -",
-    "rpc dodemolish missing console chat.add2 @ woodbox_deployed: DoDemolish rejected: CanDemolish",
-    "rpc doimmediatedemolish missing destroy pistol_revolver.entity @ foundation: bite # → #: attacker or target not spawned",
+    "rpc dodemolish missing console chat.add2 @ woodbox_deployed: DoDemolish rejected: CanInteract",
+    "rpc doimmediatedemolish missing destroy pistol_revolver.entity @ foundation: DoImmediateDemolish rejected: CanInteract",
     "rpc doplace missing spawn player @ building_planner.entity: ClanManager.Server_CancelInvitation: CallsPerSecond(#)",
     "rpc itemcmd missing rpc forcepositiontoparentoffset @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
@@ -96,7 +99,6 @@ causes = [
     "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no item #",
     "rpc moveitem missing spawn player @ -: -",
     "rpc onplayerlanded missing spawn chair.deployed @ -: bite # → #: attacker or target not spawned",
-    "rpc pickupeat missing destroy halloween-sulfur-collectible @ halloween-sulfur-collectible: -",
     "rpc playerrequestedtutorialstart missing spawn chair.deployed @ -: MoveItem: no item #",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
     "rpc rpc_lootplayer missing spawn player_corpse @ -: -",

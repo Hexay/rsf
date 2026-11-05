@@ -64,3 +64,30 @@ fn corpses_pair_only_with_the_same_dead_player() -> Result<(), String> {
     assert_eq!(read(&path)?["net"], json!({ "540": 911, "541": 910 }));
     Ok(())
 }
+
+/// hunt-9 s8: a corpse's contents and their held entities (no position) reached no client.
+#[test]
+fn a_paired_corpses_items_pair_by_slot_and_itemid_with_their_held_entities() -> Result<(), String> {
+    use rsf_proto::generated::global::{ItemContainerId, ItemId};
+    use rsf_proto::generated::protobuf::{HeldEntity, Item, ItemContainer, LootableCorpse, LootableCorpsePrivate};
+    let path = scratch("items")?;
+    let item = |uid, slot, itemid, held| Item { uid: ItemId(uid), slot, itemid, held_entity: NetworkableId(held), ..Default::default() };
+    let corpse = |uid, c, items: Vec<Item>| ProtoEntity {
+        lootable_corpse: Some(Box::new(LootableCorpse {
+            player_id: 10,
+            private_data: Some(Box::new(LootableCorpsePrivate {
+                container: vec![ItemContainer { uid: ItemContainerId(c), contents: items, ..Default::default() }],
+            })),
+            ..Default::default()
+        })),
+        ..ent(uid, 7, 0, 0.0)
+    };
+    let held = |uid, item| ProtoEntity { held_entity: Some(Box::new(HeldEntity { item_uid: ItemId(item) })), ..ent(uid, 3, 0, 0.0) };
+    let van = [corpse(540, 541, vec![item(530, 0, 5, 531), item(532, 1, 5, 533), item(534, 2, 6, 0)]), held(531, 530), held(533, 532)];
+    let ours = [held(890, 891), corpse(910, 911, vec![item(891, 0, 5, 890), item(893, 1, 5, 892), item(895, 2, 7, 0)]), held(892, 893)];
+    write(&path, &[IdPairs::default()], &HashSet::new(), Some((&van, &ours)))?;
+    let doc = read(&path)?;
+    assert_eq!(doc["net"], json!({ "531": 890, "533": 892, "540": 910 }), "held entities by their item, never by position");
+    assert_eq!(doc["uid"], json!({ "530": 891, "532": 893, "541": 911 }), "slot 2's itemids differ");
+    Ok(())
+}
