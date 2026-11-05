@@ -6,8 +6,11 @@
 //! docs/server/PERSISTENCE.md § Disk form.
 
 mod horse;
+mod loot;
+pub use loot::by_ticks as loot_by_ticks;
 pub mod pins;
 mod queues;
+pub use queues::refrigerate_food;
 mod turret;
 
 use bevy_ecs::prelude::*;
@@ -90,6 +93,7 @@ pub fn frame(world: &mut World) {
     };
     run(world, &mut c, now);
     world.resource_mut::<SpawnPins>().clocks = c;
+    loot::refreshes(world);
 }
 
 fn run(world: &mut World, c: &mut ClockPins, now: Now) {

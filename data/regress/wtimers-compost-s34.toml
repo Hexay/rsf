@@ -1,0 +1,63 @@
+note = "hunt-10 s34: new food cookTimeLeft = composterUpdateInterval (ItemModCompostable after Cookable), arctic Refrigerated flag: trash-pile 14 -> 3"
+source = "out/botfarm/hunt-10/s34"
+
+[replay]
+from_mark = "start-34"
+to_mark = "end-34"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "c54cacf1d24d65290adf4a1733990e67157e5ecdfb95b1890bff5d696f581c0b"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "53d3766920bf2c91be865a62b16977796926d5b2e194ce8a16cbcba3eceeeed0"
+"tap.jsonl" = "fae85f5935ece167a734e743ac7ebc4702a1313084f88bdf42bbaceb5b76a1e2"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "8456345ff99b021b12cccad0c0c94314c75e8c1c4245dbad1c932e4b59a65866"
+"window.end.sav" = "9540ad6ff09a989f05e22cdc0ec625165760b605e827134d8f9e20f5df2697ef"
+"window.sav" = "dc04dabc43bf6ee61bd2d9369078e0ae9dcada86601de0e76732f16e48d0bc81"
+
+[expect]
+max_differ = 32
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 4883
+max_state_diffs = 266
+absent = []
+causes = [
+    "ConsoleCommand extra destroy building_planner.entity @ -: -",
+    "ConsoleCommand extra destroy generic_deploy @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand extra destroy mortar_shell_basic @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra destroy wolf2 @ -: -",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn snake.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn woodbox_deployed @ -: -",
+    "rpc doplace extra destroy wolf2 @ building_planner.entity: -",
+    'rpc doplace extra rpc updatehackprogress @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc moveitem extra destroy building_planner.entity @ -: -",
+    "rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra destroy building_planner.entity @ -: SERVER_FireClientProjectile: attribute guard",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc moveitem extra rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing destroy @ -: -",
+    "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing destroy butcherknife.entity @ -: -",
+    "rpc moveitem missing spawn 2module_camper @ -: -",
+    "rpc reload missing spawn pistol_revolver.entity @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast #.# [player #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc server_fireclientprojectile missing destroy @ ballistagun.static.entity: SERVER_FireClientProjectile: attribute guard",
+    "rpc startreload extra update @ m249.entity: -",
+]
