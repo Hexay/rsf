@@ -2,7 +2,8 @@
 //! "vanilla/capture changed" and "our code changed". Each compared scenario (same template and
 //! seed in both runs) is replayed once more with the previous run's archived binary
 //! (`archive.rs`) into `s<n>/replay-<commit>/`, so per cause: A = prev run, B = new captures on the
-//! old binary, C = new run; B − A is the capture's share, C − B ours. Writes
+//! old binary, C = new run; B − A is the capture's share, C − B ours. B's end save is re-judged
+//! by the current `replay statediff --report` (`rejudge`), so A/B/C share one differ + allow-list. Writes
 //! `<run>/triage-vs-<prev>.md` and `.json`. Run it under the gate lock (it replays, `--jobs` at once).
 
 use std::collections::BTreeMap;
@@ -104,7 +105,14 @@ pub fn write(cfg: &Config, dir: &Path, prev: &Path, o: &Opts) -> Result<PathBuf,
             });
         }
     });
-    let failed = failed.into_inner().unwrap_or_default();
+    let mut failed = failed.into_inner().unwrap_or_default();
+    if !own {
+        for (r, ..) in &pairs {
+            if let Err(e) = rejudge(cfg, &dir.join(format!("s{}", r.n)), &sub) {
+                failed.push(format!("s{}: {e}", r.n));
+            }
+        }
+    }
     let (mut a, mut b, mut c) = (Side::default(), Side::default(), Side::default());
     let mut compared = Vec::new();
     for (r, ra, rc) in &pairs {
@@ -155,6 +163,26 @@ pub fn rerun(cfg: &Config, ri: Option<&RunInfo>, dir: &Path, n: u32, c: &Value, 
     match o {
         Outcome::Exited(0 | 1) => Ok(()),
         o => Err(format!("replay {o} (see {sub}.log)")),
+    }
+}
+
+/// Re-judges `s<n>/<sub>`'s end save with the current replay binary, once: the old binary's own
+/// differ reads today's allow-list with its old parser, so its state rows aren't comparable.
+fn rejudge(cfg: &Config, sdir: &Path, sub: &str) -> Result<(), String> {
+    let out = sdir.join(sub);
+    let Ok(r) = replay::load(&out.join("report.json")) else { return Ok(()) };
+    let (ours, van) = (out.join("ours.end.sav"), sdir.join("window.end.sav"));
+    if r.get("state_rejudged").is_some() || r.get("state").is_none() || !ours.exists() || !van.exists() {
+        return Ok(());
+    }
+    let mut cmd = std::process::Command::new(cfg.exe("replay"));
+    cmd.arg("statediff").arg(&van).arg(&ours).arg("--start").arg(sdir.join("window.sav")).arg("--report").arg(out.join("report.json"));
+    if out.join("idmap.json").exists() {
+        cmd.arg("--idmap").arg(out.join("idmap.json"));
+    }
+    match proc::run_logged(&mut cmd, &sdir.join(format!("{sub}.statediff.log")), Duration::from_secs(300)) {
+        Outcome::Exited(0 | 1) => Ok(()),
+        o => Err(format!("statediff {o} (see {sub}.statediff.log)")),
     }
 }
 

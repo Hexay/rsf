@@ -450,6 +450,7 @@ A window's end state, vanilla's vs ours, as three files:
 ```
 replay statediff <vanilla.sav> <ours.sav> [--idmap idmap.json] [--start window.sav]
     [--allow data/statediff-allow.toml] [--json F] [--schema F] [--names F] [--top N]
+    [--report report.json]   # rewrite that replay report's state + state: triage rows
     [--show <vanilla net id | group>]   # one record's leaves beside its pair's / a group's differing ones
 replay statediff <vanilla.sav> --roundtrip [--map F] [--server "+k v …"] [--out DIR]   # identity check
 ```

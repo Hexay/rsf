@@ -212,6 +212,7 @@ Rationale: research/divergence-tooling.md § 3.
 - **`botfarm triage <run> --vs <prev>`** (under the gate lock): each scenario with the same template
   and seed in both runs (`--only` to narrow) is replayed with prev's binary (`run.json`, else
   `--vs-bin`) into `s<n>/replay-<commit10>/` (kept as a cache; pins/ours.jsonl/server.log dropped).
+  Its end save is re-judged once by the current `replay statediff --report` (same differ + allow-list on every side).
   Per cause: prev = prev run, prev bin = new captures on the old binary, new = new run. vanilla Δ =
   prev bin − prev, ours Δ = new − prev bin, verdict `vanilla`/`ours`/`mixed`, largest change first →
   `<run>/triage-vs-<prev>.md` + `.json` (all causes). ~10 s per window when the machine is idle.

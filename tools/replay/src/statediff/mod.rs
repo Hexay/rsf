@@ -3,16 +3,18 @@
 //!
 //! ```text
 //! replay statediff <vanilla.sav> <ours.sav> [--idmap F] [--start <window.sav>] [--allow F] [--json F]
-//!                  [--schema F] [--names F] [--top N] [--show <vanilla net id | group>]
+//!                  [--schema F] [--names F] [--top N] [--show <vanilla net id | group>] [--report F]
 //! replay statediff <vanilla.sav> --roundtrip [--map F] [--server "+k v …"] [--out DIR] [...]
 //! ```
 //! `--roundtrip`: ours = our load of `<vanilla.sav>` saved at once, against `<vanilla.sav>` with
 //! vanilla's own `Load(fromDisk)` flag resets (the identity check, `roundtrip`).
+//! `--report <report.json>`: rewrite that replay report's state + `state:` triage rows (`rejudge`).
 //! Exit 0 when nothing differs (allow-listed aside), 1 otherwise, 2 on bad input.
 
 mod allow;
 mod diff;
 mod ids;
+mod rejudge;
 mod roundtrip;
 #[cfg(test)]
 mod tests;
@@ -144,6 +146,9 @@ fn run(args: &[String]) -> Result<bool, String> {
     print!("{}", r.text(top));
     if let Some(j) = get("json") {
         crate::write(Path::new(j), &serde_json::to_string_pretty(&r).map_err(|e| e.to_string())?)?;
+    }
+    if let Some(p) = get("report") {
+        rejudge::rewrite(Path::new(p), &r)?;
     }
     Ok(r.totals.differences == 0)
 }

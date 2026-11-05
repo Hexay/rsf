@@ -45,7 +45,7 @@ pub struct Cause {
     pub detail: Option<String>,
 }
 
-const STATE: &str = "state:";
+pub const STATE: &str = "state:";
 
 /// The world-state diff's groups as causes `state:<prefab>.<field path>`; their repro is the
 /// whole window (`until`), whose end the saves were taken at.
