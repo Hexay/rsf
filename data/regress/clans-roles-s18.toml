@@ -22,11 +22,11 @@ console = false
 "window.sav" = "9d537e650916e7aa7d28264888837c5371f89f3bc1675919401a1a192c817e18"
 
 [expect]
-max_differ = 77
-max_unmapped = 30
+max_differ = 75
+max_unmapped = 31
 max_kicked = 15
 max_unequal_probes = 17
-max_state_diffs = 1015
+max_state_diffs = 755
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_StartClimb: InputValidation([Bool, Vector#, NetworkableId])",
@@ -53,6 +53,22 @@ absent = [
     "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_setplayernotes missing rpc client_receiveactionresult @ clan_manager: bite # → #: attacker or target not spawned",
     "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: MoveItem: no container #",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn torch.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console chat.add @ -: -",
+    "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
+    "ConsoleCommand missing destroy syringe_medical.entity @ -: -",
+    "ConsoleCommand missing note.inv @ -: -",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "rpc moveitem missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing rpc client_receiveactionresult @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no item #",
+    "rpc rpc_lootplayer missing spawn player_corpse @ -: -",
+    "rpc rpc_wantsmount missing console echo @ vineswingmountable: -",
+    "rpc rpc_wantsmount missing rpc forcepositionto @ vineswingmountable: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -114,3 +130,4 @@ causes = [
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc sv_descend missing destroy player @ vineswingmountable: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
+accepted = ["AntiHack terrain_kill now suicides (vanilla Hurt(1000,Suicide)); life state follows vanilla's InsideTerrain kills, timeslice phase differs — let through: unmapped 31>30"]

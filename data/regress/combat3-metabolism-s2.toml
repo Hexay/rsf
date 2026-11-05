@@ -25,7 +25,7 @@ max_differ = 135
 max_unmapped = 1
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 1068
+max_state_diffs = 1039
 absent = [
     "rpc rpc_openitemstorage missing rpc client_setjustattacked @ tomahasnowmobile: -",
     "rpc rpc_reqremovecuffs missing rpc client_setjustattacked @ player: -",
@@ -39,6 +39,15 @@ absent = [
     "rpc doreload missing rpc updateditemcontainer @ flamethrower.entity: -",
     "rpc server_cancelinvite missing rpc updateditemcontainer @ clan_manager: -",
     "rpc setfiring missing rpc updateditemcontainer @ flamethrower.entity: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_batteringramupdate @ -: -",
+    "ConsoleCommand extra rpc client_remotecancelledgesture @ -: RPC_WantsMount: seat taken",
+    "rpc dodemolish missing rpc client_batteringramupdate @ reactivetarget_deployed: DoDemolish rejected: CanDemolish",
+    "rpc moveitem missing destroy vineswingmountable @ -: RPC_WantsMount: seat taken",
+    "rpc playerattack missing rpc client_batteringramupdate @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc playerrequestedtutorialstart missing rpc client_setjustattacked @ -: bite # → #: attacker or target not spawned",
+    "rpc rpc_wantsmount missing destroy pistol_revolver.entity @ vineswingmountable: RPC_WantsMount: seat taken",
+    "rpc togglepilotlight missing spawn building_planner.entity @ flamethrower.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -149,4 +158,7 @@ causes = [
     "rpc throwcontents missing effect waterthrow3p @ bota_bag.entity: -",
     "rpc togglepilotlight missing spawn building_planner.entity @ flamethrower.entity: -",
 ]
-accepted = ["per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned oilrig hackable-crate loot roll: state 1109→1142, all in codelockedhackablecrate_oilrig contents — let through: state≠ 1142>1109"]
+accepted = [
+    "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned oilrig hackable-crate loot roll: state 1109→1142, all in codelockedhackablecrate_oilrig contents — let through: state≠ 1142>1109",
+    "AntiHack terrain_kill now suicides (vanilla Hurt(1000,Suicide)); life state follows vanilla's InsideTerrain kills, timeslice phase differs — let through: cause back: rpc dodemolish extra rpc client_batteringramupdate @ mixingtable.deployed: -; cause back: rpc server_requestdata extra rpc client_batteringramupdate @ reactivetarget_deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
+]

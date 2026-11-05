@@ -23,11 +23,11 @@ console = false
 "window.sav" = "5ed92d882d3146a67054390444b3ee5909bd491fd6e72e9dcba055c89218cebe"
 
 [expect]
-max_differ = 149
-max_unmapped = 5
+max_differ = 152
+max_unmapped = 7
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 702
+max_state_diffs = 500
 absent = [
     "ConsoleCommand extra destroy bear @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra destroy chainsaw.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -56,6 +56,18 @@ absent = [
     "rpc startopendesigner extra spawn marketterminal @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand extra destroy spear_wooden.entity @ -: -",
     "rpc blast extra destroy spear_wooden.entity @ confetticannon.deployed: ConfettiCannon.Blast: IsVisible(#.#)",
+    "ConsoleCommand extra destroy bandage.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy chainsaw.entity @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
+    "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console chat.add @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy chainsaw.entity @ -: -",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc issuepetcommand extra destroy player @ player: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
+    "rpc itemcmd extra destroy pistol_revolver.entity @ -: -",
+    "rpc moveitem missing console chat.add @ -: MoveItem: no item #",
+    "rpc server_createrole extra destroy chainsaw.entity @ clan_manager: -",
+    "rpc server_invite missing console chat.add @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bandage.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -163,4 +175,7 @@ causes = [
     "rpc startopendesigner missing spawn player @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "rpc updatespectatepositionfromdebugcamera extra rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
 ]
-accepted = ["per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 933→935 (+guitar/axe, -hatchet/paddle/waterjug held entities) — let through: state≠ 935>933"]
+accepted = [
+    "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 933→935 (+guitar/axe, -hatchet/paddle/waterjug held entities) — let through: state≠ 935>933",
+    "AntiHack terrain_kill now suicides (vanilla Hurt(1000,Suicide)); life state follows vanilla's InsideTerrain kills, timeslice phase differs — let through: differ 152>151; unmapped 7>5; cause back: ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
+]

@@ -219,8 +219,8 @@ pub fn antihack_frame(world: &mut World) {
             }
         }
         if terrain.is_some_and(|t| t.kill) {
-            // TODO health model: Hurt(1000, Suicide).
-            tracing::info!("AntiHack: inside terrain (terrain_kill)");
+            tracing::debug!(target: "rsf_server::validate", "AntiHack: inside terrain (terrain_kill) at {pos:?} [player {id}]");
+            crate::combat::commands::suicide(world, e);
         }
         if let Some(r) = kick_reason {
             kick(world, e, &r);

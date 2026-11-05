@@ -21,11 +21,11 @@ console = false
 "window.sav" = "df42d4ca7dc64e5eef58ab8fdde7c11422a0a302bf8966ed2d8a658bce4248b5"
 
 [expect]
-max_differ = 188
+max_differ = 140
 max_unmapped = 20
 max_kicked = 20
 max_unequal_probes = 0
-max_state_diffs = 950
+max_state_diffs = 752
 absent = [
     "ConsoleCommand extra destroy item_drop_backpack @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_horseupdate @ -: RPC #: IsActiveItem failed",
@@ -75,6 +75,38 @@ absent = [
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: ClanManager.Server_SetLogo: CallsPerSecond(#)",
     "rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: -",
+    "ConsoleCommand extra destroy @ -: RelationshipManager.SERVER_UpdatePlayerNote: CallsPerSecond(#)",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: IsVisible(#)",
+    "ConsoleCommand extra rpc cl_playadditivemontage @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing console chat.add @ -: -",
+    "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing console chat.add @ -: RelationshipManager.SERVER_UpdatePlayerNote: CallsPerSecond(#)",
+    "ConsoleCommand missing console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy building_planner.entity @ -: -",
+    "ConsoleCommand missing note.inv @ -: -",
+    "ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "World missing rpc client_remotecancelledgesture @ -: -",
+    "rpc clientloadingcomplete missing rpc updateditemcontainer @ -: -",
+    "rpc fogimageupdate missing rpc updateditemcontainer @ -: -",
+    "rpc itemcmd extra destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing console chat.add @ -: MoveItem: no item #",
+    "rpc moveitem missing destroy hammer.entity @ -: ClanManager.Server_DeleteRole: CallsPerSecond(#)",
+    "rpc moveitem missing destroy rock.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc onplayerreported extra rpc signalfromserverex @ -: ConfettiCannon.Blast: IsVisible(#.#)",
+    "rpc onprojectileattack missing console chat.add @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc onprojectilericochet missing console chat.add @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_wantsmount extra destroy pistol_revolver.entity @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount extra spawn player @ cannon.deployed: RPC_WantsMount: BallistaGun.HasGround / IsSeatClipping",
+    "rpc rpc_wantsmount missing console chat.add @ ridablehorse: RPC_WantsMount: CanInteract",
+    "rpc server_createclan missing rpc updateditemcontainer @ clan_manager: -",
+    "rpc server_deleterole extra destroy pistol_revolver.entity @ clan_manager: ClanManager.Server_DeleteRole: CallsPerSecond(#)",
+    "rpc server_requestmarkers missing spawn pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/cannon/cannon.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: attacker or target not spawned",
+    "rpc swaphotbar extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
