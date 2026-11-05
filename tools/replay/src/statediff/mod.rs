@@ -3,7 +3,7 @@
 //!
 //! ```text
 //! replay statediff <vanilla.sav> <ours.sav> [--idmap F] [--start <window.sav>] [--allow F] [--json F]
-//!                  [--schema F] [--names F] [--top N] [--show <vanilla net id | group>] [--report F]
+//!                  [--schema F] [--names F] [--top N] [--show <vanilla id | group | ours:<id>>] [--report F]
 //! replay statediff <vanilla.sav> --roundtrip [--map F] [--server "+k v …"] [--out DIR] [...]
 //! ```
 //! `--roundtrip`: ours = our load of `<vanilla.sav>` saved at once, against `<vanilla.sav>` with

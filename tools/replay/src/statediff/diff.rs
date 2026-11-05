@@ -189,8 +189,31 @@ pub fn report(van: &[Record], ours: &[Record], ids: &IdMap, allow: &Allow, name:
 /// `--show`: a vanilla net id — every leaf of that record (ids translated) beside its pair's, `!`
 /// on differing ones; else a group name — the differing leaves of each paired record of it.
 pub fn show(van: &[Record], ours: &[Record], ids: &IdMap, name: &dyn Fn(u32) -> String, what: &str) -> String {
-    let id = what.parse::<u64>().ok();
     let mut s = String::new();
+    // `ours:<net id>`: one of our records; `ours~<text>` / `vanilla~<text>`: the leaves showing it.
+    if let Some(Ok(id)) = what.strip_prefix("ours:").map(str::parse::<u64>) {
+        for r in ours.iter().filter(|r| r.uid == id) {
+            let _ = writeln!(s, "== show ours {id} ({})", name(r.prefab));
+            let mut keys: Vec<_> = r.leaves.iter().collect();
+            keys.sort_by(|a, b| a.0.cmp(b.0));
+            for (k, v) in keys {
+                let _ = writeln!(s, "  {k}: {}", v.show());
+            }
+        }
+        return s;
+    }
+    for (side, recs) in [("ours", ours), ("vanilla", van)] {
+        let Some(text) = what.strip_prefix(side).and_then(|w| w.strip_prefix('~')) else { continue };
+        for r in recs {
+            for (k, v) in &r.leaves {
+                if v.show().contains(text) {
+                    let _ = writeln!(s, "{side} {} ({}) {k}: {}", r.uid, name(r.prefab), v.show());
+                }
+            }
+        }
+        return s;
+    }
+    let id = what.parse::<u64>().ok();
     for (i, j) in pair(van, ours, ids).pairs {
         if id.map_or(name(van[i].prefab) != what, |id| van[i].uid != id) {
             continue;

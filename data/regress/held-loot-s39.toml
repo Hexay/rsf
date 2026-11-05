@@ -1,0 +1,56 @@
+note = "hunt-7 s39 (siege): pinned loot barrels/crates and NPCs whose items' held entities vanilla never saves (Item.SetParent ForbidHeldEntitySaving); end-save <extra> 119 -> 8"
+source = "out/botfarm/hunt-7/s39"
+
+[replay]
+from_mark = "start-39"
+to_mark = "end-39"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "1555a38435474822a79e26eac51f64cd46d8401f105c7fddcfe5d0f5568c62f8"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "1095b4a91e65421cc47c295727bbd50176653ea22154ca736ba9dba2b74e0ce4"
+"tap.jsonl" = "ba3a8e9776b8d44cf556db3106034aee2a525b084908a66cbc5f53dc98df2812"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "41bd06562afb48f09540adfbfcf2b9bd773b551619d349af4e29aa24fb09a53b"
+"window.end.sav" = "aa80d7c90211dbc52747e0e4a550e4628eea16d7ed947094bae3f5df04101be9"
+"window.sav" = "9051aebbda0a1ebb469076a8f2547510e4f43419c3a773ab316c911fae09aeb8"
+
+[expect]
+max_differ = 25
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 6658
+max_state_diffs = 412
+absent = []
+causes = [
+    "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing spawn 2module_camper @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn bush_spicebush_d @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn creosote_bush_b @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn hemp-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace extra effect frame_place @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
+    'rpc doplace missing destroy junkpile_a @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'rpc doplace missing spawn building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
+    "rpc moveitem extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra spawn foundation @ -: -",
+    "rpc moveitem missing destroy @ -: -",
+    "rpc moveitem missing destroy junkpile_b @ -: -",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_reloadstart extra destroy @ ballistagun.static.entity: -",
+    "rpc server_requestcast missing destroy wolf2 @ fishing_rod.entity: -",
+]

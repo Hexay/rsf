@@ -40,7 +40,7 @@ pub struct SaveList {
 
 impl SaveList {
     /// `HashSet.Add` (`AddIfNotPresent`).
-    fn add(&mut self, slot: Slot) {
+    pub(crate) fn add(&mut self, slot: Slot) {
         let i = match self.free.pop() {
             Some(i) => i,
             None => {
