@@ -27,6 +27,9 @@ pub struct ContainerDef {
     pub allowed_contents: i32,
     /// `onlyAllowedItemType` (shortname): the container's `onlyAllowedItems`.
     pub only_allowed_item: Option<String>,
+    /// `ItemModCassetteContainer.CassetteItems` (shortnames): its `SetAllowedItems` override sets
+    /// `onlyAllowedItems` to these instead of `onlyAllowedItemType`.
+    pub cassette_items: Vec<String>,
     /// `availableSlots` (`ItemSlot` bits).
     pub available_slots: Vec<i32>,
     /// `validItemWhitelist` (shortnames): the `canAcceptItem` callback when non-empty.
@@ -131,6 +134,7 @@ pub fn parse(components: &[Map<String, Value>], order: &[String]) -> Option<Cont
             .and_then(Value::as_str)
             .filter(|s| !s.is_empty())
             .map(|s| ref_name(s).to_owned()),
+        cassette_items: names(c, "CassetteItems"),
         available_slots: slots.filter_map(Value::as_str).map(|s| enum_bits(s, &ITEM_SLOTS)).collect(),
         whitelist: names(c, "validItemWhitelist"),
         default_contents: c
@@ -176,5 +180,15 @@ mod tests {
         let d = parse(&ak, &[]).unwrap();
         assert_eq!((d.flags, d.available_slots.clone()), (96, vec![2, 4, 8, 16, 32, 128]));
         assert!(!d.before_entity);
+    }
+
+    #[test]
+    fn reads_a_cassette_recorders_cassettes() {
+        let rec: Vec<Map<String, Value>> = serde_json::from_str(
+            r#"[{"$type":"ItemModCassetteContainer","CassetteItems":["item:cassette","item:cassette.medium"],
+            "capacity":1,"containerFlags":"SingleType, ShowSlotsOnIcon","onlyAllowedItemType":null}]"#,
+        )
+        .unwrap();
+        assert_eq!(parse(&rec, &[]).unwrap().cassette_items, vec!["cassette", "cassette.medium"]);
     }
 }
