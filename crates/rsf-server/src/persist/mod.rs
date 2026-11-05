@@ -6,6 +6,7 @@
 pub mod clocks;
 pub mod compare;
 pub mod disk;
+pub mod held_saving;
 pub mod load;
 pub mod player_disk;
 pub mod rehydrate;

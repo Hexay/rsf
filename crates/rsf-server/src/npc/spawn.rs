@@ -104,7 +104,14 @@ pub fn spawn(world: &mut World, uid: u64, prefab: u32, mut msg: ProtoEntity, par
     let health = msg.base_combat.as_deref().map(|c| (c.health, c.state != 0));
     msg.created_this_frame = false;
     let net = Networkable { id, prefab_id: prefab, group, creation_frame: 0 };
-    let mut ent = world.spawn((net, tf, Restored(msg)));
+    // Item.SetParent into an NPC's inventory forbids its held entities' saving (NPCs never save).
+    let forbidden = parent.is_some_and(|p| !crate::persist::held_saving::saves(world, p));
+    let mut ent = if forbidden {
+        use crate::persist::{held_saving::SaveForbidden, save_list::Unsaved};
+        world.spawn((net, tf, Restored(msg), Unsaved, SaveForbidden))
+    } else {
+        world.spawn((net, tf, Restored(msg)))
+    };
     match parent {
         Some(p) => {
             ent.insert(SpawnedBy(p));

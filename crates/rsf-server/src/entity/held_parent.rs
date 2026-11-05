@@ -48,6 +48,7 @@ pub fn on_given_to_player(world: &mut World, player: Entity, item_uid: u64) {
         .cloned()
     {
         super::associated::update_parent(world, &item, Some(player));
+        crate::persist::held_saving::set_parent(world, &item, Some(player));
     }
 }
 
@@ -97,6 +98,7 @@ pub fn on_entered_loot(world: &mut World, item: &mut Item, owner: Option<Entity>
     if owner.is_some() {
         super::associated::update_parent(world, item, owner);
     }
+    crate::persist::held_saving::set_parent(world, item, owner);
 }
 
 /// port: Item.MoveToContainer across the player's containers — `RemoveFromContainer` then

@@ -286,9 +286,12 @@ fn spawn_group_loot(world: &World, prefab: u32) -> bool {
     prefabs.get(prefab).is_some_and(|i| i.is("LootContainer") && !i.is("HackableLockedCrate"))
 }
 
-/// port: SpawnGroup.Spawn's `enableSaving = false` (BlockSpawnedEntitySaving) on a pinned spawn.
+/// port: SpawnGroup.Spawn's `enableSaving = false` (BlockSpawnedEntitySaving) on a pinned spawn;
+/// set before `Spawn` in vanilla, so its loot's held entities never save either.
 fn unsave(world: &mut World, uid: u64) {
-    if let Some(e) = world.resource::<NetIndex>().0.get(&NetId(uid)).copied() {
-        crate::persist::save_list::disable_saving(world, e);
+    let Some(e) = world.resource::<NetIndex>().0.get(&NetId(uid)).copied() else { return };
+    crate::persist::save_list::disable_saving(world, e);
+    if let Some(items) = world.get::<crate::loot::LootInventory>(e).map(|l| l.0.items.clone()) {
+        crate::persist::held_saving::forbid(world, &items);
     }
 }

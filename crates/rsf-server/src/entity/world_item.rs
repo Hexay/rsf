@@ -89,6 +89,7 @@ pub fn drop_moving(
     switch_group(world, e, group);
     // SetWorldEntity → OnMovedToWorld.
     super::associated::update_parent(world, &item, Some(e));
+    crate::persist::held_saving::restore(world, &item);
     // Spawn's SendNetworkUpdateImmediate; the group enter's queued update follows.
     super::network::send_network_update_immediate(world, e);
     // WorldItem.InitializeItem → OnItemDirty → DoItemNetworking.
