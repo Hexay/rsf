@@ -23,7 +23,7 @@ console = false
 "window.sav" = "02f8c4be1c123df44240db31021f0125ae04e7c0353c00c55f88b3520b8023c7"
 
 [expect]
-max_differ = 219
+max_differ = 209
 max_unmapped = 5
 max_kicked = 1
 max_unequal_probes = 0
@@ -154,6 +154,16 @@ absent = [
     "rpc itemcmd missing spawn halloween-wood-collectable @ -: -",
     "rpc rpc_pickupstart missing spawn halloween-wood-collectable @ snowmachine: -",
     "rpc setmotiondetection extra spawn halloween-wood-collectable @ snowmachine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc dodemolish missing rpc updateditemcontainer @ spray.decal: -",
+    "rpc doimmediatedemolish missing destroy flamethrower_fireball @ timer: -",
+    "rpc moveitem missing destroy flamethrower_fireball @ -: DoDemolish rejected: CanDemolish",
+    "rpc rpc_configureballoon missing rpc updateditemcontainer @ heart_balloon.deployed: -",
+    "rpc rpc_pickupstart missing rpc updateditemcontainer @ spray.decal: -",
+    "rpc server_adminupdateidentifier missing destroy flamethrower_fireball @ drone.deployed: -",
+    "rpc setfiring missing rpc updateditemcontainer @ flamethrower.entity: -",
+    "rpc sv_requestfile missing rpc updateditemcontainer @ heart_balloon.deployed: -",
+    "rpc togglepilotlight missing rpc updateditemcontainer @ flamethrower.entity: -",
+    "rpc unlockballoon missing rpc updateditemcontainer @ heart_balloon.deployed: DoDemolish rejected: CanDemolish",
 ]
 causes = [
     "ConsoleCommand extra destroy weaponrack_single1.deployed @ -: -",
@@ -238,13 +248,11 @@ causes = [
     "rpc dodemolish missing console chat.add @ rfreceiver: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
     "rpc dodemolish missing destroy @ waterwellstatic: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing rpc signalfromserverex @ spookyspeaker: DoDemolish rejected: CanDemolish",
-    "rpc dodemolish missing rpc updateditemcontainer @ spray.decal: -",
     "rpc dodrop missing rpc client_domugshot @ survey_charge: AntiHack EyeHack: Distance (survey_charge on attack with #.#m > #m)",
     "rpc doimmediatedemolish extra destroy weaponrack_single1.deployed @ weaponrack_single1.deployed: -",
     "rpc doimmediatedemolish extra update @ fluidswitch: -",
     "rpc doimmediatedemolish missing console chat.add @ spray.decal: -",
     "rpc doimmediatedemolish missing destroy door.hinged.industrial_a_c @ boatbuildingstation.deployed: DoDemolish rejected: CanDemolish",
-    "rpc doimmediatedemolish missing destroy flamethrower_fireball @ timer: -",
     "rpc doimmediatedemolish missing destroy sickle.entity @ sail.deployed: -",
     "rpc doimmediatedemolish missing effect decal_bullet_flesh_entry_01 @ gearbox: -",
     "rpc doimmediatedemolish missing effect decal_bullet_flesh_entry_01 @ spookyspeaker: -",
@@ -259,7 +267,6 @@ causes = [
     "rpc moveitem extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy @ -: RPC #: IsActiveItem failed",
     "rpc moveitem missing destroy bandage.entity @ -: MoveItem: no container #",
-    "rpc moveitem missing destroy flamethrower_fireball @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing effect lock.code.lock @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/voiceaudio/telephone/telephone.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc moveitem missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc moveitem missing rpc client_domugshot @ -: AntiHack EyeHack: Distance (flare.weapon on attack with #.#m > #m)",
@@ -272,7 +279,6 @@ causes = [
     "rpc rotatesail missing rpc signalfromserverex @ sail.deployed: -",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
     "rpc rpc_changefilters missing rpc client_domugshot @ industrialconveyor.deployed: -",
-    "rpc rpc_configureballoon missing rpc updateditemcontainer @ heart_balloon.deployed: -",
     "rpc rpc_createkey missing console note.craft_add @ lock.key: -",
     "rpc rpc_destroylock extra effect fleshbloodimpact @ 1module_cockpit_with_engine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_lootplayer extra update @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/minicopter/minicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -289,7 +295,6 @@ causes = [
     "rpc rpc_pickupstart missing rpc client_domugshot @ heart_balloon.deployed: -",
     "rpc rpc_pickupstart missing rpc client_setjustattacked @ rfreceiver: bite # → #: attacker or target not spawned",
     "rpc rpc_pickupstart missing rpc updateditemcontainer @ heart_balloon.deployed: bite # → #: attacker or target not spawned",
-    "rpc rpc_pickupstart missing rpc updateditemcontainer @ spray.decal: -",
     "rpc rpc_pump missing update @ waterwellstatic: -",
     "rpc rpc_reqdorestrainedpush missing destroy @ player: -",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
@@ -305,7 +310,6 @@ causes = [
     "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ 1module_cockpit_with_engine: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sendfilling missing destroy submarineduo.entity @ waterbucket.entity: -",
     "rpc server_addmarker missing console chat.add @ -: AttackHelicopter.RPC_SetRocketAmmoType: IsVisible(#.#)",
-    "rpc server_adminupdateidentifier missing destroy flamethrower_fireball @ drone.deployed: -",
     "rpc server_createclan missing destroy @ clan_manager: MoveItem: no container #",
     "rpc server_createrole missing rpc updateditemcontainer @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/drumkit/drumkit.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_deleterole missing spawn submarinesolo.entity @ clan_manager: -",
@@ -324,7 +328,6 @@ causes = [
     "rpc server_stopnote extra rpc client_domugshot @ drumkit.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc serverhangup missing console chat.add @ telephone.deployed: -",
     "rpc serversetfireworkdesign extra effect fleshbloodimpact @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
-    "rpc setfiring missing rpc updateditemcontainer @ flamethrower.entity: -",
     "rpc setshellfuselength missing update @ mortarpattern: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc setstrobe missing update @ strobelight: -",
     "rpc setstrobespeed missing update @ strobelight: -",
@@ -338,18 +341,15 @@ causes = [
     "rpc sv_requestfile missing effect decal_bullet_flesh_exit_01 @ waterbucket.entity: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_requestfile missing rpc client_domugshot @ industrialconveyor.deployed: -",
-    "rpc sv_requestfile missing rpc updateditemcontainer @ heart_balloon.deployed: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ lock.key: -",
     "rpc sv_requestfile missing update @ megaphone.weapon: -",
     "rpc sv_requestfile missing update @ waterwellstatic: -",
     "rpc sv_requestraise missing rpc setinheritedvelocity @ siegetower.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc throwcontents missing effect waterthrow3p @ waterbucket.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc togglepilotlight missing rpc updateditemcontainer @ flamethrower.entity: -",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
     "rpc trylock missing effect lock.code.lock @ lock.code.a.pilot: -",
     "rpc tryunlock missing effect lock.code.unlock @ lock.code.a.pilot: -",
-    "rpc unlockballoon missing rpc updateditemcontainer @ heart_balloon.deployed: DoDemolish rejected: CanDemolish",
     "rpc updatespectatepositionfromdebugcamera extra rpc client_domugshot @ -: AntiHack ReloadHack: Request skipped (bow_hunting.entity)",
     "rpc useother missing destroy @ bandage.entity: RPC #: IsActiveItem failed",
     "rpc useself missing console chat.add @ honeybandage.entity: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",

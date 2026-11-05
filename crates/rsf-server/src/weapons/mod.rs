@@ -11,7 +11,9 @@ pub mod explosive;
 pub mod fire_pins;
 pub mod fireball;
 pub mod flight;
+pub mod flamethrower;
 pub mod launcher;
+pub mod radius_damage;
 pub mod server_projectile;
 pub mod throw;
 pub mod thrown;
@@ -43,8 +45,8 @@ fn active(world: &World, player: Entity, w: Entity, name: &str) -> bool {
     ok
 }
 
-/// The `OnRpcMessage` of `BowWeapon`, `BaseMelee` (CLProject), `ThrownWeapon`, `BaseLauncher` and
-/// `DudTimedExplosive`; `false` when not theirs. Handler failures kick "RPC Error in <name>".
+/// The `OnRpcMessage` of `BowWeapon`, `BaseMelee` (CLProject), `ThrownWeapon`, `BaseLauncher`,
+/// `FlameThrower` and `DudTimedExplosive`; `false` when not theirs. Handler failures kick "RPC Error in <name>".
 pub fn on_weapon_rpc(
     world: &mut World,
     player: Entity,
@@ -80,6 +82,11 @@ pub fn on_weapon_rpc(
             if active(world, player, target, "SV_Launch") {
                 launcher::sv_launch(world, player, target, &msg.args)
                     .map_err(|_| RpcError::InHandler("SV_Launch"))?;
+            }
+        }
+        flamethrower::SET_FIRING | flamethrower::DO_RELOAD | flamethrower::TOGGLE_PILOT_LIGHT if is("FlameThrower") => {
+            if active(world, player, target, "FlameThrower") {
+                flamethrower::on_rpc(world, target, msg)?;
             }
         }
         explosive::dud::RPC_PICKUP if is("DudTimedExplosive") => {
@@ -144,4 +151,5 @@ fn orphans(world: &mut World) {
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     world_object::save(world, e, msg);
     explosive::save(world, e, msg);
+    flamethrower::save(world, e, msg);
 }

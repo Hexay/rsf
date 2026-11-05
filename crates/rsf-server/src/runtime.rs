@@ -145,12 +145,13 @@ impl RunningServer {
 }
 
 /// After `Sim::new`: the combat data, then what needs it or the restored world (corpse boxes,
-/// the Climate curves and the EnvSync clock).
+/// the Climate curves and the EnvSync clock), and the monuments' radiation zones.
 pub fn install_world_data(sim: &mut Sim, combat: crate::combat::data::CombatData) {
     sim.world_mut().insert_resource(combat);
     crate::combat::corpse_box::add_to_restored(sim.world_mut());
     let climate = std::path::Path::new(crate::config::DEFAULT_CLIMATE);
     crate::metabolism::climate::load(sim.world_mut(), climate);
+    crate::metabolism::radiation::load(sim.world_mut());
 }
 
 /// Everything `Sim::new` reads from disk for `cfg`: the map, the content (truth dump, the save

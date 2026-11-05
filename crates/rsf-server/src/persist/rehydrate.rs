@@ -131,6 +131,7 @@ pub fn held(world: &mut World, e: Entity, rec: &ProtoEntity) {
         .base_projectile
         .as_deref()
         .and_then(|p| p.primary_magazine.as_deref());
+    crate::weapons::flamethrower::server_init(world, e, saved.map(|s| s.contents));
     if let (Some(s), Some(mut m)) = (saved, world.get_mut::<Magazine>(e)) {
         m.contents = s.contents;
         m.ammo_type = s.ammo_type;

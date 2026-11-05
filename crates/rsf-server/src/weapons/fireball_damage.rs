@@ -30,9 +30,9 @@ fn prefab_is(world: &World, e: Entity, t: &str) -> bool {
 
 /// port: FireBall.DoRadialDamage — `damagePerSecond × tickRate` heat to every live combat entity
 /// on the mask within `radius` of a point `0.75 × radius` above it that can see that point; no
-/// vehicle but a siege weapon (a fifth of it); the initiator is the fireball itself (no spawn
-/// path here gives it a creator).
+/// vehicle but a siege weapon (a fifth of it); the initiator is its creator, else itself.
 pub(super) fn radial_damage(world: &mut World, e: Entity, f: &FireBallFields) {
+    let initiator = world.get::<super::FireBall>(e).and_then(|b| b.creator).unwrap_or(e);
     let pos: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |x| x.position.into());
     let center = pos + rsf_physics::v3(0.0, f.radius * 0.75, 0.0);
     for t in vis_entities(world, center, f.radius, f.attack_layers | PLAYER_SERVER) {
@@ -49,7 +49,7 @@ pub(super) fn radial_damage(world: &mut World, e: Entity, f: &FireBallFields) {
         }
         let at: PVec3 = world.get::<Transform>(t).map_or(pos, |x| x.position.into());
         let mut h = HitInfo {
-            initiator: Some(e),
+            initiator: Some(initiator),
             did_hit: true,
             hit_position_world: at,
             point_start: pos,

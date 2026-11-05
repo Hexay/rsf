@@ -6,7 +6,6 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::QueryFilter;
 use rsf_physics::Vec3 as PVec3;
-use rsf_physics::math::unity::normalized_managed as normalized;
 
 use super::Explosive;
 use crate::building::Block;
@@ -18,6 +17,7 @@ use crate::entity::player::Player;
 use crate::entity::{NetId, NetIndex, Transform};
 use crate::physics::Physics;
 use crate::truth::weapon::ExplosiveFields;
+use crate::weapons::radius_damage::RadiusDamage;
 use crate::weapons::world_object::Parented;
 
 /// `TimedExplosive.fullSplashDamage` / `parentOnlySplashDamage`; `Layers.Construction`.
@@ -71,7 +71,7 @@ fn hit(world: &World, e: Entity, damage: &[(usize, f32)], scale: f32) -> HitInfo
 
 /// port: BuildingBlock.RemoveWallpaper(0) and (1) — our blocks never carry wallpaper, so only
 /// what each side sends remains: `SendNetworkUpdateImmediate` and `RefreshSkin` to the group.
-fn remove_wallpaper(world: &mut World, block: Entity) {
+pub(crate) fn remove_wallpaper(world: &mut World, block: Entity) {
     let name = world.resource::<crate::truth::StringPool>().get("RefreshSkin");
     for _side in 0..2 {
         crate::entity::network::send_network_update_immediate(world, block);
@@ -79,44 +79,22 @@ fn remove_wallpaper(world: &mut World, block: Entity) {
     }
 }
 
-/// port: DamageUtil.RadiusDamage — `useLineOfSight` on, no AI, the attacker not spared;
-/// `removeWallpaper` strips every block in range, seen or not. TODO: the ducked-player head check
-/// (collider bounds), boat pieces.
+/// The explosion's `RadiusDamage`: the attacker not spared, no extended line of sight.
 fn radius_damage(world: &mut World, e: Entity, f: &ExplosiveFields, pos: PVec3, mask: i32, ignore: Option<Entity>, wallpaper: bool) {
-    let (min_r, r) = (f.min_explosion_radius, f.explosion_radius);
-    let mut hits = Vec::new();
-    for t in vis_entities(world, pos, r, mask) {
-        if Some(t) == ignore || t == e {
-            continue;
-        }
-        let closest = closest_point(world, t, pos);
-        let d = crate::entity::tick_history::magnitude(closest - pos);
-        let falloff = ((d - min_r) / (r - min_r)).clamp(0.0, 1.0);
-        if wallpaper && world.get::<Block>(t).is_some() {
-            remove_wallpaper(world, t);
-        }
-        let seen = is_visible_from(world, t, pos, f32::INFINITY);
-        tracing::debug!(
-            "radius {pos:?}: {:?} closest {closest:?} d {d:.3} scale {:.3} visible {seen}",
-            world.get::<crate::entity::Networkable>(t).map(|n| n.id.0),
-            1.0 - falloff
-        );
-        if !seen {
-            continue;
-        }
-        let mut h = hit(world, e, &damage_list(world, f, Some(t)), 1.0 - falloff);
-        h.hit_entity = Some(t);
-        h.hit_position_world = closest;
-        h.hit_normal_world = normalized(pos - closest);
-        h.point_start = pos;
-        h.point_end = closest;
-        hits.push((t, h));
-    }
-    for (t, mut h) in hits {
-        if world.get_entity(t).is_ok() {
-            crate::melee::on_attacked(world, t, &mut h);
-        }
-    }
+    let p = RadiusDamage {
+        attacker: world.get::<Explosive>(e).and_then(|x| x.creator),
+        weapon: Some(e),
+        pos,
+        min_radius: f.min_explosion_radius,
+        radius: f.explosion_radius,
+        damage: f.damage_types.clone(),
+        player_damage: f.player_damage.clone(),
+        layers: mask,
+        remove_wallpaper: wallpaper,
+        ignore: [ignore, Some(e)],
+        ..Default::default()
+    };
+    crate::weapons::radius_damage::radius_damage(world, &p);
 }
 
 /// `entity.Hurt(info)` without `OnAttacked`: players through `BasePlayer.Hurt`, the rest

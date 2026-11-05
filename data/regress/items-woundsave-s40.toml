@@ -21,11 +21,11 @@ console = false
 "window.sav" = "955fe7f9912a017b0d5ed26e34391f0574fa1c95a6719f53754c878832df67ae"
 
 [expect]
-max_differ = 93
+max_differ = 81
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 854
+max_state_diffs = 853
 absent = [
     "ConsoleCommand extra destroy autoturret_deployed @ -: -",
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
@@ -165,6 +165,17 @@ absent = [
     "rpc rpc_lead missing update @ cow: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
     "rpc rpc_pickupstart missing update @ cow: -",
     "rpc sv_requestfile missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ trumpet.weapon: -",
+    "rpc broadcastsignalfromclient missing update @ militaryflamethrower.entity: -",
+    "rpc doreload missing rpc updateditemcontainer @ militaryflamethrower.entity: -",
+    "rpc itemcmd missing rpc updateditemcontainer @ -: -",
+    "rpc server_playnote missing rpc updateditemcontainer @ trumpet.weapon: -",
+    "rpc server_stopnote missing rpc updateditemcontainer @ trumpet.weapon: -",
+    "rpc setfiring missing rpc updateditemcontainer @ militaryflamethrower.entity: -",
+    "rpc sv_requestfile missing rpc updateditemcontainer @ militaryflamethrower.entity: -",
+    "rpc sv_requestfile missing rpc updateditemcontainer @ trumpet.weapon: -",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: -",
@@ -189,20 +200,14 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: CarvablePumpkin.UnLockSign: CanUnlockSign",
     "ConsoleCommand missing rpc signalfromserverex @ -: RPC_WantsMount: IsVisible(#)",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (minigun.entity)",
     "ConsoleCommand missing spawn pooltable.mountable @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn pooltable.mountable @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc broadcastsignalfromclient missing effect handcuffs-break @ metal_detector.entity: -",
-    "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ trumpet.weapon: -",
-    "rpc broadcastsignalfromclient missing update @ militaryflamethrower.entity: -",
     "rpc clentitythrow missing update @ mace.baseballbat: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dodrink extra effect drink_generic @ waterpistol.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc doimmediatedemolish missing destroy cupboard.tool.deployed @ cupboard.tool.deployed: -",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
-    "rpc doreload missing rpc updateditemcontainer @ militaryflamethrower.entity: -",
-    "rpc itemcmd missing rpc updateditemcontainer @ -: -",
     "rpc moveitem missing destroy building_planner.entity @ -: -",
     "rpc moveitem missing effect handcuffs-break @ -: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (minigun.entity)",
@@ -225,18 +230,13 @@ causes = [
     "rpc rpc_wantsmount missing rpc signalfromserverex @ xylophone.deployed: RPC_WantsMount: IsVisible(#)",
     "rpc sendfilling missing rpc client_stopfillingsounds @ waterpistol.entity: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
-    "rpc server_playnote missing rpc updateditemcontainer @ trumpet.weapon: -",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_setspinbutton missing update @ minigun.entity: -",
-    "rpc server_stopnote missing rpc updateditemcontainer @ trumpet.weapon: -",
     "rpc serverfractionalreloadinsert extra effect drink_generic @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
-    "rpc setfiring missing rpc updateditemcontainer @ militaryflamethrower.entity: -",
     "rpc stopfiring missing update @ waterpistol.entity: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_requestfile missing rpc clientupdateshieldpowertime @ metalshield.entity: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc sv_requestfile missing rpc updateditemcontainer @ militaryflamethrower.entity: -",
-    "rpc sv_requestfile missing rpc updateditemcontainer @ trumpet.weapon: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc switchammoto missing destroy cow @ ak47u.glass.entity: -",
     "rpc throwcontents missing update @ waterpistol.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",

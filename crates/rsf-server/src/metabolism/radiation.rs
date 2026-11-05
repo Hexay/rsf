@@ -1,0 +1,208 @@
+//! The monuments' `TriggerRadiation` volumes placed in this world (truth radiation.json ×
+//! the map's prefab records) and `BaseEntity.radiationLevel` over them. A trigger's contents
+//! are not tracked: outside its collider the dose formula is 0 already.
+
+use bevy_ecs::prelude::*;
+use rsf_physics::math::unity::euler;
+use rsf_physics::{Quat, Vec3 as PVec3, v3};
+
+use crate::entity::Transform;
+use crate::math::mathf::{clamp01, inverse_lerp};
+use crate::physics::Physics;
+use crate::truth::StringPool;
+use crate::truth::radiation::{RadiationVolume, Shape};
+use crate::world::WorldInfo;
+
+/// `Radiation.MaxExposureProtection`; `Rust.DamageType.RadiationExposure`.
+const MAX_EXPOSURE_PROTECTION: f32 = 0.5;
+const RADIATION_EXPOSURE: usize = 17;
+/// `UseLOSCheck`'s layers (`Construction`).
+const LOS_MASK: i32 = 2_097_152;
+
+/// One trigger in world space.
+#[derive(Debug, Clone)]
+pub struct Zone {
+    pub v: RadiationVolume,
+    pub position: PVec3,
+    pub rotation: Quat,
+    pub lossy_scale: PVec3,
+}
+
+#[derive(Resource, Debug, Clone, Default)]
+pub struct RadiationZones(pub Vec<Zone>);
+
+fn vec(a: [f32; 3]) -> PVec3 {
+    v3(a[0], a[1], a[2])
+}
+
+fn scale(a: PVec3, b: PVec3) -> PVec3 {
+    v3(a.x * b.x, a.y * b.y, a.z * b.z)
+}
+
+/// Reads `<rsf.truth>/radiation.json` (optional: without it no monument irradiates) and
+/// [`install`]s its volumes.
+pub fn load(world: &mut World) {
+    let path = world.resource::<crate::config::ServerConfig>().truth.join("radiation.json");
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return tracing::warn!("radiation: {} missing — no radiation zones", path.display());
+    };
+    match serde_json::from_str(&text) {
+        Ok(v) => install(world, &crate::truth::radiation::parse(&v)),
+        Err(e) => tracing::warn!("radiation: {}: {e}", path.display()),
+    }
+}
+
+/// Every map prefab record with triggers in `volumes` (by `StringPool` id) gets them at
+/// `position + Euler(rotation) · (scale ⊙ local)`.
+pub fn install(world: &mut World, volumes: &std::collections::BTreeMap<String, Vec<RadiationVolume>>) {
+    let pool = world.resource::<StringPool>();
+    let by_id: std::collections::HashMap<u32, &Vec<RadiationVolume>> =
+        volumes.iter().map(|(k, v)| (pool.get(k), v)).collect();
+    let mut zones = Vec::new();
+    for p in &world.resource::<WorldInfo>().prefabs {
+        let Some(list) = by_id.get(&p.id) else { continue };
+        let (pos, s) = (v3(p.position.x, p.position.y, p.position.z), v3(p.scale.x, p.scale.y, p.scale.z));
+        let rot = euler(p.rotation.x, p.rotation.y, p.rotation.z);
+        for v in list.iter() {
+            let [x, y, z, w] = v.rotation;
+            zones.push(Zone {
+                position: pos + rot.rotate(scale(s, vec(v.position))),
+                rotation: rot.mul_native(Quat { x, y, z, w }),
+                lossy_scale: scale(s, vec(v.lossy_scale)),
+                v: v.clone(),
+            });
+        }
+    }
+    tracing::info!("radiation: {} monument trigger(s) placed", zones.len());
+    world.insert_resource(RadiationZones(zones));
+}
+
+fn distance(a: PVec3, b: PVec3) -> f32 {
+    crate::entity::tick_history::magnitude(a - b)
+}
+
+/// The box branch: 1 inside the falloff-shrunk extents, the least per-axis fade to the edge.
+fn box_fraction(z: &Zone, center: [f32; 3], size: [f32; 3], position: PVec3) -> f32 {
+    let c = z.position + z.rotation.rotate(scale(z.lossy_scale, vec(center)));
+    let ext = scale(vec(size) * 0.5, z.lossy_scale);
+    let d = z.rotation.rotate_inv(position - c);
+    let d = [d.x.abs(), d.y.abs(), d.z.abs()];
+    let e = [ext.x, ext.y, ext.z];
+    let inner: [f32; 3] = match z.v.per_axis {
+        Some(f) => std::array::from_fn(|i| (e[i] - f[i]).max(0.0)),
+        None => e.map(|x| x * (1.0 - z.v.falloff.clamp(0.01, 1.0))),
+    };
+    if (0..3).all(|i| d[i] <= inner[i]) {
+        return 1.0;
+    }
+    if !(0..3).all(|i| d[i] <= e[i]) {
+        return 0.0;
+    }
+    let axis = |i: usize| if e[i] == inner[i] { 1.0 } else { clamp01(inverse_lerp(e[i], inner[i], d[i])) };
+    axis(0).min(axis(1).min(axis(2)))
+}
+
+/// port: TriggerRadiation.GetRadiationForPosition — TODO `IgnoreAboveGroundPlayers` (no
+/// `IsUnderground` here: every player counts as above ground).
+pub fn radiation_for_position(world: &World, z: &Zone, position: PVec3, protection: f32) -> f32 {
+    let v = &z.v;
+    if v.min_local_height.is_some_and(|h| scale_inv(z.rotation.rotate_inv(position - z.position), z.lossy_scale).y < h)
+        || v.ignore_above_ground
+    {
+        return 0.0;
+    }
+    if v.use_los && !world.resource::<Physics>().game().line_of_sight(z.position, position, LOS_MASK, 0.0, 0.25, None) {
+        return 0.0;
+    }
+    let fraction = match v.shape {
+        Shape::Sphere(r) => {
+            let d = if v.increase_near_center { distance(z.position, position) } else { 0.0 };
+            inverse_lerp(r, r * (1.0 - v.falloff.clamp(0.01, 1.0)), d)
+        }
+        Shape::Box { center, size } => box_fraction(z, center, size, position),
+    };
+    let dose = if v.bypass_armor {
+        v.amount
+    } else if v.scale_by_armor {
+        v.amount * (1.0 - clamp01(protection / (MAX_EXPOSURE_PROTECTION * 100.0)))
+    } else {
+        (v.amount - protection).clamp(0.0, v.amount)
+    };
+    dose * fraction
+}
+
+fn scale_inv(a: PVec3, s: PVec3) -> PVec3 {
+    let d = |x: f32, k: f32| if k != 0.0 { x / k } else { x };
+    v3(d(a.x, s.x), d(a.y, s.y), d(a.z, s.z))
+}
+
+/// port: BasePlayer.RadiationProtection
+pub fn radiation_protection(world: &World, player: Entity) -> f32 {
+    let p = crate::combat::protection::base_protection(world, player);
+    p[RADIATION_EXPOSURE].clamp(-1.0, MAX_EXPOSURE_PROTECTION) * 100.0
+}
+
+/// port: BaseEntity.radiationLevel — the strongest dose among the zones at its world position.
+pub fn radiation_level(world: &World, e: Entity) -> f32 {
+    let (Some(zones), Some(tf)) = (world.get_resource::<RadiationZones>(), world.get::<Transform>(e)) else {
+        return 0.0;
+    };
+    let pos: PVec3 = tf.position.into();
+    let near: Vec<&Zone> = zones.0.iter().filter(|z| reach(z) >= distance(z.position, pos)).collect();
+    if near.is_empty() {
+        return 0.0;
+    }
+    let protection = radiation_protection(world, e);
+    near.into_iter().map(|z| radiation_for_position(world, z, pos, protection)).fold(0.0, f32::max)
+}
+
+/// A bound on how far from its position a zone doses.
+fn reach(z: &Zone) -> f32 {
+    match z.v.shape {
+        Shape::Sphere(r) => r,
+        Shape::Box { center, size } => {
+            let c = scale(z.lossy_scale, vec(center));
+            let e = scale(vec(size) * 0.5, z.lossy_scale);
+            distance(c, v3(0.0, 0.0, 0.0)) + distance(e, v3(0.0, 0.0, 0.0))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sphere(r: f32, falloff: f32, amount: f32) -> Zone {
+        Zone {
+            v: RadiationVolume {
+                amount,
+                bypass_armor: false,
+                scale_by_armor: false,
+                falloff,
+                per_axis: None,
+                shape: Shape::Sphere(r),
+                position: [0.0; 3],
+                rotation: [0.0, 0.0, 0.0, 1.0],
+                lossy_scale: [1.0; 3],
+                use_los: false,
+                increase_near_center: true,
+                min_local_height: None,
+                ignore_above_ground: false,
+            },
+            position: v3(0.0, 0.0, 0.0),
+            rotation: Quat::IDENTITY,
+            lossy_scale: v3(1.0, 1.0, 1.0),
+        }
+    }
+
+    #[test]
+    fn sphere_fades_in_over_the_falloff_and_protection_subtracts() {
+        let world = World::new();
+        let z = sphere(60.0, 0.2, 2.0);
+        let at = |d: f32, prot: f32| radiation_for_position(&world, &z, v3(d, 0.0, 0.0), prot);
+        assert_eq!(at(61.0, 0.0), 0.0);
+        assert_eq!(at(30.0, 0.0), 2.0);
+        assert!((at(54.0, 0.0) - 1.0).abs() < 1e-5);
+        assert_eq!(at(30.0, 5.0), 0.0);
+    }
+}

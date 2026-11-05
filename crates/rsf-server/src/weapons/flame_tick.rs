@@ -1,0 +1,108 @@
+//! `FlameThrower.FlameTick`: fuel, a network update, heat along the owner's body ray, a fireball
+//! where the flame lands, condition.
+
+use bevy_ecs::prelude::*;
+use rsf_physics::QueryFilter;
+use rsf_physics::Vec3 as PVec3;
+
+use super::{FlameThrower, TICK_RATE, fields, infinite, reduce_ammo, set_flame_state};
+use crate::entity::bounds::eyes_position;
+use crate::entity::held::{owner_item_lose_condition, owner_player};
+use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::NetworkDirty;
+use crate::physics::Physics;
+use crate::sim::SimTime;
+use crate::truth::Prefabs;
+use crate::truth::flamethrower::FlameThrowerFields;
+use crate::weapons::fireball::{FireBall, spawn_fireball, take_pin};
+use crate::weapons::radius_damage::{RadiusDamage, radius_damage};
+
+const CAST_MASK: i32 = 1_218_652_417;
+/// The first `RadiusDamage`'s layers, with the 0x800 a non-NPC owner adds.
+const DAMAGE_MASK: i32 = 2_146_305 | 0x800;
+const PLAYER_MASK: i32 = 133_376;
+const FIREBALL_MASK: i32 = 1_084_293_377;
+
+/// port: FlameThrower.FlameTick (the repeating invoke, `at` its due time) — no owner: nothing,
+/// but it keeps ticking.
+pub fn flame_tick(world: &mut World, w: Entity, at: f32) {
+    let next = at + TICK_RATE - world.resource::<SimTime>().seconds();
+    schedule(world, w, Invoke::FlameTick, next);
+    let now = world.resource::<SimTime>().seconds();
+    let Some(mut s) = world.get_mut::<FlameThrower>(w) else { return };
+    let dt = now - s.last_flame_tick;
+    s.last_flame_tick = now;
+    let (Some(owner), Some(f)) = (owner_player(world, w), fields(world, w)) else { return };
+    reduce_ammo(world, w, &f, dt);
+    world.entity_mut(w).insert(NetworkDirty);
+    let origin = eyes_position(world, owner);
+    let dir = crate::combat::player::body_forward(world, owner);
+    let hit = world
+        .resource::<Physics>()
+        .world
+        .spherecast(origin, dir, 0.3, f.flame_range, &QueryFilter::mask(CAST_MASK));
+    let point = hit.as_ref().map_or(origin + dir * f.flame_range, |h| h.point);
+    heat(world, owner, w, &f, point - dir * 0.1, dt);
+    if let Some(h) = hit.filter(|h| h.distance > 1.1) {
+        let due = world.get::<FlameThrower>(w).is_some_and(|s| now >= s.next_flame_time);
+        if due {
+            if let Some(mut s) = world.get_mut::<FlameThrower>(w) {
+                s.next_flame_time = now + 0.45;
+            }
+            fireball(world, owner, &f, h.point - dir * 0.25);
+        }
+    }
+    if super::ammo(world, w) == Some(0) {
+        set_flame_state(world, w, false);
+    }
+    if !infinite(world, w) {
+        owner_item_lose_condition(world, w, dt);
+    }
+}
+
+/// The two `RadiusDamage`s: `damagePerSec[0]` scaled by the tick, then by
+/// `playerDamageMultiplier` on the player layers; the owner spared, extended line of sight.
+fn heat(world: &mut World, owner: Entity, w: Entity, f: &FlameThrowerFields, pos: PVec3, dt: f32) {
+    let mut damage = f.damage_per_sec.clone();
+    if let Some(d) = damage.first_mut() {
+        d.1 *= dt;
+    }
+    let mut p = RadiusDamage {
+        attacker: Some(owner),
+        weapon: Some(w),
+        pos,
+        min_radius: f.flame_radius * 0.5,
+        radius: f.flame_radius,
+        damage: damage.clone(),
+        layers: DAMAGE_MASK,
+        extended_los: true,
+        ignore_attacking_player: true,
+        ..Default::default()
+    };
+    radius_damage(world, &p);
+    if let Some(d) = p.damage.first_mut() {
+        d.1 *= f.player_damage_multiplier;
+    }
+    p.layers = PLAYER_MASK;
+    radius_damage(world, &p);
+}
+
+/// A fireball just short of where the flame lands, lifted 0.2 m when that point is blocked and
+/// the lift is clear; `creatorEntity` the owner. A recorded fireball spawned there is its pin.
+fn fireball(world: &mut World, owner: Entity, f: &FlameThrowerFields, mut at: PVec3) {
+    let game = world.resource::<Physics>().game();
+    let up = at + rsf_physics::v3(0.0, 0.2, 0.0);
+    let mut clear = !game.check_sphere(at, 0.1, FIREBALL_MASK);
+    if !clear && game.line_of_sight(at, up, FIREBALL_MASK, 0.0, 0.0, None) {
+        at = up;
+        clear = !game.check_sphere(at, 0.1, FIREBALL_MASK);
+    }
+    let prefab = f.fireball_prefab.as_deref().and_then(|p| world.resource::<Prefabs>().id_of(p));
+    let (true, Some(prefab)) = (clear, prefab) else { return };
+    let pin = take_pin(world, at);
+    if let Some(e) = spawn_fireball(world, prefab, at, pin)
+        && let Some(mut fb) = world.get_mut::<FireBall>(e)
+    {
+        fb.creator = Some(owner);
+    }
+}

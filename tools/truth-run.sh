@@ -2,7 +2,8 @@
 # Linux port of tools/truth-run.ps1: builds tools/truth against the install, deploys it, boots the
 # server until the dump's manifest.json appears, copies the dump to out/truth/<build>/ and
 # undeploys. See docs/truth/TRUTH-EXTRACTOR.md.
-# usage: SERVER_DIR=<install> [TIMEOUT=1200] [DEST=dir] tools/truth-run.sh   (from the checkout root)
+# usage: SERVER_DIR=<install> [TIMEOUT=1200] [DEST=dir] [SEED=1 SIZE=1000] [RSF_TRUTH_ONLY=a,b]
+#        tools/truth-run.sh   (from the checkout root)
 . tools/vanilla-lib.sh
 vanilla_check_idle
 build=$(vanilla_build)
@@ -28,7 +29,7 @@ trap cleanup EXIT INT TERM
 # Off 28015 so the run never collides with another server on this machine.
 export RSF_TRUTH=1 RSF_TRUTH_BUILD="$build"
 vanilla_start "$dest/server.log" \
-  +server.identity $identity +server.seed 1 +server.worldsize 1000 +server.encryption 0 \
+  +server.identity $identity +server.seed "${SEED:-1}" +server.worldsize "${SIZE:-1000}" +server.encryption 0 \
   +server.port 28935 +server.queryport 28937 +rcon.port 28936
 unset RSF_TRUTH RSF_TRUTH_BUILD
 vanilla_wait "${TIMEOUT:-1200}" test -f "$dump/manifest.json"

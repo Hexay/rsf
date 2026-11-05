@@ -61,6 +61,7 @@ fn route(world: &mut World, conn: ConnId, msg: &RpcMessage) -> Result<(), RpcErr
             if let Some((uid, cmd)) = cmd {
                 crate::item_mod::server_command(world, player, uid, &cmd);
                 crate::guns::server_command(world, player, uid, &cmd);
+                crate::weapons::flamethrower::server_command(world, player, uid, &cmd);
                 crate::item::removes::do_removes(world);
                 server_update(world, player);
             }

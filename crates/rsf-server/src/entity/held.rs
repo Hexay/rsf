@@ -80,6 +80,7 @@ pub fn spawn(world: &mut World, prefab: u32, item_uid: u64) -> NetId {
     world.resource_mut::<NetIndex>().0.insert(id, e);
     switch_group(world, e, LIMBO_GROUP);
     crate::guns::magazine::server_init(world, e);
+    crate::weapons::flamethrower::server_init(world, e, None);
     id
 }
 
@@ -171,6 +172,7 @@ pub fn set_held(world: &mut World, e: Entity, held: bool) {
     if super::torch::is_toggleable(world, e) {
         super::torch::on_held_changed(world, e);
     } else {
+        crate::weapons::flamethrower::on_held_changed(world, e);
         super::attack::on_held_changed(world, e, owner);
     }
     crate::guns::reload::on_held_changed(world, e);

@@ -33,6 +33,9 @@ namespace Rsf.Truth
                 throw new NotSupportedException();
         }
 
+        /// <summary>RSF_TRUTH_ONLY=<c>a,b</c>: run only those dumpers (and skip the watch).</summary>
+        public static readonly string[] Only = Environment.GetEnvironmentVariable("RSF_TRUTH_ONLY")?.Split(',');
+
         private readonly string _dir;
         public readonly SortedDictionary<string, object> Counts = new SortedDictionary<string, object>(StringComparer.Ordinal);
         public readonly SortedDictionary<string, object> Errors = new SortedDictionary<string, object>(StringComparer.Ordinal);
@@ -60,6 +63,7 @@ namespace Rsf.Truth
         /// <summary>Runs one dumper; a failure is recorded in the manifest instead of aborting the rest.</summary>
         public void Run(string name, Action<Out> dumper)
         {
+            if (Only != null && Array.IndexOf(Only, name) < 0) return;
             try { dumper(this); }
             catch (Exception ex) { Errors[name] = ex.ToString(); }
         }

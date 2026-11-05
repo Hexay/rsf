@@ -15,7 +15,8 @@ PlayerInventory.cs (GetDropVelocity).
 | The player prefab's attributes (min/max/start), `Reset`, `ApplyChange`, `FindAttribute`, `UseHeart`, `Load` | `metabolism` (`Metabolism` component; values from `rsf-assets-scan --prefab assets/prefabs/player/player.prefab`) |
 | `ServerUpdate` → `RunMetabolism` + `DoMetabolismDamage`, `BasePlayer.Heal` | `metabolism::update` |
 | `Save` / `SaveDelta` / `GetChangedMask` / `SendChanges` (RPC `UpdateMetabolism`) | `metabolism::send` |
-| `currentTemperature`, `currentComfort`, `radiationLevel`, clothing cold/water protection | `metabolism::environment` |
+| `currentTemperature`, `currentComfort`, clothing cold/water protection | `metabolism::environment` |
+| `radiationLevel`, `TriggerRadiation.GetRadiationForPosition`, `RadiationProtection` | `metabolism::radiation` |
 | `ItemModConsume.DoAction`'s effects | `metabolism::consume` (called from `item_mod`) |
 | `combat::metabolism` | the damage model's handle (bleeding, pending_health, `send_changes`), re-exports |
 
@@ -76,8 +77,15 @@ PlayerInventory.cs (GetDropVelocity).
   ocean at rest (level 0, no waves or water volumes; terrain from `WorldInfo.height`): wetness
   jumps to it while in the sea, `AirFactor` 0 when fully under. Bots respawn on beaches knee-deep,
   so their wet cores go cold within ticks (batch-2).
-- Not modelled: rain/snow, waves and water volumes, radiation zones
-  (`TriggerRadiation` volumes are not in the baked data; rads come only from items), modifiers,
+- Radiation zones (`metabolism::radiation`): monument `TriggerRadiation` volumes from truth
+  radiation.json (dumped on bigmap 2026/2000: water treatment, radtown_small_3, satellite dish,
+  sphere tank, underwater lab modules), placed at each `.map` record of that monument;
+  `radiationLevel` = max `GetRadiationForPosition` at the player's position with
+  `RadiationProtection`. Not modelled: monuments absent from that world, entity-carried
+  triggers (cargo ship/harbor containers by `dressingVariant`, oil rig, satellite remains,
+  `PuzzleReset` two-tier zones), `IgnoreAboveGroundPlayers` (treated as above ground), the
+  `Radiation` modifier.
+- Not modelled: rain/snow, waves and water volumes, modifiers,
   god mode, safe zones, game modes, workbench flags (`craft::workbench` sets those), clothing
   move-speed reduction in `GetMaxSpeed`, offline metabolism for sleepers.
 

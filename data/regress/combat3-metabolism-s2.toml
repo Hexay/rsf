@@ -21,11 +21,11 @@ console = false
 "window.sav" = "371d95987c1e7a3e3f07e7bb8ff6dd56b814750197d96de27f407e5b520e2a30"
 
 [expect]
-max_differ = 138
+max_differ = 135
 max_unmapped = 1
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 1142
+max_state_diffs = 1138
 absent = [
     "rpc rpc_openitemstorage missing rpc client_setjustattacked @ tomahasnowmobile: -",
     "rpc rpc_reqremovecuffs missing rpc client_setjustattacked @ player: -",
@@ -36,6 +36,9 @@ absent = [
     "rpc setfiring missing rpc client_batteringramupdate @ flamethrower.entity: -",
     "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_playnote extra rpc updateitem @ drumkit.deployed: StaticInstrument.Server_PlayNote: FromMounted",
+    "rpc doreload missing rpc updateditemcontainer @ flamethrower.entity: -",
+    "rpc server_cancelinvite missing rpc updateditemcontainer @ clan_manager: -",
+    "rpc setfiring missing rpc updateditemcontainer @ flamethrower.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -81,7 +84,7 @@ causes = [
     "rpc doimmediatedemolish missing effect lock.code.updated @ electrical.modularcarlift.deployed: -",
     "rpc doimmediatedemolish missing rpc updateditemcontainer @ crate_underwater_advanced: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing spawn building_planner.entity @ building_planner.entity: -",
-    "rpc doreload missing rpc updateditemcontainer @ flamethrower.entity: -",
+    "rpc doreload missing spawn woodbox_deployed @ flamethrower.entity: -",
     "rpc dorotation missing destroy @ hull.triangle: DoRotation rejected: not rotatable",
     "rpc extinguish missing effect waterthrow3p @ torch.entity: -",
     "rpc itemcmd missing destroy building_planner.entity @ -: -",
@@ -128,7 +131,6 @@ causes = [
     "rpc rpc_wantsmount missing rpc forcepositionto @ vineswingmountable: -",
     "rpc sendfilling missing rpc client_stopfillingsounds @ bota_bag.entity: -",
     "rpc server_addpoint missing effect lock-code-deploy @ electric.fairylights.deployed: -",
-    "rpc server_cancelinvite missing rpc updateditemcontainer @ clan_manager: -",
     "rpc server_removepoint missing spawn hbhfsensor.deployed @ electric.fairylights.deployed: -",
     "rpc server_requestdata missing rpc client_recievelocalrelationships @ ptz_cctv_deployed: -",
     "rpc server_requestmultiplierchange missing rpc client_domugshot @ slotmachine: -",
@@ -137,7 +139,6 @@ causes = [
     "rpc server_stopdeploying missing rpc client_stopdeploying @ electric.fairylights.deployed: -",
     "rpc server_stopnote missing destroy @ drumkit.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc serverfractionalreloadinsert extra rpc client_domugshot @ pistol_revolver.entity: RPC #: IsActiveItem failed",
-    "rpc setfiring missing rpc updateditemcontainer @ flamethrower.entity: -",
     "rpc sv_descend missing rpc forcepositionto @ vineswingmountable: -",
     "rpc sv_requestfile extra rpc client_domugshot @ legacy.shelter.wood.small_privilege: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc sv_requestfile missing destroy generic_deploy @ electric.fairylights.deployed: -",

@@ -154,6 +154,7 @@ pub struct Fields {
     /// `MedicalTool` fields (`truth::medical`).
     pub medical: Option<super::medical::MedicalFields>,
     pub fireball: Option<super::fireball::FireBallFields>,
+    pub flamethrower: Option<super::flamethrower::FlameThrowerFields>,
     pub item_pickup: Option<super::item_pickup::ItemPickupFields>,
     /// Vehicles and mountables (`truth::vehicle`).
     pub vehicle: Option<super::vehicle::VehicleFields>,
@@ -290,6 +291,7 @@ impl Fields {
             base: super::base_fields::BaseFields::parse(v, chain),
             medical: super::medical::parse(v, chain),
             fireball: super::fireball::parse(v, chain),
+            flamethrower: super::flamethrower::parse(v, chain),
             item_pickup: super::item_pickup::parse(v, chain),
             vehicle: super::vehicle::parse(v, chain),
             livestock: super::livestock::parse(v, chain),

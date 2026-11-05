@@ -21,11 +21,11 @@ console = false
 "window.sav" = "84cb734c3fda87b4bed2138d638b3e7e91cc746b34b19a77c36f2f2a600afc8a"
 
 [expect]
-max_differ = 71
+max_differ = 69
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 95
-max_state_diffs = 903
+max_state_diffs = 901
 absent = [
     "ConsoleCommand missing position generic_world @ -: -",
     "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -50,6 +50,7 @@ absent = [
     "rpc throwegg missing position generic_world @ easter_basket.entity: bite # → #: attacker or target not spawned",
     "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc doreload missing rpc updateditemcontainer @ militaryflamethrower.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy waterstorage @ -: -",
@@ -81,7 +82,6 @@ causes = [
     "rpc dodrink extra effect drink_generic @ watergun.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarinesolo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc dodrink missing update @ watergun.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc doimmediatedemolish missing destroy pistol_revolver.entity @ smartswitch: -",
-    "rpc doreload missing rpc updateditemcontainer @ militaryflamethrower.entity: -",
     "rpc milkcow extra update @ cow: -",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: RPC_WantsMount: IsVisible(#)",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: -",

@@ -55,6 +55,8 @@ pub struct FireBall {
     last_pos: PVec3,
     /// Pinned on the pins' clock (one `Think`, the `Extinguish`): set once that clock runs.
     on_clock: Option<(Option<f64>, Option<f64>)>,
+    /// `creatorEntity`: its heat's initiator (else the fireball).
+    pub creator: Option<Entity>,
 }
 
 impl FireBall {
@@ -69,6 +71,7 @@ impl FireBall {
             rest: Some((f32::NEG_INFINITY, pos)),
             last_pos: pos,
             on_clock: Some((think, die)),
+            creator: None,
         }
     }
 }
@@ -83,16 +86,21 @@ fn pinned(world: &mut World, at: PVec3) -> Option<Option<FirePin>> {
     if rand::recorded(world, SPAWN_SITE) {
         return Some(None);
     }
-    let Some(mut pins) = world.get_resource_mut::<SpawnPins>() else {
+    let pinned = world.get_resource::<SpawnPins>().is_some_and(|p| p.fireballs.is_some());
+    if !pinned {
         return Some(None);
-    };
-    let Some(list) = pins.fireballs.as_mut() else {
-        return Some(None);
-    };
+    }
+    take_pin(world, at).map(Some)
+}
+
+/// The recording's unmatched fireball spawned within `PIN_MATCH` of `at`, taken.
+pub(crate) fn take_pin(world: &mut World, at: PVec3) -> Option<FirePin> {
+    let mut pins = world.get_resource_mut::<SpawnPins>()?;
+    let list = pins.fireballs.as_mut()?;
     let i = list
         .iter()
         .position(|p| crate::entity::tick_history::magnitude(v3(p.pos) - at) < PIN_MATCH)?;
-    Some(Some(list.remove(i)))
+    Some(list.remove(i))
 }
 
 /// port: ItemModProjectileSpawn.ServerProjectileHit — each chance: the roll, line of sight from
@@ -141,6 +149,7 @@ pub(crate) fn spawn_fireball(world: &mut World, prefab: u32, at: PVec3, pin: Opt
                 rest: p.rest_after.zip(p.rest).map(|(r, at)| (now + r, v3(at))),
                 last_pos: at,
                 on_clock: None,
+                creator: None,
                 fields,
             }
         }
@@ -170,6 +179,7 @@ pub(super) fn rolled(world: &mut World, fields: FireBallFields, at: PVec3) -> Fi
         rest: None,
         last_pos: at,
         on_clock: None,
+        creator: None,
     }
 }
 
@@ -241,6 +251,9 @@ fn try_to_spread(world: &mut World, e: Entity, now: f32) {
     let Some(c) = spawn_fireball(world, prefab, pos + rsf_physics::v3(0.0, 0.25, 0.0), None) else {
         return;
     };
+    if let Some(mut fb) = world.get_mut::<FireBall>(c) {
+        fb.creator = f.creator;
+    }
     let dir = super::launcher::aim_cone_direction(world, 45.0, PVec3::UP);
     let speed = rand::range(world, SPREAD_SITE, 5.0, 8.0);
     crate::item_physics::launch(world, c, dir * speed);

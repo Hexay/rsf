@@ -20,6 +20,8 @@ pub enum Invoke {
     SendItemUpdate,
     /// `TorchWeapon.UseFuel` (repeating every second)
     UseFuel,
+    /// `FlameThrower.FlameTick` (repeating every 0.15 s)
+    FlameTick,
     /// `GroundWatch.OnPhysicsNeighbourChanged` (a retry)
     GroundWatch,
     /// `DroppedItem.IdleDestroy`

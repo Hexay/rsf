@@ -148,11 +148,7 @@ pub fn current_comfort(world: &mut World, e: Entity) -> f32 {
     best
 }
 
-/// port: BaseEntity.radiationLevel — TODO `TriggerRadiation` zones (monument triggers are not
-/// in the baked data): none, so 0.
-pub fn radiation_level(_world: &World, _e: Entity) -> f32 {
-    0.0
-}
+pub use super::radiation::radiation_level;
 
 /// `Rust.DamageType.Drowned` / `ColdExposure`.
 const DROWNED: usize = 4;

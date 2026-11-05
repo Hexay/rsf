@@ -1,6 +1,6 @@
 //! `PlayerMetabolism`: the player's attributes (`attribute`), `ServerUpdate` with RunMetabolism
 //! and DoMetabolismDamage (`update`), `SendChanges` / `Save` (`send`), the environment it reads
-//! — temperature, comfort, radiation (`environment`) —, consumable effects (`consume`) and the
+//! — temperature, comfort, radiation (`environment`, zones in `radiation`) —, consumable effects (`consume`) and the
 //! medical tools (`medical`). Design and deviations: docs/server/METABOLISM.md.
 
 pub mod attribute;
@@ -9,6 +9,7 @@ pub mod consume;
 pub mod environment;
 pub mod medical;
 pub mod pins;
+pub mod radiation;
 pub mod send;
 pub mod update;
 

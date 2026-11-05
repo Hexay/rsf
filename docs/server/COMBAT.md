@@ -412,6 +412,13 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   vanilla's last free-fall step was recorded (±½ step), not only at our first contact: off by
   those centimetres our sweep missed the ledge vanilla's box caught and the blast went 0.35 m
   lower (#394: 2 `RefreshSkin`s missing).
+- `FlameThrower` (`weapons::flamethrower`, `flame_tick`; truth fields `truth::flamethrower`):
+  `SetFiring` (costs 1 fuel), `DoReload` (low grade), `unload_ammo`, the 0.15 s `FlameTick` —
+  fuel by `fuelPerSec`, a network update, a 0.3 m SphereCast along the body ray, two
+  `DamageUtil.RadiusDamage` (shared port `weapons::radius_damage`, also the explosions'; owner
+  spared, extended LOS; players ×`playerDamageMultiplier`), a fireball (creator = owner) every
+  0.45 s past 1.1 m, condition. Fuel goes out as the primary magazine's contents and the item's
+  `ammoCount`. Sim time for vanilla's `realtimeSinceStartup`; no NPC owners.
 - FireBall beyond impacts (`fireball`, `fire_pins`): `TryToSpread` spawns `spreadSubEntity`
   0.25 m up, flung off a 45° cone at 5–8 m/s (generation never grows: vanilla's
   `SendMessage("SetGeneration", float)` misses the `int` overload); `DoRadialDamage` skips

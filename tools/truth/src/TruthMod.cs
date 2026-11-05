@@ -86,8 +86,14 @@ namespace Rsf.Truth
             o.Run("missions", MissionDump.Missions);
             o.Run("unitymath", MathOracle.Dump);
             o.Run("unitymath_icalls", MathIcalls.Dump);
+            o.Run("radiation", RadiationDump.Radiation);
             // Last: it spawns and kills every entity prefab.
             o.Run("children", ChildrenDump.Children);
+            if (Out.Only != null)
+            {
+                Finish(o);
+                return;
+            }
             // The manifest (the runner's done signal) waits for the watch's frames.
             try
             {

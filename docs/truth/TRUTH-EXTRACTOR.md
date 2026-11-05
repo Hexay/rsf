@@ -8,6 +8,8 @@ JSON. Run it with `pwsh -File tools/truth-run.ps1 [-ServerDir <install>]`. Outpu
 ## Runner (`tools/truth-run.ps1`)
 
 `-Dest <dir>` writes the dump elsewhere than `out/truth/<build>/` (copy single files over by hand).
+Linux (`tools/truth-run.sh`): `DEST=`, `SEED=`/`SIZE=` (default 1/1000) and `RSF_TRUTH_ONLY=a,b`
+(only those dumpers, no watch: e.g. `radiation` on the bigmap world, 2026/2000).
 
 1. Refuses to start if a RustDedicated from the same exe path is already running.
 2. Reads the build id from the Steam library acf (`<install>\..\..\appmanifest_258550.acf`), and
@@ -63,6 +65,7 @@ game code.
 | `unitymath.json` | `MathOracle.cs`: Unity's Quaternion/Vector3/Mathf/Transform ops and BallistaGun's ClampPitch/ClampYaw/TryGetAppliedAimDir on deterministic inputs, rows of f32 bits. Copy to `crates/rsf-server/src/math/unity_math_cal.json` (the `math::unity` bit-exact tests). | ~11k |
 | `unitymath_icalls.json` | `MathIcalls.cs`: each Quaternion/Vector3/Transform/Mathf internal call's offset in UnityPlayer.so (stripped), for `objdump -d --start-address`. | ~80 |
 | `children.json` | Every entity prefab spawned as `entity.spawn` does (ConVar.Entity.svspawn) and killed in the same frame: the entities its spawn created (prefab, parent index + bone, pose, group, `enableSaving`, prefab-nested, disk save hex, died with the root). Runs last; docs/server/CHILDREN.md. | 361 |
+| `radiation.json` | `RadiationDump.cs`: every `TriggerRadiation` — `prefabs` (entity/autospawn prefabs that load through FindPrefab, prefab space; monuments do not, see `failed`) and `scene` (the loaded world's, with `$root`, root pose and `$rootLocalPosition/Rotation`). Monument triggers exist only in a world that has the monument: dump on the bigmap world (`RSF_TRUTH_ONLY=radiation SEED=2026 SIZE=2000`). Parsed by `truth::radiation` (scene triggers keyed by monument path), loaded by `metabolism::radiation::load` (optional). | 9 |
 | `watch.json` | A few prefabs (cupboards, woodbox, vending machine, repair bench) spawned on terrain and left 10 s: when each destroyed itself. The manifest waits for it. | 5 |
 | `RandomUsernames.json` | Not the mod's: the run script copies the install's `StreamingAssets/RandomUsernames.json` (`Facepunch.RandomUsernames`, firstpass; a player corpse's `streamerName`). Read by `truth::usernames` (optional). | 5163 |
 | `manifest.json` | The build id, `Rust.Protocol` read by reflection (these are consts, so compiled values would come from the build the mod was compiled against), `BuildInfo.Current`, Unity version, manifest CRC, worldsize/seed, per-file counts, errors, and UTC timestamps. | — |
