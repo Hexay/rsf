@@ -21,11 +21,11 @@ console = false
 "window.sav" = "338beeb62f9232b2f54b3718a789779017e0f2cb34a8c3e11e87531e5e74594c"
 
 [expect]
-max_differ = 88
+max_differ = 87
 max_unmapped = 4
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 786
+max_state_diffs = 617
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_cockpit_armored.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -67,6 +67,7 @@ absent = [
     "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: eat → #: no corpse there",
     "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: ClanManager.Server_SetMotd: CallsPerSecond(#)",
+    "rpc itemcmd extra spawn generic_world @ -: MoveItem: no container #",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
@@ -99,7 +100,6 @@ causes = [
     "rpc doimmediatedemolish missing rpc updateditemcontainer @ electrical.branch.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dragrpc extra destroy stag @ community: -",
     "rpc extinguish extra console chat.add @ torch.entity: DoDemolish rejected: CanDemolish",
-    "rpc itemcmd extra spawn generic_world @ -: MoveItem: no container #",
     "rpc moveitem extra destroy mobileinventory.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc moveitem extra destroy stag @ -: -",
     "rpc moveitem extra rpc signalfromserverex @ -: MoveItem: no container #",

@@ -21,11 +21,11 @@ console = false
 "window.sav" = "542e865f7492be6764aaecbfcbded82547970516ba0e4b7e059c37dcc4c43237"
 
 [expect]
-max_differ = 137
+max_differ = 139
 max_unmapped = 5
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 1093
+max_state_diffs = 1007
 absent = [
     "rpc onplayerlanded missing rpc client_setjustattacked @ -: -",
     "rpc rpc_wantsdismount extra rpc client_setjustattacked @ drumkit.deployed: -",
@@ -59,6 +59,7 @@ causes = [
     "ConsoleCommand extra console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy bandage.entity @ -: -",
+    "ConsoleCommand extra destroy generic_world @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand extra destroy torch.entity @ -: -",
     "ConsoleCommand extra destroy torch.entity @ -: BasePlayer.RPC_ReqEquipHood: CallsPerSecond(#)",
     "ConsoleCommand extra destroy wallpaper.tool.entity @ -: bite # → #: attacker or target not spawned",
@@ -122,6 +123,7 @@ causes = [
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc moveitem missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc pickup extra destroy generic_world @ generic_world: -",
     "rpc pickupeat missing rpc client_setjustattacked @ wood-collectable: CollectibleEntity.PickupEat: MaxDistance { max: #.#, check_parent: false }",
     "rpc playerrequestedtutorialstart missing rpc updateditemcontainer @ -: -",
     "rpc reload missing spawn building_planner.entity @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
@@ -153,4 +155,7 @@ causes = [
     "rpc sv_sendsculptureupdate missing spawn hammer.entity @ sculpture.rock.deployed: -",
     "rpc updatespectatepositionfromdebugcamera missing rpc updateditemcontainer @ -: BasePlayer.UpdateSpectatePositionFromDebugCamera: InputValidation([Vector#])",
 ]
-accepted = ["fix-dropmove: pinned chicken eggs (net ids now follow vanilla) and one destroy per viewer for a dead owner's holstered weapon pair more actions (differ down); the causes back, +1 kick (InsideTerrain after a teleport) and +1-2 state are other areas exposed by the shift — let through: state≠ 1143>1142"]
+accepted = [
+    "fix-dropmove: pinned chicken eggs (net ids now follow vanilla) and one destroy per viewer for a dead owner's holstered weapon pair more actions (differ down); the causes back, +1 kick (InsideTerrain after a teleport) and +1-2 state are other areas exposed by the shift — let through: state≠ 1143>1142",
+    "a dropped torch now lies at vanilla's recorded pose, so a pickup sent in the frame its picker dies reaches it; vanilla handled the death first and rejected it (pickup-vs-death order, not item physics) — let through: differ 139>137",
+]

@@ -34,8 +34,10 @@ absent = [
     "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc startdurationplace extra destroy chair.deployed @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
 ]
 causes = [
+    "ConsoleCommand extra spawn item_drop_backpack @ -: -",
     "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console echo @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -43,5 +45,4 @@ causes = [
     "ConsoleCommand missing spawn item_drop_backpack @ -: -",
     "rpc rpc_use missing effect fleshbloodimpact @ 1module_passengers_armored: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc startdurationplace extra destroy chair.deployed @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
 ]

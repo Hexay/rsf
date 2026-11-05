@@ -27,7 +27,7 @@ max_differ = 232
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1447
-max_state_diffs = 467
+max_state_diffs = 357
 absent = []
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",

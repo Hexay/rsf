@@ -26,7 +26,7 @@ max_differ = 143
 max_unmapped = 5
 max_kicked = 19
 max_unequal_probes = 0
-max_state_diffs = 1249
+max_state_diffs = 1147
 absent = [
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",

@@ -21,11 +21,11 @@ console = false
 "window.sav" = "955fe7f9912a017b0d5ed26e34391f0574fa1c95a6719f53754c878832df67ae"
 
 [expect]
-max_differ = 81
+max_differ = 79
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 806
+max_state_diffs = 663
 absent = [
     "ConsoleCommand extra destroy autoturret_deployed @ -: -",
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
@@ -176,6 +176,7 @@ absent = [
     "rpc setfiring missing rpc updateditemcontainer @ militaryflamethrower.entity: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ militaryflamethrower.entity: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ trumpet.weapon: -",
+    "ConsoleCommand missing destroy generic_world @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: -",
@@ -188,7 +189,6 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing destroy cow @ -: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
     "ConsoleCommand missing destroy cow @ -: AntiHack ReloadHack: T-#.#s (ak#u.glass.entity)",
-    "ConsoleCommand missing destroy generic_world @ -: -",
     "ConsoleCommand missing destroy junkpile_c @ -: -",
     "ConsoleCommand missing destroy marketterminal @ -: -",
     "ConsoleCommand missing destroy marketterminal @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
