@@ -17,7 +17,8 @@ namespace Rsf.Tap
     /// {"t","clock":kind,"ent",…} with dt as f32 bits. turret: AutoTurret.IdleTick's dt and,
     /// when it retargeted, the Random state before ("s0"); turret_send: a SendAimDir invoke run;
     /// decay: MonumentBlocker.DecayTick's lastDecayTick; vending: NPCVendingMachine.HourCheck's
-    /// lastHourCheck. Batched per frame and dt ("ids"): spoil,
+    /// lastHourCheck; horse_decay: a RidableHorse.HorseDecay run with MaxHealth ("max") and the
+    /// unsaved lastRiddenTime, lastEatTime, nextDecayTime ("unsaved"). Batched per frame and dt ("ids"): spoil,
     /// FoodSpoilingWorkQueue.RunJob's lastUpdated per item uid (0 on an item's first run); needs,
     /// LivestockNeedsQueue.RunJob's lastNeedsTick with TickNeeds' AI inputs ("flags"). Consumed
     /// by tools/replay clock_ticks.rs (rsf_server::clocks).
@@ -51,6 +52,10 @@ namespace Rsf.Tap
             _hourCheck = AccessTools.Field(typeof(NPCVendingMachine), "lastHourCheck");
             _canPrice = AccessTools.PropertyGetter(typeof(NPCVendingMachine), "CanApplyDynamicPricing");
             Patch(typeof(NPCVendingMachine), "HourCheck", nameof(HourPrefix));
+            _ridden = AccessTools.Field(typeof(RidableHorse), "lastRiddenTime");
+            _eaten = AccessTools.Field(typeof(RidableHorse), "lastEatTime");
+            _nextDecay = AccessTools.Field(typeof(RidableHorse), "nextDecayTime");
+            Patch(typeof(RidableHorse), "HorseDecay", nameof(HorsePrefix));
             Debug.Log($"[rsf-tap] clock: {patched} methods patched");
         }
 
@@ -164,6 +169,15 @@ namespace Rsf.Tap
             if (!RandTap.OnMain || __instance?.net == null || _hourCheck == null || _canPrice == null || _timeSinceTime == null) return;
             if (!(bool)_canPrice.Invoke(__instance, null)) return;
             End(Begin("vending", "ent", __instance.net.ID.Value).Bits("dt", Since(_hourCheck.GetValue(__instance))));
+        }
+
+        private static FieldInfo _ridden, _eaten, _nextDecay;
+
+        private static void HorsePrefix(RidableHorse __instance)
+        {
+            if (!RandTap.OnMain || __instance?.net == null || _ridden == null || _eaten == null || _nextDecay == null) return;
+            var unsaved = new Vector3((float)_ridden.GetValue(__instance), (float)_eaten.GetValue(__instance), (float)_nextDecay.GetValue(__instance));
+            End(Begin("horse_decay", "ent", __instance.net.ID.Value).Bits("max", __instance.MaxHealth()).Vec("unsaved", unsaved));
         }
 
         private static void SpoilPrefix(object __instance, Item foodItem)

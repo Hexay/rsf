@@ -130,7 +130,34 @@ moves an impact across an action window now and then). Most of what is left is o
 tick runs vanilla has and ours not (or the reverse) where bots stand at a box's edge — vanilla's
 push-outs (`TriggerPlayerForce`) and rigid-body contacts move them, ours do not.
 
+## ForcePositionToParentOffset in hunt-7 (2026-11-05, open)
+
+Vanilla's AntiHack correction for every player (parent uid 0 in all of hunt-7), not TriggerParent:
+`UpdatePositionFromTick` (stalled / too far → `ResetTimer`), `ServerFinalizePlayers` (an Invalid
+position), `DismountPlayer` while parented, `RPC_StartClimb`. Ours' extras are cascades (the replayed
+client never follows our force); their first rejection is a siege-weapon/horse dismount (20 of 69:
+NoClip on the mortar's layer-0 collider or SpeedHack right after `RPC_WantsDismount`, though the
+dismount pauses are ported) or a parked vehicle's layer-13 collider (14). Vanilla-only ones: NoClip
+against a parked motorbike (layer 27) ours never flags, `teleportpos` ours didn't apply, dismounts
+into terrain. Next: a tick-level repro of a mortar dismount.
+
+## Horse decay (`clocks/horse.rs`)
+
+Horses are not run (dormant save records), but `RidableHorse.HorseDecay` (60 ± 6 s invoke, from
+10 min of uptime) lands on the record: `MaxHealth / ridablehorse.decayminutes`, halved outside
+(`IsOutside` from the bounds centre; a dormant record has no colliders, any hit is a roof). A replay
+runs it on vanilla's recorded runs (ClockTap `horse_decay`: `MaxHealth` — breed data is not in the
+truth — and the unsaved lastRiddenTime / lastEatTime / nextDecayTime); a capture older than
+2026-11-05 has none, so its horses stay as loaded. Pinned: `vehicles3-horsedecay` (8 horses ×2,
+bit-exact).
+
 ## Not ported (and why)
+
+- Deep-sea RHIBs (`rhib.deepsea`): their `rhibaidriver` child is a `BoatAI` (patrol, coordination,
+  buoyancy) that drives them ~100–180 m per window far from every player, so no snapshot exists to
+  pin. Their (and their children's) pose, network group and steering flags are allow-listed by root
+  in `data/statediff-allow.toml`; the DeepSea event's own spawns (`smallboatpassenger <missing>` in
+  a window that opens it) are not.
 
 - No data in batch-2/3 (no `EngineStartFailed`, `CLIENT_Fire` or `CLIENT_Attack` in vanilla's
   captures; every vehicle that died outside the helicopters was an admin `entid kill`): engines

@@ -86,6 +86,14 @@ impl SaveList {
     pub fn contains(&self, e: Entity) -> bool {
         self.live.contains_key(&e)
     }
+
+    /// The dormant record of net id `uid`.
+    pub fn dormant_mut(&mut self, uid: u64) -> Option<&mut ProtoEntity> {
+        self.slots.iter_mut().flatten().find_map(|s| match s {
+            Slot::Dormant(r) if r.base_networkable.as_deref().is_some_and(|n| n.uid.0 == uid) => Some(&mut **r),
+            _ => None,
+        })
+    }
 }
 
 /// Whether vanilla saves an entity of this prefab (unknown prefabs: yes).

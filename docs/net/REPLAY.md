@@ -473,9 +473,10 @@ Exit 0 when nothing differs (allow-listed aside), 1 otherwise, 2 on bad input.
 - **Compare** (`diff.rs`): leaf by leaf, floats bit-exact with the ulps distance reported (group
   `max_ulps`); groups by (short prefab name, field path), most frequent first, 3 examples each.
   `totals.differences` = missing + extra + differing fields, allow-listed ones apart (`allowed`).
-- **Allow-list** `data/statediff-allow.toml`: `[[allow]] prefab, path, ulps?, reason` (`*` = prefix;
-  `ulps` bounds a float entry). Entries only from evidence: the uptime clocks (`--roundtrip`
-  boots at 0) and the 1-ulp re-based timers (Clocks above).
+- **Allow-list** `data/statediff-allow.toml`: `[[allow]] prefab, root?, path, ulps?, reason` (`*` =
+  prefix; `root` = the record's root parent's prefab; `ulps` bounds a float entry). Entries only
+  from evidence: the uptime clocks (`--roundtrip` boots at 0), the 1-ulp re-based timers (Clocks
+  above) and the unobserved deep-sea RHIBs (docs/server/VEHICLES.md § Not ported).
 - **In the replay report** (`multi.rs`): when `window.end.sav` lies beside `--save` and the run
   wrote `ours.end.sav` (+ `idmap.json`) into `--out`, report.txt gets `== state` (totals, top 20
   groups), report.json `state` (`{totals, groups, allowed}`), and the triage `state:<prefab>.<path>`

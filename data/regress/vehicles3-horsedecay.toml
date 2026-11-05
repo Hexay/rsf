@@ -1,0 +1,28 @@
+note = "repro idle 135 s on 10+ min uptime: 8 horses each decay twice (RidableHorse.HorseDecay clock), bit-exact"
+source = "out/botfarm/repro-vehicles3/r2"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "08272b3d2f6f843d127f4886726f95e492f031c500d73e7f0ae0343795630a50"
+"tap.jsonl" = "23ca8ff3fbb49dc93f9e7174a54b65a93f4d35ae90657a65b85651bb2e099334"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "864fff076eca14941d3f91b0dbd908a16b823454da12a09f7fcc53f2ef89c6cd"
+"window.end.sav" = "62f98eb59a4e75c0df89bff79d9947030f667bd8fd17e5720accbbd1241d6f4a"
+"window.sav" = "0f37bebebcc24f92ee8a6dd5fe95b5c258db3939e1cc2d224c0672437a20bf45"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 189
+absent = []
+causes = []

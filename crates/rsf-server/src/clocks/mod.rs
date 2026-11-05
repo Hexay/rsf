@@ -1,9 +1,10 @@
 //! World clocks driven by vanilla's frame times and unsaved invoke phases: the bandit-camp auto
 //! turrets' idle sweep, monument blockers' decay grace timer, food spoiling in containers, the
-//! livestock needs and NPC vending machines' sales countdown. A replay runs them on the recording's ticks (`rsf.pins` `clock_ticks`, tools/tap
+//! livestock needs, NPC vending machines' sales countdown and horse decay. A replay runs them on the recording's ticks (`rsf.pins` `clock_ticks`, tools/tap
 //! ClockTap); without them (live play, older captures) they stay as loaded. See
 //! docs/server/PERSISTENCE.md § Disk form.
 
+mod horse;
 pub mod pins;
 mod queues;
 mod turret;
@@ -64,6 +65,9 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
         let loaded = world.get::<crate::persist::disk::DiskOnly>(e).and_then(|d| d.0.vending_dynamic_pricing.as_deref()).map(|v| v.time_to_next_sales_update);
         let Some(left) = c.sales.get(&id).copied().or(loaded) else { continue };
         c.sales.insert(id, queues::hour_check(left, dt));
+    }
+    for (_, id, tick) in due(&mut c.horse_decay, now) {
+        horse::decay(world, id, &tick);
     }
 }
 

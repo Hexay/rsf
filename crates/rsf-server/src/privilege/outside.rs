@@ -25,7 +25,7 @@ pub fn is_outside(world: &World, e: Entity) -> bool {
     else {
         return true;
     };
-    is_outside_at(world, phys, e, p)
+    is_outside_at(world, phys, Some(e), p)
 }
 
 /// port: BuildingBlock.IsOutside — any of five upward-leaning rays from
@@ -57,12 +57,20 @@ fn block_is_outside(world: &World, phys: &Physics, e: Entity) -> bool {
 pub fn is_outside_at_point(world: &World, e: Entity, p: Vec3) -> bool {
     world
         .get_resource::<Physics>()
-        .is_none_or(|phys| is_outside_at(world, phys, e, p))
+        .is_none_or(|phys| is_outside_at(world, phys, Some(e), p))
+}
+
+/// `BaseEntity.IsOutside(Vector3)` for an entity with no colliders in the world (a dormant save
+/// record): every hit is a roof.
+pub fn is_outside_point(world: &World, p: Vec3) -> bool {
+    world
+        .get_resource::<Physics>()
+        .is_none_or(|phys| is_outside_at(world, phys, None, p))
 }
 
 /// port: BaseEntity.IsOutside(Vector3) — a linecast down from 100 m above (at least 1 m over the
 /// terrain); a hit on anything but the entity itself is a roof.
-fn is_outside_at(world: &World, phys: &Physics, e: Entity, p: Vec3) -> bool {
+fn is_outside_at(world: &World, phys: &Physics, e: Option<Entity>, p: Vec3) -> bool {
     let mut from = p + v3(0.0, 100.0, 0.0);
     from.y = from.y.max(phys.world.terrain_height(from.x, from.z) + 1.0);
     let d = p - from;
@@ -76,5 +84,5 @@ fn is_outside_at(world: &World, phys: &Physics, e: Entity, p: Vec3) -> bool {
     else {
         return true;
     };
-    crate::building::vis::entity_of(world, hit.owner) == Some(e)
+    e.is_some() && crate::building::vis::entity_of(world, hit.owner) == e
 }

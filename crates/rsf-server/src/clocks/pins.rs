@@ -32,6 +32,11 @@ pub struct Tick {
     pub fwd: Option<[u32; 3]>,
     #[serde(default)]
     pub target: Option<[u32; 3]>,
+    /// horse_decay: `MaxHealth()` and the unsaved (lastRiddenTime, lastEatTime, nextDecayTime).
+    #[serde(default)]
+    pub max: Option<u32>,
+    #[serde(default)]
+    pub unsaved: Option<[u32; 3]>,
 }
 
 impl Tick {
@@ -74,6 +79,8 @@ pub struct ClockPins {
     pub needs: HashMap<String, VecDeque<Tick>>,
     #[serde(default)]
     pub vending: HashMap<String, VecDeque<Tick>>,
+    #[serde(default)]
+    pub horse_decay: HashMap<String, VecDeque<Tick>>,
     #[serde(skip)]
     pub turrets: HashMap<u64, Turret>,
     /// `MonumentBlocker.gracePeriodTimer` per net id.
