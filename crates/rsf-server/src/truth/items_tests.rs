@@ -21,3 +21,24 @@ fn a_torch_despawns_quickly_and_a_rare_item_takes_its_rarity() {
     assert!(torch.quick_despawn);
     assert_eq!((torch.despawn_multiplier, ak.despawn_multiplier), (1, 12));
 }
+
+/// hunt-9 s31: a fishing rod's `allowedItems` is `FishLookup.BaitItems`, in `itemList` order
+/// (apple first), not itemid order.
+#[test]
+fn a_bait_container_allows_the_bait_items_in_item_list_order() {
+    let bait = |v: f32| format!(r#"[{{"$type":"ItemModCompostable","BaitValue":{v}}}]"#);
+    let json = format!(
+        r#"[{{"itemid":-5,"shortname":"worm","stackable":1,"itemListIndex":2,"components":{}}},
+        {{"itemid":3,"shortname":"stone","stackable":1,"itemListIndex":1,"components":{}}},
+        {{"itemid":9,"shortname":"apple","stackable":1,"itemListIndex":0,"components":{}}},
+        {{"itemid":7,"shortname":"rod","stackable":1,"itemListIndex":3,
+          "components":[{{"$type":"ItemModBaitContainer","capacity":1}}]}}]"#,
+        bait(2.5),
+        bait(0.0),
+        bait(1.0)
+    );
+    let defs = ItemDefinitions::from_json(&json, &Prefabs::default()).unwrap_or_default();
+    let rod = defs.by_name("rod").cloned().unwrap_or_default();
+    let c = crate::item::contents::create(&rod, &defs, 1, 100);
+    assert_eq!(c.allowed_items, vec![9, -5]);
+}

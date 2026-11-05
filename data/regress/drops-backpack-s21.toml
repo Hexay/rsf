@@ -25,7 +25,7 @@ max_differ = 174
 max_unmapped = 5
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 961
+max_state_diffs = 944
 absent = [
     "rpc server_requestwaterclear extra spawn generic_world @ spraylinedecal: -",
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",

@@ -80,6 +80,8 @@ pub struct ItemDefinition {
     pub associated: Option<super::associated::AssociatedDef>,
     /// `ItemModVehicleModule.entityPrefab` (`BaseVehicleModule.AssociatedItemDef`).
     pub vehicle_module: Option<u32>,
+    /// `ItemModCompostable.BaitValue > 0`: in `FishLookup.BaitItems`.
+    pub bait: bool,
 }
 
 impl ItemDefinition {
@@ -92,7 +94,7 @@ impl ItemDefinition {
 pub struct ItemDefinitions {
     by_id: FxHashMap<i32, ItemDefinition>,
     by_name: HashMap<String, i32>,
-    /// `ItemManager.itemList` order (items.json's), which partial-name lookups scan.
+    /// `ItemManager.itemList` order (items.json's `itemListIndex`), which partial-name lookups scan.
     order: Vec<i32>,
 }
 
@@ -126,6 +128,8 @@ struct Raw {
     rarity: String,
     #[serde(rename = "despawnRarity", default)]
     despawn_rarity: String,
+    #[serde(rename = "itemListIndex")]
+    item_list_index: Option<usize>,
 }
 
 #[derive(Deserialize)]
@@ -152,7 +156,11 @@ fn wear_ref(
 impl ItemDefinitions {
     /// Held-entity prefabs resolve through `prefabs`; one that is not an entity prefab fails.
     pub fn from_json(json: &str, prefabs: &Prefabs) -> Result<Self, Error> {
-        let raw: Vec<Raw> = serde_json::from_str(json).map_err(|e| format!("items.json: {e}"))?;
+        let mut raw: Vec<Raw> = serde_json::from_str(json).map_err(|e| format!("items.json: {e}"))?;
+        // Dumps before 2026-11-05 lack the index: itemid order stands in.
+        if raw.iter().all(|r| r.item_list_index.is_some()) {
+            raw.sort_by_key(|r| r.item_list_index);
+        }
         let mut defs = Vec::with_capacity(raw.len());
         let mut redirects = Vec::new();
         for r in raw {
@@ -213,6 +221,10 @@ impl ItemDefinitions {
                 quick_despawn: r.quick_despawn,
                 despawn_multiplier: despawn,
                 associated: super::associated::parse(&r.components, prefabs),
+                bait: r.components.iter().any(|c| {
+                    kind(c) == "ItemModCompostable"
+                        && c.get("BaitValue").and_then(serde_json::Value::as_f64).is_some_and(|v| v > 0.0)
+                }),
                 vehicle_module: r
                     .components
                     .iter()

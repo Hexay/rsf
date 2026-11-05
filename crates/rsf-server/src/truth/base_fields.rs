@@ -95,6 +95,9 @@ pub struct BaseFields {
     pub storage_lockable: bool,
     pub only_one_user: bool,
     pub needs_building_privilege_to_use: bool,
+    /// `StorageContainer.allowedItems` + `allowedItem` + `allowedItem2` (shortnames, nulls
+    /// dropped): `CreateInventory`'s `SetOnlyAllowedItems`.
+    pub storage_allowed_items: Vec<String>,
     /// `Door.useCastNoClipChecks` / `BuildingBlock.useCastNoClipChecks`.
     pub use_cast_noclip_checks: bool,
     pub firework: Option<super::firework::FireworkFields>,
@@ -207,6 +210,13 @@ impl BaseFields {
             storage_lockable: is("StorageContainer") && b(v, "isLockable", true),
             only_one_user: b(v, "onlyOneUser", false),
             needs_building_privilege_to_use: b(v, "needsBuildingPrivilegeToUse", false),
+            storage_allowed_items: if is("StorageContainer") {
+                let list = v.get("allowedItems").and_then(Value::as_array).into_iter().flatten();
+                let list = list.filter_map(Value::as_str).filter(|r| !r.is_empty()).map(|r| ref_name(r).to_owned());
+                list.chain(item(v, "allowedItem")).chain(item(v, "allowedItem2")).collect()
+            } else {
+                Vec::new()
+            },
             use_cast_noclip_checks: b(v, "useCastNoClipChecks", false),
             firework: super::firework::parse(v, chain),
             container_io: super::container_io::parse(v, chain),

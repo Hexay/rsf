@@ -34,8 +34,12 @@ pub fn create(def: &ItemDefinition, defs: &ItemDefinitions, capacity: i32, uid: 
 }
 
 /// port: ItemModContainer.SetAllowedItems — `ItemModCassetteContainer`'s override:
-/// `SetOnlyAllowedItems(CassetteItems)` (unknown ones dropped, as nulls are).
+/// `SetOnlyAllowedItems(CassetteItems)` (unknown ones dropped, as nulls are);
+/// `ItemModBaitContainer`'s: `FishLookup.BaitItems`, in `itemList` order.
 fn allowed_items(c: &ContainerDef, defs: &ItemDefinitions) -> Vec<i32> {
+    if c.bait {
+        return defs.iter().filter(|d| d.bait).map(|d| d.itemid).collect();
+    }
     if !c.cassette_items.is_empty() {
         return c.cassette_items.iter().filter_map(|n| defs.by_name(n).map(|d| d.itemid)).collect();
     }

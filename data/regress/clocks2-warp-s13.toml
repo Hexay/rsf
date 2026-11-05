@@ -23,11 +23,11 @@ console = false
 "window.sav" = "5ed92d882d3146a67054390444b3ee5909bd491fd6e72e9dcba055c89218cebe"
 
 [expect]
-max_differ = 151
+max_differ = 149
 max_unmapped = 5
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 747
+max_state_diffs = 702
 absent = [
     "ConsoleCommand extra destroy bear @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra destroy chainsaw.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -54,12 +54,13 @@ absent = [
     "rpc server_getclan extra spawn pistol_revolver.entity @ clan_manager: ClanManager.Server_GetClan: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc serverrpc_underwearchange missing update @ player: -",
     "rpc startopendesigner extra spawn marketterminal @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
+    "ConsoleCommand extra destroy spear_wooden.entity @ -: -",
+    "rpc blast extra destroy spear_wooden.entity @ confetticannon.deployed: ConfettiCannon.Blast: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra destroy bandage.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy chainsaw.entity @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: seat taken",
-    "ConsoleCommand extra destroy spear_wooden.entity @ -: -",
     "ConsoleCommand extra destroy torch.entity @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -105,7 +106,6 @@ causes = [
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player_corpse @ -: -",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: -",
-    "rpc blast extra destroy spear_wooden.entity @ confetticannon.deployed: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc clentitythrow missing spawn player @ rock.entity: -",
     "rpc clientkeepconnectionalive extra destroy halloween-bone-collectable @ -: MoveItem: no item #",
     "rpc clientkeepconnectionalive missing destroy torch.entity @ -: -",

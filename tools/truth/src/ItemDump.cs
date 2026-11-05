@@ -11,9 +11,12 @@ namespace Rsf.Truth
         {
             var ser = new Ser();
             var list = new List<object>();
+            var index = ItemManager.itemList.Select((d, i) => (d, i)).ToDictionary(p => p.d, p => p.i);
             foreach (var def in ItemManager.itemList.OrderBy(d => d.itemid))
             {
                 var d = ser.Fields(def);
+                // Rows are sorted by itemid; lists built by scanning itemList (FishLookup.BaitItems) need its order.
+                d["itemListIndex"] = index[def];
                 d["researchCost"] = Game.Try(() => ResearchTable.ScrapForResearch(def));
                 d["hasBlueprint"] = ItemManager.FindBlueprint(def) != null;
                 d["components"] = Components(ser, def.gameObject);

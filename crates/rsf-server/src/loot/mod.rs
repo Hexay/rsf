@@ -33,7 +33,7 @@ pub struct LootInventory(pub ItemContainer);
 /// port: StorageContainer.ServerInit → CreateInventory + LootContainer.ServerInit — a saved
 /// container keeps its contents (`isRestoringFromSave`); a new loot container rolls `SpawnLoot`.
 /// `BlockPlayerItemInput` sets `NoItemInput`; the refresh countdown in `refresh`. Not yet:
-/// `maxStackSize`, allowed/blocked items.
+/// `maxStackSize`, blocked items.
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(info) = world
         .get::<Networkable>(e)
@@ -64,7 +64,11 @@ pub fn server_init(world: &mut World, e: Entity) {
         Some(p) => crate::persist::rehydrate::container(world, p, Accept::Any),
         None => {
             let uid = world.resource_mut::<NetIds>().take().0;
-            ItemContainer::server_initialize(uid, s.inventory_slots, flags, 0, Accept::Any)
+            let mut c = ItemContainer::server_initialize(uid, s.inventory_slots, flags, 0, Accept::Any);
+            let defs = world.resource::<ItemDefinitions>();
+            let allowed = info.fields.base.storage_allowed_items.iter();
+            c.allowed_items = allowed.filter_map(|n| defs.by_name(n).map(|d| d.itemid)).collect();
+            c
         }
     };
     if disk.is_none() && loot {

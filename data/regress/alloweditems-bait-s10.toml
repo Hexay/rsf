@@ -1,0 +1,111 @@
+note = "hunt-9 s10: fixed by fix-alloweditems (alloweditems-bait-s10)"
+source = "out/botfarm/hunt-9/s10"
+area = "alloweditems"
+
+[replay]
+from_mark = "start-10"
+to_mark = "end-10"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "af0b448e88ddac1648ecbf4c3be33a9cfd731e742f935ce9ab81837fadcfac41"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "acc575bdcb5887628c80185e7cecc3d28fc28866144db827fc2dbcf6bf3ab35d"
+"tap.jsonl" = "9d65914f3393f22fad9297ccbd79b8158aa6df5685e76a35e10eb01e160a9448"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "7c66fc912d56a1867f4feb0ca57d4a29c86597eedcf6344a92b4aca7b16b90c9"
+"window.end.sav" = "91f00da8b88605d702e110168e7d2a114eee1ea5f893a70ae3548d132169c50e"
+"window.sav" = "62d470d5944d650569b1580cb598c57003684f9f1df82a7c7dba94d402206b50"
+
+[expect]
+max_differ = 80
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 313
+absent = []
+causes = [
+    "ConsoleCommand extra destroy food_pie_generic.entity @ -: -",
+    "ConsoleCommand extra destroy hammer.entity @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand extra destroy lr300.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy mobileinventory.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra spawn 2module_camper @ -: -",
+    "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: -",
+    "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra spawn spear_wooden.entity @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy food_pie_generic.entity @ -: -",
+    "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy instant_camera.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_b.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack ReloadHack: Request skipped (lr#.entity)",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy pooltable.mountable @ -: -",
+    "ConsoleCommand missing rpc client_getwoundedinformation @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: GrowableEntity.RPC_EatFruit: no stage resources (growth not modelled)",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing rpc updateloot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn dartboard.mountable @ -: -",
+    "ConsoleCommand missing spawn instant_camera.entity @ -: -",
+    "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc consume missing destroy food_pie_generic.entity @ food_pie_generic.entity: -",
+    "rpc doimmediatedemolish missing rpc clientongamestarted @ io.table.deployed: -",
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc itemcmd extra position generic_world @ -: -",
+    "rpc itemcmd missing position generic_world @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc itemcmd missing rpc updateitem @ -: -",
+    "rpc itemcmd missing spawn pistol_revolver.entity @ -: -",
+    "rpc milkcow missing update @ cow: -",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
+    "rpc moveitem extra rpc signalfromserverex @ -: -",
+    "rpc moveitem missing destroy player @ -: PartyBalloon.LockBalloon: CanUpdateSign",
+    "rpc moveitem missing rpc signalfromserver @ -: bite # → #: attacker or target not spawned",
+    "rpc moveitem missing rpc updateditemcontainer @ -: bite # → #: attacker or target not spawned",
+    "rpc onprojectilericochet missing destroy instant_camera.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc pumpwater missing rpc signalfromserver @ waterpistol.entity: -",
+    "rpc reload missing spawn 2module_camper @ lr300.entity: AntiHack ReloadHack: Request skipped (lr#.entity)",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
+    "rpc rpc_changefilters missing update @ industrialconveyor.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_lead missing update @ cow: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc rpc_openfuel missing update @ magnetcrane.entity: -",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
+    "rpc rpc_pickupstart extra destroy boomboxportable.weapon @ woodbox_deployed: -",
+    "rpc rpc_pickupstart missing destroy player @ latex_balloon.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_pickupstart missing spawn player @ fishtrophy.deployed: -",
+    "rpc rpc_pickupstart missing update @ cow: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc rpc_pickupstart missing update @ magnetcrane.entity: -",
+    "rpc rpc_removedying extra rpc client_getwoundedinformation @ blue_berry.entity: GrowableEntity.RPC_RemoveDying: not dying (growth not modelled)",
+    "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ blue_berry.entity: -",
+    "rpc rpc_setalarms missing update @ electric.digitalclock.deployed: -",
+    "rpc rpc_startsingleplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
+    "rpc rpc_useportal missing effect disappear @ halloweenportalentry: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: -",
+    "rpc rpc_wantsmount missing update @ magnetcrane.entity: -",
+    "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsPush: refused",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_requestuptodatefilters extra destroy stag @ industrialconveyor.deployed: -",
+    "rpc server_updateradioip extra destroy woodbox_deployed @ boomboxportable.weapon: -",
+    "rpc startfiring missing rpc updateditemcontainer @ waterpistol.entity: -",
+    "rpc stopfiring missing update @ waterpistol.entity: -",
+    "rpc sv_requestfile missing rpc updateitem @ detonator.entity: -",
+    "rpc sv_requestfile missing update @ cow: eat → #: no corpse there",
+    "rpc sv_requestfile missing update @ instant_camera.entity: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc sv_requestfile missing update @ magnetcrane.entity: -",
+    "rpc sv_requestfile missing update @ waterpistol.entity: bite # → #: attacker or target not spawned",
+    "rpc throwcontents missing rpc updateditemcontainer @ waterpistol.entity: -",
+    "rpc togglefiremode missing update @ homing_missile_launcher.entity: RPC #: IsActiveItem failed",
+]

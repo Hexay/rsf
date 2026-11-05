@@ -25,7 +25,7 @@ max_differ = 174
 max_unmapped = 7
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 1904
+max_state_diffs = 1900
 absent = [
     "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
     "ConsoleCommand extra destroy lr300.entity @ -: -",

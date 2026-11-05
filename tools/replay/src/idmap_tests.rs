@@ -30,7 +30,7 @@ fn identity_pairs_of_loaded_ids_are_left_out_and_the_first_member_wins() -> Resu
     let b = IdPairs { net: [(900, 902)].into(), uid: BTreeMap::new() };
     let loaded: HashSet<u64> = [5, 7].into();
     let c = write(&path, &[a, b], &loaded, None)?;
-    assert_eq!(c, Counts { net: 1, uid: 1, conflicts: 1, from_saves: 0 });
+    assert_eq!(c, Counts { net: 1, uid: 1, conflicts: 1, from_saves: 0, items_from_saves: 0 });
     assert_eq!(read(&path)?, json!({ "identity_for_loaded": true, "net": { "900": 901 }, "uid": { "950": 950 } }));
     Ok(())
 }
@@ -62,5 +62,26 @@ fn corpses_pair_only_with_the_same_dead_player() -> Result<(), String> {
     let ours = [corpse(910, 0.4, 11), corpse(911, 1.0, 10)];
     write(&path, &[IdPairs::default()], &HashSet::new(), Some((&van, &ours)))?;
     assert_eq!(read(&path)?["net"], json!({ "540": 911, "541": 910 }));
+    Ok(())
+}
+
+/// hunt-9 s7: a hackable crate's loot no client opened kept vanilla's item uids unpaired.
+#[test]
+fn storage_contents_of_paired_records_pair_by_slot() -> Result<(), String> {
+    use rsf_proto::generated::global::{ItemContainerId, ItemId};
+    use rsf_proto::generated::protobuf::{Item, ItemContainer, StorageBox};
+    let path = scratch("contents")?;
+    let item = |uid, slot, itemid| Item { uid: ItemId(uid), slot, itemid, ..Default::default() };
+    let crate_ = |uid, cuid, contents: Vec<Item>| ProtoEntity {
+        storage_box: Some(Box::new(StorageBox {
+            contents: Some(Box::new(ItemContainer { uid: ItemContainerId(cuid), contents, ..Default::default() })),
+        })),
+        ..ent(uid, 7, 0, 0.0)
+    };
+    let van = [crate_(540, 541, vec![item(542, 0, 5), item(543, 1, 6), item(544, 2, 9)])];
+    let ours = [crate_(914, 915, vec![item(917, 1, 6), item(916, 0, 5), item(918, 2, 8)])];
+    let c = write(&path, &[IdPairs::default()], &HashSet::new(), Some((&van, &ours)))?;
+    assert_eq!(c.items_from_saves, 4);
+    assert_eq!(read(&path)?["uid"], json!({ "541": 915, "542": 916, "543": 917, "544": 918 }));
     Ok(())
 }

@@ -30,6 +30,8 @@ pub struct ContainerDef {
     /// `ItemModCassetteContainer.CassetteItems` (shortnames): its `SetAllowedItems` override sets
     /// `onlyAllowedItems` to these instead of `onlyAllowedItemType`.
     pub cassette_items: Vec<String>,
+    /// `ItemModBaitContainer`: `SetAllowedItems` sets `FishLookup.BaitItems`.
+    pub bait: bool,
     /// `availableSlots` (`ItemSlot` bits).
     pub available_slots: Vec<i32>,
     /// `validItemWhitelist` (shortnames): the `canAcceptItem` callback when non-empty.
@@ -135,6 +137,7 @@ pub fn parse(components: &[Map<String, Value>], order: &[String]) -> Option<Cont
             .filter(|s| !s.is_empty())
             .map(|s| ref_name(s).to_owned()),
         cassette_items: names(c, "CassetteItems"),
+        bait: ty(c) == "ItemModBaitContainer",
         available_slots: slots.filter_map(Value::as_str).map(|s| enum_bits(s, &ITEM_SLOTS)).collect(),
         whitelist: names(c, "validItemWhitelist"),
         default_contents: c

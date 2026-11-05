@@ -73,7 +73,7 @@ pub enum Extra {
         can_hand_open: bool,
         is_security_door: bool,
     },
-    /// `Workbench.Save`: an empty `workbench` (no upgrades installed).
+    /// `Workbench.Save`: `workbench.upgradeItemIds` from its inventory.
     Workbench,
 }
 
@@ -116,9 +116,22 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
                 is_security_door: *is_security_door,
             }));
         }
-        Some(Extra::Workbench) => msg.workbench = Some(Box::new(ProtoWorkbench::default())),
+        Some(Extra::Workbench) => {
+            msg.workbench = Some(Box::new(ProtoWorkbench {
+                upgrade_item_ids: upgrade_item_ids(world, e),
+            }))
+        }
         None => {}
     }
+}
+
+/// port: Workbench.SaveUpgrades — slots 2..`RequiredInventorySlots`, 0 for an empty one. The
+/// deployed benches' `inventorySlots` equals `RequiredInventorySlots` (12), so capacity stands in.
+fn upgrade_item_ids(world: &World, e: Entity) -> Vec<i32> {
+    let Some(crate::loot::LootInventory(c)) = world.get::<crate::loot::LootInventory>(e) else {
+        return Vec::new();
+    };
+    (2..c.capacity).map(|s| c.slot(s).map_or(0, |i| c.items[i].itemid)).collect()
 }
 
 /// Sets or clears flags; `SendNetworkUpdate` on a change.

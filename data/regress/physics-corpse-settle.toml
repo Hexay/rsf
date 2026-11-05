@@ -21,11 +21,11 @@ console = false
 "window.sav" = "f935e6bd104c18fe3f02dcdc21d45fcce6d30d08e0d0d72515a92bc0b7ad3d10"
 
 [expect]
-max_differ = 215
+max_differ = 212
 max_unmapped = 23
 max_kicked = 20
 max_unequal_probes = 0
-max_state_diffs = 1377
+max_state_diffs = 1374
 absent = [
     "ConsoleCommand missing rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn cannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -106,12 +106,13 @@ absent = [
     "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: RPC # rejected: MaxDistance(#)",
     "rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc serverrequestemojidata missing effect fleshbloodimpact @ -: -",
+    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing note.inv @ -: MoveItem: no container #",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console echo @ -: -",
     "ConsoleCommand extra destroy @ -: -",
-    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "ConsoleCommand extra destroy building_planner.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand extra destroy catapult.ammo_storage @ -: -",
@@ -154,7 +155,6 @@ causes = [
     "ConsoleCommand missing effect fleshbloodimpact @ -: RPC_WantsMount: CanInteract",
     "ConsoleCommand missing effect metal1 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing note.inv @ -: -",
-    "ConsoleCommand missing note.inv @ -: MoveItem: no container #",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_clearteam @ -: -",

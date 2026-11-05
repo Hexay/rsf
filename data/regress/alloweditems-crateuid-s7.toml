@@ -1,0 +1,102 @@
+note = "hunt-9 s7: fixed by fix-alloweditems (alloweditems-crateuid-s7)"
+source = "out/botfarm/hunt-9/s7"
+area = "alloweditems"
+
+[replay]
+from_mark = "start-7"
+to_mark = "end-7"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "6ae864df7b77ebd455e8520e9a050c17af3be81f10723a0469fb888282d5d92e"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "e78721d20cc1adee8dd13af04dc38e7702820cd9a231fc9184b1d1dd3e119a5e"
+"tap.jsonl" = "7e2e9e2ef2d5a2a35e11fdaaa7cd764d446b4f505d56e1b56e15a4e72844d277"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "05c30ebb0ad813488092452ed0ba6adf4693e1d9b2208f4a6c88a62070cfebc4"
+"window.end.sav" = "fa9a05eb746f7d65c5ea3d37bcf7e3034761094929b8604f16836a278c79dd4c"
+"window.sav" = "f4a697f300825dbdc0f5932a3d5db8da699c61d54eddaf29d307774ac69b6107"
+
+[expect]
+max_differ = 70
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 277
+absent = []
+causes = [
+    "ConsoleCommand extra destroy building_planner.entity @ -: -",
+    'ConsoleCommand extra destroy chicken @ -: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
+    "ConsoleCommand extra destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand extra spawn attackhelicopter.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand extra spawn birch_big_temp @ -: -",
+    "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy minigun.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "ConsoleCommand missing effect waterthrow3p @ -: -",
+    "ConsoleCommand missing rpc endhosting @ -: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing spawn arcadeuser @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing spawn halloween-bone-collectable @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    'ConsoleCommand missing spawn player @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "ConsoleCommand missing spawn survey_crater @ -: -",
+    "rpc broadcastentitymessage missing rpc client_setjustattacked @ chippyarcademachine: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc clentitythrow missing spawn american_beech_b @ spear_wooden.entity: BaseMelee.CLEntityThrow: IsActiveItem",
+    "rpc dodemolish missing rpc rpc_playnpcattackimpactsound @ soundlight.deployed: DoDemolish rejected: CanDemolish",
+    "rpc dodemolish missing rpc updateloot @ waterwellstatic: DoDemolish rejected: CanDemolish",
+    'rpc doplace extra destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
+    'rpc doplace extra destroy hatchet.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "rpc itemcmd extra position generic_world @ -: -",
+    'rpc moveitem extra spawn cactus-3 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "rpc moveitem extra spawn junkpile_i @ -: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: RPC #: IsActiveItem failed",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
+    "rpc rpc_hack missing effect decal_bullet_flesh_exit_01 @ codelockedhackablecrate: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "rpc rpc_lead missing rpc cl_stopmontage @ calfmale: PartyBalloon.UnLockBalloon: CanUnlockSign",
+    "rpc rpc_openfuel missing update @ magnetcrane.entity: bite # → #: attacker or target not spawned",
+    "rpc rpc_pickupstart missing effect drink_generic @ soundlight.deployed: -",
+    "rpc rpc_pickupstart missing update @ calfmale: -",
+    "rpc rpc_pump missing update @ waterwellstatic: -",
+    "rpc rpc_wantsdismount extra effect debris_effect @ chippyarcademachine: -",
+    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: -",
+    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc rpc_wantsmount missing destroy building_planner.entity @ chippyarcademachine: -",
+    "rpc rpc_wantsmount missing update @ magnetcrane.entity: RPC_WantsMount: no free seat",
+    "rpc rpc_wantsmount missing update @ magnetcrane.entity: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantspush extra spawn arcadeuser @ chippyarcademachine: RPC_WantsPush: refused",
+    "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsMount: IsVisible(#)",
+    "rpc sendfilling missing rpc client_stopfillingsounds @ waterbucket.entity: -",
+    "rpc server_adminupdateidentifier missing effect riflebullet @ drone.deployed: -",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_clearmapmarkers missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_setspinbutton missing rpc updateditemcontainer @ minigun.entity: -",
+    "rpc setstrobe missing update @ strobelight: -",
+    "rpc setstrobespeed missing update @ strobelight: -",
+    "rpc startreload missing rpc updateditemcontainer @ m249.entity: -",
+    "rpc sv_openstorage missing effect riflebullet @ drone.deployed: -",
+    "rpc sv_requestfile missing destroy sickle.entity @ building_planner.entity: -",
+    "rpc sv_requestfile missing update @ calfmale: -",
+    "rpc sv_requestfile missing update @ magnetcrane.entity: -",
+    "rpc svdrink missing effect drink_generic @ waterwellstatic: DoDemolish rejected: CanDemolish",
+    "rpc throwcontents missing effect waterthrow3p @ bota_bag.entity: -",
+    "rpc throwcontents missing rpc updateditemcontainer @ waterbucket.entity: -",
+    "rpc updateaccessoryonitem missing spawn calfmale @ -: -",
+]
