@@ -26,7 +26,7 @@ max_differ = 31
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 9974
-max_state_diffs = 480
+max_state_diffs = 386
 absent = [
     "rpc server_switchammoto extra rpc client_receiveaimdir @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ ballistagun.static.entity: -",
