@@ -84,10 +84,12 @@ Known divergences:
   (docs/net/REPLAY.md § Pins `ballista_ticks`; a moving Ballista's riderless gun: its
   `vehicle_tracks` entry's `gun_ticks`), so `RotateBallista` runs and dt match vanilla's. A pinned
   gun's unturning ticks (`CanRotate` false) are not run: their probes are vanilla-only.
-- rsf-physics `SphereCast` is 1–4 ulps off PhysX (`MoveMountAnchor` from its first call with equal
-  inputs; ground/side checks). Its lift goes ×50 into aimDir, so the pose still drifts ≤ 2 mm
-  (muzzle, FirePoint, rider eyes → `CanSeeFirePoint` inputs). Hunt-4's first diffs (s37, s9)
-  are on non-terrain surfaces (a flat construction/deployable top, an entity collider). Why no port yet: docs/physics/PHYSICS.md § Sphere sweeps.
+- `MoveMountAnchor`'s SphereCast lift goes ×50 into aimDir, so a 1-ulp hit drifts the pose
+  ≤ 2 mm (muzzle, FirePoint, rider eyes → `CanSeeFirePoint`, mortar `DoMovement`). Mesh hits
+  (foundations, layer 21) are PhysX-exact since 2026-11-05: 14 hunt-7 guns' anchors now equal
+  vanilla all window long. Capsule hits (another gun's own colliders, r 0.06) and terrain are
+  still 1–8 ulps off; they are the first diff of the remaining guns. See
+  docs/physics/PHYSICS.md § Sphere sweeps.
 - Not the hierarchy fold (2026-11-04): from vanilla's probed root/yaw/pitch locals, our child-upward
   `transform::world_rotation` gives vanilla's mortar `pitchTransform.rotation` 61/61 and
   `FirePoint.forward` 66/66 bit-exact; root-down 0/61 and 1/66.

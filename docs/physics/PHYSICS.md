@@ -98,8 +98,9 @@ animals; `--skip-prefixes` leaves some out); 26139947 with both: 4985 ids, 3056 
 - **Unity starting-inside rule.** A ray starting inside a collider, or a sweep starting in overlap,
   does not hit it. The terrain overlaps only where a volume meets its surface (no thickness).
 - **Narrowphase.** Mesh raycasts are the PhysX 4.1 BV4 port (bit-exact; ties on the lower
-  triangle ordinal reproduce the brute force through the BVH). Primitives are analytic; sweeps,
-  convex meshes and overlaps use a generic f32 GJK (not PhysX-exact).
+  triangle ordinal reproduce the brute force through the BVH). Mesh sphere sweeps are the
+  PhysX-exact port too (§ Sphere sweeps). Primitives are analytic; box and convex sweeps and
+  overlaps use a generic f32 GJK (not PhysX-exact).
 
 ## Results (2026-10-18, build 25675327, map 1000/12345)
 
@@ -131,7 +132,31 @@ within 1 cm, 10.94 % bit-exact (4.18 % before lossyScale); `GetHeight` 100 %, `G
 
 ### Sphere sweeps (siege `MoveMountAnchor`, mortar `DoMovement`)
 
-Not bit-exact; no port in. Tried compiling PhysX 4.1's own `Gu::sweepSphereTriangles` (`-msse2
+**Meshes (non-convex): ported, bit-exact.** `mesh::sweep_sphere_physx` transcribes
+`sweepCapsule_MeshGeom_BV4`. At bitwise unit scale it runs BV4's sphere path: `setupWorldMatrix`,
+`triSphereSweep`/`keepTriangle` per triangle in index order, then `computeImpactDataT` in world
+space. At any other scale, including a `lossyScale` a few ulps off 1, it runs the callback path
+(`mesh/sweep_scaled.rs`: world triangles through `pose * scale`, `sweepSphereTriangle`).
+Validation (2026-11-05, hunt-7):
+- 70,000 random queries against PhysX 4.1 built from source (`-msse2 -mno-fma
+  -ffp-contract=off`, every triangle visited): all agree. Diff a set with
+  `rsf-physics sweep-check`.
+- The harness only matches with the game's pairwise quaternion normalisation
+  (`math::physx::quat_normalized`).
+- `tests/golden_sweep.rs` pins one case per contact kind, plus a vanilla anchor cast (s12).
+- The scaled path is checked against vanilla's probes only (4 guns). Its initial-overlap test uses
+  `closestPtPointTriangle2` where PhysX uses `closestPtPointTriangle`, which only matters at the
+  overlap boundary.
+
+**Capsules: still the analytic ray-vs-inflated-capsule.** A transcription of
+`sweepCapsuleCapsule` (sphere as a zero-length capsule, ends `p0 = pose.p + basis0·halfHeight`)
+fixed no gun's first `MoveMountAnchor` diff in hunt-7 and made anchor-position diffs worse
+(59 → 73 report entries over 18 windows). The remaining error is in the capsule's ends: the shape pose Unity hands PhysX (the
+direction rotation and the actor × local composition) has to be reproduced first.
+The transcription is kept at `out/keep/sphere_capsule.rs` (main checkout; it was module
+`narrow::sphere_capsule`). Start from it: the blocker is our capsule end pose, not the sweep.
+
+**Terrain and boxes: not bit-exact.** Tried compiling PhysX 4.1's own `Gu::sweepSphereTriangles` (`-msse2
 -mno-fma -ffp-contract=off`) and feeding it our terrain triangles around 7,045 vanilla terrain-hit
 sweeps: 95.2 % exact distances, 99.4 % exact points. That needs heightScale `1000/32766`
 (vertex y = `POSITION_Y + s·(SIZE_Y/32766)`, not `s·SHORT_2_FLOAT·SIZE_Y`) and PhysX's vertex
@@ -140,9 +165,8 @@ order per cell (rotate ours by 2 on even triangles, by 1 on odd). The other 4.8 
 from scratch with the full distance, and a later batch wins a tie (`<=`). Those `keepTriangle`
 1e-3 ties come out differently unless the trace order is transcribed. The siege probe pairs are
 not on terrain anyway. Hunt-4 s37's first 1-ulp anchor diff sits on a flat y 18.737 surface, and
-s9's on an entity collider. Box sweeps go through the SIMD `gjkRaycastPenetration`, mesh sweeps
-through BV4's sphere sweep. Both need a transcription of their own before the per-triangle core
-pays off. Changing the heightScale also moves terrain rays, which are within 1 cm today.
+s9's on an entity collider. Box sweeps go through the SIMD `gjkRaycastPenetration`, which needs
+a transcription of its own. Changing the heightScale also moves terrain rays, which are within 1 cm today.
 
 ## Dropped bodies (2026-11-04, build 26139947, botfarm hunt-3)
 
