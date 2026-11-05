@@ -21,11 +21,11 @@ console = false
 "window.sav" = "6359349bdf78c3c4625bda3070232d174416c917daae88b2ec934af1b6e27467"
 
 [expect]
-max_differ = 120
+max_differ = 118
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 870
+max_state_diffs = 814
 absent = [
     "rpc server_requestwaterclear extra spawn generic_world @ spraylinedecal: -",
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
@@ -219,9 +219,9 @@ absent = [
     "rpc sv_requestfile missing rpc updateditemcontainer @ minigun.entity: -",
     "rpc svswitch missing rpc signalfromserverex @ recycler_static: -",
     "rpc switchammoto missing console chat.add @ minigun.entity: -",
-    "rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: -",
     "ConsoleCommand missing destroy wood-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc pickupeat missing destroy wood-collectable @ wood-collectable: -",
+    "rpc togglefiremode missing destroy wood-collectable @ m249.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: SprayCan.BeginFreehandSpray: CanSprayFreehand",
@@ -241,7 +241,6 @@ causes = [
     "ConsoleCommand missing destroy spinner.wheel.deployed @ -: -",
     "ConsoleCommand missing destroy spinner.wheel.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy watergun.entity @ -: bite # → #: attacker or target not spawned",
-    "ConsoleCommand missing destroy wood-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_remotecancelledgesture @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc client_remotecancelledgesture @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: -",
@@ -275,7 +274,6 @@ causes = [
     "rpc onplayerlanded extra destroy xmas.advanced.lights.deployed @ -: bite # → #: attacker or target not spawned",
     "rpc onplayerreported missing rpc signalfromserverex @ -: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
     "rpc pickup missing spawn homing_missile_launcher.entity @ generic_world: -",
-    "rpc pickupeat missing destroy wood-collectable @ wood-collectable: -",
     "rpc pickuptimer missing rpc rpc_triggeralarm @ generic_world: -",
     "rpc playerattack missing destroy 50cal.left.entity @ player: -",
     "rpc pumpwater missing rpc signalfromserver @ watergun.entity: LiquidWeapon.PumpWater: IsActiveItem",
@@ -322,7 +320,6 @@ causes = [
     "rpc switchammoto missing rpc signalfromserverex @ m249.entity: -",
     "rpc switchammoto missing rpc updateditemcontainer @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc throwcontents missing rpc updateditemcontainer @ watergun.entity: -",
-    "rpc togglefiremode missing destroy wood-collectable @ m249.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 accepted = [
     "uids: id-order reshuffle, +1 end-save field (1379 vs 1378) — let through: state≠ 1379>1378",
@@ -330,5 +327,6 @@ accepted = [
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items, carried into the dropped backpack: state 1354→1375 in item_drop_backpack contents — let through: state≠ 1375>1354",
     "loot countdowns kept as (start, length): the saved rest is computed as vanilla rounds it, so it lands closer to vanilla, but a window clock offset of ~60 us now puts more piles 2 ulps off instead of within the 1-ulp allowance — let through: state≠ 1330>1325",
     "AntiHack terrain_kill now suicides (vanilla Hurt(1000,Suicide)); life state follows vanilla's InsideTerrain kills, timeslice phase differs — let through: unmapped 7>5; cause back: rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: -",
+    "unmapped 5->7, one cause back; differ 174->120 [fix-cmds] — let through: cause back: rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: -",
     "unmapped 5->7, one cause back; differ 174->120 [fix-cmds] — let through: cause back: rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: -",
 ]

@@ -25,7 +25,7 @@ max_differ = 135
 max_unmapped = 1
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 1021
+max_state_diffs = 997
 absent = [
     "rpc rpc_openitemstorage missing rpc client_setjustattacked @ tomahasnowmobile: -",
     "rpc rpc_reqremovecuffs missing rpc client_setjustattacked @ player: -",
@@ -46,8 +46,6 @@ absent = [
     "rpc playerrequestedtutorialstart missing rpc client_setjustattacked @ -: bite # → #: attacker or target not spawned",
     "rpc rpc_wantsmount missing destroy pistol_revolver.entity @ vineswingmountable: RPC_WantsMount: seat taken",
     "rpc togglepilotlight missing spawn building_planner.entity @ flamethrower.entity: -",
-    "rpc dodemolish extra rpc client_batteringramupdate @ mixingtable.deployed: -",
-    "rpc server_requestdata extra rpc client_batteringramupdate @ reactivetarget_deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -160,5 +158,6 @@ causes = [
 accepted = [
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned oilrig hackable-crate loot roll: state 1109→1142, all in codelockedhackablecrate_oilrig contents — let through: state≠ 1142>1109",
     "AntiHack terrain_kill now suicides (vanilla Hurt(1000,Suicide)); life state follows vanilla's InsideTerrain kills, timeslice phase differs — let through: cause back: rpc dodemolish extra rpc client_batteringramupdate @ mixingtable.deployed: -; cause back: rpc server_requestdata extra rpc client_batteringramupdate @ reactivetarget_deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
+    "two causes back; state 1086->1039 [fix-cmds] — let through: cause back: rpc dodemolish extra rpc client_batteringramupdate @ mixingtable.deployed: -; cause back: rpc server_requestdata extra rpc client_batteringramupdate @ reactivetarget_deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
     "two causes back; state 1086->1039 [fix-cmds] — let through: cause back: rpc dodemolish extra rpc client_batteringramupdate @ mixingtable.deployed: -; cause back: rpc server_requestdata extra rpc client_batteringramupdate @ reactivetarget_deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
 ]
