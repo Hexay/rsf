@@ -46,6 +46,8 @@ absent = [
     "rpc playerrequestedtutorialstart missing rpc client_setjustattacked @ -: bite # → #: attacker or target not spawned",
     "rpc rpc_wantsmount missing destroy pistol_revolver.entity @ vineswingmountable: RPC_WantsMount: seat taken",
     "rpc togglepilotlight missing spawn building_planner.entity @ flamethrower.entity: -",
+    "rpc dodemolish extra rpc client_batteringramupdate @ mixingtable.deployed: -",
+    "rpc server_requestdata extra rpc client_batteringramupdate @ reactivetarget_deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

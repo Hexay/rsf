@@ -6,7 +6,6 @@ use bevy_ecs::prelude::*;
 use crate::combat::effects::run_at;
 use crate::entity::bounds::position;
 use crate::entity::guards::{is_visible, max_distance};
-use crate::entity::player::{Player, flags, life};
 use crate::entity::rpc::{SIGNAL_GESTURE, rpc_to_group, signal_broadcast};
 use crate::entity::world_item::WorldItem;
 use crate::entity::{Networkable, kill};
@@ -21,11 +20,9 @@ pub const PICKUP: u32 = 2_778_075_470;
 #[derive(Component, Debug)]
 pub struct Collected;
 
-/// port: BasePlayer.CanInteract — alive, awake, not spectating (no wounds, phones, restraints).
+/// port: BasePlayer.CanInteract() — `base::door::can_interact` without crawling.
 pub fn can_interact(world: &World, player: Entity) -> bool {
-    world.get::<Player>(player).is_some_and(|p| {
-        p.lifestate == life::ALIVE && !p.has(flags::SLEEPING) && !p.has(flags::SPECTATING)
-    })
+    crate::base::door::can_interact(world, player, false)
 }
 
 fn is(world: &World, e: Entity, t: &str) -> bool {
@@ -35,18 +32,29 @@ fn is(world: &World, e: Entity, t: &str) -> bool {
         .is_some_and(|p| p.is(t))
 }
 
+/// `CollectibleEntity.PickupEat`.
+pub const PICKUP_EAT: u32 = 3_528_769_075;
+
+/// port: CollectibleEntity.OnRpcMessage (Pickup / PickupEat) — guard MaxDistance(3), then
+/// `CanInteract`. `false` when the target is no collectible.
+pub fn on_collectible(world: &mut World, player: Entity, target: Entity, eat: bool) -> bool {
+    if !is(world, target, "CollectibleEntity") {
+        return false;
+    }
+    let uid = world.get::<Networkable>(target).map_or(0, |n| n.id.0);
+    pins::begin_action(world, uid);
+    if max_distance(world, target, player, 3.0) && can_interact(world, player) {
+        collectible_pickup(world, player, target, eat);
+    } else {
+        tracing::debug!(target: "rsf_server::validate", "Pickup: MaxDistance(3)/CanInteract failed");
+    }
+    pins::end_action(world);
+    true
+}
+
 /// `Pickup` on a world entity: `false` when the target is neither type.
 pub fn on_pickup(world: &mut World, player: Entity, target: Entity) -> bool {
-    if is(world, target, "CollectibleEntity") {
-        // port: CollectibleEntity.OnRpcMessage (Pickup) — guard MaxDistance(3).
-        let uid = world.get::<Networkable>(target).map_or(0, |n| n.id.0);
-        pins::begin_action(world, uid);
-        if max_distance(world, target, player, 3.0) && can_interact(world, player) {
-            collectible_pickup(world, player, target);
-        } else {
-            tracing::debug!(target: "rsf_server::validate", "Pickup: MaxDistance(3)/CanInteract failed");
-        }
-        pins::end_action(world);
+    if on_collectible(world, player, target, false) {
         return true;
     }
     if world.get::<WorldItem>(target).is_some() {
@@ -62,10 +70,10 @@ pub fn on_pickup(world: &mut World, player: Entity, target: Entity) -> bool {
     false
 }
 
-/// port: CollectibleEntity.DoPickup (not eating) — each `itemList` entry as an item
-/// (`(int)amount`; no tutorial, softcore rate or double-yield modifier), `GiveItem`
-/// (ResourceHarvested), the pickup effect, then `Kill()`.
-fn collectible_pickup(world: &mut World, player: Entity, e: Entity) {
+/// port: CollectibleEntity.DoPickup — each `itemList` entry as an item (`(int)amount`; no
+/// tutorial, softcore rate or double-yield modifier): when `eat`, a Food item with an
+/// `ItemModConsume` is eaten, else `GiveItem` (ResourceHarvested); the pickup effect, then `Kill()`.
+fn collectible_pickup(world: &mut World, player: Entity, e: Entity, eat: bool) {
     if world.get::<Collected>(e).is_some() {
         return;
     }
@@ -77,15 +85,18 @@ fn collectible_pickup(world: &mut World, player: Entity, e: Entity) {
         return;
     };
     for (name, amount, _tutorial) in &c.items {
-        let Some(id) = world
-            .resource::<ItemDefinitions>()
-            .by_name(name)
-            .map(|d| d.itemid)
-        else {
+        let Some((id, food)) = world.resource::<ItemDefinitions>().by_name(name).map(|d| {
+            let food = (d.category == "Food").then(|| d.consume.clone()).flatten();
+            (d.itemid, food)
+        }) else {
             continue;
         };
-        if let Some(item) = create(world, id, *amount as i32) {
-            give_item(world, player, item, GiveReason::ResourceHarvested);
+        let Some(item) = create(world, id, *amount as i32) else {
+            continue;
+        };
+        match food.filter(|_| eat) {
+            Some(def) => crate::item_mod::consume_loose(world, player, &item, &def),
+            None => give_item(world, player, item, GiveReason::ResourceHarvested),
         }
     }
     world.entity_mut(e).insert(Collected);

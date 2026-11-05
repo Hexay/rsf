@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5c1f4a9266ec1ff85e21b5af01f0c876e334fbffa8ffcd95262b541d6a4fe36f"
 
 [expect]
-max_differ = 69
+max_differ = 63
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -105,6 +105,10 @@ absent = [
     "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
     "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
+    "ConsoleCommand missing destroy halloween-wood-collectable @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "rpc pickupeat missing destroy halloween-wood-collectable @ halloween-wood-collectable: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing destroy halloween-wood-collectable @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
@@ -121,7 +125,6 @@ causes = [
     "ConsoleCommand missing destroy chicken @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing destroy fuel_storage @ -: -",
     "ConsoleCommand missing destroy generic_deploy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy halloween-wood-collectable @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing destroy player @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -133,18 +136,16 @@ causes = [
     "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "rpc dodemolish missing destroy pistol_revolver.entity @ spinner.wheel.deployed: DoDemolish rejected: CanDemolish",
     "rpc dodeploy extra console chat.add @ generic_deploy: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "rpc doplace extra destroy pistol_revolver.entity @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "rpc doplace extra update @ building_planner.entity: DoPlace: cannot interact",
     "rpc engineswitch missing rpc client_setjustattacked @ hotairballoon: RPC #: IsActiveItem failed",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
     "rpc moveitem extra destroy building_planner.entity @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
     "rpc moveitem missing destroy lock.code @ -: -",
-    "rpc pickupeat missing destroy halloween-wood-collectable @ halloween-wood-collectable: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack extra rpc client_setjustattacked @ player: -",
     "rpc playerattack missing destroy chicken @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing destroy chicken @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc playerattack missing destroy halloween-wood-collectable @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing rpc client_setjustattacked @ player: -",
     "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing rpc client_setjustattacked @ player: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",

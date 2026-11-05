@@ -83,7 +83,8 @@ drop their contents (`DropUtil.DropItems`) and gib.
 
 `CollectibleEntity.Pickup` (MaxDistance 3 from the eyes to the bounds; `CanInteract`; each
 `itemList` entry given, pickup effect, `RandomItemDispenser.DistributeItems` — worm/grub chances,
-pinned like the coin —, kill), `WorldItem.Pickup` (IsVisible 3; PickupSound,
+pinned like the coin —, kill) and `PickupEat` (the same, a Food item with an `ItemModConsume`
+eaten instead: `item_mod::consume_loose`), `WorldItem.Pickup` (IsVisible 3; PickupSound,
 given as PickedUp, the gesture signal), `StorageContainer.RPC_OpenLoot` (IsVisibleTwoWay 3;
 `isLootable`; `RPC_OpenLootPanel`, `UpdateLoot`, the Open flag, `PlayerLoot.Check` 3 m, close on
 `inventory.endloot`, `destroyOnEmpty` gib) and taking items out through `MoveItem`. Loot

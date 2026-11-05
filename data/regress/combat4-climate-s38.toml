@@ -23,11 +23,11 @@ console = false
 "window.sav" = "c36182ca1b6321a9d29ab6056b5a364012e59efb9534eaa3dd48baeb9f6e0a77"
 
 [expect]
-max_differ = 82
+max_differ = 79
 max_unmapped = 3
 max_kicked = 10
 max_unequal_probes = 461
-max_state_diffs = 690
+max_state_diffs = 478
 absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -105,6 +105,9 @@ absent = [
     "rpc server_swaproles extra rpc forcepositiontoparentoffset @ cactus-3: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_updatemarker extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc starttutorial extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc pickupeat missing destroy wood-collectable @ wood-collectable: -",
+    "rpc pickupeat missing rpc updateditemcontainer @ wood-collectable: RPC_WantsMount: seat taken",
+    "rpc rpc_reqforceswapseat missing destroy wood-collectable @ player: -",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -156,8 +159,6 @@ causes = [
     "rpc moveitem missing spawn pistol_revolver.entity @ -: MoveItem: no container #",
     "rpc notifydebugcameraended missing update @ player: -",
     "rpc onprojectileattack missing spawn pistol_revolver.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
-    "rpc pickupeat missing destroy wood-collectable @ wood-collectable: -",
-    "rpc pickupeat missing rpc updateditemcontainer @ wood-collectable: RPC_WantsMount: seat taken",
     "rpc playerattack extra rpc forcepositiontoparentoffset @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast #.# [player #]",
     "rpc playerattack missing rpc client_remotecancelledgesture @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -165,7 +166,6 @@ causes = [
     "rpc reqlighttoggle missing spawn confetticannon.deployed @ -: -",
     "rpc rpc_changecode extra rpc updateditemcontainer @ lock.code: -",
     "rpc rpc_openloot missing destroy junkpile_d @ codelockedhackablecrate_oilrig: -",
-    "rpc rpc_reqforceswapseat missing destroy wood-collectable @ player: -",
     "rpc rpc_wantsdismount missing destroy junkpile_a @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount missing destroy junkpile_b @ ballistagun.static.entity: SERVER_FireClientProjectile: attribute guard",
     "rpc rpc_wantsmount extra destroy building_planner.entity @ snowmobile: IOEntity.Server_RequestData: IsVisible(#.#)",

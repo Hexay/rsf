@@ -21,11 +21,11 @@ console = false
 "window.sav" = "3acc97658d497dec6fc6cc063e976650f70228c698c554707f2c612007b07b6d"
 
 [expect]
-max_differ = 93
-max_unmapped = 2
+max_differ = 87
+max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 522
+max_state_diffs = 469
 absent = [
     "ConsoleCommand extra destroy rustigeegg_f.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -50,6 +50,12 @@ absent = [
     "rpc serverclearbed extra rpc forcepositiontoparentoffset @ modular_car_sleepingbag_campervan: SleepingBagCamper.ServerClearBed: MaxDistance { max: #.#, check_parent: false }",
     "ConsoleCommand extra destroy ziplinelaunchpoint @ -: -",
     "rpc moveitem extra destroy ziplinelaunchpoint @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy hemp-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc pickupeat missing destroy hemp-collectable @ hemp-collectable: -",
+    "rpc sv_requestfile missing position generic_world @ wantedposter.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc unlockwithcode missing rpc signalfromserverex @ lock.code: WantedPoster.UpdatePoster: IsValidJPG",
+    "rpc updateposter missing rpc signalfromserverex @ wantedposter.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy beartrap @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

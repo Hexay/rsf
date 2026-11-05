@@ -97,6 +97,7 @@ absent = [
     "rpc server_getscoreevents missing destroy mobileinventory.entity @ clan_manager: -",
     "rpc setcurrentuser missing console echo @ building_planner.entity: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc updatesteaminventory missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

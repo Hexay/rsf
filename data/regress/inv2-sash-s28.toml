@@ -21,7 +21,7 @@ console = false
 "window.sav" = "6ae5ab9a635cc25efd239f213795246806ee406c1a35cc134aa8dc204a2ae9fa"
 
 [expect]
-max_differ = 151
+max_differ = 176
 max_unmapped = 7
 max_kicked = 17
 max_unequal_probes = 0
@@ -65,6 +65,10 @@ absent = [
     "rpc reload missing spawn player @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc requestserveremoji missing destroy pistol_revolver.entity @ rock.entity: -",
     "rpc server_createrole extra destroy pistol_revolver.entity @ clan_manager: -",
+    "rpc itemcmd missing destroy halloween-bone-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc pickupeat missing destroy halloween-bone-collectable @ halloween-bone-collectable: -",
+    "rpc pickupeat missing destroy hemp-collectable @ hemp-collectable: -",
+    "rpc server_cancelinvitation missing destroy hemp-collectable @ clan_manager: ClanManager.Server_CancelInvitation: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -185,4 +189,5 @@ causes = [
 accepted = [
     "corpses now fall and settle (item_physics::settle); statediff re-pairs same-player corpses by position, so content fields move between pairs (inv2-sash-s28 39078: 37797→37726) or a missing+extra corpse becomes a pair — let through: state≠ 2285>2194",
     "social2 loot-countdowns: truncated request kicks 'RPC Error' as vanilla's tap shows (now pairs, differ -1) — let through: kicked 17>16",
+    "gives batch replies bucket one action apart after the PickupEat pairing; state 1904->1834 — let through: differ 176>174",
 ]

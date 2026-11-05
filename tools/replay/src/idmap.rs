@@ -23,10 +23,8 @@ pub struct Counts {
     pub uid: usize,
     /// Members that paired one vanilla id with different ours (the first kept).
     pub conflicts: usize,
-    /// `net` pairs found only across the two end saves (`pair_saved`).
+    /// `net` pairs found only across the two end saves (`pair_saved`, held entities by `pair_items`).
     pub from_saves: usize,
-    /// `uid` pairs found only across the two end saves (`pair_saved_items`).
-    pub items_from_saves: usize,
 }
 
 /// Every entity, container and item uid a save holds: ours loads them under the same ids.
@@ -80,11 +78,16 @@ fn recs(entities: &[ProtoEntity], skip: impl Fn(u64) -> bool) -> Vec<Rec> {
 
 /// Window-created records still unpaired — vanilla networked them to no replayed client — paired
 /// across the two end saves: same prefab and corpse owner, nearest within `NEAR`; roots first, then children
-/// whose parents paired (their positions are parent-local). Returns how many it added.
+/// whose parents paired (their positions are parent-local). Held entities are left to `pair_items`:
+/// a corpse's have no position. Returns how many it added.
 fn pair_saved(net: &mut BTreeMap<u64, u64>, van: &[ProtoEntity], ours: &[ProtoEntity], loaded: &HashSet<u64>) -> usize {
     let mut taken: HashSet<u64> = net.values().copied().collect();
-    let van = recs(van, |u| loaded.contains(&u) || net.contains_key(&u));
-    let ours = recs(ours, |u| loaded.contains(&u) || taken.contains(&u));
+    let held = |side: &[ProtoEntity]| -> HashSet<u64> {
+        side.iter().filter(|e| e.held_entity.is_some()).filter_map(|e| e.base_networkable.as_ref()).map(|n| n.uid.0).collect()
+    };
+    let (van_held, ours_held) = (held(van), held(ours));
+    let van = recs(van, |u| loaded.contains(&u) || net.contains_key(&u) || van_held.contains(&u));
+    let ours = recs(ours, |u| loaded.contains(&u) || taken.contains(&u) || ours_held.contains(&u));
     let d2 = |a: [f32; 3], b: [f32; 3]| (0..3).map(|k| (a[k] - b[k]).powi(2)).sum::<f32>();
     let mut added = 0;
     loop {
@@ -118,48 +121,64 @@ fn pair_saved(net: &mut BTreeMap<u64, u64>, van: &[ProtoEntity], ours: &[ProtoEn
     }
 }
 
-/// The storage-box contents of paired records that no member paired (crate loot no client
-/// opened): the container, then items by slot, as the diff compares them (`[@slot]`).
-/// Players' and corpses' containers stay out: their uids are the item-uid causes' evidence.
-/// Returns how many uids it added.
-fn pair_saved_items(net: &BTreeMap<u64, u64>, uid: &mut BTreeMap<u64, u64>, van: &[ProtoEntity], ours: &[ProtoEntity], loaded: &HashSet<u64>) -> usize {
-    fn boxes(es: &[ProtoEntity]) -> BTreeMap<u64, &ProtoContainer> {
-        es.iter()
-            .filter_map(|e| Some((e.base_networkable.as_ref()?.uid.0, e.storage_box.as_ref()?.contents.as_deref()?)))
-            .collect()
+/// Pairs `v` with `o` unless either is spoken for: already paired, or loaded (its own pair).
+fn claim(map: &mut BTreeMap<u64, u64>, taken: &mut HashSet<u64>, loaded: &HashSet<u64>, v: u64, o: u64) -> bool {
+    if v == 0 || o == 0 || map.contains_key(&v) || taken.contains(&o) || loaded.contains(&v) || loaded.contains(&o) {
+        return false;
     }
-    let (vb, ob) = (boxes(van), boxes(ours));
-    let mut taken: HashSet<u64> = uid.values().copied().collect();
-    let before = uid.len();
-    let loaded_boxes = vb.keys().filter(|u| loaded.contains(u)).map(|&u| (u, u));
-    for (v, o) in net.iter().map(|(&v, &o)| (v, o)).chain(loaded_boxes) {
-        if let (Some(c), Some(d)) = (vb.get(&v), ob.get(&o)) {
-            pair_container(uid, &mut taken, loaded, c, d);
-        }
-    }
-    uid.len() - before
+    map.insert(v, o);
+    taken.insert(o);
+    true
 }
 
-fn pair_container(uid: &mut BTreeMap<u64, u64>, taken: &mut HashSet<u64>, loaded: &HashSet<u64>, v: &ProtoContainer, o: &ProtoContainer) {
-    if !loaded.contains(&v.uid.0) && !uid.contains_key(&v.uid.0) && !taken.contains(&o.uid.0) {
-        uid.insert(v.uid.0, o.uid.0);
-        taken.insert(o.uid.0);
+/// The contents of every paired entity — container by index, item by slot and itemid (storage
+/// boxes by slot alone, as the diff compares crate loot), then its held entity and nested
+/// container — paired across the two end saves: what no client was shown (a corpse's contents,
+/// another player's inventory, unopened crate loot) keeps ours' own uids. Returns the pairs added.
+fn pair_items(ids: &mut IdPairs, van: &[ProtoEntity], ours: &[ProtoEntity], loaded: &HashSet<u64>) -> usize {
+    let uid_of = |e: &ProtoEntity| e.base_networkable.as_ref().map(|n| n.uid.0);
+    let by_uid: BTreeMap<u64, &ProtoEntity> = ours.iter().filter_map(|e| Some((uid_of(e)?, e))).collect();
+    let mut taken_uid: HashSet<u64> = ids.uid.values().copied().collect();
+    let mut taken_net: HashSet<u64> = ids.net.values().copied().collect();
+    let mut items: Vec<(&ProtoItem, &ProtoItem, bool)> = Vec::new();
+    let mut work: Vec<(&ProtoContainer, &ProtoContainer, bool)> = Vec::new();
+    fn world_item(e: &ProtoEntity) -> Option<&ProtoItem> {
+        e.world_item.as_ref().and_then(|w| w.item.as_deref())
     }
-    for i in &v.contents {
-        if let Some(j) = o.contents.iter().find(|j| j.slot == i.slot && !loaded.contains(&j.uid.0)) {
-            pair_item(uid, taken, loaded, i, j);
+    for v in van {
+        let Some(vu) = uid_of(v) else { continue };
+        let Some(&o) = ids.net.get(&vu).copied().or_else(|| loaded.contains(&vu).then_some(vu)).and_then(|o| by_uid.get(&o)) else {
+            continue;
+        };
+        let (vc, oc) = (rsf_server::persist::load::containers(v), rsf_server::persist::load::containers(o));
+        let storage = v.storage_box.is_some() && v.base_player.is_none() && v.lootable_corpse.is_none();
+        if vc.len() == oc.len() {
+            work.extend(vc.into_iter().zip(oc).map(|(a, b)| (a, b, storage)));
+        }
+        if let (Some(vi), Some(oi)) = (world_item(v), world_item(o))
+            && vi.itemid == oi.itemid
+        {
+            items.push((vi, oi, false));
         }
     }
-}
-
-fn pair_item(uid: &mut BTreeMap<u64, u64>, taken: &mut HashSet<u64>, loaded: &HashSet<u64>, v: &ProtoItem, o: &ProtoItem) {
-    if loaded.contains(&v.uid.0) || uid.contains_key(&v.uid.0) || taken.contains(&o.uid.0) {
-        return;
-    }
-    uid.insert(v.uid.0, o.uid.0);
-    taken.insert(o.uid.0);
-    if let (Some(c), Some(d)) = (v.contents.as_deref(), o.contents.as_deref()) {
-        pair_container(uid, taken, loaded, c, d);
+    let mut added = 0;
+    loop {
+        while let Some((vc, oc, storage)) = work.pop() {
+            added += usize::from(claim(&mut ids.uid, &mut taken_uid, loaded, vc.uid.0, oc.uid.0));
+            for vi in &vc.contents {
+                if let Some(oi) = oc.contents.iter().find(|oi| oi.slot == vi.slot && (storage || oi.itemid == vi.itemid)) {
+                    items.push((vi, oi, storage));
+                }
+            }
+        }
+        let Some((vi, oi, storage)) = items.pop() else { return added };
+        added += usize::from(claim(&mut ids.uid, &mut taken_uid, loaded, vi.uid.0, oi.uid.0));
+        if vi.itemid == oi.itemid {
+            added += usize::from(claim(&mut ids.net, &mut taken_net, loaded, vi.held_entity.0, oi.held_entity.0));
+        }
+        if let (Some(vc), Some(oc)) = (vi.contents.as_deref(), oi.contents.as_deref()) {
+            work.push((vc, oc, storage));
+        }
     }
 }
 
@@ -177,8 +196,12 @@ pub fn write(path: &Path, members: &[IdPairs], loaded: &HashSet<u64>, saves: Opt
         }
     }
     if let Some((van, ours)) = saves {
-        c.from_saves = pair_saved(&mut merged.net, van, ours, loaded);
-        c.items_from_saves = pair_saved_items(&merged.net, &mut merged.uid, van, ours, loaded);
+        let net_before = merged.net.len();
+        let mut added = usize::MAX;
+        while added != 0 {
+            added = pair_items(&mut merged, van, ours, loaded) + pair_saved(&mut merged.net, van, ours, loaded);
+        }
+        c.from_saves = merged.net.len() - net_before;
     }
     (c.net, c.uid) = (merged.net.len(), merged.uid.len());
     let keyed = |m: &BTreeMap<u64, u64>| m.iter().map(|(v, o)| (v.to_string(), *o)).collect::<BTreeMap<_, _>>();

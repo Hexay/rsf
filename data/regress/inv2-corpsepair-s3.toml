@@ -25,7 +25,7 @@ max_differ = 89
 max_unmapped = 5
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 810
+max_state_diffs = 760
 absent = [
     "rpc onplayerlanded missing rpc client_setjustattacked @ -: -",
     "rpc rpc_wantsdismount extra rpc client_setjustattacked @ drumkit.deployed: -",
@@ -81,6 +81,12 @@ absent = [
     "rpc rpc_wantsmount missing destroy hammer.entity @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_requestdata missing console chat.add @ simpleswitch_lightswitch: -",
     "rpc sv_sendsculptureupdate missing spawn hammer.entity @ sculpture.rock.deployed: -",
+    "ConsoleCommand extra destroy generic_world @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: CollectibleEntity.PickupEat: MaxDistance { max: #.#, check_parent: false }",
+    'rpc ignite extra update @ torch.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc pickup extra destroy generic_world @ generic_world: -",
+    "rpc pickupeat missing rpc client_setjustattacked @ wood-collectable: CollectibleEntity.PickupEat: MaxDistance { max: #.#, check_parent: false }",
+    "rpc server_getclanmetadata missing destroy spear_wooden.entity @ clan_manager: CollectibleEntity.PickupEat: MaxDistance { max: #.#, check_parent: false }",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

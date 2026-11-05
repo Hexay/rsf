@@ -22,7 +22,7 @@ console = false
 "window.sav" = "9d537e650916e7aa7d28264888837c5371f89f3bc1675919401a1a192c817e18"
 
 [expect]
-max_differ = 75
+max_differ = 73
 max_unmapped = 31
 max_kicked = 15
 max_unequal_probes = 17
@@ -69,6 +69,12 @@ absent = [
     "rpc rpc_lootplayer missing spawn player_corpse @ -: -",
     "rpc rpc_wantsmount missing console echo @ vineswingmountable: -",
     "rpc rpc_wantsmount missing rpc forcepositionto @ vineswingmountable: -",
+    "ConsoleCommand missing destroy halloween-sulfur-collectible @ -: -",
+    "ConsoleCommand missing position generic_world @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "rpc dodemolish missing console chat.add2 @ woodbox_deployed: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish missing destroy pistol_revolver.entity @ foundation: bite # → #: attacker or target not spawned",
+    "rpc pickupeat missing destroy halloween-sulfur-collectible @ halloween-sulfur-collectible: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",

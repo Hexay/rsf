@@ -101,11 +101,32 @@ pub fn can_consume(world: &World, player: Entity) -> bool {
 /// No missions or modifiers. `pinned`: a replay's products for this action (`gather::pins`),
 /// which replace the `Random.Range` rolls.
 fn do_action(world: &mut World, player: Entity, t: Target, def: &ConsumeDef, pinned: Option<&[(i32, i32)]>) {
-    let Some(Item { amount, condition, .. }) = target_item(world, player, t) else {
+    let Some(item) = target_item(world, player, t) else {
         return;
     };
-    if amount < 1 {
+    let Some(used) = consume_effects(world, player, &item, def, pinned) else {
         return;
+    };
+    match t.parent {
+        Some(parent) => use_content(world, player, parent, t.uid, used as i32),
+        None if def.condition_fraction_to_lose > 0.0 => {
+            lose_condition(world, player, t.uid, def.condition_fraction_to_lose);
+        }
+        None => use_items(world, player, t.uid, used as i32),
+    }
+}
+
+/// port: ItemModConsume.DoAction on an item in no container (`CollectibleEntity.DoPickup`
+/// eating): nothing is left to use up.
+pub fn consume_loose(world: &mut World, player: Entity, item: &Item, def: &ConsumeDef) {
+    consume_effects(world, player, item, def, None);
+}
+
+/// `DoAction` up to using the item up; `None` when it had nothing to eat, else the amount used.
+fn consume_effects(world: &mut World, player: Entity, item: &Item, def: &ConsumeDef, pinned: Option<&[(i32, i32)]>) -> Option<f32> {
+    let Item { amount, condition, .. } = *item;
+    if amount < 1 {
+        return None;
     }
     if let Some(fx) = &def.consume_effect {
         let ducked = world
@@ -144,13 +165,7 @@ fn do_action(world: &mut World, player: Entity, t: Target, def: &ConsumeDef, pin
     if def.eat_gesture.is_empty() {
         signal_broadcast(world, player, SIGNAL_GESTURE, "", 0);
     }
-    match t.parent {
-        Some(parent) => use_content(world, player, parent, t.uid, used as i32),
-        None if def.condition_fraction_to_lose > 0.0 => {
-            lose_condition(world, player, t.uid, def.condition_fraction_to_lose);
-        }
-        None => use_items(world, player, t.uid, used as i32),
-    }
+    Some(used)
 }
 
 /// `item.LoseCondition(fraction × maxCondition)`.

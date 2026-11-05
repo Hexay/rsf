@@ -438,11 +438,13 @@ A window's end state, vanilla's vs ours, as three files:
   prefab + nearest position (2 m; 8 m dropped items). Members merge first-come; disagreements
   count as `conflicts`. Last, window-created records still unpaired (vanilla networked them to
   no replayed client: repro r21's placed boxes) pair across the two end saves, same prefab within
-  2 m, roots first, then children through their paired parent (`from_saves`). Then the
-  storage-box contents of every paired or loaded record that no member paired (crate loot no
-  client opened): the container, items by slot (`items_from_saves`). Players' and corpses' containers stay unpaired.
+  2 m, roots first, then children through their paired parent (`from_saves`). Then the contents
+  of every paired or loaded record (container by index, item by slot + itemid — storage boxes by
+  slot alone, as the diff compares crate loot — its held entity and nested container) pair
+  across the saves too (`idmap::pair_items`): a corpse's items, unopened crate loot and their
+  position-less held entities reached no client. Held entities pair only this way.
 - **report.json `end_save`**: `{vanilla, vanilla_exists, ours, idmap, mark, how, vanilla_unix,
-  written{ours_unix, entities, bytes, late}, idmap_counts{net, uid, conflicts, from_saves, items_from_saves}}`; botfarm copies
+  written{ours_unix, entities, bytes, late}, idmap_counts{net, uid, conflicts, from_saves}}`; botfarm copies
   it into `scenario.json` (`replay.end_save`). botfarm keeps the three files only for diverged
   scenarios (`pruned: true` otherwise).
 

@@ -30,7 +30,7 @@ fn identity_pairs_of_loaded_ids_are_left_out_and_the_first_member_wins() -> Resu
     let b = IdPairs { net: [(900, 902)].into(), uid: BTreeMap::new() };
     let loaded: HashSet<u64> = [5, 7].into();
     let c = write(&path, &[a, b], &loaded, None)?;
-    assert_eq!(c, Counts { net: 1, uid: 1, conflicts: 1, from_saves: 0, items_from_saves: 0 });
+    assert_eq!(c, Counts { net: 1, uid: 1, conflicts: 1, from_saves: 0 });
     assert_eq!(read(&path)?, json!({ "identity_for_loaded": true, "net": { "900": 901 }, "uid": { "950": 950 } }));
     Ok(())
 }
@@ -65,6 +65,33 @@ fn corpses_pair_only_with_the_same_dead_player() -> Result<(), String> {
     Ok(())
 }
 
+/// hunt-9 s8: a corpse's contents and their held entities (no position) reached no client.
+#[test]
+fn a_paired_corpses_items_pair_by_slot_and_itemid_with_their_held_entities() -> Result<(), String> {
+    use rsf_proto::generated::global::{ItemContainerId, ItemId};
+    use rsf_proto::generated::protobuf::{HeldEntity, Item, ItemContainer, LootableCorpse, LootableCorpsePrivate};
+    let path = scratch("items")?;
+    let item = |uid, slot, itemid, held| Item { uid: ItemId(uid), slot, itemid, held_entity: NetworkableId(held), ..Default::default() };
+    let corpse = |uid, c, items: Vec<Item>| ProtoEntity {
+        lootable_corpse: Some(Box::new(LootableCorpse {
+            player_id: 10,
+            private_data: Some(Box::new(LootableCorpsePrivate {
+                container: vec![ItemContainer { uid: ItemContainerId(c), contents: items, ..Default::default() }],
+            })),
+            ..Default::default()
+        })),
+        ..ent(uid, 7, 0, 0.0)
+    };
+    let held = |uid, item| ProtoEntity { held_entity: Some(Box::new(HeldEntity { item_uid: ItemId(item) })), ..ent(uid, 3, 0, 0.0) };
+    let van = [corpse(540, 541, vec![item(530, 0, 5, 531), item(532, 1, 5, 533), item(534, 2, 6, 0)]), held(531, 530), held(533, 532)];
+    let ours = [held(890, 891), corpse(910, 911, vec![item(891, 0, 5, 890), item(893, 1, 5, 892), item(895, 2, 7, 0)]), held(892, 893)];
+    write(&path, &[IdPairs::default()], &HashSet::new(), Some((&van, &ours)))?;
+    let doc = read(&path)?;
+    assert_eq!(doc["net"], json!({ "531": 890, "533": 892, "540": 910 }), "held entities by their item, never by position");
+    assert_eq!(doc["uid"], json!({ "530": 891, "532": 893, "541": 911 }), "slot 2's itemids differ");
+    Ok(())
+}
+
 /// hunt-9 s7: a hackable crate's loot no client opened kept vanilla's item uids unpaired.
 #[test]
 fn storage_contents_of_paired_records_pair_by_slot() -> Result<(), String> {
@@ -80,8 +107,7 @@ fn storage_contents_of_paired_records_pair_by_slot() -> Result<(), String> {
     };
     let van = [crate_(540, 541, vec![item(542, 0, 5), item(543, 1, 6), item(544, 2, 9)])];
     let ours = [crate_(914, 915, vec![item(917, 1, 6), item(916, 0, 5), item(918, 2, 8)])];
-    let c = write(&path, &[IdPairs::default()], &HashSet::new(), Some((&van, &ours)))?;
-    assert_eq!(c.items_from_saves, 4);
-    assert_eq!(read(&path)?["uid"], json!({ "541": 915, "542": 916, "543": 917, "544": 918 }));
+    write(&path, &[IdPairs::default()], &HashSet::new(), Some((&van, &ours)))?;
+    assert_eq!(read(&path)?["uid"], json!({ "541": 915, "542": 916, "543": 917, "544": 918 }), "crate loot by slot alone");
     Ok(())
 }

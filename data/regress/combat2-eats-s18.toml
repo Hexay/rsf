@@ -216,6 +216,17 @@ absent = [
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boat building platform/boatbuildingstation.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc server_receivemugshot missing rpc rpc_playnpcattackimpactsound @ relationship_manager: -",
+    "ConsoleCommand missing rpc sethostilelength @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing rpc sethostilelength @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc pickup missing rpc client_setjustattacked @ halloween-stone-collectable: Pickup: MaxDistance(#)/CanInteract failed",
+    "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "rpc itemcmd extra console chat.add @ -: -",
+    "rpc pickupeat missing destroy halloween-metal-collectable @ halloween-metal-collectable: -",
+    "rpc playerattack extra destroy @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -295,6 +306,6 @@ causes = [
 accepted = [
     "uids: id shift moves client_setjustattacked between adjacent playerattack/pickup actions (+2 differ), 1 cause gone — let through: differ 109>107",
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 1053→1063 (backpack slots, guitar/sword vs paddle/waterjug held entities) — let through: state≠ 1063>1053",
-    """AntiHack terrain_kill now suicides (vanilla Hurt(1000,Suicide)); life state follows vanilla's InsideTerrain kills, timeslice phase differs — let through: differ 84>62; unmapped 3>2; state≠ 965>725; cause back: ConsoleCommand missing rpc sethostilelength @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]; cause back: ConsoleCommand missing rpc sethostilelength @ -: RPC_WantsMount: not mounted in the recording [user #]; cause back: ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant")); cause back: rpc pickup missing rpc client_setjustattacked @ halloween-stone-collectable: Pickup: MaxDistance(#)/CanInteract failed""",
-    """differ 62->84; (0,0,0) teleportpos killed 1 ms before vanilla's recovery teleport (64-frame timeslice phase) [fix-cmds] — let through: cause back: ConsoleCommand missing rpc sethostilelength @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]; cause back: ConsoleCommand missing rpc sethostilelength @ -: RPC_WantsMount: not mounted in the recording [user #]; cause back: ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant")); cause back: rpc pickup missing rpc client_setjustattacked @ halloween-stone-collectable: Pickup: MaxDistance(#)/CanInteract failed""",
+    "AntiHack terrain_kill now suicides (vanilla Hurt(1000,Suicide)); life state follows vanilla's InsideTerrain kills, timeslice phase differs — let through: differ 84>62; unmapped 3>2; state≠ 965>725; cause back: ConsoleCommand missing rpc sethostilelength @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]; cause back: ConsoleCommand missing rpc sethostilelength @ -: RPC_WantsMount: not mounted in the recording [user #]; cause back: ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some((\"\", \"Cannot build this close to Water Treatment Plant\")); cause back: rpc pickup missing rpc client_setjustattacked @ halloween-stone-collectable: Pickup: MaxDistance(#)/CanInteract failed",
+    "differ 62->84; (0,0,0) teleportpos killed 1 ms before vanilla's recovery teleport (64-frame timeslice phase) [fix-cmds] — let through: cause back: ConsoleCommand missing rpc sethostilelength @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]; cause back: ConsoleCommand missing rpc sethostilelength @ -: RPC_WantsMount: not mounted in the recording [user #]; cause back: ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some((\"\", \"Cannot build this close to Water Treatment Plant\")); cause back: rpc pickup missing rpc client_setjustattacked @ halloween-stone-collectable: Pickup: MaxDistance(#)/CanInteract failed",
 ]

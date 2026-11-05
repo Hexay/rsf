@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5ed92d882d3146a67054390444b3ee5909bd491fd6e72e9dcba055c89218cebe"
 
 [expect]
-max_differ = 150
+max_differ = 143
 max_unmapped = 7
 max_kicked = 17
 max_unequal_probes = 0
@@ -68,6 +68,17 @@ absent = [
     "rpc server_createrole extra destroy chainsaw.entity @ clan_manager: -",
     "rpc server_invite missing console chat.add @ clan_manager: -",
     "ConsoleCommand missing note.inv @ -: -",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand missing destroy halloween-bone-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc clientkeepconnectionalive extra destroy halloween-bone-collectable @ -: MoveItem: no item #",
+    "rpc ignite extra update @ torch.entity: -",
+    "rpc itemcmd extra destroy @ -: MoveItem: no item #",
+    "rpc moveitem extra rpc signalfromserverex @ -: MoveItem: no item #",
+    "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no item #",
+    "rpc pickup extra destroy halloween-bone-collectable @ halloween-bone-collectable: -",
+    "rpc pickupeat missing destroy halloween-stone-collectable @ halloween-stone-collectable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_reqremovehood extra destroy halloween-bone-collectable @ -: BasePlayer.RPC_ReqRemoveHood: CallsPerSecond(#)",
+    "rpc server_startgesture extra rpc updateditemcontainer @ -: MoveItem: no item #",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",

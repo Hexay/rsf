@@ -24,12 +24,19 @@ console = false
 "window.sav" = "1a2cd8f6235b854c39d0891a79ad0ebe706f0c28a8c3e640451071dc4e7aa09e"
 
 [expect]
-max_differ = 102
+max_differ = 99
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 324
-absent = []
+max_state_diffs = 297
+absent = [
+    "ConsoleCommand missing destroy hull_square @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: RPC_StartClimb: not mounted",
+    "rpc doimmediatedemolish missing rpc client_setjustattacked @ hull_square: -",
+    "rpc rpc_reqforceswapseat extra destroy hull_square @ player: -",
+    "rpc rpc_startclimb missing destroy hull_square @ player: RPC_StartClimb: not mounted",
+    "rpc sv_requestfile missing rpc #0 @ hull_square: -",
+]
 causes = [
     "ConsoleCommand extra destroy dartboard.deployed @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: -",

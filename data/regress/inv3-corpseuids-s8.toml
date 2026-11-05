@@ -1,0 +1,148 @@
+note = "corpse items/held entities paired across end saves"
+source = "out/botfarm/hunt-9/s8"
+
+[replay]
+from_mark = "start-8"
+to_mark = "end-8"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "1f0826b40a918f3f41c93d84cb46ea90a990f59a9fb223c3816d6cd12e9d6260"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "3162539e4247ea18d75cd799a2116843adb874767307f41a8a78e929c8541f14"
+"tap.jsonl" = "268da44aee8cec73bd0d8d9fc344a30e672ae9d689e2b67c5df606b5fa17383d"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "26bb1871c73bd7157fe2b339cd71d7880ce83d4a8d032db097f6d5559c442ea3"
+"window.end.sav" = "062d6786e4af5cad42c657077ca950af03b8aa2f274641ae39f1ea7152cbc32e"
+"window.sav" = "871c6f41c7927a93b41517c7c25dd7d486e1e8852095745bf5e7f8ed6d89ea6f"
+
+[expect]
+max_differ = 124
+max_unmapped = 11
+max_kicked = 16
+max_unequal_probes = 150
+max_state_diffs = 783
+absent = [
+    "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra console chat.add @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
+    "ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy syringe_medical.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc doplace extra destroy @ building_planner.entity: -",
+    "rpc milkcow missing update @ calf: -",
+    "rpc pickupeat missing destroy halloween-wood-collectable @ halloween-wood-collectable: -",
+    "rpc requestanimalstats missing update @ calf: -",
+    "rpc rpc_lead missing update @ calf: -",
+    "rpc rpc_pickupstart missing update @ calf: -",
+    "rpc server_requestdata missing destroy halloween-wood-collectable @ wheelswitch: -",
+]
+causes = [
+    "ConsoleCommand extra console echo @ -: -",
+    "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand extra destroy bandage.entity @ -: AntiHack ProjectileHack: Entity out of network range",
+    "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'ConsoleCommand extra destroy lock.key @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_clearteam @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand extra rpc forcepositionto @ -: -",
+    "ConsoleCommand extra rpc forcepositionto @ -: BasePlayer.RPC_ReqForceMountNearest: MaxDistance { max: #.#, check_parent: false }",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
+    "ConsoleCommand extra spawn bandage.entity @ -: -",
+    "ConsoleCommand extra spawn building_planner.entity @ -: -",
+    'ConsoleCommand extra spawn building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "ConsoleCommand extra spawn oak_f @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console chat.add @ -: -",
+    "ConsoleCommand missing console chat.add2 @ -: -",
+    "ConsoleCommand missing console chat.add2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console echo @ -: -",
+    "ConsoleCommand missing console echo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console echo @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
+    'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    "ConsoleCommand missing destroy calf @ -: -",
+    "ConsoleCommand missing destroy calf @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy generic_deploy @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
+    "ConsoleCommand missing note.inv @ -: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: BasePlayer.RPC_StartClimb: InputValidation([Bool, Vector#, NetworkableId])",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc client_remotecancelledgesture @ -: RPC_WantsMount: CanInteract",
+    "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc setinheritedvelocity @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: MoveItem: no container #",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: RelationshipManager.SERVER_ChangeRelationship: CallsPerSecond(#)",
+    "ConsoleCommand missing rpc updateloot @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing spawn bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn chair.deployed @ -: -",
+    "ConsoleCommand missing spawn generic_deploy @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc clientloadingcomplete missing rpc updateditemcontainer @ -: -",
+    'rpc doplace extra destroy player @ building_planner.entity: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
+    "rpc issuepetcommand extra destroy stag @ player: -",
+    "rpc itemcmd extra spawn pistol_revolver.entity @ -: -",
+    "rpc itemcmd missing console chat.add2 @ -: -",
+    "rpc itemcmd missing destroy @ -: -",
+    "rpc itemcmd missing destroy calf @ -: -",
+    "rpc moveitem extra spawn 2module_camper @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing console chat.add @ -: RPC_WantsMount: CanInteract",
+    "rpc moveitem missing destroy rock.entity @ -: -",
+    "rpc moveitem missing destroy spear_wooden.entity @ -: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: -",
+    "rpc notifydebugcameraended missing rpc updateditemcontainer @ player: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "rpc onprojectileupdate extra destroy building_planner.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc playerattack extra destroy @ player: -",
+    "rpc playerattack extra rpc forceresetrotation @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing destroy @ player: -",
+    "rpc playerattack missing destroy @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc playerattack missing update @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc reload extra spawn pistol_revolver.entity @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc rpc_hack missing console chat.add2 @ -: -",
+    "rpc rpc_lootplayer missing spawn cactus-5 @ -: -",
+    "rpc rpc_pickupstart extra update @ calf: RPC_PickupStart: MaxDistance(#)",
+    "rpc rpc_reqdorestrainedpush extra destroy stag @ player: -",
+    "rpc rpc_reqforcemountnearest missing update @ player: BasePlayer.RPC_ReqForceMountNearest: MaxDistance { max: #.#, check_parent: false }",
+    "rpc rpc_reqforceswapseat extra spawn pistol_revolver.entity @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
+    "rpc rpc_reqremovecuffs missing spawn pistol_revolver.entity @ -: -",
+    "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
+    "rpc rpc_wantsmount missing rpc updateditemcontainer @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_acceptinvitation missing destroy building_planner.entity @ clan_manager: ClanManager.Server_AcceptInvitation: CallsPerSecond(#)",
+    "rpc server_cancelgesture missing destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Entity out of network range",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: RelationshipManager.SERVER_ChangeRelationship: CallsPerSecond(#)",
+    'rpc server_clearmapmarkers extra destroy player @ -: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
+    "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_fireclientprojectile extra update @ ballistagun.static.entity: AntiHack AttackHack: Player down (ballistagun.static.entity)",
+    "rpc server_getclanmetadata extra destroy bandage.entity @ clan_manager: ClanManager.Server_GetClanMetadata: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "rpc server_getinvitations missing console echo @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_getlogs extra destroy pistol_revolver.entity @ clan_manager: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "rpc server_notifywoundedopen missing console chat.add2 @ -: ClanManager.Server_GetLogs: CallsPerSecond(#)",
+    "rpc server_requestdata missing rpc client_receiveadditionaldata @ simpleswitch_lightswitch: -",
+    "rpc server_requestdata missing rpc updateditemcontainer @ simpleswitch_lightswitch: IOEntity.Server_RequestData: CallsPerSecond(#)",
+    "rpc server_requesttrees extra destroy pistol_revolver.entity @ tree_manager: -",
+    "rpc server_updatemarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_requestfile extra update @ calf: -",
+]

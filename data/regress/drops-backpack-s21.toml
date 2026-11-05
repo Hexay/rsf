@@ -219,6 +219,9 @@ absent = [
     "rpc sv_requestfile missing rpc updateditemcontainer @ minigun.entity: -",
     "rpc svswitch missing rpc signalfromserverex @ recycler_static: -",
     "rpc switchammoto missing console chat.add @ minigun.entity: -",
+    "rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: -",
+    "ConsoleCommand missing destroy wood-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc pickupeat missing destroy wood-collectable @ wood-collectable: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: SprayCan.BeginFreehandSpray: CanSprayFreehand",
