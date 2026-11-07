@@ -17,7 +17,6 @@ use crate::entity::{NetId, NetIndex, Networkable, Transform};
 use crate::truth::{ItemDefinitions, Prefabs};
 
 pub const REQUEST_ANIMAL_STATS: u32 = 3_418_655_327;
-const DECLARING: &str = "Rust.Ai.Gen2.LivestockAnimal";
 
 /// `Livestock.trustFloor`: a housemate's (home cupboard or team) partial credit.
 const TRUST_FLOOR: f32 = 60.0;
@@ -28,9 +27,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
     if msg.name_id != REQUEST_ANIMAL_STATS {
         return Ok(false);
     }
-    let livestock = crate::deployable::ctx::prefab(world, target).is_some_and(|p| p.is("LivestockAnimal"));
-    // Gotcha: surface.json names the class with its namespace; prefab chains carry the short name.
-    let Some(decl) = crate::rpc_surface::resolve(msg.name_id, &[DECLARING]).filter(|_| livestock) else { return Ok(false) };
+    let Some(decl) = crate::rpc_surface::dispatch::decl_for(world, target, msg.name_id) else { return Ok(false) };
     if !crate::rpc_surface::dispatch::conditions(world, player, target, decl, msg)? {
         return Ok(true);
     }
@@ -109,8 +106,8 @@ fn trust_of(world: &World, player: Entity, l: &LivestockAnimal, home_tc: u64) ->
 #[cfg(test)]
 mod tests {
     #[test]
-    fn the_surface_declares_the_rpc_with_its_guards() {
-        let d = crate::rpc_surface::resolve(super::REQUEST_ANIMAL_STATS, &[super::DECLARING]).expect("surface.json entry");
+    fn a_cows_chain_resolves_the_namespaced_declaration() {
+        let d = crate::rpc_surface::resolve(super::REQUEST_ANIMAL_STATS, &["Cow", "LivestockAnimal"]).expect("surface.json entry");
         assert_eq!(d.method, "RequestAnimalStats");
         assert_eq!(d.guards.len(), 2, "CallsPerSecond(2), IsVisible(3)");
     }
