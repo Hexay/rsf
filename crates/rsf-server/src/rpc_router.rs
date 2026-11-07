@@ -89,6 +89,9 @@ fn route(world: &mut World, conn: ConnId, msg: &RpcMessage) -> Result<(), RpcErr
     {
         return Ok(());
     }
+    if crate::item_act::on_rpc(world, player, target, msg)? {
+        return Ok(());
+    }
     if crate::rpc_surface::dispatch::unported(world, player, target, msg)? {
         return Ok(());
     }

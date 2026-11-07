@@ -23,6 +23,7 @@ pub struct ThrownFields {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct MeleeThrowFields {
     pub can_throw_as_projectile: bool,
+    pub can_throw_as_entity: bool,
     pub throw_full_stack: bool,
     pub deployable_damage_overrides: Vec<(usize, f32)>,
 }
@@ -91,6 +92,20 @@ pub struct WeaponPrefab {
     pub explosive: Option<ExplosiveFields>,
     /// `BaseLauncher.initialSpeedMultiplier`.
     pub launcher_speed_multiplier: Option<f32>,
+    pub vessel: Option<VesselFields>,
+    /// `WaterBall.waterExplosion`.
+    pub water_explosion: Option<String>,
+}
+
+/// `BaseLiquidVessel` fields.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct VesselFields {
+    pub thrown_water_object: Option<String>,
+    pub throw_effect_3p: Option<String>,
+    pub throw_scale: f32,
+    pub has_lid: bool,
+    pub fill_ml_per_sec: f32,
+    pub fill_from_world: Option<String>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -144,6 +159,7 @@ impl WeaponPrefab {
         });
         let melee_throw = is("BaseMelee").then(|| MeleeThrowFields {
             can_throw_as_projectile: b(v, "canThrowAsProjectile", false),
+            can_throw_as_entity: b(v, "canThrowAsEntity", false),
             throw_full_stack: b(v, "ThrowFullStack", true),
             deployable_damage_overrides: damage_list(v, "deployableDamageOverrides"),
         });
@@ -188,6 +204,15 @@ impl WeaponPrefab {
             melee_throw,
             explosive,
             launcher_speed_multiplier: is("BaseLauncher").then(|| f(v, "initialSpeedMultiplier", 1.0)),
+            vessel: is("BaseLiquidVessel").then(|| VesselFields {
+                thrown_water_object: s(v, "thrownWaterObject"),
+                throw_effect_3p: s(v, "ThrowEffect3P"),
+                throw_scale: f(v, "throwScale", 10.0),
+                has_lid: b(v, "hasLid", false),
+                fill_ml_per_sec: f(v, "fillMlPerSec", 500.0),
+                fill_from_world: s(v, "fillFromWorld"),
+            }),
+            water_explosion: is("WaterBall").then(|| s(v, "waterExplosion")).flatten(),
         }
     }
 }

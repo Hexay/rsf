@@ -49,6 +49,12 @@ PlayerInventory.cs (GetDropVelocity).
   respawn's full snapshot), at the 8 Hz update; `BasePlayer.Hurt` also sends.
 - Eating applies `ItemModConsumable.effects` scaled by the consumed share × condition, skipped
   above `onlyIfHealthLessThan` (health + pending fraction); negative Health is a Generic self-hit.
+- Item actions (`item_act`): `Food.Consume` (pies; attack clock, no `CanDoAction`, no
+  modifiers yet), `BasePlayer.SV_Drink` (a fresh water item takes a uid; ocean at rest only),
+  `BaseLiquidVessel.ThrowContents` / `SendFilling` / `FillCheck` / lidless spill (`liquid/`;
+  the `WaterBall` neither flies nor splashes, faced `LiquidContainer`s not found),
+  `BaseMelee.CLEntityThrow`'s guard half (the boomerang throw is not ported). `Cow.MilkCow` is
+  not ported: in the windows only the AI's reaction (`OnGrabbedBy`) is observable.
 - `CalculateRecoveryChance` now reads the real calories/hydration (and the overfed chance).
 - `BaseMelee` swings `UseHeart(heartStress × 0.2)`.
 

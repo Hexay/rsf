@@ -30,6 +30,8 @@ pub struct VehicleFields {
     pub fireball: Option<String>,
     /// `BaseMountable.allowSleeperMounting`.
     pub allow_sleeper_mounting: bool,
+    /// `BaseMountable.canDrinkWhileMounted`.
+    pub can_drink_while_mounted: bool,
     /// `Catapult.reloadTime`.
     pub reload_time: f32,
     /// `BatteringRam.timeBetweenFire`.
@@ -124,6 +126,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
         explosion_effect: v.get("explosionEffect").and_then(Value::as_str).map(str::to_owned),
         fireball: v.get("fireBall").and_then(Value::as_str).map(str::to_owned),
         allow_sleeper_mounting: v.get("allowSleeperMounting").and_then(Value::as_bool).unwrap_or(false),
+        can_drink_while_mounted: v.get("canDrinkWhileMounted").and_then(Value::as_bool).unwrap_or(true),
         reload_time: v.get("reloadTime").and_then(Value::as_f64).unwrap_or(6.0) as f32,
         time_between_fire: v.get("timeBetweenFire").and_then(Value::as_f64).unwrap_or(4.5) as f32,
         effects: v

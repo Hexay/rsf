@@ -1,7 +1,7 @@
 //! `BaseMelee.CLProject`: a melee weapon thrown as a projectile (the rock, spears). The throw
 //! goes through the projectile record (`NoteFiredProjectile` with the thrown item as
 //! `pickupItem`); its `OnProjectileAttack` hits like a shot and `CreateWorldProjectile` puts the
-//! item back in the world (`weapons::world_projectile`).
+//! item back in the world (`weapons::world_projectile`). `CLEntityThrow`'s guard half too.
 
 use bevy_ecs::prelude::*;
 use rsf_net::{NetError, NetReader};
@@ -121,6 +121,21 @@ pub fn cl_project(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> 
         crate::guns::fired::put(world, player, id, rec);
     }
     Ok(())
+}
+
+/// port: BaseMelee.CLEntityThrow (guards `FromOwner`, `IsActiveItem`) — a refused attack sends
+/// the weapon's snapshot. No water (`IsHeadUnderwater`). TODO: the throw itself, which only the
+/// boomerang allows (`ItemModEntityThrow`: its thrown entity's flight and return).
+pub fn cl_entity_throw(world: &mut World, player: Entity, w: Entity) {
+    if !verify_client_attack(world, player, w) {
+        world.entity_mut(w).insert(NetworkDirty);
+        return;
+    }
+    if !melee_throw(world, w).is_some_and(|t| t.can_throw_as_entity) {
+        log("ProjectileHack", &format!("Not throwable ({})", short_name(world, w)));
+        return;
+    }
+    tracing::debug!(target: "rsf_server::validate", "CLEntityThrow: the entity throw is not ported");
 }
 
 /// The thrown item leaves the inventory (even when its projectile was refused): the whole

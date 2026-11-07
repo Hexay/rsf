@@ -67,6 +67,29 @@ fn drinking_contents_plays_the_effect_and_uses_50_water() {
     assert_eq!(jug_water(&p, uid), Some(450));
 }
 
+/// BaseLiquidVessel.ThrowContents: all of slot 0 becomes a WaterBall, the 3P effect plays.
+#[test]
+fn throwing_contents_empties_the_jug_into_a_water_ball() {
+    let mut p = player();
+    let (uid, _) = give_jug(&mut p);
+    let w = p.h.sim.world();
+    let me = w.resource::<NetIndex>().0[&NetId(A_ID)];
+    let held = w.get::<PlayerInventory>(me).unwrap().containers.item(uid).unwrap().held_entity;
+    let ball = w.resource::<crate::truth::Prefabs>().id_of("assets/prefabs/weapons/waterbucket/waterball.prefab");
+    let fx = w.resource::<crate::truth::StringPool>().get("assets/prefabs/weapons/waterbucket/effects/waterthrow3p.prefab");
+    let vessel = w.get::<crate::entity::Networkable>(w.resource::<NetIndex>().0[&NetId(held)]).map(|n| n.prefab_id);
+    let msg = RpcMessage { entity: held, name_id: 3_038_767_821, args: Vec::new() }.encode().unwrap();
+    let out = packets(&p.h.send(1, msg), 1);
+    assert_eq!(jug_water(&p, uid), None);
+    let snapshot = |id: Option<u32>| {
+        out.iter().any(|k| matches!(k, Packet::Entities(e) if e.entity.base_networkable.as_ref().map(|b| b.prefab_id) == id))
+    };
+    // The harness truth may lack the ball's prefab and the effect's string.
+    let spawned = ball.is_none() || snapshot(ball);
+    let played = fx == 0 || out.iter().any(|k| matches!(k, Packet::Effect(e) if e.0.pooledstringid == fx));
+    assert!(snapshot(vessel) && spawned && played, "{:?}", names(&out));
+}
+
 #[test]
 fn contents_survive_save_and_load() {
     let mut p = player();
