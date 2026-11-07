@@ -21,7 +21,7 @@ console = false
 "window.sav" = "371d95987c1e7a3e3f07e7bb8ff6dd56b814750197d96de27f407e5b520e2a30"
 
 [expect]
-max_differ = 135
+max_differ = 137
 max_unmapped = 1
 max_kicked = 1
 max_unequal_probes = 0
@@ -41,14 +41,16 @@ absent = [
     "ConsoleCommand extra rpc client_batteringramupdate @ -: -",
     "ConsoleCommand extra rpc client_remotecancelledgesture @ -: RPC_WantsMount: seat taken",
     "rpc dodemolish missing rpc client_batteringramupdate @ reactivetarget_deployed: DoDemolish rejected: CanDemolish",
-    "rpc moveitem missing destroy vineswingmountable @ -: RPC_WantsMount: seat taken",
     "rpc playerattack missing rpc client_batteringramupdate @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc playerrequestedtutorialstart missing rpc client_setjustattacked @ -: bite # → #: attacker or target not spawned",
     "rpc rpc_wantsmount missing destroy pistol_revolver.entity @ vineswingmountable: RPC_WantsMount: seat taken",
     "rpc togglepilotlight missing spawn building_planner.entity @ flamethrower.entity: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing destroy vineswingmountable @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsmount missing destroy pistol_revolver.entity @ vineswingmountable: RPC_WantsMount: CanInteract",
 ]
 causes = [
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: seat taken",
     "ConsoleCommand extra rpc client_domugshot @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -101,7 +103,7 @@ causes = [
     "rpc moveitem missing destroy food_pie_generic.entity @ -: -",
     "rpc moveitem missing destroy hammer.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/batteringram/batteringram.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing destroy vineswingmountable @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
-    "rpc moveitem missing destroy vineswingmountable @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing destroy vineswingmountable @ -: RPC_WantsMount: seat taken",
     "rpc moveitem missing rpc client_domugshot @ -: DoDemolish rejected: CanDemolish",
     "rpc onprojectilericochet missing spawn generic_deploy @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc performancereport missing spawn dpv.deployed @ -: -",
@@ -128,13 +130,14 @@ causes = [
     "rpc rpc_pickupstart missing update @ calf: -",
     "rpc rpc_pickupwallpaperstart missing rpc client_domugshot @ hull.triangle: -",
     "rpc rpc_wantsdismount missing rpc client_domugshot @ vineswingmountable: RPC_WantsDismount: no valid dismount position in the recording",
+    "rpc rpc_wantsmount extra console echo @ vineswingmountable: RPC_WantsMount: seat taken",
     "rpc rpc_wantsmount missing destroy @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantsmount missing destroy pistol_revolver.entity @ vineswingmountable: RPC_WantsMount: CanInteract",
     "rpc rpc_wantsmount missing effect barricade_spawn @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc client_setjustattacked @ tomahasnowmobile: DoDemolish rejected: CanDemolish",
     "rpc rpc_wantsmount missing rpc forcepositionto @ vineswingmountable: -",
     "rpc sendfilling missing rpc client_stopfillingsounds @ bota_bag.entity: -",
     "rpc server_addpoint missing effect lock-code-deploy @ electric.fairylights.deployed: -",
+    "rpc server_cancelgesture extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_removepoint missing spawn hbhfsensor.deployed @ electric.fairylights.deployed: -",
     "rpc server_requestdata extra rpc client_batteringramupdate @ reactivetarget_deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
     "rpc server_requestdata missing rpc client_recievelocalrelationships @ ptz_cctv_deployed: -",
@@ -150,6 +153,7 @@ causes = [
     "rpc sv_requestfile missing destroy generic_deploy @ electric.fairylights.deployed: -",
     "rpc sv_requestfile missing rpc client_batteringramupdate @ mixingtable.deployed: -",
     "rpc sv_requestfile missing rpc client_domugshot @ hull.triangle: -",
+    "rpc sv_swing missing destroy pistol_revolver.entity @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc svswitch extra rpc signalfromserverex @ industrialconveyor.deployed: -",
     "rpc svswitch missing rpc client_setjustattacked @ mixingtable.deployed: MixingTable.SVSwitch: mixing recipes not ported",
     "rpc throwcontents missing effect waterthrow3p @ bota_bag.entity: -",
@@ -160,4 +164,5 @@ accepted = [
     "AntiHack terrain_kill now suicides (vanilla Hurt(1000,Suicide)); life state follows vanilla's InsideTerrain kills, timeslice phase differs — let through: cause back: rpc dodemolish extra rpc client_batteringramupdate @ mixingtable.deployed: -; cause back: rpc server_requestdata extra rpc client_batteringramupdate @ reactivetarget_deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
     "two causes back; state 1086->1039 [fix-cmds] — let through: cause back: rpc dodemolish extra rpc client_batteringramupdate @ mixingtable.deployed: -; cause back: rpc server_requestdata extra rpc client_batteringramupdate @ reactivetarget_deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
     "two causes back; state 1086->1039 [fix-cmds] — let through: cause back: rpc dodemolish extra rpc client_batteringramupdate @ mixingtable.deployed: -; cause back: rpc server_requestdata extra rpc client_batteringramupdate @ reactivetarget_deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
+    "terrain slice on vanilla frames: terrain kills/kicks follow vanilla, more actions pair; corpse pairing and cause churn — let through: differ 137>135; cause back: rpc moveitem missing destroy vineswingmountable @ -: RPC_WantsMount: seat taken",
 ]

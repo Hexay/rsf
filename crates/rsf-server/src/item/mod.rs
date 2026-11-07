@@ -69,7 +69,7 @@ pub struct Item {
     pub unmodelled: Option<Box<ProtoItem>>,
     /// `contents`: the item's own container (`ItemModContainer`, `item::contents`).
     pub contents: Option<Box<ItemContainer>>,
-    /// `cookTimeLeft` (ItemModCookable.OnItemCreated: the cook time; saved as `cooktime`).
+    /// `cookTimeLeft` (ItemModCookable/ItemModCompostable.OnItemCreated; saved as `cooktime`).
     pub cook_time: f32,
     /// `fuel` (ItemModBurnable.OnItemCreated: the fuel amount; not saved).
     pub fuel: f32,
@@ -101,11 +101,7 @@ impl Item {
             ammo_count: 0,
             unmodelled: None,
             contents: None,
-            cook_time: def
-                .base
-                .as_ref()
-                .and_then(|b| b.cookable.as_ref())
-                .map_or(0.0, |c| c.cook_time),
+            cook_time: def.created_cook_time,
             fuel: def
                 .base
                 .as_ref()

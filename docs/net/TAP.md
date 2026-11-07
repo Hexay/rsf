@@ -86,7 +86,8 @@ And world clocks (`ClockTap.cs`, `{"t","clock":kind,…}`, dt as f32 bits): `tur
 `NPCVendingMachine.HourCheck` with dynamic pricing (`dt` = `lastHourCheck`), `horse_decay`,
 `relations` per `RelationshipUpdateQueue` job that updates (`user` SteamID, `dt`, `rt` =
 realtime), `loot` per `StartLootRefreshCountdown` (`dt` = length), `dung` per dung timer start
-(`dt` = duration); the spoil and
+(`dt` = duration), `terrain` per player in AntiHack's terrain time slice that frame (`user`,
+`ent`, `f` = frameCount; tools/replay terrain_gate.rs); the spoil and
 livestock-needs work queues batched per frame and dt (`ids`, needs `flags`) — pins
 `clock_ticks` (`rsf_server::clocks`, docs/server/PERSISTENCE.md § Disk form). `HerdTap.cs` adds
 the livestock FSM's decisions in the same format: `herd_state` (state entry + pose), `herd_flag`

@@ -79,10 +79,49 @@ pub fn load(world: &mut World, e: Entity, disk: &ProtoEntity) {
     }
 }
 
-/// The countdown `SpawnLoot` starts after populating a new container (`LootContainer.ServerInit`).
+/// The countdown `SpawnLoot` starts after populating a new container (`LootContainer.ServerInit`);
+/// one refreshed on vanilla's ticks takes the recorded one (ours' ids are vanilla's there).
 pub fn after_spawn_loot(world: &mut World, e: Entity) {
+    match table(world, e).filter(refreshes) {
+        Some(t) if crate::clocks::loot_by_ticks(world, e) => restart(world, e, &t),
+        Some(t) => start(world, e, &t, None),
+        None => {}
+    }
+}
+
+/// The invoke's end: `SpawnLoot`, unless the container refreshes on vanilla's ticks only
+/// (`clocks::loot_by_ticks`).
+pub fn countdown_ran_out(world: &mut World, e: Entity) {
+    if !crate::clocks::loot_by_ticks(world, e) {
+        spawn_loot(world, e);
+    }
+}
+
+/// The countdown restart: as long as vanilla's when recorded (`clocks::loot_countdown`).
+fn restart(world: &mut World, e: Entity, t: &LootTable) {
+    if !start_recorded(world, e, t) {
+        start(world, e, t, None);
+    }
+}
+
+/// Vanilla's countdown that started at about this time, when recorded; whether there was one.
+fn start_recorded(world: &mut World, e: Entity, t: &LootTable) -> bool {
+    let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else {
+        return false;
+    };
+    let Some((started, length)) = crate::clocks::loot_countdown(world, id, t.min_refresh, t.max_refresh).filter(|_| t.min_refresh != t.max_refresh) else {
+        return false;
+    };
+    let delay = started + length - world.resource::<crate::sim::SimTime>().seconds();
+    invoke::schedule(world, e, Invoke::SpawnLoot(Countdown { started, length }), delay);
+    true
+}
+
+/// A container placed by a pin and then unsaved (`populate::pinned`): its `ServerInit` countdown
+/// is vanilla's recorded one, which would otherwise read as a refresh (`clocks::loot_by_ticks`).
+pub fn take_recorded_countdown(world: &mut World, e: Entity) {
     if let Some(t) = table(world, e).filter(refreshes) {
-        start(world, e, &t, None);
+        start_recorded(world, e, &t);
     }
 }
 
@@ -90,7 +129,7 @@ pub fn after_spawn_loot(world: &mut World, e: Entity) {
 /// removed, `PopulateLoot`, the countdown restarted: in a replay, as long as vanilla's was
 /// (`clocks::loot_countdown`; ids of in-window spawns are ours, so only for this path).
 pub fn spawn_loot(world: &mut World, e: Entity) {
-    let Some((prefab, id)) = world.get::<Networkable>(e).map(|n| (n.prefab_id, n.id.0)) else {
+    let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else {
         return;
     };
     let Some(LootInventory(mut c)) = world.entity_mut(e).take::<LootInventory>() else {
@@ -101,15 +140,10 @@ pub fn spawn_loot(world: &mut World, e: Entity) {
     }
     c.dirty = true;
     super::spawn_loot(world, prefab, &mut c);
+    crate::clocks::refrigerate_food(world, e, &mut c);
     world.entity_mut(e).insert(LootInventory(c));
     if let Some(t) = table(world, e).filter(refreshes) {
-        match crate::clocks::loot_countdown(world, id, t.min_refresh, t.max_refresh).filter(|_| t.min_refresh != t.max_refresh) {
-            Some((started, length)) => {
-                let delay = started + length - world.resource::<crate::sim::SimTime>().seconds();
-                invoke::schedule(world, e, Invoke::SpawnLoot(Countdown { started, length }), delay);
-            }
-            None => start(world, e, &t, None),
-        }
+        restart(world, e, &t);
     }
 }
 

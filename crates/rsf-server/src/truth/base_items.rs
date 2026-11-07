@@ -50,6 +50,26 @@ fn item(c: &Map<String, Value>, key: &str) -> Option<String> {
         .map(|r| ref_name(r).to_owned())
 }
 
+/// `Server.composterUpdateInterval` (default).
+const COMPOSTER_UPDATE_INTERVAL: f32 = 300.0;
+
+/// `cookTimeLeft` after `Item.OnItemCreated`, which runs the mods in `itemMods` order (`order`;
+/// the components' order in dumps without it): ItemModCookable sets its `cookTime`,
+/// ItemModCompostable with fertilizer `composterUpdateInterval` — raw meat ends at the latter.
+pub fn created_cook_time(components: &[Map<String, Value>], order: &[String], cookable: Option<&Cookable>) -> f32 {
+    let kind = |c: &Map<String, Value>| c.get("$type").and_then(Value::as_str).unwrap_or_default().to_owned();
+    let order: Vec<String> = if order.is_empty() { components.iter().map(kind).collect() } else { order.to_vec() };
+    let compostable = components
+        .iter()
+        .find(|c| kind(c) == "ItemModCompostable")
+        .is_some_and(|c| f(c, "TotalFertilizerProduced", 0.2) > 0.0);
+    order.iter().fold(0.0, |t, m| match m.as_str() {
+        "ItemModCookable" => cookable.map_or(t, |c| c.cook_time),
+        "ItemModCompostable" if compostable => COMPOSTER_UPDATE_INTERVAL,
+        _ => t,
+    })
+}
+
 /// `None` when the item has neither mod.
 pub fn parse(components: &[Map<String, Value>]) -> Option<BaseItemDef> {
     let of = |t: &str| {
@@ -75,4 +95,30 @@ pub fn parse(components: &[Map<String, Value>]) -> Option<BaseItemDef> {
         cookable,
         burnable,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn the_last_cook_time_mod_in_item_mod_order_sets_a_new_items_cook_time() {
+        let comps = |fert: f64| -> Vec<Map<String, Value>> {
+            [json!({"$type": "ItemModCookable", "cookTime": 2.0}), json!({"$type": "ItemModCompostable", "TotalFertilizerProduced": fert})]
+                .into_iter()
+                .map(|v| v.as_object().unwrap().clone())
+                .collect()
+        };
+        let cookable = parse(&comps(0.3)).and_then(|b| b.cookable);
+        let order = |o: &[&str]| o.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+        let raw_meat = order(&["ItemModCookable", "ItemModCompostable"]);
+        let honeycomb = order(&["ItemModCompostable", "ItemModCookable"]);
+        assert_eq!(created_cook_time(&comps(0.3), &raw_meat, cookable.as_ref()), 300.0);
+        assert_eq!(created_cook_time(&comps(0.3), &honeycomb, cookable.as_ref()), 2.0);
+        assert_eq!(created_cook_time(&comps(0.0), &raw_meat, cookable.as_ref()), 2.0);
+        assert_eq!(created_cook_time(&comps(0.3)[1..], &order(&["ItemModCompostable"]), None), 300.0);
+        assert_eq!(created_cook_time(&comps(0.3), &[], cookable.as_ref()), 300.0, "no itemModOrder: the components' order");
+    }
 }

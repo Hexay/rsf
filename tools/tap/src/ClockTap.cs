@@ -20,7 +20,8 @@ namespace Rsf.Tap
     /// lastHourCheck; horse_decay: a RidableHorse.HorseDecay run with MaxHealth ("max") and the
     /// unsaved lastRiddenTime, lastEatTime, nextDecayTime ("unsaved"); relations: RelationshipUpdateQueue
     /// updates per SteamID ("user") with realtime ("rt"); loot: LootContainer.StartLootRefreshCountdown's
-    /// length ("dt"); dung: a livestock dung timer's start, its duration ("dt"). Batched per frame and dt ("ids"): spoil,
+    /// length ("dt"); dung: a livestock dung timer's start, its duration ("dt"); terrain: a player's
+    /// AntiHack terrain time slice ("user", "ent", "f"). Batched per frame and dt ("ids"): spoil,
     /// FoodSpoilingWorkQueue.RunJob's lastUpdated per item uid (0 on an item's first run); needs,
     /// LivestockNeedsQueue.RunJob's lastNeedsTick with TickNeeds' AI inputs ("flags"). Consumed
     /// by tools/replay clock_ticks.rs (rsf_server::clocks).
@@ -64,6 +65,7 @@ namespace Rsf.Tap
             Patch(typeof(LootContainer), "StartLootRefreshCountdown", nameof(LootPrefix), nameof(LootFinalizer));
             _timerOwner = AccessTools.Field(typeof(PersistentTimer), "owner");
             Patch(typeof(PersistentTimer), "Start", nameof(TimerPrefix));
+            Patch(typeof(global::AntiHack), "ValidateAgainstTerrain", nameof(TerrainPrefix));
             Debug.Log($"[rsf-tap] clock: {patched} methods patched");
             HerdTap.Arm(harmony);
         }
@@ -221,6 +223,22 @@ namespace Rsf.Tap
             if (!RandTap.OnMain || __instance == null || __instance.Id != LivestockAnimal.DungTimerId || _timerOwner == null) return;
             if (!(_timerOwner.GetValue(__instance) is LivestockAnimal a) || a.net == null) return;
             End(Begin("dung", "ent", a.net.ID.Value).Bits("dt", duration));
+        }
+
+        /// terrain: each connected player whose time slice this frame is (AntiHack.ValidateAgainstTerrain,
+        /// `frameCount % terrain_timeslice == netId % terrain_timeslice`), before its ShouldIgnore; "f" = frameCount.
+        private static void TerrainPrefix()
+        {
+            var slice = ConVar.AntiHack.terrain_timeslice;
+            if (!RandTap.OnMain || slice <= 0) return;
+            var frame = Time.frameCount;
+            foreach (var p in BasePlayer.activePlayerList)
+            {
+                if (p?.net == null || (int)(p.net.ID.Value % (ulong)slice) != frame % slice) continue;
+                End(Begin("terrain", "user", (ulong)p.userID)
+                    .Append(",\"ent\":").Append(p.net.ID.Value.ToString(CultureInfo.InvariantCulture))
+                    .Append(",\"f\":").Append(frame.ToString(CultureInfo.InvariantCulture)));
+            }
         }
 
         private static void SpoilPrefix(object __instance, Item foodItem)
