@@ -131,6 +131,7 @@ absent = [
     'rpc moveitem missing destroy player @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc moveitem missing rpc client_setjustattacked @ -: -",
     "rpc serverfractionalreloadinsert missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc server_reloadstart missing destroy @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -248,7 +249,7 @@ causes = [
     "rpc rpc_wantsmount missing rpc rpc_dopush @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_cancelreload extra update @ ballistagun.static.entity: SERVER_CancelReload: attribute guard",
     'rpc server_reloadstart extra rpc client_startreloading @ mortar.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
-    "rpc server_reloadstart missing destroy @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_reloadstart missing destroy @ mortar.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'rpc server_reloadstart missing destroy building_planner.entity @ mortar.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     "rpc server_switchammoto missing destroy @ mortar.entity: -",
     "rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: -",

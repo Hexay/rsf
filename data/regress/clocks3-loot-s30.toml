@@ -23,12 +23,15 @@ console = false
 "window.sav" = "f91c7d2906e4101817aabc5556a8a6079b042f7c3a4f058ecc7579a632710ba4"
 
 [expect]
-max_differ = 95
+max_differ = 94
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 325
-absent = []
+max_state_diffs = 241
+absent = [
+    "ConsoleCommand extra position generic_world @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
+    "rpc itemcmd missing rpc client_remotecancelledgesture @ -: -",
+]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",

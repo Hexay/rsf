@@ -90,7 +90,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
             bp.modifiers = l.modifiers.clone();
         }
     }
-    bp.current_life = current_life(world, p, info.time).map(Box::new);
+    bp.current_life = p.life_story.as_ref().map(|s| Box::new(life_story_proto(world, s)));
     bp.previous_life = world
         .get::<CombatState>(e)
         .and_then(|s| s.previous_life.clone())
@@ -102,14 +102,10 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     )));
 }
 
-fn current_life(world: &World, p: &Player, now: f32) -> Option<PlayerLifeStory> {
-    p.life_story.as_ref().map(|s| life_story_proto(world, s, now))
-}
-
-/// `lifeStory` at sim time `now` — the save's `currentLife`, `LifeStoryEnd`'s `previousLife`
-/// (`LifeStoryStart`'s `wipeId`; `timeBorn` in Epoch seconds); a loaded life keeps its record
-/// (born, wipe, the stats the server does not count) under the tracked fields.
-pub(crate) fn life_story_proto(world: &World, s: &LifeStory, now: f32) -> PlayerLifeStory {
+/// `lifeStory` — the save's `currentLife`, `LifeStoryEnd`'s `previousLife` (`LifeStoryStart`'s
+/// `wipeId`; `timeBorn` in Epoch seconds); a loaded life keeps its record (born, wipe, the stats
+/// the server does not count) under the tracked fields.
+pub(crate) fn life_story_proto(world: &World, s: &LifeStory) -> PlayerLifeStory {
     let persist = world.get_resource::<Persist>();
     let mut l = match &s.loaded {
         Some(l) => l.as_ref().clone(),
@@ -119,7 +115,14 @@ pub(crate) fn life_story_proto(world: &World, s: &LifeStory, now: f32) -> Player
             ..Default::default()
         },
     };
-    l.seconds_alive = now - s.born;
+    l.seconds_alive = s.seconds_alive;
+    l.seconds_sleeping = s.seconds_sleeping;
+    l.seconds_wilderness = s.seconds_wilderness;
+    l.meters_walked = s.meters_walked;
+    l.meters_run = s.meters_run;
+    l.seconds_flying = s.seconds_flying;
+    l.seconds_boating = s.seconds_boating;
+    l.seconds_driving = s.seconds_driving;
     l.total_damage_taken = s.total_damage_taken;
     l.total_healing = s.total_healing;
     l.killed_players = s.killed_players;

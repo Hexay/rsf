@@ -1,31 +1,78 @@
-//! `BasePlayer` life story: the rich-presence time category the client is told about and the
-//! generic stats.
+//! `BasePlayer` life story: the per-frame counters (LifeStoryUpdate), the rich-presence time
+//! category the client is told about, and the generic stats.
 
 use bevy_ecs::prelude::*;
 
 use super::network::subscribers_in_order;
-use super::player::Player;
+use super::player::{Player, flags, model_flags};
 use super::{Networkable, rpc};
 use crate::net::Outbox;
-use rsf_proto::generated::protobuf::PlayerLifeStoryGenericStat as GenericStat;
+use rsf_proto::generated::protobuf::{PlayerLifeStory, PlayerLifeStoryGenericStat as GenericStat};
 
 /// `currentTimeCategory` bit for the wilderness (BasePlayer.UpdateTimeCategory).
 const WILDERNESS: i32 = 1;
+const FLYING: i32 = 8;
+const BOATING: i32 = 0x10;
+const DRIVING: i32 = 0x40;
+/// `ModelState.Flag.Sprinting` (`IsRunning`).
+const SPRINTING: i32 = 0x10;
 
 /// `PlayerLifeStory`, as far as the server tracks it (the death-screen fields: combat::death).
 #[derive(Debug, Clone, Default)]
 pub struct LifeStory {
-    /// The category last sent with UpdateRichPresenceState; `None` = `!hasSentPresenceState`.
+    /// `hasSentPresenceState` (`Some` once UpdateRichPresenceState went out this life).
     pub sent_category: Option<i32>,
     /// `timeBorn`, sim seconds (the sim has no wall clock for `Epoch.Current`).
     pub born: f32,
+    pub seconds_alive: f32,
+    pub seconds_sleeping: f32,
+    pub seconds_wilderness: f32,
+    pub meters_walked: f32,
+    pub meters_run: f32,
+    pub seconds_flying: f32,
+    pub seconds_boating: f32,
+    pub seconds_driving: f32,
     pub total_damage_taken: f32,
     pub total_healing: f32,
     pub killed_players: i32,
     /// The loaded `currentLife` of this life (a sleeper's): saved back under the tracked fields.
-    pub loaded: Option<Box<rsf_proto::generated::protobuf::PlayerLifeStory>>,
+    pub loaded: Option<Box<PlayerLifeStory>>,
     /// `genericStats`, in first-added order.
     pub generic_stats: Vec<GenericStat>,
+}
+
+impl LifeStory {
+    /// A loaded `currentLife`: its counters go on from the saved values.
+    pub fn loaded(l: &PlayerLifeStory, born: f32) -> Self {
+        Self {
+            born,
+            seconds_alive: l.seconds_alive,
+            seconds_sleeping: l.seconds_sleeping,
+            seconds_wilderness: l.seconds_wilderness,
+            meters_walked: l.meters_walked,
+            meters_run: l.meters_run,
+            seconds_flying: l.seconds_flying,
+            seconds_boating: l.seconds_boating,
+            seconds_driving: l.seconds_driving,
+            total_damage_taken: l.total_damage_taken,
+            total_healing: l.total_healing,
+            killed_players: l.killed_players,
+            generic_stats: l.generic_stats.clone(),
+            loaded: Some(Box::new(l.clone())),
+            ..Default::default()
+        }
+    }
+}
+
+/// The player object's time-category state, kept across its lives (vanilla's BasePlayer fields
+/// `nextTimeCategoryUpdate`, `waitingForLifeStoryUpdate`, `currentTimeCategory`,
+/// `LifeStoryIn*` as `in_category`'s bits; a new or loaded player starts at 0 / false).
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct TimeCategory {
+    next_update: f32,
+    queued: bool,
+    current: i32,
+    in_category: i32,
 }
 
 /// port: PlayerStatistics.Add's `Stats.Life` part → BasePlayer.LifeStoryGenericStat — adds to
@@ -39,33 +86,96 @@ pub fn add_life_stat(world: &mut World, e: Entity, key: &str, value: i32) {
     }
 }
 
-/// port: BasePlayer.UpdateTimeCategory — vanilla re-evaluates every 7-14 s of life
-/// (LifeStoryUpdate's countdown starts at 0, so the first run is immediate) and sends on a
-/// change or when nothing was sent since LifeStoryStart. M1 has no building privilege,
-/// monument bounds, swimming or mounts, so the category is always the wilderness (TODO).
-pub fn update_time_category(world: &mut World) {
+/// port: BasePlayer.LifeStoryUpdate (static, ServerUpdateParallel: every frame, `Time.deltaTime`,
+/// over `activePlayerList`, before the frame's messages and the ticks' finalize). The speed is
+/// last frame's `estimatedSpeed`, 0 off the ground. A due category update queues (`run_queue`).
+pub fn update(world: &mut World) {
+    let dt = world.resource::<crate::sim::SimTime>().delta;
     for e in subscribers_in_order(world) {
-        let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
-            continue;
-        };
+        let speed = super::estimated::get(world, e).speed;
+        let mut cat = world.get::<TimeCategory>(e).copied().unwrap_or_default();
         let Some(mut p) = world.get_mut::<Player>(e) else {
             continue;
         };
-        let Some(conn) = p.owner else { continue };
-        let Some(story) = p.life_story.as_mut() else {
+        let move_speed = if p.model_state.flags & model_flags::ON_GROUND != 0 { speed } else { 0.0 };
+        let (sleeping, running) = (p.has(flags::SLEEPING), p.model_state.flags & SPRINTING != 0);
+        let Some(s) = p.life_story.as_mut() else {
             continue;
         };
-        if story.sent_category == Some(WILDERNESS) {
-            continue;
+        s.seconds_alive += dt;
+        cat.next_update -= dt * if move_speed > 0.1 { 1.0 } else { 0.25 };
+        let due = cat.next_update <= 0.0 && !cat.queued;
+        let counters = [
+            (WILDERNESS, &mut s.seconds_wilderness),
+            (FLYING, &mut s.seconds_flying),
+            (BOATING, &mut s.seconds_boating),
+            (DRIVING, &mut s.seconds_driving),
+        ];
+        for (bit, seconds) in counters {
+            if cat.in_category & bit != 0 {
+                *seconds += dt;
+            }
         }
-        story.sent_category = Some(WILDERNESS);
-        let args = WILDERNESS.to_le_bytes().to_vec();
-        rpc::client_rpc(
-            &mut world.resource_mut::<Outbox>(),
-            conn,
-            id,
-            rpc::UPDATE_RICH_PRESENCE_STATE,
-            args,
-        );
+        if sleeping {
+            s.seconds_sleeping += dt;
+        } else if running {
+            s.meters_run += move_speed * dt;
+        } else {
+            s.meters_walked += move_speed * dt;
+        }
+        if due {
+            cat.next_update = 7.0 + 7.0 * crate::rand::unpinned_range(world, "BasePlayer.LifeStoryUpdate", 0.2, 1.0);
+            cat.queued = true;
+        }
+        world.entity_mut(e).insert(cat);
     }
+}
+
+/// port: ServerMgr.Update's `lifeStoryQueue.RunQueue` (after the players' updates; its budget fits
+/// every queued player).
+pub fn run_queue(world: &mut World) {
+    for e in subscribers_in_order(world) {
+        if world.get::<TimeCategory>(e).is_some_and(|c| c.queued) {
+            update_time_category(world, e);
+        }
+    }
+}
+
+/// The seat's (else the parent mountable's) `mountTimeStatType` bit.
+fn mount_category(world: &World, e: Entity) -> i32 {
+    let seat = match world.get::<crate::vehicle::mount::Mounted>(e) {
+        Some(m) => Some(m.seat),
+        None => world.get::<Player>(e).and_then(|p| p.parent).map(|p| p.entity),
+    };
+    let prefabs = world.resource::<crate::truth::Prefabs>();
+    seat.and_then(|s| world.get::<Networkable>(s))
+        .and_then(|n| prefabs.get(n.prefab_id))
+        .and_then(|i| i.fields.vehicle.as_ref())
+        .map_or(0, |v| v.mount_time_category)
+}
+
+/// port: BasePlayer.UpdateTimeCategory — wilderness plus the mount's bit; no building privilege,
+/// monument bounds or swimming here (TODO); flags and UpdateRichPresenceState on a change or when
+/// nothing was sent this life.
+fn update_time_category(world: &mut World, e: Entity) {
+    let Some(mut cat) = world.get::<TimeCategory>(e).copied() else { return };
+    let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else { return };
+    let previous = cat.current;
+    cat.queued = false;
+    cat.current = WILDERNESS | mount_category(world, e);
+    let Some(mut p) = world.get_mut::<Player>(e) else { return };
+    let conn = p.owner;
+    let sent = p.life_story.as_ref().is_some_and(|s| s.sent_category.is_some());
+    if previous != cat.current || !sent {
+        cat.in_category = cat.current;
+        if let Some(s) = p.life_story.as_mut() {
+            s.sent_category = Some(cat.current);
+        }
+        if let Some(conn) = conn {
+            let args = cat.current.to_le_bytes().to_vec();
+            let mut out = world.resource_mut::<Outbox>();
+            rpc::client_rpc(&mut out, conn, id, rpc::UPDATE_RICH_PRESENCE_STATE, args);
+        }
+    }
+    world.entity_mut(e).insert(cat);
 }

@@ -1,5 +1,5 @@
 //! What a replayed recording fixes about players' lives (rsf.pins, `gather::pins::SpawnPins`):
-//! each `RespawnAt`'s `StartHealth` roll, and a wound that happened before a window's save
+//! each `RespawnAt`'s `StartHealth` and metabolism rolls, and a wound that happened before a window's save
 //! (`lastWoundedStartTime` is not saved) — docs/net/REPLAY.md § Several sessions.
 
 use std::collections::{HashMap, VecDeque};
@@ -15,6 +15,9 @@ pub struct CombatPins {
     /// Per userid, each next `RespawnAt`'s health (null: not recorded).
     #[serde(default)]
     start_health: HashMap<String, VecDeque<Option<f32>>>,
+    /// Per userid, each next `RespawnAt`'s `metabolism.Reset` rolls: `[calories, hydration]`.
+    #[serde(default)]
+    start_metabolism: HashMap<String, VecDeque<Option<[f32; 2]>>>,
     /// Per userid, the pins'-clock seconds of its last `ApplyWoundedStartTime` before the
     /// recording: vanilla killed it outright within `server.rewounddelay` of that.
     #[serde(default)]
@@ -53,6 +56,11 @@ fn pins(world: &mut World) -> Option<Mut<'_, CombatPins>> {
 /// The pinned health of `userid`'s next `RespawnAt`, consumed.
 pub fn take_start_health(world: &mut World, userid: u64) -> Option<f32> {
     pins(world)?.start_health.get_mut(&userid.to_string())?.pop_front().flatten()
+}
+
+/// The pinned `[calories, hydration]` of `userid`'s next `RespawnAt`, consumed.
+pub fn take_start_metabolism(world: &mut World, userid: u64) -> Option<[f32; 2]> {
+    pins(world)?.start_metabolism.get_mut(&userid.to_string())?.pop_front().flatten()
 }
 
 /// The pinned wound start of `userid` before the recording, on the sim clock.

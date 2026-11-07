@@ -57,6 +57,7 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
         "game_lag": bodies::game_lag(plan, life, names),
         "inventory_ticks": ticks::inventory_ticks(plan, life, names),
         "start_health": { (plan.session.userid.to_string()): [plan::spawn_health(plan, life).filter(|_| !life.dead)] },
+        "start_metabolism": { (plan.session.userid.to_string()): [plan::spawn_metabolism(plan, life).filter(|_| !life.dead)] },
         "merges": merges,
         "update_phases_by_user": phases::by_user_of_life(plan, life),
         "npc_throws": npc_throws::throws(plan, life, cx.saved, names, &npcs),
