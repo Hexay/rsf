@@ -249,9 +249,6 @@ unchanged (the gate's).
   For a window the origin is the moment every preconnected member has rejoined (their join
   packets back to back): the server's pins clock is held until then (`hold_clock`,
   `populate::pinned::start_clock`) and the members vanilla had awake are woken (`end_sleeping`).
-- **One frame per burst.** Packets arriving less than `FRAME_GAP` (1 ms) apart run in one sim
-  step (`InFlight::run_end`), as vanilla's server frame takes them: a bot's junk tick and its
-  correction 0.1 ms later reach `FinalizeTick` together and cancel (start = end, no move).
 - **Window from a save** (`marks.rs`): `--from-mark` opens at the first marker with that label
   (`rsf_net::tap::parse_line` → `Line::Mark`), `--to-mark` closes at the first one after.
   `--save` is the `.sav` the orchestrator copied right before the start marker: preconnected
