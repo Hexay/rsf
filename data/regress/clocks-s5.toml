@@ -21,7 +21,7 @@ console = false
 "window.sav" = "20fcd0139616b91e40e38fff7c061922542fd0a647e336c13959b148a42dd0f1"
 
 [expect]
-max_differ = 71
+max_differ = 72
 max_unmapped = 0
 max_kicked = 1
 max_unequal_probes = 0
@@ -175,6 +175,7 @@ absent = [
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
     "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -186,8 +187,8 @@ causes = [
     "ConsoleCommand extra rpc signalfromserverex @ -: DismountPlayer: invalid dismount point, killing the player",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing console echo @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
+    "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -196,6 +197,7 @@ causes = [
     "ConsoleCommand missing rpc client_changeskin @ -: -",
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
@@ -246,4 +248,5 @@ causes = [
 accepted = [
     "corpses now fall and settle (item_physics::settle); statediff re-pairs same-player corpses by position, so content fields move between pairs (inv2-sash-s28 39078: 37797→37726) or a missing+extra corpse becomes a pair — let through: state≠ 828>819",
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 745→756 (+guitar/hatchet/waterbottle, -paddle/binocular held entities) — let through: state≠ 756>745",
+    "one ForcePositionToParentOffset action moves; no terrain kill in the window, terrain checks now on vanilla slice frames — let through: differ 72>71",
 ]

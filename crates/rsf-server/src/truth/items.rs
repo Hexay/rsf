@@ -68,6 +68,8 @@ pub struct ItemDefinition {
     pub ammo: Option<Box<super::projectile::AmmoDef>>,
     /// `ItemModCookable` / `ItemModBurnable` (`truth::base_items`).
     pub base: Option<Box<super::base_items::BaseItemDef>>,
+    /// `cookTimeLeft` of a new item (`base_items::created_cook_time`).
+    pub created_cook_time: f32,
     /// `ItemModContainer` (`truth::item_container`).
     pub container: Option<Box<super::item_container::ContainerDef>>,
     /// Has an `ItemModConsumeContents` (the "consumecontents" command drinks from `contents`).
@@ -192,6 +194,7 @@ impl ItemDefinitions {
                     break;
                 }
             }
+            let base = super::base_items::parse(&r.components);
             defs.push(ItemDefinition {
                 itemid: r.itemid,
                 flags: parse_flags(&r.flags),
@@ -215,7 +218,12 @@ impl ItemDefinitions {
                 consume: super::consume::parse(&r.components).map(Box::new),
                 consumable: super::consume::consumable_effects(&r.components),
                 ammo: super::projectile::ammo(&r.components, &r.projectile).map(Box::new),
-                base: super::base_items::parse(&r.components).map(Box::new),
+                created_cook_time: super::base_items::created_cook_time(
+                    &r.components,
+                    &r.item_mod_order,
+                    base.as_ref().and_then(|b| b.cookable.as_ref()),
+                ),
+                base: base.map(Box::new),
                 container: super::item_container::parse(&r.components, &r.item_mod_order).map(Box::new),
                 consume_contents: has("ItemModConsumeContents"),
                 quick_despawn: r.quick_despawn,
