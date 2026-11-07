@@ -88,7 +88,9 @@ And world clocks (`ClockTap.cs`, `{"t","clock":kind,…}`, dt as f32 bits): `tur
 realtime), `loot` per `StartLootRefreshCountdown` (`dt` = length), `dung` per dung timer start
 (`dt` = duration); the spoil and
 livestock-needs work queues batched per frame and dt (`ids`, needs `flags`) — pins
-`clock_ticks` (`rsf_server::clocks`, docs/server/PERSISTENCE.md § Disk form).
+`clock_ticks` (`rsf_server::clocks`, docs/server/PERSISTENCE.md § Disk form). `HerdTap.cs` adds
+the livestock FSM's decisions in the same format: `herd_state` (state entry + pose), `herd_flag`
+(a flag setter's change), `overgraze` spawns, `depleted_kill` (docs/server/ANIMALS.md § Livestock).
 
 Function probes (`Probe*.cs`; on with `RSF_PROBES=<probes.toml>`, `tools/tap-run.sh PROBES=`,
 `botfarm --probes`): the fns in `data/probes.toml` get a prefix (args + watch paths, pre-call) and

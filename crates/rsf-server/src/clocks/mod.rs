@@ -70,9 +70,21 @@ pub fn dung_restart(world: &World, id: u64, save: f32) -> Option<(f32, f32)> {
         .find(|&(at, _)| at > loaded && at <= save)
 }
 
+/// `e`'s livestock needs (`TickableNeed` value, next tick): as the recorded ticks moved them, else
+/// as loaded.
+pub fn needs(world: &World, e: Entity) -> pins::Needs {
+    let id = world.get::<Networkable>(e).map(|n| n.id.0);
+    let ticked = world.get_resource::<SpawnPins>().zip(id).and_then(|(p, id)| p.clocks.animals.get(&id).cloned());
+    ticked.unwrap_or_else(|| queues::loaded_needs(world, e))
+}
+
 /// The recorded ticks due (Inbound, every frame), oldest first per kind.
 pub fn frame(world: &mut World) {
     let now = now(world);
+    let herd_pinned = world.get_resource_mut::<SpawnPins>().is_some_and(|mut p| p.clocks.herd_recorded());
+    if !herd_pinned {
+        crate::livestock::overgrazed::expire_loaded(world, now.loaded);
+    }
     let Some(mut c) = world.get_resource_mut::<SpawnPins>().filter(|p| p.clocks.recorded).map(|mut p| std::mem::take(&mut p.clocks))
     else {
         return;
@@ -99,11 +111,11 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
     queues::spoil(world, &jobs);
     for (_, id, tick) in due(&mut c.needs, now) {
         let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };
-        let Some(f) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).and_then(|p| p.fields.livestock) else {
+        let Some(f) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).and_then(|p| p.fields.livestock.as_ref()) else {
             continue;
         };
         let needs = c.animals.entry(id).or_insert_with(|| queues::loaded_needs(world, e));
-        queues::tick_needs(needs, &f, &tick, dt);
+        queues::tick_needs(needs, f, &tick, dt);
     }
     for (_, id, tick) in due(&mut c.vending, now) {
         let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };
@@ -113,6 +125,18 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
     }
     for (_, id, tick) in due(&mut c.horse_decay, now) {
         horse::decay(world, id, &tick);
+    }
+    for (_, id, tick) in due(&mut c.herd_state, now) {
+        crate::livestock::herd::enter_state(world, id, &tick);
+    }
+    for (_, id, tick) in due(&mut c.herd_flag, now) {
+        crate::livestock::herd::set_flag(world, id, &tick);
+    }
+    for (_, id, tick) in due(&mut c.overgraze, now) {
+        crate::livestock::overgrazed::spawn_pinned(world, id, &tick);
+    }
+    for (_, id, _) in due(&mut c.depleted_kill, now) {
+        crate::livestock::overgrazed::kill_pinned(world, id);
     }
 }
 
