@@ -168,6 +168,10 @@ bit-exact).
   (projectiles), the ram's `ScanEntities` / `OnRamImpact` (needs `damagePoint`, not in the truth
   dump). The ram door's fall (0.55 s to `openBounceEffect`, from one recording) and its local
   effect position are constants, not physics; `CloseDoor` never clears `Reserved14`.
+- `VineMountable` (jungle vine swings): ours mounts it as a plain seat and keeps the rider at its
+  `mountAnchor`, which can sit below terrain (y 3.48 under 4.48 ground, hunt-9 s28 seat 36017);
+  vanilla's server update swings or dismounts within a frame, so AntiHack's terrain check never
+  sees the anchor and ours' `terrain_kill` hits a rider vanilla's never does (combat6-fire-s28).
 - Seat swaps and `RPC_ReqForceMountNearest` / `RPC_ReqForceSwapSeat` (restrained players only),
   horses, `IsSafe` (vendor safe areas), server gibs, `CL_MountingBlocked`, rivers and lakes in the
   DPV depth.
