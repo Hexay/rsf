@@ -79,7 +79,12 @@ they stay as loaded. Since 2026-11-05 also: the relationship queue's runs (`rela
 SteamID with vanilla's realtime: `notify::contacts_seen`), a loot refresh countdown's length
 (`loot`; older captures derive it from the `SpawnLoot` draw, tools/replay `loot_ticks.rs`) and the
 livestock dung timer's restart (`dung`; the dung item itself is not dropped). A loot countdown is
-kept as (start, length), so its saved rest rounds as vanilla's. Not ported: the TOD clock
+kept as (start, length), so its saved rest rounds as vanilla's. Restored entities' decay
+(`clocks/decay.rs`; ticks from vanilla's probe records, tools/replay `decay_ticks.rs`):
+`DecayEntity.OnDecay` on vanilla's Δt (and `decayVariance` where the probe watches it; older
+captures keep ours), so the cycle skips their own ticks; `ModularCar`/`HotAirBalloon.DecayTick`
+on each `IsOutside()` call they make past their gates; `StopBeingDemolishable`/`StopBeingRotatable`
+of placement windows no client saw. Not ported: the TOD clock
 (`environment.dateTime`), new buried items (`BuriedItems.Register`: a `System.Random` 85 % roll).
 
 ## Opting in (new entity types)

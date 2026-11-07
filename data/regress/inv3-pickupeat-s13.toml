@@ -27,7 +27,7 @@ max_differ = 57
 max_unmapped = 8
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 463
+max_state_diffs = 423
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no item #",

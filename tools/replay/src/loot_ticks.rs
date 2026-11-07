@@ -46,7 +46,7 @@ fn probes(capture: &str, at: impl Fn(f64) -> f64) -> Vec<Probe> {
 /// The derived `loot` records, none when `clocks` has the hook's own or nothing to place them on
 /// vanilla's clock (`tt`).
 pub fn derive(capture: &str, clocks: &[Rec], draws: &[Draw], at: impl Fn(f64) -> f64) -> Vec<Rec> {
-    let frames: Vec<(f64, f32)> = clocks.iter().filter_map(|r| Some((r.t, f32::from_bits(r.tt?)))).collect();
+    let frames = crate::clock_ticks::frames(clocks);
     if frames.is_empty() || clocks.iter().any(|r| r.clock == "loot") {
         return Vec::new();
     }
@@ -59,8 +59,7 @@ pub fn derive(capture: &str, clocks: &[Rec], draws: &[Draw], at: impl Fn(f64) ->
         let Some(ent) = k.checked_sub(1).map(|j| &probes[j]).filter(|p| p.t > prev && d.t - p.t <= MAX_CALL).and_then(|p| p.ent) else {
             continue;
         };
-        // The call's frame: the latest one recorded by then (records are written inside frames).
-        let Some(tt) = frames.iter().filter(|f| f.0 <= d.t).map(|f| f.1).max_by(f32::total_cmp) else {
+        let Some(tt) = crate::clock_ticks::time_at(&frames, d.t) else {
             continue;
         };
         out.push(Rec { t: d.t, tt: Some(tt.to_bits()), clock: "loot".into(), ent: Some(ent), s0: Some(before_last_draw(d.s1)), ..Default::default() });

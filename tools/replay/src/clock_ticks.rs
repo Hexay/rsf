@@ -43,6 +43,9 @@ pub struct Rec {
     pub user: Option<u64>,
     #[serde(default)]
     pub rt: Option<u32>,
+    /// entity_decay: `decayVariance` (f32 bits).
+    #[serde(default)]
+    pub var: Option<u32>,
 }
 
 /// One tick as the server reads it (`rsf_server::clocks::pins::Tick`).
@@ -72,6 +75,8 @@ pub struct Tick {
     pub unsaved: Option<[u32; 3]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rt: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub var: Option<u32>,
 }
 
 /// The `clock` records of `rand.jsonl` next to `capture`, in file order; empty when there is none.
@@ -85,6 +90,16 @@ pub fn load(capture: &str) -> Result<Vec<Rec>, String> {
         .filter(|(_, l)| l.contains("\"clock\""))
         .map(|(i, l)| serde_json::from_str(l).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1)))
         .collect()
+}
+
+/// (t, `Time.time`) of every record with a game time, in file order.
+pub fn frames(recs: &[Rec]) -> Vec<(f64, f32)> {
+    recs.iter().filter_map(|r| Some((r.t, f32::from_bits(r.tt?)))).collect()
+}
+
+/// A call's frame time: the latest one recorded by `t` (records are written inside frames).
+pub fn time_at(frames: &[(f64, f32)], t: f64) -> Option<f32> {
+    frames.iter().filter(|f| f.0 <= t).map(|f| f.1).max_by(f32::total_cmp)
 }
 
 /// `turret_send` runs join their turret's `turret` ticks (no `dt`). Every record is kept, before
@@ -110,7 +125,8 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> Value {
                 max: r.max,
                 unsaved: r.unsaved,
                 rt: r.rt,
-                flags: None,
+                var: r.var,
+                flags: r.flags.first().copied(),
             };
             per.entry(ent.to_string()).or_default().push(tick);
         }

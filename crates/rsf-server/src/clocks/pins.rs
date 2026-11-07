@@ -40,6 +40,9 @@ pub struct Tick {
     /// relations: vanilla's `realtimeSinceStartup` (f32 bits).
     #[serde(default)]
     pub rt: Option<u32>,
+    /// entity_decay: `decayVariance` (f32 bits).
+    #[serde(default)]
+    pub var: Option<u32>,
 }
 
 impl Tick {
@@ -97,6 +100,15 @@ pub struct ClockPins {
     /// A livestock dung timer's (re)start, its duration (`dt`), per net id (`persist::clocks`).
     #[serde(default)]
     pub dung: HashMap<String, VecDeque<Tick>>,
+    /// Restored entities' decay runs (tools/replay decay_ticks.rs, `clocks::decay`).
+    #[serde(default)]
+    pub entity_decay: HashMap<String, VecDeque<Tick>>,
+    #[serde(default)]
+    pub vehicle_decay: HashMap<String, VecDeque<Tick>>,
+    #[serde(default)]
+    pub demolish_stop: HashMap<String, VecDeque<Tick>>,
+    #[serde(default)]
+    pub rotate_stop: HashMap<String, VecDeque<Tick>>,
     #[serde(skip)]
     pub turrets: HashMap<u64, Turret>,
     /// `MonumentBlocker.gracePeriodTimer` per net id.

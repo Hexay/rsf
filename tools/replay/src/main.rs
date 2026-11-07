@@ -28,6 +28,7 @@ mod animals;
 mod bodies;
 mod causes;
 mod clock_ticks;
+mod decay_ticks;
 mod client;
 mod drive;
 mod draws;
@@ -91,9 +92,7 @@ use std::process::ExitCode;
 
 use capdiff::names::Names;
 use capdiff::session::{self, Select};
-use tracing_subscriber::layer::SubscriberExt;
-use tracing_subscriber::util::SubscriberInitExt;
-use tracing_subscriber::{EnvFilter, Layer};
+use tracing_subscriber::{EnvFilter, Layer, layer::SubscriberExt, util::SubscriberInitExt};
 
 use rsf_server::config::{DEFAULT_COLLIDERS, DEFAULT_TRUTH};
 
@@ -184,6 +183,7 @@ fn run(sink: &LogSink) -> Result<bool, String> {
     let ts = recs.iter_mut().map(|r| &mut r.t).chain(marks.iter_mut().map(|m| &mut m.t)).chain(rand.iter_mut().map(|r| &mut r.t));
     ts.chain(aim.iter_mut().map(|r| &mut r.t)).chain(clocks.iter_mut().map(|r| &mut r.t)).for_each(|t| *t = warp.at(*t));
     clocks.extend(loot_ticks::derive(&a.capture, &clocks, &rand, |t| warp.at(t)));
+    clocks.extend(decay_ticks::derive(&a.capture, &clocks, |t| warp.at(t)));
     let out = a.path("out", "out/replay/latest");
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
     let colliders = a.get("colliders").unwrap_or(DEFAULT_COLLIDERS);

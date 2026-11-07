@@ -1,0 +1,55 @@
+note = "restored foundations OnDecay timers and demolish window closes on recorded runs"
+source = "out/botfarm/hunt-10/s24"
+
+[replay]
+from_mark = "start-24"
+to_mark = "end-24"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "933e79369a8b33efeac4bb7ce3cd03b58b48f39297cc9f33bff1aafc8dcde0b4"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "dd2dc1d8a53ff32886af10a090e06fc9555d1f776ae987b3a8c17bae7862b0a3"
+"tap.jsonl" = "30e7a87f70569ae035fc783c0e39944d2615b3f742171c94c89150a754096191"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "26fe14fbcfc61aff3798e0038a9760eec3962eb1b13b160d0fb0993c6a573dd3"
+"window.end.sav" = "ad4a087c8ca0fcec91f422e0992fbd0050cb3250ba6ece7ff01afcb50ba78706"
+"window.sav" = "a63ead15387d48aff4b31696563b41101ab8116f9a9efd378cad074182435fb9"
+
+[expect]
+max_differ = 24
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 3417
+max_state_diffs = 182
+absent = []
+causes = [
+    "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
+    "ConsoleCommand missing destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect attack @ -: -",
+    "ConsoleCommand missing spawn crate_tools @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn foodbox @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'rpc doplace extra destroy chicken @ building_planner.entity: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
+    'rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
+    "rpc doplace missing effect frame_place @ building_planner.entity: -",
+    'rpc doplace missing spawn building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    'rpc moveitem extra destroy pitchfork.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
+    'rpc moveitem extra spawn foundation @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    'rpc moveitem missing spawn building_planner.entity @ -: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
+    'rpc server_reloadstart extra destroy @ mortar.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    "rpc server_reloadstart missing effect attack @ mortar.entity: -",
+    'rpc server_reloadstart missing effect attack @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+]

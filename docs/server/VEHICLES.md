@@ -153,6 +153,15 @@ truth — and the unsaved lastRiddenTime / lastEatTime / nextDecayTime); a captu
 2026-11-05 has none, so its horses stay as loaded. Pinned: `vehicles3-horsedecay` (8 horses ×2,
 bit-exact).
 
+## Car and balloon decay (`clocks/decay.rs`)
+
+`ModularCar.DecayTick` and `HotAirBalloon.DecayTick` (60 ± 6 s invokes from a random 30–60 s
+phase) run on vanilla's recorded runs: each `IsOutside()` call they make past their gates, from
+the probe records (tools/replay `decay_ticks.rs`). A car's modules each take the largest module's
+`MaxHealth` (item condition) / `modularcar.outsidedecayminutes`, × 0.1 inside; a balloon (dormant
+record) `MaxHealth / hotairballoon.outsidedecayminutes` outside or fully inflated, no protection.
+Not modelled: a dead car's decay (no `IsOutside` call), the inflated balloon's push.
+
 ## Not ported (and why)
 
 - Deep-sea RHIBs (`rhib.deepsea`): their `rhibaidriver` child is a `BoatAI` (patrol, coordination,

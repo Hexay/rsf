@@ -28,7 +28,7 @@ max_differ = 149
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 681
+max_state_diffs = 619
 absent = []
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
