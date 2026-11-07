@@ -49,6 +49,33 @@ pub fn test(world: &World, pos: PVec3) -> bool {
     pos.y <= OCEAN_LEVEL && pos.y >= terrain - 1.0
 }
 
+/// port: LiquidContainer.SVDrink (guard `MaxDistance(3)`) — the first item of its inventory the
+/// player can consume (`ItemModConsume.DoAction`, used up in place).
+pub fn sv_drink_container(world: &mut World, player: Entity, target: Entity) {
+    if !can_consume(world, player) {
+        return;
+    }
+    let items: Vec<crate::item::Item> =
+        world.get::<crate::loot::LootInventory>(target).map(|c| c.0.items.clone()).unwrap_or_default();
+    for item in items {
+        let def = world.resource::<ItemDefinitions>().get(item.itemid).and_then(|d| d.consume.clone());
+        let Some(def) = def.filter(|_| can_consume(world, player)) else {
+            continue;
+        };
+        let used = crate::item_mod::consume_from(world, player, &item, &def).unwrap_or(0.0) as i32;
+        if let Some(mut inv) = world.get_mut::<crate::loot::LootInventory>(target)
+            && let Some(k) = inv.0.find(item.uid)
+        {
+            inv.0.items[k].amount -= used;
+            if inv.0.items[k].amount <= 0 {
+                inv.0.items.remove(k);
+            }
+            inv.0.dirty = true;
+        }
+        return;
+    }
+}
+
 fn can_drink_mounted(world: &World, player: Entity) -> bool {
     let Some(m) = world.get::<crate::vehicle::Mounted>(player) else {
         return true;

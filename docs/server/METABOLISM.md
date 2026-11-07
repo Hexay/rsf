@@ -51,6 +51,7 @@ PlayerInventory.cs (GetDropVelocity).
   above `onlyIfHealthLessThan` (health + pending fraction); negative Health is a Generic self-hit.
 - Item actions (`item_act`): `Food.Consume` (pies; attack clock, no `CanDoAction`, no
   modifiers yet), `BasePlayer.SV_Drink` (a fresh water item takes a uid; ocean at rest only),
+  `LiquidContainer.SVDrink` (a barrel's or catcher's water, used up in its inventory),
   `BaseLiquidVessel.ThrowContents` / `SendFilling` / `FillCheck` / lidless spill (`liquid/`;
   the `WaterBall` neither flies nor splashes, faced `LiquidContainer`s not found),
   `BaseMelee.CLEntityThrow`'s guard half (the boomerang throw is not ported). `Cow.MilkCow` is

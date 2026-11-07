@@ -1,7 +1,7 @@
 //! Item actions a held item or the player sends that no other family takes: eating a held food
 //! (`Food.Consume`), throwing a melee weapon as an entity (`BaseMelee.CLEntityThrow`), throwing
-//! a vessel's liquid (`BaseLiquidVessel.ThrowContents`) and drinking from the world
-//! (`BasePlayer.SV_Drink`). Guards are the declarations' (`rpc_surface`).
+//! a vessel's liquid (`BaseLiquidVessel.ThrowContents`), drinking from the world
+//! (`BasePlayer.SV_Drink`) or a water barrel (`LiquidContainer.SVDrink`). Guards are the declarations' (`rpc_surface`).
 
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;
@@ -11,11 +11,12 @@ use crate::entity::held::{Held, owner_player};
 use crate::entity::rpc_server::RpcError;
 use crate::rpc_surface::dispatch::{conditions, decl_for};
 
-const RPCS: [&str; 4] = [
+const RPCS: [&str; 5] = [
     "Food.Consume",
     "BaseMelee.CLEntityThrow",
     "BaseLiquidVessel.ThrowContents",
     "BasePlayer.SV_Drink",
+    "LiquidContainer.SVDrink",
 ];
 
 /// `false` when `msg` is none of [`RPCS`] on `target`.
@@ -30,6 +31,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         "Food.Consume" => food_consume(world, target),
         "BaseMelee.CLEntityThrow" => crate::weapons::throw::cl_entity_throw(world, player, target),
         "BaseLiquidVessel.ThrowContents" => crate::liquid::throw::throw_contents(world, target),
+        "LiquidContainer.SVDrink" => crate::liquid::water::sv_drink_container(world, player, target),
         _ => crate::liquid::water::sv_drink(world, player, target, &msg.args)?,
     }
     Ok(true)

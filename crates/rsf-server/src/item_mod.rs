@@ -132,6 +132,12 @@ pub fn consume_loose(world: &mut World, player: Entity, item: &Item, def: &Consu
     consume_effects(world, player, item, def, None);
 }
 
+/// port: ItemModConsume.DoAction on an item of an entity's container (`LiquidContainer.SVDrink`):
+/// the amount the caller uses up, `None` when nothing was eaten.
+pub fn consume_from(world: &mut World, player: Entity, item: &Item, def: &ConsumeDef) -> Option<f32> {
+    consume_effects(world, player, item, def, None)
+}
+
 /// `DoAction` up to using the item up; `None` when it had nothing to eat, else the amount used.
 fn consume_effects(world: &mut World, player: Entity, item: &Item, def: &ConsumeDef, pinned: Option<&[(i32, i32)]>) -> Option<f32> {
     let Item { amount, condition, .. } = *item;
