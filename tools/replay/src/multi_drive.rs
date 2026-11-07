@@ -25,6 +25,9 @@ use crate::server::LogSink;
 /// Our handshake (connect → Ready) takes this long: a joiner connects this much before its Ready
 /// is due.
 const HANDSHAKE: f64 = 0.004;
+/// Packets arriving closer than this run in one frame (`InFlight::run_end`), as vanilla's
+/// server frame (≥ 1/240 s) takes them: hunt-10 s38's junk tick and its fix 0.11 ms later.
+const FRAME_GAP: Duration = Duration::from_millis(1);
 
 struct Seat<'a> {
     m: &'a Member,
@@ -187,6 +190,8 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut s
             }
             break;
         }
+        let cap = exact.into_iter().flatten().chain(due.map(|d| secs(d.2))).fold(ls.sim.next_deadline(), Duration::min);
+        let step_at = if wire.next() == Some(step_at) { wire.run_end(step_at, FRAME_GAP, cap) } else { step_at };
         ls.now = step_at;
         let (inbound, closed) = ls.step(sink, wire.take_until(step_at));
         let arrive = step_at + LATENCY;

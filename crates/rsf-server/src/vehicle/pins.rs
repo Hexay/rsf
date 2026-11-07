@@ -30,6 +30,10 @@ pub struct MountPin {
     /// A dismount that killed the player: `DismountPlayer`'s invalid-dismount-point branch.
     #[serde(default)]
     pub dies: bool,
+    /// The snapshot was parented, `pos` local: a mount that parents the rider to the seat
+    /// (`MountPlayer` without `RepositionPerFrame`), which then sits at the seat's origin.
+    #[serde(default)]
+    pub parented: bool,
 }
 
 /// A `TriggerPlayerForce` push vanilla sent the player (`SetInheritedVelocity` arguments, hex).
@@ -143,7 +147,7 @@ pub enum Outcome {
     /// No replay: the server decides alone.
     Unpinned,
     /// Vanilla did it; the player ended up at `pos`.
-    Accept { pos: [f32; 3], seat_prefab: u32, dies: bool },
+    Accept { pos: [f32; 3], seat_prefab: u32, dies: bool, parented: bool },
     Reject,
 }
 
@@ -172,7 +176,7 @@ pub fn outcome(world: &mut World, userid: u64, mounted: bool) -> Outcome {
     match q.front().copied() {
         Some(m) if m.mounted == mounted && m.t <= t + AFTER => {
             q.pop_front();
-            Outcome::Accept { pos: m.pos, seat_prefab: m.seat_prefab, dies: m.dies }
+            Outcome::Accept { pos: m.pos, seat_prefab: m.seat_prefab, dies: m.dies, parented: m.parented }
         }
         _ => Outcome::Reject,
     }

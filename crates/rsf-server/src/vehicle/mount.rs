@@ -192,6 +192,7 @@ fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
             tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: not mounted in the recording [user {userid}]");
             return;
         }
+        Outcome::Accept { parented: true, .. } => seat_position(world, seat).into(),
         Outcome::Accept { pos, .. } => Vec3::new(pos[0], pos[1], pos[2]),
         Outcome::Unpinned => anchor_position(world, seat).into(),
     };

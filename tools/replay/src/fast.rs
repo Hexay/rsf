@@ -166,6 +166,19 @@ impl InFlight {
         self.0.first().map(|(t, _)| *t)
     }
 
+    /// The last arrival of the run starting at `from` whose gaps are each under `gap`, capped at
+    /// `cap`: packets that close together reach vanilla within one server frame.
+    pub fn run_end(&self, from: Duration, gap: Duration, cap: Duration) -> Duration {
+        let mut end = from;
+        for &(t, _) in self.0.iter().skip_while(|(t, _)| *t <= from) {
+            if t > cap || t - end >= gap {
+                break;
+            }
+            end = t;
+        }
+        end
+    }
+
     pub fn take_until(&mut self, now: Duration) -> Vec<NetEvent> {
         let n = self.0.partition_point(|(t, _)| *t <= now);
         self.0.drain(..n).map(|(_, ev)| ev).collect()
