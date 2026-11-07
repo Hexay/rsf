@@ -75,6 +75,8 @@ mod saved;
 mod server;
 mod statediff;
 mod teams;
+mod terrain_gate;
+mod terrain_gate_fit;
 mod ticks;
 mod triage;
 mod vehicle_deaths;

@@ -1,0 +1,32 @@
+# botfarm repro script (docs/net/REPRO.md): short stays at `teleportpos 1e30,1e30,1e30` (vanilla
+# puts the player at (0,0,0), inside terrain) that AntiHack's terrain time slice may or may not
+# hit (terrain_kill). ClockTap `terrain` records vanilla's slice frames; the replay checks on them.
+teleport 702 -678
+console teleportpos 1e30,1e30,1e30
+wait 100
+teleport 702 -678
+wait 1500
+console respawn
+wait 2500
+teleport 702 -678
+console teleportpos 1e30,1e30,1e30
+wait 200
+teleport 702 -678
+wait 1500
+console respawn
+wait 2500
+teleport 702 -678
+console teleportpos 1e30,1e30,1e30
+wait 300
+teleport 702 -678
+wait 1500
+console respawn
+wait 2500
+teleport 702 -678
+console teleportpos 1e30,1e30,1e30
+wait 150
+teleport 702 -678
+wait 1500
+console respawn
+wait 2500
+teleport 702 -678
