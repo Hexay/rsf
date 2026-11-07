@@ -36,7 +36,7 @@ reason = "an animal's pinned animation RPC our copy sent unseen: its visibility 
 
 [[allow]]
 key = "rpc client_receiveaimdir(other)"
-reason = "the bandit camp sentries' aim direction (NPCAutoTurret sentry.bandit.static, not an animal); auto turrets are not simulated"
+reason = "the bandit camp sentries' aim direction (NPCAutoTurret sentry.bandit.static, not an animal): while targeting it follows ours' target every 0.2 s send, whose aim and timing are only approximated (docs/server/TURRETS.md)"
 
 [[allow]]
 key = "spawn 1module_*"
