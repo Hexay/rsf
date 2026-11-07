@@ -73,6 +73,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     };
     if disk.is_none() && loot {
         spawn_loot(world, info.id, &mut c);
+        crate::clocks::refrigerate_food(world, e, &mut c);
     }
     world.entity_mut(e).insert(LootInventory(c));
     match (&disk, loot) {

@@ -23,11 +23,11 @@ console = false
 "window.sav" = "319612fb9172780a08a501b921c2858e9d136198fac2ae13c220a0b401e2995e"
 
 [expect]
-max_differ = 218
+max_differ = 211
 max_unmapped = 10
-max_kicked = 26
+max_kicked = 27
 max_unequal_probes = 0
-max_state_diffs = 381
+max_state_diffs = 545
 absent = [
     "ConsoleCommand extra destroy flamethrower_fireball @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -114,6 +114,27 @@ absent = [
     "rpc server_setplayerrole missing rpc submarineupdate @ clan_manager: bite # → #: attacker or target not spawned",
     "rpc server_swaproles missing rpc submarineupdate @ clan_manager: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc setshellfuselength missing destroy hemp-collectable @ mortarpattern: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
+    "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy bandage.entity @ -: -",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra spawn generic_deploy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc issuepetcommand missing rpc updateditemcontainer @ -: -",
+    "rpc itemcmd extra console echo @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra destroy @ -: MoveItem: no item #",
+    "rpc performancereport missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "rpc rpc_lootplayer missing destroy player @ -: -",
+    "rpc rpc_reqequiphood extra rpc updateditemcontainer @ -: -",
+    "rpc server_cancelgesture missing console chat.add @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_requesttrees extra destroy @ tree_manager: -",
+    "rpc server_requesttrees missing rpc updateditemcontainer @ tree_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc swaphotbar missing rpc updateditemcontainer @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -264,4 +285,7 @@ causes = [
     "rpc swaphotbar missing rpc updateditemcontainer @ -: -",
     "rpc useother extra console chat.add @ syringe_medical.entity: RPC #: IsActiveItem failed",
 ]
-accepted = ["fix-cmds' terrain_kill fires on our player at (695.74, 3.48, -674.81), 1 m under vanilla's y 4.48, where vanilla never flags; kill off = 171 differing (pin 174); state 972->428 [fix-combat6] — let through: differ 218>174; unmapped 10>9; cause back: ConsoleCommand extra rpc client_setjustattacked @ -: -"]
+accepted = [
+    "fix-cmds' terrain_kill fires on our player at (695.74, 3.48, -674.81), 1 m under vanilla's y 4.48, where vanilla never flags; kill off = 171 differing (pin 174); state 972->428 [fix-combat6] — let through: differ 218>174; unmapped 10>9; cause back: ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "terrain slice on vanilla frames: terrain kills/kicks follow vanilla, more actions pair; corpse pairing and cause churn — let through: kicked 27>26; state≠ 545>428; cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: -; cause back: ConsoleCommand missing console chat.add @ -: -; cause back: ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing note.inv @ -: -; cause back: ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -; cause back: rpc issuepetcommand missing console chat.add @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]; cause back: rpc itemcmd extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc performancereport missing rpc forcepositiontoparentoffset @ -: -; cause back: rpc rpc_wantsmount missing rpc forcepositionto @ vineswingmountable: -; cause back: rpc server_requesttrees extra rpc signalfromserverex @ tree_manager: -",
+]

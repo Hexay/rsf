@@ -129,6 +129,7 @@ pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, now: f32) {
 /// every frame (Inbound) in net id order: the finalize for alive, awake, loaded players; the
 /// terrain check (skipping `ShouldIgnore` players) and enforcement for every connected one —
 /// that `ShouldIgnore` is what first stamps an admin's `LastAdminCheatTime`, during the join.
+/// A replay may pin which frames the terrain check runs on (`clocks::terrain_check_due`).
 pub fn antihack_frame(world: &mut World) {
     let time = *world.resource::<SimTime>();
     let cfg = world.get_resource_or_init::<AntiHackConfig>().0.clone();
@@ -151,6 +152,10 @@ pub fn antihack_frame(world: &mut World) {
         let (model_flags, ducking) = (p.model_state.flags, p.model_state.ducking);
         let who = subject(p, model_flags);
         let parent = p.parent;
+        let slice_due = match crate::clocks::terrain_check_due(world, p.userid) {
+            Some(due) => due && cfg.terrain_protection > 0,
+            None => terrain_due(&cfg, time.frame, id),
+        };
         let pos: rsf_physics::Vec3 = world
             .get::<Transform>(e)
             .map(|t| t.position.into())
@@ -187,8 +192,7 @@ pub fn antihack_frame(world: &mut World) {
             flying: ah.model_flags & model_flags::FLYING != 0,
             ..who
         };
-        let terrain = (terrain_due(&cfg, time.frame, id)
-            && !ah.state.should_ignore(&cfg, &who, now))
+        let terrain = (slice_due && !ah.state.should_ignore(&cfg, &who, now))
         .then(|| ah.state.terrain_check(&cfg, &game, &env, pos, now))
         .flatten();
         let kick_reason = ah.state.enforce(&cfg);

@@ -24,7 +24,7 @@ console = false
 "window.sav" = "da23652dad6c524579a4ed93aa98c6fc29466102fa8462c90ce2115775b0c804"
 
 [expect]
-max_differ = 37
+max_differ = 35
 max_unmapped = 1
 max_kicked = 15
 max_unequal_probes = 0
@@ -62,6 +62,9 @@ absent = [
     "rpc server_clearmapmarkers extra destroy pistol_revolver.entity @ cratemarker: -",
     "rpc swaphotbar missing destroy pistol_revolver.entity @ -: -",
     "rpc updateaccessoryonitem missing spawn foodbox @ -: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_receiveactionresult @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc clearplayer missing destroy @ wantedposter.wantedposter2: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",

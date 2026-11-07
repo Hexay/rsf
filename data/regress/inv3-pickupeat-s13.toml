@@ -23,11 +23,11 @@ console = false
 "window.sav" = "d62eb9439ba7d2889eac022e40eecde33227176d4541a39c17670adee73027e3"
 
 [expect]
-max_differ = 57
-max_unmapped = 8
+max_differ = 35
+max_unmapped = 6
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 423
+max_state_diffs = 243
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
@@ -47,6 +47,31 @@ absent = [
     "rpc itemcmd missing rpc client_getwoundedinformation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_createclan missing spawn survey_crater @ clan_manager: RPC_WantsMount: CanInteract",
     "rpc server_requestvalidmissionsupdate extra rpc client_clearteam @ -: -",
+    "ConsoleCommand extra console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra spawn generic_deploy @ -: -",
+    "ConsoleCommand missing console gametip.showtoast_translated @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_remotecancelledgesture @ -: -",
+    "ConsoleCommand missing rpc forcepositionto @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "rpc broadcastsignalfromclient missing spawn pistol_revolver.entity @ bow_hunting.entity: bite # → #: attacker or target not spawned",
+    "rpc itemcmd missing destroy hammer.entity @ -: RPC #: IsActiveItem failed",
+    "rpc itemcmd missing rpc client_getwoundedinformation @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc itemcmd missing rpc client_remotecancelledgesture @ -: -",
+    "rpc itemcmd missing rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc moveitem missing destroy @ -: RPC #: IsActiveItem failed",
+    "rpc moveitem missing destroy player @ -: -",
+    "rpc moveitem missing rpc client_remotecancelledgesture @ -: AntiHack ReloadHack: Request skipped (bow_hunting.entity)",
+    "rpc requestparachutedeploy missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc requestserveremoji extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_startclimb missing rpc client_receivevalidmissionstates @ -: AntiHack ReloadHack: Request skipped (bow_hunting.entity)",
+    "rpc rpc_wantsdismount missing rpc client_remotecancelledgesture @ slotmachine: -",
+    "rpc rpc_wantsmount missing rpc signalfromserverex @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_createclan missing spawn player @ clan_manager: -",
+    "rpc server_getscoreevents missing rpc signalfromserverex @ clan_manager: RPC #: IsActiveItem failed",
+    "rpc server_startgesture extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc switchammoto missing rpc client_remotecancelledgesture @ bow_hunting.entity: -",
+    "rpc useself missing rpc updateditemcontainer @ bandage.entity: RPC #: IsActiveItem failed",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -103,4 +128,7 @@ causes = [
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
     "rpc useself missing rpc updateditemcontainer @ bandage.entity: RPC #: IsActiveItem failed",
 ]
-accepted = ["terrain_kill at a (0,0,0) teleportpos lands on our timeslice frame, not vanilla's (frame/net-id phase), so ours dies and gets InsideTerrain kicks where vanilla recovers; differ 35->57, state 243->463 [fix-inv3] — let through: differ 57>35; unmapped 8>6; state≠ 463>243"]
+accepted = [
+    "terrain_kill at a (0,0,0) teleportpos lands on our timeslice frame, not vanilla's (frame/net-id phase), so ours dies and gets InsideTerrain kicks where vanilla recovers; differ 35->57, state 243->463 [fix-inv3] — let through: differ 57>35; unmapped 8>6; state≠ 463>243",
+    "terrain slice on vanilla frames: terrain kills/kicks follow vanilla, more actions pair; corpse pairing and cause churn — let through: cause back: ConsoleCommand missing spawn bow_hunting.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc itemcmd missing rpc client_getwoundedinformation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc server_createclan missing spawn survey_crater @ clan_manager: RPC_WantsMount: CanInteract; cause back: rpc server_requestvalidmissionsupdate extra rpc client_clearteam @ -: -",
+]
