@@ -184,8 +184,7 @@ fn run(sink: &LogSink) -> Result<bool, String> {
     let (mut recs, mut marks) = session::load_with_marks(&a.capture)?;
     let ts = recs.iter_mut().map(|r| &mut r.t).chain(marks.iter_mut().map(|m| &mut m.t)).chain(rand.iter_mut().map(|r| &mut r.t));
     ts.chain(aim.iter_mut().map(|r| &mut r.t)).chain(clocks.iter_mut().map(|r| &mut r.t)).for_each(|t| *t = warp.at(*t));
-    clocks.extend(loot_ticks::derive(&a.capture, &clocks, &rand, |t| warp.at(t)));
-    clocks.extend(decay_ticks::derive(&a.capture, &clocks, |t| warp.at(t)));
+    clocks.extend([loot_ticks::derive(&a.capture, &clocks, &rand, |t| warp.at(t)), decay_ticks::derive(&a.capture, &clocks, |t| warp.at(t))].concat());
     let out = a.path("out", "out/replay/latest");
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
     let colliders = a.get("colliders").unwrap_or(DEFAULT_COLLIDERS);

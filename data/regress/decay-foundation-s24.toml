@@ -26,8 +26,8 @@ console = false
 max_differ = 24
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 3417
-max_state_diffs = 182
+max_unequal_probes = 3437
+max_state_diffs = 176
 absent = []
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -53,3 +53,4 @@ causes = [
     "rpc server_reloadstart missing effect attack @ mortar.entity: -",
     'rpc server_reloadstart missing effect attack @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
 ]
+accepted = ["pinned before the merge; master terrain slice adds AntiHack probe records (probes 3417->3437), state 182->176 — let through: probes≠ 3437>3417"]

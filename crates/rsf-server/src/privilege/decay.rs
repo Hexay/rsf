@@ -99,6 +99,9 @@ pub fn decay_tick(world: &mut World, e: Entity, force: bool) {
     let (Some(k), Some(s)) = (kind(world, e), world.get::<DecayState>(e).copied()) else {
         return;
     };
+    if !force && runs_recorded(world, e) {
+        return;
+    }
     let cv = &world.resource::<ServerConfig>().upkeep;
     let tick = if k.tick_override() == 0.0 {
         cv.tick
@@ -109,6 +112,23 @@ pub fn decay_tick(world: &mut World, e: Entity, force: bool) {
     if delta >= tick || force {
         on_decay(world, e, k, delta);
     }
+}
+
+/// A restored entity's `lastDecayTick` is not saved: with a recording's clocks its `OnDecay`
+/// runs come from there (`recorded_on_decay`), not from the cycle.
+fn runs_recorded(world: &World, e: Entity) -> bool {
+    world.get::<crate::entity::saved::Restored>(e).is_some()
+        && world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.clocks.recorded)
+}
+
+/// `DecayTick` → `OnDecay` on a recorded run: vanilla's Δt and, when recorded, its
+/// `decayVariance` (else ours stays).
+pub fn recorded_on_decay(world: &mut World, e: Entity, delta: f32, variance: Option<f32>) {
+    let Some(k) = kind(world, e) else { return };
+    if let (Some(v), Some(mut s)) = (variance, world.get_mut::<DecayState>(e)) {
+        s.variance = v;
+    }
+    on_decay(world, e, k, delta);
 }
 
 /// port: BuildingPrivlidge.DecayTick's own part — group upkeep, follow the nearby block's
@@ -158,8 +178,13 @@ fn set_state(world: &mut World, e: Entity, s: DecayState) {
     }
 }
 
-/// port: DecayEntity.OnDecay — no entity has a parent here (`HasParent`), and no prefab has
-/// `DecayPoint`s, which only count with `decay.upkeep` off.
+/// `HasParent`: only restored entities are parented here (a monument's reactive targets).
+fn has_parent(world: &World, e: Entity) -> bool {
+    world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.parent.as_deref()).is_some_and(|p| p.uid.0 != 0)
+}
+
+/// port: DecayEntity.OnDecay — no prefab has `DecayPoint`s, which only count with `decay.upkeep`
+/// off.
 fn on_decay(world: &mut World, e: Entity, k: DecayKind, delta: f32) {
     let now = world.resource::<SimTime>().seconds();
     let Some(mut s) = world.get::<DecayState>(e).copied() else {
@@ -167,7 +192,7 @@ fn on_decay(world: &mut World, e: Entity, k: DecayKind, delta: f32) {
     };
     s.last_decay_tick = now;
     set_state(world, e, s);
-    if !should_decay(world, e, k) {
+    if has_parent(world, e) || !should_decay(world, e, k) {
         return;
     }
     let cv = world.resource::<ServerConfig>().upkeep.clone();
@@ -202,7 +227,7 @@ fn on_decay(world: &mut World, e: Entity, k: DecayKind, delta: f32) {
     }
     if scale > 0.0 {
         let amount = num / k.duration(&cv, g) * max_health(world, e);
-        hurt(world, e, amount * scale * s.variance);
+        hurt_decay(world, e, amount * scale * s.variance, None, true);
     }
 }
 
@@ -233,12 +258,13 @@ fn heal(
     world.entity_mut(e).insert(crate::entity::NetworkDirty);
 }
 
-/// port: BaseCombatEntity.Hurt(float, DamageType.Decay) through the shared hurt path; a death
-/// runs `OnDied` (a storage's items, the debris, `Kill(Gib)`).
-fn hurt(world: &mut World, e: Entity, amount: f32) {
+/// port: BaseCombatEntity.Hurt(float, DamageType.Decay, attacker, useProtection) through the
+/// shared hurt path; a death runs `OnDied` (a storage's items, the debris, `Kill(Gib)`).
+pub fn hurt_decay(world: &mut World, e: Entity, amount: f32, attacker: Option<Entity>, use_protection: bool) {
     let at: Vec3 = crate::entity::bounds::position(world, e).unwrap_or(v3(0.0, 0.0, 0.0));
     let decay = crate::truth::fields::damage_type("Decay").unwrap_or(19);
-    let mut info = crate::combat::hit::HitInfo::new_damage(None, e, decay, amount, at, Vec3::ZERO);
+    let mut info = crate::combat::hit::HitInfo::new_damage(attacker, e, decay, amount, at, Vec3::ZERO);
+    info.use_protection = use_protection;
     if crate::combat::structure::hurt(world, e, &mut info) == crate::combat::hurt::Outcome::Died {
         crate::melee::on_died(world, e, &info);
     }
