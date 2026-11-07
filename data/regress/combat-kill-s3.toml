@@ -24,7 +24,7 @@ console = false
 "window.sav" = "d5f46f971633d634f06c922b809220f215a0616bf806efd0a0935b3c49b8f1e5"
 
 [expect]
-max_differ = 80
+max_differ = 79
 max_unmapped = 8
 max_kicked = 27
 max_unequal_probes = 0
@@ -394,7 +394,6 @@ absent = [
     "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc itemcmd missing rpc signalfromserverex @ -: -",
     "rpc rpc_openloot extra rpc client_remotecancelledgesture @ researchtable_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra console chat.add @ -: -",
@@ -428,6 +427,8 @@ absent = [
     "rpc rpc_openloot extra destroy pistol_revolver.entity @ researchtable_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_getinvitations extra destroy pistol_revolver.entity @ generic_world: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_requesttrees missing destroy @ tree_manager: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: RPC #: IsActiveItem failed",
@@ -437,7 +438,6 @@ causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console chat.add2 @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -471,7 +471,7 @@ causes = [
     "rpc doimmediatedemolish missing rpc signalfromserverex @ researchtable_deployed: -",
     "rpc itemcmd missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing destroy pistol_revolver.entity @ -: bite # → #: attacker or target not spawned",
-    "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc itemcmd missing rpc signalfromserverex @ -: -",
     "rpc itemcmd missing spawn generic_deploy @ -: MoveItem: no item #",
     "rpc moveitem missing destroy @ -: MoveItem: no container #",
     "rpc moveitem missing destroy torch.entity @ -: MoveItem: no item #",
@@ -509,4 +509,5 @@ accepted = [
     "AntiHack terrain_kill now suicides (vanilla Hurt(1000,Suicide)); life state follows vanilla's InsideTerrain kills, timeslice phase differs — let through: differ 107>104; cause back: ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "item-pair/PickupEat changes expose AntiHack too_far causes; differ 104->80 — let through: cause back: ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: rpc itemcmd missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "item-pair/PickupEat changes expose AntiHack too_far causes; differ 104->80 [fix-inv3] — let through: cause back: ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: rpc itemcmd missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "terrain slice on vanilla frames: terrain kills/kicks follow vanilla, more actions pair; corpse pairing and cause churn — let through: cause back: rpc itemcmd missing rpc signalfromserverex @ -: -",
 ]

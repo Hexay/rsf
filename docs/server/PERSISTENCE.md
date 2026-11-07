@@ -71,7 +71,8 @@ time since the load as its `Save` computes it. A ported system owning one takes 
 Clocks on vanilla's frame times and unsaved phases run on a capture's recorded ticks
 (`clocks/`, tap `ClockTap`, pins `clock_ticks`): the turrets' idle sweep (`IdleTick`, its
 retarget draws from the recorded state) and `SendAimDir`, `MonumentBlocker.gracePeriodTimer`,
-food `dataFloat` in storage containers (arctic multiplier; no fridges, no spoiled swap) and
+food `dataFloat` in storage containers (arctic multiplier and its `Refrigerated` flag, also set
+when loot spawns; no fridges, no spoiled swap) and
 livestock `needs` (countdowns, decay, grazing/drinking fill on the recorded AI flags; not
 PersonalSpace, condition or troughs), NPC vending `timeToNextSalesUpdate` (`HourCheck`'s
 countdown; not the interval's end). Live play and older captures (vending: before 2026-11-04):
@@ -79,7 +80,9 @@ they stay as loaded. Since 2026-11-05 also: the relationship queue's runs (`rela
 SteamID with vanilla's realtime: `notify::contacts_seen`), a loot refresh countdown's length
 (`loot`; older captures derive it from the `SpawnLoot` draw, tools/replay `loot_ticks.rs`) and the
 livestock dung timer's restart (`dung`; the dung item itself is not dropped). A loot countdown is
-kept as (start, length), so its saved rest rounds as vanilla's. Not ported: the TOD clock
+kept as (start, length), so its saved rest rounds as vanilla's. A loot container no save carries
+(a SpawnGroup's) refreshes only at vanilla's `loot` ticks, not on a countdown of ours
+(`clocks/loot.rs`): a missed refresh shifts every later pinned loot draw. Not ported: the TOD clock
 (`environment.dateTime`), new buried items (`BuriedItems.Register`: a `System.Random` 85 % roll).
 
 ## Opting in (new entity types)

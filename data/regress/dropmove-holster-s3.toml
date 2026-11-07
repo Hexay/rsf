@@ -21,7 +21,7 @@ console = false
 "window.sav" = "338beeb62f9232b2f54b3718a789779017e0f2cb34a8c3e11e87531e5e74594c"
 
 [expect]
-max_differ = 87
+max_differ = 88
 max_unmapped = 4
 max_kicked = 17
 max_unequal_probes = 0
@@ -93,6 +93,7 @@ causes = [
     "ConsoleCommand missing rpc destroyui @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc blast missing effect confetticannon blast @ confetticannon.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -140,3 +141,4 @@ causes = [
     "rpc serverfractionalreloadinsert missing destroy generic_deploy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc startreload extra rpc client_setjustattacked @ homing_missile_launcher.entity: -",
 ]
+accepted = ["one ForcePositionToParentOffset action moves; no terrain kill in the window, terrain checks now on vanilla slice frames — let through: differ 88>87"]

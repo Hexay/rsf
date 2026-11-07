@@ -89,9 +89,9 @@ pub fn load(capture: &str) -> Result<Vec<Rec>, String> {
 
 /// `turret_send` runs join their turret's `turret` ticks (no `dt`). Every record is kept, before
 /// the window's start too: the server drops those its start save holds (by `tt`). Records
-/// without `tt` (the first ClockTap) are ignored.
+/// without `tt` (the first ClockTap) are ignored; `terrain` goes to `terrain_gate`.
 pub fn clock_ticks(recs: &[Rec], origin: f64) -> Value {
-    let recs: Vec<&Rec> = recs.iter().filter(|r| r.tt.is_some()).collect();
+    let recs: Vec<&Rec> = recs.iter().filter(|r| r.tt.is_some() && r.clock != "terrain").collect();
     let mut out: BTreeMap<&str, BTreeMap<String, Vec<Tick>>> = BTreeMap::new();
     for r in &recs {
         let kind = if r.clock == "turret_send" { "turret" } else { r.clock.as_str() };

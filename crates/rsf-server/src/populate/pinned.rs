@@ -257,6 +257,9 @@ fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usize {
         if ok {
             if p.unsaved || (pop.is_none() && (pickup || spawn_group_loot(world, p.prefab))) {
                 unsave(world, p.uid);
+                if let Some(e) = world.resource::<NetIndex>().0.get(&NetId(p.uid)).copied() {
+                    crate::loot::refresh::take_recorded_countdown(world, e);
+                }
             }
             if let Some(i) = pop {
                 s.handler.add_instance(i, p.prefab, position);
