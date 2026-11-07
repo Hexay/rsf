@@ -135,6 +135,11 @@ pub fn mark_hostile_for(world: &mut World, e: Entity, duration: f32) {
     send_hostile_length(world, e, conn, duration);
 }
 
+/// port: BaseCombatEntity.IsHostile / BasePlayer.IsHostile
+pub fn is_hostile(world: &World, e: Entity) -> bool {
+    un_hostile(world, e) > world.resource::<SimTime>().seconds()
+}
+
 /// A player's `State.unHostileTimestamp` (sim seconds) per userid: PlayerState outlives the
 /// player entity (a rejoin after death is a new player).
 #[derive(Resource, Debug, Default)]
