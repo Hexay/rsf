@@ -13,8 +13,6 @@ use crate::plan::{self, Life, Plan};
 
 /// `BasePlayer.PlayerFlags.Sleeping`.
 const SLEEPING: i32 = 16;
-/// A session whose last packet comes this long before the window's end left inside it.
-const LEFT_EARLY: f64 = 1.0;
 
 /// One replayed connection.
 pub struct Member {
@@ -34,6 +32,8 @@ pub struct Member {
     pub spawns: Vec<[f32; 4]>,
     /// Each one's health (rsf.pins `start_health`; NaN when the snapshot had none).
     pub start_health: Vec<f32>,
+    /// Each one's `[calories, hydration]` (rsf.pins `start_metabolism`).
+    pub start_metabolism: Vec<Option<[f32; 2]>>,
 }
 
 impl Member {
@@ -115,6 +115,7 @@ pub fn build(
         if !m.preconnected && !m.life.dead && own.is_some_and(|u| sleepers.contains(&u)) && !m.spawns.is_empty() {
             m.spawns.remove(0);
             m.start_health.remove(0);
+            m.start_metabolism.remove(0);
         }
         sleepers.extend(own);
     }
@@ -150,7 +151,10 @@ fn member(plan: Plan, t0: f64, t1: f64) -> Option<Member> {
     let fl = if preconnected { rel0 } else { first.finish_loading };
     let spawns = inside.iter().filter(|l| !l.dead).map(|l| [l.spawn[0], l.spawn[1], l.spawn[2], l.yaw]).collect();
     let start_health = inside.iter().filter(|l| !l.dead).map(|l| plan::spawn_health(&plan, l).unwrap_or(f32::NAN)).collect();
-    let leaves = (last + LEFT_EARLY < rel1).then_some(last);
+    let start_metabolism = inside.iter().filter(|l| !l.dead).map(|l| plan::spawn_metabolism(&plan, l)).collect();
+    // Gotcha: botfarm bots disconnect 0.1–1.5 s before `end-<n>`; staying on through the save
+    // kept them Connected and counting life seconds vanilla's had stopped.
+    let leaves = (last < rel1).then_some(last);
     let life = Life {
         index: 1,
         finish_loading: fl,
@@ -159,7 +163,7 @@ fn member(plan: Plan, t0: f64, t1: f64) -> Option<Member> {
         ..first
     };
     let awake = preconnected && !asleep_at(&plan, rel0);
-    Some(Member { plan, life, guid: 0, preconnected, awake, leaves, spawns, start_health })
+    Some(Member { plan, life, guid: 0, preconnected, awake, leaves, spawns, start_health, start_metabolism })
 }
 
 /// Whether the own player's last snapshot before `t` had it asleep.

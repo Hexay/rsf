@@ -101,6 +101,11 @@ field (BaseMelee's; set the projectile's when it differs — TODO for W2: `Proje
   (`combat::respawn::on_respawn_at` clears the wound state, resets the metabolism, starts the
   life story); health `StartHealth` = `Random.Range(50, 60)` (site `BasePlayer.StartHealth`, or
   the replay's `start_health` pin).
+- Life story counters (`entity::life_story::update`, port of LifeStoryUpdate): every frame,
+  before the frame's messages, each connected player's life adds `Time.deltaTime` to
+  `secondsAlive`, to `secondsWilderness` once UpdateTimeCategory flagged it, to `secondsSleeping`
+  while asleep, else `estimatedSpeed × dt` (on the ground) to `metersRun`/`metersWalked`.
+  Offline sleepers count nothing; the f32 sums differ from vanilla's by its per-frame rounding.
 - Console (`combat::commands`): `kill` = `Hurt(1000, Suicide, self)` unprotected (no wounding;
   60 s cooldown unless admin/developer), admin `injure` = `BecomeWounded` (a crawler goes
   incapacitated; refused while incapacitated, asleep or mounted), admin `recover` =

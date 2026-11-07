@@ -55,10 +55,16 @@ pub fn on_respawn_at(world: &mut World, e: Entity) {
     if world.get::<CombatState>(e).is_some() {
         wounded::reset_wounding_vars(world, e);
     }
-    if let Some(userid) = world.get::<Player>(e).map(|p| p.userid) {
+    let userid = world.get::<Player>(e).map(|p| p.userid);
+    if let Some(userid) = userid {
         super::pins::forget_wound(world, userid);
     }
     metabolism::reset(world, e);
+    if let Some([calories, hydration]) = userid.and_then(|u| super::pins::take_start_metabolism(world, u)) {
+        let mut m = crate::metabolism::get_mut(world, e);
+        m.calories.value = calories;
+        m.hydration.value = hydration;
+    }
     let now = world.resource::<SimTime>().seconds();
     if let Some(mut p) = world.get_mut::<Player>(e)
         && let Some(s) = p.life_story.as_mut()
