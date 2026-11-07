@@ -24,11 +24,11 @@ console = false
 "window.sav" = "1a2cd8f6235b854c39d0891a79ad0ebe706f0c28a8c3e640451071dc4e7aa09e"
 
 [expect]
-max_differ = 89
+max_differ = 84
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 292
+max_state_diffs = 276
 absent = [
     "ConsoleCommand missing destroy hull_square @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: RPC_StartClimb: not mounted",
@@ -49,6 +49,11 @@ absent = [
     "rpc rpc_wantsmount extra rpc client_setjustattacked @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_playnote extra rpc client_setjustattacked @ piano.deployed: StaticInstrument.Server_PlayNote: FromMounted",
     "rpc sv_requestfile extra rpc client_setjustattacked @ torch.entity: -",
+    "ConsoleCommand extra destroy dartboard.deployed @ -: RPC_WantsMount: IsVisible(#)",
+    "ConsoleCommand extra destroy torch.entity @ -: -",
+    "rpc broadcastsignalfromclient missing rpc client_remotecancelledgesture @ torch.entity: -",
+    "rpc ignite missing rpc client_remotecancelledgesture @ torch.entity: RPC_WantsMount: IsVisible(#)",
+    "rpc rpc_wantsmount missing rpc client_remotecancelledgesture @ dartboard.mountable: RPC_WantsMount: IsVisible(#)",
 ]
 causes = [
     "ConsoleCommand extra destroy dartboard.deployed @ -: RPC_WantsMount: IsVisible(#)",

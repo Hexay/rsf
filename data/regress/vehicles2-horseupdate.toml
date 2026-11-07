@@ -21,11 +21,11 @@ console = false
 "window.sav" = "df42d4ca7dc64e5eef58ab8fdde7c11422a0a302bf8966ed2d8a658bce4248b5"
 
 [expect]
-max_differ = 140
+max_differ = 139
 max_unmapped = 20
 max_kicked = 20
 max_unequal_probes = 0
-max_state_diffs = 687
+max_state_diffs = 671
 absent = [
     "ConsoleCommand extra destroy item_drop_backpack @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_horseupdate @ -: RPC #: IsActiveItem failed",

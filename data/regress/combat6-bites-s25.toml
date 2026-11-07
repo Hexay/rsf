@@ -23,7 +23,7 @@ console = false
 "window.sav" = "83fa9e0d3741b656d947e367bb0162d06d98f6872d1dcee4c0b9fa7485e3d21a"
 
 [expect]
-max_differ = 55
+max_differ = 50
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 1591
@@ -88,6 +88,11 @@ absent = [
     "rpc moveitem extra destroy torchholder.deployed @ -: -",
     "rpc reload missing destroy torchholder.deployed @ ak47u.glass.entity: AntiHack ReloadHack: Request skipped (ak#u.glass.entity)",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ torchholder.deployed: -",
+    "ConsoleCommand extra destroy homing_missile_launcher.entity @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "ConsoleCommand missing rpc client_remotecancelledgesture @ -: -",
+    "rpc dodemolish missing rpc client_remotecancelledgesture @ researchtable_deployed: -",
+    "rpc itemcmd extra rpc signalfromserverex @ -: -",
+    "rpc sv_launch missing rpc client_remotecancelledgesture @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy homing_missile_launcher.entity @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",

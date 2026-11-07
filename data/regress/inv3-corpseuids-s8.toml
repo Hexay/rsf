@@ -23,11 +23,11 @@ console = false
 "window.sav" = "871c6f41c7927a93b41517c7c25dd7d486e1e8852095745bf5e7f8ed6d89ea6f"
 
 [expect]
-max_differ = 78
+max_differ = 77
 max_unmapped = 6
-max_kicked = 16
+max_kicked = 15
 max_unequal_probes = 150
-max_state_diffs = 562
+max_state_diffs = 547
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console chat.add @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
@@ -79,6 +79,8 @@ absent = [
     "rpc server_getinvitations missing console echo @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_requestdata missing rpc client_receiveadditionaldata @ simpleswitch_lightswitch: -",
     "rpc server_requestdata missing rpc updateditemcontainer @ simpleswitch_lightswitch: IOEntity.Server_RequestData: CallsPerSecond(#)",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc itemcmd missing destroy @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: -",

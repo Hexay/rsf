@@ -28,7 +28,7 @@ max_differ = 70
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 226
+max_state_diffs = 220
 absent = []
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",

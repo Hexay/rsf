@@ -21,11 +21,11 @@ console = false
 "window.sav" = "6359349bdf78c3c4625bda3070232d174416c917daae88b2ec934af1b6e27467"
 
 [expect]
-max_differ = 118
+max_differ = 114
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 814
+max_state_diffs = 797
 absent = [
     "rpc server_requestwaterclear extra spawn generic_world @ spraylinedecal: -",
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
@@ -222,6 +222,10 @@ absent = [
     "ConsoleCommand missing destroy wood-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc pickupeat missing destroy wood-collectable @ wood-collectable: -",
     "rpc togglefiremode missing destroy wood-collectable @ m249.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_remotecancelledgesture @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc client_remotecancelledgesture @ -: bite # → #: attacker or target not spawned",
+    "rpc onplayerlanded extra destroy xmas.advanced.lights.deployed @ -: bite # → #: attacker or target not spawned",
+    "rpc server_setanimationstyle missing rpc client_remotecancelledgesture @ xmas.advanced.lights.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: SprayCan.BeginFreehandSpray: CanSprayFreehand",
@@ -241,8 +245,6 @@ causes = [
     "ConsoleCommand missing destroy spinner.wheel.deployed @ -: -",
     "ConsoleCommand missing destroy spinner.wheel.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy watergun.entity @ -: bite # → #: attacker or target not spawned",
-    "ConsoleCommand missing rpc client_remotecancelledgesture @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand missing rpc client_remotecancelledgesture @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: -",
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: LiquidWeapon.StopFiring: IsActiveItem",
@@ -271,7 +273,6 @@ causes = [
     "rpc moveitem missing rpc signalfromserverex @ -: RustigeEgg.RPC_Spin: IsVisible(#.#)",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing spawn pistol_revolver.entity @ -: -",
-    "rpc onplayerlanded extra destroy xmas.advanced.lights.deployed @ -: bite # → #: attacker or target not spawned",
     "rpc onplayerreported missing rpc signalfromserverex @ -: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
     "rpc pickup missing spawn homing_missile_launcher.entity @ generic_world: -",
     "rpc pickuptimer missing rpc rpc_triggeralarm @ generic_world: -",
@@ -296,7 +297,6 @@ causes = [
     "rpc server_cancelinvitation missing rpc signalfromserverex @ clan_manager: -",
     "rpc server_openammo missing update @ catapult.entity: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc server_setanimationstyle missing rpc client_remotecancelledgesture @ xmas.advanced.lights.deployed: -",
     "rpc server_setenginestatus missing rpc signalfromserverex @ jackhammer.entity: -",
     "rpc server_setentitycolour missing rpc signalfromserverex @ spraycan.weapon: -",
     "rpc server_setspinbutton missing update @ minigun.entity: -",

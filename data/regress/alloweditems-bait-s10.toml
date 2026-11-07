@@ -28,7 +28,7 @@ max_differ = 80
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 251
+max_state_diffs = 245
 absent = []
 causes = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: -",

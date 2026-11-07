@@ -21,7 +21,7 @@ console = false
 "window.sav" = "9cccae42f1a6f894f69c74227fc7412553275931d5c7a2f58c9a2dd2c18521fe"
 
 [expect]
-max_differ = 157
+max_differ = 156
 max_unmapped = 13
 max_kicked = 7
 max_unequal_probes = 0
@@ -61,6 +61,8 @@ absent = [
     "rpc rpc_trymountwithkeycode missing destroy oil_barrel @ car_chassis_2module.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsdismount extra rpc client_setjustattacked @ minicopter.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_requesttrees extra rpc client_receivevalidmissionstates @ tree_manager: -",
+    "rpc server_addping extra destroy junkpile_g @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",
+    "rpc startreload extra destroy junkpile_c @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
