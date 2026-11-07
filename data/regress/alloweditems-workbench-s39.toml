@@ -24,12 +24,12 @@ console = false
 "window.sav" = "c80d6acab00596b28b0912b9fa471a2297b4ab9a4076dc6cbe82d1f963947870"
 
 [expect]
-max_differ = 86
+max_differ = 85
 max_unmapped = 8
 max_kicked = 0
 max_unequal_probes = 4656
-max_state_diffs = 497
-absent = []
+max_state_diffs = 462
+absent = ["ConsoleCommand extra rpc updatehackprogress @ -: -"]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -43,7 +43,6 @@ causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra rpc updatehackprogress @ -: -",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
     "ConsoleCommand extra spawn crate_shore @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn junkpile_e @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",

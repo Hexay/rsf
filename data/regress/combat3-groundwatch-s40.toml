@@ -21,11 +21,11 @@ console = false
 "window.sav" = "8098a87597031eb809e955f7e05e7b26b6f86515cde5899ca84903f624eaffe3"
 
 [expect]
-max_differ = 113
+max_differ = 112
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 4027
-max_state_diffs = 1068
+max_state_diffs = 940
 absent = [
     "rpc rpc_wantsmount missing destroy drumkit.deployed @ drumkit.deployed: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -122,7 +122,6 @@ causes = [
     "ConsoleCommand extra rpc directionaldamage @ -: AntiHack EffectHack: Tried to run an impact effect outside of entity 'player' bounds by #.#m",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
-    "ConsoleCommand extra rpc updatehackprogress @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy chicken.corpse @ -: -",

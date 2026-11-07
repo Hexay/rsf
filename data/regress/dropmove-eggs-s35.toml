@@ -21,11 +21,11 @@ console = false
 "window.sav" = "84cb734c3fda87b4bed2138d638b3e7e91cc746b34b19a77c36f2f2a600afc8a"
 
 [expect]
-max_differ = 69
+max_differ = 68
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 95
-max_state_diffs = 633
+max_state_diffs = 574
 absent = [
     "ConsoleCommand missing position generic_world @ -: -",
     "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -51,6 +51,7 @@ absent = [
     "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc doreload missing rpc updateditemcontainer @ militaryflamethrower.entity: -",
+    "ConsoleCommand missing rpc client_remotecancelledgesture @ -: bite # → #: attacker or target not spawned",
 ]
 causes = [
     "ConsoleCommand extra destroy waterstorage @ -: -",
@@ -69,7 +70,6 @@ causes = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: bite # → #: attacker or target not spawned",
-    "ConsoleCommand missing rpc client_remotecancelledgesture @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

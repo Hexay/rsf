@@ -24,16 +24,18 @@ console = false
 "window.sav" = "2d6ecf972a69c56279e1dfd7b1fdbac7b550513dfcd678203659dec432312456"
 
 [expect]
-max_differ = 149
+max_differ = 147
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 681
-absent = []
+max_state_diffs = 663
+absent = [
+    "ConsoleCommand extra destroy industrialconveyor.deployed @ -: -",
+    "rpc svswitch missing rpc client_remotecancelledgesture @ industrialconveyor.deployed: -",
+]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
-    "ConsoleCommand extra destroy industrialconveyor.deployed @ -: -",
     "ConsoleCommand extra destroy lock.key @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
@@ -157,7 +159,6 @@ causes = [
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_requestfile missing rpc signalfromserverex @ waterjug.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
-    "rpc svswitch missing rpc client_remotecancelledgesture @ industrialconveyor.deployed: -",
     "rpc throwcontents missing destroy watergun.entity @ waterjug.entity: -",
     "rpc throwcontents missing effect waterthrow3p @ bota_bag.entity: AntiHack ReloadHack: Request skipped (thompson.entity)",
     "rpc throwcontents missing rpc updateditemcontainer @ watergun.entity: bite # → #: attacker or target not spawned",

@@ -22,11 +22,11 @@ console = false
 "window.sav" = "c74cf35c1f61e2bc17d00f39c509f6837465a53429258826a978f04d7c946115"
 
 [expect]
-max_differ = 67
+max_differ = 66
 max_unmapped = 8
 max_kicked = 14
 max_unequal_probes = 0
-max_state_diffs = 416
+max_state_diffs = 409
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
@@ -54,6 +54,7 @@ absent = [
     "rpc sv_requestfile extra destroy pistol_revolver.entity @ food_pie_generic.entity: -",
     "rpc swaphotbar extra destroy pistol_revolver.entity @ -: -",
     "rpc switchammoto extra destroy pistol_revolver.entity @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc server_receivemugshot extra rpc client_receiveteaminfo @ relationship_manager: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -102,7 +103,6 @@ causes = [
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: ClanManager.Server_CancelInvite: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc server_onclientdemorecordingstatechanged missing rpc client_recievelocalrelationships @ -: -",
-    "rpc server_receivemugshot extra rpc client_receiveteaminfo @ relationship_manager: -",
     "rpc server_requestmarkers missing rpc updateditemcontainer @ -: -",
     "rpc server_requesttrees extra spawn bear @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc server_setplayerrole missing rpc client_remotecancelledgesture @ clan_manager: ClanManager.Server_SetPlayerRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
