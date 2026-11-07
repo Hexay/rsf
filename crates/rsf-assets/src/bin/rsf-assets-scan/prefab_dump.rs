@@ -1,5 +1,5 @@
 //! `--prefab <path> [--fields <n>]`: one prefab's GameObject tree with every component; Unity
-//! classes by id, MonoBehaviours by script name, and (up to `n` chars) each non-geometry
+//! classes by id, MonoBehaviours by script name, each Transform's local TRS, and (up to `n` chars) each non-geometry
 //! component's fields, GameObjectRef guids shown as their manifest path. For finding how Rust
 //! encodes LODs and nested prefabs.
 
@@ -42,6 +42,14 @@ pub fn run(dir: &Path, prefab: &str, max_chars: usize) -> Result<(), Box<dyn Err
             println!("{:indent$}  - {line}", "", indent = depth * 2);
             if comp.object.class_id == CLASS_TRANSFORM {
                 let t: Transform = res.typed(comp)?;
+                println!(
+                    "{:indent$}    local pos {:?} rot {:?} scale {:?}",
+                    "",
+                    t.local_position,
+                    t.local_rotation,
+                    t.local_scale,
+                    indent = depth * 2
+                );
                 for k in &t.children {
                     let Some(kt) = res.resolve(at.section, *k)? else {
                         continue;

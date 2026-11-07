@@ -1,0 +1,206 @@
+//! `AutoTurret.TargetScan` as `NPCAutoTurret` runs it (always online, peacekeeper, no
+//! interference, no auth list), `SetTarget` and `ObjectVisible`.
+
+use bevy_ecs::prelude::*;
+use rsf_physics::{Vec3, v3};
+
+use super::geom::{self, Rig};
+use super::Sentry;
+use crate::clocks::pins::Turret;
+use crate::combat::state::{is_dead, is_hostile};
+use crate::deployable::ctx;
+use crate::entity::bounds::{center_point, eyes_position, position};
+use crate::entity::player::{Player, flags};
+use crate::entity::{NetIndex, NetId};
+use crate::math::unity;
+use crate::physics::Physics;
+
+const TARGET_ACQUIRED: &str = "assets/prefabs/npc/autoturret/effects/targetacquired.prefab";
+const TARGET_LOST: &str = "assets/prefabs/npc/autoturret/effects/targetlost.prefab";
+/// `TargetTrigger.interestLayers` on every sentry prefab: AI and Player (Server).
+const INTEREST: i32 = 133_120;
+/// `ConVar.Sentry.scantimer`.
+const SCAN_TIMER: f32 = 1.0;
+/// `NPCAutoTurret.sleeperhostiledelay`.
+const SLEEPER_HOSTILE_DELAY: f32 = 1200.0;
+pub const VISIBILITY_OFFSETS: [f32; 3] = [0.0, 0.15, -0.15];
+const BLOCK_EYE: i32 = 136_314_880;
+const SOLID: i32 = rsf_physics::layers::mask::SOLID;
+
+/// port: AutoTurret.AimOffset
+pub fn aim_offset(world: &World, t: Entity) -> Vec3 {
+    let Some(p) = world.get::<Player>(t) else {
+        return center_point(world, t);
+    };
+    let at = position(world, t).unwrap_or_default();
+    if p.has(flags::SLEEPING) {
+        at + v3(0.0, 0.1, 0.0)
+    } else if p.has(crate::combat::wounded::WOUNDED) {
+        at + v3(0.0, 0.25, 0.0)
+    } else {
+        eyes_position(world, t)
+    }
+}
+
+/// port: NPCAutoTurret.IsEntityHostile — `asleep_for` is the sleeper's `secondsSleeping`.
+fn is_entity_hostile(world: &World, e: Entity, asleep_for: Option<f32>) -> bool {
+    if crate::npc::is_scarecrow(world, e) {
+        return true;
+    }
+    if crate::npc::is(world, e) {
+        return !["ScientistNPC", "BanditGuard", "NPCShopKeeper"].iter().any(|c| ctx::is(world, e, c));
+    }
+    asleep_for.is_some_and(|s| s >= SLEEPER_HOSTILE_DELAY) || is_hostile(world, e)
+}
+
+/// port: NPCAutoTurret.Ignore
+fn ignore(world: &World, e: Entity) -> bool {
+    crate::npc::is(world, e) && (ctx::is(world, e, "ScientistNPC") || ctx::is(world, e, "BanditGuard"))
+}
+
+/// port: AutoTurret.ShouldTarget (no pets or controlled drones here)
+fn should_target(world: &World, e: Entity) -> bool {
+    !["AutoTurret", "RidableHorse", "LivestockAnimal"].iter().any(|c| ctx::is(world, e, c))
+}
+
+fn alive(world: &World, e: Entity) -> bool {
+    world.get_entity(e).is_ok() && !is_dead(world, e)
+}
+
+/// port: AutoTurret.HasTarget
+pub fn has_target(world: &World, s: &Sentry) -> bool {
+    s.target.is_some_and(|t| alive(world, t))
+}
+
+/// port: AutoTurret.SetTarget — no IO outputs on the sentries.
+pub fn set_target(world: &mut World, e: Entity, s: &mut Sentry, new: Option<Entity>, now: f32) {
+    if new != s.target {
+        let path = if new.is_none() { TARGET_LOST } else { TARGET_ACQUIRED };
+        let at = position(world, e).unwrap_or_default();
+        crate::combat::effects::run_at(world, path, at, Vec3::UP, 0);
+        s.next_shot += 0.1;
+        s.auth_dirty = true;
+    }
+    s.target = new;
+    match new {
+        None => {
+            s.visible = false;
+            s.next_vis = 0.0;
+        }
+        Some(t) => on_target_seen(world, s, t, now),
+    }
+}
+
+pub fn on_target_seen(world: &World, s: &mut Sentry, t: Entity, now: f32) {
+    s.seen = now;
+    s.last_offset = aim_offset(world, t);
+}
+
+/// port: BaseEntity.ShouldBlockProjectiles (BuildingBlock: not twigs; BaseLadder: never) — a
+/// hit with no entity blocks.
+pub fn blocks_projectiles(world: &World, hit: Option<Entity>) -> bool {
+    let Some(e) = hit else { return true };
+    if let Some(b) = world.get::<crate::building::block::Block>(e) {
+        return b.grade != crate::building::defs::grade::TWIGS;
+    }
+    !ctx::is(world, e, "BaseLadder")
+}
+
+fn owner(world: &World, h: &rsf_physics::Hit) -> Option<Entity> {
+    (h.owner != 0).then(|| world.resource::<NetIndex>().0.get(&NetId(h.owner)).copied()).flatten()
+}
+
+/// Every hit of `GamePhysics.TraceAll` (unordered, then sorted by distance).
+pub fn trace_all(world: &World, from: Vec3, dir: Vec3, len: f32, mask: i32) -> Vec<(rsf_physics::Hit, Option<Entity>)> {
+    let mut hits = Vec::new();
+    world.resource::<Physics>().game().trace_all_unordered(from, dir, 0.0, len, mask, None, &mut hits);
+    hits.sort_by(|a, b| a.distance.total_cmp(&b.distance));
+    hits.into_iter().map(|h| { let o = owner(world, &h); (h, o) }).collect()
+}
+
+/// port: AutoTurret.ObjectVisible — `Some(peekIndex)` when seen.
+pub fn object_visible(world: &World, e: Entity, rig: &Rig, st: &Turret, obj: Entity) -> Option<usize> {
+    let eye = geom::eye(world, e, rig, st.aim);
+    if world.resource::<Physics>().game().check_sphere(eye, 0.1, BLOCK_EYE) {
+        return None;
+    }
+    let at = aim_offset(world, obj);
+    let dist = unity::magnitude(at - eye);
+    let side = unity::normalized_v(at - eye).cross(Vec3::UP);
+    if dist > rig.sight_range {
+        return None;
+    }
+    let rays = if world.get::<Player>(obj).is_some() { 3 } else { 1 };
+    for (i, off) in VISIBILITY_OFFSETS.iter().enumerate().take(rays) {
+        let dir = unity::normalized_v(at + side * *off - eye);
+        for (_, hit) in trace_all(world, eye, dir, dist * 1.1, SOLID) {
+            if hit.is_some_and(|h| h == e || (h != obj && world.get::<Player>(h).is_some())) {
+                continue;
+            }
+            if hit == Some(obj) {
+                return Some(i);
+            }
+            if blocks_projectiles(world, hit) {
+                break;
+            }
+        }
+    }
+    None
+}
+
+/// The `TargetTrigger`'s contents: combat entities with a collider on its layers in the sphere.
+fn trigger_contents(world: &World, e: Entity, rig: &Rig) -> Vec<Entity> {
+    let at = position(world, e).unwrap_or_default();
+    crate::weapons::explosive::radius::vis_entities(world, at, rig.sight_range, INTEREST)
+        .into_iter()
+        .filter(|&t| t != e && (world.get::<Player>(t).is_some() || world.get::<crate::combat::hurt::Combat>(t).is_some()))
+        .collect()
+}
+
+/// port: AutoTurret.TargetScan — `asleep_for` gives each sleeper's `secondsSleeping`.
+pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: &mut Sentry, now: f32, asleep_for: &dyn Fn(&World, Entity) -> Option<f32>) {
+    if let Some(t) = s.target {
+        let why = if !alive(world, t) {
+            "dead"
+        } else if now - s.seen > 3.0 && now - s.damaged > 3.0 {
+            "unseen"
+        } else if unity::magnitude(position(world, e).unwrap_or_default() - position(world, t).unwrap_or_default()) > rig.sight_range {
+            "out of range"
+        } else if !is_entity_hostile(world, t, asleep_for(world, t)) {
+            "not hostile"
+        } else {
+            ""
+        };
+        if !why.is_empty() {
+            tracing::debug!("sentry {e:?}: target {t:?} lost ({why})");
+            set_target(world, e, s, None, now);
+        }
+    }
+    let inside = trigger_contents(world, e, rig);
+    if inside.iter().any(|t| !s.inside.contains(t) && world.get::<Player>(*t).is_some()) {
+        s.auth_dirty = true;
+    }
+    s.inside = inside;
+    if has_target(world, s) || st.aim == Vec3::UP {
+        return;
+    }
+    let due = !s.inside.is_empty() && now - s.scanned >= SCAN_TIMER;
+    if !s.auth_dirty && !due {
+        return;
+    }
+    s.auth_dirty = false;
+    s.scanned = now;
+    for t in s.inside.clone() {
+        if world.get::<Player>(t).is_some() && ignore(world, t) {
+            continue;
+        }
+        if is_entity_hostile(world, t, asleep_for(world, t)) && alive(world, t) && should_target(world, t) && object_visible(world, e, rig, st, t).is_some() {
+            tracing::debug!("sentry {e:?}: target {t:?} ({})", crate::deployable::ctx::net_id(world, t));
+            set_target(world, e, s, Some(t), now);
+            break;
+        }
+    }
+    if s.target.is_none() {
+        s.next_shot = now + 1.0;
+    }
+}

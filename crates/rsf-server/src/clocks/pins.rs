@@ -115,6 +115,8 @@ pub struct ClockPins {
     pub terrain_checks: HashMap<String, Vec<f64>>,
     #[serde(skip)]
     pub turrets: HashMap<u64, Turret>,
+    #[serde(skip)]
+    pub sentries: super::sentry::Sentries,
     /// `MonumentBlocker.gracePeriodTimer` per net id.
     #[serde(skip)]
     pub grace: HashMap<u64, f32>,
