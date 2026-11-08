@@ -96,12 +96,15 @@ livestock-needs work queues batched per frame and dt (`ids`, needs `flags`) — 
 the livestock FSM's decisions in the same format: `herd_state` (state entry + pose), `herd_flag`
 (a flag setter's change), `overgraze` spawns, `depleted_kill` (docs/server/ANIMALS.md § Livestock).
 Clocks read while serializing (`SaveClockTap.cs`): `save_rt` per entity whose `Save` reads
-realtime (BasePlayer, ResearchTable, MixingTable, DudTimedExplosive) as `GetSaveCache` serializes it
+realtime (BasePlayer, ResearchTable, MixingTable, DudTimedExplosive, RelationshipManager) as `GetSaveCache` serializes it
 (`ent`, `rt` = `realtimeSinceStartup` bits; one blocking save spans ~50 ms), and `frames`, each
 frame's `Time.deltaTime` as `HalloweenDungeon.Update` adds it (`f` = first frame, `dts` = bits, a
 run of ≤ 1024 consecutive frames, flushed before every `save_rt` so file order says which
 frames' Updates a save saw) — pins `clock_ticks.save_rt` (with `fi`, the frame index) and
-`clock_ticks.frames` (`rsf_server::clocks::save_clock`).
+`clock_ticks.frames` + `frame_runs` (each run's start index and `tt`; `rsf_server::clocks::save_clock`,
+`clocks::frames`). The replay adds `save_rt_user` (each replayed player's `save_rt` by SteamID),
+`wall` (vanilla's wall − `Time.time` offsets, `warp::wall_offsets`: `Epoch.Current`) and
+`frame_lag` (its 1 ms packet delay).
 
 Function probes (`Probe*.cs`; on with `RSF_PROBES=<probes.toml>`, `tools/tap-run.sh PROBES=`,
 `botfarm --probes`): the fns in `data/probes.toml` get a prefix (args + watch paths, pre-call) and

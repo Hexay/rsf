@@ -26,16 +26,27 @@ pub fn save_realtime(world: &World, id: u64, time: f32) -> Option<f32> {
     nearest(q.iter(), time)?.rt()
 }
 
+/// [`save_realtime`] of a player: a replayed one by its SteamID, else by `id`.
+pub fn player_save_realtime(world: &World, id: u64, userid: u64, time: f32) -> Option<f32> {
+    let by_user = world.get_resource::<SpawnPins>()?.clocks.save_rt_user.get(&userid.to_string());
+    by_user.and_then(|q| nearest(q.iter(), time)?.rt()).or_else(|| save_realtime(world, id, time))
+}
+
 /// A `RealTimeUntil`'s rest `left`, loaded from the save at `from`, as the save at `to` writes it:
-/// both ends on `id`'s own serialization realtimes.
-pub fn real_until_left(world: &World, id: u64, left: f32, from: f32, to: f32) -> Option<f32> {
-    Some((left + save_realtime(world, id, from)?) - save_realtime(world, id, to)?)
+/// both ends on `rt`, the entity's own serialization realtime at a save.
+pub fn real_until_left(rt: impl Fn(f32) -> Option<f32>, left: f32, from: f32, to: f32) -> Option<f32> {
+    Some((left + rt(from)?) - rt(to)?)
+}
+
+/// How many of the recorded frames ran before vanilla's save at `time`.
+pub fn frame_index(world: &World, time: f32) -> Option<usize> {
+    let c = &world.get_resource::<SpawnPins>()?.clocks;
+    nearest(c.save_rt.values().flatten(), time).and_then(|t| t.fi).map(|i| i as usize)
 }
 
 /// `v` after vanilla's `v += Time.deltaTime` in each frame between its saves at `from` and `to`.
 pub fn frame_sum(world: &World, from: f32, to: f32, v: f32) -> Option<f32> {
+    let (a, b) = (frame_index(world, from)?, frame_index(world, to)?);
     let c = &world.get_resource::<SpawnPins>()?.clocks;
-    let at = |time| nearest(c.save_rt.values().flatten(), time).and_then(|t| t.fi).map(|i| i as usize);
-    let (a, b) = (at(from)?, at(to)?);
     Some(c.frames.get(a..b)?.iter().fold(v, |acc, &d| acc + f32::from_bits(d)))
 }

@@ -142,9 +142,21 @@ pub struct ClockPins {
     /// Per net id, realtime (`rt`) when each save serialized it (`super::save_clock`).
     #[serde(default)]
     pub save_rt: HashMap<String, VecDeque<Tick>>,
+    /// A replayed player's `save_rt` by SteamID (ours gives a window-created player another id).
+    #[serde(default)]
+    pub save_rt_user: HashMap<String, VecDeque<Tick>>,
     /// `Time.deltaTime` (f32 bits) of each frame a `HalloweenDungeon.Update` ran, in order.
     #[serde(default)]
     pub frames: Vec<u32>,
+    /// Vanilla's wall clock: [`Time.time`, wall − `Time.time` from then on] (`persist::epoch_at`).
+    #[serde(default)]
+    pub wall: Vec<[f64; 2]>,
+    /// How late the replay delivers a client packet after its stamp (seconds): frames shift with it.
+    #[serde(default)]
+    pub frame_lag: f64,
+    /// Each `frames` run as [its first index in `frames`, its first frame's `Time.time` bits].
+    #[serde(default)]
+    pub frame_runs: Vec<[u32; 2]>,
     /// Per `draws` site, each call's loot container (`loot` records; `rand::Draws::tagged`).
     #[serde(default)]
     pub draw_tags: HashMap<String, Vec<u64>>,

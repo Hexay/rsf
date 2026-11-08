@@ -63,3 +63,8 @@ prefab = "relationship_manager"
 path = "relationshipManager.relationships[].relations[].timeSinceSeen"
 ulps = 1
 reason = "a loaded lastSeenTime re-based on the load (realtime − timeSinceSeen), as countdownTimeRemaining: one rounding apart"
+
+[[allow]]
+prefab = "player"
+path = "basePlayer.respawnId"
+reason = "RespawnAt's Guid.NewGuid(): random and disk-only, so no capture holds it (ours: a hash of player and moment, combat::respawn::RespawnId)"

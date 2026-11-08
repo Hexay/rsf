@@ -17,21 +17,35 @@ pub struct Warp {
     pts: Vec<(f64, f64)>,
 }
 
+/// Each frame's (`Time.time`, wall − `Time.time` at its start), ascending.
+fn frame_offsets(recs: &[Rec]) -> Vec<(f64, f64)> {
+    let mut frames: Vec<(f64, f64)> = recs.iter().filter_map(|r| Some((f64::from(f32::from_bits(r.tt?)), r.t))).collect();
+    frames.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    frames.dedup_by(|b, a| a.0 == b.0);
+    let mut off = f64::INFINITY;
+    let mut v: Vec<(f64, f64)> = frames
+        .iter()
+        .rev()
+        .map(|&(tt, t)| {
+            off = off.min(t - tt);
+            (tt, off)
+        })
+        .collect();
+    v.reverse();
+    v
+}
+
+/// Vanilla's wall clock over its `Time.time`: [`Time.time`, wall − `Time.time`] wherever the
+/// offset changes (rsf_server::persist::epoch_at, `Epoch.Current`).
+pub fn wall_offsets(recs: &[Rec]) -> Vec<[f64; 2]> {
+    let mut v: Vec<[f64; 2]> = frame_offsets(recs).into_iter().map(|(tt, off)| [tt, off]).collect();
+    v.dedup_by(|b, a| a[1] == b[1]);
+    v
+}
+
 impl Warp {
     pub fn new(recs: &[Rec]) -> Self {
-        let mut frames: Vec<(f64, f64)> = recs.iter().filter_map(|r| Some((f64::from(f32::from_bits(r.tt?)), r.t))).collect();
-        frames.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
-        frames.dedup_by(|b, a| a.0 == b.0);
-        let mut off = f64::INFINITY;
-        let mut pts: Vec<(f64, f64)> = frames
-            .iter()
-            .rev()
-            .map(|&(tt, t)| {
-                off = off.min(t - tt);
-                (tt + off, tt)
-            })
-            .collect();
-        pts.reverse();
+        let mut pts: Vec<(f64, f64)> = frame_offsets(recs).into_iter().map(|(tt, off)| (tt + off, tt)).collect();
         pts.dedup_by(|b, a| b.0 <= a.0);
         let anchor = pts.first().map_or(0.0, |p| p.0 - p.1);
         Self { pts: pts.into_iter().map(|(w, tt)| (w, tt + anchor)).collect() }

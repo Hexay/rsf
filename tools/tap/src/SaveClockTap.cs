@@ -10,7 +10,8 @@ namespace Rsf.Tap
 {
     /// <summary>
     /// Clocks read while serializing, into rand.jsonl beside ClockTap's records. save_rt: each
-    /// entity whose Save reads realtime (BasePlayer, ResearchTable, MixingTable, DudTimedExplosive)
+    /// entity whose Save reads realtime (BasePlayer, ResearchTable, MixingTable, DudTimedExplosive,
+    /// RelationshipManager)
     /// as BaseNetworkable.GetSaveCache serializes it, {"t","tt","clock":"save_rt","ent","rt"}
     /// (rt = realtimeSinceStartup bits; a blocking save spans ~50 ms of one frame). frames: each
     /// frame's Time.deltaTime as HalloweenDungeon.Update adds it, {"t","tt","clock":"frames","f",
@@ -38,7 +39,7 @@ namespace Rsf.Tap
         private static void SavePrefix(BaseNetworkable __instance)
         {
             if (!RandTap.OnMain || __instance?.net == null || _cache(__instance) != null) return;
-            if (!(__instance is BasePlayer || __instance is ResearchTable || __instance is MixingTable || __instance is DudTimedExplosive)) return;
+            if (!(__instance is BasePlayer || __instance is ResearchTable || __instance is MixingTable || __instance is DudTimedExplosive || __instance is RelationshipManager)) return;
             FlushFrames();
             RandTap.Write(new StringBuilder(120).Append(ClockTap.Head()).Append(",\"clock\":\"save_rt\",\"ent\":")
                 .Append(__instance.net.ID.Value.ToString(CultureInfo.InvariantCulture))

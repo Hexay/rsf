@@ -71,6 +71,22 @@ pub fn on_respawn_at(world: &mut World, e: Entity) {
     {
         s.born = now;
     }
+    let id = RespawnId::new(userid.unwrap_or(0), world.resource::<SimTime>());
+    world.entity_mut(e).insert(id);
+}
+
+/// `BasePlayer.respawnId`, saved to disk only: RespawnAt's `Guid.NewGuid().ToString("N")`, here a
+/// hash of the player and the moment (replays stay deterministic; vanilla's is random).
+#[derive(Component, Debug, Clone)]
+pub struct RespawnId(pub String);
+
+impl RespawnId {
+    fn new(userid: u64, time: &SimTime) -> Self {
+        use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher};
+        let h = BuildHasherDefault::<DefaultHasher>::default();
+        let nanos = time.now.as_nanos() as u64;
+        Self(format!("{:016x}{:016x}", h.hash_one((userid, nanos)), h.hash_one((nanos, userid, time.frame))))
+    }
 }
 
 /// port: BasePlayer.SendRespawnOptions' message — the bags (`base::respawn`), no shelters or

@@ -105,7 +105,14 @@ field (BaseMelee's; set the projectile's when it differs — TODO for W2: `Proje
   before the frame's messages, each connected player's life adds `Time.deltaTime` to
   `secondsAlive`, to `secondsWilderness` once UpdateTimeCategory flagged it, to `secondsSleeping`
   while asleep, else `estimatedSpeed × dt` (on the ground) to `metersRun`/`metersWalked`.
-  Offline sleepers count nothing; the f32 sums differ from vanilla's by its per-frame rounding.
+  Offline sleepers count nothing. A replayed window with SaveClockTap `frames` runs vanilla's
+  frames instead (`clocks::frames`: each frame's f32 `deltaTime` once the next frame began, shifted
+  by the replay's 1 ms packet delay, with its `RunQueue`). Left on hunt-11 (2026-11-08): ±1–3
+  frames per join/respawn/leave boundary (≤ 0.02 s), since a packet's vanilla frame is not
+  recorded; vanilla's `secondsSleeping` per join runs ~1–2 frames longer than ours.
+  `timeBorn` is `Epoch.Current` on vanilla's recorded wall clock (`persist::epoch_at`, pins
+  `clock_ticks.wall`); RespawnAt's `respawnId` is a hash (`combat::respawn::RespawnId`; vanilla's
+  is a random GUID, allow-listed).
 - Console (`combat::commands`): `kill` = `Hurt(1000, Suicide, self)` unprotected (no wounding;
   60 s cooldown unless admin/developer), admin `injure` = `BecomeWounded` (a crawler goes
   incapacitated; refused while incapacitated, asleep or mounted), admin `recover` =
