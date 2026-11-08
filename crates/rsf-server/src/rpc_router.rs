@@ -85,6 +85,7 @@ fn route(world: &mut World, conn: ConnId, msg: &RpcMessage) -> Result<(), RpcErr
         || crate::admin::paste::on_rpc(world, player, target, msg)?
         || crate::teams::console::on_rpc(world, player, target, msg)
         || crate::clans::rpc::on_rpc(world, player, target, msg)?
+        || crate::livestock::stats::on_rpc(world, player, target, msg)?
         || on_entity_rpc(world, player, target, msg)
     {
         return Ok(());

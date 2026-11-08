@@ -1,0 +1,81 @@
+using System;
+using System.Globalization;
+using HarmonyLib;
+using Rust.Ai.Gen2;
+using UnityEngine;
+
+namespace Rsf.Tap
+{
+    /// <summary>
+    /// The livestock AI's decisions no client sees, as they happen, into rand.jsonl (ClockTap's
+    /// format; consumed by tools/replay clock_ticks.rs → rsf_server::livestock, replays only):
+    /// herd_state: a LivestockAnimal's FSM entering a state ("state", its pose "pos"/"rot" then);
+    /// herd_flag: one of its FSM flag setters changing its flag ("bit", "on");
+    /// overgraze: an OvergrazedArea.MarkOvergrazed spawn ("pos"); depleted_kill: DepletedArea.KillMe.
+    /// </summary>
+    internal static class HerdTap
+    {
+        public static void Arm(Harmony harmony)
+        {
+            var patched = 0;
+            void Patch(Type type, string method, string prefix, string postfix = null, string finalizer = null)
+            {
+                var m = AccessTools.Method(type, method);
+                if (m == null) { Debug.LogWarning($"[rsf-tap] herd site missing: {type.Name}.{method}"); return; }
+                harmony.Patch(m, prefix: prefix == null ? null : new HarmonyMethod(typeof(HerdTap), prefix),
+                    postfix: postfix == null ? null : new HarmonyMethod(typeof(HerdTap), postfix),
+                    finalizer: finalizer == null ? null : new HarmonyMethod(typeof(HerdTap), finalizer));
+                patched++;
+            }
+            Patch(typeof(FSMComponent), "SetState", null, nameof(StatePostfix));
+            Patch(typeof(LivestockAnimal), "SetGrazing", nameof(GrazingPrefix));
+            Patch(typeof(LivestockAnimal), "SetDrinking", nameof(DrinkingPrefix));
+            Patch(typeof(LivestockAnimal), "SetSleeping", nameof(SleepingPrefix));
+            Patch(typeof(LivestockAnimal), "SetMating", nameof(MatingPrefix));
+            Patch(typeof(LivestockAnimal), "SetResting", nameof(RestingPrefix));
+            Patch(typeof(LivestockAnimal), "SetFrisky", nameof(FriskyPrefix));
+            Patch(typeof(LivestockAnimal), "SetLyingIn", nameof(LyingInPrefix));
+            Patch(typeof(OvergrazedArea), "MarkOvergrazed", null, null, nameof(OvergrazeFinalizer));
+            Patch(typeof(DepletedArea), "KillMe", nameof(KillPrefix));
+            Debug.Log($"[rsf-tap] herd: {patched} methods patched");
+        }
+
+        private static void StatePostfix(FSMComponent __instance)
+        {
+            if (!RandTap.OnMain || !(__instance.CurrentState?.Owner is LivestockAnimal a) || a.net == null) return;
+            var t = a.transform;
+            ClockTap.End(ClockTap.Begin("herd_state", "ent", a.net.ID.Value).Vec("pos", t.position).Vec("rot", t.rotation.eulerAngles)
+                .Append(",\"state\":\"").Append(__instance.CurrentState.Name).Append('"'));
+        }
+
+        // Only calls that change the flag: the setters run every FSM tick with the same value.
+        private static void Flag(LivestockAnimal a, BaseEntity.Flags flag, bool on)
+        {
+            if (!RandTap.OnMain || a?.net == null || a.HasFlag(flag) == on) return;
+            ClockTap.End(ClockTap.Begin("herd_flag", "ent", a.net.ID.Value)
+                .Append(",\"bit\":").Append(((int)flag).ToString(CultureInfo.InvariantCulture))
+                .Append(",\"on\":").Append(on ? "true" : "false"));
+        }
+
+        private static void GrazingPrefix(LivestockAnimal __instance, bool grazing) => Flag(__instance, BaseEntity.Flags.Reserved8, grazing);
+        private static void DrinkingPrefix(LivestockAnimal __instance, bool drinking) => Flag(__instance, BaseEntity.Flags.Reserved13, drinking);
+        private static void SleepingPrefix(LivestockAnimal __instance, bool sleeping) => Flag(__instance, BaseEntity.Flags.Reserved11, sleeping);
+        private static void MatingPrefix(LivestockAnimal __instance, bool mating) => Flag(__instance, BaseEntity.Flags.Reserved12, mating);
+        private static void RestingPrefix(LivestockAnimal __instance, bool resting) => Flag(__instance, BaseEntity.Flags.Reserved14, resting);
+        private static void FriskyPrefix(LivestockAnimal __instance, bool frisky) => Flag(__instance, BaseEntity.Flags.Reserved15, frisky);
+        private static void LyingInPrefix(LivestockAnimal __instance, bool lyingIn) => Flag(__instance, BaseEntity.Flags.Reserved17, lyingIn);
+
+        private static Exception OvergrazeFinalizer(Exception __exception, OvergrazedArea __result)
+        {
+            if (!RandTap.OnMain || __result == null || __result.net == null) return __exception;
+            ClockTap.End(ClockTap.Begin("overgraze", "ent", __result.net.ID.Value).Vec("pos", __result.transform.position));
+            return __exception;
+        }
+
+        private static void KillPrefix(DepletedArea __instance)
+        {
+            if (!RandTap.OnMain || __instance?.net == null) return;
+            ClockTap.End(ClockTap.Begin("depleted_kill", "ent", __instance.net.ID.Value));
+        }
+    }
+}

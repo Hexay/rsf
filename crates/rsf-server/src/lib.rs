@@ -30,6 +30,7 @@ pub mod item;
 pub mod item_create;
 pub mod item_mod;
 pub mod liquid;
+pub mod livestock;
 pub mod item_physics;
 pub mod lifecycle;
 pub mod loot;

@@ -146,3 +146,22 @@ pub fn create_prefab_as(
     super::colliders::add_colliders(world, e);
     Some(e)
 }
+
+/// port: CreateEntity + Spawn of a type whose `ServerInit` sets `limitNetworking` before the
+/// first `UpdateNetworkGroup` (`OvergrazedArea`): it joins Limbo and is sent to no one.
+pub fn create_limited(world: &mut World, prefab: u32, position: Vec3) -> Option<Entity> {
+    let info = world.resource::<Prefabs>().get(prefab)?.clone();
+    let id = world.resource_mut::<NetIds>().take();
+    let net = Networkable {
+        id,
+        prefab_id: prefab,
+        group: Some(super::visibility::LIMBO_GROUP),
+        creation_frame: world.resource::<SimTime>().frame,
+    };
+    let tf = Transform { position, rotation: Vec3::ZERO };
+    let template = Restored(network_template(&info, Vec3::new(1.0, 1.0, 1.0)));
+    let e = world.spawn((net, tf, template, super::saved::LimitNetworking)).id();
+    world.resource_mut::<NetIndex>().0.insert(id, e);
+    world.resource_mut::<super::groups::Groups>().join(super::visibility::LIMBO_GROUP, id);
+    Some(e)
+}
