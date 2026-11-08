@@ -27,7 +27,7 @@ max_differ = 60
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 460
-max_state_diffs = 256
+max_state_diffs = 250
 absent = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
@@ -90,6 +90,7 @@ causes = [
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: -",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
+    "ConsoleCommand missing effect decal_stab_flesh_01 @ -: -",
     "ConsoleCommand missing rpc client_firegun @ -: -",
     'ConsoleCommand missing rpc client_firegun @ -: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
     'ConsoleCommand missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',

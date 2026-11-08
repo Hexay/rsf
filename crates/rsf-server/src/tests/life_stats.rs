@@ -9,7 +9,10 @@ use crate::combat::wounded::{INCAPACITATED, WOUNDED};
 use crate::entity::player::{Player, life};
 
 fn pins(json: &str) -> crate::gather::pins::SpawnPins {
-    let path = std::env::temp_dir().join(format!("rsf-life-pins-{}.json", std::process::id()));
+    // tests run in parallel threads of one process: one file per call
+    static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let path = std::env::temp_dir().join(format!("rsf-life-pins-{}-{n}.json", std::process::id()));
     std::fs::write(&path, json).unwrap();
     let pins = crate::gather::pins::SpawnPins::load(&path).unwrap();
     _ = std::fs::remove_file(&path);
@@ -51,6 +54,29 @@ fn a_saved_wound_concludes_at_its_pinned_end() {
     assert!(f.h.sim.world().get::<Player>(b).unwrap().has(WOUNDED), "still down at 2 s");
     f.wait(1.0);
     assert!(!f.h.sim.world().get::<Player>(b).unwrap().has(WOUNDED), "recovered or dead at 3 s");
+}
+
+/// LifeStoryUpdate counts frames of a connected life only, from the frame after RespawnAt's; the
+/// wilderness from the frame after the category is set; asleep until woken; nothing while
+/// disconnected.
+#[test]
+fn life_seconds_count_connected_frames_only() {
+    use super::harness::{Harness, NET};
+    use std::time::Duration;
+    let mut h = Harness::new();
+    h.join(1, 7);
+    let e = crate::admin::active_players(h.sim.world())[0];
+    let story = |h: &Harness| h.sim.world().get::<Player>(e).unwrap().life_story.clone().unwrap();
+    let s = story(&h);
+    assert_eq!(s.seconds_alive, NET.as_secs_f32());
+    assert_eq!((s.seconds_wilderness, s.seconds_sleeping), (0.0, s.seconds_alive));
+    h.advance(Duration::from_millis(250));
+    let s = story(&h);
+    assert_eq!((s.seconds_alive, s.seconds_wilderness), (NET.as_secs_f32() + 0.25, 0.25));
+    assert_eq!((s.seconds_sleeping, s.meters_walked), (s.seconds_alive, 0.0));
+    h.disconnect(1);
+    h.advance(Duration::from_secs(5));
+    assert_eq!(story(&h).seconds_alive, s.seconds_alive, "a disconnected sleeper's life stands still");
 }
 
 /// A user that died before the window rejoins with the life story vanilla's death screen showed.

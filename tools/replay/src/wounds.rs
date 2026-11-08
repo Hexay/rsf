@@ -46,6 +46,15 @@ pub fn start_health(g: &Group) -> BTreeMap<String, Vec<Option<f32>>> {
     out
 }
 
+/// Per userid, each `RespawnAt`'s `[calories, hydration]` in the window.
+pub fn start_metabolism(g: &Group) -> BTreeMap<String, Vec<Option<[f32; 2]>>> {
+    let mut out: BTreeMap<String, Vec<Option<[f32; 2]>>> = BTreeMap::new();
+    for m in &g.members {
+        out.entry(m.plan.session.userid.to_string()).or_default().extend(&m.start_metabolism);
+    }
+    out
+}
+
 /// Per userid, a pins'-clock time for `lastWoundedStartTime` when vanilla killed the player
 /// outright before it was ever wounded or respawned in the window: only a wound within
 /// `server.rewounddelay` before the window explains that (`EligibleForWounding`). The time sits

@@ -21,11 +21,11 @@ console = false
 "window.sav" = "f935e6bd104c18fe3f02dcdc21d45fcce6d30d08e0d0d72515a92bc0b7ad3d10"
 
 [expect]
-max_differ = 212
+max_differ = 211
 max_unmapped = 23
 max_kicked = 20
 max_unequal_probes = 0
-max_state_diffs = 1126
+max_state_diffs = 1123
 absent = [
     "ConsoleCommand missing rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn cannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -110,6 +110,9 @@ absent = [
     "ConsoleCommand missing note.inv @ -: MoveItem: no container #",
     "ConsoleCommand missing destroy halloween-sulfur-collectible @ -: -",
     "rpc pickupeat missing destroy halloween-sulfur-collectible @ halloween-sulfur-collectible: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing console chat.add @ -: RPC #: IsActiveItem failed",
+    "VoiceData missing console chat.add @ -: -",
+    "rpc moveitem extra rpc client_setjustattacked @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -122,6 +125,7 @@ causes = [
     "ConsoleCommand extra destroy player @ -: -",
     "ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra note.inv @ -: -",
+    "ConsoleCommand extra position generic_world @ -: -",
     "ConsoleCommand extra rpc cl_stopmontage @ -: ResearchTable.DoResearch: no item in slot #",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
@@ -143,7 +147,6 @@ causes = [
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy crocodile @ -: -",
     "ConsoleCommand missing destroy generic_deploy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy halloween-sulfur-collectible @ -: -",
     "ConsoleCommand missing destroy hatchet.entity @ -: -",
     "ConsoleCommand missing destroy industrial_autoturret_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
@@ -220,7 +223,7 @@ causes = [
     "rpc onprojectileupdate extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc pickup missing destroy wood-collectable @ wood-collectable: Pickup: MaxDistance(#)/CanInteract failed",
     "rpc pickup missing spawn metal_detector.entity @ generic_world: -",
-    "rpc pickupeat missing destroy halloween-sulfur-collectible @ halloween-sulfur-collectible: bite # → #: attacker or target not spawned",
+    "rpc pickupeat missing note.inv @ halloween-sulfur-collectible: bite # → #: attacker or target not spawned",
     "rpc playerattack missing spawn cassetterecorder.deployed @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing update @ player: -",
     "rpc removeselfauthorize missing update @ industrial_autoturret_deployed: -",

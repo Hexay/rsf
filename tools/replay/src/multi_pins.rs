@@ -104,6 +104,7 @@ pub fn build(
         "saved_despawns": saved::saved_despawns(plan, span, saved, names),
         "live_save": live_save,
         "start_health": wounds::start_health(g),
+        "start_metabolism": wounds::start_metabolism(g),
         "wounded_before": wounds::wounded_before(g),
         "hostile_before": wounds::hostile_before(g, names),
         "npc_hits": hits,

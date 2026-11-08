@@ -261,3 +261,14 @@ args = ["lateralOffset", "forwardSpeed"]
 fn = "Mortar.ApplyServerPitchRecoil"
 args = []
 watch = ["this.aimDir"]
+
+# Restored entities' decay runs and placement-window closes (tools/replay decay_ticks.rs).
+[[probe]]
+fn = "DecayEntity.OnDecay"
+watch = ["this.decayVariance"]
+ret = true
+auto = true
+
+[[probe]]
+fn = "BuildingBlock.StopBeingRotatable"
+auto = true

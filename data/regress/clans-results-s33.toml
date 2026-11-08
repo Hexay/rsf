@@ -22,11 +22,11 @@ console = false
 "window.sav" = "c74cf35c1f61e2bc17d00f39c509f6837465a53429258826a978f04d7c946115"
 
 [expect]
-max_differ = 67
+max_differ = 66
 max_unmapped = 8
 max_kicked = 14
 max_unequal_probes = 0
-max_state_diffs = 416
+max_state_diffs = 364
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
@@ -54,6 +54,7 @@ absent = [
     "rpc sv_requestfile extra destroy pistol_revolver.entity @ food_pie_generic.entity: -",
     "rpc swaphotbar extra destroy pistol_revolver.entity @ -: -",
     "rpc switchammoto extra destroy pistol_revolver.entity @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc server_receivemugshot extra rpc client_receiveteaminfo @ relationship_manager: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -112,4 +113,7 @@ causes = [
     "rpc swaphotbar extra destroy @ -: -",
     "rpc switchammoto missing spawn spear_wooden.entity @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]
-accepted = ["per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 763→771 (+guitar/binocular, -knife/hatchet/paddle held entities) — let through: state≠ 771>763"]
+accepted = [
+    "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 763→771 (+guitar/binocular, -knife/hatchet/paddle held entities) — let through: state≠ 771>763",
+    "merge with fix-wtimers loot refresh: state 364 vs master 416 (decay fields gone), +4 over the pre-merge ceiling from loot churn — let through: state≠ 364>360",
+]

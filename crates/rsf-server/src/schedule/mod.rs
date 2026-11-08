@@ -70,7 +70,8 @@ pub fn add_schedules(world: &mut World) {
     let mut inbound = Schedule::new(Inbound);
     inbound.add_systems(
         (
-            dispatch::on_network_message,
+            // Vanilla's ServerCycle runs before the frame's messages (a RespawnAt's frame doesn't count).
+            (life_story::update, dispatch::on_network_message).chain(),
             auth::auth_poll,
             crate::entity::antihack::antihack_frame,
             housekeeping::apply_pending_kicks,
@@ -100,6 +101,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::entity::valid_bounds::kill_invalid_positions,
                 network::send_network_positions,
                 admission::connected_players_update,
+                life_story::run_queue,
                 crate::notify::contacts::frame,
                 crate::teams::update::frame,
                 crate::clans::frame,
@@ -117,7 +119,6 @@ pub fn add_schedules(world: &mut World) {
             crate::privilege::refresh_protected_minutes,
             network::update_network_groups,
             crate::occlusion::update,
-            life_story::update_time_category,
             respawn::server_fall,
             crate::craft::workbench::update_triggers,
             crate::admin::mute::update_player_mutes,
