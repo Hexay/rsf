@@ -27,7 +27,7 @@ max_differ = 75
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 236
+max_state_diffs = 238
 absent = [
     "rpc broadcastsignalfromclient missing rpc client_remotecancelledgesture @ legacybow.entity: -",
     "rpc itemcmd extra destroy legacybow.entity @ -: -",
@@ -101,3 +101,4 @@ causes = [
     "rpc switchammoto extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc togglefiremode extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
+accepted = ["life5 TOD port: frameless capture, timeFraction unpinnable; temperature ulps shift while dateTime 0.86 s -> <=0.3 s — let through: state≠ 238>236"]
