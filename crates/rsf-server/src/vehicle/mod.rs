@@ -18,6 +18,7 @@ pub mod mount;
 pub mod pins;
 pub mod push;
 pub mod siege;
+pub mod siege_tower;
 pub mod track;
 pub mod update;
 pub mod vine;

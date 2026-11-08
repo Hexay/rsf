@@ -1,0 +1,108 @@
+note = "Chainsaw attacks need the engine On|Busy"
+source = "/srv/agents/work/rustframework/out/botfarm/hunt-11/s25"
+
+[replay]
+from_mark = "start-25"
+to_mark = "end-25"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "273749bd17a0f8141fd8e8edc4895cbfba97b1a8a6e5d3138ae925eaa1ea8ea8"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "07bf19a92389689e391cff24283eb39663464b14d04438a3fe432be82500f256"
+"tap.jsonl" = "a3e182b5444a20f5f8e4235e55e744313d3e71e97cb10bdaf6d820583d161278"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "919b409512e5f54b40eaa1f159155287744b851bed054fd87a01c59fda8817b9"
+"window.end.sav" = "bda4590175b7192ef5f8f9b06a709dffa098cd8c8da0636dca176cfb917b80ab"
+"window.sav" = "c945c2c472c4a67f11392ae0d724f16769d0c03a65da35ed919c4bf3cce0a316"
+
+[expect]
+max_differ = 70
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 266
+absent = [
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc playerattack extra effect generic1 @ player: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
+    "rpc playerattack extra effect generic1 @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc playerattack extra rpc updateditemcontainer @ player: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
+    "rpc reload extra rpc client_setjustattacked @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc server_startengine extra rpc client_setjustattacked @ krieg_chainsword.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc switchammoto extra rpc client_setjustattacked @ lr300.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+]
+causes = [
+    "ConsoleCommand extra destroy chicken @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "ConsoleCommand extra destroy homing_missile_launcher.entity @ -: -",
+    "ConsoleCommand extra destroy lr300.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "ConsoleCommand extra destroy overgrazedarea @ -: -",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: -",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn mace.entity @ -: -",
+    "ConsoleCommand extra spawn overgrazedarea @ -: -",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "ConsoleCommand missing destroy confetticannon.deployed @ -: -",
+    "ConsoleCommand missing destroy fuel_storage_scrapheli @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
+    "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing spawn door.double.hinged.bardoors @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ pistol_revolver.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc clproject extra destroy lr300.entity @ pistol_revolver.entity: -",
+    "rpc doimmediatedemolish missing destroy fuel_storage_scrapheli @ fuel_storage_scrapheli: -",
+    "rpc itemcmd extra destroy homing_missile_launcher.entity @ -: -",
+    "rpc itemcmd extra destroy krieg_chainsword.entity @ -: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
+    "rpc itemcmd extra destroy lr300.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc itemcmd extra destroy map @ -: -",
+    "rpc itemcmd extra destroy wallpaper.tool.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem extra destroy overgrazedarea @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc moveitem extra rpc updateditemcontainer @ -: -",
+    "rpc moveitem extra spawn vending_mapmarker @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing destroy map @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc onprojectileattack extra rpc signalfromserverex @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc playerattack extra destroy krieg_chainsword.entity @ player: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
+    "rpc playerattack extra destroy map @ player: AntiHack EffectHack: Tried to run an impact effect outside of entity 'player' bounds by #.#m",
+    "rpc playerattack extra destroy wallpaper.tool.entity @ player: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
+    "rpc playerattack extra position generic_world @ player: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
+    "rpc playerattack extra rpc forceresetrotation @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc playerattack extra rpc signalfromserverex @ player: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
+    "rpc playerattack extra rpc updateditemcontainer @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc playerattack missing destroy map @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc reload extra destroy chicken @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc reload extra spawn pistol_revolver.entity @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc requestanimalstats missing rpc updateditemcontainer @ lamb: -",
+    "rpc rpc_assist extra rpc signalfromserverex @ player: -",
+    "rpc rpc_lead missing update @ lamb: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_openfuel missing update @ scraptransporthelicopter: fuelStoragePrefab loot RPC: no such child",
+    "rpc rpc_openstorage missing update @ scraptransporthelicopter: flareStoragePrefab loot RPC: vehicle refused",
+    "rpc rpc_pickupstart missing update @ lamb: -",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ transporthelipilot: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount extra rpc forceresetrotation @ mlrs.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount missing rpc forcepositionto @ transporthelipilot: TimerSwitch.SVSwitch: IsVisible(#.#)",
+    "rpc rpc_wantsmount missing rpc forcepositionto @ scraptransporthelicopter: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
+    "rpc server_requestdata missing rpc forceresetrotation @ timer: IOEntity.Server_RequestData: IsVisible(#.#)",
+    "rpc server_togglebroadcasting missing destroy confetticannon.deployed @ megaphone.weapon: -",
+    "rpc sv_requestfile missing destroy confetticannon.deployed @ tool_camera: -",
+    "rpc sv_requestfile missing update @ lamb: -",
+]

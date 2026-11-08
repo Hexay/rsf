@@ -19,6 +19,10 @@ const ATTACKER_RANGE: f32 = 3.0;
 const EYE_HEIGHT: f32 = 1.5;
 /// Both pins read one `DirectionalDamage` onto the pins' clock (float shifts apart).
 const SAME_HIT: f64 = 0.01;
+/// `DamageType.Explosion`.
+const EXPLOSION: usize = 16;
+/// A blast's `DirectionalDamage`s go out in its frame, around the grenade's `Kill` (pins' clock).
+const GRENADE_HIT: f64 = 0.1;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct NpcHit {
@@ -59,6 +63,13 @@ pub fn split_with_bites(hits: &mut Vec<NpcHit>, bites: &mut Vec<Bite>) {
     let same = |h: &NpcHit, b: &Bite| h.userid == b.userid && (h.t - b.t).abs() < SAME_HIT;
     hits.retain(|h| h.damage_type != BITE || !bites.iter().any(|b| same(h, b)));
     bites.retain(|b| b.userid == 0 || !hits.iter().any(|h| same(h, b)));
+}
+
+/// An NPC's pinned grenade (`npc_throws`) goes off in ours and lands its own blast: the
+/// Explosion hits it made on the wire are not pinned again (they landed twice).
+pub fn drop_thrown(hits: &mut Vec<NpcHit>, throws: &[crate::npc_throws::Throw]) {
+    let blast = |h: &NpcHit| throws.iter().any(|t| t.thrower == h.npc && t.boom.is_some_and(|b| (h.t - b).abs() <= GRENADE_HIT));
+    hits.retain(|h| h.damage_type != EXPLOSION || !blast(h));
 }
 
 fn member_hits(g: &Group, m: &Member, names: &Names) -> Vec<NpcHit> {

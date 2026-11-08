@@ -38,6 +38,8 @@ pub struct FireSpread {
     pub rest: Option<[f32; 3]>,
     #[serde(default)]
     pub life: Option<f32>,
+    #[serde(default)]
+    pub think: Option<f64>,
 }
 
 /// port: FireBall.ServerInit of a fireball restored from the save (in `lifecycle::server_init`):
@@ -79,7 +81,7 @@ pub fn spread_frame(world: &mut World) {
         let Some(s) = q.front().copied().filter(|s| s.at <= now) else { return };
         q.pop_front();
         let [x, y, z] = s.pos;
-        let pin = FirePin { pos: s.pos, rest_after: s.rest_after, rest: s.rest, life: s.life };
+        let pin = FirePin { pos: s.pos, rest_after: s.rest_after, rest: s.rest, life: s.life, think: s.think };
         spawn_fireball(world, s.prefab, rsf_physics::v3(x, y, z), Some(pin));
     }
 }

@@ -37,6 +37,7 @@ pub struct SavedFire {
 
 #[derive(Debug, Serialize)]
 pub struct FireSpread {
+    pub uid: u64,
     pub at: f64,
     pub prefab: u32,
     pub pos: [f32; 3],
@@ -104,7 +105,7 @@ fn read(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>) -> Stream
                 let parent = s.fires.values().any(|f| f.die.is_none() && t - f.born >= SPREAD_MIN_AGE && dist(f.pos, up) <= SPREAD_MATCH);
                 if !is_saved && parent && path.starts_with(SPREAD_CHILDREN) {
                     spread_of.insert(uid, s.spreads.len());
-                    s.spreads.push(FireSpread { at: t, prefab: n.prefab_id, pos: at, rest_after: None, rest: None, life: None });
+                    s.spreads.push(FireSpread { uid, at: t, prefab: n.prefab_id, pos: at, rest_after: None, rest: None, life: None });
                 }
                 let born = if is_saved { f64::NEG_INFINITY } else { t };
                 s.fires.insert(uid, Fire { pos: at, born, die: None, saved: is_saved });

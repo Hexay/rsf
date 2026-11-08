@@ -29,6 +29,10 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
             None => Outcome::Alive,
         };
     }
+    if let Some(tower) = crate::vehicle::siege_tower::tower_of(world, e) {
+        let died = !is_dead(world, tower) && crate::vehicle::siege_tower::protected_hurt(world, tower, info);
+        return if died && die(world, tower) { Outcome::PassedOnDied(tower) } else { Outcome::Alive };
+    }
     if is_dead(world, e) {
         return Outcome::Alive;
     }
@@ -45,10 +49,15 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
         return Outcome::Alive;
     }
     if base_hurt(world, e, info, |w, i| scale_damage(w, e, i)) && die(world, e) {
-        Outcome::Died
-    } else {
-        Outcome::Alive
+        return Outcome::Died;
     }
+    // SiegeTower.Hurt: a dead door's Hurt returns at once (`is_dead`).
+    for d in crate::vehicle::siege_tower::doors(world, e) {
+        if !is_dead(world, d) {
+            crate::vehicle::siege_tower::protected_hurt(world, d, info);
+        }
+    }
+    Outcome::Alive
 }
 
 /// `baseProtection`: a block's grade's `damageProtecton` (BuildingBlock.UpdateGrade), else the

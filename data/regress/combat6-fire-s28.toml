@@ -226,6 +226,9 @@ absent = [
     "ConsoleCommand missing spawn generic_deploy @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc moveitem missing destroy generic_deploy @ -: MoveItem: no container #",
     "rpc server_toggleplaying missing spawn generic_deploy @ cassetterecorder.weapon: -",
+    "ConsoleCommand extra destroy stag @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing console player.cinematic_play @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc sethostilelength @ -: bite # → #: attacker or target not spawned",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -303,4 +306,5 @@ accepted = [
     "vine riders no longer terrain-killed: player survives the descend, more actions pair; corpse contents and projectile/ram/team causes exposed — let through: cause back: ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "loot draws by container: a crate's refresh rolls its own tagged SpawnLoot call (2 more SpawnIntoContainer draws, end state equal); conn 14's two SubmarineUpdate sends drop with the shifted rolls — let through: cause back: rpc rename missing rpc submarineupdate @ modular_car_sleepingbag_campervan: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # }); cause back: rpc clientkeepconnectionalive missing rpc submarineupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]; cause back: rpc moveitem missing rpc submarineupdate @ -: MoveItem: no container #",
     "merge: fix-combat7 tightened this entry on a pre-tapclock/fix-hang base; the returning cause was accepted on master (tapclock 03d57ad SubmarineUpdate / fix-hang DoDemolish mugshot) [fix-combat7] — let through: differ 86>84; cause back: rpc rename missing rpc submarineupdate @ modular_car_sleepingbag_campervan: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # }); cause back: rpc clientkeepconnectionalive missing rpc submarineupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]; cause back: rpc moveitem missing rpc submarineupdate @ -: MoveItem: no container #",
+    "cinematic console label back at equal totals; 3 causes gone — let through: cause back: ConsoleCommand missing console player.cinematic_play @ -: -",
 ]

@@ -71,8 +71,22 @@ pub fn verify_client_rpc(world: &World, player: Entity, weapon: Entity) -> bool 
     }
 }
 
+/// port: Chainsaw.VerifyClientAttack — its engine on and attacking (`On`, `Busy`). TODO: the
+/// engine RPCs (`Server_StartEngine`, `Server_SetAttacking`) are not ported, so ours never is.
+fn chainsaw_ready(world: &World, weapon: Entity) -> bool {
+    const ON_BUSY: i32 = crate::base::flags::ON | crate::base::flags::BUSY;
+    let chainsaw = world
+        .get::<Networkable>(weapon)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .is_some_and(|p| p.is("Chainsaw"));
+    !chainsaw || world.get::<Held>(weapon).is_some_and(|h| h.flags & ON_BUSY == ON_BUSY)
+}
+
 /// port: AttackEntity.VerifyClientAttack — `VerifyClientRPC`, then no attack cooldown.
 pub fn verify_client_attack(world: &World, player: Entity, weapon: Entity) -> bool {
+    if !chainsaw_ready(world, weapon) {
+        return false;
+    }
     if !verify_client_rpc(world, player, weapon) {
         return false;
     }

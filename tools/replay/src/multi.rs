@@ -84,6 +84,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         opts.extra.extend(save_gap::boot_args(start_clocks));
     }
     let mut kept = saved.iter().max().copied().unwrap_or(0);
+    let mut unseen = HashSet::new();
     if cx.pins {
         let pins_path = cx.out.join("pins.json");
         let recs = cx.probes.map(probe_report::Setup::vanilla_recs).transpose()?;
@@ -96,6 +97,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         let mut pins = multi_pins::build(&g, &saved, (rand, cx.aim), cx.names, (sel.from.is_some(), uid_base), probe_bites);
         if let Some(recs) = &recs {
             pins["metabolism_ticks_by_user"] = serde_json::json!(crate::probe_metabolism::ticks(recs, g.origin()));
+            crate::probe_fire::pin(&mut pins, recs, g.origin());
             if let (Some(base), Some(world)) = (uid_base, pins["world"].as_array_mut()) {
                 crate::probe_spawns::merge(world, recs, g.origin(), base, cx.names);
             }
@@ -111,6 +113,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         }
         pins["uid_base"] = serde_json::json!(uid_base);
         kept = kept.max(multi_pins::alive_at_start(&pins));
+        unseen = multi_pins::unseen(&pins, &saved);
         write(&pins_path, &serde_json::to_string_pretty(&pins).map_err(|e| e.to_string())?)?;
         opts.extra.extend(["+rsf.pins".into(), pins_path.display().to_string()]);
     }
@@ -220,7 +223,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
             .zip(&outcome.seats)
             .map(|((m, r), o)| probe_report::Member { conn: m.plan.session.conn, user: m.plan.session.userid, report: r, remap: &o.remap })
             .collect();
-        let c = probe_report::compare(p, &cx.out.join("probe.jsonl"), &members, &mut text)?;
+        let c = probe_report::compare(p, &cx.out.join("probe.jsonl"), &members, &unseen, &mut text)?;
         (json["probes"], first) = (c.json, c.first);
     }
     let rows: Vec<_> =

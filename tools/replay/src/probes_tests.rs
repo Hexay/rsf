@@ -9,7 +9,7 @@ fn rec(t: f64, seq: u64, f: &str, ent: Option<u64>, user: Option<u64>, v: Value)
 }
 
 const U: u64 = 76_561_190_000_000_000;
-const ALL: Scope = Scope { instrumented: None };
+const ALL: Scope = Scope { instrumented: None, unseen: None };
 
 /// Two actions of one member: vanilla at 100.0/100.5, ours at 1000.0/1000.4.
 fn slots() -> Vec<Slot> {
@@ -101,10 +101,19 @@ fn capped_and_unprobed_fns_drop_out() {
     let van = vec![f(100.52, 0, "A.Hot"), cap, f(100.6, 2, "A.Cold"), f(100.7, 3, "A.Unported")];
     let ours = vec![f(1000.45, 0, "A.Hot"), f(1000.5, 1, "A.Hot"), f(1000.6, 2, "A.Cold")];
     let probed: HashSet<String> = ["A.Hot", "A.Cold"].map(String::from).into();
-    let d = diff(&van, &ours, &slots(), &ids, &Scope { instrumented: Some(&probed) });
+    let d = diff(&van, &ours, &slots(), &ids, &Scope { instrumented: Some(&probed), unseen: None });
     let t = &d.totals;
     assert_eq!((t.capped, t.unprobed_vanilla, t.paired, t.unequal), (3, 1, 1, 0), "A.Cold seq 2 = 2");
     assert!(d.first.is_empty());
+}
+
+#[test]
+fn unseen_entity_records_stay_unpaired_under_their_own_kind() {
+    let hit = |t, seq| rec(t, seq, "BaseCombatEntity.SetJustAttacked", Some(777), None, json!({}));
+    let unseen: HashSet<u64> = [777].into();
+    let d = diff(&[hit(100.6, 0)], &[], &slots(), &ids, &Scope { instrumented: None, unseen: Some(&unseen) });
+    assert_eq!((d.totals.unseen_vanilla, d.totals.unpaired_vanilla), (1, 1));
+    assert_eq!(d.first[&1].kind, UNSEEN);
 }
 
 #[test]

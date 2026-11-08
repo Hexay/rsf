@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 198
+max_differ = 181
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1275
@@ -218,6 +218,22 @@ absent = [
     "rpc clentitythrow missing update @ krieg_chainsword.entity: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy krieg_chainsword.entity @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: bite # → #: attacker or target not spawned",
+    "rpc dodemolish extra rpc client_setjustattacked @ smallengine.deployed: DoDemolish rejected: CanDemolish",
+    'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "rpc rpc_configureframe missing rpc client_setjustattacked @ goldframe.xxl: bite # → #: attacker or target not spawned",
+    "rpc rpc_pickupstart extra rpc client_setjustattacked @ cctv_deployed: -",
+    "rpc server_requestopenrcpanel extra rpc client_setjustattacked @ cctv_deployed: -",
+    "rpc setpressed extra rpc client_setjustattacked @ detonator.entity: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: bite # → #: attacker or target not spawned",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -400,6 +416,7 @@ causes = [
     "rpc svdrink missing destroy creosote_bush_d @ paddlingpool.deployed: -",
 ]
 accepted = [
-    """fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: cause back: rpc server_reloadstart missing rpc client_receiveaimdir @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))""",
+    "fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: cause back: rpc server_reloadstart missing rpc client_receiveaimdir @ mortar.entity: DoPlace rejected: placement Some((\"\", \"Cannot build this close to Harbor\"))",
     "vehicles2 group-subscription fix: fewer differing actions, 7 causes gone; console-command windows miss one ram update by timing — let through: cause back: ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "differ 199->181, setjustattacked extra 26->9 missing 33->14; remaining labels shuffle — let through: cause back: ConsoleCommand missing rpc client_setjustattacked @ -: -; cause back: rpc rpc_configureframe missing rpc client_setjustattacked @ goldframe.xxl: -; cause back: rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
 ]

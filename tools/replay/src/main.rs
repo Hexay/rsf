@@ -59,6 +59,7 @@ mod npcs;
 mod pins;
 mod plan;
 mod probe_bites;
+mod probe_fire;
 mod probe_metabolism;
 mod probe_report;
 mod probe_spawns;
@@ -280,7 +281,7 @@ fn run(sink: &LogSink) -> Result<bool, String> {
         text.push_str(&report::text(&r));
         if let Some(p) = &probes {
             let m = probe_report::Member { conn: plan.session.conn, user: plan.session.userid, report: &r, remap: &remap };
-            probe_json.push(probe_report::compare(p, &out.join("probe.jsonl"), &[m], &mut text)?.json);
+            probe_json.push(probe_report::compare(p, &out.join("probe.jsonl"), &[m], &Default::default(), &mut text)?.json);
         }
         reports.push(r);
     }

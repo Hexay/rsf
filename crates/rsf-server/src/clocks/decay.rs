@@ -1,6 +1,7 @@
 //! Restored entities' decay on vanilla's recorded runs (tools/replay decay_ticks.rs): their
 //! `lastDecayTick`, `DecayTick` invoke phases and placement-window closes are not saved.
-//! `DecayEntity.OnDecay` (`privilege::decay`), `ModularCar.DecayTick` and `HotAirBalloon.DecayTick`
+//! `DecayEntity.OnDecay` (`privilege::decay`), `ModularCar.DecayTick`, `BaseSiegeWeapon.DecayTick`
+//! (`vehicle::siege_tower`) and `HotAirBalloon.DecayTick`
 //! (a run is recorded only past their gates, with `IsOutside`'s result), and the
 //! `StopBeingDemolishable` / `StopBeingRotatable` invokes.
 
@@ -51,6 +52,9 @@ fn vehicle_decay(world: &mut World, e: Entity, outside: bool) {
     };
     if info.is("ModularCar") {
         car_decay(world, e, outside);
+    } else if info.is("BaseSiegeWeapon") {
+        let max = max_health(world, e);
+        crate::vehicle::siege_tower::decay_tick(world, e, outside, max);
     }
 }
 

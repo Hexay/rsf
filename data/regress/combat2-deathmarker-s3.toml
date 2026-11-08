@@ -26,7 +26,7 @@ max_differ = 55
 max_unmapped = 3
 max_kicked = 19
 max_unequal_probes = 0
-max_state_diffs = 532
+max_state_diffs = 530
 absent = [
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
@@ -135,6 +135,8 @@ absent = [
     "rpc server_getscoreevents extra destroy player @ clan_manager: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: bite # → #: attacker or target not spawned",
     "rpc server_invite extra destroy rock.entity @ clan_manager: -",
+    "ConsoleCommand missing rpc addui @ -: bite # → #: attacker or target not spawned",
+    "rpc server_clearmapmarkers missing spawn metalshield.entity @ -: bite # → #: attacker or target not spawned",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
