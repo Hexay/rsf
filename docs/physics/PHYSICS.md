@@ -148,13 +148,16 @@ Validation (2026-11-05, hunt-7):
   `closestPtPointTriangle2` where PhysX uses `closestPtPointTriangle`, which only matters at the
   overlap boundary.
 
-**Capsules: still the analytic ray-vs-inflated-capsule.** A transcription of
-`sweepCapsuleCapsule` (sphere as a zero-length capsule, ends `p0 = pose.p + basis0·halfHeight`)
-fixed no gun's first `MoveMountAnchor` diff in hunt-7 and made anchor-position diffs worse
-(59 → 73 report entries over 18 windows). The remaining error is in the capsule's ends: the shape pose Unity hands PhysX (the
-direction rotation and the actor × local composition) has to be reproduced first.
-The transcription is kept at `out/keep/sphere_capsule.rs` (main checkout; it was module
-`narrow::sphere_capsule`). Start from it: the blocker is our capsule end pose, not the sweep.
+**Capsules: ported** (`narrow::sphere_capsule`, `sweepCapsuleCapsule` with the sphere as a
+zero-length capsule). The capsule's ends must be PhysX's (`library/place.rs`): axis =
+`getBasisVector0(quat_normalized(world q) × turn)`, turn = Unity's direction rotation
+(Y: +90° about Z, Z: −90° about Y), ends `center ∓ axis·halfHeight`. The scale is frozen at the
+time the collider was created. PhysX keeps the geometry's scale from collider creation, so a gun's
+capsule scale comes from its spawn pose (`Gun::spawn_pose`, `body::place`), not from its current
+pose. The mortar tube's spawn `lossyScale` is (1, 1+2 ulp, 1+2 ulp). Its current lossyScale
+drifts by up to 10 ulps as the gun turns. Oracle: `ORACLE=mortar tools/physics-oracle.sh`
+(`MortarOracle.cs`). On 754 tube hits, 718 are exact in distance, point and normal; the rest have
+no single scale that fits. Unscaled, only 83 were exact.
 
 **Terrain and boxes: not bit-exact.** Tried compiling PhysX 4.1's own `Gu::sweepSphereTriangles` (`-msse2
 -mno-fma -ffp-contract=off`) and feeding it our terrain triangles around 7,045 vanilla terrain-hit

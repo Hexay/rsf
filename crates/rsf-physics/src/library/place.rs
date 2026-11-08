@@ -5,15 +5,15 @@ use std::sync::Arc;
 use super::{Part, PartShape, Trs};
 use crate::math::lossy::lossy_scale;
 use crate::math::unity::{mul_hierarchy, transform_point_native};
-use crate::math::{Quat, Vec3, v3};
+use crate::math::{Quat, Vec3, physx, quat};
 use crate::mesh::TriMesh;
 use crate::narrow::gjk::Obb;
 use crate::shape::Geom;
 
-/// `part` placed under `root`: its chain composed child-upward, as Transform.position / .rotation
-/// walk the hierarchy natively; `None` for a mesh index outside `meshes`.
-pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs) -> Option<Geom> {
-    let levels: Vec<&Trs> = std::iter::once(root).chain(part.chain.iter()).collect();
+/// World position and rotation of `part` under `root`: the chain composed child-upward, as
+/// Transform.position / .rotation walk the hierarchy natively.
+fn pose(part: &Part, root: &Trs) -> (Vec<Trs>, Vec3, Quat) {
+    let levels: Vec<Trs> = std::iter::once(*root).chain(part.chain.iter().copied()).collect();
     let (mut p, mut q) = (Vec3::ZERO, Quat::IDENTITY);
     for (k, level) in levels.iter().enumerate().rev() {
         if k == levels.len() - 1 {
@@ -23,9 +23,21 @@ pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs) -> Option<
             q = mul_hierarchy(level.rotation, q);
         }
     }
-    let mesh_scale = lossy_scale(levels.iter().map(|l| (l.rotation, l.scale)), q);
+    (levels, p, q)
+}
+
+/// `Transform.lossyScale` of `part` under `root`.
+pub(super) fn engine_scale(part: &Part, root: &Trs) -> Vec3 {
+    let (levels, _, q) = pose(part, root);
+    lossy_scale(levels.iter().map(|l| (l.rotation, l.scale)), q)
+}
+
+/// `part` placed under `root`; `primitive` overrides a primitive's scale (default: the product of
+/// the chain's scales). `None` for a mesh index outside `meshes`.
+pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive: Option<Vec3>) -> Option<Geom> {
+    let (levels, p, q) = pose(part, root);
     // Primitives keep the product of scales: the engine value made 7 regress entries' probes worse.
-    let lossy = levels.iter().fold(Vec3::ONE, |s, l| s.mul_elem(l.scale));
+    let lossy = primitive.unwrap_or_else(|| levels.iter().fold(Vec3::ONE, |s, l| s.mul_elem(l.scale)));
     let offset = |center: Vec3| p + q.rotate(center.mul_elem(lossy));
     let s = lossy.abs();
     Some(match part.shape {
@@ -44,14 +56,18 @@ pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs) -> Option<
             height,
             direction,
         } => {
-            let (axis, along, across) = match direction {
-                0 => (v3(1.0, 0.0, 0.0), s.x, s.y.max(s.z)),
-                1 => (v3(0.0, 1.0, 0.0), s.y, s.x.max(s.z)),
-                _ => (v3(0.0, 0.0, 1.0), s.z, s.x.max(s.y)),
+            // PhysX capsules lie along local X; Unity turns Y / Z onto it with a 90° shape rotation.
+            let h = std::f32::consts::FRAC_1_SQRT_2;
+            let (turn, along, across) = match direction {
+                0 => (None, s.x, s.y.max(s.z)),
+                1 => (Some(quat(0.0, 0.0, h, h)), s.y, s.x.max(s.z)),
+                _ => (Some(quat(0.0, -h, 0.0, h)), s.z, s.x.max(s.y)),
             };
             let r = radius * across;
             let half = (height * along * 0.5 - r).max(0.0);
-            let (c, a) = (offset(center), q.rotate(axis) * half);
+            let shape_q = physx::quat_normalized(q);
+            let axis = physx::basis_vector0(turn.map_or(shape_q, |t| shape_q.mul_native(t)));
+            let (c, a) = (offset(center), axis * half);
             Geom::Capsule {
                 a: c - a,
                 b: c + a,
@@ -62,7 +78,7 @@ pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs) -> Option<
             mesh: meshes.get(mesh as usize)?.clone(),
             position: p,
             rotation: q,
-            scale: mesh_scale,
+            scale: lossy_scale(levels.iter().map(|l| (l.rotation, l.scale)), q),
             convex,
         },
     })

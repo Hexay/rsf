@@ -87,8 +87,9 @@ Known divergences:
 - `MoveMountAnchor`'s SphereCast lift goes ×50 into aimDir, so a 1-ulp hit drifts the pose
   ≤ 2 mm (muzzle, FirePoint, rider eyes → `CanSeeFirePoint`, mortar `DoMovement`). Mesh hits
   (foundations, layer 21) are PhysX-exact since 2026-11-05: 14 hunt-7 guns' anchors now equal
-  vanilla all window long. Capsule hits (another gun's own colliders, r 0.06) and terrain are
-  still 1–8 ulps off; they are the first diff of the remaining guns. See
+  vanilla all window long. Capsule hits (a mortar's own tube, r 0.06) have been PhysX-exact since
+  2026-11-08 for ~95 % of poses: the capsule scale is frozen at spawn (`Gun::spawn_pose`).
+  Terrain hits are still 1–8 ulps off. See
   docs/physics/PHYSICS.md § Sphere sweeps.
 - Not the hierarchy fold (2026-11-04): from vanilla's probed root/yaw/pitch locals, our child-upward
   `transform::world_rotation` gives vanilla's mortar `pitchTransform.rotation` 61/61 and
