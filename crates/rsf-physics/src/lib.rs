@@ -12,6 +12,7 @@ mod narrow;
 pub mod shape;
 pub mod terrain;
 pub mod vanilla;
+pub mod water;
 mod world;
 
 pub use math::{Aabb, Quat, Vec3, quat, v3};

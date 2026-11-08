@@ -25,7 +25,7 @@ max_differ = 51
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1222
-max_state_diffs = 970
+max_state_diffs = 963
 absent = [
     "rpc rpc_openitemstorage missing rpc client_setjustattacked @ tomahasnowmobile: -",
     "rpc rpc_reqremovecuffs missing rpc client_setjustattacked @ player: -",

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "2e9a66c80806cdab7f94b7310bbb4635c95a633958ea88c3c844d73052446739"
 
 [expect]
-max_differ = 120
+max_differ = 118
 max_unmapped = 3
 max_kicked = 10
 max_unequal_probes = 1181
@@ -55,6 +55,9 @@ absent = [
     "ConsoleCommand missing rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing destroy rock.entity @ m249.entity: -",
     "rpc itemcmd missing spawn rock.entity @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
+    "ConsoleCommand extra destroy mortar_shell_basic @ -: -",
+    "rpc moveitem missing destroy mortar_shell_basic @ -: -",
+    "rpc moveitem missing rpc setinheritedvelocity @ -: MoveItem: no item #",
 ]
 causes = [
     "ConsoleCommand extra destroy mortar_shell_basic @ -: -",

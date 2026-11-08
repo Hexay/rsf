@@ -22,7 +22,7 @@ console = false
 "window.sav" = "23f6eef362a2b6dbcba1e748feef8edf4affca51527f5421fe710632378ffd59"
 
 [expect]
-max_differ = 29
+max_differ = 28
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 9200
@@ -94,6 +94,7 @@ absent = [
     "rpc doplace missing destroy building_planner.entity @ building_planner.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: #.# }), vanilla Vec# { x: -#.#, y: #.#, z: #.# } — mortar.entity.prefab: (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok",
     "rpc reload missing rpc client_startreloading @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc serverfractionalreloadinsert missing destroy building_planner.entity @ ak47u.glass.entity: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
+    "rpc rpc_reqforcemountnearest extra effect mortar_explosion_he @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
