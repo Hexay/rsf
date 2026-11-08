@@ -153,17 +153,6 @@ absent = [
     "rpc server_acceptinvitation extra destroy building_planner.entity @ clan_manager: -",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace: cannot interact",
     "rpc ignite missing destroy hatchet.entity @ torch.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_wantsdismount missing destroy building_planner.entity @ 1module_taxi: -",
-    "ConsoleCommand extra effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: PlayerAttack: IsActiveItem failed",
-    "rpc doimmediatedemolish extra rpc updateditemcontainer @ foundation: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc itemcmd extra destroy pistol_revolver.entity @ -: -",
-    "rpc playerattack extra destroy building_planner.entity @ player: WireTool.RPC_WireStarted: IsActiveItem",
-    "rpc playerattack missing rpc updateditemcontainer @ player: PlayerAttack: IsActiveItem failed",
-    "rpc rpc_requestclear extra rpc signalfromserverex @ pipetool.entity: WireTool.RPC_RequestClear: IsActiveItem",
-    "rpc rpc_use extra destroy building_planner.entity @ 1module_taxi: WireTool.RPC_MakeConnection: IsActiveItem",
-    "rpc rpc_wirestarted extra destroy building_planner.entity @ pipetool.entity: WireTool.RPC_WireStarted: IsActiveItem",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -424,4 +413,5 @@ accepted = [
     "uids: id-order reshuffle, 4 more unequal probe records (295 vs 291), differ unchanged — let through: probes≠ 295>291",
     "CanInteract now refuses a wounded player: DoPlace while ours is wounded (combat divergence) and vanilla is not — let through: differ 331>327",
     "differ 331->329; dismount/cooldown labels resurface as hurt firsts pair — let through: cause back: rpc rpc_wantsdismount missing destroy building_planner.entity @ 1module_taxi: -; cause back: ConsoleCommand extra effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: ConsoleCommand extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: ConsoleCommand missing rpc updateditemcontainer @ -: PlayerAttack: IsActiveItem failed; cause back: rpc doimmediatedemolish extra rpc updateditemcontainer @ foundation: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: rpc itemcmd extra destroy pistol_revolver.entity @ -: -; cause back: rpc playerattack extra destroy building_planner.entity @ player: WireTool.RPC_WireStarted: IsActiveItem; cause back: rpc playerattack missing rpc updateditemcontainer @ player: PlayerAttack: IsActiveItem failed; cause back: rpc rpc_requestclear extra rpc signalfromserverex @ pipetool.entity: WireTool.RPC_RequestClear: IsActiveItem; cause back: rpc rpc_use extra destroy building_planner.entity @ 1module_taxi: WireTool.RPC_MakeConnection: IsActiveItem; cause back: rpc rpc_wirestarted extra destroy building_planner.entity @ pipetool.entity: WireTool.RPC_WireStarted: IsActiveItem",
+    "merge-driver absents from fix-ballsweep's older base: these causes are in master's causes; master's binary gives the identical 329 differ / 252 causes (probes 291->189) — let through: cause back: rpc rpc_wantsdismount missing destroy building_planner.entity @ 1module_taxi: -; cause back: ConsoleCommand extra effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: ConsoleCommand extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: ConsoleCommand missing rpc updateditemcontainer @ -: PlayerAttack: IsActiveItem failed; cause back: rpc doimmediatedemolish extra rpc updateditemcontainer @ foundation: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: rpc itemcmd extra destroy pistol_revolver.entity @ -: -; cause back: rpc playerattack extra destroy building_planner.entity @ player: WireTool.RPC_WireStarted: IsActiveItem; cause back: rpc playerattack missing rpc updateditemcontainer @ player: PlayerAttack: IsActiveItem failed; cause back: rpc rpc_requestclear extra rpc signalfromserverex @ pipetool.entity: WireTool.RPC_RequestClear: IsActiveItem; cause back: rpc rpc_use extra destroy building_planner.entity @ 1module_taxi: WireTool.RPC_MakeConnection: IsActiveItem; cause back: rpc rpc_wirestarted extra destroy building_planner.entity @ pipetool.entity: WireTool.RPC_WireStarted: IsActiveItem",
 ]
