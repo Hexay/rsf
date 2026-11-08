@@ -24,7 +24,7 @@ console = false
 max_differ = 50
 max_unmapped = 2
 max_kicked = 0
-max_unequal_probes = 1222
+max_unequal_probes = 573
 max_state_diffs = 957
 absent = [
     "rpc rpc_openitemstorage missing rpc client_setjustattacked @ tomahasnowmobile: -",

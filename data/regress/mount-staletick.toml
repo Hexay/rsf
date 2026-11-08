@@ -26,7 +26,7 @@ console = false
 max_differ = 74
 max_unmapped = 11
 max_kicked = 0
-max_unequal_probes = 2631
+max_unequal_probes = 2755
 max_state_diffs = 376
 absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -97,4 +97,7 @@ causes = [
     "rpc rpc_wantsdismount missing update @ ballistagun.static.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc startreload missing rpc client_setjustattacked @ lr300.entity: RPC #: IsActiveItem failed",
 ]
-accepted = ["pin made on fix-mount's base before the netgroup/proj/hurt2/life5/inv5 wave; their aim/anchor and hurt shifts move a few actions, its fixed causes stay absent — let through: differ 74>71; probes≠ 2631>2000"]
+accepted = [
+    "pin made on fix-mount's base before the netgroup/proj/hurt2/life5/inv5 wave; their aim/anchor and hurt shifts move a few actions, its fixed causes stay absent — let through: differ 74>71; probes≠ 2631>2000",
+    "remaining mortar aim ulps move where the window first diverges (later now) and churn the rest — let through: probes≠ 2755>2631",
+]
