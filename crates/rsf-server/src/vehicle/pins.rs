@@ -30,6 +30,10 @@ pub struct MountPin {
     /// A dismount that killed the player: `DismountPlayer`'s invalid-dismount-point branch.
     #[serde(default)]
     pub dies: bool,
+    /// The snapshot's parent prefab (0 = none), `pos` local to it: the seat (`MountPlayer` without
+    /// `RepositionPerFrame` parents the rider to it) or a vehicle the rider stood in (`TriggerParent`).
+    #[serde(default)]
+    pub parent_prefab: u32,
 }
 
 /// A `TriggerPlayerForce` push vanilla sent the player (`SetInheritedVelocity` arguments, hex).
@@ -143,7 +147,7 @@ pub enum Outcome {
     /// No replay: the server decides alone.
     Unpinned,
     /// Vanilla did it; the player ended up at `pos`.
-    Accept { pos: [f32; 3], seat_prefab: u32, dies: bool },
+    Accept { pos: [f32; 3], seat_prefab: u32, dies: bool, parent_prefab: u32 },
     Reject,
 }
 
@@ -180,8 +184,23 @@ pub fn outcome(world: &mut World, userid: u64, mounted: bool) -> Outcome {
     match q.front().copied() {
         Some(m) if m.mounted == mounted && m.t <= t + AFTER => {
             q.pop_front();
-            Outcome::Accept { pos: m.pos, seat_prefab: m.seat_prefab, dies: m.dies }
+            Outcome::Accept { pos: m.pos, seat_prefab: m.seat_prefab, dies: m.dies, parent_prefab: m.parent_prefab }
         }
         _ => Outcome::Reject,
     }
+}
+
+/// A pinned `pos` in world space: through the frame of the seat or its ancestor with
+/// `parent_prefab` (`MountPin::parent_prefab`); unparented or no such entity, as recorded.
+pub fn pinned_world_position(world: &World, seat: Entity, pos: [f32; 3], parent_prefab: u32) -> crate::math::Vec3 {
+    let local = rsf_physics::v3(pos[0], pos[1], pos[2]);
+    let mut at = (parent_prefab != 0).then_some(seat);
+    while let Some(e) = at {
+        if world.get::<Networkable>(e).is_some_and(|n| n.prefab_id == parent_prefab) {
+            let (p, q) = crate::entity::bounds::world_frame(world, e);
+            return (p + q.rotate(local)).into();
+        }
+        at = crate::entity::bounds::parent_entity(world, e);
+    }
+    local.into()
 }

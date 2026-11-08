@@ -21,11 +21,11 @@ console = false
 "window.sav" = "6359349bdf78c3c4625bda3070232d174416c917daae88b2ec934af1b6e27467"
 
 [expect]
-max_differ = 114
+max_differ = 112
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 797
+max_state_diffs = 793
 absent = [
     "rpc server_requestwaterclear extra spawn generic_world @ spraylinedecal: -",
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
@@ -125,7 +125,6 @@ absent = [
     "ConsoleCommand missing console chat.add @ -: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: RPC #: IsActiveItem failed",
-    "ConsoleCommand missing destroy 50cal.left.entity @ -: DismountPlayer: invalid dismount point, killing the player",
     "ConsoleCommand missing destroy advendcalendar.deployed @ -: -",
     "ConsoleCommand missing destroy black_berry.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy boatbuildingstation.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -162,7 +161,6 @@ absent = [
     "rpc clearplayer missing spawn gearbox @ wantedposter.wantedposter2: -",
     "rpc dodemolish extra rpc forcepositiontoparentoffset @ xmas.advanced.lights.deployed: RPC # rejected: MaxDistance(#)",
     "rpc dodemolish missing destroy boatbuildingstation.deployed @ wantedposter.wantedposter2: DoDemolish rejected: CanDemolish",
-    "rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: DismountPlayer: invalid dismount point, killing the player",
     "rpc doimmediatedemolish missing destroy scrapframe.ioent.standing @ modular_car_fuel_storage: Chainsaw.Server_StartEngine: IsActiveItem",
     "rpc doimmediatedemolish missing rpc client_setjustattacked @ fuel_storage: -",
     "rpc droprpc missing destroy switch @ community: -",
@@ -217,7 +215,6 @@ absent = [
     "rpc sv_requestfile missing destroy wheelswitch_wheel_only @ wantedposter.wantedposter2: -",
     "rpc sv_requestfile missing position generic_world @ spraycan.weapon: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ minigun.entity: -",
-    "rpc svswitch missing rpc signalfromserverex @ recycler_static: -",
     "rpc switchammoto missing console chat.add @ minigun.entity: -",
     "ConsoleCommand missing destroy wood-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc pickupeat missing destroy wood-collectable @ wood-collectable: -",
@@ -226,6 +223,14 @@ absent = [
     "ConsoleCommand missing rpc client_remotecancelledgesture @ -: bite # → #: attacker or target not spawned",
     "rpc onplayerlanded extra destroy xmas.advanced.lights.deployed @ -: bite # → #: attacker or target not spawned",
     "rpc server_setanimationstyle missing rpc client_remotecancelledgesture @ xmas.advanced.lights.deployed: -",
+    "ConsoleCommand missing destroy 50cal.left.entity @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: -#.#, z: #.# } [player #]",
+    "rpc clentitythrow missing update @ chainsaw.entity: -",
+    "rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
+    "rpc rpc_wantsmount missing rpc signalfromserverex @ ptboat: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: -#.#, z: #.# } [player #]",
+    "rpc sendfilling missing rpc client_stopfillingsounds @ watergun.entity: -",
+    "rpc svswitch missing rpc signalfromserverex @ recycler_static: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: -#.#, z: #.# } [player #]",
+    "rpc throwcontents missing rpc updateditemcontainer @ watergun.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: SprayCan.BeginFreehandSpray: CanSprayFreehand",
@@ -233,7 +238,7 @@ causes = [
     "ConsoleCommand extra destroy lock.key @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy 50cal.left.entity @ -: -",
-    "ConsoleCommand missing destroy 50cal.left.entity @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: -#.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy 50cal.left.entity @ -: DismountPlayer: invalid dismount point, killing the player",
     "ConsoleCommand missing destroy 50cal.left.entity @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand missing destroy chainsaw.entity @ -: -",
     "ConsoleCommand missing destroy chainsaw.entity @ -: PlayerAttack: IsActiveItem failed",
@@ -261,9 +266,9 @@ causes = [
     "rpc cancelrotate missing update @ gearbox: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
     "rpc changewallpaper missing rpc signalfromserverex @ spraycan.weapon: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
-    "rpc clentitythrow missing update @ chainsaw.entity: -",
+    "rpc clentitythrow missing update @ chainsaw.entity: AntiHack ProjectileHack: Not throwable (chainsaw.entity)",
     "rpc clentitythrow missing update @ chainsaw.entity: BaseMelee.CLEntityThrow: IsActiveItem",
-    "rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: -",
+    "rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: DismountPlayer: invalid dismount point, killing the player",
     "rpc doimmediatedemolish missing destroy beartrap @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doimmediatedemolish missing rpc signalfromserverex @ fuel_storage: -",
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
@@ -278,7 +283,7 @@ causes = [
     "rpc pickuptimer missing rpc rpc_triggeralarm @ generic_world: -",
     "rpc playerattack missing destroy 50cal.left.entity @ player: -",
     "rpc pumpwater missing rpc signalfromserver @ watergun.entity: LiquidWeapon.PumpWater: IsActiveItem",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
+    "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_knockdoor missing destroy beartrap @ door.hinged.industrial_a_c: -",
     "rpc rpc_lead missing rpc signalfromserverex @ cow: -",
     "rpc rpc_lock missing rpc signalfromserverex @ lock.key: -",
@@ -291,8 +296,7 @@ causes = [
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_takeclone missing rpc signalfromserverex @ corn.entity: GrowableEntity.RPC_TakeClone: no stage resources (growth not modelled)",
     "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
-    "rpc rpc_wantsmount missing rpc signalfromserverex @ ptboat: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: -#.#, z: #.# } [player #]",
-    "rpc sendfilling missing rpc client_stopfillingsounds @ watergun.entity: -",
+    "rpc rpc_wantsmount missing rpc signalfromserverex @ ptboat: -",
     "rpc server_acceptinvitation missing rpc updateditemcontainer @ clan_manager: -",
     "rpc server_cancelinvitation missing rpc signalfromserverex @ clan_manager: -",
     "rpc server_openammo missing update @ catapult.entity: -",
@@ -316,10 +320,9 @@ causes = [
     "rpc sv_requestfile missing rpc signalfromserverex @ rustigeegg_e.deployed: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ spraycan.weapon: -",
     "rpc sv_requestfile missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc svswitch missing rpc signalfromserverex @ recycler_static: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: -#.#, z: #.# } [player #]",
+    "rpc svswitch missing rpc signalfromserverex @ recycler_static: -",
     "rpc switchammoto missing rpc signalfromserverex @ m249.entity: -",
     "rpc switchammoto missing rpc updateditemcontainer @ pistol_revolver.entity: RPC #: IsActiveItem failed",
-    "rpc throwcontents missing rpc updateditemcontainer @ watergun.entity: -",
 ]
 accepted = [
     "uids: id-order reshuffle, +1 end-save field (1379 vs 1378) — let through: state≠ 1379>1378",
@@ -329,4 +332,5 @@ accepted = [
     "AntiHack terrain_kill now suicides (vanilla Hurt(1000,Suicide)); life state follows vanilla's InsideTerrain kills, timeslice phase differs — let through: unmapped 7>5; cause back: rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: -",
     "unmapped 5->7, one cause back; differ 174->120 [fix-cmds] — let through: cause back: rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: -",
     "unmapped 5->7, one cause back; differ 174->120 [fix-cmds] — let through: cause back: rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: -",
+    "parented mount pin: the PT boat seat rider is placed through the seat frame, not at the map origin; vanilla 50cal destroy churn master matched by accident — let through: cause back: ConsoleCommand missing destroy 50cal.left.entity @ -: DismountPlayer: invalid dismount point, killing the player; cause back: rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: DismountPlayer: invalid dismount point, killing the player; cause back: rpc svswitch missing rpc signalfromserverex @ recycler_static: -",
 ]

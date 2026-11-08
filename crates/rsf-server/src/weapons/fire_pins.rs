@@ -88,5 +88,8 @@ pub fn spread_frame(world: &mut World) {
 pub fn spread_next_due(world: &World) -> Option<f32> {
     let now = clock(world)?;
     let at = world.get_resource::<SpawnPins>()?.combat.fireball_spreads.front()?.at;
-    Some(world.resource::<crate::sim::SimTime>().seconds() + (at - now).max(0.0) as f32)
+    let s = world.resource::<crate::sim::SimTime>().seconds();
+    let t = s + (at - now).max(0.0) as f32;
+    // Gotcha: a gap under half an f32 ulp rounds to now, and the loop re-steps that instant forever.
+    Some(if at > now && t <= s { s.next_up() } else { t })
 }

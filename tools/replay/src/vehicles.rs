@@ -58,6 +58,8 @@ pub struct MountPin {
     pub seat_prefab: u32,
     /// The dismount killed the player (`rsf_server::vehicle::pins::MountPin::dies`).
     pub dies: bool,
+    /// The snapshot's parent prefab, 0 = none (`rsf_server::vehicle::pins::MountPin::parent_prefab`).
+    pub parent_prefab: u32,
 }
 
 /// A `TriggerPlayerForce` push (`ApplyInheritedVelocity` → `SetInheritedVelocity`): pins'-clock
@@ -132,6 +134,7 @@ pub fn mounts(g: &Group) -> BTreeMap<String, Vec<MountPin>> {
                 pos,
                 seat_prefab: prefab.get(&seat).copied().unwrap_or(0),
                 dies: mounted == 0 && dies_after(s, i),
+                parent_prefab: e.parent.as_ref().and_then(|p| prefab.get(&p.uid.0)).copied().unwrap_or(0),
             });
         }
     }
