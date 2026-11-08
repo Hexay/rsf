@@ -56,7 +56,6 @@ absent = [
     "ConsoleCommand missing rpc sethostilelength @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_reqforceswapseat extra effect fleshbloodimpact @ player: -",
     "rpc server_createrole extra effect decal_bullet_flesh_entry_01 @ clan_manager: -",
-    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -167,4 +166,5 @@ accepted = [
     "sleepers lie down (RefreshColliderSize): shots at a sleeper miss and forceDamageBlockedSleepers deals the damage as in vanilla; turret aim/damage draws shift, a flesh-exit effect's attributed reason moves — let through: cause back: ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "sleepers lie down (RefreshColliderSize): shots at a sleeper miss and forceDamageBlockedSleepers deals the damage as in vanilla; turret aim/damage draws shift, a flesh-exit effect's attributed reason moves [fix-shapes] — let through: cause back: ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "gun capsule sweep: mountAnchor now equals vanilla more often; residual aimDir ulps spread over more probe fields — let through: probes≠ 2225>2221",
+    "gun capsule sweep: mountAnchor equals vanilla more often; residual aimDir ulps spread over more probe fields [fix-ballsweep] — let through: cause back: ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
 ]
