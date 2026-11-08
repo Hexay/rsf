@@ -105,8 +105,9 @@ pub fn run(world: &mut World) {
     if !world.contains_resource::<SavedClaimed>() {
         claim_saved(world);
     }
-    let mut q = world.query::<(&mut Track, &mut Transform, Option<&mut PositionTick>)>();
-    for (mut tr, mut tf, tick) in q.iter_mut(world) {
+    let mut moved = Vec::new();
+    let mut q = world.query::<(Entity, &mut Track, &mut Transform, Option<&mut PositionTick>)>();
+    for (e, mut tr, mut tf, tick) in q.iter_mut(world) {
         let mut last = None;
         while tr.0.front().is_some_and(|s| s.t <= t) {
             last = tr.0.pop_front();
@@ -121,5 +122,9 @@ pub fn run(world: &mut World) {
         if let Some(mut tick) = tick {
             tick.changed = true;
         }
+        moved.push(e);
+    }
+    for e in moved {
+        crate::entity::colliders::move_colliders(world, e);
     }
 }

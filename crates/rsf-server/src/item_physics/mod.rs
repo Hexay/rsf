@@ -141,8 +141,8 @@ fn simulate(world: &mut World, now: f32) {
     let mut moved = Vec::new();
     world.resource_scope(|world, info: Mut<WorldInfo>| {
         let floor = |x: f32, z: f32| info.height.height(x, z);
-        let mut q = world.query::<(Entity, &mut ItemBody, &mut Transform, Option<&mut effects::PhysicsEffects>, Option<&mut net_position::PositionTick>)>();
-        for (e, mut b, mut tf, fx, tick) in q.iter_mut(world) {
+        let mut q = world.query::<(Entity, &mut ItemBody, &mut Transform, Option<&mut effects::PhysicsEffects>, Option<&mut net_position::PositionTick>, Option<&crate::entity::Networkable>)>();
+        for (e, mut b, mut tf, fx, tick, net) in q.iter_mut(world) {
             if let Some(mut tick) = tick {
                 tick.changed = true;
             }
@@ -153,6 +153,8 @@ fn simulate(world: &mut World, now: f32) {
                 radius: b.radius,
                 drag: b.drag,
             };
+            // A rigidbody never collides with its own colliders, which follow it.
+            let filter = net.map_or(filter, |n| filter.ignoring(crate::entity::colliders::owner(n.id)));
             let step = integrate::step(&physics.world, &filter, floor, &mut body, FIXED_DT);
             tf.position = (body.position - lift).into();
             b.velocity = body.velocity;
@@ -176,6 +178,9 @@ fn simulate(world: &mut World, now: f32) {
     });
     for (e, arg) in impacts {
         effects::broadcast(world, e, &arg);
+    }
+    for &(e, _) in &moved {
+        crate::entity::colliders::move_colliders(world, e);
     }
     merge::on_contacts(world, &moved);
     for e in asleep {

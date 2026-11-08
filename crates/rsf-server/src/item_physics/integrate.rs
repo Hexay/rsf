@@ -67,6 +67,8 @@ pub fn step(
     dt: f32,
 ) -> Step {
     let through_terrain = world.terrain_ignored(body.position, body.radius);
+    // Wholly under the surface (a body spawned inside the terrain) nothing holds it: it falls.
+    let under = body.position.y + body.radius < floor(body.position.x, body.position.z);
     let filter = if through_terrain {
         &QueryFilter { mask: filter.mask & !(1 << rsf_physics::layers::layer::TERRAIN), ..*filter }
     } else {
@@ -105,7 +107,7 @@ pub fn step(
         left *= 1.0 - (travel / dist).min(1.0);
     }
     let ground = floor(body.position.x, body.position.z) + body.radius + SKIN;
-    if body.position.y < ground && !through_terrain && !world.terrain_ignored(body.position, body.radius) {
+    if body.position.y < ground && !under && !through_terrain && !world.terrain_ignored(body.position, body.radius) {
         body.position.y = ground;
         let n = world.terrain_normal(body.position.x, body.position.z);
         if contact.is_none() {
