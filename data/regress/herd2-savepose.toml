@@ -1,0 +1,28 @@
+note = "repro-herd2 r1: livestock end poses from vanilla's save cache (HerdTap herd_pose)"
+source = "out/botfarm/repro-herd2/r1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "5bf46f8f9749891f8811c2e82f62eb6b49d3f6b9590621436c5caf088dc04caa"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "f9114d0d583538ff35994cb49a66f0069a6a85691e1eb21d93090adac2aa53de"
+"tap.jsonl" = "4efbf65b6946f5604cc50ac3e58188e682ba6541036a92af4e1068fb9355df37"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "420d4fd25a0a3cfa1ea1bca724c86efb6d823c2d932fb93d8defc51efeaca85c"
+"window.end.sav" = "2a28f86187fde7d0768de3759fe19363078978f72dbe96bfeede3b506d98c2a3"
+"window.sav" = "e001fa4e0c2ab9b6ccbfc104cc7ad393a7d42835b0e4ea318c22b6e7656d6de7"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 275
+absent = []
+causes = ["ConsoleCommand missing effect barricade_spawn @ -: -"]
