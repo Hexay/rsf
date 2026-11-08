@@ -12,6 +12,7 @@ pub mod dismount_pos;
 pub mod dpv;
 pub mod fire_projectile;
 pub mod hurt;
+mod hurt_contents;
 pub mod keycode;
 pub mod loot;
 pub mod mount;
