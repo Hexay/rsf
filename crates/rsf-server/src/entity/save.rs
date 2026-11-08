@@ -61,7 +61,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         save_base_entity(tf, info, &mut msg);
     }
     if let Some(h) = world.get::<Held>(e) {
-        save_held(h, &mut msg);
+        save_held(world, e, h, &mut msg);
         super::held::save_map(world, e, &mut msg);
         crate::guns::magazine::save(world, e, info, &mut msg);
     }

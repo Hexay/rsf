@@ -220,9 +220,11 @@ fn use_item_amount(world: &mut World, w: Entity, n: i32) {
         if spent {
             inv.containers.0[c].remove(uid);
         }
-        spent
+        spent.then_some(c)
     };
-    if spent {
+    if let Some(c) = spent {
+        // DestroyThis → Item.Remove: the heartbeat's DoRemoves dirties the container again.
+        crate::item::removes::queue(world, player, c);
         let name = world.resource::<StringPool>().get("Client_OnPreDestroyViaItemSpent");
         rpc_to_group(world, w, name, Vec::new());
         kill::kill(world, w);
