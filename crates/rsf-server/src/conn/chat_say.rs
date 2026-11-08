@@ -1,7 +1,7 @@
 //! `ConVar.Chat`'s player chat: `chat.say` and the other `*say` commands (`sayImpl` / `sayAs`).
-//! No teams, clans or card tables exist, so only global chat reaches anyone; `chat.localsay` is
-//! off by default (`chat.localchat`). `Chat.Record` only feeds RCON (no `chat.tail` history); no
-//! emoji checks or server log.
+//! Global, team and clan chat reach players; card tables are not ported (cards chat reaches
+//! nobody) and `chat.localsay` is off by default (`chat.localchat`). `Chat.Record` only feeds
+//! RCON (no `chat.tail` history); no emoji checks or server log.
 
 use bevy_ecs::prelude::*;
 
@@ -64,7 +64,7 @@ pub fn say_impl(world: &mut World, conn: ConnId, player: Entity, ch: Channel, ar
             return;
         }
     }
-    let text = Args::parse(args).get(0).to_owned();
+    let text = Args::parse(args).get_or(0, "text").to_owned();
     let said = say_as(world, player, ch, &text);
     let next = if said { now + 1.5 } else { now };
     world.entity_mut(player).insert(NextChatTime(next));
@@ -72,7 +72,8 @@ pub fn say_impl(world: &mut World, conn: ConnId, player: Entity, ch: Channel, ar
 
 /// port: ConVar.Chat.sayAs — muted and banned senders refused; the text without line breaks,
 /// trimmed, at most 128 chars, not a `/` or `\` command, rich text escaped; recorded (RCON) on
-/// any channel; global chat goes to every connection.
+/// any channel; global chat goes to every connection, team chat to the team's online members,
+/// clan chat through the clan backend (`clans::chat`).
 fn say_as(world: &mut World, player: Entity, ch: Channel, message: &str) -> bool {
     let Some(p) = world.get::<Player>(player) else {
         return false;
@@ -107,33 +108,45 @@ fn say_as(world: &mut World, player: Entity, ch: Channel, message: &str) -> bool
         color: color.to_owned(),
         time,
     });
-    if ch != Channel::Global {
-        return false;
-    }
-    let args = [
-        (ch as i32).to_string(),
-        userid.to_string(),
-        text,
-        escape_rich_text(&name),
-        color.to_owned(),
-        "1".to_owned(),
-    ];
+    let name = escape_rich_text(&name);
+    let conns: Vec<ConnId> = match ch {
+        Channel::Global => world
+            .query::<&Connection>()
+            .iter(world)
+            .filter(|c| c.connected)
+            .map(|c| c.id)
+            .collect(),
+        Channel::Team => match team_connections(world, userid) {
+            Some(conns) => conns,
+            None => return false,
+        },
+        Channel::Clan => return crate::clans::chat::say(world, player, userid, &name, &text),
+        Channel::Cards | Channel::Local => return false,
+    };
+    let args = [(ch as i32).to_string(), userid.to_string(), text, name, color.to_owned(), "1".to_owned()];
     let line = build_command("chat.add2", &args);
-    let conns: Vec<ConnId> = world
-        .query::<&Connection>()
-        .iter(world)
-        .filter(|c| c.connected)
-        .map(|c| c.id)
-        .collect();
     for c in conns {
         send(world, c, &line);
     }
     true
 }
 
+/// port: RelationshipManager.FindPlayersTeam + PlayerTeam.GetOnlineMemberConnections — `None`
+/// without a team; members in team order that are active and connected.
+fn team_connections(world: &World, userid: u64) -> Option<Vec<ConnId>> {
+    let team = crate::teams::find(world, world.get_resource::<crate::teams::Teams>()?.players_team(userid)?)?;
+    Some(
+        team.members
+            .iter()
+            .filter_map(|&m| crate::admin::find_by_id(world, m))
+            .filter_map(|p| world.get::<Player>(p).and_then(|p| p.owner))
+            .collect(),
+    )
+}
+
 /// port: Chat.GetNameColor — owners and moderators (`ServerUsers` group) green, developers
 /// orange, everyone else blue.
-fn name_color(group: UserGroup, developer: bool) -> &'static str {
+pub fn name_color(group: UserGroup, developer: bool) -> &'static str {
     match (developer, group) {
         (true, _) => "#fa5",
         (false, UserGroup::Owner | UserGroup::Moderator) => "#af5",
