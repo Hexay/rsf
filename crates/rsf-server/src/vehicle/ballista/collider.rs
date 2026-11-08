@@ -51,7 +51,7 @@ fn placed(world: &World, e: Entity) -> Option<Collider> {
     };
     let half: Vec3 = u::rotate(transform::world_rotation(&c), axis) * (k.height * 0.5 - k.radius).max(0.0);
     Some(Collider {
-        geom: Geom::Capsule { a: center - half, b: center + half, radius: k.radius },
+        geom: Geom::Capsule { a: center - half, b: center + half, radius: k.radius, physx: false },
         layer: k.layer as u8,
         owner: owner(net.id),
     })

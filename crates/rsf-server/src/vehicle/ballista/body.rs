@@ -46,12 +46,19 @@ pub fn place(world: &mut World, e: Entity) {
     if placed.iter().all(|&(node, _)| node == 0) || world.get::<EntityColliders>(e).is_none() {
         return;
     }
+    let spawned = Gun { pose: gun.spawn_pose, ..gun.clone() };
+    let posed_part = |g: &Gun, node: usize, depth: usize, part: &Part| {
+        let posed = chain(world, e, g, node);
+        let (root, levels) = posed.split_first()?;
+        Some((Part { chain: levels.iter().map(trs).chain(part.chain[depth..].iter().copied()).collect(), ..part.clone() }, trs(root)))
+    };
     let mut out = Vec::with_capacity(parts.len());
     for (part, &(node, depth)) in parts.iter().zip(&placed) {
-        let posed = chain(world, e, gun, node);
-        let Some((root, levels)) = posed.split_first() else { continue };
-        let p = Part { chain: levels.iter().map(trs).chain(part.chain[depth..].iter().copied()).collect(), ..part.clone() };
-        if let Some(geom) = phys.library.place_part(&p, &trs(root)) {
+        let (Some((p, root)), Some((sp, sroot))) = (posed_part(gun, node, depth, part), posed_part(&spawned, node, depth, part)) else {
+            continue;
+        };
+        // PhysX keeps a primitive's geometry scale from when the collider was created.
+        if let Some(geom) = phys.library.place_part(&p, &root, Some(phys.library.part_scale(&sp, &sroot))) {
             out.push(Collider { geom, layer: part.layer, owner: owner(net.id) });
         }
     }

@@ -64,6 +64,8 @@ pub struct Gun {
     pub reload_progress: f32,
     pub magazine: Magazine,
     pub pose: Pose,
+    /// The pose at instantiation, which fixes its primitive colliders' scale (`body::place`).
+    pub spawn_pose: Pose,
     /// `reloadingPlayer`
     pub reloader: Option<Entity>,
     /// The `ReloadProgress` invoke's next run, while reloading.
@@ -93,8 +95,10 @@ pub fn server_init(world: &mut World, e: Entity) {
     let now = world.resource::<SimTime>().seconds();
     let m = &def.fields.magazine;
     let magazine = Magazine { capacity: m.capacity, contents: m.contents, ammo_type: def.ammo_type };
+    let pose = Pose::initial(&def, transform::store(root));
     let mut gun = Gun {
-        pose: Pose::initial(&def, transform::store(root)),
+        pose,
+        spawn_pose: pose,
         def,
         aim_dir: Vec3::ZERO,
         last_sent: Vec3::ZERO,

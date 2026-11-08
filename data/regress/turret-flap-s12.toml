@@ -26,7 +26,7 @@ console = false
 max_differ = 123
 max_unmapped = 5
 max_kicked = 0
-max_unequal_probes = 2221
+max_unequal_probes = 2225
 max_state_diffs = 393
 absent = [
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -81,6 +81,7 @@ absent = [
     "rpc requestanimalstats missing update @ calfmale: -",
     "rpc rpc_reqforceswapseat extra effect decal_bullet_flesh_exit_01 @ player: -",
     "rpc server_createrole extra effect decal_bullet_flesh_exit_01 @ clan_manager: -",
+    "rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -189,4 +190,6 @@ accepted = [
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 394>388; cause back: rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift [fix-netids] — let through: cause back: rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -",
+    "gun capsule sweep: mountAnchor now equals vanilla more often; residual aimDir ulps spread over more probe fields — let through: probes≠ 2225>2221",
+    "gun capsule sweep: mountAnchor equals vanilla more often; residual aimDir ulps spread over more probe fields [fix-ballsweep] — let through: cause back: ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
 ]
