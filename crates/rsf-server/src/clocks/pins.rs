@@ -40,6 +40,9 @@ pub struct Tick {
     /// relations: vanilla's `realtimeSinceStartup` (f32 bits).
     #[serde(default)]
     pub rt: Option<u32>,
+    /// save_rt: how many of `ClockPins::frames` ran before this save.
+    #[serde(default)]
+    pub fi: Option<u32>,
     /// entity_decay: `decayVariance` (f32 bits).
     #[serde(default)]
     pub var: Option<u32>,
@@ -136,6 +139,18 @@ pub struct ClockPins {
     /// seconds ascending (`super::terrain_check_due`; independent of `recorded`).
     #[serde(default)]
     pub terrain_checks: HashMap<String, Vec<f64>>,
+    /// Per net id, realtime (`rt`) when each save serialized it (`super::save_clock`).
+    #[serde(default)]
+    pub save_rt: HashMap<String, VecDeque<Tick>>,
+    /// `Time.deltaTime` (f32 bits) of each frame a `HalloweenDungeon.Update` ran, in order.
+    #[serde(default)]
+    pub frames: Vec<u32>,
+    /// Per `draws` site, each call's loot container (`loot` records; `rand::Draws::tagged`).
+    #[serde(default)]
+    pub draw_tags: HashMap<String, Vec<u64>>,
+    /// Each tag's `SpawnLoot` on the pins' clock (`loot::refresh::draw_scope`).
+    #[serde(default)]
+    pub draw_tag_times: HashMap<String, f64>,
     #[serde(skip)]
     pub turrets: HashMap<u64, Turret>,
     #[serde(skip)]

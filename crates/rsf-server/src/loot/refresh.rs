@@ -53,6 +53,33 @@ fn refreshes(t: &LootTable) -> bool {
     t.min_refresh > 0.0 && t.max_refresh > 0.0
 }
 
+/// The tag of a refreshing container's pinned loot draws (`rand::with_scope`): vanilla's `loot`
+/// record before its `SpawnLoot`, tools/replay draws.rs.
+pub(super) fn draw_scope(world: &World, e: Entity) -> Option<u64> {
+    table(world, e).filter(refreshes)?;
+    let id = world.get::<Networkable>(e)?.id.0;
+    Some(stand_in(world, id).unwrap_or(id))
+}
+
+/// How far from now (pins' clock) a vanilla container's `SpawnLoot` may be and still be this one.
+const STAND_IN_REACH: f64 = 1.0;
+
+/// A container ours spawned under an id of its own has no calls tagged with it: it takes those of
+/// the nearest-in-time vanilla container that no loot container of ours holds the id of.
+fn stand_in(world: &World, id: u64) -> Option<u64> {
+    let d = world.get_resource::<crate::rand::Draws>().filter(|d| !d.tag_open(id))?;
+    let now = crate::populate::pinned::clock(world)?;
+    let times = &world.get_resource::<crate::gather::pins::SpawnPins>()?.clocks.draw_tag_times;
+    let index = &world.resource::<crate::entity::NetIndex>().0;
+    let ours = |tag: u64| index.get(&crate::entity::NetId(tag)).is_some_and(|&x| world.get::<LootInventory>(x).is_some());
+    times
+        .iter()
+        .filter_map(|(k, &t)| Some((k.parse::<u64>().ok()?, (t - now).abs())))
+        .filter(|&(tag, dt)| dt <= STAND_IN_REACH && d.tag_open(tag) && !ours(tag))
+        .min_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)))
+        .map(|(tag, _)| tag)
+}
+
 /// port: LootContainer.StartLootRefreshCountdown — `length` or a fresh `Random.Range(min, max)`.
 fn start(world: &mut World, e: Entity, t: &LootTable, length: Option<f32>) {
     let length = length.unwrap_or_else(|| {
@@ -139,7 +166,8 @@ pub fn spawn_loot(world: &mut World, e: Entity) {
         crate::building::pay::remove_item(world, &item);
     }
     c.dirty = true;
-    super::spawn_loot(world, prefab, &mut c);
+    let scope = draw_scope(world, e);
+    crate::rand::with_scope(world, scope, |w| super::spawn_loot(w, prefab, &mut c));
     crate::clocks::refrigerate_food(world, e, &mut c);
     world.entity_mut(e).insert(LootInventory(c));
     if let Some(t) = table(world, e).filter(refreshes) {

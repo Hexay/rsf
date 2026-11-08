@@ -12,6 +12,7 @@ pub use loot::by_ticks as loot_by_ticks;
 pub mod pins;
 mod queues;
 pub use queues::refrigerate_food;
+pub mod save_clock;
 pub mod sentry;
 mod turret;
 

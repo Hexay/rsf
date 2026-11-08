@@ -66,6 +66,10 @@ Clock fields of loaded records nothing here runs (`persist::clocks`, restored an
 `shoreDriftTimerValue`, `sinceLastBlast`, a sidecar bike's `time`, `npcVendingMachine.nextRefresh`,
 `researchTimeLeft`, livestock `timers`, a Halloween dungeon's `timeAlive` — each moved on by the
 time since the load as its `Save` computes it. A ported system owning one takes it out of there.
+With SaveClockTap records (`clocks::save_clock`) `researchTimeLeft` and every `loadingTimeout` use
+the entity's own serialization realtime in each save, and `timeAlive`/`secondsUsed` add vanilla's
+recorded f32 `deltaTime` per frame between the saves (a save frame's own Update can run after the
+save: repro r1's 95 ms).
 `BuriedItems.expiryTimeDiff` moves by the realtime since the load (ms; expired ones pruned).
 
 Clocks on vanilla's frame times and unsaved phases run on a capture's recorded ticks
