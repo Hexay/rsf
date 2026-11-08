@@ -22,9 +22,10 @@ const DROPPED_ITEM_NAME: &str = "Dropped item";
 // TODO: ColliderInfo_Pipe ("Blocked by industrial piping"): pipe colliders are not baked.
 pub fn blocked_by_error(cx: &Cx, hit: &DeployHit) -> Option<String> {
     match hit {
-        DeployHit::PreventBuilding(m) if !m.is_empty() => {
+        DeployHit::PreventBuilding(m) | DeployHit::EntityPrevent(_, m) if !m.is_empty() => {
             Some(errors::TOO_CLOSE_TO_MONUMENT.1.replace("{0}", m))
         }
+        DeployHit::EntityPrevent(e, _) => blocked_by_entity(cx, *e),
         DeployHit::Collider(h) => match vis::entity_of(cx.world, h.owner) {
             Some(e) => blocked_by_entity(cx, e),
             None if h.collider == rsf_physics::ColliderRef::Terrain => {
