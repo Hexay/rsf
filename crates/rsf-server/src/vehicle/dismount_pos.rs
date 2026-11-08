@@ -138,6 +138,11 @@ pub fn explain(world: &mut World, seat: Entity) -> String {
     format!("{name}: {}", verdicts.join("; "))
 }
 
+/// The first of the points that decide for `seat`, unchecked.
+pub fn first_point(world: &World, seat: Entity) -> Option<PVec3> {
+    points(world, points_owner(world, seat)).first().copied()
+}
+
 /// port: BaseMountable.HasValidDismountPosition — any valid point, in prefab order.
 pub fn has_valid_dismount_position(world: &mut World, seat: Entity) -> bool {
     let m = points_owner(world, seat);

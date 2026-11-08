@@ -110,6 +110,12 @@ fn dismount_point(world: &mut World, player: Entity, seat: Entity, pinned: Optio
         .map(Vec3::from);
     match pinned {
         Some(v) => Some(resolve(world, seat, ours, v)),
+        // Gotcha: a replay with no recorded death here means vanilla found a point ours did not.
+        None if ours.is_none() && super::pins::replaying(world) => {
+            let why = super::dismount_pos::explain(world, seat);
+            tracing::debug!(target: "rsf_server::validate", "DismountPlayer: ours has no valid dismount point, vanilla did not kill — {why}");
+            super::dismount_pos::first_point(world, seat).map(Vec3::from)
+        }
         None => ours,
     }
 }
