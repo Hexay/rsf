@@ -55,7 +55,7 @@ fn the_rider_collider_turns_with_the_gun_and_goes_with_it() {
     let root = b.state().pose.root;
     assert!(u::angle_v(u::rotate(root, u::FORWARD), u::FORWARD) > 20.0, "the gun did not turn");
     let h = b.h.sim.world().get::<ToggledCollider>(b.gun).unwrap().0;
-    let Some(Collider { geom: Geom::Capsule { a, b: top, radius }, .. }) = phys(&b).world.dynamic(h) else {
+    let Some(Collider { geom: Geom::Capsule { a, b: top, radius, .. }, .. }) = phys(&b).world.dynamic(h) else {
         panic!("no capsule");
     };
     let want = PVec3::from(b.at) + u::rotate(root, COLLIDER);

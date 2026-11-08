@@ -2,3 +2,4 @@
 
 pub(crate) mod cast;
 pub(crate) mod gjk;
+pub(crate) mod sphere_capsule;

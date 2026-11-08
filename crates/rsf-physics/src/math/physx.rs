@@ -28,6 +28,12 @@ pub fn quat_normalized(q: Quat) -> Quat {
     quat(q.x * s, q.y * s, q.z * s, q.w * s)
 }
 
+/// `PxQuat::getBasisVector0`, the axis a capsule shape lies along.
+pub fn basis_vector0(q: Quat) -> Vec3 {
+    let (x2, w2) = (q.x * 2.0, q.w * 2.0);
+    v3((q.w * w2) - 1.0 + q.x * x2, (q.z * w2) + q.y * x2, (-q.y * w2) + q.z * x2)
+}
+
 /// `PxQuat::rotate`, transcribed: `w*w - 0.5` and doubled components round differently from the
 /// textbook form.
 pub fn rotate(q: Quat, v: Vec3) -> Vec3 {

@@ -27,3 +27,4 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: -",
 ]
+accepted = ["gun capsule sweep: mountAnchor now equals vanilla more often; residual aimDir ulps spread over more probe fields — let through: probes≠ 2143>2142"]

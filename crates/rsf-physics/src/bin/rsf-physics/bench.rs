@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use rayon::prelude::*;
 use rsf_physics::layers::mask;
-use rsf_physics::{PhysicsWorld, QueryFilter, Vec3, v3};
+use rsf_physics::{Geom, PhysicsWorld, QueryFilter, Vec3, v3};
 
 use crate::{flag, load_library, load_map, required};
 
@@ -63,6 +63,36 @@ pub(crate) fn probes(world: &PhysicsWorld, n: usize, seed: u64, max: f32) -> Vec
                 max,
                 radius,
                 mask: masks[i % masks.len()],
+            }
+        })
+        .collect()
+}
+
+/// Sphere sweeps aimed at the static capsules (PHYSICS.md § Sphere sweeps): from 0.5–2 m off a
+/// random point of one, towards another point of it, r 0.05–0.3, its layer only.
+pub(crate) fn capsule_probes(world: &PhysicsWorld, n: usize, seed: u64) -> Vec<Probe> {
+    let caps: Vec<_> = world
+        .statics()
+        .iter()
+        .filter_map(|c| match c.geom {
+            Geom::Capsule { a, b, radius, .. } => Some((a, b, radius, c.layer)),
+            _ => None,
+        })
+        .collect();
+    let mut rng = Rng(seed.max(1));
+    (0..n)
+        .map(|_| {
+            let (a, b, r, layer) = caps[(rng.next() * caps.len() as f32) as usize % caps.len()];
+            let on = |rng: &mut Rng| a + (b - a) * rng.next();
+            let off = v3(rng.range(-1.0, 1.0), rng.range(-1.0, 1.0), rng.range(-1.0, 1.0)).normalize_or_zero();
+            let origin = on(&mut rng) + off * (r + rng.range(0.5, 2.0));
+            let target = on(&mut rng) + v3(rng.range(-r, r), rng.range(-r, r), rng.range(-r, r));
+            Probe {
+                origin,
+                dir: (target - origin).normalize_or_zero(),
+                max: 4.0,
+                radius: rng.range(0.05, 0.3),
+                mask: 1 << layer,
             }
         })
         .collect()
@@ -190,6 +220,8 @@ pub(crate) fn sample(argv: &[String]) -> Result<(), String> {
     let mut bytes = Vec::with_capacity(n * PROBE_BYTES);
     let set = if argv.iter().any(|a| a == "--siege") {
         siege_probes(&world, n, 4243)
+    } else if argv.iter().any(|a| a == "--capsules") {
+        capsule_probes(&world, n, 4244)
     } else {
         probes(&world, n, 4242, 100.0)
     };

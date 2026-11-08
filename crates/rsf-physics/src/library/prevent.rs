@@ -24,7 +24,7 @@ impl ColliderLibrary {
             scale,
         };
         for (part, monument) in self.prevent.get(&id).into_iter().flatten() {
-            if let Some(geom) = place::place(&self.meshes, part, &root) {
+            if let Some(geom) = place::place(&self.meshes, part, &root, None) {
                 out.push((Collider { geom, layer: part.layer, owner: 0 }, monument.clone()));
             }
         }

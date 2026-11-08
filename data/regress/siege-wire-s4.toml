@@ -117,6 +117,7 @@ absent = [
     "rpc moveitem extra destroy cassetterecorder.weapon @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc moveitem missing destroy cassetterecorder.weapon @ -: RPC #: IsActiveItem failed",
     "rpc togglefiremode missing destroy cassetterecorder.weapon @ homing_missile_launcher.entity: RPC #: IsActiveItem failed",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy autoturret_deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",

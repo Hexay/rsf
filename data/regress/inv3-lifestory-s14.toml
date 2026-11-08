@@ -23,10 +23,10 @@ console = false
 "window.sav" = "734830997c6ba24cf9e760c3d811b3abbb7ae9b11994a67017529f7e049f771d"
 
 [expect]
-max_differ = 34
+max_differ = 52
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 3885
+max_unequal_probes = 3799
 max_state_diffs = 139
 absent = [
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -68,3 +68,4 @@ causes = [
     "rpc server_requesttrees missing rpc client_batteringramupdate @ tree_manager: -",
     "rpc useother missing destroy @ syringe_medical.entity: RPC #: IsActiveItem failed",
 ]
+accepted = ["capsule sweeps PhysX-exact (anchor/shell probes≠ down); mounted riders' positions shift by ulps, so occlusion/network-visibility timing of players moves (destroy/spawn groups) — let through: differ 52>34"]

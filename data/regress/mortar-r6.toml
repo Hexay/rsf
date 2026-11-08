@@ -20,7 +20,7 @@ console = false
 max_differ = 0
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 1614
+max_unequal_probes = 1314
 absent = [
     "ConsoleCommand missing rpc sethostilelength @ -: -",
     "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -28,3 +28,4 @@ absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
 ]
 causes = []
+accepted = ["gun capsule sweep: mountAnchor now equals vanilla more often; residual aimDir ulps spread over more probe fields — let through: probes≠ 1314>1313"]
