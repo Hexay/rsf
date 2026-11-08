@@ -248,7 +248,8 @@ impl Containers {
         }
     }
 
-    /// The swap branch: the occupant goes to the mover's old slot, the mover to the target.
+    /// The swap branch: the occupant goes to the mover's old slot, the mover to the target — in
+    /// that order, so both land at the end of `itemList` with the mover last.
     fn swap(
         &mut self,
         defs: &ItemDefinitions,
@@ -267,7 +268,8 @@ impl Containers {
         };
         a.position = slot.position;
         b.position = item.position;
-        let (ra, rb) = (self.0[to].insert(a), self.0[from].insert(b));
+        let rb = self.0[from].insert(b);
+        let ra = self.0[to].insert(a);
         ra.is_ok() && rb.is_ok()
     }
 }

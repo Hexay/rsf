@@ -20,17 +20,28 @@ impl ItemDefinitions {
     }
 
     /// port: ItemManager.FindDefinitionByPartialName — the exact shortname, else the first in
-    /// list order whose shortname contains `name` ignoring case.
+    /// list order whose shortname contains `name` ignoring case. The culture-aware `Contains`
+    /// skips ignorable format characters, so a needle of only those matches `itemList[0]`
+    /// (probed: U+202E gave hat.wolf).
     pub fn by_partial_name(&self, name: &str) -> Option<&ItemDefinition> {
         if let Some(def) = self.by_name(name) {
             return Some(def);
         }
-        let lower = name.to_lowercase();
+        let lower: String = name.chars().filter(|&c| !collation_ignorable(c)).collect::<String>().to_lowercase();
         self.order
             .iter()
             .filter_map(|id| self.get(*id))
             .find(|d| d.shortname.to_lowercase().contains(&lower))
     }
+}
+
+/// Unicode format characters (`Cf`) the invariant collation ignores [inferred: only U+202E is
+/// probed].
+fn collation_ignorable(c: char) -> bool {
+    matches!(c, '\u{00AD}' | '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2064}' | '\u{FEFF}')
+}
+
+impl ItemDefinitions {
 
     /// port: ItemManager.FindItemDefinition(int)
     pub fn get(&self, itemid: i32) -> Option<&ItemDefinition> {

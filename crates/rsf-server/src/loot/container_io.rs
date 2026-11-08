@@ -55,6 +55,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     c.allowed_contents = f.allowed_contents;
     c.max_stack_size = f.max_stack_size;
     c.allowed_items = f.allowed_items.iter().filter_map(|n| defs.by_name(n).map(|d| d.itemid)).collect();
+    c.whitelist = f.accept_only.iter().filter_map(|n| defs.by_name(n).map(|d| d.itemid)).collect();
     let liquid = f
         .starting_liquid
         .as_ref()

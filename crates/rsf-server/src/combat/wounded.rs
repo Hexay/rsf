@@ -34,6 +34,11 @@ fn set_flag(world: &mut World, e: Entity, flag: i32, on: bool) {
     }
 }
 
+/// port: BasePlayer.IsWounded
+pub fn is_wounded(world: &World, e: Entity) -> bool {
+    has(world, e, WOUNDED)
+}
+
 /// port: BasePlayer.IsCrawling — wounded, not incapacitated.
 pub fn is_crawling(world: &World, e: Entity) -> bool {
     has(world, e, WOUNDED) && !has(world, e, INCAPACITATED)
