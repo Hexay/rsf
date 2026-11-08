@@ -168,10 +168,18 @@ bit-exact).
   (projectiles), the ram's `ScanEntities` / `OnRamImpact` (needs `damagePoint`, not in the truth
   dump). The ram door's fall (0.55 s to `openBounceEffect`, from one recording) and its local
   effect position are constants, not physics; `CloseDoor` never clears `Reserved14`.
-- `VineMountable` (jungle vine swings): ours mounts it as a plain seat and keeps the rider at its
-  `mountAnchor`, which can sit below terrain (y 3.48 under 4.48 ground, hunt-9 s28 seat 36017);
-  vanilla's server update swings or dismounts within a frame, so AntiHack's terrain check never
-  sees the anchor and ours' `terrain_kill` hits a rider vanilla's never does (combat6-fire-s28).
+- Vine swings (`vehicle/vine.rs`): only vines without launch points are ported — `spawn`ed
+  ones (never `Initialise`d; every vine the bigmap bots touch: `vineMountable` origin/destinations
+  empty) and saved ones naming no tree we have. `SV_Descend` (IsVisible 3, unmounted vine) faces
+  the vine along the flat body forward, starts its position tick, mounts without checks (the
+  `mounts` pin's position) and sets `On` + `Reserved2`; `SV_Swing` finds no destination (a short
+  read kicks). While `On` (`OnFlagsChanged`, also from the save) `ProcessMovement` runs every
+  frame: `Reserved3` off, `DismountAllPlayers` — `On` never clears, so a rider is put off the
+  frame after any mount (vanilla's probes: `DismountPlayer` 3–4 ms after each `MountPlayer`).
+  Not ported, for want of the trees' `VineLaunchPoint` transforms/ranges/arrival points in the
+  truth dump: swings and descents along real launch points (`GetSwingPointAtTime`, the
+  construction capsule sweep, `OnArrived`, chaining, `AttackedByPlayer`, launch-site removal,
+  `VineSwingingTree.RefreshVineState` spawning) — such vines are left as plain seats.
 - Seat swaps and `RPC_ReqForceMountNearest` / `RPC_ReqForceSwapSeat` (restrained players only),
   horses, `IsSafe` (vendor safe areas), server gibs, `CL_MountingBlocked`, rivers and lakes in the
   DPV depth.
