@@ -8,16 +8,7 @@ use super::damage_fixture::*;
 use crate::combat::wounded::{INCAPACITATED, WOUNDED};
 use crate::entity::player::{Player, life};
 
-fn pins(json: &str) -> crate::gather::pins::SpawnPins {
-    // tests run in parallel threads of one process: one file per call
-    static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-    let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let path = std::env::temp_dir().join(format!("rsf-life-pins-{}-{n}.json", std::process::id()));
-    std::fs::write(&path, json).unwrap();
-    let pins = crate::gather::pins::SpawnPins::load(&path).unwrap();
-    _ = std::fs::remove_file(&path);
-    pins
-}
+use super::pins::load as pins;
 
 fn stats(l: &PlayerLifeStory) -> Vec<(String, i32)> {
     l.generic_stats.iter().map(|s| (s.key.clone().unwrap_or_default(), s.value)).collect()

@@ -53,16 +53,18 @@ stamp "merged ${#merged[@]}: ${merged[*]:-none}; skipped ${#skipped[@]}: ${skipp
 [ ${#merged[@]} -gt 0 ] || exit 1
 
 bin=target/sim/replay
-flock -o out/.build.lock cargo build -q -j 4 --profile sim -p replay >"$log/build.txt" 2>&1 ||
-  { stamp "BUILD FAILED (see $log/build.txt)"; tail -n 20 "$log/build.txt"; exit 1; }
-stamp "built"
 if [ -n "$test" ]; then
-  flock -o out/.build.lock cargo test -q -j 4 --profile sim -p rsf-server -p replay >"$log/test.txt" 2>&1 ||
-    { stamp "TESTS FAILED (see $log/test.txt)"; tail -n 30 "$log/test.txt"; exit 1; }
-  stamp "tests pass"
+  # build + test + clippy in one build-lock hold
+  tools/fixgate.sh --no-regress >"$log/build.txt" 2>&1 ||
+    { stamp "BUILD/TEST/CLIPPY FAILED (see $log/build.txt)"; tail -n 30 "$log/build.txt"; exit 1; }
+  stamp "built, tests + clippy pass"
+else
+  tools/locked.sh build cargo build -q -j 4 --profile sim -p replay >"$log/build.txt" 2>&1 ||
+    { stamp "BUILD FAILED (see $log/build.txt)"; tail -n 20 "$log/build.txt"; exit 1; }
+  stamp "built"
 fi
 
-flock -o out/regress/.gate.lock "$bin" regress run --update -j "$jobs" >"$log/regress.txt" 2>&1
+tools/locked.sh gate "$bin" regress run --update -j "$jobs" >"$log/regress.txt" 2>&1
 stamp "$(tail -n 1 "$log/regress.txt")"
 failing() { awk '$1 == "FAIL" || $1 == "ERROR" || $1 == "MISSING" { print $2 }' "$1"; }
 mapfile -t fails < <(failing "$log/regress.txt")
@@ -72,7 +74,7 @@ if [ ${#fails[@]} -gt 0 ] && [ -s "$accepts" ]; then
   awk -F'\t' 'NR == FNR { f[$1] = 1; next } f[$2] { print }' <(printf '%s\n' "${fails[@]}") "$accepts" >"$log/accepts-used.tsv"
   while IFS=$'\t' read -r reason; do
     mapfile -t names < <(awk -F'\t' -v r="$reason" '($3 " [" $1 "]") == r { print $2 }' "$log/accepts-used.tsv")
-    flock -o out/regress/.gate.lock "$bin" regress run --accept "$reason" -j "$jobs" "${names[@]}" >>"$log/accept.txt" 2>&1
+    tools/locked.sh gate "$bin" regress run --accept "$reason" -j "$jobs" "${names[@]}" >>"$log/accept.txt" 2>&1
   done < <(awk -F'\t' '{ print $3 " [" $1 "]" }' "$log/accepts-used.tsv" | sort -u)
   if [ -s "$log/accept.txt" ]; then
     stamp "accepted from trailers: $(cut -f2 "$log/accepts-used.tsv" | sort -u | tr '\n' ' ')"
@@ -131,7 +133,7 @@ done
 } >>"$report"
 for kb in "${bins[@]}"; do
   echo "### ${kb%%=*}" >>"$report"
-  flock -o out/regress/.gate.lock "${kb#*=}" regress run -j "$jobs" "${fails[@]}" 2>&1 | grep -E '^(PASS|FAIL|ERROR|MISSING)' | sed 's/^/    /' >>"$report"
+  tools/locked.sh gate "${kb#*=}" regress run -j "$jobs" "${fails[@]}" 2>&1 | grep -E '^(PASS|FAIL|ERROR|MISSING)' | sed 's/^/    /' >>"$report"
 done
 stamp "FAIL: ${fails[*]} — attribution in $report"
 cat "$report"

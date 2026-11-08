@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Fix-branch / merge gate: build, test and clippy in ONE build-lock hold, then the regression set
+# under the gate lock (docs/net/FIX-AGENT-BRIEF.md § Gate before pushing).
+# usage: tools/fixgate.sh [--no-regress] [--no-clippy] [regress-run args…]   (run inside the checkout to gate)
+# One line per stage: `<stage> ok|FAIL <exit> <s>s`; logs in out/gate/<checkout>-<stamp>/. Exit 0 = all green.
+# REGRESS_J (default 3: research/iteration-speed.md § Proof) = `regress run -j`. PKGS overrides the tested packages.
+set -uo pipefail
+if [ "${1:-}" = --cargo ]; then
+  log=$2; clippy=$3
+  pk=${PKGS:--p rsf-server -p replay -p rsf-physics}
+  run() {
+    local name=$1 t=$(date +%s) rc; shift
+    "$@" >"$log/$name.txt" 2>&1; rc=$?
+    echo "$name $([ $rc = 0 ] && echo ok || echo FAIL) $rc $(($(date +%s) - t))s"
+    [ $rc = 0 ] || { grep -E '^(error|warning)|panicked|FAILED|^test result' "$log/$name.txt" | head -n 12; exit 1; }
+  }
+  run build cargo build -q -j 4 --profile sim -p replay -p botfarm
+  # shellcheck disable=SC2086
+  run test cargo test -q -j 4 --profile sim $pk
+  # shellcheck disable=SC2086
+  [ "$clippy" = 1 ] && run clippy cargo clippy -q -j 4 --profile sim $pk --all-targets -- -D warnings
+  exit 0
+fi
+
+regress=1 clippy=1
+while [ $# -gt 0 ]; do
+  case $1 in
+    --no-regress) regress=; shift ;;
+    --no-clippy) clippy=0; shift ;;
+    *) break ;;
+  esac
+done
+top=$(git rev-parse --show-toplevel) || exit 2
+cd "$top" || exit 2
+log=out/gate/$(basename "$top")-$(date +%Y%m%d-%H%M%S)
+mkdir -p "$log" out/gate/stamps
+dirty=$([ -n "$(git status --porcelain --untracked-files=no; git status --porcelain -- crates tools data Cargo.toml Cargo.lock)" ] && echo -dirty)
+echo "gate $(git rev-parse --short HEAD)$dirty → $log"
+# A full green gate of a clean tree stamps (tree, out/ inputs); the same pair again is skipped
+# (replays are deterministic). FORCE=1 re-runs.
+stamp=
+if [ -z "$dirty" ] && [ -n "$regress" ] && [ "$clippy" = 1 ] && [ $# = 0 ] && [ -z "${PKGS:-}" ]; then
+  stamp=out/gate/stamps/$(git rev-parse HEAD^{tree})-$(find out/truth/26139947 out/physics/26139947 out/building/26139947 \
+    out/combat/26139947 out/climate/26139947 out/occlusion/26139947 out/regress -type f ! -path '*/last-*' \
+    ! -name '*-shm' ! -name '*.lock' -printf '%p %s %T@\n' 2>/dev/null | sort | sha1sum | cut -c1-16)
+  [ -z "${FORCE:-}" ] && [ -f "$stamp" ] && { echo "gate ok: this tree and inputs passed already ($(head -n 1 "$stamp"))"; exit 0; }
+fi
+t0=$(date +%s)
+tools/locked.sh build "$0" --cargo "$log" "$clippy" || { echo "gate FAIL after $(($(date +%s) - t0))s"; exit 1; }
+if [ -n "$regress" ]; then
+  t=$(date +%s)
+  tools/locked.sh gate "${CARGO_TARGET_DIR:-target}/sim/replay" regress run -j "${REGRESS_J:-3}" "$@" >"$log/regress.txt" 2>&1
+  rc=$?
+  grep -E '^(FAIL|ERROR|MISSING)' "$log/regress.txt" | cut -c1-240
+  echo "regress $([ $rc = 0 ] && echo ok || echo FAIL) $rc $(($(date +%s) - t))s: $(tail -n 1 "$log/regress.txt")"
+  [ $rc = 0 ] || { echo "gate FAIL after $(($(date +%s) - t0))s"; exit 1; }
+fi
+echo "gate ok in $(($(date +%s) - t0))s"
+[ -n "$stamp" ] && echo "$(date -Is) $log" >"$stamp"
+exit 0
