@@ -23,11 +23,11 @@ console = false
 "window.sav" = "7a91c1d26953dd7826a407dba66dba21524d75a078319e4b27873a3b6b69fc8a"
 
 [expect]
-max_differ = 61
+max_differ = 60
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 291
+max_state_diffs = 297
 absent = [
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -36,6 +36,9 @@ absent = [
     "rpc rpc_wantsmount extra console echo @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_requesttrees extra rpc client_clearteam @ tree_manager: -",
     "rpc sv_requestfile missing rpc client_setjustattacked @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy calf @ -: -",
+    "rpc clentitythrow missing update @ torch.entity: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: -",
@@ -46,7 +49,6 @@ causes = [
     "ConsoleCommand missing destroy 50cal.single.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy calf @ -: -",
     "ConsoleCommand missing destroy dartboard.deployed @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing destroy lock.code.a.pilot @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
@@ -63,7 +65,7 @@ causes = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: -",
     "rpc broadcastsignalfromclient missing destroy 50cal.single.entity @ dartboard.mountable: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc clentitythrow missing update @ torch.entity: -",
+    "rpc clentitythrow missing update @ torch.entity: AntiHack ProjectileHack: Not throwable (torch.entity)",
     "rpc dodemolish missing destroy 50cal.left.entity @ smartalarm: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing rpc signalfromserverex @ ptboat_turret_front: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish extra destroy dartboard.deployed @ refinery_small_deployed: -",
@@ -79,7 +81,7 @@ causes = [
     "rpc pairwithapp missing destroy 50cal.single.entity @ smartalarm: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack missing effect genericdig @ player_corpse: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc playerattack missing effect genericplacement @ player_corpse: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
+    "rpc requestanimalstats missing update @ calf: -",
     "rpc requestparachutedeploy missing destroy 50cal.left.entity @ -: -",
     "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: -",
@@ -96,4 +98,7 @@ causes = [
     "rpc sv_requestfile missing rpc updateditemcontainer @ spookyspeaker: -",
     "rpc unlocksign missing destroy 50cal.single.entity @ sign.post.single: Signage.UnLockSign: CanUnlockSign",
 ]
-accepted = ["vine riders no longer terrain-killed: player survives the descend, more actions pair; corpse contents and projectile/ram/team causes exposed — let through: state≠ 291>275"]
+accepted = [
+    "vine riders no longer terrain-killed: player survives the descend, more actions pair; corpse contents and projectile/ram/team causes exposed — let through: state≠ 291>275",
+    "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 297>291",
+]

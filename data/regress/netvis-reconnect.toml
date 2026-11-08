@@ -21,7 +21,7 @@ console = false
 "window.sav" = "1f75b0cf58aca7e058577f4ce13a1f8900de8f1a9762c758545ca4048a937d60"
 
 [expect]
-max_differ = 73
+max_differ = 75
 max_unmapped = 2
 max_kicked = 13
 max_unequal_probes = 2161
@@ -131,6 +131,8 @@ absent = [
     "rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc rpc_lead missing rpc client_remotecancelledgesture @ calf: -",
     "rpc server_updaterole extra destroy calf @ clan_manager: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: MoveItem: no item #",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -139,17 +141,19 @@ causes = [
     "ConsoleCommand extra effect generic1 @ -: -",
     "ConsoleCommand extra effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra position generic_world @ -: -",
+    "ConsoleCommand extra rpc cl_stopmontage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
+    "ConsoleCommand extra spawn hatchet.entity @ -: -",
     "ConsoleCommand extra spawn vending_mapmarker @ -: BasePlayer.RPC_ReqForceSwapSeat: IsVisible(#.#)",
     "ConsoleCommand extra spawn vending_mapmarker @ -: ClanManager.Server_GetScoreEvents: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: MoveItem: no item #",
-    "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: MoveItem: no container #",
+    "ConsoleCommand missing destroy @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: #.# } (player at Vec# { x: #.#, y: #.#, z: #.# })",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing note.inv @ -: -",
@@ -182,7 +186,7 @@ causes = [
     "rpc playerattack extra effect generic1 @ player: -",
     "rpc playerattack extra effect generic1 @ player: ClanManager.Server_SetPlayerRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     'rpc playerattack extra effect generic1 @ player: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: MoveItem: no item #",
+    "rpc requestanimalstats missing update @ calf: MoveItem: no item #",
     "rpc rpc_lead missing update @ calf: -",
     "rpc rpc_pickupstart extra spawn vending_mapmarker @ confetticannon.deployed: RPC_PickupStart: MaxDistance(#)",
     "rpc rpc_pickupstart missing update @ calf: -",
@@ -199,4 +203,5 @@ accepted = [
     "differ 115->97; the two returned causes (#41 extra destroy pistol_revolver, #54 missing client_receiveactionresult) diverge identically without the settle, only their attributed log line changed — let through: cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no container #; cause back: rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
     "Server_RequestLootCountdowns ported: ours now kicks on its short read like vanilla (the vanilla kick pairs, differ -1) — let through: kicked 13>12",
     "fix-dropmove: pinned chicken eggs (net ids now follow vanilla) and one destroy per viewer for a dead owner's holstered weapon pair more actions (differ down); the causes back, +1 kick (InsideTerrain after a teleport) and +1-2 state are other areas exposed by the shift — let through: cause back: ConsoleCommand extra destroy player @ -: -; cause back: ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand missing spawn generic_deploy @ -: -; cause back: ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: differ 75>73",
 ]

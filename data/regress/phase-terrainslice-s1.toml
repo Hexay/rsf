@@ -27,7 +27,7 @@ max_differ = 132
 max_unmapped = 7
 max_kicked = 1
 max_unequal_probes = 184
-max_state_diffs = 840
+max_state_diffs = 841
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: RustigeEgg.RPC_Spin: IsVisible(#.#)",
@@ -126,6 +126,7 @@ absent = [
     "rpc sv_requestfile missing rpc signalfromserverex @ honeybandage.entity: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ tincan.alarm.deployed: -",
     "rpc sv_requestfile missing spawn handcuffs.entity @ rustigeegg_e.deployed: DoDemolish rejected: CanDemolish",
+    "rpc requestanimalstats missing update @ cow: -",
 ]
 causes = [
     "ConsoleCommand extra destroy smartalarm @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -195,7 +196,7 @@ causes = [
     "rpc pairwithapp missing rpc handlecompanionpairingresult @ smartalarm: AppIOEntity.PairWithApp: IsVisible(#.#)",
     "rpc reload extra update @ homing_missile_launcher.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "rpc reqlighttoggle extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc requestanimalstats missing update @ cow: -",
+    "rpc requestanimalstats extra update @ cow: -",
     "rpc rpc_destroylock missing effect pool-table-rack @ 1module_taxi: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_lead missing destroy @ cow: -",
     "rpc rpc_openfuel extra rpc client_remotecancelledgesture @ magnetcrane.entity: fuelStoragePrefab loot RPC: no such child",
@@ -253,4 +254,5 @@ causes = [
 accepted = [
     "itemact: CLEntityThrow's VerifyClientAttack exposes a handcuffs attack-clock divergence (CooldownHack T-0.44 s, combat area) — let through: differ 168>167",
     "parented mount pin: rider placed through its seat/vehicle frame (differ 168->132, unmapped 20->7); DoDemolish CanDemolish mugshot reattributed — let through: cause back: rpc dodemolish extra rpc client_domugshot @ modular_car_1mod_trade: DoDemolish rejected: CanDemolish",
+    "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 841>840",
 ]
