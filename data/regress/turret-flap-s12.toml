@@ -27,12 +27,11 @@ max_differ = 124
 max_unmapped = 8
 max_kicked = 0
 max_unequal_probes = 2221
-max_state_diffs = 453
+max_state_diffs = 452
 absent = [
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "ConsoleCommand missing rpc sethostilelength @ -: -",
     "rpc broadcastsignalfromclient missing console echo @ instant_camera.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc dodemolish missing effect targetacquired @ biofuel_generator.deployed: DoDemolish rejected: CanInteract",
@@ -76,7 +75,6 @@ causes = [
     "ConsoleCommand extra effect fleshbloodimpact @ -: -",
     "ConsoleCommand extra effect targetacquired @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc directionaldamage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
     "ConsoleCommand extra spawn bush_spicebush_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -99,6 +97,8 @@ causes = [
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: InstantCameraTool.TakePhoto: FromOwner",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: fuelStoragePrefab loot RPC: no such child",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
+    "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect targetacquired @ -: -",
     "ConsoleCommand missing effect targetlost @ -: -",
     "ConsoleCommand missing effect waterimpact_explosion @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -108,8 +108,6 @@ causes = [
     "ConsoleCommand missing rpc client_firegun @ -: -",
     "ConsoleCommand missing rpc client_firegun @ -: bite # → #: target not spawned",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
-    "ConsoleCommand missing rpc sethostilelength @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: bite # → #: target not spawned",
@@ -143,7 +141,7 @@ causes = [
     "rpc requestlightfuse extra destroy building_planner.entity @ mortar.entity: -",
     "rpc rpc_lead missing update @ calfmale: -",
     "rpc rpc_pickupstart missing rpc client_firegun @ biofuel_generator.deployed: -",
-    "rpc rpc_reqforceswapseat extra effect fleshbloodimpact @ player: -",
+    "rpc rpc_reqforceswapseat extra effect decal_bullet_flesh_exit_01 @ player: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — mortar.entity.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
     "rpc rpc_wantsmount missing destroy @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -152,7 +150,7 @@ causes = [
     "rpc server_adjustchandelierlength missing rpc client_showblockedbytoast @ electric.chandelier.deployed: -",
     "rpc server_clearmapmarkers missing destroy player @ -: fuelStoragePrefab loot RPC: no such child",
     "rpc server_clearpointsofinterest missing destroy door.double.hinged.bardoors @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc server_createrole extra effect decal_bullet_flesh_entry_01 @ clan_manager: -",
+    "rpc server_createrole extra effect decal_bullet_flesh_exit_01 @ clan_manager: -",
     "rpc server_reloadstart missing rpc client_setjustattacked @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_removepointofinterest missing destroy building_planner.entity @ -: -",
     "rpc server_setmotd missing effect decal_bullet_flesh_exit_01 @ clan_manager: -",
@@ -166,4 +164,5 @@ accepted = [
     "itemact: throwcontents/sendfilling/clentitythrow now pair (differ 129->124, state 995->756); a combat death's instant_camera destroy moved to another action — let through: cause back: ConsoleCommand missing destroy instant_camera.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "itemact: throwcontents/sendfilling/clentitythrow now pair (differ 129->124); the instant_camera destroy fix-life removed comes back as CLEntityThrow's guard reorders a combat death's actions — let through: cause back: ConsoleCommand missing destroy instant_camera.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "sleepers lie down (RefreshColliderSize): shots at a sleeper miss and forceDamageBlockedSleepers deals the damage as in vanilla; turret aim/damage draws shift, a flesh-exit effect's attributed reason moves — let through: cause back: ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
+    "sleepers lie down (RefreshColliderSize): shots at a sleeper miss and forceDamageBlockedSleepers deals the damage as in vanilla; turret aim/damage draws shift, a flesh-exit effect's attributed reason moves [fix-shapes] — let through: cause back: ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
 ]
