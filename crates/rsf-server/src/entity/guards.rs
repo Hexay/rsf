@@ -126,6 +126,14 @@ fn can_see(world: &World, e: Entity, from: PVec3, to: PVec3) -> bool {
         .line_of_sight(from, to, VISIBLE_MASK, 0.0, 0.0, me)
 }
 
+/// port: BaseEntity.IsVisibleAndCanSee(Vector3) — `position` sees the centre (else the closest
+/// bounds point) and the entity sees it back.
+pub fn is_visible_and_can_see(world: &World, e: Entity, position: PVec3) -> bool {
+    [center_point(world, e), closest_point(world, e, position)]
+        .into_iter()
+        .any(|t| visible_from(world, e, position, t, f32::INFINITY) && can_see(world, e, t, position))
+}
+
 fn eyes_clear(world: &World, player: Entity) -> bool {
     let phys = world.resource::<Physics>();
     phys.game().line_of_sight(

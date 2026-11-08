@@ -21,11 +21,11 @@ console = false
 "window.sav" = "f76bdc217c4217538a473ff0efd5e9594fc2b9856bc58bcb11a445398c26619e"
 
 [expect]
-max_differ = 73
+max_differ = 72
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 307
+max_state_diffs = 295
 absent = [
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -89,6 +89,8 @@ absent = [
     "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc rpc_wantsdismount extra rpc client_setjustattacked @ pooltable.mountable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_cancelgesture extra rpc client_setjustattacked @ -: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
+    "rpc sv_drink extra destroy generic_deploy @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
@@ -138,7 +140,6 @@ causes = [
     "rpc onprojectileupdate missing note.inv @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra destroy building_planner.entity @ player: -",
     "rpc playerattack extra destroy pistol_revolver.entity @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
     "rpc rpc_assist missing destroy easter_basket.entity @ player: -",
     "rpc rpc_hack extra destroy pistol_revolver.entity @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
@@ -153,6 +154,6 @@ causes = [
     "rpc server_requestdata missing spawn item_drop @ command.block.deployed: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc serverfractionalreloadinsert extra spawn spear_wooden.entity @ paintballgun.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc serverpetchicken extra destroy spear_wooden.entity @ simplechicken.entity: -",
-    "rpc sv_drink extra destroy generic_deploy @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "rpc sv_drink extra destroy generic_deploy @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
 ]
 accepted = ["delayed pins placed at their recorded time each frame (not the 1 Hz tick) plus probe-only unseen spawns: unpinned loot rolls move (randdiff: first parting LootSpawn.SpawnIntoContainer, pin at its time vs sim at boot); trash-pile/crate contents and loot held entities — let through: state≠ 532>515"]

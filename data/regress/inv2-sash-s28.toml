@@ -140,7 +140,6 @@ causes = [
     "ConsoleCommand missing rpc client_batteringramupdate @ -: -",
     "ConsoleCommand missing rpc client_clearteam @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
-    "ConsoleCommand missing rpc client_remotecancelledgesture @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc sethostilelength @ -: -",
     "ConsoleCommand missing rpc sethostilelength @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

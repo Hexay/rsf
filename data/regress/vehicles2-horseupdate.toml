@@ -131,6 +131,8 @@ absent = [
     "rpc server_removeping extra rpc signalfromserverex @ -: -",
     "rpc server_setmotd extra destroy cowbell.weapon @ clan_manager: -",
     "rpc serverrpc_underwearchange missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: attacker or target not spawned",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",

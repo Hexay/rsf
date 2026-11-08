@@ -27,8 +27,11 @@ max_differ = 107
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 7467
-max_state_diffs = 199
-absent = []
+max_state_diffs = 172
+absent = [
+    "rpc rpc_wantsdismount missing effect explosion_underwater_surface_medium @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount missing rpc client_setjustattacked @ mortar.entity: -",
+]
 causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy confetticannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -74,8 +77,9 @@ causes = [
     "rpc onprojectileupdate extra rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc onprojectileupdate missing rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_keepalive missing rpc client_setjustattacked @ -: -",
-    "rpc rpc_wantsdismount missing effect explosion_underwater_surface_medium @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc rpc_wantsdismount missing rpc client_setjustattacked @ mortar.entity: -",
+    "rpc rpc_wantsdismount missing effect explosion_underwater_surface_medium @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: #.# }), vanilla Vec# { x: -#.#, y: #.#, z: #.# } — mortar.entity.prefab: (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok",
+    "rpc rpc_wantsdismount missing rpc client_setjustattacked @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — mortar.entity.prefab: (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule",
+    "rpc rpc_wantsdismount missing rpc client_setjustattacked @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: #.# }), vanilla Vec# { x: -#.#, y: #.#, z: #.# } — mortar.entity.prefab: (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok",
     "rpc rpc_wantsmount missing effect decal_bullet_flesh_exit_01 @ mortar.entity: -",
     "rpc rpc_wantsmount missing rpc client_setjustattacked @ mortar.entity: -",
     "rpc server_cancelinvitation extra destroy woodbox_deployed @ clan_manager: -",

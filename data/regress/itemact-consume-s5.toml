@@ -23,11 +23,11 @@ console = false
 "window.sav" = "2beb92321071e7130c1252e48d0c39f49c58e2bb0c5d13751872dfe7a6ae0cf3"
 
 [expect]
-max_differ = 74
+max_differ = 73
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 631
-max_state_diffs = 322
+max_state_diffs = 311
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -39,6 +39,9 @@ absent = [
     "rpc playerattack missing rpc signalfromserverex @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc playerattack missing spawn boomboxportable.weapon @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc sv_requestfile missing update @ boomboxportable.weapon: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc playerattack missing rpc client_remotecancelledgesture @ player: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
 ]
 causes = [
     "ConsoleCommand extra destroy beartrap @ -: -",
@@ -48,7 +51,7 @@ causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra position generic_world @ -: -",
     "ConsoleCommand extra rpc client_getwoundedinformation @ -: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn attackhelidriver @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -80,9 +83,8 @@ causes = [
     "rpc itemcmd missing spawn 50cal.left.entity @ -: fuelStoragePrefab loot RPC: vehicle refused",
     "rpc playerattack extra destroy bear @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc playerattack extra rpc client_setjustattacked @ player: -",
-    "rpc playerattack missing rpc client_remotecancelledgesture @ player: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
     "rpc playerattack missing rpc updateditemcontainer @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
+    "rpc requestanimalstats missing update @ calf: -",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code: -",
     "rpc rpc_lead missing update @ calf: -",
     "rpc rpc_openfuel missing rpc rpc_openlootpanel @ attackhelicopter.entity: fuelStoragePrefab loot RPC: attribute guard",

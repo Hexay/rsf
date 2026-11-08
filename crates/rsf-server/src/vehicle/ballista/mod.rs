@@ -148,11 +148,11 @@ fn server_tick(world: &mut World, e: Entity, dt: f32) {
     }
     commit(world, e, gun);
     if !has_owner(world, e)
-        && let Some(rider) = super::mount::mounted_on(world, e)
+        && super::mount::mounted_on(world, e).is_some()
         && let Some(gun) = world.get::<Gun>(e)
         && clipping::is_seat_clipping(world, e, gun)
     {
-        super::dismount::dismount_player(world, rider, e, None);
+        super::dismount::dismount_all_players(world, e);
     }
 }
 

@@ -21,9 +21,6 @@ use crate::sim::SimTime;
 use crate::truth::vehicle_parts::HurtTrigger;
 use crate::truth::{Prefabs, StringPool};
 
-/// A helicopter's downward speed (m/s) that counts as falling.
-const FALLING: f32 = -1.0;
-
 /// Per trigger of the entity: the occupants' entry times and the repeating `OnTick`'s next run.
 #[derive(Component, Debug, Default)]
 pub struct HurtState(Vec<TriggerState>);
@@ -58,11 +55,14 @@ fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
     // `hurtTriggerMinSpeed` (1) forwards, the rear one only backwards; other owners never toggle.
     let toggles = ["Bike", "Snowmobile", "ModularCar", "TrainCar"].iter().any(|c| p.is(c));
     let v = if toggles { speed(world, e) } else { 0.0 };
-    // BaseHelicopter.VehicleFixedUpdate: the kill triggers while `linearVelocity.y < 0`. Gotcha:
-    // a pinned body's velocity comes from its network poses, whose settling jitter dips below 0
-    // at rest; only a real fall (FALLING m/s) counts.
+    // BaseHelicopter.VehicleFixedUpdate: the kill triggers while `linearVelocity.y < 0`, settling
+    // jitter included (hunt-10 s27), set before the step that moves the box to the current pose:
+    // the velocity carried into the previous one. A fresh body before its first recorded pose is
+    // falling (`track::Pending`); unpinned there is no body: off.
     let heli = p.is("BaseHelicopter");
-    let falling = heli && world.get::<Track>(e).and_then(Track::velocity).is_some_and(|v| v.y < FALLING);
+    let falling = heli
+        && (super::track::falling(world, e)
+            || world.get::<Track>(e).and_then(Track::velocity_before).is_some_and(|v| v.y < 0.0));
     // MagnetCrane.VehicleFixedUpdate: its `OnTriggers` follow the engine.
     let engine_on = crate::base::flags::has(world, e, crate::base::flags::ON);
     let on_only = p.fields.vehicle.as_ref().map_or(&[][..], |v| &v.on_triggers[..]);
@@ -144,8 +144,11 @@ pub fn frame(world: &mut World) {
                 let first = if st.stepped { now } else { f32::NEG_INFINITY };
                 st.active_since = if *on { Some(st.active_since.unwrap_or(first)) } else { None };
                 st.stepped = true;
-                let now_inside = if *on { occupants(world, host, t) } else { Vec::new() };
-                let inside = std::mem::replace(&mut st.seen, now_inside);
+                // `SetActive` toggles in FixedUpdate, before the step's overlap: it applies at once
+                // (an off trigger empties), only the occupants' positions lag a step.
+                let now_inside = occupants(world, host, t);
+                let seen = std::mem::replace(&mut st.seen, now_inside);
+                let inside = if *on { seen } else { Vec::new() };
                 st.entered.retain(|p, _| inside.contains(p));
                 for p in &inside {
                     st.entered.entry(*p).or_insert(now);

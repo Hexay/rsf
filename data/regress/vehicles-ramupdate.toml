@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 199
+max_differ = 198
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1275
@@ -211,11 +211,18 @@ absent = [
     "rpc rpc_configureframe missing rpc client_setjustattacked @ goldframe.xxl: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing effect battering-ram-door-close-end @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc clentitythrow missing update @ krieg_chainsword.entity: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy bear @ -: -",
-    "ConsoleCommand extra destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy boomboxportable.weapon @ -: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — mortar.entity.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
     "ConsoleCommand extra destroy electrical.branch.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy lock.code @ -: PlayerAttack: IsActiveItem failed",
@@ -239,13 +246,13 @@ causes = [
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy boomboxportable.weapon @ -: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — mortar.entity.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/cannon/cannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing destroy krieg_chainsword.entity @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: GrowableEntity.RPC_PickFruitAll: no stage resources (growth not modelled)",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -255,7 +262,7 @@ causes = [
     "ConsoleCommand missing destroy spear_wooden.entity @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing destroy woodbox_deployed @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing destroy ziplinelaunchpoint @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/cannon/cannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing effect battering-ram-door-close-end @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect battering-ram-door-close-end @ -: AntiHack ProjectileHack: Not throwable (krieg_chainsword.entity)",
     "ConsoleCommand missing effect electric-spotlight-reorient @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing effect handcuffs-break @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect mannequin-change-pose @ -: AntiHack CooldownHack: T-#.#s (bandage.entity)",
@@ -292,7 +299,7 @@ causes = [
     "rpc broadcastsignalfromclient missing destroy spear_wooden.entity @ hosetool.entity: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc broadcastsignalfromclient missing rpc signalfromserverex @ pedaltrike: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc clentitythrow missing update @ krieg_chainsword.entity: -",
+    "rpc clentitythrow missing update @ krieg_chainsword.entity: AntiHack ProjectileHack: Not throwable (krieg_chainsword.entity)",
     "rpc dodemolish extra rpc client_setjustattacked @ smallengine.deployed: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing destroy pistol_revolver.entity @ locker.deployed: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish extra rpc forcepositiontoparentoffset @ modular_car_fuel_storage: RPC # rejected: MaxDistance(#)",
@@ -322,8 +329,7 @@ causes = [
     "rpc playerattack extra destroy spear_wooden.entity @ player: PlayerAttack: IsActiveItem failed",
     "rpc playerattack missing rpc signalfromserverex @ player: -",
     "rpc playerattack missing rpc signalfromserverex @ player: PlayerAttack: IsActiveItem failed",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc requestanimalstats missing update @ cow: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc requestserveremoji missing destroy spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_arm extra destroy building_planner.entity @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_assist missing rpc signalfromserverex @ player: PlayerAttack: IsActiveItem failed",

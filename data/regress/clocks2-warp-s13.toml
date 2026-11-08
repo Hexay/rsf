@@ -23,11 +23,11 @@ console = false
 "window.sav" = "5ed92d882d3146a67054390444b3ee5909bd491fd6e72e9dcba055c89218cebe"
 
 [expect]
-max_differ = 115
+max_differ = 114
 max_unmapped = 3
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 383
+max_state_diffs = 377
 absent = [
     "ConsoleCommand extra destroy bear @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra destroy chainsaw.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -110,6 +110,9 @@ absent = [
     "rpc serverrequestemojidata missing rpc updateditemcontainer @ -: -",
     "rpc startopendesigner missing spawn player @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "rpc updatespectatepositionfromdebugcamera extra rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
+    "ConsoleCommand missing rpc client_pendinginvite @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc clentitythrow missing spawn player @ rock.entity: -",
+    "rpc moveitem missing spawn player @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bandage.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -136,7 +139,6 @@ causes = [
     "ConsoleCommand missing destroy torch.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc client_pendinginvite @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -154,7 +156,7 @@ causes = [
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player_corpse @ -: -",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: -",
-    "rpc clentitythrow missing spawn player @ rock.entity: -",
+    "rpc clentitythrow missing spawn player @ rock.entity: AntiHack ProjectileHack: Not throwable (rock.entity)",
     "rpc clientkeepconnectionalive missing destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc clientkeepconnectionalive missing destroy torch.entity @ -: -",
     "rpc doimmediatedemolish extra spawn torch.entity @ marketterminal: -",
@@ -170,7 +172,7 @@ causes = [
     "rpc moveitem missing destroy bear @ -: -",
     "rpc moveitem missing destroy torch.entity @ -: MoveItem: no item #",
     "rpc moveitem missing spawn 2module_camper @ -: MoveItem: no item #",
-    "rpc moveitem missing spawn player @ -: -",
+    "rpc moveitem missing spawn player @ -: AntiHack ProjectileHack: Not throwable (rock.entity)",
     "rpc onprojectilericochet missing destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra rpc client_remotecancelledgesture @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack extra rpc forcepositiontoparentoffset @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",

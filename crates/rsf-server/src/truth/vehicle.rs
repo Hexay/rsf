@@ -48,6 +48,38 @@ pub struct VehicleFields {
     /// `BallistaGun` and its subtypes.
     pub gun: Option<super::ballista_fields::GunFields>,
     pub clip: SeatClip,
+    pub dismount: Dismount,
+}
+
+/// `BaseMountable` / `BaseVehicle` dismount fields (`vehicle::dismount_pos`).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Dismount {
+    /// `GetDismountCheckStart`'s offset back along and up the anchor, by `mountPose` (Chair,
+    /// SitGeneric; others none).
+    pub back: f32,
+    pub up: f32,
+    /// `BaseVehicle.dismountStyle == Closest`
+    pub closest: bool,
+    /// `legacyDismount`
+    pub legacy: bool,
+    /// `BaseVehicle.childMountableHandleDismountPoints`
+    pub child_handles: bool,
+}
+
+fn dismount(v: &Value) -> Dismount {
+    let b = |k: &str| v.get(k).and_then(Value::as_bool).unwrap_or(false);
+    let (back, up) = match v.get("mountPose").and_then(Value::as_str) {
+        Some("Chair") => (0.32, 0.25),
+        Some("SitGeneric") => (0.26, 0.25),
+        _ => (0.0, 0.0),
+    };
+    Dismount {
+        back,
+        up,
+        closest: v.get("dismountStyle").and_then(Value::as_str) == Some("Closest"),
+        legacy: b("legacyDismount"),
+        child_handles: b("childMountableHandleDismountPoints"),
+    }
 }
 
 /// `BaseMountable` / `BaseVehicle` seat clipping fields (`IsSeatClipping`).
@@ -155,5 +187,6 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
             .unwrap_or_default(),
         gun: super::ballista_fields::parse(v, chain),
         clip: seat_clip(v),
+        dismount: dismount(v),
     })
 }

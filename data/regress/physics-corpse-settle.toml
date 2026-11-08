@@ -21,7 +21,7 @@ console = false
 "window.sav" = "f935e6bd104c18fe3f02dcdc21d45fcce6d30d08e0d0d72515a92bc0b7ad3d10"
 
 [expect]
-max_differ = 211
+max_differ = 210
 max_unmapped = 23
 max_kicked = 20
 max_unequal_probes = 0
@@ -113,6 +113,7 @@ absent = [
     "ConsoleCommand missing console chat.add @ -: RPC #: IsActiveItem failed",
     "VoiceData missing console chat.add @ -: -",
     "rpc moveitem extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc client_pendinginvite @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -137,7 +138,6 @@ causes = [
     "ConsoleCommand extra spawn 2module_camper @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",
-    "ConsoleCommand missing console chat.add @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing console chat.add @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing console echo @ -: -",
     "ConsoleCommand missing console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -154,6 +154,7 @@ causes = [
     "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy player @ -: RPC_WantsMount: CanInteract",
     "ConsoleCommand missing effect fleshbloodimpact @ -: -",
+    "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack ProjectileHack: Not throwable (hatchet.entity)",
     "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect fleshbloodimpact @ -: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "ConsoleCommand missing effect fleshbloodimpact @ -: MoveItem: no container #",
@@ -163,7 +164,6 @@ causes = [
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_clearteam @ -: -",
-    "ConsoleCommand missing rpc client_pendinginvite @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
@@ -171,6 +171,7 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand missing rpc directionaldamage @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc forcepositionto @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
@@ -185,7 +186,6 @@ causes = [
     "EAC missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "EAC missing rpc updateditemcontainer @ -: -",
     "VoiceData extra effect fleshbloodimpact @ -: -",
-    "VoiceData missing console chat.add @ -: -",
     "VoiceData missing destroy @ -: MoveItem: no item #",
     "VoiceData missing effect fleshbloodimpact @ -: -",
     "VoiceData missing rpc client_setjustattacked @ -: -",
@@ -210,7 +210,6 @@ causes = [
     "rpc itemcmd missing spawn pistol_revolver.entity @ -: -",
     "rpc itemcmd missing spawn player @ -: -",
     "rpc moveitem extra destroy torch.entity @ -: -",
-    "rpc moveitem extra rpc client_setjustattacked @ -: -",
     "rpc moveitem extra rpc signalfromserverex @ -: MoveItem: no container #",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem missing console echo @ -: -",

@@ -1,0 +1,167 @@
+//! Where a rider gets off: `BaseMountable.HasValidDismountPosition` / `GetDismountPosition` /
+//! `ValidDismountPosition` and `BaseVehicle.GetDismountPosition`'s point order. Points and mount
+//! anchors: components.json (`truth::vehicle_parts`); pose, style, flags: entities.json
+//! (`truth::vehicle::Dismount`). Not ported: MotorRowboat's `stationaryDismounts` (not in the
+//! truth: rowboats use the base points), PlayerBoat's building-block check start and
+//! `ignoreChildrenOfIgnoreEntity`.
+
+use bevy_ecs::prelude::*;
+use rsf_physics::{Vec3 as PVec3, v3};
+
+use crate::entity::Networkable;
+use crate::entity::antihack::AntiHackConfig;
+use crate::entity::bounds::world_frame;
+use crate::entity::colliders::owner;
+use crate::physics::Physics;
+use crate::truth::vehicle::Dismount;
+
+/// `ValidDismountPosition`'s clearance capsule mask.
+const CLEARANCE_MASK: i32 = 1_537_286_401;
+/// `DismountPlayer`: a point farther than this from the seat kills the rider.
+pub const MAX_DISMOUNT_DISTANCE: f32 = 10.0;
+
+fn fields(world: &World, e: Entity) -> Dismount {
+    super::prefab(world, e).and_then(|i| i.fields.vehicle.as_ref()).map(|v| v.dismount).unwrap_or_default()
+}
+
+fn is(world: &World, e: Entity, class: &str) -> bool {
+    super::prefab(world, e).is_some_and(|i| i.is(class))
+}
+
+/// port: BaseMountable.VehicleParent — the parent when it is a `BaseVehicle`.
+fn vehicle_parent(world: &World, e: Entity) -> Option<Entity> {
+    super::parent_of(world, e).filter(|&p| is(world, p, "BaseVehicle"))
+}
+
+/// The mountable whose points decide for `seat`: `BaseMountable.GetDismountPosition` defers to a
+/// vehicle parent that lists it among its mount points and does not leave them to its seats
+/// (`childMountableHandleDismountPoints`); `BaseVehicle`'s then defers up every vehicle parent.
+fn points_owner(world: &World, seat: Entity) -> Entity {
+    let mut at = match vehicle_parent(world, seat) {
+        Some(v) if is(world, seat, "BaseVehicle") => v,
+        Some(v) if !fields(world, v).child_handles && is_vehicle_mount_point(world, v, seat) => v,
+        _ => return seat,
+    };
+    for _ in 0..4 {
+        match vehicle_parent(world, at) {
+            Some(v) => at = v,
+            None => break,
+        }
+    }
+    at
+}
+
+/// port: BaseVehicle.IsVehicleMountPoint — by the seat's prefab among the vehicle's `mountPoints`.
+fn is_vehicle_mount_point(world: &World, vehicle: Entity, seat: Entity) -> bool {
+    let (Some(v), Some(s)) = (super::prefab(world, vehicle), super::prefab(world, seat)) else {
+        return false;
+    };
+    let path = s.path.to_lowercase();
+    v.fields.vehicle.as_ref().is_some_and(|f| f.mount_points.iter().any(|m| m.prefab == path))
+}
+
+/// `m`'s `dismountPositions` in world space, in prefab order.
+fn points(world: &World, m: Entity) -> Vec<PVec3> {
+    let (p, q) = world_frame(world, m);
+    super::prefab(world, m)
+        .and_then(|i| i.components.mount.as_ref())
+        .map(|mp| mp.dismounts.iter().map(|&l| p + q.rotate(l)).collect())
+        .unwrap_or_default()
+}
+
+/// port: BaseMountable.GetDismountCheckStart — the mount anchor plus `NoClipOffset`, then back
+/// along and up the anchor by the mount pose.
+fn dismount_check_start(world: &World, m: Entity) -> PVec3 {
+    let f = fields(world, m);
+    let mut r = super::mount::anchor_position(world, m) + rsf_antihack::noclip::noclip_offset();
+    if f.back != 0.0 || f.up != 0.0 {
+        let (_, q) = world_frame(world, m);
+        let anchor = super::prefab(world, m).and_then(|i| i.components.mount.as_ref()?.anchor);
+        let rot = anchor.map_or(q, |(_, a)| q.mul_native(a));
+        r = r + (-rot.rotate(v3(0.0, 0.0, 1.0))) * f.back;
+        r = r + rot.rotate(v3(0.0, 1.0, 0.0)) * f.up;
+    }
+    r
+}
+
+/// port: BaseMountable.ValidDismountPosition — a clear standing capsule, the point seen from the
+/// mountable and seeing it, and (unless `legacyDismount`) no noclip from the check start.
+/// BiofuelStirMount: no visibility test, its parent ignored, vehicles not skipped. Zipline,
+/// Parachute and ragdolls turn their own colliders off for the test.
+pub fn valid_dismount_position(world: &mut World, m: Entity, dis: PVec3) -> bool {
+    failure(world, m, dis).is_none()
+}
+
+/// Which of `ValidDismountPosition`'s checks refuses `dis` (`None`: valid).
+fn failure(world: &mut World, m: Entity, dis: PVec3) -> Option<&'static str> {
+    let Some(me) = world.get::<Networkable>(m).map(|n| owner(n.id)) else { return Some("no entity") };
+    let own_off = ["ZiplineMountable", "Parachute", "BaseRagdoll"].iter().any(|c| is(world, m, c));
+    let up = v3(0.0, 1.0, 0.0);
+    // A world without physics (unit fixtures) has nothing to block.
+    let phys = world.get_resource::<Physics>().cloned()?;
+    let game = phys.game();
+    if game.check_capsule(dis + up * 0.5, dis + up * 1.3, 0.5, CLEARANCE_MASK, own_off.then_some(me)) {
+        return Some("capsule");
+    }
+    let biofuel = is(world, m, "BiofuelStirMount");
+    if !biofuel {
+        let (_, q) = world_frame(world, m);
+        if !crate::entity::guards::is_visible_and_can_see(world, m, dis + q.rotate(up) * 0.5) {
+            return Some("visibility");
+        }
+        if fields(world, m).legacy {
+            return None;
+        }
+    }
+    let (ignore, skip_vehicles) = if biofuel {
+        (super::parent_of(world, m).and_then(|p| world.get::<Networkable>(p)).map_or(0, |n| owner(n.id)), false)
+    } else {
+        (me, !is(world, m, "PlayerBoat"))
+    };
+    let start = dismount_check_start(world, m);
+    let cfg = world.get_resource_or_init::<AntiHackConfig>().0.clone();
+    let env = crate::entity::antihack_env::ServerEnv::snapshot(world);
+    let radius = rsf_antihack::PLAYER_RADIUS - cfg.noclip_margin_dismount;
+    let end = dis + rsf_antihack::noclip::noclip_offset();
+    rsf_antihack::dismount::test_no_clipping_dismount(&game, &env, start, end, radius, cfg.noclip_backtracking, ignore, skip_vehicles)
+        .map(|_| "noclip")
+}
+
+/// For a log line: the deciding mountable's prefab and each point (prefab order) with its verdict.
+pub fn explain(world: &mut World, seat: Entity) -> String {
+    let m = points_owner(world, seat);
+    let name = super::prefab(world, m).map_or("?".to_owned(), |i| i.path.rsplit('/').next().unwrap_or("").to_owned());
+    let verdicts: Vec<String> = points(world, m)
+        .into_iter()
+        .map(|p| format!("({:.3},{:.3},{:.3}) {}", p.x, p.y, p.z, failure(world, m, p).unwrap_or("ok")))
+        .collect();
+    format!("{name}: {}", verdicts.join("; "))
+}
+
+/// The first of the points that decide for `seat`, unchecked.
+pub fn first_point(world: &World, seat: Entity) -> Option<PVec3> {
+    points(world, points_owner(world, seat)).first().copied()
+}
+
+/// port: BaseMountable.HasValidDismountPosition — any valid point, in prefab order.
+pub fn has_valid_dismount_position(world: &mut World, seat: Entity) -> bool {
+    let m = points_owner(world, seat);
+    points(world, m).into_iter().any(|p| valid_dismount_position(world, m, p))
+}
+
+/// port: BaseMountable.GetDismountPosition / BaseVehicle.GetDismountPosition — the first valid
+/// point, nearest the player's `TriggerPoint` first on a vehicle with `dismountStyle` Closest;
+/// PooltableMountable falls back to its mount anchor. `None`: no valid point.
+pub fn get_dismount_position(world: &mut World, seat: Entity, player: Entity) -> Option<PVec3> {
+    let m = points_owner(world, seat);
+    let mut pts = points(world, m);
+    if is(world, m, "BaseVehicle") && fields(world, m).closest {
+        // Gotcha: ours does not run `MountedPlayerSync`; the rider stays where it mounted.
+        let at = world.get::<crate::entity::Transform>(player).map_or(PVec3::ZERO, |t| t.position.into());
+        let tp = at + rsf_antihack::noclip::noclip_offset();
+        // Gotcha: .NET's List.Sort is unstable; equal distances may order differently there.
+        pts.sort_by(|a, b| (*a - tp).length_squared().total_cmp(&(*b - tp).length_squared()));
+    }
+    let hit = pts.into_iter().find(|&p| valid_dismount_position(world, m, p));
+    hit.or_else(|| is(world, seat, "PooltableMountable").then(|| super::mount::anchor_position(world, seat)))
+}

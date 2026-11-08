@@ -23,7 +23,7 @@ console = false
 "window.sav" = "02f8c4be1c123df44240db31021f0125ae04e7c0353c00c55f88b3520b8023c7"
 
 [expect]
-max_differ = 208
+max_differ = 207
 max_unmapped = 5
 max_kicked = 1
 max_unequal_probes = 0
@@ -160,6 +160,8 @@ absent = [
     "ConsoleCommand missing destroy flamethrower_fireball @ -: -",
     "ConsoleCommand missing destroy flamethrower_fireball @ -: MoveItem: no container #",
     "rpc locksign missing destroy flamethrower_fireball @ photoframe.landscape: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
+    "rpc throwcontents missing effect waterthrow3p @ waterbucket.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy weaponrack_single1.deployed @ -: -",
@@ -269,7 +271,7 @@ causes = [
     "rpc playerattack missing effect generic1 @ player_corpse: AntiHack MeleeHack: Entity hit too far from collider",
     "rpc reload missing rpc client_domugshot @ bow_hunting.entity: AntiHack ReloadHack: Request skipped (bow_hunting.entity)",
     "rpc removeselfauthorize missing rpc client_receiveaimdir @ industrial_autoturret_deployed: -",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
+    "rpc requestanimalstats missing update @ cow: -",
     "rpc requestturnonoff missing destroy cardreader @ torchholder.deployed: -",
     "rpc rotatesail missing rpc signalfromserverex @ sail.deployed: -",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
@@ -341,7 +343,6 @@ causes = [
     "rpc sv_requestfile missing update @ waterwellstatic: -",
     "rpc sv_requestraise missing rpc setinheritedvelocity @ siegetower.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
-    "rpc throwcontents missing effect waterthrow3p @ waterbucket.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
     "rpc trylock missing effect lock.code.lock @ lock.code.a.pilot: -",
     "rpc tryunlock missing effect lock.code.unlock @ lock.code.a.pilot: -",

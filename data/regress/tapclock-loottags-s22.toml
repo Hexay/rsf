@@ -23,12 +23,16 @@ console = false
 "window.sav" = "a84df3eba5f6ebcd939cd402d209b552a84abae3b2751860fbd4bca1276b794b"
 
 [expect]
-max_differ = 105
+max_differ = 104
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 406
-absent = ["ConsoleCommand missing destroy @ -: MoveItem: no item #"]
+absent = [
+    "ConsoleCommand missing destroy @ -: MoveItem: no item #",
+    "ConsoleCommand missing destroy lasersight.entity @ -: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+]
 causes = [
     "ConsoleCommand extra destroy pooltable.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy pooltable.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -39,7 +43,7 @@ causes = [
     "ConsoleCommand missing destroy calf @ -: -",
     "ConsoleCommand missing destroy generic_world @ -: -",
     "ConsoleCommand missing destroy generic_world @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "ConsoleCommand missing destroy lasersight.entity @ -: -",
+    "ConsoleCommand missing destroy lasersight.entity @ -: AntiHack ProjectileHack: Not throwable (hatchet.entity)",
     "ConsoleCommand missing destroy lasersight.entity @ -: DoImmediateDemolish rejected: CanInteract",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -81,7 +85,6 @@ causes = [
     "rpc reload missing effect decal_bullet_flesh_entry_01 @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc reload missing effect decal_bullet_flesh_exit_01 @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc reload missing rpc client_setjustattacked @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_assist missing effect decal_bullet_flesh_entry_01 @ player: bite # → #: attacker or target not spawned",
     "rpc rpc_changefilters missing update @ industrialconveyor.deployed: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",

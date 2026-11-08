@@ -49,6 +49,7 @@ absent = [
     "rpc rpc_stir missing rpc client_batteringramupdate @ biofuel_generator.deployed: -",
     "rpc throwcontents missing rpc updateditemcontainer @ watergun.entity: -",
     "rpc throwcontents missing rpc updateditemcontainer @ waterjug.entity: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -131,12 +132,13 @@ causes = [
     "rpc onprojectileupdate missing effect targetacquired @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
     "rpc reload extra rpc updateditemcontainer @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
+    "rpc requestanimalstats missing update @ calfmale: -",
     "rpc requestlightfuse extra destroy building_planner.entity @ mortar.entity: -",
     "rpc rpc_lead missing update @ calfmale: -",
     "rpc rpc_pickupstart missing rpc client_firegun @ biofuel_generator.deployed: -",
     "rpc rpc_reqforceswapseat extra effect fleshbloodimpact @ player: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — mortar.entity.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
     "rpc rpc_wantsmount missing destroy @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsmount missing effect targetlost @ biofuel_generator.stirmount: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing rpc client_firegun @ biofuel_generator.stirmount: RPC_WantsMount: IsVisible(#)",

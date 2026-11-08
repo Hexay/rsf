@@ -136,6 +136,8 @@ absent = [
     "rpc dodemolish extra rpc forcepositiontoparentoffset @ codelockedhackablecrate_oilrig: RPC # rejected: MaxDistance(#)",
     "rpc fogimageupdate missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc notifydebugcameraended extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
+    "rpc sv_drink missing update @ player: bite # → #: attacker or target not spawned",
 ]
 causes = [
     "ConsoleCommand extra destroy torch.entity @ -: -",
@@ -154,7 +156,7 @@ causes = [
     "rpc milkcow missing destroy pistol_revolver.entity @ calfmale: -",
     "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
+    "rpc requestanimalstats missing update @ calfmale: -",
     "rpc rpc_assist missing destroy @ -: MoveItem: no item #",
     "rpc rpc_pickupstart extra update @ player: -",
     "rpc rpc_pickupstart extra update @ wolf2: -",
@@ -163,7 +165,7 @@ causes = [
     "rpc server_swaproles missing rpc client_recievelocalrelationships @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_updateplayernote missing rpc updateitem @ relationship_manager: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc startdurationplace missing destroy torch.entity @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
-    "rpc sv_drink missing update @ player: bite # → #: attacker or target not spawned",
+    "rpc sv_drink missing update @ player: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
 ]
 accepted = [
     "fix-dropmove: pinned chicken eggs (net ids now follow vanilla) and one destroy per viewer for a dead owner's holstered weapon pair more actions (differ down); the causes back, +1 kick (InsideTerrain after a teleport) and +1-2 state are other areas exposed by the shift — let through: state≠ 1143>1142",
