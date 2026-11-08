@@ -57,6 +57,9 @@ pub fn refrigerate_food(world: &World, e: Entity, c: &mut ItemContainer) {
 /// port: FoodSpoilingWorkQueue.DeductTimeFromFoodItem (`setDirty` false) — true when the
 /// refrigeration flag changed.
 fn deduct(item: &mut Item, cold: bool, dt: f32) -> bool {
+    if item.instance_data.is_none() {
+        return false;
+    }
     let changed = refresh_refrigeration(item, cold);
     if let Some(d) = item.instance_data.as_mut().filter(|_| !cold) {
         d.data_float -= dt;
@@ -74,11 +77,19 @@ fn find_deep(c: &mut ItemContainer, uid: u64) -> Option<&mut Item> {
     if item.uid == uid { Some(item) } else { find_deep(item.contents.as_mut()?, uid) }
 }
 
-fn uids(c: &ItemContainer, out: &mut Vec<u64>) {
+/// An `ItemModFoodSpoiling` item: a recorded uid on another item is a fresh uid ours gave out in
+/// another order, not vanilla's food.
+fn food(defs: Option<&ItemDefinitions>, i: &Item) -> bool {
+    defs.is_none_or(|d| d.get(i.itemid).is_some_and(|d| d.spoil_hours.is_some()))
+}
+
+fn uids(defs: Option<&ItemDefinitions>, c: &ItemContainer, out: &mut Vec<u64>) {
     for i in &c.items {
-        out.push(i.uid);
+        if food(defs, i) {
+            out.push(i.uid);
+        }
         if let Some(c) = &i.contents {
-            uids(c, out);
+            uids(defs, c, out);
         }
     }
 }
@@ -98,9 +109,10 @@ type Holders = HashMap<u64, (Entity, Holder)>;
 
 fn scan<C: Component>(world: &mut World, at: &mut Holders, h: Holder, cs: fn(&C) -> Vec<&ItemContainer>) {
     with_query::<(Entity, &C), (), _>(world, |q, w| {
+        let defs = w.get_resource::<ItemDefinitions>();
         for (e, c) in q.iter(w) {
             let mut v = Vec::new();
-            cs(c).into_iter().for_each(|c| uids(c, &mut v));
+            cs(c).into_iter().for_each(|c| uids(defs, c, &mut v));
             at.extend(v.into_iter().map(|u| (u, (e, h))));
         }
     });
@@ -115,7 +127,10 @@ fn holders(world: &mut World) -> Holders {
     scan::<PlayerInventory>(world, &mut at, Holder::Player, |c| c.containers.0.iter().collect());
     scan::<PlayerCorpse>(world, &mut at, Holder::Corpse, |c| c.containers.iter().collect());
     scan::<WorldItem>(world, &mut at, Holder::World, |c| c.0.contents.as_deref().into_iter().collect());
-    with_query::<(Entity, &WorldItem), (), _>(world, |q, w| at.extend(q.iter(w).map(|(e, wi)| (wi.0.uid, (e, Holder::World)))));
+    with_query::<(Entity, &WorldItem), (), _>(world, |q, w| {
+        let defs = w.get_resource::<ItemDefinitions>();
+        at.extend(q.iter(w).filter(|(_, wi)| food(defs, &wi.0)).map(|(e, wi)| (wi.0.uid, (e, Holder::World))));
+    });
     at
 }
 
@@ -143,26 +158,21 @@ fn deduct_world(world: &mut World, e: Entity, uid: u64, cold: bool, dt: f32) {
     }
 }
 
-/// Recorded jobs on items ours has not created yet (a pinned spawn, e.g. an egg, lands on the
-/// wire clock, the jobs on `Time.time`), applied in order once the item exists.
-#[derive(Resource, Default)]
-struct Pending(HashMap<u64, Vec<f32>>);
-
 /// About 4 s of frames: an item still missing by then is held where ours does not look.
 const MAX_PENDING: usize = 256;
 
 /// port: ItemModFoodSpoiling.FoodSpoilingWorkQueue.RunJob → DeductTimeFromFoodItem, for the
-/// frame's `(uid, dt)` jobs; the arctic check is at the holding entity. Not ported:
-/// refrigerators (`IFoodSpoilModifier`) and the spoiled swap at 0.
-pub fn spoil(world: &mut World, jobs: &[(u64, f32)]) {
-    let mut pending = world.remove_resource::<Pending>().unwrap_or_default();
-    if jobs.is_empty() && pending.0.is_empty() {
-        world.insert_resource(pending);
+/// frame's `(uid, dt)` jobs; the arctic check is at the holding entity. `pending`: jobs on items
+/// ours has not created yet (a pinned spawn, e.g. an egg, lands on the wire clock, the jobs on
+/// `Time.time`), applied in order once the item exists. Not ported: refrigerators
+/// (`IFoodSpoilModifier`) and the spoiled swap at 0.
+pub fn spoil(world: &mut World, pending: &mut HashMap<u64, Vec<f32>>, jobs: &[(u64, f32)]) {
+    if jobs.is_empty() && pending.is_empty() {
         return;
     }
     let at = holders(world);
     let mut run: Vec<(u64, f32)> = Vec::new();
-    pending.0.retain(|uid, dts| {
+    pending.retain(|uid, dts| {
         let found = at.contains_key(uid);
         if found {
             run.extend(dts.iter().map(|&dt| (*uid, dt)));
@@ -174,14 +184,13 @@ pub fn spoil(world: &mut World, jobs: &[(u64, f32)]) {
             run.push((uid, dt));
             continue;
         }
-        let q = pending.0.entry(uid).or_default();
+        let q = pending.entry(uid).or_default();
+        // Not logged: replay reports read debug lines as an action's rejection reason.
         if q.len() >= MAX_PENDING {
-            tracing::debug!("spoil: item {uid} not found in {MAX_PENDING} jobs");
             q.clear();
         }
         q.push(dt);
     }
-    world.insert_resource(pending);
     for (uid, dt) in run {
         let Some(&(e, h)) = at.get(&uid) else { continue };
         let cold = arctic(world, e);
@@ -213,11 +222,12 @@ mod tests {
     #[test]
     fn a_world_item_spoils_and_jobs_before_it_exists_wait_for_it() {
         let mut world = World::new();
+        let mut pending = HashMap::new();
         let a = world.spawn(WorldItem(food(1))).id();
-        spoil(&mut world, &[(1, 0.0), (1, 0.5), (2, 0.25)]);
+        spoil(&mut world, &mut pending, &[(1, 0.0), (1, 0.5), (2, 0.25)]);
         assert_eq!(left(&world, a), 172799.5);
         let b = world.spawn(WorldItem(food(2))).id();
-        spoil(&mut world, &[(2, 0.125)]);
+        spoil(&mut world, &mut pending, &[(2, 0.125)]);
         assert_eq!(left(&world, b), 172800.0 - 0.25 - 0.125);
     }
 }

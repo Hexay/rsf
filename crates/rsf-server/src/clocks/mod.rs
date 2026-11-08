@@ -136,7 +136,7 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
         queues::decay_tick(c.grace.entry(id).or_insert(loaded), dt);
     }
     let jobs: Vec<(u64, f32)> = due(&mut c.spoil, now).into_iter().filter_map(|(_, uid, t)| Some((uid, t.dt()?))).collect();
-    spoil::spoil(world, &jobs);
+    spoil::spoil(world, &mut c.spoil_pending, &jobs);
     for (_, id, tick) in due(&mut c.needs, now) {
         let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };
         let Some(f) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).and_then(|p| p.fields.livestock.as_ref()) else {

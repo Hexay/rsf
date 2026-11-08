@@ -179,6 +179,9 @@ pub struct ClockPins {
     /// `NPCVendingMachine.timeToNextSalesUpdate` per net id.
     #[serde(skip)]
     pub sales: HashMap<u64, f32>,
+    /// Spoil job dts on items ours has not created yet (`spoil::spoil`).
+    #[serde(skip)]
+    pub spoil_pending: HashMap<u64, Vec<f32>>,
     /// Whether the capture has HerdTap's records, taken before the queues drain.
     #[serde(skip)]
     pub herd_recorded: Option<bool>,
