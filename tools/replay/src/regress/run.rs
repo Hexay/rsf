@@ -1,10 +1,10 @@
 //! `regress run`: every entry (or the named ones) replayed in parallel, one line each.
 
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::Instant;
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
 
 use super::entry::{self, Entry};
 use super::outcome::{self, Outcome};
@@ -49,15 +49,33 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
     let log_path = last.with_extension("log");
     let log = std::fs::File::create(&log_path).map_err(|err| format!("{}: {err}", log_path.display()))?;
     let err_log = log.try_clone().map_err(|err| err.to_string())?;
-    let status = cmd
-        .stdin(Stdio::null())
-        .stdout(log)
-        .stderr(err_log)
-        .status()
-        .map_err(|err| err.to_string())?;
+    let mut child = cmd.stdin(Stdio::null()).stdout(log).stderr(err_log).spawn().map_err(|err| err.to_string())?;
+    let limit = Duration::from_secs(TIMEOUT_S.load(Ordering::Relaxed));
+    let Some(status) = wait_bounded(&mut child, limit).map_err(|err| err.to_string())? else {
+        return Err(format!("replay timed out after {} s, killed (see {})", limit.as_secs(), log_path.display()));
+    };
     match status.code() {
         Some(0 | 1) => Ok((outcome::load(&last.join("report.json"))?, last)),
         c => Err(format!("replay exit {c:?} (see {})", log_path.display())),
+    }
+}
+
+/// Per-entry replay limit (`--timeout S`): a hung replay must not hold the gate lock.
+pub(super) static TIMEOUT_S: AtomicU64 = AtomicU64::new(600);
+
+/// `None` when `child` was still running at `limit` (it is killed then).
+fn wait_bounded(child: &mut Child, limit: Duration) -> std::io::Result<Option<ExitStatus>> {
+    let end = Instant::now() + limit;
+    loop {
+        if let Some(s) = child.try_wait()? {
+            return Ok(Some(s));
+        }
+        if Instant::now() >= end {
+            _ = child.kill();
+            _ = child.wait();
+            return Ok(None);
+        }
+        std::thread::sleep(Duration::from_millis(100));
     }
 }
 
@@ -143,6 +161,9 @@ pub fn run_all(args: &[String]) -> Result<bool, String> {
     };
     let jobs = flag(&flags, "j").map_or(Ok(DEFAULT_JOBS), str::parse).map_err(|e| format!("-j: {e}"))?.max(1);
     let keep = super::keep_flag(&flags)?;
+    if let Some(s) = flag(&flags, "timeout") {
+        TIMEOUT_S.store(s.parse().map_err(|e| format!("--timeout {s}: {e}"))?, Ordering::Relaxed);
+    }
     let all = entry::names()?;
     if let Some(n) = only.iter().find(|n| !all.contains(n)) {
         return Err(format!("no entry {}", entry::toml_path(n).display()));
