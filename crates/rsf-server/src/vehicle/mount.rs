@@ -200,7 +200,7 @@ fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
 
 /// port: BaseMountable.MountPlayer — `RepositionPerFrame`: the player moves to the anchor, an
 /// immediate update, then the seat's and its vehicle's mount flags.
-fn mount_player(world: &mut World, player: Entity, seat: Entity, anchor: Vec3) {
+pub(super) fn mount_player(world: &mut World, player: Entity, seat: Entity, anchor: Vec3) {
     ensure_dismounted(world, player);
     crate::parent::drop_for_mount(world, player);
     let m = Mounted::new(world, seat, anchor);
