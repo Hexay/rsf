@@ -126,9 +126,12 @@ pub fn claim_fresh(world: &mut World, e: Entity) {
     let (Some(n), Some(tf)) = (world.get::<Networkable>(e), world.get::<Transform>(e)) else { return };
     let (prefab, p, uid) = (n.prefab_id, tf.position, n.id.0);
     let near = |s: [f32; 3]| ((s[0] - p.x).powi(2) + (s[1] - p.y).powi(2) + (s[2] - p.z).powi(2)).sqrt() <= SPAWN_DISTANCE;
+    // Only a helicopter's unrecorded fall matters (its kill triggers): it waits for a later sighting.
+    let heli = world.resource::<crate::truth::Prefabs>().get(prefab).is_some_and(|p| p.is("BaseHelicopter"));
+    let soon = |a: f64| (a - t).abs() <= SPAWN_TIME && (a <= t || !heli);
     // A pinned runtime-world entity placed after the clock started keeps vanilla's uid.
     let pin = take(world, |k| k.prefab == prefab && k.at.is_none() && k.uid == uid)
-        .or_else(|| take(world, |k| k.prefab == prefab && k.at.is_some_and(|a| a <= t && t - a <= SPAWN_TIME) && near(k.spawn)));
+        .or_else(|| take(world, |k| k.prefab == prefab && k.at.is_some_and(soon) && near(k.spawn)));
     if let Some(k) = pin {
         claim(world, e, k);
         return;

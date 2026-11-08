@@ -132,6 +132,9 @@ fn eligible_for_wounding(world: &World, e: Entity, info: &HitInfo) -> bool {
     if weapon_is(world, info, "BaseMelee") {
         return true;
     }
+    if world.get::<super::npc_hits::NpcGunHit>(e).is_some() {
+        return true;
+    }
     if weapon_is(world, info, "BaseProjectile") {
         return !is_headshot(world, info);
     }
