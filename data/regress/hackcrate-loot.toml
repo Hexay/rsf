@@ -25,7 +25,7 @@ max_differ = 88
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 4034
-max_state_diffs = 354
+max_state_diffs = 340
 absent = [
     "ConsoleCommand extra destroy cow @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -66,6 +66,9 @@ absent = [
     "rpc moveitem missing rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc playerattack missing effect generic1 @ player_corpse: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack MeleeHack: Entity hit too far from collider",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -76,7 +79,7 @@ causes = [
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
     "ConsoleCommand extra spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn codelockedhackablecrate @ -: -",
-    "ConsoleCommand missing destroy @ -: AntiHack MeleeHack: Entity hit too far from collider",
+    "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy ballistagun.static.entity @ -: -",
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing destroy building_planner.entity @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
@@ -119,7 +122,7 @@ causes = [
     'rpc moveitem missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "rpc onprojectileattack missing destroy boar.corpse @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc paste missing destroy lasersight.entity @ copy_paste: -",
-    "rpc playerattack missing effect generic1 @ player_corpse: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc playerattack missing note.inv @ player_corpse: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc reload missing destroy boar.corpse @ homing_missile_launcher.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "rpc requestanimalstats missing effect damage @ chickencoop.deployed: -",
     "rpc requestanimalstats missing spawn building_planner.entity @ cow: -",
@@ -137,7 +140,7 @@ causes = [
     "rpc rpc_wantsmount missing destroy building_planner.entity @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy building_planner.entity @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy generic_world @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack ProjectileHack: Missing ID (#)",
     "rpc server_fireclientprojectile missing effect ballista.bolt.hammerhead.projectile @ ballistagun.static.entity: AntiHack EyeHack: Distance (ballistagun.static.entity on attack with #.#m > #.#m)",
     "rpc server_requestmarkers missing effect damage @ -: -",

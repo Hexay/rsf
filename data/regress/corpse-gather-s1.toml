@@ -1,0 +1,131 @@
+note = "hunt-11 s1: player corpse gathered by melee (HumanBodyResourceDispenser + fat, IsOnMovingObject skips the collider check): #117 humanmeat x2, corpse health 88.89"
+source = "out/botfarm/hunt-11/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "0883a6801288aba31ed95f8d5e2beb6cfe7c349378a7c916b45c81afbd571127"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "3affb6945c5f880da38e31b501a2468e4e5f5394edbde77c81638c7a1b0d5b2a"
+"tap.jsonl" = "94e33afc79bbcd1ce8378f6598af6e1d07b2d5e5520c3fd0e8bab830cd76340b"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "5f9e1674d746cec8b467544a07c57baa207b1107063ed03a15d1b6b9277e07c6"
+"window.end.sav" = "46cdfa98db22a9f9de51953320e9058aac75c66b94eee8b0ad89e8fadfbebb7c"
+"window.sav" = "39fc428f73263ab52fe0814abb6f374323ff4cf87c9e3653795d4e719f6c87c9"
+
+[expect]
+max_differ = 69
+max_unmapped = 2
+max_kicked = 0
+max_unequal_probes = 375
+max_state_diffs = 534
+absent = [
+    "ConsoleCommand extra destroy anchor.deployed @ -: -",
+    "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra destroy homing_missile_launcher.entity @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra spawn anchor.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: RustigeEgg.RPC_Open: IsVisible(#.#)",
+    "ConsoleCommand missing effect genericplacement @ -: AntiHack MeleeHack: Entity hit too far from collider",
+    "ConsoleCommand missing rpc client_receiveplayers @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: flareStoragePrefab loot RPC: vehicle refused",
+    "ConsoleCommand missing spawn bush_willow_a @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing spawn legacybow.entity @ -: -",
+    "rpc clentitythrow missing update @ mace.entity: AntiHack ProjectileHack: Not throwable (mace.entity)",
+    "rpc dodemolish extra rpc updateditemcontainer @ modular_car_1mod_trade: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish missing destroy homing_missile_launcher.entity @ wantedposter.wantedposter3: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/easter/faberge_egg_f/rustigeegg_f.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc doimmediatedemolish missing rpc updateditemcontainer @ torchholder.deployed: -",
+    "rpc dosimpleupgrade missing destroy player @ siegetower.drawbridge_01: Door.DoSimpleUpgrade: IsVisible(#.#)",
+    "rpc droprpc missing rpc updateditemcontainer @ community: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing destroy legacybow.entity @ -: RPC #: IsActiveItem failed",
+    "rpc moveitem missing effect genericplacement @ -: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc playerattack missing effect genericplacement @ player_corpse: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc rpc_open missing console echo @ rustigeegg_f.deployed: RustigeEgg.RPC_Open: IsVisible(#.#)",
+    "rpc rpc_openloot missing rpc updateditemcontainer @ fuel_storage_scrapheli: -",
+    "rpc rpc_pickupstart missing destroy player @ 1module_taxi: -",
+    "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: bite # → #: attacker or target not spawned",
+    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: bite # → #: attacker or target not spawned",
+    "rpc server_getlogs missing spawn player @ clan_manager: -",
+    "rpc serverfractionalreloadinsert missing destroy legacybow.entity @ minigun.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
+    "rpc sv_requestfile missing spawn player @ mortar.entity: -",
+    "rpc sv_requestfile missing update @ magnetcrane.entity: bite # → #: attacker or target not spawned",
+    "rpc switchammoto missing update @ legacybow.entity: RPC #: IsActiveItem failed",
+]
+causes = [
+    "ConsoleCommand extra destroy lock.key @ -: GrowableEntity.RPC_RemoveDyingAll: not dying (growth not modelled)",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: RustigeEgg.RPC_Open: IsVisible(#.#)",
+    "ConsoleCommand extra rpc client_domugshot @ -: -",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/steeringwheel/steeringwheel.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateitem @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing console gametip.showtoast_translated @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing effect barricade_spawn @ -: -",
+    "ConsoleCommand missing effect genericplacement @ -: -",
+    "ConsoleCommand missing rpc client_receiveplayers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack ReloadHack: T-#.#s (minigun.entity)",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: bite # → #: target not spawned",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
+    "rpc beginrotate missing update @ wheelswitch: -",
+    "rpc broadcastsignalfromclient missing rpc clientongamestarted @ mace.entity: -",
+    "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
+    "rpc doimmediatedemolish extra effect fleshbloodimpact @ wantedposter.wantedposter3: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/easter/faberge_egg_f/rustigeegg_f.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc doimmediatedemolish missing destroy pistol_revolver.entity @ electric.seismicsensor.deployed: -",
+    "rpc doimmediatedemolish missing effect lock.code.updated @ photoframe.landscape: -",
+    "rpc doimmediatedemolish missing rpc client_receiveteaminfo @ counter: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc dosimpleupgrade missing rpc client_receiveteaminfo @ siegetower.drawbridge_01: Door.DoSimpleUpgrade: IsVisible(#.#)",
+    "rpc itemcmd extra rpc client_receiveteaminfo @ -: -",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
+    "rpc moveitem missing effect electric-spotlight-reorient @ -: RPC_WantsMount: seat taken",
+    "rpc moveitem missing effect genericplacement @ -: AntiHack CooldownHack: T-#.#s (mace.entity)",
+    "rpc playerattack missing effect genericplacement @ player_corpse: -",
+    "rpc reload missing rpc updateditemcontainer @ minigun.entity: AntiHack ReloadHack: T-#.#s (minigun.entity)",
+    "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
+    "rpc rpc_open missing rpc signalfromserverex @ rustigeegg_f.deployed: RustigeEgg.RPC_Open: IsVisible(#.#)",
+    "rpc rpc_openfuel missing rpc client_receiveteaminfo @ magnetcrane.entity: fuelStoragePrefab loot RPC: out of fuel range",
+    "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: -",
+    "rpc rpc_pickupstart missing rpc client_receiveteaminfo @ item_drop_backpack: -",
+    "rpc rpc_pickupstart missing update @ wheelswitch: -",
+    "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ corn.entity: -",
+    "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
+    "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ steeringwheel.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/steeringwheel/steeringwheel.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsmount extra rpc client_receiveteaminfo @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing effect electric-spotlight-reorient @ mortar.entity: RPC_WantsMount: seat taken",
+    "rpc rpc_wantsmount missing rpc forcepositionto @ scraptransporthelicopter: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantspush extra rpc client_receiveteaminfo @ 1module_taxi: -",
+    "rpc server_clearpointsofinterest extra rpc client_receiveteaminfo @ -: -",
+    "rpc server_requestdata extra rpc client_receiveteaminfo @ ptz_cctv_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_requesttrees missing rpc client_domugshot @ tree_manager: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_setdir extra destroy pistol_revolver.entity @ ptz_cctv_deployed: -",
+    "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
+    "rpc server_setspinbutton missing update @ minigun.entity: -",
+    "rpc setconfig missing update @ hbhfsensor.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc sv_requestfile missing effect lock.code.updated @ counter: -",
+    "rpc sv_requestfile missing rpc forceresetrotation @ spookyspeaker: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc sv_requestfile missing update @ magnetcrane.entity: -",
+    "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
+    "rpc unlockwithcode missing update @ lock.code.a.pilot: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+]
