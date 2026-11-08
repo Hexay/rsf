@@ -35,6 +35,10 @@ impl ColliderLibrary {
         self.prevent.get(&id).map_or(&[], Vec::as_slice)
     }
 
+    pub fn set_prevent(&mut self, id: u32, parts: Vec<(Part, String)>) {
+        self.prevent.insert(id, parts);
+    }
+
     pub fn prevent_count(&self) -> usize {
         self.prevent.values().map(Vec::len).sum()
     }
