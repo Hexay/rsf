@@ -160,6 +160,7 @@ fn go_to_crawling(world: &mut World, e: Entity) {
     start_wounded_tick(world, e, 40, 50);
     send_wounded_information(world, e);
     crate::entity::network::send_network_update_immediate(world, e);
+    crate::entity::colliders::refresh_player_collider(world, e);
 }
 
 /// port: BasePlayer.GoToIncapacitated — health 2–6, `ServerFall`, 10–25 s.
@@ -176,6 +177,7 @@ pub(super) fn go_to_incapacitated(world: &mut World, e: Entity) {
     start_wounded_tick(world, e, 10, 25);
     send_wounded_information(world, e);
     crate::entity::network::send_network_update_immediate(world, e);
+    crate::entity::colliders::refresh_player_collider(world, e);
 }
 
 /// port: BasePlayer.WoundedStartSharedCode — the `wounded` stat, the Wounded flag (no backpacks
@@ -270,6 +272,7 @@ fn recover_from_wounded(world: &mut World, e: Entity) {
     state(world, e).wounding.healing_while_crawling = 0.0;
     set_flag(world, e, WOUNDED, false);
     set_flag(world, e, INCAPACITATED, false);
+    crate::entity::colliders::refresh_player_collider(world, e);
 }
 
 /// port: BasePlayer.StopWounded — `RecoverFromWounded` and the tick cancelled.

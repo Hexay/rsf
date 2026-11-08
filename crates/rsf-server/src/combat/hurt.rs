@@ -128,6 +128,12 @@ pub fn server_init(world: &mut World, e: Entity) {
     });
 }
 
+/// port: BaseCombatEntity.StartHealth — a vehicle module's is its item condition (`BaseVehicleModule`).
+pub fn start_health(world: &World, prefab_id: u32, info: &crate::truth::PrefabInfo) -> f32 {
+    let module = info.is("BaseVehicleModule").then(|| vehicle_module_max_health(world, prefab_id)).flatten();
+    module.unwrap_or(info.start_health.unwrap_or_default())
+}
+
 /// port: BaseCombatEntity.OnAttacked — `DoHitNotify` while alive, then `Hurt` (a non-player).
 #[crate::probe::port(this = e)]
 pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
