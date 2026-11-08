@@ -135,6 +135,8 @@ absent = [
     "ConsoleCommand missing destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc rpc_wantsdismount missing destroy building_planner.entity @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    'rpc doplace missing rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc dothrow missing rpc updateditemcontainer @ survey_charge: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -199,6 +201,7 @@ causes = [
     "ConsoleCommand missing rpc forceresetrotation @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace extra destroy @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc doplace extra destroy bear @ building_planner.entity: -",
     'rpc doplace extra destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     'rpc doplace extra destroy mortar_shell_basic @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
@@ -218,10 +221,9 @@ causes = [
     "rpc doplace missing note.inv @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     'rpc doplace missing rpc cl_addpredatorhuntingplayer @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Ore"))',
-    'rpc doplace missing rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     'rpc doplace missing spawn pooltable.mountable @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
     'rpc doplace missing spawn pooltable.mountable @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    "rpc dothrow missing rpc updateditemcontainer @ survey_charge: -",
+    "rpc dothrow extra destroy @ survey_charge: -",
     "rpc moveitem extra destroy building_planner.entity @ -: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — mortar.entity.prefab: (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule",
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
     "rpc moveitem extra destroy calfmale @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",

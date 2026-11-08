@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 181
+max_differ = 182
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1275
@@ -232,6 +232,7 @@ absent = [
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing effect battering-ram-door-close-end @ -: AntiHack ProjectileHack: Not throwable (krieg_chainsword.entity)",
     "rpc clentitythrow missing update @ krieg_chainsword.entity: AntiHack ProjectileHack: Not throwable (krieg_chainsword.entity)",
+    "rpc dothrow missing rpc updateditemcontainer @ cassetterecorder.weapon: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -304,6 +305,7 @@ causes = [
     "rpc addselfauthorize missing update @ industrial_autoturret_deployed: GrowableEntity.RPC_PickFruitAll: no stage resources (growth not modelled)",
     "rpc assigntofriend missing update @ industrial_autoturret_deployed: GrowableEntity.RPC_RemoveDying: not dying (growth not modelled)",
     "rpc beginrotate missing update @ wheelswitch: -",
+    "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ microphonestand.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient missing destroy dpvfuelstorage @ piano.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient missing destroy pistol_revolver.entity @ drumkit.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient missing destroy spear_wooden.entity @ hosetool.entity: -",
@@ -321,7 +323,6 @@ causes = [
     "rpc doplace missing destroy creosote_bush_d @ building_planner.entity: -",
     "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'rpc doplace missing rpc clientongamestarted @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
-    "rpc dothrow missing rpc updateditemcontainer @ cassetterecorder.weapon: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc dothrow missing spawn pistol_revolver.entity @ survey_charge: AntiHack EyeHack: Line of sight (survey_charge on attack) Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc itemcmd missing destroy spear_wooden.entity @ -: -",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack EyeHack: Line of sight (survey_charge on attack) Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# }",
@@ -372,6 +373,7 @@ causes = [
     "rpc server_changepose missing effect mannequin-change-pose @ mannequin_deployed: PlayerAttack: IsActiveItem failed",
     "rpc server_clearmapmarkers missing destroy @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "rpc server_fireclientprojectile missing destroy pistol_revolver.entity @ cannon.deployed: SERVER_FireClientProjectile: attribute guard",
+    "rpc server_getclanmetadata extra rpc updateditemcontainer @ clan_manager: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc server_peacekeeper missing effect targetacquired @ industrial_autoturret_deployed: -",
     "rpc server_requestdata extra destroy metalshield.entity @ cctv_deployed: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "rpc server_requestdata extra rpc updateditemcontainer @ command.block.deployed: -",
@@ -408,4 +410,5 @@ accepted = [
     "vehicles2 group-subscription fix: fewer differing actions, 7 causes gone; console-command windows miss one ram update by timing — let through: cause back: ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "differ 199->181, setjustattacked extra 26->9 missing 33->14; remaining labels shuffle — let through: cause back: ConsoleCommand missing rpc client_setjustattacked @ -: -; cause back: rpc rpc_configureframe missing rpc client_setjustattacked @ goldframe.xxl: -; cause back: rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "differ 199->181, setjustattacked extra 26->9 missing 33->14; remaining labels shuffle [fix-hurt] — let through: cause back: ConsoleCommand missing rpc client_setjustattacked @ -: -; cause back: rpc rpc_configureframe missing rpc client_setjustattacked @ goldframe.xxl: -; cause back: rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -; cause back: ConsoleCommand missing effect battering-ram-door-close-end @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "a spent ThrownWeapon's item now queues DoRemoves (vanilla's second inventory send); ServerMgr.DoHeartbeat's phase is not captured, so that send lands ~0.9 s late on another action — let through: differ 182>181",
 ]

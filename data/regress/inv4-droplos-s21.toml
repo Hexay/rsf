@@ -23,11 +23,11 @@ console = false
 "window.sav" = "18ca3907cd838e81c53cc5d2e478eceef338aebfd6f42ee27acec671fd5b4b0b"
 
 [expect]
-max_differ = 74
+max_differ = 71
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 137
+max_state_diffs = 123
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console chat.add @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -148,6 +148,9 @@ absent = [
     "rpc useself extra console chat.add @ bandage.entity: RPC #: IsActiveItem failed",
     "ConsoleCommand missing effect lock.code.unlock @ -: bite # → #: attacker or target not spawned",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "rpc dodrop missing rpc updateditemcontainer @ cassetterecorder.weapon: eat → #: no corpse there",
+    "rpc moveitem missing rpc updateditemcontainer @ -: eat → #: no corpse there",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: eat → #: no corpse there",
@@ -169,7 +172,6 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack ReloadHack: Request skipped (legacybow.entity)",
     "ConsoleCommand missing rpc signalfromserverex @ -: eat → #: no corpse there",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateitem @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack ReloadHack: Fractional reload not allowed (legacybow.entity)",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: -",
@@ -177,14 +179,12 @@ causes = [
     "rpc broadcastsignalfromclient missing rpc signalfromserverex @ bota_bag.entity: -",
     "rpc cancelrotate missing update @ gearbox: -",
     "rpc dodemolish missing destroy pistol_revolver.entity @ frankensteintable.deployed: DoDemolish rejected: CanDemolish",
-    "rpc dodrop missing rpc updateditemcontainer @ cassetterecorder.weapon: eat → #: no corpse there",
     "rpc doimmediatedemolish missing destroy flares_playerheli @ flares_playerheli: -",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/voiceaudio/telephone/telephone.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing effect battering-ram-door-open-end @ -: SV_Launch: IsActiveItem failed",
     "rpc moveitem missing rpc client_resetline @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing rpc rpc_triggeralarm @ -: eat → #: no corpse there",
-    "rpc moveitem missing rpc updateditemcontainer @ -: eat → #: no corpse there",
     "rpc onprojectilericochet missing destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc reload missing destroy pistol_revolver.entity @ legacybow.entity: AntiHack ReloadHack: Request skipped (legacybow.entity)",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code: bite # → #: target not spawned",

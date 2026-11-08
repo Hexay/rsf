@@ -23,11 +23,11 @@ console = false
 "window.sav" = "a78f66baecff2ddd502fa136a9fd9b1fafa9144518a318bbe9cf082c2c3b3747"
 
 [expect]
-max_differ = 60
+max_differ = 58
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 460
-max_state_diffs = 244
+max_state_diffs = 220
 absent = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
@@ -71,6 +71,8 @@ absent = [
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
     "rpc startreload extra effect decal_bullet_flesh_entry_01 @ pistol_revolver.entity: -",
     "rpc sv_drink extra effect decal_bullet_flesh_entry_01 @ player: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "ConsoleCommand missing destroy building_planner.entity @ -: DoRotation rejected: MaxDistance(#)/CanInteract",
+    "rpc dorotation missing destroy pistol_revolver.entity @ foundation: DoRotation rejected: MaxDistance(#)/CanInteract",
 ]
 causes = [
     "ConsoleCommand extra console gametip.showtoast_translated @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
@@ -84,7 +86,6 @@ causes = [
     "ConsoleCommand missing console echo @ -: -",
     "ConsoleCommand missing console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy building_planner.entity @ -: DoRotation rejected: MaxDistance(#)/CanInteract",
     "ConsoleCommand missing destroy mlrs.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: RPC #: IsActiveItem failed",
@@ -111,7 +112,6 @@ causes = [
     'rpc doplace missing destroy loot_barrel_2 @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     "rpc doplace missing rpc signalfromserverex @ building_planner.entity: -",
     'rpc doplace missing rpc signalfromserverex @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
-    "rpc dorotation missing destroy pistol_revolver.entity @ foundation: DoRotation rejected: MaxDistance(#)/CanInteract",
     'rpc moveitem missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: -",
     "rpc onprojectileattack missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",

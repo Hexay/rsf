@@ -23,11 +23,11 @@ console = false
 "window.sav" = "2e9a66c80806cdab7f94b7310bbb4635c95a633958ea88c3c844d73052446739"
 
 [expect]
-max_differ = 120
+max_differ = 119
 max_unmapped = 3
 max_kicked = 10
 max_unequal_probes = 1372
-max_state_diffs = 176
+max_state_diffs = 174
 absent = [
     "ConsoleCommand extra effect fire @ -: -",
     "ConsoleCommand missing effect fire @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -55,6 +55,7 @@ absent = [
     "ConsoleCommand missing rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing destroy rock.entity @ m249.entity: -",
     "rpc itemcmd missing spawn rock.entity @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
+    "rpc moveitem missing rpc setinheritedvelocity @ -: MoveItem: no item #",
 ]
 causes = [
     "ConsoleCommand extra destroy mortar_shell_basic @ -: -",
@@ -103,7 +104,6 @@ causes = [
     "rpc moveitem extra rpc signalfromserverex @ -: MoveItem: no item #",
     "rpc moveitem missing destroy fireball @ -: -",
     "rpc moveitem missing destroy mortar_shell_basic @ -: -",
-    "rpc moveitem missing rpc setinheritedvelocity @ -: MoveItem: no item #",
     'rpc onplayerlanded extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc onplayerreported extra rpc client_setjustattacked @ -: -",
     "rpc onplayerreported extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
