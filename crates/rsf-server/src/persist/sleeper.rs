@@ -165,6 +165,7 @@ pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
         p.buttons = (0, 0);
     }
     world.entity_mut(e).insert(NetworkDirty).remove::<crate::entity::loading::FogSent>();
+    crate::entity::colliders::refresh_player_collider(world, e);
     true
 }
 

@@ -40,8 +40,11 @@ pub fn add_colliders(world: &mut World, e: Entity) {
         &mut parts,
     );
     let is_player = net.prefab_id == super::player::PLAYER_PREFAB || crate::npc::is(world, e);
+    let mut shape = None;
     if parts.is_empty() && is_player {
-        parts.push(player_collider(tf.position.into(), owner(net.id)));
+        let s = world.get::<PlayerShape>(e).copied().unwrap_or_else(|| PlayerShape::of(world, e));
+        parts.push(player_collider(s, tf.position.into(), owner(net.id)));
+        shape = Some(s);
     }
     let corpse = world
         .get_resource::<crate::combat::data::CombatData>()
@@ -56,19 +59,69 @@ pub fn add_colliders(world: &mut World, e: Entity) {
         .into_iter()
         .map(|c| phys.world.add_dynamic(c))
         .collect();
-    world.entity_mut(e).insert(EntityColliders(handles));
+    let mut ent = world.entity_mut(e);
+    ent.insert(EntityColliders(handles));
+    if let Some(s) = shape {
+        ent.insert(s);
+    }
+}
+
+/// `BasePlayer.playerCollider`'s `CapsuleColliderInfo` as its last `RefreshColliderSize` set it
+/// (`PreInitShared`). Kept across moves; dropped with the collider (`DisablePlayerCollider`).
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlayerShape {
+    Standing,
+    Crawling,
+    LyingDown,
+}
+
+impl PlayerShape {
+    /// port: BasePlayer.RefreshColliderSize's choice — mounted: standing (TODO: a seat's
+    /// `customPlayerCollider`); incapacitated or asleep: lying down; crawling. TODO: ducked or
+    /// swimming (1.5 m), refreshed every 0.25 ± 0.05 s for connected players.
+    pub fn of(world: &World, e: Entity) -> Self {
+        use crate::combat::wounded::{INCAPACITATED, WOUNDED};
+        let flags = world.get::<super::player::Player>(e).map_or(0, |p| p.flags);
+        if world.get::<crate::vehicle::Mounted>(e).is_some() {
+            Self::Standing
+        } else if flags & (INCAPACITATED | super::player::flags::SLEEPING) != 0 {
+            Self::LyingDown
+        } else if flags & WOUNDED != 0 {
+            Self::Crawling
+        } else {
+            Self::Standing
+        }
+    }
+}
+
+/// port: BasePlayer.RefreshColliderSize(forced) — the shape for the player's state now, if its
+/// collider is enabled.
+pub fn refresh_player_collider(world: &mut World, e: Entity) {
+    let shape = PlayerShape::of(world, e);
+    if world.get::<EntityColliders>(e).is_none() || world.get::<PlayerShape>(e) == Some(&shape) {
+        return;
+    }
+    world.entity_mut(e).insert(shape);
+    move_colliders(world, e);
 }
 
 /// port: BasePlayer.EnablePlayerCollider — `playerCollider` is disabled in the prefab (so the
-/// bake has none) and enabled at runtime: the standing capsule (`GetRadius` 0.5, `GetHeight` 1.8)
-/// on `Player (Server)`. TODO: RefreshColliderSize (ducked, mounted), DisablePlayerCollider on death.
-fn player_collider(at: rsf_physics::Vec3, owner: Owner) -> Collider {
-    let (r, h) = (rsf_antihack::PLAYER_RADIUS, rsf_antihack::player_height(false));
+/// bake has none) and enabled at runtime on `Player (Server)`. Standing: the prefab's capsule (radius
+/// 0.5, height 1.8, centre 0.9); `PreInitShared` derives the others from its radius: crawling
+/// (height = radius, centre = radius), lying down (height 0, radius − 0.1, centre radius − 0.1).
+fn player_collider(shape: PlayerShape, at: rsf_physics::Vec3, owner: Owner) -> Collider {
+    let r = rsf_antihack::PLAYER_RADIUS;
+    // (radius, lower and upper sphere centres): a capsule shorter than 2r is a sphere at its centre.
+    let (radius, lo, hi) = match shape {
+        PlayerShape::Standing => (r, r, rsf_antihack::player_height(false) - r),
+        PlayerShape::Crawling => (r, r, r),
+        PlayerShape::LyingDown => (r - 0.1, r - 0.1, r - 0.1),
+    };
     Collider {
         geom: Geom::Capsule {
-            a: at + rsf_physics::Vec3::UP * r,
-            b: at + rsf_physics::Vec3::UP * (h - r),
-            radius: r,
+            a: at + rsf_physics::Vec3::UP * lo,
+            b: at + rsf_physics::Vec3::UP * hi,
+            radius,
         },
         layer: rsf_physics::layers::layer::PLAYER_SERVER,
         owner,
@@ -83,6 +136,7 @@ pub struct ToggledCollider(pub DynamicHandle);
 /// Drops the entity's prefab and toggled colliders.
 pub fn remove_colliders(world: &mut World, e: Entity) {
     remove_prefab_colliders(world, e);
+    world.entity_mut(e).remove::<PlayerShape>();
     let Some(ToggledCollider(h)) = world.entity_mut(e).take::<ToggledCollider>() else { return };
     if let Some(phys) = world.get_resource::<Physics>() {
         phys.world.remove_dynamic(h);

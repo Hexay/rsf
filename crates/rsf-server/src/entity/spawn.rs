@@ -37,9 +37,9 @@ pub fn network_range(info: &PrefabInfo) -> NetworkRange {
 }
 
 /// The save chain of a freshly spawned entity of this type: `baseEntity` (scale when not one),
-/// `baseCombat` {Alive, startHealth} for combat entities, `resource` {startHealth, stage 0} for
+/// `baseCombat` {Alive, `StartHealth()`} for combat entities, `resource` {startHealth, stage 0} for
 /// staged resources (StagedResourceEntity.Save).
-fn network_template(info: &PrefabInfo, scale: Vec3) -> ProtoEntity {
+fn network_template(world: &World, prefab: u32, info: &PrefabInfo, scale: Vec3) -> ProtoEntity {
     let mut e = ProtoEntity {
         base_entity: Some(Box::new(BaseEntity::default())),
         ..Default::default()
@@ -52,7 +52,7 @@ fn network_template(info: &PrefabInfo, scale: Vec3) -> ProtoEntity {
     if info.is("BaseCombatEntity") {
         e.base_combat = Some(Box::new(BaseCombat {
             state: 0,
-            health: info.start_health.unwrap_or_default(),
+            health: crate::combat::hurt::start_health(world, prefab, info),
             ..Default::default()
         }));
     }
@@ -130,9 +130,8 @@ pub fn create_prefab_as(
         creation_frame: world.resource::<SimTime>().frame,
     };
     let tf = Transform { position, rotation };
-    let e = world
-        .spawn((net, tf, Restored(network_template(&info, scale))))
-        .id();
+    let template = Restored(network_template(world, prefab, &info, scale));
+    let e = world.spawn((net, tf, template)).id();
     world.resource_mut::<NetIndex>().0.insert(id, e);
     let terrain = world
         .resource::<WorldInfo>()
@@ -159,7 +158,7 @@ pub fn create_limited(world: &mut World, prefab: u32, position: Vec3) -> Option<
         creation_frame: world.resource::<SimTime>().frame,
     };
     let tf = Transform { position, rotation: Vec3::ZERO };
-    let template = Restored(network_template(&info, Vec3::new(1.0, 1.0, 1.0)));
+    let template = Restored(network_template(world, prefab, &info, Vec3::new(1.0, 1.0, 1.0)));
     let e = world.spawn((net, tf, template, super::saved::LimitNetworking)).id();
     world.resource_mut::<NetIndex>().0.insert(id, e);
     world.resource_mut::<super::groups::Groups>().join(super::visibility::LIMBO_GROUP, id);

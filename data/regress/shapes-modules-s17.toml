@@ -1,0 +1,100 @@
+note = "standalone engine/taxi modules spawned in-window: health, socketIndex, simpleUID, mountPoints"
+source = "out/botfarm/hunt-10/s17"
+
+[replay]
+from_mark = "start-17"
+to_mark = "end-17"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "583e3009429b679de497954f01fe6657a2e4dc90adc3e281557ab359a5f3fdf3"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "95090e7711d5313f3436aa54466c287fbb8c4e58f25a17fe4e397834fdb5951f"
+"tap.jsonl" = "6069cfa4ab6f009c1ba07c745b463113a229f5959515b08d8a772336815b24f5"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "752fc7d5eeb0c6840265fbe327b9b364a14f396a7ef0b4da923b0ad8c26952a7"
+"window.end.sav" = "536a2450193121362cbd0016c5eb9f1c81a210174af987b3cc6263aeeec91453"
+"window.sav" = "db90cd223847736de72d99c65aa33f43100b11434e7da99e2ff170e292c99df6"
+
+[expect]
+max_differ = 67
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 2114
+max_state_diffs = 179
+absent = [
+    "ConsoleCommand extra rpc client_clearteam @ -: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
+]
+causes = [
+    "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand extra destroy lock.code @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand extra destroy lock.code @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy lasersight.entity @ -: -",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect pistolbullet @ -: -",
+    "ConsoleCommand missing rpc endhosting @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn 2module_camper @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack EffectHack: Tried to run an impact effect outside of entity 'player' bounds by #.#m",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn corn.entity @ -: -",
+    "ConsoleCommand missing spawn lock.code @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn player_corpse @ -: -",
+    "rpc doimmediatedemolish missing destroy woodbox_deployed @ woodbox_deployed: -",
+    "rpc doplace extra destroy chicken @ building_planner.entity: -",
+    "rpc doplace missing destroy homing_missile_launcher.entity @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc doplace missing effect fleshbloodimpact @ building_planner.entity: -",
+    "rpc doplace missing rpc signalfromserverex @ building_planner.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "rpc moveitem extra destroy generic_deploy @ -: -",
+    "rpc moveitem extra spawn mortarpattern @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc moveitem missing destroy lasersight.entity @ -: SERVER_CancelReload: attribute guard",
+    "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: -",
+    "rpc moveitem missing effect pistolbullet @ -: -",
+    "rpc requestanimalstats missing update @ lamb: -",
+    "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
+    "rpc rpc_lead missing update @ lamb: -",
+    "rpc rpc_pickupstart missing update @ lamb: -",
+    "rpc rpc_requestnewcode missing rpc updateditemcontainer @ electrical.modularcarlift.deployed: -",
+    "rpc rpc_requestremovelock missing destroy lock.code @ electrical.modularcarlift.deployed: -",
+    "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
+    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
+    "rpc rpc_wantsmount missing effect lock.code.updated @ dartboard.mountable: RPC_WantsMount: IsVisible(#)",
+    "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: -",
+    "rpc server_createclan missing effect decal_bullet_flesh_exit_01 @ clan_manager: -",
+    "rpc server_kick extra destroy generic_deploy @ clan_manager: -",
+    "rpc server_reloadstart missing destroy butcherknife.entity @ mortar.entity: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_reloadstart missing destroy lasersight.entity @ ballistagun.static.entity: SERVER_ReloadStart: attribute guard",
+    "rpc server_reloadstart missing effect decal_bullet_flesh_entry_01 @ mortar.entity: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_switchammoto missing effect fleshbloodimpact @ mortar.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
+    "rpc server_updaterole missing effect decal_bullet_flesh_entry_01 @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc startreload missing destroy building_planner.entity @ pistol_revolver.entity: -",
+    "rpc starttutorial missing effect decal_bullet_flesh_exit_01 @ -: -",
+    "rpc sv_requestfile missing effect lock.code.updated @ electrical.branch.deployed: RPC_WantsMount: IsVisible(#)",
+    "rpc sv_requestfile missing update @ lamb: -",
+    "rpc switchammoto extra rpc updateditemcontainer @ homing_missile_launcher.entity: -",
+    "rpc trylock extra spawn 2module_camper @ lock.code: -",
+    "rpc trylock missing destroy lasersight.entity @ lock.code: -",
+    "rpc unlockwithcode missing update @ lock.code.a.pilot: -",
+]

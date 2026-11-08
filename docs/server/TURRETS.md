@@ -32,5 +32,7 @@ play has no recorded ticks, so turrets keep their loaded aim.
 
 Player-deployed `AutoTurret` targeting (power, auth list, attached weapon `ServerUse`, ammo,
 interference), remote control, the turret's own `ServerThink` schedule in live play.
-Known gap: sleepers keep the standing capsule (`entity::colliders`, no `RefreshColliderSize`),
-so shots vanilla's lying-down collider lets pass hit ours (hunt-9 s12: the sleeper dies sooner).
+Sleepers and incapacitated players lie down (`entity::colliders::PlayerShape`, the forced
+`RefreshColliderSize` sites), so shots aimed at a sleeper's +0.1 m mostly miss and
+`forceDamageBlockedSleepers` does the damage, as in vanilla (turret-flap-s12). Not ported: the
+ducked/swimming collider and the 0.25 s unforced refresh of connected players.

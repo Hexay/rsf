@@ -207,6 +207,7 @@ pub(super) fn mount_player(world: &mut World, player: Entity, seat: Entity, anch
     crate::parent::drop_for_mount(world, player);
     let m = Mounted::new(world, seat, anchor);
     world.entity_mut(player).insert(m);
+    crate::entity::colliders::refresh_player_collider(world, player);
     world.entity_mut(seat).insert(Rider(player));
     move_position(world, player, anchor);
     send_network_update_immediate(world, player);
@@ -263,6 +264,7 @@ pub fn sync(world: &mut World) {
         let seat_ok = world.get::<Rider>(m.seat).is_some_and(|r| r.0 == player);
         if !alive || !seat_ok {
             world.entity_mut(player).remove::<Mounted>();
+            crate::entity::colliders::refresh_player_collider(world, player);
             world.entity_mut(player).insert(NetworkDirty);
             if seat_ok {
                 world.entity_mut(m.seat).remove::<Rider>();

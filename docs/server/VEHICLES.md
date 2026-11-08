@@ -178,6 +178,17 @@ truth — and the unsaved lastRiddenTime / lastEatTime / nextDecayTime); a captu
 2026-11-05 has none, so its horses stay as loaded. Pinned: `vehicles3-horsedecay` (8 horses ×2,
 bit-exact).
 
+## Spawned vehicles' save (`spawned.rs`)
+
+A vehicle spawned at runtime (console, populations, template children) gets the child-id records
+vanilla's `Spawn` sets once its template children exist (`children::spawn_filtered` →
+`spawned::link`): `baseVehicle.mountPoints` (disk only; each mount point's seat by prefab, in
+spawn order), `vehicleModule.socketIndex` −1 for an unattached module, `simpleUID` (the
+`VehicleModuleStorage` storage unit), `camperModule` (locker, bbq, storage). A module's
+`baseCombat.health` starts at its item condition (`combat::hurt::start_health`). A loaded vehicle
+keeps its record. Not modelled: whether `storageUnitPoint` is active (an unattached fuel tank's
+vanilla `simpleUID` can be 0).
+
 ## Car and balloon decay (`clocks/decay.rs`)
 
 `ModularCar.DecayTick` and `HotAirBalloon.DecayTick` (60 ± 6 s invokes from a random 30–60 s

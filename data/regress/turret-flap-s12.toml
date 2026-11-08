@@ -52,6 +52,11 @@ absent = [
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
     "ConsoleCommand missing rpc client_firegun @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing rpc updateditemcontainer @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
+    "ConsoleCommand missing rpc sethostilelength @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_reqforceswapseat extra effect fleshbloodimpact @ player: -",
+    "rpc server_createrole extra effect decal_bullet_flesh_entry_01 @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -160,4 +165,5 @@ causes = [
 accepted = [
     "itemact: throwcontents/sendfilling/clentitythrow now pair (differ 129->124, state 995->756); a combat death's instant_camera destroy moved to another action — let through: cause back: ConsoleCommand missing destroy instant_camera.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "itemact: throwcontents/sendfilling/clentitythrow now pair (differ 129->124); the instant_camera destroy fix-life removed comes back as CLEntityThrow's guard reorders a combat death's actions — let through: cause back: ConsoleCommand missing destroy instant_camera.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "sleepers lie down (RefreshColliderSize): shots at a sleeper miss and forceDamageBlockedSleepers deals the damage as in vanilla; turret aim/damage draws shift, a flesh-exit effect's attributed reason moves — let through: cause back: ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
 ]

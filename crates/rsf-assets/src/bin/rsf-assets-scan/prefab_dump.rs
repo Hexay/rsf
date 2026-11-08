@@ -14,7 +14,7 @@ use std::fmt::Write;
 use std::path::Path;
 
 /// Classes whose fields are geometry/material plumbing, not structure.
-const QUIET: &[i32] = &[CLASS_GAMEOBJECT, CLASS_TRANSFORM, 33, 23, 64, 65, 54, 136];
+const QUIET: &[i32] = &[CLASS_GAMEOBJECT, CLASS_TRANSFORM, 33, 23, 64, 65, 54];
 
 pub fn run(dir: &Path, prefab: &str, max_chars: usize) -> Result<(), Box<dyn Error>> {
     let lib = Library::open_dir(dir)?;

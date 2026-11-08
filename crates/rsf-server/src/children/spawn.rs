@@ -91,6 +91,17 @@ fn spawn_filtered(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -> b
         let at = Made { e: root, pos: frame.pos + rot(frame.rot, d.pos), rot: mul(frame.rot, d.rot) };
         made.push(spawn_one(world, d, at, parent, root));
     }
+    let mut kids: Vec<Vec<Entity>> = vec![Vec::new(); made.len()];
+    for (j, d) in defs.iter().enumerate() {
+        if let (Attach::Parent { index, .. }, Some(m)) = (d.attach, made[j + 1]) {
+            kids[index].push(m.e);
+        }
+    }
+    for (m, k) in made.iter().zip(&kids) {
+        if let Some(m) = m {
+            crate::vehicle::spawned::link(world, m.e, k);
+        }
+    }
 }
 
 fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u32)>, root: Entity) -> Option<Made> {

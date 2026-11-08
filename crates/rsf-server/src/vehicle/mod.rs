@@ -19,6 +19,7 @@ pub mod pins;
 pub mod push;
 pub mod siege;
 pub mod siege_tower;
+pub mod spawned;
 pub mod track;
 pub mod update;
 pub mod vine;
@@ -188,6 +189,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
 /// The vehicle and mountable parts of `Save`: who is mounted where, a gun's aim.
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::generated::protobuf::Entity) {
     mount::save(world, e, info, msg);
+    spawned::save(world, e, info, msg);
     ballista::save(world, e, msg);
     vine::save(world, e, msg);
 }

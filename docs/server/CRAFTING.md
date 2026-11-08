@@ -62,8 +62,8 @@ DLC or researched blueprints). `+craft.instant true`: an admin's task ends 1 s a
 Every entity whose prefab is a `Workbench` (restored from the save or spawned at runtime) has a
 trigger box. Each Network run, `update_triggers` overlaps each box with the physics world's
 `Server Players` layer (the players' own colliders: the bake has none for the player — its
-`playerCollider` is disabled in the prefab — so `colliders::add_colliders` adds the standing
-capsule `EnablePlayerCollider` turns on) — Unity's trigger membership; a change runs
+`playerCollider` is disabled in the prefab — so `colliders::add_colliders` adds the capsule
+`EnablePlayerCollider` turns on, sized by `PlayerShape`) — Unity's trigger membership; a change runs
 `ForceUpdateWorkbenchFlags`: `currentCraftLevel` (highest bench among the player's triggers that
 `IsVisible` from the eyes, cached `Random.Range(0.4, 0.5)` s), `Workbench1..3` player flags and
 `RPC_SetActiveWorkbench(bench id)`. Gotcha: only workbench triggers are tracked, so

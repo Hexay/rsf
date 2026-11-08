@@ -154,6 +154,8 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
         tf.position = point.pos;
     }
     super::colliders::remove_colliders(world, e);
+    // Vanilla's EnablePlayerCollider sees Wounded already cleared (ours: on_respawn_at, later).
+    world.entity_mut(e).insert(super::colliders::PlayerShape::Standing);
     super::colliders::add_colliders(world, e);
     super::tick_history::reset(world, e);
     super::antihack::respawn(world, e);
@@ -186,6 +188,8 @@ pub fn start_sleeping(world: &mut World, e: Entity) {
         inv.next_update = None;
     }
     crate::loot::panel::clear(world, e);
+    // botColliderWorkQueue.Remove → OnRemoved (called for any player) → forced refresh: lying down.
+    super::colliders::refresh_player_collider(world, e);
 }
 
 /// port: BasePlayer.ServerFall — invoked from the frame after `SetServerFall(true)`: a dead,

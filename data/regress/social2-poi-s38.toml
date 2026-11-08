@@ -73,6 +73,7 @@ absent = [
     "rpc consume missing destroy food_pie_generic.entity @ food_pie_generic.entity: -",
     'rpc doplace extra destroy food_pie_generic.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -167,4 +168,5 @@ causes = [
 accepted = [
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 1316→1329 (+waterbottle/pickaxe/sword, -binocular/mace held entities) — let through: state≠ 1329>1319",
     "ValidBounds port: a fuzz bot sends a 1e30 tick and 0.1 ms later a valid one; vanilla finalizes both in one frame and lives, lockstep steps per packet time so ours finalizes the junk tick alone and the player dies (unmapped 2->13); differ 169->157, state 1329->1266 — let through: unmapped 13>2",
+    "spawned vehicles save mountPoints/socketIndex/simpleUID/camperModule and module health (state 928->668, differ 156->150); an AntiHack-attributed missing player spawn cause returns from the shifted pairing — let through: cause back: ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
