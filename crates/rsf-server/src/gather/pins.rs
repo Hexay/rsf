@@ -86,6 +86,9 @@ pub struct FirePin {
     /// Vanilla's id (`fireball_unrest`).
     #[serde(default)]
     pub uid: Option<u64>,
+    /// Pins'-clock seconds it came to rest (vanilla's probes); beats `rest_after`.
+    #[serde(default)]
+    pub rest_at: Option<f64>,
 }
 
 #[derive(Deserialize, Default)]

@@ -43,6 +43,8 @@ pub struct FireSpread {
     /// Vanilla's id (`fireball_unrest`).
     #[serde(default)]
     pub uid: Option<u64>,
+    #[serde(default)]
+    pub rest_at: Option<f64>,
 }
 
 /// Whether vanilla's resting fireball `uid` was nudged off rest at its `Think` at sim `t`.
@@ -93,7 +95,7 @@ pub fn spread_frame(world: &mut World) {
         let Some(s) = q.front().copied().filter(|s| s.at <= now) else { return };
         q.pop_front();
         let [x, y, z] = s.pos;
-        let pin = FirePin { pos: s.pos, rest_after: s.rest_after, rest: s.rest, life: s.life, think: s.think, uid: s.uid };
+        let pin = FirePin { pos: s.pos, rest_after: s.rest_after, rest: s.rest, life: s.life, think: s.think, uid: s.uid, rest_at: s.rest_at };
         spawn_fireball(world, s.prefab, rsf_physics::v3(x, y, z), Some(pin));
     }
 }

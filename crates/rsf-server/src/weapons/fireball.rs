@@ -143,17 +143,16 @@ pub(crate) fn spawn_fireball(world: &mut World, prefab: u32, at: PVec3, pin: Opt
     let fb = match pin {
         Some(p) => {
             let tick = fields.tick_rate;
-            let probed = p.think.zip(crate::populate::pinned::clock(world)).map(|(t, clock)| {
-                let d = t - clock;
-                (if d >= 0.0 { d } else { d.rem_euclid(f64::from(tick)) }) as f32
-            });
+            let clock = crate::populate::pinned::clock(world);
+            let rest_t = p.rest_at.zip(clock).map(|(r, c)| now + (r - c) as f32).or(p.rest_after.map(|r| now + r));
+            let probed = p.think.zip(clock).map(|(t, c)| (if t >= c { t - c } else { (t - c).rem_euclid(f64::from(tick)) }) as f32);
             let first = probed.unwrap_or_else(|| p.rest_after.map_or(tick, |r| r - (r / tick).floor() * tick));
             FireBall {
                 next_think: now + first,
                 die_at: now + p.life.unwrap_or(f32::INFINITY),
                 spread_at: None,
                 generation: 0.0,
-                rest: p.rest_after.zip(p.rest).map(|(r, at)| (now + r, v3(at))),
+                rest: rest_t.zip(p.rest).map(|(r, at)| (r, v3(at))),
                 last_pos: at,
                 on_clock: None,
                 creator: None,

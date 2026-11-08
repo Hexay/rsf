@@ -81,14 +81,12 @@ pub fn rests(recs: &[Rec], origin: f64) -> Rests {
 }
 
 /// Sets `think` on every fireball pin (by `uid`) whose fireball `Think`s in the probes, its
-/// `rest_after` from its first stationary `Think` (the wire's snapshots only bound it), and
-/// `fireball_unrest`.
+/// `rest_at` (pins' clock) from its first stationary `Think` (the wire's snapshots only bound
+/// `rest_after`), and `fireball_unrest`.
 pub fn pin(pins: &mut Value, recs: &[Rec], origin: f64) {
     let r = rests(recs, origin);
     let unrest: HashMap<String, Vec<f64>> = r.unrest.into_iter().map(|(k, v)| (k.to_string(), v)).collect();
     pins["fireball_unrest"] = serde_json::json!(unrest);
-    let inits: HashMap<u64, f64> =
-        recs.iter().filter(|r| !r.capped && r.f == "FireBall.ServerInit").filter_map(|r| Some((r.ent?, r.t))).collect();
     let thinks = first_thinks(recs, origin);
     for k in ["saved_fireballs", "fireballs", "fireball_spreads"] {
         for p in pins[k].as_array_mut().into_iter().flatten() {
@@ -96,10 +94,8 @@ pub fn pin(pins: &mut Value, recs: &[Rec], origin: f64) {
             if let Some(&t) = thinks.get(&uid) {
                 p["think"] = Value::from(t);
             }
-            if let (Some(rest), Some(init)) = (r.first.get(&uid), inits.get(&uid))
-                && !p["rest"].is_null()
-            {
-                p["rest_after"] = Value::from(rest - init);
+            if let Some(rest) = r.first.get(&uid).filter(|_| !p["rest"].is_null()) {
+                p["rest_at"] = Value::from(rest - origin);
             }
         }
     }
