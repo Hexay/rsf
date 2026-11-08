@@ -1,0 +1,124 @@
+note = "hunt-11 s5: DPV (a BaseMountable) on land: CL_TooShallowToMount (WaterLevel invalid above the surface)"
+source = "out/botfarm/hunt-11/s5"
+
+[replay]
+from_mark = "start-5"
+to_mark = "end-5"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "90239c7abcec085b28de63501122872e26680c7d0b64202ba1f6d83e8cd3071f"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "ab507bcd21ce1a354b325b3f5869731d917fb23833b468140589124fe3247f24"
+"tap.jsonl" = "281c7a4f0516d7ec663a024cb18b78f246876047f6be6c1bbeadf97ac8e43bcc"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "f2036b468090d04304243a0d070dfc9a45cdf1f57e77c3157b0e49c648e7c73e"
+"window.end.sav" = "773543fdf5ab39f5e73c904d8b08c0b4ed8d55049131f040eb8adb2a1be194c8"
+"window.sav" = "471270586ae7b0a04578d3db0102e29905a337342502236433794187ff2c352d"
+
+[expect]
+max_differ = 56
+max_unmapped = 2
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 197
+absent = [
+    "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing console chat.add @ -: -",
+    "ConsoleCommand missing destroy door.double.hinged.bardoors @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "ConsoleCommand missing destroy paintballgun.entity @ -: -",
+    "ConsoleCommand missing destroy playerboat_privilege @ -: -",
+    "ConsoleCommand missing destroy repairbench_deployed @ -: -",
+    "ConsoleCommand missing destroy repairbench_deployed @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing destroy rfbroadcaster @ -: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
+    "ConsoleCommand missing destroy ziplinelaunchpoint @ -: -",
+    "ConsoleCommand missing rpc client_clearteam @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing spawn advendcalendar.deployed @ -: -",
+    "ConsoleCommand missing spawn electric.digitalclock.deployed @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "ConsoleCommand missing spawn smartswitch @ -: -",
+    "ConsoleCommand missing spawn ziplinelaunchpoint @ -: -",
+    "rpc adminforcedeletebookmark missing rpc client_remotecancelledgesture @ computerstation.deployed: -",
+    "rpc broadcastsignalfromclient missing destroy siegetower.drawbridge_01 @ krieg_chainsword.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/collectable/stone/halloween/halloween-stone-collectable.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc clentitythrow missing update @ krieg_chainsword.entity: AntiHack ProjectileHack: Not throwable (krieg_chainsword.entity)",
+    "rpc dodemolish missing console chat.add @ smallengine.deployed: DoDemolish rejected: CanDemolish",
+    "rpc itemcmd missing destroy advendcalendar.deployed @ -: -",
+    "rpc moveitem missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing destroy door.double.hinged.bardoors @ -: -",
+    "rpc moveitem missing destroy siegetower.drawbridge_01 @ -: bite # → #: attacker or target not spawned",
+    "rpc moveitem missing spawn advendcalendar.deployed @ -: -",
+    "rpc moveitem missing spawn ziplinelaunchpoint @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc playerattack extra effect impact @ loot-barrel-2: -",
+    "rpc rpc_deselectedlootitem missing console chat.add @ electrical.modularcarlift.deployed: -",
+    "rpc rpc_openloot missing spawn dpv.deployed @ cardgameplayerstorage: -",
+    "rpc rpc_pickupstart missing spawn siegetower.entity @ woodbox_deployed: -",
+    "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_requestdata missing destroy playerboat_privilege @ smartswitch: -",
+    "rpc server_requestdata missing spawn repairbench_deployed @ smartalarm: -",
+    "rpc server_requestdata missing spawn rfbroadcaster @ scrapframe.ioent.xxl: IOEntity.Server_RequestData: IsVisible(#.#)",
+    "rpc server_requestfuelextract missing position generic_world @ electrical.modularcarlift.deployed: -",
+    "rpc serverfractionalreloadinsert missing destroy rfbroadcaster @ minigun.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
+    "rpc serverfractionalreloadinsert missing spawn player @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc servertoggleplay missing destroy advendcalendar.deployed @ boomboxportable.weapon: -",
+    "rpc sv_requestfile missing destroy item.painted.storage @ electrical.modularcarlift.deployed: -",
+    "rpc sv_requestfile missing destroy smartswitch @ wallpaper.tool.entity: -",
+    "rpc sv_togglereverse missing destroy smartswitch @ smallengine.deployed: -",
+    "rpc togglefiremode missing spawn electric.digitalclock.deployed @ homing_missile_launcher.entity: -",
+    "rpc turnon missing spawn paintballgun.entity @ smallengine.deployed: -",
+]
+causes = [
+    "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: -",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy modular_car_1mod_trade @ -: -",
+    "ConsoleCommand missing destroy player_temp_ragdoll @ -: -",
+    "ConsoleCommand missing effect confetticannon blast @ -: -",
+    "ConsoleCommand missing rpc client_horseupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc rpcsyncjoints @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (minigun.entity)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc blast missing update @ confetticannon.deployed: -",
+    "rpc broadcastsignalfromclient missing update @ siegetower.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc clentitythrow extra effect fleshbloodimpact @ krieg_chainsword.entity: -",
+    "rpc dodrop missing rpc updateditemcontainer @ cassetterecorder.weapon: -",
+    "rpc doimmediatedemolish extra destroy pistol_revolver.entity @ electric.digitalclock.deployed: -",
+    "rpc doimmediatedemolish missing destroy modular_car_1mod_trade @ modular_car_1mod_trade: -",
+    "rpc doimmediatedemolish missing rpc updateditemcontainer @ xmas.advanced.lights.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    'rpc doplace missing rpc rpcsyncjoints @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc dragrpc missing rpc updateditemcontainer @ community: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
+    "rpc itemcmd missing rpc client_horseupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem extra effect fleshbloodimpact @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc moveitem missing destroy @ -: -",
+    "rpc moveitem missing destroy player_temp_ragdoll @ -: -",
+    "rpc moveitem missing rpc client_horseupdate @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc moveitem missing rpc clientrpc_receivepaintballcolorchanged @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc onprojectileupdate extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc reload missing rpc updateditemcontainer @ minigun.entity: AntiHack ReloadHack: Request skipped (minigun.entity)",
+    "rpc rename extra update @ modular_car_sleepingbag_campervan: -",
+    "rpc rpc_openloot missing rpc clientrpc_receivepaintballcolorchanged @ fuel_storage: -",
+    "rpc rpc_pickupstart extra destroy pistol_revolver.entity @ jukebox.deployed: -",
+    "rpc rpc_pickupstart extra effect fleshbloodimpact @ woodbox_deployed: -",
+    "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ corn.entity: -",
+    "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
+    "rpc rpc_wantsdismount extra effect fleshbloodimpact @ siegetower.entity: AntiHack NoClip # (level #.#), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsmount extra destroy pistol_revolver.entity @ siegetower.entity: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
+    "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc server_setmotd missing rpc updateditemcontainer @ clan_manager: -",
+    "rpc server_setspinbutton missing rpc updateditemcontainer @ minigun.entity: -",
+    "rpc server_setspinbutton missing update @ minigun.entity: -",
+    "rpc servertoggleplay extra destroy pistol_revolver.entity @ boomboxportable.weapon: -",
+    "rpc sv_requestfile missing rpc updateditemcontainer @ minicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc togglefiremode missing rpc updateditemcontainer @ minigun.entity: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
+]
