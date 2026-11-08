@@ -152,11 +152,11 @@ pub fn antihack_frame(world: &mut World) {
         let (model_flags, ducking) = (p.model_state.flags, p.model_state.ducking);
         let who = subject(p, model_flags);
         // port: BasePlayer.UpdateModelState's `ms.mounted = isMounted` on the finalized state: a
-        // stale tick right after a dismount is still dropped as mounted.
-        let finalized_flags = match world.get::<crate::vehicle::Mounted>(e) {
-            Some(_) => model_flags | model_flags::MOUNTED,
-            None => model_flags & !model_flags::MOUNTED,
-        };
+        // stale tick right after a dismount is still dropped as mounted. Gotcha: a client's own
+        // mounted bit is kept — ours finalizes between ticks vanilla takes in one frame, where a
+        // fuzz tick's junk flags never become vanilla's `modelState` (VEHICLES.md § hunt-7).
+        let mounted_bit = if world.get::<crate::vehicle::Mounted>(e).is_some() { model_flags::MOUNTED } else { 0 };
+        let finalized_flags = model_flags | mounted_bit;
         let parent = p.parent;
         let slice_due = match crate::clocks::terrain_check_due(world, p.userid) {
             Some(due) => due && cfg.terrain_protection > 0,

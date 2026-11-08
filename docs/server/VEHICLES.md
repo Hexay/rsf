@@ -144,7 +144,10 @@ against a parked motorbike (layer 27) ours never flags, `teleportpos` ours didn'
 into terrain. The dismount NoClips (hunt-11: 19 in 15 windows, every seat type) were the client's
 last mounted tick, sent before it saw the dismount: vanilla's finalized `modelState.mounted` is
 `isMounted` (`UpdateModelState` in `CheckModelState`), so `UpdatePositionFromTick` drops it; ours
-now sets that bit at finalize (`entity::antihack`). Fixed 2026-11-08.
+now sets that bit at finalize (`entity::antihack`). Fixed 2026-11-08. Ours does not clear a
+client's own mounted bit there as vanilla does: a replay runs a frame between two ticks vanilla
+receives in one, so a fuzz tick's junk flags (FLYING|MOUNTED…) would become ours' finalized state
+and start `ShouldIgnore`'s 2 s admin-cheat window where vanilla's next tick overwrote them.
 
 ## Dismount points (`dismount_pos.rs`)
 
