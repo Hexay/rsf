@@ -253,6 +253,15 @@ unchanged (the gate's).
   For a window the origin is the moment every preconnected member has rejoined (their join
   packets back to back): the server's pins clock is held until then (`hold_clock`,
   `populate::pinned::start_clock`) and the members vanilla had awake are woken (`end_sleeping`).
+- **One step per vanilla frame.** Vanilla drains every queued message at the start of a frame
+  (`ServerMgr.Update` → `Net.sv.Cycle` → `ProcessRead`) and handles them all at that frame's
+  `Time.time`. Captures since fix-frames stamp each client packet with its frame (`f`, `tt`;
+  docs/net/TAP.md); `rsf_net::tap::group_frames` gives every packet of a frame the first one's
+  time (`Pkt::frame_t`, warped like `t`), so `client::queue` makes them due together and they
+  reach one sim step, members tied on a due time in vanilla's arrival order. A junk tick and its
+  correction 0.1 ms later then cancel in one `FinalizeTick`, as vanilla's. Older captures keep
+  per-packet times: a fixed sub-ms gap is not vanilla's frame boundary (`git log --grep
+  coalesc`).
 - **Window from a save** (`marks.rs`): `--from-mark` opens at the first marker with that label
   (`rsf_net::tap::parse_line` → `Line::Mark`), `--to-mark` closes at the first one after.
   `--save` is the `.sav` the orchestrator copied right before the start marker: preconnected

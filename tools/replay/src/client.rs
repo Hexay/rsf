@@ -68,12 +68,15 @@ pub enum Clock {
     At(f64, f64),
 }
 
-/// Join packets after our Ready, then the life's packets and injects in vanilla time order.
+/// Join packets after our Ready, then the life's packets and injects in vanilla time order. A
+/// packet is due at its vanilla frame's start when the capture has frames: one frame's packets
+/// reach one sim step (docs/net/REPLAY.md § One step per vanilla frame).
 pub fn queue(plan: &Plan, life: &Life, until: Option<f64>, injects: &[Inject]) -> Vec<(Item, f64, Anchor)> {
+    let at = |i: usize| plan.session.packets[i].frame_t.unwrap_or(plan.session.packets[i].t);
     let mut life_items: Vec<(Item, f64)> = plan
         .life_packets(life, until)
         .into_iter()
-        .map(|i| (Item::Packet(i), plan.session.packets[i].t))
+        .map(|i| (Item::Packet(i), at(i)))
         .chain(
             injects
                 .iter()
@@ -85,7 +88,7 @@ pub fn queue(plan: &Plan, life: &Life, until: Option<f64>, injects: &[Inject]) -
     life_items.sort_by(|a, b| a.1.total_cmp(&b.1));
     plan.join
         .iter()
-        .map(|&i| (Item::Packet(i), plan.session.packets[i].t, Anchor::Ready))
+        .map(|&i| (Item::Packet(i), at(i), Anchor::Ready))
         .chain(life_items.into_iter().map(|(it, t)| (it, t, Anchor::FinishLoading)))
         .collect()
 }
