@@ -24,7 +24,7 @@ console = false
 "window.sav" = "1a2cd8f6235b854c39d0891a79ad0ebe706f0c28a8c3e640451071dc4e7aa09e"
 
 [expect]
-max_differ = 68
+max_differ = 61
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -84,6 +84,13 @@ absent = [
     "ConsoleCommand extra effect fleshbloodimpact @ -: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
     "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ steeringwheel.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/steeringwheel/steeringwheel.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc begincontrollingbookmark missing destroy pistol_revolver.entity @ computerstation.deployed: -",
+    "rpc itemcmd extra spawn pistol_revolver.entity @ -: -",
+    "rpc server_getclan extra destroy pistol_revolver.entity @ clan_manager: -",
+    "rpc server_requestdata missing spawn pistol_revolver.entity @ computerstation.ioent: -",
+    "rpc sv_requestfile extra destroy pistol_revolver.entity @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_requestfile extra destroy pistol_revolver.entity @ tomahasnowmobile: -",
 ]
 causes = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: -",
@@ -96,7 +103,6 @@ causes = [
     "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing effect generic1 @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing effect generic1 @ -: AntiHack ProjectileHack: Not throwable (mace.entity)",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
@@ -110,14 +116,12 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
-    "rpc begincontrollingbookmark missing destroy pistol_revolver.entity @ computerstation.deployed: -",
     "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
     "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "rpc clentitythrow extra rpc client_setjustattacked @ flashlight.entity: AntiHack ProjectileHack: Not throwable (flashlight.entity)",
     "rpc clentitythrow missing rpc client_setjustattacked @ mace.entity: AntiHack ProjectileHack: Not throwable (mace.entity)",
     "rpc doimmediatedemolish missing rpc client_setjustattacked @ hull_square: DoImmediateDemolish rejected: CanInteract",
     "rpc extinguish missing rpc client_setjustattacked @ flashlight.entity: -",
-    "rpc itemcmd extra spawn pistol_revolver.entity @ -: -",
     "rpc itemcmd missing rpc client_setjustattacked @ -: -",
     "rpc itemcmd missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -139,14 +143,10 @@ causes = [
     "rpc rpc_wantsmount missing rpc signalfromserverex @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_createclan missing rpc client_setjustattacked @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc server_getclan extra destroy pistol_revolver.entity @ clan_manager: -",
-    "rpc server_requestdata missing spawn pistol_revolver.entity @ computerstation.ioent: -",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "rpc setfiring extra rpc client_recievelocalrelationships @ militaryflamethrower.entity: -",
-    "rpc sv_requestfile extra destroy pistol_revolver.entity @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc sv_requestfile extra destroy pistol_revolver.entity @ tomahasnowmobile: -",
     "rpc sv_requestfile missing effect confetticannon blast @ militaryflamethrower.entity: -",
     "rpc sv_requestfile missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "rpc svswitch missing update @ industrialcrafter.deployed: -",

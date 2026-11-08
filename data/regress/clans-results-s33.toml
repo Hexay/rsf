@@ -22,7 +22,7 @@ console = false
 "window.sav" = "c74cf35c1f61e2bc17d00f39c509f6837465a53429258826a978f04d7c946115"
 
 [expect]
-max_differ = 53
+max_differ = 49
 max_unmapped = 8
 max_kicked = 14
 max_unequal_probes = 0
@@ -72,13 +72,14 @@ absent = [
     "rpc itemcmd extra destroy map @ -: -",
     "rpc itemcmd extra rpc signalfromserverex @ -: -",
     "rpc moveitem missing destroy map @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing console chat.add2 @ -: -",
+    "ConsoleCommand missing console chat.add2 @ -: BaseFishingRod.Server_Cancel: IsActiveItem",
+    "rpc clentitythrow missing console chat.add2 @ spear_wooden.entity: AntiHack ProjectileHack: Not throwable (spear_wooden.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn hemp-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing console chat.add2 @ -: -",
-    "ConsoleCommand missing console chat.add2 @ -: BaseFishingRod.Server_Cancel: IsActiveItem",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -93,7 +94,6 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc clentitythrow missing console chat.add2 @ spear_wooden.entity: AntiHack ProjectileHack: Not throwable (spear_wooden.entity)",
     "rpc consume extra destroy food_pie_generic.entity @ food_pie_generic.entity: -",
     "rpc doplace missing spawn ridablehorse @ building_planner.entity: -",
     "rpc droprpc missing destroy spear_wooden.entity @ community: -",

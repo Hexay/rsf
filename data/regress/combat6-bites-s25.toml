@@ -23,7 +23,7 @@ console = false
 "window.sav" = "83fa9e0d3741b656d947e367bb0162d06d98f6872d1dcee4c0b9fa7485e3d21a"
 
 [expect]
-max_differ = 41
+max_differ = 40
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 904
@@ -106,6 +106,7 @@ absent = [
     "rpc rpc_lead missing update @ lamb: -",
     "rpc rpc_pickupstart missing update @ lamb: -",
     "rpc sv_requestfile missing update @ lamb: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: RPC # rejected: MaxDistance(#)",
 ]
 causes = [
     "ConsoleCommand extra destroy stag @ -: -",
@@ -113,7 +114,6 @@ causes = [
     "ConsoleCommand extra destroy waterstorage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: RPC # rejected: MaxDistance(#)",
     "ConsoleCommand missing destroy pooltable.mountable @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_rear_seats.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",

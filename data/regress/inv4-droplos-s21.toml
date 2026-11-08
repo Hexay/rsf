@@ -23,7 +23,7 @@ console = false
 "window.sav" = "18ca3907cd838e81c53cc5d2e478eceef338aebfd6f42ee27acec671fd5b4b0b"
 
 [expect]
-max_differ = 67
+max_differ = 59
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -153,6 +153,15 @@ absent = [
     "rpc moveitem missing rpc updateditemcontainer @ -: eat → #: no corpse there",
     "ConsoleCommand missing destroy cow @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ transporthelipilot: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack ReloadHack: Fractional reload not allowed (legacybow.entity)",
+    "ConsoleCommand missing spawn spear_wooden.entity @ -: -",
+    "rpc dodemolish missing destroy pistol_revolver.entity @ frankensteintable.deployed: DoDemolish rejected: CanDemolish",
+    "rpc onprojectilericochet missing destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc reload missing destroy pistol_revolver.entity @ legacybow.entity: AntiHack ReloadHack: Request skipped (legacybow.entity)",
+    "rpc server_getclanmetadata missing destroy spear_wooden.entity @ clan_manager: -",
+    "rpc starttutorial extra destroy spear_wooden.entity @ player: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: eat → #: no corpse there",

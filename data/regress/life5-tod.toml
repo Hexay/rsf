@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5e3a5488552588c6c73b8f305f8b84c442dd19350c76bc77e7cf4b7863cb8f28"
 
 [expect]
-max_differ = 84
+max_differ = 79
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -77,7 +77,6 @@ absent = [
     "rpc playerattack missing destroy homing_missile_launcher.entity @ player: -",
     "rpc playerattack missing destroy paintballgun.entity @ player: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: IsVisible(#.#)",
-    "rpc rpc_openfuel missing update @ scraptransporthelicopter: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ gearbox: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: IsVisible(#.#)",
     "rpc rpc_wantsdismount missing spawn lr300.entity @ vineswingmountable: bite # → #: attacker or target not spawned",
     "rpc rpc_wantsmount missing destroy homing_missile_launcher.entity @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
@@ -94,11 +93,16 @@ absent = [
     "rpc requestanimalstats missing update @ lamb: -",
     "rpc rpc_lead missing update @ lamb: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile missing update @ lamb: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "rpc itemcmd extra destroy pistol_revolver.entity @ -: -",
+    "rpc itemcmd missing destroy pistol_revolver.entity @ -: -",
+    "rpc rpc_openfuel missing destroy pistol_revolver.entity @ scraptransporthelicopter: -",
+    "rpc svswitch extra destroy pistol_revolver.entity @ carvable.pumpkin: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy jackhammer.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: -",
     "ConsoleCommand extra destroy woodenshield.entity @ -: -",
@@ -113,7 +117,6 @@ causes = [
     "ConsoleCommand missing destroy chainsaw.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy chainsaw.entity @ -: bite # → #: target not spawned",
     "ConsoleCommand missing destroy grenade.beancan.entity @ -: RPC_WantsMount: IsVisible(#)",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy woodenshield.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing effect fleshbloodimpact @ -: -",
     "ConsoleCommand missing effect fleshbloodimpact @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
@@ -133,9 +136,7 @@ causes = [
     "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ homing_missile_launcher.entity: -",
     "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
     "rpc broadcastsignalfromclient missing update @ compound_bow.entity: -",
-    "rpc itemcmd extra destroy pistol_revolver.entity @ -: -",
     "rpc itemcmd extra rpc updateditemcontainer @ -: eat → #: no corpse there",
-    "rpc itemcmd missing destroy pistol_revolver.entity @ -: -",
     "rpc itemcmd missing rpc client_setjustattacked @ -: -",
     "rpc itemcmd missing rpc updateditemcontainer @ -: -",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
@@ -147,7 +148,7 @@ causes = [
     "rpc moveitem missing rpc clientrpc_receivepaintballcolorchanged @ -: bite # → #: target not spawned",
     "rpc moveitem missing rpc signalfromserverex @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc playerattack missing effect metal1 @ player: PlayerAttack: IsActiveItem failed",
-    "rpc rpc_openfuel missing destroy pistol_revolver.entity @ scraptransporthelicopter: -",
+    "rpc rpc_openfuel missing update @ scraptransporthelicopter: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
     "rpc rpc_pickupstart missing rpc signalfromserverex @ lamb: -",
     "rpc rpc_wantsdismount missing position generic_world @ 1module_taxi: -",
@@ -165,6 +166,6 @@ causes = [
     "rpc setfiring extra rpc hitnotify @ flamethrower.entity: eat → #: no corpse there",
     "rpc startreload missing effect metal1 @ ak47u.glass.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sv_requestfile missing rpc client_setjustattacked @ wallpaper.tool.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc svswitch extra destroy pistol_revolver.entity @ carvable.pumpkin: -",
     "rpc switchammoto missing rpc updateditemcontainer @ minigun.entity: eat → #: no corpse there",
 ]
+accepted = ["holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: cause back: rpc rpc_openfuel missing update @ scraptransporthelicopter: -"]

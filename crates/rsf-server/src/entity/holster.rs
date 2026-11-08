@@ -118,8 +118,9 @@ fn active_held(world: &World, player: Entity) -> Option<Entity> {
     world.resource::<NetIndex>().0.get(&NetId(id)).copied()
 }
 
-/// port: PlayerInventory.UpdatedVisibleHolsteredItems — every holdable item's held entity
-/// (main, belt, wear in `itemList` order), most hostile first (`List.Sort`, unstable); per
+/// port: PlayerInventory.UpdatedVisibleHolsteredItems — every holdable item's held entity that
+/// is a `HeldEntity` (a weapon mod's is not: it would shift the unstable sort) (main, belt, wear
+/// in `itemList` order), most hostile first (`List.Sort`, unstable); per
 /// holster slot the first one not deployed is shown, the rest hidden.
 pub fn updated_visible_holstered_items(world: &mut World, player: Entity) {
     let Some(inv) = world.get::<PlayerInventory>(player) else {
@@ -135,7 +136,7 @@ pub fn updated_visible_holstered_items(world: &mut World, player: Entity) {
         .flat_map(|c| &c.items)
         .filter(|i| i.held_entity != 0 && defs.get(i.itemid).is_some_and(|d| d.held_entity.is_some()))
         .filter_map(|i| index.get(&NetId(i.held_entity)).copied())
-        .filter(|&e| world.get::<Held>(e).is_some())
+        .filter(|&e| world.get::<Held>(e).is_some() && super::held::is_held_entity(world, e))
         .map(|e| {
             let score = world
                 .get::<Networkable>(e)
