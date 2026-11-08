@@ -13,6 +13,7 @@ pub mod dpv;
 pub mod fire_projectile;
 pub mod horse_inventory;
 pub mod hurt;
+mod hurt_contents;
 pub mod keycode;
 pub mod loot;
 pub mod mount;

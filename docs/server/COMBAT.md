@@ -78,7 +78,8 @@ field (BaseMelee's; set the projectile's when it differs — TODO for W2: `Proje
   else the clothing base protection: a sixth, AntiVehicle 1; then `DamageProperties` by area),
   `UpdateMetabolism`, `DirectionalDamage(pointStart, majority, ceil(total))`.
 - `BasePlayer.Die`: the active item drops at the eyes, then `EligibleForWounding` (melee always,
-  a gun unless headshot, else fall/bite/bleeding/hunger/thirst/poison; not asleep, not within
+  a gun unless headshot, else fall/bite/bleeding/hunger/thirst/poison; not asleep, not mounted,
+  in no hurt trigger's contents (a scrap heli's Fall kill trigger kills outright), not within
   `rewounddelay` 60 s of the last wound start — which a botfarm window's save lacks: replays pin
   it, `combat::pins` `wounded_before`, docs/net/REPLAY.md) → crawling (health `Random.Range(int 7, int 12)`, 40–50 s) or
   incapacitated (fall: 2–6 hp, 10–25 s), `CLIENT_GetWoundedInformation`; `WoundingTick` each

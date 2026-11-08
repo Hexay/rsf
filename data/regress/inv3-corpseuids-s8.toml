@@ -23,7 +23,7 @@ console = false
 "window.sav" = "871c6f41c7927a93b41517c7c25dd7d486e1e8852095745bf5e7f8ed6d89ea6f"
 
 [expect]
-max_differ = 59
+max_differ = 57
 max_unmapped = 6
 max_kicked = 15
 max_unequal_probes = 150
@@ -99,6 +99,13 @@ absent = [
     "rpc server_getclanmetadata extra destroy bandage.entity @ clan_manager: ClanManager.Server_GetClanMetadata: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc server_getlogs extra destroy pistol_revolver.entity @ clan_manager: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc server_requesttrees extra destroy pistol_revolver.entity @ tree_manager: -",
+    "ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra console echo @ -: -",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
+    "rpc playerattack extra destroy @ player: -",
+    "rpc playerattack extra rpc forceresetrotation @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing destroy @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc server_fireclientprojectile extra update @ ballistagun.static.entity: AntiHack AttackHack: Player down (ballistagun.static.entity)",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: -",

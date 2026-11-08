@@ -90,6 +90,7 @@ absent = [
     "rpc rpc_pickupstart missing update @ cow: -",
     "rpc sv_requestfile extra update @ legacy.shelter.wood.small_privilege: -",
     "rpc sv_requestfile missing update @ cow: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc moveitem extra effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
