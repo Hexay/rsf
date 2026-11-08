@@ -27,7 +27,7 @@ max_differ = 124
 max_unmapped = 8
 max_kicked = 0
 max_unequal_probes = 2221
-max_state_diffs = 704
+max_state_diffs = 455
 absent = [
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
@@ -49,7 +49,6 @@ absent = [
     "rpc rpc_stir missing rpc client_batteringramupdate @ biofuel_generator.deployed: -",
     "rpc throwcontents missing rpc updateditemcontainer @ watergun.entity: -",
     "rpc throwcontents missing rpc updateditemcontainer @ waterjug.entity: -",
-    "ConsoleCommand missing destroy instant_camera.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -154,4 +153,7 @@ causes = [
     "rpc sv_requestfile extra rpc client_setjustattacked @ biofuel_generator.deployed: -",
     "rpc updateaccessoryonitem missing destroy player @ -: -",
 ]
-accepted = ["itemact: throwcontents/sendfilling/clentitythrow now pair (differ 129->124, state 995->756); a combat death's instant_camera destroy moved to another action — let through: cause back: ConsoleCommand missing destroy instant_camera.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted"]
+accepted = [
+    "itemact: throwcontents/sendfilling/clentitythrow now pair (differ 129->124, state 995->756); a combat death's instant_camera destroy moved to another action — let through: cause back: ConsoleCommand missing destroy instant_camera.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "itemact: throwcontents/sendfilling/clentitythrow now pair (differ 129->124); the instant_camera destroy fix-life removed comes back as CLEntityThrow's guard reorders a combat death's actions — let through: cause back: ConsoleCommand missing destroy instant_camera.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+]
