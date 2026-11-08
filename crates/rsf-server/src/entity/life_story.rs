@@ -139,7 +139,6 @@ fn tick(world: &mut World, e: Entity, dt: f32) {
             s.meters_walked += move_speed * dt;
         }
     }
-    drop(p);
     if due {
         cat.next_update = 7.0 + 7.0 * crate::rand::unpinned_range(world, "BasePlayer.LifeStoryUpdate", 0.2, 1.0);
         cat.queued = true;
