@@ -135,7 +135,9 @@ extra `position generic_world`). We have no rigid-body sim, so:
   1 skin off the surface), so a body slides down slopes steeper than tan⁻¹ 0.6 instead of sticking
   where it first touched (2026-10-27 M5 #420: the AK dropped on a 47° rock now slides to the
   player below and the pickup matches). A terrain-height floor catches what the sweep misses (the
-  heightfield has no thickness); inside a `TerrainCollisionTrigger` volume
+  heightfield has no thickness), not a body that starts a step wholly under the surface (hunt-11
+  s28: a corpse of a player killed at the origin, 31 m under the terrain, falls on in vanilla);
+  inside a `TerrainCollisionTrigger` volume
   (`PhysicsWorld::terrain_ignored`, docs/physics/PHYSICS.md) neither the terrain nor the floor
   holds it.
 - The body is a sphere of radius 0.1 (generic_world.prefab's bounds extent) centred on the

@@ -23,9 +23,9 @@ console = false
 "window.sav" = "2e9a66c80806cdab7f94b7310bbb4635c95a633958ea88c3c844d73052446739"
 
 [expect]
-max_differ = 118
+max_differ = 50
 max_unmapped = 3
-max_kicked = 10
+max_kicked = 11
 max_unequal_probes = 1181
 max_state_diffs = 173
 absent = [
@@ -58,6 +58,47 @@ absent = [
     "ConsoleCommand extra destroy mortar_shell_basic @ -: -",
     "rpc moveitem missing destroy mortar_shell_basic @ -: -",
     "rpc moveitem missing rpc setinheritedvelocity @ -: MoveItem: no item #",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: -",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "World extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc broadcastsignalfromclient extra rpc client_setjustattacked @ bandage.entity: AntiHack ProjectileHack: Not throwable (rock.entity)",
+    "rpc broadcastsignalfromclient extra rpc client_setjustattacked @ m249.entity: -",
+    "rpc clentitythrow extra rpc client_setjustattacked @ rock.entity: AntiHack ProjectileHack: Not throwable (rock.entity)",
+    "rpc clproject extra rpc client_setjustattacked @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc dodemolish extra rpc client_setjustattacked @ codelockedhackablecrate: RPC # rejected: MaxDistance(#)",
+    "rpc dodeploy extra rpc client_setjustattacked @ generic_deploy: -",
+    "rpc itemcmd extra destroy player_corpse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc itemcmd extra rpc client_setjustattacked @ -: -",
+    "rpc itemcmd extra rpc client_setjustattacked @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
+    "rpc moveitem extra rpc client_setjustattacked @ -: -",
+    "rpc moveitem extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    'rpc onplayerlanded extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc onplayerreported extra rpc client_setjustattacked @ -: -",
+    "rpc reload extra rpc client_setjustattacked @ m249.entity: AntiHack ReloadHack: T-#.#s (m#.entity)",
+    "rpc reload extra rpc client_setjustattacked @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc reqlighttoggle extra spawn woodbox_deployed @ -: -",
+    "rpc requestserveremoji extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_openupgradeinventory extra rpc client_setjustattacked @ workbench2.deployed: AntiHack ReloadHack: T-#.#s (m#.entity)",
+    "rpc rpc_wantsdismount extra rpc client_setjustattacked @ 1module_taxi: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsdismount extra rpc client_setjustattacked @ slotmachine: -",
+    "rpc rpc_wantsmount extra rpc client_setjustattacked @ slotmachine: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantspush extra rpc client_setjustattacked @ rhibdriver: -",
+    "rpc server_cancelinvite extra rpc client_setjustattacked @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_clearmapmarkers extra rpc client_setjustattacked @ -: -",
+    "rpc server_createrole extra rpc client_setjustattacked @ clan_manager: -",
+    "rpc server_getleaderboard extra rpc client_setjustattacked @ clan_manager: -",
+    "rpc server_notifywoundedclose extra rpc client_setjustattacked @ door.hinged.industrial_a_c: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
+    "rpc server_requestvalidmissionsupdate extra rpc client_receivevalidmissionstates @ -: -",
+    "rpc serverfractionalreloadinsert extra rpc client_setjustattacked @ m249.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
+    "rpc startreload extra rpc client_setjustattacked @ pistol_revolver.entity: -",
+    "rpc swaphotbar extra rpc signalfromserverex @ -: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
@@ -139,3 +180,4 @@ causes = [
     "rpc swaphotbar extra rpc signalfromserverex @ -: -",
     "rpc unlocksign extra update @ reactivetarget_deployed: -",
 ]
+accepted = ["held-entity id drift 17→7 leaves vanilla 38217 unpaired at 88.9 s: the climb stub kicks on it; differ 120→50, 42 causes gone — let through: kicked 11>10; cause back: rpc rpc_startclimb missing console chat.add @ -: -"]

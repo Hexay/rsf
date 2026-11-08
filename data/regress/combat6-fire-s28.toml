@@ -230,6 +230,7 @@ absent = [
     "rpc clientkeepconnectionalive missing rpc submarineupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "rpc moveitem missing rpc submarineupdate @ -: MoveItem: no container #",
     "rpc rename missing rpc submarineupdate @ modular_car_sleepingbag_campervan: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "rpc rename extra update @ modular_car_sleepingbag_campervan: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",

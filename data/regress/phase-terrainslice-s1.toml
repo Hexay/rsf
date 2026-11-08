@@ -162,6 +162,7 @@ absent = [
     "rpc sv_requestfile missing destroy cctv_deployed @ ziplinelaunchpoint: -",
     "rpc sv_requestfile missing destroy cow @ waterwellstatic: -",
     "rpc updatesteaminventory missing destroy legacybow.entity @ -: RPC_WantsMount: IsVisible(#)",
+    "rpc rpc_openfuel extra rpc forcepositiontoparentoffset @ magnetcrane.entity: fuelStoragePrefab loot RPC: no such child",
 ]
 causes = [
     "ConsoleCommand extra destroy smartalarm @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

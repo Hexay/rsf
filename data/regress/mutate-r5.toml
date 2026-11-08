@@ -16,7 +16,7 @@ console = false
 "window.sav" = "73393fbbd92a5188815485f53950960384e4ba3d2bc4d5b94bb75692370fc5bd"
 
 [expect]
-max_differ = 10
+max_differ = 9
 max_unmapped = 0
 max_kicked = 2
 max_unequal_probes = 0
@@ -35,9 +35,9 @@ absent = [
     "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc startdurationplace extra destroy chair.deployed @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
+    "ConsoleCommand extra spawn item_drop_backpack @ -: -",
 ]
 causes = [
-    "ConsoleCommand extra spawn item_drop_backpack @ -: -",
     "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console echo @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",

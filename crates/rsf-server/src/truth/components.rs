@@ -163,7 +163,7 @@ fn parse_components(list: &[Value]) -> Components {
     let mut out = Components::default();
     for c in list {
         match c.get("$type").and_then(Value::as_str).unwrap_or_default() {
-            "ResourceDispenser" if out.dispenser.is_none() => {
+            "ResourceDispenser" | "HumanBodyResourceDispenser" if out.dispenser.is_none() => {
                 out.dispenser = Some(DispenserInfo {
                     gather_type: gather_type(c),
                     contained: amounts(c, "containedItems"),

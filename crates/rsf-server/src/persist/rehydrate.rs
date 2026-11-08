@@ -162,7 +162,7 @@ pub fn world_item(world: &mut World, e: Entity, rec: &ProtoEntity) {
 
 /// port: LootableCorpse.Load (fromDisk) + BaseCorpse.ServerInit's `ResetRemovalTime` — the
 /// saved containers (main, wear, belt), the dead player's name and id; the despawn clock
-/// restarts.
+/// restarts; the prefab's dispenser, full (gathering is not saved).
 pub fn corpse(world: &mut World, e: Entity, rec: &ProtoEntity) {
     let Some(lc) = rec.lootable_corpse.as_deref() else {
         return;
@@ -186,6 +186,7 @@ pub fn corpse(world: &mut World, e: Entity, rec: &ProtoEntity) {
         parent: NetId(rec.corpse.as_ref().map_or(0, |c| c.parent_id.0)),
     });
     crate::combat::corpse::reset_removal_time(world, e);
+    crate::combat::corpse::init_dispenser(world, e, None);
 }
 
 /// port: PlayerInventory.Load — main, belt and wear as saved (a 7-slot wear grows to 8).

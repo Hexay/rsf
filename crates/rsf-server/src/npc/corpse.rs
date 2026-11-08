@@ -84,6 +84,7 @@ fn create_corpse(world: &mut World, e: Entity) -> Option<Entity> {
     let sash = bp.player_flags & DISPLAY_SASH != 0;
     world.entity_mut(c).insert(PlayerCorpse { containers: [main, wear_c, belt], player_name: name, streamer_name: String::new(), player_steam_id: bp.userid, parent: id });
     crate::lifecycle::server_init(world, c);
+    crate::combat::corpse::init_dispenser(world, c, None);
     if let Some(mut r) = world.get_mut::<Restored>(c) {
         let b = r.0.base_entity.get_or_insert_with(Default::default);
         b.flags |= RESERVED2 | if sash { RESERVED5 } else { 0 };

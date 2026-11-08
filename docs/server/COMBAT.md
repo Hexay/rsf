@@ -452,7 +452,12 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   (`probe_fire.rs`; a `Think` hidden in a capped second restored), which replaces the wire
   estimates: hunt-11's saved fireballs had no grid at all, so ours thought on its own phase and
   the heat hits fell into other action windows. A hit player corpse
-  restarts its despawn clock (`BaseCorpse.OnAttacked`).
+  restarts its despawn clock and is gathered (`BaseCorpse.OnAttacked`, `animal::corpse::on_attacked`):
+  its prefab's `HumanBodyResourceDispenser` (humanmeat 5, bones 10, skull 1) plus
+  `fat.animal` 2 + ⌊secondsAlive / 180⌋ (≤ 20) from `BasePlayer.CreateCorpse`
+  (`combat::corpse::init_dispenser`; an NPC's or a loaded corpse's: the prefab's alone). Not
+  ported: the skull's name and "Gutted by" ownership (`OverrideOwnership`; needs `Item.name` and
+  the phrase token).
 - Corpse colliders (`combat::corpse_box`): `BaseCorpse.SetupRigidBody` gives a corpse whose root
   has no collider a BoxCollider of its `prefabRagdoll`'s `Ragdoll.primaryBody` box (size × 2, same
   centre). Data: `out/combat/<build>/corpses.json` (`placebake --bundles … --entities
@@ -460,9 +465,11 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   layer, `hasCollider` and that box (player_corpse: pelvis 0.094 × 0.152 × 0.387, layer 9
   Ragdoll). Spawned and restored corpses get it (`runtime::install_world_data` adds it to the save's
   corpses once the combat data is in). batch-3 s5: fire now reaches the seven saved corpses vanilla
-  burned, 22–37 hits each against vanilla's 25–40. Not ported: the corpse's rigidbody (it stays
-  where it spawned; vanilla's falls and rolls), the world pose of a parented corpse (one on an
-  elevator gets its local position), `PushRagdoll`.
+  burned, 22–37 hits each against vanilla's 25–40. The box follows the body as `item_physics`
+  moves it (its sweeps ignore it). Melee never tests it: a corpse is `IsOnMovingObject`
+  (`syncPosition`), which skips `OverlapSphereHasEntity` (`melee::check`; hunt-11 s1 #117 hit
+  1.1 m above vanilla's resting box). Not ported: the world pose of a parented corpse (one on an elevator gets its
+  local position), `PushRagdoll`.
 - `FlameExplosive` (`explosive::flame`: fire rockets, incendiary boulders, molotovs, napalm):
   before the base `Explode`, `numToCreate` `createOnExplode` fireballs at the explosive, each off
   an aim cone of `spreadAngle × spreadCurve(i/n)` around the impact normal (else up with

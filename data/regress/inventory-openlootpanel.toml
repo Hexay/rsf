@@ -217,6 +217,9 @@ absent = [
     "rpc sv_requestfile missing destroy building_planner.entity @ spookyspeaker: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ lock.key: -",
     "rpc useself missing console chat.add @ honeybandage.entity: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
+    "ConsoleCommand missing effect generic1 @ -: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc playerattack missing effect generic1 @ player_corpse: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc rpc_wantsmount missing effect generic1 @ 2module_camper: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra destroy spray.decal @ -: bite # → #: target not spawned",

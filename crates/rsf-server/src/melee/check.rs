@@ -17,6 +17,7 @@ use crate::entity::colliders::owner;
 use crate::entity::player::{Player, flags};
 use crate::entity::tick_history::{TickHistory, magnitude};
 use crate::entity::{Networkable, Transform};
+use crate::item_physics::net_position::PositionTick;
 use crate::physics::Physics;
 use crate::sim::SimTime;
 use crate::truth::Prefabs;
@@ -145,6 +146,7 @@ pub fn validate(world: &World, player: Entity, info: &HitInfo, max_distance: f32
         && ok
         && target_player.is_none()
         && antihack_velocity(world, t) == 0.0
+        && !is_on_moving_object(world, t)
         && !is(world, t, "ResourceEntity")
         && !is(world, t, "CollectibleEntity")
         && !is(world, t, "BaseLock")
@@ -153,6 +155,19 @@ pub fn validate(world: &World, player: Entity, info: &HitInfo, max_distance: f32
         ok = reject("Entity hit too far from collider");
     }
     ok
+}
+
+/// port: BaseEntity.IsOnMovingObject — `syncPosition` on it or up its parents: a running position
+/// tick here, or any corpse (its prefab's flag, ticking or not once restored).
+fn is_on_moving_object(world: &World, e: Entity) -> bool {
+    let mut at = Some(e);
+    while let Some(x) = at {
+        if world.get::<PositionTick>(x).is_some() || is(world, x, "BaseCorpse") {
+            return true;
+        }
+        at = crate::children::parent_of(world, x);
+    }
+    false
 }
 
 /// `TickHistory.Distance(player, point)`; an empty history is `player.Distance(point)`.
