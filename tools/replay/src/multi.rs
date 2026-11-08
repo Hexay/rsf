@@ -107,6 +107,9 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         pins["clock_ticks"]["save_rt_user"] = crate::clock_ticks::by_user(&pins["clock_ticks"]["save_rt"], own);
         pins["clock_ticks"]["wall"] = serde_json::json!(cx.wall);
         pins["clock_ticks"]["frame_lag"] = serde_json::json!(crate::fast::LATENCY.as_secs_f64());
+        let s = &g.merged.session;
+        let sent = s.packets.iter().filter(|p| p.dir == rsf_net::Direction::ServerToClient).filter_map(|p| Some((s.start + p.t, p.packet.as_ref()?)));
+        pins["clock_ticks"]["tod"] = serde_json::json!(crate::clock_ticks::tod_samples(cx.clocks, sent, cx.wall.first().map_or(0.0, |w| w[1])));
         pins["clock_ticks"]["terrain_checks"] = serde_json::json!(crate::terrain_gate::checks(cx.clocks, recs.as_deref(), g.origin()));
         for k in ["draw_tags", "draw_tag_times"] {
             pins["clock_ticks"][k] = pins.as_object_mut().and_then(|p| p.remove(k)).unwrap_or_else(|| serde_json::json!({}));

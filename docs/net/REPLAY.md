@@ -259,7 +259,9 @@ unchanged (the gate's).
   (`ServerMgr.Update` → `Net.sv.Cycle` → `ProcessRead`) and handles them all at that frame's
   `Time.time`. Captures since fix-frames stamp each client packet with its frame (`f`, `tt`;
   docs/net/TAP.md); `rsf_net::tap::group_frames` gives every packet of a frame the first one's
-  time (`Pkt::frame_t`, warped like `t`), so `client::queue` makes them due together and they
+  time (`Pkt::frame_t`: the frame's own `tt` on the warped clock, `Warp::frame_start` — the
+  wall-clock warp put a long frame's packets up to 24 ms off it, a frame before or after
+  `clocks::frames`' life-story frames), so `client::queue` makes them due together and they
   reach one sim step, members tied on a due time in vanilla's arrival order. A junk tick and its
   correction 0.1 ms later then cancel in one `FinalizeTick`, as vanilla's. Older captures keep
   per-packet times: a fixed sub-ms gap is not vanilla's frame boundary (`git log --grep
