@@ -212,7 +212,10 @@ Vanilla's dropped items, bags and corpses are PhysX rigidbodies; ours are `item_
   are modelled (diagonal (x,z)–(x+1,z+1)), not transcribed.
 - Mesh rays 87.92 % bit-exact on Linux (§ Linux oracle). The rest are probably the shape-local
   pose PhysX holds for child colliders, plus mirrored chains. Sweeps: § Sphere sweeps.
-- Not modelled: `WaterSystem.Trace` (water bit in Trace), terrain/water ignore volumes
+- `WaterSystem.Trace` (water bit in `GamePhysics::trace_all_unordered`, `water.rs`): the calm-sea
+  plane at `OceanLevel` 0 on Ocean | Oceanside topology only; waves (`OceanSimulation` spectra) are
+  not simulated — matched vanilla's mortar-shell sea impacts (hunt-11 s4).
+- Not modelled: water ignore volumes, terrain ignore volumes
   (`TerrainCollisionTrigger`, a `GamePhysics::terrain_ignore` hook exists), deep sea,
   `ValidBounds.worldBounds` (pass `outer_bounds`), entities nested in monument prefabs (may
   double up with W1's `.sav` entities).

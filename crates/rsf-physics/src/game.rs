@@ -1,7 +1,7 @@
 //! `GamePhysics` (Assembly-CSharp/GamePhysics.cs) over a `PhysicsWorld`: the vanilla wrappers the
 //! server's validation calls, with their padding, Verify and ignore-volume semantics.
 
-use crate::layers::mask;
+use crate::layers::{layer, mask};
 use crate::math::unity::normalized_managed;
 use crate::math::{Aabb, Vec3, v3};
 use crate::shape::Owner;
@@ -71,7 +71,7 @@ impl<'w> GamePhysics<'w> {
     }
 
     /// port: GamePhysics.Verify(RaycastHit, Vector3, BaseEntity) (GamePhysics.cs:1368-1401).
-    /// Water hits never reach here (no `WaterSystem.Trace` yet); every world collider is enabled.
+    /// A water hit passes (no water-collision ignore volumes); every world collider is enabled.
     pub fn verify(&self, hit: &Hit, ray_origin: Vec3, ignore: Option<Owner>) -> bool {
         if hit.collider == ColliderRef::Terrain {
             let point = if hit.point == Vec3::ZERO && hit.distance == 0.0 {
@@ -84,8 +84,8 @@ impl<'w> GamePhysics<'w> {
         !(hit.owner != 0 && ignore == Some(hit.owner))
     }
 
-    /// port: GamePhysics.TraceAllUnordered (GamePhysics.cs:829): every hit, Verify-filtered.
-    // TODO: `(layerMask & Water) != 0` adds `WaterSystem.Trace`; needs the water map.
+    /// port: GamePhysics.TraceAllUnordered (GamePhysics.cs:829): every hit plus, with the water
+    /// bit, `WaterSystem.Trace`'s (`water`), Verify-filtered.
     #[allow(clippy::too_many_arguments)]
     pub fn trace_all_unordered(
         &self,
@@ -105,6 +105,19 @@ impl<'w> GamePhysics<'w> {
         } else {
             self.world
                 .raycast_all(origin, direction, max_distance, &filter, &mut raw);
+        }
+        if layer_mask & (1 << layer::WATER) != 0
+            && let Some(point) = self.world.water_trace(origin, direction, max_distance)
+        {
+            raw.push(Hit {
+                distance: managed_magnitude(point - origin),
+                point,
+                normal: Vec3::UP,
+                collider: ColliderRef::Water,
+                layer: layer::WATER,
+                owner: 0,
+                triangle: None,
+            });
         }
         out.extend(raw.into_iter().filter(|h| self.verify(h, origin, ignore)));
     }
