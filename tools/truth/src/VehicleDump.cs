@@ -23,6 +23,13 @@ namespace Rsf.Truth
                 foreach (var t in m.dismountPositions ?? new Transform[0])
                     dis.Add(t != null ? ser.Value(go.transform.InverseTransformPoint(t.position)) : null);
                 d["dismountPositions"] = dis;
+                if (ent is MotorRowboat boat)
+                {
+                    var still = new List<object>();
+                    foreach (var t in boat.stationaryDismounts ?? new Transform[0])
+                        still.Add(t != null ? ser.Value(go.transform.InverseTransformPoint(t.position)) : null);
+                    d["stationaryDismounts"] = still;
+                }
                 comps.Add(d);
             }
             if (ent is BallistaGun gun) BallistaDump.Add(ser, go, gun, comps);

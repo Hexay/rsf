@@ -1,8 +1,7 @@
 //! Where a rider gets off: `BaseMountable.HasValidDismountPosition` / `GetDismountPosition` /
 //! `ValidDismountPosition` and `BaseVehicle.GetDismountPosition`'s point order. Points and mount
 //! anchors: components.json (`truth::vehicle_parts`); pose, style, flags: entities.json
-//! (`truth::vehicle::Dismount`). Not ported: MotorRowboat's `stationaryDismounts` (not in the
-//! truth: rowboats use the base points), PlayerBoat's building-block check start and
+//! (`truth::vehicle::Dismount`). Not ported: PlayerBoat's building-block check start and
 //! `ignoreChildrenOfIgnoreEntity`.
 
 use bevy_ecs::prelude::*;
@@ -60,8 +59,13 @@ fn is_vehicle_mount_point(world: &World, vehicle: Entity, seat: Entity) -> bool 
     v.fields.vehicle.as_ref().is_some_and(|f| f.mount_points.iter().any(|m| m.prefab == path))
 }
 
-/// `m`'s `dismountPositions` in world space, in prefab order.
+/// `m`'s `dismountPositions` in world space, in prefab order. A gun's hang under its aimed node
+/// chain (the mortar's under `mortarBaseRot`, its yaw node).
 fn points(world: &World, m: Entity) -> Vec<PVec3> {
+    use super::ballista::pose;
+    if let Some(gun) = world.get::<super::ballista::Gun>(m).filter(|g| !g.def.nodes.dismounts.is_empty()) {
+        return gun.def.nodes.dismounts.iter().map(|&n| pose::position(world, m, gun, n)).collect();
+    }
     let (p, q) = world_frame(world, m);
     super::prefab(world, m)
         .and_then(|i| i.components.mount.as_ref())
@@ -77,7 +81,11 @@ fn dismount_check_start(world: &World, m: Entity) -> PVec3 {
     if f.back != 0.0 || f.up != 0.0 {
         let (_, q) = world_frame(world, m);
         let anchor = super::prefab(world, m).and_then(|i| i.components.mount.as_ref()?.anchor);
-        let rot = anchor.map_or(q, |(_, a)| q.mul_native(a));
+        let gun = world.get::<super::ballista::Gun>(m);
+        let rot = match gun {
+            Some(g) => super::ballista::pose::rotation(world, m, g, g.def.mount_anchor),
+            None => anchor.map_or(q, |(_, a)| q.mul_native(a)),
+        };
         r = r + (-rot.rotate(v3(0.0, 0.0, 1.0))) * f.back;
         r = r + rot.rotate(v3(0.0, 1.0, 0.0)) * f.up;
     }
@@ -143,10 +151,30 @@ pub fn first_point(world: &World, seat: Entity) -> Option<PVec3> {
     points(world, points_owner(world, seat)).first().copied()
 }
 
-/// port: BaseMountable.HasValidDismountPosition — any valid point, in prefab order.
+/// port: MotorRowboat's `stationaryDismounts` in world space — only while the boat moves at most
+/// 4 m/s (its pinned track's velocity; a boat without one is at rest).
+fn stationary_points(world: &World, m: Entity) -> Vec<PVec3> {
+    if !is(world, m, "MotorRowboat") {
+        return vec![];
+    }
+    let speed = world.get::<super::track::Track>(m).and_then(|t| t.velocity()).map_or(0.0, |v| v.length());
+    if speed > 4.0 {
+        return vec![];
+    }
+    let (p, q) = world_frame(world, m);
+    super::prefab(world, m)
+        .and_then(|i| i.components.mount.as_ref())
+        .map(|mp| mp.stationary.iter().map(|&l| p + q.rotate(l)).collect())
+        .unwrap_or_default()
+}
+
+/// port: BaseMountable.HasValidDismountPosition (+ MotorRowboat's) — any valid point, a still
+/// boat's stationary ones first, then prefab order.
 pub fn has_valid_dismount_position(world: &mut World, seat: Entity) -> bool {
     let m = points_owner(world, seat);
-    points(world, m).into_iter().any(|p| valid_dismount_position(world, m, p))
+    let mut all = stationary_points(world, m);
+    all.extend(points(world, m));
+    all.into_iter().any(|p| valid_dismount_position(world, m, p))
 }
 
 /// port: BaseMountable.GetDismountPosition / BaseVehicle.GetDismountPosition — the first valid
@@ -154,10 +182,15 @@ pub fn has_valid_dismount_position(world: &mut World, seat: Entity) -> bool {
 /// PooltableMountable falls back to its mount anchor. `None`: no valid point.
 pub fn get_dismount_position(world: &mut World, seat: Entity, player: Entity) -> Option<PVec3> {
     let m = points_owner(world, seat);
+    let at = world.get::<crate::entity::Transform>(player).map_or(PVec3::ZERO, |t| t.position.into());
+    // MotorRowboat.GetDismountPosition: the valid stationary point nearest the rider.
+    let mut still: Vec<PVec3> = stationary_points(world, m).into_iter().filter(|&p| valid_dismount_position(world, m, p)).collect();
+    still.sort_by(|a, b| (*a - at).length().total_cmp(&(*b - at).length()));
+    if let Some(&p) = still.first() {
+        return Some(p);
+    }
     let mut pts = points(world, m);
     if is(world, m, "BaseVehicle") && fields(world, m).closest {
-        // Gotcha: ours does not run `MountedPlayerSync`; the rider stays where it mounted.
-        let at = world.get::<crate::entity::Transform>(player).map_or(PVec3::ZERO, |t| t.position.into());
         let tp = at + rsf_antihack::noclip::noclip_offset();
         // Gotcha: .NET's List.Sort is unstable; equal distances may order differently there.
         pts.sort_by(|a, b| (*a - tp).length_squared().total_cmp(&(*b - tp).length_squared()));

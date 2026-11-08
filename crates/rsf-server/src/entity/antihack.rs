@@ -151,6 +151,12 @@ pub fn antihack_frame(world: &mut World) {
         let cached = p.owner.is_some();
         let (model_flags, ducking) = (p.model_state.flags, p.model_state.ducking);
         let who = subject(p, model_flags);
+        // port: BasePlayer.UpdateModelState's `ms.mounted = isMounted` on the finalized state: a
+        // stale tick right after a dismount is still dropped as mounted.
+        let finalized_flags = match world.get::<crate::vehicle::Mounted>(e) {
+            Some(_) => model_flags | model_flags::MOUNTED,
+            None => model_flags & !model_flags::MOUNTED,
+        };
         let parent = p.parent;
         let slice_due = match crate::clocks::terrain_check_due(world, p.userid) {
             Some(due) => due && cfg.terrain_protection > 0,
@@ -174,7 +180,7 @@ pub fn antihack_frame(world: &mut World) {
         let cast_before = ah.state.noclip.force_cast_time;
         // port: BasePlayer.CheckModelState — the tick's model state becomes `modelState`.
         let outcome = finalizing.then(|| {
-            ah.model_flags = model_flags;
+            ah.model_flags = finalized_flags;
             let ctx = MoveContext {
                 model_flags,
                 ducking,
