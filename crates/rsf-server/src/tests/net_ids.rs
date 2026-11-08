@@ -1,6 +1,6 @@
 //! `NetIds::take_next_as`: a recorded id put back on ours' counter (`entity::id_pins`).
 
-use crate::entity::NetIds;
+use crate::entity::{NetId, NetIds};
 
 fn taken(n: usize) -> (NetIds, Vec<u64>) {
     let mut ids = NetIds::default();
@@ -33,4 +33,13 @@ fn an_earlier_free_id_is_given_and_ours_are_passed_over() {
     // 1040 and 1041 were taken before: passed over.
     ids.take_next_as(1039);
     assert_eq!([ids.take().0, ids.take().0], [1039, 1042]);
+}
+
+#[test]
+fn a_registered_id_is_passed_over_after_seal() {
+    let (mut ids, _) = taken(1);
+    ids.register(NetId(1030));
+    ids.seal();
+    ids.take_next_as(1028);
+    assert_eq!([ids.take().0, ids.take().0, ids.take().0], [1028, 1029, 1031]);
 }

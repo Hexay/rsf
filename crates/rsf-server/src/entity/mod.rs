@@ -71,17 +71,17 @@ pub struct NetIds {
     known: FxHashSet<u64>,
     /// `last` before `rebase`.
     outer: Option<u64>,
-    /// The latest takes, oldest first (`take_next_as`).
-    recent: std::collections::VecDeque<u64>,
+    /// Ids taken or registered within `ISSUED_SPAN` of `last` (`take_next_as`).
+    issued: std::collections::BTreeSet<u64>,
 }
 
 impl Default for NetIds {
     fn default() -> Self {
-        Self { last: 1024, known: FxHashSet::default(), outer: None, recent: Default::default() }
+        Self { last: 1024, known: FxHashSet::default(), outer: None, issued: Default::default() }
     }
 }
 
-const RECENT: usize = 4096;
+const ISSUED_SPAN: u64 = 1 << 16;
 
 impl NetIds {
     /// port: Network.Server.TakeUID
@@ -93,24 +93,29 @@ impl NetIds {
         if self.outer.is_some() {
             self.known.insert(self.last);
         }
-        if self.recent.len() == RECENT {
-            self.recent.pop_front();
-        }
-        self.recent.push_back(self.last);
+        self.issue(self.last);
         NetId(self.last)
     }
 
+    fn issue(&mut self, id: u64) {
+        self.issued.insert(id);
+        if self.issued.len() as u64 > 2 * ISSUED_SPAN {
+            self.issued = self.issued.split_off(&self.last.saturating_sub(ISSUED_SPAN));
+        }
+    }
+
     /// The next `take` gives `id` (an id the recording gave, `entity::id_pins`), passing over the
-    /// recent takes it would reach again; a no-op while rebased or when it can't tell `id` is free.
+    /// ids already issued it would reach again; a no-op while rebased or when it can't tell `id`
+    /// is free.
     pub fn take_next_as(&mut self, id: u64) {
-        if self.outer.is_some() || id == 0 || self.known.contains(&id) {
+        if self.outer.is_some() || id == 0 || self.known.contains(&id) || self.issued.contains(&id) {
             return;
         }
         if id <= self.last {
-            if self.recent.front().is_none_or(|&r| r > id) || self.recent.contains(&id) {
+            if self.issued.first().is_none_or(|&f| f > id) {
                 return;
             }
-            self.known.extend(self.recent.iter().filter(|&&r| r > id));
+            self.known.extend(self.issued.range(id + 1..=self.last));
         }
         self.last = id - 1;
     }
@@ -119,6 +124,7 @@ impl NetIds {
     pub fn register(&mut self, id: NetId) {
         self.last = self.last.max(id.0);
         self.known.insert(id.0);
+        self.issue(id.0);
     }
 
     /// An id vanilla gave out later in the recording; `take` passes over it.
