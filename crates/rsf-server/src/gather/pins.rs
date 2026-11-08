@@ -83,6 +83,9 @@ pub struct FirePin {
     /// Its first `Think`, pins'-clock seconds (vanilla's probes); its grid's phase.
     #[serde(default)]
     pub think: Option<f64>,
+    /// Vanilla's id (`fireball_unrest`).
+    #[serde(default)]
+    pub uid: Option<u64>,
 }
 
 #[derive(Deserialize, Default)]

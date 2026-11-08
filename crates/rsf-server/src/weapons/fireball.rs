@@ -3,8 +3,8 @@
 //! what is within its radius until its lifetime ends. Its rolls go through `crate::rand`; a
 //! recording without draws pins them from its snapshots instead (`gather::pins` `fireballs`:
 //! whether an impact spawns one, when and where it rests, its lifetime). A fireball restored
-//! from the save and the spread ones a recording pins: `fire_pins`. TODO: `WaterFactor`/splash
-//! extinguish; `CanMerge` (no merging prefab is spawned yet).
+//! from the save and the spread ones a recording pins: `fire_pins`. Splash: `liquid::splash`.
+//! TODO: `WaterFactor` extinguish; `CanMerge` (no merging prefab is spawned yet).
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
@@ -57,11 +57,13 @@ pub struct FireBall {
     on_clock: Option<(Option<f64>, Option<f64>)>,
     /// `creatorEntity`: its heat's initiator (else the fireball).
     pub creator: Option<Entity>,
+    /// Pinned: vanilla's id, for `fire_pins::unrest`.
+    uid: Option<u64>,
 }
 
 impl FireBall {
     /// A restored fireball whose timers the recording pins: at rest where it was saved.
-    pub fn on_clock(fields: FireBallFields, pos: PVec3, think: Option<f64>, die: Option<f64>) -> Self {
+    pub fn on_clock(fields: FireBallFields, pos: PVec3, think: Option<f64>, die: Option<f64>, uid: u64) -> Self {
         Self {
             fields,
             next_think: f32::INFINITY,
@@ -72,6 +74,7 @@ impl FireBall {
             last_pos: pos,
             on_clock: Some((think, die)),
             creator: None,
+            uid: Some(uid),
         }
     }
 }
@@ -154,6 +157,7 @@ pub(crate) fn spawn_fireball(world: &mut World, prefab: u32, at: PVec3, pin: Opt
                 last_pos: at,
                 on_clock: None,
                 creator: None,
+                uid: p.uid,
                 fields,
             }
         }
@@ -184,6 +188,7 @@ pub(super) fn rolled(world: &mut World, fields: FireBallFields, at: PVec3) -> Fi
         last_pos: at,
         on_clock: None,
         creator: None,
+        uid: None,
     }
 }
 
@@ -278,7 +283,7 @@ fn think(world: &mut World, e: Entity) {
             if resting && let Some(mut x) = world.get_mut::<Transform>(e) {
                 x.position = rest.into();
             }
-            resting
+            resting && !super::fire_pins::unrest(world, f.uid, t)
         }
         None => world.get::<crate::item_physics::ItemBody>(e).is_none() && pos == f.last_pos,
     };
@@ -290,4 +295,5 @@ fn think(world: &mut World, e: Entity) {
     if stationary {
         radial_damage(world, e, &f.fields);
     }
+    if crate::liquid::splash::soaked(world, e, f.fields.water_to_extinguish) { kill::kill(world, e); }
 }

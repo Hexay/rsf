@@ -40,6 +40,18 @@ pub struct FireSpread {
     pub life: Option<f32>,
     #[serde(default)]
     pub think: Option<f64>,
+    /// Vanilla's id (`fireball_unrest`).
+    #[serde(default)]
+    pub uid: Option<u64>,
+}
+
+/// Whether vanilla's resting fireball `uid` was nudged off rest at its `Think` at sim `t`.
+pub fn unrest(world: &World, uid: Option<u64>, t: f32) -> bool {
+    let (Some(uid), Some(clock)) = (uid, clock(world)) else { return false };
+    let Some(pins) = world.get_resource::<SpawnPins>() else { return false };
+    let Some(ts) = pins.combat.fireball_unrest.get(&uid.to_string()) else { return false };
+    let at = clock + f64::from(t - world.resource::<crate::sim::SimTime>().seconds());
+    ts.iter().any(|&u| (u - at).abs() < 0.01)
 }
 
 /// port: FireBall.ServerInit of a fireball restored from the save (in `lifecycle::server_init`):
@@ -59,7 +71,7 @@ pub fn server_init_loaded(world: &mut World, e: Entity) {
         .get_resource::<SpawnPins>()
         .and_then(|p| p.combat.saved_fireballs.iter().find(|s| s.uid == uid).copied());
     let fb = match pin {
-        Some(s) => FireBall::on_clock(fields, pos, s.think, s.die),
+        Some(s) => FireBall::on_clock(fields, pos, s.think, s.die, uid),
         None => rolled(world, fields, pos),
     };
     world.entity_mut(e).insert((fb, EntityFlags(flags)));
@@ -81,7 +93,7 @@ pub fn spread_frame(world: &mut World) {
         let Some(s) = q.front().copied().filter(|s| s.at <= now) else { return };
         q.pop_front();
         let [x, y, z] = s.pos;
-        let pin = FirePin { pos: s.pos, rest_after: s.rest_after, rest: s.rest, life: s.life, think: s.think };
+        let pin = FirePin { pos: s.pos, rest_after: s.rest_after, rest: s.rest, life: s.life, think: s.think, uid: s.uid };
         spawn_fireball(world, s.prefab, rsf_physics::v3(x, y, z), Some(pin));
     }
 }
