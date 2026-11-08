@@ -81,7 +81,6 @@ absent = [
     "rpc requestanimalstats missing update @ calfmale: -",
     "rpc rpc_reqforceswapseat extra effect decal_bullet_flesh_exit_01 @ player: -",
     "rpc server_createrole extra effect decal_bullet_flesh_exit_01 @ clan_manager: -",
-    "rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -192,4 +191,5 @@ accepted = [
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift [fix-netids] — let through: cause back: rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -",
     "gun capsule sweep: mountAnchor now equals vanilla more often; residual aimDir ulps spread over more probe fields — let through: probes≠ 2225>2221",
     "gun capsule sweep: mountAnchor equals vanilla more often; residual aimDir ulps spread over more probe fields [fix-ballsweep] — let through: cause back: ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
+    "merge churn: master already accepts this cause (fix-netids re-accept 4b161a5); fix-ballmerge's older ceilings dropped it [fix-ballmerge] — let through: cause back: rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -",
 ]
