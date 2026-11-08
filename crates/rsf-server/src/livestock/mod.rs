@@ -1,9 +1,48 @@
 //! Livestock (`Rust.Ai.Gen2.LivestockAnimal`: cows, sheep and their young) beyond what every
-//! `BaseNPC2` gets (`animal`): the unseen herd's pinned FSM decisions, overgrazed
-//! grass, and the stats panel RPC. What is ported and what pinned: docs/server/ANIMALS.md § Livestock.
+//! `BaseNPC2` gets (`animal`): the unseen herd's pinned FSM decisions, overgrazed grass, the
+//! stats panel, milking and leading. What is ported and what pinned: docs/server/ANIMALS.md
+//! § Livestock.
+
+use bevy_ecs::prelude::*;
+use rsf_net::RpcMessage;
+
+use crate::entity::rpc_server::RpcError;
 
 pub mod genes;
 pub mod herd;
 pub mod husbandry;
+pub mod lead;
+pub mod milk;
 pub mod overgrazed;
 pub mod stats;
+pub mod sync;
+pub mod trust;
+
+/// A livestock animal's delayed calls (`Invoke::Livestock`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Timer {
+    /// The milk `PersistentTimer`'s `Fire` → `Cow.EnableMilking`.
+    EnableMilking,
+    /// `BaseEntity.SendPackedSyncVarQueue`.
+    SendSyncVars,
+}
+
+pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
+    match t {
+        Timer::EnableMilking => milk::enable_milking(world, e),
+        Timer::SendSyncVars => sync::send_queue(world, e),
+    }
+}
+
+/// `LivestockAnimal.Load` (fromDisk) of a loaded record.
+pub fn load(world: &mut World, e: Entity, disk: &rsf_proto::generated::protobuf::Entity) {
+    if disk.livestock_animal.is_some() {
+        milk::load(world, e, disk);
+        lead::load(world, e);
+    }
+}
+
+/// The livestock RPCs; `false` when not one.
+pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
+    Ok(stats::on_rpc(world, player, target, msg)? || milk::on_rpc(world, player, target, msg)? || lead::on_rpc(world, player, target, msg)?)
+}

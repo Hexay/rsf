@@ -142,6 +142,10 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
         };
         let needs = c.animals.entry(id).or_insert_with(|| queues::loaded_needs(world, e));
         queues::tick_needs(needs, f, &tick, dt);
+        // LivestockNeedsQueue.RunJob: TickFamiliarity and TickFrailty are not ported.
+        if !crate::livestock::milk::animal_dead(world, e) {
+            crate::livestock::lead::tick_lead(world, e);
+        }
     }
     for (_, id, tick) in due(&mut c.vending, now) {
         let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };

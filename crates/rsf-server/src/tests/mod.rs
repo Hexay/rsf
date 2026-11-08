@@ -71,6 +71,7 @@ mod inventory_split;
 mod item_actions;
 mod life_stats;
 mod liquids;
+mod livestock;
 mod loot_container_io;
 mod items;
 mod item_merge;

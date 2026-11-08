@@ -39,10 +39,16 @@ fn fsm_bit(bit: i32) -> Option<i32> {
 /// port: LivestockAnimal.SetGrazing/SetDrinking/SetSleeping/SetMating/SetResting/SetFrisky/
 /// SetLyingIn — `SetNetworkedFlag` when the flag changes. Not ported: the head-down and getting-up
 /// animation timers (`headComingUpFor`, `poseHeldFor`, `StartGettingUp`), unsaved and unsent.
-/// A seen animal's update is already the puppet's pinned snapshot, so it is set unsent.
 pub fn set_flag(world: &mut World, id: u64, tick: &Tick) {
     let Some(e) = world.resource::<NetIndex>().0.get(&NetId(id)).copied() else { return };
     let (Some(bit), Some(on)) = (tick.bit.and_then(fsm_bit), tick.on) else { return };
+    set_networked_flag(world, e, bit, on);
+}
+
+/// `SetNetworkedFlag` / `SetFlag(…, SendNetworkUpdate)` on a livestock animal. A seen animal's
+/// update is already the puppet's pinned snapshot, so it is set unsent.
+pub fn set_networked_flag(world: &mut World, e: Entity, bit: i32, on: bool) {
+    let id = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
     if crate::animal::puppet::is_puppet(world, id) {
         flags::set_local(world, e, bit, on);
     } else {

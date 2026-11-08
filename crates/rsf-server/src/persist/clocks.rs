@@ -75,6 +75,7 @@ pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
             }
             t.remaining > 0.0
         });
+        crate::livestock::milk::save(world, uid, info.time, &mut l.timers);
     }
     // HalloweenDungeon.Save: `secondsUsed` (once started) and `timeAlive`, which its `Update`
     // adds `deltaTime` to: the recorded frames' f32 sum, else the span.

@@ -38,6 +38,8 @@ pub enum Invoke {
     Deployable(crate::deployable::Timer),
     /// `LootContainer.SpawnLoot` (the refresh countdown)
     SpawnLoot(crate::loot::refresh::Countdown),
+    /// A livestock animal's delayed call (`crate::livestock::Timer`).
+    Livestock(crate::livestock::Timer),
 }
 
 impl Invoke {
