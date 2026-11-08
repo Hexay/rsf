@@ -23,15 +23,21 @@ console = false
 "window.sav" = "b99c6f6fe2401e8495cd8cc08a44518dd5a7f208e300e6721804dbe9082be471"
 
 [expect]
-max_differ = 79
+max_differ = 75
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 286
+max_state_diffs = 242
 absent = [
     "rpc broadcastsignalfromclient missing rpc client_remotecancelledgesture @ legacybow.entity: -",
     "rpc itemcmd extra destroy legacybow.entity @ -: -",
     "rpc itemcmd extra rpc signalfromserverex @ -: -",
+    "rpc addselfauthorize missing rpc updateditemcontainer @ playerboat_privilege: -",
+    "rpc clentitythrow missing update @ skinningknife.entity: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
+    "rpc sendfilling missing rpc updateditemcontainer @ watergun.entity: -",
+    "rpc sv_requestfile missing rpc updateditemcontainer @ industrialcrafter.deployed: -",
+    "rpc throwcontents missing rpc updateditemcontainer @ watergun.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
@@ -49,11 +55,10 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateloot @ -: AntiHack EffectHack: Tried to run an impact effect outside of entity 'player' bounds by #.#m",
     "rpc addauthorize missing rpc signalfromserver @ playerboat_privilege: -",
-    "rpc addselfauthorize missing rpc updateditemcontainer @ playerboat_privilege: -",
     "rpc bowreload extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc bowreload missing rpc clientongamestarted @ compound_bow.entity: -",
     "rpc broadcastsignalfromclient extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc clentitythrow missing update @ skinningknife.entity: -",
+    "rpc clentitythrow missing update @ skinningknife.entity: AntiHack ProjectileHack: Not throwable (skinningknife.entity)",
     "rpc dodemolish extra rpc forcepositiontoparentoffset @ modular_car_camper_storage: RPC # rejected: MaxDistance(#)",
     "rpc doimmediatedemolish missing console gametip.showtoast_translated @ industrialcrafter.deployed: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
@@ -65,7 +70,7 @@ causes = [
     "rpc playerattack missing update @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
     "rpc reload missing effect generic1 @ legacybow.entity: AntiHack ReloadHack: Fractional reload not allowed (pistol_revolver.entity)",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
+    "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_equip extra rpc forcepositiontoparentoffset @ locker.campermodule: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_freecratetimer missing effect electric-spotlight-reorient @ crate_underwater_advanced: DoDemolish rejected: CanDemolish",
     "rpc rpc_lead missing update @ cow: -",
@@ -81,7 +86,7 @@ causes = [
     "rpc rpc_startsingleplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc rpc_stringholdstatus missing destroy pooltable.mountable @ compound_bow.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount extra rpc forcepositiontoparentoffset @ 2module_camper: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc sendfilling missing rpc updateditemcontainer @ watergun.entity: -",
+    "rpc sendfilling missing update @ watergun.entity: -",
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.tripod.deployed: RPC # rejected: MaxDistance(#)",
     "rpc serverfractionalreloadinsert extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack ReloadHack: Fractional reload not allowed (bow_hunting.entity)",
@@ -92,9 +97,7 @@ causes = [
     "rpc sv_requestfile extra destroy pistol_revolver.entity @ 2module_camper: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile missing destroy generic_world @ industrialconveyor.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc sv_requestfile missing rpc updateditemcontainer @ industrialcrafter.deployed: -",
     "rpc sv_requestfile missing update @ cow: -",
     "rpc switchammoto extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc throwcontents missing rpc updateditemcontainer @ watergun.entity: -",
     "rpc togglefiremode extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]

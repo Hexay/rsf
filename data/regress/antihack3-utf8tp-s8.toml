@@ -52,6 +52,7 @@ absent = [
     "rpc server_getclanmetadata missing rpc updateditemcontainer @ clan_manager: MoveItem: no container #",
     "rpc server_requesttrees missing spawn player @ tree_manager: -",
     "rpc sv_drink missing effect attack @ -: -",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: -",
@@ -136,7 +137,7 @@ causes = [
     "rpc rpc_reqforcemountnearest extra rpc updateditemcontainer @ vehicle_parts: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_reqforcemountnearest missing effect pistolbullet @ -: -",
     "rpc rpc_wantsdismount extra destroy player @ chair.deployed: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — mortar.entity.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
     "rpc rpc_wantsmount extra destroy stag @ mortar.entity: -",
     "rpc rpc_wantsmount missing destroy hatchet.entity @ 2module_camper: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing destroy pistol_revolver.entity @ 2module_camper: RPC_WantsMount: IsVisible(#)",

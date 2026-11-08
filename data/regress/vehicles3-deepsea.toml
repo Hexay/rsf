@@ -23,11 +23,11 @@ console = false
 "window.sav" = "198c1c2ad8880a4ac0c7d622e612def9b841484295caeeddb9f8552b5c9bffb9"
 
 [expect]
-max_differ = 109
+max_differ = 103
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 484
+max_state_diffs = 456
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_j.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy lock.code.a.pilot @ -: FlameThrower.TogglePilotLight: IsActiveItem",
@@ -52,6 +52,11 @@ absent = [
     "ConsoleCommand missing rpc client_remotecancelledgesture @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_kick missing rpc client_remotecancelledgesture @ clan_manager: -",
+    "ConsoleCommand missing effect waterthrow3p @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "rpc rpc_knockdoor missing rpc updateditemcontainer @ door.hinged.industrial_a_c: -",
+    "rpc server_requestmarkers missing rpc updateditemcontainer @ -: -",
+    "rpc sv_requestfile missing update @ waterbucket.entity: -",
+    "rpc throwcontents missing effect waterthrow3p @ waterbucket.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -83,15 +88,13 @@ causes = [
     "ConsoleCommand missing effect fleshbloodimpact @ -: DismountPlayer: invalid dismount point, killing the player",
     "ConsoleCommand missing effect genericdig @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "ConsoleCommand missing effect metal1 @ -: -",
-    "ConsoleCommand missing effect waterthrow3p @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_fuel_tank.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc client_remotecancelledgesture @ -: -",
     "ConsoleCommand missing rpc endhosting @ -: -",
     "ConsoleCommand missing rpc forceresetrotation @ -: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
     "ConsoleCommand missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn item_drop @ -: -",
@@ -125,7 +128,6 @@ causes = [
     "rpc rpc_assist extra rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (syringe_medical.entity)",
     "rpc rpc_assist missing destroy pistol_revolver.entity @ player: RPC_Assist: IsVisible(#)",
     "rpc rpc_hack extra rpc signalfromserverex @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
-    "rpc rpc_knockdoor missing rpc updateditemcontainer @ door.hinged.industrial_a_c: -",
     "rpc rpc_lead extra update @ calf: DoDemolish rejected: CanDemolish",
     "rpc rpc_pickupstart extra spawn lr300.entity @ modular_car_radio: RPC_PickupStart: MaxDistance(#)",
     "rpc rpc_pickupstart missing update @ batteringram.entity: -",
@@ -140,8 +142,6 @@ causes = [
     "rpc server_cancelreload missing update @ catapult.entity: siege RPC: attribute guard",
     "rpc server_clearmapmarkers missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_createrole missing effect decal_stab_flesh_01 @ clan_manager: -",
-    "rpc server_kick missing rpc client_remotecancelledgesture @ clan_manager: -",
-    "rpc server_requestmarkers missing rpc updateditemcontainer @ -: -",
     "rpc server_sendfreshcontacts missing position generic_world @ relationship_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_setplayerrole extra rpc signalfromserverex @ clan_manager: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc server_startgesture extra position generic_world @ -: -",
@@ -150,7 +150,5 @@ causes = [
     "rpc startreload missing spawn playerboat_privilege @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc sv_requestfile missing rpc getsnapshotfromserver @ thompson.entity: -",
     "rpc sv_requestfile missing spawn item_drop @ syringe_medical.entity: -",
-    "rpc sv_requestfile missing update @ waterbucket.entity: -",
-    "rpc throwcontents missing effect waterthrow3p @ waterbucket.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "rpc useself missing destroy syringe_medical.entity @ syringe_medical.entity: -",
 ]

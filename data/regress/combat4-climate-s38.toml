@@ -27,7 +27,7 @@ max_differ = 74
 max_unmapped = 3
 max_kicked = 10
 max_unequal_probes = 461
-max_state_diffs = 393
+max_state_diffs = 378
 absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -115,6 +115,8 @@ absent = [
     "rpc notifydebugcameraended missing update @ player: -",
     "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc playerattack missing rpc client_remotecancelledgesture @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "VoiceData missing destroy junkpile_j @ -: -",
+    "rpc itemcmd extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -148,12 +150,11 @@ causes = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "VoiceData extra rpc updateditemcontainer @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
-    "VoiceData missing destroy junkpile_j @ -: -",
+    "VoiceData missing destroy junkpile_j @ -: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: #.# } (player at Vec# { x: -#.#, y: #.#, z: #.# })",
     "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ ballistagun.static.entity: Planner.StartDurationPlace: IsActiveItem",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
     "rpc doplace missing destroy junkpile_g @ building_planner.entity: -",
     "rpc droprpc extra spawn confetticannon.deployed @ community: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
-    "rpc itemcmd extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc itemcmd missing destroy @ -: MoveItem: no item #",
     "rpc itemcmd missing destroy junkpile_i @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem missing destroy building_planner.entity @ -: MoveItem: no item #",
@@ -164,7 +165,6 @@ causes = [
     "rpc onprojectileattack missing spawn pistol_revolver.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc playerattack extra rpc forcepositiontoparentoffset @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc playerattack extra rpc forcepositiontoparentoffset @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast #.# [player #]",
-    "rpc playerattack missing rpc client_remotecancelledgesture @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc reload extra rpc cl_stopmontage @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc reqlighttoggle missing spawn confetticannon.deployed @ -: -",
     "rpc rpc_changecode extra rpc updateditemcontainer @ lock.code: -",

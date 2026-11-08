@@ -244,6 +244,7 @@ absent = [
     "rpc setshellfuselength missing effect generic1 @ mortarpattern: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
     "rpc rpc_lead missing rpc client_remotecancelledgesture @ lamb: ClanManager.Server_CreateClan: CallsPerSecond(#)",
     "rpc server_createclan extra destroy lamb @ clan_manager: ClanManager.Server_CreateClan: CallsPerSecond(#)",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
@@ -257,6 +258,7 @@ causes = [
     "ConsoleCommand extra spawn hatchet.entity @ -: -",
     "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: -#.# } (player at Vec# { x: -#.#, y: #.#, z: -#.# })",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy boar.corpse @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
@@ -275,7 +277,7 @@ causes = [
     "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc onprojectilericochet missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack missing rpc rpc_playnpcattackimpactsound @ player: -",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
+    "rpc requestanimalstats missing update @ lamb: -",
     "rpc requestserveremoji missing destroy lasersight.entity @ -: MoveItem: no item #",
     "rpc rpc_assist missing update @ player: -",
     "rpc rpc_lead missing update @ lamb: ClanManager.Server_CreateClan: CallsPerSecond(#)",

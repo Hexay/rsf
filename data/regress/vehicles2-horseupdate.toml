@@ -107,6 +107,8 @@ absent = [
     "rpc server_requestmarkers missing spawn pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/cannon/cannon.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: attacker or target not spawned",
     "rpc swaphotbar extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc cl_playadditivemontage @ -: -",
+    "rpc rpc_lead missing rpc client_horseupdate @ lamb: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -117,7 +119,6 @@ causes = [
     "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra note.inv @ -: -",
     "ConsoleCommand extra position generic_world @ -: RPC_WantsMount: IsVisible(#)",
-    "ConsoleCommand extra rpc cl_playadditivemontage @ -: -",
     "ConsoleCommand extra rpc cl_stopmontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: RelationshipManager.SERVER_UpdatePlayerNote: CallsPerSecond(#)",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -135,6 +136,7 @@ causes = [
     "ConsoleCommand missing rpc client_horseupdate @ -: MoveItem: no item #",
     "ConsoleCommand missing rpc client_horseupdate @ -: RPC # rejected: MaxDistance(#)",
     "ConsoleCommand missing rpc client_horseupdate @ -: RPC_WantsMount: CanInteract",
+    "ConsoleCommand missing rpc client_horseupdate @ -: Rust.Ai.Gen#.LivestockAnimal.RPC_Lead: MaxDistance { max: #.#, check_parent: false }",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -178,7 +180,7 @@ causes = [
     "rpc performancereport missing rpc client_horseupdate @ -: -",
     "rpc playerrequestedtutorialstart missing destroy spear_wooden.entity @ -: MoveItem: no item #",
     "rpc reqlighttoggle missing rpc client_horseupdate @ -: RPC_WantsMount: CanInteract",
-    "rpc rpc_lead missing rpc client_horseupdate @ lamb: -",
+    "rpc rpc_lead missing rpc client_horseupdate @ lamb: Rust.Ai.Gen#.LivestockAnimal.RPC_Lead: MaxDistance { max: #.#, check_parent: false }",
     'rpc rpc_lootplayer extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc rpc_pickupstart extra rpc updateditemcontainer @ mortarpattern: RPC_PickupStart: MaxDistance(#)",
     "rpc rpc_reqequiphood missing destroy building_planner.entity @ player: -",

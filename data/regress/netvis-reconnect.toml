@@ -131,6 +131,8 @@ absent = [
     "rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc rpc_lead missing rpc client_remotecancelledgesture @ calf: -",
     "rpc server_updaterole extra destroy calf @ clan_manager: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: MoveItem: no item #",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -148,8 +150,8 @@ causes = [
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: MoveItem: no item #",
-    "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: MoveItem: no container #",
+    "ConsoleCommand missing destroy @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: #.# } (player at Vec# { x: #.#, y: #.#, z: #.# })",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing note.inv @ -: -",
@@ -182,7 +184,7 @@ causes = [
     "rpc playerattack extra effect generic1 @ player: -",
     "rpc playerattack extra effect generic1 @ player: ClanManager.Server_SetPlayerRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     'rpc playerattack extra effect generic1 @ player: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: MoveItem: no item #",
+    "rpc requestanimalstats missing update @ calf: MoveItem: no item #",
     "rpc rpc_lead missing update @ calf: -",
     "rpc rpc_pickupstart extra spawn vending_mapmarker @ confetticannon.deployed: RPC_PickupStart: MaxDistance(#)",
     "rpc rpc_pickupstart missing update @ calf: -",

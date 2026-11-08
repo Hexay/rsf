@@ -23,11 +23,11 @@ console = false
 "window.sav" = "d96214c3058d8db4004012111052f1d3d9484e1bb8c6e0ae347fb08dd5c52a97"
 
 [expect]
-max_differ = 132
+max_differ = 131
 max_unmapped = 7
 max_kicked = 1
 max_unequal_probes = 184
-max_state_diffs = 840
+max_state_diffs = 602
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: RustigeEgg.RPC_Spin: IsVisible(#.#)",
@@ -126,6 +126,8 @@ absent = [
     "rpc sv_requestfile missing rpc signalfromserverex @ honeybandage.entity: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ tincan.alarm.deployed: -",
     "rpc sv_requestfile missing spawn handcuffs.entity @ rustigeegg_e.deployed: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing destroy attackhelicopter.entity @ -: AntiHack CooldownHack: T-#.#s (handcuffs.entity)",
+    "rpc clentitythrow extra update @ handcuffs.entity: AntiHack CooldownHack: T-#.#s (handcuffs.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy smartalarm @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -139,7 +141,7 @@ causes = [
     "ConsoleCommand extra rpc updateitem @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing destroy 50cal.left.entity @ -: -",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy attackhelicopter.entity @ -: AntiHack CooldownHack: T-#.#s (handcuffs.entity)",
+    "ConsoleCommand missing destroy attackhelicopter.entity @ -: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
     "ConsoleCommand missing destroy button @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing destroy cctv_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy cow @ -: DoDemolish rejected: CanDemolish",
@@ -171,7 +173,6 @@ causes = [
     "rpc broadcastsignalfromclient missing spawn computerstation.deployed @ mortar.entity: PlayerAttack: IsActiveItem failed",
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc cancelrotate missing effect pool-table-rack @ wheelswitch_wheel_only: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc clentitythrow extra update @ handcuffs.entity: AntiHack CooldownHack: T-#.#s (handcuffs.entity)",
     "rpc clentitythrow missing spawn timer @ spear_wooden.entity: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc dodemolish extra rpc client_domugshot @ modular_car_1mod_trade: DoDemolish rejected: CanDemolish",
     "rpc dodemolish extra rpc forcepositiontoparentoffset @ codelockedhackablecrate_oilrig: RPC # rejected: MaxDistance(#)",

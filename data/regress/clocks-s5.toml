@@ -21,7 +21,7 @@ console = false
 "window.sav" = "20fcd0139616b91e40e38fff7c061922542fd0a647e336c13959b148a42dd0f1"
 
 [expect]
-max_differ = 72
+max_differ = 70
 max_unmapped = 0
 max_kicked = 1
 max_unequal_probes = 0
@@ -176,6 +176,8 @@ absent = [
     "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -218,8 +220,6 @@ causes = [
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc moveitem missing spawn timer @ -: -",
     "rpc playerattack missing destroy pistol_revolver.entity @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code: -",
     "rpc rpc_lead missing update @ calf: -",
     "rpc rpc_lead missing update @ calfmale: -",
