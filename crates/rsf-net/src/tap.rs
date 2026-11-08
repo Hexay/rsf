@@ -1,6 +1,7 @@
 //! The tap's JSONL record (tools/tap/src/TapWriter.cs), one line per packet:
 //! `{"t":<unix s>,"conn":<guid>,"dir":"out"|"in","type":"Entities","len":N,"to":<recipients>,"fake":true?,"conns":[<guid>,…]?,"raw":"<hex>"}`
-//! (`conns`: every recipient of a multi-recipient packet, in captures since the botfarm).
+//! (`conns`: every recipient of a multi-recipient packet, in captures since the botfarm; a client
+//! packet's `"f":<Time.frameCount>,"tt":<Time.time bits>` since fix-frames, see [`Frame`]).
 //! Vanilla's tap and rsf-server's `--capture` both write it; capcheck and capdiff read it.
 //! Values are strings without escapes, numbers, booleans or flat number arrays; that is all the
 //! format holds.
@@ -23,6 +24,39 @@ pub struct Record {
     /// Every recipient's guid of a multi-recipient packet, when the tap wrote them; empty
     /// otherwise (the line is under its first recipient only).
     pub conns: Vec<u64>,
+    /// A client packet's vanilla server frame (`f`, in captures since fix-frames).
+    pub frame: Option<Frame>,
+}
+
+/// The server frame whose `Net.sv.Cycle` handled a client packet. Vanilla drains every queued
+/// message at the start of a frame and handles them all at that frame's `Time.time`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Frame {
+    /// `Time.frameCount`.
+    pub count: u32,
+    /// The first client packet's `t` of the frame (`group_frames`); the packet's own `t` as
+    /// parsed.
+    pub start: f64,
+}
+
+/// Sets each client packet's `Frame::start` to its frame's first client packet's `t`: a frame's
+/// packets are consecutive among the client packets (a frame count repeating later, after a
+/// restart, is another frame). A monotonic rewrite of `t` keeps it if applied to `start` too.
+pub fn group_frames(recs: &mut [Record]) {
+    let mut cur: Option<Frame> = None;
+    for r in recs.iter_mut().filter(|r| r.dir == "in") {
+        let Some(f) = &mut r.frame else {
+            cur = None;
+            continue;
+        };
+        match cur {
+            Some(c) if c.count == f.count => f.start = c.start,
+            _ => {
+                f.start = r.t;
+                cur = Some(*f);
+            }
+        }
+    }
 }
 
 /// The tap's type name: `Message.Type` with `PackedSyncVar` (alias `Last`) named, `id<byte>`
@@ -126,6 +160,7 @@ fn record(fields: &[(&str, &str)]) -> Result<Record, String> {
         fake: false,
         raw: Vec::new(),
         conns: Vec::new(),
+        frame: None,
     };
     let (mut conn, mut raw) = (false, false);
     for &(key, value) in fields {
@@ -154,8 +189,12 @@ fn record(fields: &[(&str, &str)]) -> Result<Record, String> {
                     .map(|s| s.parse().map_err(num))
                     .collect::<Result<_, _>>()?;
             }
+            "f" => r.frame = Some(Frame { count: value.parse().map_err(num)?, start: 0.0 }),
             _ => {}
         }
+    }
+    if let Some(f) = &mut r.frame {
+        f.start = r.t;
     }
     if !conn || !raw || r.dir.is_empty() || r.ty.is_empty() {
         return Err("missing conn, dir, type or raw".into());
@@ -177,4 +216,28 @@ fn unhex(s: &str) -> Result<Vec<u8>, String> {
         .step_by(2)
         .map(|i| u8::from_str_radix(&s[i..i + 2], 16).map_err(|e| format!("hex: {e}")))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_frames_client_packets_share_its_first_packets_time() {
+        let line = |t: f64, dir: &str, f: Option<u32>| {
+            let f = f.map_or(String::new(), |f| format!(",\"f\":{f},\"tt\":1"));
+            parse(&format!("{{\"t\":{t},\"conn\":1,\"dir\":\"{dir}\",\"type\":\"Tick\",\"len\":1{f},\"raw\":\"8c\"}}")).unwrap()
+        };
+        let mut recs = vec![
+            line(1.0, "in", Some(7)),
+            line(1.5, "out", None),
+            line(2.0, "in", Some(7)),
+            line(3.0, "in", Some(8)),
+            line(4.0, "in", None),
+            line(5.0, "in", Some(7)),
+        ];
+        group_frames(&mut recs);
+        let starts: Vec<Option<f64>> = recs.iter().map(|r| r.frame.map(|f| f.start)).collect();
+        assert_eq!(starts, [Some(1.0), None, Some(1.0), Some(3.0), None, Some(5.0)]);
+    }
 }

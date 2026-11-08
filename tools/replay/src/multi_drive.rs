@@ -44,6 +44,15 @@ impl Seat<'_> {
         self.c.due(t, a, &self.m.life)
     }
 
+    /// Vanilla's capture time of the next packet: one frame's packets share a due time, and
+    /// vanilla handled them in arrival order.
+    fn arrival(&self) -> f64 {
+        match self.queue.get(self.next) {
+            Some(&(Item::Packet(i), _, _)) => self.m.plan.session.start + self.m.plan.session.packets[i].t,
+            _ => f64::INFINITY,
+        }
+    }
+
     fn done(&self) -> bool {
         self.gone || (self.next == self.queue.len() && self.m.leaves.is_none())
     }
@@ -131,7 +140,8 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut s
             } else {
                 s.m.leaves.and_then(|t| s.c.due(t, Anchor::FinishLoading, &s.m.life)).map(|d| (i, false, d))
             };
-            if let Some(d) = d.filter(|d| due.is_none_or(|e| d.2 < e.2)) {
+            let first = |d: &(usize, bool, f64), e: (usize, bool, f64)| d.2 < e.2 || (d.2 == e.2 && !d.1 && !e.1 && s.arrival() < seats[e.0].arrival());
+            if let Some(d) = d.filter(|d| due.is_none_or(|e| first(d, e))) {
                 due = Some(d);
             }
         }
