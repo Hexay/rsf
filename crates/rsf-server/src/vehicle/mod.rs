@@ -8,6 +8,7 @@ pub mod climb;
 pub mod clipping;
 pub mod death;
 pub mod dismount;
+pub mod dismount_pos;
 pub mod dpv;
 pub mod fire_projectile;
 pub mod hurt;

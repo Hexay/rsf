@@ -7,6 +7,7 @@
 //! [`AntiHackState::terrain_check`] on the player's slice and [`AntiHackState::enforce`].
 
 pub mod config;
+pub mod dismount;
 pub mod env;
 mod fly;
 mod ignore;

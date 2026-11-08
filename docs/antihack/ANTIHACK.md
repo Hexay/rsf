@@ -239,10 +239,10 @@ gets ticks or teleports the other side ignores. Fixed causes:
 - `EnsureDismounted` on death uses the replay's pinned dismount point; the vine's first point is
   under terrain, so the corpse stayed inside and a second terrain check kicked (s32).
 
-Not AntiHack: s27's teleport loop follows a scrap heli `TriggerHurtNotChild` kill ours lacks (the
-heli's kill triggers only arm while it falls); s38's 1e30 tick is accepted on both sides (admin
-`ShouldIgnore` grace) and vanilla folds the correction tick into the same finalize (frame grouping).
-Live play still dismounts at the first point unchecked (`ValidDismountPosition` not ported).
+Not AntiHack: s27's teleport loop follows a scrap heli `TriggerHurtNotChild` kill during the heli's
+unrecorded spawn fall (docs/server/VEHICLES.md § Boundary); s38's 1e30 tick is accepted on both
+sides (admin `ShouldIgnore` grace) and vanilla folds the correction tick into the same finalize
+(frame grouping). Dismount points: VEHICLES.md § Dismount points.
 
 ## Open issues
 

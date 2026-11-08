@@ -4,7 +4,7 @@
 use rsf_physics::game::GamePhysics;
 use rsf_physics::layers::{bit, layer, mask};
 use rsf_physics::math::unity::normalized_managed;
-use rsf_physics::{ColliderRef, QueryFilter, Vec3, Volume};
+use rsf_physics::{ColliderRef, Owner, QueryFilter, Vec3, Volume};
 
 use crate::config::Config;
 use crate::env::{Env, MoveContext};
@@ -14,7 +14,7 @@ use crate::state::AntiHackState;
 /// `BuildLayerMasksJob.NoVehicleMask` (AntiHack.cs:343).
 const NO_VEHICLE_MASK: i32 = 1_369_506_049;
 /// Vehicle layers `forceCastVehicles` defers to the casts: VehicleDetailed | VehicleLarge.
-const VEHICLE_LAYERS: i32 = 0x0800_2000;
+pub(crate) const VEHICLE_LAYERS: i32 = 0x0800_2000;
 /// `IsColliderBlocking`'s `excludeLayers & 0x1000`: colliders excluding layer 12 never block.
 const EXCLUDES_PLAYER: i32 = 0x1000;
 
@@ -24,12 +24,12 @@ pub fn noclip_offset() -> Vec3 {
 }
 
 #[derive(Clone, Copy, Debug, Default)]
-struct Recheck {
+pub(crate) struct Recheck {
     any: bool,
     terrain: bool,
 }
 
-enum Overlap {
+pub(crate) enum Overlap {
     Clear,
     Blocked(ColliderRef),
     Recheck(Recheck),
@@ -43,6 +43,7 @@ fn is_collider_blocking(
     c: ColliderRef,
     force_cast: bool,
     force_cast_vehicles: bool,
+    ignore: Option<Owner>,
     r: &mut Recheck,
 ) -> bool {
     if c == ColliderRef::Terrain {
@@ -63,10 +64,14 @@ fn is_collider_blocking(
         r.any = true;
         return false;
     }
-    if lay == layer::VEHICLE_DETAILED
-        || force_cast
-        || (owner != 0 && env.uses_cast_noclip_checks(owner))
-    {
+    if lay == layer::VEHICLE_DETAILED {
+        r.any = true;
+        return false;
+    }
+    if owner != 0 && ignore == Some(owner) {
+        return false;
+    }
+    if force_cast || (owner != 0 && env.uses_cast_noclip_checks(owner)) {
         r.any = true;
         return false;
     }
@@ -84,6 +89,21 @@ fn overlap(
     force_cast: bool,
     force_cast_vehicles: bool,
 ) -> Overlap {
+    overlap_ignoring(game, env, from, to, radius, layer_mask, force_cast, force_cast_vehicles, None)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn overlap_ignoring(
+    game: &GamePhysics,
+    env: &dyn Env,
+    from: Vec3,
+    to: Vec3,
+    radius: f32,
+    layer_mask: i32,
+    force_cast: bool,
+    force_cast_vehicles: bool,
+    ignore: Option<Owner>,
+) -> Overlap {
     if !game.check_capsule(from, to, radius, layer_mask, None) {
         return Overlap::Clear;
     }
@@ -100,7 +120,7 @@ fn overlap(
     );
     let mut r = Recheck::default();
     for c in hits {
-        if is_collider_blocking(game, env, c, force_cast, force_cast_vehicles, &mut r) {
+        if is_collider_blocking(game, env, c, force_cast, force_cast_vehicles, ignore, &mut r) {
             return Overlap::Blocked(c);
         }
     }

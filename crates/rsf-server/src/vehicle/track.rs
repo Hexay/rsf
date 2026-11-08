@@ -63,8 +63,10 @@ pub fn due_updates(world: &mut World) -> Vec<(Entity, usize)> {
 }
 
 fn claim(world: &mut World, e: Entity, k: TrackPin) {
+    // A fresh body's first pose moves it from its spawn: that fall is its first velocity.
+    let spawn = k.at.map(|t| StepPin { t, pos: k.spawn, rot: [0.0; 3], group: None });
     let mut ent = world.entity_mut(e);
-    ent.insert(Track::new(k.steps));
+    ent.insert(Track(k.steps, None, spawn, None, None));
     if !k.updates.is_empty() {
         ent.insert(UpdatePins(k.updates));
     }
@@ -73,18 +75,21 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
     }
 }
 
-/// The poses still to come; the last one applied (pins' clock) and the velocity it implies.
+/// The poses still to come; the last one applied (pins' clock), the velocity it implies and the
+/// one the pose before implied.
 #[derive(Component, Debug, Clone, Default)]
-pub struct Track(VecDeque<StepPin>, Option<f64>, Option<StepPin>, Option<rsf_physics::Vec3>);
+pub struct Track(VecDeque<StepPin>, Option<f64>, Option<StepPin>, Option<rsf_physics::Vec3>, Option<rsf_physics::Vec3>);
 
 impl Track {
-    fn new(steps: VecDeque<StepPin>) -> Self {
-        Self(steps, None, None, None)
-    }
-
     /// The body's velocity while it moves (`None` at rest).
     pub fn velocity(&self) -> Option<rsf_physics::Vec3> {
         self.3
+    }
+
+    /// The velocity the body carried into the pose before the current one: what a FixedUpdate
+    /// sees before the step that moved it here (`linearVelocity` = the last step's move / dt).
+    pub fn velocity_before(&self) -> Option<rsf_physics::Vec3> {
+        self.4
     }
 }
 
@@ -126,6 +131,58 @@ pub fn claim_fresh(world: &mut World, e: Entity) {
         .or_else(|| take(world, |k| k.prefab == prefab && k.at.is_some_and(|a| (a - t).abs() <= SPAWN_TIME) && near(k.spawn)));
     if let Some(k) = pin {
         claim(world, e, k);
+        return;
+    }
+    let later = world.get_resource::<SpawnPins>().and_then(|pins| {
+        let k = pins.vehicles.vehicle_tracks.iter().find(|k| {
+            k.prefab == prefab && k.at.is_some_and(|a| a > t && a - t <= LATE_SIGHTING) && near(k.spawn)
+        })?;
+        Some(k.steps.front().map_or((k.spawn, None), |s| (s.pos, Some(s.rot))))
+    });
+    let Some((pos, rot)) = later else { return };
+    world.entity_mut(e).insert(Pending { since: t, at: p });
+    // Its unrecorded fall's end is the best guess of where it is meanwhile (colliders included).
+    if let Some(mut tf) = world.get_mut::<Transform>(e) {
+        tf.position = Vec3::new(pos[0], pos[1], pos[2]);
+        if let Some(r) = rot {
+            tf.rotation = Vec3::new(r[0], r[1], r[2]);
+        }
+    }
+    colliders::move_colliders(world, e);
+}
+
+/// How long after its spawn vanilla's clients may first see a fresh body (s27 hunt-10: a scrap
+/// heli spawned onto a player who died at once, first seen 1.5 s later by the respawned one).
+const LATE_SIGHTING: f64 = 5.0;
+
+/// A fresh body whose recorded track starts after its spawn: until then vanilla's body was in
+/// its unrecorded spawn fall (`falling`).
+#[derive(Component, Debug, Clone, Copy)]
+pub struct Pending {
+    since: f64,
+    at: Vec3,
+}
+
+/// Whether `e` is a fresh body still in its unrecorded spawn fall.
+pub fn falling(world: &World, e: Entity) -> bool {
+    world.get::<Pending>(e).is_some()
+}
+
+/// The pending bodies whose recorded track starts now take it.
+fn claim_pending(world: &mut World, t: f64) {
+    let pending: Vec<(Entity, u32, Pending)> = world
+        .query::<(Entity, &Networkable, &Pending)>()
+        .iter(world)
+        .map(|(e, n, p)| (e, n.prefab_id, *p))
+        .collect();
+    for (e, prefab, p) in pending {
+        let near = |s: [f32; 3]| ((s[0] - p.at.x).powi(2) + (s[1] - p.at.y).powi(2) + (s[2] - p.at.z).powi(2)).sqrt() <= SPAWN_DISTANCE;
+        if let Some(k) = take(world, |k| k.prefab == prefab && k.at.is_some_and(|a| a <= t && a > p.since) && near(k.spawn)) {
+            world.entity_mut(e).remove::<Pending>();
+            claim(world, e, k);
+        } else if t - p.since > LATE_SIGHTING {
+            world.entity_mut(e).remove::<Pending>();
+        }
     }
 }
 
@@ -159,6 +216,7 @@ pub fn frame(world: &mut World) {
     if !world.contains_resource::<SavedClaimed>() {
         claim_saved(world);
     }
+    claim_pending(world, t);
     let mut due: Vec<(u64, Entity, Vec<StepPin>)> = Vec::new();
     for (e, n, mut tr) in world.query::<(Entity, &Networkable, &mut Track)>().iter_mut(world) {
         let mut steps = Vec::new();
@@ -167,13 +225,20 @@ pub fn frame(world: &mut World) {
         }
         if let Some(&last) = steps.last() {
             let p = |s: &StepPin| rsf_physics::v3(s.pos[0], s.pos[1], s.pos[2]);
-            let prev = if steps.len() > 1 { Some(steps[steps.len() - 2]) } else { tr.2 };
-            tr.3 = prev.filter(|q| last.t > q.t).map(|q| (p(&last) - p(&q)) * (1.0 / (last.t - q.t) as f32));
+            let vel = |q: Option<StepPin>, s: &StepPin| q.filter(|q| s.t > q.t).map(|q| (p(s) - p(&q)) * (1.0 / (s.t - q.t) as f32));
+            let len = steps.len();
+            let prev = if len > 1 { Some(steps[len - 2]) } else { tr.2 };
+            tr.4 = match len {
+                1 => tr.3,
+                _ => vel(if len > 2 { Some(steps[len - 3]) } else { tr.2 }, &steps[len - 2]),
+            };
+            tr.3 = vel(prev, &last);
             tr.1 = Some(t);
             tr.2 = Some(last);
             due.push((n.id.0, e, steps));
         } else if tr.1.is_none_or(|m| t - m > MOVING_WINDOW) {
             tr.3 = None;
+            tr.4 = None;
         }
     }
     due.sort_unstable_by_key(|d| d.0);

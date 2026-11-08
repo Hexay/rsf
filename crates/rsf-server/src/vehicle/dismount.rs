@@ -2,7 +2,8 @@
 
 use bevy_ecs::prelude::*;
 
-use super::mount::{Mounted, Rider, mounted_on, move_position, seat_frame, seat_position, update_mount_flags};
+use super::dismount_pos::{MAX_DISMOUNT_DISTANCE, get_dismount_position, has_valid_dismount_position};
+use super::mount::{Mounted, Rider, mounted_on, move_position, update_mount_flags};
 use super::pins::{Outcome, outcome};
 use crate::entity::antihack::FORCE_POSITION_TO;
 use crate::entity::network::send_network_update_immediate;
@@ -13,42 +14,51 @@ use crate::math::Vec3;
 use crate::net::Outbox;
 use crate::truth::StringPool;
 
-/// port: BaseMountable.RPC_WantsDismount + AttemptDismount — `HasValidDismountPosition` is the
-/// recording's call.
+/// port: BaseMountable.RPC_WantsDismount + AttemptDismount — `HasValidDismountPosition` (ours; a
+/// replay takes the recording's verdict and logs where ours differs).
 pub(super) fn rpc_wants_dismount(world: &mut World, player: Entity, seat: Entity) {
     if world.get::<Mounted>(player).is_none_or(|m| m.seat != seat) {
         return;
     }
     let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
+    let valid = has_valid_dismount_position(world, seat);
     let res = match outcome(world, userid, false) {
         Outcome::Reject => {
-            tracing::debug!(target: "rsf_server::validate", "RPC_WantsDismount: no valid dismount position in the recording");
+            tracing::debug!(target: "rsf_server::validate", "RPC_WantsDismount: no valid dismount position in the recording (ours: valid {valid})");
             return;
         }
-        Outcome::Accept { pos, .. } => Some(Vec3::new(pos[0], pos[1], pos[2])),
+        Outcome::Accept { pos, parent_prefab, .. } => {
+            if !valid {
+                tracing::debug!(target: "rsf_server::validate", "RPC_WantsDismount: ours has no valid dismount position, vanilla dismounted");
+            }
+            Some(super::pins::pinned_world_position(world, seat, pos, parent_prefab))
+        }
+        Outcome::Unpinned if !valid => {
+            tracing::debug!(target: "rsf_server::validate", "RPC_WantsDismount: HasValidDismountPosition");
+            return;
+        }
         Outcome::Unpinned => None,
     };
     dismount_player(world, player, seat, res);
 }
 
 /// The dismount point vanilla recorded for this player now; `None` unpinned or unrecorded.
-pub(super) fn pinned_point(world: &mut World, player: Entity) -> Option<Vec3> {
+pub(super) fn pinned_point(world: &mut World, player: Entity, seat: Entity) -> Option<Vec3> {
     let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
     match outcome(world, userid, false) {
-        Outcome::Accept { pos, .. } => Some(Vec3::new(pos[0], pos[1], pos[2])),
+        Outcome::Accept { pos, parent_prefab, .. } => Some(super::pins::pinned_world_position(world, seat, pos, parent_prefab)),
         Outcome::Reject | Outcome::Unpinned => None,
     }
 }
 
 /// port: BaseMountable.DismountAllPlayers (from `DoServerDestroy`, `OnDied`, a vine's
-/// `ProcessMovement`) — the rider is put off at the dismount point vanilla used (unpinned or
-/// unrecorded: the default point).
+/// `ProcessMovement`) — `DismountPlayer` (a replay compares with the point vanilla used).
 pub fn dismount_all_players(world: &mut World, seat: Entity) {
     let Some(player) = mounted_on(world, seat) else { return };
     let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
     let res = match outcome(world, userid, false) {
         Outcome::Accept { dies: true, .. } => return invalid_dismount(world, player, seat),
-        Outcome::Accept { pos, .. } => Some(Vec3::new(pos[0], pos[1], pos[2])),
+        Outcome::Accept { pos, parent_prefab, .. } => Some(super::pins::pinned_world_position(world, seat, pos, parent_prefab)),
         Outcome::Reject | Outcome::Unpinned => None,
     };
     dismount_player(world, player, seat, res);
@@ -92,26 +102,32 @@ pub fn on_start_sleeping(world: &mut World, player: Entity) {
     }
 }
 
-/// port: BaseMountable.GetDismountPosition / BaseVehicle.GetDismountPosition without the
-/// validity checks: the vehicle's first dismount point (a vehicle mount point defers to it), else
-/// the seat's, else a metre and a half to the seat's side.
-fn default_dismount(world: &World, seat: Entity) -> Vec3 {
-    let points = |e: Entity| {
-        super::prefab(world, e).and_then(|i| i.components.mount.as_ref()).and_then(|m| m.dismounts.first().copied())
-    };
-    let vehicle = super::vehicle_of(world, seat).filter(|&v| v != seat);
-    let hit = vehicle.and_then(|v| Some((v, points(v)?))).or_else(|| Some((seat, points(seat)?)));
-    match hit {
-        Some((e, local)) => {
-            let (p, q) = seat_frame(world, e);
-            (p + q.rotate(local)).into()
-        }
-        None => {
-            let s = seat_position(world, seat);
-            Vec3::new(s.x + 1.5, s.y, s.z)
-        }
+/// port: DismountPlayer's `GetDismountPosition(player, out res) && Distance(res) <= 10`: ours;
+/// in a replay, vanilla's recorded point (`pinned`) — see [`resolve`]. `None`: the kill branch.
+fn dismount_point(world: &mut World, player: Entity, seat: Entity, pinned: Option<Vec3>) -> Option<Vec3> {
+    let ours = get_dismount_position(world, seat, player)
+        .filter(|&p| crate::entity::bounds::distance(world, seat, p) <= MAX_DISMOUNT_DISTANCE)
+        .map(Vec3::from);
+    match pinned {
+        Some(v) => Some(resolve(world, seat, ours, v)),
+        None => ours,
     }
 }
+
+/// A replayed dismount: ours when it is vanilla's point (within the recording's precision),
+/// else logged and vanilla's kept — VEHICLES.md § Dismount points lists the unreproducible cases.
+fn resolve(world: &mut World, seat: Entity, ours: Option<Vec3>, vanilla: Vec3) -> Vec3 {
+    let off = ours.map(|o| (rsf_physics::Vec3::from(o) - rsf_physics::Vec3::from(vanilla)).length());
+    if let (Some(o), Some(d)) = (ours, off) && d <= SAME_POINT {
+        return o;
+    }
+    let why = super::dismount_pos::explain(world, seat);
+    tracing::debug!(target: "rsf_server::validate", "DismountPlayer: dismount point ours {ours:?}, vanilla {vanilla:?} — {why}");
+    vanilla
+}
+
+/// The recorded point's precision: snapshot positions and a vehicle's pinned pose drift by mm.
+const SAME_POINT: f32 = 0.05;
 
 /// port: DismountPlayer's `TestNoClipping(res, res, overlapVehicleLayer)` →
 /// `PauseVehicleNoClipDetection(5)`, then `BasePlayer.DismountObject`'s speed and tick-distance
@@ -138,11 +154,13 @@ fn pause_dismount_object(world: &mut World, player: Entity) {
     }
 }
 
-/// port: BaseMountable.DismountPlayer — to the dismount point (unpinned: `default_dismount`),
-/// an immediate update, `ForcePositionTo` the owner and `ForceResetRotation` its group, then the
-/// mount flags.
-pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, res: Option<Vec3>) {
-    let res = res.unwrap_or_else(|| default_dismount(world, seat));
+/// port: BaseMountable.DismountPlayer — to the dismount point (`dismount_point`; none: killed in
+/// place), an immediate update, `ForcePositionTo` the owner and `ForceResetRotation` its group,
+/// then the mount flags.
+pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: Option<Vec3>) {
+    let Some(res) = dismount_point(world, player, seat, pinned) else {
+        return invalid_dismount(world, player, seat);
+    };
     pause_antihack(world, player, res);
     leave_seat(world, player, seat);
     world.entity_mut(player).insert(NetworkDirty);
