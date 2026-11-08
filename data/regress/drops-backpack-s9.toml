@@ -54,6 +54,8 @@ absent = [
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra effect mortar_explosion_he @ -: SERVER_ReloadStart: attribute guard",
     "rpc server_switchammoto extra destroy mortar_shell_basic @ ballistagun.static.entity: -",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: #.# }), vanilla Vec# { x: -#.#, y: #.#, z: #.# } — mortar.entity.prefab: (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) capsule; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",

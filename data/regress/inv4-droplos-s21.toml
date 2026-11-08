@@ -152,6 +152,7 @@ absent = [
     "rpc dodrop missing rpc updateditemcontainer @ cassetterecorder.weapon: eat → #: no corpse there",
     "rpc moveitem missing rpc updateditemcontainer @ -: eat → #: no corpse there",
     "ConsoleCommand missing destroy cow @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ transporthelipilot: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: eat → #: no corpse there",

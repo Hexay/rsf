@@ -80,6 +80,7 @@ absent = [
     "ConsoleCommand extra effect fleshbloodimpact @ -: -",
     "ConsoleCommand extra rpc client_getwoundedinformation @ -: -",
     "rpc rpc_wantsmount extra destroy pistol_revolver.entity @ chair.deployed: -",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ chair.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",

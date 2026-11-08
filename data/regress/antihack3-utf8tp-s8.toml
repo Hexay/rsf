@@ -24,7 +24,7 @@ console = false
 "window.sav" = "5b8b71aeb90d70226d5cbbd94e7cbbef92abc33cd6132d2f66fed77fda220fa3"
 
 [expect]
-max_differ = 125
+max_differ = 124
 max_unmapped = 7
 max_kicked = 13
 max_unequal_probes = 1178
@@ -55,6 +55,7 @@ absent = [
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc itemcmd extra rpc updateditemcontainer @ -: -",
     "rpc requestanimalstats missing update @ calf: -",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — mortar.entity.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: -",

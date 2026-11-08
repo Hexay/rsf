@@ -21,7 +21,7 @@ console = false
 "window.sav" = "1a7a57790fd34dc5cce5410bcebf0795619110c86a71d648fc7ccc7795f77258"
 
 [expect]
-max_differ = 48
+max_differ = 45
 max_unmapped = 5
 max_kicked = 13
 max_unequal_probes = 330
@@ -91,6 +91,7 @@ absent = [
     "rpc rpc_reqequiphood missing destroy torch.entity @ -: -",
     "rpc rpc_wantsdismount extra destroy generic_world @ 2module_camper: -",
     "rpc swaphotbar missing destroy torch.entity @ -: -",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ slotmachine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy torch.entity @ -: -",

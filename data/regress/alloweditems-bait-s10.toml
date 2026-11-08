@@ -55,6 +55,7 @@ absent = [
     "rpc rpc_lead missing update @ cow: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc rpc_pickupstart missing update @ cow: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc sv_requestfile missing update @ cow: eat → #: no corpse there",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy hammer.entity @ -: -",

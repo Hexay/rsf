@@ -55,6 +55,7 @@ absent = [
     "ConsoleCommand missing destroy lamb @ -: -",
     "ConsoleCommand missing destroy lamb @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc onprojectilericochet missing destroy lamb @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #.#), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra effect fleshbloodimpact @ -: -",

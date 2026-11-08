@@ -23,12 +23,15 @@ console = false
 "window.sav" = "78d171f6ec9851afdec52d0c60e105919d3eb0173da4b5b714ef7598e201ea2a"
 
 [expect]
-max_differ = 33
+max_differ = 31
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 503
-absent = ["rpc requestanimalstats missing update @ cow: -"]
+absent = [
+    "rpc requestanimalstats missing update @ cow: -",
+    "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",

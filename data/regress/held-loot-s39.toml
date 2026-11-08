@@ -23,12 +23,16 @@ console = false
 "window.sav" = "9051aebbda0a1ebb469076a8f2547510e4f43419c3a773ab316c911fae09aeb8"
 
 [expect]
-max_differ = 24
+max_differ = 22
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 5551
 max_state_diffs = 183
-absent = ["ConsoleCommand missing rpc client_setjustattacked @ -: -"]
+absent = [
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",

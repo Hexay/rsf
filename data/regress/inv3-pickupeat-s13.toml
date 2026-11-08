@@ -74,6 +74,9 @@ absent = [
     "ConsoleCommand missing destroy cow @ -: -",
     "ConsoleCommand missing destroy cow @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dosimpleupgrade missing destroy cow @ door.hinged.industrial_a_c: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ slotmachine: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no container #",

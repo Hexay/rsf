@@ -83,6 +83,7 @@ absent = [
     "rpc rpc_pickupstart missing spawn spear_wooden.entity @ doorcontroller.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/steeringwheel/steeringwheel.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra effect fleshbloodimpact @ -: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
     "rpc requestanimalstats missing update @ cow: -",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ steeringwheel.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/steeringwheel/steeringwheel.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: -",

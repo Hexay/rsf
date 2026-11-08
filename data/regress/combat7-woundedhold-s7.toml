@@ -58,6 +58,7 @@ absent = [
     "rpc requestanimalstats missing update @ calfmale: -",
     "rpc rpc_wantsmount missing destroy calfmale @ microphonestand.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy calfmale @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",

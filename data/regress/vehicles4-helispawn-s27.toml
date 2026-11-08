@@ -24,11 +24,11 @@ console = false
 "window.sav" = "07e31eb39d02ba680336eee4a0c82e3ae6dff488b2cc1e31c1050fbfed16e4cf"
 
 [expect]
-max_differ = 108
-max_unmapped = 6
+max_differ = 76
+max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 1101
-max_state_diffs = 240
+max_state_diffs = 215
 absent = [
     "ConsoleCommand extra destroy easter_basket.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy hatchet.entity @ -: -",
@@ -131,6 +131,53 @@ absent = [
     "rpc rpc_lead missing update @ lamb: -",
     "rpc rpc_pickupstart missing update @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile missing update @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy computerstation.ioent @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    'ConsoleCommand extra rpc forcepositionto @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "ConsoleCommand extra rpc forcepositionto @ -: RPC_WantsMount: IsVisible(#)",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy player @ -: -",
+    "ConsoleCommand missing destroy slotmachine @ -: -",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect pistolbullet @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc forcepositionto @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    'ConsoleCommand missing spawn cactus-1 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "rpc addbookmark extra rpc forcepositiontoparentoffset @ computerstation.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc adminforceclearbookmarks extra rpc forcepositiontoparentoffset @ computerstation.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient extra rpc forcepositiontoparentoffset @ computerstation.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ slotmachine: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc dodemolish extra rpc forcepositiontoparentoffset @ computerstation.ioent: RPC # rejected: MaxDistance(#)",
+    "rpc doimmediatedemolish missing destroy computerstation.ioent @ computerstation.ioent: RPC # rejected: MaxDistance(#)",
+    "rpc doplace missing destroy building_planner.entity @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace missing destroy lasersight.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    'rpc doplace missing effect pistolbullet @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc doplace missing rpc signalfromserverex @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace missing rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    'rpc doplace missing spawn hatchet.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "rpc doupgradetograde extra rpc forcepositiontoparentoffset @ foundation: DoUpgradeToGrade rejected: MaxDistance(#)/CanInteract",
+    "rpc moveitem extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing destroy computerstation.ioent @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc playerattack missing destroy building_planner.entity @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc playerattack missing effect decal_bullet_flesh_exit_01 @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc playerattack missing effect generic1 @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc playerattack missing effect generic1 @ player: PlayerAttack: IsActiveItem failed",
+    "rpc rpc_assist extra rpc forcepositiontoparentoffset @ player: RPC_Assist: IsVisible(#)",
+    "rpc rpc_deposit extra rpc updateditemcontainer @ slotmachine: SlotMachine.RPC_Deposit: MaxDistance { max: #.#, check_parent: false }",
+    "rpc rpc_pickupstart extra rpc forcepositiontoparentoffset @ computerstation.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ computerstation.deployed: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DoUpgradeToGrade rejected: MaxDistance(#)/CanInteract",
+    "rpc rpc_wantsmount extra rpc forcepositiontoparentoffset @ computerstation.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing destroy player @ slotmachine: RPC_WantsMount: IsVisible(#)",
+    "rpc swaphotbar missing destroy building_planner.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy computerstation.ioent @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -221,3 +268,4 @@ causes = [
     "rpc sv_requestfile missing update @ homing_missile_launcher.entity: -",
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
 ]
+accepted = ["fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) — let through: cause back: ConsoleCommand extra destroy lr300.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: rpc broadcastsignalfromclient missing rpc rpc_playnpcattackimpactsound @ slotmachine: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted; cause back: rpc rpc_wantsmount missing destroy player @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]"]

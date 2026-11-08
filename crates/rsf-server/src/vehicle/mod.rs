@@ -22,6 +22,7 @@ pub mod pins;
 pub mod push;
 pub mod siege;
 pub mod siege_tower;
+pub mod snowmobile;
 pub mod spawned;
 pub mod track;
 pub mod update;

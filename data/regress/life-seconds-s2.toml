@@ -24,7 +24,7 @@ console = false
 "window.sav" = "37e0cdfae78816d142bdb13f8b1cf85d888f3883b1254e15837341071d30b854"
 
 [expect]
-max_differ = 61
+max_differ = 41
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 399
@@ -36,6 +36,24 @@ absent = [
     "rpc rpc_lead missing update @ lamb: -",
     "rpc rpc_pickupstart missing rpc client_domugshot @ lamb: -",
     "rpc sv_requestfile missing update @ lamb: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: #.# } (player at Vec# { x: -#.#, y: #.#, z: #.# })",
+    "ConsoleCommand missing effect lock.code.denied @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing effect lock.code.denied @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect lock.code.unlock @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updateloot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc addauthorize extra rpc forcepositiontoparentoffset @ playerboat_privilege: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc addselfauthorize extra rpc forcepositiontoparentoffset @ playerboat_privilege: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc clearlist extra rpc forcepositiontoparentoffset @ playerboat_privilege: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc doimmediatedemolish missing effect lock.code.unlock @ counter: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no container #",
+    "rpc removeselfauthorize extra rpc forcepositiontoparentoffset @ playerboat_privilege: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_openloot missing effect lock.code.unlock @ woodbox_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ playerboat_privilege: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc unlockwithcode missing effect lock.code.denied @ lock.code: UnlockWithCode: MaxDistance(#, CheckParent) (eyes Vec# { x: -#.#, y: #.#, z: #.# }, lock #.#, parent Some(#.#))",
+    "rpc unlockwithcode missing effect lock.code.updated @ lock.code: UnlockWithCode: MaxDistance(#, CheckParent) (eyes Vec# { x: -#.#, y: #.#, z: #.# }, lock #.#, parent Some(#.#))",
 ]
 causes = [
     "ConsoleCommand extra destroy woodenshield.entity @ -: -",

@@ -13,14 +13,19 @@ use crate::world::WorldInfo;
 const MIN_WATER_DEPTH: f32 = 0.75;
 
 /// port: DiverPropulsionVehicle.AttemptMount's `WaterIsDeepEnough` — too shallow: the player gets
-/// `CL_TooShallowToMount`, `true`. Depth is the ocean's over the terrain; rivers and lakes (the
-/// water map) and waves are not modelled. The `CL_MountingBlocked` overlap is not ported.
+/// `CL_TooShallowToMount`, `true`. Depth is `WaterLevel.GetWaterInfo`'s `overallDepth`: the ocean
+/// at rest over the terrain, 0 when the DPV is above the surface or > 1 m under the terrain
+/// (`isValid`); rivers and lakes (the water map, volumes) and waves are not modelled. The
+/// `CL_MountingBlocked` overlap is not ported.
 pub fn refuses_mount(world: &mut World, player: Entity, target: Entity) -> bool {
-    let Some(dpv) = super::vehicle_of(world, target).filter(|&v| super::prefab(world, v).is_some_and(|p| p.is("DiverPropulsionVehicle"))) else {
+    // Gotcha: a BaseMountable, not a BaseVehicle (truth typeChain), so `vehicle_of` misses it.
+    if !super::prefab(world, target).is_some_and(|p| p.is("DiverPropulsionVehicle")) {
         return false;
-    };
+    }
+    let dpv = target;
     let p = crate::entity::bounds::world_frame(world, dpv).0;
-    let depth = -world.resource::<WorldInfo>().height.height(p.x, p.z);
+    let valid = crate::liquid::water::test(world, p);
+    let depth = if valid { (-world.resource::<WorldInfo>().height.height(p.x, p.z)).max(0.0) } else { 0.0 };
     if depth >= MIN_WATER_DEPTH {
         return false;
     }

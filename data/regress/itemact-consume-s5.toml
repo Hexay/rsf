@@ -53,6 +53,7 @@ absent = [
     "rpc ignite missing rpc updateditemcontainer @ torch.entity: -",
     "rpc requestanimalstats missing update @ calf: -",
     "rpc rpc_lead missing update @ calf: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy beartrap @ -: -",

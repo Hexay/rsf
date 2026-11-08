@@ -99,6 +99,9 @@ absent = [
     "rpc serverfractionalreloadinsert extra rpc client_setjustattacked @ m249.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
     "rpc startreload extra rpc client_setjustattacked @ pistol_revolver.entity: -",
     "rpc swaphotbar extra rpc signalfromserverex @ -: -",
+    "rpc onplayerreported extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ slotmachine: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsdismount missing destroy fireball @ slotmachine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
