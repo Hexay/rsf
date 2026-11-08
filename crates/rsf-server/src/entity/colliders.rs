@@ -23,7 +23,6 @@ pub fn owner(id: NetId) -> Owner {
 
 /// Instantiates `e`'s prefab colliders where it stands; nothing for a prefab without any.
 pub fn add_colliders(world: &mut World, e: Entity) {
-    crate::building::entity_prevent::place(world, e);
     let Some(phys) = world.get_resource::<Physics>().cloned() else {
         return;
     };
@@ -138,7 +137,7 @@ pub struct ToggledCollider(pub DynamicHandle);
 /// Drops the entity's prefab and toggled colliders.
 pub fn remove_colliders(world: &mut World, e: Entity) {
     remove_prefab_colliders(world, e);
-    world.entity_mut(e).remove::<(PlayerShape, crate::building::entity_prevent::EntityPrevent)>();
+    world.entity_mut(e).remove::<PlayerShape>();
     let Some(ToggledCollider(h)) = world.entity_mut(e).take::<ToggledCollider>() else { return };
     if let Some(phys) = world.get_resource::<Physics>() {
         phys.world.remove_dynamic(h);
@@ -161,7 +160,5 @@ pub fn move_colliders(world: &mut World, e: Entity) {
     if world.get::<EntityColliders>(e).is_some() {
         remove_prefab_colliders(world, e);
         add_colliders(world, e);
-    } else if world.get::<crate::building::entity_prevent::EntityPrevent>(e).is_some() {
-        crate::building::entity_prevent::place(world, e);
     }
 }

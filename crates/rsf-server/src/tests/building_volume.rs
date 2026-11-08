@@ -71,12 +71,25 @@ fn an_untagged_prevent_building_volume_is_not_enough_space() {
 
 #[test]
 fn an_entity_prevent_building_collider_is_not_enough_space() {
-    use crate::building::entity_prevent::EntityPrevent;
-    use crate::entity::{NetId, Networkable};
-    let mut b = builder_with_prevent(&[]);
-    let sphere = Geom::Sphere { center: pv3(3.0, h(3.0), 0.0), radius: 2.0 };
-    let net = Networkable { id: NetId(999_999), prefab_id: 1, group: None, creation_frame: 0 };
-    b.h.sim.world_mut().spawn((net, EntityPrevent(vec![(sphere, String::new())])));
+    use crate::entity::{NetId, Networkable, Transform};
+    use rsf_physics::library::{Part, PartShape};
+    const PORTAL: u32 = 1;
+    let mut c = content(&[]);
+    let sphere = Part {
+        layer: 29,
+        exclude_layers: 0,
+        chain: Vec::new(),
+        shape: PartShape::Sphere { center: pv3(0.0, 0.0, 0.0), radius: 2.0 },
+    };
+    let phys = c.physics.as_mut().unwrap();
+    Arc::get_mut(&mut phys.library).unwrap().set_prevent(PORTAL, vec![(sphere, String::new())]);
+    let mut b = Builder::new(Harness::with_content(
+        |c| c.spawn_point = Some(([0.0, h(0.0), 0.0], Some(0.0))),
+        c,
+    ));
+    let net = Networkable { id: NetId(999_999), prefab_id: PORTAL, group: None, creation_frame: 0 };
+    let tf = Transform { position: crate::math::Vec3::new(3.0, h(3.0), 0.0), rotation: crate::math::Vec3::ZERO };
+    b.h.sim.world_mut().spawn((net, tf));
     let (spawned, cmds) = deploy_workbench(&mut b, 3.0);
     assert!(!spawned);
     assert!(cmds.contains(&toast("Not enough space", "error_notenoughspace")), "{cmds:?}");
