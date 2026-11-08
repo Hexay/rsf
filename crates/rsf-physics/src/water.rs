@@ -68,7 +68,7 @@ mod tests {
     use super::*;
 
     fn half_ocean() -> (Ocean, Terrain) {
-        let terrain = Terrain::new(100, vec![0; 4], &[0; 4]).unwrap();
+        let terrain = Terrain::new(100, vec![0; 4], &[0; 4]).unwrap_or_else(|| panic!("terrain"));
         (Ocean { res: 2, cells: vec![true, false, true, false] }, terrain)
     }
 
