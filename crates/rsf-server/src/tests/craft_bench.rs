@@ -76,6 +76,7 @@ fn at_bench(c: &mut Crafter, prefab: u32) -> (u64, Vec<crate::net::NetCommand>) 
             a: v3(p.x, p.y + 0.5, p.z),
             b: v3(p.x, p.y + 1.3, p.z),
             radius: 0.5,
+            physx: false,
         },
         layer: PLAYER_SERVER,
         owner: A_ID,

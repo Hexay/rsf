@@ -5,7 +5,7 @@ use std::sync::Arc;
 use super::{Part, PartShape, Trs};
 use crate::math::lossy::lossy_scale;
 use crate::math::unity::{mul_hierarchy, transform_point_native};
-use crate::math::{Quat, Vec3, physx, quat};
+use crate::math::{Quat, Vec3, physx, quat, v3};
 use crate::mesh::TriMesh;
 use crate::narrow::gjk::Obb;
 use crate::shape::Geom;
@@ -33,7 +33,7 @@ pub(super) fn engine_scale(part: &Part, root: &Trs) -> Vec3 {
 }
 
 /// `part` placed under `root`; `primitive` overrides a primitive's scale (default: the product of
-/// the chain's scales). `None` for a mesh index outside `meshes`.
+/// the chain's scales) and puts a capsule on PhysX's pose. `None` for a mesh index outside `meshes`.
 pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive: Option<Vec3>) -> Option<Geom> {
     let (levels, p, q) = pose(part, root);
     // Primitives keep the product of scales: the engine value made 7 regress entries' probes worse.
@@ -58,20 +58,27 @@ pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive:
         } => {
             // PhysX capsules lie along local X; Unity turns Y / Z onto it with a 90° shape rotation.
             let h = std::f32::consts::FRAC_1_SQRT_2;
-            let (turn, along, across) = match direction {
-                0 => (None, s.x, s.y.max(s.z)),
-                1 => (Some(quat(0.0, 0.0, h, h)), s.y, s.x.max(s.z)),
-                _ => (Some(quat(0.0, -h, 0.0, h)), s.z, s.x.max(s.y)),
+            let (unity_axis, turn, along, across) = match direction {
+                0 => (v3(1.0, 0.0, 0.0), None, s.x, s.y.max(s.z)),
+                1 => (v3(0.0, 1.0, 0.0), Some(quat(0.0, 0.0, h, h)), s.y, s.x.max(s.z)),
+                _ => (v3(0.0, 0.0, 1.0), Some(quat(0.0, -h, 0.0, h)), s.z, s.x.max(s.y)),
             };
             let r = radius * across;
             let half = (height * along * 0.5 - r).max(0.0);
-            let shape_q = physx::quat_normalized(q);
-            let axis = physx::basis_vector0(turn.map_or(shape_q, |t| shape_q.mul_native(t)));
+            // TODO: static capsules on the PhysX pose too (PHYSICS.md § Sphere sweeps).
+            let physx = primitive.is_some();
+            let axis = if physx {
+                let shape_q = physx::quat_normalized(q);
+                physx::basis_vector0(turn.map_or(shape_q, |t| shape_q.mul_native(t)))
+            } else {
+                q.rotate(unity_axis)
+            };
             let (c, a) = (offset(center), axis * half);
             Geom::Capsule {
                 a: c - a,
                 b: c + a,
                 radius: r,
+                physx,
             }
         }
         PartShape::Mesh { mesh, convex } => Geom::Mesh {

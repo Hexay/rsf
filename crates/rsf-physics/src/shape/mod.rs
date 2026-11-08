@@ -23,10 +23,13 @@ pub enum Geom {
         center: Vec3,
         radius: f32,
     },
+    /// `physx`: the ends are PhysX's shape pose (a gun's body, `library::place`), so sphere sweeps
+    /// take PhysX's sweep; others keep the analytic one (PHYSICS.md § Sphere sweeps).
     Capsule {
         a: Vec3,
         b: Vec3,
         radius: f32,
+        physx: bool,
     },
     /// `scale` is the `PxMeshScale` (`lossyScale`); `convex` is `MeshCollider.convex`.
     Mesh {
@@ -97,7 +100,7 @@ impl Geom {
         match self {
             Geom::Box(obb) => obb_aabb(obb),
             Geom::Sphere { center, radius } => Aabb::from_center_half(*center, Vec3::ONE * *radius),
-            Geom::Capsule { a, b, radius } => Aabb::of_points([*a, *b]).expand(*radius),
+            Geom::Capsule { a, b, radius, .. } => Aabb::of_points([*a, *b]).expand(*radius),
             Geom::Mesh {
                 mesh,
                 position,
@@ -133,7 +136,7 @@ impl Geom {
             Geom::Sphere { center, radius } => {
                 ray_sphere(origin, dir, max, *center, *radius).map(simple)
             }
-            Geom::Capsule { a, b, radius } => {
+            Geom::Capsule { a, b, radius, .. } => {
                 ray_capsule(origin, dir, max, *a, *b, *radius).map(simple)
             }
             Geom::Mesh {
@@ -186,13 +189,16 @@ impl Geom {
             Geom::Sphere { center, radius: r } => {
                 ray_sphere(origin, dir, max, *center, r + radius).map(contact)
             }
-            Geom::Capsule { a, b, radius: r } => {
+            Geom::Capsule { a, b, radius: r, physx: true } => {
                 sweep_sphere_capsule(origin, radius, dir, max, *a, *b, *r).map(|(t, point, normal)| ShapeHit {
                     t,
                     point,
                     normal,
                     feature: u32::MAX,
                 })
+            }
+            Geom::Capsule { a, b, radius: r, physx: false } => {
+                ray_capsule(origin, dir, max, *a, *b, r + radius).map(contact)
             }
             Geom::Box(obb) => cast_convex(obb, radius, origin, dir, max).map(contact),
             Geom::Mesh {
@@ -229,7 +235,7 @@ impl Geom {
         match self {
             Geom::Box(obb) => volume.separation(obb) <= 0.0,
             Geom::Sphere { center, radius } => volume.separation(center) <= *radius,
-            Geom::Capsule { a, b, radius } => volume.separation(&[*a, *b]) <= *radius,
+            Geom::Capsule { a, b, radius, .. } => volume.separation(&[*a, *b]) <= *radius,
             Geom::Mesh {
                 mesh,
                 position,
