@@ -108,6 +108,15 @@ fn capped_and_unprobed_fns_drop_out() {
 }
 
 #[test]
+fn unseen_entity_records_stay_unpaired_under_their_own_kind() {
+    let hit = |t, seq| rec(t, seq, "BaseCombatEntity.SetJustAttacked", Some(777), None, json!({}));
+    let unseen: HashSet<u64> = [777].into();
+    let d = diff(&[hit(100.6, 0)], &[], &slots(), &ids, &Scope { instrumented: None, unseen: Some(&unseen) });
+    assert_eq!((d.totals.unseen_vanilla, d.totals.unpaired_vanilla), (1, 1));
+    assert_eq!(d.first[&1].kind, UNSEEN);
+}
+
+#[test]
 fn an_entity_valued_field_compares_through_the_remap() {
     assert!(same(&json!([500, "0x0"]), &json!([9, "0x0"]), &|v| ids(0, v)));
     assert!(!same(&json!(501), &json!(9), &|v| ids(0, v)));

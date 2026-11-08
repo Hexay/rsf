@@ -111,7 +111,7 @@ pub fn text(d: &Diff, slots: &[Slot], members: &[Member]) -> String {
     let t = &d.totals;
     let mut s = format!(
         "\n== probes: {} paired, {} unequal, unpaired {} vanilla / {} ours, outside action windows {} vanilla / {} ours, \
-         {} vanilla at fns ours has no probe at, {} in capped seconds, {} vanilla on unseen entities\n",
+         {} vanilla at fns ours has no probe at, {} in capped seconds, {} vanilla on unseen entities (unpaired)\n",
         t.paired, t.unequal, t.unpaired_vanilla, t.unpaired_ours, t.outside_vanilla, t.outside_ours, t.unprobed_vanilla, t.capped,
         t.unseen_vanilla
     );
@@ -132,6 +132,7 @@ pub fn detail(u: &Unequal) -> String {
             format!("{}{more}: vanilla {}  ours {}", u.field, show(&u.vanilla), show(&u.ours))
         }
         "vanilla only" => format!("called by vanilla only: {}", u.vanilla),
+        crate::probes::UNSEEN => format!("called by vanilla only, on an entity no client saw: {}", u.vanilla),
         _ => format!("called by ours only: {}", u.ours),
     }
 }

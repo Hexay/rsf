@@ -107,10 +107,10 @@ absent = [
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc sv_requestfile extra rpc client_setjustattacked @ xmas.advanced.lights.deployed: -",
     "ConsoleCommand extra rpc updatehackprogress @ -: -",
+    "ConsoleCommand extra console echo @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
-    "ConsoleCommand extra console echo @ -: -",
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy handcuffs.entity @ -: -",
     "ConsoleCommand extra destroy instant_camera.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",

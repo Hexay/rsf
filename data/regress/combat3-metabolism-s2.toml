@@ -21,11 +21,11 @@ console = false
 "window.sav" = "371d95987c1e7a3e3f07e7bb8ff6dd56b814750197d96de27f407e5b520e2a30"
 
 [expect]
-max_differ = 74
+max_differ = 68
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1438
-max_state_diffs = 982
+max_state_diffs = 980
 absent = [
     "rpc rpc_openitemstorage missing rpc client_setjustattacked @ tomahasnowmobile: -",
     "rpc rpc_reqremovecuffs missing rpc client_setjustattacked @ player: -",
@@ -123,6 +123,14 @@ absent = [
     "rpc togglepilotlight missing rpc client_batteringramupdate @ flamethrower.entity: -",
     "rpc server_requesttrees extra rpc client_batteringramupdate @ tree_manager: -",
     "rpc starttutorial extra update @ player: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc client_stopfillingsounds @ -: -",
+    "rpc clentitythrow missing update @ food_pie_generic.entity: -",
+    "rpc extinguish missing effect waterthrow3p @ torch.entity: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
+    "rpc sendfilling missing rpc client_stopfillingsounds @ bota_bag.entity: -",
+    "rpc throwcontents missing effect waterthrow3p @ bota_bag.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy electric.chandelier.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -131,7 +139,6 @@ causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/batteringram/batteringram.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing destroy electric.chandelier.deployed @ -: -",
     "ConsoleCommand missing destroy electric.chandelier.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_arctic_forest_saplings/pine_sapling_a_snow.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -141,13 +148,11 @@ causes = [
     "ConsoleCommand missing rpc client_domugshot @ -: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: RPC # rejected: MaxDistance(#)",
-    "ConsoleCommand missing rpc client_stopfillingsounds @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_arctic_forest_saplings/pine_sapling_a_snow.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra rpc client_domugshot @ slotmachine: -",
     "rpc clearlist missing rpc client_domugshot @ legacy.shelter.wood.small_privilege: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
-    "rpc clentitythrow missing update @ food_pie_generic.entity: -",
     "rpc clproject extra rpc client_domugshot @ pistol_revolver.entity: -",
     "rpc dodemolish extra rpc client_batteringramupdate @ electric.fairylights.deployed: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing rpc client_batteringramupdate @ reactivetarget_deployed: DoDemolish rejected: CanDemolish",
@@ -156,7 +161,6 @@ causes = [
     "rpc doimmediatedemolish missing rpc updateditemcontainer @ crate_underwater_advanced: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
     'rpc doplace missing spawn electric.chandelier.deployed @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
-    "rpc extinguish missing effect waterthrow3p @ torch.entity: -",
     "rpc locksign extra update @ reactivetarget_deployed: -",
     "rpc moveitem extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/batteringram/batteringram.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing destroy @ -: StaticInstrument.Server_PlayNote: FromMounted",
@@ -167,8 +171,7 @@ causes = [
     "rpc playerattack missing destroy item_drop_backpack @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc playerattack missing rpc client_batteringramupdate @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc playerattack missing rpc client_receiveplayers @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
+    "rpc requestanimalstats missing update @ lamb: -",
     "rpc rpc_changecode missing rpc client_recievelocalrelationships @ lock.code: -",
     "rpc rpc_closedoor missing rpc client_batteringramupdate @ batteringram.entity: -",
     "rpc rpc_lead missing update @ calf: AntiHack ProjectileHack: Missing ID (#)",
@@ -180,7 +183,6 @@ causes = [
     "rpc rpc_reqdorestrainedpush extra rpc client_batteringramupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsmount missing destroy @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing effect barricade_spawn @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc sendfilling missing rpc client_stopfillingsounds @ bota_bag.entity: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: DoDemolish rejected: CanDemolish",
     "rpc server_requestdata extra rpc client_batteringramupdate @ reactivetarget_deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
     "rpc server_requestdata extra rpc client_domugshot @ small_fuel_generator.deployed: -",
@@ -194,7 +196,6 @@ causes = [
     "rpc sv_requestfile missing rpc client_batteringramupdate @ mixingtable.deployed: -",
     "rpc sv_requestfile missing rpc client_domugshot @ hull.triangle: -",
     "rpc svswitch extra rpc client_recievelocalrelationships @ mixingtable.deployed: MixingTable.SVSwitch: mixing recipes not ported",
-    "rpc throwcontents missing effect waterthrow3p @ bota_bag.entity: -",
 ]
 accepted = [
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned oilrig hackable-crate loot roll: state 1109→1142, all in codelockedhackablecrate_oilrig contents — let through: state≠ 1142>1109",
