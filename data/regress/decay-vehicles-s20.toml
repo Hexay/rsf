@@ -102,4 +102,5 @@ causes = [
 accepted = [
     "vine riders no longer terrain-killed: player survives the descend, more actions pair; corpse contents and projectile/ram/team causes exposed — let through: state≠ 291>275",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 297>291",
+    "life5 TOD port: frameless capture, timeFraction unpinnable; temperature ulps shift while dateTime 0.86 s -> <=0.3 s — let through: state≠ 284>281",
 ]

@@ -12,6 +12,8 @@ use crate::gather::pins::SpawnPins;
 pub struct VanillaFrames {
     frames: Vec<(f64, f32)>,
     next: usize,
+    /// The last step's time and the range it handed out (every per-frame system of a step gets it).
+    taken: Option<(f64, usize)>,
 }
 
 impl VanillaFrames {
@@ -40,12 +42,13 @@ impl VanillaFrames {
             .map(|k| (start.get(k + 1).copied().unwrap_or(start[k] + f64::from(dts[k])) + c.frame_lag, dts[k]))
             .collect();
         let next = super::save_clock::frame_index(world, world.get_resource::<crate::persist::clocks::LoadedAt>()?.time)?;
-        Some(Self { frames, next })
+        Some(Self { frames, next, taken: None })
     }
 }
 
-/// The `deltaTime`s of vanilla's frames whose player update falls before now (each once, in
-/// order); `None` without recorded frames or once past the last one.
+/// The `deltaTime`s of vanilla's frames whose player update falls before now (each step's
+/// once, in order; the same to every caller of one step); `None` without recorded frames or once
+/// past the last one.
 pub fn take_due(world: &mut World) -> Option<Vec<f32>> {
     if !world.contains_resource::<VanillaFrames>() {
         let f = VanillaFrames::build(world).unwrap_or_default();
@@ -53,10 +56,15 @@ pub fn take_due(world: &mut World) -> Option<Vec<f32>> {
     }
     let now = world.resource::<crate::sim::SimTime>().now.as_secs_f64();
     let mut f = world.resource_mut::<VanillaFrames>();
+    if let Some((_, from)) = f.taken.filter(|&(at, _)| at == now) {
+        return (from < f.frames.len()).then(|| f.frames[from..f.next].iter().map(|&(_, dt)| dt).collect());
+    }
     if f.next >= f.frames.len() {
+        f.taken = Some((now, f.next));
         return None;
     }
     let from = f.next;
+    f.taken = Some((now, from));
     while f.frames.get(f.next).is_some_and(|&(at, _)| at <= now) {
         f.next += 1;
     }

@@ -15,6 +15,8 @@ use crate::clock_ticks::Rec;
 pub struct Warp {
     /// (wall, warped) per frame, both strictly increasing.
     pts: Vec<(f64, f64)>,
+    /// warped − `Time.time`.
+    anchor: f64,
 }
 
 /// Each frame's (`Time.time`, wall − `Time.time` at its start), ascending.
@@ -48,7 +50,14 @@ impl Warp {
         let mut pts: Vec<(f64, f64)> = frame_offsets(recs).into_iter().map(|(tt, off)| (tt + off, tt)).collect();
         pts.dedup_by(|b, a| b.0 <= a.0);
         let anchor = pts.first().map_or(0.0, |p| p.0 - p.1);
-        Self { pts: pts.into_iter().map(|(w, tt)| (w, tt + anchor)).collect() }
+        Self { pts: pts.into_iter().map(|(w, tt)| (w, tt + anchor)).collect(), anchor }
+    }
+
+    /// A frame-stamped client packet's frame start: its frame's own `Time.time`, exact where
+    /// [`Warp::at`] interpolates the wall clock between recorded frames (off by up to a frame
+    /// around long ones); `at(start)` without records.
+    pub fn frame_start(&self, f: &rsf_net::tap::Frame) -> f64 {
+        if self.pts.is_empty() { self.at(f.start) } else { f64::from(f.time) + self.anchor }
     }
 
     /// `new`, logged, when `on` (`--warp false`: the identity).

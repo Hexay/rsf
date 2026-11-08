@@ -66,13 +66,13 @@ PlayerInventory.cs (GetDropVelocity).
   `ClimateParameters.Temperature` curve at the TOD hour, lerped toward the second biome's by that
   biome's weight (`FindBlendParameters(Vector3)`; no sun zenith, no weather, no height). Curves:
   `out/climate/<build>/climate.json` from `placebake --bundles <server>/Bundles --climate --out
-  FILE` (the server bundles carry "BuildPlayer-AssetScene-world"'s Climate). Hour: the restored
-  EnvSync's `environment.dateTime` plus the sim time since startup (a restored world's clock
-  starts at vanilla's `Time.time`, not 0: before 2026-11-04 that offset put hunt-6's TOD up to
-  10 h off, cold damage at noon) as TOD_Time progresses it while `env.progresstime`:
-  `1440 / env.daylength` linear seconds per second through `TimeCurve` (the map scene's TOD_Time,
-  baked into climate.json `tod_time`: 80 min, ~0.47× by day — a linear 45 min day ran 3.8× fast,
-  hunt-10 cores +0.06–1 °C). Ours never advances the networked dateTime. Without the file, the EnvSync or the biome map:
+  FILE` (the server bundles carry "BuildPlayer-AssetScene-world"'s Climate). Hour: `metabolism::tod`,
+  a port of `TOD_Time.Update` from the restored EnvSync's `environment.dateTime` (one call per
+  vanilla frame dt: whole 1/30 s steps of `1440 / env.daylength` s through `ApplyTimeCurve`, Mono's
+  millisecond-rounded `AddHours`, the `Cycle.DateTime` Hour round trip; curve = climate.json
+  `tod_time`). `TOD_Time.timeFraction` (the carried sub-step) is not saved: replays pin it from
+  vanilla's networked dateTime samples (`clock_ticks.tod`, `tod_phase.rs`, logs "TOD timeFraction
+  pinned"). `EnvSync.Save` writes the clock replayed to the save's frame (`tod::save_binary`). Without the file, the EnvSync or the biome map:
   15 °C, vanilla's uninitialised value. The `ClimateTemperature` resource overrides it (tests).
   batch-3 s5 (10:04, arid/temperate beach): 25.7 °C; core temperatures now follow vanilla's
   (rsfbot0 26.96 vs 27.11), and a cold bot stops regenerating and sending `UpdateMetabolism` as

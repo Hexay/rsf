@@ -27,7 +27,7 @@ max_differ = 30
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 4046
-max_state_diffs = 187
+max_state_diffs = 186
 absent = [
     'rpc doplace extra rpc updatehackprogress @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",

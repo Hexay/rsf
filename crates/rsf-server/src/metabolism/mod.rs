@@ -11,6 +11,8 @@ pub mod medical;
 pub mod pins;
 pub mod radiation;
 pub mod send;
+pub mod tod;
+mod tod_phase;
 pub mod update;
 
 use bevy_ecs::prelude::*;

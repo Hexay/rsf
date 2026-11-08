@@ -110,7 +110,9 @@ field (BaseMelee's; set the projectile's when it differs — TODO for W2: `Proje
   frames instead (`clocks::frames`: each frame's f32 `deltaTime` once the next frame began, shifted
   by the replay's 1 ms packet delay, with its `RunQueue`). Left on hunt-11 (2026-11-08): ±1–3
   frames per join/respawn/leave boundary (≤ 0.02 s), since a packet's vanilla frame is not
-  recorded; vanilla's `secondsSleeping` per join runs ~1–2 frames longer than ours.
+  recorded; vanilla's `secondsSleeping` per join runs ~1–2 frames longer than ours. Captures
+  with per-packet `f`/`tt` stamps place frames on their own Time.time (`Warp::frame_start`);
+  frames-mutate-r1 still credits one frame early at the wake (2026-11-08, unresolved).
   `timeBorn` is `Epoch.Current` on vanilla's recorded wall clock (`persist::epoch_at`, pins
   `clock_ticks.wall`); RespawnAt's `respawnId` is a hash (`combat::respawn::RespawnId`; vanilla's
   is a random GUID, allow-listed).

@@ -188,6 +188,34 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> Value {
     v
 }
 
+/// EnvSync's `dateTime` as vanilla networked it (`ServerToClient` Entities of `packets`, warped
+/// unix seconds), each value once at its first send, with the index in `frames` of vanilla's
+/// frame then (`anchor`: warped − `Time.time`, `warp::wall_offsets`' first offset). Pins
+/// `clock_ticks.tod` (rsf_server::metabolism::tod_phase).
+pub fn tod_samples<'a>(recs: &[Rec], packets: impl Iterator<Item = (f64, &'a rsf_net::Packet)>, anchor: f64) -> Vec<(u32, i64)> {
+    let mut tts = Vec::new();
+    for r in recs.iter().filter(|r| r.clock == "frames") {
+        let Some(tt) = r.tt else { continue };
+        let mut t = f64::from(f32::from_bits(tt));
+        for (i, &d) in r.dts.iter().enumerate() {
+            if i > 0 {
+                t += f64::from(f32::from_bits(d));
+            }
+            tts.push(t);
+        }
+    }
+    let mut out: Vec<(u32, i64)> = Vec::new();
+    for (t, p) in packets {
+        let rsf_net::Packet::Entities(e) = p else { continue };
+        let Some(dt) = e.entity.environment.as_ref().map(|env| env.date_time) else { continue };
+        let k = tts.partition_point(|&tt| tt <= t - anchor);
+        if k > 0 && !out.iter().any(|&(_, v)| v == dt) {
+            out.push((u32::try_from(k - 1).unwrap_or(u32::MAX), dt));
+        }
+    }
+    out
+}
+
 /// `save_rt` of each replayed player keyed by its SteamID: a player the window created has
 /// another net id in ours (`rsf_server::clocks::save_clock::player_save_realtime`).
 pub fn by_user(save_rt: &Value, own: impl Iterator<Item = (u64, u64)>) -> Value {
