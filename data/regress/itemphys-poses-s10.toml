@@ -24,11 +24,11 @@ console = false
 "window.sav" = "1a2cd8f6235b854c39d0891a79ad0ebe706f0c28a8c3e640451071dc4e7aa09e"
 
 [expect]
-max_differ = 70
+max_differ = 68
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 269
+max_state_diffs = 259
 absent = [
     "ConsoleCommand missing destroy hull_square @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: RPC_StartClimb: not mounted",
@@ -77,6 +77,10 @@ absent = [
     "rpc svswitch missing destroy waterball @ industrialcrafter.deployed: -",
     "rpc throwcontents missing effect waterimpact_explosion @ smallwaterbottle.entity: -",
     "rpc throwcontents missing effect waterthrow3p @ waterbucket.entity: RPC_WantsMount: IsVisible(#)",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
+    "rpc extinguish missing rpc signalfromserverex @ flashlight.entity: -",
+    "rpc itemcmd missing rpc signalfromserverex @ -: -",
+    "rpc rpc_pickupstart missing spawn spear_wooden.entity @ doorcontroller.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/steeringwheel/steeringwheel.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: -",
@@ -91,7 +95,6 @@ causes = [
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -107,10 +110,10 @@ causes = [
     "rpc clentitythrow extra rpc client_setjustattacked @ flashlight.entity: AntiHack ProjectileHack: Not throwable (flashlight.entity)",
     "rpc clentitythrow missing rpc client_setjustattacked @ mace.entity: AntiHack ProjectileHack: Not throwable (mace.entity)",
     "rpc doimmediatedemolish missing rpc client_setjustattacked @ hull_square: DoImmediateDemolish rejected: CanInteract",
-    "rpc extinguish missing rpc signalfromserverex @ flashlight.entity: -",
+    "rpc extinguish missing rpc client_setjustattacked @ flashlight.entity: -",
     "rpc itemcmd extra spawn pistol_revolver.entity @ -: -",
+    "rpc itemcmd missing rpc client_setjustattacked @ -: -",
     "rpc itemcmd missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc itemcmd missing rpc signalfromserverex @ -: -",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc milkcow missing rpc signalfromserverex @ cow: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
     "rpc moveitem missing rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -124,7 +127,6 @@ causes = [
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: -",
     "rpc rpc_openloot missing rpc signalfromserverex @ submarinetorpedostorage: AntiHack ProjectileHack: Not throwable (flashlight.entity)",
     "rpc rpc_pickupstart missing rpc signalfromserverex @ cow: -",
-    "rpc rpc_pickupstart missing spawn spear_wooden.entity @ doorcontroller.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/steeringwheel/steeringwheel.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_startclimb missing rpc client_setjustattacked @ player: RPC_StartClimb: not mounted",
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ steeringwheel.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/steeringwheel/steeringwheel.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

@@ -27,7 +27,7 @@ max_differ = 86
 max_unmapped = 3
 max_kicked = 26
 max_unequal_probes = 0
-max_state_diffs = 460
+max_state_diffs = 448
 absent = [
     "ConsoleCommand extra destroy flamethrower_fireball @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -134,7 +134,6 @@ absent = [
     "ConsoleCommand extra destroy stag @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand extra note.inv @ -: -",
     "ConsoleCommand extra spawn generic_deploy @ -: -",
-    "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing destroy @ -: ShopFront.AcceptClicked: IsVisible(#.#)",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -237,7 +236,7 @@ causes = [
     "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: MoveItem: no container #",
     "ConsoleCommand extra destroy sheep @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra destroy stag @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand extra destroy stag @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand extra rpc client_clearteam @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_remotecancelledgesture @ -: VineMountable.SV_Descend: mounted",
@@ -247,8 +246,8 @@ causes = [
     "ConsoleCommand extra spawn player @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add2 @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing console player.cinematic_play @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
@@ -262,7 +261,7 @@ causes = [
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc sethostilelength @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/batteringram/batteringram.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc sethostilelength @ -: ShopFront.AcceptClicked: IsVisible(#.#)",
-    "ConsoleCommand missing rpc sethostilelength @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc sethostilelength @ -: bite # → #: target not spawned",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn bush_willow_a @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -307,4 +306,5 @@ accepted = [
     "loot draws by container: a crate's refresh rolls its own tagged SpawnLoot call (2 more SpawnIntoContainer draws, end state equal); conn 14's two SubmarineUpdate sends drop with the shifted rolls — let through: cause back: rpc rename missing rpc submarineupdate @ modular_car_sleepingbag_campervan: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # }); cause back: rpc clientkeepconnectionalive missing rpc submarineupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]; cause back: rpc moveitem missing rpc submarineupdate @ -: MoveItem: no container #",
     "merge: fix-combat7 tightened this entry on a pre-tapclock/fix-hang base; the returning cause was accepted on master (tapclock 03d57ad SubmarineUpdate / fix-hang DoDemolish mugshot) [fix-combat7] — let through: differ 86>84; cause back: rpc rename missing rpc submarineupdate @ modular_car_sleepingbag_campervan: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # }); cause back: rpc clientkeepconnectionalive missing rpc submarineupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]; cause back: rpc moveitem missing rpc submarineupdate @ -: MoveItem: no container #",
     "cinematic console label back at equal totals; 3 causes gone — let through: cause back: ConsoleCommand missing console player.cinematic_play @ -: -",
+    "cinematic console label back at equal totals; 3 causes gone [fix-hurt] — let through: cause back: ConsoleCommand missing console player.cinematic_play @ -: -",
 ]

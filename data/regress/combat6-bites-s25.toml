@@ -27,7 +27,7 @@ max_differ = 45
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 1591
-max_state_diffs = 259
+max_state_diffs = 251
 absent = [
     "ConsoleCommand extra destroy frankensteintable.deployed @ -: AntiHack MeleeHack: Entity hit too far from collider",
     "ConsoleCommand extra destroy waterpurifier.deployed @ -: -",
@@ -101,6 +101,7 @@ absent = [
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: bite # → #: attacker or target not spawned",
+    "rpc clentitythrow missing update @ chainsaw.entity: AntiHack ProjectileHack: Not throwable (chainsaw.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy stag @ -: -",
@@ -112,13 +113,12 @@ causes = [
     "ConsoleCommand missing destroy pooltable.mountable @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_rear_seats.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_rear_seats.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: MoveItem: no item #",
     "rpc beginrotate missing update @ wheelswitch: -",
-    "rpc clentitythrow missing update @ chainsaw.entity: AntiHack ProjectileHack: Not throwable (chainsaw.entity)",
+    "rpc clentitythrow extra rpc client_receiveteaminfo @ chainsaw.entity: -",
     "rpc dodemolish missing rpc forcepositiontoparentoffset @ fuel_storage_scrapheli: RPC # rejected: MaxDistance(#)",
     "rpc dodemolish missing update @ wheelswitch: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish extra destroy waterstorage @ waterpurifier.deployed: -",
@@ -133,7 +133,7 @@ causes = [
     "rpc rpc_lead missing update @ lamb: -",
     "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_open extra rpc client_setjustattacked @ 1module_taxi: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
-    "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: bite # → #: attacker or target not spawned",
+    "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: bite # → #: target not spawned",
     "rpc rpc_pickupstart extra destroy stag @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_pickupstart missing update @ lamb: -",
     "rpc rpc_startsingleplayergame missing rpc clientongamestarted @ pooltable.deployed: -",

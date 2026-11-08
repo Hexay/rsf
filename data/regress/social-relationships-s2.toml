@@ -151,6 +151,8 @@ absent = [
     "rpc rpc_wantspush missing position generic_world @ 1module_taxi: bite # → #: attacker or target not spawned",
     "rpc rpc_wirestarted extra rpc client_setjustattacked @ pipetool.entity: WireTool.RPC_WireStarted: IsActiveItem",
     "rpc server_acceptinvitation extra destroy building_planner.entity @ clan_manager: -",
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace: cannot interact",
+    "rpc ignite missing destroy hatchet.entity @ torch.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -251,7 +253,7 @@ causes = [
     "rpc doplace extra rpc forcepositiontoparentoffset @ building_planner.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc doplace extra rpc forcepositiontoparentoffset @ building_planner.entity: DoPlace rejected: movement antihack",
     "rpc doplace missing console chat.add @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace: cannot interact",
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
     "rpc doplace missing destroy building_planner.entity @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing destroy electric.spotlight.tripod.deployed @ building_planner.entity: -",
@@ -259,7 +261,7 @@ causes = [
     "rpc doplace missing rpc client_recievelocalrelationships @ building_planner.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/loot_barrel_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc dothrow extra rpc forcepositiontoparentoffset @ firecrackers.entity: AntiHack EyeHack: Distance (firecrackers.entity on attack with #.#m > #m)",
     "rpc getsnapshotfromclient extra rpc forcepositiontoparentoffset @ chippyarcademachine: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc ignite missing destroy hatchet.entity @ torch.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc ignite missing rpc updateditemcontainer @ torch.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd extra destroy pistol_revolver.entity @ -: -",
     "rpc itemcmd extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

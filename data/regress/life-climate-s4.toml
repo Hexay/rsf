@@ -28,7 +28,7 @@ max_differ = 34
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 8670
-max_state_diffs = 204
+max_state_diffs = 197
 absent = [
     'ConsoleCommand extra destroy bear @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc moveitem missing destroy mortar.entity @ -: -",

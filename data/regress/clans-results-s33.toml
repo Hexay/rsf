@@ -22,11 +22,11 @@ console = false
 "window.sav" = "c74cf35c1f61e2bc17d00f39c509f6837465a53429258826a978f04d7c946115"
 
 [expect]
-max_differ = 60
+max_differ = 53
 max_unmapped = 8
 max_kicked = 14
 max_unequal_probes = 0
-max_state_diffs = 316
+max_state_diffs = 244
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
@@ -64,19 +64,22 @@ absent = [
     "rpc server_requestmarkers missing rpc updateditemcontainer @ -: -",
     "rpc setshellfuselength missing rpc updateditemcontainer @ mortarpattern: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
     "rpc swaphotbar extra destroy @ -: -",
-]
-causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra destroy food_pie_generic.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy map @ -: RPC # rejected: MaxDistance(#)",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra note.inv @ -: -",
+    "ConsoleCommand missing destroy map @ -: -",
+    "rpc itemcmd extra destroy map @ -: -",
+    "rpc itemcmd extra rpc signalfromserverex @ -: -",
+    "rpc moveitem missing destroy map @ -: RPC #: IsActiveItem failed",
+]
+causes = [
+    "ConsoleCommand extra destroy food_pie_generic.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn hemp-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console chat.add2 @ -: BaseFishingRod.Server_Cancel: IsActiveItem",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy map @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy player @ -: -",
@@ -95,10 +98,8 @@ causes = [
     "rpc doplace missing spawn ridablehorse @ building_planner.entity: -",
     "rpc droprpc missing destroy spear_wooden.entity @ community: -",
     "rpc ignite missing rpc client_receiveteaminfo @ torch.entity: -",
-    "rpc itemcmd extra destroy map @ -: -",
-    "rpc itemcmd extra rpc signalfromserverex @ -: -",
     "rpc itemcmd missing spawn pistol_revolver.entity @ -: -",
-    "rpc moveitem missing destroy map @ -: RPC #: IsActiveItem failed",
+    "rpc moveitem missing destroy pistol_revolver.entity @ -: RPC #: IsActiveItem failed",
     "rpc reload missing rpc client_remotecancelledgesture @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc rpc_lootcorpse extra rpc updateditemcontainer @ player_corpse: -",
     "rpc rpc_lootplayer missing destroy pistol_revolver.entity @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",

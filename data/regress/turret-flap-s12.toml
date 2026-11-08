@@ -27,7 +27,7 @@ max_differ = 124
 max_unmapped = 8
 max_kicked = 0
 max_unequal_probes = 2221
-max_state_diffs = 455
+max_state_diffs = 453
 absent = [
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
@@ -50,6 +50,8 @@ absent = [
     "rpc throwcontents missing rpc updateditemcontainer @ watergun.entity: -",
     "rpc throwcontents missing rpc updateditemcontainer @ waterjug.entity: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
+    "ConsoleCommand missing rpc client_firegun @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: bite # → #: attacker or target not spawned",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -99,13 +101,13 @@ causes = [
     "ConsoleCommand missing rpc client_batteringramupdate @ -: -",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_firegun @ -: -",
-    "ConsoleCommand missing rpc client_firegun @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc client_firegun @ -: bite # → #: target not spawned",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "ConsoleCommand missing rpc sethostilelength @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: bite # → #: target not spawned",
     "ConsoleCommand missing spawn 2module_camper @ -: -",
     "ConsoleCommand missing spawn berry-green-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",

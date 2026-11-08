@@ -24,11 +24,11 @@ console = false
 "window.sav" = "5b8b71aeb90d70226d5cbbd94e7cbbef92abc33cd6132d2f66fed77fda220fa3"
 
 [expect]
-max_differ = 126
+max_differ = 125
 max_unmapped = 7
 max_kicked = 13
 max_unequal_probes = 1203
-max_state_diffs = 347
+max_state_diffs = 339
 absent = [
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -53,6 +53,7 @@ absent = [
     "rpc server_requesttrees missing spawn player @ tree_manager: -",
     "rpc sv_drink missing effect attack @ -: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc itemcmd extra rpc updateditemcontainer @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: -",
@@ -111,7 +112,6 @@ causes = [
     "rpc fogimageupdate missing effect decal_bullet_flesh_entry_01 @ unknown: -",
     "rpc itemcmd extra destroy player @ -: -",
     "rpc itemcmd extra rpc client_setjustattacked @ -: -",
-    "rpc itemcmd extra rpc updateditemcontainer @ -: -",
     "rpc itemcmd missing effect pistolbullet @ -: -",
     "rpc itemcmd missing effect pistolbullet @ -: DoImmediateDemolish rejected: CanInteract",
     "rpc itemcmd missing rpc client_clearteam @ -: -",

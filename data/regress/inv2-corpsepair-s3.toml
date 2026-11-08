@@ -21,11 +21,11 @@ console = false
 "window.sav" = "542e865f7492be6764aaecbfcbded82547970516ba0e4b7e059c37dcc4c43237"
 
 [expect]
-max_differ = 31
+max_differ = 23
 max_unmapped = 5
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 363
+max_state_diffs = 357
 absent = [
     "rpc onplayerlanded missing rpc client_setjustattacked @ -: -",
     "rpc rpc_wantsdismount extra rpc client_setjustattacked @ drumkit.deployed: -",
@@ -138,22 +138,24 @@ absent = [
     "rpc notifydebugcameraended extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
     "rpc sv_drink missing update @ player: bite # → #: attacker or target not spawned",
-]
-causes = [
     "ConsoleCommand extra destroy torch.entity @ -: -",
     "ConsoleCommand extra destroy torch.entity @ -: BasePlayer.RPC_ReqEquipHood: CallsPerSecond(#)",
+    "ConsoleCommand missing spawn building_planner.entity @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: Planner.StartDurationPlace: CallsPerSecond(#)",
+    "rpc itemcmd missing destroy pistol_revolver.entity @ -: -",
+    "rpc milkcow missing destroy pistol_revolver.entity @ calfmale: -",
+    "rpc startdurationplace missing destroy torch.entity @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
+]
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: BasePlayer.RPC_ReqEquipHood: CallsPerSecond(#)",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing spawn building_planner.entity @ -: -",
-    "ConsoleCommand missing spawn building_planner.entity @ -: Planner.StartDurationPlace: CallsPerSecond(#)",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc itemcmd missing destroy pistol_revolver.entity @ -: -",
-    "rpc milkcow missing destroy pistol_revolver.entity @ calfmale: -",
     "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc requestanimalstats missing update @ calfmale: -",
@@ -164,7 +166,6 @@ causes = [
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_swaproles missing rpc client_recievelocalrelationships @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_updateplayernote missing rpc updateitem @ relationship_manager: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "rpc startdurationplace missing destroy torch.entity @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
     "rpc sv_drink missing update @ player: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
 ]
 accepted = [

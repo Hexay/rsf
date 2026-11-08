@@ -26,7 +26,7 @@ max_differ = 55
 max_unmapped = 3
 max_kicked = 19
 max_unequal_probes = 0
-max_state_diffs = 530
+max_state_diffs = 529
 absent = [
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
@@ -137,6 +137,7 @@ absent = [
     "rpc server_invite extra destroy rock.entity @ clan_manager: -",
     "ConsoleCommand missing rpc addui @ -: bite # → #: attacker or target not spawned",
     "rpc server_clearmapmarkers missing spawn metalshield.entity @ -: bite # → #: attacker or target not spawned",
+    "rpc requestanimalstats missing update @ calfmale: bite # → #: attacker or target not spawned",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -152,7 +153,8 @@ causes = [
     "ConsoleCommand missing destroy metalshield.entity @ -: -",
     "ConsoleCommand missing destroy metalshield.entity @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc addui @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: bite # → #: target not spawned",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -170,14 +172,14 @@ causes = [
     "rpc playerattack extra rpc signalfromserverex @ player: -",
     "rpc playerattack missing destroy player @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerrequestedtutorialstart extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc requestanimalstats missing update @ calfmale: bite # → #: attacker or target not spawned",
+    "rpc requestanimalstats missing update @ calfmale: bite # → #: target not spawned",
     "rpc requestjoingesture missing rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_lead missing update @ calfmale: -",
     "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
     "rpc rpc_tryopenwithkeycode missing rpc signalfromserverex @ 1module_taxi: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: MoveItem: no item #",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_clearmapmarkers missing spawn metalshield.entity @ -: bite # → #: attacker or target not spawned",
+    "rpc server_clearmapmarkers missing spawn metalshield.entity @ -: bite # → #: target not spawned",
     "rpc server_requestdata extra destroy stag @ sign.hanging: -",
     "rpc server_requesttrees extra destroy chicken @ tree_manager: -",
     "rpc server_requesttrees missing position generic_world @ tree_manager: -",

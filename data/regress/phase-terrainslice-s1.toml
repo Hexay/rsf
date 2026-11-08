@@ -27,7 +27,7 @@ max_differ = 130
 max_unmapped = 7
 max_kicked = 1
 max_unequal_probes = 184
-max_state_diffs = 601
+max_state_diffs = 593
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: RustigeEgg.RPC_Spin: IsVisible(#.#)",
@@ -129,6 +129,9 @@ absent = [
     "ConsoleCommand missing destroy attackhelicopter.entity @ -: AntiHack CooldownHack: T-#.#s (handcuffs.entity)",
     "rpc clentitythrow extra update @ handcuffs.entity: AntiHack CooldownHack: T-#.#s (handcuffs.entity)",
     "ConsoleCommand extra effect genericdig @ -: -",
+    "ConsoleCommand missing destroy button @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing destroy metalshield.entity @ -: bite # → #: attacker or target not spawned",
+    "rpc moveitem missing console chat.add @ -: bite # → #: attacker or target not spawned",
 ]
 causes = [
     "ConsoleCommand extra destroy smartalarm @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -142,12 +145,12 @@ causes = [
     "ConsoleCommand missing destroy 50cal.left.entity @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy attackhelicopter.entity @ -: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
-    "ConsoleCommand missing destroy button @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing destroy button @ -: -",
     "ConsoleCommand missing destroy cctv_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy cow @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing destroy legacybow.entity @ -: -",
     "ConsoleCommand missing destroy legacybow.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy metalshield.entity @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing destroy metalshield.entity @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "ConsoleCommand missing destroy oceanwreckbuoy @ -: -",
     "ConsoleCommand missing effect barricade_spawn @ -: -",
     "ConsoleCommand missing effect fleshbloodimpact @ -: DoDemolish rejected: CanDemolish",
@@ -190,7 +193,6 @@ causes = [
     "rpc moveitem extra rpc client_domugshot @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc moveitem extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing console chat.add @ -: -",
-    "rpc moveitem missing console chat.add @ -: bite # → #: attacker or target not spawned",
     "rpc moveitem missing destroy drumkit.deployed @ -: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
     "rpc moveitem missing spawn item_drop @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "rpc pairwithapp missing rpc handlecompanionpairingresult @ smartalarm: AppIOEntity.PairWithApp: IsVisible(#.#)",

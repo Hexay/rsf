@@ -26,7 +26,7 @@ max_differ = 61
 max_unmapped = 30
 max_kicked = 14
 max_unequal_probes = 17
-max_state_diffs = 576
+max_state_diffs = 566
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_StartClimb: InputValidation([Bool, Vector#, NetworkableId])",
@@ -97,6 +97,9 @@ absent = [
     "rpc server_kick missing rpc client_receiveteaminfo @ clan_manager: -",
     "rpc sv_descend missing destroy player @ vineswingmountable: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc updateaccessoryonitem missing rpc updateditemcontainer @ -: MoveItem: no item #",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: bite # → #: attacker or target not spawned",
+    "rpc onplayerlanded missing spawn chair.deployed @ -: bite # → #: attacker or target not spawned",
+    "rpc server_setplayernotes missing rpc client_receiveteaminfo @ clan_manager: bite # → #: attacker or target not spawned",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -104,7 +107,7 @@ causes = [
     "ConsoleCommand missing console chat.add2 @ -: SV_Drink refused at Vec# { x: #.#, y: -#.#, z: -#.# } (player at Vec# { x: -#.#, y: #.#, z: -#.# })",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: SV_Drink refused at Vec# { x: #.#, y: -#.#, z: -#.# } (player at Vec# { x: -#.#, y: #.#, z: -#.# })",
-    "ConsoleCommand missing destroy spear_wooden.entity @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: ClanManager.Server_SetPlayerRole: CallsPerSecond(#)",
     "ConsoleCommand missing rpc client_horseupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -129,7 +132,7 @@ causes = [
     "rpc moveitem missing spawn piano.deployed @ -: -",
     "rpc moveitem missing spawn player @ -: -",
     "rpc onfeedbackreport missing rpc client_horseupdate @ -: -",
-    "rpc onplayerlanded missing spawn chair.deployed @ -: bite # → #: attacker or target not spawned",
+    "rpc onplayerlanded missing spawn chair.deployed @ -: bite # → #: target not spawned",
     "rpc pickupeat missing destroy player @ halloween-sulfur-collectible: -",
     "rpc playerrequestedtutorialstart missing spawn chair.deployed @ -: MoveItem: no item #",
     "rpc requestanimalstats missing update @ calf: -",
@@ -144,7 +147,7 @@ causes = [
     "rpc server_receivemugshot missing spawn player_corpse @ -: -",
     "rpc server_requesttrees missing spawn chair.deployed @ tree_manager: -",
     "rpc server_setplayernotes missing rpc client_horseupdate @ clan_manager: MoveItem: no container #",
-    "rpc server_setplayernotes missing rpc client_receiveteaminfo @ clan_manager: bite # → #: attacker or target not spawned",
+    "rpc server_setplayernotes missing rpc client_receiveteaminfo @ clan_manager: bite # → #: target not spawned",
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc sv_descend missing console echo @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_descend missing destroy player @ vineswingmountable: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",

@@ -23,11 +23,11 @@ console = false
 "window.sav" = "057600e604ddcccc3cc9de2c4e544ee3267bef5cab312119c2fae8423580bc01"
 
 [expect]
-max_differ = 42
+max_differ = 37
 max_unmapped = 5
-max_kicked = 17
+max_kicked = 16
 max_unequal_probes = 0
-max_state_diffs = 196
+max_state_diffs = 138
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -55,6 +55,15 @@ absent = [
     "rpc serverfractionalreloadinsert missing destroy @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc switchammoto extra position generic_world @ homing_missile_launcher.entity: -",
     "rpc togglefiremode extra rpc updateditemcontainer @ homing_missile_launcher.entity: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing destroy @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing destroy generic_deploy @ -: BaseMelee.CLEntityThrow: IsActiveItem",
+    "rpc broadcastsignalfromclient extra position generic_world @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing destroy generic_deploy @ -: -",
+    "rpc rpc_lead missing destroy @ lamb: bite # → #: attacker or target not spawned",
+    "rpc rpc_openloot missing spawn generic_deploy @ woodbox_deployed: bite # → #: attacker or target not spawned",
+    "rpc rpc_pickupstart missing update @ lamb: bite # → #: attacker or target not spawned",
+    "rpc rpc_wantsdismount missing console chat.add @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_requestfile missing update @ lamb: bite # → #: attacker or target not spawned",
 ]
 causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -63,24 +72,19 @@ causes = [
     "ConsoleCommand missing console chat.add2 @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing console player.cinematic_play @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
     "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy @ -: bite # → #: attacker or target not spawned",
-    "ConsoleCommand missing destroy generic_deploy @ -: BaseMelee.CLEntityThrow: IsActiveItem",
+    "ConsoleCommand missing destroy @ -: bite # → #: target not spawned",
     "ConsoleCommand missing destroy woodenshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: -",
-    "rpc broadcastsignalfromclient extra position generic_world @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc clentitythrow extra position generic_world @ hammer.entity: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc itemcmd extra rpc signalfromserverex @ -: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc itemcmd extra spawn woodenshield.entity @ -: -",
-    "rpc moveitem missing destroy generic_deploy @ -: -",
     "rpc onprojectileattack extra destroy player @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc playerrequestedtutorialstart extra rpc forcepositiontoparentoffset @ -: BasePlayer.PlayerRequestedTutorialStart: CallsPerSecond(#)",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: IsVisible(#.#)",
-    "rpc rpc_lead missing destroy @ lamb: bite # → #: attacker or target not spawned",
-    "rpc rpc_openloot missing spawn generic_deploy @ woodbox_deployed: bite # → #: attacker or target not spawned",
-    "rpc rpc_pickupstart missing update @ lamb: bite # → #: attacker or target not spawned",
+    "rpc rpc_lead missing destroy @ lamb: bite # → #: target not spawned",
+    "rpc rpc_pickupstart missing update @ lamb: bite # → #: target not spawned",
     "rpc rpc_reqremovehood extra rpc client_receiveteaminfo @ -: -",
-    "rpc rpc_wantsdismount missing console chat.add @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount missing rpc client_recievelocalrelationships @ 1module_taxi: RPC_WantsMount: IsVisible(#)",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: DoDemolish rejected: CanDemolish",
@@ -91,6 +95,6 @@ causes = [
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: MoveItem: no item #",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
     "rpc startreload missing destroy @ pistol_revolver.entity: -",
-    "rpc sv_requestfile missing update @ lamb: bite # → #: attacker or target not spawned",
+    "rpc sv_requestfile missing update @ lamb: bite # → #: target not spawned",
     "rpc togglefiremode missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]

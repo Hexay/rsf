@@ -25,7 +25,7 @@ max_differ = 120
 max_unmapped = 12
 max_kicked = 20
 max_unequal_probes = 0
-max_state_diffs = 556
+max_state_diffs = 553
 absent = [
     "ConsoleCommand extra destroy item_drop_backpack @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_horseupdate @ -: RPC #: IsActiveItem failed",
@@ -131,7 +131,6 @@ absent = [
     "rpc server_removeping extra rpc signalfromserverex @ -: -",
     "rpc server_setmotd extra destroy cowbell.weapon @ clan_manager: -",
     "rpc serverrpc_underwearchange missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: attacker or target not spawned",
 ]
 causes = [
@@ -215,7 +214,7 @@ causes = [
     "rpc server_requestmarkers missing rpc client_horseupdate @ -: -",
     "rpc server_requesttrees missing rpc client_horseupdate @ tree_manager: -",
     "rpc server_stopnote missing rpc client_horseupdate @ cowbell.weapon: -",
-    "rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: attacker or target not spawned",
+    "rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: target not spawned",
     "rpc sv_requestfile extra effect fleshbloodimpact @ piano.deployed: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ instant_camera.entity: -",
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
@@ -229,4 +228,5 @@ accepted = [
     "social2 loot-countdowns: truncated request kicks 'RPC Error' as vanilla's tap shows (now pairs, differ -1) — let through: kicked 20>19",
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 1773→1787 (+pickaxe/waterbucket, -mace/jackhammer held entities) — let through: state≠ 1787>1773",
     "4 drops vanilla refused (ItemCmd LOS) no longer spawn; the bite pin's target net id 39214 (a horse, ours 39414) used to hit an unrelated entity of ours at that id — let through: cause back: ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: attacker or target not spawned",
+    "merge wave fix-vehicles4+fix-hurt: causes already accepted on master (fix-inv4: siege-anchor-s12 targetacquired, vehicles2-horseupdate montage) or cause-label shifts on entries whose totals improved; held-loot-s39 state +2 with differ -1 [merge-wave] — let through: cause back: ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]

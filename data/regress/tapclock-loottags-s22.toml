@@ -23,15 +23,17 @@ console = false
 "window.sav" = "a84df3eba5f6ebcd939cd402d209b552a84abae3b2751860fbd4bca1276b794b"
 
 [expect]
-max_differ = 104
+max_differ = 103
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 406
+max_state_diffs = 402
 absent = [
     "ConsoleCommand missing destroy @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy lasersight.entity @ -: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc playerattack extra update @ player: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
+    "rpc rpc_assist missing effect decal_bullet_flesh_entry_01 @ player: bite # → #: attacker or target not spawned",
 ]
 causes = [
     "ConsoleCommand extra destroy pooltable.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -81,11 +83,10 @@ causes = [
     "rpc onprojectileattack missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on scientistnpc_junkpile_pistol bone #)",
     "rpc onprojectileattack missing effect pistolbullet @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc onprojectilericochet missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc playerattack extra update @ player: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
     "rpc reload missing effect decal_bullet_flesh_entry_01 @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc reload missing effect decal_bullet_flesh_exit_01 @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc reload missing rpc client_setjustattacked @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
-    "rpc rpc_assist missing effect decal_bullet_flesh_entry_01 @ player: bite # → #: attacker or target not spawned",
+    "rpc rpc_assist missing effect decal_bullet_flesh_entry_01 @ player: bite # → #: target not spawned",
     "rpc rpc_changefilters missing update @ industrialconveyor.deployed: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
     "rpc rpc_pickupstart missing effect decal_bullet_flesh_exit_01 @ goldframe.small: -",

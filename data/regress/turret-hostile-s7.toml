@@ -27,7 +27,7 @@ max_differ = 60
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 460
-max_state_diffs = 250
+max_state_diffs = 244
 absent = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',

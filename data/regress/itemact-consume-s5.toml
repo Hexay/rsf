@@ -27,7 +27,7 @@ max_differ = 73
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 631
-max_state_diffs = 311
+max_state_diffs = 305
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -42,6 +42,13 @@ absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc playerattack missing rpc client_remotecancelledgesture @ player: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing destroy 50cal.left.entity @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc signalfromserverex @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing spawn item_drop @ -: bite # → #: attacker or target not spawned",
+    "rpc rpc_wantspush missing rpc signalfromserverex @ catapult.entity: bite # → #: attacker or target not spawned",
+    "rpc sv_requestfile missing destroy 50cal.left.entity @ cassetterecorder.weapon: bite # → #: attacker or target not spawned",
 ]
 causes = [
     "ConsoleCommand extra destroy beartrap @ -: -",
@@ -56,8 +63,8 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn attackhelidriver @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra spawn doorcontroller.deployed @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand extra spawn pistol_revolver.entity @ -: bite # → #: attacker or target not spawned",
-    "ConsoleCommand missing destroy 50cal.left.entity @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy 50cal.left.entity @ -: -",
     "ConsoleCommand missing destroy @ -: SERVER_ReloadStart: attribute guard",
     "ConsoleCommand missing destroy beartrap @ -: -",
     "ConsoleCommand missing destroy modular_car_v8_engine_storage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -65,14 +72,13 @@ causes = [
     "ConsoleCommand missing position generic_world @ -: -",
     "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc clientongamestarted @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
-    "ConsoleCommand missing rpc signalfromserverex @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Not throwable (torch.entity)",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: bite # → #: target not spawned",
     "ConsoleCommand missing spawn 50cal.left.entity @ -: -",
     "ConsoleCommand missing spawn 50cal.left.entity @ -: UseOther: refused (interact true, amount true, near false)",
     "ConsoleCommand missing spawn item_drop @ -: -",
-    "ConsoleCommand missing spawn item_drop @ -: bite # → #: attacker or target not spawned",
     "rpc beginrotate missing update @ wheelswitch_wheel_only: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc blast missing effect small-boat-push-land @ confetticannon.deployed: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ slotmachinestorage: -",
@@ -99,7 +105,7 @@ causes = [
     "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
     "rpc rpc_tryopenwithkeycode missing rpc forcepositiontoparentoffset @ 1module_engine: -",
     "rpc rpc_wantspush missing effect small-boat-push-land @ ptboat: -",
-    "rpc rpc_wantspush missing rpc signalfromserverex @ catapult.entity: bite # → #: attacker or target not spawned",
+    "rpc rpc_wantspush missing rpc signalfromserverex @ catapult.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_reloadstart missing destroy @ ballistagun.entity: SERVER_ReloadStart: attribute guard",
     "rpc server_requestdata missing update @ wheelswitch_wheel_only: SERVER_ReloadStart: attribute guard",
     "rpc server_requestopenpanel extra spawn pistol_revolver.entity @ rfbroadcaster: -",
@@ -107,7 +113,7 @@ causes = [
     "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: -",
     "rpc server_stopdeploying missing rpc client_stopdeploying @ xmas.advanced.lights.deployed: -",
     "rpc serverfractionalreloadinsert missing rpc clientongamestarted @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
-    "rpc sv_requestfile missing destroy 50cal.left.entity @ cassetterecorder.weapon: bite # → #: attacker or target not spawned",
+    "rpc sv_requestfile missing destroy 50cal.left.entity @ cassetterecorder.weapon: -",
     "rpc sv_requestfile missing effect lock.code.updated @ beachtowel.deployed: -",
     "rpc sv_requestfile missing update @ calfmale: AntiHack ProjectileHack: Missing ID (#)",
 ]

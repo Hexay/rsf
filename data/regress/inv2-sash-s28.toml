@@ -21,11 +21,11 @@ console = false
 "window.sav" = "6ae5ab9a635cc25efd239f213795246806ee406c1a35cc134aa8dc204a2ae9fa"
 
 [expect]
-max_differ = 73
+max_differ = 57
 max_unmapped = 6
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 1106
+max_state_diffs = 717
 absent = [
     "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
     "ConsoleCommand extra destroy lr300.entity @ -: -",
@@ -112,18 +112,29 @@ absent = [
     "rpc moveitem missing destroy pistol_revolver.entity @ -: -",
     "rpc server_startgesture missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing rpc client_remotecancelledgesture @ -: -",
-]
-causes = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing console chat.add @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: MoveItem: no item #",
+    "rpc doimmediatedemolish missing console chat.add @ woodbox_deployed: RPC #: IsActiveItem failed",
+    "rpc itemcmd extra destroy torch.entity @ -: -",
+    "rpc moveitem missing destroy @ -: BasePlayer.RequestJoinGesture: IsVisible(#.#)",
+    "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing destroy syringe_medical.entity @ -: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no item #",
+    "rpc rpc_lootcorpse extra rpc signalfromserverex @ player_corpse: -",
+    "rpc rpc_wantsmount extra rpc signalfromserverex @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_startgesture missing destroy thompson.entity @ -: -",
+    "rpc useself missing console chat.add @ bandage.entity: RPC #: IsActiveItem failed",
+]
+causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: ConfettiCannon.Blast: IsVisible(#.#)",
-    "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand extra spawn oak_f @ -: -",
-    "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console chat.add2 @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
@@ -146,25 +157,17 @@ causes = [
     "ConsoleCommand missing rpc sethostilelength @ -: ClanManager.Server_Invite: CallsPerSecond(#)",
     "ConsoleCommand missing rpc sethostilelength @ -: MoveItem: no container #",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: MoveItem: no item #",
     "ConsoleCommand missing spawn halloweenportalentry @ -: -",
     "ConsoleCommand missing spawn lr300.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn torch.entity @ -: -",
-    "rpc doimmediatedemolish missing console chat.add @ woodbox_deployed: RPC #: IsActiveItem failed",
-    "rpc itemcmd extra destroy torch.entity @ -: -",
     "rpc itemcmd extra rpc signalfromserverex @ -: -",
     "rpc itemcmd missing spawn torch.entity @ -: -",
-    "rpc moveitem missing destroy @ -: BasePlayer.RequestJoinGesture: IsVisible(#.#)",
-    "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "rpc moveitem missing destroy syringe_medical.entity @ -: -",
-    "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no item #",
+    "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_assist missing update @ player: RPC_Assist: IsVisible(#)",
-    "rpc rpc_lootcorpse extra rpc signalfromserverex @ player_corpse: -",
     "rpc rpc_open_rockets missing destroy player @ mlrs.entity: -",
     "rpc rpc_openloot missing destroy @ codelockedhackablecrate: -",
     "rpc rpc_reqdorestrainedpush missing rpc updateditemcontainer @ player: BasePlayer.RPC_ReqDoRestrainedPush: IsVisible(#.#)",
-    "rpc rpc_wantsmount extra rpc signalfromserverex @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ piano.deployed: RPC_WantsMount: IsVisible(#)",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_getclanmetadata missing rpc signalfromserverex @ clan_manager: -",
@@ -172,10 +175,8 @@ causes = [
     "rpc server_playnote missing rpc signalfromserverex @ piano.deployed: StaticInstrument.Server_PlayNote: FromMounted",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_setattacking missing destroy @ chainsaw.entity: Chainsaw.Server_SetAttacking: IsActiveItem",
-    "rpc server_startgesture missing destroy thompson.entity @ -: -",
     "rpc server_updatemarker extra rpc client_clearteam @ -: -",
     "rpc server_updateplayernote missing rpc client_recievelocalrelationships @ relationship_manager: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc useself missing console chat.add @ bandage.entity: RPC #: IsActiveItem failed",
 ]
 accepted = [
     "corpses now fall and settle (item_physics::settle); statediff re-pairs same-player corpses by position, so content fields move between pairs (inv2-sash-s28 39078: 37797→37726) or a missing+extra corpse becomes a pair — let through: state≠ 2285>2194",

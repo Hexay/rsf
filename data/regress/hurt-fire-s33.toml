@@ -23,11 +23,11 @@ console = false
 "window.sav" = "2e9a66c80806cdab7f94b7310bbb4635c95a633958ea88c3c844d73052446739"
 
 [expect]
-max_differ = 121
+max_differ = 120
 max_unmapped = 3
 max_kicked = 10
 max_unequal_probes = 1372
-max_state_diffs = 186
+max_state_diffs = 176
 absent = [
     "ConsoleCommand extra effect fire @ -: -",
     "ConsoleCommand missing effect fire @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -52,6 +52,9 @@ absent = [
     "rpc switchammoto missing rpc client_setjustattacked @ lr300.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc togglefiremode extra rpc client_setjustattacked @ lr300.entity: -",
     "rpc togglefiremode extra rpc client_setjustattacked @ m249.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient missing destroy rock.entity @ m249.entity: -",
+    "rpc itemcmd missing spawn rock.entity @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
 ]
 causes = [
     "ConsoleCommand extra destroy mortar_shell_basic @ -: -",
@@ -75,7 +78,6 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc destroyui @ -: -",
-    "ConsoleCommand missing rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
@@ -84,7 +86,7 @@ causes = [
     "World extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "World missing spawn fireball @ -: -",
     "rpc broadcastsignalfromclient extra rpc client_setjustattacked @ bandage.entity: AntiHack ProjectileHack: Not throwable (rock.entity)",
-    "rpc broadcastsignalfromclient missing destroy rock.entity @ m249.entity: -",
+    "rpc broadcastsignalfromclient extra rpc client_setjustattacked @ m249.entity: -",
     "rpc clentitythrow extra rpc client_setjustattacked @ rock.entity: AntiHack ProjectileHack: Not throwable (rock.entity)",
     "rpc clproject extra rpc client_setjustattacked @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dodemolish extra rpc client_setjustattacked @ codelockedhackablecrate: RPC # rejected: MaxDistance(#)",
@@ -92,8 +94,8 @@ causes = [
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: ClanManager.Server_UpdateRole: CallsPerSecond(#)",
     "rpc itemcmd extra destroy player_corpse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd extra rpc client_setjustattacked @ -: -",
+    "rpc itemcmd extra rpc client_setjustattacked @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
     "rpc itemcmd extra rpc signalfromserverex @ -: MoveItem: no item #",
-    "rpc itemcmd missing spawn rock.entity @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
     "rpc locksign extra update @ reactivetarget_deployed: -",
     "rpc moveitem extra position generic_world @ -: MoveItem: no item #",
     "rpc moveitem extra rpc client_setjustattacked @ -: -",

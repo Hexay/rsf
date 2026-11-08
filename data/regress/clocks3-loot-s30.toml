@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f91c7d2906e4101817aabc5556a8a6079b042f7c3a4f058ecc7579a632710ba4"
 
 [expect]
-max_differ = 93
+max_differ = 92
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 218
+max_state_diffs = 214
 absent = [
     "ConsoleCommand extra position generic_world @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc itemcmd missing rpc client_remotecancelledgesture @ -: -",
@@ -35,7 +35,8 @@ absent = [
     "rpc clentitythrow missing update @ chainsaw.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc clentitythrow missing update @ diver_torch.entity: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
-    "rpc rpc_wantspush missing update @ magnetcrane.entity: -",
+    "rpc clentitythrow missing update @ chainsaw.entity: AntiHack ProjectileHack: Not throwable (chainsaw.entity)",
+    "rpc rpc_wantspush missing update @ magnetcrane.entity: AntiHack ProjectileHack: Not throwable (chainsaw.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -67,7 +68,6 @@ causes = [
     "rpc broadcastsignalfromclient missing update @ m249.entity: -",
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc clearlist missing rpc forceresetrotation @ playerboat_privilege: VehiclePrivilege.ClearList: MaxDistance { max: #.#, check_parent: false }",
-    "rpc clentitythrow missing update @ chainsaw.entity: AntiHack ProjectileHack: Not throwable (chainsaw.entity)",
     "rpc clproject missing spawn spear_wooden.entity @ pistol_revolver.entity: -",
     "rpc dodemolish missing destroy 50cal.left.entity @ timer: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish extra rpc snowmobileupdate @ snowmobilefuelstorage: -",
@@ -104,7 +104,7 @@ causes = [
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: -",
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: RPC_WantsMount: no free seat",
-    "rpc rpc_wantspush missing update @ magnetcrane.entity: AntiHack ProjectileHack: Not throwable (chainsaw.entity)",
+    "rpc rpc_wantspush missing update @ magnetcrane.entity: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_requestdata missing rpc client_receiveadditionaldata @ electric.digitalclock.deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
@@ -118,3 +118,4 @@ causes = [
     "rpc sv_requestfile missing update @ magnetcrane.entity: -",
     "rpc updatespectatepositionfromdebugcamera missing rpc client_resetline @ -: -",
 ]
+accepted = ["merge wave fix-vehicles4+fix-hurt: causes already accepted on master (fix-inv4: siege-anchor-s12 targetacquired, vehicles2-horseupdate montage) or cause-label shifts on entries whose totals improved; held-loot-s39 state +2 with differ -1 [merge-wave] — let through: cause back: rpc rpc_wantspush missing update @ magnetcrane.entity: -"]

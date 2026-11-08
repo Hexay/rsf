@@ -25,7 +25,7 @@ max_differ = 210
 max_unmapped = 23
 max_kicked = 20
 max_unequal_probes = 0
-max_state_diffs = 1123
+max_state_diffs = 1097
 absent = [
     "ConsoleCommand missing rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn cannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -114,13 +114,19 @@ absent = [
     "VoiceData missing console chat.add @ -: -",
     "rpc moveitem extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_pendinginvite @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand extra destroy building_planner.entity @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing console chat.add @ -: bite # → #: attacker or target not spawned",
+    "rpc moveitem missing rpc client_setjustattacked @ -: bite # → #: attacker or target not spawned",
+    "rpc pickupeat missing note.inv @ halloween-sulfur-collectible: bite # → #: attacker or target not spawned",
+    "rpc server_removepointofinterest missing rpc updateditemcontainer @ -: bite # → #: attacker or target not spawned",
+    "rpc sv_requestfile missing rpc updateditemcontainer @ industrial_autoturret_deployed: bite # → #: attacker or target not spawned",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console echo @ -: -",
     "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra destroy building_planner.entity @ -: ConfettiCannon.Blast: IsVisible(#.#)",
-    "ConsoleCommand extra destroy building_planner.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand extra destroy catapult.ammo_storage @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy player @ -: -",
@@ -138,7 +144,7 @@ causes = [
     "ConsoleCommand extra spawn 2module_camper @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",
-    "ConsoleCommand missing console chat.add @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing console chat.add @ -: bite # → #: target not spawned",
     "ConsoleCommand missing console echo @ -: -",
     "ConsoleCommand missing console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console echo @ -: ConfettiCannon.Blast: IsVisible(#.#)",
@@ -216,13 +222,13 @@ causes = [
     "rpc moveitem missing destroy pistol_revolver.entity @ -: -",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: MoveItem: no item #",
     "rpc moveitem missing effect fleshbloodimpact @ -: -",
-    "rpc moveitem missing rpc client_setjustattacked @ -: bite # → #: attacker or target not spawned",
+    "rpc moveitem missing rpc client_setjustattacked @ -: bite # → #: target not spawned",
     "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no item #",
     "rpc moveitem missing spawn industrial_autoturret_deployed @ -: MoveItem: no item #",
     "rpc onprojectileupdate extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc pickup missing destroy wood-collectable @ wood-collectable: Pickup: MaxDistance(#)/CanInteract failed",
     "rpc pickup missing spawn metal_detector.entity @ generic_world: -",
-    "rpc pickupeat missing note.inv @ halloween-sulfur-collectible: bite # → #: attacker or target not spawned",
+    "rpc pickupeat missing note.inv @ halloween-sulfur-collectible: bite # → #: target not spawned",
     "rpc playerattack missing spawn cassetterecorder.deployed @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing update @ player: -",
     "rpc removeselfauthorize missing update @ industrial_autoturret_deployed: -",
@@ -259,7 +265,7 @@ causes = [
     "rpc server_getlogs missing rpc client_receiveclanlogs @ clan_manager: ClanManager.Server_SetMotd: CallsPerSecond(#)",
     "rpc server_invite extra destroy stag @ clan_manager: ClanManager.Server_Invite: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc server_kick extra destroy @ clan_manager: -",
-    "rpc server_removepointofinterest missing rpc updateditemcontainer @ -: bite # → #: attacker or target not spawned",
+    "rpc server_removepointofinterest missing rpc updateditemcontainer @ -: bite # → #: target not spawned",
     "rpc server_requesttrees missing destroy player @ tree_manager: -",
     "rpc server_requesttrees missing rpc signalfromserverex @ tree_manager: -",
     "rpc server_requestvalidmissionsupdate missing rpc updateditemcontainer @ -: ClanManager.Server_GetClan: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
@@ -271,7 +277,7 @@ causes = [
     "rpc sv_drink missing rpc signalfromserverex @ unknown: -",
     "rpc sv_requestfile extra rpc cl_stopmontage @ researchtable_deployed: -",
     "rpc sv_requestfile missing rpc directionaldamage @ vending_mapmarker: -",
-    "rpc sv_requestfile missing rpc updateditemcontainer @ industrial_autoturret_deployed: bite # → #: attacker or target not spawned",
+    "rpc sv_requestfile missing rpc updateditemcontainer @ industrial_autoturret_deployed: bite # → #: target not spawned",
     "rpc svswitch missing effect fleshbloodimpact @ bbq.campermodule: -",
     "rpc swaphotbar missing effect fleshbloodimpact @ -: RelationshipManager.SERVER_SendFreshContacts: CallsPerSecond(#)",
     "rpc switchammoto missing rpc client_setjustattacked @ pistol_revolver.entity: RPC #: IsActiveItem failed",

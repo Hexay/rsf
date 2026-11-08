@@ -28,7 +28,7 @@ max_differ = 66
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 219
+max_state_diffs = 211
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: -",
     "ConsoleCommand missing destroy food_pie_generic.entity @ -: -",
@@ -47,9 +47,12 @@ absent = [
     "rpc sv_requestfile missing update @ magnetcrane.entity: -",
     "rpc throwcontents missing rpc updateditemcontainer @ waterpistol.entity: -",
     "rpc togglefiremode missing update @ homing_missile_launcher.entity: RPC #: IsActiveItem failed",
+    "ConsoleCommand extra destroy hammer.entity @ -: bite # → #: attacker or target not spawned",
+    "rpc moveitem missing rpc signalfromserver @ -: bite # → #: attacker or target not spawned",
+    "rpc sv_requestfile missing update @ waterpistol.entity: bite # → #: attacker or target not spawned",
 ]
 causes = [
-    "ConsoleCommand extra destroy hammer.entity @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand extra destroy hammer.entity @ -: -",
     "ConsoleCommand extra destroy lr300.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy mobileinventory.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
@@ -81,7 +84,7 @@ causes = [
     "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
     "rpc moveitem extra rpc signalfromserverex @ -: -",
     "rpc moveitem missing destroy player @ -: PartyBalloon.LockBalloon: CanUpdateSign",
-    "rpc moveitem missing rpc signalfromserver @ -: bite # → #: attacker or target not spawned",
+    "rpc moveitem missing rpc signalfromserver @ -: -",
     "rpc pumpwater missing rpc signalfromserver @ waterpistol.entity: -",
     "rpc reload missing spawn 2module_camper @ lr300.entity: AntiHack ReloadHack: Request skipped (lr#.entity)",
     "rpc requestanimalstats missing update @ cow: -",
@@ -111,5 +114,5 @@ causes = [
     "rpc sv_requestfile missing rpc updateitem @ detonator.entity: -",
     "rpc sv_requestfile missing update @ cow: eat → #: no corpse there",
     "rpc sv_requestfile missing update @ magnetcrane.entity: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
-    "rpc sv_requestfile missing update @ waterpistol.entity: bite # → #: attacker or target not spawned",
+    "rpc sv_requestfile missing update @ waterpistol.entity: -",
 ]

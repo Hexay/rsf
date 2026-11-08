@@ -27,7 +27,7 @@ max_differ = 74
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 139
+max_state_diffs = 137
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console chat.add @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -146,6 +146,8 @@ absent = [
     "rpc useother extra console chat.add @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
     "rpc useother missing spawn boomboxportable.weapon @ syringe_medical.entity: UseOther: refused (interact true, amount true, near false)",
     "rpc useself extra console chat.add @ bandage.entity: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing effect lock.code.unlock @ -: bite # → #: attacker or target not spawned",
+    "rpc rpc_changecode missing effect lock.code.updated @ lock.code: bite # → #: attacker or target not spawned",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: eat → #: no corpse there",
@@ -156,7 +158,7 @@ causes = [
     "ConsoleCommand missing destroy sam_site_turret_deployed @ -: -",
     "ConsoleCommand missing destroy sam_site_turret_deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/voiceaudio/telephone/telephone.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
-    "ConsoleCommand missing effect lock.code.unlock @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing effect lock.code.unlock @ -: bite # → #: target not spawned",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: eat → #: no corpse there",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: eat → #: no corpse there",
@@ -185,7 +187,7 @@ causes = [
     "rpc moveitem missing rpc updateditemcontainer @ -: eat → #: no corpse there",
     "rpc onprojectilericochet missing destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc reload missing destroy pistol_revolver.entity @ legacybow.entity: AntiHack ReloadHack: Request skipped (legacybow.entity)",
-    "rpc rpc_changecode missing effect lock.code.updated @ lock.code: bite # → #: attacker or target not spawned",
+    "rpc rpc_changecode missing effect lock.code.updated @ lock.code: bite # → #: target not spawned",
     "rpc rpc_enginetoggle missing rpc signalfromserverex @ rowboat: -",
     "rpc rpc_opendoor missing effect battering-ram-door-open-end @ batteringram.entity: SV_Launch: IsActiveItem failed",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ transporthelipilot: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
