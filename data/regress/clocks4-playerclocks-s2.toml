@@ -23,12 +23,12 @@ console = false
 "window.sav" = "78d171f6ec9851afdec52d0c60e105919d3eb0173da4b5b714ef7598e201ea2a"
 
 [expect]
-max_differ = 33
+max_differ = 31
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 517
-absent = []
+absent = ["rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]"]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
@@ -54,7 +54,6 @@ causes = [
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc rpc_startclimb extra rpc client_domugshot @ player: RPC_StartClimb: not mounted",
-    "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_acceptinvitation missing destroy @ clan_manager: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_attackall missing rpc client_receiveaimdir @ autoturret_deployed: RPC # rejected: MaxDistance(#)",

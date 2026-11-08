@@ -21,7 +21,7 @@ console = false
 "window.sav" = "9cccae42f1a6f894f69c74227fc7412553275931d5c7a2f58c9a2dd2c18521fe"
 
 [expect]
-max_differ = 152
+max_differ = 151
 max_unmapped = 13
 max_kicked = 7
 max_unequal_probes = 0
@@ -76,6 +76,7 @@ absent = [
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand extra spawn player @ -: -",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ chair.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -160,7 +161,6 @@ causes = [
     "rpc rpc_trymountwithkeycode missing destroy oil_barrel @ car_chassis_2module.entity: -",
     "rpc rpc_tryopenwithkeycode extra console echo @ 1module_taxi: -",
     "rpc rpc_wantsdismount extra rpc client_setjustattacked @ minicopter.entity: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ chair.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsdismount missing rpc forcepositionto @ minihelipassenger: MoveItem: no item #",
     "rpc rpc_wantsmount extra destroy pistol_revolver.entity @ chair.deployed: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",

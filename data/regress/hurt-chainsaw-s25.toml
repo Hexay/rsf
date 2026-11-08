@@ -23,7 +23,7 @@ console = false
 "window.sav" = "c945c2c472c4a67f11392ae0d724f16769d0c03a65da35ed919c4bf3cce0a316"
 
 [expect]
-max_differ = 43
+max_differ = 42
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -63,6 +63,7 @@ absent = [
     "rpc playerattack extra rpc updateditemcontainer @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc playerattack missing destroy map @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc rpc_assist extra rpc signalfromserverex @ player: -",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ transporthelipilot: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
@@ -95,7 +96,6 @@ causes = [
     "rpc rpc_openfuel missing update @ scraptransporthelicopter: fuelStoragePrefab loot RPC: no such child",
     "rpc rpc_openstorage missing update @ scraptransporthelicopter: flareStoragePrefab loot RPC: vehicle refused",
     "rpc rpc_pickupstart missing update @ lamb: -",
-    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ transporthelipilot: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forceresetrotation @ mlrs.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount missing rpc forcepositionto @ transporthelipilot: TimerSwitch.SVSwitch: IsVisible(#.#)",
     "rpc rpc_wantsmount missing rpc forcepositionto @ scraptransporthelicopter: RPC_WantsMount: not mounted in the recording [user #]",

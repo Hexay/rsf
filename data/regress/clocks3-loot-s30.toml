@@ -37,6 +37,7 @@ absent = [
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
     "rpc clentitythrow missing update @ chainsaw.entity: AntiHack ProjectileHack: Not throwable (chainsaw.entity)",
     "rpc rpc_wantspush missing update @ magnetcrane.entity: AntiHack ProjectileHack: Not throwable (chainsaw.entity)",
+    "rpc doimmediatedemolish missing rpc signalfromserverex @ electric.digitalclock.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -73,7 +74,7 @@ causes = [
     "rpc doimmediatedemolish extra rpc snowmobileupdate @ snowmobilefuelstorage: -",
     "rpc doimmediatedemolish missing destroy 50cal.left.entity @ ptboat_turret_front: -",
     "rpc doimmediatedemolish missing destroy flares_playerheli @ flares_playerheli: -",
-    "rpc doimmediatedemolish missing rpc signalfromserverex @ electric.digitalclock.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc doimmediatedemolish missing rpc signalfromserverex @ electric.digitalclock.deployed: -",
     "rpc itemcmd missing destroy flares_playerheli @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc milkcow missing destroy pistol_revolver.entity @ cow: RPC_WantsMount: IsVisible(#)",
     "rpc moveitem extra destroy metalshield.entity @ -: -",

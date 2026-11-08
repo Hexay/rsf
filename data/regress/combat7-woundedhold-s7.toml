@@ -24,11 +24,11 @@ console = false
 "window.sav" = "c40be199931d7917963f1c9228ca44a6725658dec359618574ffe1c6820212bf"
 
 [expect]
-max_differ = 88
+max_differ = 87
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 239
+max_state_diffs = 226
 absent = [
     "ConsoleCommand missing destroy player_corpse @ -: AntiHack AttackHack: Player down (minigun.entity)",
     "ConsoleCommand missing destroy player_corpse @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
@@ -54,6 +54,7 @@ absent = [
     "rpc playerattack extra destroy spear_wooden.entity @ player: bite # → #: attacker or target not spawned",
     "rpc playerrequestedtutorialstart extra rpc signalfromserverex @ -: -",
     "rpc updatephonename extra destroy metal_detector.entity @ telephone.deployed: RPC #: IsActiveItem failed",
+    "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -116,7 +117,7 @@ causes = [
     "rpc rpc_wantsdismount missing rpc signalfromserverex @ 2module_camper: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsmount missing destroy calfmale @ microphonestand.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy calfmale @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
     "rpc server_acceptinvitation missing effect pistolbullet @ clan_manager: RPC #: IsActiveItem failed",
     "rpc server_addsavednumber missing destroy player @ telephone.deployed: AntiHack ReloadHack: Request skipped (m#.entity)",
     "rpc server_requestdata missing rpc rpc_triggeralarm @ waterwellstatic: -",

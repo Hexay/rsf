@@ -118,6 +118,8 @@ absent = [
     "VoiceData missing destroy junkpile_j @ -: -",
     "rpc itemcmd extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_fireclientprojectile missing destroy building_planner.entity @ ballistagun.static.entity: SERVER_FireClientProjectile: attribute guard",
+    "ConsoleCommand missing destroy junkpile_a @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount missing destroy junkpile_a @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -130,8 +132,8 @@ causes = [
     "ConsoleCommand extra spawn spear_wooden.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing destroy bandage.entity @ -: -",
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
-    "ConsoleCommand missing destroy junkpile_a @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy junkpile_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy junkpile_a @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing destroy junkpile_a @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy junkpile_b @ -: -",
     "ConsoleCommand missing destroy junkpile_c @ -: -",
@@ -170,7 +172,7 @@ causes = [
     "rpc reqlighttoggle missing spawn confetticannon.deployed @ -: -",
     "rpc rpc_changecode extra rpc updateditemcontainer @ lock.code: -",
     "rpc rpc_openloot missing destroy junkpile_d @ codelockedhackablecrate_oilrig: -",
-    "rpc rpc_wantsdismount missing destroy junkpile_a @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount missing destroy junkpile_a @ ballistagun.static.entity: DoDemolish rejected: CanDemolish",
     "rpc rpc_wantsdismount missing destroy junkpile_b @ ballistagun.static.entity: SERVER_FireClientProjectile: attribute guard",
     "rpc rpc_wantsmount extra destroy building_planner.entity @ snowmobile: IOEntity.Server_RequestData: IsVisible(#.#)",
     "rpc rpc_wantsmount missing destroy junkpile_b @ ballistagun.static.entity: RPC_WantsMount: seat taken",

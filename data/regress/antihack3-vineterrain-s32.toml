@@ -24,7 +24,7 @@ console = false
 "window.sav" = "2c7557b4bb6ccc3e459fdc7e8a6d632c15bdacc01543f9e72c90826e12a0e4b4"
 
 [expect]
-max_differ = 24
+max_differ = 23
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 729
@@ -52,6 +52,7 @@ absent = [
     "rpc rpc_openloot missing rpc updateditemcontainer @ woodbox_deployed: -",
     "rpc rpc_wantsmount missing destroy vineswingmountable @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc serverfractionalreloadinsert missing spawn building_planner.entity @ pistol_revolver.entity: AntiHack ReloadHack: Fractional reload not allowed (pistol_revolver.entity)",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #.#), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra effect fleshbloodimpact @ -: -",
@@ -73,7 +74,6 @@ causes = [
     "rpc onprojectilericochet missing destroy lamb @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ crate_underwater_basic: -",
     "rpc rpc_pickupstart missing spawn spear_wooden.entity @ small_fuel_generator.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #.#), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsmount missing update @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc swaphotbar extra effect fleshbloodimpact @ -: -",
 ]
