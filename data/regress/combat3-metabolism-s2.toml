@@ -121,6 +121,8 @@ absent = [
     "rpc svswitch extra rpc signalfromserverex @ industrialconveyor.deployed: -",
     "rpc svswitch missing rpc client_setjustattacked @ mixingtable.deployed: MixingTable.SVSwitch: mixing recipes not ported",
     "rpc togglepilotlight missing rpc client_batteringramupdate @ flamethrower.entity: -",
+    "rpc dodemolish missing rpc client_batteringramupdate @ reactivetarget_deployed: DoDemolish rejected: CanDemolish",
+    "rpc playerattack missing rpc client_batteringramupdate @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
 ]
 causes = [
     "ConsoleCommand extra destroy electric.chandelier.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

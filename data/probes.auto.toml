@@ -265,7 +265,18 @@ fn = "Mortar.ApplyServerPitchRecoil"
 args = []
 watch = ["this.aimDir"]
 
-# ---- auto: 1059 fns
+# Restored entities' decay runs and placement-window closes (tools/replay decay_ticks.rs).
+[[probe]]
+fn = "DecayEntity.OnDecay"
+watch = ["this.decayVariance"]
+ret = true
+auto = true
+
+[[probe]]
+fn = "BuildingBlock.StopBeingRotatable"
+auto = true
+
+# ---- auto: 1058 fns
 
 [[probe]]
 fn = "AimConeUtil.GetModifiedAimConeDirection"
@@ -3146,12 +3157,6 @@ cap = 40
 
 [[probe]]
 fn = "DecayEntity.Load"
-ret = true
-auto = true
-cap = 40
-
-[[probe]]
-fn = "DecayEntity.OnDecay"
 ret = true
 auto = true
 cap = 40

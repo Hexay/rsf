@@ -13,7 +13,6 @@ use crate::entity::life_story::add_life_stat;
 use crate::entity::player::Player;
 use crate::entity::{Networkable, held_parent, network, rpc, world_item};
 use crate::item::moves::BELT;
-use crate::sim::SimTime;
 use crate::truth::{Prefabs, StringPool};
 
 /// port: PlayerBelt.DropActive — the active item thrown from the eyes (BasePlayer.Die's
@@ -39,10 +38,6 @@ pub fn drop_active(world: &mut World, e: Entity) {
         inv.active_item = 0;
     }
     world.entity_mut(e).insert(crate::entity::NetworkDirty);
-}
-
-fn now(world: &World) -> f32 {
-    world.resource::<SimTime>().seconds()
 }
 
 fn short_prefab_name(world: &World, prefab: u32) -> String {
@@ -240,10 +235,8 @@ pub(crate) fn category(chain: &[String]) -> &'static str {
 }
 
 /// port: BasePlayer.LifeStoryEnd — the ended life stored for the user (`AddLifeStory`) and kept
-/// as `previousLifeStory` for the respawn screen; `lifeStory` cleared. `secondsAlive` is now −
-/// born (LifeStoryUpdate adds every frame), `timeDied` Epoch seconds.
+/// as `previousLifeStory` for the respawn screen; `lifeStory` cleared. `timeDied` Epoch seconds.
 fn life_story_end(world: &mut World, e: Entity, death: PlayerLifeStoryDeathInfo) {
-    let t = now(world);
     let Some(story) = world
         .get_mut::<Player>(e)
         .and_then(|mut p| p.life_story.take())
@@ -253,7 +246,7 @@ fn life_story_end(world: &mut World, e: Entity, death: PlayerLifeStoryDeathInfo)
     let life = PlayerLifeStory {
         time_died: crate::persist::epoch_now(world),
         death_info: Some(Box::new(death)),
-        ..crate::persist::player_disk::life_story_proto(world, &story, t)
+        ..crate::persist::player_disk::life_story_proto(world, &story)
     };
     if let Some(userid) = world.get::<Player>(e).map(|p| p.userid) {
         super::persistence::add_life_story(world, userid, life.clone());

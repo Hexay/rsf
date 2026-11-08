@@ -21,11 +21,11 @@ console = false
 "window.sav" = "338beeb62f9232b2f54b3718a789779017e0f2cb34a8c3e11e87531e5e74594c"
 
 [expect]
-max_differ = 88
+max_differ = 85
 max_unmapped = 4
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 242
+max_state_diffs = 228
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_cockpit_armored.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -68,10 +68,12 @@ absent = [
     "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: ClanManager.Server_SetMotd: CallsPerSecond(#)",
     "rpc itemcmd extra spawn generic_world @ -: MoveItem: no container #",
+    "ConsoleCommand extra rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing rpc client_remotecancelledgesture @ -: MoveItem: no container #",
+    "rpc rpc_assist extra rpc updateditemcontainer @ torch.entity: eat → #: no corpse there",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
-    "ConsoleCommand extra rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand extra rpc signalfromserverex @ -: ClanManager.Server_Invite: CallsPerSecond(#)",
@@ -110,11 +112,9 @@ causes = [
     "rpc moveitem missing rpc client_bodyvelocity @ -: MoveItem: no item #",
     "rpc moveitem missing rpc client_bodyvelocity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc moveitem missing rpc client_bodyvelocity @ -: eat → #: no corpse there",
-    "rpc moveitem missing rpc client_remotecancelledgesture @ -: MoveItem: no container #",
     "rpc reqlighttoggleentity missing effect genericdig @ -: BasePlayer.Server_UpdateMarker: CallsPerSecond(#)",
     "rpc requestserveremoji extra update @ player: -",
     "rpc requestserveremoji missing update @ player: MoveItem: no item #",
-    "rpc rpc_assist extra rpc updateditemcontainer @ torch.entity: eat → #: no corpse there",
     "rpc rpc_keepalive extra rpc signalfromserverex @ player: -",
     "rpc rpc_openloot extra destroy chicken @ loot_barrel_2: ClanManager.Server_Invite: CallsPerSecond(#)",
     "rpc rpc_reqdorestrainedpush extra update @ player: -",

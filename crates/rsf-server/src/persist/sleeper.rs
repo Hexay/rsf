@@ -88,15 +88,7 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
         .as_deref()
         .and_then(|c| super::player_disk::load_crafter(world, c));
     let story = match bp.current_life.as_deref() {
-        Some(l) => Some(LifeStory {
-            born: now - l.seconds_alive,
-            total_damage_taken: l.total_damage_taken,
-            total_healing: l.total_healing,
-            killed_players: l.killed_players,
-            generic_stats: l.generic_stats.clone(),
-            loaded: Some(Box::new(l.clone())),
-            ..Default::default()
-        }),
+        Some(l) => Some(LifeStory::loaded(l, now - l.seconds_alive)),
         None => (lifestate == life::ALIVE).then(|| LifeStory {
             born: now,
             ..Default::default()

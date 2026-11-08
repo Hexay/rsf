@@ -23,12 +23,12 @@ console = false
 "window.sav" = "dc04dabc43bf6ee61bd2d9369078e0ae9dcada86601de0e76732f16e48d0bc81"
 
 [expect]
-max_differ = 32
+max_differ = 31
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 4883
-max_state_diffs = 266
-absent = []
+max_state_diffs = 263
+absent = ['rpc doplace extra rpc updatehackprogress @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))']
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra destroy generic_deploy @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
@@ -45,7 +45,6 @@ causes = [
     "ConsoleCommand missing spawn snake.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn woodbox_deployed @ -: -",
     "rpc doplace extra destroy wolf2 @ building_planner.entity: -",
-    'rpc doplace extra rpc updatehackprogress @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc moveitem extra destroy building_planner.entity @ -: -",
     "rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra destroy building_planner.entity @ -: SERVER_FireClientProjectile: attribute guard",
