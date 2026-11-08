@@ -23,8 +23,8 @@ pub enum Geom {
         center: Vec3,
         radius: f32,
     },
-    /// `physx`: the ends are PhysX's shape pose (a gun's body, `library::place`), so sphere sweeps
-    /// take PhysX's sweep; others keep the analytic one (PHYSICS.md § Sphere sweeps).
+    /// `physx`: the ends are PhysX's shape pose (`library::place`), so sphere sweeps take PhysX's
+    /// sweep; hand-built capsules (players, a gun's rider) keep the analytic one.
     Capsule {
         a: Vec3,
         b: Vec3,
