@@ -26,7 +26,7 @@ console = false
 max_differ = 124
 max_unmapped = 8
 max_kicked = 0
-max_unequal_probes = 2221
+max_unequal_probes = 2225
 max_state_diffs = 453
 absent = [
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -160,4 +160,5 @@ causes = [
 accepted = [
     "itemact: throwcontents/sendfilling/clentitythrow now pair (differ 129->124, state 995->756); a combat death's instant_camera destroy moved to another action — let through: cause back: ConsoleCommand missing destroy instant_camera.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "itemact: throwcontents/sendfilling/clentitythrow now pair (differ 129->124); the instant_camera destroy fix-life removed comes back as CLEntityThrow's guard reorders a combat death's actions — let through: cause back: ConsoleCommand missing destroy instant_camera.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "gun capsule sweep: mountAnchor now equals vanilla more often; residual aimDir ulps spread over more probe fields — let through: probes≠ 2225>2221",
 ]

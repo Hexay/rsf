@@ -1,0 +1,85 @@
+using System;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using UnityEngine;
+
+namespace Rsf.Truth
+{
+    /// <summary>
+    /// Mortar mount-anchor oracle (docs/physics/PHYSICS.md § Sphere sweeps): reads RSF_MORTAR_IN, one
+    /// line per pose of 15 hex f32 bits (root position, root rotation, yaw and pitch local
+    /// rotations). Spawns one mortar, applies each pose, syncs physics and writes to RSF_MORTAR_OUT
+    /// the stored pose, BallistaGun.MoveMountAnchor's SphereCast hit, the anchor's localPosition
+    /// after the real MoveMountAnchor, and every enabled capsule's Unity pose, PhysX bounds,
+    /// lossyScale, radius and height.
+    /// </summary>
+    internal static class MortarOracle
+    {
+        private const string Prefab = "assets/prefabs/deployable/mortar/mortar.entity.prefab";
+        private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+        public static bool Armed => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("RSF_MORTAR_IN"));
+
+        public static void Run()
+        {
+            var output = Environment.GetEnvironmentVariable("RSF_MORTAR_OUT");
+            var lines = File.ReadAllLines(Environment.GetEnvironmentVariable("RSF_MORTAR_IN"));
+            var gun = (BallistaGun)GameManager.server.CreateEntity(Prefab, new Vector3(0f, 500f, 0f), Quaternion.identity);
+            gun.Spawn();
+            var pitch = (Transform)typeof(BallistaGun).GetField("pitchTransform", Any).GetValue(gun);
+            var original = (Vector3)typeof(BallistaGun).GetField("originalLocalMountPos", Any).GetValue(gun);
+            var move = typeof(BallistaGun).GetMethod("MoveMountAnchor", Any);
+            var capsules = gun.GetComponentsInChildren<CapsuleCollider>(true);
+            var sb = new StringBuilder();
+            foreach (var line in lines)
+            {
+                var f = Array.ConvertAll(line.Split(' '), h => BitConverter.ToSingle(BitConverter.GetBytes(Convert.ToUInt32(h, 16)), 0));
+                var t = gun.transform;
+                t.position = new Vector3(f[0], f[1], f[2]);
+                t.rotation = new Quaternion(f[3], f[4], f[5], f[6]);
+                gun.yawTransform.localRotation = new Quaternion(f[7], f[8], f[9], f[10]);
+                pitch.localRotation = new Quaternion(f[11], f[12], f[13], f[14]);
+                gun.mountAnchor.localPosition = original;
+                Physics.SyncTransforms();
+                V(sb, "root", t.position); Q(sb, t.rotation); Q(sb, gun.yawTransform.localRotation); Q(sb, pitch.localRotation);
+                var origin = gun.mountAnchor.parent.TransformPoint(original) + Vector3.up * 0.8f;
+                V(sb, " origin", origin);
+                if (Physics.SphereCast(origin, 0.05f, Vector3.down, out var hit, 2f, 1503731969))
+                {
+                    V(sb, " hit", hit.point); V(sb, "", hit.normal); F(sb, hit.distance);
+                    sb.Append(' ').Append(hit.collider.gameObject.layer).Append(' ').Append(hit.collider.name.Replace(' ', '_'));
+                }
+                else sb.Append(" nohit");
+                move.Invoke(gun, null);
+                V(sb, " anchor", gun.mountAnchor.localPosition);
+                gun.mountAnchor.localPosition = original;
+                foreach (var c in capsules)
+                {
+                    if (!c.enabled || !c.gameObject.activeInHierarchy) continue;
+                    sb.Append(" cap ").Append(c.gameObject.layer).Append(' ').Append(c.attachedRigidbody != null ? 1 : 0);
+                    V(sb, "", c.transform.position); Q(sb, c.transform.rotation);
+                    V(sb, "", c.bounds.center); V(sb, "", c.bounds.extents);
+                    V(sb, " ls", c.transform.lossyScale); F(sb, c.radius); F(sb, c.height);
+                }
+                sb.Append('\n');
+            }
+            File.WriteAllText(output, sb.ToString());
+            File.WriteAllText(output + ".done", lines.Length.ToString());
+            Debug.Log($"[rsf-truth] mortar oracle answered {lines.Length} poses");
+        }
+
+        private static void F(StringBuilder sb, float v) => sb.Append(' ').Append(((uint)BitConverter.SingleToInt32Bits(v)).ToString("x8"));
+
+        private static void V(StringBuilder sb, string tag, Vector3 v)
+        {
+            sb.Append(tag);
+            F(sb, v.x); F(sb, v.y); F(sb, v.z);
+        }
+
+        private static void Q(StringBuilder sb, Quaternion q)
+        {
+            F(sb, q.x); F(sb, q.y); F(sb, q.z); F(sb, q.w);
+        }
+    }
+}

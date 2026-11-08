@@ -69,6 +69,7 @@ fn player_collider(at: rsf_physics::Vec3, owner: Owner) -> Collider {
             a: at + rsf_physics::Vec3::UP * r,
             b: at + rsf_physics::Vec3::UP * (h - r),
             radius: r,
+            physx: false,
         },
         layer: rsf_physics::layers::layer::PLAYER_SERVER,
         owner,

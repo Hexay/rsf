@@ -5,7 +5,7 @@ mod ray_capsule;
 mod raycast;
 mod sweep;
 mod sweep_scaled;
-mod sweep_tri;
+pub(crate) mod sweep_tri;
 mod triangle;
 
 pub use raycast::{MeshHit, raycast_physx};

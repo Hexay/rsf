@@ -111,7 +111,7 @@ pub(crate) fn ray_sphere(origin: Vec3, dir: Vec3, length: f32, center: Vec3, rad
 }
 
 /// `distancePointSegmentSquaredInternal`.
-fn point_segment_squared(p0: Vec3, dir: Vec3, point: Vec3) -> f32 {
+pub(crate) fn point_segment_squared(p0: Vec3, dir: Vec3, point: Vec3) -> f32 {
     let mut diff = point - p0;
     let t = diff.dot(dir);
     if t > 0.0 {
