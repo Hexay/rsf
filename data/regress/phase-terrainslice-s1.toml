@@ -23,11 +23,11 @@ console = false
 "window.sav" = "d96214c3058d8db4004012111052f1d3d9484e1bb8c6e0ae347fb08dd5c52a97"
 
 [expect]
-max_differ = 168
+max_differ = 166
 max_unmapped = 20
 max_kicked = 1
 max_unequal_probes = 184
-max_state_diffs = 847
+max_state_diffs = 846
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: RustigeEgg.RPC_Spin: IsVisible(#.#)",
@@ -71,6 +71,9 @@ absent = [
     "ConsoleCommand missing destroy attackhelicopter.entity @ -: -",
     "rpc moveitem missing destroy drumkit.deployed @ -: -",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing destroy attackhelicopter.entity @ -: AntiHack CooldownHack: T-#.#s (handcuffs.entity)",
+    "rpc clentitythrow extra update @ handcuffs.entity: AntiHack CooldownHack: T-#.#s (handcuffs.entity)",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
 ]
 causes = [
     "ConsoleCommand extra destroy goldframe.xxl @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -82,12 +85,11 @@ causes = [
     "ConsoleCommand extra rpc client_domugshot @ -: fuelStoragePrefab loot RPC: no such child",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: RPC # rejected: MaxDistance(#)",
-    "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand extra rpc updateitem @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing destroy 50cal.left.entity @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: MoveItem: no item #",
-    "ConsoleCommand missing destroy attackhelicopter.entity @ -: AntiHack CooldownHack: T-#.#s (handcuffs.entity)",
+    "ConsoleCommand missing destroy attackhelicopter.entity @ -: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
     "ConsoleCommand missing destroy button @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing destroy cctv_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy cow @ -: DoDemolish rejected: CanDemolish",
@@ -134,7 +136,6 @@ causes = [
     "rpc broadcastsignalfromclient missing spawn computerstation.deployed @ mortar.entity: PlayerAttack: IsActiveItem failed",
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc cancelrotate missing effect pool-table-rack @ wheelswitch_wheel_only: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc clentitythrow extra update @ handcuffs.entity: AntiHack CooldownHack: T-#.#s (handcuffs.entity)",
     "rpc clentitythrow missing spawn timer @ spear_wooden.entity: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc dodemolish extra destroy pistol_revolver.entity @ modular_car_1mod_trade: DoDemolish rejected: CanDemolish",
     "rpc dodemolish extra rpc forcepositiontoparentoffset @ codelockedhackablecrate_oilrig: RPC # rejected: MaxDistance(#)",
@@ -168,7 +169,7 @@ causes = [
     "rpc pickup missing destroy torch.entity @ generic_world: -",
     "rpc reload extra update @ homing_missile_launcher.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "rpc reqlighttoggle extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
+    "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_destroylock missing effect pool-table-rack @ 1module_taxi: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_lead missing destroy @ cow: -",
     "rpc rpc_openfuel extra destroy player @ magnetcrane.entity: fuelStoragePrefab loot RPC: no such child",

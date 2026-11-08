@@ -21,7 +21,7 @@ console = false
 "window.sav" = "8098a87597031eb809e955f7e05e7b26b6f86515cde5899ca84903f624eaffe3"
 
 [expect]
-max_differ = 112
+max_differ = 107
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 4027
@@ -107,10 +107,13 @@ absent = [
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc sv_requestfile extra rpc client_setjustattacked @ xmas.advanced.lights.deployed: -",
     "ConsoleCommand extra rpc updatehackprogress @ -: -",
+    "ConsoleCommand extra console echo @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack EffectHack: Tried to run an impact effect outside of entity 'player' bounds by #.#m",
+    "ConsoleCommand extra rpc directionaldamage @ -: AntiHack EffectHack: Tried to run an impact effect outside of entity 'player' bounds by #.#m",
+    "rpc playerattack extra rpc client_setjustattacked @ player: AntiHack EffectHack: Tried to run an impact effect outside of entity 'player' bounds by #.#m",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
-    "ConsoleCommand extra console echo @ -: -",
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy handcuffs.entity @ -: -",
     "ConsoleCommand extra destroy instant_camera.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
@@ -119,8 +122,6 @@ causes = [
     "ConsoleCommand extra destroy thompson.entity @ -: -",
     "ConsoleCommand extra destroy waterstorage @ -: -",
     "ConsoleCommand extra destroy waterstorage @ -: AntiHack ReloadHack: Request skipped (thompson.entity)",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack EffectHack: Tried to run an impact effect outside of entity 'player' bounds by #.#m",
-    "ConsoleCommand extra rpc directionaldamage @ -: AntiHack EffectHack: Tried to run an impact effect outside of entity 'player' bounds by #.#m",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -169,7 +170,6 @@ causes = [
     "rpc onprojectilericochet missing spawn doorcloser @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc onprojectileupdate missing destroy junkpile_h @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra destroy instant_camera.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc playerattack extra rpc client_setjustattacked @ player: AntiHack EffectHack: Tried to run an impact effect outside of entity 'player' bounds by #.#m",
     "rpc playerattack extra rpc signalfromserverex @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc reload extra destroy waterstorage @ thompson.entity: AntiHack ReloadHack: Request skipped (thompson.entity)",
     "rpc requestanimalstats missing destroy junkpile_c @ cow: AntiHack ProjectileHack: Missing ID (#)",
