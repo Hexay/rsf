@@ -47,6 +47,7 @@ mod death_marker;
 mod decay;
 mod director;
 mod disconnect;
+mod net_ids;
 mod notify;
 mod npcs;
 mod explosive_fall;

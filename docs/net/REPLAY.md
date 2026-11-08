@@ -99,14 +99,21 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     entities and items share `Net.sv.TakeUID`; `entity::NetIds`): the counter starts at the
     newest boot pin's uid or the window's `uid_base` (the start mark's `uid`, vanilla's
     `GetLastUIDGiven`; tap marks carry it since 2026-11-04, older captures have none); the uids
-    of placeable pins are reserved (ours takes past them); a boot pin's own containers and items
+    of placeable pins are reserved (ours takes past them), and so are fresh pins of what ours
+    never spawns at runtime (`entity::id_pins`: skipped populations' prefabs, metal detector
+    sources, grazed grass when the capture has no HerdTap records); a boot pin's own containers and items
     take uid+1… as vanilla's did (`NetIds::rebase`). Fresh pins ours makes itself (shells,
     corpses, drops, foundations) are not reserved. With a `uid_base`: a pin past it is never a
     boot pin (`world::runtime_world_since`); NPC pins rewind the counter after boot placement;
-    map markers vanilla made before the window are made under `NetIds::aside` (ids ≥ 2^40);
+    map markers vanilla made before the window are made under `NetIds::aside` (ids ≥ 2^40), as
+    are the ids `ServerInit` takes for a loaded entity (`id_pins::take_for_loaded`);
     unseen root spawns (depth-0 `GameManager.CreateEntity` in `probe.jsonl`, e.g. a loot barrel
-    respawning out of sight) are added as pins (`probe_spawns`). Unprobed vanilla allocations
-    still shift later ids (s38 of hunt-6: 2 ids at ~15 s). A ridden gun's `SendAimDir` runs at vanilla's
+    respawning out of sight) are added as pins (`probe_spawns`). Pinned, not ported: each
+    `entity.spawn` line takes the id vanilla's reply named for it (`spawn_ids`, `spawn_ids.rs`;
+    `NetIds::take_next_as`, which passes over ours' own takes when it steps back), so whatever
+    ours allocated differently before a bot's spawn, the spawned root and every pin keyed by its
+    id line up. Other unported allocations still shift the ids after them until the next spawn
+    line or placed pin. A ridden gun's `SendAimDir` runs at vanilla's
     `client_receiveaimdir` times (`ballista_sends`): its invoke jitter is seeded by net id.
     Saving follows vanilla's `enableSaving`: a pin `unsaved` (alive
     at boot with a uid below the .sav's newest, so alive when it was written yet absent) or loot /

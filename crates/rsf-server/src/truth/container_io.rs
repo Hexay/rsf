@@ -28,6 +28,9 @@ pub struct ContainerIoFields {
     pub allowed_items: Vec<String>,
     /// `LiquidContainer.startingAmount` of `defaultLiquid` (shortname).
     pub starting_liquid: Option<(String, i32)>,
+    /// A type whose loot overrides are not ported ([`OWN_LOOT`]): its inventory is made (the
+    /// uid, the save's `storageBox`), never opened.
+    pub own_loot: bool,
 }
 
 fn i(v: &Value, key: &str, default: i32) -> i32 {
@@ -52,16 +55,19 @@ fn allowed_contents(v: &Value) -> i32 {
     if bits == 0 { contents::GENERIC } else { bits }
 }
 
-/// Types whose loot overrides are not ported (vending machines have `deployable::display`).
-const OWN_LOOT: [&str; 4] = ["VendingMachine", "AutoTurret", "ModularCarGarage", "RespawnableLootFridge"];
+/// Types whose loot overrides are not ported; `IndustrialCrafter` is no `ContainerIOEntity` but
+/// makes its 13-slot inventory the same way.
+const OWN_LOOT: [&str; 4] = ["AutoTurret", "ModularCarGarage", "RespawnableLootFridge", "IndustrialCrafter"];
 
 pub fn parse(v: &Value, chain: &[String]) -> Option<ContainerIoFields> {
     let is = |t: &str| chain.iter().any(|c| c == t);
-    if OWN_LOOT.iter().any(|t| is(t)) {
+    // Vending machines have `deployable::display`.
+    if is("VendingMachine") {
         return None;
     }
+    let own_loot = OWN_LOOT.iter().any(|t| is(t));
     let fuse = is("PowergridFuseBox");
-    let kind = if is("ContainerIOEntity") {
+    let kind = if is("ContainerIOEntity") || is("IndustrialCrafter") {
         IoKind::ContainerIo
     } else if fuse || is("ItemBasedFlowRestrictor") {
         IoKind::FuseBox
@@ -84,11 +90,16 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<ContainerIoFields> {
     let starting = i(v, "startingAmount", 0);
     Some(ContainerIoFields {
         kind,
-        num_slots: if fuse { list("fuses").len() as i32 } else { i(v, "numSlots", 0) },
+        num_slots: match () {
+            _ if fuse => list("fuses").len() as i32,
+            _ if is("IndustrialCrafter") => 13,
+            _ => i(v, "numSlots", 0),
+        },
         loot_panel_name: item(v, "lootPanelName").unwrap_or_else(|| "generic".into()),
-        max_stack_size: if fuse { 1 } else { i(v, "maxStackSize", 1) },
+        max_stack_size: if fuse { 1 } else { i(v, "maxStackSize", i32::from(!is("IndustrialCrafter"))) },
         allowed_contents: if fuse { contents::GENERIC } else { allowed_contents(v) },
         allowed_items,
         starting_liquid: item(v, "defaultLiquid").filter(|_| is("LiquidContainer") && starting > 0).map(|l| (l, starting)),
+        own_loot,
     })
 }

@@ -20,6 +20,7 @@ pub mod guards;
 pub mod held;
 pub mod held_parent;
 pub mod holster;
+pub mod id_pins;
 pub mod inventory;
 mod inventory_cook;
 pub mod invoke;
@@ -70,13 +71,17 @@ pub struct NetIds {
     known: FxHashSet<u64>,
     /// `last` before `rebase`.
     outer: Option<u64>,
+    /// The latest takes, oldest first (`take_next_as`).
+    recent: std::collections::VecDeque<u64>,
 }
 
 impl Default for NetIds {
     fn default() -> Self {
-        Self { last: 1024, known: FxHashSet::default(), outer: None }
+        Self { last: 1024, known: FxHashSet::default(), outer: None, recent: Default::default() }
     }
 }
+
+const RECENT: usize = 4096;
 
 impl NetIds {
     /// port: Network.Server.TakeUID
@@ -88,7 +93,26 @@ impl NetIds {
         if self.outer.is_some() {
             self.known.insert(self.last);
         }
+        if self.recent.len() == RECENT {
+            self.recent.pop_front();
+        }
+        self.recent.push_back(self.last);
         NetId(self.last)
+    }
+
+    /// The next `take` gives `id` (an id the recording gave, `entity::id_pins`), passing over the
+    /// recent takes it would reach again; a no-op while rebased or when it can't tell `id` is free.
+    pub fn take_next_as(&mut self, id: u64) {
+        if self.outer.is_some() || id == 0 || self.known.contains(&id) {
+            return;
+        }
+        if id <= self.last {
+            if self.recent.front().is_none_or(|&r| r > id) || self.recent.contains(&id) {
+                return;
+            }
+            self.known.extend(self.recent.iter().filter(|&&r| r > id));
+        }
+        self.last = id - 1;
     }
 
     /// port: Network.Server.RegisterUID

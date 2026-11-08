@@ -1,5 +1,7 @@
 //! One life of one session replayed against a fresh rsf-server, real time or lockstep.
 
+pub mod spawn_ids;
+
 use std::collections::HashSet;
 use std::path::Path;
 
@@ -64,6 +66,8 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
         "npcs": npcs,
     });
     pins["animals"]["eggs"] = serde_json::json!(crate::eggs::eggs(plan, life, names));
+    let spawned = spawn_ids::spawn_ids(plan, life).into_iter().map(|(_, a, id)| (a, id));
+    pins["spawn_ids"] = serde_json::json!(spawned.collect::<Vec<_>>());
     pins
 }
 

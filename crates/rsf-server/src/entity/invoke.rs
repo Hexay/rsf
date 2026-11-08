@@ -38,6 +38,8 @@ pub enum Invoke {
     Deployable(crate::deployable::Timer),
     /// `LootContainer.SpawnLoot` (the refresh countdown)
     SpawnLoot(crate::loot::refresh::Countdown),
+    /// `MountedWeapon.ServerInit`'s `UpdateAttachedWeapon` call
+    AttachWeapons,
 }
 
 impl Invoke {
