@@ -27,7 +27,7 @@ max_differ = 67
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 1447
-max_state_diffs = 204
+max_state_diffs = 195
 absent = [
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc broadcastsignalfromclient missing rpc forceresetrotation @ megaphone.weapon: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
