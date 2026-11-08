@@ -145,8 +145,8 @@ into terrain. Next: a tick-level repro of a mortar dismount.
 
 ## Dismount points (`dismount_pos.rs`)
 
-`GetDismountPosition`: a vehicle's mount point defers to the vehicle (unless
-`childMountableHandleDismountPoints`); `dismountStyle == Closest` sorts its points by squared
+`GetDismountPosition`: a vehicle's mount point (`IsVehicleMountPoint`, by prefab) defers to the
+vehicle unless `childMountableHandleDismountPoints`, a vehicle to its vehicle parent; `dismountStyle == Closest` sorts its points by squared
 distance to the rider's `TriggerPoint` (ours does not run `MountedPlayerSync`: the rider stays where
 it mounted), else prefab order. `ValidDismountPosition`, in order: clearance capsule (point +0.5 to
 +1.3 m, r 0.5, mask 1537286401), `IsVisibleAndCanSee(point + up·0.5)`, then unless
@@ -156,7 +156,7 @@ ignored, vehicle layers skipped: `rsf_antihack::dismount`). Zipline, parachute a
 their own colliders; the biofuel stir mount skips visibility and ignores its parent. No valid point,
 or one over 10 m: `DismountPlayer`'s kill branch; `AttemptMount` refuses a seat without one
 (`HasValidDismountPosition`); a pool table falls back to its anchor. Not ported: `PlayerBoat`'s
-building-block check start, the rowboat's `stationaryDismounts`, `IsVehicleMountPoint`.
+building-block check start, the rowboat's `stationaryDismounts`.
 
 A replayed dismount takes ours when it is within 5 cm of the recorded point, else vanilla's, logged
 as `DismountPlayer: dismount point ours …, vanilla … — <prefab>: <point> <verdict>; …`. The pin is

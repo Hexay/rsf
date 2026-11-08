@@ -33,17 +33,31 @@ fn vehicle_parent(world: &World, e: Entity) -> Option<Entity> {
     super::parent_of(world, e).filter(|&p| is(world, p, "BaseVehicle"))
 }
 
-/// The mountable whose points decide for `seat`: up through each vehicle parent that does not
-/// leave them to its seats (`childMountableHandleDismountPoints`).
+/// The mountable whose points decide for `seat`: `BaseMountable.GetDismountPosition` defers to a
+/// vehicle parent that lists it among its mount points and does not leave them to its seats
+/// (`childMountableHandleDismountPoints`); `BaseVehicle`'s then defers up every vehicle parent.
 fn points_owner(world: &World, seat: Entity) -> Entity {
-    let mut at = seat;
+    let mut at = match vehicle_parent(world, seat) {
+        Some(v) if is(world, seat, "BaseVehicle") => v,
+        Some(v) if !fields(world, v).child_handles && is_vehicle_mount_point(world, v, seat) => v,
+        _ => return seat,
+    };
     for _ in 0..4 {
         match vehicle_parent(world, at) {
-            Some(v) if !fields(world, v).child_handles => at = v,
-            _ => break,
+            Some(v) => at = v,
+            None => break,
         }
     }
     at
+}
+
+/// port: BaseVehicle.IsVehicleMountPoint — by the seat's prefab among the vehicle's `mountPoints`.
+fn is_vehicle_mount_point(world: &World, vehicle: Entity, seat: Entity) -> bool {
+    let (Some(v), Some(s)) = (super::prefab(world, vehicle), super::prefab(world, seat)) else {
+        return false;
+    };
+    let path = s.path.to_lowercase();
+    v.fields.vehicle.as_ref().is_some_and(|f| f.mount_points.iter().any(|m| m.prefab == path))
 }
 
 /// `m`'s `dismountPositions` in world space, in prefab order.
