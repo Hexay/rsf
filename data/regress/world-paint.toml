@@ -24,8 +24,8 @@ console = false
 max_differ = 56
 max_unmapped = 1
 max_kicked = 0
-max_unequal_probes = 1504
-max_state_diffs = 1088
+max_unequal_probes = 1720
+max_state_diffs = 1077
 absent = [
     "ConsoleCommand extra rpc cl_playadditivemontage @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -111,16 +111,23 @@ absent = [
     "ConsoleCommand extra destroy generic_world @ -: -",
     "ConsoleCommand extra destroy modular_car_sleepingbag_campervan @ -: Rename: IsVisible(#)",
     "rpc dodemolish missing rpc client_remotecancelledgesture @ modular_car_sleepingbag_campervan: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra destroy food_pie_generic.entity @ -: -",
+    "rpc consume missing destroy food_pie_generic.entity @ food_pie_generic.entity: DoDemolish rejected: CanDemolish",
+    "rpc itemcmd extra effect drink_generic @ -: -",
+    "rpc moveitem extra destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
+    "rpc rpc_takelock missing destroy food_pie_generic.entity @ lock.code: -",
+    "rpc serversetfrequency extra destroy food_pie_generic.entity @ pager.entity: -",
+    "rpc sv_requestfile missing destroy food_pie_generic.entity @ slotmachine: -",
+    "rpc sv_requestfile missing rpc updateditemcontainer @ gearbox: -",
+    "rpc throwcontents missing update @ watergun.entity: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy food_pie_generic.entity @ -: -",
-    "ConsoleCommand extra destroy generic_world @ -: -",
     "ConsoleCommand extra destroy lock.code @ -: -",
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: GrowableEntity.RPC_RemoveDying: not dying (growth not modelled)",
-    "ConsoleCommand extra destroy modular_car_sleepingbag_campervan @ -: Rename: IsVisible(#)",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing destroy calfmale @ -: -",
     "ConsoleCommand missing rpc cl_updatenearest @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: StaticInstrument.Server_PlayNote: FromMounted",
@@ -132,14 +139,12 @@ causes = [
     "ConsoleCommand missing spawn homing_missile_launcher.entity @ -: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc consume missing destroy food_pie_generic.entity @ food_pie_generic.entity: DoDemolish rejected: CanDemolish",
-    "rpc dodemolish missing rpc client_remotecancelledgesture @ modular_car_sleepingbag_campervan: DoDemolish rejected: CanDemolish",
+    "rpc consume missing rpc updateditemcontainer @ food_pie_generic.entity: DoDemolish rejected: CanDemolish",
     "rpc dodrink missing update @ watergun.entity: -",
     "rpc doimmediatedemolish missing destroy sheep.corpse @ drone.storage: -",
     "rpc doplace missing effect handcuffs-break @ building_planner.entity: RPC_StartClimb: not mounted",
-    "rpc itemcmd extra effect drink_generic @ -: -",
+    "rpc itemcmd extra rpc updateditemcontainer @ -: -",
     "rpc itemcmd missing destroy calfmale @ -: -",
-    "rpc moveitem extra destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
     "rpc moveitem missing destroy generic_deploy @ -: bite # → #: attacker or target not spawned",
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc onprojectilericochet extra destroy calfmale @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -153,19 +158,17 @@ causes = [
     "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ potato.entity: -",
     "rpc rpc_setskinmode extra rpc client_setjustattacked @ vendingmachine.deployed: bite # → #: attacker or target not spawned",
     "rpc rpc_takelock missing destroy calfmale @ lock.code.a.pilot: -",
-    "rpc rpc_takelock missing destroy food_pie_generic.entity @ lock.code: -",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
+    "rpc rpc_takelock missing rpc updateditemcontainer @ lock.code: -",
     "rpc rpc_wantsmount extra destroy calfmale @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc rpc_triggeralarm @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_cancelgesture missing effect handcuffs-break @ -: -",
-    "rpc serversetfrequency extra destroy food_pie_generic.entity @ pager.entity: -",
     "rpc stopfiring missing update @ watergun.entity: -",
     "rpc sv_requestfile missing destroy calfmale @ advendcalendar.deployed: -",
-    "rpc sv_requestfile missing destroy food_pie_generic.entity @ slotmachine: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
-    "rpc sv_requestfile missing rpc updateditemcontainer @ gearbox: -",
+    "rpc sv_requestfile missing rpc updateditemcontainer @ slotmachine: -",
     "rpc sv_requestfile missing spawn building_planner.entity @ handcuffs.entity: -",
     "rpc sv_requestfile missing spawn pooltable.mountable @ homing_missile_launcher.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
-    "rpc throwcontents missing update @ watergun.entity: -",
 ]
+accepted = ["gun capsule sweep: mountAnchor now equals vanilla more often; residual aimDir ulps spread over more probe fields — let through: probes≠ 1720>1504"]
