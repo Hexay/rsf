@@ -213,10 +213,12 @@ pub(super) fn mount_player(world: &mut World, player: Entity, seat: Entity, anch
     world.entity_mut(seat).insert(NetworkDirty);
 }
 
-/// port: BasePlayer.EnsureDismounted
+/// port: BasePlayer.EnsureDismounted — at the dismount point vanilla used when a replay pins it
+/// (`GetDismountPosition` skips points under terrain: a vine's first one, s32 hunt-10).
 pub fn ensure_dismounted(world: &mut World, player: Entity) {
     if let Some(m) = world.get::<Mounted>(player).copied() {
-        super::dismount::dismount_player(world, player, m.seat, None);
+        let res = super::dismount::pinned_point(world, player);
+        super::dismount::dismount_player(world, player, m.seat, res);
     }
 }
 
