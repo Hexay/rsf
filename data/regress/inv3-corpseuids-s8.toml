@@ -23,7 +23,7 @@ console = false
 "window.sav" = "871c6f41c7927a93b41517c7c25dd7d486e1e8852095745bf5e7f8ed6d89ea6f"
 
 [expect]
-max_differ = 55
+max_differ = 52
 max_unmapped = 6
 max_kicked = 15
 max_unequal_probes = 150
@@ -105,6 +105,9 @@ absent = [
     "rpc playerattack extra rpc forceresetrotation @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing destroy @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_fireclientprojectile extra update @ ballistagun.static.entity: AntiHack AttackHack: Player down (ballistagun.static.entity)",
+    "ConsoleCommand missing console chat.add2 @ -: -",
+    "rpc rpc_hack missing console chat.add2 @ -: -",
+    "rpc server_notifywoundedopen missing console chat.add2 @ -: ClanManager.Server_GetLogs: CallsPerSecond(#)",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -119,7 +122,6 @@ causes = [
     "ConsoleCommand extra spawn bandage.entity @ -: -",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
     "ConsoleCommand extra spawn player_corpse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
@@ -144,7 +146,6 @@ causes = [
     "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra rpc signalfromserverex @ player: -",
     "rpc playerattack missing update @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc rpc_hack missing console chat.add2 @ -: -",
     "rpc rpc_openloot missing destroy @ item_drop_backpack: ClanManager.Server_AcceptInvitation: CallsPerSecond(#)",
     "rpc rpc_pickupstart extra update @ calf: RPC_PickupStart: MaxDistance(#)",
     "rpc rpc_reqdorestrainedpush extra destroy stag @ player: -",
@@ -153,7 +154,6 @@ causes = [
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: RelationshipManager.SERVER_ChangeRelationship: CallsPerSecond(#)",
     "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_notifywoundedopen missing console chat.add2 @ -: ClanManager.Server_GetLogs: CallsPerSecond(#)",
     "rpc server_updatemarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile extra update @ calf: -",
 ]

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "d62eb9439ba7d2889eac022e40eecde33227176d4541a39c17670adee73027e3"
 
 [expect]
-max_differ = 29
+max_differ = 28
 max_unmapped = 6
 max_kicked = 17
 max_unequal_probes = 0
@@ -77,11 +77,11 @@ absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ slotmachine: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing console chat.add2 @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no container #",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: RPC_WantsMount: DPV water too shallow (# m)",
-    "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing effect confetticannon blast @ -: -",
     "ConsoleCommand missing effect confetticannon blast @ -: RPC #: IsActiveItem failed",
