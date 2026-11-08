@@ -23,7 +23,7 @@ console = false
 "window.sav" = "e9393a14add8b683e013598d21c72eb8e06c49a514be9341df9bb7bac81f9a49"
 
 [expect]
-max_differ = 41
+max_differ = 40
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1303
@@ -66,9 +66,9 @@ absent = [
     "rpc startreload extra update @ paintballgun.entity: AntiHack AttackHack: Player down (paintballgun.entity)",
     "rpc tryunlock missing spawn 50cal.left.entity @ lock.code.a.pilot: CodeLock.TryUnlock: MaxDistance { max: #.#, check_parent: true }",
     "rpc unlockballoon missing update @ circle_balloon.deployed: PartyBalloon.UnLockBalloon: CanUnlockSign",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy 50cal.left.entity @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy smallcandleset @ -: -",

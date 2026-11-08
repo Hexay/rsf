@@ -21,7 +21,7 @@ console = false
 "window.sav" = "73dbd886b890a96c9d13b07bf5c1778eb1042657220c179e2d781ce1dd7040a4"
 
 [expect]
-max_differ = 43
+max_differ = 41
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 7207
@@ -96,8 +96,6 @@ causes = [
     'rpc moveitem missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
     'rpc moveitem missing spawn cactus-3 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
     "rpc moveitem missing spawn generic_world @ -: -",
-    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: #.# }), vanilla Vec# { x: -#.#, y: #.#, z: #.# } — mortar.entity.prefab: (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) capsule; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok",
 ]
 accepted = [
     "fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: state≠ 1491>1472",

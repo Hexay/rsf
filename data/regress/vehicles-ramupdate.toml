@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 178
+max_differ = 177
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1200
@@ -225,8 +225,6 @@ absent = [
     "rpc rpc_pickupstart missing update @ cow: -",
     "rpc sv_requestfile missing update @ cow: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: bite # → #: attacker or target not spawned",
-    "ConsoleCommand extra destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
@@ -246,7 +244,7 @@ absent = [
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy bear @ -: -",
-    "ConsoleCommand extra destroy boomboxportable.weapon @ -: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — mortar.entity.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
+    "ConsoleCommand extra destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy electrical.branch.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -267,7 +265,7 @@ causes = [
     "ConsoleCommand extra spawn cratemarker @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy boomboxportable.weapon @ -: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — mortar.entity.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
+    "ConsoleCommand missing destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/cannon/cannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: DoDemolish rejected: CanDemolish",
@@ -307,7 +305,7 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand missing spawn confetticannon.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/steeringwheel/steeringwheel.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing spawn confetticannon.deployed @ -: -",
     "ConsoleCommand missing spawn confetticannon.deployed @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack EyeHack: Line of sight (survey_charge on attack) Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# }",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: DoDemolish rejected: CanDemolish",
@@ -367,7 +365,6 @@ causes = [
     "rpc rpc_setendpoint missing rpc client_remotecancelledgesture @ tincan.alarm.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: PlayerAttack: IsActiveItem failed",
-    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ steeringwheel.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/steeringwheel/steeringwheel.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount missing rpc signalfromserverex @ piano.deployed: -",
     "rpc rpc_wantsmount missing destroy @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy spear_wooden.entity @ cannon.deployed: RPC_WantsMount: not mounted in the recording [user #]",
@@ -411,7 +408,7 @@ causes = [
     "rpc svdrink missing destroy creosote_bush_d @ paddlingpool.deployed: -",
 ]
 accepted = [
-    "fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: cause back: rpc server_reloadstart missing rpc client_receiveaimdir @ mortar.entity: DoPlace rejected: placement Some((\"\", \"Cannot build this close to Harbor\"))",
+    """fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: cause back: rpc server_reloadstart missing rpc client_receiveaimdir @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))""",
     "vehicles2 group-subscription fix: fewer differing actions, 7 causes gone; console-command windows miss one ram update by timing — let through: cause back: ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: ConsoleCommand missing rpc client_setjustattacked @ -: -; cause back: rpc rpc_configureframe missing rpc client_setjustattacked @ goldframe.xxl: -; cause back: rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "differ 199->181, setjustattacked extra 26->9 missing 33->14; remaining labels shuffle — let through: cause back: ConsoleCommand missing rpc client_setjustattacked @ -: -; cause back: rpc rpc_configureframe missing rpc client_setjustattacked @ goldframe.xxl: -; cause back: rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
@@ -419,4 +416,5 @@ accepted = [
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: ConsoleCommand missing effect battering-ram-door-close-end @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "a spent ThrownWeapon's item now queues DoRemoves (vanilla's second inventory send); ServerMgr.DoHeartbeat's phase is not captured, so that send lands ~0.9 s late on another action — let through: differ 182>181",
     "fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) — let through: cause back: ConsoleCommand extra destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) [fix-mount] — let through: cause back: ConsoleCommand extra destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]

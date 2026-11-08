@@ -23,7 +23,7 @@ console = false
 "window.sav" = "02f8c4be1c123df44240db31021f0125ae04e7c0353c00c55f88b3520b8023c7"
 
 [expect]
-max_differ = 200
+max_differ = 197
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
@@ -213,6 +213,8 @@ absent = [
     "ConsoleCommand missing effect generic1 @ -: AntiHack MeleeHack: Entity hit too far from collider",
     "rpc playerattack missing effect generic1 @ player_corpse: AntiHack MeleeHack: Entity hit too far from collider",
     "rpc rpc_wantsmount missing effect generic1 @ 2module_camper: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc doimmediatedemolish missing effect decal_bullet_flesh_entry_01 @ command.block.deployed: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc dragrpc missing effect decal_bullet_flesh_entry_01 @ community: AntiHack MeleeHack: Entity hit too far from collider",
 ]
 causes = [
     "ConsoleCommand extra destroy spray.decal @ -: bite # → #: target not spawned",
@@ -261,7 +263,6 @@ causes = [
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: bite # → #: target not spawned",
     "ConsoleCommand missing effect electric-spotlight-reorient @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing effect fleshbloodimpact @ -: -",
-    "ConsoleCommand missing effect generic1 @ -: AntiHack MeleeHack: Entity hit too far from collider",
     "ConsoleCommand missing rpc client_domugshot @ -: -",
     "ConsoleCommand missing rpc client_domugshot @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_domugshot @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -294,11 +295,11 @@ causes = [
     "rpc doimmediatedemolish extra update @ fluidswitch: -",
     "rpc doimmediatedemolish missing destroy door.hinged.industrial_a_c @ boatbuildingstation.deployed: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing destroy sickle.entity @ sail.deployed: -",
-    "rpc doimmediatedemolish missing effect decal_bullet_flesh_entry_01 @ command.block.deployed: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc doimmediatedemolish missing effect decal_bullet_flesh_entry_01 @ command.block.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc doimmediatedemolish missing effect decal_bullet_flesh_entry_01 @ gearbox: -",
     "rpc doimmediatedemolish missing effect decal_bullet_flesh_entry_01 @ spookyspeaker: -",
     "rpc doreload missing destroy spray.decal @ flamethrower.entity: -",
-    "rpc dragrpc missing effect decal_bullet_flesh_entry_01 @ community: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc dragrpc missing effect decal_bullet_flesh_entry_01 @ community: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc ignite extra rpc client_domugshot @ torch.entity: DoDemolish rejected: CanDemolish",
     "rpc itemcmd extra position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc itemcmd missing destroy grenade.beancan.entity @ -: -",
@@ -314,7 +315,6 @@ causes = [
     "rpc moveitem missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc moveitem missing rpc client_domugshot @ -: AntiHack EyeHack: Distance (flare.weapon on attack with #.#m > #m)",
     "rpc paste missing effect fleshbloodimpact @ copy_paste: -",
-    "rpc playerattack missing effect generic1 @ player_corpse: AntiHack MeleeHack: Entity hit too far from collider",
     "rpc reload missing rpc client_domugshot @ bow_hunting.entity: AntiHack ReloadHack: Request skipped (bow_hunting.entity)",
     "rpc removeselfauthorize missing rpc client_receiveaimdir @ industrial_autoturret_deployed: -",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
@@ -343,7 +343,6 @@ causes = [
     "rpc rpc_wantsmount extra effect fleshbloodimpact @ pedaltrike: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount extra rpc forcepositiontoparentoffset @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy door.hinged.industrial_a_c @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantsmount missing effect generic1 @ 2module_camper: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ 1module_cockpit_with_engine: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sendfilling missing destroy submarineduo.entity @ waterbucket.entity: -",
     "rpc sendfilling missing update @ waterpistol.entity: torpedoStoragePrefab loot RPC: vehicle refused",

@@ -24,7 +24,7 @@ console = false
 "window.sav" = "62d470d5944d650569b1580cb598c57003684f9f1df82a7c7dba94d402206b50"
 
 [expect]
-max_differ = 61
+max_differ = 60
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -103,7 +103,6 @@ causes = [
     "rpc rpc_setalarms missing update @ electric.digitalclock.deployed: -",
     "rpc rpc_startsingleplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc rpc_useportal missing effect disappear @ halloweenportalentry: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount missing update @ magnetcrane.entity: -",
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: -",
     "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsPush: refused",

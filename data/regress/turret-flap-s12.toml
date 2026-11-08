@@ -23,7 +23,7 @@ console = false
 "window.sav" = "1015dd57ad2b46c2926999d6daa05d80d6af5bc7d2d47db88648eee158cb077c"
 
 [expect]
-max_differ = 125
+max_differ = 121
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 2225
@@ -81,9 +81,6 @@ absent = [
     "rpc requestanimalstats missing update @ calfmale: -",
     "rpc rpc_reqforceswapseat extra effect decal_bullet_flesh_exit_01 @ player: -",
     "rpc server_createrole extra effect decal_bullet_flesh_exit_01 @ clan_manager: -",
-    "rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -",
-    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy @ -: SprayCan.ChangeItemSkin: IsActiveItem",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — mortar.entity.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
 ]
@@ -168,8 +165,6 @@ causes = [
     "rpc requestlightfuse extra destroy building_planner.entity @ mortar.entity: -",
     "rpc rpc_lead extra update @ calfmale: -",
     "rpc rpc_pickupstart missing rpc client_firegun @ biofuel_generator.deployed: -",
-    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — mortar.entity.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
     "rpc rpc_wantsmount missing destroy @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsmount missing effect targetlost @ biofuel_generator.stirmount: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing rpc client_firegun @ biofuel_generator.stirmount: RPC_WantsMount: IsVisible(#)",
@@ -200,4 +195,5 @@ accepted = [
     "no wounding in a hurt trigger: ours no longer wounds 33474/22769 (vanilla EligibleForWounding false x13, never BecomeWounded); later actions expose other causes — let through: differ 129>124; state≠ 454>452; cause back: rpc serversetfireworkdesign missing effect decal_bullet_flesh_entry_01 @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#); cause back: ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: rpc rpc_reqforceswapseat extra effect fleshbloodimpact @ player: -; cause back: rpc server_createrole extra effect decal_bullet_flesh_entry_01 @ clan_manager: -",
     "no wounding in a hurt trigger: ours no longer wounds 33474/22769 (vanilla EligibleForWounding false x13, never BecomeWounded); later actions expose other causes [fix-hurt2] — let through: cause back: rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -; cause back: ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "corpse boxes follow their bodies: sentry bullets reach the player (turret sim timing); state≠ 452→429, 6 causes gone — let through: differ 125>124",
+    "corpse boxes follow their bodies: sentry bullets reach the player (turret sim timing); state≠ 452→429, 6 causes gone [fix-corpse] — let through: cause back: rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -; cause back: ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand missing destroy @ -: SprayCan.ChangeItemSkin: IsActiveItem",
 ]

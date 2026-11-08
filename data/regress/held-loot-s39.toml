@@ -51,8 +51,6 @@ causes = [
     "rpc moveitem extra spawn foundation @ -: -",
     "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy junkpile_b @ -: -",
-    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_reloadstart extra destroy @ ballistagun.static.entity: -",
     "rpc server_requestcast missing destroy wolf2 @ fishing_rod.entity: -",

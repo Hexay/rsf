@@ -121,7 +121,6 @@ causes = [
     "rpc rpc_assist missing update @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_eatfruit extra rpc client_setjustattacked @ corn.entity: GrowableEntity.RPC_EatFruit: no stage resources (growth not modelled)",
     "rpc rpc_lootplayer missing update @ player: -",
-    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ slotmachine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsmount extra rpc client_setjustattacked @ xylophone.deployed: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing console chat.add2 @ slotmachine: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
