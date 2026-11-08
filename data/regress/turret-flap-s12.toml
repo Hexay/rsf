@@ -27,7 +27,7 @@ max_differ = 123
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 2221
-max_state_diffs = 388
+max_state_diffs = 394
 absent = [
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
@@ -75,7 +75,6 @@ absent = [
     "rpc serversetfireworkdesign missing rpc sethostilelength @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "rpc sv_requestfile extra rpc client_setjustattacked @ biofuel_generator.deployed: -",
     "rpc updateaccessoryonitem missing destroy player @ -: -",
-    "rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -",
     "ConsoleCommand missing rpc client_firegun @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing rpc updateditemcontainer @ -: bite # → #: attacker or target not spawned",
 ]
@@ -123,11 +122,11 @@ causes = [
     "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_firegun @ -: -",
     "ConsoleCommand missing rpc client_firegun @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing rpc client_firegun @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc client_firegun @ -: bite # → #: target not spawned",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: bite # → #: target not spawned",
     "ConsoleCommand missing spawn 2module_camper @ -: -",
     "ConsoleCommand missing spawn berry-green-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
@@ -161,6 +160,7 @@ causes = [
     "rpc rpc_lead extra update @ calfmale: -",
     "rpc rpc_pickupstart missing rpc client_firegun @ biofuel_generator.deployed: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — mortar.entity.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
     "rpc rpc_wantsmount missing destroy @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsmount missing effect targetlost @ biofuel_generator.stirmount: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing rpc client_firegun @ biofuel_generator.stirmount: RPC_WantsMount: IsVisible(#)",
@@ -181,4 +181,5 @@ accepted = [
     "itemact: throwcontents/sendfilling/clentitythrow now pair (differ 129->124, state 995->756); a combat death's instant_camera destroy moved to another action — let through: cause back: ConsoleCommand missing destroy instant_camera.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "itemact: throwcontents/sendfilling/clentitythrow now pair (differ 129->124); the instant_camera destroy fix-life removed comes back as CLEntityThrow's guard reorders a combat death's actions — let through: cause back: ConsoleCommand missing destroy instant_camera.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -",
+    "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 394>388; cause back: rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -",
 ]

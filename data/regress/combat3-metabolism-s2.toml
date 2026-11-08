@@ -21,11 +21,11 @@ console = false
 "window.sav" = "371d95987c1e7a3e3f07e7bb8ff6dd56b814750197d96de27f407e5b520e2a30"
 
 [expect]
-max_differ = 53
+max_differ = 51
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1438
-max_state_diffs = 971
+max_state_diffs = 970
 absent = [
     "rpc rpc_openitemstorage missing rpc client_setjustattacked @ tomahasnowmobile: -",
     "rpc rpc_reqremovecuffs missing rpc client_setjustattacked @ player: -",
@@ -129,7 +129,6 @@ absent = [
     "rpc dodemolish extra rpc client_batteringramupdate @ electric.fairylights.deployed: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing rpc client_batteringramupdate @ reactivetarget_deployed: DoDemolish rejected: CanDemolish",
     "rpc dodeploy missing rpc client_batteringramupdate @ generic_deploy: -",
-    'rpc doplace missing spawn electric.chandelier.deployed @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
     "rpc extinguish missing effect waterthrow3p @ torch.entity: -",
     "rpc moveitem missing rpc client_batteringramupdate @ -: DoDemolish rejected: CanDemolish",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
@@ -148,20 +147,25 @@ absent = [
     "rpc playerattack extra rpc client_batteringramupdate @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc playerattack missing rpc client_batteringramupdate @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc sv_requestfile extra rpc client_batteringramupdate @ tomahasnowmobile: -",
+    "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/batteringram/batteringram.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc doplace extra rpc client_batteringramupdate @ building_planner.entity: -",
+    'rpc doplace missing rpc client_batteringramupdate @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
+    "rpc itemcmd extra rpc client_batteringramupdate @ -: -",
+    "rpc moveitem extra rpc client_batteringramupdate @ -: bite # → #: attacker or target not spawned",
+    "rpc rpc_deselectedlootitem missing rpc client_batteringramupdate @ electrical.modularcarlift.deployed: bite # → #: attacker or target not spawned",
+    "rpc rpc_reqremovecuffs missing rpc client_batteringramupdate @ player: -",
 ]
 causes = [
     "ConsoleCommand extra destroy electric.chandelier.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_domugshot @ -: -",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing destroy electric.chandelier.deployed @ -: -",
     "ConsoleCommand missing destroy electric.chandelier.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_arctic_forest_saplings/pine_sapling_a_snow.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing effect barricade_spawn @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/drumkit/drumkit.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/batteringram/batteringram.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing rpc client_domugshot @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "ConsoleCommand missing rpc client_domugshot @ -: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
@@ -175,29 +179,22 @@ causes = [
     "rpc clproject extra rpc client_domugshot @ pistol_revolver.entity: -",
     "rpc dodrop missing rpc updateditemcontainer @ cassetterecorder.weapon: -",
     "rpc doimmediatedemolish missing rpc updateditemcontainer @ crate_underwater_advanced: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc doplace extra rpc client_batteringramupdate @ building_planner.entity: -",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
-    'rpc doplace missing rpc client_batteringramupdate @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
-    "rpc itemcmd extra rpc client_batteringramupdate @ -: -",
+    'rpc doplace missing spawn electric.chandelier.deployed @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
     "rpc locksign extra update @ reactivetarget_deployed: -",
-    "rpc moveitem extra rpc client_batteringramupdate @ -: bite # → #: attacker or target not spawned",
-    "rpc moveitem extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/batteringram/batteringram.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing destroy @ -: StaticInstrument.Server_PlayNote: FromMounted",
     "rpc moveitem missing destroy electric.chandelier.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_arctic_forest_saplings/pine_sapling_a_snow.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing destroy item_drop_backpack @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc playerattack extra rpc client_batteringramupdate @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc moveitem missing rpc client_batteringramupdate @ -: -",
     "rpc playerattack missing destroy item_drop_backpack @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
-    "rpc playerattack missing rpc client_batteringramupdate @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc playerattack missing rpc client_receiveplayers @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc rpc_changecode missing rpc client_recievelocalrelationships @ lock.code: -",
     "rpc rpc_closedoor extra rpc client_setjustattacked @ batteringram.entity: -",
-    "rpc rpc_deselectedlootitem missing rpc client_batteringramupdate @ electrical.modularcarlift.deployed: bite # → #: attacker or target not spawned",
     "rpc rpc_lead extra update @ calf: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ crate_underwater_advanced: -",
     "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_pickupstart extra rpc client_domugshot @ slotmachine: DoRotation rejected: not rotatable",
     "rpc rpc_pickupwallpaperstart missing rpc client_domugshot @ hull.triangle: -",
-    "rpc rpc_reqremovecuffs missing rpc client_batteringramupdate @ player: -",
     "rpc rpc_wantsmount missing destroy @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing effect barricade_spawn @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: DoDemolish rejected: CanDemolish",
@@ -207,11 +204,9 @@ causes = [
     "rpc server_stopdeploying missing rpc client_stopdeploying @ electric.fairylights.deployed: HBHFSensor.SetConfig: IsVisible(#.#)",
     "rpc server_stopnote missing destroy @ drumkit.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc serverfractionalreloadinsert extra rpc client_domugshot @ pistol_revolver.entity: RPC #: IsActiveItem failed",
-    "rpc sv_requestfile extra rpc client_batteringramupdate @ tomahasnowmobile: -",
     "rpc sv_requestfile extra rpc client_domugshot @ legacy.shelter.wood.small_privilege: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc sv_requestfile missing rpc client_domugshot @ hull.triangle: -",
     "rpc svswitch extra rpc client_recievelocalrelationships @ mixingtable.deployed: MixingTable.SVSwitch: mixing recipes not ported",
-    "rpc togglepilotlight missing rpc client_batteringramupdate @ flamethrower.entity: -",
 ]
 accepted = [
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned oilrig hackable-crate loot roll: state 1109→1142, all in codelockedhackablecrate_oilrig contents — let through: state≠ 1142>1109",
@@ -222,4 +217,5 @@ accepted = [
     "vine ProcessMovement dismounts riders vanilla's way: no terrain kills, more actions pair and expose projectile/ram causes — let through: unmapped 2>1; probes≠ 1438>0; cause back: rpc dodemolish missing rpc client_batteringramupdate @ reactivetarget_deployed: DoDemolish rejected: CanDemolish; cause back: rpc playerattack missing rpc client_batteringramupdate @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "vine riders no longer terrain-killed: player survives the descend, more actions pair; corpse contents and projectile/ram/team causes exposed — let through: cause back: rpc dodemolish missing rpc client_batteringramupdate @ reactivetarget_deployed: DoDemolish rejected: CanDemolish; cause back: rpc playerattack missing rpc client_batteringramupdate @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: rpc togglepilotlight missing rpc client_batteringramupdate @ flamethrower.entity: -",
+    """net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: rpc doplace missing spawn electric.chandelier.deployed @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))""",
 ]
