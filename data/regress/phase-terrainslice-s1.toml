@@ -27,7 +27,7 @@ max_differ = 168
 max_unmapped = 20
 max_kicked = 1
 max_unequal_probes = 184
-max_state_diffs = 852
+max_state_diffs = 847
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: RustigeEgg.RPC_Spin: IsVisible(#.#)",
@@ -70,6 +70,7 @@ absent = [
     "rpc updatephonename missing destroy door.double.hinged.bardoors @ mobilephone.weapon: RPC_WantsPush: refused",
     "ConsoleCommand missing destroy attackhelicopter.entity @ -: -",
     "rpc moveitem missing destroy drumkit.deployed @ -: -",
+    "ConsoleCommand extra rpc signalfromserverex @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy goldframe.xxl @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

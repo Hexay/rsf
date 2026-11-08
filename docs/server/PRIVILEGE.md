@@ -89,11 +89,13 @@ from `decay.outside_test_range`; others a linecast down from 100 m.
 ## Deviations / not ported
 
 `decayVariance` hashes the net id instead of `Random.Range(0.95, 1)` (keeps the shared RNG's
-replayed draws); restored save entities without placement state never decay; code locks
+replayed draws); restored save entities without placement state never decay; with a
+recording's clocks, restored entities decay only on vanilla's recorded `OnDecay` runs (their
+`lastDecayTick` is not saved; docs/server/PERSISTENCE.md § Disk form); code locks
 (`CanAdministrate`, door-lock group members), `PurchaseAntiGriefTime` on cupboard death,
 softcore raid flags / invisible auth / corpse auth transfer, high walls' re-attach, max auth
 capacity (game modes), `DecayPoint`s (only with `decay.upkeep` off; no prefab has them), the
-`decay.*` console commands, deployable parenting (`HasParent`), restricted network groups. The
+`decay.*` console commands, `HasParent` beyond restored records' parents, restricted network groups. The
 protected-minutes cache refreshes for cupboards about to send an update (Save is `&World`).
 `combat::hurt` now sets `lastAttackedTime` only for attacks (`IsConsideredAnAttack`: not
 Decay/Collision), so decay damage doesn't block healing or upgrades.

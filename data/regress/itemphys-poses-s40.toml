@@ -24,12 +24,15 @@ console = false
 "window.sav" = "2d6ecf972a69c56279e1dfd7b1fdbac7b550513dfcd678203659dec432312456"
 
 [expect]
-max_differ = 149
+max_differ = 147
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 681
-absent = []
+max_state_diffs = 619
+absent = [
+    "ConsoleCommand extra destroy industrialconveyor.deployed @ -: -",
+    "rpc svswitch missing rpc client_remotecancelledgesture @ industrialconveyor.deployed: -",
+]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",

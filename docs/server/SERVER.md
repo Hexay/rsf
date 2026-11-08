@@ -187,7 +187,7 @@ GroupLeave 1, GroupDestroy 1, GroupEnter × 564   UpdateSubscriptions (far ring 
 Entities × (members of those groups)       SnapshotQueue (1024/run while loading, 512 after)
 RPC FinishLoading, ReceiveFogOfWarImages(32 × 0), CLIENT_SetPetPrefabID(0, 0),
 RPC ForceViewAnglesTo(transform.forward)   EnterGame once the queue is empty; spawn yaw is random
-RPC UpdateRichPresenceState(1)             first UpdateTimeCategory of the life (`life_story.rs`)
+RPC UpdateRichPresenceState(1)             first UpdateTimeCategory of the life (`life_story.rs`; queued by the first frame after RespawnAt, run after the players' updates)
 EntityPosition(own)                        ServerFall lands → MovePosition → SendNetworkUpdate_Position
 --- next Network run ---
 Entities(own, Connected|Sleeping 272)      EnterGame's and ServerFall's flag changes (queued)

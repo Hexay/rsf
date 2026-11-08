@@ -22,11 +22,11 @@ console = false
 "window.sav" = "23f6eef362a2b6dbcba1e748feef8edf4affca51527f5421fe710632378ffd59"
 
 [expect]
-max_differ = 31
+max_differ = 29
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 9974
-max_state_diffs = 306
+max_state_diffs = 296
 absent = [
     "rpc server_switchammoto extra rpc client_receiveaimdir @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ ballistagun.static.entity: -",
@@ -79,9 +79,10 @@ absent = [
     "rpc togglefiremode missing rpc updateditemcontainer @ ak47u.glass.entity: -",
     "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: -",
     "ConsoleCommand missing spawn crate_normal_2 @ -: -",
+    "ConsoleCommand extra destroy ballistagun.static.entity @ -: -",
+    "rpc rpc_wantsdismount missing rpc client_remotecancelledgesture @ ballistagun.static.entity: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy ballistagun.static.entity @ -: -",
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -108,7 +109,6 @@ causes = [
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc rpc_wantsdismount missing rpc client_remotecancelledgesture @ ballistagun.static.entity: -",
     "rpc server_reloadstart extra destroy pistol_revolver.entity @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 accepted = [

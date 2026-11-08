@@ -82,7 +82,12 @@ SteamID with vanilla's realtime: `notify::contacts_seen`), a loot refresh countd
 livestock dung timer's restart (`dung`; the dung item itself is not dropped). A loot countdown is
 kept as (start, length), so its saved rest rounds as vanilla's. A loot container no save carries
 (a SpawnGroup's) refreshes only at vanilla's `loot` ticks, not on a countdown of ours
-(`clocks/loot.rs`): a missed refresh shifts every later pinned loot draw. Not ported: the TOD clock
+(`clocks/loot.rs`): a missed refresh shifts every later pinned loot draw. Restored entities' decay
+(`clocks/decay.rs`; ticks from vanilla's probe records, tools/replay `decay_ticks.rs`):
+`DecayEntity.OnDecay` on vanilla's Δt (and `decayVariance` where the probe watches it; older
+captures keep ours), so the cycle skips their own ticks; `ModularCar`/`HotAirBalloon.DecayTick`
+on each `IsOutside()` call they make past their gates; `StopBeingDemolishable`/`StopBeingRotatable`
+of placement windows no client saw. Not ported: the TOD clock
 (`environment.dateTime`), new buried items (`BuriedItems.Register`: a `System.Random` 85 % roll).
 
 ## Opting in (new entity types)

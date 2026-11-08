@@ -429,6 +429,7 @@ absent = [
     "rpc server_requesttrees missing destroy @ tree_manager: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_setlogo extra rpc client_clearteam @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: RPC #: IsActiveItem failed",

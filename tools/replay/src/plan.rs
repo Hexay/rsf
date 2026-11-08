@@ -62,10 +62,19 @@ pub fn own_entity(p: &Pkt, userid: u64) -> Option<&Entity> {
 
 /// The own player's health in `life`'s RespawnAt snapshot (`BasePlayer.StartHealth`'s roll).
 pub fn spawn_health(plan: &Plan, life: &Life) -> Option<f32> {
+    spawn_snapshot(plan, life)?.base_combat.as_ref().map(|c| c.health)
+}
+
+/// `[calories, hydration]` in `life`'s RespawnAt snapshot (`MetabolismAttribute.Reset`'s rolls).
+pub fn spawn_metabolism(plan: &Plan, life: &Life) -> Option<[f32; 2]> {
+    let m = spawn_snapshot(plan, life)?.base_player.as_ref()?.metabolism.as_ref()?;
+    Some([m.calories, m.hydration])
+}
+
+fn spawn_snapshot<'p>(plan: &'p Plan, life: &Life) -> Option<&'p Entity> {
     let s = &plan.session;
     let own: Vec<&Entity> = s.packets.iter().take_while(|p| p.t <= life.finish_loading).filter_map(|p| own_entity(p, s.userid)).collect();
-    let spawn = own.into_iter().rev().find(|e| state(e).1 != DEAD && state(e).0 & SLEEPING != 0)?;
-    spawn.base_combat.as_ref().map(|c| c.health)
+    own.into_iter().rev().find(|e| state(e).1 != DEAD && state(e).0 & SLEEPING != 0)
 }
 
 /// Each own-player snapshot in `[from, to]` (session seconds): `(t, health, playerFlags, lifestate)`.

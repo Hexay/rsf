@@ -5,6 +5,7 @@
 //! ClockTap); without them (live play, older captures) they stay as loaded. See
 //! docs/server/PERSISTENCE.md § Disk form.
 
+mod decay;
 mod horse;
 mod loot;
 pub use loot::by_ticks as loot_by_ticks;
@@ -138,6 +139,7 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
     for (_, id, tick) in due(&mut c.horse_decay, now) {
         horse::decay(world, id, &tick);
     }
+    decay::run(world, c, now);
 }
 
 /// The clocks' fields in `e`'s `Save`, once a recorded tick moved them.

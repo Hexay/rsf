@@ -27,7 +27,7 @@ max_differ = 124
 max_unmapped = 8
 max_kicked = 0
 max_unequal_probes = 2221
-max_state_diffs = 756
+max_state_diffs = 704
 absent = [
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
@@ -49,6 +49,7 @@ absent = [
     "rpc rpc_stir missing rpc client_batteringramupdate @ biofuel_generator.deployed: -",
     "rpc throwcontents missing rpc updateditemcontainer @ watergun.entity: -",
     "rpc throwcontents missing rpc updateditemcontainer @ waterjug.entity: -",
+    "ConsoleCommand missing destroy instant_camera.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",

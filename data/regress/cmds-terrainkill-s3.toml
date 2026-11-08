@@ -28,7 +28,7 @@ max_differ = 35
 max_unmapped = 1
 max_kicked = 15
 max_unequal_probes = 0
-max_state_diffs = 207
+max_state_diffs = 204
 absent = [
     "ConsoleCommand extra console note.craft_done @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
@@ -70,19 +70,21 @@ causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy wolf2 @ -: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn chicken @ -: MoveItem: no item #",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing destroy bandage.entity @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc client_receiveactionresult @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "VoiceData missing effect confetticannon blast @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc blast missing update @ confetticannon.deployed: -",
     "rpc broadcastsignalfromclient extra update @ bandage.entity: -",
     "rpc cancelclicked extra destroy chicken @ modular_car_1mod_trade: ShopFront.CancelClicked: IsVisible(#.#)",
-    "rpc clearplayer missing destroy @ wantedposter.wantedposter2: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc clearplayer missing destroy @ wantedposter.wantedposter2: -",
     "rpc clentitythrow extra rpc updateditemcontainer @ rock.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
     "rpc doimmediatedemolish extra destroy chicken @ locker.deployed: -",
     "rpc doimmediatedemolish extra destroy wolf2 @ wantedposter.wantedposter2: -",

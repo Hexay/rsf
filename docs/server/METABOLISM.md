@@ -20,9 +20,10 @@ PlayerInventory.cs (GetDropVelocity).
 | `ItemModConsume.DoAction`'s effects | `metabolism::consume` (called from `item_mod`) |
 | `combat::metabolism` | the damage model's handle (bleeding, pending_health, `send_changes`), re-exports |
 
-- Every player gets a metabolism at `RespawnAt` (`Reset` + full snapshot). Start values are the
-  start ranges' midpoints (calories 112.5, hydration 87.5), not `Random.Range` — the
-  `START_HEALTH` convention (no RNG draw per spawn).
+- Every player gets a metabolism at `RespawnAt` (`Reset` + full snapshot). Vanilla rolls calories
+  and hydration (`Random.Range` over the start ranges); ours takes the start ranges' midpoints
+  (112.5, 87.5), or in a replay the `start_metabolism` pin (the RespawnAt snapshot's values,
+  tools/replay `plan::spawn_metabolism`).
 - **Cadence (gotcha).** Vanilla's per-player update admits a player only every second
   `serverTickInterval` (GatherPlayersToUpdate pushes `lastPlayerTick` past now, then waits a full
   interval more), so it runs at 8 Hz while each call adds 1/16 s: a metabolism tick every
@@ -68,8 +69,10 @@ PlayerInventory.cs (GetDropVelocity).
   FILE` (the server bundles carry "BuildPlayer-AssetScene-world"'s Climate). Hour: the restored
   EnvSync's `environment.dateTime` plus the sim time since startup (a restored world's clock
   starts at vanilla's `Time.time`, not 0: before 2026-11-04 that offset put hunt-6's TOD up to
-  10 h off, cold damage at noon) on `env.daylength` while `env.progresstime` (ours never
-  advances the networked dateTime). Without the file, the EnvSync or the biome map:
+  10 h off, cold damage at noon) as TOD_Time progresses it while `env.progresstime`:
+  `1440 / env.daylength` linear seconds per second through `TimeCurve` (the map scene's TOD_Time,
+  baked into climate.json `tod_time`: 80 min, ~0.47× by day — a linear 45 min day ran 3.8× fast,
+  hunt-10 cores +0.06–1 °C). Ours never advances the networked dateTime. Without the file, the EnvSync or the biome map:
   15 °C, vanilla's uninitialised value. The `ClimateTemperature` resource overrides it (tests).
   batch-3 s5 (10:04, arid/temperate beach): 25.7 °C; core temperatures now follow vanilla's
   (rsfbot0 26.96 vs 27.11), and a cold bot stops regenerating and sending `UpdateMetabolism` as
