@@ -23,15 +23,14 @@ console = false
 "window.sav" = "1015dd57ad2b46c2926999d6daa05d80d6af5bc7d2d47db88648eee158cb077c"
 
 [expect]
-max_differ = 129
+max_differ = 124
 max_unmapped = 8
 max_kicked = 0
 max_unequal_probes = 2221
-max_state_diffs = 995
+max_state_diffs = 756
 absent = [
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
-    "ConsoleCommand missing destroy instant_camera.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "ConsoleCommand missing rpc sethostilelength @ -: -",
@@ -42,6 +41,14 @@ absent = [
     "rpc serversetfireworkdesign missing effect decal_bullet_flesh_entry_01 @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -",
     "rpc takephoto missing effect decal_bullet_flesh_entry_01 @ instant_camera.entity: -",
+    "ConsoleCommand extra effect drink_generic @ -: -",
+    "ConsoleCommand missing destroy instant_camera.entity @ -: -",
+    "rpc dodeploy missing rpc updateditemcontainer @ generic_deploy: -",
+    "rpc dodrink extra effect drink_generic @ watergun.entity: -",
+    "rpc dodrink extra effect drink_generic @ waterjug.entity: -",
+    "rpc rpc_stir missing rpc client_batteringramupdate @ biofuel_generator.deployed: -",
+    "rpc throwcontents missing rpc updateditemcontainer @ watergun.entity: -",
+    "rpc throwcontents missing rpc updateditemcontainer @ waterjug.entity: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -58,11 +65,11 @@ causes = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra effect decal_bullet_flesh_exit_01 @ -: -",
-    "ConsoleCommand extra effect drink_generic @ -: -",
     "ConsoleCommand extra effect fleshbloodimpact @ -: -",
     "ConsoleCommand extra effect targetacquired @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc directionaldamage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
     "ConsoleCommand extra spawn bush_spicebush_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand extra spawn fogmachine @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
@@ -76,11 +83,12 @@ causes = [
     "ConsoleCommand missing destroy @ -: SprayCan.ChangeItemSkin: IsActiveItem",
     'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy instant_camera.entity @ -: -",
+    "ConsoleCommand missing destroy instant_camera.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "ConsoleCommand missing destroy player @ -: -",
     "ConsoleCommand missing destroy reinforcedwoodshield.entity @ -: -",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: InstantCameraTool.TakePhoto: FromOwner",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: fuelStoragePrefab loot RPC: no such child",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: -",
     "ConsoleCommand missing effect targetacquired @ -: -",
@@ -95,6 +103,7 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "ConsoleCommand missing rpc sethostilelength @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing spawn 2module_camper @ -: -",
     "ConsoleCommand missing spawn berry-green-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -108,9 +117,6 @@ causes = [
     "rpc broadcastsignalfromclient missing destroy player @ biofuel_generator.stirmount: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     'rpc broadcastsignalfromclient missing update @ watergun.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
     "rpc clproject missing effect pistolbullet @ pistol_revolver.entity: -",
-    "rpc dodeploy missing rpc updateditemcontainer @ generic_deploy: -",
-    "rpc dodrink extra effect drink_generic @ watergun.entity: -",
-    "rpc dodrink extra effect drink_generic @ waterjug.entity: -",
     'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
     "rpc doplace missing effect frame_place @ building_planner.entity: -",
     "rpc issuepetcommandraycast missing destroy @ player: -",
@@ -130,7 +136,6 @@ causes = [
     "rpc rpc_lead missing update @ calfmale: -",
     "rpc rpc_pickupstart missing rpc client_firegun @ biofuel_generator.deployed: -",
     "rpc rpc_reqforceswapseat extra effect fleshbloodimpact @ player: -",
-    "rpc rpc_stir missing rpc client_batteringramupdate @ biofuel_generator.deployed: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsmount missing destroy @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsmount missing effect targetlost @ biofuel_generator.stirmount: RPC_WantsMount: IsVisible(#)",
@@ -146,7 +151,6 @@ causes = [
     "rpc serversetfireworkdesign missing rpc sethostilelength @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "rpc stopfiring missing update @ watergun.entity: -",
     "rpc sv_requestfile extra rpc client_setjustattacked @ biofuel_generator.deployed: -",
-    "rpc throwcontents missing rpc updateditemcontainer @ watergun.entity: -",
-    "rpc throwcontents missing rpc updateditemcontainer @ waterjug.entity: -",
     "rpc updateaccessoryonitem missing destroy player @ -: -",
 ]
+accepted = ["itemact: throwcontents/sendfilling/clentitythrow now pair (differ 129->124, state 995->756); a combat death's instant_camera destroy moved to another action — let through: cause back: ConsoleCommand missing destroy instant_camera.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted"]
