@@ -53,6 +53,8 @@ pub struct Spawner {
     next_tick: f32,
     /// Populations not run, with the type that stops them.
     pub skipped: Vec<(String, String)>,
+    /// The prefabs of the skipped populations.
+    pub skipped_prefabs: Vec<u32>,
 }
 
 impl Spawner {
@@ -73,6 +75,7 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers, lo
         .collect();
     let mut handler = SpawnHandler::new(defs.handler, all, &known, &layers);
     let mut skipped = Vec::new();
+    let mut skipped_prefabs = Vec::new();
     handler.populations.retain(|p| {
         let bad = p.prefabs.iter().find_map(|e| {
             let info = prefabs.get(e.id)?;
@@ -80,6 +83,7 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers, lo
         });
         if let Some(t) = &bad {
             skipped.push((p.def.name.clone(), t.clone()));
+            skipped_prefabs.extend(p.prefabs.iter().map(|e| e.id));
         }
         bad.is_none() && !p.prefabs.is_empty()
     });
@@ -101,6 +105,7 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers, lo
         rng: XorshiftRng(seed.max(1)),
         next_tick: crate::spawn::SpawnConvars::default().tick_populations,
         skipped,
+        skipped_prefabs,
     };
     apply_restored_scale(world, &spawner);
     let saved: Vec<(Entity, Spawnable)> = world

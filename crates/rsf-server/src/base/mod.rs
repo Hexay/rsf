@@ -15,6 +15,7 @@ pub mod heat;
 pub mod key_lock;
 pub mod lock;
 pub mod locker;
+pub mod mailbox;
 pub mod oven;
 pub mod oven_items;
 pub mod pickup;
@@ -80,6 +81,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         world.entity_mut(e).insert(door::DoorState::default());
     }
     let restored = world.get_resource::<crate::stability::LoadingSave>().is_some();
+    mailbox::server_init(world, e);
     heat::attach(world, e);
     oven::server_init(world, e, restored);
     bag::server_init(world, e);
@@ -122,6 +124,7 @@ pub fn install(world: &mut World) {
 /// locks' owner info, bags, ovens.
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     slots::save(world, e, msg);
+    mailbox::save(world, e, msg);
     if world.get::<slots::Child>(e).is_some()
         && let Some(b) = msg.base_entity.as_mut()
     {

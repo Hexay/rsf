@@ -25,7 +25,7 @@ max_differ = 56
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 95
-max_state_diffs = 512
+max_state_diffs = 520
 absent = [
     "ConsoleCommand missing position generic_world @ -: -",
     "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -121,4 +121,7 @@ causes = [
     "rpc sv_requestfile missing destroy pistol_revolver.entity @ weaponrack_single1.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc svswitch missing update @ industrialcrafter.deployed: -",
 ]
-accepted = ["delayed pins placed at their recorded time each frame (not the 1 Hz tick) plus probe-only unseen spawns: unpinned loot rolls move (randdiff: first parting LootSpawn.SpawnIntoContainer, pin at its time vs sim at boot); trash-pile/crate contents and loot held entities — let through: state≠ 903>888"]
+accepted = [
+    "delayed pins placed at their recorded time each frame (not the 1 Hz tick) plus probe-only unseen spawns: unpinned loot rolls move (randdiff: first parting LootSpawn.SpawnIntoContainer, pin at its time vs sim at boot); trash-pile/crate contents and loot held entities — let through: state≠ 903>888",
+    "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 520>512",
+]

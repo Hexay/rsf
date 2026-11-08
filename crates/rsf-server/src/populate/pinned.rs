@@ -38,10 +38,10 @@ pub fn init(world: &mut World) {
     if let Some(max) = now.iter().map(|p| p.uid).max().max(pins.uid_base) {
         world.resource_mut::<NetIds>().register(NetId(max));
     }
-    if let Some(s) = world.get_resource::<Spawner>() {
-        let reserved: Vec<u64> = pins.world.iter().filter(|p| placeable(world, s, p).is_some()).map(|p| p.uid).collect();
-        let mut ids = world.resource_mut::<NetIds>();
-        reserved.into_iter().for_each(|u| ids.reserve(NetId(u)));
+    if let Some(s) = world.remove_resource::<Spawner>() {
+        let placed = |w: &World, p: &WorldPin| placeable(w, &s, p).is_some();
+        crate::entity::id_pins::reserve(world, &pins.world, placed, &s.skipped_prefabs);
+        world.insert_resource(s);
     }
     let mut sinks: Vec<WorldPin> = pins.world.iter().filter(|p| p.sink.is_some()).cloned().collect();
     sinks.sort_by(|a, b| b.sink.unwrap_or(0.0).total_cmp(&a.sink.unwrap_or(0.0)));

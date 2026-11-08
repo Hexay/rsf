@@ -23,15 +23,14 @@ console = false
 "window.sav" = "871c6f41c7927a93b41517c7c25dd7d486e1e8852095745bf5e7f8ed6d89ea6f"
 
 [expect]
-max_differ = 61
+max_differ = 59
 max_unmapped = 6
 max_kicked = 15
 max_unequal_probes = 150
-max_state_diffs = 363
+max_state_diffs = 350
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console chat.add @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
-    "ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy syringe_medical.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc doplace extra destroy @ building_planner.entity: -",
     "rpc milkcow missing update @ calf: -",
@@ -81,6 +80,10 @@ absent = [
     "rpc server_requestdata missing rpc updateditemcontainer @ simpleswitch_lightswitch: IOEntity.Server_RequestData: CallsPerSecond(#)",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing destroy @ -: -",
+    "ConsoleCommand missing destroy calf @ -: -",
+    "ConsoleCommand missing destroy calf @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc itemcmd missing destroy calf @ -: -",
+    "rpc server_getinvitations missing spawn buried_items @ clan_manager: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
@@ -94,7 +97,6 @@ absent = [
     "rpc notifydebugcameraended missing rpc updateditemcontainer @ player: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc playerattack missing destroy @ player: -",
     "rpc server_getclanmetadata extra destroy bandage.entity @ clan_manager: ClanManager.Server_GetClanMetadata: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
-    "rpc server_getinvitations missing spawn buried_items @ clan_manager: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc server_getlogs extra destroy pistol_revolver.entity @ clan_manager: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc server_requesttrees extra destroy pistol_revolver.entity @ tree_manager: -",
 ]
@@ -103,6 +105,7 @@ causes = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     'ConsoleCommand extra destroy lock.key @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -116,8 +119,6 @@ causes = [
     "ConsoleCommand missing destroy @ -: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
     'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
-    "ConsoleCommand missing destroy calf @ -: -",
-    "ConsoleCommand missing destroy calf @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy generic_deploy @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
@@ -132,7 +133,6 @@ causes = [
     "ConsoleCommand missing spawn chair.deployed @ -: -",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "rpc itemcmd missing destroy calf @ -: -",
     "rpc moveitem missing destroy spear_wooden.entity @ -: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc notifydebugcameraended missing spawn spear_wooden.entity @ player: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
@@ -154,4 +154,8 @@ causes = [
     "rpc server_notifywoundedopen missing console chat.add2 @ -: ClanManager.Server_GetLogs: CallsPerSecond(#)",
     "rpc server_updatemarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile extra update @ calf: -",
+]
+accepted = [
+    "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
 ]

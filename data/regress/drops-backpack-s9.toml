@@ -25,7 +25,7 @@ max_differ = 45
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 7677
-max_state_diffs = 1042
+max_state_diffs = 1051
 absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand extra spawn cow @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
@@ -94,10 +94,11 @@ causes = [
     'rpc moveitem missing spawn cactus-3 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
     "rpc moveitem missing spawn generic_world @ -: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: #.# }), vanilla Vec# { x: -#.#, y: #.#, z: #.# } — mortar.entity.prefab: (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) capsule; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_switchammoto extra destroy mortar_shell_basic @ ballistagun.static.entity: -",
 ]
 accepted = [
     "fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: state≠ 1491>1472",
     "fix-clocks save-gap preroll + vanilla boot clock: updateditemcontainer/setjustattacked(other) sends and pinned spawns move one action with the 1 Hz tick phase vs the window (bisected; state much better) — let through: differ 62>60",
+    "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 1051>1043",
 ]

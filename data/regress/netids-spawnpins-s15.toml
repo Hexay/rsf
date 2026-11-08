@@ -1,0 +1,98 @@
+note = "hunt-10 s15: entity.spawn ids pinned (spawn_ids), ShopFront customer inventory, PT boat MountedWeapon guns; the spawned Cow is 35302 as vanilla's"
+source = "out/botfarm/hunt-10/s15"
+
+[replay]
+from_mark = "start-15"
+to_mark = "end-15"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "07ca2ce489aa2d32d8bfe75c551b9e8dcfa83f70c49f343fd91dd401f8dfce8f"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "569bd38d31907b48fa0ea8e7ee14033aa4472a29c571759e920c6745fdb78ed4"
+"tap.jsonl" = "9d5b42c446b60c6721dce87e15c2f4a330541fa8f9ab448b5af13ae208320e23"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "0324418e7dca4ea6310dfe10e0921d039b1d01518b3b7f5de306d5cc898b19e0"
+"window.end.sav" = "f4ee5a0b84b9cfd0d423666b081b1f468509d4047d974ecd30fe8296407e9dc3"
+"window.sav" = "e9393a14add8b683e013598d21c72eb8e06c49a514be9341df9bb7bac81f9a49"
+
+[expect]
+max_differ = 63
+max_unmapped = 3
+max_kicked = 0
+max_unequal_probes = 1755
+max_state_diffs = 181
+absent = [
+    "rpc clentitythrow missing update @ chainsaw.entity: -",
+    "rpc milkcow missing update @ cow: DoDemolish rejected: CanDemolish",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_lead missing update @ calfmale: -",
+    "rpc rpc_lead missing update @ cow: -",
+    "rpc rpc_pickupstart missing update @ cow: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc sv_requestfile missing update @ cow: -",
+]
+causes = [
+    "ConsoleCommand extra destroy spraylinedecal @ -: -",
+    "ConsoleCommand extra rpc client_getwoundedinformation @ -: AntiHack EffectHack: Tried to run an impact effect outside of entity 'player' bounds by #.#m",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy 50cal.left.entity @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy smallcandleset @ -: RPC_PickupStart: MaxDistance(#)",
+    "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/generators/fuel generator/small_fuel_generator.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing spawn 50cal.left.entity @ -: DigitSendCodeLock.OnDigitEntered: MaxDistance { max: #.#, check_parent: false }",
+    "ConsoleCommand missing spawn 50cal.left.entity @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing spawn instant_camera.entity @ -: MoveItem: no item #",
+    "rpc broadcastsignalfromclient extra destroy pistol_revolver.entity @ twitch_rivals_sofa.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc broadcastsignalfromclient missing rpc signalfromserverex @ pooltable.mountable: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc clentitythrow missing update @ chainsaw.entity: AntiHack ProjectileHack: Not throwable (chainsaw.entity)",
+    "rpc dodemolish missing destroy 50cal.left.entity @ spray.decal: DoDemolish rejected: CanDemolish",
+    "rpc dodemolish missing rpc updateditemcontainer @ ptboat_turret_front: DoDemolish rejected: CanDemolish",
+    "rpc dodemolish missing spawn 50cal.left.entity @ rhib_storage_drybox: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish missing destroy 50cal.left.entity @ ptboat_turret_front: -",
+    "rpc doimmediatedemolish missing destroy spraylinedecal @ spraylinedecal: RPC # rejected: MaxDistance(#)",
+    "rpc itemcmd missing destroy instant_camera.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc lockballoon missing update @ circle_balloon.deployed: PartyBalloon.LockBalloon: CanUpdateSign",
+    "rpc moveitem missing destroy generic_deploy @ -: MoveItem: no item #",
+    "rpc moveitem missing rpc signalfromserverex @ -: MoveItem: no item #",
+    "rpc onprojectileupdate missing rpc forceresetrotation @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc playerattack extra destroy pistol_revolver.entity @ player: -",
+    "rpc playerattack extra rpc client_setjustattacked @ player: AntiHack EffectHack: Tried to run an impact effect outside of entity 'player' bounds by #.#m",
+    "rpc requestanimalstats extra update @ calfmale: -",
+    "rpc rpc_assist missing update @ player: RPC_WantsPush: refused",
+    "rpc rpc_changecode missing rpc updateditemcontainer @ lock.code: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_lead extra update @ calfmale: -",
+    "rpc rpc_openloot missing destroy @ ptboat_turret_front: MoveItem: no item #",
+    "rpc rpc_openloot missing rpc updateditemcontainer @ small_fuel_generator.deployed: DigitSendCodeLock.OnDigitEntered: MaxDistance { max: #.#, check_parent: false }",
+    "rpc rpc_openstorage missing rpc signalfromserverex @ minicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/generators/fuel generator/small_fuel_generator.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_pickupstart missing destroy instant_camera.entity @ catapult.entity: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_pickupstart missing rpc rpc_triggeralarm @ simplechicken.entity: -",
+    "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: BaseLock.RPC_TakeLock: MaxDistance { max: #.#, check_parent: true }",
+    "rpc rpc_wantsdismount missing destroy instant_camera.entity @ catapult.entity: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsdismount missing rpc updateditemcontainer @ drumkit.deployed: AntiHack AttackHack: Player down (paintballgun.entity)",
+    "rpc rpc_wantsmount missing destroy instant_camera.entity @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc forcepositionto @ minicopter.entity: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc forcepositionto @ twitch_rivals_sofa.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_overfishingcheck extra destroy player @ fishing_rod.entity: -",
+    "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
+    "rpc server_stoppulling missing rpc signalfromserverex @ catapult.entity: MoveItem: no item #",
+    "rpc startreload extra update @ paintballgun.entity: AntiHack AttackHack: Player down (paintballgun.entity)",
+    "rpc tryunlock missing spawn 50cal.left.entity @ lock.code.a.pilot: CodeLock.TryUnlock: MaxDistance { max: #.#, check_parent: true }",
+    "rpc unlockballoon missing update @ circle_balloon.deployed: PartyBalloon.UnLockBalloon: CanUnlockSign",
+]

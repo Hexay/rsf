@@ -102,6 +102,8 @@ pub struct BaseFields {
     pub use_cast_noclip_checks: bool,
     pub firework: Option<super::firework::FireworkFields>,
     pub container_io: Option<super::container_io::ContainerIoFields>,
+    /// `MountedWeapon._weapon` and `_weapon2` (shortnames, nulls dropped).
+    pub mounted_weapons: Vec<String>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -220,6 +222,7 @@ impl BaseFields {
             use_cast_noclip_checks: b(v, "useCastNoClipChecks", false),
             firework: super::firework::parse(v, chain),
             container_io: super::container_io::parse(v, chain),
+            mounted_weapons: if is("MountedWeapon") { item(v, "_weapon").into_iter().chain(item(v, "_weapon2")).collect() } else { Vec::new() },
         }
     }
 }

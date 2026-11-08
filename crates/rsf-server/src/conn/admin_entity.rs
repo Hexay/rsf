@@ -63,6 +63,7 @@ pub fn spawn(world: &mut World, args: &str) -> String {
     let rotation = if force_up { look_rotation(dir) } else { Vec3::new(dir[0], dir[1], dir[2]) };
     let position = Vec3::new(pos[0], pos[1], pos[2]);
     let one = Vec3::new(1.0, 1.0, 1.0);
+    crate::entity::id_pins::before_spawn(world, args);
     let Some(e) = crate::entity::spawn::create_prefab(world, prefab, position, rotation, one) else {
         return format!("Couldn't spawn {name}");
     };
