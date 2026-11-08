@@ -3,12 +3,13 @@
 //!
 //! ```text
 //! replay regress pin <run-dir> <name> [--map F] [--colliders F] [--note TEXT] [--area A] [--from-mark L --to-mark L]
-//! replay regress run [name… | --quick AREA] [--update | --accept REASON] [-j N]
+//! replay regress run [name… | --quick AREA] [--update | --accept REASON] [-j N] [--timeout S]
 //! replay regress run [name…] --canary <default | archetypes=N,resources=N,entities=N,uidbase=K> [-j N]
 //! replay regress prune [--keep N]
 //! ```
 //! `--canary`: order-dependence check (`canary.rs`), not part of a normal run. Every `run` ends
-//! with a prune (`--keep N`, default 3, or `RSF_REGRESS_KEEP`).
+//! with a prune (`--keep N`, default 3, or `RSF_REGRESS_KEEP`). `--timeout S` (default 600) kills
+//! an entry's replay and reports it ERROR.
 
 mod canary;
 mod entry;

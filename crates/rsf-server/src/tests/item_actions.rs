@@ -102,13 +102,7 @@ fn eating_a_mushroom_plays_the_effect_uses_one_and_waits_a_second() {
     assert!(w.get::<LastConsume>(w.resource::<NetIndex>().0[&NetId(A_ID)]).is_some());
 }
 
-fn pins_file(json: &str) -> crate::gather::pins::SpawnPins {
-    let path = std::env::temp_dir().join(format!("rsf-actions-{}.json", std::process::id()));
-    std::fs::write(&path, json).unwrap();
-    let pins = crate::gather::pins::SpawnPins::load(&path).unwrap();
-    _ = std::fs::remove_file(&path);
-    pins
-}
+use super::pins::load as pins_file;
 
 #[test]
 fn a_collectible_random_item_follows_the_pinned_gives() {

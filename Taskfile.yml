@@ -118,8 +118,8 @@ tasks:
   rebank:
     desc: 'the last hunts'' windows re-measured with this build, no vanilla (docs/net/BOTFARM-RUN.md § Rebank), e.g. task rebank -- --last 3 (background)'
     cmds:
-      - flock -o out/.build.lock cargo build -q -j 4 --profile sim -p botfarm -p replay
-      - flock -o out/regress/.gate.lock target/sim/botfarm rebank --probes data/probes.auto.toml {{.CLI_ARGS}}
+      - tools/locked.sh build cargo build -q -j 4 --profile sim -p botfarm -p replay
+      - tools/locked.sh gate target/sim/botfarm rebank --probes data/probes.auto.toml {{.CLI_ARGS}}
 
   repro:up:
     desc: 'warm vanilla for botfarm repro (docs/net/REPRO.md), e.g. task repro:up -- --probes data/probes.toml (background)'
@@ -141,9 +141,15 @@ tasks:
     desc: 'server gate: four corpus replays in parallel (skipped without out/corpus) + tests + clippy + task regress (sim profile); TAG names out/replay/gate-TAG-*'
     cmds: ['sh tools/replay-gate.sh {{.TAG | default "main"}}']
 
+  fixgate:
+    desc: 'fix-branch/merge gate: build+test+clippy in one build-lock hold, then the full regress (docs/net/FIX-AGENT-BRIEF.md); background it'
+    cmds: ['tools/fixgate.sh {{.CLI_ARGS}}']
+
   regress:
     desc: 'pinned botfarm/repro windows replayed against ours, -j 4; e.g. task regress -- [name…] [--update] (docs/net/REPLAY.md § Regression set)'
-    cmds: ['cargo run -q --profile sim -p replay -- regress run {{.CLI_ARGS}}']
+    cmds:
+      - tools/locked.sh build cargo build -q -j 4 --profile sim -p replay
+      - 'tools/locked.sh gate ${CARGO_TARGET_DIR:-target}/sim/replay regress run {{.CLI_ARGS}}'
 
   regress:pin:
     desc: 'pin a run dir as a regression entry, e.g. task regress:pin -- out/botfarm/repro/r3 mortar-r3 --note "…"'

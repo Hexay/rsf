@@ -9,13 +9,7 @@ use crate::entity::player::{Player, flags, life};
 use crate::entity::save::{SaveInfo, save};
 use crate::net::ConnId;
 
-fn pins(json: &str) -> crate::gather::pins::SpawnPins {
-    let path = std::env::temp_dir().join(format!("rsf-wound-pins-{}.json", std::process::id()));
-    std::fs::write(&path, json).unwrap();
-    let pins = crate::gather::pins::SpawnPins::load(&path).unwrap();
-    _ = std::fs::remove_file(&path);
-    pins
-}
+use super::pins::load as pins;
 
 /// EligibleForWounding's `rewounddelay`: a wound vanilla gave before the window's save (not in
 /// it) makes the lethal hit kill outright; the respawn forgets it and takes the pinned

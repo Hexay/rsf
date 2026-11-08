@@ -1,7 +1,11 @@
 use crate::gather::pins::SpawnPins;
 
-fn load(json: &str) -> SpawnPins {
-    let path = std::env::temp_dir().join(format!("rsf-pins-{}-{}.json", std::process::id(), json.len()));
+/// `json` loaded through a pins file, as `+rsf.pins` does.
+pub(super) fn load(json: &str) -> SpawnPins {
+    // tests run in parallel threads of one process: one file per call
+    static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let path = std::env::temp_dir().join(format!("rsf-pins-{}-{n}.json", std::process::id()));
     std::fs::write(&path, json).unwrap();
     let pins = SpawnPins::load(&path).unwrap();
     _ = std::fs::remove_file(&path);

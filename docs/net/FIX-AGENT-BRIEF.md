@@ -32,22 +32,42 @@ and run repro against it with its own port (pick from 29100 + 20·k, k unique to
 
 ## Gate before pushing
 
-- While iterating: `task regress -- --quick <area>` (your area + the RNG-shift canaries).
-- `task regress` must pass: no ceiling exceeded. Improved entries: `regress run --update <names>`.
+- While iterating: `task regress -- --quick <area>` (your area + the RNG-shift canaries) or the
+  named entries; the full set once, at the end.
+- The gate is one command, `tools/fixgate.sh` (background it): build + test + clippy in one
+  build-lock hold, then the full regress under the gate lock; one line per stage, exit 0 = green.
+  Commit first: a green gate of a clean tree is stamped, and the same tree + out/ inputs (a
+  fast-forward merge, a re-run) skip it. Don't take the build lock once per cargo step: each
+  acquisition re-queues behind every other agent.
+- The regress set must pass: no ceiling exceeded. Improved entries: `regress run --update <names>`.
   A reviewed trade (a fix that pairs more actions and exposes other areas' causes): `--accept
   "<reason>" <names>` — never a blanket loosen — and put each in that commit's message as a
   trailer `Regress-Accept: <entry>: <reason>`: the merge driver keeps master's lower ceilings and
   `tools/merge-wave.sh` re-applies the trailers on the merged tree (REPLAY.md § Merging).
-- Parallel agents share one ~8 GB memory scope, and each rsf-server rustc takes 1–2 GB: run every
-  rsf-server/replay build, test build and clippy under `flock -o out/.build.lock <command>`, and every
-  multi-entry regress/pin or any multi-window replay batch/sweep under
-  `flock -o out/regress/.gate.lock <command>` (≤2 replays at once), and any vanilla server,
-  truth extraction or `botfarm repro` under `flock -o out/.vanilla.lock` (~6 GB each); cargo at `-j 4`.
-  The session scratchpad is tmpfs (counts as RAM): scripts only — dumps, query files and replay
-  output go in your worktree's `out/`, and delete them when you report.
-  Five concurrent builds swap for 1 h+; serialized, each takes minutes.
+- Parallel agents share one memory scope, and each rsf-server rustc takes 1–2.4 GB: take the
+  shared locks as § Locks says; cargo at `-j 4`, ≤3 replays at once (fixgate's `regress run -j 3`). Five concurrent builds swap
+  for 1 h+; serialized, each takes minutes. The session scratchpad is tmpfs (counts as RAM):
+  scripts only — dumps, query files and replay output go in your worktree's `out/`, and delete
+  them when you report.
 - Pin 1–3 windows where your fix removed causes (`task regress:pin`, name `<area>-<cause>`).
-- `cargo test -q -j 4 --profile sim -p rsf-server -p replay` + clippy `-D warnings` on touched crates.
+
+## Locks
+
+Always `tools/locked.sh build|gate|vanilla <command>`, never a raw `flock -o out/…lock`:
+
+- `build`: every rsf-server/replay build, test build and clippy.
+- `gate`: every multi-entry `regress run`/pin, multi-window replay batch or sweep.
+- `vanilla`: any vanilla server, truth extraction or `botfarm repro` (~6 GB each).
+
+flock is not re-entrant: a command that takes a lock its caller already holds blocks forever (the
+gate deadlocked for 6.6 h on 2026-11-07 when `tools/botfarm-replay.sh`, which locks the gate itself,
+ran under a hand-written `flock -o out/regress/.gate.lock`). locked.sh runs the command directly
+when an ancestor holds that lock (found in `/proc/locks`, so a raw outer `flock` counts too), and
+while it waits prints the holder's pid, age and command every 5 min. `task regress`,
+`task rebank`, `tools/botfarm-replay.sh` and `tools/merge-wave.sh` lock themselves: call them
+bare, or under locked.sh, both are safe. Hangs can't hold the gate: `regress run` kills an entry's
+replay after `--timeout S` (default 600, reported ERROR), botfarm-replay.sh after `REPLAY_TIMEOUT`
+(900). A gate busy far longer than a full run (~10 min): look at the holder locked.sh names.
 
 ## Rules
 
