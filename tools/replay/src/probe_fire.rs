@@ -43,8 +43,9 @@ pub fn first_thinks(recs: &[Rec], origin: f64) -> HashMap<u64, f64> {
 /// What `Think`'s `IsStationary` decided, read off whether `DoRadialDamage` ran under it.
 #[derive(Debug, Default)]
 pub struct Rests {
-    /// uid → the first `Think` that found it stationary, when no capped second hides an earlier
-    /// one (probe-clock seconds).
+    /// uid → midway between the last `Think` that found it moving and the first that found it
+    /// stationary, when no capped second lies between (probe-clock seconds): ours, spawned a
+    /// frame or two off vanilla's `ServerInit`, still rests from that first one.
     pub first: HashMap<u64, f64>,
     /// uid → the pins'-clock times of each later `Think` that did not: vanilla's PhysX nudged it,
     /// e.g. a dropped item hitting it.
@@ -67,8 +68,8 @@ pub fn rests(recs: &[Rec], origin: f64) -> Rests {
         let Some(uid) = r.ent else { continue };
         let prev = last.insert(uid, r.t);
         if damaged.contains(&(uid, r.seq + 1)) {
-            if !out.first.contains_key(&uid) && prev.is_some_and(|p| !capped(p, r.t)) {
-                out.first.insert(uid, r.t);
+            if let Some(p) = prev.filter(|&p| !out.first.contains_key(&uid) && !capped(p, r.t)) {
+                out.first.insert(uid, (p + r.t) / 2.0);
             }
             out.first.entry(uid).or_insert(f64::NAN);
         } else if out.first.contains_key(&uid) && r.t >= origin && !capped(r.t, r.t) {
@@ -95,11 +96,10 @@ pub fn pin(pins: &mut Value, recs: &[Rec], origin: f64) {
             if let Some(&t) = thinks.get(&uid) {
                 p["think"] = Value::from(t);
             }
-            // Just short of that Think: ours rests from the first Think at or after it.
             if let (Some(rest), Some(init)) = (r.first.get(&uid), inits.get(&uid))
                 && !p["rest"].is_null()
             {
-                p["rest_after"] = Value::from(rest - init - 0.05);
+                p["rest_after"] = Value::from(rest - init);
             }
         }
     }
@@ -144,7 +144,7 @@ mod tests {
         let u = &r.unrest;
         assert_eq!(u.len(), 1);
         assert!(u[&7].len() == 1 && (u[&7][0] - 1.1).abs() < 1e-9, "before rest and capped seconds skipped: {u:?}");
-        assert!((r.first[&7] - 100.6).abs() < 1e-9);
+        assert!((r.first[&7] - 100.35).abs() < 1e-9);
         Ok(())
     }
 }

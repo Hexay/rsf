@@ -452,8 +452,8 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   (`probe_fire.rs`; a `Think` hidden in a capped second restored), which replaces the wire
   estimates: hunt-11's saved fireballs had no grid at all, so ours thought on its own phase and
   the heat hits fell into other action windows. `IsStationary` is read off the probes too: a
-  pin's `rest_after` = its first `Think` with a `DoRadialDamage` under it (snapshots only bound
-  it, ~0.5 s late), and `fireball_unrest` (uid → pins'-clock `Think`s) = later `Think`s without
+  pin's `rest_after` = midway between its last `Think` without a `DoRadialDamage` under it and
+  its first with one (snapshots only bound it, ~0.5 s late), and `fireball_unrest` (uid → pins'-clock `Think`s) = later `Think`s without
   one, where vanilla's PhysX nudged the resting ball (dropped items landing on it); ours skips
   the heat there (`fire_pins::unrest`). hunt-12 s11: 24 → 1 `SetJustAttacked` firsts with the
   splash below. A splashed fireball goes out past `waterToExtinguish` (`liquid::splash`). A hit player corpse
