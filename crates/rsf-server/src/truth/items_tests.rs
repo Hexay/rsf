@@ -42,3 +42,14 @@ fn a_bait_container_allows_the_bait_items_in_item_list_order() {
     let c = crate::item::contents::create(&rod, &defs, 1, 100);
     assert_eq!(c.allowed_items, vec![9, -5]);
 }
+
+/// hunt-11 s28: `inventory.give \u{202e} …` gave vanilla's `itemList[0]`.
+#[test]
+fn a_partial_name_of_ignorable_characters_matches_the_first_item() {
+    let json = r#"[{"itemid":3,"shortname":"stone","stackable":1,"itemListIndex":1,"components":{}},
+        {"itemid":9,"shortname":"hat.wolf","stackable":1,"itemListIndex":0,"components":{}}]"#;
+    let defs = ItemDefinitions::from_json(json, &Prefabs::default()).unwrap_or_default();
+    assert_eq!(defs.by_partial_name("\u{202e}").map(|d| d.itemid), Some(9));
+    assert_eq!(defs.by_partial_name("TO\u{200b}N").map(|d| d.itemid), Some(3));
+    assert!(defs.by_partial_name(",").is_none());
+}
