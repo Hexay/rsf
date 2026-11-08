@@ -128,11 +128,13 @@ pub fn claim_fresh(world: &mut World, e: Entity) {
     let near = |s: [f32; 3]| ((s[0] - p.x).powi(2) + (s[1] - p.y).powi(2) + (s[2] - p.z).powi(2)).sqrt() <= SPAWN_DISTANCE;
     // A pinned runtime-world entity placed after the clock started keeps vanilla's uid.
     let pin = take(world, |k| k.prefab == prefab && k.at.is_none() && k.uid == uid)
-        .or_else(|| take(world, |k| k.prefab == prefab && k.at.is_some_and(|a| (a - t).abs() <= SPAWN_TIME) && near(k.spawn)));
+        .or_else(|| take(world, |k| k.prefab == prefab && k.at.is_some_and(|a| a <= t && t - a <= SPAWN_TIME) && near(k.spawn)));
     if let Some(k) = pin {
         claim(world, e, k);
         return;
     }
+    // Vanilla's body was falling until first seen, however soon (hunt-12 s21: a scrap heli's kill
+    // triggers on the players it was spawned beside, first seen 0.45 s later).
     let later = world.get_resource::<SpawnPins>().and_then(|pins| {
         let k = pins.vehicles.vehicle_tracks.iter().find(|k| {
             k.prefab == prefab && k.at.is_some_and(|a| a > t && a - t <= LATE_SIGHTING) && near(k.spawn)

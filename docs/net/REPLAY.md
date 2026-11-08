@@ -163,7 +163,8 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     saved) gets that wound's end, the first snapshot without the flag, on the pins' clock: ours
     runs the concluding tick (recovery roll or death) then (`combat::pins::resume_saved_wounds`).
   - `npc_hits` (`npc_hits.rs`, several sessions): each `DirectionalDamage` on a replayed player
-    whose `PointStart` is nearest an `assets/prefabs/npc/` entity or a monument sentry
+    whose `PointStart` is nearest an `assets/prefabs/npc/` or `assets/rust.ai/agents/npcplayer/`
+    (scientists) entity or a monument sentry
     (`sentry_scientists/sentry.*`; scarecrows, turrets: AI the server does not run): time, user, type, the post-armor amount, a
     player-type NPC's `displayName (userID)` (`killer`: the death line names it); the server
     lands it as an unprotected, weaponless `OnAttacked` (`combat::npc_hits`; an NPC's melee
@@ -458,7 +459,8 @@ A window's end state, vanilla's vs ours, as three files:
   sav loader registers them, `persist/load.rs`, as `Item.Load` does), so the map leaves out
   identity pairs of anything the save held (`identity_for_loaded`); an id it lacks that the save
   held is itself on both sides. Window-created ids: every pairing the replay made while
-  rewriting (`remap.rs`, `remote_ids.rs`), plus, at the end, each member's views swept with the
+  rewriting (`remap.rs`; `remote_ids.rs`: an `entid` line's or RPC's target the sender never
+  saw, from another member's view), plus, at the end, each member's views swept with the
   same rules (`Remap::paired` on a copy; vanilla's stream fed on to the window's end): own
   player, containers and items by role, other players by userid, `entity.spawn` replies, else
   prefab + nearest position (2 m; 8 m dropped items). Members merge first-come; disagreements

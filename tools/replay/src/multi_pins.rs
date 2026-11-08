@@ -81,6 +81,12 @@ pub fn build(
     let throws = npc_throws::throws(plan, span, saved, names, &npcs);
     npc_hits::drop_thrown(&mut hits, &throws);
     let contacts: Vec<f64> = missions::contacts_sends(plan, names).into_iter().map(|t| t - g.origin()).collect();
+    let mut spawned: Vec<(f64, String, u64)> = Vec::new();
+    for m in &g.members {
+        spawned.extend(crate::life::spawn_ids::spawn_ids(&m.plan, &m.life).into_iter().map(|(t, a, id)| (m.unix(t), a, id)));
+    }
+    spawned.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let spawned_ids: HashSet<u64> = spawned.iter().map(|s| s.2).collect();
     let mut out = json!({
         "spots": pins::bonus_spots(plan, span, names),
         "world": w.world,
@@ -115,7 +121,7 @@ pub fn build(
         "vehicle_collisions": vehicles::collisions(plan, span, names),
         "mounts": vehicles::mounts(g),
         "vehicle_pushes": vehicles::pushes(g, names),
-        "vehicle_tracks": vehicle_tracks::tracks(plan, span, names, saved, &aim_ticks::unridden(aim, plan, span)),
+        "vehicle_tracks": vehicle_tracks::tracks(plan, span, names, (saved, &spawned_ids), &aim_ticks::unridden(aim, plan, span)),
         "saved_fireballs": saved_fires,
         "fireball_spreads": spreads,
         "update_phases_by_user": crate::phases::by_user_of_group(g),
@@ -142,11 +148,6 @@ pub fn build(
     for (k, v) in rest {
         out[k] = v;
     }
-    let mut spawned: Vec<(f64, String, u64)> = Vec::new();
-    for m in &g.members {
-        spawned.extend(crate::life::spawn_ids::spawn_ids(&m.plan, &m.life).into_iter().map(|(t, a, id)| (m.unix(t), a, id)));
-    }
-    spawned.sort_by(|a, b| a.0.total_cmp(&b.0));
     out["spawn_ids"] = json!(spawned.into_iter().map(|(_, a, id)| (a, id)).collect::<Vec<_>>());
     out["animals"]["eggs"] = json!(crate::eggs::eggs(plan, span, names));
     out

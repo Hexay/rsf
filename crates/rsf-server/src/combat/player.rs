@@ -136,7 +136,16 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) {
     if info.damage_types.has(damage::EXPLOSION) && info.initiator.is_some_and(|i| crate::npc::is_scarecrow(world, i)) {
         info.damage_types.scale_all(SCARECROW_BEANCAN_VS_PLAYER);
     }
-    if base_hurt(world, e, info, |w, i| scale_damage(w, e, i)) {
+    let died = base_hurt(world, e, info, |w, i| scale_damage(w, e, i));
+    tracing::debug!(
+        target: "rsf_server::validate",
+        "player hurt: {} type {} health {} [player {}]",
+        info.damage_types.total(),
+        info.damage_types.majority(),
+        world.get::<crate::entity::player::Player>(e).map_or(0.0, |p| p.health),
+        world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0)
+    );
+    if died {
         super::wounded::die(world, e, Some(info));
     }
     metabolism::send_changes(world, e);
