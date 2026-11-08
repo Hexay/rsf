@@ -1,12 +1,15 @@
-//! Liquid vessels: `BaseLiquidVessel` held entities (water jug, bottles) and drinking an item's
-//! contents (`ItemModConsumeContents`). Filling from the world or a `LiquidContainer`
-//! (`FillCheck`) and `ThrowContents` are not ported.
+//! Liquid vessels: `BaseLiquidVessel` held entities (water jug, bottles, bucket) — drinking an
+//! item's contents (`ItemModConsumeContents`), filling (`fill`), throwing (`throw`) — and the
+//! world's water (`water`: what a point holds, `BasePlayer.SV_Drink`).
+
+pub mod fill;
+pub mod throw;
+pub mod water;
 
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;
 
 use crate::entity::held::{Held, entity_flags};
-use crate::entity::rpc::rpc_to_group;
 use crate::entity::rpc_server::RpcError;
 use crate::entity::{Networkable, inventory::PlayerInventory};
 use crate::truth::{ItemDefinitions, Prefabs, StringPool};
@@ -22,23 +25,20 @@ fn rpc_id(world: &World, name: &str) -> u32 {
     world.resource::<StringPool>().get(name)
 }
 
-/// port: BaseLiquidVessel.OnHeldChanged — a disabled (holstered) vessel stops filling:
-/// `CLIENT_StopFillingSounds` to its group. Vessels without a lid (buckets) spilling on holster
-/// are not ported.
+/// port: BaseLiquidVessel.OnHeldChanged — a disabled (holstered) vessel stops filling; a
+/// lidless one spills (`throw::on_held_changed_lidless`).
 pub fn on_held_changed(world: &mut World, e: Entity) {
-    let disabled = world.get::<Held>(e).is_some_and(|h| h.flags & entity_flags::DISABLED != 0);
-    if disabled && is_vessel(world, e) {
-        stop_filling(world, e);
+    if !is_vessel(world, e) {
+        return;
     }
+    let disabled = world.get::<Held>(e).is_some_and(|h| h.flags & entity_flags::DISABLED != 0);
+    if disabled {
+        fill::stop_filling(world, e);
+    }
+    throw::on_held_changed_lidless(world, e, disabled);
 }
 
-/// port: BaseLiquidVessel.StopFilling (`CancelInvoke(FillCheck)`: no fill loop to cancel).
-fn stop_filling(world: &mut World, e: Entity) {
-    let id = rpc_id(world, "CLIENT_StopFillingSounds");
-    rpc_to_group(world, e, id, Vec::new());
-}
-
-/// The vessels' `[RPC_Server]`s; `false` for another target or RPC.
+/// The vessels' `DoDrink` and `SendFilling`; `false` for another target or RPC.
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
     if !is_vessel(world, target) {
         return Ok(false);
@@ -54,8 +54,9 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         return Ok(true);
     }
     if msg.name_id == rpc_id(world, "SendFilling") {
-        if owned && !msg.args.first().is_some_and(|b| b & 1 != 0) {
-            stop_filling(world, target);
+        if owned {
+            let filling = msg.args.first().is_some_and(|b| b & 1 != 0);
+            fill::set_filling(world, target, filling);
         }
         return Ok(true);
     }

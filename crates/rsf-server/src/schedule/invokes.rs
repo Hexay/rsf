@@ -31,6 +31,12 @@ pub fn run_invokes(world: &mut World) {
                 let next = at + 1.0 - world.resource::<SimTime>().seconds();
                 schedule(world, e, kind, next);
             }
+            Invoke::WaterBallLand => crate::liquid::throw::on_land(world, e),
+            Invoke::FillCheck => {
+                let next = at + crate::liquid::fill::FILL_PERIOD - world.resource::<SimTime>().seconds();
+                schedule(world, e, kind, next);
+                crate::liquid::fill::fill_check(world, e);
+            }
         }
     }
 }

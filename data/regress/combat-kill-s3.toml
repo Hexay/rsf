@@ -24,7 +24,7 @@ console = false
 "window.sav" = "d5f46f971633d634f06c922b809220f215a0616bf806efd0a0935b3c49b8f1e5"
 
 [expect]
-max_differ = 78
+max_differ = 80
 max_unmapped = 8
 max_kicked = 27
 max_unequal_probes = 0
@@ -469,6 +469,7 @@ causes = [
     "World missing rpc forcepositiontoparentoffset @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "rpc broadcastsignalfromclient extra destroy pistol_revolver.entity @ pedaltrike: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient missing destroy torch.entity @ pistol_revolver.entity: bite # → #: attacker or target not spawned",
+    "rpc clentitythrow extra update @ torch.entity: AntiHack AttackHack: Player down (torch.entity)",
     "rpc doimmediatedemolish missing rpc signalfromserverex @ researchtable_deployed: -",
     "rpc itemcmd missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing destroy pistol_revolver.entity @ -: bite # → #: attacker or target not spawned",
@@ -496,6 +497,7 @@ causes = [
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_setcolor missing rpc signalfromserverex @ syringe_medical.entity: MoveItem: no item #",
+    "rpc server_setlogo extra rpc client_clearteam @ clan_manager: -",
     "rpc serverfractionalreloadinsert missing update @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc startopendesigner missing rpc opendesigner @ mortarpattern: -",
     "rpc sv_descend missing rpc signalfromserverex @ vineswingmountable: VineMountable.SV_Descend: IsVisible(#.#)",
@@ -510,4 +512,5 @@ accepted = [
     "item-pair/PickupEat changes expose AntiHack too_far causes; differ 104->80 — let through: cause back: ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: rpc itemcmd missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "item-pair/PickupEat changes expose AntiHack too_far causes; differ 104->80 [fix-inv3] — let through: cause back: ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: rpc itemcmd missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "terrain slice on vanilla frames: terrain kills/kicks follow vanilla, more actions pair; corpse pairing and cause churn — let through: cause back: rpc itemcmd missing rpc signalfromserverex @ -: -",
+    "itemact: BaseMelee.CLEntityThrow's guard now runs; a wounded player's held torch gets the refused-attack snapshot vanilla does not send (wound/IsActiveItem state, combat area) — let through: differ 80>79",
 ]

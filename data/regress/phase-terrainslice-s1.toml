@@ -23,7 +23,7 @@ console = false
 "window.sav" = "d96214c3058d8db4004012111052f1d3d9484e1bb8c6e0ae347fb08dd5c52a97"
 
 [expect]
-max_differ = 166
+max_differ = 168
 max_unmapped = 20
 max_kicked = 1
 max_unequal_probes = 184
@@ -68,6 +68,8 @@ absent = [
     "rpc sv_requestfile missing rpc client_recievelocalrelationships @ honeybandage.entity: -",
     "rpc svdrink missing effect drink_generic @ waterwellstatic: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc updatephonename missing destroy door.double.hinged.bardoors @ mobilephone.weapon: RPC_WantsPush: refused",
+    "ConsoleCommand missing destroy attackhelicopter.entity @ -: -",
+    "rpc moveitem missing destroy drumkit.deployed @ -: -",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
 ]
 causes = [
@@ -80,11 +82,12 @@ causes = [
     "ConsoleCommand extra rpc client_domugshot @ -: fuelStoragePrefab loot RPC: no such child",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: RPC # rejected: MaxDistance(#)",
+    "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand extra rpc updateitem @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing destroy 50cal.left.entity @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: MoveItem: no item #",
-    "ConsoleCommand missing destroy attackhelicopter.entity @ -: -",
+    "ConsoleCommand missing destroy attackhelicopter.entity @ -: AntiHack CooldownHack: T-#.#s (handcuffs.entity)",
     "ConsoleCommand missing destroy button @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing destroy cctv_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy cow @ -: DoDemolish rejected: CanDemolish",
@@ -131,6 +134,7 @@ causes = [
     "rpc broadcastsignalfromclient missing spawn computerstation.deployed @ mortar.entity: PlayerAttack: IsActiveItem failed",
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc cancelrotate missing effect pool-table-rack @ wheelswitch_wheel_only: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc clentitythrow extra update @ handcuffs.entity: AntiHack CooldownHack: T-#.#s (handcuffs.entity)",
     "rpc clentitythrow missing spawn timer @ spear_wooden.entity: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc dodemolish extra destroy pistol_revolver.entity @ modular_car_1mod_trade: DoDemolish rejected: CanDemolish",
     "rpc dodemolish extra rpc forcepositiontoparentoffset @ codelockedhackablecrate_oilrig: RPC # rejected: MaxDistance(#)",
@@ -155,7 +159,7 @@ causes = [
     "rpc locksign missing update @ goldframe.xxl: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing console chat.add @ -: -",
     "rpc moveitem missing console chat.add @ -: bite # → #: attacker or target not spawned",
-    "rpc moveitem missing destroy drumkit.deployed @ -: -",
+    "rpc moveitem missing destroy drumkit.deployed @ -: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
     "rpc moveitem missing destroy handcuffs.entity @ -: MoveItem: no item #",
     "rpc moveitem missing destroy minigun.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no item #",
@@ -226,3 +230,4 @@ causes = [
     "rpc togglefiremode missing spawn item_drop @ homing_missile_launcher.entity: -",
     "rpc updatesteaminventory missing destroy legacybow.entity @ -: RPC_WantsMount: IsVisible(#)",
 ]
+accepted = ["itemact: CLEntityThrow's VerifyClientAttack exposes a handcuffs attack-clock divergence (CooldownHack T-0.44 s, combat area) — let through: differ 168>167"]

@@ -27,6 +27,7 @@ pub mod entity;
 pub mod gather;
 pub mod guns;
 pub mod item;
+pub mod item_act;
 pub mod item_create;
 pub mod item_mod;
 pub mod liquid;
