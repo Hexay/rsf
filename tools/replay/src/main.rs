@@ -179,6 +179,7 @@ fn run(sink: &LogSink) -> Result<bool, String> {
     let allow = if Path::new(allow_path).exists() { allow::AllowList::load(allow_path)? } else { allow::AllowList::default() };
     let mut clocks = clock_ticks::load(&a.capture)?;
     let warp = warp::Warp::for_capture(&clocks, a.get("warp") != Some("false"));
+    let wall = warp::wall_offsets(&clocks);
     let mut rand = draws::load(&a.capture)?;
     let mut aim = aim_ticks::load(&a.capture)?;
     let (mut recs, mut marks) = session::load_with_marks(&a.capture)?;
@@ -218,7 +219,7 @@ fn run(sink: &LogSink) -> Result<bool, String> {
         let pins = a.get("pins") != Some("false");
         let replies = a.get("console").is_some();
         let probes = probes.as_ref();
-        let cx = multi::Cx { names: &names, allow: &allow, opts: &opts, out: &out, sink, pins, console: console.as_ref(), replies, probes, aim: &aim, clocks: &clocks };
+        let cx = multi::Cx { names: &names, allow: &allow, opts: &opts, out: &out, sink, pins, console: console.as_ref(), replies, probes, aim: &aim, clocks: &clocks, wall: &wall };
         let save_end = a.get("save-end").map(|p| (Path::new(p), a.get("save-mark")));
         return multi::run(&cx, &recs, &marks, &rand, &multi::Selection { which, from, to, until, save_end });
     }

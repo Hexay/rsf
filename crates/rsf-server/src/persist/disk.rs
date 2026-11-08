@@ -137,7 +137,7 @@ fn npc_player(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     }
     if let Some(t) = world.get::<super::player_disk::LoadedTimers>(e) {
         let id = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
-        t.save(world, id, info, &mut bp);
+        t.save(world, (id, bp.userid), info, &mut bp);
     }
     msg.base_player = Some(Box::new(bp));
 }

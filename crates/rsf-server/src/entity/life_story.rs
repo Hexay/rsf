@@ -89,22 +89,37 @@ pub fn add_life_stat(world: &mut World, e: Entity, key: &str, value: i32) {
 /// port: BasePlayer.LifeStoryUpdate (static, ServerUpdateParallel: every frame, `Time.deltaTime`,
 /// over `activePlayerList`, before the frame's messages and the ticks' finalize). The speed is
 /// last frame's `estimatedSpeed`, 0 off the ground. A due category update queues (`run_queue`).
+/// A replayed window runs each of vanilla's frames since the last step (`clocks::frames`), each
+/// with its `RunQueue` (those frames ended before this step's messages).
 pub fn update(world: &mut World) {
-    let dt = world.resource::<crate::sim::SimTime>().delta;
+    let recorded = crate::clocks::frames::take_due(world);
+    let dts = recorded.clone().unwrap_or_else(|| vec![world.resource::<crate::sim::SimTime>().delta]);
     for e in subscribers_in_order(world) {
-        let speed = super::estimated::get(world, e).speed;
-        let mut cat = world.get::<TimeCategory>(e).copied().unwrap_or_default();
-        let Some(mut p) = world.get_mut::<Player>(e) else {
-            continue;
-        };
-        let move_speed = if p.model_state.flags & model_flags::ON_GROUND != 0 { speed } else { 0.0 };
-        let (sleeping, running) = (p.has(flags::SLEEPING), p.model_state.flags & SPRINTING != 0);
-        let Some(s) = p.life_story.as_mut() else {
-            continue;
-        };
-        s.seconds_alive += dt;
-        cat.next_update -= dt * if move_speed > 0.1 { 1.0 } else { 0.25 };
-        let due = cat.next_update <= 0.0 && !cat.queued;
+        for &dt in &dts {
+            tick(world, e, dt);
+            if recorded.is_some() && world.get::<TimeCategory>(e).is_some_and(|c| c.queued) {
+                update_time_category(world, e);
+            }
+        }
+    }
+}
+
+/// One frame of [`update`] for `e`.
+fn tick(world: &mut World, e: Entity, dt: f32) {
+    let speed = super::estimated::get(world, e).speed;
+    let mut cat = world.get::<TimeCategory>(e).copied().unwrap_or_default();
+    let Some(mut p) = world.get_mut::<Player>(e) else {
+        return;
+    };
+    let move_speed = if p.model_state.flags & model_flags::ON_GROUND != 0 { speed } else { 0.0 };
+    let (sleeping, running) = (p.has(flags::SLEEPING), p.model_state.flags & SPRINTING != 0);
+    let Some(s) = p.life_story.as_mut() else {
+        return;
+    };
+    s.seconds_alive += dt;
+    cat.next_update -= dt * if move_speed > 0.1 { 1.0 } else { 0.25 };
+    let due = cat.next_update <= 0.0 && !cat.queued;
+    {
         let counters = [
             (WILDERNESS, &mut s.seconds_wilderness),
             (FLYING, &mut s.seconds_flying),
@@ -123,12 +138,13 @@ pub fn update(world: &mut World) {
         } else {
             s.meters_walked += move_speed * dt;
         }
-        if due {
-            cat.next_update = 7.0 + 7.0 * crate::rand::unpinned_range(world, "BasePlayer.LifeStoryUpdate", 0.2, 1.0);
-            cat.queued = true;
-        }
-        world.entity_mut(e).insert(cat);
     }
+    drop(p);
+    if due {
+        cat.next_update = 7.0 + 7.0 * crate::rand::unpinned_range(world, "BasePlayer.LifeStoryUpdate", 0.2, 1.0);
+        cat.queued = true;
+    }
+    world.entity_mut(e).insert(cat);
 }
 
 /// port: ServerMgr.Update's `lifeStoryQueue.RunQueue` (after the players' updates; its budget fits

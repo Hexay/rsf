@@ -53,7 +53,8 @@ pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
     let uid = rec.base_networkable.as_deref().map_or(0, |n| n.uid.0);
     if let Some(r) = rec.research_table.as_mut() {
         let left = r.research_time_left;
-        r.research_time_left = save_clock::real_until_left(world, uid, left, at.time, info.time).unwrap_or(left - real_dt);
+        let rt = |t| save_clock::save_realtime(world, uid, t);
+        r.research_time_left = save_clock::real_until_left(rt, left, at.time, info.time).unwrap_or(left - real_dt);
     }
     // BuriedItems.Save: `ExpiryTime − UtcNow` in ms (`Load` re-bases it on UtcNow); an item past
     // it is pruned (`PruneExpiredItems`).

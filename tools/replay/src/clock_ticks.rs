@@ -139,8 +139,10 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> Value {
     let recs: Vec<&Rec> = recs.iter().filter(|r| r.tt.is_some() && r.clock != "terrain").collect();
     let mut out: BTreeMap<&str, BTreeMap<String, Vec<Tick>>> = BTreeMap::new();
     let mut frames: Vec<u32> = Vec::new();
+    let mut runs: Vec<[u32; 2]> = Vec::new();
     for r in &recs {
         if r.clock == "frames" {
+            runs.extend(r.tt.map(|tt| [u32::try_from(frames.len()).unwrap_or(u32::MAX), tt]));
             frames.extend(&r.dts);
             continue;
         }
@@ -181,8 +183,21 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> Value {
     v["recorded"] = json!(!recs.is_empty());
     if !frames.is_empty() {
         v["frames"] = json!(frames);
+        v["frame_runs"] = json!(runs);
     }
     v
+}
+
+/// `save_rt` of each replayed player keyed by its SteamID: a player the window created has
+/// another net id in ours (`rsf_server::clocks::save_clock::player_save_realtime`).
+pub fn by_user(save_rt: &Value, own: impl Iterator<Item = (u64, u64)>) -> Value {
+    let mut out = serde_json::Map::new();
+    for (net, user) in own {
+        if let Some(q) = save_rt.get(net.to_string()) {
+            out.insert(user.to_string(), q.clone());
+        }
+    }
+    Value::Object(out)
 }
 
 #[cfg(test)]
@@ -211,6 +226,7 @@ mod tests {
         let save = Rec { rt: Some(8), ..rec(15.0, "save_rt", Some(5), vec![], None) };
         let v = clock_ticks(&[frames(vec![1, 2]), save.clone(), frames(vec![3]), save], 10.0);
         assert_eq!(v["frames"], json!([1, 2, 3]));
+        assert_eq!(v["frame_runs"], json!([[0, 1], [2, 1]]));
         assert_eq!(v["save_rt"]["5"][1], json!({"t": 5.0, "tt": 1, "rt": 8, "fi": 3}));
         let state = Rec { pos: Some([1, 2, 3]), rot: Some([4, 5, 6]), state: Some("Graze".into()), ..rec(14.0, "herd_state", Some(5), vec![], None) };
         assert_eq!(clock_ticks(&[state], 10.0)["herd_state"]["5"][0], json!({"t": 4.0, "tt": 1, "pos": [1, 2, 3], "rot": [4, 5, 6], "state": "Graze"}));

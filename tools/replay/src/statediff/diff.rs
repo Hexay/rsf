@@ -11,6 +11,13 @@ use super::ids::{IdMap, Record, pair};
 use super::tree::{Leaves, Val, group_path};
 
 const EXAMPLES: usize = 3;
+
+/// Examples kept per group: `STATEDIFF_EXAMPLES` (every row of a group, for analysis), else 3.
+fn examples() -> usize {
+    static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *N.get_or_init(|| std::env::var("STATEDIFF_EXAMPLES").ok().and_then(|v| v.parse().ok()).unwrap_or(EXAMPLES))
+}
+
 pub const MISSING: &str = "<missing>";
 pub const EXTRA: &str = "<extra>";
 
@@ -113,7 +120,7 @@ impl Acc {
         });
         g.count += 1;
         g.max_ulps = g.max_ulps.max(ex.ulps);
-        if g.examples.len() < EXAMPLES {
+        if g.examples.len() < examples() {
             g.examples.push(ex);
         }
         reason.is_some()

@@ -6,6 +6,7 @@
 //! docs/server/PERSISTENCE.md § Disk form.
 
 mod decay;
+pub mod frames;
 mod horse;
 mod loot;
 pub use loot::by_ticks as loot_by_ticks;
