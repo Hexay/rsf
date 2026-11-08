@@ -91,7 +91,7 @@ impl Item {
             held_entity: 0,
             ownership: (def.stackable == 1).then(Vec::new),
             stackable: def.stackable,
-            // port: ItemModFoodSpoiling.OnItemCreated [TODO: the spoil work queue]
+            // port: ItemModFoodSpoiling.OnItemCreated (the work queue: clocks::spoil)
             instance_data: def.spoil_hours.map(|h| {
                 Box::new(ItemInstanceData {
                     data_float: 3600.0 * h,

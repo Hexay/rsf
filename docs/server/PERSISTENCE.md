@@ -79,8 +79,11 @@ save: repro r1's 95 ms).
 Clocks on vanilla's frame times and unsaved phases run on a capture's recorded ticks
 (`clocks/`, tap `ClockTap`, pins `clock_ticks`): the turrets' idle sweep (`IdleTick`, its
 retarget draws from the recorded state) and `SendAimDir` (sentry targeting: docs/server/TURRETS.md), `MonumentBlocker.gracePeriodTimer`,
-food `dataFloat` in storage containers (arctic multiplier and its `Refrigerated` flag, also set
-when loot spawns; no fridges, no spoiled swap) and
+food `dataFloat` wherever the item is (`clocks/spoil.rs`: storage/shop/mailbox/horse containers,
+player inventories and corpses, world items, item contents; arctic multiplier at the holder and
+its `Refrigerated` flag, also set when loot spawns, a world item's own item never cold; jobs on an
+item ours has not created yet, e.g. a pinned egg a few frames late, wait for it; no fridges, no
+spoiled swap) and
 livestock `needs` (countdowns, decay, grazing/drinking fill on the recorded AI flags; not
 PersonalSpace, condition or troughs), NPC vending `timeToNextSalesUpdate` (`HourCheck`'s
 countdown; not the interval's end). Live play and older captures (vending: before 2026-11-04):

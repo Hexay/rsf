@@ -1,5 +1,5 @@
 //! World clocks driven by vanilla's frame times and unsaved invoke phases: the bandit-camp auto
-//! turrets' idle sweep, monument blockers' decay grace timer, food spoiling in containers, the
+//! turrets' idle sweep, monument blockers' decay grace timer, food spoiling, the
 //! livestock needs, NPC vending machines' sales countdown and horse decay; the relationship update
 //! queue's runs (`relation_runs`) and loot refresh countdowns (`loot_countdown`), dung timer restarts (`dung_restart`) for their owners. A replay runs them on the recording's ticks (`rsf.pins` `clock_ticks`, tools/tap
 //! ClockTap); without them (live play, older captures) they stay as loaded. See
@@ -12,9 +12,10 @@ mod loot;
 pub use loot::by_ticks as loot_by_ticks;
 pub mod pins;
 mod queues;
-pub use queues::refrigerate_food;
 pub mod save_clock;
 pub mod sentry;
+mod spoil;
+pub use spoil::refrigerate_food;
 mod turret;
 
 use bevy_ecs::prelude::*;
@@ -135,7 +136,7 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
         queues::decay_tick(c.grace.entry(id).or_insert(loaded), dt);
     }
     let jobs: Vec<(u64, f32)> = due(&mut c.spoil, now).into_iter().filter_map(|(_, uid, t)| Some((uid, t.dt()?))).collect();
-    queues::spoil(world, &jobs);
+    spoil::spoil(world, &jobs);
     for (_, id, tick) in due(&mut c.needs, now) {
         let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };
         let Some(f) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).and_then(|p| p.fields.livestock.as_ref()) else {

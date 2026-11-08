@@ -1,23 +1,13 @@
 //! The budgeted work queues and slow invokes of world entities, on vanilla's recorded ticks:
-//! `MonumentBlocker.DecayTick`, `ItemModFoodSpoiling`'s spoil queue and `LivestockAnimal`'s needs
-//! queue. Their phase and per-job dt come from vanilla's frame times (`TimeSince` is `Time.time`).
-
-use std::collections::HashMap;
+//! `MonumentBlocker.DecayTick` and `LivestockAnimal`'s needs queue (the spoil queue: `spoil`).
+//! Their phase and per-job dt come from vanilla's frame times (`TimeSince` is `Time.time`).
 
 use bevy_ecs::prelude::*;
 
 use super::pins::{Needs, Tick};
-use crate::entity::Transform;
-use crate::entity::net_cached::with_query;
-use crate::item::{Item, ItemContainer};
-use crate::truth::ItemDefinitions;
-use crate::loot::LootInventory;
 use crate::math::mathf;
-use crate::populate::Spawner;
 use crate::truth::livestock::LivestockFields;
 
-/// `TerrainBiome.ARCTIC`.
-const ARCTIC: i32 = 8;
 const SLEEPING: u8 = 1;
 const GRAZING: u8 = 2;
 const TROUGH: u8 = 4;
@@ -27,61 +17,6 @@ const DRINKING: u8 = 8;
 /// `DecayGracePeriodMinutes` (720 min) is not ported.
 pub fn decay_tick(timer: &mut f32, dt: f32) {
     *timer += dt;
-}
-
-/// `TerrainMeta.BiomeMap.GetBiome(pos, Arctic) > 0`: food there does not spoil.
-fn arctic(world: &World, e: Entity) -> bool {
-    let (Some(s), Some(t)) = (world.get_resource::<Spawner>(), world.get::<Transform>(e)) else {
-        return false;
-    };
-    let l = s.layers();
-    l.biome.biome(l.normalize(t.position.x), l.normalize(t.position.z), ARCTIC) > 0.0
-}
-
-/// `Item.Flag.Refrigerated`.
-const REFRIGERATED: i32 = 0x40;
-
-/// port: FoodSpoilingWorkQueue.RefreshRefrigeration — a storage container is no
-/// `IFoodSpoilModifier`, so the multiplier is 0 in the arctic, else 1, and the flag follows it.
-/// True when the flag changed (vanilla's `MarkDirty`).
-fn refresh_refrigeration(item: &mut Item, arctic: bool) -> bool {
-    let changed = item.has_flag(REFRIGERATED) != arctic;
-    if changed {
-        item.flags ^= REFRIGERATED;
-    }
-    changed
-}
-
-/// port: ItemModFoodSpoiling.OnParentChanged — the food among `c`'s items, `e`'s storage.
-pub fn refrigerate_food(world: &World, e: Entity, c: &mut ItemContainer) {
-    let cold = arctic(world, e);
-    let defs = world.resource::<ItemDefinitions>();
-    for item in c.items.iter_mut().filter(|i| defs.get(i.itemid).is_some_and(|d| d.spoil_hours.is_some())) {
-        c.dirty |= refresh_refrigeration(item, cold);
-    }
-}
-
-/// port: ItemModFoodSpoiling.FoodSpoilingWorkQueue.RunJob → DeductTimeFromFoodItem, for the
-/// frame's `(uid, dt)` jobs — food in a storage container, the arctic multiplier. Not ported:
-/// refrigerators (`IFoodSpoilModifier`), the spoiled swap at 0 and food anywhere else (players,
-/// world items, item contents).
-pub fn spoil(world: &mut World, jobs: &[(u64, f32)]) {
-    let holders: Vec<(Entity, Vec<u64>)> = with_query::<(Entity, &LootInventory), (), _>(world, |q, world| {
-        q.iter(world).map(|(e, inv)| (e, inv.0.items.iter().map(|i| i.uid).collect())).collect()
-    });
-    let at: HashMap<u64, Entity> = holders.into_iter().flat_map(|(e, uids)| uids.into_iter().map(move |u| (u, e))).collect();
-    for &(uid, dt) in jobs {
-        let Some(&e) = at.get(&uid) else { continue };
-        let cold = arctic(world, e);
-        let Some(mut inv) = world.get_mut::<LootInventory>(e) else { continue };
-        let Some(i) = inv.0.find(uid) else { continue };
-        let item = &mut inv.0.items[i];
-        let changed = refresh_refrigeration(item, cold);
-        if let Some(d) = item.instance_data.as_mut().filter(|_| !cold) {
-            d.data_float -= dt;
-        }
-        inv.0.dirty |= changed;
-    }
 }
 
 /// port: NPCVendingMachine.HourCheck — the countdown only; the interval's end (`while < 0`:
