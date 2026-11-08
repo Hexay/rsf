@@ -39,7 +39,6 @@ pub enum NetError {
         len: u32,
         remaining: usize,
     },
-    InvalidUtf8,
     TrailingBytes(usize),
     /// No payload layout in this direction: the server kicks "Sent Unhandled Message"
     /// (ServerMgr.cs:335-348), or never sends it.
@@ -223,8 +222,9 @@ fn trailing(n: usize) -> NetResult<()> {
     }
 }
 
+/// `Encoding.UTF8.GetString`/`GetChars`: an invalid sequence becomes U+FFFD, never an error.
 fn utf8(b: &[u8]) -> NetResult<String> {
-    String::from_utf8(b.to_vec()).map_err(|_| NetError::InvalidUtf8)
+    Ok(String::from_utf8_lossy(b).into_owned())
 }
 
 pub fn packet_type(packet: &[u8]) -> NetResult<MessageType> {

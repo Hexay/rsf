@@ -31,6 +31,15 @@ pub(super) fn rpc_wants_dismount(world: &mut World, player: Entity, seat: Entity
     dismount_player(world, player, seat, res);
 }
 
+/// The dismount point vanilla recorded for this player now; `None` unpinned or unrecorded.
+pub(super) fn pinned_point(world: &mut World, player: Entity) -> Option<Vec3> {
+    let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
+    match outcome(world, userid, false) {
+        Outcome::Accept { pos, .. } => Some(Vec3::new(pos[0], pos[1], pos[2])),
+        Outcome::Reject | Outcome::Unpinned => None,
+    }
+}
+
 /// port: BaseMountable.DismountAllPlayers (from `DoServerDestroy`, `OnDied`, a vine's
 /// `ProcessMovement`) — the rider is put off at the dismount point vanilla used (unpinned or
 /// unrecorded: the default point).
