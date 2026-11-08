@@ -85,6 +85,18 @@ fn a_parented_player_moves_in_its_parents_space_and_follows_it() {
     assert!(near(position_of(&h, a), Vec3::new(spawn.x + 0.5, spawn.y, spawn.z + 3.0)), "follows the parent");
 }
 
+/// hunt-10 s38: a destroyed balloon left its rider's tick path in the balloon's space, so the next
+/// tick was "too far" from a point near the origin.
+#[test]
+fn a_destroyed_parent_returns_the_tick_path_to_world_space() {
+    let (mut h, _, a, host, spawn) = setup();
+    let w = h.sim.world_mut();
+    crate::entity::kill::kill(w, host);
+    assert!(crate::parent::of(w, a).is_none());
+    let end: Vec3 = w.get::<AntiHack>(a).unwrap().state.path.end().into();
+    assert!(near(end, spawn), "path end {end:?}, spawn {spawn:?}");
+}
+
 #[test]
 fn leaving_a_parent_pauses_the_movement_checks_for_five_seconds() {
     let (mut h, _, a, _, _) = setup();

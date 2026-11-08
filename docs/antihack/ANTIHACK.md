@@ -228,6 +228,22 @@ Remaining ForcePosition divergences in batch-3 (first one per connection):
 - Vehicles now have colliders at their spawn pose: the batch-3 s10/s13 MLRS blocks a bot that
   vanilla lets walk (vanilla's side panels/rigidbody state differ; pinned poses are vehicles').
 
+## Botfarm hunt-10 (2026-11-08)
+
+Most "too_far" loops there were cascades: a player alive in ours but dead in vanilla (or the reverse)
+gets ticks or teleports the other side ignores. Fixed causes:
+- Console strings decode as .NET's `Encoding.UTF8` does (invalid bytes → U+FFFD); ours dropped
+  `teleportpos 0,-1e9,0 <junk>` (s8), so the player never reached vanilla's terrain kill + kick.
+- A destroyed parent unparents its riders inside `Kill` (`OnParentRemoved`), while its transform
+  still maps the tick path back to world space (s38: forced to a parent-local point).
+- `EnsureDismounted` on death uses the replay's pinned dismount point; the vine's first point is
+  under terrain, so the corpse stayed inside and a second terrain check kicked (s32).
+
+Not AntiHack: s27's teleport loop follows a scrap heli `TriggerHurtNotChild` kill ours lacks (the
+heli's kill triggers only arm while it falls); s38's 1e30 tick is accepted on both sides (admin
+`ShouldIgnore` grace) and vanilla folds the correction tick into the same finalize (frame grouping).
+Live play still dismounts at the first point unchecked (`ValidDismountPosition` not ported).
+
 ## Open issues
 
 - Entity colliders: ore nodes (and every other server entity) are absent from replay's world.
