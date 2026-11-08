@@ -119,6 +119,8 @@ pub struct Totals {
     pub unprobed_vanilla: usize,
     /// Records left out of slots where vanilla capped their fn.
     pub capped: usize,
+    /// Vanilla records on entities ours cannot have (`Scope::unseen`).
+    pub unseen_vanilla: usize,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -147,6 +149,8 @@ type Buckets<'a> = BTreeMap<usize, BTreeMap<Key, Vec<&'a Rec>>>;
 /// records ours cannot make; vanilla's cap markers drop their fn from the slots they overlap.
 pub struct Scope<'a> {
     pub instrumented: Option<&'a HashSet<String>>,
+    /// Vanilla net ids no replayed client saw and ours never spawns: their records are dropped.
+    pub unseen: Option<&'a HashSet<u64>>,
 }
 
 /// `ids(member, vanilla id)`: ours for vanilla's net id, as that member's replay mapped it.
@@ -162,6 +166,10 @@ pub fn diff(van: &[Rec], ours: &[Rec], slots: &[Slot], ids: &dyn Fn(usize, u64) 
     for r in van.iter().filter(|r| !r.capped) {
         if scope.instrumented.is_some_and(|s| !s.contains(&r.f)) {
             d.totals.unprobed_vanilla += 1;
+            continue;
+        }
+        if r.ent.is_some_and(|e| scope.unseen.is_some_and(|u| u.contains(&e))) {
+            d.totals.unseen_vanilla += 1;
             continue;
         }
         match slot_of(slots, r, |s| s.van) {

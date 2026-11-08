@@ -23,15 +23,17 @@ fn target(world: &mut World, uid: u64, userid: u64) -> Option<Entity> {
 /// port: State_AnimalBite.DoDamage — `target.OnAttacked(Damage, DamageType, Owner)`
 /// (BaseCombatEntity.OnAttacked(float,DamageType,BaseEntity,bool): `HitInfo.Init` at the target's
 /// position, `PointStart` the attacker's). Whether the bite connected (`FindTarget`, `Range`) is
-/// the recording's: only bites that landed are pinned. No shield blocking.
+/// the recording's: only bites that landed are pinned. No shield blocking. An attacker no client
+/// saw (not spawned here) still bites: no initiator, `PointStart` the target's.
 pub fn bite(world: &mut World, b: &BitePin) {
     let attacker = world.resource::<NetIndex>().0.get(&NetId(b.attacker)).copied();
-    let (Some(attacker), Some(t)) = (attacker, target(world, b.target, b.userid)) else {
-        tracing::debug!(target: "rsf_server::validate", "bite {} → {}: attacker or target not spawned", b.attacker, b.target);
+    let Some(t) = target(world, b.target, b.userid) else {
+        tracing::debug!(target: "rsf_server::validate", "bite {} → {}: target not spawned", b.attacker, b.target);
         return;
     };
     let pos = |e: Entity| world.get::<Transform>(e).map_or(rsf_physics::Vec3::ZERO, |t| t.position.into());
-    let mut info = HitInfo::new_damage(Some(attacker), t, b.damage_type, b.damage, pos(t), pos(attacker));
+    let from = pos(attacker.unwrap_or(t));
+    let mut info = HitInfo::new_damage(attacker, t, b.damage_type, b.damage, pos(t), from);
     crate::melee::on_attacked(world, t, &mut info);
 }
 

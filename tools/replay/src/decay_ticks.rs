@@ -3,7 +3,7 @@
 //! - `entity_decay`: `DecayEntity.OnDecay` — its `decayDeltaTime` (`dt`) and, when the probe
 //!   watches it, `this.decayVariance` (`var`);
 //! - `vehicle_decay`: `BaseEntity.IsOutside()` (the overload without a position) on a modular
-//!   car or a balloon, which only their `DecayTick` calls once its gate passed; `ret` → `flags`;
+//!   car, a siege weapon or a balloon, which only their `DecayTick` calls once its gate passed; `ret` → `flags`;
 //! - `demolish_stop` / `rotate_stop`: `DecayEntity.StopBeingDemolishable` /
 //!   `BuildingBlock.StopBeingRotatable`.
 //!

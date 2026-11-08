@@ -437,7 +437,11 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   flamethrower's `take_pin` found nothing): `saved_fireballs` = per saved uid one `Think` (the strongest
   0.5/0.3 s `Client_SetJustAttacked` grid among entities within 2 m, assigned greedily so
   neighbours split a victim's grids) and the destroy time; `fireball_spreads` = fireballs born
-  0.25 m above a fireball older than 1 s, with their rest and lifetime. A hit player corpse
+  0.25 m above a fireball older than 1 s, with their rest and lifetime. With vanilla's probes
+  every fireball pin (saved, impact, spread) gets `think` = its first `FireBall.Think` record
+  (`probe_fire.rs`; a `Think` hidden in a capped second restored), which replaces the wire
+  estimates: hunt-11's saved fireballs had no grid at all, so ours thought on its own phase and
+  the heat hits fell into other action windows. A hit player corpse
   restarts its despawn clock (`BaseCorpse.OnAttacked`).
 - Corpse colliders (`combat::corpse_box`): `BaseCorpse.SetupRigidBody` gives a corpse whose root
   has no collider a BoxCollider of its `prefabRagdoll`'s `Ragdoll.primaryBody` box (size × 2, same

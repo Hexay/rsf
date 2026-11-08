@@ -164,6 +164,8 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     Slash followed by `ServerUse_Strike`'s Flesh `ImpactEffect`. A hit an animal's `bites` pin
     also claims (both within range) lands once (`split_with_bites`): a Bite is the animal's,
     anything else the NPC's — it landed twice before (batch-2: bears beside the scarecrow).
+    An Explosion hit within 0.1 s of a pinned `npc_throws` grenade's boom by the same NPC is
+    dropped: ours' replayed grenade lands its own blast (hunt-11 s15: players hit twice).
     The NPC itself is spawned and puppeted from the `npcs` pins below.
   - `npcs` (`npcs.rs`): each unsaved player-type NPC's snapshot, children, poses, state-changing
     snapshots and AI RPCs (`Signal.Attack` swings), replayed by `animal::puppet`; what hits it,

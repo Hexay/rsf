@@ -161,6 +161,11 @@ the probe records (tools/replay `decay_ticks.rs`). A car's modules each take the
 `MaxHealth` (item condition) / `modularcar.outsidedecayminutes`, × 0.1 inside; a balloon (dormant
 record) `MaxHealth / hotairballoon.outsidedecayminutes` outside or fully inflated, no protection.
 Not modelled: a dead car's decay (no `IsOutside` call), the inflated balloon's push.
+`BaseSiegeWeapon.DecayTick` the same way (past 5 min unused): `MaxHealth / 600`, × 0.1 inside
+(`vehicle::siege_tower`). `SiegeTower.Hurt` passes its scaled `HitInfo` to each drawbridge door
+(`ProtectedHurt`), a door's hit goes to the tower. Gotcha: decay zeroed by the door's protection
+leaves an all-zero list whose `GetMajorityDamageType` is the last type (Cannon), "an attack", so
+every decay tick sends each door `Client_SetJustAttacked` (hunt-11: 15 firsts).
 
 ## Not ported (and why)
 
