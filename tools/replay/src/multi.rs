@@ -100,6 +100,9 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         }
         pins["clock_ticks"] = crate::clock_ticks::clock_ticks(cx.clocks, g.origin());
         pins["clock_ticks"]["terrain_checks"] = serde_json::json!(crate::terrain_gate::checks(cx.clocks, recs.as_deref(), g.origin()));
+        for k in ["draw_tags", "draw_tag_times"] {
+            pins["clock_ticks"][k] = pins.as_object_mut().and_then(|p| p.remove(k)).unwrap_or_else(|| serde_json::json!({}));
+        }
         pins["uid_base"] = serde_json::json!(uid_base);
         kept = kept.max(multi_pins::alive_at_start(&pins));
         write(&pins_path, &serde_json::to_string_pretty(&pins).map_err(|e| e.to_string())?)?;

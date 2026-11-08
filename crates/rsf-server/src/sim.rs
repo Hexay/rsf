@@ -189,7 +189,8 @@ impl Sim {
         world.insert_resource(content.truth.missions);
         world.insert_resource(content.truth.usernames);
         let mut pins = content.pins;
-        let draws = crate::rand::Draws::new(std::mem::take(&mut pins.draws));
+        let tags = std::mem::take(&mut pins.clocks.draw_tags);
+        let draws = crate::rand::Draws::tagged(std::mem::take(&mut pins.draws), &tags);
         world.insert_resource(pins);
         world.insert_resource(content.blocks);
         world.insert_resource(content.building);

@@ -81,3 +81,16 @@ fn without_draws_it_is_the_sites_sim_rng_draw_for_draw() {
     assert_eq!(range_int(&mut w, "A.M", 0, 6), sim.range_int(0, 6));
     assert_eq!(value(&mut w, "A.M"), sim.value());
 }
+
+#[test]
+fn tagged_calls_open_only_in_their_containers_scope() {
+    // Calls for containers 5 (absent here) and 9, then an untagged one.
+    let calls = vec![call(after(1, 0), after(1, 1)), call(after(2, 0), after(2, 1)), call(after(3, 0), after(3, 1))];
+    let mut w = World::new();
+    w.insert_resource(SimStreams::default());
+    w.insert_resource(Draws::tagged(HashMap::from([("L.P".to_owned(), calls)]), &HashMap::from([("L.P".to_owned(), vec![5, 9])])));
+    assert_eq!(value(&mut w, "L.P"), UnityRandom::init_state(3).value(), "outside a scope: the untagged call");
+    assert_eq!(with_scope(&mut w, Some(9), |w| value(w, "L.P")), UnityRandom::init_state(2).value());
+    let sim = SimStreams::default().peek("L.P").value();
+    assert_eq!(with_scope(&mut w, Some(7), |w| value(w, "L.P")), sim, "no call of 7's: its own stream");
+}

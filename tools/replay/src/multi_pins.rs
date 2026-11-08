@@ -124,6 +124,8 @@ pub fn build(
     // json!'s recursion limit caps the literal's keys.
     let rest = [
         ("contacts_sends", json!(contacts)),
+        ("draw_tags", json!(draws::tags_for_life(rand, plan, span))),
+        ("draw_tag_times", json!(draws::tag_times(rand, plan, span, g.origin()))),
         ("team_ids", json!(teams::team_ids(plan, names))),
         ("team_updates_by_user", json!(team_updates)),
         ("mission_sends_by_user", json!(mission_sends)),

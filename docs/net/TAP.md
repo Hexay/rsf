@@ -90,6 +90,13 @@ realtime), `loot` per `StartLootRefreshCountdown` (`dt` = length), `dung` per du
 `ent`, `f` = frameCount; tools/replay terrain_gate.rs); the spoil and
 livestock-needs work queues batched per frame and dt (`ids`, needs `flags`) — pins
 `clock_ticks` (`rsf_server::clocks`, docs/server/PERSISTENCE.md § Disk form).
+Clocks read while serializing (`SaveClockTap.cs`): `save_rt` per entity whose `Save` reads
+realtime (BasePlayer, ResearchTable, MixingTable, DudTimedExplosive) as `GetSaveCache` serializes it
+(`ent`, `rt` = `realtimeSinceStartup` bits; one blocking save spans ~50 ms), and `frames`, each
+frame's `Time.deltaTime` as `HalloweenDungeon.Update` adds it (`f` = first frame, `dts` = bits, a
+run of ≤ 1024 consecutive frames, flushed before every `save_rt` so file order says which
+frames' Updates a save saw) — pins `clock_ticks.save_rt` (with `fi`, the frame index) and
+`clock_ticks.frames` (`rsf_server::clocks::save_clock`).
 
 Function probes (`Probe*.cs`; on with `RSF_PROBES=<probes.toml>`, `tools/tap-run.sh PROBES=`,
 `botfarm --probes`): the fns in `data/probes.toml` get a prefix (args + watch paths, pre-call) and

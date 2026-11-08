@@ -80,6 +80,7 @@ namespace Rsf.Tap
             Debug.Log($"[rsf-tap] rand: {patched} methods patched");
             AimTickTap.Arm(harmony);
             ClockTap.Arm(harmony);
+            SaveClockTap.Arm(harmony);
         }
 
         private static void Prefix(out Random.State __state)

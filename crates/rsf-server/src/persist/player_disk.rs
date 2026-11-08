@@ -13,6 +13,7 @@ use rsf_proto::generated::protobuf::{
 };
 
 use super::Persist;
+use crate::clocks::save_clock;
 use crate::combat::state::CombatState;
 use crate::craft::crafter::{CraftTask, ItemCrafter};
 use crate::entity::inventory::PlayerInventory;
@@ -28,6 +29,9 @@ use crate::truth::ItemDefinitions;
 pub struct LoadedTimers {
     pub loading_until: f32,
     pub mortar_until: f32,
+    /// The saved `loadingTimeout` and the sim time it loaded at (`clocks::save_clock`).
+    pub loading_left: f32,
+    pub loaded_at: f32,
 }
 
 impl LoadedTimers {
@@ -36,12 +40,15 @@ impl LoadedTimers {
         Self {
             loading_until: crate::sim::real_time(world, now) + bp.loading_timeout,
             mortar_until: now + bp.mortar_cooldown,
+            loading_left: bp.loading_timeout,
+            loaded_at: now,
         }
     }
 
     /// port: BasePlayer.Save (forDisk) — `loadingTimeout`, `mortarCooldown.LeftFrom(Time)`.
-    pub fn save(&self, world: &World, info: SaveInfo, bp: &mut BasePlayer) {
-        bp.loading_timeout = self.loading_until - crate::sim::real_time(world, info.time);
+    pub fn save(&self, world: &World, id: u64, info: SaveInfo, bp: &mut BasePlayer) {
+        bp.loading_timeout = save_clock::real_until_left(world, id, self.loading_left, self.loaded_at, info.time)
+            .unwrap_or(self.loading_until - crate::sim::real_time(world, info.time));
         bp.mortar_cooldown = self.mortar_until - info.time;
     }
 }
@@ -73,9 +80,10 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     bp.missions = None;
     bp.respawn_id = Some(String::new());
     // A player of this run never sets `timeUntilLoadingExpires`: still `default`, 0.
-    bp.loading_timeout = -crate::sim::real_time(world, info.time);
+    let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
+    bp.loading_timeout = -save_clock::save_realtime(world, id, info.time).unwrap_or_else(|| crate::sim::real_time(world, info.time));
     if let Some(t) = world.get::<LoadedTimers>(e) {
-        t.save(world, info, bp);
+        t.save(world, id, info, bp);
     }
     // Kept by BasePlayer.Load, not run here; `persistantData` (cached) only while unowned.
     if let Some(l) = loaded {

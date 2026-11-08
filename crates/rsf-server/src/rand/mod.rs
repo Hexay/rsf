@@ -33,12 +33,16 @@ use log::Gen;
 /// One recorded call: Random.State before and after.
 pub type Call = ([u32; 4], [u32; 4]);
 
+/// Calls with a tag (`rsf.pins` `draw_tags`: the loot container whose `SpawnLoot` made them, 0 =
+/// none) open only inside [`with_scope`] of that tag, and untagged ones only outside any; a
+/// site without tags opens its calls in order.
 #[derive(Debug, Default)]
 struct Site {
-    calls: VecDeque<Call>,
-    live: Option<(UnityRandom, [u32; 4])>,
+    calls: VecDeque<(Call, u64)>,
+    live: Option<(UnityRandom, [u32; 4], u64)>,
     /// Calls opened so far (the live one is `opened - 1`).
     opened: usize,
+    tagged: bool,
 }
 
 /// The recording's calls per site, in order (`rsf.pins` `draws`).
@@ -46,6 +50,7 @@ struct Site {
 pub struct Draws {
     sites: HashMap<String, Site>,
     cursor: Option<[u32; 4]>,
+    scope: u64,
 }
 
 /// Longest stretch of one recorded call searched for the cursor.
@@ -69,31 +74,46 @@ fn ahead(from: [u32; 4], target: [u32; 4], end: [u32; 4]) -> bool {
 impl Draws {
     /// `draws`: site → `[s0 (4 words), s1 (4 words)]` per call.
     pub fn new(draws: HashMap<String, Vec<[u32; 8]>>) -> Self {
+        Self::tagged(draws, &HashMap::new())
+    }
+
+    /// `new` with `tags`: site → one tag per call (missing = 0).
+    pub fn tagged(draws: HashMap<String, Vec<[u32; 8]>>, tags: &HashMap<String, Vec<u64>>) -> Self {
         let sites = draws
             .into_iter()
             .map(|(site, calls)| {
+                let t = tags.get(&site).map_or(&[][..], Vec::as_slice);
                 let calls = calls
                     .into_iter()
-                    .map(|c| ([c[0], c[1], c[2], c[3]], [c[4], c[5], c[6], c[7]]))
+                    .enumerate()
+                    .map(|(i, c)| (([c[0], c[1], c[2], c[3]], [c[4], c[5], c[6], c[7]]), t.get(i).copied().unwrap_or(0)))
                     .collect();
-                (site, Site { calls, live: None, opened: 0 })
+                let tagged = t.iter().any(|&x| x != 0);
+                (site, Site { calls, live: None, opened: 0, tagged })
             })
             .collect();
-        Self { sites, cursor: None }
+        Self { sites, cursor: None, scope: 0 }
     }
 
-    /// The generator for `site`'s current call and that call's index, opening the next one when
-    /// the last is done.
+    /// Whether a call tagged `tag` is still unopened.
+    pub fn tag_open(&self, tag: u64) -> bool {
+        self.sites.values().any(|s| s.calls.iter().any(|c| c.1 == tag))
+    }
+
+    /// The generator for `site`'s current call and that call's index, opening the next one (of
+    /// this scope's) when the last is done or another scope's.
     fn generator(&mut self, site: &str) -> Option<(&mut UnityRandom, usize)> {
-        let cursor = self.cursor;
+        let (cursor, scope) = (self.cursor, self.scope);
         let s = self.sites.get_mut(site)?;
-        if s.live.as_ref().is_none_or(|(g, end)| g.s == *end) {
-            let (s0, s1) = s.calls.pop_front()?;
-            s.live = Some((UnityRandom::from_state(s0), s1));
+        let want = if s.tagged { scope } else { 0 };
+        if s.live.as_ref().is_none_or(|(g, end, tag)| g.s == *end || (s.tagged && *tag != want)) {
+            let i = if s.tagged { s.calls.iter().position(|c| c.1 == want)? } else { 0 };
+            let ((s0, s1), tag) = s.calls.remove(i)?;
+            s.live = Some((UnityRandom::from_state(s0), s1, tag));
             s.opened += 1;
         }
         let call = s.opened - 1;
-        let (g, end) = s.live.as_mut()?;
+        let (g, end, _) = s.live.as_mut()?;
         if let Some(c) = cursor.filter(|&c| c != g.s && ahead(g.s, c, *end)) {
             g.s = c;
         }
@@ -109,6 +129,17 @@ impl Draws {
         self.cursor = Some(s1);
         Some((r, call, s0, s1))
     }
+}
+
+/// `f` drawing as `tag`'s calls (`Site`'s tags; `None` = untagged ones).
+pub fn with_scope<R>(world: &mut World, tag: Option<u64>, f: impl FnOnce(&mut World) -> R) -> R {
+    let set = |world: &mut World, t: u64| world.get_resource_mut::<Draws>().map(|mut d| std::mem::replace(&mut d.scope, t));
+    let prev = set(world, tag.unwrap_or(0));
+    let r = f(world);
+    if let Some(p) = prev {
+        set(world, p);
+    }
+    r
 }
 
 /// Whether the recording has calls of `site` (its draws replay; snapshot pins are then moot).

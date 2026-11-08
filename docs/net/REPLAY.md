@@ -128,7 +128,11 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     when that is at least the nominal timer.
   - `draws` (`draws.rs`, captures with `rand.jsonl`, docs/net/TAP.md): site → vanilla's
     `Random.State` `[s0, s1]` per call of a curated method in the life, same-site descendants
-    dropped (a recursing `LootSpawn.SpawnIntoContainer` is one call). Ported code draws through
+    dropped (a recursing `LootSpawn.SpawnIntoContainer` is one call). A refreshing container's
+    `SpawnLoot` call and its descendants are tagged with the container (ClockTap's `loot` record
+    just before it; `clock_ticks.draw_tags`): a tagged call opens only in ours' `SpawnLoot` of that
+    container (`rand::with_scope`), so a container ours lacks (s22's unnetworked 30438) leaves its
+    calls unused instead of handing them to the next one. Ported code draws through
     `rsf_server::rand` (`rand::range(world, "Type.Method", a, b)`, `take`/`put` for functions
     that take a generator): a pinned site re-runs Unity's xorshift128 from `s0` — bit-exact,
     checked against vanilla's calibration block (`rand/unity_tests.rs`) — and opens the next
@@ -418,8 +422,10 @@ A window's end state, vanilla's vs ours, as three files:
   equal, loaded `TimeSince`/`TimeUntil` fields one rounding apart (allow-listed at 1 ulp: the
   countdown's start is not saved). Which loaded clocks ours advances: docs/server/PERSISTENCE.md;
   ClockTap's recorded ticks (pins `clock_ticks`) land on this clock by their `Time.time`. The end gap is counted before the window, not after its last
-  event. Left: fields vanilla reads from realtime *while* serializing (`loadingTimeout`,
-  `researchTimeLeft`: ≤ 40 ms behind its `engineTime` snapshot, not allow-listed).
+  event. Fields vanilla reads from realtime *while* serializing (`loadingTimeout`,
+  `researchTimeLeft`: up to ±100 ms off its `engineTime` snapshot) use each entity's own
+  serialization realtime in both saves when the capture has SaveClockTap's `save_rt` records
+  (`clocks::save_clock`; ≤ 1 ulp left, once 4 ms in repro r1); older captures keep `engineTime`.
 - **Warp** (`warp.rs`). Vanilla's `Time.time` falls behind the wall clock in every frame longer
   than `maximumDeltaTime` (hunt-6: 0–7.6 s per ~95 s window, 0.8+ s in a third of them), so wall
   spans overstated its game time and the save gap came out negative (clamped to 0): every
