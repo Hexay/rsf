@@ -44,6 +44,16 @@ pub fn server_command(world: &mut World, player: Entity, uid: u64, command: &str
     }
 }
 
+/// port: ItemModConsume.DoAction on `player`'s item `uid`, unchecked (`Food.Consume`).
+pub fn do_consume(world: &mut World, player: Entity, uid: u64) {
+    let Some(itemid) = item_of(world, player, uid).map(|i| i.itemid) else {
+        return;
+    };
+    if let Some(def) = world.resource::<ItemDefinitions>().get(itemid).and_then(|d| d.consume.clone()) {
+        do_action(world, player, Target { parent: None, uid }, &def, None);
+    }
+}
+
 /// `item` of an `ItemModConsume`'s action, in `parent`'s contents when set.
 #[derive(Clone, Copy)]
 struct Target {
@@ -66,7 +76,7 @@ fn target_item(world: &World, player: Entity, t: Target) -> Option<Item> {
 
 /// port: Item.UseItem on a content item — the stack shrinks, an empty one is removed; the parent
 /// item's container is dirtied (`ItemContainer.MarkDirty` → `parent.MarkDirty`).
-fn use_content(world: &mut World, player: Entity, parent: u64, uid: u64, n: i32) {
+pub(crate) fn use_content(world: &mut World, player: Entity, parent: u64, uid: u64, n: i32) {
     let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
         return;
     };
@@ -120,6 +130,12 @@ fn do_action(world: &mut World, player: Entity, t: Target, def: &ConsumeDef, pin
 /// eating): nothing is left to use up.
 pub fn consume_loose(world: &mut World, player: Entity, item: &Item, def: &ConsumeDef) {
     consume_effects(world, player, item, def, None);
+}
+
+/// port: ItemModConsume.DoAction on an item of an entity's container (`LiquidContainer.SVDrink`):
+/// the amount the caller uses up, `None` when nothing was eaten.
+pub fn consume_from(world: &mut World, player: Entity, item: &Item, def: &ConsumeDef) -> Option<f32> {
+    consume_effects(world, player, item, def, None)
 }
 
 /// `DoAction` up to using the item up; `None` when it had nothing to eat, else the amount used.

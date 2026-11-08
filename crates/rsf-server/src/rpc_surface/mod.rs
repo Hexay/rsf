@@ -150,7 +150,12 @@ pub fn by_id() -> &'static HashMap<u32, Vec<RpcDecl>> {
 /// The declaration a target of class `chain` (most derived first) dispatches `id` to.
 pub fn resolve<S: AsRef<str>>(id: u32, chain: &[S]) -> Option<&'static RpcDecl> {
     let decls = by_id().get(&id)?;
-    chain.iter().find_map(|c| decls.iter().find(|d| d.class == c.as_ref()))
+    chain.iter().find_map(|c| decls.iter().find(|d| short_class(&d.class) == c.as_ref()))
+}
+
+/// surface.json names a namespaced class in full (`Rust.Ai.Gen2.Cow`); prefab chains carry `Cow`.
+fn short_class(class: &str) -> &str {
+    class.rsplit_once('.').map_or(class, |(_, s)| s)
 }
 
 /// The method an RPC id names (the kick's "RPC Error in <name>"): ids are its `StringPool` hash.
