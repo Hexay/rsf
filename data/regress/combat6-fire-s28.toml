@@ -23,7 +23,7 @@ console = false
 "window.sav" = "319612fb9172780a08a501b921c2858e9d136198fac2ae13c220a0b401e2995e"
 
 [expect]
-max_differ = 88
+max_differ = 84
 max_unmapped = 3
 max_kicked = 26
 max_unequal_probes = 0
@@ -223,6 +223,12 @@ absent = [
     "rpc requestanimalstats extra update @ calf: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: RPC #: IsActiveItem failed",
+    "rpc rename missing rpc submarineupdate @ modular_car_sleepingbag_campervan: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "rpc clientkeepconnectionalive missing rpc submarineupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "rpc moveitem missing rpc submarineupdate @ -: MoveItem: no container #",
+    "ConsoleCommand missing spawn generic_deploy @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
+    "rpc moveitem missing destroy generic_deploy @ -: MoveItem: no container #",
+    "rpc server_toggleplaying missing spawn generic_deploy @ cassetterecorder.weapon: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",

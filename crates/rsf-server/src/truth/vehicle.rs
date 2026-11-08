@@ -32,6 +32,8 @@ pub struct VehicleFields {
     pub allow_sleeper_mounting: bool,
     /// `BaseMountable.canDrinkWhileMounted`.
     pub can_drink_while_mounted: bool,
+    /// `BaseMountable.canWieldItems`.
+    pub can_wield_items: bool,
     /// `BaseMountable.mountTimeStatType` as its `currentTimeCategory` bit (Flying 8, Boating 16,
     /// Driving 64; None 0).
     pub mount_time_category: i32,
@@ -130,6 +132,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
         fireball: v.get("fireBall").and_then(Value::as_str).map(str::to_owned),
         allow_sleeper_mounting: v.get("allowSleeperMounting").and_then(Value::as_bool).unwrap_or(false),
         can_drink_while_mounted: v.get("canDrinkWhileMounted").and_then(Value::as_bool).unwrap_or(true),
+        can_wield_items: v.get("canWieldItems").and_then(Value::as_bool).unwrap_or(true),
         mount_time_category: match v.get("mountTimeStatType").and_then(Value::as_str) {
             Some("Flying") => 8,
             Some("Boating") => 16,

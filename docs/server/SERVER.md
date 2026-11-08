@@ -344,7 +344,8 @@ player's), `GiveDefaultItems` in RespawnAt before its snapshot (rock then torch:
 entity uid, ownership.born, belt slots 0/1). Held entities spawn `limitNetworking` into Limbo,
 then `SetOwnerPlayer` parents them to `r_prop` in the player's cell (GroupChange; children follow
 the player's group moves; killed with it). `ShouldNetworkTo`: limited entities only to the parent
-player. Tick `activeItem` → `UpdateActiveItem` (old `SetHeld(false)`: Disabled, limited, destroyed
+player. Tick `activeItem` → `UpdateActiveItem`, 0 when `PlayerBelt.CanHoldItem` fails (wounded,
+sleeping, a seat without `canWieldItems`; restraints TODO) (old `SetHeld(false)`: Disabled, limited, destroyed
 on others; new `SetHeld(true)`: Reserved4, visible, queued for the group; `basePlayer.heldEntity`).
 Holstered weapons (`entity/holster.rs`): `UpdatedVisibleHolsteredItems` runs at the end of
 `UpdateActiveItem` and 0.1 s after a holdable item enters or leaves main/belt/wear (debounced

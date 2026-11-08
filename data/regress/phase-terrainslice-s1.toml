@@ -126,6 +126,9 @@ absent = [
     "rpc sv_requestfile missing rpc signalfromserverex @ honeybandage.entity: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ tincan.alarm.deployed: -",
     "rpc sv_requestfile missing spawn handcuffs.entity @ rustigeegg_e.deployed: DoDemolish rejected: CanDemolish",
+    "rpc dodemolish extra rpc client_domugshot @ modular_car_1mod_trade: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing destroy attackhelicopter.entity @ -: AntiHack CooldownHack: T-#.#s (handcuffs.entity)",
+    "rpc clentitythrow extra update @ handcuffs.entity: AntiHack CooldownHack: T-#.#s (handcuffs.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy smartalarm @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

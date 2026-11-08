@@ -113,6 +113,9 @@ fn do_attack_shared(world: &mut World, weapon: Entity, melee: &MeleeFields, info
     if prefab_is(world, weapon, "Hammer") {
         return hammer_attack_shared(world, weapon, melee, info);
     }
+    if prefab_is(world, weapon, "Handcuffs") {
+        return handcuffs_attack_shared(world, info);
+    }
     info.damage_types.add(&melee.damage_types);
     // TorchWeapon.GetAttackStats: a lit torch adds 1 Heat.
     if torch::is_lit_torch(world, weapon) {
@@ -136,6 +139,14 @@ fn do_attack_shared(world: &mut World, weapon: Entity, melee: &MeleeFields, info
     update_item_condition(world, weapon, melee, info);
     let owner = owner_player(world, weapon);
     start_attack_cooldown(world, weapon, owner, melee.repeat_delay);
+}
+
+/// port: Handcuffs.DoAttackShared — no damage, effects, condition loss or attack cooldown: only
+/// `SV_HandcuffVictim` on a hit player. TODO that (restraints are not ported).
+fn handcuffs_attack_shared(world: &World, info: &HitInfo) {
+    if info.hit_entity.is_some_and(|t| world.get::<Player>(t).is_some()) {
+        tracing::debug!(target: "rsf_server::validate", "Handcuffs: SV_HandcuffVictim is not ported");
+    }
 }
 
 fn prefab_is(world: &World, e: Entity, t: &str) -> bool {
