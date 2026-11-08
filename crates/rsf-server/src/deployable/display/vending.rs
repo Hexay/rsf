@@ -48,6 +48,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     if world.get::<LootInventory>(e).is_none() {
         let slots = if npc { 128 } else { 30 };
         let record = world.get::<crate::persist::load::SavedRecord>(e);
+        let loading = record.is_some();
         let stored = record.and_then(|r| r.0.storage_box.as_deref()?.contents.as_deref().cloned());
         let c = match stored {
             Some(p) => {
@@ -56,7 +57,7 @@ pub fn server_init(world: &mut World, e: Entity) {
                 c
             }
             // PreServerLoad's CreateInventory(giveUID: false).
-            None if world.get::<Restored>(e).is_some() => ItemContainer::server_initialize(0, slots, 0, 0, Accept::Any),
+            None if loading => ItemContainer::server_initialize(0, slots, 0, 0, Accept::Any),
             None => {
                 let uid = world.resource_mut::<crate::entity::NetIds>().take().0;
                 ItemContainer::server_initialize(uid, slots, 0, 0, Accept::Any)

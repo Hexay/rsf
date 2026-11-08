@@ -21,11 +21,11 @@ console = false
 "window.sav" = "e6d5d53d549e0e485f63da8efc46f725cbea420ac195685dd7c67c5f9c2d2380"
 
 [expect]
-max_differ = 88
+max_differ = 91
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 4034
-max_state_diffs = 354
+max_state_diffs = 358
 absent = [
     "ConsoleCommand extra destroy cow @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -60,6 +60,7 @@ absent = [
     "rpc doimmediatedemolish missing destroy anchor.deployed @ chickencoop.deployed: -",
     "rpc sv_launch extra destroy anchor.deployed @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "ConsoleCommand missing destroy waterbucket.entity @ -: -",
+    "ConsoleCommand missing spawn codelockedhackablecrate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing update @ waterbucket.entity: -",
     "rpc moveitem missing destroy waterbucket.entity @ -: -",
     "rpc moveitem missing destroy waterbucket.entity @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
@@ -77,6 +78,7 @@ causes = [
     "ConsoleCommand extra spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn codelockedhackablecrate @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack MeleeHack: Entity hit too far from collider",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy ballistagun.static.entity @ -: -",
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing destroy building_planner.entity @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
@@ -96,7 +98,6 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn cactus-7 @ -: -",
-    "ConsoleCommand missing spawn codelockedhackablecrate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn cow @ -: -",
     "ConsoleCommand missing spawn halloween-wood-collectable @ -: StaticInstrument.Server_PlayNote: FromMounted",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -108,6 +109,7 @@ causes = [
     'rpc doplace extra destroy mp5.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "rpc doplace missing destroy @ building_planner.entity: -",
     'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: StaticInstrument.Server_PlayNote: FromMounted",
@@ -140,6 +142,7 @@ causes = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack MeleeHack: Entity hit too far from collider",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack ProjectileHack: Missing ID (#)",
     "rpc server_fireclientprojectile missing effect ballista.bolt.hammerhead.projectile @ ballistagun.static.entity: AntiHack EyeHack: Distance (ballistagun.static.entity on attack with #.#m > #.#m)",
+    "rpc server_reloadstart extra spawn building_planner.entity @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_requestmarkers missing effect damage @ -: -",
     "rpc server_stopnote extra rpc forcepositiontoparentoffset @ xylophone.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ xylophone.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -150,4 +153,6 @@ causes = [
 accepted = [
     "fix-clocks save-gap preroll + vanilla boot clock: updateditemcontainer/setjustattacked(other) sends and pinned spawns move one action with the 1 Hz tick phase vs the window (bisected; state much better) — let through: differ 109>108; probes≠ 4149>4141",
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 742→744 (+waterbottle/pickaxe, -sword/hatchet held entities) — let through: state≠ 744>742",
+    "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 358>355",
+    "ids track vanilla: building planner held-entity spawns/destroys attribute to other actions — let through: differ 91>88",
 ]

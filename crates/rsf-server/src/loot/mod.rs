@@ -30,6 +30,10 @@ use crate::truth::{ItemDefinitions, Prefabs};
 #[derive(Component, Debug, Clone)]
 pub struct LootInventory(pub ItemContainer);
 
+/// `ShopFront.customerInventory`; the trade RPCs are not ported.
+#[derive(Component, Debug, Clone)]
+pub struct CustomerInventory(pub ItemContainer);
+
 /// port: StorageContainer.ServerInit → CreateInventory + LootContainer.ServerInit — a saved
 /// container keeps its contents (`isRestoringFromSave`); a new loot container rolls `SpawnLoot`.
 /// `BlockPlayerItemInput` sets `NoItemInput`; the refresh countdown in `refresh`. Not yet:
@@ -77,6 +81,12 @@ pub fn server_init(world: &mut World, e: Entity) {
         crate::clocks::refrigerate_food(world, e, &mut c);
     }
     world.entity_mut(e).insert(LootInventory(c));
+    // port: ShopFront.ServerInit's `customerInventory` (never saved: a loaded one makes it anew).
+    if info.is("ShopFront") {
+        let uid = if disk.is_some() { crate::entity::id_pins::take_for_loaded(world) } else { world.resource_mut::<NetIds>().take().0 };
+        let c = ItemContainer::server_initialize(uid, s.inventory_slots, 0, 0, Accept::Any);
+        world.entity_mut(e).insert(CustomerInventory(c));
+    }
     match (&disk, loot) {
         (Some(d), true) => refresh::load(world, e, &d.0),
         (None, true) => refresh::after_spawn_loot(world, e),

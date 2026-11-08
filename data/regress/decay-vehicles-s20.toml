@@ -23,11 +23,11 @@ console = false
 "window.sav" = "7a91c1d26953dd7826a407dba66dba21524d75a078319e4b27873a3b6b69fc8a"
 
 [expect]
-max_differ = 61
+max_differ = 60
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 281
+max_state_diffs = 297
 absent = [
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -36,6 +36,7 @@ absent = [
     "rpc rpc_wantsmount extra console echo @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_requesttrees extra rpc client_clearteam @ tree_manager: -",
     "rpc sv_requestfile missing rpc client_setjustattacked @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy calf @ -: -",
     "rpc clentitythrow missing update @ torch.entity: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
     "rpc sv_descend missing effect decal_bullet_flesh_entry_01 @ vineswingmountable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -49,7 +50,6 @@ causes = [
     "ConsoleCommand missing destroy 50cal.single.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy calf @ -: -",
     "ConsoleCommand missing destroy dartboard.deployed @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing destroy lock.code.a.pilot @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
@@ -93,10 +93,13 @@ causes = [
     "rpc serverpetchicken missing effect genericplacement @ simplechicken.entity: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc startreload missing destroy dartboard.deployed @ pistol_revolver.entity: RPC #: IsActiveItem failed",
-    "rpc sv_descend missing effect decal_bullet_flesh_entry_01 @ vineswingmountable: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule",
+    "rpc sv_descend missing effect decal_bullet_flesh_entry_01 @ vineswingmountable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_receiveclientaim missing rpc signalfromserverex @ ptboat_turret_front: -",
     "rpc sv_requestfile extra spawn 2module_camper @ calf: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ spookyspeaker: -",
     "rpc unlocksign missing destroy 50cal.single.entity @ sign.post.single: Signage.UnLockSign: CanUnlockSign",
 ]
-accepted = ["vine riders no longer terrain-killed: player survives the descend, more actions pair; corpse contents and projectile/ram/team causes exposed — let through: state≠ 291>275"]
+accepted = [
+    "vine riders no longer terrain-killed: player survives the descend, more actions pair; corpse contents and projectile/ram/team causes exposed — let through: state≠ 291>275",
+    "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 297>291",
+]

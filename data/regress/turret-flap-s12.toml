@@ -23,11 +23,11 @@ console = false
 "window.sav" = "1015dd57ad2b46c2926999d6daa05d80d6af5bc7d2d47db88648eee158cb077c"
 
 [expect]
-max_differ = 124
-max_unmapped = 8
+max_differ = 123
+max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 2221
-max_state_diffs = 452
+max_state_diffs = 394
 absent = [
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
@@ -56,6 +56,28 @@ absent = [
     "ConsoleCommand missing rpc sethostilelength @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_reqforceswapseat extra effect fleshbloodimpact @ player: -",
     "rpc server_createrole extra effect decal_bullet_flesh_entry_01 @ clan_manager: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
+    "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy @ -: SprayCan.ChangeItemSkin: IsActiveItem",
+    "ConsoleCommand extra effect decal_bullet_flesh_exit_01 @ -: -",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: -",
+    "ConsoleCommand extra rpc directionaldamage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy player @ -: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: fuelStoragePrefab loot RPC: no such child",
+    "ConsoleCommand missing effect targetacquired @ -: -",
+    "ConsoleCommand missing position generic_world @ -: -",
+    "ConsoleCommand missing rpc client_batteringramupdate @ -: -",
+    "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc onprojectilericochet extra rpc client_batteringramupdate @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc onprojectileupdate missing effect targetacquired @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_lead missing update @ calfmale: -",
+    "rpc server_clearmapmarkers missing destroy player @ -: fuelStoragePrefab loot RPC: no such child",
+    "rpc server_clearpointsofinterest missing destroy door.double.hinged.bardoors @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc server_setmotd missing effect decal_bullet_flesh_exit_01 @ clan_manager: -",
+    "rpc serversetfireworkdesign missing rpc sethostilelength @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
+    "rpc sv_requestfile extra rpc client_setjustattacked @ biofuel_generator.deployed: -",
+    "rpc updateaccessoryonitem missing destroy player @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -165,4 +187,6 @@ accepted = [
     "itemact: throwcontents/sendfilling/clentitythrow now pair (differ 129->124); the instant_camera destroy fix-life removed comes back as CLEntityThrow's guard reorders a combat death's actions — let through: cause back: ConsoleCommand missing destroy instant_camera.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "sleepers lie down (RefreshColliderSize): shots at a sleeper miss and forceDamageBlockedSleepers deals the damage as in vanilla; turret aim/damage draws shift, a flesh-exit effect's attributed reason moves — let through: cause back: ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "sleepers lie down (RefreshColliderSize): shots at a sleeper miss and forceDamageBlockedSleepers deals the damage as in vanilla; turret aim/damage draws shift, a flesh-exit effect's attributed reason moves [fix-shapes] — let through: cause back: ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
+    "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -",
+    "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 394>388; cause back: rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -",
 ]

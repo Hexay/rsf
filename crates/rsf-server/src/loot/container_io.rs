@@ -25,7 +25,7 @@ pub fn fields(world: &World, e: Entity) -> Option<ContainerIoFields> {
 
 /// port: ContainerIOEntity.ServerInit → CreateInventory (+ Load's `storageBox` at `numSlots`;
 /// `LiquidContainer.ServerInit`'s `startingAmount`), ItemBasedFlowRestrictor /
-/// PowergridFuseBox the same.
+/// PowergridFuseBox / IndustrialCrafter the same.
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(f) = fields(world, e) else { return };
     if world.get::<LootInventory>(e).is_some() {
@@ -72,7 +72,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// port: ContainerIOEntity.RPC_OpenLoot (guard IsVisible(3)) → PlayerOpenLoot(lootPanelName);
 /// ItemBasedFlowRestrictor / PowergridFuseBox.RPC_OpenLoot. `false`: `target` has none.
 pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool {
-    let Some(f) = fields(world, target) else { return false };
+    let Some(f) = fields(world, target).filter(|f| !f.own_loot) else { return false };
     if !crate::entity::guards::is_visible(world, target, player, 3.0)
         || world.get::<LootInventory>(target).is_none()
         || !super::pickup::can_interact(world, player)

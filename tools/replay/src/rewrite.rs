@@ -134,6 +134,8 @@ fn id_offsets(rpc: &str) -> &'static [usize] {
         "itemcmd" => &[0],
         // Ray origin, Ray direction (2 × Vector3), EntityID
         "dodeploy" => &[24],
+        // bool relative, Vector3, NetworkableId
+        "rpc_startclimb" => &[13],
         _ => &[],
     }
 }

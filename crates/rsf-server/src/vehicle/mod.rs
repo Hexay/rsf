@@ -11,10 +11,12 @@ pub mod dismount;
 pub mod dismount_pos;
 pub mod dpv;
 pub mod fire_projectile;
+pub mod horse_inventory;
 pub mod hurt;
 pub mod keycode;
 pub mod loot;
 pub mod mount;
+pub mod mounted_weapon;
 pub mod pins;
 pub mod push;
 pub mod siege;
@@ -114,6 +116,8 @@ pub fn restorable(info: &PrefabInfo) -> bool {
 /// port: BaseVehicle.ServerInit — the `UpdateClients` invoke of the types that have one.
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(net) = world.get::<Networkable>(e).cloned() else { return };
+    horse_inventory::server_init(world, e);
+    mounted_weapon::server_init(world, e);
     let Some(info) = world.resource::<Prefabs>().get(net.prefab_id) else { return };
     if info.is("BaseVehicle") {
         let kind = Kind::of(info);
@@ -190,6 +194,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::generated::protobuf::Entity) {
     mount::save(world, e, info, msg);
     spawned::save(world, e, info, msg);
+    horse_inventory::save(world, e, info, msg);
     ballista::save(world, e, msg);
     vine::save(world, e, msg);
 }

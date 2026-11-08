@@ -25,7 +25,7 @@ max_differ = 48
 max_unmapped = 5
 max_kicked = 13
 max_unequal_probes = 330
-max_state_diffs = 546
+max_state_diffs = 551
 absent = [
     "ConsoleCommand missing destroy @ -: BasePlayer.Server_RequestLootCountdowns: CallsPerSecond(#)",
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
@@ -135,3 +135,4 @@ causes = [
     "rpc sv_launch extra rpc signalfromserverex @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "rpc switchammoto missing destroy pistol_revolver.entity @ homing_missile_launcher.entity: -",
 ]
+accepted = ["net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 551>546"]

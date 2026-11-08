@@ -142,6 +142,12 @@ pub fn build(
     for (k, v) in rest {
         out[k] = v;
     }
+    let mut spawned: Vec<(f64, String, u64)> = Vec::new();
+    for m in &g.members {
+        spawned.extend(crate::life::spawn_ids::spawn_ids(&m.plan, &m.life).into_iter().map(|(t, a, id)| (m.unix(t), a, id)));
+    }
+    spawned.sort_by(|a, b| a.0.total_cmp(&b.0));
+    out["spawn_ids"] = json!(spawned.into_iter().map(|(_, a, id)| (a, id)).collect::<Vec<_>>());
     out["animals"]["eggs"] = json!(crate::eggs::eggs(plan, span, names));
     out
 }
