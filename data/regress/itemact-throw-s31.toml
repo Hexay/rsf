@@ -23,11 +23,11 @@ console = false
 "window.sav" = "538b6fcfed91d09017fdf12a938c4ac1ea0caebbac9d6a3c24b0137ead8764e0"
 
 [expect]
-max_differ = 95
+max_differ = 92
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 299
+max_state_diffs = 282
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: GrowableEntity.RPC_RemoveDyingAll: not dying (growth not modelled)",
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -61,6 +61,9 @@ absent = [
     "rpc pumpwater missing rpc signalfromserver @ watergun.entity: LiquidWeapon.PumpWater: IsActiveItem",
     "rpc requestjoingesture missing destroy watergun.entity @ player: LiquidWeapon.PumpWater: IsActiveItem",
     "rpc unlocksign missing spawn watergun.entity @ goldframe.large: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
+    "rpc dodrop missing rpc updateditemcontainer @ cassetterecorder.weapon: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",

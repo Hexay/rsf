@@ -23,11 +23,11 @@ console = false
 "window.sav" = "2beb92321071e7130c1252e48d0c39f49c58e2bb0c5d13751872dfe7a6ae0cf3"
 
 [expect]
-max_differ = 73
+max_differ = 72
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 631
-max_state_diffs = 304
+max_state_diffs = 295
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -49,6 +49,8 @@ absent = [
     "ConsoleCommand missing spawn item_drop @ -: bite # → #: attacker or target not spawned",
     "rpc rpc_wantspush missing rpc signalfromserverex @ catapult.entity: bite # → #: attacker or target not spawned",
     "rpc sv_requestfile missing destroy 50cal.left.entity @ cassetterecorder.weapon: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: bite # → #: target not spawned",
+    "rpc ignite missing rpc updateditemcontainer @ torch.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy beartrap @ -: -",

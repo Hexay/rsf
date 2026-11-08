@@ -27,7 +27,7 @@ max_differ = 33
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 515
+max_state_diffs = 505
 absent = []
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",

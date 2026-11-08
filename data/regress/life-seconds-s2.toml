@@ -28,10 +28,11 @@ max_differ = 63
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 399
-max_state_diffs = 594
+max_state_diffs = 584
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
     "rpc rpc_pickupstart missing rpc client_domugshot @ lamb: bite # → #: attacker or target not spawned",
+    "rpc dodrop missing rpc updateditemcontainer @ cassetterecorder.weapon: -",
 ]
 causes = [
     "ConsoleCommand extra destroy woodenshield.entity @ -: -",
@@ -56,7 +57,7 @@ causes = [
     "rpc clearlist extra rpc forcepositiontoparentoffset @ playerboat_privilege: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc dodemolish extra rpc updateditemcontainer @ rfreceiver: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing effect barricade_spawn @ sign.post.single: DoDemolish rejected: CanDemolish",
-    "rpc dodrop missing rpc updateditemcontainer @ cassetterecorder.weapon: -",
+    "rpc dodrop extra destroy cassetterecorder.weapon @ cassetterecorder.weapon: -",
     "rpc doimmediatedemolish missing effect lock.code.unlock @ counter: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc doplace missing destroy @ building_planner.entity: -",
     "rpc dothrow extra rpc client_receiveteaminfo @ cassetterecorder.weapon: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",

@@ -232,9 +232,21 @@ pub fn save_map(world: &World, e: Entity, msg: &mut ProtoEntity) {
     }
 }
 
-pub fn save_held(h: &Held, msg: &mut ProtoEntity) {
+/// port: ProjectileWeaponMod.Save — a weapon mod's item entity is no HeldEntity: no
+/// `heldEntity`, and `serverZoomLevel` stays 0 (`SetZoomLevel` is not ported).
+pub fn save_held(world: &World, e: Entity, h: &Held, msg: &mut ProtoEntity) {
     if let Some(b) = msg.base_entity.as_mut() {
         b.flags = h.flags;
+    }
+    if !is_held_entity(world, e) {
+        let weapon_mod = world
+            .get::<Networkable>(e)
+            .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+            .is_some_and(|p| p.is("ProjectileWeaponMod"));
+        if weapon_mod {
+            msg.projectile_weapon_mod = Some(Box::default());
+        }
+        return;
     }
     msg.parent = h.owner.map(|o| {
         Box::new(ParentInfo {

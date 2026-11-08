@@ -25,7 +25,7 @@ max_differ = 51
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1222
-max_state_diffs = 962
+max_state_diffs = 959
 absent = [
     "rpc rpc_openitemstorage missing rpc client_setjustattacked @ tomahasnowmobile: -",
     "rpc rpc_reqremovecuffs missing rpc client_setjustattacked @ player: -",
@@ -156,6 +156,9 @@ absent = [
     "rpc moveitem extra rpc client_batteringramupdate @ -: bite # → #: attacker or target not spawned",
     "rpc rpc_deselectedlootitem missing rpc client_batteringramupdate @ electrical.modularcarlift.deployed: bite # → #: attacker or target not spawned",
     "rpc rpc_reqremovecuffs missing rpc client_batteringramupdate @ player: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "rpc dodrop missing rpc updateditemcontainer @ cassetterecorder.weapon: -",
+    "rpc doimmediatedemolish missing rpc updateditemcontainer @ crate_underwater_advanced: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy electric.chandelier.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

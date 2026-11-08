@@ -121,6 +121,7 @@ absent = [
     "rpc pickupeat missing note.inv @ halloween-sulfur-collectible: bite # → #: attacker or target not spawned",
     "rpc server_removepointofinterest missing rpc updateditemcontainer @ -: bite # → #: attacker or target not spawned",
     "rpc sv_requestfile missing rpc updateditemcontainer @ industrial_autoturret_deployed: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",

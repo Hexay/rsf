@@ -19,12 +19,14 @@ pub const SATCHEL: i32 = -1_878_475_007;
 pub const C4: i32 = 1_248_356_124;
 pub const LAUNCHER: i32 = 442_886_268;
 pub const ROCKET_AMMO: i32 = -742_865_266;
+pub const SILENCER: i32 = -1_850_571_427;
 pub const SATCHEL_DEPLOYED: u32 = 2_742_759_844;
 pub const C4_DEPLOYED: u32 = 3_898_309_212;
 pub const ROCKET: u32 = 3_046_924_118;
 
 const BOW_PATH: &str = "assets/prefabs/weapons/bow/bow_hunting.entity.prefab";
 const SPEAR_PATH: &str = "assets/prefabs/weapons/wooden spear/spear_wooden.entity.prefab";
+const SILENCER_PATH: &str = "assets/prefabs/weapons/mods/silencers/silencer.entity.prefab";
 const SATCHEL_HELD: &str = "assets/prefabs/weapons/satchelcharge/explosive.satchel.entity.prefab";
 const SATCHEL_PATH: &str = "assets/prefabs/weapons/satchelcharge/explosive.satchel.deployed.prefab";
 const C4_HELD: &str = "assets/prefabs/tools/c4/explosive.timed.entity.prefab";
@@ -56,6 +58,7 @@ fn chain(t: &str) -> Vec<&'static str> {
         "ThrownWeapon" => vec!["ThrownWeapon", "AttackEntity", "HeldEntity", "BaseEntity"],
         "DudTimedExplosive" => vec!["DudTimedExplosive", "TimedExplosive", "BaseEntity"],
         "RFTimedExplosive" => vec!["RFTimedExplosive", "TimedExplosive", "BaseEntity"],
+        "ProjectileWeaponMod" => vec!["ProjectileWeaponMod", "BaseEntity"],
         _ => vec!["TimedExplosive", "BaseEntity"],
     }
 }
@@ -88,6 +91,7 @@ fn entities() -> Vec<Value> {
             "maxDistance": 2.6, "repeatDelay": 1.5, "deployDelay": 1.0, "damageProperties": "DamageProperties:Damage.Melee",
             "damageTypes": dmg(&[("Stab", 25.0)])})),
         ent(2_671_523_489, SATCHEL_HELD, "ThrownWeapon", thrown(SATCHEL_PATH)),
+        ent(3_255_145_926, SILENCER_PATH, "ProjectileWeaponMod", json!({})),
         ent(1_915_331_115, C4_HELD, "ThrownWeapon", thrown(C4_PATH)),
         ent(SATCHEL_DEPLOYED, SATCHEL_PATH, "DudTimedExplosive", json!({"canStick": true, "onlyDamageParent": true, "dudChance": 0.2,
             "timerAmountMin": 6.0, "timerAmountMax": 12.0, "minExplosionRadius": 0.0, "explosionRadius": 4.0,
@@ -161,6 +165,7 @@ fn items(arrow_break: f32) -> Vec<Value> {
                 "conditionLoss": 0.04, "stickProbability": 1.0, "damageDistances": {"x": 10.0, "y": 40.0},
                 "damageMultipliers": {"x": 1.0, "y": 0.8}, "drag": 0.1, "gravityModifier": 2.0, "thickness": 0.2}))),
         item(SATCHEL, "explosive.satchel", 10, None, vec![held(SATCHEL_HELD)], Value::Null),
+        item(SILENCER, "weapon.mod.silencer", 1, Some(100.0), vec![held(SILENCER_PATH)], Value::Null),
         item(C4, "explosive.timed", 10, None, vec![held(C4_HELD)], Value::Null),
         item(LAUNCHER, "rocket.launcher", 1, Some(100.0), vec![held(LAUNCHER_PATH)], Value::Null),
         item(ROCKET_AMMO, "ammo.rocket.basic", 3, None,

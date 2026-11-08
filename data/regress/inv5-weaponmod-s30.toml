@@ -1,0 +1,93 @@
+note = "hunt-11 s30: weapon-mod item entities save ProjectileWeaponMod; spent ThrownWeapon queues DoRemoves: state 189 -> 175, differ 46 -> 44"
+source = "out/botfarm/hunt-11/s30"
+
+[replay]
+from_mark = "start-30"
+to_mark = "end-30"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "403fc1158f0d03daecd219660c9280437d46302f4e020cec6ce5aa257fa65c0e"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "c71b8e1509339e9554f32cc725ecc9448eab607dd724adfd719ad2e7ce5d2d83"
+"tap.jsonl" = "6c4300466678a646dcbca267e5511c76915de245392feb386b70fee958852d50"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "89ea87a2346aa81a1178bffc572fc988ce535114bff18a112ecee03e11de97d8"
+"window.end.sav" = "69c9325130648e3dd258217a7ebd43c4cf395f957301ba68204318c09d69b6ab"
+"window.sav" = "f70f4da7d29e5a131c43a17395d39e55c26bbbf55f84a34596f6e9209ec15105"
+
+[expect]
+max_differ = 44
+max_unmapped = 1
+max_kicked = 0
+max_unequal_probes = 280
+max_state_diffs = 175
+absent = [
+    "ConsoleCommand extra effect genericdig @ -: -",
+    "ConsoleCommand extra position generic_world @ -: -",
+    "ConsoleCommand extra position generic_world @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: -",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: -",
+    "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: BaseFishingRod.Server_OverfishingCheck: IsActiveItem",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
+    "ConsoleCommand missing spawn homing_missile_launcher.entity @ -: -",
+    "rpc clentitythrow extra update @ handcuffs.entity: AntiHack CooldownHack: T-#.#s (handcuffs.entity)",
+    "rpc dothrow missing rpc updateditemcontainer @ cassetterecorder.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc itemcmd extra destroy handcuffs.entity @ -: -",
+    "rpc itemcmd extra destroy homing_missile_launcher.entity @ -: -",
+    "rpc itemcmd extra destroy industrial_torch.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc itemcmd extra rpc signalfromserverex @ -: -",
+    "rpc moveitem missing destroy handcuffs.entity @ -: AntiHack EyeHack: NoClip (cutoff) (cassetterecorder.weapon on attack) Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# }",
+    "rpc moveitem missing destroy homing_missile_launcher.entity @ -: -",
+    "rpc moveitem missing destroy industrial_torch.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc playerattack extra effect genericdig @ player: -",
+    "rpc playerattack missing rpc updateditemcontainer @ player: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
+    "rpc requestserveremoji missing rpc client_setjustattacked @ player: -",
+    "rpc rpc_wantsmount extra rpc signalfromserverex @ snowmobile: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc client_setjustattacked @ ballistagun.static.entity: -",
+    "rpc sv_requestfile extra destroy homing_missile_launcher.entity @ easter_basket.entity: -",
+]
+causes = [
+    "ConsoleCommand extra destroy cassetterecorder.weapon @ -: -",
+    "ConsoleCommand extra destroy mp5.entity @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra rpc client_batteringramupdate @ -: -",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: ConfettiCannon.Blast: IsVisible(#.#)",
+    "ConsoleCommand extra spawn confetticannon.deployed @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy cassetterecorder.weapon @ -: AntiHack EyeHack: NoClip (cutoff) (cassetterecorder.weapon on attack) Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# }",
+    "ConsoleCommand missing destroy cow @ -: -",
+    "ConsoleCommand missing destroy lasersight.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing effect handcuffs-break @ -: -",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
+    "ConsoleCommand missing rpc signalfromserver @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn confetticannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc doplace missing rpc signalfromserverex @ building_planner.entity: -",
+    "rpc dothrow missing destroy cassetterecorder.weapon @ cassetterecorder.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc itemcmd extra spawn codelockedhackablecrate_ghostship @ -: -",
+    "rpc moveitem missing destroy cow @ -: -",
+    "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
+    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc sendfilling missing update @ watergun.entity: -",
+    "rpc server_requesttrees missing destroy pistol_revolver.entity @ tree_manager: -",
+    "rpc serverfractionalreloadinsert missing rpc rpc_triggeralarm @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc serverfractionalreloadinsert missing spawn pistol_revolver.entity @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc stopfiring missing update @ watergun.entity: -",
+]
