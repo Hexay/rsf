@@ -90,7 +90,7 @@ namespace Rsf.Tap
 
         /// `{"t":<unix>,"tt":<Time.time bits>`: the replay places a tick on vanilla's game clock,
         /// which its sim runs on (rsf.clock), so ticks before the start save drop out.
-        private static string Head() =>
+        internal static string Head() =>
             "{\"t\":" + RandTap.Now() + ",\"tt\":" + ((uint)BitConverter.SingleToInt32Bits(Time.time)).ToString(CultureInfo.InvariantCulture);
 
         internal static StringBuilder Begin(string kind, string key, ulong id) =>

@@ -1,5 +1,5 @@
-//! `LivestockGenome` and the sync vars that carry it: two 2-bit alleles per gene (0 = unrolled
-//! Ok, else allele + 1), lineage markers at bit 20 and 24.
+//! `LivestockGenome` (the `Genes` sync var, `livestock::sync`): two 2-bit alleles per gene
+//! (0 = unrolled Ok, else allele + 1), lineage markers at bit 20 and 24.
 
 use crate::math::mathf::lerp_exact;
 
@@ -70,48 +70,13 @@ pub fn sale_scale(genome: i32) -> f32 {
     (1.0 + (f64::from(sum / 5.0) - 1.0)).max(0.0) as f32
 }
 
-/// The auto-saved sync vars `LivestockAnimal.WriteAutoSaveSyncVars` writes (`baseEntity.syncVars`):
-/// IsMale, PregnantPartner, AnimalName, LeadingPlayer, HomeTc, Genes, PregnantPartnerGenes.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct SyncVars {
-    pub home_tc: u64,
-    pub genes: i32,
-}
-
-/// `NetRead` of the sync vars; `None` when the bytes run short.
-pub fn sync_vars(b: &[u8]) -> Option<SyncVars> {
-    let mut r = Reader(b);
-    r.take(1)?;
-    r.take(8)?;
-    let name = u32::from_le_bytes(r.take(4)?.try_into().ok()?) as usize;
-    r.take(name)?;
-    r.take(8)?;
-    let home_tc = u64::from_le_bytes(r.take(8)?.try_into().ok()?);
-    let genes = i32::from_le_bytes(r.take(4)?.try_into().ok()?);
-    Some(SyncVars { home_tc, genes })
-}
-
-struct Reader<'a>(&'a [u8]);
-
-impl<'a> Reader<'a> {
-    fn take(&mut self, n: usize) -> Option<&'a [u8]> {
-        let (a, b) = (self.0.get(..n)?, self.0.get(n..)?);
-        self.0 = b;
-        Some(a)
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn a_calfs_sync_vars_give_its_genes_and_their_sale_average() {
-        // hunt-10 s7 calfmale 33309's syncVars ("Sherman").
-        let hex = "01000000000000000007000000536865726d616e0000000000000000000000000000000059d61a0400000000";
-        let b: Vec<u8> = (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();
-        let v = sync_vars(&b).unwrap();
-        assert_eq!(v, SyncVars { home_tc: 0, genes: 0x041A_D659 });
-        assert!((sale_scale(v.genes) - 1.05).abs() < 1e-6, "vanilla's payload: sale 0.1575 = 1.05 × the wild 0.15");
+    fn a_calfs_genes_give_their_sale_average() {
+        // hunt-10 s7 calfmale 33309 ("Sherman", livestock::sync's test).
+        assert!((sale_scale(0x041A_D659) - 1.05).abs() < 1e-6, "vanilla's payload: sale 0.1575 = 1.05 × the wild 0.15");
     }
 }

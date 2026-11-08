@@ -85,6 +85,7 @@ pub fn group(
     for r in rows {
         for a in r.report.actions.iter().filter(|a| a.differs()) {
             let (cause, f, what) = match first.get(&(r.conn, a.n)) {
+                Some(u) if u.kind == crate::probes::UNSEEN => (format!("{} ({})", u.kind, u.f), Some(u.f.clone()), format!("{} — {}", u.f, detail(u))),
                 Some(u) => (format!("probe {}", u.f), Some(u.f.clone()), format!("{} — {}", u.f, detail(u))),
                 None => {
                     let what = format!("missing [{}] extra [{}]", head(&a.missing), head(&a.extra));

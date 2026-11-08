@@ -23,11 +23,11 @@ console = false
 "window.sav" = "d62eb9439ba7d2889eac022e40eecde33227176d4541a39c17670adee73027e3"
 
 [expect]
-max_differ = 35
+max_differ = 34
 max_unmapped = 6
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 202
+max_state_diffs = 180
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
@@ -68,6 +68,9 @@ absent = [
     "rpc server_startgesture extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc switchammoto missing rpc client_remotecancelledgesture @ bow_hunting.entity: -",
     "rpc useself missing rpc updateditemcontainer @ bandage.entity: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
+    "ConsoleCommand missing rpc destroyui @ -: bite # → #: attacker or target not spawned",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no container #",
@@ -80,9 +83,9 @@ causes = [
     "ConsoleCommand missing effect confetticannon blast @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: BasePlayer.OnPlayerReported: CallsPerSecond(#)",
-    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: SV_Drink refused at Vec# { x: -inf, y: -#.#, z: #e# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc destroyui @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc destroyui @ -: bite # → #: target not spawned",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing spawn bow_hunting.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc blast missing update @ confetticannon.deployed: -",
@@ -92,7 +95,6 @@ causes = [
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem missing effect confetticannon blast @ -: MoveItem: no item #",
     "rpc removeselfauthorize missing update @ playerboat_privilege: ShopFront.AcceptClicked: IsVisible(#.#)",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ slotmachine: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",

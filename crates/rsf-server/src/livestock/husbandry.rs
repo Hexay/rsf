@@ -38,7 +38,7 @@ pub struct Yield {
 }
 
 /// `Mathf.RoundToInt` (banker's rounding).
-fn round_to_int(v: f32) -> i32 {
+pub(super) fn round_to_int(v: f32) -> i32 {
     v.round_ties_even() as i32
 }
 

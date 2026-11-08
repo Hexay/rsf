@@ -9,6 +9,7 @@ use crate::plan::{Life, Plan};
 
 #[derive(Debug, Serialize)]
 pub struct Fire {
+    pub uid: u64,
     pub pos: [f32; 3],
     pub rest_after: Option<f64>,
     pub rest: Option<[f32; 3]>,
@@ -74,7 +75,7 @@ pub fn fireballs(plan: &Plan, life: &Life, names: &Names) -> Vec<Fire> {
                     None => {
                         // Spawned in the impact's frame; its snapshot trails it.
                         let born = if p.t - last_action <= SNAPSHOT_LAG { last_action } else { p.t };
-                        out.push((born, n.uid.0, Fire { pos, rest_after: None, rest: None, life: None }));
+                        out.push((born, n.uid.0, Fire { uid: n.uid.0, pos, rest_after: None, rest: None, life: None }));
                     }
                     Some((t0, _, f)) if f.rest.is_none() && b.flags & STATIONARY != 0 => {
                         let think = first_think(p.t, &hits).unwrap_or(p.t);

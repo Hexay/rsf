@@ -21,11 +21,11 @@ console = false
 "window.sav" = "20fcd0139616b91e40e38fff7c061922542fd0a647e336c13959b148a42dd0f1"
 
 [expect]
-max_differ = 72
+max_differ = 70
 max_unmapped = 0
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 446
+max_state_diffs = 441
 absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra spawn calfmale @ bandage.entity: Signage.UpdateSign: MaxDistance { max: #.#, check_parent: false }",
@@ -176,6 +176,11 @@ absent = [
     "rpc server_cancelinvitation missing rpc client_receiveactionresult @ clan_manager: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
+    "ConsoleCommand missing destroy timer @ -: bite # → #: attacker or target not spawned",
+    "rpc moveitem missing effect lock.code.unlock @ -: bite # → #: attacker or target not spawned",
+    "rpc rpc_startclimb missing rpc rpc_openlootpanel @ player: bite # → #: attacker or target not spawned",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -193,7 +198,7 @@ causes = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack ReloadHack: T-#.#s (lr#.entity)",
-    "ConsoleCommand missing destroy timer @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing destroy timer @ -: eat → #: no corpse there",
     "ConsoleCommand missing rpc client_changeskin @ -: -",
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
@@ -212,14 +217,12 @@ causes = [
     "rpc itemcmd extra console chat.add @ -: -",
     "rpc moveitem extra console chat.add @ -: -",
     "rpc moveitem extra console chat.add @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
-    "rpc moveitem missing effect lock.code.unlock @ -: bite # → #: attacker or target not spawned",
+    "rpc moveitem missing effect lock.code.unlock @ -: -",
     "rpc moveitem missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
     "rpc moveitem missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc moveitem missing spawn timer @ -: -",
     "rpc playerattack missing destroy pistol_revolver.entity @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code: -",
     "rpc rpc_lead missing update @ calf: -",
     "rpc rpc_lead missing update @ calfmale: -",
@@ -228,7 +231,7 @@ causes = [
     "rpc rpc_pickupstart extra rpc signalfromserverex @ easel.deployed: DismountPlayer: invalid dismount point, killing the player",
     "rpc rpc_pickupstart extra update @ scraptransporthelicopter: -",
     "rpc rpc_pickupstart missing update @ calf: -",
-    "rpc rpc_startclimb missing rpc rpc_openlootpanel @ player: bite # → #: attacker or target not spawned",
+    "rpc rpc_startclimb missing rpc rpc_openlootpanel @ player: eat → #: no corpse there",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
     "rpc rpc_wantsmount missing rpc forcepositionto @ scraptransporthelicopter: RPC_WantsMount: not mounted in the recording [user #]",

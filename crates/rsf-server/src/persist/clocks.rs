@@ -6,6 +6,7 @@
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 
+use crate::clocks::save_clock;
 use crate::entity::save::SaveInfo;
 use crate::truth::Prefabs;
 
@@ -49,8 +50,11 @@ pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
         v.next_refresh -= dt;
     }
     // ResearchTable.Save: `researchFinishedTime − RealTimeSinceStartup`.
+    let uid = rec.base_networkable.as_deref().map_or(0, |n| n.uid.0);
     if let Some(r) = rec.research_table.as_mut() {
-        r.research_time_left -= real_dt;
+        let left = r.research_time_left;
+        let rt = |t| save_clock::save_realtime(world, uid, t);
+        r.research_time_left = save_clock::real_until_left(rt, left, at.time, info.time).unwrap_or(left - real_dt);
     }
     // BuriedItems.Save: `ExpiryTime − UtcNow` in ms (`Load` re-bases it on UtcNow); an item past
     // it is pruned (`PruneExpiredItems`).
@@ -63,7 +67,6 @@ pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
     }
     // LivestockAnimal.Save: `timers.Save` — the running ones, `RemainingFrom`; a dung timer that
     // ran out restarts (`clocks::dung_restart`) where it stood.
-    let uid = rec.base_networkable.as_deref().map_or(0, |n| n.uid.0);
     if let Some(l) = rec.livestock_animal.as_mut() {
         let dung = crate::clocks::dung_restart(world, uid, info.time);
         l.timers.retain_mut(|t| {
@@ -73,18 +76,20 @@ pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
             }
             t.remaining > 0.0
         });
+        crate::livestock::milk::save(world, uid, info.time, &mut l.timers);
     }
     // HalloweenDungeon.Save: `secondsUsed` (once started) and `timeAlive`, which its `Update`
-    // adds `deltaTime` to (vanilla's per-frame sum rounds differently).
+    // adds `deltaTime` to: the recorded frames' f32 sum, else the span.
     let dungeon = rec
         .base_networkable
         .as_deref()
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
         .is_some_and(|p| p.is("HalloweenDungeon"));
+    let alive = |v: f32| save_clock::frame_sum(world, at.time, info.time, v).unwrap_or(v + dt);
     if let Some(io) = rec.io_entity.as_mut().filter(|_| dungeon) {
         if io.generic_float1 > 0.0 {
-            io.generic_float1 += dt;
+            io.generic_float1 = alive(io.generic_float1);
         }
-        io.generic_float2 += dt;
+        io.generic_float2 = alive(io.generic_float2);
     }
 }

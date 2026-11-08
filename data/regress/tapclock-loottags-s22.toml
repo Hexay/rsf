@@ -1,0 +1,112 @@
+note = "loot draws tagged by container: unnetworked 30438 keeps its SpawnLoot draws"
+source = "out/botfarm/hunt-10/s22"
+
+[replay]
+from_mark = "start-22"
+to_mark = "end-22"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "f492c116486e727efbad79f129f630dff0dfff8877a25e69ef27a3c75aa30fda"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "d1cf55dece694f81ef22b8bedd1ad9dd23a2c7a6d981bbbe29c99e78ed7169fa"
+"tap.jsonl" = "3c831beeb186532a1d73f9fe03feb71998b5cd0becf6ee6fe3442d05a8c516d8"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "6a816c68d707b5305d20d3af2ccf90060372757eade44d07378604f3a2fcc90f"
+"window.end.sav" = "550fe951c28993ed9219cfcefa2361f23eda9d6287fdb7d79f31c1495d7a26e4"
+"window.sav" = "a84df3eba5f6ebcd939cd402d209b552a84abae3b2751860fbd4bca1276b794b"
+
+[expect]
+max_differ = 103
+max_unmapped = 4
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 402
+absent = [
+    "ConsoleCommand missing destroy @ -: MoveItem: no item #",
+    "ConsoleCommand missing destroy lasersight.entity @ -: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc playerattack extra update @ player: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
+    "rpc rpc_assist missing effect decal_bullet_flesh_entry_01 @ player: bite # → #: attacker or target not spawned",
+]
+causes = [
+    "ConsoleCommand extra destroy pooltable.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy pooltable.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra position generic_world @ -: -",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "ConsoleCommand missing console chat.add @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy calf @ -: -",
+    "ConsoleCommand missing destroy generic_world @ -: -",
+    "ConsoleCommand missing destroy generic_world @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing destroy lasersight.entity @ -: AntiHack ProjectileHack: Not throwable (hatchet.entity)",
+    "ConsoleCommand missing destroy lasersight.entity @ -: DoImmediateDemolish rejected: CanInteract",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on scientistnpc_junkpile_pistol bone #)",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect pistolbullet @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "ConsoleCommand missing effect pistolbullet @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing note.inv @ -: -",
+    "ConsoleCommand missing rpc cl_updatenearest @ -: AntiHack ReloadHack: Fractional reload not allowed (pistol_revolver.entity)",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
+    "ConsoleCommand missing rpc forcepositionto @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",
+    "ConsoleCommand missing spawn bandage.entity @ -: -",
+    "ConsoleCommand missing spawn item_drop @ -: -",
+    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc clproject extra rpc signalfromserverex @ pistol_revolver.entity: -",
+    "rpc clproject missing effect decal_bullet_flesh_exit_01 @ pistol_revolver.entity: -",
+    "rpc dodemolish missing effect decal_bullet_flesh_entry_01 @ goldframe.small: DoDemolish rejected: CanInteract",
+    "rpc dodeploy missing destroy calf @ generic_deploy: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "rpc doplace missing effect frame_place @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "rpc milkcow extra rpc client_setjustattacked @ calf: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
+    "rpc moveitem missing destroy building_planner.entity @ -: -",
+    "rpc moveitem missing destroy building_planner.entity @ -: MoveItem: no item #",
+    "rpc moveitem missing destroy hammer.entity @ -: MoveItem: no item #",
+    "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on scientistnpc_junkpile_pistol bone #)",
+    "rpc moveitem missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc moveitem missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc moveitem missing rpc client_setjustattacked @ -: -",
+    "rpc moveitem missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
+    "rpc onprojectileattack missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on scientistnpc_junkpile_pistol bone #)",
+    "rpc onprojectileattack missing effect pistolbullet @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc onprojectilericochet missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc reload missing effect decal_bullet_flesh_entry_01 @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc reload missing effect decal_bullet_flesh_exit_01 @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc reload missing rpc client_setjustattacked @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc rpc_assist missing effect decal_bullet_flesh_entry_01 @ player: bite # → #: target not spawned",
+    "rpc rpc_changefilters missing update @ industrialconveyor.deployed: -",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
+    "rpc rpc_pickupstart missing effect decal_bullet_flesh_exit_01 @ goldframe.small: -",
+    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc rpc_startsingleplayergame missing console echo @ pooltable.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
+    "rpc server_setentitycolour missing rpc client_setjustattacked @ spraycan.weapon: -",
+    "rpc server_updateimage missing effect decal_bullet_flesh_exit_01 @ item.painted.storage: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc serverfractionalreloadinsert missing rpc updateditemcontainer @ lr300.entity: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",
+    "rpc serverfractionalreloadinsert missing spawn metal_detector.entity @ pistol_revolver.entity: AntiHack ReloadHack: Fractional reload not allowed (pistol_revolver.entity)",
+    "rpc setpressed missing effect handcuffs-break @ detonator.entity: -",
+    "rpc startopendesigner extra rpc client_setjustattacked @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
+    "rpc startreload missing effect decal_bullet_flesh_exit_01 @ pistol_revolver.entity: -",
+    "rpc sv_requestfile missing effect pistolbullet @ goldframe.small: -",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc svswitch missing rpc clientrpc_receivepaintballcolorchanged @ industrialconveyor.deployed: -",
+    "rpc togglefiremode missing effect decal_bullet_flesh_entry_01 @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc unlocksign missing effect pistolbullet @ goldframe.small: PhotoFrame.UnLockSign: CanUnlockSign",
+]

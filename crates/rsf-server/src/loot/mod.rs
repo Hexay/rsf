@@ -76,7 +76,8 @@ pub fn server_init(world: &mut World, e: Entity) {
         }
     };
     if disk.is_none() && loot {
-        spawn_loot(world, info.id, &mut c);
+        let scope = refresh::draw_scope(world, e);
+        rand::with_scope(world, scope, |w| spawn_loot(w, info.id, &mut c));
         crate::clocks::refrigerate_food(world, e, &mut c);
     }
     world.entity_mut(e).insert(LootInventory(c));
@@ -192,11 +193,12 @@ fn create(world: &mut World, shortname: &str, amount: i32) -> Option<Item> {
 /// item with room (again for the rest, as vanilla recurses; ownership migrates), else the first
 /// free slot; the rest comes back when neither.
 pub(crate) fn move_to(world: &World, c: &mut ItemContainer, mut item: Item) -> Option<Item> {
+    let defs = world.resource::<ItemDefinitions>();
     let max = c.max_stackable(&item);
     while let Some(s) = c
         .items
         .iter_mut()
-        .filter(|s| s.itemid == item.itemid && s.amount < max)
+        .filter(|s| s.amount < max && s.can_stack(defs, max, &item))
         .max_by_key(|s| s.position)
     {
         let n = (max - s.amount).min(item.amount);
@@ -208,7 +210,6 @@ pub(crate) fn move_to(world: &World, c: &mut ItemContainer, mut item: Item) -> O
             return None;
         }
     }
-    let defs = world.resource::<ItemDefinitions>();
     if !c.can_accept_item(defs, &item, -1) {
         return Some(item);
     }

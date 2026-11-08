@@ -22,11 +22,11 @@ console = false
 "window.sav" = "68327386beff72d6efad8e4c4ff6d02bf216ee61e57d16ffe075d0b587da431e"
 
 [expect]
-max_differ = 54
+max_differ = 50
 max_unmapped = 2
 max_kicked = 15
 max_unequal_probes = 0
-max_state_diffs = 530
+max_state_diffs = 527
 absent = [
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -244,6 +244,11 @@ absent = [
     "rpc setshellfuselength missing effect generic1 @ mortarpattern: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
     "rpc rpc_lead missing rpc client_remotecancelledgesture @ lamb: ClanManager.Server_CreateClan: CallsPerSecond(#)",
     "rpc server_createclan extra destroy lamb @ clan_manager: ClanManager.Server_CreateClan: CallsPerSecond(#)",
+    "ConsoleCommand extra spawn building_planner.entity @ -: -",
+    "ConsoleCommand extra spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
+    "rpc server_swaproles missing spawn building_planner.entity @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
@@ -252,17 +257,15 @@ causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: MoveItem: no container #",
-    "ConsoleCommand extra spawn building_planner.entity @ -: -",
-    "ConsoleCommand extra spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn hatchet.entity @ -: -",
     "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: -#.# } (player at Vec# { x: -#.#, y: #.#, z: -#.# })",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy boar.corpse @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc rpc_playnpcattackimpactsound @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "ConsoleCommand missing spawn pipetool.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ pipetool.entity: AntiHack ProjectileHack: Missing ID (#)",
@@ -275,7 +278,7 @@ causes = [
     "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc onprojectilericochet missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack missing rpc rpc_playnpcattackimpactsound @ player: -",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
+    "rpc requestanimalstats missing update @ lamb: -",
     "rpc requestserveremoji missing destroy lasersight.entity @ -: MoveItem: no item #",
     "rpc rpc_assist missing update @ player: -",
     "rpc rpc_lead missing update @ lamb: ClanManager.Server_CreateClan: CallsPerSecond(#)",
@@ -290,7 +293,6 @@ causes = [
     "rpc server_invite missing rpc rpc_playnpcattackimpactsound @ clan_manager: -",
     "rpc server_receivemugshot missing rpc rpc_playnpcattackimpactsound @ relationship_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: ClanManager.Server_GetScoreEvents: CallsPerSecond(#)",
-    "rpc server_swaproles missing spawn building_planner.entity @ clan_manager: -",
     "rpc server_updateplayernote missing destroy lasersight.entity @ relationship_manager: -",
     "rpc setshellfuselength extra destroy panther @ unknown: -",
     "rpc sv_requestfile missing update @ lamb: -",

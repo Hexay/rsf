@@ -43,6 +43,9 @@ pub struct Rec {
     pub user: Option<u64>,
     #[serde(default)]
     pub rt: Option<u32>,
+    /// frames: one run of consecutive frames' `Time.deltaTime` (f32 bits).
+    #[serde(default)]
+    pub dts: Vec<u32>,
     /// entity_decay: `decayVariance` (f32 bits).
     #[serde(default)]
     pub var: Option<u32>,
@@ -87,6 +90,9 @@ pub struct Tick {
     pub unsaved: Option<[u32; 3]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rt: Option<u32>,
+    /// save_rt: how many `frames` dts the file holds before this record.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fi: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub var: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -126,12 +132,22 @@ pub fn time_at(frames: &[(f64, f32)], t: f64) -> Option<f32> {
 
 /// `turret_send` runs join their turret's `turret` ticks (no `dt`). Every record is kept, before
 /// the window's start too: the server drops those its start save holds (by `tt`). Records
-/// without `tt` (the first ClockTap) are ignored; `terrain` goes to `terrain_gate`.
+/// without `tt` (the first ClockTap) are ignored; `terrain` goes to `terrain_gate`. `frames` runs
+/// join into one `frames` list (rsf_server::clocks::frame_dts), each `save_rt` marked with its
+/// place in it (`fi`).
 pub fn clock_ticks(recs: &[Rec], origin: f64) -> Value {
     let recs: Vec<&Rec> = recs.iter().filter(|r| r.tt.is_some() && r.clock != "terrain").collect();
     let mut out: BTreeMap<&str, BTreeMap<String, Vec<Tick>>> = BTreeMap::new();
+    let mut frames: Vec<u32> = Vec::new();
+    let mut runs: Vec<[u32; 2]> = Vec::new();
     for r in &recs {
+        if r.clock == "frames" {
+            runs.extend(r.tt.map(|tt| [u32::try_from(frames.len()).unwrap_or(u32::MAX), tt]));
+            frames.extend(&r.dts);
+            continue;
+        }
         let kind = if r.clock == "turret_send" { "turret" } else { r.clock.as_str() };
+        let fi = (kind == "save_rt").then(|| u32::try_from(frames.len()).unwrap_or(u32::MAX));
         let per = out.entry(kind).or_default();
         let t = r.t - origin;
         if let Some(ent) = r.ent.or(r.user) {
@@ -147,6 +163,7 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> Value {
                 max: r.max,
                 unsaved: r.unsaved,
                 rt: r.rt,
+                fi,
                 var: r.var,
                 flags: r.flags.first().copied(),
                 pos: r.pos,
@@ -164,7 +181,23 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> Value {
     }
     let mut v = json!(out);
     v["recorded"] = json!(!recs.is_empty());
+    if !frames.is_empty() {
+        v["frames"] = json!(frames);
+        v["frame_runs"] = json!(runs);
+    }
     v
+}
+
+/// `save_rt` of each replayed player keyed by its SteamID: a player the window created has
+/// another net id in ours (`rsf_server::clocks::save_clock::player_save_realtime`).
+pub fn by_user(save_rt: &Value, own: impl Iterator<Item = (u64, u64)>) -> Value {
+    let mut out = serde_json::Map::new();
+    for (net, user) in own {
+        if let Some(q) = save_rt.get(net.to_string()) {
+            out.insert(user.to_string(), q.clone());
+        }
+    }
+    Value::Object(out)
 }
 
 #[cfg(test)]
@@ -189,6 +222,12 @@ mod tests {
         assert_eq!(clock_ticks(&[horse], 10.0)["horse_decay"]["3"][0], json!({"t": 2.0, "tt": 1, "max": 5, "unsaved": [1, 2, 3]}));
         let rel = Rec { user: Some(76), rt: Some(9), ..rec(13.0, "relations", None, vec![], Some(4)) };
         assert_eq!(clock_ticks(&[rel], 10.0)["relations"]["76"][0], json!({"t": 3.0, "tt": 1, "dt": 4, "rt": 9}));
+        let frames = |dts: Vec<u32>| Rec { dts, ..rec(14.0, "frames", None, vec![], None) };
+        let save = Rec { rt: Some(8), ..rec(15.0, "save_rt", Some(5), vec![], None) };
+        let v = clock_ticks(&[frames(vec![1, 2]), save.clone(), frames(vec![3]), save], 10.0);
+        assert_eq!(v["frames"], json!([1, 2, 3]));
+        assert_eq!(v["frame_runs"], json!([[0, 1], [2, 1]]));
+        assert_eq!(v["save_rt"]["5"][1], json!({"t": 5.0, "tt": 1, "rt": 8, "fi": 3}));
         let state = Rec { pos: Some([1, 2, 3]), rot: Some([4, 5, 6]), state: Some("Graze".into()), ..rec(14.0, "herd_state", Some(5), vec![], None) };
         assert_eq!(clock_ticks(&[state], 10.0)["herd_state"]["5"][0], json!({"t": 4.0, "tt": 1, "pos": [1, 2, 3], "rot": [4, 5, 6], "state": "Graze"}));
         let flag = Rec { bit: Some(0x10000), on: Some(true), ..rec(15.0, "herd_flag", Some(5), vec![], None) };

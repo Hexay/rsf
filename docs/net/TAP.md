@@ -63,7 +63,10 @@ same in staging):
 
 Output `HarmonyMods/rsf-tap/tap.jsonl`, one line per packet:
 `{"t":<unix s>,"conn":<guid>,"dir":"out"|"in","type":"Entities","len":N,"to":<recipients>,"fake":true?,"raw":"<hex>"}`.
-A multi-recipient write is one line (`conn` = first recipient). Writing stops at `RSF_TAP_MAX_MB`
+A multi-recipient write is one line (`conn` = first recipient). An `in` line read on the main
+thread (always: `Net.sv.Cycle` calls `ProcessRead` there) adds `"f":<Time.frameCount>,
+"tt":<Time.time bits>`, the frame that handled it (replay groups by it: REPLAY.md § One step per
+vanilla frame). Writing stops at `RSF_TAP_MAX_MB`
 (default 256; `done.json.dropped` counts the rest). After `RSF_TAP_SECONDS` (default 120) from server
 start it closes the file and writes `done.json` (per-type counts). Gotcha: `Message.Type.Last` aliases
 28, so the type name is special-cased to `PackedSyncVar`.
@@ -92,6 +95,16 @@ livestock-needs work queues batched per frame and dt (`ids`, needs `flags`) — 
 `clock_ticks` (`rsf_server::clocks`, docs/server/PERSISTENCE.md § Disk form). `HerdTap.cs` adds
 the livestock FSM's decisions in the same format: `herd_state` (state entry + pose), `herd_flag`
 (a flag setter's change), `overgraze` spawns, `depleted_kill` (docs/server/ANIMALS.md § Livestock).
+Clocks read while serializing (`SaveClockTap.cs`): `save_rt` per entity whose `Save` reads
+realtime (BasePlayer, ResearchTable, MixingTable, DudTimedExplosive, RelationshipManager) as `GetSaveCache` serializes it
+(`ent`, `rt` = `realtimeSinceStartup` bits; one blocking save spans ~50 ms), and `frames`, each
+frame's `Time.deltaTime` as `HalloweenDungeon.Update` adds it (`f` = first frame, `dts` = bits, a
+run of ≤ 1024 consecutive frames, flushed before every `save_rt` so file order says which
+frames' Updates a save saw) — pins `clock_ticks.save_rt` (with `fi`, the frame index) and
+`clock_ticks.frames` + `frame_runs` (each run's start index and `tt`; `rsf_server::clocks::save_clock`,
+`clocks::frames`). The replay adds `save_rt_user` (each replayed player's `save_rt` by SteamID),
+`wall` (vanilla's wall − `Time.time` offsets, `warp::wall_offsets`: `Epoch.Current`) and
+`frame_lag` (its 1 ms packet delay).
 
 Function probes (`Probe*.cs`; on with `RSF_PROBES=<probes.toml>`, `tools/tap-run.sh PROBES=`,
 `botfarm --probes`): the fns in `data/probes.toml` get a prefix (args + watch paths, pre-call) and

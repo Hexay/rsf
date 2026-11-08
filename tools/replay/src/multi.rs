@@ -31,6 +31,8 @@ pub struct Cx<'a> {
     pub probes: Option<&'a probe_report::Setup>,
     pub aim: &'a [crate::aim_ticks::Rec],
     pub clocks: &'a [crate::clock_ticks::Rec],
+    /// `warp::wall_offsets` of the unwarped records.
+    pub wall: &'a [[f64; 2]],
 }
 
 pub struct Selection<'a> {
@@ -82,6 +84,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         opts.extra.extend(save_gap::boot_args(start_clocks));
     }
     let mut kept = saved.iter().max().copied().unwrap_or(0);
+    let mut unseen = HashSet::new();
     if cx.pins {
         let pins_path = cx.out.join("pins.json");
         let recs = cx.probes.map(probe_report::Setup::vanilla_recs).transpose()?;
@@ -94,14 +97,23 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         let mut pins = multi_pins::build(&g, &saved, (rand, cx.aim), cx.names, (sel.from.is_some(), uid_base), probe_bites);
         if let Some(recs) = &recs {
             pins["metabolism_ticks_by_user"] = serde_json::json!(crate::probe_metabolism::ticks(recs, g.origin()));
+            crate::probe_fire::pin(&mut pins, recs, g.origin());
             if let (Some(base), Some(world)) = (uid_base, pins["world"].as_array_mut()) {
                 crate::probe_spawns::merge(world, recs, g.origin(), base, cx.names);
             }
         }
         pins["clock_ticks"] = crate::clock_ticks::clock_ticks(cx.clocks, g.origin());
+        let own = g.members.iter().filter_map(|m| Some((m.plan.session.own_id?, m.plan.session.userid)));
+        pins["clock_ticks"]["save_rt_user"] = crate::clock_ticks::by_user(&pins["clock_ticks"]["save_rt"], own);
+        pins["clock_ticks"]["wall"] = serde_json::json!(cx.wall);
+        pins["clock_ticks"]["frame_lag"] = serde_json::json!(crate::fast::LATENCY.as_secs_f64());
         pins["clock_ticks"]["terrain_checks"] = serde_json::json!(crate::terrain_gate::checks(cx.clocks, recs.as_deref(), g.origin()));
+        for k in ["draw_tags", "draw_tag_times"] {
+            pins["clock_ticks"][k] = pins.as_object_mut().and_then(|p| p.remove(k)).unwrap_or_else(|| serde_json::json!({}));
+        }
         pins["uid_base"] = serde_json::json!(uid_base);
         kept = kept.max(multi_pins::alive_at_start(&pins));
+        unseen = multi_pins::unseen(&pins, &saved);
         write(&pins_path, &serde_json::to_string_pretty(&pins).map_err(|e| e.to_string())?)?;
         opts.extra.extend(["+rsf.pins".into(), pins_path.display().to_string()]);
     }
@@ -211,7 +223,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
             .zip(&outcome.seats)
             .map(|((m, r), o)| probe_report::Member { conn: m.plan.session.conn, user: m.plan.session.userid, report: r, remap: &o.remap })
             .collect();
-        let c = probe_report::compare(p, &cx.out.join("probe.jsonl"), &members, &mut text)?;
+        let c = probe_report::compare(p, &cx.out.join("probe.jsonl"), &members, &unseen, &mut text)?;
         (json["probes"], first) = (c.json, c.first);
     }
     let rows: Vec<_> =

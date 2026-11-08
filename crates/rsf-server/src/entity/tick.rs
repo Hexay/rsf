@@ -29,6 +29,25 @@ pub fn on_player_tick(world: &mut World, conn: ConnId, packet: &[u8]) -> NetResu
     Ok(())
 }
 
+/// port: PlayerBelt.CanHoldItem — not wounded or sleeping; mounted, only on a seat that
+/// `CanHoldItems` (`canWieldItems`; MountedWeaponSeat never; AttackHeliGunnerSeat's gunner view
+/// is not modelled: it holds).
+fn belt_can_hold_item(world: &World, e: Entity) -> bool {
+    let Some(p) = world.get::<Player>(e) else {
+        return false;
+    };
+    if p.has(crate::combat::wounded::WOUNDED) || p.has(flags::SLEEPING) {
+        return false;
+    }
+    let Some(m) = world.get::<crate::vehicle::Mounted>(e) else {
+        return true;
+    };
+    crate::deployable::ctx::prefab(world, m.seat).is_none_or(|s| {
+        s.is("AttackHeliGunnerSeat")
+            || !s.is("MountedWeaponSeat") && s.fields.vehicle.as_ref().is_none_or(|v| v.can_wield_items)
+    })
+}
+
 /// port: BasePlayer.OnReceiveTick — input flips first; nothing moves while receiving the
 /// snapshot or dead; a sleeper only wakes (just-pressed fire/jump/duck → EndSleeping + immediate
 /// update) and holsters (`UpdateActiveItem(0)`). Awake: the tick's active item, model state,
@@ -59,8 +78,9 @@ fn on_receive_tick(
         update_active_item(world, e, 0);
         return;
     }
-    // No restraints or mounts yet: Belt.CanHoldItem holds.
-    update_active_item(world, e, tick.active_item.0);
+    // TODO IsRestrained → UpdateActiveItem(restraintItemId) (no restraints yet).
+    let active = if belt_can_hold_item(world, e) { tick.active_item.0 } else { 0 };
+    update_active_item(world, e, active);
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
     };

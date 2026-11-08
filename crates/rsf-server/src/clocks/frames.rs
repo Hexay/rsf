@@ -1,0 +1,64 @@
+//! Vanilla's frames between a replayed window's saves (`rsf.pins` `clock_ticks.frames`, tools/tap
+//! SaveClockTap): what per-frame `x += Time.deltaTime` code adds on vanilla's frame cadence and
+//! f32 roundings instead of ours. Without the records every function here is `None`.
+
+use bevy_ecs::prelude::*;
+
+use crate::gather::pins::SpawnPins;
+
+/// The recorded frames, each as (the next frame's `Time.time`, its own `deltaTime`), and how far
+/// they have been handed out.
+#[derive(Resource, Debug, Default)]
+pub struct VanillaFrames {
+    frames: Vec<(f64, f32)>,
+    next: usize,
+}
+
+impl VanillaFrames {
+    /// Frame `k`'s `Time.time` is its run's `tt` plus the run's later dts; a frame counts once the
+    /// next one began (ServerMgr.Update runs `Net.sv.Cycle` before `BasePlayer.ServerCycle`: a
+    /// packet stamped inside frame k is handled before k's player update), shifted by the
+    /// replay's packet delay (`frame_lag`) as the packets are.
+    fn build(world: &World) -> Option<Self> {
+        let c = &world.get_resource::<SpawnPins>()?.clocks;
+        if c.frames.is_empty() || c.frame_runs.is_empty() {
+            return None;
+        }
+        let dts: Vec<f32> = c.frames.iter().map(|&d| f32::from_bits(d)).collect();
+        let mut start = vec![f64::NAN; dts.len()];
+        for (i, &[at, tt]) in c.frame_runs.iter().enumerate() {
+            let end = c.frame_runs.get(i + 1).map_or(dts.len(), |r| r[0] as usize).min(dts.len());
+            let mut t = f64::from(f32::from_bits(tt));
+            for k in at as usize..end {
+                if k > at as usize {
+                    t += f64::from(dts[k]);
+                }
+                start[k] = t;
+            }
+        }
+        let frames = (0..dts.len())
+            .map(|k| (start.get(k + 1).copied().unwrap_or(start[k] + f64::from(dts[k])) + c.frame_lag, dts[k]))
+            .collect();
+        let next = super::save_clock::frame_index(world, world.get_resource::<crate::persist::clocks::LoadedAt>()?.time)?;
+        Some(Self { frames, next })
+    }
+}
+
+/// The `deltaTime`s of vanilla's frames whose player update falls before now (each once, in
+/// order); `None` without recorded frames or once past the last one.
+pub fn take_due(world: &mut World) -> Option<Vec<f32>> {
+    if !world.contains_resource::<VanillaFrames>() {
+        let f = VanillaFrames::build(world).unwrap_or_default();
+        world.insert_resource(f);
+    }
+    let now = world.resource::<crate::sim::SimTime>().now.as_secs_f64();
+    let mut f = world.resource_mut::<VanillaFrames>();
+    if f.next >= f.frames.len() {
+        return None;
+    }
+    let from = f.next;
+    while f.frames.get(f.next).is_some_and(|&(at, _)| at <= now) {
+        f.next += 1;
+    }
+    Some(f.frames[from..f.next].iter().map(|&(_, dt)| dt).collect())
+}

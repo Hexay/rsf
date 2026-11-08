@@ -4,21 +4,24 @@ use bevy_ecs::prelude::*;
 use rsf_net::{NetReader, NetResult};
 
 use super::inventory::{PlayerInventory, server_update, update_active_item};
-use super::{NetIds, Transform, world_item};
+use super::{NetIds, world_item};
 use crate::item::container_flags::IS_LOCKED;
 use crate::item::item_flags;
 use crate::math::Vec3;
 use crate::truth::ItemDefinitions;
 
-/// `PlayerEyes.EyeOffset` (standing).
-const EYE_HEIGHT: f32 = 1.5;
+/// `GamePhysics.LineOfSight`'s mask in ItemCmd's drop branch.
+const DROP_LOS_MASK: i32 = 1_218_519_041;
 
 /// port: PlayerInventory.ItemCmd — args `ItemID, String command`, for "drop" an optional
-/// `Int32 amount` and `Float` angle (`GetDropVelocity`). Locked items refuse; drop splits a
+/// `Int32 amount` and `Float` angle (`GetDropVelocity`). A wounded player and locked items
+/// refuse; drop needs the feet→eyes line of sight (unless mounted or parented), splits a
 /// partial amount, then the `drop_item` gesture. Any other command comes back as
-/// `(item uid, command)`: the caller runs `Item.ServerCommand`, then `ServerUpdate`. TODO: the
-/// body→eyes line-of-sight check needs rsf-physics (W3).
+/// `(item uid, command)`: the caller runs `Item.ServerCommand`, then `ServerUpdate`.
 pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Option<(u64, String)>> {
+    if crate::combat::wounded::is_wounded(world, player) {
+        return Ok(None);
+    }
     let mut r = NetReader::new(args);
     let uid = r.u64()?;
     let cmd = r.game_string(256)?;
@@ -28,8 +31,10 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
     let Some((from, i)) = inv.containers.find(uid) else {
         if cmd == "drop" {
             let amount = if r.remaining() >= 4 { Some(r.i32()?) } else { None };
-            let angle = if r.remaining() >= 4 { r.f32()? } else { 0.0 };
-            drop_from_loot(world, player, uid, amount, angle);
+            if !drop_blocked(world, player) {
+                let angle = if r.remaining() >= 4 { r.f32()? } else { 0.0 };
+                drop_from_loot(world, player, uid, amount, angle);
+            }
         }
         return Ok(None);
     };
@@ -45,6 +50,9 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
     } else {
         item.amount
     };
+    if drop_blocked(world, player) {
+        return Ok(None);
+    }
     let angle = if r.remaining() >= 4 { r.f32()? } else { 0.0 };
     let was_active = inv.active_item == uid;
     super::life_story::add_life_stat(world, player, "item_drop", 1);
@@ -71,10 +79,22 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
     Ok(None)
 }
 
+/// `!isMounted && !HasParent() && !GamePhysics.LineOfSight(transform.position, eyes.position)`.
+fn drop_blocked(world: &World, player: Entity) -> bool {
+    if world.get::<crate::vehicle::mount::Mounted>(player).is_some() || crate::parent::of(world, player).is_some() {
+        return false;
+    }
+    let Some(feet) = super::bounds::position(world, player) else {
+        return false;
+    };
+    let eyes = super::bounds::eyes_position(world, player);
+    let physics = world.resource::<crate::physics::Physics>();
+    !physics.game().line_of_sight(feet, eyes, DROP_LOS_MASK, 0.0, 0.0, None)
+}
+
+/// port: BasePlayer.GetDropPosition — `eyes.position`.
 fn eyes(world: &World, player: Entity) -> Vec3 {
-    world.get::<Transform>(player).map_or(Vec3::ZERO, |t| {
-        Vec3::new(t.position.x, t.position.y + EYE_HEIGHT, t.position.z)
-    })
+    super::bounds::eyes_position(world, player).into()
 }
 
 /// ItemCmd "drop" of an item in the open loot container (`FindItemByUID` ends with

@@ -47,8 +47,9 @@ and run repro against it with its own port (pick from 29100 + 20·k, k unique to
 - Parallel agents share one memory scope, and each rsf-server rustc takes 1–2.4 GB: take the
   shared locks as § Locks says; cargo at `-j 4`, ≤3 replays at once (fixgate's `regress run -j 3`). Five concurrent builds swap
   for 1 h+; serialized, each takes minutes. The session scratchpad is tmpfs (counts as RAM):
-  scripts only — dumps, query files and replay output go in your worktree's `out/`, and delete
-  them when you report.
+  scripts only, under `<scratchpad>/<area>/` — dumps, query files and replay output go in your
+  worktree's `out/`. When you report, delete only those; the scratchpad itself is shared with the
+  coordinator and other agents.
 - Pin 1–3 windows where your fix removed causes (`task regress:pin`, name `<area>-<cause>`).
 
 ## Locks

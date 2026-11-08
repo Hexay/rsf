@@ -112,10 +112,8 @@ fn at_board(world: &mut World, e: Entity, player: Entity) -> bool {
 
 /// `BaseMountable.DismountAllPlayers` of the board's mountable.
 fn dismount_all(world: &mut World, e: Entity) {
-    if let Some(m) = mountable(world, e)
-        && let Some(p) = crate::vehicle::mount::mounted_on(world, m)
-    {
-        crate::vehicle::dismount::dismount_player(world, p, m, None);
+    if let Some(m) = mountable(world, e) {
+        crate::vehicle::dismount::dismount_all_players(world, m);
     }
 }
 

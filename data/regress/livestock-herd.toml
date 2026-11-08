@@ -1,0 +1,29 @@
+note = "repro-livestock r1: unseen herd's FSM state/flag/overgraze pins (HerdTap), livestock stats"
+source = "out/botfarm/repro-livestock/r1"
+area = "livestock"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "d332fed3b5579085bd0a21e7cba40961fef01e9f7bf54fdd9b4097b96b7d27e8"
+"tap.jsonl" = "13d98383afd06d46eb3e7ed9559bb7f24773ad0f694cec9cf922a2f6ac864e5e"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "38478f04702c3b5c228fd77b75657f1d823bd202ef31a4e0d0c0c37e3266dcf1"
+"window.end.sav" = "4ccf6885d291b42cd7a1497de13fda6131ea09158919eca72469e735d3edf20d"
+"window.sav" = "fb74e555c98dc3d63347379ae848277f93e6a064fcf7f9437a68b7f022808e5f"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 100
+absent = []
+causes = []

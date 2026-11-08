@@ -119,6 +119,8 @@ pub struct Totals {
     pub unprobed_vanilla: usize,
     /// Records left out of slots where vanilla capped their fn.
     pub capped: usize,
+    /// Vanilla records on entities ours cannot have (`Scope::unseen`); still compared.
+    pub unseen_vanilla: usize,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -147,6 +149,16 @@ type Buckets<'a> = BTreeMap<usize, BTreeMap<Key, Vec<&'a Rec>>>;
 /// records ours cannot make; vanilla's cap markers drop their fn from the slots they overlap.
 pub struct Scope<'a> {
     pub instrumented: Option<&'a HashSet<String>>,
+    /// Vanilla net ids no replayed client saw and ours never spawns: their records stay unpaired,
+    /// and an action whose first differing call is one gets the `UNSEEN` kind (its own cause).
+    pub unseen: Option<&'a HashSet<u64>>,
+}
+
+/// `Unequal::kind` (and triage cause) of a vanilla-only call on a `Scope::unseen` entity.
+pub const UNSEEN: &str = "unseen animal fight";
+
+fn is_unseen(scope: &Scope, ent: Option<u64>) -> bool {
+    ent.is_some_and(|e| scope.unseen.is_some_and(|u| u.contains(&e)))
 }
 
 /// `ids(member, vanilla id)`: ours for vanilla's net id, as that member's replay mapped it.
@@ -164,6 +176,7 @@ pub fn diff(van: &[Rec], ours: &[Rec], slots: &[Slot], ids: &dyn Fn(usize, u64) 
             d.totals.unprobed_vanilla += 1;
             continue;
         }
+        d.totals.unseen_vanilla += usize::from(is_unseen(scope, r.ent));
         match slot_of(slots, r, |s| s.van) {
             Some(i) if capped(i, &r.f) => d.totals.capped += 1,
             Some(i) => {
@@ -196,7 +209,10 @@ pub fn diff(van: &[Rec], ours: &[Rec], slots: &[Slot], ids: &dyn Fn(usize, u64) 
         // would name every action), then vanilla's call order; a call only ours made ranks after
         // every vanilla one.
         let others = |u: &Unequal| u.user != Some(slot.user);
-        if let Some(u) = found.into_iter().min_by_key(|u| (others(u), u.seq.0.is_none(), u.seq.0, u.seq.1)) {
+        if let Some(mut u) = found.into_iter().min_by_key(|u| (others(u), u.seq.0.is_none(), u.seq.0, u.seq.1)) {
+            if u.kind == "vanilla only" && is_unseen(scope, u.ent) {
+                u.kind = UNSEEN;
+            }
             d.first.insert(i, u);
         }
     }

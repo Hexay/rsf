@@ -27,7 +27,7 @@ max_differ = 60
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 460
-max_state_diffs = 250
+max_state_diffs = 244
 absent = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
@@ -67,12 +67,16 @@ absent = [
     "rpc moveitem extra rpc client_setjustattacked @ -: -",
     'rpc rpc_assist extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc server_switchammoto extra rpc client_setjustattacked @ ballistagun.static.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "ConsoleCommand extra effect decal_bullet_flesh_entry_01 @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
+    "rpc startreload extra effect decal_bullet_flesh_entry_01 @ pistol_revolver.entity: -",
+    "rpc sv_drink extra effect decal_bullet_flesh_entry_01 @ player: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
 ]
 causes = [
     "ConsoleCommand extra console gametip.showtoast_translated @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "ConsoleCommand extra destroy @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "ConsoleCommand extra effect decal_bullet_flesh_entry_01 @ -: -",
-    "ConsoleCommand extra effect decal_bullet_flesh_entry_01 @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "ConsoleCommand extra effect decal_bullet_flesh_entry_01 @ -: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: #.# } (player at Vec# { x: -#.#, y: #.#, z: #.# })",
     "ConsoleCommand extra effect decal_bullet_flesh_exit_01 @ -: -",
     "ConsoleCommand extra effect fleshbloodimpact @ -: -",
     'ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
@@ -114,9 +118,9 @@ causes = [
     "rpc onprojectilericochet missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra destroy building_planner.entity @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc reload missing destroy @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
+    "rpc requestanimalstats missing update @ calfmale: -",
     "rpc rpc_lead missing update @ calfmale: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ telephone.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
-    "rpc startreload extra effect decal_bullet_flesh_entry_01 @ pistol_revolver.entity: -",
-    "rpc sv_drink extra effect decal_bullet_flesh_entry_01 @ player: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc startreload extra effect decal_bullet_flesh_entry_01 @ pistol_revolver.entity: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: #.# } (player at Vec# { x: -#.#, y: #.#, z: #.# })",
+    "rpc sv_drink extra effect decal_bullet_flesh_entry_01 @ player: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: #.# } (player at Vec# { x: -#.#, y: #.#, z: #.# })",
 ]

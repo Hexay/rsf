@@ -1,7 +1,6 @@
-//! Mounting (`BaseMountable`, `BaseVehicle`'s seat choice); dismounting is `super::dismount`.
-//! The clip/visibility checks on mount anchors and dismount points are physics the server does
-//! not run: in a replay the recording decides them and the positions (`super::pins::outcome`);
-//! unpinned, the prefab's mount anchor and first dismount point (components.json) are used.
+//! Mounting (`BaseMountable`, `BaseVehicle`'s seat choice); dismounting is `super::dismount`,
+//! dismount points `super::dismount_pos`. In a replay the recording decides mounts and their
+//! anchor positions (`super::pins::outcome`); unpinned, the prefab's mount anchor is used.
 
 use crate::base::flags::{IN_USE, RESERVED17};
 use bevy_ecs::prelude::*;
@@ -143,10 +142,6 @@ pub(super) fn seat_frame(world: &World, seat: Entity) -> (rsf_physics::Vec3, rsf
     crate::entity::bounds::world_frame(world, seat)
 }
 
-pub(super) fn seat_position(world: &World, seat: Entity) -> rsf_physics::Vec3 {
-    seat_frame(world, seat).0
-}
-
 /// port: BaseMountable.GetMountedPosition — the mount anchor (a gun's node chain, else
 /// components.json), else the seat.
 pub(super) fn anchor_position(world: &World, seat: Entity) -> rsf_physics::Vec3 {
@@ -187,6 +182,13 @@ fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: IsSeatClipping");
         return;
     }
+    // Unpinned it decides; a replay logs where ours refuses a mount vanilla made.
+    if !super::dismount_pos::has_valid_dismount_position(world, seat) && !matches!(pinned, Outcome::Reject) {
+        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: HasValidDismountPosition (pinned: {})", !unpinned);
+        if unpinned {
+            return;
+        }
+    }
     let pos = match pinned {
         Outcome::Reject => {
             tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: not mounted in the recording [user {userid}]");
@@ -213,10 +215,12 @@ pub(super) fn mount_player(world: &mut World, player: Entity, seat: Entity, anch
     world.entity_mut(seat).insert(NetworkDirty);
 }
 
-/// port: BasePlayer.EnsureDismounted
+/// port: BasePlayer.EnsureDismounted — at the dismount point vanilla used when a replay pins it
+/// (`GetDismountPosition` skips points under terrain: a vine's first one, s32 hunt-10).
 pub fn ensure_dismounted(world: &mut World, player: Entity) {
     if let Some(m) = world.get::<Mounted>(player).copied() {
-        super::dismount::dismount_player(world, player, m.seat, None);
+        let res = super::dismount::pinned_point(world, player, m.seat);
+        super::dismount::dismount_player(world, player, m.seat, res);
     }
 }
 

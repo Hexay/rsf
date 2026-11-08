@@ -21,11 +21,11 @@ console = false
 "window.sav" = "df42d4ca7dc64e5eef58ab8fdde7c11422a0a302bf8966ed2d8a658bce4248b5"
 
 [expect]
-max_differ = 138
-max_unmapped = 20
+max_differ = 120
+max_unmapped = 12
 max_kicked = 20
 max_unequal_probes = 0
-max_state_diffs = 667
+max_state_diffs = 553
 absent = [
     "ConsoleCommand extra destroy item_drop_backpack @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_horseupdate @ -: RPC #: IsActiveItem failed",
@@ -110,6 +110,28 @@ absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_lead missing rpc client_horseupdate @ lamb: -",
     "rpc serverrpc_underwearchange missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand extra note.inv @ -: -",
+    "ConsoleCommand extra position generic_world @ -: RPC_WantsMount: IsVisible(#)",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "VoiceData missing destroy instant_camera.entity @ -: -",
+    "rpc itemcmd extra destroy cowbell.weapon @ -: -",
+    "rpc itemcmd extra destroy firecrackers.entity @ -: -",
+    "rpc itemcmd extra destroy instant_camera.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc itemcmd extra destroy spear_wooden.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc moveitem missing destroy cowbell.weapon @ -: MoveItem: no item #",
+    "rpc moveitem missing destroy firecrackers.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsdismount extra destroy instant_camera.entity @ piano.deployed: -",
+    "rpc rpc_wantsdismount missing destroy cowbell.weapon @ ridablehorse: -",
+    "rpc rpc_wantsdismount missing destroy firecrackers.entity @ piano.deployed: -",
+    "rpc rpc_wantsmount extra position generic_world @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount extra rpc signalfromserverex @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount extra rpc signalfromserverex @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing destroy spear_wooden.entity @ ridablehorse: RPC_WantsMount: CanInteract",
+    "rpc server_removeping extra rpc signalfromserverex @ -: -",
+    "rpc server_setmotd extra destroy cowbell.weapon @ clan_manager: -",
+    "rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: attacker or target not spawned",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -224,4 +246,6 @@ accepted = [
     "social2 loot-countdowns: truncated request kicks 'RPC Error' as vanilla's tap shows (now pairs, differ -1) — let through: kicked 20>19",
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 1773→1787 (+pickaxe/waterbucket, -mace/jackhammer held entities) — let through: state≠ 1787>1773",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: attacker or target not spawned",
+    "4 drops vanilla refused (ItemCmd LOS) no longer spawn; the bite pin's target net id 39214 (a horse, ours 39414) used to hit an unrelated entity of ours at that id — let through: cause back: ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: attacker or target not spawned",
+    "merge wave fix-vehicles4+fix-hurt: causes already accepted on master (fix-inv4: siege-anchor-s12 targetacquired, vehicles2-horseupdate montage) or cause-label shifts on entries whose totals improved; held-loot-s39 state +2 with differ -1 [merge-wave] — let through: cause back: ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]

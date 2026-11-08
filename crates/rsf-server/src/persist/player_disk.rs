@@ -13,6 +13,7 @@ use rsf_proto::generated::protobuf::{
 };
 
 use super::Persist;
+use crate::clocks::save_clock;
 use crate::combat::state::CombatState;
 use crate::craft::crafter::{CraftTask, ItemCrafter};
 use crate::entity::inventory::PlayerInventory;
@@ -28,6 +29,9 @@ use crate::truth::ItemDefinitions;
 pub struct LoadedTimers {
     pub loading_until: f32,
     pub mortar_until: f32,
+    /// The saved `loadingTimeout` and the sim time it loaded at (`clocks::save_clock`).
+    pub loading_left: f32,
+    pub loaded_at: f32,
 }
 
 impl LoadedTimers {
@@ -36,12 +40,16 @@ impl LoadedTimers {
         Self {
             loading_until: crate::sim::real_time(world, now) + bp.loading_timeout,
             mortar_until: now + bp.mortar_cooldown,
+            loading_left: bp.loading_timeout,
+            loaded_at: now,
         }
     }
 
     /// port: BasePlayer.Save (forDisk) — `loadingTimeout`, `mortarCooldown.LeftFrom(Time)`.
-    pub fn save(&self, world: &World, info: SaveInfo, bp: &mut BasePlayer) {
-        bp.loading_timeout = self.loading_until - crate::sim::real_time(world, info.time);
+    pub fn save(&self, world: &World, (id, userid): (u64, u64), info: SaveInfo, bp: &mut BasePlayer) {
+        let rt = |t| save_clock::player_save_realtime(world, id, userid, t);
+        bp.loading_timeout = save_clock::real_until_left(rt, self.loading_left, self.loaded_at, info.time)
+            .unwrap_or(self.loading_until - crate::sim::real_time(world, info.time));
         bp.mortar_cooldown = self.mortar_until - info.time;
     }
 }
@@ -71,15 +79,18 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     bp.metabolism = Some(Box::new(crate::combat::metabolism::save(world, e)));
     bp.modifiers = Some(Box::new(PlayerModifiers::default()));
     bp.missions = None;
-    bp.respawn_id = Some(String::new());
+    let respawned = world.get::<crate::combat::respawn::RespawnId>(e).map(|r| r.0.clone());
+    bp.respawn_id = Some(respawned.clone().unwrap_or_default());
     // A player of this run never sets `timeUntilLoadingExpires`: still `default`, 0.
-    bp.loading_timeout = -crate::sim::real_time(world, info.time);
+    let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
+    let rt = save_clock::player_save_realtime(world, id, p.userid, info.time);
+    bp.loading_timeout = -rt.unwrap_or_else(|| crate::sim::real_time(world, info.time));
     if let Some(t) = world.get::<LoadedTimers>(e) {
-        t.save(world, info, bp);
+        t.save(world, (id, p.userid), info, bp);
     }
     // Kept by BasePlayer.Load, not run here; `persistantData` (cached) only while unowned.
     if let Some(l) = loaded {
-        bp.respawn_id = l.respawn_id.clone();
+        bp.respawn_id = respawned.or_else(|| l.respawn_id.clone());
         bp.reputation = l.reputation;
         bp.current_team = l.current_team;
         bp.paintball_color = l.paintball_color;
@@ -110,7 +121,7 @@ pub(crate) fn life_story_proto(world: &World, s: &LifeStory) -> PlayerLifeStory 
     let mut l = match &s.loaded {
         Some(l) => l.as_ref().clone(),
         None => PlayerLifeStory {
-            time_born: persist.map_or(s.born as u32, |ps| ps.epoch_at(s.born)),
+            time_born: super::epoch_at(world, s.born),
             wipe_id: persist.and_then(|ps| ps.extra.wipe_id.clone()),
             ..Default::default()
         },

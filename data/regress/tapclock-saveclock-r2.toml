@@ -1,0 +1,28 @@
+note = "SaveClockTap save_rt + frames: loadingTimeout/researchTimeLeft on per-entity save realtime, dungeon timeAlive on recorded deltaTimes"
+source = "out/botfarm/tapclock/r2"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "a47db82678863fc6e54f00f4af64882767269758434e0c97e95b1414ea6edcae"
+"tap.jsonl" = "bb06d7d739a55eba7f484ab86b11c4385ccf3adaa9285dffab70b320a7360d60"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "de79a1086f49abe2516afea21ac7cd7de9ec974d044f5501342ab2574afd90ef"
+"window.end.sav" = "ea2b043302808c553a9934dbcc7a9a5fef3ea08295689074729760850477f7e5"
+"window.sav" = "d568833a16eb7ad3f634bb631923e51aa3e4d13bb223dfa7b57fa9867e069305"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 117
+absent = ["ConsoleCommand extra rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]"]
+causes = ["ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -"]

@@ -236,6 +236,8 @@ absent = [
     "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_pickupstart missing update @ cow: -",
     "rpc sv_requestfile missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy watergun.entity @ -: bite # → #: attacker or target not spawned",
+    "rpc clentitythrow missing update @ chainsaw.entity: AntiHack ProjectileHack: Not throwable (chainsaw.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: SprayCan.BeginFreehandSpray: CanSprayFreehand",

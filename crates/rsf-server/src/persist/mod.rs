@@ -52,7 +52,17 @@ impl Persist {
 /// `Epoch.Current`: the startup wall clock plus sim time, so saved times stay comparable after a
 /// restart; sim seconds without [`Persist`].
 pub fn epoch_now(world: &World) -> u32 {
-    let t = world.resource::<SimTime>().seconds();
+    epoch_at(world, world.resource::<SimTime>().seconds())
+}
+
+/// `Epoch.Current` at sim time `t`: a replayed window's on vanilla's recorded wall clock (its
+/// `Time.time` falls behind the wall in long frames), else [`Persist::epoch_at`].
+pub fn epoch_at(world: &World, t: f32) -> u32 {
+    let wall = world.get_resource::<crate::gather::pins::SpawnPins>().map(|p| &p.clocks.wall);
+    let t64 = f64::from(t);
+    if let Some(&[_, off]) = wall.and_then(|w| w.iter().take_while(|p| p[0] <= t64).last().or(w.first())) {
+        return (t64 + off).max(0.0) as u32;
+    }
     world.get_resource::<Persist>().map_or(t as u32, |p| p.epoch_at(t))
 }
 

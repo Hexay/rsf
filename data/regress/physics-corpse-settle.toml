@@ -115,6 +115,13 @@ absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "ConsoleCommand extra destroy building_planner.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc client_pendinginvite @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand missing console chat.add @ -: bite # → #: attacker or target not spawned",
+    "rpc moveitem missing rpc client_setjustattacked @ -: bite # → #: attacker or target not spawned",
+    "rpc pickupeat missing note.inv @ halloween-sulfur-collectible: bite # → #: attacker or target not spawned",
+    "rpc server_removepointofinterest missing rpc updateditemcontainer @ -: bite # → #: attacker or target not spawned",
+    "rpc sv_requestfile missing rpc updateditemcontainer @ industrial_autoturret_deployed: bite # → #: attacker or target not spawned",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",

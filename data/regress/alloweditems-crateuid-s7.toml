@@ -24,12 +24,22 @@ console = false
 "window.sav" = "f4a697f300825dbdc0f5932a3d5db8da699c61d54eddaf29d307774ac69b6107"
 
 [expect]
-max_differ = 70
+max_differ = 65
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 220
-absent = []
+max_state_diffs = 212
+absent = [
+    "ConsoleCommand missing effect waterthrow3p @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: RPC #: IsActiveItem failed",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
+    "rpc sendfilling missing rpc client_stopfillingsounds @ waterbucket.entity: -",
+    "rpc throwcontents missing effect waterthrow3p @ bota_bag.entity: -",
+    "rpc throwcontents missing rpc updateditemcontainer @ waterbucket.entity: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: bite # → #: attacker or target not spawned",
+    "rpc rpc_openfuel missing update @ magnetcrane.entity: bite # → #: attacker or target not spawned",
+]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     'ConsoleCommand extra destroy chicken @ -: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
@@ -43,13 +53,11 @@ causes = [
     "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy minigun.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
-    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
-    "ConsoleCommand missing effect waterthrow3p @ -: -",
     "ConsoleCommand missing rpc endhosting @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing spawn arcadeuser @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing spawn halloween-bone-collectable @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
@@ -67,11 +75,10 @@ causes = [
     "rpc itemcmd extra position generic_world @ -: -",
     'rpc moveitem extra spawn cactus-3 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc moveitem extra spawn junkpile_i @ -: -",
-    "rpc moveitem missing rpc updateditemcontainer @ -: RPC #: IsActiveItem failed",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
+    "rpc requestanimalstats missing update @ calfmale: -",
     "rpc rpc_hack missing effect decal_bullet_flesh_exit_01 @ codelockedhackablecrate: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_lead missing rpc cl_stopmontage @ calfmale: PartyBalloon.UnLockBalloon: CanUnlockSign",
-    "rpc rpc_openfuel missing update @ magnetcrane.entity: bite # → #: attacker or target not spawned",
+    "rpc rpc_openfuel missing update @ magnetcrane.entity: -",
     "rpc rpc_pickupstart missing effect drink_generic @ soundlight.deployed: -",
     "rpc rpc_pickupstart missing update @ calfmale: -",
     "rpc rpc_pump missing update @ waterwellstatic: -",
@@ -83,7 +90,6 @@ causes = [
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantspush extra spawn arcadeuser @ chippyarcademachine: RPC_WantsPush: refused",
     "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsMount: IsVisible(#)",
-    "rpc sendfilling missing rpc client_stopfillingsounds @ waterbucket.entity: -",
     "rpc server_adminupdateidentifier missing effect riflebullet @ drone.deployed: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_clearmapmarkers missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -96,7 +102,5 @@ causes = [
     "rpc sv_requestfile missing update @ calfmale: -",
     "rpc sv_requestfile missing update @ magnetcrane.entity: -",
     "rpc svdrink missing effect drink_generic @ waterwellstatic: DoDemolish rejected: CanDemolish",
-    "rpc throwcontents missing effect waterthrow3p @ bota_bag.entity: -",
-    "rpc throwcontents missing rpc updateditemcontainer @ waterbucket.entity: -",
     "rpc updateaccessoryonitem missing spawn calfmale @ -: -",
 ]

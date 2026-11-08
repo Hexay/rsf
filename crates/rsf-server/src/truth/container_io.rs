@@ -26,6 +26,9 @@ pub struct ContainerIoFields {
     pub allowed_contents: i32,
     /// `onlyAllowedItem` / `validPassthroughItems` (shortnames).
     pub allowed_items: Vec<String>,
+    /// `Telephone.ValidCassettes` (shortnames): its `canAcceptItem`. TODO DeployableBoomBox's
+    /// (on its `BoomBox` component, not in the dump).
+    pub accept_only: Vec<String>,
     /// `LiquidContainer.startingAmount` of `defaultLiquid` (shortname).
     pub starting_liquid: Option<(String, i32)>,
     /// A type whose loot overrides are not ported ([`OWN_LOOT`]): its inventory is made (the
@@ -99,6 +102,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<ContainerIoFields> {
         max_stack_size: if fuse { 1 } else { i(v, "maxStackSize", i32::from(!is("IndustrialCrafter"))) },
         allowed_contents: if fuse { contents::GENERIC } else { allowed_contents(v) },
         allowed_items,
+        accept_only: if is("Telephone") { list("ValidCassettes") } else { Vec::new() },
         starting_liquid: item(v, "defaultLiquid").filter(|_| is("LiquidContainer") && starting > 0).map(|l| (l, starting)),
         own_loot,
     })

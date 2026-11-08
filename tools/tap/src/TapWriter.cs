@@ -11,8 +11,9 @@ using UnityEngine;
 namespace Rsf.Tap
 {
     /// <summary>
-    /// JSONL sink, one line per packet: {t, conn, dir, type, len, to, fake?, conns?, raw}. Called from the
-    /// network write thread and the main thread, hence the lock. Stops (never throws) at maxBytes.
+    /// JSONL sink, one line per packet: {t, conn, dir, type, len, to, fake?, conns?, f?, tt?, raw}. Called
+    /// from the network write thread and the main thread, hence the lock. Stops (never throws) at maxBytes.
+    /// f/tt: Time.frameCount and Time.time bits of the frame whose Net.sv.Cycle handled a client packet.
     /// </summary>
     internal sealed class TapWriter
     {
@@ -20,6 +21,7 @@ namespace Rsf.Tap
         private static readonly string[] Hex = Enumerable.Range(0, 256).Select(i => i.ToString("x2")).ToArray();
 
         private readonly object _gate = new object();
+        private readonly int _mainThread = System.Threading.Thread.CurrentThread.ManagedThreadId;
         private readonly long _maxBytes;
         private readonly Dictionary<string, long> _counts = new Dictionary<string, long>();
         private StreamWriter _out;
@@ -40,16 +42,20 @@ namespace Rsf.Tap
             var first = conns != null && conns.Count > 0 ? conns[0] : null;
             // Every recipient, so a broadcast can be attributed to each player (several replayed together).
             var all = conns != null && conns.Count > 1 ? string.Join(",", conns.Select(c => c.guid)) : null;
-            Record("out", buf, len, first?.guid ?? 0, conns?.Count ?? 0, first != null && RustRelay.IsFakeConnection(first), all);
+            Record("out", buf, len, first?.guid ?? 0, conns?.Count ?? 0, first != null && RustRelay.IsFakeConnection(first), all, null);
         }
 
         public void In(NetRead read)
         {
             var (buf, len) = read.GetBuffer();
-            Record("in", buf, len, read.connection?.guid ?? read.guid, 1, false, null);
+            // Time.* throws off the main thread; ServerMgr.Update → Net.sv.Cycle calls ProcessRead on it.
+            var frame = System.Threading.Thread.CurrentThread.ManagedThreadId != _mainThread ? null
+                : ",\"f\":" + Time.frameCount.ToString(CultureInfo.InvariantCulture)
+                  + ",\"tt\":" + ((uint)BitConverter.SingleToInt32Bits(Time.time)).ToString(CultureInfo.InvariantCulture);
+            Record("in", buf, len, read.connection?.guid ?? read.guid, 1, false, null, frame);
         }
 
-        private void Record(string dir, byte[] buf, int len, ulong conn, int to, bool fake, string conns)
+        private void Record(string dir, byte[] buf, int len, ulong conn, int to, bool fake, string conns, string frame)
         {
             // Ids below 140 are RakNet's own (NEW_INCOMING_CONNECTION etc.), consumed by the transport.
             if (buf == null || len < 1 || buf[0] < LowestUserPacket) return;
@@ -67,6 +73,7 @@ namespace Rsf.Tap
               .Append(",\"to\":").Append(to);
             if (fake) sb.Append(",\"fake\":true");
             if (conns != null) sb.Append(",\"conns\":[").Append(conns).Append(']');
+            if (frame != null) sb.Append(frame);
             sb.Append(",\"raw\":\"");
             for (var i = 0; i < len; i++) sb.Append(Hex[buf[i]]);
             sb.Append("\"}");

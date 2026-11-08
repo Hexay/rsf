@@ -24,11 +24,11 @@ console = false
 "window.sav" = "135d4e38e91a3d10eac489c881c9b71bbaafcb032428086c2c6fcc7e5a59f253"
 
 [expect]
-max_differ = 64
+max_differ = 62
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 202
+max_state_diffs = 171
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy huntingtrophysmall.deployed @ -: -",
@@ -81,6 +81,9 @@ absent = [
     "rpc sv_descend missing rpc forcepositionto @ vineswingmountable: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile extra console chat.add @ rfbroadcaster: -",
     "rpc switchammoto missing rpc client_remotecancelledgesture @ homing_missile_launcher.entity: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc itemcmd extra destroy homing_missile_launcher.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -108,12 +111,10 @@ causes = [
     "rpc doimmediatedemolish extra destroy pistol_revolver.entity @ biofuel_generator.deployed: -",
     "rpc dragrpc missing rpc client_setjustattacked @ community: -",
     "rpc engineswitch missing update @ hotairballoon: -",
-    "rpc itemcmd extra destroy homing_missile_launcher.entity @ -: -",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
     "rpc moveitem extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc requestanimalstats missing update @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_lead missing update @ lamb: -",
     "rpc rpc_openfuel missing rpc rpc_openlootpanel @ magnetcrane.entity: fuelStoragePrefab loot RPC: out of fuel range",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ slotmachinestorage: -",

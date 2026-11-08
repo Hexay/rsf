@@ -98,6 +98,10 @@ calls of no or another player (a gun ticking in every window would otherwise nam
   differing call; report.json `probes`. Code: `tools/replay/src/probes.rs`, `probe_report.rs`.
 - Window: a record goes to the latest-starting action window holding its `t` of the member whose
   `user` it is; `user` null → any member's. Records in no window count as "outside".
+- Unseen: vanilla records on an animal or corpse its pinned bites/eats name but neither the save
+  nor any pin holds (fights no client saw; ours skips them: docs/server/ANIMALS.md § Pins) stay
+  in the comparison, unpaired and counted (`multi_pins::unseen`); an action whose first differing
+  call is one gets cause `unseen animal fight (<fn>)`, not `probe <fn>` (hunt-11: ~180).
 - `ent` and entity-valued numbers compare through the replay's id remap (vanilla's id → ours):
   the slot member's, else any member's (`probe_report::ours_id`); an entity no message named (a
   gun ticking, a shell) is matched by prefab and position as it leaves a view or at the end

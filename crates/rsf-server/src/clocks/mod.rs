@@ -6,12 +6,14 @@
 //! docs/server/PERSISTENCE.md § Disk form.
 
 mod decay;
+pub mod frames;
 mod horse;
 mod loot;
 pub use loot::by_ticks as loot_by_ticks;
 pub mod pins;
 mod queues;
 pub use queues::refrigerate_food;
+pub mod save_clock;
 pub mod sentry;
 mod turret;
 
@@ -141,6 +143,10 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
         };
         let needs = c.animals.entry(id).or_insert_with(|| queues::loaded_needs(world, e));
         queues::tick_needs(needs, f, &tick, dt);
+        // LivestockNeedsQueue.RunJob: TickFamiliarity and TickFrailty are not ported.
+        if !crate::livestock::milk::animal_dead(world, e) {
+            crate::livestock::lead::tick_lead(world, e);
+        }
     }
     for (_, id, tick) in due(&mut c.vending, now) {
         let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };

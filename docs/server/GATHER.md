@@ -61,7 +61,8 @@ second); a lit torch adds 1 Heat (`GetAttackStats` → the additive `fire` impac
 condition a hit and strikes with `litStrikeFX` when set; holstering puts it out and, unlike other
 weapons, starts no deploy cooldown (the override skips `AttackEntity.OnHeldChanged`).
 `Hammer.DoAttackShared`: no damage, impact effects without the entity decal, the cooldown;
-`DoRepair` is a TODO (loot containers have `repair.enabled` false).
+`DoRepair` is a TODO (loot containers have `repair.enabled` false). `Handcuffs.DoAttackShared`:
+nothing but `SV_HandcuffVictim` (TODO: restraints) — no damage, effects or cooldown.
 
 ## Gathering (`gather/`)
 

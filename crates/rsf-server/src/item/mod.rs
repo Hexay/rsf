@@ -160,6 +160,18 @@ impl Item {
         }
     }
 
+    /// port: Item.TakeOwnershipShare — the first share, its amount already decremented (as
+    /// vanilla returns it); the share leaves the item at zero.
+    pub fn take_ownership_share(&mut self) -> Option<Ownership> {
+        let shares = self.ownership.as_mut().filter(|s| !s.is_empty())?;
+        shares[0].amount -= 1;
+        let taken = shares[0].clone();
+        if taken.amount <= 0 {
+            shares.remove(0);
+        }
+        Some(taken)
+    }
+
     /// port: Item.MigrateItemOwnership → TransferOwnership — newest shares move first.
     pub fn migrate_ownership(&mut self, target: &mut Item, mut amount: i32) {
         if self.ownership.is_none() || target.ownership.is_none() {

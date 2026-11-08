@@ -39,6 +39,7 @@ absent = [
     "ConsoleCommand missing destroy calf @ -: -",
     "rpc clentitythrow missing update @ torch.entity: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
+    "rpc sv_descend missing effect decal_bullet_flesh_entry_01 @ vineswingmountable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: -",

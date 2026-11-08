@@ -68,8 +68,8 @@ fn string_lengths() -> Result<(), NetError> {
         })
     );
     assert_eq!(
-        NetReader::new(&[1, 0, 0, 0, 0xff]).string(),
-        Err(NetError::InvalidUtf8)
+        NetReader::new(&[3, 0, 0, 0, 0xff, 0xfe, 0xc0]).string_raw(8)?,
+        "\u{fffd}\u{fffd}\u{fffd}"
     );
     Ok(())
 }

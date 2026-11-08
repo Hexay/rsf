@@ -78,6 +78,8 @@ pub fn build(
     consumes.sort_by(|x, y| x.0.total_cmp(&y.0));
     let (saved_fires, spreads) = crate::fire_saved::saved_fireballs(plan, span, names, saved);
     let npcs = npcs::npcs(plan, span, saved, names);
+    let throws = npc_throws::throws(plan, span, saved, names, &npcs);
+    npc_hits::drop_thrown(&mut hits, &throws);
     let contacts: Vec<f64> = missions::contacts_sends(plan, names).into_iter().map(|t| t - g.origin()).collect();
     let mut out = json!({
         "spots": pins::bonus_spots(plan, span, names),
@@ -119,12 +121,14 @@ pub fn build(
         "update_phases_by_user": crate::phases::by_user_of_group(g),
         "vehicle_deaths": crate::vehicle_deaths::deaths(plan, span, names),
         "contacts_phase": contacts.first().copied(),
-        "npc_throws": npc_throws::throws(plan, span, saved, names, &npcs),
+        "npc_throws": throws,
         "npcs": npcs,
     });
     // json!'s recursion limit caps the literal's keys.
     let rest = [
         ("contacts_sends", json!(contacts)),
+        ("draw_tags", json!(draws::tags_for_life(rand, plan, span))),
+        ("draw_tag_times", json!(draws::tag_times(rand, plan, span, g.origin()))),
         ("team_ids", json!(teams::team_ids(plan, names))),
         ("team_updates_by_user", json!(team_updates)),
         ("mission_sends_by_user", json!(mission_sends)),
@@ -146,6 +150,20 @@ pub fn build(
     out["spawn_ids"] = json!(spawned.into_iter().map(|(_, a, id)| (a, id)).collect::<Vec<_>>());
     out["animals"]["eggs"] = json!(crate::eggs::eggs(plan, span, names));
     out
+}
+
+/// Animals and corpses vanilla's pinned bites and eats name that ours cannot have: in neither
+/// the save nor any pin (fights no viewer saw: rsf_server::animal::bite skips them).
+pub fn unseen(pins: &Value, saved: &HashSet<u64>) -> HashSet<u64> {
+    let uids = |k: &Value| k.as_array().into_iter().flatten().filter_map(|p| p["uid"].as_u64()).collect::<Vec<_>>();
+    let known: HashSet<u64> =
+        [uids(&pins["world"]), uids(&pins["animals"]["pins"]), uids(&pins["npcs"])].concat().into_iter().collect();
+    let bites = pins["animals"]["bites"].as_array().into_iter().flatten();
+    bites
+        .flat_map(|b| [b["attacker"].as_u64(), b["target"].as_u64()])
+        .flatten()
+        .filter(|&u| u != 0 && !saved.contains(&u) && !known.contains(&u))
+        .collect()
 }
 
 /// The newest id of `pins` alive at the window's start: a boot pin's, or vanilla's last given.

@@ -135,7 +135,11 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     when that is at least the nominal timer.
   - `draws` (`draws.rs`, captures with `rand.jsonl`, docs/net/TAP.md): site → vanilla's
     `Random.State` `[s0, s1]` per call of a curated method in the life, same-site descendants
-    dropped (a recursing `LootSpawn.SpawnIntoContainer` is one call). Ported code draws through
+    dropped (a recursing `LootSpawn.SpawnIntoContainer` is one call). A refreshing container's
+    `SpawnLoot` call and its descendants are tagged with the container (ClockTap's `loot` record
+    just before it; `clock_ticks.draw_tags`): a tagged call opens only in ours' `SpawnLoot` of that
+    container (`rand::with_scope`), so a container ours lacks (s22's unnetworked 30438) leaves its
+    calls unused instead of handing them to the next one. Ported code draws through
     `rsf_server::rand` (`rand::range(world, "Type.Method", a, b)`, `take`/`put` for functions
     that take a generator): a pinned site re-runs Unity's xorshift128 from `s0` — bit-exact,
     checked against vanilla's calibration block (`rand/unity_tests.rs`) — and opens the next
@@ -167,6 +171,8 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     Slash followed by `ServerUse_Strike`'s Flesh `ImpactEffect`. A hit an animal's `bites` pin
     also claims (both within range) lands once (`split_with_bites`): a Bite is the animal's,
     anything else the NPC's — it landed twice before (batch-2: bears beside the scarecrow).
+    An Explosion hit within 0.1 s of a pinned `npc_throws` grenade's boom by the same NPC is
+    dropped: ours' replayed grenade lands its own blast (hunt-11 s15: players hit twice).
     The NPC itself is spawned and puppeted from the `npcs` pins below.
   - `npcs` (`npcs.rs`): each unsaved player-type NPC's snapshot, children, poses, state-changing
     snapshots and AI RPCs (`Signal.Attack` swings), replayed by `animal::puppet`; what hits it,
@@ -256,6 +262,15 @@ unchanged (the gate's).
   For a window the origin is the moment every preconnected member has rejoined (their join
   packets back to back): the server's pins clock is held until then (`hold_clock`,
   `populate::pinned::start_clock`) and the members vanilla had awake are woken (`end_sleeping`).
+- **One step per vanilla frame.** Vanilla drains every queued message at the start of a frame
+  (`ServerMgr.Update` → `Net.sv.Cycle` → `ProcessRead`) and handles them all at that frame's
+  `Time.time`. Captures since fix-frames stamp each client packet with its frame (`f`, `tt`;
+  docs/net/TAP.md); `rsf_net::tap::group_frames` gives every packet of a frame the first one's
+  time (`Pkt::frame_t`, warped like `t`), so `client::queue` makes them due together and they
+  reach one sim step, members tied on a due time in vanilla's arrival order. A junk tick and its
+  correction 0.1 ms later then cancel in one `FinalizeTick`, as vanilla's. Older captures keep
+  per-packet times: a fixed sub-ms gap is not vanilla's frame boundary (`git log --grep
+  coalesc`).
 - **Window from a save** (`marks.rs`): `--from-mark` opens at the first marker with that label
   (`rsf_net::tap::parse_line` → `Line::Mark`), `--to-mark` closes at the first one after.
   `--save` is the `.sav` the orchestrator copied right before the start marker: preconnected
@@ -425,8 +440,10 @@ A window's end state, vanilla's vs ours, as three files:
   equal, loaded `TimeSince`/`TimeUntil` fields one rounding apart (allow-listed at 1 ulp: the
   countdown's start is not saved). Which loaded clocks ours advances: docs/server/PERSISTENCE.md;
   ClockTap's recorded ticks (pins `clock_ticks`) land on this clock by their `Time.time`. The end gap is counted before the window, not after its last
-  event. Left: fields vanilla reads from realtime *while* serializing (`loadingTimeout`,
-  `researchTimeLeft`: ≤ 40 ms behind its `engineTime` snapshot, not allow-listed).
+  event. Fields vanilla reads from realtime *while* serializing (`loadingTimeout`,
+  `researchTimeLeft`: up to ±100 ms off its `engineTime` snapshot) use each entity's own
+  serialization realtime in both saves when the capture has SaveClockTap's `save_rt` records
+  (`clocks::save_clock`; ≤ 1 ulp left, once 4 ms in repro r1); older captures keep `engineTime`.
 - **Warp** (`warp.rs`). Vanilla's `Time.time` falls behind the wall clock in every frame longer
   than `maximumDeltaTime` (hunt-6: 0–7.6 s per ~95 s window, 0.8+ s in a third of them), so wall
   spans overstated its game time and the save gap came out negative (clamped to 0): every

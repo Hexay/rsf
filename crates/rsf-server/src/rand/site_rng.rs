@@ -92,7 +92,7 @@ pub fn put(world: &mut World, site: &str, r: SiteRng) {
             let Some(mut d) = world.get_resource_mut::<Draws>() else { return };
             let mut prior = None;
             if let Some(s) = d.sites.get_mut(site)
-                && let Some((live, _)) = s.live.as_mut()
+                && let Some((live, _, _)) = s.live.as_mut()
             {
                 prior = Some((live.s, s.opened.saturating_sub(1)));
                 *live = g;

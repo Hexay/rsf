@@ -26,6 +26,8 @@ pub struct Pkt {
     pub label: String,
     /// A server send the tap logged with no recipient (`global` only): e.g. an owner RPC of an NPC.
     pub unheard: bool,
+    /// A client packet's vanilla frame start (`tap::Frame::start`), on `t`'s clock.
+    pub frame_t: Option<f64>,
 }
 
 pub struct Session {
@@ -91,6 +93,7 @@ pub fn load_with_marks(path: &str) -> Result<(Vec<Record>, Vec<Mark>), String> {
             tap::Line::Other => {}
         }
     }
+    tap::group_frames(&mut out);
     Ok((out, marks))
 }
 
@@ -174,6 +177,7 @@ pub fn select_shared(recs: &[Record], which: Select, names: &Names, mode: Shared
             shared,
             label: String::new(),
             unheard: false,
+            frame_t: r.frame.map(|f| f.start - start),
         });
     }
     let userid = packets
@@ -218,6 +222,7 @@ pub fn global(recs: &[Record], names: &Names) -> Session {
                 shared: r.to >= 2,
                 label: String::new(),
                 unheard: dir == Direction::ServerToClient && r.to == 0,
+                frame_t: r.frame.map(|f| f.start - start),
             };
             p.label = label(&p, None, names);
             p

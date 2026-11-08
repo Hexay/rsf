@@ -1,0 +1,65 @@
+note = "window-created players' loadingTimeout via save_rt_user, timeBorn on vanilla's wall clock, respawnId"
+source = "out/botfarm/hunt-11/s2"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "9b8aec478fcf8545e2cd2300c35f9c4f9e96cac221293b954a9dafb667d6aa26"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "235817390017e113f3774c2af93d8f09218b91c1b818893640e80f13e5626a60"
+"tap.jsonl" = "425c8ef59f83854362ca77994b1beb32bcd94671bc599c93b0f3b0dfb3c6ce6a"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "410ca27bac0545a34823d2009626a152677e41001e290dcb7b1eec51ff3acc00"
+"window.end.sav" = "7e5d80d3a0804e4768ac86982c7951a2ef4b20d4275e523d094a716e95e0f410"
+"window.sav" = "78d171f6ec9851afdec52d0c60e105919d3eb0173da4b5b714ef7598e201ea2a"
+
+[expect]
+max_differ = 33
+max_unmapped = 2
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 517
+absent = []
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra spawn building_planner.entity @ -: -",
+    "ConsoleCommand missing destroy 50cal.single.entity @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing effect barricade_spawn @ -: -",
+    "ConsoleCommand missing rpc client_domugshot @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc client_resetline @ -: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing spawn 50cal.single.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing spawn building_planner.entity @ -: -",
+    "ConsoleCommand missing spawn hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn item_drop @ -: -",
+    "rpc broadcastsignalfromclient missing update @ dpv.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc clearlist missing update @ autoturret_deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc dodemolish missing effect barricade_spawn @ sign.post.single: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish missing destroy 50cal.single.entity @ pt_boat_turret_rear: -",
+    "rpc doimmediatedemolish missing spawn item_drop @ storagemonitor.deployed: -",
+    "rpc locksign missing destroy @ sign.post.single: -",
+    "rpc moveitem extra rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc requestanimalstats missing update @ cow: -",
+    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc rpc_startclimb extra rpc client_domugshot @ player: RPC_StartClimb: not mounted",
+    "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_acceptinvitation missing destroy @ clan_manager: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_attackall missing rpc client_receiveaimdir @ autoturret_deployed: RPC # rejected: MaxDistance(#)",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_getleaderboard extra rpc updateditemcontainer @ clan_manager: -",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc setconfig missing update @ hbhfsensor.deployed: -",
+]

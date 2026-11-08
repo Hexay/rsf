@@ -20,6 +20,29 @@ pub struct Rec {
     pub depth: u32,
     pub s0: [u32; 4],
     pub s1: [u32; 4],
+    /// The loot container whose `SpawnLoot` made this call (`tag_loot`), 0 = none.
+    #[serde(skip)]
+    pub tag: u64,
+}
+
+const SPAWN_LOOT: &str = "LootContainer.SpawnLoot";
+
+/// A refreshing `SpawnLoot` ends with `StartLootRefreshCountdown`, whose ClockTap `loot` record
+/// (`ent`) lands just before the call's own record: that call and its descendants (the run before
+/// it with a greater depth) get the container as their tag. `loot` = (index of the next record,
+/// container, time) per loot record.
+fn tag_loot(recs: &mut [Rec], loot: &[(usize, u64, f64)]) {
+    for &(i, ent, t) in loot {
+        let Some(r) = recs.get(i).filter(|r| r.site == SPAWN_LOOT && (r.t - t).abs() < 0.005) else { continue };
+        let depth = r.depth;
+        recs[i].tag = ent;
+        for j in (0..i).rev() {
+            if recs[j].depth <= depth {
+                break;
+            }
+            recs[j].tag = ent;
+        }
+    }
 }
 
 /// Records are written as calls end, so a call's descendants are the run of records just before
@@ -48,25 +71,55 @@ pub fn load(capture: &str) -> Result<Vec<Rec>, String> {
         return Ok(Vec::new());
     };
     let mut out = Vec::new();
+    let mut loot = Vec::new();
     for (i, line) in text.lines().enumerate() {
+        if line.contains("\"clock\":\"loot\"") {
+            let v: serde_json::Value = serde_json::from_str(line).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1))?;
+            if let (Some(ent), Some(t)) = (v["ent"].as_u64(), v["t"].as_f64()) {
+                loot.push((out.len(), ent, t));
+            }
+        }
         if !line.contains("\"site\"") {
             continue;
         }
         out.push(serde_json::from_str(line).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1))?);
     }
+    tag_loot(&mut out, &loot);
     Ok(out)
+}
+
+fn life_calls<'a>(recs: &'a [Rec], plan: &Plan, life: &Life) -> impl Iterator<Item = &'a Rec> {
+    let (start, from, to) = (plan.session.start, life.finish_loading, life.end);
+    outermost(recs).into_iter().filter(move |r| (from..to).contains(&(r.t - start)))
 }
 
 /// The life's calls per site, in order.
 pub fn for_life(recs: &[Rec], plan: &Plan, life: &Life) -> BTreeMap<String, Vec<[u32; 8]>> {
     let mut out: BTreeMap<String, Vec<[u32; 8]>> = BTreeMap::new();
-    for r in outermost(recs) {
-        let t = r.t - plan.session.start;
-        if t >= life.finish_loading && t < life.end {
-            let [a, b, c, d] = r.s0;
-            let [e, f, g, h] = r.s1;
-            out.entry(r.site.clone()).or_default().push([a, b, c, d, e, f, g, h]);
-        }
+    for r in life_calls(recs, plan, life) {
+        let [a, b, c, d] = r.s0;
+        let [e, f, g, h] = r.s1;
+        out.entry(r.site.clone()).or_default().push([a, b, c, d, e, f, g, h]);
+    }
+    out
+}
+
+/// `for_life`'s calls' tags (`Rec::tag`), only for sites with a tagged call (rsf_server
+/// `rand::Draws::tagged`).
+pub fn tags_for_life(recs: &[Rec], plan: &Plan, life: &Life) -> BTreeMap<String, Vec<u64>> {
+    let mut out: BTreeMap<String, Vec<u64>> = BTreeMap::new();
+    for r in life_calls(recs, plan, life) {
+        out.entry(r.site.clone()).or_default().push(r.tag);
+    }
+    out.retain(|_, t| t.iter().any(|&x| x != 0));
+    out
+}
+
+/// Each tag's `SpawnLoot` call on the pins' clock (unix − `origin`), the first per tag.
+pub fn tag_times(recs: &[Rec], plan: &Plan, life: &Life, origin: f64) -> BTreeMap<String, f64> {
+    let mut out = BTreeMap::new();
+    for r in life_calls(recs, plan, life).filter(|r| r.tag != 0 && r.site == SPAWN_LOOT) {
+        out.entry(r.tag.to_string()).or_insert(r.t - origin);
     }
     out
 }
@@ -90,7 +143,15 @@ mod tests {
     }
 
     fn rec(site: &str, depth: u32, n: u32) -> Rec {
-        Rec { t: 0.0, site: site.into(), depth, s0: [n; 4], s1: [n; 4] }
+        Rec { t: 0.0, site: site.into(), depth, s0: [n; 4], s1: [n; 4], tag: 0 }
+    }
+
+    #[test]
+    fn a_loot_record_tags_the_next_spawn_loot_and_its_descendants() {
+        let mut recs = [rec("Into", 1, 1), rec("Into", 2, 2), rec("Populate", 1, 3), rec(SPAWN_LOOT, 0, 4), rec("Into", 0, 5), rec(SPAWN_LOOT, 0, 6)];
+        tag_loot(&mut recs, &[(3, 77, 0.0), (5, 78, 9.0)]);
+        let tags: Vec<u64> = recs.iter().map(|r| r.tag).collect();
+        assert_eq!(tags, [77, 77, 77, 77, 0, 0]);
     }
 
     #[test]

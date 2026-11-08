@@ -66,6 +66,14 @@ Clock fields of loaded records nothing here runs (`persist::clocks`, restored an
 `shoreDriftTimerValue`, `sinceLastBlast`, a sidecar bike's `time`, `npcVendingMachine.nextRefresh`,
 `researchTimeLeft`, livestock `timers`, a Halloween dungeon's `timeAlive` — each moved on by the
 time since the load as its `Save` computes it. A ported system owning one takes it out of there.
+With SaveClockTap records (`clocks::save_clock`) `researchTimeLeft`, every `loadingTimeout` (a
+replayed player's by SteamID, `save_rt_user`: one the window created has another net id in ours)
+and `timeSinceSeen` (RelationshipManager, captures after 2026-11-08) use the entity's own
+serialization realtime in each save (left: the read inside `Save` comes µs–ms after the tap's
+prefix, ≤ 10 ulps on hunt-11; vanilla stamps each relation's `lastSeenTime` live per player inside
+`UpdateAcquaintancesFor`, ours one realtime per run: ~0.3–0.9 ms), and `timeAlive`/`secondsUsed` add vanilla's
+recorded f32 `deltaTime` per frame between the saves (a save frame's own Update can run after the
+save: repro r1's 95 ms).
 `BuriedItems.expiryTimeDiff` moves by the realtime since the load (ms; expired ones pruned).
 
 Clocks on vanilla's frame times and unsaved phases run on a capture's recorded ticks

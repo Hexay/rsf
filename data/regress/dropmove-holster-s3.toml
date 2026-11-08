@@ -25,7 +25,7 @@ max_differ = 85
 max_unmapped = 4
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 228
+max_state_diffs = 215
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_cockpit_armored.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -71,6 +71,9 @@ absent = [
     "ConsoleCommand extra rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing rpc client_remotecancelledgesture @ -: MoveItem: no container #",
     "rpc rpc_assist extra rpc updateditemcontainer @ torch.entity: eat → #: no corpse there",
+    "ConsoleCommand missing rpc destroyui @ -: bite # → #: attacker or target not spawned",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: bite # → #: attacker or target not spawned",
+    "rpc serverfractionalreloadinsert missing destroy generic_deploy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
@@ -92,7 +95,7 @@ causes = [
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: Pickup: MaxDistance(#)/CanInteract failed",
     "ConsoleCommand missing rpc destroyui @ -: -",
-    "ConsoleCommand missing rpc destroyui @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc destroyui @ -: bite # → #: target not spawned",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
@@ -136,9 +139,8 @@ causes = [
     "rpc server_getscoreevents extra destroy mobileinventory.entity @ clan_manager: -",
     "rpc server_requesttrees extra spawn bear @ tree_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: bite # → #: attacker or target not spawned",
     "rpc server_updatemarker missing effect genericdig @ -: BasePlayer.Server_UpdateMarker: CallsPerSecond(#)",
-    "rpc serverfractionalreloadinsert missing destroy generic_deploy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc serverfractionalreloadinsert missing effect genericdig @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc startreload extra rpc client_setjustattacked @ homing_missile_launcher.entity: -",
 ]
 accepted = ["one ForcePositionToParentOffset action moves; no terrain kill in the window, terrain checks now on vanilla slice frames — let through: differ 88>87"]

@@ -21,11 +21,11 @@ console = false
 "window.sav" = "423ad9a863f6ce731a3bbb8fe84e8d6d2a0b54f0947d89087e85d51898d07b27"
 
 [expect]
-max_differ = 97
+max_differ = 92
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 539
+max_state_diffs = 527
 absent = [
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
     "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: -",
@@ -69,6 +69,13 @@ absent = [
     "rpc svswitch extra rpc client_setjustattacked @ industrialconveyor.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc switchammoto extra rpc client_setjustattacked @ bow_hunting.entity: -",
     "rpc updatesign extra rpc client_setjustattacked @ carvable.pumpkin: CarvablePumpkin.UpdateSign: frame out of range",
+    "rpc clentitythrow missing update @ chainsaw.entity: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
+    "ConsoleCommand extra effect generic1 @ -: -",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack ProjectileHack: Not throwable (chainsaw.entity)",
+    "rpc clentitythrow missing update @ chainsaw.entity: AntiHack ProjectileHack: Not throwable (chainsaw.entity)",
+    "rpc rpc_openitemstorage missing rpc signalfromserverex @ snowmobile: -",
+    "rpc rpc_wantsmount extra destroy chainsaw.entity @ snowmobile: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -77,7 +84,6 @@ causes = [
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: RPC # rejected: MaxDistance(#)",
     "ConsoleCommand extra destroy metalshield.entity @ -: -",
     "ConsoleCommand extra destroy sail.deployed @ -: -",
-    "ConsoleCommand extra effect generic1 @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn confetticannon.deployed @ -: -",
@@ -100,7 +106,6 @@ causes = [
     "rpc addauthorize missing update @ cupboard.tool.retro.deployed: -",
     "rpc broadcastsignalfromclient missing rpc client_receiveteaminfo @ jackhammer.entity: DoDemolish rejected: CanDemolish",
     "rpc broadcastsignalfromclient missing update @ bow_hunting.entity: -",
-    "rpc clentitythrow missing update @ chainsaw.entity: -",
     "rpc dodemolish missing rpc client_setjustattacked @ snowmobilefuelstorage: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing rpc updateditemcontainer @ electric.bulbstringlights.deployed: RPC # rejected: MaxDistance(#)",
     "rpc doimmediatedemolish missing destroy electric.bulbstringlights.deployed @ electric.bulbstringlights.deployed: RPC # rejected: MaxDistance(#)",
@@ -118,9 +123,7 @@ causes = [
     "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc reqlighttoggle extra destroy metalshield.entity @ -: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
     "rpc rpc_assist missing update @ player: RPC_Assist: IsVisible(#)",
-    "rpc rpc_openitemstorage missing rpc signalfromserverex @ snowmobile: -",
     "rpc rpc_openloot extra console chat.add @ drone.storage: -",
     "rpc rpc_pickupstart extra destroy player @ ridablehorse: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_pickupstart missing destroy cupboard.tool.retro.deployed @ cupboard.tool.retro.deployed: -",
@@ -131,7 +134,6 @@ causes = [
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: RPC # rejected: MaxDistance(#)",
     "rpc rpc_use missing destroy @ 2module_camper: -",
     "rpc rpc_wantsdismount missing rpc forcepositiontoparentoffset @ 2module_camper: -",
-    "rpc rpc_wantsmount extra destroy chainsaw.entity @ snowmobile: -",
     "rpc rpc_wantsmount extra effect fleshbloodimpact @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount extra update @ ridablehorse: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsmount missing destroy player_temp_ragdoll @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
@@ -157,4 +159,5 @@ causes = [
 accepted = [
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: a snowmobile storage item differs (signalfromserverex/chainsaw destroy; one fewer pinned LookupEffect at 13.6s), differ 91→94, state 811→816 — let through: state≠ 816>811",
     "window uid sequence now vanilla (s16: first drop 34364 as vanilla, master 34628): id-order-dependent moves; s16 draws identical (randdiff), SteeringWheel deploy now fails IsVisible; s30 a calf destroy missing — let through: differ 97>94",
+    "merge wave fix-vehicles4+fix-hurt: causes already accepted on master (fix-inv4: siege-anchor-s12 targetacquired, vehicles2-horseupdate montage) or cause-label shifts on entries whose totals improved; held-loot-s39 state +2 with differ -1 [merge-wave] — let through: cause back: ConsoleCommand missing destroy spear_wooden.entity @ -: -",
 ]

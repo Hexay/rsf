@@ -21,7 +21,7 @@ console = false
 "window.sav" = "e6d5d53d549e0e485f63da8efc46f725cbea420ac195685dd7c67c5f9c2d2380"
 
 [expect]
-max_differ = 91
+max_differ = 88
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 4034
@@ -66,6 +66,7 @@ absent = [
     "rpc moveitem missing destroy waterbucket.entity @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "rpc moveitem missing rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

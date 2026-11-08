@@ -260,7 +260,8 @@ fn a_swing_inside_the_cooldown_or_from_a_downed_player_is_refused_with_vanillas_
     let (_, logs) = super::guns_fixture::validate_logs(|| f.swing(SPINE2, 1.2));
     assert_eq!(f.b_health(), 45.0);
     assert!(
-        logs.iter().any(|l| l.contains("AttackHack: Player down (rock.entity)")),
+        // A downed player's tick holsters (PlayerBelt.CanHoldItem), so the guard refuses first.
+        logs.iter().any(|l| l.contains("PlayerAttack: IsActiveItem failed")),
         "{logs:?}"
     );
 }

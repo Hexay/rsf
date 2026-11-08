@@ -1,0 +1,39 @@
+note = "repro mutate x3 bots: client packets grouped by vanilla frame (22 -> 7 differ, 517 -> 352 state diffs)"
+source = "out/botfarm/frames/r1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "a3b069edb2252a83797d1874b694b0d1e476516e4054c99c8109ef819fafb944"
+"tap.jsonl" = "ce3d4dcb39dc87bff668200bc143153c136c32427ec958b1fd40eeaf38e3d5c9"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "a728b353262da4e665aafeafb38676a8f168b43b4dd83115a17e5f7961b53c2b"
+"window.end.sav" = "14621c313dfc8f17a52a59c6fb16219cf6501f1fb2c359e7a74578c41f4485f8"
+"window.sav" = "c1e451fdaa20386a48355882e6d1e8b9d964c14c5e63cf097f008f5a213c1b4c"
+
+[expect]
+max_differ = 7
+max_unmapped = 0
+max_kicked = 4
+max_unequal_probes = 0
+max_state_diffs = 346
+absent = []
+causes = [
+    "ConsoleCommand extra rpc client_domugshot @ -: -",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: -",
+    "rpc server_receivemugshot extra rpc client_domugshot @ relationship_manager: -",
+    "rpc server_requesttrees extra destroy @ tree_manager: -",
+]

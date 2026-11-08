@@ -25,6 +25,7 @@ pub fn run_invokes(world: &mut World) {
             Invoke::Deployable(t) => crate::deployable::run_timer(world, e, t),
             Invoke::SpawnLoot(_) => crate::loot::refresh::countdown_ran_out(world, e),
             Invoke::AttachWeapons => crate::vehicle::mounted_weapon::attach_weapons(world, e),
+            Invoke::Livestock(t) => crate::livestock::run_timer(world, e, t),
             Invoke::FlameTick => crate::weapons::flamethrower::flame_tick(world, e, at),
             Invoke::UseFuel => {
                 torch::use_fuel(world, e);

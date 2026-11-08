@@ -1,0 +1,136 @@
+note = "botfarm hunt-10 s7: wounded players attack; PlayerBelt.CanHoldItem holsters on the tick, so IsActiveItem refuses silently as vanilla"
+source = "out/botfarm/hunt-10/s7"
+area = "combat"
+
+[replay]
+from_mark = "start-7"
+to_mark = "end-7"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "7a27f55795040e60e3a55fcc6ffed0a9943782f981e1d2e6f6cc6fa7abc76d1f"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "6124216338de4ec1c0820f284818e5776ebf4ec7e7970a4e8ac0024e175f08ac"
+"tap.jsonl" = "ef0e0af02578ac7abacc0a419f8470ff175e168c3483a367473e48bea40780ac"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "201acfd319e9368c8ebdefdc3de6750ff16d9782299ccd75aaa0a2855442f344"
+"window.end.sav" = "b15c707d8be58302cf2799ebce80bcbcca30362fdf5b7e9423e1df17554e4fce"
+"window.sav" = "c40be199931d7917963f1c9228ca44a6725658dec359618574ffe1c6820212bf"
+
+[expect]
+max_differ = 88
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 239
+absent = [
+    "ConsoleCommand missing destroy player_corpse @ -: AntiHack AttackHack: Player down (minigun.entity)",
+    "ConsoleCommand missing destroy player_corpse @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc adminforceaddbookmark missing effect waterthrow3p @ computerstation.deployed: -",
+    "rpc clproject missing effect pistolbullet @ pistol_revolver.entity: AntiHack AttackHack: Player down (pistol_revolver.entity)",
+    "rpc moveitem missing effect pistolbullet @ -: AntiHack AttackHack: Player down (pistol_revolver.entity)",
+    "rpc reload extra update @ minigun.entity: AntiHack AttackHack: Player down (minigun.entity)",
+    "rpc reload extra update @ pistol_revolver.entity: AntiHack AttackHack: Player down (pistol_revolver.entity)",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_acceptinvitation missing effect pistolbullet @ clan_manager: AntiHack AttackHack: Player down (pistol_revolver.entity)",
+    "rpc server_setspinbutton missing rpc updateditemcontainer @ minigun.entity: -",
+    "rpc setcurrentuser missing destroy spear_wooden.entity @ telephone.deployed: AntiHack AttackHack: Player down (pistol_revolver.entity)",
+    "rpc startreload extra update @ pistol_revolver.entity: AntiHack AttackHack: Player down (pistol_revolver.entity)",
+    "rpc startreload missing destroy player_corpse @ minigun.entity: AntiHack AttackHack: Player down (minigun.entity)",
+    "rpc throwcontents missing effect waterthrow3p @ bota_bag.entity: -",
+    "rpc updatephonename extra destroy metal_detector.entity @ telephone.deployed: AntiHack AttackHack: Player down (pistol_revolver.entity)",
+    "ConsoleCommand extra destroy metal_detector.entity @ -: -",
+    "ConsoleCommand missing destroy metal_detector.entity @ -: -",
+    "rpc itemcmd extra destroy metal_detector.entity @ -: -",
+    "rpc moveitem missing destroy metal_detector.entity @ -: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no item #",
+    "rpc playerattack extra destroy spear_wooden.entity @ player: bite # → #: attacker or target not spawned",
+    "rpc playerrequestedtutorialstart extra rpc signalfromserverex @ -: -",
+    "rpc updatephonename extra destroy metal_detector.entity @ telephone.deployed: RPC #: IsActiveItem failed",
+]
+causes = [
+    "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand extra destroy bear @ -: -",
+    "ConsoleCommand extra destroy bota_bag.entity @ -: -",
+    "ConsoleCommand extra destroy computerstation.deployed @ -: -",
+    "ConsoleCommand extra destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy player @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand extra position generic_world @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand extra spawn spear_wooden.entity @ -: -",
+    "ConsoleCommand missing destroy @ -: MoveItem: no item #",
+    "ConsoleCommand missing destroy bear @ -: RPC_WantsMount: IsVisible(#)",
+    "ConsoleCommand missing destroy calfmale @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing destroy goldframe.xxl @ -: -",
+    "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: -",
+    "ConsoleCommand missing destroy minigun.entity @ -: -",
+    "ConsoleCommand missing destroy player_corpse @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing destroy player_corpse @ -: SpinUpWeapon.Server_SetSpinButton: IsActiveItem",
+    "ConsoleCommand missing effect drink_generic @ -: -",
+    "ConsoleCommand missing effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing rpc client_setpetprefabid @ -: BaseMelee.CLEntityThrow: IsActiveItem",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc updateloot @ -: -",
+    "ConsoleCommand missing rpc updateloot @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing spawn player @ -: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc answerphone missing rpc signalfromserverex @ telephone.deployed: -",
+    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc clientkeepconnectionalive extra effect waterthrow3p @ -: -",
+    "rpc clproject missing effect pistolbullet @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc itemcmd missing destroy minigun.entity @ -: -",
+    "rpc milkcow extra update @ calfmale: -",
+    "rpc moveitem extra destroy player @ -: -",
+    "rpc moveitem extra destroy spear_wooden.entity @ -: AntiHack CooldownHack: T-#.#s (syringe_medical.entity)",
+    "rpc moveitem missing destroy @ -: MoveItem: no item #",
+    "rpc moveitem missing destroy goldframe.xxl @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing destroy pistol_revolver.entity @ -: RPC #: IsActiveItem failed",
+    "rpc moveitem missing destroy spear_wooden.entity @ -: MoveItem: no item #",
+    "rpc playerattack missing destroy @ player: -",
+    "rpc playerattack missing destroy player @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing effect generic1 @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing rpc client_setjustattacked @ player: -",
+    "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing rpc signalfromserverex @ player: bite # → #: target not spawned",
+    "rpc playerattack missing spawn player @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc reload missing update @ homing_missile_launcher.entity: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
+    "rpc reload missing update @ minigun.entity: RPC #: IsActiveItem failed",
+    "rpc reload missing update @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc requestanimalstats missing update @ calfmale: -",
+    "rpc requestparachutedeploy missing destroy minigun.entity @ -: RPC #: IsActiveItem failed",
+    "rpc rpc_assist missing update @ player: -",
+    "rpc rpc_lootplayer missing rpc rpc_openlootpanel @ player: -",
+    "rpc rpc_pump missing update @ waterwellstatic: -",
+    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
+    "rpc rpc_wantsdismount missing rpc signalfromserverex @ 2module_camper: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsmount missing destroy calfmale @ microphonestand.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing destroy calfmale @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_acceptinvitation missing effect pistolbullet @ clan_manager: RPC #: IsActiveItem failed",
+    "rpc server_addsavednumber missing destroy player @ telephone.deployed: AntiHack ReloadHack: Request skipped (m#.entity)",
+    "rpc server_requestdata missing rpc rpc_triggeralarm @ waterwellstatic: -",
+    "rpc server_requesttrees extra spawn boar @ tree_manager: -",
+    "rpc server_setspinbutton missing rpc updateditemcontainer @ minigun.entity: SpinUpWeapon.Server_SetSpinButton: IsActiveItem",
+    "rpc serverfractionalreloadinsert extra destroy bear @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc serverfractionalreloadinsert missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc serverfractionalreloadinsert missing spawn minigun.entity @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc setcurrentuser missing destroy pistol_revolver.entity @ telephone.deployed: RPC #: IsActiveItem failed",
+    "rpc startreload missing destroy player_corpse @ minigun.entity: RPC #: IsActiveItem failed",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc sv_requestfile missing rpc updateloot @ waterwellstatic: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc svdrink missing effect drink_generic @ waterwellstatic: -",
+    "rpc switchammoto missing console echo @ m249.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc useother extra spawn spear_wooden.entity @ syringe_medical.entity: AntiHack CooldownHack: T-#.#s (syringe_medical.entity)",
+]

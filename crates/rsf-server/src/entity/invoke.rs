@@ -40,6 +40,8 @@ pub enum Invoke {
     SpawnLoot(crate::loot::refresh::Countdown),
     /// `MountedWeapon.ServerInit`'s `UpdateAttachedWeapon` call
     AttachWeapons,
+    /// A livestock animal's delayed call (`crate::livestock::Timer`).
+    Livestock(crate::livestock::Timer),
 }
 
 impl Invoke {

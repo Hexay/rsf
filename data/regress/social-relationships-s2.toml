@@ -150,6 +150,17 @@ absent = [
     "rpc playerattack missing destroy building_planner.entity @ player: bite # → #: attacker or target not spawned",
     "rpc playerattack missing rpc signalfromserverex @ player: bite # → #: attacker or target not spawned",
     "rpc server_acceptinvitation extra destroy building_planner.entity @ clan_manager: -",
+    "ConsoleCommand missing spawn dead_log_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: bite # → #: attacker or target not spawned",
+    "rpc playerattack extra rpc client_setjustattacked @ player: WireTool.RPC_WireStarted: IsActiveItem",
+    "rpc playerattack missing rpc updateditemcontainer @ player: WireTool.RPC_RequestChangeColor: IsActiveItem",
+    "rpc rpc_requestchangecolor missing rpc updateditemcontainer @ pipetool.entity: WireTool.RPC_RequestChangeColor: IsActiveItem",
+    "rpc rpc_use extra rpc client_setjustattacked @ 1module_taxi: WireTool.RPC_MakeConnection: IsActiveItem",
+    "rpc rpc_wantsdismount missing destroy building_planner.entity @ 1module_taxi: bite # → #: attacker or target not spawned",
+    "rpc rpc_wantspush missing position generic_world @ 1module_taxi: bite # → #: attacker or target not spawned",
+    "rpc rpc_wirestarted extra rpc client_setjustattacked @ pipetool.entity: WireTool.RPC_WireStarted: IsActiveItem",
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace: cannot interact",
+    "rpc ignite missing destroy hatchet.entity @ torch.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -410,4 +421,5 @@ accepted = [
     "uids: id-order reshuffle, 4 more unequal probe records (295 vs 291), differ unchanged — let through: probes≠ 295>291",
     "CanInteract now refuses a wounded player: DoPlace while ours is wounded (combat divergence) and vanilla is not — let through: differ 331>327",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: ConsoleCommand extra effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: ConsoleCommand missing rpc updateditemcontainer @ -: PlayerAttack: IsActiveItem failed; cause back: rpc doimmediatedemolish extra rpc updateditemcontainer @ foundation: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: rpc itemcmd extra destroy pistol_revolver.entity @ -: -; cause back: rpc playerattack missing rpc updateditemcontainer @ player: PlayerAttack: IsActiveItem failed; cause back: ConsoleCommand missing spawn dead_log_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "differ 331->329; dismount/cooldown labels resurface as hurt firsts pair — let through: cause back: rpc rpc_wantsdismount missing destroy building_planner.entity @ 1module_taxi: -; cause back: ConsoleCommand extra effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: ConsoleCommand extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: ConsoleCommand missing rpc updateditemcontainer @ -: PlayerAttack: IsActiveItem failed; cause back: rpc doimmediatedemolish extra rpc updateditemcontainer @ foundation: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: rpc itemcmd extra destroy pistol_revolver.entity @ -: -; cause back: rpc playerattack extra destroy building_planner.entity @ player: WireTool.RPC_WireStarted: IsActiveItem; cause back: rpc playerattack missing rpc updateditemcontainer @ player: PlayerAttack: IsActiveItem failed; cause back: rpc rpc_requestclear extra rpc signalfromserverex @ pipetool.entity: WireTool.RPC_RequestClear: IsActiveItem; cause back: rpc rpc_use extra destroy building_planner.entity @ 1module_taxi: WireTool.RPC_MakeConnection: IsActiveItem; cause back: rpc rpc_wirestarted extra destroy building_planner.entity @ pipetool.entity: WireTool.RPC_WireStarted: IsActiveItem",
 ]

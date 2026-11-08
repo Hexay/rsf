@@ -68,6 +68,18 @@ pub fn set_parent(world: &mut World, player: Entity, new: Option<Entity>) {
     }
 }
 
+/// port: BasePlayer.OnParentRemoved, from the parent's `DoServerDestroy` — `SetParent(null)` while
+/// the parent's transform still maps the tick path back to world space.
+pub fn on_parent_removed(world: &mut World, parent: Entity) {
+    let mut riders: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, &Player), (), _>(world, |q, world| {
+        q.iter(world).filter(|(_, _, p)| p.parent.is_some_and(|p| p.entity == parent)).map(|(e, n, _)| (n.id.0, e)).collect()
+    });
+    riders.sort_unstable_by_key(|r| r.0);
+    for (_, e) in riders {
+        set_parent(world, e, None);
+    }
+}
+
 /// A rider's `SetParent(seat)`: the trigger parent is dropped and the mount's own update carries
 /// the change (riders are not parented to their seat here, `vehicle::Mounted`).
 pub fn drop_for_mount(world: &mut World, player: Entity) {

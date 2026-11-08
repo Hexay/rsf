@@ -75,6 +75,9 @@ absent = [
     "rpc serversetfireworkdesign missing rpc sethostilelength @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "rpc sv_requestfile extra rpc client_setjustattacked @ biofuel_generator.deployed: -",
     "rpc updateaccessoryonitem missing destroy player @ -: -",
+    "rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -",
+    "ConsoleCommand missing rpc client_firegun @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: bite # → #: attacker or target not spawned",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack ProjectileHack: Missing ID (#)",

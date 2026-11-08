@@ -59,6 +59,7 @@ mod npcs;
 mod pins;
 mod plan;
 mod probe_bites;
+mod probe_fire;
 mod probe_metabolism;
 mod probe_report;
 mod probe_spawns;
@@ -179,10 +180,11 @@ fn run(sink: &LogSink) -> Result<bool, String> {
     let allow = if Path::new(allow_path).exists() { allow::AllowList::load(allow_path)? } else { allow::AllowList::default() };
     let mut clocks = clock_ticks::load(&a.capture)?;
     let warp = warp::Warp::for_capture(&clocks, a.get("warp") != Some("false"));
+    let wall = warp::wall_offsets(&clocks);
     let mut rand = draws::load(&a.capture)?;
     let mut aim = aim_ticks::load(&a.capture)?;
     let (mut recs, mut marks) = session::load_with_marks(&a.capture)?;
-    let ts = recs.iter_mut().map(|r| &mut r.t).chain(marks.iter_mut().map(|m| &mut m.t)).chain(rand.iter_mut().map(|r| &mut r.t));
+    let ts = recs.iter_mut().flat_map(|r| [Some(&mut r.t), r.frame.as_mut().map(|f| &mut f.start)].into_iter().flatten()).chain(marks.iter_mut().map(|m| &mut m.t)).chain(rand.iter_mut().map(|r| &mut r.t));
     ts.chain(aim.iter_mut().map(|r| &mut r.t)).chain(clocks.iter_mut().map(|r| &mut r.t)).for_each(|t| *t = warp.at(*t));
     clocks.extend([loot_ticks::derive(&a.capture, &clocks, &rand, |t| warp.at(t)), decay_ticks::derive(&a.capture, &clocks, |t| warp.at(t))].concat());
     let out = a.path("out", "out/replay/latest");
@@ -218,7 +220,7 @@ fn run(sink: &LogSink) -> Result<bool, String> {
         let pins = a.get("pins") != Some("false");
         let replies = a.get("console").is_some();
         let probes = probes.as_ref();
-        let cx = multi::Cx { names: &names, allow: &allow, opts: &opts, out: &out, sink, pins, console: console.as_ref(), replies, probes, aim: &aim, clocks: &clocks };
+        let cx = multi::Cx { names: &names, allow: &allow, opts: &opts, out: &out, sink, pins, console: console.as_ref(), replies, probes, aim: &aim, clocks: &clocks, wall: &wall };
         let save_end = a.get("save-end").map(|p| (Path::new(p), a.get("save-mark")));
         return multi::run(&cx, &recs, &marks, &rand, &multi::Selection { which, from, to, until, save_end });
     }
@@ -279,7 +281,7 @@ fn run(sink: &LogSink) -> Result<bool, String> {
         text.push_str(&report::text(&r));
         if let Some(p) = &probes {
             let m = probe_report::Member { conn: plan.session.conn, user: plan.session.userid, report: &r, remap: &remap };
-            probe_json.push(probe_report::compare(p, &out.join("probe.jsonl"), &[m], &mut text)?.json);
+            probe_json.push(probe_report::compare(p, &out.join("probe.jsonl"), &[m], &Default::default(), &mut text)?.json);
         }
         reports.push(r);
     }

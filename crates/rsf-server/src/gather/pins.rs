@@ -80,6 +80,9 @@ pub struct FirePin {
     /// Seconds from spawn to its destroy; `None`: outlived the recording.
     #[serde(default)]
     pub life: Option<f32>,
+    /// Its first `Think`, pins'-clock seconds (vanilla's probes); its grid's phase.
+    #[serde(default)]
+    pub think: Option<f64>,
 }
 
 #[derive(Deserialize, Default)]
