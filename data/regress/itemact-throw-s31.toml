@@ -27,7 +27,7 @@ max_differ = 92
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 282
+max_state_diffs = 280
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: GrowableEntity.RPC_RemoveDyingAll: not dying (growth not modelled)",
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -81,7 +81,6 @@ causes = [
     "ConsoleCommand missing rpc signalfromserver @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc signalfromserver @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn item_drop @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn item_drop @ -: eat → #: no corpse there",
@@ -89,7 +88,6 @@ causes = [
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc broadcastsignalfromclient missing update @ watergun.entity: -",
     "rpc cancelrotate missing update @ gearbox: -",
-    "rpc dodrop missing rpc updateditemcontainer @ cassetterecorder.weapon: -",
     "rpc doimmediatedemolish missing destroy 50cal.left.entity @ ptboat_turret_front: -",
     "rpc doimmediatedemolish missing destroy slotmachinestorage @ slotmachinestorage: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing destroy slotmachinestorage @ smallengine.deployed: DoDemolish rejected: CanDemolish",
@@ -104,7 +102,6 @@ causes = [
     "rpc moveitem missing rpc rpc_triggeralarm @ -: -",
     "rpc moveitem missing rpc rpc_triggeralarm @ -: fuelStoragePrefab loot RPC: out of fuel range",
     "rpc moveitem missing rpc signalfromserver @ -: -",
-    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (minigun.entity)",
     "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
     "rpc pumpwater missing rpc signalfromserver @ watergun.entity: ShopFront.CancelClicked: IsVisible(#.#)",

@@ -26,7 +26,7 @@ max_differ = 61
 max_unmapped = 30
 max_kicked = 14
 max_unequal_probes = 17
-max_state_diffs = 564
+max_state_diffs = 563
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_StartClimb: InputValidation([Bool, Vector#, NetworkableId])",
@@ -100,6 +100,7 @@ absent = [
     "ConsoleCommand missing destroy spear_wooden.entity @ -: bite # → #: attacker or target not spawned",
     "rpc onplayerlanded missing spawn chair.deployed @ -: bite # → #: attacker or target not spawned",
     "rpc server_setplayernotes missing rpc client_receiveteaminfo @ clan_manager: bite # → #: attacker or target not spawned",
+    "rpc requestanimalstats missing update @ calf: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -135,7 +136,7 @@ causes = [
     "rpc onplayerlanded missing spawn chair.deployed @ -: bite # → #: target not spawned",
     "rpc pickupeat missing destroy player @ halloween-sulfur-collectible: -",
     "rpc playerrequestedtutorialstart missing spawn chair.deployed @ -: MoveItem: no item #",
-    "rpc requestanimalstats missing update @ calf: -",
+    "rpc requestanimalstats extra update @ calf: -",
     "rpc server_acceptinvitation missing rpc client_horseupdate @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",

@@ -28,7 +28,7 @@ max_differ = 125
 max_unmapped = 7
 max_kicked = 13
 max_unequal_probes = 1178
-max_state_diffs = 335
+max_state_diffs = 330
 absent = [
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -54,6 +54,7 @@ absent = [
     "rpc sv_drink missing effect attack @ -: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc itemcmd extra rpc updateditemcontainer @ -: -",
+    "rpc requestanimalstats missing update @ calf: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: -",
@@ -127,7 +128,7 @@ causes = [
     "rpc onprojectilericochet extra rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc onprojectileupdate missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc reqlighttoggle missing rpc updateditemcontainer @ -: -",
-    "rpc requestanimalstats missing update @ calf: -",
+    "rpc requestanimalstats extra update @ calf: -",
     "rpc rpc_assist missing effect attack @ -: -",
     "rpc rpc_assist missing effect decal_bullet_flesh_entry_01 @ -: -",
     "rpc rpc_assist missing effect pistolbullet @ player: -",

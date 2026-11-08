@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f9d08809cca06390163b7cfa713eab650f809b0f4f06883af290a8a3c691bd3f"
 
 [expect]
-max_differ = 59
+max_differ = 57
 max_unmapped = 3
 max_kicked = 15
 max_unequal_probes = 0
-max_state_diffs = 185
+max_state_diffs = 181
 absent = [
     "ConsoleCommand extra destroy hatchet.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -92,6 +92,8 @@ absent = [
     "rpc doplace missing spawn creosote_bush_dry_a @ building_planner.entity: DoPlace: cannot interact",
     "rpc moveitem extra spawn building_planner.entity @ -: DoPlace: cannot interact",
     "rpc rpc_reqremovehood extra spawn building_planner.entity @ -: DoPlace: cannot interact",
+    "rpc requestanimalstats missing update @ calf: -",
+    "rpc rpc_lead missing update @ calf: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -140,8 +142,6 @@ causes = [
     "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy spear_wooden.entity @ -: -",
     "rpc moveitem missing spawn 50cal.single.entity @ -: -",
-    "rpc requestanimalstats missing update @ calf: -",
-    "rpc rpc_lead missing update @ calf: -",
     "rpc rpc_openfuel missing rpc rpc_openlootpanel @ scraptransporthelicopter: fuelStoragePrefab loot RPC: attribute guard",
     "rpc rpc_reqequiphood missing rpc client_setjustattacked @ -: -",
     "rpc rpc_reqforcemountnearest missing update @ player: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",

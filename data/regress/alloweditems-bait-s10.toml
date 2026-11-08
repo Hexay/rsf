@@ -24,11 +24,11 @@ console = false
 "window.sav" = "62d470d5944d650569b1580cb598c57003684f9f1df82a7c7dba94d402206b50"
 
 [expect]
-max_differ = 66
+max_differ = 61
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 185
+max_state_diffs = 164
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: -",
     "ConsoleCommand missing destroy food_pie_generic.entity @ -: -",
@@ -50,6 +50,11 @@ absent = [
     "ConsoleCommand extra destroy hammer.entity @ -: bite # → #: attacker or target not spawned",
     "rpc moveitem missing rpc signalfromserver @ -: bite # → #: attacker or target not spawned",
     "rpc sv_requestfile missing update @ waterpistol.entity: bite # → #: attacker or target not spawned",
+    "rpc milkcow missing update @ cow: -",
+    "rpc requestanimalstats missing update @ cow: -",
+    "rpc rpc_lead missing update @ cow: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc rpc_pickupstart missing update @ cow: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc sv_requestfile missing update @ cow: eat → #: no corpse there",
 ]
 causes = [
     "ConsoleCommand extra destroy hammer.entity @ -: -",
@@ -80,22 +85,18 @@ causes = [
     "rpc itemcmd missing position generic_world @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc itemcmd missing rpc updateitem @ -: -",
     "rpc itemcmd missing spawn pistol_revolver.entity @ -: -",
-    "rpc milkcow missing update @ cow: -",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
     "rpc moveitem extra rpc signalfromserverex @ -: -",
     "rpc moveitem missing destroy player @ -: PartyBalloon.LockBalloon: CanUpdateSign",
     "rpc moveitem missing rpc signalfromserver @ -: -",
     "rpc pumpwater missing rpc signalfromserver @ waterpistol.entity: -",
     "rpc reload missing spawn 2module_camper @ lr300.entity: AntiHack ReloadHack: Request skipped (lr#.entity)",
-    "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_changefilters missing update @ industrialconveyor.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc rpc_lead missing update @ cow: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc rpc_openfuel missing update @ magnetcrane.entity: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
     "rpc rpc_pickupstart extra destroy boomboxportable.weapon @ woodbox_deployed: -",
     "rpc rpc_pickupstart missing destroy player @ latex_balloon.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_pickupstart missing spawn player @ fishtrophy.deployed: -",
-    "rpc rpc_pickupstart missing update @ cow: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc rpc_pickupstart missing update @ magnetcrane.entity: -",
     "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ blue_berry.entity: -",
     "rpc rpc_setalarms missing update @ electric.digitalclock.deployed: -",
@@ -112,7 +113,6 @@ causes = [
     "rpc startfiring missing rpc updateditemcontainer @ waterpistol.entity: -",
     "rpc stopfiring missing update @ waterpistol.entity: -",
     "rpc sv_requestfile missing rpc updateitem @ detonator.entity: -",
-    "rpc sv_requestfile missing update @ cow: eat → #: no corpse there",
     "rpc sv_requestfile missing update @ magnetcrane.entity: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
     "rpc sv_requestfile missing update @ waterpistol.entity: -",
 ]

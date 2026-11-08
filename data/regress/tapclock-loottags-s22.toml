@@ -23,17 +23,19 @@ console = false
 "window.sav" = "a84df3eba5f6ebcd939cd402d209b552a84abae3b2751860fbd4bca1276b794b"
 
 [expect]
-max_differ = 103
+max_differ = 101
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 398
+max_state_diffs = 396
 absent = [
     "ConsoleCommand missing destroy @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy lasersight.entity @ -: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack extra update @ player: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
     "rpc rpc_assist missing effect decal_bullet_flesh_entry_01 @ player: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing destroy calf @ -: -",
+    "rpc dodeploy missing destroy calf @ generic_deploy: AntiHack ProjectileHack: Missing ID (#)",
 ]
 causes = [
     "ConsoleCommand extra destroy pooltable.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -42,7 +44,6 @@ causes = [
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy calf @ -: -",
     "ConsoleCommand missing destroy generic_world @ -: -",
     "ConsoleCommand missing destroy generic_world @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing destroy lasersight.entity @ -: AntiHack ProjectileHack: Not throwable (hatchet.entity)",
@@ -67,7 +68,7 @@ causes = [
     "rpc clproject extra rpc signalfromserverex @ pistol_revolver.entity: -",
     "rpc clproject missing effect decal_bullet_flesh_exit_01 @ pistol_revolver.entity: -",
     "rpc dodemolish missing effect decal_bullet_flesh_entry_01 @ goldframe.small: DoDemolish rejected: CanInteract",
-    "rpc dodeploy missing destroy calf @ generic_deploy: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc dodeploy missing rpc client_setjustattacked @ generic_deploy: AntiHack ProjectileHack: Missing ID (#)",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc doplace missing effect frame_place @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc milkcow extra rpc client_setjustattacked @ calf: PatternFirework.StartOpenDesigner: IsVisible(#.#)",

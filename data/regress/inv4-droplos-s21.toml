@@ -23,7 +23,7 @@ console = false
 "window.sav" = "18ca3907cd838e81c53cc5d2e478eceef338aebfd6f42ee27acec671fd5b4b0b"
 
 [expect]
-max_differ = 71
+max_differ = 68
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -151,11 +151,11 @@ absent = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "rpc dodrop missing rpc updateditemcontainer @ cassetterecorder.weapon: eat → #: no corpse there",
     "rpc moveitem missing rpc updateditemcontainer @ -: eat → #: no corpse there",
+    "ConsoleCommand missing destroy cow @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: eat → #: no corpse there",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy cow @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing destroy powergrid_fusebox_small @ -: -",
     "ConsoleCommand missing destroy sam_site_turret_deployed @ -: -",

@@ -24,11 +24,11 @@ console = false
 "window.sav" = "1a2cd8f6235b854c39d0891a79ad0ebe706f0c28a8c3e640451071dc4e7aa09e"
 
 [expect]
-max_differ = 70
+max_differ = 69
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 241
+max_state_diffs = 240
 absent = [
     "ConsoleCommand missing destroy hull_square @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: RPC_StartClimb: not mounted",
@@ -82,6 +82,7 @@ absent = [
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
     "rpc rpc_pickupstart missing spawn spear_wooden.entity @ doorcontroller.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/steeringwheel/steeringwheel.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra effect fleshbloodimpact @ -: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
+    "rpc requestanimalstats missing update @ cow: -",
 ]
 causes = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: -",
@@ -126,7 +127,6 @@ causes = [
     "rpc playerattack missing effect generic1 @ player: -",
     "rpc playerattack missing rpc client_setjustattacked @ player: -",
     "rpc playerattack missing rpc signalfromserverex @ item_drop_backpack: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
-    "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_assist missing rpc client_setjustattacked @ -: -",
     "rpc rpc_assist missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: -",

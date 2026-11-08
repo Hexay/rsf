@@ -23,11 +23,11 @@ console = false
 "window.sav" = "b99c6f6fe2401e8495cd8cc08a44518dd5a7f208e300e6721804dbe9082be471"
 
 [expect]
-max_differ = 75
+max_differ = 69
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 238
+max_state_diffs = 191
 absent = [
     "rpc broadcastsignalfromclient missing rpc client_remotecancelledgesture @ legacybow.entity: -",
     "rpc itemcmd extra destroy legacybow.entity @ -: -",
@@ -38,6 +38,11 @@ absent = [
     "rpc sendfilling missing rpc updateditemcontainer @ watergun.entity: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ industrialcrafter.deployed: -",
     "rpc throwcontents missing rpc updateditemcontainer @ watergun.entity: -",
+    "rpc milkcow missing update @ cow: -",
+    "rpc requestanimalstats missing update @ cow: -",
+    "rpc rpc_lead missing update @ cow: -",
+    "rpc rpc_pickupstart missing update @ cow: -",
+    "rpc sv_requestfile missing update @ cow: -",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
@@ -64,22 +69,18 @@ causes = [
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc itemcmd extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
-    "rpc milkcow missing update @ cow: -",
     "rpc moveitem missing destroy pooltable.mountable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack missing effect generic1 @ player_corpse: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc playerattack missing update @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
     "rpc reload missing effect generic1 @ legacybow.entity: AntiHack ReloadHack: Fractional reload not allowed (pistol_revolver.entity)",
-    "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_equip extra rpc forcepositiontoparentoffset @ locker.campermodule: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_freecratetimer missing effect electric-spotlight-reorient @ crate_underwater_advanced: DoDemolish rejected: CanDemolish",
-    "rpc rpc_lead missing update @ cow: -",
     "rpc rpc_openlocker extra rpc forcepositiontoparentoffset @ 2module_camper: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
     "rpc rpc_openstorage extra rpc forcepositiontoparentoffset @ 2module_camper: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_pickupstart extra rpc forcepositiontoparentoffset @ 2module_camper: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_pickupstart missing update @ cow: -",
     "rpc rpc_pickupstart missing update @ strobelight: StrobeLight.SetStrobe: IsVisible(#.#)",
     "rpc rpc_requestresetgame missing destroy pooltable.deployed @ pooltable.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_requestshoot extra destroy pistol_revolver.entity @ pooltable.deployed: -",
@@ -97,7 +98,6 @@ causes = [
     "rpc sv_requestfile extra destroy pistol_revolver.entity @ 2module_camper: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile missing destroy generic_world @ industrialconveyor.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc sv_requestfile missing update @ cow: -",
     "rpc switchammoto extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc togglefiremode extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]

@@ -27,7 +27,7 @@ max_differ = 118
 max_unmapped = 3
 max_kicked = 10
 max_unequal_probes = 1181
-max_state_diffs = 174
+max_state_diffs = 173
 absent = [
     "ConsoleCommand extra effect fire @ -: -",
     "ConsoleCommand missing effect fire @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -60,7 +60,6 @@ absent = [
     "rpc moveitem missing rpc setinheritedvelocity @ -: MoveItem: no item #",
 ]
 causes = [
-    "ConsoleCommand extra destroy mortar_shell_basic @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -105,8 +104,7 @@ causes = [
     "rpc moveitem extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem extra rpc signalfromserverex @ -: MoveItem: no item #",
     "rpc moveitem missing destroy fireball @ -: -",
-    "rpc moveitem missing destroy mortar_shell_basic @ -: -",
-    "rpc moveitem missing rpc setinheritedvelocity @ -: MoveItem: no item #",
+    "rpc moveitem missing effect explosion_underwater_surface_medium @ -: -",
     'rpc onplayerlanded extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc onplayerreported extra rpc client_setjustattacked @ -: -",
     "rpc onplayerreported extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

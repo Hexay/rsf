@@ -21,11 +21,11 @@ console = false
 "window.sav" = "8098a87597031eb809e955f7e05e7b26b6f86515cde5899ca84903f624eaffe3"
 
 [expect]
-max_differ = 73
+max_differ = 70
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 3942
-max_state_diffs = 860
+max_state_diffs = 859
 absent = [
     "rpc rpc_wantsmount missing destroy drumkit.deployed @ drumkit.deployed: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -141,6 +141,9 @@ absent = [
     "rpc startopendesigner extra spawn pistol_revolver.entity @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "rpc sv_requestfile missing destroy wallpaper.tool.entity @ detonator.entity: -",
     "rpc svswitch extra destroy wallpaper.tool.entity @ bbq.campermodule: -",
+    "rpc rpc_lead missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_pickupstart missing update @ cow: StaticInstrument.Server_StopNote: FromMounted",
+    "rpc sv_requestfile missing update @ cow: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -181,10 +184,8 @@ causes = [
     "rpc onprojectileupdate missing destroy junkpile_h @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc reload extra destroy waterstorage @ thompson.entity: AntiHack ReloadHack: Request skipped (thompson.entity)",
     "rpc requestanimalstats missing destroy junkpile_c @ cow: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc rpc_lead missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_open_dashboard missing rpc rpc_openlootpanel @ mlrs.entity: -",
     "rpc rpc_pickupstart missing spawn mortarpattern @ player: -",
-    "rpc rpc_pickupstart missing update @ cow: StaticInstrument.Server_StopNote: FromMounted",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
     "rpc rpc_reqequiphood missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
@@ -197,7 +198,6 @@ causes = [
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
     "rpc starttutorial extra update @ player: -",
     "rpc sv_requestfile missing destroy @ wallpaper.tool.entity: -",
-    "rpc sv_requestfile missing update @ cow: -",
 ]
 accepted = [
     "rebased onto b54d7e7: pinned on the pre-merge base; master's uid/vehicle/physics changes move one action and one state field (169/1550), probes 3169->3025 — let through: differ 169>168; state≠ 1550>1549",

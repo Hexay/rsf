@@ -28,7 +28,7 @@ max_differ = 62
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 150
+max_state_diffs = 141
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy huntingtrophysmall.deployed @ -: -",
@@ -84,6 +84,10 @@ absent = [
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd extra destroy homing_missile_launcher.entity @ -: -",
+    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
+    "rpc requestanimalstats missing update @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_lead missing update @ lamb: -",
+    "rpc rpc_pickupstart missing update @ lamb: -",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -104,7 +108,6 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
     "rpc cleararea missing update @ boatbuildingstation.deployed: -",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
     "rpc doimmediatedemolish extra destroy bear @ hab_storage: -",
@@ -114,15 +117,16 @@ causes = [
     "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
     "rpc moveitem extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc requestanimalstats missing update @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_lead missing update @ lamb: -",
+    "rpc requestanimalstats extra update @ lamb: -",
+    "rpc requestanimalstats extra update @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_lead extra update @ lamb: -",
     "rpc rpc_openfuel missing rpc rpc_openlootpanel @ magnetcrane.entity: fuelStoragePrefab loot RPC: out of fuel range",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ slotmachinestorage: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "rpc rpc_pickfruitall extra destroy pistol_revolver.entity @ corn.entity: GrowableEntity.RPC_PickFruitAll: no stage resources (growth not modelled)",
     "rpc rpc_pickupstart extra destroy pistol_revolver.entity @ wall.frame.shopfront.metal: -",
     "rpc rpc_pickupstart extra spawn pistol_revolver.entity @ recycler_static: -",
-    "rpc rpc_pickupstart missing update @ lamb: -",
+    "rpc rpc_pickupstart extra update @ lamb: -",
     "rpc rpc_pickupstart missing update @ magnetcrane.entity: -",
     "rpc rpc_pump missing update @ waterwellstatic: -",
     "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ corn.entity: -",

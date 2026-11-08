@@ -25,7 +25,7 @@ max_differ = 43
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 7207
-max_state_diffs = 1051
+max_state_diffs = 1050
 absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand extra spawn cow @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
@@ -62,7 +62,6 @@ causes = [
     "ConsoleCommand extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy wolf2 @ -: -",
     "ConsoleCommand extra destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra effect mortar_explosion_he @ -: SERVER_ReloadStart: attribute guard",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra spawn mushroom-cluster-5 @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -96,8 +95,7 @@ causes = [
     'rpc moveitem missing spawn cactus-3 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
     "rpc moveitem missing spawn generic_world @ -: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc server_switchammoto extra destroy mortar_shell_basic @ ballistagun.static.entity: -",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: #.# }), vanilla Vec# { x: -#.#, y: #.#, z: #.# } — mortar.entity.prefab: (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) capsule; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok",
 ]
 accepted = [
     "fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: state≠ 1491>1472",

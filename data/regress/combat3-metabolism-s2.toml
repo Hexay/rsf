@@ -21,11 +21,11 @@ console = false
 "window.sav" = "371d95987c1e7a3e3f07e7bb8ff6dd56b814750197d96de27f407e5b520e2a30"
 
 [expect]
-max_differ = 51
+max_differ = 50
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1222
-max_state_diffs = 959
+max_state_diffs = 957
 absent = [
     "rpc rpc_openitemstorage missing rpc client_setjustattacked @ tomahasnowmobile: -",
     "rpc rpc_reqremovecuffs missing rpc client_setjustattacked @ player: -",
@@ -175,13 +175,12 @@ causes = [
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: RPC # rejected: MaxDistance(#)",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_arctic_forest_saplings/pine_sapling_a_snow.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra rpc client_domugshot @ slotmachine: -",
     "rpc clearlist missing rpc client_domugshot @ legacy.shelter.wood.small_privilege: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc clproject extra rpc client_domugshot @ pistol_revolver.entity: -",
-    "rpc dodrop missing rpc updateditemcontainer @ cassetterecorder.weapon: -",
-    "rpc doimmediatedemolish missing rpc updateditemcontainer @ crate_underwater_advanced: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc dodrop extra rpc client_domugshot @ cassetterecorder.weapon: -",
+    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ crate_underwater_advanced: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
     'rpc doplace missing spawn electric.chandelier.deployed @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
     "rpc locksign extra update @ reactivetarget_deployed: -",
@@ -220,5 +219,5 @@ accepted = [
     "vine ProcessMovement dismounts riders vanilla's way: no terrain kills, more actions pair and expose projectile/ram causes — let through: unmapped 2>1; probes≠ 1438>0; cause back: rpc dodemolish missing rpc client_batteringramupdate @ reactivetarget_deployed: DoDemolish rejected: CanDemolish; cause back: rpc playerattack missing rpc client_batteringramupdate @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "vine riders no longer terrain-killed: player survives the descend, more actions pair; corpse contents and projectile/ram/team causes exposed — let through: cause back: rpc dodemolish missing rpc client_batteringramupdate @ reactivetarget_deployed: DoDemolish rejected: CanDemolish; cause back: rpc playerattack missing rpc client_batteringramupdate @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: rpc togglepilotlight missing rpc client_batteringramupdate @ flamethrower.entity: -",
-    "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: rpc doplace missing spawn electric.chandelier.deployed @ building_planner.entity: DoPlace rejected: placement Some((\"\", \"Too close to Foundation\"))",
+    """net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: rpc doplace missing spawn electric.chandelier.deployed @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))""",
 ]

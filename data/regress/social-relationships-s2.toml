@@ -23,10 +23,10 @@ console = false
 "window.sav" = "4023c652423754d33c03c7406073fe73d8471e58c6d536b4684bf1f63793a2f0"
 
 [expect]
-max_differ = 269
+max_differ = 261
 max_unmapped = 19
 max_kicked = 0
-max_unequal_probes = 1466
+max_unequal_probes = 1393
 absent = [
     "ConsoleCommand extra destroy gearbox @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy slotmachinestorage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -260,9 +260,13 @@ absent = [
     "rpc sv_requestfile missing update @ pipetool.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc togglefiremode missing rpc client_recievelocalrelationships @ bow_hunting.entity: -",
     "rpc unlockballoon missing rpc client_domugshot @ heart_balloon.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
-    "ConsoleCommand missing spawn dead_log_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc moveitem extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc playerattack extra destroy pistol_revolver.entity @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc playerattack extra rpc updateditemcontainer @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc playerattack missing destroy pistol_revolver.entity @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc playerattack missing rpc updateditemcontainer @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_reloadstart missing rpc updateditemcontainer @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_switchammoto extra rpc client_getwoundedinformation @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -353,7 +357,6 @@ causes = [
     "rpc itemcmd extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra destroy building_planner.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc moveitem extra destroy reinforcedwoodshield.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc moveitem extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/loot_barrel_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing destroy building_planner.entity @ -: -",
@@ -366,7 +369,6 @@ causes = [
     "rpc paste missing destroy @ copy_paste: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack extra destroy building_planner.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack extra destroy generic_deploy @ player: -",
-    "rpc playerattack extra destroy pistol_revolver.entity @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack extra effect generic1 @ player: -",
     "rpc playerattack extra rpc client_domugshot @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc playerattack extra rpc client_domugshot @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/vehicle_parts.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -376,10 +378,8 @@ causes = [
     "rpc playerattack extra rpc forcepositiontoparentoffset @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack extra rpc signalfromserverex @ player: -",
     "rpc playerattack extra rpc updateditemcontainer @ player: -",
-    "rpc playerattack extra rpc updateditemcontainer @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc playerattack missing destroy building_planner.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing destroy generic_deploy @ player: bite # → #: target not spawned",
-    "rpc playerattack missing destroy pistol_revolver.entity @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack missing effect generic1 @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing effect generic1 @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc playerattack missing effect generic1 @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -389,7 +389,6 @@ causes = [
     "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack missing rpc signalfromserverex @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing rpc updateditemcontainer @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc playerattack missing rpc updateditemcontainer @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerrequestedtutorialstart extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc reload extra rpc client_domugshot @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc reqlighttoggle extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -434,7 +433,6 @@ causes = [
     "rpc server_getscoreevents extra rpc forcepositiontoparentoffset @ clan_manager: BaseArcadeMachine.DestroyMessageFromHost: IsVisible(#.#)",
     "rpc server_kick extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_reloadstart extra spawn hammer.entity @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_reloadstart missing rpc updateditemcontainer @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_removeping extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/vehicle_parts.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_removesavednumber missing destroy mortar_shell_basic @ telephone.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_requestdata extra rpc forcepositiontoparentoffset @ gearbox: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -453,7 +451,6 @@ causes = [
     "rpc server_setplayerrole extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc server_startgesture extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_stopnote missing destroy @ drumkit.deployed: StaticInstrument.Server_StopNote: FromMounted",
-    "rpc server_switchammoto extra rpc client_getwoundedinformation @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "rpc setnotificationtextimpl extra rpc forcepositiontoparentoffset @ smartalarm: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -483,4 +480,5 @@ accepted = [
     "merge-driver absents from fix-ballsweep's older base: these causes are in master's causes; master's binary gives the identical 329 differ / 252 causes (probes 291->189) — let through: cause back: rpc rpc_wantsdismount missing destroy building_planner.entity @ 1module_taxi: -; cause back: ConsoleCommand extra effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: ConsoleCommand extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: ConsoleCommand missing rpc updateditemcontainer @ -: PlayerAttack: IsActiveItem failed; cause back: rpc doimmediatedemolish extra rpc updateditemcontainer @ foundation: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: rpc itemcmd extra destroy pistol_revolver.entity @ -: -; cause back: rpc playerattack extra destroy building_planner.entity @ player: WireTool.RPC_WireStarted: IsActiveItem; cause back: rpc playerattack missing rpc updateditemcontainer @ player: PlayerAttack: IsActiveItem failed; cause back: rpc rpc_requestclear extra rpc signalfromserverex @ pipetool.entity: WireTool.RPC_RequestClear: IsActiveItem; cause back: rpc rpc_use extra destroy building_planner.entity @ 1module_taxi: WireTool.RPC_MakeConnection: IsActiveItem; cause back: rpc rpc_wirestarted extra destroy building_planner.entity @ pipetool.entity: WireTool.RPC_WireStarted: IsActiveItem",
     "merge-driver absents from fix-ballsweep's older base: these causes are in master's causes; master's binary gives the identical 329 differ / 252 causes (probes 291->189) [fix-ballmerge] — let through: probes≠ 1466>1285; cause back: ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s); cause back: ConsoleCommand missing spawn dead_log_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rider anchor no longer flip-flops by an ulp per tick (gun colliders move in place, prefab order kept): rider group-update timing back on vanilla's; coincident gun-collider sweep ties now hold prefab order, so some ballsweep-era anchor/aim probe matches and the visibility causes they hid shift back — let through: cause back: rpc rpc_wantsdismount missing destroy building_planner.entity @ 1module_taxi: -; cause back: ConsoleCommand extra effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: ConsoleCommand extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: ConsoleCommand missing rpc updateditemcontainer @ -: PlayerAttack: IsActiveItem failed; cause back: rpc doimmediatedemolish extra rpc updateditemcontainer @ foundation: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: rpc itemcmd extra destroy pistol_revolver.entity @ -: -; cause back: rpc playerattack extra destroy building_planner.entity @ player: WireTool.RPC_WireStarted: IsActiveItem; cause back: rpc playerattack missing rpc updateditemcontainer @ player: PlayerAttack: IsActiveItem failed; cause back: rpc rpc_requestclear extra rpc signalfromserverex @ pipetool.entity: WireTool.RPC_RequestClear: IsActiveItem; cause back: rpc rpc_use extra destroy building_planner.entity @ 1module_taxi: WireTool.RPC_MakeConnection: IsActiveItem; cause back: rpc rpc_wirestarted extra destroy building_planner.entity @ pipetool.entity: WireTool.RPC_WireStarted: IsActiveItem",
+    "rider anchor no longer flip-flops by an ulp per tick (gun colliders move in place, prefab order kept): rider group-update timing back on vanilla's; coincident gun-collider sweep ties now hold prefab order, so some ballsweep-era anchor/aim probe matches and the visibility causes they hid shift back [fix-netgroup] — let through: cause back: ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s); cause back: ConsoleCommand missing spawn dead_log_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
 ]

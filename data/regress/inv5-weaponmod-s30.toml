@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f70f4da7d29e5a131c43a17395d39e55c26bbbf55f84a34596f6e9209ec15105"
 
 [expect]
-max_differ = 44
-max_unmapped = 1
+max_differ = 37
+max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 280
-max_state_diffs = 175
+max_state_diffs = 148
 absent = [
     "ConsoleCommand extra effect genericdig @ -: -",
     "ConsoleCommand extra position generic_world @ -: -",
@@ -55,9 +55,13 @@ absent = [
     "rpc rpc_wantsmount extra rpc signalfromserverex @ snowmobile: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc client_setjustattacked @ ballistagun.static.entity: -",
     "rpc sv_requestfile extra destroy homing_missile_launcher.entity @ easter_basket.entity: -",
+    "ConsoleCommand extra destroy cassetterecorder.weapon @ -: -",
+    "ConsoleCommand missing destroy cassetterecorder.weapon @ -: AntiHack EyeHack: NoClip (cutoff) (cassetterecorder.weapon on attack) Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# }",
+    "ConsoleCommand missing destroy cow @ -: -",
+    "rpc dothrow missing destroy cassetterecorder.weapon @ cassetterecorder.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing destroy cow @ -: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy cassetterecorder.weapon @ -: -",
     "ConsoleCommand extra destroy mp5.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: -",
@@ -66,8 +70,6 @@ causes = [
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "ConsoleCommand extra spawn confetticannon.deployed @ -: -",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy cassetterecorder.weapon @ -: AntiHack EyeHack: NoClip (cutoff) (cassetterecorder.weapon on attack) Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# }",
-    "ConsoleCommand missing destroy cow @ -: -",
     "ConsoleCommand missing destroy lasersight.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
@@ -78,9 +80,7 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn confetticannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing rpc signalfromserverex @ building_planner.entity: -",
-    "rpc dothrow missing destroy cassetterecorder.weapon @ cassetterecorder.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc itemcmd extra spawn codelockedhackablecrate_ghostship @ -: -",
-    "rpc moveitem missing destroy cow @ -: -",
     "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",

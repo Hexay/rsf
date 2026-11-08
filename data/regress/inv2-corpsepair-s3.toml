@@ -145,6 +145,7 @@ absent = [
     "rpc itemcmd missing destroy pistol_revolver.entity @ -: -",
     "rpc milkcow missing destroy pistol_revolver.entity @ calfmale: -",
     "rpc startdurationplace missing destroy torch.entity @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
+    "rpc requestanimalstats missing update @ calfmale: -",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: BasePlayer.RPC_ReqEquipHood: CallsPerSecond(#)",
@@ -158,7 +159,7 @@ causes = [
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc requestanimalstats missing update @ calfmale: -",
+    "rpc requestanimalstats extra update @ calfmale: -",
     "rpc rpc_assist missing destroy @ -: MoveItem: no item #",
     "rpc rpc_pickupstart extra update @ player: -",
     "rpc rpc_pickupstart extra update @ wolf2: -",

@@ -23,11 +23,11 @@ console = false
 "window.sav" = "5e3a5488552588c6c73b8f305f8b84c442dd19350c76bc77e7cf4b7863cb8f28"
 
 [expect]
-max_differ = 90
+max_differ = 84
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 364
+max_state_diffs = 346
 absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra destroy building_planner.entity @ -: bite # → #: attacker or target not spawned",
@@ -89,6 +89,11 @@ absent = [
     "rpc sv_requestfile missing destroy homing_missile_launcher.entity @ detonator.entity: -",
     "rpc svswitch missing destroy jackhammer.entity @ carvable.pumpkin: -",
     "rpc switchammoto extra rpc client_setjustattacked @ minigun.entity: eat → #: no corpse there",
+    "ConsoleCommand missing destroy lamb @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing destroy lamb @ -: bite # → #: target not spawned",
+    "rpc requestanimalstats missing update @ lamb: -",
+    "rpc rpc_lead missing update @ lamb: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc sv_requestfile missing update @ lamb: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -108,8 +113,6 @@ causes = [
     "ConsoleCommand missing destroy chainsaw.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy chainsaw.entity @ -: bite # → #: target not spawned",
     "ConsoleCommand missing destroy grenade.beancan.entity @ -: RPC_WantsMount: IsVisible(#)",
-    "ConsoleCommand missing destroy lamb @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand missing destroy lamb @ -: bite # → #: target not spawned",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy woodenshield.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing effect fleshbloodimpact @ -: -",
@@ -144,8 +147,6 @@ causes = [
     "rpc moveitem missing rpc clientrpc_receivepaintballcolorchanged @ -: bite # → #: target not spawned",
     "rpc moveitem missing rpc signalfromserverex @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc playerattack missing effect metal1 @ player: PlayerAttack: IsActiveItem failed",
-    "rpc requestanimalstats missing update @ lamb: -",
-    "rpc rpc_lead missing update @ lamb: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_openfuel missing destroy pistol_revolver.entity @ scraptransporthelicopter: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
     "rpc rpc_pickupstart missing rpc signalfromserverex @ lamb: -",
@@ -164,7 +165,6 @@ causes = [
     "rpc setfiring extra rpc hitnotify @ flamethrower.entity: eat → #: no corpse there",
     "rpc startreload missing effect metal1 @ ak47u.glass.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sv_requestfile missing rpc client_setjustattacked @ wallpaper.tool.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc sv_requestfile missing update @ lamb: -",
     "rpc svswitch extra destroy pistol_revolver.entity @ carvable.pumpkin: -",
     "rpc switchammoto missing rpc updateditemcontainer @ minigun.entity: eat → #: no corpse there",
 ]

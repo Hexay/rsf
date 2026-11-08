@@ -23,17 +23,30 @@ console = false
 "window.sav" = "db90cd223847736de72d99c65aa33f43100b11434e7da99e2ff170e292c99df6"
 
 [expect]
-max_differ = 76
+max_differ = 62
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 1981
-max_state_diffs = 171
+max_unequal_probes = 2078
+max_state_diffs = 167
 absent = [
     "ConsoleCommand extra rpc client_clearteam @ -: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
-    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc moveitem extra spawn mortarpattern @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc clproject missing effect pistolbullet @ pistol_revolver.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc moveitem missing rpc client_setjustattacked @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc onprojectileattack extra spawn ballistagun.static.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc playerattack extra spawn pistol_revolver.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing destroy pistol_revolver.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing rpc signalfromserverex @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing spawn pistol_revolver.entity @ player: -",
+    "rpc playerattack missing spawn pistol_revolver.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc requestanimalstats missing update @ lamb: -",
+    "rpc rpc_lead missing update @ lamb: -",
+    "rpc rpc_pickupstart missing update @ lamb: -",
+    "rpc sv_requestfile missing update @ lamb: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -41,21 +54,19 @@ causes = [
     "ConsoleCommand extra destroy lock.code @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra destroy lock.code @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy lasersight.entity @ -: -",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: -",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect pistolbullet @ -: -",
     "ConsoleCommand missing rpc endhosting @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn 2module_camper @ -: -",
@@ -66,27 +77,17 @@ causes = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player_corpse @ -: -",
-    "rpc clproject missing effect pistolbullet @ pistol_revolver.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc doimmediatedemolish missing destroy woodbox_deployed @ woodbox_deployed: -",
     "rpc doplace extra destroy chicken @ building_planner.entity: -",
     "rpc doplace missing destroy homing_missile_launcher.entity @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc doplace missing effect fleshbloodimpact @ building_planner.entity: -",
     "rpc doplace missing rpc signalfromserverex @ building_planner.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "rpc moveitem extra destroy generic_deploy @ -: -",
+    "rpc moveitem extra spawn mortarpattern @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc moveitem missing destroy lasersight.entity @ -: SERVER_CancelReload: attribute guard",
     "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: -",
     "rpc moveitem missing effect pistolbullet @ -: -",
-    "rpc moveitem missing rpc client_setjustattacked @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc onprojectileattack extra spawn ballistagun.static.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
-    "rpc playerattack extra spawn pistol_revolver.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc playerattack missing destroy pistol_revolver.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc playerattack missing rpc signalfromserverex @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc playerattack missing spawn pistol_revolver.entity @ player: -",
-    "rpc playerattack missing spawn pistol_revolver.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc requestanimalstats missing update @ lamb: -",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
-    "rpc rpc_lead missing update @ lamb: -",
-    "rpc rpc_pickupstart missing update @ lamb: -",
     "rpc rpc_requestnewcode missing rpc updateditemcontainer @ electrical.modularcarlift.deployed: -",
     "rpc rpc_requestremovelock missing destroy lock.code @ electrical.modularcarlift.deployed: -",
     "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
@@ -104,10 +105,12 @@ causes = [
     "rpc startreload missing destroy building_planner.entity @ pistol_revolver.entity: -",
     "rpc starttutorial missing effect decal_bullet_flesh_exit_01 @ -: -",
     "rpc sv_requestfile missing effect lock.code.updated @ electrical.branch.deployed: RPC_WantsMount: IsVisible(#)",
-    "rpc sv_requestfile missing update @ lamb: -",
     "rpc switchammoto extra rpc updateditemcontainer @ homing_missile_launcher.entity: -",
     "rpc trylock extra spawn 2module_camper @ lock.code: -",
     "rpc trylock missing destroy lasersight.entity @ lock.code: -",
     "rpc unlockwithcode missing update @ lock.code.a.pilot: -",
 ]
-accepted = ["fix-ballsweep capsule sweep: ballista mountAnchor.position equals vanilla 81/202 (master 1, none lost); the mounted player's seat moves onto vanilla's position at 34.05 s, shifting later visibility/projectile actions (probes 2114->1981, state 179->175) — let through: differ 76>67"]
+accepted = [
+    "fix-ballsweep capsule sweep: ballista mountAnchor.position equals vanilla 81/202 (master 1, none lost); the mounted player's seat moves onto vanilla's position at 34.05 s, shifting later visibility/projectile actions (probes 2114->1981, state 179->175) — let through: differ 76>67",
+    "fix-netgroup keeps gun colliders in prefab order (anchor tie-break), shifting aim probes vs ballmerge's value; returned causes accepted on a0ad8eb — let through: probes≠ 2078>1981; cause back: ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: rpc moveitem extra spawn mortarpattern @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+]

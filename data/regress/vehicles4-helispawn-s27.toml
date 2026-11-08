@@ -24,11 +24,11 @@ console = false
 "window.sav" = "07e31eb39d02ba680336eee4a0c82e3ae6dff488b2cc1e31c1050fbfed16e4cf"
 
 [expect]
-max_differ = 112
-max_unmapped = 7
+max_differ = 108
+max_unmapped = 6
 max_kicked = 0
-max_unequal_probes = 1114
-max_state_diffs = 245
+max_unequal_probes = 1101
+max_state_diffs = 240
 absent = [
     "ConsoleCommand extra destroy easter_basket.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy hatchet.entity @ -: -",
@@ -127,6 +127,10 @@ absent = [
     "rpc sv_launch missing spawn hatchet.entity @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "rpc sv_requestfile missing spawn easter_basket.entity @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sv_requestfile missing update @ lamb: -",
+    "rpc requestanimalstats missing update @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_lead missing update @ lamb: -",
+    "rpc rpc_pickupstart missing update @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_requestfile missing update @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy computerstation.ioent @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -137,6 +141,7 @@ causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     'ConsoleCommand extra rpc forcepositionto @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "ConsoleCommand extra rpc forcepositionto @ -: RPC # rejected: MaxDistance(#)",
     "ConsoleCommand extra rpc forcepositionto @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -197,14 +202,11 @@ causes = [
     "rpc playerattack missing effect decal_bullet_flesh_exit_01 @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack missing effect generic1 @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack missing effect generic1 @ player: PlayerAttack: IsActiveItem failed",
-    "rpc requestanimalstats missing update @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_assist extra rpc forcepositiontoparentoffset @ player: RPC_Assist: IsVisible(#)",
     "rpc rpc_changefilters missing update @ industrialconveyor.deployed: -",
     "rpc rpc_deposit extra rpc updateditemcontainer @ slotmachine: SlotMachine.RPC_Deposit: MaxDistance { max: #.#, check_parent: false }",
-    "rpc rpc_lead missing update @ lamb: -",
     "rpc rpc_pickupstart extra rpc forcepositiontoparentoffset @ computerstation.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_pickupstart extra update @ ridablehorse: -",
-    "rpc rpc_pickupstart missing update @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ computerstation.deployed: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DoUpgradeToGrade rejected: MaxDistance(#)/CanInteract",
@@ -217,6 +219,5 @@ causes = [
     "rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: -",
     "rpc server_requestmarkers missing rpc rpcsyncjoints @ -: -",
     "rpc sv_requestfile missing update @ homing_missile_launcher.entity: -",
-    "rpc sv_requestfile missing update @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
 ]

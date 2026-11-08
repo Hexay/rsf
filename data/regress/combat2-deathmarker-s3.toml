@@ -22,7 +22,7 @@ console = false
 "window.sav" = "816feb916ad937382467553ba74205250aaa2e9acbe9bd937a8df683907c5b64"
 
 [expect]
-max_differ = 55
+max_differ = 54
 max_unmapped = 3
 max_kicked = 19
 max_unequal_probes = 0
@@ -138,6 +138,8 @@ absent = [
     "ConsoleCommand missing rpc addui @ -: bite # → #: attacker or target not spawned",
     "rpc server_clearmapmarkers missing spawn metalshield.entity @ -: bite # → #: attacker or target not spawned",
     "rpc requestanimalstats missing update @ calfmale: bite # → #: attacker or target not spawned",
+    "rpc requestanimalstats missing update @ calfmale: bite # → #: target not spawned",
+    "rpc rpc_lead missing update @ calfmale: -",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -172,9 +174,8 @@ causes = [
     "rpc playerattack extra rpc signalfromserverex @ player: -",
     "rpc playerattack missing destroy player @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerrequestedtutorialstart extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc requestanimalstats missing update @ calfmale: bite # → #: target not spawned",
+    "rpc requestanimalstats extra update @ calfmale: bite # → #: target not spawned",
     "rpc requestjoingesture missing rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_lead missing update @ calfmale: -",
     "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
     "rpc rpc_tryopenwithkeycode missing rpc signalfromserverex @ 1module_taxi: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: MoveItem: no item #",

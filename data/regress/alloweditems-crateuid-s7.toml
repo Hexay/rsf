@@ -24,11 +24,11 @@ console = false
 "window.sav" = "f4a697f300825dbdc0f5932a3d5db8da699c61d54eddaf29d307774ac69b6107"
 
 [expect]
-max_differ = 65
+max_differ = 62
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 208
+max_state_diffs = 203
 absent = [
     "ConsoleCommand missing effect waterthrow3p @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
@@ -39,6 +39,10 @@ absent = [
     "rpc throwcontents missing rpc updateditemcontainer @ waterbucket.entity: -",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: bite # → #: attacker or target not spawned",
     "rpc rpc_openfuel missing update @ magnetcrane.entity: bite # → #: attacker or target not spawned",
+    "rpc requestanimalstats missing update @ calfmale: -",
+    "rpc rpc_lead missing rpc cl_stopmontage @ calfmale: PartyBalloon.UnLockBalloon: CanUnlockSign",
+    "rpc rpc_pickupstart missing update @ calfmale: -",
+    "rpc sv_requestfile missing update @ calfmale: -",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
@@ -75,12 +79,10 @@ causes = [
     "rpc itemcmd extra position generic_world @ -: -",
     'rpc moveitem extra spawn cactus-3 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc moveitem extra spawn junkpile_i @ -: -",
-    "rpc requestanimalstats missing update @ calfmale: -",
+    "rpc requestanimalstats extra update @ calfmale: -",
     "rpc rpc_hack missing effect decal_bullet_flesh_exit_01 @ codelockedhackablecrate: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
-    "rpc rpc_lead missing rpc cl_stopmontage @ calfmale: PartyBalloon.UnLockBalloon: CanUnlockSign",
     "rpc rpc_openfuel missing update @ magnetcrane.entity: -",
     "rpc rpc_pickupstart missing effect drink_generic @ soundlight.deployed: -",
-    "rpc rpc_pickupstart missing update @ calfmale: -",
     "rpc rpc_pump missing update @ waterwellstatic: -",
     "rpc rpc_wantsdismount extra effect debris_effect @ chippyarcademachine: -",
     "rpc rpc_wantsdismount missing update @ magnetcrane.entity: -",
@@ -99,7 +101,6 @@ causes = [
     "rpc startreload missing rpc updateditemcontainer @ m249.entity: -",
     "rpc sv_openstorage missing effect riflebullet @ drone.deployed: -",
     "rpc sv_requestfile missing destroy sickle.entity @ building_planner.entity: -",
-    "rpc sv_requestfile missing update @ calfmale: -",
     "rpc sv_requestfile missing update @ magnetcrane.entity: -",
     "rpc svdrink missing effect drink_generic @ waterwellstatic: DoDemolish rejected: CanDemolish",
     "rpc updateaccessoryonitem missing spawn calfmale @ -: -",

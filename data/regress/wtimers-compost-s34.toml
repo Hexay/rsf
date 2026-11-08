@@ -26,8 +26,8 @@ console = false
 max_differ = 30
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 4046
-max_state_diffs = 185
+max_unequal_probes = 4032
+max_state_diffs = 183
 absent = [
     'rpc doplace extra rpc updatehackprogress @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -36,7 +36,6 @@ absent = [
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra destroy generic_deploy @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "ConsoleCommand extra destroy mortar_shell_basic @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy wolf2 @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",

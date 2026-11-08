@@ -27,7 +27,7 @@ max_differ = 105
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 178
-max_state_diffs = 566
+max_state_diffs = 553
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: RustigeEgg.RPC_Spin: IsVisible(#.#)",
@@ -162,7 +162,6 @@ absent = [
     "rpc sv_requestfile missing destroy cctv_deployed @ ziplinelaunchpoint: -",
     "rpc sv_requestfile missing destroy cow @ waterwellstatic: -",
     "rpc updatesteaminventory missing destroy legacybow.entity @ -: RPC_WantsMount: IsVisible(#)",
-    "rpc rpc_openfuel extra rpc forcepositiontoparentoffset @ magnetcrane.entity: fuelStoragePrefab loot RPC: no such child",
 ]
 causes = [
     "ConsoleCommand extra destroy smartalarm @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -266,4 +265,5 @@ accepted = [
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 841>840",
     "merge: fix-combat7 tightened this entry on a pre-tapclock/fix-hang base; the returning cause was accepted on master (tapclock 03d57ad SubmarineUpdate / fix-hang DoDemolish mugshot) [fix-combat7] — let through: cause back: rpc dodemolish extra rpc client_domugshot @ modular_car_1mod_trade: DoDemolish rejected: CanDemolish",
     "RPC_StartClimb's id now remapped: ours no longer kicks where vanilla played on, the rest of the life replays and is compared — let through: cause back: rpc rpc_openfuel extra rpc forcepositiontoparentoffset @ magnetcrane.entity: fuelStoragePrefab loot RPC: no such child",
+    "merge churn: cause accepted on the pre-wave base (a0ad8eb), dropped by a wave branch's older ceilings — let through: cause back: rpc rpc_openfuel extra rpc forcepositiontoparentoffset @ magnetcrane.entity: fuelStoragePrefab loot RPC: no such child",
 ]

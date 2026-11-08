@@ -27,7 +27,7 @@ console = false
 max_differ = 145
 max_unmapped = 14
 max_kicked = 1
-max_unequal_probes = 7589
+max_unequal_probes = 7588
 absent = [
     'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     'rpc moveitem missing destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
@@ -201,6 +201,7 @@ causes = [
     "ConsoleCommand missing rpc forceresetrotation @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace extra destroy @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc doplace extra destroy bear @ building_planner.entity: -",
     'rpc doplace extra destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     'rpc doplace extra destroy mortar_shell_basic @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
@@ -220,10 +221,9 @@ causes = [
     "rpc doplace missing note.inv @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     'rpc doplace missing rpc cl_addpredatorhuntingplayer @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Ore"))',
-    'rpc doplace missing rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     'rpc doplace missing spawn pooltable.mountable @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
     'rpc doplace missing spawn pooltable.mountable @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    "rpc dothrow missing rpc updateditemcontainer @ survey_charge: -",
+    "rpc dothrow extra destroy @ survey_charge: -",
     "rpc moveitem extra destroy building_planner.entity @ -: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — mortar.entity.prefab: (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule",
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
     "rpc moveitem extra destroy calfmale @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -263,9 +263,9 @@ causes = [
 ]
 accepted = [
     "fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: differ 188>187",
-    "uids: in-window ids moved to vanilla's sequence; per-action setjustattacked/receiveaimdir timing reshuffles between neighbouring actions, differ 188->186 net — let through: cause back: rpc server_reloadstart extra destroy pistol_revolver.entity @ mortar.entity: DoPlace rejected: placement Some((\"\", \"Cannot build this close to Water Treatment Plant\")); cause back: rpc server_reloadstart extra rpc client_startreloading @ mortar.entity: DoPlace rejected: placement Some((\"error_notenoughspace\", \"Not enough space\")); cause back: rpc server_reloadstart extra rpc updateditemcontainer @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    """uids: in-window ids moved to vanilla's sequence; per-action setjustattacked/receiveaimdir timing reshuffles between neighbouring actions, differ 188->186 net — let through: cause back: rpc server_reloadstart extra destroy pistol_revolver.entity @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant")); cause back: rpc server_reloadstart extra rpc client_startreloading @ mortar.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space")); cause back: rpc server_reloadstart extra rpc updateditemcontainer @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]""",
     "vehicles2 group-subscription fix: fewer differing actions, 28 causes gone; one stag-destroy window now off by timing — let through: cause back: rpc moveitem extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "combat3 metabolism pins: a life already diverged on master (missed death at 55.8 s) takes vanilla's tick times; later deaths and held planner shift, differ 169->173 — let through: differ 173>169; cause back: rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None); cause back: rpc doplace missing note.inv @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None); cause back: ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some((\"\", \"Cannot build this close to Large Fishing Village\"))",
+    """combat3 metabolism pins: a life already diverged on master (missed death at 55.8 s) takes vanilla's tick times; later deaths and held planner shift, differ 169->173 — let through: differ 173>169; cause back: rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None); cause back: rpc doplace missing note.inv @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None); cause back: ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))""",
     "AntiHack terrain_kill now suicides (vanilla Hurt(1000,Suicide)); life state follows vanilla's InsideTerrain kills, timeslice phase differs — let through: cause back: ConsoleCommand extra destroy mortar_shell_basic @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "probe bites on players: vanilla's two HitInfo.Init bites (12 pre-armor each) replace the wire's single post-armor 6; differ 155<168 / state +4, one stag destroy cause back — let through: cause back: ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "probe bites on players replace the wire's; differ 168->155, one stag destroy cause back [fix-combat6] — let through: cause back: ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand extra destroy mortar_shell_basic @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
