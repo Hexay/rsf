@@ -21,7 +21,7 @@ console = false
 "window.sav" = "9cccae42f1a6f894f69c74227fc7412553275931d5c7a2f58c9a2dd2c18521fe"
 
 [expect]
-max_differ = 152
+max_differ = 148
 max_unmapped = 13
 max_kicked = 7
 max_unequal_probes = 0
@@ -76,6 +76,10 @@ absent = [
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand extra spawn player @ -: -",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: -",
+    "ConsoleCommand extra rpc client_getwoundedinformation @ -: -",
+    "rpc rpc_wantsmount extra destroy pistol_revolver.entity @ chair.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -89,10 +93,7 @@ causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: -",
-    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy rock.entity @ -: -",
-    "ConsoleCommand extra effect fleshbloodimpact @ -: -",
-    "ConsoleCommand extra rpc client_getwoundedinformation @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc forcepositionto @ -: -",
@@ -133,6 +134,7 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing rpc signalfromserverex @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -153,6 +155,7 @@ causes = [
     "rpc moveitem extra rpc client_setjustattacked @ -: MoveItem: no item #",
     "rpc onprojectilericochet missing destroy chair.deployed @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc performancereport extra console chat.add @ player: BasePlayer.PerformanceReport: FromOwner",
+    "rpc reqlighttoggleentity extra destroy pistol_revolver.entity @ -: -",
     "rpc requestanimalstats missing update @ calf: -",
     "rpc requestserveremoji missing destroy junkpile_a @ -: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc rpc_pickupstart missing destroy junkpile_h @ calf: -",
@@ -162,7 +165,6 @@ causes = [
     "rpc rpc_wantsdismount extra rpc client_setjustattacked @ minicopter.entity: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ chair.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsdismount missing rpc forcepositionto @ minihelipassenger: MoveItem: no item #",
-    "rpc rpc_wantsmount extra destroy pistol_revolver.entity @ chair.deployed: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_addping extra destroy junkpile_h @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",
     "rpc server_addping missing rpc updateditemcontainer @ -: -",

@@ -37,15 +37,16 @@ absent = [
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
     "rpc clentitythrow missing update @ chainsaw.entity: AntiHack ProjectileHack: Not throwable (chainsaw.entity)",
     "rpc rpc_wantspush missing update @ magnetcrane.entity: AntiHack ProjectileHack: Not throwable (chainsaw.entity)",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: RPC_WantsMount: IsVisible(#)",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: -",
-    "ConsoleCommand extra effect fleshbloodimpact @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand extra rpc forcepositionto @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/summer_dlc/abovegroundpool/abovegroundpool.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forceresetrotation @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand extra rpc snowmobileupdate @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

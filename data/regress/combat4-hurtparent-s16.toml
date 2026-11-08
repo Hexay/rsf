@@ -27,7 +27,7 @@ max_differ = 63
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 264
+max_state_diffs = 254
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand missing console echo @ -: -",
@@ -83,6 +83,7 @@ absent = [
     "rpc rpc_pickupstart extra rpc signalfromserverex @ 2module_camper: -",
     "rpc serverrequestemojidata missing destroy jackhammer.entity @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc setwantson extra destroy jackhammer.entity @ smallcandleset: Candle.SetWantsOn: IsVisible(#.#)",
+    "rpc moveitem extra effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
@@ -100,6 +101,7 @@ causes = [
     "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_getwoundedinformation @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
@@ -117,9 +119,9 @@ causes = [
     "rpc itemcmd extra destroy chicken @ -: -",
     "rpc loadweaponammo extra spawn 2module_camper @ weaponrack_wide.deployed: RPC #: IsActiveItem failed",
     "rpc milkcow extra update @ cow: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
-    "rpc moveitem extra effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy lock.code.a.pilot @ -: -",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc onprojectilericochet missing spawn 2module_camper @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc removeselfauthorize missing update @ cupboard.tool.deployed: -",
     "rpc reqtakeall missing update @ weaponrack_wide.deployed: -",
