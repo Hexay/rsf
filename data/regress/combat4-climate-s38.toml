@@ -23,11 +23,11 @@ console = false
 "window.sav" = "c36182ca1b6321a9d29ab6056b5a364012e59efb9534eaa3dd48baeb9f6e0a77"
 
 [expect]
-max_differ = 73
+max_differ = 62
 max_unmapped = 3
 max_kicked = 10
 max_unequal_probes = 461
-max_state_diffs = 308
+max_state_diffs = 277
 absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -120,6 +120,15 @@ absent = [
     "rpc server_fireclientprojectile missing destroy building_planner.entity @ ballistagun.static.entity: SERVER_FireClientProjectile: attribute guard",
     "ConsoleCommand missing destroy junkpile_a @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount missing destroy junkpile_a @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy building_planner.entity @ -: -",
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
+    "rpc itemcmd missing destroy @ -: MoveItem: no item #",
+    "rpc moveitem missing destroy building_planner.entity @ -: MoveItem: no item #",
+    "rpc playerattack extra rpc forcepositiontoparentoffset @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc playerattack extra rpc forcepositiontoparentoffset @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast #.# [player #]",
+    "rpc rpc_wantsmount extra destroy building_planner.entity @ snowmobile: IOEntity.Server_RequestData: IsVisible(#.#)",
+    "rpc server_requestdata extra destroy building_planner.entity @ scrapframe.ioent.xxl: IOEntity.Server_RequestData: IsVisible(#.#)",
+    "rpc updatesteaminventory extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -131,7 +140,6 @@ causes = [
     "ConsoleCommand extra spawn confetticannon.deployed @ -: -",
     "ConsoleCommand extra spawn spear_wooden.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing destroy bandage.entity @ -: -",
-    "ConsoleCommand missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing destroy junkpile_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy junkpile_a @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing destroy junkpile_a @ -: MoveItem: no item #",
@@ -155,26 +163,20 @@ causes = [
     "VoiceData extra rpc updateditemcontainer @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "VoiceData missing destroy junkpile_j @ -: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: #.# } (player at Vec# { x: -#.#, y: #.#, z: #.# })",
     "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ ballistagun.static.entity: Planner.StartDurationPlace: IsActiveItem",
-    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
     "rpc doplace missing destroy junkpile_g @ building_planner.entity: -",
     "rpc droprpc extra spawn confetticannon.deployed @ community: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
-    "rpc itemcmd missing destroy @ -: MoveItem: no item #",
     "rpc itemcmd missing destroy junkpile_i @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc moveitem missing destroy building_planner.entity @ -: MoveItem: no item #",
     "rpc moveitem missing destroy junkpile_a @ -: MoveItem: no item #",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc moveitem missing spawn pistol_revolver.entity @ -: MoveItem: no container #",
     "rpc onprojectileattack missing spawn pistol_revolver.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
-    "rpc playerattack extra rpc forcepositiontoparentoffset @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc playerattack extra rpc forcepositiontoparentoffset @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast #.# [player #]",
     "rpc reload extra rpc cl_stopmontage @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc reqlighttoggle missing spawn confetticannon.deployed @ -: -",
     "rpc rpc_changecode extra rpc updateditemcontainer @ lock.code: -",
     "rpc rpc_openloot missing destroy junkpile_d @ codelockedhackablecrate_oilrig: -",
     "rpc rpc_wantsdismount missing destroy junkpile_a @ ballistagun.static.entity: DoDemolish rejected: CanDemolish",
     "rpc rpc_wantsdismount missing destroy junkpile_b @ ballistagun.static.entity: SERVER_FireClientProjectile: attribute guard",
-    "rpc rpc_wantsmount extra destroy building_planner.entity @ snowmobile: IOEntity.Server_RequestData: IsVisible(#.#)",
     "rpc rpc_wantsmount missing destroy junkpile_b @ ballistagun.static.entity: RPC_WantsMount: seat taken",
     "rpc rpc_wantsmount missing destroy junkpile_d @ ballistagun.static.entity: -",
     "rpc rpc_wantsmount missing destroy junkpile_d @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
@@ -183,11 +185,9 @@ causes = [
     "rpc server_cancelinvitation missing destroy junkpile_d @ clan_manager: RPC_WantsMount: seat taken",
     "rpc server_clearmapmarkers extra spawn pistol_revolver.entity @ -: ClanManager.Server_UpdateRole: CallsPerSecond(#)",
     "rpc server_reloadstart missing destroy junkpile_b @ ballistagun.static.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc server_requestdata extra destroy building_planner.entity @ scrapframe.ioent.xxl: IOEntity.Server_RequestData: IsVisible(#.#)",
     "rpc serversetfireworkdesign missing destroy junkpile_j @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "rpc startdurationplace extra rpc updateditemcontainer @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
     "rpc startopendesigner extra rpc updateditemcontainer @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
-    "rpc updatesteaminventory extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 accepted = [
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 1706→1714 (+guitar/bow/waterbottle, -hatchet held entities) — let through: state≠ 1714>1706",
