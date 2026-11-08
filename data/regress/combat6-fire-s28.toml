@@ -27,7 +27,7 @@ max_differ = 89
 max_unmapped = 3
 max_kicked = 26
 max_unequal_probes = 0
-max_state_diffs = 497
+max_state_diffs = 460
 absent = [
     "ConsoleCommand extra destroy flamethrower_fireball @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -222,7 +222,6 @@ absent = [
     "rpc sv_descend missing rpc forcepositionto @ vineswingmountable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_drink missing rpc signalfromserverex @ -: -",
     "rpc useother extra console chat.add @ syringe_medical.entity: RPC #: IsActiveItem failed",
-    "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -299,4 +298,5 @@ accepted = [
     "terrain slice on vanilla frames: terrain kills/kicks follow vanilla, more actions pair; corpse pairing and cause churn — let through: kicked 27>26; state≠ 545>428; cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: -; cause back: ConsoleCommand missing console chat.add @ -: -; cause back: ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing note.inv @ -: -; cause back: ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -; cause back: rpc issuepetcommand missing console chat.add @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]; cause back: rpc itemcmd extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc performancereport missing rpc forcepositiontoparentoffset @ -: -; cause back: rpc rpc_wantsmount missing rpc forcepositionto @ vineswingmountable: -; cause back: rpc server_requesttrees extra rpc signalfromserverex @ tree_manager: -",
     "vine ProcessMovement dismounts riders vanilla's way: no terrain kills, more actions pair and expose projectile/ram causes — let through: cause back: ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "merge with master terrain slice on vanilla frames: its accepted terrain-kill cause churn returns over ceilings fix-decay tightened before the merge — let through: cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: -; cause back: ConsoleCommand missing console chat.add @ -: -; cause back: ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing note.inv @ -: -; cause back: ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -; cause back: rpc issuepetcommand missing console chat.add @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]; cause back: rpc itemcmd extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc performancereport missing rpc forcepositiontoparentoffset @ -: -; cause back: rpc rpc_wantsmount missing rpc forcepositionto @ vineswingmountable: -; cause back: rpc server_requesttrees extra rpc signalfromserverex @ tree_manager: -",
+    "vine riders no longer terrain-killed: player survives the descend, more actions pair; corpse contents and projectile/ram/team causes exposed — let through: cause back: ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
 ]

@@ -21,11 +21,11 @@ console = false
 "window.sav" = "371d95987c1e7a3e3f07e7bb8ff6dd56b814750197d96de27f407e5b520e2a30"
 
 [expect]
-max_differ = 76
+max_differ = 74
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1438
-max_state_diffs = 988
+max_state_diffs = 982
 absent = [
     "rpc rpc_openitemstorage missing rpc client_setjustattacked @ tomahasnowmobile: -",
     "rpc rpc_reqremovecuffs missing rpc client_setjustattacked @ player: -",
@@ -121,8 +121,8 @@ absent = [
     "rpc svswitch extra rpc signalfromserverex @ industrialconveyor.deployed: -",
     "rpc svswitch missing rpc client_setjustattacked @ mixingtable.deployed: MixingTable.SVSwitch: mixing recipes not ported",
     "rpc togglepilotlight missing rpc client_batteringramupdate @ flamethrower.entity: -",
-    "rpc dodemolish missing rpc client_batteringramupdate @ reactivetarget_deployed: DoDemolish rejected: CanDemolish",
-    "rpc playerattack missing rpc client_batteringramupdate @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc server_requesttrees extra rpc client_batteringramupdate @ tree_manager: -",
+    "rpc starttutorial extra update @ player: -",
 ]
 causes = [
     "ConsoleCommand extra destroy electric.chandelier.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -185,12 +185,10 @@ causes = [
     "rpc server_requestdata extra rpc client_batteringramupdate @ reactivetarget_deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
     "rpc server_requestdata extra rpc client_domugshot @ small_fuel_generator.deployed: -",
     "rpc server_requestmultiplierchange missing rpc client_domugshot @ slotmachine: -",
-    "rpc server_requesttrees extra rpc client_batteringramupdate @ tree_manager: -",
     "rpc server_startdeploying missing rpc client_startdeploying @ electric.fairylights.deployed: -",
     "rpc server_stopdeploying missing rpc client_stopdeploying @ electric.fairylights.deployed: HBHFSensor.SetConfig: IsVisible(#.#)",
     "rpc server_stopnote missing destroy @ drumkit.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc serverfractionalreloadinsert extra rpc client_domugshot @ pistol_revolver.entity: RPC #: IsActiveItem failed",
-    "rpc starttutorial extra update @ player: -",
     "rpc sv_requestfile extra rpc client_batteringramupdate @ tomahasnowmobile: -",
     "rpc sv_requestfile extra rpc client_domugshot @ legacy.shelter.wood.small_privilege: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc sv_requestfile missing rpc client_batteringramupdate @ mixingtable.deployed: -",
@@ -205,4 +203,5 @@ accepted = [
     "two causes back; state 1086->1039 [fix-cmds] — let through: cause back: rpc dodemolish extra rpc client_batteringramupdate @ mixingtable.deployed: -; cause back: rpc server_requestdata extra rpc client_batteringramupdate @ reactivetarget_deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
     "terrain slice on vanilla frames: terrain kills/kicks follow vanilla, more actions pair; corpse pairing and cause churn — let through: differ 137>135; cause back: rpc moveitem missing destroy vineswingmountable @ -: RPC_WantsMount: seat taken",
     "vine ProcessMovement dismounts riders vanilla's way: no terrain kills, more actions pair and expose projectile/ram causes — let through: unmapped 2>1; probes≠ 1438>0; cause back: rpc dodemolish missing rpc client_batteringramupdate @ reactivetarget_deployed: DoDemolish rejected: CanDemolish; cause back: rpc playerattack missing rpc client_batteringramupdate @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "vine riders no longer terrain-killed: player survives the descend, more actions pair; corpse contents and projectile/ram/team causes exposed — let through: cause back: rpc dodemolish missing rpc client_batteringramupdate @ reactivetarget_deployed: DoDemolish rejected: CanDemolish; cause back: rpc playerattack missing rpc client_batteringramupdate @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
 ]
