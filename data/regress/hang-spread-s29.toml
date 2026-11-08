@@ -26,7 +26,7 @@ console = false
 max_differ = 106
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 7751
+max_unequal_probes = 7994
 max_state_diffs = 172
 absent = [
     "rpc rpc_wantsdismount missing effect explosion_underwater_surface_medium @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -95,4 +95,7 @@ causes = [
     "rpc server_switchammoto missing effect decal_bullet_flesh_exit_01 @ mortar.entity: -",
     'rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
 ]
-accepted = ["fix-ballsweep capsule sweep: ballista mountAnchor.position equals vanilla 623/1007 (was 11/1007 on master); each gun's first aimDir divergence comes later (records 26/120/2/21, master 1/2/1/2); the remaining aimDir ulps spread over more probe fields — let through: probes≠ 7751>7392"]
+accepted = [
+    "fix-ballsweep capsule sweep: ballista mountAnchor.position equals vanilla 623/1007 (was 11/1007 on master); each gun's first aimDir divergence comes later (records 26/120/2/21, master 1/2/1/2); the remaining aimDir ulps spread over more probe fields — let through: probes≠ 7751>7392",
+    "rider anchor no longer flip-flops by an ulp per tick (gun colliders move in place, prefab order kept): rider group-update timing back on vanilla's; coincident gun-collider sweep ties now hold prefab order, so some ballsweep-era anchor/aim probe matches and the visibility causes they hid shift back — let through: probes≠ 7994>7392",
+]

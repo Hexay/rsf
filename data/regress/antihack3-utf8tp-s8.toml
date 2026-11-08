@@ -27,7 +27,7 @@ console = false
 max_differ = 125
 max_unmapped = 7
 max_kicked = 13
-max_unequal_probes = 1203
+max_unequal_probes = 1178
 max_state_diffs = 339
 absent = [
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",

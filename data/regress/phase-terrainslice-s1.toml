@@ -26,7 +26,7 @@ console = false
 max_differ = 105
 max_unmapped = 6
 max_kicked = 0
-max_unequal_probes = 184
+max_unequal_probes = 178
 max_state_diffs = 580
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -162,6 +162,7 @@ absent = [
     "rpc sv_requestfile missing destroy cctv_deployed @ ziplinelaunchpoint: -",
     "rpc sv_requestfile missing destroy cow @ waterwellstatic: -",
     "rpc updatesteaminventory missing destroy legacybow.entity @ -: RPC_WantsMount: IsVisible(#)",
+    "rpc rpc_openfuel extra rpc forcepositiontoparentoffset @ magnetcrane.entity: fuelStoragePrefab loot RPC: no such child",
 ]
 causes = [
     "ConsoleCommand extra destroy smartalarm @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

@@ -81,6 +81,7 @@ absent = [
     "rpc requestanimalstats missing update @ calfmale: -",
     "rpc rpc_reqforceswapseat extra effect decal_bullet_flesh_exit_01 @ player: -",
     "rpc server_createrole extra effect decal_bullet_flesh_exit_01 @ clan_manager: -",
+    "rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack ProjectileHack: Missing ID (#)",

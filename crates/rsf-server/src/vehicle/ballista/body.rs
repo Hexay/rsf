@@ -64,6 +64,16 @@ pub fn place(world: &mut World, e: Entity) {
     }
     let phys = phys.clone();
     let old = world.entity_mut(e).take::<EntityColliders>().map_or_else(Vec::new, |c| c.0);
+    // Gotcha: re-adding reorders the dynamic set, which flips sweep ties between coincident parts
+    // (the mortar's anchor snap then alternates by an ulp each tick); move them in place instead.
+    let same = old.len() == out.len() && old.iter().zip(&out).all(|(&h, c)| phys.world.dynamic(h).is_some_and(|o| o.layer == c.layer));
+    if same {
+        for (&h, c) in old.iter().zip(out) {
+            phys.world.set_dynamic_geom(h, c.geom);
+        }
+        world.entity_mut(e).insert(EntityColliders(old));
+        return;
+    }
     for h in old {
         phys.world.remove_dynamic(h);
     }

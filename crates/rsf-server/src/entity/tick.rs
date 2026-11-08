@@ -121,6 +121,9 @@ fn on_receive_tick(
         return;
     }
     if turned.is_some() {
-        world.entity_mut(e).insert(PositionDirty);
+        // port: BasePlayer.NetworkPositionTick — a turn alone is broadcast and schedules the group update.
+        let mut ent = world.entity_mut(e);
+        ent.insert(PositionDirty);
+        super::network::try_schedule_group_update(&mut ent, now);
     }
 }
