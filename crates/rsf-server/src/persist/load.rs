@@ -25,6 +25,7 @@ pub fn on_spawned(world: &mut World, e: Entity, disk: &ProtoEntity) {
     world
         .entity_mut(e)
         .insert((DiskOnly::of(disk), SavedRecord(Box::new(disk.clone()))));
+    crate::livestock::load(world, e, disk);
 }
 
 /// The item containers a record carries (storage, a player's inventory, a corpse's).

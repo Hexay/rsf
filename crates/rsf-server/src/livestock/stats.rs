@@ -1,25 +1,22 @@
 //! port: LivestockAnimal.RequestAnimalStats (`IsVisible(3)`, `CallsPerSecond(2)`) — the stats
 //! panel: needs, overgrazed ground, the caller's trust, age, yield, dung and sale value, sent
-//! back as `OnReceivedAnimalStats`. Not ported (FSM state ours lacks): the familiarity senses
-//! credit while a player stands near, `IsSoreAt`'s remembered aggressors, the cupboard's
-//! `recentGroupMembers`, `TickCondition`'s unsent health, `LivestockHandling` modifiers.
+//! back as `OnReceivedAnimalStats`. Not ported: `TickCondition`'s unsent health; trust's gaps
+//! are `livestock::trust`'s.
 
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;
 use rsf_proto::Message;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LivestockAnimal, LivestockNeed};
 
-use super::husbandry::{Animal, TRUST, progress_in_tier, tier_for};
+use super::husbandry::{Animal, progress_in_tier, tier_for};
 use crate::deployable::ctx::{Args, rpc_player};
 use crate::entity::rpc_server::RpcError;
 use crate::entity::saved::Restored;
-use crate::entity::{NetId, NetIndex, Networkable, Transform};
+use crate::entity::{Networkable, Transform};
 use crate::truth::{ItemDefinitions, Prefabs};
 
 pub const REQUEST_ANIMAL_STATS: u32 = 3_418_655_327;
 
-/// `Livestock.trustFloor`: a housemate's (home cupboard or team) partial credit.
-const TRUST_FLOOR: f32 = 60.0;
 /// `LivestockAnimal.AgeTimerId`.
 const AGE_TIMER: i32 = 1;
 
@@ -49,7 +46,7 @@ fn stats(world: &mut World, player: Entity, e: Entity) -> Option<LivestockAnimal
     let max = info.start_health.unwrap_or_default();
     let rec = saved(world, e);
     let l = rec.livestock_animal.as_deref().cloned().unwrap_or_default();
-    let sv = rec.base_entity.as_deref().and_then(|b| b.sync_vars.as_deref()).and_then(super::genes::sync_vars).unwrap_or_default();
+    let sv = super::sync::of(world, e);
     let health = match world.get::<crate::combat::hurt::Combat>(e) {
         Some(c) => c.health,
         None => rec.base_combat.as_deref().map_or(max, |c| c.health),
@@ -60,7 +57,7 @@ fn stats(world: &mut World, player: Entity, e: Entity) -> Option<LivestockAnimal
     let age_left = l.timers.iter().find(|t| t.id == AGE_TIMER).map(|t| ((loaded + t.remaining) - now).max(0.0));
     let a = Animal { f: &f, genes: sv.genes, condition: if max > 0.0 { (health / max).clamp(0.0, 1.0) } else { 0.0 }, age_left, bred: l.mother.0 != 0 };
     let pos = world.get::<Transform>(e).map(|t| t.position).unwrap_or_default();
-    let trust = trust_of(world, player, &l, sv.home_tc);
+    let trust = super::trust::trust_of(world, player, e);
     let item = |w: &World, name: &str| w.resource::<ItemDefinitions>().by_name(name).map_or(0, |d| d.itemid);
     let mut out = LivestockAnimal {
         needs: crate::clocks::needs(world, e).into_iter().map(|(need_value, need_tick)| LivestockNeed { need_value, need_tick }).collect(),
@@ -82,25 +79,6 @@ fn stats(world: &mut World, player: Entity, e: Entity) -> Option<LivestockAnimal
         (out.dung_interval, out.dung_fraction, out.dung_item_id) = (interval, best, item(world, dung));
     }
     Some(out)
-}
-
-/// port: LivestockAnimal.TrustOf — the stored seconds, or a housemate's floor
-/// (`HousemateCreditFor`: authed on the home cupboard, or teamed with a bonded acquaintance).
-fn trust_of(world: &World, player: Entity, l: &LivestockAnimal, home_tc: u64) -> f32 {
-    let userid = crate::teams::userid(world, player);
-    let stored = l.acquaintances.iter().find(|a| a.user_id == userid && userid != 0).map_or(0.0, |a| a.seconds);
-    if l.acquaintances.is_empty() {
-        return stored;
-    }
-    let cupboard = world.resource::<NetIndex>().0.get(&NetId(home_tc)).and_then(|&c| world.get::<crate::privilege::cupboard::Privilege>(c));
-    let team = crate::teams::current_team(world, player);
-    let teams = world.get_resource::<crate::teams::Teams>();
-    let teamed = team != 0
-        && l.acquaintances
-            .iter()
-            .any(|a| a.user_id != 0 && a.seconds >= TRUST[2] && teams.and_then(|t| t.players_team(a.user_id)) == Some(team));
-    let housemate = cupboard.is_some_and(|c| c.is_authed(userid)) || teamed;
-    stored.max(if housemate { TRUST_FLOOR } else { 0.0 })
 }
 
 #[cfg(test)]

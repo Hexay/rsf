@@ -16,12 +16,16 @@ pub struct LivestockFields {
     pub starting_hydration: f32,
     /// `Age == AgeStage.Adult`.
     pub adult: bool,
+    /// `IsInfant`: `Age == AgeStage.Infant`.
+    pub infant: bool,
     pub time_to_grow: f32,
     pub dung_interval: f32,
     /// Item shortnames (`ItemDefinition` refs without their `item:`).
     pub dung_item: Option<String>,
     /// Cow: `MilkDef`, `MilkAmount`, `MilkCooldown`.
     pub milk: Option<(String, i32, f32)>,
+    /// Cow: `MilkEffect`'s resource path.
+    pub milk_effect: Option<String>,
     /// Sheep: `ShearCooldown` and `ShearItems` (shortname, amount).
     pub shear: Option<(f32, Vec<(String, f32)>)>,
 }
@@ -48,10 +52,12 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<LivestockFields> {
         starting_fullness: f("StartingFullness", 0.8),
         starting_hydration: f("StartingHydration", 1.0),
         adult: v.get("Age").and_then(Value::as_str).is_none_or(|a| a == "Adult"),
+        infant: v.get("Age").and_then(Value::as_str) == Some("Infant"),
         time_to_grow: f("TimeToGrow", 0.0),
         dung_interval: f("DungInterval", 0.0),
         dung_item: item(v.get("DungItem")),
         milk: item(v.get("MilkDef")).map(|i| (i, f("MilkAmount", 10.0) as i32, f("MilkCooldown", 300.0))),
+        milk_effect: v.get("MilkEffect").and_then(Value::as_str).filter(|p| !p.is_empty()).map(str::to_owned),
         shear: shear.filter(|_| chain.iter().any(|c| c == "Sheep")),
     })
 }

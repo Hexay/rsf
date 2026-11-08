@@ -97,11 +97,25 @@ docs/net/TAP.md); seen animals stay with `animal::puppet` (§ Pins).
 | The area itself: Limbo, `limitNetworking`, `KillMe` 30 min after spawn | ported (`overgrazed::mark_overgrazed`) |
 | A loaded area's expiry | ported: 30 min after ours' load (`expire_loaded`); replays pin vanilla's phase (`depleted_kill`: its `ServerInit` time is not in the save) |
 | Needs ticks | pinned clock (`needs`, docs/server/PERSISTENCE.md); `TickNeeds` ported; fresh spawns start at `StartingFullness`/1/`StartingHydration` (ported) |
-| Stats panel `RequestAnimalStats` → `OnReceivedAnimalStats` | ported (`stats`, `husbandry`, `genes`: genome from the auto-saved sync vars) |
+| Stats panel `RequestAnimalStats` → `OnReceivedAnimalStats` | ported (`stats`, `husbandry`, `genes`) |
+| Sync vars (IsMale … LeadingPlayer, Genes): kept in the auto-saved `baseEntity.syncVars` bytes, a change sent as `PackedSyncVar` 0.0333 s later | ported (`sync`) |
+| Trust `TrustOf` / `TrustsToHandle` (≥ `trustToLead` 300) | ported from the loaded acquaintances (`trust`); what the senses credit near a player (`OnPlayerSensed`) is not, so trust never grows |
+| `Cow.MilkCow` → `TryMilk`: male/infant/dead/not `MilkReady` (Reserved9) refuse; an untrusting cow is grabbed; else `max(1, round(MilkAmount × Yield))` milk (`GiveItem`, `note.inv`), the `MilkEffect`, the cooldown `MilkCooldown / Yield` (`MilkReady` off, `EnableMilking` when it runs out; saved as timer 5, restarted on load) | ported (`milk`) |
+| `RPC_Lead` → `TryLead`: the `Leading` flag (Reserved7) + `LeadingPlayer`; the leader stops it; `TickLead` (needs queue) breaks it when the leader is gone, dead, asleep or past `leadBreakDistance` 7; a loaded lead stops | ported (`lead`); the taut lead's leader slowdown (`SlowLeaderWhenTaut`: PlayerModifiers, `UpdateModifiers`) and the mount stash are not |
+| `OnGrabbedBy` (untrusted milk/lead: spook, provoke, calf defence) and following the leader | FSM: **pinned** with the herd's decisions |
+
+Livestock flag changes on a seen animal are set unsent: the puppet's pinned snapshot carries
+them (`herd::set_networked_flag`). Milking and leading have no vanilla reference yet: no capture
+holds a trusted interaction (hunt-1…10, repro, corpus: no milk `note.inv`, no `LeadingPlayer`
+sync var); tests/livestock.rs pins the decompile's semantics. A probe needs a script step that
+sends an RPC and ours' `livestock.setfamiliarity*` / `readytomilk` (`ConVar.Livestock`, not
+ported: `RefreshHusbandryClocks` starts the age timer with `Random.Range`). Hunt-10's
+MilkCow/RPC_Lead rows are not these RPCs: bots are strangers, and the missing `update(target)`s
+are the snapshots of a bot-spawned cow (`entity.spawn Cow`, s15) whose id ours allocates 10
+lower than vanilla's, so its pins (keyed by vanilla's id) never drive it.
 
 Stats gaps: `LivestockSpecies.SaleValueScale` is taken as 1 (the cow's, from hunt-10 s7's calf
-payload; the sheep's is unverified); not ported: familiarity the senses credit near a player
-(vanilla's panel shows a stranger's few seconds), remembered aggressors (`IsSoreAt`),
+payload; the sheep's is unverified); not ported: remembered aggressors (`IsSoreAt`),
 `TickCondition`'s unsent health, `LivestockHandling` modifiers.
 
 ## Replay status
