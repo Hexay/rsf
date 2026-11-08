@@ -159,9 +159,11 @@ drifts by up to 10 ulps as the gun turns. Oracle: `ORACLE=mortar tools/physics-o
 (`MortarOracle.cs`). On 754 tube hits, 718 are exact in distance, point and normal; the rest have
 no single scale that fits. Unscaled, only 83 were exact.
 
-Only gun-body capsules take this path (`Geom::Capsule { physx: true }`, set by `place_part` with a
-scale). Static and player capsules keep the analytic ray-vs-inflated-capsule. **Known gap: static
-capsules.** The rest of this section is the evidence (2026-11-08, bigmap 2000/2026).
+Every library capsule takes this path (`Geom::Capsule { physx: true }`). Statics use their engine
+lossyScale. Hand-built capsules keep the analytic ray-vs-inflated-capsule: the player
+(`entity/colliders.rs`) and a gun's rider (`ballista/collider.rs`). Their ends are not on PhysX's
+pose. **Known gap: static capsules are still not bit-exact.** The rest of this section is the
+evidence (2026-11-08, bigmap 2000/2026).
 
 - Probes: `sample --capsules`, 20,000 sweeps aimed at static capsules, r 0.05–0.3, from
   0.5–2 m off. Vanilla answered them through `PhysicsOracle`; its `answers.bin.caps` has one row
@@ -178,20 +180,10 @@ capsules.** The rest of this section is the evidence (2026-11-08, bigmap 2000/20
   - the scene-query layer: `NpSceneQueries` clips the sweep length to `tfar` of the combined
     AABBs, which `sweepSphereSphere` scales by;
   - a sweep function other than `sweepCapsule_CapsuleGeom` for these shapes.
-- Our static ends differ from the ends built from vanilla's inputs in 4,384 of 14,193 shared
-  hits, and our radius in 7,595. The causes are product-of-scales and Unity-axis rounding.
-  `lossyScale` alone does not explain the misses (see above).
-- Regress with statics on the PhysX path and engine lossyScale (before the gun-only scoping):
-  better in siege-anchor-s12 (probes≠ 1305 → 1226), social-relationships-s2 and held-loot-s39;
-  worse in differ count:
-  - spawns-unsaved-s4: 29 → 47
-  - inv3-lifestory-s14: 34 → 52
-  - alloweditems-workbench-s39: 85 → 90
-  - combat5-rad-s9: 26 → 28
-
-  Moving statics over needs the sweep itself exact first. Player capsules on the PhysX sweep
-  made the same entries worse; they are built by hand (`entity/colliders.rs`), not on PhysX's
-  pose.
+- Before this change, our static ends differed from the ends built from vanilla's inputs in
+  4,384 of 14,193 shared hits, and our radius in 7,595. The causes were product-of-scales and
+  Unity-axis rounding. Exact hits: analytic sweep on the old ends 2,968; PhysX sweep on the old
+  ends 3,369; PhysX on vanilla's inputs 6,188.
 
 **Terrain and boxes: not bit-exact.** Tried compiling PhysX 4.1's own `Gu::sweepSphereTriangles` (`-msse2
 -mno-fma -ffp-contract=off`) and feeding it our terrain triangles around 7,045 vanilla terrain-hit
