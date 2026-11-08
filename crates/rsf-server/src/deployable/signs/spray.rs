@@ -3,6 +3,7 @@
 //! `CheckSkinOwnership` (`ItemSkin.HasUnlocked` free skins are not modelled).
 
 use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::ItemOwnershipAmount;
 
 use super::fields;
 use crate::base::flags::{BUSY, RESERVED1};
@@ -81,7 +82,8 @@ pub fn set_entity_colour(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: SprayCan.CreateSpray — `Client_ChangeSprayColour(-1)`, `Busy` for `SprayCooldown`, then
-/// a decal within 4.5 m of the can, facing out of the surface. Condition loss is not ported.
+/// a decal within 4.5 m of the can, facing out of the surface, holding a share of the can's
+/// ownership (`OnDeployed`); the can loses `ConditionLossPerSpray`.
 pub fn create_spray(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if ctx::has(world, rpc.target, BUSY) {
         return Ok(());
@@ -103,8 +105,18 @@ pub fn create_spray(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let rot = facing(Vec3::new(normal.x, normal.y, normal.z));
     let one = Vec3::new(1.0, 1.0, 1.0);
     if let Some(e) = crate::entity::spawn::create_prefab(world, prefab, at, rot, one) {
+        let share = crate::entity::held::owner_item_take_ownership(world, rpc.target);
+        if let Some(s) = share
+            && let Some(mut r) = world.get_mut::<crate::entity::saved::Restored>(e)
+        {
+            r.0.ownership = Some(Box::new(ItemOwnershipAmount { username: Some(s.username), reason: Some(s.reason), amount: s.amount }));
+        }
         crate::lifecycle::server_init(world, e);
         ctx::update_now(world, e);
+    }
+    if !crate::guns::fire::infinite_ammo(world, rpc.player) {
+        let loss = fields::f32_or(world, rpc.target, "ConditionLossPerSpray", 2.5);
+        crate::entity::held::owner_item_lose_condition(world, rpc.target, loss);
     }
     Ok(())
 }

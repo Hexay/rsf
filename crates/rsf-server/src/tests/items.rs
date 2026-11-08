@@ -73,6 +73,8 @@ fn occupied_slot_swaps_unstackables() {
         (c.item(1).unwrap().position, c.item(2).unwrap().position),
         (1, 0)
     );
+    let order: Vec<u64> = c.0[BELT].items.iter().map(|i| i.uid).collect();
+    assert_eq!(order, [2, 1], "the displaced item re-enters itemList first, the mover last");
 }
 
 #[test]
@@ -172,4 +174,7 @@ fn ownership_is_tracked_for_unstackables_only() {
         item(&d, 2, "wood", 5).ownership.is_none(),
         "stackables: off by default"
     );
+    let share = a.take_ownership_share().unwrap();
+    assert_eq!((share.reason.as_str(), share.amount), (OWNERSHIP_BORN, 0), "returned decremented");
+    assert!(a.ownership.as_ref().unwrap().is_empty() && a.take_ownership_share().is_none());
 }
