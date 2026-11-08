@@ -101,7 +101,10 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
             bp.modifiers = l.modifiers.clone();
         }
     }
-    bp.current_life = p.life_story.as_ref().map(|s| Box::new(life_story_proto(world, s)));
+    bp.current_life = p
+        .life_story
+        .as_ref()
+        .map(|s| Box::new(life_story_proto(world, &crate::entity::life_story::at_save(world, e, s, info.time))));
     bp.previous_life = world
         .get::<CombatState>(e)
         .and_then(|s| s.previous_life.clone())

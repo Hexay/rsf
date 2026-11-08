@@ -15,7 +15,9 @@ pub struct EstimatedVelocity {
 
 /// port: BasePlayer.UpdateEstimatedVelocity
 pub fn update(world: &mut World, e: Entity, last: PVec3, current: PVec3, dt: f32) {
-    let velocity = (current - last) * (1.0 / dt);    let speed = magnitude(velocity);
+    let d = current - last;
+    let velocity = rsf_physics::v3(d.x / dt, d.y / dt, d.z / dt);
+    let speed = magnitude(velocity);
     world.entity_mut(e).insert(EstimatedVelocity {
         velocity,
         speed: if speed < 0.01 { 0.0 } else { speed },

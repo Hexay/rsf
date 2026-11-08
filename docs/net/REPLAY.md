@@ -441,7 +441,10 @@ A window's end state, vanilla's vs ours, as three files:
   Ours then saves on vanilla's clock to the frame: `harborCrane.time`, `bike.time`, `engineTime`
   equal, loaded `TimeSince`/`TimeUntil` fields one rounding apart (allow-listed at 1 ulp: the
   countdown's start is not saved). Which loaded clocks ours advances: docs/server/PERSISTENCE.md;
-  ClockTap's recorded ticks (pins `clock_ticks`) land on this clock by their `Time.time`. The end gap is counted before the window, not after its last
+  ClockTap's recorded ticks (pins `clock_ticks`) land on this clock by their `Time.time`, so they
+  run the measured gap ahead of the packets; per-player frame work (`clocks::frames`: life
+  story, TOD) and the relationship queue runs use the pins' clock instead
+  (`frames::vanilla_now`, pins `frame_origin`; COMBAT.md § Life story). The end gap is counted before the window, not after its last
   event. Fields vanilla reads from realtime *while* serializing (`loadingTimeout`,
   `researchTimeLeft`: up to ±100 ms off its `engineTime` snapshot) use each entity's own
   serialization realtime in both saves when the capture has SaveClockTap's `save_rt` records

@@ -116,34 +116,50 @@ fn tick(world: &mut World, e: Entity, dt: f32) {
     let Some(s) = p.life_story.as_mut() else {
         return;
     };
-    s.seconds_alive += dt;
+    credit(s, cat.in_category, dt, move_speed, (sleeping, running));
     cat.next_update -= dt * if move_speed > 0.1 { 1.0 } else { 0.25 };
-    let due = cat.next_update <= 0.0 && !cat.queued;
-    {
-        let counters = [
-            (WILDERNESS, &mut s.seconds_wilderness),
-            (FLYING, &mut s.seconds_flying),
-            (BOATING, &mut s.seconds_boating),
-            (DRIVING, &mut s.seconds_driving),
-        ];
-        for (bit, seconds) in counters {
-            if cat.in_category & bit != 0 {
-                *seconds += dt;
-            }
-        }
-        if sleeping {
-            s.seconds_sleeping += dt;
-        } else if running {
-            s.meters_run += move_speed * dt;
-        } else {
-            s.meters_walked += move_speed * dt;
-        }
-    }
-    if due {
+    if cat.next_update <= 0.0 && !cat.queued {
         cat.next_update = 7.0 + 7.0 * crate::rand::unpinned_range(world, "BasePlayer.LifeStoryUpdate", 0.2, 1.0);
         cat.queued = true;
     }
     world.entity_mut(e).insert(cat);
+}
+
+/// [`tick`]'s counters.
+fn credit(s: &mut LifeStory, in_category: i32, dt: f32, move_speed: f32, (sleeping, running): (bool, bool)) {
+    s.seconds_alive += dt;
+    let counters = [
+        (WILDERNESS, &mut s.seconds_wilderness),
+        (FLYING, &mut s.seconds_flying),
+        (BOATING, &mut s.seconds_boating),
+        (DRIVING, &mut s.seconds_driving),
+    ];
+    for (bit, seconds) in counters {
+        if in_category & bit != 0 {
+            *seconds += dt;
+        }
+    }
+    if sleeping {
+        s.seconds_sleeping += dt;
+    } else if running {
+        s.meters_run += move_speed * dt;
+    } else {
+        s.meters_walked += move_speed * dt;
+    }
+}
+
+/// `e`'s life story as vanilla's save at `time` wrote it: a connected player's counters also run
+/// over the recorded frames not yet handed out (`clocks::frames::pending_before`).
+pub fn at_save(world: &World, e: Entity, s: &LifeStory, time: f32) -> LifeStory {
+    let mut s = s.clone();
+    let Some(p) = world.get::<Player>(e).filter(|p| p.owner.is_some()) else { return s };
+    let speed = if p.model_state.flags & model_flags::ON_GROUND != 0 { super::estimated::get(world, e).speed } else { 0.0 };
+    let state = (p.has(flags::SLEEPING), p.model_state.flags & SPRINTING != 0);
+    let in_category = world.get::<TimeCategory>(e).map_or(0, |c| c.in_category);
+    for dt in crate::clocks::frames::pending_before(world, time) {
+        credit(&mut s, in_category, dt, speed, state);
+    }
+    s
 }
 
 /// port: ServerMgr.Update's `lifeStoryQueue.RunQueue` (after the players' updates; its budget fits
