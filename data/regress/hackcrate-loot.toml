@@ -24,7 +24,7 @@ console = false
 max_differ = 80
 max_unmapped = 6
 max_kicked = 0
-max_unequal_probes = 4009
+max_unequal_probes = 3997
 max_state_diffs = 330
 absent = [
     "ConsoleCommand extra destroy cow @ -: -",
@@ -80,6 +80,7 @@ absent = [
     "rpc server_reloadstart extra spawn building_planner.entity @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_stopnote extra rpc forcepositiontoparentoffset @ xylophone.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ xylophone.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing spawn codelockedhackablecrate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
