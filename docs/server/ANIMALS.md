@@ -79,6 +79,31 @@ across action windows).
   Flesh impact at the player's local (0, 1, 0) and no normal in the same frame is a vehicle's
   `TriggerHurtNotChild` (docs/server/VEHICLES.md), not a bite, whatever animal stands near.
 
+## Livestock (`livestock/`)
+
+`LivestockAnimal` (cows, sheep, calves, lambs) runs an FSM (`LivestockAnimalFSM`, ~40 states)
+that wanders, grazes, rests and breeds on `UnityEngine.Random`, senses and the navmesh, also
+where no client sees it: an unwatched herd moves tens of metres a minute and flips its flags.
+**Ours has no herd behaviour.** Live, an animal stands where it loaded. Replays pin the FSM's
+decisions, which tools/tap `HerdTap.cs` records as they happen (`rsf.pins` `clock_ticks`,
+docs/net/TAP.md); seen animals stay with `animal::puppet` (§ Pins).
+
+| Part | Status |
+|------|--------|
+| Wander/graze/rest/breed decisions, movement, rotation | **pinned**: `herd_state` (each FSM state entry with the pose then) steps the animal there (`herd::enter_state`); the navmesh walk between is not ported, so an animal mid-walk at a save differs |
+| FSM flags (Grazing, Sleeping, Mating, Drinking, Resting, Frisky, LyingIn) | **pinned** decision (`herd_flag`), ported setter (`herd::set_flag`: `SetNetworkedFlag`; animation timers not ported) |
+| Network-grid group as it moves | ported (`grid_group` after each pinned step) |
+| Where/when an overgrazed area appears (`RegisterGraze`, FSM-only) | **pinned**: `overgraze` |
+| The area itself: Limbo, `limitNetworking`, `KillMe` 30 min after spawn | ported (`overgrazed::mark_overgrazed`) |
+| A loaded area's expiry | ported: 30 min after ours' load (`expire_loaded`); replays pin vanilla's phase (`depleted_kill`: its `ServerInit` time is not in the save) |
+| Needs ticks | pinned clock (`needs`, docs/server/PERSISTENCE.md); `TickNeeds` ported; fresh spawns start at `StartingFullness`/1/`StartingHydration` (ported) |
+| Stats panel `RequestAnimalStats` → `OnReceivedAnimalStats` | ported (`stats`, `husbandry`, `genes`: genome from the auto-saved sync vars) |
+
+Stats gaps: `LivestockSpecies.SaleValueScale` is taken as 1 (the cow's, from hunt-10 s7's calf
+payload; the sheep's is unverified); not ported: familiarity the senses credit near a player
+(vanilla's panel shows a stranger's few seconds), remembered aggressors (`IsSoreAt`),
+`TickCondition`'s unsent health, `LivestockHandling` modifiers.
+
 ## Replay status
 
 See the commit and docs/net/REPLAY.md. The `client_receiveaimdir(other)` RPCs the allow-list

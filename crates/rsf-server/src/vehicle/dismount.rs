@@ -31,9 +31,10 @@ pub(super) fn rpc_wants_dismount(world: &mut World, player: Entity, seat: Entity
     dismount_player(world, player, seat, res);
 }
 
-/// port: BaseMountable.DoServerDestroy / OnDied → DismountAllPlayers — the rider is put off at
-/// the dismount point vanilla used (unpinned or unrecorded: the default point).
-pub fn on_destroy(world: &mut World, seat: Entity) {
+/// port: BaseMountable.DismountAllPlayers (from `DoServerDestroy`, `OnDied`, a vine's
+/// `ProcessMovement`) — the rider is put off at the dismount point vanilla used (unpinned or
+/// unrecorded: the default point).
+pub fn dismount_all_players(world: &mut World, seat: Entity) {
     let Some(player) = mounted_on(world, seat) else { return };
     let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
     let res = match outcome(world, userid, false) {
@@ -78,7 +79,7 @@ pub fn on_start_sleeping(world: &mut World, player: Entity) {
     let Some(seat) = world.get::<Mounted>(player).map(|m| m.seat) else { return };
     let allowed = super::prefab(world, seat).and_then(|i| i.fields.vehicle.as_ref()).is_some_and(|v| v.allow_sleeper_mounting);
     if !allowed {
-        on_destroy(world, seat);
+        dismount_all_players(world, seat);
     }
 }
 

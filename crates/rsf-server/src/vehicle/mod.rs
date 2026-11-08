@@ -19,6 +19,7 @@ pub mod push;
 pub mod siege;
 pub mod track;
 pub mod update;
+pub mod vine;
 
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;
@@ -118,6 +119,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter });
     }
     ballista::server_init(world, e);
+    vine::server_init(world, e);
     // Any rigid body, not only vehicles (hackable crates settle too).
     track::claim_fresh(world, e);
 }
@@ -148,6 +150,7 @@ pub fn frame(world: &mut World) {
         }
     }
     track::frame(world);
+    vine::frame(world);
     mount::sync(world);
     siege::frame(world);
     ballista::frame(world);
@@ -174,7 +177,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
     {
         return Ok(true);
     }
-    if ballista::rpc::on_rpc(world, player, target, msg)? {
+    if ballista::rpc::on_rpc(world, player, target, msg)? || vine::on_rpc(world, player, target, msg)? {
         return Ok(true);
     }
     mount::on_rpc(world, player, target, msg.name_id)
@@ -184,6 +187,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::generated::protobuf::Entity) {
     mount::save(world, e, info, msg);
     ballista::save(world, e, msg);
+    vine::save(world, e, msg);
 }
 
 /// port: BasePlayer.OnReceiveTick's `GetMounted().PlayerServerInput(serverInput, this)` — the

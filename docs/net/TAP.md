@@ -89,7 +89,9 @@ realtime), `loot` per `StartLootRefreshCountdown` (`dt` = length), `dung` per du
 (`dt` = duration), `terrain` per player in AntiHack's terrain time slice that frame (`user`,
 `ent`, `f` = frameCount; tools/replay terrain_gate.rs); the spoil and
 livestock-needs work queues batched per frame and dt (`ids`, needs `flags`) — pins
-`clock_ticks` (`rsf_server::clocks`, docs/server/PERSISTENCE.md § Disk form).
+`clock_ticks` (`rsf_server::clocks`, docs/server/PERSISTENCE.md § Disk form). `HerdTap.cs` adds
+the livestock FSM's decisions in the same format: `herd_state` (state entry + pose), `herd_flag`
+(a flag setter's change), `overgraze` spawns, `depleted_kill` (docs/server/ANIMALS.md § Livestock).
 Clocks read while serializing (`SaveClockTap.cs`): `save_rt` per entity whose `Save` reads
 realtime (BasePlayer, ResearchTable, MixingTable, DudTimedExplosive) as `GetSaveCache` serializes it
 (`ent`, `rt` = `realtimeSinceStartup` bits; one blocking save spans ~50 ms), and `frames`, each

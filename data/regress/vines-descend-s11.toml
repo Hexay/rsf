@@ -1,0 +1,145 @@
+note = "hunt-10 s11: riders put off a descended vine the next frame (VineMountable.ProcessMovement), no terrain kill"
+source = "out/botfarm/hunt-10/s11"
+area = "vines"
+
+[replay]
+from_mark = "start-11"
+to_mark = "end-11"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "53f1840fd33cccd27f1fa61c612a1736d2ffab8e8c7471486a8cd41c98af79bc"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "b9089740574f8b0421494e853889edb27769907dff56f8ca823c8df44011c14f"
+"tap.jsonl" = "02b0ce762697eef73b75ee266ce1a227034fa0ccff2c494b7fc6472eda0aa852"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "0ae16eb98679eb87005ecaa9c561f3557c9c70f66ce4aa72f1c90e05d17950b7"
+"window.end.sav" = "a9df802831c5ec5f848ba150a034d7abb0c9ca84b27046974780aa8189f57213"
+"window.sav" = "135d4e38e91a3d10eac489c881c9b71bbaafcb032428086c2c6fcc7e5a59f253"
+
+[expect]
+max_differ = 64
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 202
+absent = [
+    "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra destroy huntingtrophysmall.deployed @ -: -",
+    "ConsoleCommand extra destroy lock.code @ -: -",
+    "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra note.inv @ -: -",
+    "ConsoleCommand missing destroy bear @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
+    "ConsoleCommand missing destroy boatbuildingstation.deployed @ -: -",
+    "ConsoleCommand missing destroy cassette.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy compound_bow.entity @ -: -",
+    "ConsoleCommand missing destroy door.double.hinged.bardoors @ -: -",
+    "ConsoleCommand missing destroy door.double.hinged.bardoors @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy flares_playerheli @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: -",
+    "ConsoleCommand missing destroy sail.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy sculpture.rock.deployed @ -: RPC # rejected: MaxDistance(#)",
+    "ConsoleCommand missing destroy simplechicken.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy vineswingmountable @ -: -",
+    "ConsoleCommand missing rpc forcepositionto @ -: -",
+    "ConsoleCommand missing rpc forcepositionto @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: RPC # rejected: MaxDistance(#)",
+    "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing spawn biofuel_generator.deployed @ -: -",
+    "ConsoleCommand missing spawn cassette.entity @ -: -",
+    "rpc dodemolish missing destroy marketterminal @ easel.deployed: RPC # rejected: MaxDistance(#)",
+    "rpc doimmediatedemolish missing console gametip.showtoast_translated @ huntingtrophysmall.deployed: RPC # rejected: MaxDistance(#)",
+    "rpc doimmediatedemolish missing destroy biofuel_generator.deployed @ biofuel_generator.deployed: RPC # rejected: MaxDistance(#)",
+    "rpc doimmediatedemolish missing destroy easel.deployed @ easel.deployed: RPC # rejected: MaxDistance(#)",
+    "rpc doimmediatedemolish missing destroy spraylinedecal @ spraylinedecal: RPC # rejected: MaxDistance(#)",
+    "rpc doimmediatedemolish missing rpc client_remotecancelledgesture @ hab_storage: -",
+    "rpc issuepetcommandraycast missing spawn spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra console chat.add @ -: DoDemolish rejected: CanDemolish",
+    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_openfuel missing spawn sculpture.rock.deployed @ hotairballoon: -",
+    "rpc rpc_openloot missing rpc forceresetrotation @ mailbox.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ huntingtrophysmall.deployed: -",
+    "rpc rpc_pickupstart extra rpc forcepositiontoparentoffset @ vineswingmountable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_pickupstart missing destroy dropbox.deployed @ huntingtrophysmall.deployed: RPC_PickupStart: MaxDistance(#)",
+    "rpc rpc_pickupstart missing destroy vineswingmountable @ hotairballoon: -",
+    "rpc rpc_pickupstart missing rpc signalfromserverex @ simplechicken.entity: -",
+    "rpc rpc_pickupstart missing spawn rfbroadcaster @ easel.deployed: RPC_PickupStart: MaxDistance(#)",
+    "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: RPC_PickupStart: MaxDistance(#)",
+    "rpc server_removepointofinterest extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_requesttrees missing destroy fuel_storage @ tree_manager: -",
+    "rpc serverpetchicken missing destroy cassetterecorder.deployed @ simplechicken.entity: RPC_PickupStart: MaxDistance(#)",
+    "rpc setcurrentuser missing destroy cassetterecorder.deployed @ telephone.deployed: RPC_PickupStart: MaxDistance(#)",
+    "rpc sv_descend missing rpc forcepositionto @ vineswingmountable: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc sv_requestfile extra console chat.add @ rfbroadcaster: -",
+    "rpc switchammoto missing rpc client_remotecancelledgesture @ homing_missile_launcher.entity: -",
+]
+causes = [
+    "ConsoleCommand extra destroy lock.code @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand extra rpc updateloot @ -: RPC_WantsMount: BallistaGun.HasGround / IsSeatClipping",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: WorldItem.RPC_OpenLoot: IsVisible(#.#)",
+    "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
+    "ConsoleCommand missing destroy chair.deployed @ -: -",
+    "ConsoleCommand missing destroy chair.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy sculpture.rock.deployed @ -: -",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
+    "rpc cleararea missing update @ boatbuildingstation.deployed: -",
+    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
+    "rpc doimmediatedemolish extra destroy bear @ hab_storage: -",
+    "rpc doimmediatedemolish extra destroy pistol_revolver.entity @ biofuel_generator.deployed: -",
+    "rpc dragrpc missing rpc client_setjustattacked @ community: -",
+    "rpc engineswitch missing update @ hotairballoon: -",
+    "rpc itemcmd extra destroy homing_missile_launcher.entity @ -: -",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
+    "rpc moveitem extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_lead missing update @ lamb: -",
+    "rpc rpc_openfuel missing rpc rpc_openlootpanel @ magnetcrane.entity: fuelStoragePrefab loot RPC: out of fuel range",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ slotmachinestorage: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
+    "rpc rpc_pickfruitall extra destroy pistol_revolver.entity @ corn.entity: GrowableEntity.RPC_PickFruitAll: no stage resources (growth not modelled)",
+    "rpc rpc_pickupstart extra destroy pistol_revolver.entity @ wall.frame.shopfront.metal: -",
+    "rpc rpc_pickupstart extra spawn pistol_revolver.entity @ recycler_static: -",
+    "rpc rpc_pickupstart missing update @ lamb: -",
+    "rpc rpc_pickupstart missing update @ magnetcrane.entity: -",
+    "rpc rpc_pump missing update @ waterwellstatic: -",
+    "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ corn.entity: -",
+    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
+    "rpc rpc_wantsmount missing update @ magnetcrane.entity: GrowableEntity.RPC_EatFruit: no stage resources (growth not modelled)",
+    "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsPush: refused",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: -",
+    "rpc server_requestopenpanel extra effect fleshbloodimpact @ rfbroadcaster: -",
+    "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
+    "rpc server_requesttrees extra destroy sculpture.rock.deployed @ tree_manager: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc serverplayvoicemail extra destroy pistol_revolver.entity @ telephone.deployed: -",
+    "rpc sv_requestfile extra destroy pistol_revolver.entity @ smallcandleset: -",
+    "rpc sv_requestfile extra destroy pistol_revolver.entity @ speechbubble_balloon.deployed: -",
+    "rpc sv_requestfile extra destroy pistol_revolver.entity @ telephone.deployed: -",
+    "rpc sv_requestfile extra spawn pistol_revolver.entity @ corn.entity: -",
+    "rpc sv_requestfile missing update @ magnetcrane.entity: GrowableEntity.RPC_TakeCloneAll: no stage resources (growth not modelled)",
+    "rpc svswitch extra destroy pistol_revolver.entity @ recycler_static: -",
+    "rpc unlockballoon extra spawn pistol_revolver.entity @ speechbubble_balloon.deployed: -",
+]

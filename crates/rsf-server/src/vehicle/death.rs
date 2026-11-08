@@ -66,7 +66,7 @@ fn find(world: &mut World, d: &DeathPin) -> Option<Entity> {
 
 /// port: BaseHelicopter.OnDied (explosion, fireballs; no server gibs on these prefabs) →
 /// BaseCombatEntity.OnDied's `Kill(Gib)`; other vehicles only the latter. The seats' riders are
-/// put off by the kill (`dismount::on_destroy`).
+/// put off by the kill (`dismount::dismount_all_players`).
 fn on_died(world: &mut World, e: Entity) {
     let Some(info) = super::prefab(world, e).cloned() else { return };
     if info.is("BaseHelicopter") {

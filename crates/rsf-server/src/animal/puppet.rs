@@ -74,6 +74,11 @@ fn vec3(a: [f32; 3]) -> Vec3 {
     Vec3::new(a[0], a[1], a[2])
 }
 
+/// Whether the pins drive net id `uid` from vanilla's wire stream (a viewer saw it).
+pub fn is_puppet(world: &World, uid: u64) -> bool {
+    world.get_resource::<Puppets>().is_some_and(|p| p.list.iter().any(|a| a.uid == uid))
+}
+
 fn entity(world: &World, uid: u64) -> Option<Entity> {
     world.resource::<NetIndex>().0.get(&NetId(uid)).copied()
 }

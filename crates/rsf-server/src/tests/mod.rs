@@ -59,6 +59,7 @@ mod guns_fixture;
 mod hammer;
 mod kill_regroup;
 mod skin_fixture;
+mod vine;
 mod wall_skin;
 mod hammer_vanilla;
 mod handshake;

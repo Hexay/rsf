@@ -46,6 +46,18 @@ pub struct Tick {
     /// entity_decay: `decayVariance` (f32 bits).
     #[serde(default)]
     pub var: Option<u32>,
+    /// herd_state / overgraze: the pose then (f32 bits); herd_state's FSM state; herd_flag's
+    /// entity flag and value.
+    #[serde(default)]
+    pub pos: Option<[u32; 3]>,
+    #[serde(default)]
+    pub rot: Option<[u32; 3]>,
+    #[serde(default)]
+    pub state: Option<String>,
+    #[serde(default)]
+    pub bit: Option<i32>,
+    #[serde(default)]
+    pub on: Option<bool>,
 }
 
 impl Tick {
@@ -112,6 +124,17 @@ pub struct ClockPins {
     pub demolish_stop: HashMap<String, VecDeque<Tick>>,
     #[serde(default)]
     pub rotate_stop: HashMap<String, VecDeque<Tick>>,
+    /// The unseen livestock FSM's state entries and flag changes, per net id (`livestock::herd`).
+    #[serde(default)]
+    pub herd_state: HashMap<String, VecDeque<Tick>>,
+    #[serde(default)]
+    pub herd_flag: HashMap<String, VecDeque<Tick>>,
+    /// `OvergrazedArea.MarkOvergrazed` spawns, by vanilla's net id (`livestock::overgrazed`).
+    #[serde(default)]
+    pub overgraze: HashMap<String, VecDeque<Tick>>,
+    /// `DepletedArea.KillMe` runs, per net id.
+    #[serde(default)]
+    pub depleted_kill: HashMap<String, VecDeque<Tick>>,
     /// Per SteamID, when vanilla's `ValidateAgainstTerrain` checked the player, pins' clock
     /// seconds ascending (`super::terrain_check_due`; independent of `recorded`).
     #[serde(default)]
@@ -140,6 +163,17 @@ pub struct ClockPins {
     /// `NPCVendingMachine.timeToNextSalesUpdate` per net id.
     #[serde(skip)]
     pub sales: HashMap<u64, f32>,
+    /// Whether the capture has HerdTap's records, taken before the queues drain.
+    #[serde(skip)]
+    pub herd_recorded: Option<bool>,
+}
+
+impl ClockPins {
+    /// HerdTap's records exist: they also pin the loaded overgrazed areas' expiry. Every window
+    /// has herd state entries (a herd changes state within seconds).
+    pub fn herd_recorded(&mut self) -> bool {
+        *self.herd_recorded.get_or_insert(!self.herd_state.is_empty() || !self.herd_flag.is_empty())
+    }
 }
 
 /// Ticks fall on vanilla's game clock (`tt`): a window replay's sim runs on it from the start

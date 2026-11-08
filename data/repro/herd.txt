@@ -1,0 +1,5 @@
+# botfarm repro script (docs/net/REPRO.md): stand away from the herds a minute while they graze
+# unseen (livestock save poses, overgrazed areas: docs/server/ANIMALS.md § Livestock).
+box
+wait 60000
+open

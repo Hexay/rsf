@@ -67,6 +67,7 @@ namespace Rsf.Tap
             Patch(typeof(PersistentTimer), "Start", nameof(TimerPrefix));
             Patch(typeof(global::AntiHack), "ValidateAgainstTerrain", nameof(TerrainPrefix));
             Debug.Log($"[rsf-tap] clock: {patched} methods patched");
+            HerdTap.Arm(harmony);
         }
 
         /// `TOD_Sky.Instance.IsNight` (TOD_Sky lives in Assembly-CSharp-firstpass, not referenced).
@@ -92,21 +93,21 @@ namespace Rsf.Tap
         internal static string Head() =>
             "{\"t\":" + RandTap.Now() + ",\"tt\":" + ((uint)BitConverter.SingleToInt32Bits(Time.time)).ToString(CultureInfo.InvariantCulture);
 
-        private static StringBuilder Begin(string kind, string key, ulong id) =>
+        internal static StringBuilder Begin(string kind, string key, ulong id) =>
             new StringBuilder(200).Append(Head()).Append(",\"clock\":\"").Append(kind)
                 .Append("\",\"").Append(key).Append("\":").Append(id.ToString(CultureInfo.InvariantCulture));
 
         private static StringBuilder Bits(this StringBuilder sb, string key, float v) =>
             sb.Append(",\"").Append(key).Append("\":").Append(((uint)BitConverter.SingleToInt32Bits(v)).ToString(CultureInfo.InvariantCulture));
 
-        private static void End(StringBuilder sb) => RandTap.Write(sb.Append('}').ToString());
+        internal static void End(StringBuilder sb) => RandTap.Write(sb.Append('}').ToString());
 
         private static FieldInfo _targetAimDir;
 
         private static Vector3 TargetAimDir(AutoTurret t) =>
             (Vector3)(_targetAimDir ??= AccessTools.Field(typeof(AutoTurret), "targetAimDir")).GetValue(t);
 
-        private static StringBuilder Vec(this StringBuilder sb, string key, Vector3 v) =>
+        internal static StringBuilder Vec(this StringBuilder sb, string key, Vector3 v) =>
             sb.Append(",\"").Append(key).Append("\":[")
                 .Append(string.Join(",", new[] { v.x, v.y, v.z }.Select(f => ((uint)BitConverter.SingleToInt32Bits(f)).ToString(CultureInfo.InvariantCulture))))
                 .Append(']');

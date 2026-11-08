@@ -49,6 +49,18 @@ pub struct Rec {
     /// entity_decay: `decayVariance` (f32 bits).
     #[serde(default)]
     pub var: Option<u32>,
+    /// herd_state / overgraze (HerdTap): the pose then; herd_state's FSM state; herd_flag's
+    /// entity flag and value.
+    #[serde(default)]
+    pub pos: Option<[u32; 3]>,
+    #[serde(default)]
+    pub rot: Option<[u32; 3]>,
+    #[serde(default)]
+    pub state: Option<String>,
+    #[serde(default)]
+    pub bit: Option<i32>,
+    #[serde(default)]
+    pub on: Option<bool>,
 }
 
 /// One tick as the server reads it (`rsf_server::clocks::pins::Tick`).
@@ -83,6 +95,16 @@ pub struct Tick {
     pub fi: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub var: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pos: Option<[u32; 3]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rot: Option<[u32; 3]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bit: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub on: Option<bool>,
 }
 
 /// The `clock` records of `rand.jsonl` next to `capture`, in file order; empty when there is none.
@@ -142,6 +164,11 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> Value {
                 fi,
                 var: r.var,
                 flags: r.flags.first().copied(),
+                pos: r.pos,
+                rot: r.rot,
+                state: r.state.clone(),
+                bit: r.bit,
+                on: r.on,
             };
             per.entry(ent.to_string()).or_default().push(tick);
         }
@@ -185,6 +212,10 @@ mod tests {
         let v = clock_ticks(&[frames(vec![1, 2]), save.clone(), frames(vec![3]), save], 10.0);
         assert_eq!(v["frames"], json!([1, 2, 3]));
         assert_eq!(v["save_rt"]["5"][1], json!({"t": 5.0, "tt": 1, "rt": 8, "fi": 3}));
+        let state = Rec { pos: Some([1, 2, 3]), rot: Some([4, 5, 6]), state: Some("Graze".into()), ..rec(14.0, "herd_state", Some(5), vec![], None) };
+        assert_eq!(clock_ticks(&[state], 10.0)["herd_state"]["5"][0], json!({"t": 4.0, "tt": 1, "pos": [1, 2, 3], "rot": [4, 5, 6], "state": "Graze"}));
+        let flag = Rec { bit: Some(0x10000), on: Some(true), ..rec(15.0, "herd_flag", Some(5), vec![], None) };
+        assert_eq!(clock_ticks(&[flag], 10.0)["herd_flag"]["5"][0], json!({"t": 5.0, "tt": 1, "bit": 65536, "on": true}));
         let old = Rec { tt: None, ..recs[0].clone() };
         assert_eq!(clock_ticks(&[old], 0.0)["recorded"], json!(false));
     }
