@@ -87,6 +87,9 @@ fn spawn_filtered(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -> b
             made.push(None);
             continue;
         }
+        if matches!(d.attach, Attach::Parent { index: 0, .. }) {
+            crate::vehicle::modular_car::before_module(world, root, d.prefab);
+        }
         let frame = parent.map_or(base, |(p, _)| p);
         let at = Made { e: root, pos: frame.pos + rot(frame.rot, d.pos), rot: mul(frame.rot, d.rot) };
         made.push(spawn_one(world, d, at, parent, root));

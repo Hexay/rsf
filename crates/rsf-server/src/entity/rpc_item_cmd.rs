@@ -56,6 +56,11 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
     let angle = if r.remaining() >= 4 { r.f32()? } else { 0.0 };
     let was_active = inv.active_item == uid;
     super::life_story::add_life_stat(world, player, "item_drop", 1);
+    // SplitItem(≤ 0) returns null: nothing drops, the gesture still plays.
+    if amount <= 0 && amount < item.amount {
+        super::rpc::signal_broadcast(world, player, super::rpc::SIGNAL_GESTURE, "drop_item", 0);
+        return Ok(None);
+    }
     let velocity = crate::item_physics::velocity::item_cmd_drop(world, player, angle);
     let eyes = eyes(world, player);
     if was_active {
@@ -65,7 +70,7 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
     let dropped = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         let mut inv = world.get_mut::<PlayerInventory>(player)?;
         if let Some(new_uid) = split_uid {
-            inv.containers.split(&defs, uid, amount.max(1), new_uid)
+            inv.containers.split(&defs, uid, amount, new_uid)
         } else {
             inv.containers.0[from].remove(uid)
         }
@@ -115,10 +120,14 @@ fn drop_from_loot(world: &mut World, player: Entity, uid: u64, amount: Option<i3
     }
     let n = amount.unwrap_or(loot.items[i].amount);
     super::life_story::add_life_stat(world, player, "item_drop", 1);
+    if n <= 0 && n < loot.items[i].amount {
+        super::rpc::signal_broadcast(world, player, super::rpc::SIGNAL_GESTURE, "drop_item", 0);
+        return;
+    }
     let mut item = if n < loot.items[i].amount {
-        loot.items[i].amount -= n.max(1);
+        loot.items[i].amount -= n;
         let mut part = loot.items[i].clone();
-        part.amount = n.max(1);
+        part.amount = n;
         part.uid = world.resource_mut::<NetIds>().take().0;
         part
     } else {
