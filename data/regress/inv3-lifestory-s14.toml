@@ -26,7 +26,7 @@ console = false
 max_differ = 31
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 656
+max_unequal_probes = 375
 max_state_diffs = 135
 absent = [
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -53,6 +53,10 @@ absent = [
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — mortar.entity.prefab: (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — mortar.entity.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing effect attack @ -: -",
+    "rpc doplace missing effect beancan_grenade_explosion @ building_planner.entity: -",
+    "rpc server_reloadstart extra rpc client_setjustattacked @ mortar.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -60,8 +64,8 @@ causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: -",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
-    "ConsoleCommand missing effect attack @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect beancan_grenade_explosion @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect beancan_grenade_explosion @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect bounce @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -74,7 +78,7 @@ causes = [
     'rpc doplace extra rpc client_batteringramupdate @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     'rpc doplace extra rpc client_batteringramupdate @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     'rpc doplace missing effect attack @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    "rpc doplace missing effect beancan_grenade_explosion @ building_planner.entity: -",
+    "rpc doplace missing effect beancan_grenade_explosion @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     "rpc doplace missing effect bounce @ building_planner.entity: -",
     'rpc doplace missing effect bounce @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc doplace missing rpc client_batteringramupdate @ building_planner.entity: -",
@@ -82,7 +86,7 @@ causes = [
     "rpc doplace missing rpc updateditemcontainer @ building_planner.entity: -",
     'rpc moveitem missing effect attack @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc rpc_wantsmount extra destroy wolf2 @ mortar.entity: -",
-    "rpc server_reloadstart extra rpc client_setjustattacked @ mortar.entity: -",
+    "rpc server_reloadstart extra rpc client_setjustattacked @ mortar.entity: player hurt: #.# type # health #.# [player #]",
     "rpc server_requesttrees missing rpc client_batteringramupdate @ tree_manager: -",
     "rpc useother missing destroy @ syringe_medical.entity: RPC #: IsActiveItem failed",
 ]

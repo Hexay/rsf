@@ -26,7 +26,7 @@ console = false
 max_differ = 32
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 433
+max_unequal_probes = 351
 max_state_diffs = 159
 absent = [
     "rpc clentitythrow missing update @ chainsaw.entity: -",

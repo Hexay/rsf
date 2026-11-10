@@ -26,8 +26,8 @@ console = false
 max_differ = 44
 max_unmapped = 3
 max_kicked = 10
-max_unequal_probes = 752
-max_state_diffs = 146
+max_unequal_probes = 736
+max_state_diffs = 138
 absent = [
     "ConsoleCommand extra effect fire @ -: -",
     "ConsoleCommand missing effect fire @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -104,14 +104,17 @@ absent = [
     "rpc onplayerreported extra rpc signalfromserverex @ -: MoveItem: no item #",
     "rpc rpc_knockdoor extra position generic_world @ door.hinged.industrial_a_c: door RPC #: MaxDistance(#)",
     "rpc moveitem missing rpc setinheritedvelocity @ -: MoveItem: no item #",
+    "ConsoleCommand missing destroy cupboard.tool.retro.deployed @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "World missing spawn fireball @ -: -",
 ]
 causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing destroy cupboard.tool.retro.deployed @ -: -",
+    "ConsoleCommand missing destroy cupboard.tool.retro.deployed @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy fireball @ -: -",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -121,7 +124,8 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing spawn fireball @ -: -",
     "ConsoleCommand missing spawn fireball @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "World missing spawn fireball @ -: -",
+    "ConsoleCommand missing spawn fireball @ -: player hurt: #.# type # health #.# [player #]",
+    "World missing spawn fireball @ -: player hurt: #.# type # health #.# [player #]",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: ClanManager.Server_UpdateRole: CallsPerSecond(#)",
     "rpc itemcmd extra rpc signalfromserverex @ -: MoveItem: no item #",
     "rpc locksign extra update @ reactivetarget_deployed: -",

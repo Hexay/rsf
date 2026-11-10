@@ -26,7 +26,7 @@ console = false
 max_differ = 62
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 1809
+max_unequal_probes = 1802
 max_state_diffs = 168
 absent = [
     "ConsoleCommand extra rpc client_clearteam @ -: -",
@@ -47,19 +47,25 @@ absent = [
     "rpc rpc_lead missing update @ lamb: -",
     "rpc rpc_pickupstart missing update @ lamb: -",
     "rpc sv_requestfile missing update @ lamb: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy lasersight.entity @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack EffectHack: Tried to run an impact effect outside of entity 'player' bounds by #.#m",
+    "ConsoleCommand missing spawn player_corpse @ -: -",
+    "rpc trylock missing destroy lasersight.entity @ lock.code: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "ConsoleCommand extra destroy lock.code @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra destroy lock.code @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy lasersight.entity @ -: -",
+    "ConsoleCommand missing destroy lasersight.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
@@ -67,16 +73,16 @@ causes = [
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect pistolbullet @ -: -",
     "ConsoleCommand missing rpc endhosting @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing spawn 2module_camper @ -: -",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack EffectHack: Tried to run an impact effect outside of entity 'player' bounds by #.#m",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing spawn corn.entity @ -: -",
     "ConsoleCommand missing spawn lock.code @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn player_corpse @ -: -",
+    "ConsoleCommand missing spawn player_corpse @ -: player hurt: # type # health # [player #]",
     "rpc doimmediatedemolish missing destroy woodbox_deployed @ woodbox_deployed: -",
     "rpc doplace extra destroy chicken @ building_planner.entity: -",
     "rpc doplace missing destroy homing_missile_launcher.entity @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -107,7 +113,7 @@ causes = [
     "rpc sv_requestfile missing effect lock.code.updated @ electrical.branch.deployed: RPC_WantsMount: IsVisible(#)",
     "rpc switchammoto extra rpc updateditemcontainer @ homing_missile_launcher.entity: -",
     "rpc trylock extra spawn 2module_camper @ lock.code: -",
-    "rpc trylock missing destroy lasersight.entity @ lock.code: -",
+    "rpc trylock missing destroy lasersight.entity @ lock.code: player hurt: # type # health # [player #]",
     "rpc unlockwithcode missing update @ lock.code.a.pilot: -",
 ]
 accepted = [

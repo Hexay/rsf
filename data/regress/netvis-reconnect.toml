@@ -24,7 +24,7 @@ console = false
 max_differ = 74
 max_unmapped = 2
 max_kicked = 13
-max_unequal_probes = 1752
+max_unequal_probes = 1675
 absent = [
     "ConsoleCommand extra destroy spear_wooden.entity @ -: -",
     "ConsoleCommand extra spawn player @ -: -",
@@ -137,9 +137,13 @@ absent = [
     "ConsoleCommand extra rpc cl_stopmontage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra position generic_world @ -: -",
     "ConsoleCommand extra spawn hatchet.entity @ -: -",
+    "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "rpc itemcmd extra rpc signalfromserverex @ -: MoveItem: no container #",
+    "rpc server_switchammoto missing destroy @ ballistagun.static.entity: MoveItem: no item #",
 ]
 causes = [
-    "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand extra destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy player @ -: -",
     "ConsoleCommand extra effect generic1 @ -: -",
@@ -158,7 +162,7 @@ causes = [
     "ConsoleCommand missing console player.cinematic_play @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy @ -: MoveItem: no container #",
     "ConsoleCommand missing destroy @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: #.# } (player at Vec# { x: #.#, y: #.#, z: #.# })",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing note.inv @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
@@ -181,7 +185,7 @@ causes = [
     "rpc cancelclicked extra rpc updateditemcontainer @ modular_car_1mod_trade: ShopFront.CancelClicked: IsVisible(#.#)",
     "rpc doplace missing console chat.add @ building_planner.entity: -",
     "rpc itemcmd extra effect generic1 @ -: -",
-    "rpc itemcmd extra rpc signalfromserverex @ -: MoveItem: no container #",
+    "rpc itemcmd extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc milkcow missing update @ calf: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc moveitem extra destroy stag @ -: MoveItem: no item #",
     "rpc moveitem missing spawn pistol_revolver.entity @ -: -",
@@ -198,7 +202,7 @@ causes = [
     "rpc server_fireclientprojectile missing console echo @ ballistagun.static.entity: -",
     "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
     "rpc server_requesttrees extra effect generic1 @ tree_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc server_switchammoto missing destroy @ ballistagun.static.entity: MoveItem: no item #",
+    "rpc server_switchammoto missing destroy @ ballistagun.static.entity: player hurt: # type # health # [player #]",
     "rpc sv_requestfile missing update @ calf: -",
 ]
 accepted = [
