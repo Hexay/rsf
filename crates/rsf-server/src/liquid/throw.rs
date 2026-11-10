@@ -13,6 +13,7 @@ use crate::entity::invoke::{Invoke, schedule};
 use crate::entity::network::send_network_update_immediate;
 use crate::entity::player::Player;
 use crate::entity::{Transform, spawn};
+use super::splash::WaterLoad;
 use crate::truth::Prefabs;
 use crate::truth::weapon::VesselFields;
 
@@ -56,7 +57,7 @@ pub fn do_throw(world: &mut World, vessel: Entity, velocity: PVec3) {
     let Some(owner) = owner_player(world, vessel) else {
         return;
     };
-    let Some((item, (uid, _, amount))) = slot0(world, owner, vessel).filter(|(_, s)| s.2 > 0) else {
+    let Some((item, (uid, itemid, amount))) = slot0(world, owner, vessel).filter(|(_, s)| s.2 > 0) else {
         return;
     };
     let eyes = eyes_position(world, owner);
@@ -70,7 +71,7 @@ pub fn do_throw(world: &mut World, vessel: Entity, velocity: PVec3) {
         .and_then(|f| f.thrown_water_object)
         .and_then(|p| world.resource::<Prefabs>().id_of(&p))
     {
-        spawn_water_ball(world, prefab, point, velocity);
+        spawn_water_ball(world, prefab, point, velocity, WaterLoad { itemid, amount });
     }
     crate::item_mod::use_content(world, owner, item, uid, amount);
     // Item.Remove queues the emptied stack: the heartbeat's DoRemoves dirties the container again.
@@ -86,11 +87,12 @@ pub fn do_throw(world: &mut World, vessel: Entity, velocity: PVec3) {
 pub struct Landing(pub PVec3);
 
 /// `CreateEntity` + `Spawn`, `Invoke(Extinguish, 10)`; its flight is swept ahead (`land_at`).
-fn spawn_water_ball(world: &mut World, prefab: u32, at: PVec3, velocity: PVec3) {
+fn spawn_water_ball(world: &mut World, prefab: u32, at: PVec3, velocity: PVec3, load: WaterLoad) {
     let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
     let Some(e) = spawn::spawn_prefab(world, prefab, at.into(), crate::math::Vec3::ZERO, one) else {
         return;
     };
+    world.entity_mut(e).insert(load);
     schedule(world, e, Invoke::Kill, EXTINGUISH_AFTER);
     if let Some((t, p)) = land_at(world, at, velocity) {
         world.entity_mut(e).insert(Landing(p));
@@ -118,12 +120,13 @@ fn land_at(world: &World, mut at: PVec3, mut v: PVec3) -> Option<(f32, PVec3)> {
     None
 }
 
-/// port: WaterBall.OnCollisionEnter — the impact effect, then `Invoke(Extinguish, 2f)`.
-/// TODO: `DoSplash` (plants, fires, players).
+/// port: WaterBall.OnCollisionEnter — the splash (`splash::on_land`), the impact effect, then
+/// `Invoke(Extinguish, 2f)`.
 pub fn on_land(world: &mut World, e: Entity) {
     let Some(Landing(p)) = world.get::<Landing>(e).copied() else {
         return;
     };
+    super::splash::on_land(world, e, p);
     let fx = crate::deployable::ctx::prefab(world, e).and_then(|i| i.fields.weapon.water_explosion.clone());
     if let Some(fx) = fx {
         crate::combat::effects::run_at(world, &fx, p, rsf_physics::Vec3::UP, 0);

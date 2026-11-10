@@ -3,6 +3,7 @@
 //! world's water (`water`: what a point holds, `BasePlayer.SV_Drink`).
 
 pub mod fill;
+pub mod splash;
 pub mod throw;
 pub mod water;
 

@@ -39,6 +39,9 @@ pub struct CombatPins {
     /// Fireballs the recording's fireballs spread, in time order (`weapons::fire_pins`).
     #[serde(default)]
     pub fireball_spreads: VecDeque<crate::weapons::fire_pins::FireSpread>,
+    /// Per vanilla fireball uid, the pins'-clock `Think`s that found it off rest (`fire_pins::unrest`).
+    #[serde(default)]
+    pub fireball_unrest: HashMap<String, Vec<f64>>,
 }
 
 impl CombatPins {

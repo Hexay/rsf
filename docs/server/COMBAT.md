@@ -453,7 +453,14 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   every fireball pin (saved, impact, spread) gets `think` = its first `FireBall.Think` record
   (`probe_fire.rs`; a `Think` hidden in a capped second restored), which replaces the wire
   estimates: hunt-11's saved fireballs had no grid at all, so ours thought on its own phase and
-  the heat hits fell into other action windows. A hit player corpse
+  the heat hits fell into other action windows. `IsStationary` is read off the probes too: a
+  pin's `rest_at` (pins' clock, so an impact of ours a frame off vanilla's still rests on its
+  grid) = midway between its last `Think` without a `DoRadialDamage` under it and its first
+  with one (the snapshots' `rest_after` only bounds it, ~0.5 s late), and `fireball_unrest` (uid → pins'-clock `Think`s) = later `Think`s without
+  one, where vanilla's PhysX nudged the resting ball (dropped items landing on it); ours skips
+  the heat there (`fire_pins::unrest`). Both are replay-only pins of PhysX settling, which no
+  seed reproduces; live, ours rests by its own body (`fireball::rolled`, `pos == last_pos`). hunt-12 s11: 24 → 1 `SetJustAttacked` firsts with the
+  splash below. A splashed fireball goes out past `waterToExtinguish` (`liquid::splash`). A hit player corpse
   restarts its despawn clock and is gathered (`BaseCorpse.OnAttacked`, `animal::corpse::on_attacked`):
   its prefab's `HumanBodyResourceDispenser` (humanmeat 5, bones 10, skull 1) plus
   `fat.animal` 2 + ⌊secondsAlive / 180⌋ (≤ 20) from `BasePlayer.CreateCorpse`

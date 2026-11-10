@@ -31,6 +31,7 @@ max_state_diffs = 298
 absent = [
     "ConsoleCommand missing destroy 50cal.single.entity @ -: -",
     "rpc broadcastsignalfromclient missing destroy 50cal.single.entity @ chippyarcademachine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: DoDemolish rejected: CanDemolish",
