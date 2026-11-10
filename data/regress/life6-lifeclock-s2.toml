@@ -24,11 +24,11 @@ console = false
 "window.sav" = "53c27a85c3883f867d6ba70f6c8ce0b3290d1ab2b1989abeb10bad749b5ed7c1"
 
 [expect]
-max_differ = 61
+max_differ = 60
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 2061
-max_state_diffs = 710
+max_state_diffs = 701
 absent = [
     "ConsoleCommand extra destroy hammer.entity @ -: -",
     "ConsoleCommand extra rpc client_domugshot @ -: -",
@@ -38,6 +38,7 @@ absent = [
     "rpc doimmediatedemolish extra destroy generic_deploy @ minecart.planter.deployed: -",
     "rpc doplace extra destroy @ building_planner.entity: -",
     "rpc playerattack missing rpc updateditemcontainer @ player: -",
+    "rpc rpc_reqforcemountnearest missing update @ player: BasePlayer.RPC_ReqForceMountNearest: MaxDistance { max: #.#, check_parent: false }",
 ]
 causes = [
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -81,7 +82,6 @@ causes = [
     "rpc rpc_pickupstart extra destroy woodbox_deployed @ woodbox_deployed: -",
     "rpc rpc_pickupstart missing rpc client_domugshot @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_pickupstart missing rpc client_recievelocalrelationships @ fluidswitch: -",
-    "rpc rpc_reqforcemountnearest missing update @ player: BasePlayer.RPC_ReqForceMountNearest: MaxDistance { max: #.#, check_parent: false }",
     "rpc rpc_requestcancelgame missing effect pool-table-rack @ pooltable.deployed: -",
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ ballistagun.static.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",

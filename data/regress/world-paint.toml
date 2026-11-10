@@ -25,7 +25,7 @@ max_differ = 54
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 624
-max_state_diffs = 1051
+max_state_diffs = 1049
 absent = [
     "ConsoleCommand extra rpc cl_playadditivemontage @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",

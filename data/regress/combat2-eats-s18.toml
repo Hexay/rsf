@@ -26,7 +26,7 @@ max_differ = 49
 max_unmapped = 2
 max_kicked = 15
 max_unequal_probes = 0
-max_state_diffs = 518
+max_state_diffs = 517
 absent = [
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -252,6 +252,7 @@ absent = [
     "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand extra destroy bear @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc playerattack missing rpc rpc_playnpcattackimpactsound @ player: -",
+    "rpc sv_requestfile missing update @ lamb: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: player hurt: # type # health # [player #]",
@@ -297,7 +298,7 @@ causes = [
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: ClanManager.Server_GetScoreEvents: CallsPerSecond(#)",
     "rpc server_updateplayernote missing destroy lasersight.entity @ relationship_manager: -",
     "rpc setshellfuselength extra destroy panther @ unknown: -",
-    "rpc sv_requestfile missing update @ lamb: -",
+    "rpc sv_requestfile missing update @ lamb: RPC_WantsPush: refused",
 ]
 accepted = [
     "uids: id shift moves client_setjustattacked between adjacent playerattack/pickup actions (+2 differ), 1 cause gone — let through: differ 109>107",

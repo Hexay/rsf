@@ -21,7 +21,7 @@ console = false
 "window.sav" = "f935e6bd104c18fe3f02dcdc21d45fcce6d30d08e0d0d72515a92bc0b7ad3d10"
 
 [expect]
-max_differ = 166
+max_differ = 165
 max_unmapped = 23
 max_kicked = 20
 max_unequal_probes = 0
@@ -123,10 +123,8 @@ absent = [
     "rpc sv_requestfile missing rpc updateditemcontainer @ industrial_autoturret_deployed: bite # → #: attacker or target not spawned",
     "ConsoleCommand extra console echo @ -: -",
     "ConsoleCommand extra destroy @ -: -",
-    "ConsoleCommand extra destroy catapult.ammo_storage @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy player @ -: -",
-    "ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra position generic_world @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -202,16 +200,19 @@ absent = [
     "rpc sv_requestfile missing rpc updateditemcontainer @ industrial_autoturret_deployed: bite # → #: target not spawned",
     "rpc svswitch missing effect fleshbloodimpact @ bbq.campermodule: -",
     "rpc switchammoto missing rpc client_setjustattacked @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "ConsoleCommand extra destroy catapult.ammo_storage @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy crocodile @ -: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console echo @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand extra destroy catapult.ammo_storage @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra destroy catapult.ammo_storage @ -: -",
     "ConsoleCommand extra destroy crocodile @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra note.inv @ -: -",
     "ConsoleCommand extra rpc cl_stopmontage @ -: ResearchTable.DoResearch: no item in slot #",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",
@@ -229,7 +230,7 @@ causes = [
     "ConsoleCommand missing console echo @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy crocodile @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy crocodile @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy hatchet.entity @ -: -",
     "ConsoleCommand missing destroy industrial_autoturret_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
@@ -351,4 +352,5 @@ accepted = [
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 1133>1123; cause back: ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "merge churn: cause accepted on the pre-wave base (a0ad8eb), dropped by a wave branch's older ceilings — let through: cause back: ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) — let through: cause back: ConsoleCommand extra destroy catapult.ammo_storage @ -: -; cause back: ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]

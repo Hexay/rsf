@@ -24,7 +24,7 @@ console = false
 "window.sav" = "5b8b71aeb90d70226d5cbbd94e7cbbef92abc33cd6132d2f66fed77fda220fa3"
 
 [expect]
-max_differ = 126
+max_differ = 127
 max_unmapped = 2
 max_kicked = 13
 max_unequal_probes = 263
@@ -62,7 +62,6 @@ absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: MoveItem: no container #",
     "ConsoleCommand missing destroy player @ -: -",
-    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing spawn player_corpse @ -: -",
@@ -84,6 +83,8 @@ absent = [
     "rpc server_requesttrees missing effect decal_bullet_flesh_entry_01 @ tree_manager: -",
     "rpc server_setlogo missing effect decal_bullet_flesh_entry_01 @ clan_manager: MoveItem: no item #",
     "rpc updatesteaminventory missing effect pistolbullet @ -: -",
+    "rpc itemcmd missing effect pistolbullet @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing spawn player_corpse @ -: player hurt: #.# type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: # type # health # [player #]",
@@ -93,6 +94,7 @@ causes = [
     "ConsoleCommand extra rpc client_clearteam @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
     'ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
     "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
@@ -108,6 +110,7 @@ causes = [
     "ConsoleCommand missing effect attack @ -: -",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -149,7 +152,6 @@ causes = [
     "rpc itemcmd missing effect pistolbullet @ -: -",
     "rpc itemcmd missing effect pistolbullet @ -: DoImmediateDemolish rejected: CanInteract",
     "rpc itemcmd missing effect pistolbullet @ -: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
-    "rpc itemcmd missing effect pistolbullet @ -: player hurt: #.# type # health #.# [player #]",
     "rpc itemcmd missing rpc client_clearteam @ -: player hurt: #.# type # health #.# [player #]",
     "rpc itemcmd missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -159,7 +161,7 @@ causes = [
     "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: MoveItem: no item #",
     "rpc moveitem missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc moveitem missing spawn player_corpse @ -: player hurt: #.# type # health # [player #]",
+    "rpc moveitem missing spawn player_corpse @ -: player hurt: #.# type # health #.# [player #]",
     "rpc onprojectilericochet extra rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc onprojectileupdate missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc reqlighttoggle missing rpc updateditemcontainer @ -: -",
@@ -199,4 +201,5 @@ causes = [
 accepted = [
     "life6: relationship queue runs moved onto the pins' clock tip one more relation a queue run late (timeSinceSeen 4 s short, the cause master already shows on 2 relations here) — let through: state≠ 325>324",
     "pinned scientist gun hits now land: their bullet impact effects and the wound/death timing after them aren't simulated — let through: differ 126>122",
+    "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) — let through: differ 127>126; cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC #: IsActiveItem failed",
 ]

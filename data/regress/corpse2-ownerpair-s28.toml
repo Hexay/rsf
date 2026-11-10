@@ -27,7 +27,7 @@ max_differ = 70
 max_unmapped = 6
 max_kicked = 16
 max_unequal_probes = 204
-max_state_diffs = 362
+max_state_diffs = 346
 absent = []
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
