@@ -11,7 +11,7 @@ stamp() { echo "[$(($(date +%s) - t0))s] $*"; }
 pc=$(grep -o '"commit": *"[0-9a-f]*"' "out/botfarm/hunt-$p/run.json" | grep -o '[0-9a-f]\{40\}')
 [ -x "out/bin/$pc/replay" ] || { echo "hunt-$p's binary out/bin/$pc/replay is not archived"; exit 1; }
 flags=("$@")
-[ ${#flags[@]} -gt 0 ] || flags=(--vanillas 2 --scenarios gaps,auto,mutate,siege,reach --probes data/probes.auto.toml --max-scenarios 40)
+[ ${#flags[@]} -gt 0 ] || flags=(--vanillas 3--scenarios gaps,auto,mutate,siege,reach --probes data/probes.auto.toml --max-scenarios 40)
 tools/locked.sh vanilla tools/locked.sh gate task botfarm -- --run "hunt-$n" --vs-bin "$pc" "${flags[@]}" \
   >"out/botfarm/hunt-$n.console.log" 2>&1 || { echo "HUNT-FAILED"; tail -5 "out/botfarm/hunt-$n.console.log"; exit 1; }
 stamp "played + replayed"
