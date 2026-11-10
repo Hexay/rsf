@@ -46,21 +46,25 @@ pub fn update_queue(world: &mut World) {
         }
         // Gotcha: lockstep frames can land exactly 1 s apart (ceil = 1); vanilla's age is always
         // a little over (ceil = 2: weights climb 2 per update in its captures).
-        update_acquaintances_for(world, p, age + 1e-3, realtime, &[]);
+        update_acquaintances_for(world, p, age + 1e-3, realtime, None);
         world.resource_mut::<Contacts>().last_update.insert(p, now);
     }
 }
 
 /// A replay's recorded queue runs (ClockTap `relations`): the queue's frame budget and each
-/// player's phase are vanilla's, `lastSeenTime` the run's own writes (`pairs`) else its realtime.
+/// player's phase are vanilla's; with its writes recorded (`seen`), who it saw and their
+/// `lastSeenTime` are too (`pairs`), else its realtime.
 fn recorded_runs(world: &mut World, runs: Vec<(u64, crate::clocks::pins::Tick)>) {
     for (user, tick) in runs {
         let (Some(dt), Some(rt)) = (tick.dt(), tick.rt()) else { continue };
-        let player = subscribers_in_order(world).into_iter().find(|&p| world.get::<Player>(p).is_some_and(|pl| pl.userid == user));
-        if let Some(p) = player {
-            update_acquaintances_for(world, p, dt, rt, &tick.pairs);
+        if let Some(p) = connected(world, user) {
+            update_acquaintances_for(world, p, dt, rt, tick.seen.then_some(&tick.pairs[..]));
         }
     }
+}
+
+fn connected(world: &World, user: u64) -> Option<Entity> {
+    subscribers_in_order(world).into_iter().find(|&p| world.get::<Player>(p).is_some_and(|pl| pl.userid == user))
 }
 
 /// The age of a player's first update here. Unpinned: a fresh `TimeSince` counts from server
@@ -84,19 +88,21 @@ fn dist(a: PVec3, b: PVec3) -> f32 {
 /// port: RelationshipManager.UpdateAcquaintancesFor — connected players within `SEEN_DISTANCE`
 /// (`GetCloseConnections`), alive and awake, get an entry and `lastSeenTime`; one this player
 /// sees (occlusion cache, then `IsPlayerVisibleToUs`) gains `ceil(delta)` acquaintance weight
-/// (none in a safe zone) up to `WEIGHT_CAP`. `now` = `realtimeSinceStartup`; `writes`, vanilla's
-/// own reads per other player (`contacts_clock::run_write`).
-fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32, now: f32, writes: &[[u64; 2]]) {
+/// (none in a safe zone) up to `WEIGHT_CAP`. `now` = `realtimeSinceStartup`; `writes`, a replayed
+/// run's recorded writes: who it saw (in that order) and vanilla's own read for each
+/// (`contacts_clock::run_write`). Gotcha: join and wake timing differ in replays, so our range and
+/// sleep checks would meet players seconds apart from vanilla.
+fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32, now: f32, writes: Option<&[[u64; 2]]>) {
     let Some((owner, supports)) = world.get::<Player>(player).map(|p| (p.userid, crate::occlusion::supports(p))) else {
         return;
     };
     world.resource_mut::<Contacts>().owner(owner);
     let here = pos(world, player);
     let id =|w: &World, e: Entity| w.get::<Networkable>(e).map_or(0, |n| n.id.0);
-    let close: Vec<Entity> = subscribers_in_order(world)
-        .into_iter()
-        .filter(|&o| o != player && dist(here, pos(world, o)) <= SEEN_DISTANCE)
-        .collect();
+    let close: Vec<Entity> = match writes {
+        Some(w) => w.iter().filter_map(|p| connected(world, p[0])).collect(),
+        None => subscribers_in_order(world).into_iter().filter(|&o| o != player && dist(here, pos(world, o)) <= SEEN_DISTANCE).collect(),
+    };
     for other in close {
         let Some((userid, name, ok)) = world
             .get::<Player>(other)
@@ -104,12 +110,12 @@ fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32, now: 
         else {
             continue;
         };
-        if !ok {
+        if !ok && writes.is_none() {
             continue;
         }
         let r = world.resource_mut::<Contacts>().relation(owner, userid, Some(&name)).clone();
         world.resource_mut::<Contacts>().relation(owner, userid, None).last_seen =
-            super::contacts_clock::run_write(writes, userid).unwrap_or(now);
+            writes.and_then(|w| super::contacts_clock::run_write(w, userid)).unwrap_or(now);
         if r.kind != kind::NONE && r.kind != kind::ACQUAINTANCE {
             continue;
         }
@@ -122,7 +128,7 @@ fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32, now: 
         let in_safe = |e| world.get::<Player>(e).is_some_and(|p| p.has(SAFE_ZONE));
         let n = if in_safe(player) || in_safe(other) { 0 } else { delta.ceil() as i32 };
         if r.kind != kind::ACQUAINTANCE || (r.weight < WEIGHT_CAP && n > 0) {
-            set_relationship(world, player, other, kind::ACQUAINTANCE, n);
+            set_relationship(world, player, other, kind::ACQUAINTANCE, n, false);
         }
     }
 }
@@ -130,12 +136,16 @@ fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32, now: 
 /// port: RelationshipManager.SetRelationship — a type change restarts the weight; a mugshot is
 /// asked for when none is stored (or it is stale), the other is alive, this player is calm (not
 /// attacked for 10 s, not aiming), sees it, faces it and is within 100 m; then dirty. Old-contact
-/// eviction (`maxplayerrelationships` 128) is not ported.
-pub(super) fn set_relationship(world: &mut World, player: Entity, other: Entity, new_kind: i32, weight: i32) {
+/// eviction (`maxplayerrelationships` 128) is not ported. `send_now`: sent at once, not marked.
+pub(super) fn set_relationship(world: &mut World, player: Entity, other: Entity, new_kind: i32, weight: i32, send_now: bool) {
     let (Some(owner), Some(userid)) = (world.get::<Player>(player).map(|p| p.userid), world.get::<Player>(other).map(|p| p.userid))
     else {
         return;
     };
+    if player == other {
+        return;
+    }
+    super::contacts::get_relations(world, owner, userid);
     let now = world.resource::<SimTime>().seconds();
     let r = {
         let mut c = world.resource_mut::<Contacts>();
@@ -157,7 +167,11 @@ pub(super) fn set_relationship(world: &mut World, player: Entity, other: Entity,
             super::rpc_to_player(world, rm, player, "CLIENT_DoMugshot", userid.to_le_bytes().to_vec());
         }
     }
-    world.resource_mut::<Contacts>().mark_dirty(player);
+    if send_now {
+        super::contacts::send_relationships_for(world, player);
+    } else {
+        world.resource_mut::<Contacts>().mark_dirty(player);
+    }
 }
 
 fn wants_mugshot(world: &World, player: Entity, other: Entity) -> bool {

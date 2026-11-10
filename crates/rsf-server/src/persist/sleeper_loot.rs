@@ -49,6 +49,7 @@ pub fn rpc_loot_player(world: &mut World, looter: Entity, target: Entity) -> boo
         return true;
     }
     clear(world, looter);
+    crate::notify::contacts_rpc::on_start_being_looted(world, looter, target);
     world.entity_mut(looter).insert(Looting {
         source: Some(target),
         send_at: None,

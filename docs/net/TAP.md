@@ -106,7 +106,7 @@ frames' Updates a save saw) — pins `clock_ticks.save_rt` (with `fi`, the frame
 2026-11-10): `until`, BasePlayer.Save's `timeUntilLoadingExpires` (`until` = the RealTimeUntil's
 target, `rt` = the realtime it read; a transpiler); SeenClockTap's `seen` (an
 `UpdateAcquaintancesFor`'s `lastSeenTime` writes, `pairs` [other SteamID, bits], joined onto its
-`relations` run), `set_seen` (a `SetSeen`'s write) and `save_seen` (a disk save's realtime per
+`relations` run, which then carries `seen`: replays take who it saw from `pairs`), `set_seen` (a `SetSeen`'s write) and `save_seen` (a disk save's realtime per
 `ToProto`, `rts` in serialization order) — `notify::contacts_clock`, `save_clock::loading_read`.
 `BodyTap.cs` (captures after 2026-11-10): `body`, a player's `eyes.bodyRotation` (`q`, f32 bits;
 `user`; `state` = the reading site: `PlayerInventory.GetDropVelocity`, `BasePlayer.GetDropVelocity`,

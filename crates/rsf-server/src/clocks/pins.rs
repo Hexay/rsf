@@ -61,6 +61,9 @@ pub struct Tick {
     /// relations: the run's `lastSeenTime` writes, (other SteamID, f32 bits) (`notify::contacts_clock`).
     #[serde(default)]
     pub pairs: Vec<[u64; 2]>,
+    /// relations: `pairs` were recorded (an empty list then means nobody was seen).
+    #[serde(default)]
+    pub seen: bool,
     /// set_seen: the other player's SteamID (`rt` = its `lastSeenTime`).
     #[serde(default)]
     pub other: Option<u64>,
