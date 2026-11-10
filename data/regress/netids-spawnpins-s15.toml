@@ -23,7 +23,7 @@ console = false
 "window.sav" = "e9393a14add8b683e013598d21c72eb8e06c49a514be9341df9bb7bac81f9a49"
 
 [expect]
-max_differ = 40
+max_differ = 32
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 433
@@ -67,10 +67,17 @@ absent = [
     "rpc tryunlock missing spawn 50cal.left.entity @ lock.code.a.pilot: CodeLock.TryUnlock: MaxDistance { max: #.#, check_parent: true }",
     "rpc unlockballoon missing update @ circle_balloon.deployed: PartyBalloon.UnLockBalloon: CanUnlockSign",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-]
-causes = [
     "ConsoleCommand missing destroy 50cal.left.entity @ -: -",
     "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing spawn 50cal.left.entity @ -: -",
+    "ConsoleCommand missing spawn 50cal.left.entity @ -: DoDemolish rejected: CanDemolish",
+    "rpc dodemolish missing destroy 50cal.left.entity @ spray.decal: DoDemolish rejected: CanDemolish",
+    "rpc dodemolish missing spawn 50cal.left.entity @ rhib_storage_drybox: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish missing destroy 50cal.left.entity @ ptboat_turret_front: -",
+    "rpc tryunlock missing spawn 50cal.left.entity @ lock.code.a.pilot: -",
+]
+causes = [
+    "ConsoleCommand extra destroy lock.code.a.pilot @ -: -",
     "ConsoleCommand missing destroy smallcandleset @ -: -",
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -78,12 +85,7 @@ causes = [
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/generators/fuel generator/small_fuel_generator.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing spawn 50cal.left.entity @ -: -",
-    "ConsoleCommand missing spawn 50cal.left.entity @ -: DoDemolish rejected: CanDemolish",
-    "rpc dodemolish missing destroy 50cal.left.entity @ spray.decal: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing rpc updateditemcontainer @ ptboat_turret_front: DoDemolish rejected: CanDemolish",
-    "rpc dodemolish missing spawn 50cal.left.entity @ rhib_storage_drybox: DoDemolish rejected: CanDemolish",
-    "rpc doimmediatedemolish missing destroy 50cal.left.entity @ ptboat_turret_front: -",
     "rpc moveitem missing destroy generic_deploy @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc onprojectileupdate missing rpc forceresetrotation @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc requestanimalstats extra update @ calfmale: -",
@@ -102,6 +104,5 @@ causes = [
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
-    "rpc tryunlock missing spawn 50cal.left.entity @ lock.code.a.pilot: -",
 ]
 accepted = ["ballsweep gun aim now exact: residual aimDir ulps spread over more probe fields while actions improve (differ 63->41, 29 causes gone) — let through: probes≠ 1893>1755"]

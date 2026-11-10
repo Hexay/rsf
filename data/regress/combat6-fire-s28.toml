@@ -23,7 +23,7 @@ console = false
 "window.sav" = "319612fb9172780a08a501b921c2858e9d136198fac2ae13c220a0b401e2995e"
 
 [expect]
-max_differ = 82
+max_differ = 81
 max_unmapped = 3
 max_kicked = 26
 max_unequal_probes = 0
@@ -230,6 +230,7 @@ absent = [
     "rpc moveitem missing rpc submarineupdate @ -: MoveItem: no container #",
     "rpc rename missing rpc submarineupdate @ modular_car_sleepingbag_campervan: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "ConsoleCommand missing console chat.add2 @ -: -",
+    "ConsoleCommand extra rpc signalfromserverex @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -244,7 +245,6 @@ causes = [
     "ConsoleCommand extra rpc client_remotecancelledgesture @ -: VineMountable.SV_Descend: mounted",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand extra spawn player @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",

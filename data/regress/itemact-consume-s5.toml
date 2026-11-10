@@ -23,7 +23,7 @@ console = false
 "window.sav" = "2beb92321071e7130c1252e48d0c39f49c58e2bb0c5d13751872dfe7a6ae0cf3"
 
 [expect]
-max_differ = 72
+max_differ = 67
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 631
@@ -55,6 +55,11 @@ absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra spawn attackhelidriver @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_pickupstart extra destroy spear_wooden.entity @ spookyspeaker: -",
+    "ConsoleCommand missing destroy 50cal.left.entity @ -: -",
+    "ConsoleCommand missing spawn 50cal.left.entity @ -: -",
+    "ConsoleCommand missing spawn 50cal.left.entity @ -: UseOther: refused (interact true, amount true, near false)",
+    "rpc itemcmd missing spawn 50cal.left.entity @ -: fuelStoragePrefab loot RPC: vehicle refused",
+    "rpc sv_requestfile missing destroy 50cal.left.entity @ cassetterecorder.weapon: -",
 ]
 causes = [
     "ConsoleCommand extra destroy beartrap @ -: -",
@@ -69,7 +74,6 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn doorcontroller.deployed @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
-    "ConsoleCommand missing destroy 50cal.left.entity @ -: -",
     "ConsoleCommand missing destroy @ -: SERVER_ReloadStart: attribute guard",
     "ConsoleCommand missing destroy beartrap @ -: -",
     "ConsoleCommand missing destroy modular_car_v8_engine_storage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -81,8 +85,6 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Not throwable (torch.entity)",
-    "ConsoleCommand missing spawn 50cal.left.entity @ -: -",
-    "ConsoleCommand missing spawn 50cal.left.entity @ -: UseOther: refused (interact true, amount true, near false)",
     "ConsoleCommand missing spawn item_drop @ -: -",
     "rpc beginrotate missing update @ wheelswitch_wheel_only: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc blast missing effect small-boat-push-land @ confetticannon.deployed: ConfettiCannon.Blast: IsVisible(#.#)",
@@ -92,7 +94,6 @@ causes = [
     "rpc doimmediatedemolish missing destroy beartrap @ beartrap: -",
     "rpc doimmediatedemolish missing destroy modular_car_v8_engine_storage @ modular_car_v8_engine_storage: -",
     "rpc dothrow extra rpc updateditemcontainer @ cassetterecorder.weapon: -",
-    "rpc itemcmd missing spawn 50cal.left.entity @ -: fuelStoragePrefab loot RPC: vehicle refused",
     "rpc playerattack extra destroy bear @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc playerattack extra rpc client_setjustattacked @ player: -",
     "rpc playerattack missing rpc updateditemcontainer @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
@@ -118,8 +119,8 @@ causes = [
     "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: -",
     "rpc server_stopdeploying missing rpc client_stopdeploying @ xmas.advanced.lights.deployed: -",
     "rpc serverfractionalreloadinsert missing rpc clientongamestarted @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
-    "rpc sv_requestfile missing destroy 50cal.left.entity @ cassetterecorder.weapon: -",
     "rpc sv_requestfile missing effect lock.code.updated @ beachtowel.deployed: -",
+    "rpc sv_requestfile missing rpc signalfromserverex @ cassetterecorder.weapon: -",
     "rpc sv_requestfile missing update @ calfmale: AntiHack ProjectileHack: Missing ID (#)",
 ]
 accepted = ["holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: state≠ 283>281; cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]"]

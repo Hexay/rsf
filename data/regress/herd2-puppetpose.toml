@@ -23,17 +23,19 @@ console = false
 "window.sav" = "8dc72c8417edc6194987bd5634424a27e8e56190bd20dff3bde5b2de84514b75"
 
 [expect]
-max_differ = 117
+max_differ = 116
 max_unmapped = 0
 max_kicked = 1
 max_unequal_probes = 0
 max_state_diffs = 303
-absent = []
+absent = [
+    "ConsoleCommand missing destroy 50cal.single.entity @ -: -",
+    "rpc broadcastsignalfromclient missing destroy 50cal.single.entity @ chippyarcademachine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+]
 causes = [
     "ConsoleCommand extra destroy bear @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra destroy waterstorage @ -: -",
     "ConsoleCommand extra spawn mortarpattern @ -: -",
-    "ConsoleCommand missing destroy 50cal.single.entity @ -: -",
     "ConsoleCommand missing destroy attackhelicopter.entity @ -: -",
     "ConsoleCommand missing destroy attackhelicopter.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy cassetterecorder.deployed @ -: -",
@@ -68,7 +70,6 @@ causes = [
     "ConsoleCommand missing spawn twitchrivals2023_desk @ -: DismountPlayer: invalid dismount point, killing the player",
     "rpc broadcastentitymessage missing destroy turret_attackheli @ chippyarcademachine: -",
     "rpc broadcastsignalfromclient extra destroy compound_bow.entity @ cardtable.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc broadcastsignalfromclient missing destroy 50cal.single.entity @ chippyarcademachine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc broadcastsignalfromclient missing destroy weaponrack_single1.deployed @ building_planner.entity: -",
     "rpc broadcastsignalfromclient missing rpc signalfromserverex @ instant_camera.entity: -",
     "rpc broadcastsignalfromclient missing spawn waterpurifier.deployed @ handcuffs.entity: -",

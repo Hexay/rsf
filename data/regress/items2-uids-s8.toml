@@ -27,7 +27,7 @@ max_differ = 56
 max_unmapped = 3
 max_kicked = 15
 max_unequal_probes = 0
-max_state_diffs = 181
+max_state_diffs = 180
 absent = [
     "ConsoleCommand extra destroy hatchet.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -97,6 +97,7 @@ absent = [
     "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc doplace missing destroy pistol_revolver.entity @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "rpc moveitem missing spawn 50cal.single.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -138,11 +139,11 @@ causes = [
     "rpc doplace missing destroy spear_wooden.entity @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc doplace missing spawn creosote_bush_dry_a @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc milkcow extra rpc client_setjustattacked @ calf: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: MoveItem: no container #",
     "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy spear_wooden.entity @ -: -",
-    "rpc moveitem missing spawn 50cal.single.entity @ -: -",
     "rpc rpc_openfuel missing rpc rpc_openlootpanel @ scraptransporthelicopter: fuelStoragePrefab loot RPC: attribute guard",
     "rpc rpc_reqequiphood missing rpc client_setjustattacked @ -: -",
     "rpc rpc_reqforcemountnearest missing update @ player: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",

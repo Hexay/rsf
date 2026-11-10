@@ -21,7 +21,7 @@ console = false
 "window.sav" = "3acc97658d497dec6fc6cc063e976650f70228c698c554707f2c612007b07b6d"
 
 [expect]
-max_differ = 69
+max_differ = 63
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -82,6 +82,11 @@ absent = [
     "rpc server_acceptinvitation missing destroy pistol_revolver.entity @ clan_manager: -",
     "rpc rpc_lead missing destroy pistol_revolver.entity @ calfmale: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_acceptinvitation missing destroy pistol_revolver.entity @ clan_manager: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
+    "ConsoleCommand missing destroy 50cal.left.entity @ -: -",
+    "ConsoleCommand missing spawn 50cal.left.entity @ -: -",
+    "rpc onfeedbackreport missing destroy 50cal.left.entity @ -: -",
+    "rpc server_requestdata missing destroy 50cal.left.entity @ timer: -",
+    "rpc unlockwithcode missing spawn 50cal.left.entity @ lock.code.a.pilot: -",
 ]
 causes = [
     "ConsoleCommand extra destroy beartrap @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -92,7 +97,6 @@ causes = [
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn submarineduo.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_passengers.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
-    "ConsoleCommand missing destroy 50cal.left.entity @ -: -",
     "ConsoleCommand missing destroy beartrap @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy player_temp_ragdoll @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc client_horseupdate @ -: -",
@@ -102,13 +106,11 @@ causes = [
     "ConsoleCommand missing rpc rpcsyncjoints @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc rpcsyncjoints @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand missing spawn 50cal.left.entity @ -: -",
     "rpc dodemolish missing destroy player_temp_ragdoll @ spinner.wheel.deployed: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish extra update @ wantedposter.deployed: -",
     "rpc doimmediatedemolish missing destroy beartrap @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc locksign extra effect fleshbloodimpact @ sign.neon.125x215.animated: -",
     "rpc moveitem extra effect fleshbloodimpact @ -: -",
-    "rpc onfeedbackreport missing destroy 50cal.left.entity @ -: -",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_passengers.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc requestanimalstats missing update @ calfmale: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: IsVisible(#.#)",
     "rpc rpc_lead missing update @ calfmale: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -128,7 +130,6 @@ causes = [
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
     "rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: -",
-    "rpc server_requestdata missing destroy 50cal.left.entity @ timer: -",
     "rpc serverfractionalreloadinsert missing rpc forcepositionto @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc sv_requestfile extra rpc signalfromserverex @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile missing rpc client_setjustattacked @ pooltable.mountable: -",
@@ -136,7 +137,6 @@ causes = [
     "rpc sv_requestfile missing update @ magnetcrane.entity: -",
     "rpc sv_requestfile missing update @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc switchammoto missing destroy player_temp_ragdoll @ pistol_revolver.entity: RPC #: IsActiveItem failed",
-    "rpc unlockwithcode missing spawn 50cal.left.entity @ lock.code.a.pilot: -",
     "rpc updateaccessoryonitem extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc updateposter missing rpc updateditemcontainer @ wantedposter.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc useother extra rpc forcepositiontoparentoffset @ bandage.entity: RPC #: IsActiveItem failed",

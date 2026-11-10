@@ -21,7 +21,7 @@ console = false
 "window.sav" = "6359349bdf78c3c4625bda3070232d174416c917daae88b2ec934af1b6e27467"
 
 [expect]
-max_differ = 108
+max_differ = 105
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 0
@@ -238,15 +238,17 @@ absent = [
     "rpc sv_requestfile missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy watergun.entity @ -: bite # → #: attacker or target not spawned",
     "rpc clentitythrow missing update @ chainsaw.entity: AntiHack ProjectileHack: Not throwable (chainsaw.entity)",
+    "ConsoleCommand missing destroy 50cal.left.entity @ -: -",
+    "ConsoleCommand missing destroy 50cal.left.entity @ -: DismountPlayer: invalid dismount point, killing the player",
+    "ConsoleCommand missing destroy 50cal.left.entity @ -: RPC_WantsMount: IsVisible(#)",
+    "rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: DismountPlayer: invalid dismount point, killing the player",
+    "rpc playerattack missing destroy 50cal.left.entity @ player: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: SprayCan.BeginFreehandSpray: CanSprayFreehand",
     "ConsoleCommand extra destroy beartrap @ -: -",
     "ConsoleCommand extra destroy lock.key @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy 50cal.left.entity @ -: -",
-    "ConsoleCommand missing destroy 50cal.left.entity @ -: DismountPlayer: invalid dismount point, killing the player",
-    "ConsoleCommand missing destroy 50cal.left.entity @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand missing destroy chainsaw.entity @ -: -",
     "ConsoleCommand missing destroy chainsaw.entity @ -: PlayerAttack: IsActiveItem failed",
     "ConsoleCommand missing destroy chicken.corpse @ -: -",
@@ -264,8 +266,10 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: BaseMelee.CLEntityThrow: IsActiveItem",
+    "ConsoleCommand missing rpc signalfromserverex @ -: DismountPlayer: invalid dismount point, killing the player",
     "ConsoleCommand missing rpc signalfromserverex @ -: GrowableEntity.RPC_TakeClone: no stage resources (growth not modelled)",
     "ConsoleCommand missing rpc signalfromserverex @ -: Planner.StartDurationPlace: IsActiveItem",
+    "ConsoleCommand missing rpc signalfromserverex @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing spawn homing_missile_launcher.entity @ -: -",
     "rpc beginfreehandspray extra destroy @ spraycan.weapon: SprayCan.BeginFreehandSpray: CanSprayFreehand",
@@ -274,9 +278,9 @@ causes = [
     "rpc changeitemskin missing rpc signalfromserverex @ spraycan.weapon: -",
     "rpc changewallpaper missing rpc signalfromserverex @ spraycan.weapon: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
     "rpc clentitythrow missing update @ chainsaw.entity: BaseMelee.CLEntityThrow: IsActiveItem",
-    "rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: DismountPlayer: invalid dismount point, killing the player",
     "rpc doimmediatedemolish missing destroy beartrap @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doimmediatedemolish missing rpc signalfromserverex @ fuel_storage: -",
+    "rpc doimmediatedemolish missing rpc signalfromserverex @ recycler_static: DismountPlayer: invalid dismount point, killing the player",
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc milkcow extra update @ cow: -",
@@ -287,7 +291,6 @@ causes = [
     "rpc onplayerreported missing rpc signalfromserverex @ -: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
     "rpc pickup missing spawn homing_missile_launcher.entity @ generic_world: -",
     "rpc pickuptimer missing rpc rpc_triggeralarm @ generic_world: -",
-    "rpc playerattack missing destroy 50cal.left.entity @ player: -",
     "rpc pumpwater missing rpc signalfromserver @ watergun.entity: LiquidWeapon.PumpWater: IsActiveItem",
     "rpc rpc_knockdoor missing destroy beartrap @ door.hinged.industrial_a_c: -",
     "rpc rpc_lead missing rpc signalfromserverex @ cow: -",
