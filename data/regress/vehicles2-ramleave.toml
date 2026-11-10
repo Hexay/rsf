@@ -21,11 +21,11 @@ console = false
 "window.sav" = "29739df67750d022344f632ede2c7ba2c0b51b79bb20db14830e05c256251083"
 
 [expect]
-max_differ = 33
-max_unmapped = 0
+max_differ = 54
+max_unmapped = 19
 max_kicked = 0
 max_unequal_probes = 2814
-max_state_diffs = 445
+max_state_diffs = 440
 absent = [
     "ConsoleCommand extra destroy ballistagun.static.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -68,9 +68,16 @@ absent = [
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — mortar.entity.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
 ]
 causes = [
+    "ConsoleCommand extra console echo @ -: player died: type None initiator # weapon # [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra spawn boar @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console chat.add @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on foundation with #.#m > #m in #.#s)",
+    "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy corn.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -80,21 +87,32 @@ causes = [
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing effect fleshbloodimpact @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand missing effect frame_place @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc client_batteringramupdate @ -: -",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc forcepositionto @ -: -",
+    "ConsoleCommand missing rpc forcepositionto @ -: eat → #: no corpse there",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     'rpc doplace extra spawn foundation @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
     'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    "rpc moveitem missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem missing effect fleshbloodimpact @ -: -",
     'rpc onfeedbackreport missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "rpc reload missing effect frame_place @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc rpc_wantsmount missing rpc updateditemcontainer @ mortar.entity: -",
     "rpc server_reloadstart missing rpc client_getwoundedinformation @ ballistagun.static.entity: SERVER_ReloadStart: attribute guard",
     "rpc server_removeping extra destroy sickle.entity @ -: -",
 ]
-accepted = ["per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 911→916 (+mace/waterbucket/flashlight, -waterbottle/hatchet held entities) — let through: state≠ 916>911"]
+accepted = [
+    "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 911→916 (+mace/waterbucket/flashlight, -waterbottle/hatchet held entities) — let through: state≠ 916>911",
+    "pinned scientist gun hits now land: their bullet impact effects and the wound/death timing after them aren't simulated — let through: differ 54>33; unmapped 19>0",
+]
