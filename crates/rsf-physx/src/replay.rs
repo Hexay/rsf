@@ -1,7 +1,7 @@
 //! Rebuilds a DropOracle case (oracle.rs) in PhysX and steps it, with knobs for the mapping
 //! experiments of research/physx-spike.md.
 
-use crate::oracle::{Case, hex};
+use crate::oracle::{BodyDump, Case, Collider, hex};
 use crate::statics::{StaticActor, ground_box, material};
 use crate::{Body, Pair, SceneCfg, Shape, State, World, body_flag, scene_flag};
 
@@ -86,9 +86,9 @@ pub fn qmul(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
 
 /// The body's enabled, non-trigger colliders as PhysX shapes in the actor frame; `round_at` = the
 /// body's world pose for Setup::world_round (`local_pose::unity`).
-pub fn shapes(case: &Case, round_at: Option<([f32; 3], [f32; 4])>, scale_mode: u8) -> Result<Vec<Shape>, String> {
+pub fn shapes(colliders: &[Collider], round_at: Option<([f32; 3], [f32; 4])>, scale_mode: u8) -> Result<Vec<Shape>, String> {
     let mut out = Vec::new();
-    for c in case.colliders.iter().filter(|c| c.enabled && !c.trigger) {
+    for c in colliders.iter().filter(|c| c.enabled && !c.trigger) {
         let p: Vec<f32> = c.params.iter().take(6).filter_map(|w| hex(w).ok()).collect();
         let mut ls = c.lossy.map(f32::abs);
         match scale_mode {
@@ -151,8 +151,12 @@ pub fn build(case: &Case, setup: &Setup, bounce: f32, statics: &[StaticActor]) -
         }
     }
 
-    let b = &case.body;
-    let s0 = case.states[0];
+    let id = add_body(&mut world, &case.body, &case.colliders, case.states[0], setup)?;
+    Ok((world, id))
+}
+
+/// Adds a dumped body (its Rigidbody, colliders and first state `s0`) to `world`.
+pub fn add_body(world: &mut World, b: &BodyDump, colliders: &[Collider], s0: [f32; 13], setup: &Setup) -> Result<u32, String> {
     let ccd = match b.ccd.as_str() {
         "ContinuousSpeculative" => body_flag::ENABLE_SPECULATIVE_CCD,
         "Continuous" | "ContinuousDynamic" => setup.ccd_dynamic,
@@ -178,9 +182,8 @@ pub fn build(case: &Case, setup: &Setup, bounce: f32, statics: &[StaticActor]) -
         compute_mass: u32::from(setup.mass == Mass::Computed),
     };
     let round_at = setup.world_round.then_some(([s0[0], s0[1], s0[2]], [s0[3], s0[4], s0[5], s0[6]]));
-    let shapes = shapes(case, round_at, setup.scale_mode)?;
-    let id = world.add_dynamic([s0[0], s0[1], s0[2], s0[3], s0[4], s0[5], s0[6]], &shapes, &body)?;
-    Ok((world, id))
+    let shapes = shapes(colliders, round_at, setup.scale_mode)?;
+    world.add_dynamic([s0[0], s0[1], s0[2], s0[3], s0[4], s0[5], s0[6]], &shapes, &body)
 }
 
 pub fn run(case: &Case, setup: &Setup, bounce: f32, dt: f32, statics: &[StaticActor]) -> Result<Vec<State>, String> {

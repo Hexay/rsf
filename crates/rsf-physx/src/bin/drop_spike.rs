@@ -8,7 +8,7 @@
 use rsf_physx::oracle::{self, Case, hex};
 use rsf_physx::replay::{self, BASE_FLAGS, Mass, Setup, first_diff, flat};
 use rsf_physx::statics::{self, TerrainOpts, WorldSrc};
-use rsf_physx::{IGNORED_COUNTED, IGNORED_SUPPRESS, State, body_flag, check, local_pose, scene_flag};
+use rsf_physx::{IGNORED_COUNTED, IGNORED_SUPPRESS, State, body_flag, check, local_pose, pile, scene_flag};
 
 
 fn variants() -> Vec<(&'static str, Setup)> {
@@ -92,7 +92,7 @@ fn coms(case: &Case, bounce: f32) -> Result<(), String> {
     let s0 = case.states[0];
     let (p, q) = ([s0[0], s0[1], s0[2]], [s0[3], s0[4], s0[5], s0[6]]);
     for how in local_pose::ALL {
-        let mut shapes = replay::shapes(case, None, 0)?;
+        let mut shapes = replay::shapes(&case.colliders, None, 0)?;
         for s in &mut shapes {
             let c = local_pose::candidate(how, p, q, [s.pose[0], s.pose[1], s.pose[2]]);
             s.pose[..3].copy_from_slice(&c);
@@ -208,6 +208,22 @@ fn main() {
             let (all, matrix) = (u32::MAX, statics::matrix(&answers.settings));
             let mask = statics::collides(&answers.settings, case.body.layer);
             let tess = TerrainOpts::default();
+            if !case.extras.is_empty() {
+                let r = (|| {
+                    let st = statics::for_case(case, src, all, tess)?;
+                    // `--variant NAME`: one of `variants()` (its flags and body knobs) under the scene matrix.
+                    let base = opt("--variant").and_then(|v| variants().into_iter().find(|(n, _)| *n == v)).map_or_else(Setup::default, |(_, s)| s);
+                    let setup = Setup { collides: matrix, ignored: IGNORED_SUPPRESS, ..base };
+                    let tracks = pile::run(case, &setup, bounce, dt, &st)?;
+                    let names = |p: u32| st.get(p.wrapping_sub(1) as usize).map_or("dynamic".into(), |a| a.what.clone());
+                    pile::report(case, &tracks, &names);
+                    Ok::<_, String>(())
+                })();
+                if let Err(e) = r {
+                    println!("{:14} skipped: {e}", case.name);
+                }
+                continue;
+            }
             let pairs = args.iter().any(|a| a == "--pairs");
             [("counted", all, tess, matrix, IGNORED_COUNTED), ("suppress", all, tess, matrix, IGNORED_SUPPRESS), ("no-pairs", mask, tess, [u32::MAX; 32], IGNORED_COUNTED)]
                 .iter()

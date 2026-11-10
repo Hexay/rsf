@@ -1,52 +1,10 @@
 //! Parser for DropOracle's answers (tools/truth/src/DropOracle.cs): global settings, then per case
-//! the ground, the body, its colliders and one state per Physics.Simulate step.
+//! the ground, the body, its colliders and one state per Physics.Simulate step; a pile's other
+//! bodies as `xbody`/`xcol`/`xs` (DropPile.cs).
 
-use std::collections::BTreeMap;
+mod types;
 
-#[derive(Debug, Default)]
-pub struct Answers {
-    pub settings: BTreeMap<String, String>,
-    pub cases: Vec<Case>,
-}
-
-#[derive(Debug, Default)]
-pub struct Case {
-    pub name: String,
-    pub body_spec: String,
-    pub ground_spec: String,
-    pub prefab: String,
-    pub ground: Ground,
-    pub body: BodyDump,
-    pub colliders: Vec<Collider>,
-    pub states: Vec<[f32; 13]>,
-    pub sleeping: Vec<bool>,
-    /// `world@x,z` cases (DropWorld.cs): the collider under the drop and its dump.
-    pub surface: Option<Surface>,
-    pub terrain: Option<TerrainDump>,
-    pub surface_collider: Option<Collider>,
-    /// (type, name, layer, bounds min/max) of every solid collider within 4 m.
-    pub near: Vec<(String, String, u32, [f32; 6])>,
-    /// The same colliders in full (`ncol`), with the entity that owns each, if any.
-    pub ncol: Vec<(Option<Owner>, Collider)>,
-    /// Per `ncol`, when dumped (`nrb`): (has an attachedRigidbody, it is kinematic).
-    pub ncol_rb: Vec<(bool, bool)>,
-}
-
-impl Case {
-    /// Whether vanilla holds `o`'s colliders on a kinematic Rigidbody (per its `nrb` lines).
-    pub fn owner_kinematic(&self, o: &Owner) -> bool {
-        self.ncol.iter().zip(&self.ncol_rb).any(|((x, _), rb)| x.as_ref() == Some(o) && rb.0 && rb.1)
-    }
-}
-
-/// An entity owning a collider (SceneDump.Owner): prefab path and transform.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Owner {
-    pub prefab: String,
-    pub p: [f32; 3],
-    pub q: [f32; 4],
-    pub scale: [f32; 3],
-}
+pub use types::*;
 
 fn owner(word: &str) -> Result<Option<Owner>, String> {
     if word == "-" {
@@ -59,77 +17,6 @@ fn owner(word: &str) -> Result<Option<Owner>, String> {
         return Err(format!("owner {word}: want 10 floats"));
     }
     Ok(Some(Owner { prefab: prefab.replace('|', " "), p: [f[0], f[1], f[2]], q: [f[3], f[4], f[5], f[6]], scale: [f[7], f[8], f[9]] }))
-}
-
-#[derive(Debug, Default)]
-pub struct Surface {
-    pub kind: String,
-    pub name: String,
-    pub layer: u32,
-    pub point: [f32; 3],
-    pub normal: [f32; 3],
-}
-
-#[derive(Debug, Default)]
-pub struct TerrainDump {
-    pub position: [f32; 3],
-    pub size: [f32; 3],
-    pub res: u32,
-    pub contact_offset: f32,
-    pub material: Option<[f32; 5]>,
-    /// Sample-index origin and extent of `heights` (row-major in z, values in [0, 1]).
-    pub x0: u32,
-    pub z0: u32,
-    pub w: u32,
-    pub h: u32,
-    pub heights: Vec<f32>,
-    /// Per cell, true = solid (`TerrainData.GetHoles`).
-    pub solid: Vec<bool>,
-}
-
-#[derive(Debug, Default)]
-pub struct Ground {
-    pub p: [f32; 3],
-    pub q: [f32; 4],
-    pub half: [f32; 3],
-    pub material: Option<[f32; 5]>,
-    pub contact_offset: f32,
-}
-
-#[derive(Debug, Default)]
-pub struct BodyDump {
-    pub mass: f32,
-    pub inertia: [f32; 3],
-    pub inertia_rot: [f32; 4],
-    pub com: [f32; 3],
-    pub linear_damping: f32,
-    pub angular_damping: f32,
-    pub sleep_threshold: f32,
-    pub max_angular_velocity: f32,
-    pub max_depenetration_velocity: f32,
-    pub pos_iters: u32,
-    pub vel_iters: u32,
-    pub ccd: String,
-    pub kinematic: bool,
-    pub layer: u32,
-    /// `rb.worldCenterOfMass` (answers after 2026-11-10).
-    pub world_com: Option<[f32; 3]>,
-}
-
-#[derive(Debug, Default)]
-pub struct Collider {
-    pub kind: String,
-    pub trigger: bool,
-    pub enabled: bool,
-    pub layer: u32,
-    pub rel_p: [f32; 3],
-    pub rel_q: [f32; 4],
-    pub lossy: [f32; 3],
-    pub contact_offset: f32,
-    pub material: Option<[f32; 5]>,
-    pub bounds: [f32; 6],
-    /// Box: center3 size3. Sphere: center3 r. Capsule: center3 r h dir. Mesh: raw words.
-    pub params: Vec<String>,
 }
 
 struct Words<'a>(std::iter::Peekable<std::str::SplitWhitespace<'a>>);
@@ -172,7 +59,8 @@ pub fn parse(text: &str) -> Result<Answers, String> {
 
 fn parse_line(a: &mut Answers, line: &str) -> Result<(), String> {
     let mut w = Words(line.split_whitespace().peekable());
-    let Ok(tag) = w.word() else { return Ok(()) };
+    let Ok(tag) = w.word().map(str::to_owned) else { return Ok(()) };
+    let tag = tag.as_str();
     if tag == "setting" {
         let mut key = w.word()?.to_string();
         if key == "collides" {
@@ -203,25 +91,7 @@ fn parse_line(a: &mut Answers, line: &str) -> Result<(), String> {
                 contact_offset: w.f()?,
             }
         }
-        "body" => {
-            let b = &mut case.body;
-            b.mass = w.f()?;
-            b.inertia = w.n()?;
-            b.inertia_rot = w.n()?;
-            b.com = w.n()?;
-            [b.linear_damping, b.angular_damping, b.sleep_threshold, b.max_angular_velocity] = w.n()?;
-            b.max_depenetration_velocity = w.f()?;
-            b.pos_iters = w.u()?;
-            b.vel_iters = w.u()?;
-            b.ccd = w.word()?.into();
-            w.word()?;
-            b.kinematic = w.u()? == 1;
-            w.u()?;
-            b.layer = w.u()?;
-            if w.word().is_ok() {
-                b.world_com = w.n().ok();
-            }
-        }
+        "body" => case.body = body(&mut w)?,
         "col" => case.colliders.push(collider(&mut w)?),
         "scol" => case.surface_collider = Some(collider(&mut w)?),
         "surface" => {
@@ -254,9 +124,42 @@ fn parse_line(a: &mut Answers, line: &str) -> Result<(), String> {
             case.states.push(w.n()?);
             case.sleeping.push(w.u()? == 1);
         }
+        "xbody" => {
+            w.u()?;
+            let (spec, at) = (w.word()?.to_string(), w.u()? as usize);
+            case.extras.push(Extra { spec, at, body: body(&mut w)?, ..Extra::default() });
+        }
+        "xcol" | "xs" => {
+            let i = w.u()? as usize;
+            let x = case.extras.get_mut(i.wrapping_sub(1)).ok_or_else(|| format!("{tag} before xbody {i}"))?;
+            if tag == "xcol" {
+                x.colliders.push(collider(&mut w)?);
+            } else {
+                w.u()?;
+                x.states.push(w.n()?);
+                x.sleeping.push(w.u()? == 1);
+            }
+        }
         _ => return Err(format!("unknown tag {tag}")),
     }
     Ok(())
+}
+
+fn body(w: &mut Words) -> Result<BodyDump, String> {
+    let mut b = BodyDump { mass: w.f()?, inertia: w.n()?, inertia_rot: w.n()?, com: w.n()?, ..BodyDump::default() };
+    [b.linear_damping, b.angular_damping, b.sleep_threshold, b.max_angular_velocity] = w.n()?;
+    b.max_depenetration_velocity = w.f()?;
+    b.pos_iters = w.u()?;
+    b.vel_iters = w.u()?;
+    b.ccd = w.word()?.into();
+    w.word()?;
+    b.kinematic = w.u()? == 1;
+    w.u()?;
+    b.layer = w.u()?;
+    if w.word().is_ok() {
+        b.world_com = w.n().ok();
+    }
+    Ok(b)
 }
 
 fn collider(w: &mut Words) -> Result<Collider, String> {

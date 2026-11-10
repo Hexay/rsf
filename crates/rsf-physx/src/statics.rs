@@ -155,7 +155,7 @@ fn near(g: &Geom, lo: [f32; 3], hi: [f32; 3]) -> bool {
 pub fn for_case(case: &Case, src: &WorldSrc, mask: u32, opts: TerrainOpts) -> Result<Vec<StaticActor>, String> {
     case.surface.as_ref().ok_or("not a world@ case")?;
     let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
-    for s in &case.states {
+    for s in case.states.iter().chain(case.extras.iter().flat_map(|x| &x.states)) {
         for a in 0..3 {
             (lo[a], hi[a]) = (lo[a].min(s[a] - 2.0), hi[a].max(s[a] + 2.0));
         }

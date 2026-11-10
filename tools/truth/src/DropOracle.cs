@@ -38,10 +38,13 @@ namespace Rsf.Truth
             Physics.simulationMode = SimulationMode.Script;
             try
             {
-                foreach (var line in lines)
+                string[] Words(string l) => l.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                for (int i = 0; i < lines.Length; i++)
                 {
-                    try { Case(sb, line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)); }
-                    catch (Exception ex) { Debug.LogError("[rsf-truth] drop case failed: " + line + ": " + ex); }
+                    if (lines[i].StartsWith("+")) continue;
+                    var extras = lines.Skip(i + 1).TakeWhile(l => l.StartsWith("+")).Select(l => DropPile.Parse(Words(l))).ToList();
+                    try { Case(sb, Words(lines[i]), extras); }
+                    catch (Exception ex) { Debug.LogError("[rsf-truth] drop case failed: " + lines[i] + ": " + ex); }
                 }
             }
             finally { Physics.simulationMode = mode; }
@@ -78,11 +81,9 @@ namespace Rsf.Truth
             return (v?.ToString() ?? "null").Replace(' ', '_');
         }
 
-        private static void Case(StringBuilder sb, string[] t)
+        private static void Case(StringBuilder sb, string[] t, System.Collections.Generic.List<DropPile.Extra> extras)
         {
-            float F(int i) => t[i].StartsWith("#")
-                ? BitConverter.Int32BitsToSingle((int)uint.Parse(t[i].Substring(1), System.Globalization.NumberStyles.HexNumber))
-                : float.Parse(t[i], System.Globalization.CultureInfo.InvariantCulture);
+            float F(int i) => DropPile.F(t[i]);
             var pos = new Vector3(F(3), F(4), F(5));
             var rot = new Quaternion(F(6), F(7), F(8), F(9));
             var vel = new Vector3(F(10), F(11), F(12));
@@ -121,38 +122,7 @@ namespace Rsf.Truth
                 pos = DropWorld.Above(prop, pos);
             }
 
-            GameObject body;
-            BaseEntity entity = null;
-            Rigidbody rb;
-            if (t[1].StartsWith("item:"))
-            {
-                var item = ItemManager.CreateByName(t[1].Substring(5), 1);
-                entity = item.Drop(pos, vel, rot);
-                body = entity.gameObject;
-                rb = body.GetComponent<Rigidbody>();
-            }
-            else if (t[1].StartsWith("entity:"))
-            {
-                entity = GameManager.server.CreateEntity(t[1].Substring(7).Replace('|', ' '), pos, rot);
-                entity.Spawn();
-                body = entity.gameObject;
-                rb = body.GetComponent<Rigidbody>();
-                if (vel != Vector3.zero) rb.linearVelocity = vel;
-            }
-            else
-            {
-                var spec = t[1].Split(':');
-                var he = spec[1].Split(',').Select(s => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
-                body = new GameObject("rsf-drop-raw");
-                body.transform.SetPositionAndRotation(pos, rot);
-                body.AddComponent<BoxCollider>().size = new Vector3(he[0] * 2f, he[1] * 2f, he[2] * 2f);
-                rb = body.AddComponent<Rigidbody>();
-                rb.collisionDetectionMode = spec.Length > 2
-                    ? (CollisionDetectionMode)Enum.Parse(typeof(CollisionDetectionMode), spec[2])
-                    : CollisionDetectionMode.ContinuousSpeculative;
-                rb.linearVelocity = vel;
-            }
-            if (ang != Vector3.zero) rb.angularVelocity = ang;
+            var rb = DropPile.Spawn(t[1], pos, rot, vel, ang, out var entity, out var body);
             Physics.SyncTransforms();
 
             sb.Append("case ").Append(t[0]).Append(' ').Append(t[1]).Append(' ').Append(t[2]).Append(' ')
@@ -163,16 +133,20 @@ namespace Rsf.Truth
                 Mat(sb, gbox); F4(sb, gbox.contactOffset); sb.Append(' ').Append(ground.layer).Append('\n');
             }
             else DropWorld.Surface(sb, surface);
-            Body(sb, rb);
+            sb.Append("body"); BodyFields(sb, rb);
             foreach (var c in body.GetComponentsInChildren<Collider>(true)) Col(sb, rb.transform, c);
-            State(sb, 0, rb);
+            sb.Append('s'); State(sb, 0, rb);
             var path = new Bounds(rb.position, Vector3.zero);
             for (int k = 1; k <= steps; k++)
             {
+                DropPile.SpawnDue(sb, extras, k - 1);
                 Physics.Simulate(Time.fixedDeltaTime);
-                State(sb, k, rb);
+                sb.Append('s'); State(sb, k, rb);
+                DropPile.States(sb, extras, k);
                 path.Encapsulate(rb.position);
+                DropPile.Encapsulate(ref path, extras);
             }
+            DropPile.Kill(extras);
             if (ground == null) DropWorld.Near(sb, path);
             if (prop != null)
             {
@@ -186,9 +160,10 @@ namespace Rsf.Truth
             Physics.SyncTransforms();
         }
 
-        private static void Body(StringBuilder sb, Rigidbody rb)
+        /// The `body` line's fields (newline included).
+        internal static void BodyFields(StringBuilder sb, Rigidbody rb)
         {
-            sb.Append("body"); F4(sb, rb.mass); V(sb, rb.inertiaTensor); Q(sb, rb.inertiaTensorRotation); V(sb, rb.centerOfMass);
+            F4(sb, rb.mass); V(sb, rb.inertiaTensor); Q(sb, rb.inertiaTensorRotation); V(sb, rb.centerOfMass);
             F4(sb, rb.linearDamping); F4(sb, rb.angularDamping); F4(sb, rb.sleepThreshold); F4(sb, rb.maxAngularVelocity);
             F4(sb, rb.maxDepenetrationVelocity);
             sb.Append(' ').Append(rb.solverIterations).Append(' ').Append(rb.solverVelocityIterations)
@@ -232,9 +207,10 @@ namespace Rsf.Truth
             sb.Append('\n');
         }
 
-        private static void State(StringBuilder sb, int k, Rigidbody rb)
+        /// A state line's fields after its tag: step, pose, velocities, sleeping (newline included).
+        internal static void State(StringBuilder sb, int k, Rigidbody rb)
         {
-            sb.Append("s ").Append(k); V(sb, rb.position); Q(sb, rb.rotation); V(sb, rb.linearVelocity); V(sb, rb.angularVelocity);
+            sb.Append(' ').Append(k); V(sb, rb.position); Q(sb, rb.rotation); V(sb, rb.linearVelocity); V(sb, rb.angularVelocity);
             sb.Append(' ').Append(rb.IsSleeping() ? 1 : 0).Append('\n');
         }
 

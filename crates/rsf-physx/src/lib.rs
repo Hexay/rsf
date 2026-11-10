@@ -7,6 +7,7 @@ pub mod dropped;
 pub mod local_pose;
 mod moves;
 pub mod oracle;
+pub mod pile;
 pub mod replay;
 pub mod statics;
 
