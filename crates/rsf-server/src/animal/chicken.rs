@@ -38,15 +38,6 @@ pub fn spawn_egg(world: &mut World, pin: &EggPin) {
         tracing::warn!("pins: egg item {} unknown", pin.itemid);
         return;
     };
-    if pin.uid != 0
-        && item.uid != pin.uid
-        && let Some(mut p) = world.get_resource_mut::<crate::gather::pins::SpawnPins>()
-    {
-        let c = &mut p.clocks;
-        c.spoil_alias.insert(pin.uid, item.uid);
-        if let Some(early) = c.spoil_pending.remove(&pin.uid) {
-            c.spoil_pending.entry(item.uid).or_default().extend(early);
-        }
-    }
+    crate::clocks::alias_spoil(world, pin.uid, item.uid);
     drop_at_rest(world, item, vec3(pin.pos), Some(vec3(pin.rest)));
 }
