@@ -23,7 +23,7 @@ console = false
 "window.sav" = "d96214c3058d8db4004012111052f1d3d9484e1bb8c6e0ae347fb08dd5c52a97"
 
 [expect]
-max_differ = 76
+max_differ = 75
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 178
@@ -199,7 +199,6 @@ absent = [
     "rpc rpc_wantsmount missing destroy 50cal.left.entity @ pedaltrike: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_requestcurrentstate missing spawn 50cal.left.entity @ mobilephone.weapon: DoDemolish rejected: CanDemolish",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
-    "ConsoleCommand extra rpc client_domugshot @ -: -",
     "rpc dodemolish extra rpc client_domugshot @ modular_car_1mod_trade: DoDemolish rejected: CanDemolish",
 ]
 causes = [
@@ -229,7 +228,6 @@ causes = [
     "rpc broadcastsignalfromclient missing rpc signalfromserverex @ ptboat: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc cancelrotate missing effect pool-table-rack @ wheelswitch_wheel_only: -",
-    "rpc dodemolish extra rpc client_domugshot @ modular_car_1mod_trade: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing update @ waterwellstatic: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing effect fleshbloodimpact @ discofloor.deployed: -",
     "rpc imageupdate missing rpc signalfromserverex @ map: -",
@@ -285,4 +283,5 @@ accepted = [
     "RPC_StartClimb's id now remapped: ours no longer kicks where vanilla played on, the rest of the life replays and is compared — let through: cause back: rpc rpc_openfuel extra rpc forcepositiontoparentoffset @ magnetcrane.entity: fuelStoragePrefab loot RPC: no such child",
     "merge churn: cause accepted on the pre-wave base (a0ad8eb), dropped by a wave branch's older ceilings — let through: cause back: rpc rpc_openfuel extra rpc forcepositiontoparentoffset @ magnetcrane.entity: fuelStoragePrefab loot RPC: no such child",
     "PT boat 50cal guns now spawn/destroy as in vanilla: those actions pair, leaving master's client_domugshot extra as their cause label; differ 81->76, 8 causes gone — let through: cause back: ConsoleCommand extra rpc client_domugshot @ -: -",
+    "merge churn: cause accepted on master by fix-ids2 (gun spawn/destroy pairing relabels the existing client_domugshot extra), dropped by fix-life6's older ceilings — let through: cause back: ConsoleCommand extra rpc client_domugshot @ -: -",
 ]

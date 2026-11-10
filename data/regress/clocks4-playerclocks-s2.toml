@@ -57,7 +57,7 @@ causes = [
     "rpc requestanimalstats extra update @ cow: -",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc rpc_startclimb extra rpc client_domugshot @ player: RPC_StartClimb: not mounted",
+    "rpc rpc_wantsmount missing rpc client_recievelocalrelationships @ cardtable.deployed: -",
     "rpc server_acceptinvitation missing destroy @ clan_manager: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_attackall missing rpc client_receiveaimdir @ autoturret_deployed: RPC # rejected: MaxDistance(#)",
