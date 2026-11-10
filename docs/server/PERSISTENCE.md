@@ -69,9 +69,12 @@ time since the load as its `Save` computes it. A ported system owning one takes 
 With SaveClockTap records (`clocks::save_clock`) `researchTimeLeft`, every `loadingTimeout` (a
 replayed player's by SteamID, `save_rt_user`: one the window created has another net id in ours)
 and `timeSinceSeen` (RelationshipManager, captures after 2026-11-08) use the entity's own
-serialization realtime in each save (left: the read inside `Save` comes µs–ms after the tap's
-prefix, ≤ 10 ulps on hunt-11; vanilla stamps each relation's `lastSeenTime` live per player inside
-`UpdateAcquaintancesFor`, ours one realtime per run: ~0.3–0.9 ms), and `timeAlive`/`secondsUsed` add vanilla's
+serialization realtime in each save; a loaded `lastSeenTime` re-bases on it too. The read inside
+`Save` comes µs–3 ms after the tap's prefix, and vanilla stamps each `lastSeenTime` live per
+player: captures after 2026-11-10 carry those reads (`until`, `seen`, `set_seen`, `save_seen`,
+docs/net/TAP.md) and both fields come out bit-equal (pin `rtclocks-savereads`); older ones keep
+≤ 1–25 realtime ulps (hunt-13: a never-seen contact's `lastSeenTime` is 0, so its value is the
+read itself). And `timeAlive`/`secondsUsed` add vanilla's
 recorded f32 `deltaTime` per frame between the saves (a save frame's own Update can run after the
 save: repro r1's 95 ms).
 `BuriedItems.expiryTimeDiff` moves by the realtime since the load (ms; expired ones pruned).

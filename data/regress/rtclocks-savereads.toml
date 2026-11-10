@@ -1,0 +1,36 @@
+note = "3 bots idle together; SeenClockTap/until records: timeSinceSeen + loadingTimeout bit-equal (15 diffs without them)"
+source = "out/botfarm/rtclocks/r1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "50a0d8cca1317266f3e335257e707f265a18c1277af74413af033b1212420fd3"
+"tap.jsonl" = "c895b58bb7207deb0a777f76573792d29dcf1d58de37c6dd866beef7c47e8e5a"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "8f91b4cdd41dca3fd71a921488853203683783397b330e6fa4c1af8328e91f88"
+"window.end.sav" = "b78859d7e4fe7cc37cd184ccd5172b5926b92684e5d0b2cde33db2958b457b62"
+"window.sav" = "a1f7ada697c8b4266191077ebd9ec16521bc3d33f9955986cb277246450fe945"
+
+[expect]
+max_differ = 3
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 50
+absent = []
+causes = [
+    "ConsoleCommand extra rpc client_domugshot @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+]

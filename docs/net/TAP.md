@@ -102,7 +102,13 @@ frame's `Time.deltaTime` as `HalloweenDungeon.Update` adds it (`f` = first frame
 run of ≤ 1024 consecutive frames, flushed before every `save_rt` so file order says which
 frames' Updates a save saw) — pins `clock_ticks.save_rt` (with `fi`, the frame index) and
 `clock_ticks.frames` + `frame_runs` (each run's start index and `tt`; `rsf_server::clocks::save_clock`,
-`clocks::frames`). The replay adds `save_rt_user` (each replayed player's `save_rt` by SteamID),
+`clocks::frames`). The reads `Save` makes after that prefix (µs–ms later, captures after
+2026-11-10): `until`, BasePlayer.Save's `timeUntilLoadingExpires` (`until` = the RealTimeUntil's
+target, `rt` = the realtime it read; a transpiler); SeenClockTap's `seen` (an
+`UpdateAcquaintancesFor`'s `lastSeenTime` writes, `pairs` [other SteamID, bits], joined onto its
+`relations` run), `set_seen` (a `SetSeen`'s write) and `save_seen` (a disk save's realtime per
+`ToProto`, `rts` in serialization order) — `notify::contacts_clock`, `save_clock::loading_read`.
+The replay adds `save_rt_user` and `until_user` (each replayed player's `save_rt` by SteamID),
 `wall` (vanilla's wall − `Time.time` offsets, `warp::wall_offsets`: `Epoch.Current`) and
 `frame_lag` (its 1 ms packet delay).
 
