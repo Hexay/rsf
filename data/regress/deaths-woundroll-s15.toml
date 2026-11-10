@@ -1,0 +1,119 @@
+note = "hunt-12 s15: wound draws end their pinned call (rand::end_call); state 448 -> 153 differences"
+source = "out/botfarm/hunt-12/s15"
+
+[replay]
+from_mark = "start-15"
+to_mark = "end-15"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "0a609aaaffd344ff0a7303ccc870daa1678b870a36fac4671c0de88d21f6c108"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "10d539a2b809f57c4165d533063e05d76405e849877086412cc6fe4c88e5a562"
+"tap.jsonl" = "05c30811d5866c982b2d2ce546896754ef2f5a7ee07c51a194597f64eaba0767"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "2c9645e18f2dcd8a2e618c4e44f0fa8f719be0156cb3dfaa3b3dd41eb31f7d54"
+"window.end.sav" = "72e9f34f7bef2539c32936f8c068df9751873e9ebf77e7a6ee40e9aa3672b451"
+"window.sav" = "f2caf700fbb1978f56c964972cf5f3451c9d4162d246b8f5d7c7823188c26552"
+
+[expect]
+max_differ = 98
+max_unmapped = 19
+max_kicked = 0
+max_unequal_probes = 131
+max_state_diffs = 153
+absent = [
+    "ConsoleCommand missing destroy building_planner.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "rpc doplace missing effect frame_place @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "rpc doplace missing note.inv @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    'rpc moveitem extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc moveitem missing destroy building_planner.entity @ -: -",
+    "rpc onplayerlanded missing destroy pistol_revolver.entity @ -: -",
+    "rpc playerattack missing destroy pistol_revolver.entity @ player: -",
+    "rpc requestanimalstats missing spawn spear_wooden.entity @ cow: -",
+    "rpc server_cancelreload missing destroy spear_wooden.entity @ cannon.deployed: SERVER_CancelReload: attribute guard",
+    "rpc serverfractionalreloadinsert missing spawn spear_wooden.entity @ minigun.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
+]
+causes = [
+    "ConsoleCommand extra destroy jackhammer.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy sign.neon.125x215.animated @ -: -",
+    "ConsoleCommand extra destroy spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy stag @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing destroy 50cal.left.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy building_planner.entity @ -: player died: type None initiator # weapon # [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy sign.neon.125x215.animated @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing position generic_world @ -: -",
+    "ConsoleCommand missing rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_resetline @ -: -",
+    "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc forcepositionto @ -: -",
+    "ConsoleCommand missing rpc forcepositionto @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc forcepositionto @ -: PlayerAttack: IsActiveItem failed",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn 50cal.left.entity @ -: -",
+    "ConsoleCommand missing spawn 50cal.left.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn mobilephone.weapon @ -: -",
+    "rpc broadcastsignalfromclient missing destroy player @ jackhammer.entity: -",
+    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc createspray missing rpc client_changespraycolour @ spraycan.weapon: SprayCan.CreateSpray: IsActiveItem",
+    "rpc dodemolish missing rpc client_resetline @ woodbox_deployed: DoDemolish rejected: CanDemolish",
+    "rpc dodemolish missing rpc signalfromserverex @ rhib_storage_drybox: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish missing destroy sign.neon.125x215.animated @ sign.neon.125x215.animated: DoImmediateDemolish rejected: CanInteract",
+    "rpc doplace extra destroy chainsaw.entity @ building_planner.entity: -",
+    'rpc doplace missing destroy pistol_revolver.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc itemcmd missing destroy 50cal.left.entity @ -: -",
+    "rpc itemcmd missing destroy mobilephone.weapon @ -: -",
+    "rpc itemcmd missing destroy pumpkin_basket.entity @ -: -",
+    "rpc milkcow missing effect generic1 @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing destroy building_planner.entity @ -: MoveItem: no item #",
+    "rpc moveitem missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "rpc onplayerlanded extra spawn pistol_revolver.entity @ -: -",
+    "rpc playerattack missing destroy pistol_revolver.entity @ player: player hurt: # type # health # [player #]",
+    "rpc playerattack missing effect generic1 @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing effect generic1 @ player: PlayerAttack: IsActiveItem failed",
+    "rpc rpc_assist missing update @ player: -",
+    'rpc rpc_beginexperiment missing console echo @ workbench1.deployed: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc rpc_cancelpendingwire missing update @ pipetool.entity: -",
+    "rpc rpc_enginetoggle missing rpc client_changespraycolour @ ptboat: SprayCan.CreateSpray: IsActiveItem",
+    "rpc rpc_lead missing rpc updateditemcontainer @ cow: -",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
+    "rpc rpc_pickupstart missing rpc client_resetline @ woodbox_deployed: -",
+    "rpc rpc_wantsmount extra destroy stag @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing destroy pistol_revolver.entity @ ballistagun.static.entity: -",
+    "rpc rpc_wantsmount missing rpc forcepositiontoparentoffset @ 2module_camper: RPC_WantsMount: IsVisible(#)",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_cancelreload missing rpc client_stopnote @ ballistagun.static.entity: InstrumentTool.Server_StopNote: IsActiveItem",
+    "rpc server_createclan missing destroy pistol_revolver.entity @ clan_manager: -",
+    "rpc server_playnote missing rpc client_playnote @ trumpet.weapon: InstrumentTool.Server_PlayNote: IsActiveItem",
+    "rpc server_release missing destroy spraycan.weapon @ ptboat: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_reloadstart missing destroy mobilephone.weapon @ ballistagun.static.entity: -",
+    "rpc server_reloadstart missing rpc client_playnote @ ballistagun.static.entity: InstrumentTool.Server_PlayNote: IsActiveItem",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_requesttrees extra rpc updateditemcontainer @ tree_manager: -",
+    "rpc server_setenginestatus missing update @ jackhammer.entity: -",
+    "rpc server_setentitycolour missing update @ spraycan.weapon: SprayCan.Server_SetEntityColour: IsActiveItem",
+    "rpc server_stopnote missing destroy mobilephone.weapon @ trumpet.weapon: InstrumentTool.Server_StopNote: IsActiveItem",
+    "rpc server_switchammoto missing rpc updateditemcontainer @ ballistagun.static.entity: -",
+    "rpc serverfractionalreloadinsert missing spawn pumpkin_basket.entity @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc sv_requestfile missing destroy building_planner.entity @ chainsaw.entity: -",
+    "rpc sv_requestfile missing spawn spear_wooden.entity @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc sv_requestfile missing update @ jackhammer.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc switchammoto missing rpc signalfromserverex @ homing_missile_launcher.entity: -",
+    "rpc throwegg missing update @ pumpkin_basket.entity: EasterBasket.ThrowEgg: IsActiveItem",
+]
