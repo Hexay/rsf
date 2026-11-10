@@ -25,7 +25,7 @@ max_differ = 59
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 376
+max_state_diffs = 372
 absent = [
     "ConsoleCommand extra destroy autoturret_deployed @ -: -",
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
@@ -201,13 +201,14 @@ absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
     "rpc moveitem missing destroy building_planner.entity @ -: -",
+    "ConsoleCommand missing destroy junkpile_c @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: -",
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "ConsoleCommand extra destroy metalshield.entity @ -: -",
     "ConsoleCommand extra destroy metalshield.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "ConsoleCommand missing destroy junkpile_c @ -: -",
+    "ConsoleCommand missing destroy junkpile_c @ -: player died: type None initiator # weapon # [player #]",
     "ConsoleCommand missing destroy marketterminal @ -: -",
     "ConsoleCommand missing destroy marketterminal @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing effect handcuffs-break @ -: -",

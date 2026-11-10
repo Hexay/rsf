@@ -21,7 +21,7 @@ console = false
 "window.sav" = "6ae5ab9a635cc25efd239f213795246806ee406c1a35cc134aa8dc204a2ae9fa"
 
 [expect]
-max_differ = 57
+max_differ = 55
 max_unmapped = 6
 max_kicked = 17
 max_unequal_probes = 0
@@ -127,16 +127,20 @@ absent = [
     "rpc rpc_wantsmount extra rpc signalfromserverex @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_startgesture missing destroy thompson.entity @ -: -",
     "rpc useself missing console chat.add @ bandage.entity: RPC #: IsActiveItem failed",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing console chat.add2 @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing rpc addui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_clearteam @ -: -",
+    "rpc itemcmd extra rpc signalfromserverex @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: ConfettiCannon.Blast: IsVisible(#.#)",
-    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand extra spawn oak_f @ -: -",
     "ConsoleCommand missing console chat.add2 @ -: -",
-    "ConsoleCommand missing console chat.add2 @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing console chat.add2 @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy generic_world @ -: -",
@@ -147,9 +151,9 @@ causes = [
     "ConsoleCommand missing destroy torch.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy torch.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc addui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc addui @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: -",
-    "ConsoleCommand missing rpc client_clearteam @ -: -",
+    "ConsoleCommand missing rpc client_clearteam @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc sethostilelength @ -: -",
@@ -161,7 +165,6 @@ causes = [
     "ConsoleCommand missing spawn lr300.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn torch.entity @ -: -",
-    "rpc itemcmd extra rpc signalfromserverex @ -: -",
     "rpc itemcmd missing spawn torch.entity @ -: -",
     "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_assist missing update @ player: RPC_Assist: IsVisible(#)",

@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f91c7d2906e4101817aabc5556a8a6079b042f7c3a4f058ecc7579a632710ba4"
 
 [expect]
-max_differ = 71
+max_differ = 70
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 194
+max_state_diffs = 191
 absent = [
     "ConsoleCommand extra position generic_world @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc itemcmd missing rpc client_remotecancelledgesture @ -: -",
@@ -62,6 +62,8 @@ absent = [
     "ConsoleCommand missing spawn 50cal.left.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/turrets/ptboat_turret_front.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc dodemolish missing destroy 50cal.left.entity @ timer: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing destroy 50cal.left.entity @ ptboat_turret_front: -",
+    "ConsoleCommand extra rpc signalfromserverex @ -: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
+    "rpc doimmediatedemolish missing destroy flares_playerheli @ flares_playerheli: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -69,7 +71,6 @@ causes = [
     "ConsoleCommand extra rpc forcepositionto @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/summer_dlc/abovegroundpool/abovegroundpool.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forceresetrotation @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra rpc signalfromserverex @ -: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
     "ConsoleCommand extra rpc snowmobileupdate @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "ConsoleCommand extra spawn spear_wooden.entity @ -: -",
@@ -89,7 +90,7 @@ causes = [
     "rpc clearlist missing rpc forceresetrotation @ playerboat_privilege: VehiclePrivilege.ClearList: MaxDistance { max: #.#, check_parent: false }",
     "rpc clproject missing spawn spear_wooden.entity @ pistol_revolver.entity: -",
     "rpc doimmediatedemolish extra rpc snowmobileupdate @ snowmobilefuelstorage: -",
-    "rpc doimmediatedemolish missing destroy flares_playerheli @ flares_playerheli: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
+    "rpc doimmediatedemolish missing destroy flares_playerheli @ flares_playerheli: player hurt: # type # health # [player #]",
     "rpc doimmediatedemolish missing rpc signalfromserverex @ electric.digitalclock.deployed: -",
     "rpc itemcmd missing destroy flares_playerheli @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra destroy metalshield.entity @ -: -",

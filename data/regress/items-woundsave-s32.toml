@@ -25,7 +25,7 @@ max_differ = 63
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 251
+max_state_diffs = 242
 absent = [
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -99,6 +99,8 @@ absent = [
     "rpc playerattack extra destroy pistol_revolver.entity @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc rpc_hack extra destroy pistol_revolver.entity @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_wantsdismount extra destroy spear_wooden.entity @ pooltable.mountable: -",
+    "rpc moveitem missing destroy building_planner.entity @ -: -",
+    "rpc playerattack extra destroy building_planner.entity @ player: -",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
@@ -122,6 +124,7 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc signalfromserverex @ -: StaticInstrument.Server_PlayNote: FromMounted",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player died: type None initiator # weapon # [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn item_drop @ -: -",
     "ConsoleCommand missing spawn mortarpattern @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -135,13 +138,13 @@ causes = [
     "rpc doplace missing destroy easter_basket.entity @ building_planner.entity: -",
     "rpc droprpc missing destroy generic_deploy @ community: -",
     "rpc itemcmd extra position generic_world @ -: -",
-    "rpc moveitem missing destroy building_planner.entity @ -: -",
+    "rpc moveitem missing destroy building_planner.entity @ -: player hurt: # type # health # [player #]",
     'rpc moveitem missing destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
     "rpc moveitem missing spawn pooltable.mountable @ -: -",
     "rpc onfeedbackreport extra spawn generic_world @ -: -",
     "rpc onprojectileattack missing spawn item_drop @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc onprojectileupdate missing note.inv @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc playerattack extra destroy building_planner.entity @ player: -",
+    "rpc playerattack extra destroy building_planner.entity @ player: player hurt: # type # health # [player #]",
     "rpc rpc_assist missing destroy easter_basket.entity @ player: -",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
