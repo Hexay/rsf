@@ -23,11 +23,11 @@ console = false
 "window.sav" = "a84df3eba5f6ebcd939cd402d209b552a84abae3b2751860fbd4bca1276b794b"
 
 [expect]
-max_differ = 101
-max_unmapped = 4
+max_differ = 74
+max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 395
+max_state_diffs = 378
 absent = [
     "ConsoleCommand missing destroy @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy lasersight.entity @ -: -",
@@ -36,6 +36,21 @@ absent = [
     "rpc rpc_assist missing effect decal_bullet_flesh_entry_01 @ player: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing destroy calf @ -: -",
     "rpc dodeploy missing destroy calf @ generic_deploy: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing effect pistolbullet @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "ConsoleCommand missing rpc forcepositionto @ -: -",
+    "rpc clproject missing effect decal_bullet_flesh_exit_01 @ pistol_revolver.entity: -",
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "rpc doplace missing effect frame_place @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "rpc moveitem missing destroy building_planner.entity @ -: -",
+    "rpc moveitem missing destroy building_planner.entity @ -: MoveItem: no item #",
+    "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc rpc_assist missing effect decal_bullet_flesh_entry_01 @ player: bite # → #: target not spawned",
+    "rpc rpc_pickupstart missing effect decal_bullet_flesh_exit_01 @ goldframe.small: -",
+    "rpc startreload missing effect decal_bullet_flesh_exit_01 @ pistol_revolver.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pooltable.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

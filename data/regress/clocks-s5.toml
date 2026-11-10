@@ -21,11 +21,11 @@ console = false
 "window.sav" = "20fcd0139616b91e40e38fff7c061922542fd0a647e336c13959b148a42dd0f1"
 
 [expect]
-max_differ = 65
+max_differ = 62
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 414
+max_state_diffs = 408
 absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra spawn calfmale @ bandage.entity: Signage.UpdateSign: MaxDistance { max: #.#, check_parent: false }",
@@ -65,7 +65,6 @@ absent = [
     "rpc moveitem extra destroy calf @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_updateradioip extra spawn calf @ boomboxportable.weapon: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc startreload extra spawn calf @ paintballgun.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc sv_requestfile extra update @ scraptransporthelicopter: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount missing update @ scraptransporthelicopter: -",
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy cardreader @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -192,14 +191,19 @@ absent = [
     "rpc sv_requestfile missing update @ calfmale: -",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack ReloadHack: T-#.#s (lr#.entity)",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "rpc sv_requestfile extra update @ scraptransporthelicopter: -",
+    "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra console chat.add @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy lock.code @ -: -",
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
-    "ConsoleCommand extra effect fleshbloodimpact @ -: -",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc onrespawninformation @ -: -",
     "ConsoleCommand extra rpc signalfromserverex @ -: DismountPlayer: invalid dismount point, killing the player",
     "ConsoleCommand missing console echo @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
@@ -211,7 +215,6 @@ causes = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_changeskin @ -: -",
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
-    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -248,13 +251,14 @@ causes = [
     "rpc server_setid missing rpc forceresetrotation @ cctv_deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_stoppainting extra rpc signalfromserverex @ easel.deployed: DismountPlayer: invalid dismount point, killing the player",
     "rpc sv_requestfile extra update @ calfmale: -",
-    "rpc sv_requestfile extra update @ scraptransporthelicopter: -",
+    "rpc sv_requestfile extra update @ scraptransporthelicopter: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_togglereverse missing destroy @ smallengine.deployed: -",
-    "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: -",
+    "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: player hurt: # type # health #.# [player #]",
     "rpc tryunlock missing effect lock.code.unlock @ lock.code: -",
 ]
 accepted = [
     "corpses now fall and settle (item_physics::settle); statediff re-pairs same-player corpses by position, so content fields move between pairs (inv2-sash-s28 39078: 37797→37726) or a missing+extra corpse becomes a pair — let through: state≠ 828>819",
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 745→756 (+guitar/hatchet/waterbottle, -paddle/binocular held entities) — let through: state≠ 756>745",
     "one ForcePositionToParentOffset action moves; no terrain kill in the window, terrain checks now on vanilla slice frames — let through: differ 72>71",
+    "same actions; causes re-keyed by the new validate 'player hurt'/'player died' log lines — let through: cause back: rpc sv_requestfile extra update @ scraptransporthelicopter: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]

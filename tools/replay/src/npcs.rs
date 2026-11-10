@@ -42,7 +42,7 @@ pub struct Npc {
     pub snaps: Vec<Snap>,
 }
 
-const ROOTS: [&str; 2] = ["assets/prefabs/npc/", "assets/rust.ai/agents/npcplayer/"];
+pub const ROOTS: [&str; 2] = ["assets/prefabs/npc/", "assets/rust.ai/agents/npcplayer/"];
 /// How long after the life's end the replay still collects responses (`fast.rs` / `drive.rs`).
 const RESPONSE_TAIL: f64 = 3.0;
 /// A destroy this soon before the NPC's next snapshot is a group switch (the viewers losing it),

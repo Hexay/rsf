@@ -24,8 +24,8 @@ console = false
 "window.sav" = "5b8b71aeb90d70226d5cbbd94e7cbbef92abc33cd6132d2f66fed77fda220fa3"
 
 [expect]
-max_differ = 122
-max_unmapped = 7
+max_differ = 126
+max_unmapped = 2
 max_kicked = 13
 max_unequal_probes = 263
 max_state_diffs = 325
@@ -58,6 +58,32 @@ absent = [
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — mortar.entity.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
     "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra console echo @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: MoveItem: no container #",
+    "ConsoleCommand missing destroy player @ -: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing spawn player_corpse @ -: -",
+    "rpc buyitemrentableshop missing effect decal_bullet_flesh_exit_01 @ vendingmachine.deployed: -",
+    "rpc clientkeepconnectionalive missing effect decal_bullet_flesh_entry_01 @ -: -",
+    "rpc fogimageupdate missing effect decal_bullet_flesh_entry_01 @ unknown: -",
+    "rpc itemcmd extra rpc client_setjustattacked @ -: -",
+    "rpc itemcmd missing rpc client_clearteam @ -: -",
+    "rpc itemcmd missing rpc signalfromserverex @ -: -",
+    "rpc moveitem extra destroy m92.entity @ -: -",
+    "rpc moveitem extra destroy stonehatchet.entity @ -: -",
+    "rpc moveitem missing effect decal_bullet_flesh_exit_01 @ -: MoveItem: no item #",
+    "rpc moveitem missing spawn player_corpse @ -: -",
+    "rpc rpc_assist missing effect decal_bullet_flesh_entry_01 @ -: -",
+    "rpc rpc_openstorage missing effect decal_bullet_flesh_entry_01 @ 2module_camper: -",
+    "rpc rpc_wantsmount missing destroy pistol_revolver.entity @ 2module_camper: RPC_WantsMount: IsVisible(#)",
+    "rpc server_notifywoundedclose missing effect decal_bullet_flesh_entry_01 @ door.hinged.industrial_a_c: -",
+    "rpc server_onclientdemorecordingstatechanged extra rpc client_setjustattacked @ -: -",
+    "rpc server_requesttrees missing effect decal_bullet_flesh_entry_01 @ tree_manager: -",
+    "rpc server_setlogo missing effect decal_bullet_flesh_entry_01 @ clan_manager: MoveItem: no item #",
+    "rpc updatesteaminventory missing effect pistolbullet @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: -",
@@ -160,4 +186,7 @@ causes = [
     "rpc sv_requestlongtermdata missing destroy @ vendingmachine.deployed: -",
     "rpc updatesteaminventory missing effect pistolbullet @ -: -",
 ]
-accepted = ["life6: relationship queue runs moved onto the pins' clock tip one more relation a queue run late (timeSinceSeen 4 s short, the cause master already shows on 2 relations here) — let through: state≠ 325>324"]
+accepted = [
+    "life6: relationship queue runs moved onto the pins' clock tip one more relation a queue run late (timeSinceSeen 4 s short, the cause master already shows on 2 relations here) — let through: state≠ 325>324",
+    "pinned scientist gun hits now land: their bullet impact effects and the wound/death timing after them aren't simulated — let through: differ 126>122",
+]

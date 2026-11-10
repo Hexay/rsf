@@ -74,9 +74,15 @@ fn pose(b: &rsf_proto::generated::protobuf::BaseEntity) -> ([f32; 3], [f32; 3]) 
 }
 
 /// Every root rigid body seen in the life that moved after its first sighting: a fresh spawn (a
-/// uid above every one seen before, not in `saved`) with its spawn time, else found by uid.
-/// `gun_ticks`: `aim_ticks::unridden`, attached to the gun's parent's track.
-pub fn tracks(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>, gun_ticks: &[(u64, f64, u32)]) -> Vec<Track> {
+/// uid above every one seen before or an `entity.spawn` reply's, not in `saved`) with its spawn
+/// time, else found by uid. `gun_ticks`: `aim_ticks::unridden`, attached to the gun's parent's track.
+pub fn tracks(
+    plan: &Plan,
+    life: &Life,
+    names: &Names,
+    (saved, spawned): (&HashSet<u64>, &HashSet<u64>),
+    gun_ticks: &[(u64, f64, u32)],
+) -> Vec<Track> {
     let mut max_uid = 0;
     let mut parented: HashSet<u64> = HashSet::new();
     let mut parent_of: HashMap<u64, u64> = HashMap::new();
@@ -92,7 +98,8 @@ pub fn tracks(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>, gun
                 if let Some(p) = e.entity.parent.as_deref().filter(|p| p.uid.0 != 0) {
                     parent_of.insert(uid, p.uid.0);
                 }
-                let fresh = uid > max_uid;
+                // A spawn can be first seen after a higher uid (hunt-12 s21's scrap heli).
+                let fresh = uid > max_uid || spawned.contains(&uid);
                 max_uid = max_uid.max(uid);
                 let (pos, rot) = pose(b);
                 if let std::collections::hash_map::Entry::Vacant(slot) = index.entry(uid) {

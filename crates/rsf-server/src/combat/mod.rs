@@ -31,6 +31,7 @@ pub mod skeleton;
 pub mod state;
 pub mod structure;
 pub mod tick;
+mod wound_recovery;
 pub mod wounded;
 
 use crate::truth::fields::DAMAGE_TYPES;

@@ -228,8 +228,9 @@ fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Entity, entere
         return;
     }
     let mut amount = t.damage_per_second / t.tick_rate;
-    // `IHurtTriggerUser` (the multiplier, the driver as initiator) is GroundVehicle's.
-    let user = t.has_source && super::prefab(world, host).is_some_and(|p| p.is("GroundVehicle"));
+    // `IHurtTriggerUser` (the multiplier, the driver as initiator): ground vehicles and horses
+    // (hunt-12 s30: a standing horse's front trigger hurt for 0).
+    let user = t.has_source && super::prefab(world, host).is_some_and(|p| p.is("GroundVehicle") || p.is("RidableHorse"));
     if t.use_source_multiplier && user {
         amount *= speed(world, host).abs();
     }

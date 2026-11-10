@@ -32,6 +32,17 @@ fn a_pinned_site_replays_vanilla_then_falls_back_to_the_sim_rng() {
     assert_eq!(value(&mut w, "Other.M"), fresh.peek("Other.M").value());
 }
 
+/// regress tapclock-loottags-s22: vanilla's RecoverFromWounded call drew twice, ours once; the
+/// next recovery continued the first call instead of opening the second.
+#[test]
+fn an_ended_call_opens_the_next_one_though_it_drew_less_than_vanillas() {
+    let calls = vec![call(after(3, 0), after(3, 2)), call(after(9, 0), after(9, 2))];
+    let mut w = world(HashMap::from([("A.M".to_owned(), calls)]));
+    assert_eq!(value(&mut w, "A.M"), UnityRandom::init_state(3).value());
+    end_call(&mut w, "A.M");
+    assert_eq!(value(&mut w, "A.M"), UnityRandom::init_state(9).value());
+}
+
 #[test]
 fn an_unpinned_draw_at_one_site_leaves_every_other_site_alone() {
     let (mut a, mut b) = (world(HashMap::new()), world(HashMap::new()));

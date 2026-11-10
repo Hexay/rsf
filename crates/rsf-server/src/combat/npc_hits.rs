@@ -28,6 +28,11 @@ pub struct NpcHit {
 #[derive(Component, Debug)]
 pub struct NpcKiller(pub String);
 
+/// A pinned Bullet hit is `BaseProjectile.ServerUse`'s: `WeaponPrefab` a gun, `HitBone` unset (no
+/// headshot), so `EligibleForWounding` wounds.
+#[derive(Component, Debug)]
+pub struct NpcGunHit;
+
 /// Lands every pinned hit now due (`OnAttacked` without protection: the amount is post-armor).
 /// No weapon: `BaseMelee.ServerUse_Strike`'s `HitInfo(owner, target, Slash, …)` has none, so an
 /// NPC's lethal Slash kills outright (`EligibleForWounding`), as vanilla's did.
@@ -61,9 +66,12 @@ pub fn land(world: &mut World, hit: &NpcHit) {
     if let Some(k) = hit.killer.clone() {
         world.entity_mut(e).insert(NpcKiller(k));
     }
+    if hit.damage_type == super::damage::BULLET {
+        world.entity_mut(e).insert(NpcGunHit);
+    }
     super::player::on_attacked(world, e, &mut info);
     if let Ok(mut em) = world.get_entity_mut(e) {
-        em.remove::<NpcKiller>();
+        em.remove::<(NpcKiller, NpcGunHit)>();
     }
     if world.get_entity(e).is_ok() && hit.damage_type == super::damage::SLASH {
         strike_impact(world, e, at, start);

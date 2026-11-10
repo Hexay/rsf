@@ -210,14 +210,15 @@ impl<'a> Client<'a> {
         }
     }
 
-    /// The vanilla entity id an `entid` console line in queue item `it` names, when this client
-    /// can not map it itself (`remote_ids`).
-    pub fn unmapped_entid(&self, it: Item) -> Option<u64> {
+    /// The vanilla entity id an `entid` console line or an RPC in queue item `it` targets, when
+    /// this client can not map it itself (`remote_ids`).
+    pub fn unmapped_target(&self, it: Item) -> Option<u64> {
         let Item::Packet(i) = it else { return None };
-        let Some(Packet::ConsoleCommandC2S(c)) = &self.plan.session.packets[i].packet else {
-            return None;
+        let id = match &self.plan.session.packets[i].packet {
+            Some(Packet::ConsoleCommandC2S(c)) => crate::rewrite::entid_target(&c.0)?,
+            Some(Packet::RpcMessage(m)) if m.entity != 0 => m.entity,
+            _ => return None,
         };
-        let id = crate::rewrite::entid_target(&c.0)?;
         let known = self.van.ents.contains_key(&id) || self.rw.remap.map.contains_key(&id);
         (!known && self.spawned_as(id).is_none()).then_some(id)
     }
