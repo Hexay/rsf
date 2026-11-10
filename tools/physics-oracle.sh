@@ -6,6 +6,7 @@
 # usage: [SERVER_DIR=<install>] [MAP=<.map>] [PORT=28975] [TIMEOUT=1200] \
 #        tools/physics-oracle.sh PROBES ANSWERS   (from the checkout root)
 # ORACLE=mortar: PROBES = mortar poses, ANSWERS = MortarOracle's text lines (tools/truth/src/MortarOracle.cs).
+# ORACLE=drop: PROBES = rigid-body drop cases, ANSWERS = DropOracle's lines (crates/rsf-physx).
 . tools/vanilla-lib.sh
 [ $# -eq 2 ] || die "usage: tools/physics-oracle.sh PROBES ANSWERS"
 vanilla_check_idle
@@ -34,13 +35,15 @@ trap cleanup EXIT INT TERM
 rm -f "$answers" "$answers.done"
 if [ "${ORACLE:-physics}" = mortar ]; then
   export RSF_MORTAR_IN="$probes" RSF_MORTAR_OUT="$answers"
+elif [ "$ORACLE" = drop ]; then
+  export RSF_DROP_IN="$probes" RSF_DROP_OUT="$answers"
 else
   export RSF_PHYSICS_IN="$probes" RSF_PHYSICS_OUT="$answers"
 fi
 vanilla_start "$answers.server.log" \
   +server.identity $identity +server.seed "$seed" +server.worldsize "$size" +server.encryption 0 \
   +server.port "$port" +server.queryport $((port + 2)) +rcon.port $((port + 1))
-unset RSF_PHYSICS_IN RSF_PHYSICS_OUT RSF_MORTAR_IN RSF_MORTAR_OUT
+unset RSF_PHYSICS_IN RSF_PHYSICS_OUT RSF_MORTAR_IN RSF_MORTAR_OUT RSF_DROP_IN RSF_DROP_OUT
 vanilla_wait "${TIMEOUT:-1200}" test -f "$answers.done"
 grep -a -m 10 -E '\[rsf-truth\]|Loading World|cached' "$answers.server.log"
 [ -f "$answers.done" ] || die "no oracle answers within ${TIMEOUT:-1200}s; see $answers.server.log"
