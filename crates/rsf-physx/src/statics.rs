@@ -51,7 +51,17 @@ impl StaticActor {
 pub fn material(s: &mut Shape, m: Option<[f32; 5]>) {
     let [sf, df, rest, fc, rc] = m.unwrap_or([0.6, 0.6, 0.0, 0.0, 0.0]);
     (s.static_friction, s.dynamic_friction, s.restitution) = (sf, df, rest);
-    (s.friction_combine, s.restitution_combine) = (fc as u32, rc as u32);
+    (s.friction_combine, s.restitution_combine) = (px_combine(fc), px_combine(rc));
+}
+
+/// Unity's PhysicsMaterialCombine (Average, Multiply, Minimum, Maximum) as PxCombineMode
+/// (eAVERAGE, eMIN, eMULTIPLY, eMAX): Multiply and Minimum swap.
+fn px_combine(unity: f32) -> u32 {
+    match unity as u32 {
+        1 => 2,
+        2 => 1,
+        c => c,
+    }
 }
 
 pub fn baked(m: PhysMaterial) -> [f32; 5] {
