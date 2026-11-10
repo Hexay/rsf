@@ -83,14 +83,14 @@ mod tests {
     fn hurt(t: f64) -> Vec<Rec> {
         let bits = |x: f32| Value::from(format!("0x{:08x}", x.to_bits()));
         vec![
-            rec(1, t, "BasePlayer.OnAttacked", Some(7), 0, Value::Null),
-            rec(2, t, "BasePlayer.Hurt", Some(7), 1, Value::Null),
+            rec(1, t, "BasePlayer.OnAttacked", Some(7), 0, serde_json::json!({})),
+            rec(2, t, "BasePlayer.Hurt", Some(7), 1, serde_json::json!({})),
             rec(3, t, "Rust.DamageTypeList.Total", None, 2, serde_json::json!({ "ret": bits(9.0) })),
             serde_json::from_value(serde_json::json!({ "t": t, "seq": 3, "fn": "Item.Remove", "capped": true })).unwrap(),
-            rec(4, t, "BasePlayer.ScaleDamage", Some(7), 2, Value::Null),
+            rec(4, t, "BasePlayer.ScaleDamage", Some(7), 2, serde_json::json!({})),
             rec(5, t, "Rust.DamageTypeList.Total", None, 2, serde_json::json!({ "ret": bits(4.8) })),
             rec(6, t, "Rust.DamageTypeList.GetMajorityDamageType", None, 2, serde_json::json!({ "ret": 9 })),
-            rec(7, t, "BasePlayer.MarkHostileFor", Some(24115), 2, Value::Null),
+            rec(7, t, "BasePlayer.MarkHostileFor", Some(24115), 2, serde_json::json!({})),
         ]
     }
 
