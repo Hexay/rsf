@@ -21,7 +21,7 @@ console = false
 "window.sav" = "f76bdc217c4217538a473ff0efd5e9594fc2b9856bc58bcb11a445398c26619e"
 
 [expect]
-max_differ = 63
+max_differ = 47
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -101,6 +101,18 @@ absent = [
     "rpc rpc_wantsdismount extra destroy spear_wooden.entity @ pooltable.mountable: -",
     "rpc moveitem missing destroy building_planner.entity @ -: -",
     "rpc playerattack extra destroy building_planner.entity @ player: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing rpc signalfromserverex @ -: StaticInstrument.Server_PlayNote: FromMounted",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player died: type None initiator # weapon # [player #]",
+    "rpc doimmediatedemolish missing rpc signalfromserverex @ goldframe.xxl: -",
+    "rpc doimmediatedemolish missing rpc signalfromserverex @ mannequin_deployed: -",
+    "rpc server_onclientdemorecordingstatechanged missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_playnote missing rpc signalfromserverex @ xylophone.deployed: StaticInstrument.Server_PlayNote: FromMounted",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
@@ -117,14 +129,6 @@ causes = [
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: RPC_WantsMount: IsVisible(#)",
-    "ConsoleCommand missing rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc signalfromserverex @ -: RPC #: IsActiveItem failed",
-    "ConsoleCommand missing rpc signalfromserverex @ -: StaticInstrument.Server_PlayNote: FromMounted",
-    "ConsoleCommand missing rpc signalfromserverex @ -: player died: type None initiator # weapon # [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn item_drop @ -: -",
     "ConsoleCommand missing spawn mortarpattern @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -132,8 +136,6 @@ causes = [
     "ConsoleCommand missing spawn spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc beginrotate missing update @ wheelswitch_wheel_only: -",
     "rpc cancelrotate missing update @ wheelswitch_wheel_only: -",
-    "rpc doimmediatedemolish missing rpc signalfromserverex @ goldframe.xxl: -",
-    "rpc doimmediatedemolish missing rpc signalfromserverex @ mannequin_deployed: -",
     "rpc doplace extra position generic_world @ building_planner.entity: -",
     "rpc doplace missing destroy easter_basket.entity @ building_planner.entity: -",
     "rpc droprpc missing destroy generic_deploy @ community: -",
@@ -151,8 +153,6 @@ causes = [
     "rpc rpc_wantsmount extra destroy pistol_revolver.entity @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy pistol_revolver.entity @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
-    "rpc server_onclientdemorecordingstatechanged missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_playnote missing rpc signalfromserverex @ xylophone.deployed: StaticInstrument.Server_PlayNote: FromMounted",
     "rpc server_removesavednumber missing rpc updateditemcontainer @ telephone.deployed: -",
     "rpc server_requestdata missing spawn item_drop @ command.block.deployed: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc serverfractionalreloadinsert extra spawn spear_wooden.entity @ paintballgun.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",

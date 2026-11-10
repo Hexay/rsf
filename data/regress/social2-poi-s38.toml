@@ -76,7 +76,6 @@ absent = [
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand extra spawn player @ -: -",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra effect fleshbloodimpact @ -: -",
     "ConsoleCommand extra rpc client_getwoundedinformation @ -: -",
     "rpc rpc_wantsmount extra destroy pistol_revolver.entity @ chair.deployed: -",
@@ -92,6 +91,8 @@ absent = [
     "rpc moveitem extra rpc client_setjustattacked @ -: MoveItem: no item #",
     "rpc rpc_wantsdismount extra rpc client_setjustattacked @ minicopter.entity: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing rpc signalfromserverex @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -105,6 +106,7 @@ causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: -",
+    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy rock.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -146,8 +148,6 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    'ConsoleCommand missing rpc signalfromserverex @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
@@ -158,6 +158,7 @@ causes = [
     "ConsoleCommand missing spawn desert_dwelling_single_p @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player_corpse @ -: -",
+    'ConsoleCommand missing spawn player_corpse @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     "rpc blast missing spawn building_planner.entity @ confetticannon.deployed: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc clentitythrow missing destroy junkpile_a @ spear_wooden.entity: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc consume extra destroy food_pie_generic.entity @ food_pie_generic.entity: -",
@@ -188,4 +189,5 @@ accepted = [
     "spawned vehicles save mountPoints/socketIndex/simpleUID/camperModule and module health (state 928->668, differ 156->150); an AntiHack-attributed missing player spawn cause returns from the shifted pairing — let through: cause back: ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "spawned vehicles save mountPoints/socketIndex/simpleUID/camperModule and module health (state 928->668, differ 156->150); an AntiHack-attributed missing player spawn cause returns from the shifted pairing [fix-shapes] — let through: differ 152>148; state≠ 649>643",
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) — let through: cause back: rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "the fixed PhysImpact miss on that action exposes its extra destroy player (AntiHack too_far log), same differ count — let through: cause back: ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]

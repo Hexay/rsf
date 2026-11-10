@@ -23,11 +23,11 @@ console = false
 "window.sav" = "a7d4e45fd10833ffb4962f885c079d9ed0e4299bce5ba9c7a99d53f68ed9b9c4"
 
 [expect]
-max_differ = 113
+max_differ = 105
 max_unmapped = 11
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 283
+max_state_diffs = 279
 absent = [
     "ConsoleCommand extra console echo @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -80,6 +80,13 @@ absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing position generic_world @ -: player hurt: #.# type # health # [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc dodrop missing rpc signalfromserverex @ cassetterecorder.weapon: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
+    "rpc itemcmd missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "rpc server_removeping missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "rpc server_setcolor missing rpc signalfromserverex @ clan_manager: player hurt: # type # health #.# [player #]",
+    "rpc sv_requestfile missing rpc signalfromserverex @ cassetterecorder.weapon: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: player hurt: # type # health #.# [player #]",
@@ -123,8 +130,6 @@ causes = [
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc sethostilelength @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
@@ -145,7 +150,6 @@ causes = [
     "rpc clentitythrow missing destroy mace.entity @ food_pie_generic.entity: AntiHack ProjectileHack: Not throwable (food_pie_generic.entity)",
     "rpc clentitythrow missing update @ mace.entity: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc consume missing rpc updateditemcontainer @ food_pie_generic.entity: player hurt: # type # health #.# [player #]",
-    "rpc dodrop missing rpc signalfromserverex @ cassetterecorder.weapon: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc doplace extra destroy building_planner.entity @ building_planner.entity: -",
     'rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
     "rpc doreload missing rpc hitnotify @ militaryflamethrower.entity: player hurt: #.# type # health # [player #]",
@@ -153,7 +157,6 @@ causes = [
     "rpc itemcmd missing destroy woodenshield.entity @ -: -",
     "rpc itemcmd missing position generic_world @ -: player hurt: # type # health #.# [player #]",
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
-    "rpc itemcmd missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc itemcmd missing rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
     "rpc moveitem missing destroy @ -: -",
     "rpc playerattack missing effect generic1 @ player_corpse: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
@@ -163,11 +166,9 @@ causes = [
     "rpc reload missing rpc updateditemcontainer @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc rpc_wantsdismount missing destroy building_planner.entity @ pedalbike: -",
     "rpc server_addping extra destroy @ -: -",
-    "rpc server_removeping missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc server_removepointofinterest missing rpc signalfromserverex @ -: -",
     "rpc server_requesttrees missing destroy cassetterecorder.deployed @ tree_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc server_setcolor missing rpc signalfromserverex @ clan_manager: player hurt: # type # health #.# [player #]",
     "rpc server_setspinbutton missing destroy mace.entity @ minigun.entity: player hurt: # type # health #.# [player #]",
     "rpc serverfractionalreloadinsert extra rpc signalfromserverex @ minigun.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "rpc serverfractionalreloadinsert missing rpc updateditemcontainer @ paintballgun.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
@@ -181,7 +182,6 @@ causes = [
     "rpc sv_requestfile missing destroy wolf2 @ militaryflamethrower.entity: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile missing rpc client_setjustattacked @ food_pie_generic.entity: PlayerAttack: IsActiveItem failed",
     "rpc sv_requestfile missing rpc client_setjustattacked @ paintballgun.entity: -",
-    "rpc sv_requestfile missing rpc signalfromserverex @ cassetterecorder.weapon: -",
     "rpc switchammoto missing position generic_world @ minigun.entity: player hurt: # type # health #.# [player #]",
 ]
 accepted = ["deaths2 cold-damage TakeDamageHit no longer pinned as bites on 33979 (80.57/80.77): no wounded, as vanilla; our missing item_drop stat now shifts deaths one index [fix-deaths2] — let through: state≠ 283>281"]

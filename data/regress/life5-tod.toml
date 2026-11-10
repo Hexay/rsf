@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5e3a5488552588c6c73b8f305f8b84c442dd19350c76bc77e7cf4b7863cb8f28"
 
 [expect]
-max_differ = 79
+max_differ = 76
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -118,6 +118,12 @@ absent = [
     "rpc switchammoto missing rpc updateditemcontainer @ minigun.entity: eat → #: no corpse there",
     "ConsoleCommand missing effect fleshbloodimpact @ -: -",
     "ConsoleCommand missing effect fleshbloodimpact @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc itemcmd extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc itemcmd missing rpc client_setjustattacked @ -: -",
+    "rpc itemcmd missing rpc updateditemcontainer @ -: -",
+    "rpc rpc_pickupstart missing rpc signalfromserverex @ lamb: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -148,8 +154,6 @@ causes = [
     "ConsoleCommand missing rpc directionaldamage @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "ConsoleCommand missing rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -161,9 +165,9 @@ causes = [
     "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ homing_missile_launcher.entity: -",
     "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: player hurt: # type # health #.# [player #]",
     "rpc broadcastsignalfromclient missing update @ compound_bow.entity: -",
-    "rpc itemcmd extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc itemcmd missing rpc client_setjustattacked @ -: -",
-    "rpc itemcmd missing rpc updateditemcontainer @ -: -",
+    "rpc itemcmd extra rpc updateditemcontainer @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
+    "rpc itemcmd missing rpc client_setjustattacked @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
+    "rpc itemcmd missing rpc updateditemcontainer @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc moveitem missing console echo @ -: MoveItem: no item #",
     "rpc moveitem missing destroy @ -: player hurt: #.# type # health #.# [player #]",
@@ -174,7 +178,6 @@ causes = [
     "rpc playerattack missing effect metal1 @ player: PlayerAttack: IsActiveItem failed",
     "rpc rpc_openfuel missing update @ scraptransporthelicopter: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: player hurt: # type # health #.# [player #]",
-    "rpc rpc_pickupstart missing rpc signalfromserverex @ lamb: player hurt: # type # health #.# [player #]",
     "rpc rpc_wantsdismount missing position generic_world @ 1module_taxi: -",
     "rpc rpc_wantsmount missing destroy @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",

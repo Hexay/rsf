@@ -94,7 +94,11 @@ fn drop_blocked(world: &World, player: Entity) -> bool {
     };
     let eyes = super::bounds::eyes_position(world, player);
     let physics = world.resource::<crate::physics::Physics>();
-    !physics.game().line_of_sight(feet, eyes, DROP_LOS_MASK, 0.0, 0.0, None)
+    let blocked = !physics.game().line_of_sight(feet, eyes, DROP_LOS_MASK, 0.0, 0.0, None);
+    if blocked {
+        tracing::debug!(target: "rsf_server::validate", "ItemCmd drop: no line of sight feet {feet:?} → eyes {eyes:?}");
+    }
+    blocked
 }
 
 /// port: BasePlayer.GetDropPosition — `eyes.position`.

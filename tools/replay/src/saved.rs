@@ -109,17 +109,27 @@ pub fn window_closes(plan: &Plan, life: &Life, saved: &HashSet<u64>) -> Vec<Wind
     out
 }
 
-/// The members that rejoined into a player that had died (`Life::dead`): vanilla's persistence
-/// had their last life story, so a new player of theirs waits dead.
+/// Each user's first member in the window, when it rejoined into a player that had died
+/// (`Life::dead`): vanilla's persistence had its last life story from before the window, so a new
+/// player of theirs waits dead. A later dead rejoin follows a death inside the window, which our
+/// server records itself; pinning it would keep the user's fresh first join dead (hunt-14 s3).
+fn first_dead_members(g: &Group) -> impl Iterator<Item = &crate::group::Member> {
+    let mut seen = HashSet::new();
+    g.members
+        .iter()
+        .filter(move |m| seen.insert(m.plan.session.userid))
+        .filter(|m| m.life.dead)
+}
+
 pub fn previous_lives(g: &Group) -> Vec<u64> {
-    g.members.iter().filter(|m| m.life.dead).map(|m| m.plan.session.userid).collect()
+    first_dead_members(g).map(|m| m.plan.session.userid).collect()
 }
 
 /// Per userid of `previous_lives`, that life story as vanilla's death screen showed it: the
 /// first `OnRespawnInformation`'s `previousLife`, its proto bytes in hex.
 pub fn previous_life_stories(g: &Group, names: &Names) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
-    for m in g.members.iter().filter(|m| m.life.dead) {
+    for m in first_dead_members(g) {
         let story = m.plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient).find_map(|p| match &p.packet {
             Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "onrespawninformation" => {
                 RespawnInformation::decode(&r.args, Limits::NONE).ok()?.previous_life?.to_bytes().ok()

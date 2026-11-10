@@ -58,7 +58,8 @@ pub struct Tick {
     pub bit: Option<i32>,
     #[serde(default)]
     pub on: Option<bool>,
-    /// relations: the run's `lastSeenTime` writes, (other SteamID, f32 bits) (`notify::contacts_clock`).
+    /// relations: the run's `lastSeenTime` writes, (other SteamID, f32 bits) (`notify::contacts_clock`);
+    /// loot: the refreshed contents, (uid, itemid as u32).
     #[serde(default)]
     pub pairs: Vec<[u64; 2]>,
     /// relations: `pairs` were recorded (an empty list then means nobody was seen).
@@ -134,6 +135,9 @@ pub struct ClockPins {
     /// `StartLootRefreshCountdown`'s length (`dt`), per net id (`loot::refresh`).
     #[serde(default)]
     pub loot: HashMap<String, VecDeque<Tick>>,
+    /// A save's running countdown: `unsaved` = (started, length, saved remainder) (`loot::refresh`).
+    #[serde(default)]
+    pub save_loot: HashMap<String, VecDeque<Tick>>,
     /// A livestock dung timer's (re)start, its duration (`dt`), per net id (`persist::clocks`).
     #[serde(default)]
     pub dung: HashMap<String, VecDeque<Tick>>,
