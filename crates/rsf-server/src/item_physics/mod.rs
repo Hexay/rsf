@@ -118,6 +118,13 @@ pub fn launch(world: &mut World, e: Entity, velocity: PVec3) {
 /// stamped with `Time.time` (docs/server/METABOLISM.md § Dropped items).
 pub fn settle(world: &mut World, e: Entity, velocity: PVec3, shape: Shape, tick_rate: f32) {
     world.get_resource_or_init::<PhysicsClock>();
+    #[cfg(feature = "physx")]
+    if physx::takes(world, e) {
+        physx::launch(world, e, velocity);
+        net_position::start_with(world, e, tick_rate, false);
+        physx::claim_reference(world, e);
+        return;
+    }
     let Shape { radius, offset, drag } = shape;
     world.entity_mut(e).insert(ItemBody { velocity, radius, offset, drag, resting: 0.0 });
     net_position::start_with(world, e, tick_rate, false);

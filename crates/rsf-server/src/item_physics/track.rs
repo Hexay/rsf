@@ -82,6 +82,11 @@ pub fn take_fresh(world: &mut World, e: Entity) -> Option<TrackPin> {
     }
 }
 
+/// The poses `e` still had to follow; it follows them no more.
+pub fn take_track(world: &mut World, e: Entity) -> Option<VecDeque<StepPin>> {
+    world.entity_mut(e).take::<Track>().map(|t| t.0)
+}
+
 /// Once the pins' clock runs: the saved bodies' tracks, by uid.
 fn claim_saved(world: &mut World) {
     world.insert_resource(SavedClaimed);

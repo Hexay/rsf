@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use rsf_physics::library::{ColliderLibrary, PartShape, PhysMaterial, PlacedPart};
+use rsf_physics::library::{ColliderLibrary, PhysMaterial, PlacedPart};
 use rsf_physics::math::unity::euler;
 use rsf_physics::{Geom, PhysicsWorld, quat, v3};
 
@@ -25,11 +25,11 @@ pub struct StaticActor {
 }
 
 impl StaticActor {
-    fn new(pose: [f32; 7], shape: Shape, what: String) -> StaticActor {
+    pub(crate) fn new(pose: [f32; 7], shape: Shape, what: String) -> StaticActor {
         StaticActor::with_mesh(pose, shape, what, Vec::new(), Vec::new())
     }
 
-    fn with_mesh(pose: [f32; 7], shape: Shape, what: String, verts: Vec<f32>, tris: Vec<u32>) -> StaticActor {
+    pub(crate) fn with_mesh(pose: [f32; 7], shape: Shape, what: String, verts: Vec<f32>, tris: Vec<u32>) -> StaticActor {
         StaticActor { pose, shape, what, kinematic: false, verts, tris }
     }
 
@@ -108,60 +108,7 @@ pub fn terrain(map: &rsf_map::Map, opts: TerrainOpts) -> Result<StaticActor, Str
     Ok(StaticActor::with_mesh(pose, s, format!("terrain {res}x{res}"), Vec::new(), tris))
 }
 
-/// Unity MeshColliderCookingOptions default (faster simulation, cleaning, welding, fast midphase).
-pub const UNITY_COOK_DEFAULT: u32 = 30;
-
-/// A collider as Unity hands it to PhysX: one PxRigidStatic per collider. A mesh's actor sits at
-/// its GameObject's transform, geometry scaled by `lossyScale` (PxMeshScale). A primitive's actor
-/// sits at its world centre, `position + Matrix4x4.Rotate(rotation) · (center × lossyScale)`,
-/// rotated `rotation × turn` (a capsule's axis turn, Y = −90° about z), its shape at identity:
-/// the stone-collectable capsule cases are bit-exact only so (research/physx-spike.md § Stage 4).
-pub fn actor(pp: &PlacedPart, what: String) -> StaticActor {
-    let (p, q, s) = (pp.position, pp.rotation, pp.lossy);
-    let a = s.abs();
-    let q4 = [q.x, q.y, q.z, q.w];
-    let centred = |c: rsf_physics::Vec3, turn: [f32; 4], sh: Shape| {
-        let c = c.mul_elem(s);
-        let off = crate::replay::mat_rotate(q4, [c.x, c.y, c.z]);
-        let r = crate::replay::qmul(q4, turn);
-        StaticActor::new([p.x + off[0], p.y + off[1], p.z + off[2], r[0], r[1], r[2], r[3]], sh, what.clone())
-    };
-    const NO_TURN: [f32; 4] = [0.0, 0.0, 0.0, 1.0];
-    let actor = match (pp.part.shape, &pp.geom) {
-        (PartShape::Box { center, size }, _) => {
-            centred(center, NO_TURN, Shape::new(Shape::BOX, size.x * a.x * 0.5, size.y * a.y * 0.5, size.z * a.z * 0.5))
-        }
-        (PartShape::Sphere { center, radius }, _) => centred(center, NO_TURN, Shape::new(Shape::SPHERE, radius * a.max_element(), 0.0, 0.0)),
-        (PartShape::Capsule { center, radius, height, direction }, _) => {
-            let h = std::f32::consts::FRAC_1_SQRT_2;
-            let (turn, along, across) = match direction {
-                0 => (NO_TURN, a.x, a.y.max(a.z)),
-                1 => ([0.0, 0.0, -h, h], a.y, a.x.max(a.z)),
-                _ => ([0.0, h, 0.0, h], a.z, a.x.max(a.y)),
-            };
-            let r = radius * across;
-            centred(center, turn, Shape::new(Shape::CAPSULE, r, (height * along * 0.5 - r).max(0.0), 0.0))
-        }
-        (PartShape::Mesh { convex, .. }, Geom::Mesh { mesh, .. }) => {
-            let mut sh = Shape::new(if convex { Shape::CONVEX } else { Shape::TRIMESH }, 0.0, 0.0, 0.0);
-            sh.scale = [s.x, s.y, s.z];
-            sh.cook_flags = UNITY_COOK_DEFAULT;
-            let verts: Vec<f32> = mesh.vertices().iter().flat_map(|v| [v.x, v.y, v.z]).collect();
-            let tris: Vec<u32> = (0..mesh.triangle_count() as u32).flat_map(|t| mesh.triangle_indices(t)).collect();
-            sh.nverts = (verts.len() / 3) as u32;
-            sh.ntris = (tris.len() / 3) as u32;
-            StaticActor::with_mesh([p.x, p.y, p.z, q.x, q.y, q.z, q.w], sh, what, verts, tris)
-        }
-        (PartShape::Mesh { .. }, _) => unreachable!("a mesh part places as Geom::Mesh"),
-    };
-    finish(actor, pp)
-}
-
-fn finish(mut actor: StaticActor, pp: &PlacedPart) -> StaticActor {
-    material(&mut actor.shape, pp.material.map(baked));
-    actor.shape.layer = u32::from(pp.part.layer);
-    actor
-}
+pub use crate::actor::{UNITY_COOK_DEFAULT, actor, pose};
 
 /// Build 26139947's world inputs (`task physics:scene physics:bake`).
 pub const MAP: &str = "out/m2-26139947/proceduralmap.1000.12345.289.map";

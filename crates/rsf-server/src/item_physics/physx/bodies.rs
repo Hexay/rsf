@@ -1,20 +1,20 @@
-//! Dropped-item bodies: vanilla's `DroppedItem` Rigidbody (`SetupRigidbody`: drag 0.1/0.1,
-//! ContinuousSpeculative, sleepThreshold 0.05, mass 1 = `UpdateItemMass` without contents) over
-//! the item's world model colliders (`PostInitShared`), layer 31; poses back into `Transform`.
+//! Body life: a launch (`launch`, `settle`) or a saved body at rest (`adopt_saved`) joins the
+//! scene at the next step as its `kinds` body; poses go back into `Transform`.
 
 use std::collections::HashMap;
 use std::path::Path;
 
 use bevy_ecs::prelude::*;
-use rsf_physics::{Quat, quat};
-use rsf_physx::dropped::{DROPPED_LAYER, body_parts, body_shapes};
-use rsf_physx::{Body, body_flag};
+use rsf_physics::quat;
 
+use super::kinds::{self, Kind};
 use super::{PhysxBody, Scene};
-use crate::entity::world_item::WorldItem;
 use crate::entity::Transform;
-use crate::item_physics::net_position::PositionTick;
-use crate::math::unity::{euler, euler_angles};
+use crate::entity::bounds::rotation_of;
+use crate::entity::saved::Restored;
+use crate::item_physics::ItemBody;
+use crate::item_physics::net_position::{self, PositionTick};
+use crate::math::unity::euler_angles;
 
 /// `itemid` → world model prefab id: items.json's `worldModelPrefab` through stringpool.json
 /// (world models are not entity prefabs, so `Prefabs` lacks them). Key `GENERIC`: the
@@ -40,90 +40,87 @@ pub fn item_models(truth: &Path) -> Result<HashMap<i32, u32>, String> {
 }
 
 /// `item_models` key of the fallback model (no item has id 0).
-const GENERIC: i32 = 0;
+pub const GENERIC: i32 = 0;
 
-/// `item_physics::launch`'s body for a dropped item in PhysX mode: it joins at the next step.
+/// A launch (`item_physics::launch`, `settle`) in PhysX mode: the body joins at the next step.
 pub fn launch(world: &mut World, e: Entity, velocity: rsf_physics::Vec3) {
-    world.entity_mut(e).insert(PhysxBody::Pending([velocity.x, velocity.y, velocity.z]));
+    world.entity_mut(e).insert(PhysxBody::Pending { v: [velocity.x, velocity.y, velocity.z], asleep: false });
 }
 
-fn body(v: [f32; 3]) -> Body {
-    Body {
-        mass: 1.0,
-        inertia: [1.0; 3],
-        com_pose: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0],
-        linear_damping: 0.1,
-        angular_damping: 0.1,
-        sleep_threshold: 0.05,
-        stabilization_threshold: 0.01,
-        max_angular_velocity: 7.0,
-        max_depenetration_velocity: 10.0,
-        pos_iters: 3,
-        vel_iters: 1,
-        body_flags: body_flag::ENABLE_SPECULATIVE_CCD,
-        lin_vel: v,
-        ang_vel: [0.0; 3],
-        wake_counter: -1.0,
-        compute_mass: 1,
+fn is_root(world: &World, e: Entity) -> bool {
+    world.get::<Restored>(e).and_then(|r| r.0.parent.as_ref()).is_none_or(|p| p.uid.0 == 0)
+}
+
+/// Saved bodies (no launch) inside loaded cells join asleep where they lie, as vanilla's
+/// Rigidbodies rest after load. A replay's recorded track of one becomes its reference.
+pub fn adopt_saved(world: &mut World) {
+    let mut q = world.query_filtered::<(Entity, &Transform), (Without<PhysxBody>, Without<ItemBody>)>();
+    let all: Vec<(Entity, rsf_physics::Vec3)> =
+        q.iter(world).filter(|&(e, _)| kinds::kind(world, e).is_some() && is_root(world, e)).map(|(e, t)| (e, t.position.into())).collect();
+    let Some(s) = world.get_non_send::<Scene>() else { return };
+    let found: Vec<Entity> = all.into_iter().filter(|(_, p)| s.cells.is_loaded(*p)).map(|(e, _)| e).collect();
+    for e in found {
+        world.entity_mut(e).insert(PhysxBody::Pending { v: [0.0; 3], asleep: true });
+        super::reference::adopt_track(world, e);
+        if world.get::<PositionTick>(e).is_none() {
+            net_position::start_with(world, e, net_position::RATE, false);
+        }
     }
 }
 
-/// Unity's rotation of a fresh `DroppedItem`: `Item.Drop`'s default (zero) quaternion is identity.
-fn rotation(tf: &Transform) -> Quat {
-    let q = euler(tf.rotation.into());
-    if q.x == 0.0 && q.y == 0.0 && q.z == 0.0 && q.w == 0.0 { Quat::IDENTITY } else { q }
-}
+/// A body waiting to join: entity, its kind, velocity, asleep, position, rotation.
+type Pending = (Entity, Kind, [f32; 3], bool, [f32; 3], rsf_physics::Quat);
 
-/// A launch waiting for its body: entity, velocity, position, rotation, itemid.
-type Pending = (Entity, [f32; 3], [f32; 3], Quat, i32);
-
-fn add(s: &mut Scene, (_, v, p, r, itemid): Pending) -> Result<u32, String> {
-    let Scene { world: px, models, item_models, .. } = s;
-    let model = item_models.get(&itemid).or_else(|| item_models.get(&GENERIC));
-    let parts = model.map_or_else(Vec::new, |&id| models.placed_parts(id, rsf_physics::Vec3::ZERO, Quat::IDENTITY, rsf_physics::Vec3::ONE));
-    let actors = body_parts(&parts, p, DROPPED_LAYER);
-    if actors.is_empty() {
-        return Err("no world model colliders: left where it is".into());
+fn add(s: &mut Scene, (_, kind, v, asleep, p, r): Pending) -> Result<u32, String> {
+    let built = kinds::build(s, kind, p, v, [0.0; 3])?;
+    let id = s.world.add_dynamic([p[0], p[1], p[2], r.x, r.y, r.z, r.w], &built.shapes, &built.body)?;
+    if asleep {
+        s.world.sleep(id);
     }
-    px.add_dynamic([p[0], p[1], p[2], r.x, r.y, r.z, r.w], &body_shapes(&actors), &body(v))
+    Ok(id)
 }
 
 pub fn add_pending(world: &mut World) {
-    let mut q = world.query::<(Entity, &PhysxBody, &Transform, &WorldItem)>();
-    let pending: Vec<Pending> = q
+    let mut q = world.query::<(Entity, &PhysxBody, &Transform)>();
+    let waiting: Vec<(Entity, [f32; 3], bool, [f32; 3])> = q
         .iter(world)
-        .filter_map(|(e, b, t, w)| match *b {
-            PhysxBody::Pending(v) => Some((e, v, [t.position.x, t.position.y, t.position.z], rotation(t), w.0.itemid)),
-            PhysxBody::Live { .. } => None,
+        .filter_map(|(e, b, t)| match *b {
+            PhysxBody::Pending { v, asleep } => Some((e, v, asleep, [t.position.x, t.position.y, t.position.z])),
+            _ => None,
         })
         .collect();
-    if pending.is_empty() {
-        return;
-    }
-    for pend in pending {
-        let (e, itemid, at) = (pend.0, pend.4, pend.2);
+    for (e, v, asleep, p) in waiting {
+        let Some(kind) = kinds::kind(world, e) else {
+            world.entity_mut(e).remove::<PhysxBody>();
+            continue;
+        };
+        let pend = (e, kind, v, asleep, p, rotation_of(world, e));
+        tracing::debug!(target: "physx_trace", "add {e:?} {kind:?} at {p:?} q {:?} v {v:?} asleep {asleep}", pend.5);
         let Some(added) = world.get_non_send_mut::<Scene>().map(|mut s| add(&mut s, pend)) else { return };
         match added {
             Ok(id) => {
-                world.entity_mut(e).insert(PhysxBody::Live { id, asleep: false });
-                super::reference::record(world, e, at);
+                world.entity_mut(e).insert(PhysxBody::Live { id, asleep });
+                super::reference::record(world, e, p);
             }
             Err(err) => {
-                tracing::warn!("physx: item {itemid}: {err}");
-                world.entity_mut(e).remove::<PhysxBody>();
+                tracing::warn!("physx: {kind:?}: {err}: left where it is");
+                world.entity_mut(e).insert(PhysxBody::Left);
             }
         }
     }
 }
 
-/// Bodies whose entity was killed or picked up leave the scene.
+/// Bodies whose entity was killed, picked up or emptied leave the scene.
 pub fn remove_gone(world: &mut World) {
     let Some(live) = world.get_non_send_mut::<Scene>().map(|mut s| std::mem::take(&mut s.bodies)) else { return };
-    let mut q = world.query::<(&PhysxBody, Has<WorldItem>)>();
-    let kept: Vec<u32> = q.iter(world).filter_map(|(b, item)| match (*b, item) {
-        (PhysxBody::Live { id, .. }, true) => Some(id),
-        _ => None,
-    }).collect();
+    let mut q = world.query::<(Entity, &PhysxBody)>();
+    let kept: Vec<u32> = q
+        .iter(world)
+        .filter_map(|(e, b)| match *b {
+            PhysxBody::Live { id, .. } => kinds::kind(world, e).map(|_| id),
+            _ => None,
+        })
+        .collect();
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
     for id in live.into_iter().filter(|id| !kept.contains(id)) {
         s.world.remove_dynamic(id);
@@ -139,7 +136,7 @@ pub fn write_back(world: &mut World, now: f32) {
         .iter(world)
         .filter_map(|(e, b)| match *b {
             PhysxBody::Live { id, asleep } => Some((e, id, asleep)),
-            PhysxBody::Pending(_) => None,
+            _ => None,
         })
         .collect();
     let Some(s) = world.get_non_send::<Scene>() else { return };
@@ -149,6 +146,10 @@ pub fn write_back(world: &mut World, now: f32) {
         let asleep = st.sleeping == 1;
         if was_asleep && asleep {
             continue;
+        }
+        if tracing::enabled!(target: "physx_trace", tracing::Level::DEBUG) {
+            let uid = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
+            tracing::debug!(target: "physx_trace", "step {now:.4} uid {uid} p {:?} q {:?} v {:?} w {:?} sleep {}", st.p, st.q, st.v, st.w, st.sleeping);
         }
         let pos = crate::math::Vec3::new(st.p[0], st.p[1], st.p[2]);
         let rot: crate::math::Vec3 = euler_angles(quat(st.q[0], st.q[1], st.q[2], st.q[3])).into();

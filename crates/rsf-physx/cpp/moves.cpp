@@ -1,0 +1,39 @@
+// Moving actors already in the scene, as Unity does on a transform sync, and sleep control.
+#include "shim.h"
+
+extern "C" {
+
+static PxTransform pose7(const float* f) {
+    return PxTransform(PxVec3(f[0], f[1], f[2]), PxQuat(f[3], f[4], f[5], f[6]));
+}
+
+static PxRigidDynamic* body(RsfWorld* w, uint32_t id) {
+    return id < w->bodies.size() ? w->bodies[id] : nullptr;
+}
+
+// A static's setGlobalPose wakes nothing (NpRigidStatic::setGlobalPose); remove + add would.
+void rsfpx_set_static_pose(RsfWorld* w, uint32_t id, const float* pose) {
+    if (id < w->statics.size() && w->statics[id]) w->statics[id]->setGlobalPose(pose7(pose));
+}
+
+void rsfpx_set_body_pose(RsfWorld* w, uint32_t id, const float* pose, uint32_t wake) {
+    if (PxRigidDynamic* a = body(w, id)) a->setGlobalPose(pose7(pose), wake != 0);
+}
+
+void rsfpx_kinematic_target(RsfWorld* w, uint32_t id, const float* pose) {
+    if (PxRigidDynamic* a = body(w, id)) a->setKinematicTarget(pose7(pose));
+}
+
+void rsfpx_set_kinematic(RsfWorld* w, uint32_t id, uint32_t on) {
+    if (PxRigidDynamic* a = body(w, id)) a->setRigidBodyFlag(PxRigidBodyFlag::eKINEMATIC, on != 0);
+}
+
+void rsfpx_sleep(RsfWorld* w, uint32_t id) {
+    if (PxRigidDynamic* a = body(w, id)) a->putToSleep();
+}
+
+void rsfpx_wake(RsfWorld* w, uint32_t id) {
+    if (PxRigidDynamic* a = body(w, id)) a->wakeUp();
+}
+
+}  // extern "C"

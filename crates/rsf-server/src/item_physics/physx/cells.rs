@@ -36,8 +36,8 @@ pub struct Cells {
     index: HashMap<Cell, Vec<(u32, u32)>>,
     loaded_cells: HashSet<Cell>,
     loaded: HashSet<(u32, u32)>,
-    /// Entity → the transform its actors were placed at, and the actors.
-    entities: HashMap<Entity, (Vec3, Vec3, Vec<u32>)>,
+    /// Entity → the transform its actors were placed at, and the actors by part index.
+    entities: HashMap<Entity, (Vec3, Vec3, Vec<(usize, u32)>)>,
     /// Entity prefabs with a part PhysX refused (warned once).
     failed: HashSet<u32>,
 }
@@ -100,8 +100,41 @@ impl Cells {
         }
     }
 
-    fn is_loaded(&self, p: Vec3) -> bool {
+    pub fn is_loaded(&self, p: Vec3) -> bool {
         self.loaded_cells.contains(&cell_of(p.x, p.z))
+    }
+
+    pub fn library(&self) -> &ColliderLibrary {
+        &self.library
+    }
+
+    /// `e`'s colliders at its new transform: each actor's `setGlobalPose`, as Unity syncs a moved
+    /// static collider (no wake), when the same parts are placed; else rebuilt.
+    fn place(&mut self, px: &mut rsf_physx::World, e: Entity, (prefab, pos, rot): (u32, Vec3, Vec3), (q, scale): (Quat, Vec3)) {
+        let parts = self.library.placed_parts(prefab, pos, q, scale);
+        if let Some(old) = self.entities.get_mut(&e) {
+            if old.2.iter().all(|&(k, _)| parts.get(k).is_some_and(|pp| keeps(pp.part.layer))) {
+                for &(k, id) in &old.2 {
+                    px.set_static_pose(id, rsf_physx::statics::pose(&parts[k]));
+                }
+                (old.0, old.1) = (pos, rot);
+                return;
+            }
+        }
+        if let Some((_, _, ids)) = self.entities.remove(&e) {
+            ids.into_iter().for_each(|(_, id)| px.remove_static(id));
+        }
+        let mut ids = Vec::new();
+        for (k, pp) in parts.iter().enumerate().filter(|(_, pp)| keeps(pp.part.layer)) {
+            let a = static_actor(pp, String::new());
+            match px.add_static(a.pose, &[a.shape()]) {
+                Ok(id) => ids.push((k, id)),
+                Err(err) if self.failed.insert(prefab) => tracing::warn!("physx: entity prefab {prefab} at {pos:?}, part {:?}: {err}", pp.geom.aabb()),
+                Err(_) => {}
+            }
+        }
+        tracing::debug!(target: "physx_trace", "entity {e:?} prefab {prefab} at {pos:?} rot {rot:?}: {} statics", ids.len());
+        self.entities.insert(e, (pos, rot, ids));
     }
 }
 
@@ -137,24 +170,12 @@ pub fn sync_entities(world: &mut World) {
         if c.entities.get(&e).is_some_and(|(p, r, _)| *p == pos && *r == rot) {
             continue;
         }
-        if let Some((_, _, old)) = c.entities.remove(&e) {
-            old.into_iter().for_each(|id| px.remove_static(id));
-        }
-        let mut ids = Vec::new();
-        for pp in c.library.placed_parts(prefab, pos, q, scale).iter().filter(|pp| keeps(pp.part.layer)) {
-            let a = static_actor(pp, String::new());
-            match px.add_static(a.pose, &[a.shape()]) {
-                Ok(id) => ids.push(id),
-                Err(err) if c.failed.insert(prefab) => tracing::warn!("physx: entity prefab {prefab} at {pos:?}, part {:?}: {err}", pp.geom.aabb()),
-                Err(_) => {}
-            }
-        }
-        c.entities.insert(e, (pos, rot, ids));
+        c.place(px, e, (prefab, pos, rot), (q, scale));
     }
     let gone: Vec<Entity> = c.entities.keys().filter(|e| !alive.contains(e)).copied().collect();
     for e in gone {
         if let Some((_, _, ids)) = c.entities.remove(&e) {
-            ids.into_iter().for_each(|id| px.remove_static(id));
+            ids.into_iter().for_each(|(_, id)| px.remove_static(id));
         }
     }
 }

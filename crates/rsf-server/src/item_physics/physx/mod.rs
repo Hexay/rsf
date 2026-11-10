@@ -4,7 +4,9 @@
 //! load per cell around the bodies (`cells`). Design and limits: docs/server/PHYSX.md.
 
 mod bodies;
+mod buoyancy;
 mod cells;
+mod kinds;
 mod reference;
 
 use std::collections::HashMap;
@@ -13,16 +15,18 @@ use bevy_ecs::prelude::*;
 use rsf_physics::library::ColliderLibrary;
 
 use crate::config::ServerConfig;
-use crate::entity::world_item::WorldItem;
 
 pub use bodies::launch;
 pub use reference::claim as claim_reference;
 
-/// A dropped item simulated by PhysX: its body, or the launch velocity until the next step adds it.
+/// A body simulated by PhysX: its id, or until the next step adds it, its launch velocity
+/// (`asleep`: a saved body at rest).
 #[derive(Component, Debug, Clone, Copy)]
 pub enum PhysxBody {
-    Pending([f32; 3]),
+    Pending { v: [f32; 3], asleep: bool },
     Live { id: u32, asleep: bool },
+    /// No body could be made (no colliders): left where it is.
+    Left,
 }
 
 /// The scene and what feeds it.
@@ -42,9 +46,9 @@ pub fn enabled(world: &World) -> bool {
     world.get_resource::<ServerConfig>().is_some_and(|c| c.physx)
 }
 
-/// Whether `e` is a dropped item PhysX takes (a fresh `WorldItem` launch).
+/// Whether PhysX takes `e`'s launch: a dropped item, bag or corpse (`kinds`).
 pub fn takes(world: &World, e: Entity) -> bool {
-    enabled(world) && world.get::<WorldItem>(e).is_some()
+    enabled(world) && kinds::kind(world, e).is_some()
 }
 
 fn init(world: &mut World) -> Result<(), String> {
@@ -65,7 +69,8 @@ fn init(world: &mut World) -> Result<(), String> {
 /// One fixed step ending at physics time `now`: new bodies in, gone ones out, the statics
 /// around them loaded, the scene stepped, poses written back.
 pub fn simulate(world: &mut World, now: f32) {
-    let awake = |b: &PhysxBody| !matches!(b, PhysxBody::Live { asleep: true, .. });
+    buoyancy::pinned_wakes(world);
+    let awake = |b: &PhysxBody| matches!(b, PhysxBody::Pending { .. } | PhysxBody::Live { asleep: false, .. });
     if !world.query::<&PhysxBody>().iter(world).any(awake) {
         bodies::remove_gone(world);
         return;
@@ -79,9 +84,10 @@ pub fn simulate(world: &mut World, now: f32) {
         }
         return;
     }
-    bodies::add_pending(world);
     bodies::remove_gone(world);
     cells::load_around_bodies(world);
+    bodies::adopt_saved(world);
+    bodies::add_pending(world);
     cells::sync_entities(world);
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
         s.world.step(super::FIXED_DT);
