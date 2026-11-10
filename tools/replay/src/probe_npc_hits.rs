@@ -70,43 +70,42 @@ mod tests {
 
     const USER: u64 = 76561190000000000;
 
-    fn rec(seq: u64, t: f64, f: &str, ent: Option<u64>, depth: u32, v: Value) -> Rec {
-        let mut j = serde_json::json!({ "t": t, "seq": seq, "fn": f, "depth": depth, "v": v });
-        if let Some(e) = ent {
-            j["ent"] = e.into();
-            j["user"] = if e == 7 { USER.into() } else { 35u64.into() };
-        }
-        serde_json::from_value(j).unwrap()
+    fn rec(line: &str) -> Result<Rec, String> {
+        serde_json::from_str(line).map_err(|e| e.to_string())
     }
 
-    /// hunt-13 s32: a scientist (24115) shoots a sleeper — post-ScaleDamage total, majority type.
-    fn hurt(t: f64) -> Vec<Rec> {
-        let bits = |x: f32| Value::from(format!("0x{:08x}", x.to_bits()));
-        vec![
-            rec(1, t, "BasePlayer.OnAttacked", Some(7), 0, serde_json::json!({})),
-            rec(2, t, "BasePlayer.Hurt", Some(7), 1, serde_json::json!({})),
-            rec(3, t, "Rust.DamageTypeList.Total", None, 2, serde_json::json!({ "ret": bits(9.0) })),
-            serde_json::from_value(serde_json::json!({ "t": t, "seq": 3, "fn": "Item.Remove", "capped": true })).unwrap(),
-            rec(4, t, "BasePlayer.ScaleDamage", Some(7), 2, serde_json::json!({})),
-            rec(5, t, "Rust.DamageTypeList.Total", None, 2, serde_json::json!({ "ret": bits(4.8) })),
-            rec(6, t, "Rust.DamageTypeList.GetMajorityDamageType", None, 2, serde_json::json!({ "ret": 9 })),
-            rec(7, t, "BasePlayer.MarkHostileFor", Some(24115), 2, serde_json::json!({})),
+    /// hunt-13 s32: a scientist (24115) shoots player 7 — post-ScaleDamage total (4.8), majority
+    /// type; a cap marker mid-call.
+    fn hurt() -> Result<Vec<Rec>, String> {
+        [
+            r#"{"t":100,"seq":1,"fn":"BasePlayer.OnAttacked","ent":7,"user":76561190000000000,"depth":0}"#,
+            r#"{"t":100,"seq":2,"fn":"BasePlayer.Hurt","ent":7,"user":76561190000000000,"depth":1}"#,
+            r#"{"t":100,"seq":3,"fn":"Rust.DamageTypeList.Total","depth":2,"v":{"ret":"0x41100000"}}"#,
+            r#"{"t":100,"seq":4,"fn":"Item.Remove","capped":true}"#,
+            r#"{"t":100,"seq":5,"fn":"BasePlayer.ScaleDamage","ent":7,"user":76561190000000000,"depth":2}"#,
+            r#"{"t":100,"seq":6,"fn":"Rust.DamageTypeList.Total","depth":2,"v":{"ret":"0x4099999a"}}"#,
+            r#"{"t":100,"seq":7,"fn":"Rust.DamageTypeList.GetMajorityDamageType","depth":2,"v":{"ret":9}}"#,
+            r#"{"t":100,"seq":8,"fn":"BasePlayer.MarkHostileFor","ent":24115,"user":35,"depth":2}"#,
         ]
+        .into_iter()
+        .map(rec)
+        .collect()
     }
 
     #[test]
-    fn a_hit_the_wire_missed_pins_once() {
-        let recs = hurt(100.0);
+    fn a_hit_the_wire_missed_pins_once() -> Result<(), String> {
+        let recs = hurt()?;
         let killers = HashMap::from([(24115, "Scientist (35)".to_string())]);
         let mut pins = serde_json::json!({ "npc_hits": [] });
         pin(&mut pins, &recs, 90.0, &killers);
         let h = &pins["npc_hits"][0];
         assert_eq!((h["t"].as_f64(), h["userid"].as_u64(), h["npc"].as_u64()), (Some(10.0), Some(USER), Some(24115)));
-        assert_eq!((h["damage"].as_f64(), h["damage_type"].as_u64()), (Some(4.8f32 as f64), Some(9)));
+        assert_eq!((h["damage"].as_f64(), h["damage_type"].as_u64()), (Some(f64::from(4.8f32)), Some(9)));
         assert_eq!(h["killer"], "Scientist (35)");
         let mut pins = serde_json::json!({ "npc_hits": [{ "t": 10.02, "userid": USER }] });
         pin(&mut pins, &recs, 90.0, &killers);
-        assert_eq!(pins["npc_hits"].as_array().unwrap().len(), 1, "the wire's DirectionalDamage has it");
+        assert_eq!(pins["npc_hits"].as_array().map(Vec::len), Some(1), "the wire's DirectionalDamage has it");
         assert!(hits(&recs, 90.0, &HashMap::new()).is_empty(), "no player-type NPC: a sentry or an animal");
+        Ok(())
     }
 }
