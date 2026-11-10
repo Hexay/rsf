@@ -55,8 +55,8 @@ pub fn soaked(world: &World, e: Entity, water_to_extinguish: i32) -> bool {
     world.get::<FireWetness>(e).is_some_and(|w| w.0 > water_to_extinguish)
 }
 
-/// port: WaterBall.DoSplash — up to three rounds, each sharing what is left equally (rounded up)
-/// among the splashables that want it, in `Vis.Entities` order; true when any was taken.
+/// port: WaterBall.DoSplash — up to three rounds, each sharing what is left equally (truncated:
+/// vanilla ceils an int quotient) among the splashables that want it, in `Vis.Entities` order; true when any was taken.
 pub fn do_splash(world: &mut World, at: PVec3, radius: f32, itemid: i32, mut amount: i32) -> bool {
     let start = amount;
     let around = crate::weapons::explosive::radius::vis_entities(world, at, radius, SPLASH_MASK);
