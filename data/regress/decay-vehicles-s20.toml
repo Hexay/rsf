@@ -40,6 +40,7 @@ absent = [
     "rpc clentitythrow missing update @ torch.entity: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
     "rpc sv_descend missing effect decal_bullet_flesh_entry_01 @ vineswingmountable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: -",
@@ -76,7 +77,6 @@ causes = [
     "rpc doimmediatedemolish missing destroy 50cal.single.entity @ pt_boat_turret_rear: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc doimmediatedemolish missing effect decal_bullet_flesh_exit_01 @ loot_barrel_2: -",
     "rpc moveitem extra destroy dartboard.deployed @ -: DoDemolish rejected: CanDemolish",
-    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
     "rpc moveitem missing spawn player @ -: -",
     "rpc onprojectileattack missing destroy generic_deploy @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on scientistnpc_junkpile_pistol bone #)",
     "rpc pairwithapp missing destroy 50cal.single.entity @ smartalarm: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -85,6 +85,7 @@ causes = [
     "rpc requestanimalstats missing update @ calf: -",
     "rpc requestparachutedeploy missing destroy 50cal.left.entity @ -: -",
     "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",
+    "rpc rpc_openloot missing destroy pistol_revolver.entity @ refinery_small_deployed: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: -",
     "rpc rpc_openloot missing rpc signalfromserverex @ ptboat_turret_front: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",

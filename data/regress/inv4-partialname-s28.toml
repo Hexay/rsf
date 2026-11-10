@@ -23,7 +23,7 @@ console = false
 "window.sav" = "057600e604ddcccc3cc9de2c4e544ee3267bef5cab312119c2fae8423580bc01"
 
 [expect]
-max_differ = 37
+max_differ = 34
 max_unmapped = 5
 max_kicked = 16
 max_unequal_probes = 0
@@ -64,12 +64,12 @@ absent = [
     "rpc rpc_pickupstart missing update @ lamb: bite # → #: attacker or target not spawned",
     "rpc rpc_wantsdismount missing console chat.add @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile missing update @ lamb: bite # → #: attacker or target not spawned",
-]
-causes = [
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console chat.add2 @ -: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "ConsoleCommand missing console chat.add2 @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "ConsoleCommand missing console chat.add2 @ -: RPC_WantsMount: not mounted in the recording [user #]",
+]
+causes = [
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
     "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: bite # → #: target not spawned",

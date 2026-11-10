@@ -154,3 +154,33 @@ fn rpcs_answer_with_action_results() {
     assert_eq!(results(&call(&mut h, SWAP_ROLES, swap())).len(), 1, "the third call this second");
     assert!(results(&call(&mut h, SWAP_ROLES, swap())).is_empty(), "CallsPerSecond(3)");
 }
+
+fn clan_chat(out: &[NetCommand]) -> Vec<String> {
+    packets(out, 1)
+        .into_iter()
+        .filter_map(|p| match p {
+            Packet::ConsoleCommandS2C(l) if l.0.starts_with("chat.add2 \"5\"") => Some(l.0),
+            _ => None,
+        })
+        .collect()
+}
+
+fn say(h: &mut Harness, text: &str) -> Vec<NetCommand> {
+    let mut out = h.send(1, rsf_net::ConsoleCommandC2S(format!("chat.clansay {text}")).encode().unwrap());
+    for _ in 0..30 {
+        out.extend(h.advance(std::time::Duration::from_millis(50)));
+    }
+    out
+}
+
+#[test]
+fn clan_chat_goes_out_with_the_next_events_to_members() {
+    let mut h = with_manager();
+    assert!(clan_chat(&say(&mut h, "hi")).is_empty(), "no clan yet");
+    call(&mut h, CREATE_CLAN, create_args(1, "Wolves"));
+    for _ in 0..30 {
+        h.advance(std::time::Duration::from_millis(50));
+    }
+    let out = say(&mut h, "\"  hi   there \"");
+    assert_eq!(clan_chat(&out), [format!("chat.add2 \"5\" \"{A}\" \"hi there\" \"player{A}\" \"#5af\" \"1\"")]);
+}

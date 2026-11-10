@@ -1,0 +1,132 @@
+note = "hunt-12 s16: herd_state poses on seen (puppet) cows"
+source = "out/botfarm/hunt-12/s16"
+
+[replay]
+from_mark = "start-16"
+to_mark = "end-16"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "529124b7493b712efaa0082bdf50059d7e8d4bafb329a5ae9396ca65b9b47157"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "5cf828d51c1028b7cd81023055783ff05f74f7e24b788af3ca4096cd2eb5432d"
+"tap.jsonl" = "2636444961425ce0e66db007f6d9e08236e3cbb9986ec571ec2035b34c62a136"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "c07e74f72c6d8c1bfe30000ac17f0a8aa26f3467c4be8e13d026080f80e21e7e"
+"window.end.sav" = "a0d354b8b15ac6b92fd693c3ef8825cd713d637b2fe290aac2ad352f29ed8378"
+"window.sav" = "8dc72c8417edc6194987bd5634424a27e8e56190bd20dff3bde5b2de84514b75"
+
+[expect]
+max_differ = 117
+max_unmapped = 0
+max_kicked = 1
+max_unequal_probes = 0
+max_state_diffs = 303
+absent = []
+causes = [
+    "ConsoleCommand extra destroy bear @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra destroy waterstorage @ -: -",
+    "ConsoleCommand extra spawn mortarpattern @ -: -",
+    "ConsoleCommand missing destroy 50cal.single.entity @ -: -",
+    "ConsoleCommand missing destroy attackhelicopter.entity @ -: -",
+    "ConsoleCommand missing destroy attackhelicopter.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy cassetterecorder.deployed @ -: -",
+    "ConsoleCommand missing destroy counter @ -: AntiHack ProjectileHack: Not throwable (flashlight.entity)",
+    "ConsoleCommand missing destroy door.double.hinged.bardoors @ -: -",
+    "ConsoleCommand missing destroy door.double.hinged.bardoors @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy door.double.hinged.bardoors @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "ConsoleCommand missing destroy door.double.hinged.bardoors @ -: eat → #: no corpse there",
+    "ConsoleCommand missing destroy electric.digitalclock.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy fuel_storage @ -: -",
+    "ConsoleCommand missing destroy generic_world @ -: -",
+    "ConsoleCommand missing destroy lasersight.entity @ -: -",
+    "ConsoleCommand missing destroy mixingtable.deployed @ -: -",
+    "ConsoleCommand missing destroy modular_car_sleepingbag_campervan @ -: RPC # rejected: MaxDistance(#)",
+    "ConsoleCommand missing destroy searchlight.deployed @ -: -",
+    "ConsoleCommand missing destroy slotmachinestorage @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing destroy spraylinedecal @ -: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
+    "ConsoleCommand missing destroy waterpurifier.deployed @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "ConsoleCommand missing rpc client_remotecancelledgesture @ -: eat → #: no corpse there",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc client_startgesture @ -: -",
+    "ConsoleCommand missing rpc clientondialfailed @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing spawn attackhelicopter.entity @ -: -",
+    "ConsoleCommand missing spawn circle_balloon.deployed @ -: -",
+    "ConsoleCommand missing spawn mortarpattern @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing spawn searchlight.deployed @ -: -",
+    "ConsoleCommand missing spawn smartalarm @ -: -",
+    "ConsoleCommand missing spawn twitchrivals2023_desk @ -: DismountPlayer: invalid dismount point, killing the player",
+    "rpc broadcastentitymessage missing destroy turret_attackheli @ chippyarcademachine: -",
+    "rpc broadcastsignalfromclient extra destroy compound_bow.entity @ cardtable.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc broadcastsignalfromclient missing destroy 50cal.single.entity @ chippyarcademachine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc broadcastsignalfromclient missing destroy weaponrack_single1.deployed @ building_planner.entity: -",
+    "rpc broadcastsignalfromclient missing rpc signalfromserverex @ instant_camera.entity: -",
+    "rpc broadcastsignalfromclient missing spawn waterpurifier.deployed @ handcuffs.entity: -",
+    "rpc broadcastsignalfromclient missing update @ watergun.entity: -",
+    "rpc clentitythrow missing destroy counter @ flashlight.entity: AntiHack ProjectileHack: Not throwable (flashlight.entity)",
+    "rpc clentitythrow missing destroy spraylinedecal @ handcuffs.entity: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
+    "rpc dodemolish missing rpc client_setjustattacked @ jukebox.deployed: DoDemolish rejected: CanDemolish",
+    "rpc dodrop extra rpc updateditemcontainer @ cassetterecorder.weapon: -",
+    "rpc doimmediatedemolish missing destroy slotmachinestorage @ slotmachinestorage: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc doimmediatedemolish missing rpc signalfromserverex @ drone.storage: -",
+    "rpc doimmediatedemolish missing spawn searchlight.deployed @ locker.deployed: -",
+    "rpc dothrow missing destroy searchlight.deployed @ cassetterecorder.weapon: -",
+    "rpc extinguish missing spawn counter @ flashlight.entity: -",
+    "rpc getsnapshotfromclient missing destroy attackhelicopter.entity @ chippyarcademachine: -",
+    "rpc itemcmd missing destroy pistol_revolver.entity @ -: -",
+    "rpc moveitem missing destroy attackhelicopter.entity @ -: -",
+    "rpc moveitem missing destroy cassetterecorder.deployed @ -: -",
+    "rpc moveitem missing destroy door.double.hinged.bardoors @ -: -",
+    "rpc moveitem missing destroy door.double.hinged.bardoors @ -: eat → #: no corpse there",
+    "rpc moveitem missing destroy generic_world @ -: -",
+    "rpc moveitem missing rpc client_remotecancelledgesture @ -: -",
+    "rpc moveitem missing rpc client_startgesture @ -: -",
+    "rpc moveitem missing rpc clientondialfailed @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc playerattack missing destroy waterpurifier.deployed @ woodbox_deployed: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc requestjoingesture missing destroy turret_attackheli @ player: -",
+    "rpc rpc_changefilters missing update @ industrialconveyor.deployed: -",
+    "rpc rpc_kickpassengers missing destroy circle_balloon.deployed @ 1module_taxi: -",
+    "rpc rpc_leavetable missing destroy vineswingmountable @ cardtable.deployed: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_pickupstart missing destroy smartalarm @ sign.hanging: -",
+    "rpc rpc_pickupstart missing rpc client_remotecancelledgesture @ xmas.advanced.lights.deployed: -",
+    "rpc rpc_pickupstart missing spawn rustigeegg_g.deployed @ slotmachine: -",
+    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_wantsdismount missing rpc client_setjustattacked @ chippyarcademachine: -",
+    "rpc rpc_wantsmount extra console echo @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsmount missing destroy rustigeegg_g.deployed @ slotmachine: -",
+    "rpc server_acceptinvitation missing rpc client_setjustattacked @ clan_manager: -",
+    "rpc server_addping missing destroy door.double.hinged.bardoors @ -: AntiHack CooldownHack: T-#.#s (bandage.entity)",
+    "rpc server_adminupdateidentifier missing destroy generic_world @ drone.deployed: -",
+    "rpc server_cancelinvitation missing destroy circle_balloon.deployed @ clan_manager: -",
+    "rpc server_clearmapmarkers missing destroy door.double.hinged.bardoors @ -: -",
+    "rpc server_requesttrees missing destroy door.double.hinged.bardoors @ tree_manager: -",
+    "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: -",
+    "rpc serverrequestemojidata missing destroy electric.digitalclock.deployed @ player: -",
+    "rpc startfiring missing destroy smartalarm @ watergun.entity: -",
+    "rpc stopfiring missing update @ watergun.entity: -",
+    "rpc sv_descend missing console chat.add @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_drink missing destroy vineswingmountable @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
+    "rpc sv_requestfile extra rpc updateditemcontainer @ easter_basket.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_requestfile missing destroy door.double.hinged.bardoors @ bandage.entity: -",
+    "rpc sv_requestfile missing destroy door.double.hinged.bardoors @ building_planner.entity: -",
+    "rpc sv_requestfile missing destroy door.double.hinged.bardoors @ homing_missile_launcher.entity: -",
+    "rpc sv_requestfile missing destroy door.double.hinged.bardoors @ jukebox.deployed: -",
+    "rpc sv_requestfile missing destroy door.double.hinged.bardoors @ slotmachine: -",
+    "rpc sv_requestfile missing destroy door.double.hinged.bardoors @ watergun.entity: -",
+    "rpc sv_requestfile missing rpc client_remotecancelledgesture @ flashlight.entity: -",
+    "rpc throwcontents missing destroy spray.decal @ smallwaterbottle.entity: -",
+    "rpc updatesteaminventory missing destroy rustigeegg_g.deployed @ -: -",
+    "rpc updatesteaminventory missing spawn rustigeegg_g.deployed @ -: -",
+    "rpc useother missing rpc clientondialfailed @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
+]

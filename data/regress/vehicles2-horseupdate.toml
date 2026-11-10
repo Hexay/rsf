@@ -21,7 +21,7 @@ console = false
 "window.sav" = "df42d4ca7dc64e5eef58ab8fdde7c11422a0a302bf8966ed2d8a658bce4248b5"
 
 [expect]
-max_differ = 120
+max_differ = 121
 max_unmapped = 12
 max_kicked = 20
 max_unequal_probes = 0
@@ -132,8 +132,10 @@ absent = [
     "rpc server_removeping extra rpc signalfromserverex @ -: -",
     "rpc server_setmotd extra destroy cowbell.weapon @ clan_manager: -",
     "rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing console chat.add2 @ -: -",
 ]
 causes = [
+    "ConsoleCommand extra console chat.add2 @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",
     "ConsoleCommand extra console echo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy bandage.entity @ -: -",
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
@@ -142,7 +144,6 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: RPC_PickupStart: MaxDistance(#)",
     "ConsoleCommand extra spawn generic_deploy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console echo @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing destroy firecrackers.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -230,4 +231,5 @@ accepted = [
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: attacker or target not spawned",
     "4 drops vanilla refused (ItemCmd LOS) no longer spawn; the bite pin's target net id 39214 (a horse, ours 39414) used to hit an unrelated entity of ours at that id — let through: cause back: ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: attacker or target not spawned",
     "merge wave fix-vehicles4+fix-hurt: causes already accepted on master (fix-inv4: siege-anchor-s12 targetacquired, vehicles2-horseupdate montage) or cause-label shifts on entries whose totals improved; held-loot-s39 state +2 with differ -1 [merge-wave] — let through: cause back: ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: differ 121>120",
 ]

@@ -1,0 +1,97 @@
+note = "hunt-12: weapon-mod held entity in the holster sort swapped duplicate revolvers (extra destroy pistol_revolver.entity 15)"
+source = "out/botfarm/hunt-12/s36"
+
+[replay]
+from_mark = "start-36"
+to_mark = "end-36"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "e1c7a33c5a88457678d9b8e213f498ce3af5cc79e73f2bb4da0c131eb4e15a29"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "dd8da8fb2566af256e0dbe1ca8e191b679b7fb36de6ca6effb8c36ecaeea749b"
+"tap.jsonl" = "3c650742df84aef865a206196e984db3a4e7b1ddc3808c06211d6a93d4b2be31"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "a9d9bdbe864cde2a4eacc4c556f26ffbe0f280439b5dfebbbc5b874be4df0ac8"
+"window.end.sav" = "0fd0e396ac588fbbf213e15d5532c190fe2bae2902dc51ddf8f962bbcd938c24"
+"window.sav" = "da5844249ae3763c4cd2ae9aa19c0bc38767c20f6095398cec0ae7a5814dd699"
+
+[expect]
+max_differ = 45
+max_unmapped = 1
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 273
+absent = [
+    "ConsoleCommand extra destroy jackhammer.entity @ -: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra destroy spear_wooden.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing spawn jackhammer.entity @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "rpc broadcastsignalfromclient extra spawn spear_wooden.entity @ 2module_camper: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc broadcastsignalfromclient missing destroy pistol_revolver.entity @ cannon.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc dodemolish extra destroy pistol_revolver.entity @ woodbox_deployed: DoDemolish rejected: CanDemolish",
+    "rpc moveitem extra destroy jackhammer.entity @ -: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "rpc moveitem missing destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc onplayerlanded extra destroy pistol_revolver.entity @ -: -",
+    "rpc rpc_hack extra destroy pistol_revolver.entity @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "rpc rpc_wantsmount extra destroy pistol_revolver.entity @ vineswingmountable: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule",
+    "rpc rpc_wantsmount missing destroy pistol_revolver.entity @ cannon.deployed: RPC_WantsMount: BallistaGun.HasGround / IsSeatClipping",
+    "rpc server_getclan missing destroy pistol_revolver.entity @ clan_manager: -",
+    "rpc sv_requestfile missing destroy pistol_revolver.entity @ cannon.deployed: -",
+]
+causes = [
+    "ConsoleCommand extra effect fleshbloodimpact @ -: -",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: BasePlayer.RPC_ReqRemoveCuffs: IsVisible(#.#)",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "ConsoleCommand missing rpc signalfromserver @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc updateitem @ -: -",
+    "ConsoleCommand missing spawn fuel_storage @ -: -",
+    "ConsoleCommand missing spawn item_drop @ -: -",
+    "rpc broadcastsignalfromclient extra rpc client_changeskin @ cassetterecorder.weapon: -",
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
+    "rpc itemcmd extra rpc updateditemcontainer @ -: -",
+    "rpc itemcmd missing destroy @ -: -",
+    "rpc itemcmd missing rpc updateitem @ -: -",
+    "rpc playerattack missing rpc client_setjustattacked @ vineswingmountable: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
+    "rpc reqlighttoggleentity extra destroy metalshield.entity @ -: -",
+    "rpc rpc_lootplayer missing rpc updateitem @ player: -",
+    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_reqremovecuffs missing update @ player: BasePlayer.RPC_ReqRemoveCuffs: IsVisible(#.#)",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc server_changewallpapertoolskin extra rpc client_changeskin @ wallpaper.tool.entity: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule",
+    "rpc server_changewallpapertoolskin missing rpc client_recievelocalrelationships @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
+    "rpc server_createclan missing spawn item_drop @ clan_manager: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_setenginestatus missing update @ jackhammer.entity: -",
+    "rpc server_setmotd missing rpc signalfromserver @ clan_manager: -",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
+    "rpc startopendesigner extra destroy metalshield.entity @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
+    "rpc stopfiring missing update @ watergun.entity: AntiHack CooldownHack: T-#.#s (torch.entity)",
+    "rpc sv_requestfile extra destroy mobileinventory.entity @ torch.entity: -",
+    "rpc sv_requestfile extra destroy mobileinventory.entity @ watergun.entity: AntiHack CooldownHack: T-#.#s (torch.entity)",
+    "rpc sv_requestfile extra rpc client_changeskin @ vineswingmountable: -",
+    "rpc sv_requestfile missing spawn item_drop @ simplechicken.entity: -",
+    "rpc sv_requestfile missing update @ boomboxportable.weapon: -",
+    "rpc throwcontents extra rpc updateditemcontainer @ watergun.entity: -",
+    "rpc updatespectatepositionfromdebugcamera extra spawn mortarpattern @ -: -",
+]

@@ -89,8 +89,13 @@ Known divergences:
   (foundations, layer 21) are PhysX-exact since 2026-11-05: 14 hunt-7 guns' anchors now equal
   vanilla all window long. Capsule hits (a mortar's own tube, r 0.06) have been PhysX-exact since
   2026-11-08 for ~95 % of poses: the capsule scale is frozen at spawn (`Gun::spawn_pose`).
-  Terrain hits are still 1–8 ulps off. See
+  Terrain hits are still 1–8 ulps off. The mortar's two tube capsules (layers 13 and 0, a few
+  ulps apart in the prefab) often tie exactly; vanilla takes the layer-0 one once the gun has
+  turned, the layer-13 one before (`world/query.rs` `later_part_wins_tie`). See
   docs/physics/PHYSICS.md § Sphere sweeps.
+- `TryRotate`'s `rotation = q` stores `q` unwound by each ancestor's inverse, root first
+  (`transform::local_for_world`); inverting the composed parent rotation was an ulp off on every
+  mortar pitch write (hunt-12 s4: probes unequal 9613 → 3422 with the tie rule).
 - Not the hierarchy fold (2026-11-04): from vanilla's probed root/yaw/pitch locals, our child-upward
   `transform::world_rotation` gives vanilla's mortar `pitchTransform.rotation` 61/61 and
   `FirePoint.forward` 66/66 bit-exact; root-down 0/61 and 1/66.

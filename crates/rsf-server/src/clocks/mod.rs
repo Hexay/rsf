@@ -165,6 +165,9 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
     for (_, id, tick) in due(&mut c.herd_flag, now) {
         crate::livestock::herd::set_flag(world, id, &tick);
     }
+    for (_, id, tick) in due(&mut c.herd_pose, now) {
+        crate::livestock::save_pose::cache(c, id, &tick);
+    }
     for (_, id, tick) in due(&mut c.overgraze, now) {
         crate::livestock::overgrazed::spawn_pinned(world, id, &tick);
     }

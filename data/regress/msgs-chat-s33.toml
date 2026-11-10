@@ -1,0 +1,64 @@
+note = "hunt-12: team/clan chat and chat.say default text (missing console chat.add2 6)"
+source = "out/botfarm/hunt-12/s33"
+
+[replay]
+from_mark = "start-33"
+to_mark = "end-33"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "db68f7100968ec9ae826b1a385f05741aec33f9f5eed2efa858e655da2a72d5d"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "b4bdb04c30f93785f1024f7340a8b2caed2600591768e4f4993f2a0318e0f01d"
+"tap.jsonl" = "4550092ab680c1ae746b235f8bdd2d4b211bf9e00f98eab8030ab750e29ae723"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "e980a086464a14947e7c9cf767e67bf0156fbf5eef0cbdceaf22af183d324619"
+"window.end.sav" = "9cf63fc23bb6e638b272f7444df2fbf66916e94ebf16da3675b1ac97957b43fa"
+"window.sav" = "5269412580d2e229705b6ceb00d89758941d3c99db9008ed3692cc53c2c9fa2b"
+
+[expect]
+max_differ = 30
+max_unmapped = 5
+max_kicked = 14
+max_unequal_probes = 0
+max_state_diffs = 140
+absent = [
+    "ConsoleCommand missing console chat.add2 @ -: -",
+    "ConsoleCommand missing console chat.add2 @ -: MoveItem: no container #",
+    "ConsoleCommand missing console chat.add2 @ -: RPC_WantsMount: not mounted in the recording [user #]",
+]
+causes = [
+    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy panther @ -: -",
+    "ConsoleCommand extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy stag @ -: AntiHack ProjectileHack: Not throwable (rock.entity)",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand extra spawn door.double.hinged.bardoors @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc itemcmd extra destroy stag @ -: -",
+    "rpc itemcmd missing rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc itemcmd missing spawn ridablehorse @ -: -",
+    "rpc moveitem extra rpc updateditemcontainer @ -: -",
+    "rpc moveitem extra spawn foundation @ -: BasePlayer.OnPlayerReported: CallsPerSecond(#)",
+    "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc onplayerreported missing rpc client_receiveteaminfo @ -: -",
+    "rpc onprojectileupdate missing rpc client_recievelocalrelationships @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc reqlighttoggleentity extra destroy polarbear @ -: -",
+    "rpc server_clearpointsofinterest extra rpc client_receiveteaminfo @ -: -",
+    "rpc server_kick missing rpc client_receiveteaminfo @ clan_manager: ClanManager.Server_Kick: CallsPerSecond(#)",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc setconfig missing update @ hbhfsensor.deployed: -",
+    "rpc trycreateteam missing destroy player @ creosote_bush_a: BasePlayer.Server_RemovePointOfInterest: CallsPerSecond(#)",
+]

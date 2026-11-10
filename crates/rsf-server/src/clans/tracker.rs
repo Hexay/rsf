@@ -1,7 +1,7 @@
 //! port: ClanChangeTracker — the backend's change events, queued and handled on the manager's
 //! `InvokeRandomized(HandleEvents, 1, 0.25, 0.1)`: `Client_CurrentClanChanged` to the online
 //! members of a changed clan and to a player whose membership changed, `Client_ReceiveClanInvitation`
-//! to an invitee. No companion (app) broadcasts and no clan chat.
+//! to an invitee, clan chat (`chat.rs`). No companion (app) broadcasts.
 
 use bevy_ecs::prelude::*;
 
@@ -18,6 +18,8 @@ pub struct Events {
     pub invitations: Vec<(u64, i64)>,
     /// (player, clan or 0)
     pub membership: Vec<(u64, i64)>,
+    /// `_chatMessageEvents`, by time.
+    pub chat: Vec<super::chat::ChatEvent>,
 }
 
 impl Events {
@@ -46,6 +48,9 @@ pub fn handle_events(world: &mut World) {
     }
     for (steam_id, id) in ev.membership {
         membership_changed(world, steam_id, id);
+    }
+    for chat in ev.chat {
+        super::chat::handle(world, chat);
     }
 }
 

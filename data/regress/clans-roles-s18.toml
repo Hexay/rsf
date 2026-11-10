@@ -22,7 +22,7 @@ console = false
 "window.sav" = "9d537e650916e7aa7d28264888837c5371f89f3bc1675919401a1a192c817e18"
 
 [expect]
-max_differ = 61
+max_differ = 56
 max_unmapped = 30
 max_kicked = 14
 max_unequal_probes = 17
@@ -101,11 +101,13 @@ absent = [
     "rpc onplayerlanded missing spawn chair.deployed @ -: bite # → #: attacker or target not spawned",
     "rpc server_setplayernotes missing rpc client_receiveteaminfo @ clan_manager: bite # → #: attacker or target not spawned",
     "rpc requestanimalstats missing update @ calf: -",
+    "ConsoleCommand missing console chat.add2 @ -: -",
+    "ConsoleCommand missing console chat.add2 @ -: SV_Drink refused at Vec# { x: #.#, y: -#.#, z: -#.# } (player at Vec# { x: -#.#, y: #.#, z: -#.# })",
+    "rpc dodemolish missing console chat.add2 @ woodbox_deployed: DoDemolish rejected: CanInteract",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
-    "ConsoleCommand missing console chat.add2 @ -: -",
-    "ConsoleCommand missing console chat.add2 @ -: SV_Drink refused at Vec# { x: #.#, y: -#.#, z: -#.# } (player at Vec# { x: -#.#, y: #.#, z: -#.# })",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: SV_Drink refused at Vec# { x: #.#, y: -#.#, z: -#.# } (player at Vec# { x: -#.#, y: #.#, z: -#.# })",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
@@ -120,7 +122,6 @@ causes = [
     "ConsoleCommand missing spawn crate_shore @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "World missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc dodemolish missing console chat.add2 @ woodbox_deployed: DoDemolish rejected: CanInteract",
     "rpc doimmediatedemolish missing destroy pistol_revolver.entity @ foundation: DoImmediateDemolish rejected: CanInteract",
     "rpc doplace missing spawn player @ building_planner.entity: ClanManager.Server_CancelInvitation: CallsPerSecond(#)",
     "rpc itemcmd missing rpc forcepositiontoparentoffset @ -: -",

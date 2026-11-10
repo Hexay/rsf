@@ -24,7 +24,7 @@ console = false
 "window.sav" = "da23652dad6c524579a4ed93aa98c6fc29466102fa8462c90ce2115775b0c804"
 
 [expect]
-max_differ = 33
+max_differ = 32
 max_unmapped = 1
 max_kicked = 15
 max_unequal_probes = 0
@@ -67,6 +67,7 @@ absent = [
     "rpc clearplayer missing destroy @ wantedposter.wantedposter2: -",
     "rpc itemcmd missing destroy rock.entity @ -: -",
     "rpc server_setcolor missing destroy building_planner.entity @ clan_manager: MoveItem: no item #",
+    "ConsoleCommand missing console chat.add2 @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -74,7 +75,6 @@ causes = [
     "ConsoleCommand extra destroy wolf2 @ -: -",
     "ConsoleCommand extra spawn chicken @ -: MoveItem: no item #",
     "ConsoleCommand missing console chat.add @ -: -",
-    "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing destroy bandage.entity @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
