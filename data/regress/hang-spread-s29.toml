@@ -23,11 +23,11 @@ console = false
 "window.sav" = "597380331101247fea0177c40aaef59733f76ca22432c71404af674e096aacff"
 
 [expect]
-max_differ = 108
+max_differ = 103
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 2495
-max_state_diffs = 168
+max_unequal_probes = 2453
+max_state_diffs = 161
 absent = [
     "rpc rpc_wantsdismount missing effect explosion_underwater_surface_medium @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -49,6 +49,12 @@ absent = [
     "rpc server_reloadstart missing effect attack @ mortar.entity: -",
     "rpc server_reloadstart missing rpc client_setjustattacked @ mortar.entity: -",
     "rpc server_switchammoto missing effect attack @ mortar.entity: -",
+    "ConsoleCommand extra destroy confetticannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy fireball @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc moveitem extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc server_cancelinvitation missing rpc client_setjustattacked @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy confetticannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -115,4 +121,5 @@ accepted = [
     "fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) — let through: cause back: rpc rpc_wantsdismount missing rpc client_setjustattacked @ mortar.entity: -",
     "fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) [fix-mount] — let through: cause back: rpc rpc_wantsdismount missing rpc client_setjustattacked @ mortar.entity: -",
     "fireball heat hits shift with the pinned rest_at (PhysX settle): 2 vanilla-only DoRadialDamage SJA swap ents; s11 SJA 35->2 on the same pins — let through: differ 108>106",
+    "fire spread pins: the action that missed a SetJustAttacked now shows its own survey_crater miss; 38/13/16 -> 38/11/13 differ — let through: cause back: ConsoleCommand missing spawn survey_crater @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand extra destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: rpc moveitem extra destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]

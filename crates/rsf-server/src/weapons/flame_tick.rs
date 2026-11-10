@@ -88,7 +88,8 @@ fn heat(world: &mut World, owner: Entity, w: Entity, f: &FlameThrowerFields, pos
 }
 
 /// A fireball just short of where the flame lands, lifted 0.2 m when that point is blocked and
-/// the lift is clear; `creatorEntity` the owner. A recorded fireball spawned there is its pin.
+/// the lift is clear; `creatorEntity` the owner. A recorded fireball spawned there is its pin;
+/// pinned, ours spawns no other.
 fn fireball(world: &mut World, owner: Entity, f: &FlameThrowerFields, mut at: PVec3) {
     let game = world.resource::<Physics>().game();
     let up = at + rsf_physics::v3(0.0, 0.2, 0.0);
@@ -99,7 +100,11 @@ fn fireball(world: &mut World, owner: Entity, f: &FlameThrowerFields, mut at: PV
     }
     let prefab = f.fireball_prefab.as_deref().and_then(|p| world.resource::<Prefabs>().id_of(p));
     let (true, Some(prefab)) = (clear, prefab) else { return };
+    let pinned = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.fireballs.is_some());
     let pin = take_pin(world, at);
+    if pinned && pin.is_none() {
+        return;
+    }
     if let Some(e) = spawn_fireball(world, prefab, at, pin)
         && let Some(mut fb) = world.get_mut::<FireBall>(e)
     {
