@@ -70,6 +70,13 @@ pub struct Tick {
     /// until: a `RealTimeUntil`'s target (f32 bits; `rt` = the realtime the save read).
     #[serde(default)]
     pub until: Option<u32>,
+    /// body: `eyes.bodyRotation` (site in `state`); save_body: the rotation and velocities (f32 bits).
+    #[serde(default)]
+    pub q: Option<[u32; 4]>,
+    #[serde(default)]
+    pub v: Option<[u32; 3]>,
+    #[serde(default)]
+    pub w: Option<[u32; 3]>,
 }
 
 impl Tick {
@@ -175,6 +182,13 @@ pub struct ClockPins {
     pub until: HashMap<String, VecDeque<Tick>>,
     #[serde(default)]
     pub until_user: HashMap<String, VecDeque<Tick>>,
+    /// BodyTap: each player's `eyes.bodyRotation` at a launch, a corpse or a marker, by SteamID
+    /// (`entity::body_facing`); dropped bodies' pose and velocities at each save, by net id
+    /// (read by spike-physx's PhysX bodies only).
+    #[serde(default)]
+    pub body: HashMap<String, VecDeque<Tick>>,
+    #[serde(default)]
+    pub save_body: HashMap<String, VecDeque<Tick>>,
     /// `Time.deltaTime` (f32 bits) of each frame a `HalloweenDungeon.Update` ran, in order.
     #[serde(default)]
     pub frames: Vec<u32>,

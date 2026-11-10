@@ -21,6 +21,7 @@ fn noise(world: &mut World, site: &str) -> PVec3 {
 /// port: PlayerInventory.GetDropVelocity — the body's forward turned by the client's `angle`
 /// about up (`directionalDropEnabled`), its pitch kept, × 4, plus the noise.
 pub fn item_cmd_drop(world: &mut World, player: Entity, angle: f32) -> PVec3 {
+    crate::entity::body_facing::apply_recorded(world, player);
     let f = body_forward(world, player);
     let (s, c) = angle.to_radians().sin_cos();
     rsf_physics::v3(f.x * c + f.z * s, f.y, -f.x * s + f.z * c) * 4.0 + noise(world, "PlayerInventory.GetDropVelocity")
@@ -28,6 +29,7 @@ pub fn item_cmd_drop(world: &mut World, player: Entity, angle: f32) -> PVec3 {
 
 /// port: BasePlayer.GetDropVelocity — the body's forward × 4 plus the noise (`GiveItem` overflow).
 pub fn player_drop(world: &mut World, player: Entity) -> PVec3 {
+    crate::entity::body_facing::apply_recorded(world, player);
     body_forward(world, player) * 4.0 + noise(world, "BasePlayer.GetDropVelocity")
 }
 

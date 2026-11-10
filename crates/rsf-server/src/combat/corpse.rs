@@ -59,11 +59,13 @@ pub fn create(world: &mut World, player: Entity, _flags_on_death: i32) -> Option
         return None;
     }
     let prefab = world.resource::<Prefabs>().id_of(CORPSE)?;
-    let (name, steam, view, sash) = world
+    crate::entity::body_facing::apply_recorded(world, player);
+    let (name, steam, body, sash) = world
         .get::<Player>(player)
-        .map(|p| (p.name.clone(), p.userid, p.network_rotation(), p.has(crate::entity::sash::DISPLAY_SASH)))?;
-    // port: BasePlayer.Die's rotOnDeath — the body's yaw alone (`eyes.bodyRotation.eulerAngles.y`).
-    let view = crate::math::Vec3::new(0.0, view.y, 0.0);
+        .map(|p| (p.name.clone(), p.userid, p.body_rotation, p.has(crate::entity::sash::DISPLAY_SASH)))?;
+    // port: PlayerCorpse.ServerInitCorpse (not a ragdoll) — `eyes.bodyRotation`, kept exact.
+    let stored = crate::entity::bounds::StoredRotation::new(body);
+    let view = stored.euler;
     let parent = world.get::<Networkable>(player)?.id;
     let seconds_alive = world.get::<Player>(player).and_then(|p| p.life_story.as_ref().map(|s| s.seconds_alive));
     let inv = world.get::<PlayerInventory>(player)?.containers.0.clone();
@@ -94,6 +96,7 @@ pub fn create(world: &mut World, player: Entity, _flags_on_death: i32) -> Option
         .get_resource::<crate::truth::usernames::RandomUsernames>()
         .map_or("", |u| u.get(steam))
         .to_owned();
+    world.entity_mut(e).insert(stored);
     world.entity_mut(e).insert(PlayerCorpse {
         containers,
         player_name: name,

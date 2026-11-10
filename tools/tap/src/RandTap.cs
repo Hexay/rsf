@@ -45,8 +45,7 @@ namespace Rsf.Tap
             "ItemModProjectile.ServerProjectileHit", "ItemModProjectileSpawn.ServerProjectileHit",
             "EffectDictionary.LookupEffect",
             "BallistaGun.ServerInit", "BallistaGun.OnPlayerMounted", "Mortar.GetRandomFireOffset",
-            "Mortar.ApplyServerPitchRecoil", "ItemContainer.RemoveFractionOfContainer",
-        };
+            "Mortar.ApplyServerPitchRecoil", "ItemContainer.RemoveFractionOfContainer",        };
 
         private static readonly FieldInfo[] StateFields =
             new[] { "s0", "s1", "s2", "s3" }.Select(n => AccessTools.Field(typeof(Random.State), n)).ToArray();
@@ -81,6 +80,7 @@ namespace Rsf.Tap
             AimTickTap.Arm(harmony);
             ClockTap.Arm(harmony);
             SaveClockTap.Arm(harmony);
+            BodyTap.Arm(harmony);
         }
 
         private static void Prefix(out Random.State __state)
