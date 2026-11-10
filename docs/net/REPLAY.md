@@ -466,7 +466,8 @@ A window's end state, vanilla's vs ours, as three files:
   saw, from another member's view), plus, at the end, each member's views swept with the
   same rules (`Remap::paired` on a copy; vanilla's stream fed on to the window's end): own
   player, containers and items by role, other players by userid, `entity.spawn` replies, else
-  prefab + nearest position (2 m; 8 m dropped items). Members merge first-come; disagreements
+  prefab + nearest position (2 m; 8 m dropped items); corpses (and a kept same id) only with the
+  same dead player (`view::corpse_owner`). Members merge first-come; disagreements
   count as `conflicts`. Last, window-created records still unpaired (vanilla networked them to
   no replayed client: repro r21's placed boxes) pair across the two end saves, same prefab within
   2 m, roots first, then children through their paired parent (`from_saves`). Then the contents
