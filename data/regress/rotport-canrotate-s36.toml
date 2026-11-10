@@ -1,0 +1,90 @@
+note = "hunt-13 s36: idle ballista gun ticks counted one window off by ours' dispatch offset (probe_carry)"
+source = "out/botfarm/hunt-13/s36"
+area = "rotport"
+
+[replay]
+from_mark = "start-36"
+to_mark = "end-36"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "13c7786afbae0c072e697dd1b37165964be7c517c6502a937e191d78ac56e8f6"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "aa957eddaf4419df1dcc5b0184346b03b417d9efd000061880f7c181f40fcf04"
+"tap.jsonl" = "fbb92e36454b8d43c54bb56c504deb9f4f54043d2f180f0d49ae71bb12987ff4"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "1d790d2796e0ae8d597a57ff2eef17388aeedb672e596eae37ab167f170e3dd3"
+"window.end.sav" = "38566152c0cd2e93b81af1a4035beb8716cf2092570ae14494a35f62e27a8361"
+"window.sav" = "053bd41dc56054dc2e115e13542df76914de0392d5d2a43af0505343075ae00c"
+
+[expect]
+max_differ = 60
+max_unmapped = 1
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 197
+absent = []
+causes = [
+    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: -",
+    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing console gametip.showtoast_translated @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/cookingworkbench/cookingworkbench.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing destroy crate_underwater_advanced @ -: -",
+    "ConsoleCommand missing destroy fishtrophy.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy fishtrophy.deployed @ -: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
+    "ConsoleCommand missing destroy junkpile_water_c @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy junkpile_water_c @ -: Signage.UnLockSign: CanUnlockSign",
+    "ConsoleCommand missing destroy oceanwreckbuoysmall @ -: -",
+    "ConsoleCommand missing destroy oceanwreckbuoysmall @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy oceanwreckbuoysmall @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing effect handcuffs-break @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "ConsoleCommand missing effect lock.code.lock @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing effect lock.code.updated @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc doimmediatedemolish missing destroy crate_underwater_advanced @ counter: -",
+    "rpc issuepetcommandraycast missing rpc client_setjustattacked @ player: -",
+    "rpc moveitem missing effect lock.code.lock @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing effect lock.code.unlock @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing spawn player @ -: -",
+    "rpc onplayerlanded missing rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc onprojectilericochet extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc onprojectileupdate missing rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc paste extra destroy craneoperator @ copy_paste: -",
+    "rpc playerattack extra rpc signalfromserverex @ player: player hurt: # type # health #.# [player #]",
+    "rpc requestanimalstats extra update @ calfmale: -",
+    "rpc requestanimalstats extra update @ calfmale: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_changecode missing effect lock.code.updated @ lock.code: -",
+    "rpc rpc_openloot missing destroy @ hab_storage: -",
+    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: bite # → #: target not spawned",
+    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ black_berry.entity: -",
+    "rpc rpc_spin missing destroy junkpile_water_c @ spinner.wheel.deployed: -",
+    "rpc rpc_wantsmount missing rpc signalfromserverex @ ptboat: RPC_WantsMount: IsVisible(#)",
+    "rpc server_changerelationship missing effect lock.code.unlock @ relationship_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_onclientdemorecordingstatechanged missing effect handcuffs-break @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_setplayerrole extra destroy @ clan_manager: -",
+    "rpc setshellfuselength missing destroy fishtrophy.deployed @ mortarpattern: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
+    "rpc trylock missing effect lock.code.lock @ lock.code: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc tryunlock missing effect lock.code.unlock @ lock.code: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc unlockwithcode missing rpc client_setjustattacked @ lock.code: -",
+]
