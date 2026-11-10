@@ -183,7 +183,7 @@ pub fn set_held(world: &mut World, e: Entity, held: bool) {
 
 /// port: BaseNetworkable.limitNetworking (setter) — OnNetworkLimitStart destroys it on the
 /// subscribers that may no longer see it; OnNetworkLimitEnd queues it for all of them.
-pub(super) fn set_limit_networking(world: &mut World, e: Entity, on: bool) {
+pub(crate) fn set_limit_networking(world: &mut World, e: Entity, on: bool) {
     if world.get::<LimitNetworking>(e).is_some() == on {
         return;
     }

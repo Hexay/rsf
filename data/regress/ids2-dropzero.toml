@@ -1,0 +1,78 @@
+note = "hunt-10 s28: ItemCmd drop of amount <= 0 drops nothing (SplitItem null): uid drift 140->63, net 85->37 vs master"
+source = "out/botfarm/hunt-10/s28"
+area = "ids"
+
+[replay]
+from_mark = "start-28"
+to_mark = "end-28"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "87424c4702f891e2a3057ea672745910c29b75dcdb03dad6fac44a86d5b0b3d4"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "4023a4d78d3a8d25fe551427891d71848aefd15281081196a28513668521d0e5"
+"tap.jsonl" = "53f98ee9833785bbc14db4ef5a2bc66a9b3d6cf7d0bb874dfc0122a5468bf35d"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "65d2d2f1407699b2b3fd83ce0fb400e1dffcd3da1e2ea4639431dc07d6d8d06a"
+"window.end.sav" = "413b9f01103435de086df5e8a5f862174bfcca7ba175ca07ac145ab6675e8cf6"
+"window.sav" = "0cb5d1d5c23973e1a537dccdf33517a086c51e2e3b3f0a6c53fa04bc65dd51f2"
+
+[expect]
+max_differ = 24
+max_unmapped = 1
+max_kicked = 24
+max_unequal_probes = 0
+max_state_diffs = 622
+absent = [
+    "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc forcepositionto @ -: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing console echo @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy player @ -: -",
+    "ConsoleCommand missing destroy thompson.entity @ -: -",
+    "ConsoleCommand missing rpc client_clearteam @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_remotecancelledgesture @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing rpc forcepositionto @ -: -",
+    "World missing rpc updateditemcontainer @ -: -",
+    "rpc moveitem extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem extra rpc forcepositiontoparentoffset @ -: MoveItem: no container #",
+    "rpc moveitem extra rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
+    "rpc reload missing rpc client_remotecancelledgesture @ thompson.entity: AntiHack ReloadHack: T-#.#s (thompson.entity)",
+    "rpc requestanimalstats missing destroy pistol_revolver.entity @ lamb: -",
+    "rpc rpc_lead missing update @ lamb: -",
+    "rpc rpc_pickupstart missing update @ lamb: -",
+    "rpc rpc_wantsdismount extra destroy player @ 2module_camper: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc server_createrole extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc startreload missing rpc updateditemcontainer @ thompson.entity: -",
+    "rpc sv_requestfile missing update @ lamb: -",
+]
+causes = [
+    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy wolf2 @ -: -",
+    "ConsoleCommand extra rpc signalfromserverex @ -: -",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc addui @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    "rpc clientloadingcomplete missing destroy @ -: -",
+    "rpc itemcmd extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc itemcmd extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc itemcmd extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc itemcmd extra rpc signalfromserverex @ -: MoveItem: no container #",
+    "rpc itemcmd extra rpc signalfromserverex @ -: MoveItem: no item #",
+    "rpc moveitem extra rpc signalfromserverex @ -: MoveItem: no container #",
+    "rpc moveitem missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_freecrate extra rpc client_receiveteaminfo @ crate_underwater_advanced: -",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+]

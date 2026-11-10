@@ -82,6 +82,10 @@ pub struct ItemDefinition {
     pub associated: Option<super::associated::AssociatedDef>,
     /// `ItemModVehicleModule.entityPrefab` (`BaseVehicleModule.AssociatedItemDef`).
     pub vehicle_module: Option<u32>,
+    /// `ItemModEngineItem` (`engineItemType`, `tier`).
+    pub engine_item: Option<(String, i32)>,
+    /// `ItemModVehicleChassis.socketsTaken`.
+    pub chassis_sockets: Option<i32>,
     /// `ItemModCompostable.BaitValue > 0`: in `FishLookup.BaitItems`.
     pub bait: bool,
 }
@@ -238,6 +242,14 @@ impl ItemDefinitions {
                     .iter()
                     .find(|c| kind(c) == "ItemModVehicleModule")
                     .and_then(|c| prefabs.id_of(c.get("entityPrefab")?.as_str()?)),
+                engine_item: r.components.iter().find(|c| kind(c) == "ItemModEngineItem").and_then(|c| {
+                    Some((c.get("engineItemType")?.as_str()?.to_owned(), c.get("tier")?.as_i64()? as i32))
+                }),
+                chassis_sockets: r
+                    .components
+                    .iter()
+                    .find(|c| kind(c) == "ItemModVehicleChassis")
+                    .and_then(|c| Some(c.get("socketsTaken")?.as_i64()? as i32)),
                 stackable: r.stackable,
                 shortname: r.shortname,
                 category: r.category,

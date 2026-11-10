@@ -23,11 +23,11 @@ console = false
 "window.sav" = "057600e604ddcccc3cc9de2c4e544ee3267bef5cab312119c2fae8423580bc01"
 
 [expect]
-max_differ = 34
+max_differ = 31
 max_unmapped = 5
 max_kicked = 16
 max_unequal_probes = 0
-max_state_diffs = 133
+max_state_diffs = 132
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -67,6 +67,10 @@ absent = [
     "ConsoleCommand missing console chat.add2 @ -: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "ConsoleCommand missing console chat.add2 @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "ConsoleCommand missing console chat.add2 @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc clentitythrow extra position generic_world @ hammer.entity: BaseMelee.CLEntityThrow: IsActiveItem",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: IsVisible(#.#)",
+    "rpc rpc_pickupstart missing update @ lamb: bite # → #: target not spawned",
+    "rpc sv_requestfile missing update @ lamb: bite # → #: target not spawned",
 ]
 causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -76,14 +80,12 @@ causes = [
     "ConsoleCommand missing destroy woodenshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: -",
-    "rpc clentitythrow extra position generic_world @ hammer.entity: BaseMelee.CLEntityThrow: IsActiveItem",
+    "rpc clentitythrow extra rpc signalfromserverex @ hammer.entity: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc itemcmd extra rpc signalfromserverex @ -: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc itemcmd extra spawn woodenshield.entity @ -: -",
     "rpc onprojectileattack extra destroy player @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc playerrequestedtutorialstart extra rpc forcepositiontoparentoffset @ -: BasePlayer.PlayerRequestedTutorialStart: CallsPerSecond(#)",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: IsVisible(#.#)",
     "rpc rpc_lead missing destroy @ lamb: bite # → #: target not spawned",
-    "rpc rpc_pickupstart missing update @ lamb: bite # → #: target not spawned",
     "rpc rpc_reqremovehood extra rpc client_receiveteaminfo @ -: -",
     "rpc rpc_wantsmount missing rpc client_recievelocalrelationships @ 1module_taxi: RPC_WantsMount: IsVisible(#)",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
@@ -95,6 +97,5 @@ causes = [
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: MoveItem: no item #",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
     "rpc startreload missing destroy @ pistol_revolver.entity: -",
-    "rpc sv_requestfile missing update @ lamb: bite # → #: target not spawned",
     "rpc togglefiremode missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "d1b9c083903b5cc96539e87eb4af0ecb50e017be68a090c33bce25860c290092"
 
 [expect]
-max_differ = 145
+max_differ = 143
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -120,6 +120,8 @@ absent = [
     'rpc doplace extra effect fleshbloodimpact @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ craneoperator: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/crane_magnet/magnetcrane.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mlrs.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc itemcmd missing spawn 50cal.single.entity @ -: Signage.UpdateSign: frame out of range",
+    "rpc startreload missing spawn 50cal.single.entity @ minigun.entity: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy autoturret_deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -200,7 +202,6 @@ causes = [
     "rpc dothrow missing rpc client_bodyvelocity @ survey_charge: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc itemcmd missing spawn 50cal.single.entity @ -: Signage.UpdateSign: frame out of range",
     "rpc locksign missing destroy @ paintable_reactive_target.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy wolf2 @ -: -",
@@ -235,7 +236,6 @@ causes = [
     "rpc server_wantsattack extra rpc client_setjustattacked @ batteringram.entity: SERVER_WantsAttack: not the driver or busy",
     "rpc serverstopvoicemail missing rpc updateditemcontainer @ mobilephone.weapon: SmartAlarm.SetNotificationTextImpl: IsVisible(#.#)",
     "rpc startreload missing destroy pistol_revolver.entity @ pistol_revolver.entity: -",
-    "rpc startreload missing spawn 50cal.single.entity @ minigun.entity: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc sv_requestfile missing update @ homing_missile_launcher.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile missing update @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc trylock missing destroy chicken.corpse @ lock.code.a.pilot: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast #.# [player #]",

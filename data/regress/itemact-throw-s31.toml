@@ -23,7 +23,7 @@ console = false
 "window.sav" = "538b6fcfed91d09017fdf12a938c4ac1ea0caebbac9d6a3c24b0137ead8764e0"
 
 [expect]
-max_differ = 83
+max_differ = 78
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -71,6 +71,13 @@ absent = [
     "rpc rpc_trymountwithkeycode extra destroy pistol_revolver.entity @ steeringwheel.deployed: -",
     "rpc serversetfrequency extra destroy pistol_revolver.entity @ rfreceiver: -",
     "rpc sv_requestfile extra destroy pistol_revolver.entity @ spraylinedecal: -",
+    "ConsoleCommand missing destroy 50cal.left.entity @ -: -",
+    "ConsoleCommand missing destroy 50cal.left.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy 50cal.single.entity @ -: GrowableEntity.RPC_PickFruit: no stage resources (growth not modelled)",
+    "rpc doimmediatedemolish missing destroy 50cal.left.entity @ ptboat_turret_front: -",
+    "rpc requestturnonoff missing spawn 50cal.left.entity @ torchholder.deployed: -",
+    "rpc rpc_repairitem missing destroy 50cal.single.entity @ electrical.modularcarlift.deployed: -",
+    "rpc sv_requestfile missing destroy 50cal.single.entity @ corn.entity: -",
 ]
 causes = [
     "ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

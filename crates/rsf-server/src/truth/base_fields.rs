@@ -102,8 +102,10 @@ pub struct BaseFields {
     pub use_cast_noclip_checks: bool,
     pub firework: Option<super::firework::FireworkFields>,
     pub container_io: Option<super::container_io::ContainerIoFields>,
-    /// `MountedWeapon._weapon` and `_weapon2` (shortnames, nulls dropped).
-    pub mounted_weapons: Vec<String>,
+    /// `MountedWeapon._weapon` / `_weapon2` (shortnames, nulls dropped), each with its
+    /// `_attachPoint` / `_attachPoint2` transform name.
+    pub mounted_weapons: Vec<(String, String)>,
+    pub modular: Option<super::modular_car::ModularFields>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -222,7 +224,13 @@ impl BaseFields {
             use_cast_noclip_checks: b(v, "useCastNoClipChecks", false),
             firework: super::firework::parse(v, chain),
             container_io: super::container_io::parse(v, chain),
-            mounted_weapons: if is("MountedWeapon") { item(v, "_weapon").into_iter().chain(item(v, "_weapon2")).collect() } else { Vec::new() },
+            mounted_weapons: if is("MountedWeapon") {
+                let gun = |w: &str, a: &str| Some((item(v, w)?, item(v, a).unwrap_or_default()));
+                gun("_weapon", "_attachPoint").into_iter().chain(gun("_weapon2", "_attachPoint2")).collect()
+            } else {
+                Vec::new()
+            },
+            modular: super::modular_car::parse(v, chain),
         }
     }
 }

@@ -23,6 +23,7 @@ pub mod livestock;
 pub mod loot;
 pub mod medical;
 pub mod missions;
+pub mod modular_car;
 pub mod parent_triggers;
 pub mod prefabs;
 pub mod projectile;

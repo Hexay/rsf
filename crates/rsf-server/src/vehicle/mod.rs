@@ -16,6 +16,7 @@ pub mod hurt;
 mod hurt_contents;
 pub mod keycode;
 pub mod loot;
+pub mod modular_car;
 pub mod mount;
 pub mod mounted_weapon;
 pub mod pins;
@@ -120,6 +121,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     let Some(net) = world.get::<Networkable>(e).cloned() else { return };
     horse_inventory::server_init(world, e);
     mounted_weapon::server_init(world, e);
+    modular_car::server_init(world, e);
     let Some(info) = world.resource::<Prefabs>().get(net.prefab_id) else { return };
     if info.is("BaseVehicle") {
         let kind = Kind::of(info);

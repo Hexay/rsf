@@ -23,7 +23,7 @@ console = false
 "window.sav" = "7a91c1d26953dd7826a407dba66dba21524d75a078319e4b27873a3b6b69fc8a"
 
 [expect]
-max_differ = 60
+max_differ = 48
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -41,14 +41,25 @@ absent = [
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
     "rpc sv_descend missing effect decal_bullet_flesh_entry_01 @ vineswingmountable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy 50cal.single.entity @ -: -",
+    "ConsoleCommand missing destroy 50cal.single.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/dartboard/dartboard.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy 50cal.single.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn 50cal.single.entity @ -: -",
+    "ConsoleCommand missing spawn 50cal.single.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/dartboard/dartboard.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing spawn 50cal.single.entity @ -: Signage.UnLockSign: CanUnlockSign",
+    "rpc broadcastsignalfromclient missing destroy 50cal.single.entity @ dartboard.mountable: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc dodemolish missing destroy 50cal.left.entity @ smartalarm: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish missing destroy 50cal.left.entity @ ptboat_turret_front: -",
+    "rpc doimmediatedemolish missing destroy 50cal.single.entity @ pt_boat_turret_rear: -",
+    "rpc doimmediatedemolish missing destroy 50cal.single.entity @ pt_boat_turret_rear: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc pairwithapp missing destroy 50cal.single.entity @ smartalarm: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc requestparachutedeploy missing destroy 50cal.left.entity @ -: -",
+    "rpc unlocksign missing destroy 50cal.single.entity @ sign.post.single: Signage.UnLockSign: CanUnlockSign",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing destroy 50cal.single.entity @ -: -",
-    "ConsoleCommand missing destroy 50cal.single.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/dartboard/dartboard.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing destroy 50cal.single.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy dartboard.deployed @ -: RPC #: IsActiveItem failed",
@@ -61,29 +72,22 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
     "ConsoleCommand missing spawn 2module_camper @ -: -",
-    "ConsoleCommand missing spawn 50cal.single.entity @ -: -",
-    "ConsoleCommand missing spawn 50cal.single.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/dartboard/dartboard.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing spawn 50cal.single.entity @ -: Signage.UnLockSign: CanUnlockSign",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: -",
-    "rpc broadcastsignalfromclient missing destroy 50cal.single.entity @ dartboard.mountable: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc clentitythrow missing update @ torch.entity: AntiHack ProjectileHack: Not throwable (torch.entity)",
-    "rpc dodemolish missing destroy 50cal.left.entity @ smartalarm: DoDemolish rejected: CanDemolish",
+    "rpc dodemolish missing destroy @ smartalarm: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing rpc signalfromserverex @ ptboat_turret_front: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish extra destroy dartboard.deployed @ refinery_small_deployed: -",
     "rpc doimmediatedemolish missing console gametip.showtoast_translated @ industrialcrafter.deployed: -",
-    "rpc doimmediatedemolish missing destroy 50cal.left.entity @ ptboat_turret_front: -",
-    "rpc doimmediatedemolish missing destroy 50cal.single.entity @ pt_boat_turret_rear: -",
-    "rpc doimmediatedemolish missing destroy 50cal.single.entity @ pt_boat_turret_rear: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc doimmediatedemolish missing destroy @ ptboat_turret_front: -",
     "rpc doimmediatedemolish missing effect decal_bullet_flesh_exit_01 @ loot_barrel_2: -",
     "rpc moveitem extra destroy dartboard.deployed @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing spawn player @ -: -",
     "rpc onprojectileattack missing destroy generic_deploy @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on scientistnpc_junkpile_pistol bone #)",
-    "rpc pairwithapp missing destroy 50cal.single.entity @ smartalarm: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack missing effect genericdig @ player_corpse: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc playerattack missing effect genericplacement @ player_corpse: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc requestanimalstats missing update @ calf: -",
-    "rpc requestparachutedeploy missing destroy 50cal.left.entity @ -: -",
+    "rpc requestparachutedeploy missing effect decal_bullet_flesh_entry_01 @ -: -",
     "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_openloot missing destroy pistol_revolver.entity @ refinery_small_deployed: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: -",
@@ -98,7 +102,6 @@ causes = [
     "rpc sv_receiveclientaim missing rpc signalfromserverex @ ptboat_turret_front: -",
     "rpc sv_requestfile extra spawn 2module_camper @ calf: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ spookyspeaker: -",
-    "rpc unlocksign missing destroy 50cal.single.entity @ sign.post.single: Signage.UnLockSign: CanUnlockSign",
 ]
 accepted = [
     "vine riders no longer terrain-killed: player survives the descend, more actions pair; corpse contents and projectile/ram/team causes exposed — let through: state≠ 291>275",

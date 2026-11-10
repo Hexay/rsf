@@ -1,0 +1,135 @@
+//! A spawned `ModularCar`'s items: the `ModularVehicleInventory` (module and chassis containers,
+//! the chassis item), a module item before each preset module's entity (the car's template
+//! children), and the admin bonus (fuel, engine parts). Module editing, the lift and a loaded
+//! car's inventory (`PreServerLoad`/`PostServerLoad`'s takes) are not ported.
+
+use bevy_ecs::prelude::*;
+
+use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::{NetIds, NetworkDirty};
+use crate::item::container::Accept;
+use crate::item::{Item, ItemContainer};
+use crate::loot::LootInventory;
+use crate::persist::load::SavedRecord;
+use crate::truth::modular_car::ModularFields;
+use crate::truth::{ItemDefinitions, Prefabs};
+
+const SPAWN_ROLLS: &str = "ModularCar.SpawnPreassignedModules";
+
+/// `ModularVehicleInventory.moduleContainer` / `chassisContainer` (never saved).
+#[derive(Component, Debug, Clone)]
+pub struct ModularInventory {
+    pub modules: ItemContainer,
+    pub chassis: ItemContainer,
+}
+
+fn fields(world: &World, e: Entity) -> Option<ModularFields> {
+    super::prefab(world, e).and_then(|i| i.fields.base.modular.clone())
+}
+
+fn is(world: &World, e: Entity, t: &str) -> bool {
+    super::prefab(world, e).is_some_and(|i| i.is(t))
+}
+
+fn create(world: &mut World, def: Option<i32>, amount: i32) -> Option<Item> {
+    crate::item_create::create(world, def?, amount)
+}
+
+/// port: BaseModularVehicle.ServerInit's `new ModularVehicleInventory(giveUID: true)` (module
+/// container, chassis container, then the chassis item in slot 0) and ModularCar.ServerInit's
+/// `SpawnPreassignedModules` preset roll and `Invoke(HandleAdminBonus, 0)`.
+pub fn server_init(world: &mut World, e: Entity) {
+    let Some(m) = fields(world, e).filter(|m| m.sockets > 0) else { return };
+    if world.get::<SavedRecord>(e).is_some() || world.get::<ModularInventory>(e).is_some() {
+        return;
+    }
+    let uid = world.resource_mut::<NetIds>().take().0;
+    let modules = ItemContainer::server_initialize(uid, m.sockets, 0, 0, Accept::Any);
+    let uid = world.resource_mut::<NetIds>().take().0;
+    let mut chassis = ItemContainer::server_initialize(uid, 1, 0, 0, Accept::Any);
+    let def = world.resource::<ItemDefinitions>().iter().find(|d| d.chassis_sockets == Some(m.sockets)).map(|d| d.itemid);
+    if let Some(item) = create(world, def, 1) {
+        let _ = chassis.insert(item);
+    }
+    world.entity_mut(e).insert(ModularInventory { modules, chassis });
+    let Some(s) = m.spawn.filter(|s| s.configurations > 0) else { return };
+    crate::rand::range_int(world, SPAWN_ROLLS, 0, s.configurations);
+    if s.admin_tier > 0 {
+        schedule(world, e, Invoke::AdminBonus, 0.0);
+    }
+}
+
+/// port: SpawnPreassignedModules' per-socket `ItemManager.Create` (condition × the start health
+/// roll) and `TryAddModule`, whose module entity is `module` — a template child of `car`.
+pub fn before_module(world: &mut World, car: Entity, module: u32) {
+    if world.get::<ModularInventory>(car).is_none() || !world.resource::<Prefabs>().get(module).is_some_and(|p| p.is("BaseVehicleModule")) {
+        return;
+    }
+    let Some(s) = fields(world, car).and_then(|m| m.spawn) else { return };
+    let def = world.resource::<ItemDefinitions>().iter().find(|d| d.vehicle_module == Some(module)).map(|d| d.itemid);
+    let Some(mut item) = create(world, def, 1) else { return };
+    let health = crate::rand::range(world, SPAWN_ROLLS, s.min_start_health, s.max_start_health);
+    if let Some((c, max)) = item.condition.as_mut() {
+        *c = *max * health;
+    }
+    if let Some(mut inv) = world.get_mut::<ModularInventory>(car) {
+        let _ = inv.modules.insert(item);
+    }
+}
+
+/// port: ModularCar.HandleAdminBonus → AdminFixUp(tier): BaseVehicle.AdminFixUp's `FillFuel`
+/// (the fuel storage's allowed item, one full stack), then each attached module's — an engine's
+/// `EngineStorage.AdminAddParts` (a full-condition part of the tier per slot) — and their
+/// network updates.
+pub fn admin_bonus(world: &mut World, car: Entity) {
+    let Some(tier) = fields(world, car).and_then(|m| m.spawn).map(|s| s.admin_tier) else { return };
+    let kids = crate::children::children_of(world, car);
+    let fuel_path = super::prefab(world, car).and_then(|i| i.fields.vehicle.as_ref()).and_then(|v| {
+        v.storages.iter().find(|(k, _)| k == "fuelStoragePrefab").map(|(_, p)| p.clone())
+    });
+    let fuel = kids.iter().copied().find(|&k| super::prefab(world, k).is_some_and(|i| Some(i.path.to_lowercase()) == fuel_path));
+    if let Some(fuel) = fuel {
+        fill_fuel(world, fuel);
+    }
+    world.entity_mut(car).insert(NetworkDirty);
+    let modules: Vec<Entity> = kids.into_iter().filter(|&k| is(world, k, "BaseVehicleModule")).collect();
+    for module in modules {
+        if is(world, module, "VehicleModuleEngine") {
+            let storage = crate::children::children_of(world, module).into_iter().find(|&k| is(world, k, "EngineStorage"));
+            if let Some(storage) = storage {
+                add_parts(world, storage, tier);
+            }
+        }
+        world.entity_mut(module).insert(NetworkDirty);
+    }
+}
+
+/// port: EntityFuelSystem.FillFuel — `inventory.AddItem(allowedItem, allowedItem.stackable)`.
+fn fill_fuel(world: &mut World, storage: Entity) {
+    let name = super::prefab(world, storage).and_then(|i| i.fields.base.storage_allowed_items.first().cloned());
+    let def = name.and_then(|n| world.resource::<ItemDefinitions>().by_name(&n).map(|d| (d.itemid, d.stackable)));
+    let Some(item) = def.and_then(|(id, n)| create(world, Some(id), n)) else { return };
+    let Some(mut c) = world.get::<LootInventory>(storage).map(|l| l.0.clone()) else { return };
+    let _ = crate::loot::move_to(world, &mut c, item);
+    world.entity_mut(storage).insert(LootInventory(c));
+}
+
+/// port: EngineStorage.AdminAddParts — what the slots held removed, then per slot j the
+/// `slotTypes[j]` part of `tier` at full condition, into slot j.
+fn add_parts(world: &mut World, storage: Entity, tier: i32) {
+    let Some(mut c) = world.get::<LootInventory>(storage).map(|l| l.0.clone()) else { return };
+    let slots = fields(world, storage).map(|m| m.engine_slots).unwrap_or_default();
+    c.items.clear();
+    for j in 0..c.capacity {
+        let Some(kind) = slots.get(j as usize) else { continue };
+        let def = world.resource::<ItemDefinitions>().iter().find(|d| d.engine_item.as_ref().is_some_and(|(k, t)| k == kind && *t == tier)).map(|d| d.itemid);
+        let Some(mut item) = create(world, def, 1) else { continue };
+        if let Some((cond, max)) = item.condition.as_mut() {
+            *cond = *max;
+        }
+        item.position = j;
+        let _ = c.insert(item);
+    }
+    c.dirty = true;
+    world.entity_mut(storage).insert(LootInventory(c));
+}
