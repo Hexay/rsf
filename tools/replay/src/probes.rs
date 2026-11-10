@@ -193,6 +193,7 @@ pub fn diff(van: &[Rec], ours: &[Rec], slots: &[Slot], ids: &dyn Fn(usize, u64) 
             None => d.totals.outside_ours += 1,
         }
     }
+    crate::probe_carry::carry(&vb, &mut ob, slots);
     let empty = BTreeMap::new();
     for (i, slot) in slots.iter().enumerate() {
         let (v, o) = (vb.get(&i).unwrap_or(&empty), ob.get(&i).unwrap_or(&empty));
