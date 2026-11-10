@@ -206,7 +206,7 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> Value {
                 state: r.state.clone(),
                 bit: r.bit,
                 on: r.on,
-                pairs: Vec::new(),
+                pairs: r.pairs.clone(),
                 other: r.other,
                 rts: r.rts.clone(),
                 until: r.until,
