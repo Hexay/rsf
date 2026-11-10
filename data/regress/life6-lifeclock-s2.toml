@@ -27,7 +27,7 @@ console = false
 max_differ = 61
 max_unmapped = 2
 max_kicked = 0
-max_unequal_probes = 2061
+max_unequal_probes = 1793
 max_state_diffs = 710
 absent = [
     "ConsoleCommand extra destroy hammer.entity @ -: -",

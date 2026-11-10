@@ -27,7 +27,7 @@ console = false
 max_differ = 65
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 520
+max_unequal_probes = 273
 max_state_diffs = 145
 absent = [
     "ConsoleCommand extra effect frame_place @ -: -",

@@ -26,7 +26,7 @@ console = false
 max_differ = 95
 max_unmapped = 19
 max_kicked = 0
-max_unequal_probes = 131
+max_unequal_probes = 27
 max_state_diffs = 147
 absent = [
     "ConsoleCommand missing destroy building_planner.entity @ -: -",

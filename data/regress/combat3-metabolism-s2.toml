@@ -24,7 +24,7 @@ console = false
 max_differ = 47
 max_unmapped = 2
 max_kicked = 0
-max_unequal_probes = 573
+max_unequal_probes = 343
 max_state_diffs = 954
 absent = [
     "rpc rpc_openitemstorage missing rpc client_setjustattacked @ tomahasnowmobile: -",
@@ -230,6 +230,6 @@ accepted = [
     "vine ProcessMovement dismounts riders vanilla's way: no terrain kills, more actions pair and expose projectile/ram causes — let through: unmapped 2>1; probes≠ 1438>0; cause back: rpc dodemolish missing rpc client_batteringramupdate @ reactivetarget_deployed: DoDemolish rejected: CanDemolish; cause back: rpc playerattack missing rpc client_batteringramupdate @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "vine riders no longer terrain-killed: player survives the descend, more actions pair; corpse contents and projectile/ram/team causes exposed — let through: cause back: rpc dodemolish missing rpc client_batteringramupdate @ reactivetarget_deployed: DoDemolish rejected: CanDemolish; cause back: rpc playerattack missing rpc client_batteringramupdate @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: rpc togglepilotlight missing rpc client_batteringramupdate @ flamethrower.entity: -",
-    """net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: rpc doplace missing spawn electric.chandelier.deployed @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))""",
+    "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: rpc doplace missing spawn electric.chandelier.deployed @ building_planner.entity: DoPlace rejected: placement Some((\"\", \"Too close to Foundation\"))",
     "entity Prevent_Building fix: doplaces #44/#46 now match vanilla; ballista aim pairing shifts downstream — let through: probes≠ 1427>1222",
 ]

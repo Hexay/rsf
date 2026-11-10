@@ -92,6 +92,8 @@ are not registered) — count as `unprobed` and are not paired. An action's firs
 differing call is the earliest (vanilla `seq`) of: an unequal pair, a call only vanilla made; else
 a call only ours made of a fn vanilla recorded somewhere — the member's own calls (`user`) before
 calls of no or another player (a gun ticking in every window would otherwise name every action).
+A no-player record ours put one window off vanilla's, within 0.15 s of the boundary (ours'
+dispatch offset), moves over first: `tools/replay/src/probe_carry.rs`.
 
 - replay: vanilla's `probe.jsonl` beside the capture turns probes on (`--probes <toml>`, default
   `data/probes.toml`; `none` = off). Report: a `== probes` totals line and, per action, its first

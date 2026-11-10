@@ -27,7 +27,7 @@ console = false
 max_differ = 38
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 6559
+max_unequal_probes = 5610
 max_state_diffs = 129
 absent = [
     'ConsoleCommand extra destroy chicken @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
