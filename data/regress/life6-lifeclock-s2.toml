@@ -28,7 +28,7 @@ max_differ = 60
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1793
-max_state_diffs = 701
+max_state_diffs = 699
 absent = [
     "ConsoleCommand extra destroy hammer.entity @ -: -",
     "ConsoleCommand extra rpc client_domugshot @ -: -",

@@ -8,15 +8,13 @@ use rsf_proto::generated::global::ModelState;
 use super::groups::switch_group;
 use super::inventory::{PlayerInventory, give_default_items};
 use super::life_story::LifeStory;
-use super::network::{
-    send_network_update_immediate, send_network_update_position, subscribers_in_order,
-};
+use super::network::send_network_update_immediate;
 use super::player::{
     PLAYER_PREFAB, Player, PlayerIdentity, flags, life, model_flags, player_init,
     update_network_group,
 };
 use super::visibility::LIMBO_GROUP;
-use super::{NetIds, NetIndex, NetworkDirty, Networkable, Transform, loading};
+use super::{NetIds, NetIndex, Networkable, Transform, loading};
 use crate::config::ServerConfig;
 use crate::gather::pins::SpawnPins;
 use crate::math::Vec3;
@@ -179,12 +177,13 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
 /// port: BasePlayer.StartSleeping (flags; `SetServerFall(true)` arms the fall invoke;
 /// `CancelInvoke(InventoryUpdate)`, `inventory.loot.Clear`).
 pub fn start_sleeping(world: &mut World, e: Entity) {
+    if world.get::<Player>(e).is_none_or(|p| p.has(flags::SLEEPING)) {
+        return;
+    }
+    super::server_fall::arm_clock(world, e);
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
     };
-    if p.has(flags::SLEEPING) {
-        return;
-    }
     p.set(flags::SLEEPING, true);
     p.set(flags::SERVER_FALL, true);
     if let Some(mut inv) = world.get_mut::<super::inventory::PlayerInventory>(e) {
@@ -193,29 +192,4 @@ pub fn start_sleeping(world: &mut World, e: Entity) {
     crate::loot::panel::clear(world, e);
     // botColliderWorkQueue.Remove → OnRemoved (called for any player) → forced refresh: lying down.
     super::colliders::refresh_player_collider(world, e);
-}
-
-/// port: BasePlayer.ServerFall — invoked from the frame after `SetServerFall(true)`: a dead,
-/// awake or grounded player stops falling. Spawns stand on the terrain, so the first run lands:
-/// flag off (a queued network update) and `MovePosition` in place, whose `TransformChanged`
-/// sends one EntityPosition (vanilla's right after EnterGame) and starts the 5 s group invoke
-/// (`TryScheduleUpdateNetworkGroup`). No physics yet (TODO).
-pub fn server_fall(world: &mut World) {
-    let now = world.resource::<crate::sim::SimTime>().seconds();
-    for e in subscribers_in_order(world) {
-        let Some(mut p) = world
-            .get_mut::<Player>(e)
-            .filter(|p| p.has(flags::SERVER_FALL))
-        else {
-            continue;
-        };
-        p.set(flags::SERVER_FALL, false);
-        let grounded = p.lifestate == life::ALIVE && p.has(flags::SLEEPING);
-        world.entity_mut(e).insert(NetworkDirty);
-        if grounded {
-            super::estimated::reset(world, e);
-            send_network_update_position(world, e);
-            super::network::try_schedule_group_update(&mut world.entity_mut(e), now);
-        }
-    }
 }
