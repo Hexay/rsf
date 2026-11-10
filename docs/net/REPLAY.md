@@ -172,6 +172,10 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     Slash followed by `ServerUse_Strike`'s Flesh `ImpactEffect`. A hit an animal's `bites` pin
     also claims (both within range) lands once (`split_with_bites`): a Bite is the animal's,
     anything else the NPC's — it landed twice before (batch-2: bears beside the scarecrow).
+    The wire misses hits by a shooter never networked to the target (hunt-13 s9, s32): with
+    vanilla's probes, `probe_npc_hits.rs` adds each `BasePlayer.Hurt` whose `MarkHostileFor`
+    names a player-type NPC the wire showed and no wire hit within 0.06 s stands for (its
+    post-`ScaleDamage` total and majority type; no Explosion).
     An Explosion hit within 0.1 s of a pinned `npc_throws` grenade's boom by the same NPC is
     dropped: ours' replayed grenade lands its own blast (hunt-11 s15: players hit twice).
     The NPC itself is spawned and puppeted from the `npcs` pins below.
@@ -480,7 +484,8 @@ A window's end state, vanilla's vs ours, as three files:
   saw, from another member's view), plus, at the end, each member's views swept with the
   same rules (`Remap::paired` on a copy; vanilla's stream fed on to the window's end): own
   player, containers and items by role, other players by userid, `entity.spawn` replies, else
-  prefab + nearest position (2 m; 8 m dropped items). Members merge first-come; disagreements
+  prefab + nearest position (2 m; 8 m dropped items); corpses (and a kept same id) only with the
+  same dead player (`view::corpse_owner`). Members merge first-come; disagreements
   count as `conflicts`. Last, window-created records still unpaired (vanilla networked them to
   no replayed client: repro r21's placed boxes) pair across the two end saves, same prefab within
   2 m, roots first, then children through their paired parent (`from_saves`). Then the contents

@@ -27,12 +27,16 @@ console = false
 max_differ = 42
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 8473
-max_state_diffs = 188
+max_unequal_probes = 8457
+max_state_diffs = 187
 absent = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — mortar.entity.prefab: (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok",
+    'ConsoleCommand missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
+    "rpc doplace extra rpc client_setjustattacked @ building_planner.entity: -",
+    "rpc moveitem extra spawn foundation @ -: -",
+    "rpc server_reloadstart missing destroy building_planner.entity @ mortar.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -54,7 +58,7 @@ causes = [
     "ConsoleCommand missing destroy pitchfork.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    'ConsoleCommand missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
+    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc client_startreloading @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn berry-red-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
@@ -64,16 +68,16 @@ causes = [
     "ConsoleCommand missing spawn halloween-stone-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'rpc doplace extra destroy @ building_planner.entity: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
     'rpc doplace extra destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
-    "rpc doplace extra rpc client_setjustattacked @ building_planner.entity: -",
+    "rpc doplace extra rpc client_setjustattacked @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
     "rpc doplace missing destroy creosote_bush_dry_a @ building_planner.entity: -",
     'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     'rpc moveitem extra destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc moveitem extra spawn foundation @ -: -",
+    "rpc moveitem extra spawn foundation @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_hack missing destroy @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
-    "rpc server_reloadstart missing destroy building_planner.entity @ mortar.entity: -",
+    "rpc server_reloadstart missing destroy building_planner.entity @ mortar.entity: player hurt: #.# type # health #.# [player #]",
     'rpc server_reloadstart missing update @ ballistagun.static.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     "rpc server_requestvalidmissionsupdate extra destroy stag @ -: -",
 ]

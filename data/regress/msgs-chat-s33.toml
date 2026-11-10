@@ -32,10 +32,11 @@ absent = [
     "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console chat.add2 @ -: MoveItem: no container #",
     "ConsoleCommand missing console chat.add2 @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra destroy panther @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy panther @ -: -",
+    "ConsoleCommand extra destroy panther @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy stag @ -: AntiHack ProjectileHack: Not throwable (rock.entity)",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",

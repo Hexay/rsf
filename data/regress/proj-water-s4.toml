@@ -27,7 +27,7 @@ console = false
 max_differ = 57
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 5494
+max_unequal_probes = 5377
 max_state_diffs = 134
 absent = [
     "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: bite # → #: attacker or target not spawned",
@@ -38,6 +38,10 @@ absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — mortar.entity.prefab: (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok",
+    'rpc doplace extra destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    'rpc doplace extra effect frame_place @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc moveitem missing destroy building_planner.entity @ -: bite # → #: target not spawned",
+    "rpc playerattack missing rpc client_batteringramupdate @ player: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -57,14 +61,15 @@ causes = [
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc client_batteringramupdate @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
     "rpc doplace extra destroy building_planner.entity @ building_planner.entity: -",
-    'rpc doplace extra destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     'rpc doplace extra destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    'rpc doplace extra effect frame_place @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc doplace extra destroy building_planner.entity @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc doplace extra effect frame_place @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     'rpc doplace extra rpc client_batteringramupdate @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc doplace extra rpc client_batteringramupdate @ building_planner.entity: eat → #: no corpse there",
     'rpc doplace missing destroy pistol_revolver.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
@@ -80,12 +85,12 @@ causes = [
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc moveitem extra destroy pistol_revolver.entity @ -: eat → #: no corpse there",
     "rpc moveitem missing destroy building_planner.entity @ -: -",
-    "rpc moveitem missing destroy building_planner.entity @ -: bite # → #: target not spawned",
+    "rpc moveitem missing destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing destroy mortar_shell_basic @ -: eat → #: no corpse there",
     'rpc moveitem missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     'rpc moveitem missing rpc client_batteringramupdate @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
-    "rpc playerattack missing rpc client_batteringramupdate @ player: -",
     "rpc playerattack missing rpc client_batteringramupdate @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing rpc client_batteringramupdate @ player: player hurt: # type # health #.# [player #]",
     'rpc server_cancelgesture missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc server_cancelreload extra rpc client_batteringramupdate @ mortar.entity: -",
     "rpc server_switchammoto missing rpc client_batteringramupdate @ ballistagun.static.entity: eat → #: no corpse there",

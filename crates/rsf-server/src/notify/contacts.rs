@@ -107,17 +107,23 @@ impl Contacts {
 }
 
 /// port: RelationshipManager.Load — each saved owner's relations replace its list
-/// (`lastSeenTime` = now − `timeSinceSeen`). Gotcha: a botfarm window's save carries the
+/// (`lastSeenTime` = now − `timeSinceSeen`, now = the realtime vanilla's save of manager `id`
+/// read for it, `contacts_clock`, else when it serialized the manager, `save_clock`). Gotcha: a
+/// botfarm window's save carries the
 /// acquaintances of earlier scenarios, most already at the weight cap — without them every
 /// nearby bot pair starts over and is re-sent every 5 s.
-pub fn load(world: &mut World, saved: &rsf_proto::generated::protobuf::RelationshipManager) {
-    let now = crate::sim::real_time(world, world.resource::<SimTime>().seconds());
+pub fn load(world: &mut World, id: u64, saved: &rsf_proto::generated::protobuf::RelationshipManager) {
+    let time = world.resource::<SimTime>().seconds();
+    let now = crate::clocks::save_clock::save_realtime(world, id, time).unwrap_or_else(|| crate::sim::real_time(world, time));
+    let n = saved.relationships.iter().map(|o| o.relations.len()).sum();
+    let mut reads = super::contacts_clock::save_reads(world, id, time, n).unwrap_or_default().into_iter();
     let mut c = world.get_resource_or_insert_with(Contacts::default);
     for owner in &saved.relationships {
         let list = owner
             .relations
             .iter()
-            .map(|r| Relation {
+            .map(|r| (r, reads.next().unwrap_or(now)))
+            .map(|(r, now)| Relation {
                 player: r.player_id,
                 display_name: r.display_name.clone(),
                 kind: r.r#type,
@@ -139,12 +145,14 @@ pub fn killed_by(world: &mut World, victim: Entity, killer: Entity) {
     let (Some(v), Some(k)) = (ids(world, victim), ids(world, killer)) else {
         return;
     };
-    let now = crate::sim::real_time(world, world.resource::<SimTime>().seconds());
-    let mut c = world.get_resource_or_insert_with(Contacts::default);
+    let time = world.resource::<SimTime>().seconds();
+    let now = crate::sim::real_time(world, time);
     for (owner, other) in [(k, v), (v, k)] {
+        let seen = super::contacts_clock::take_set_seen(world, owner, other, time).unwrap_or(now);
+        let mut c = world.get_resource_or_insert_with(Contacts::default);
         let r = c.relation(owner, other, None);
         if r.kind != kind::NONE {
-            r.last_seen = now;
+            r.last_seen = seen;
         }
     }
     super::contacts_seen::set_relationship(world, victim, killer, kind::ENEMY, 1);

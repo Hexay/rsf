@@ -25,7 +25,7 @@ max_differ = 23
 max_unmapped = 5
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 355
+max_state_diffs = 348
 absent = [
     "rpc onplayerlanded missing rpc client_setjustattacked @ -: -",
     "rpc rpc_wantsdismount extra rpc client_setjustattacked @ drumkit.deployed: -",
@@ -146,23 +146,29 @@ absent = [
     "rpc milkcow missing destroy pistol_revolver.entity @ calfmale: -",
     "rpc startdurationplace missing destroy torch.entity @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
     "rpc requestanimalstats missing update @ calfmale: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_assist missing destroy @ -: MoveItem: no item #",
+    "rpc rpc_pickupstart extra update @ wolf2: -",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: BasePlayer.RPC_ReqEquipHood: CallsPerSecond(#)",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
-    "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc addui @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing destroy @ -: player hurt: # type # health # [player #]",
     "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc requestanimalstats extra update @ calfmale: -",
-    "rpc rpc_assist missing destroy @ -: MoveItem: no item #",
+    "rpc rpc_assist missing destroy @ -: player hurt: # type # health # [player #]",
     "rpc rpc_pickupstart extra update @ player: -",
-    "rpc rpc_pickupstart extra update @ wolf2: -",
+    "rpc rpc_pickupstart extra update @ wolf2: player hurt: # type # health # [player #]",
     "rpc rpc_reqequiphood extra rpc updateditemcontainer @ -: BasePlayer.RPC_ReqEquipHood: CallsPerSecond(#)",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_swaproles missing rpc client_recievelocalrelationships @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

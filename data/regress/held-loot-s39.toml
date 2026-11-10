@@ -26,12 +26,13 @@ console = false
 max_differ = 22
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 3755
+max_unequal_probes = 3382
 max_state_diffs = 183
 absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc moveitem extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -47,7 +48,7 @@ causes = [
     'rpc doplace extra effect frame_place @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
     'rpc doplace missing destroy junkpile_a @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     'rpc doplace missing spawn building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
-    "rpc moveitem extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra destroy bear @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra spawn foundation @ -: -",
     "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy junkpile_b @ -: -",

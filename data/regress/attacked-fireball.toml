@@ -27,7 +27,7 @@ max_differ = 107
 max_unmapped = 15
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 161
+max_state_diffs = 158
 absent = [
     "ConsoleCommand extra destroy hull.triangle @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand extra destroy minigun.entity @ -: -",
@@ -78,9 +78,13 @@ absent = [
     "rpc sv_requestfile missing rpc signalfromserverex @ smallengine.deployed: -",
     "rpc turnon missing rpc signalfromserverex @ smallengine.deployed: RPC #: IsActiveItem failed",
     "rpc unlockballoon missing update @ heart_balloon.deployed: PartyBalloon.UnLockBalloon: CanUnlockSign",
+    "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
+    "rpc dodrink extra destroy mobileinventory.entity @ smallwaterbottle.entity: -",
+    "rpc moveitem missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc servertoggleplay extra update @ boomboxportable.weapon: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
+    "ConsoleCommand extra destroy mobileinventory.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy player @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy researchtable_deployed @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -114,12 +118,13 @@ causes = [
     "rpc clientloadingcomplete missing rpc updateditemcontainer @ -: -",
     "rpc createfrankenstein missing rpc rpc_triggeralarm @ frankensteintable.deployed: -",
     "rpc dodemolish missing rpc updateditemcontainer @ smallengine.deployed: DoDemolish rejected: CanDemolish",
-    "rpc dodrink extra destroy mobileinventory.entity @ smallwaterbottle.entity: -",
+    "rpc dodrink extra destroy mobileinventory.entity @ smallwaterbottle.entity: player hurt: #.# type # health #.# [player #]",
     "rpc dodrink missing update @ watergun.entity: -",
     "rpc doimmediatedemolish missing console gametip.showtoast_translated @ researchtable_deployed: RPC # rejected: MaxDistance(#)",
     "rpc dothrow extra destroy homing_missile_launcher.entity @ cassetterecorder.weapon: RPC # rejected: MaxDistance(#)",
     "rpc doupgradetograde extra destroy homing_missile_launcher.entity @ hull.triangle: DoUpgradeToGrade rejected: CanChangeToGrade",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc itemcmd missing destroy boomboxportable.weapon @ -: -",
     "rpc itemcmd missing destroy waterbucket.entity @ -: -",
     "rpc itemcmd missing position generic_world @ -: -",
@@ -128,7 +133,7 @@ causes = [
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem missing destroy mortarpattern @ -: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc moveitem missing rpc signalfromserver @ -: -",
-    "rpc moveitem missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing rpc signalfromserverex @ -: player hurt: #.# type # health # [player #]",
     "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
     "rpc reload missing destroy mortarpattern @ homing_missile_launcher.entity: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: IsVisible(#.#)",
@@ -146,7 +151,7 @@ causes = [
     "rpc server_getleaderboard extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_requesttrees missing rpc signalfromserver @ tree_manager: -",
     "rpc server_setspinbutton missing update @ minigun.entity: -",
-    "rpc servertoggleplay extra update @ boomboxportable.weapon: -",
+    "rpc servertoggleplay extra update @ boomboxportable.weapon: player hurt: #.# type # health #.# [player #]",
     "rpc startreload missing destroy boomboxportable.weapon @ minigun.entity: -",
     "rpc startreload missing effect lock.code.unlock @ homing_missile_launcher.entity: -",
     "rpc stopfiring missing update @ watergun.entity: -",

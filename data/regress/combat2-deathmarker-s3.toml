@@ -5,7 +5,7 @@ source = "out/botfarm/hunt-2/s3"
 from_mark = "start-3"
 to_mark = "end-3"
 map = "proceduralmap.2000.2026.289.map"
-colliders = "out/physics/26139947/colliders4.bin"
+colliders = "out/physics/26139947/colliders.bin"
 moderators = [
     76561190000000000,
     76561190000000001,
@@ -26,7 +26,7 @@ max_differ = 54
 max_unmapped = 3
 max_kicked = 19
 max_unequal_probes = 0
-max_state_diffs = 527
+max_state_diffs = 525
 absent = [
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
@@ -140,6 +140,10 @@ absent = [
     "rpc requestanimalstats missing update @ calfmale: bite # → #: attacker or target not spawned",
     "rpc requestanimalstats missing update @ calfmale: bite # → #: target not spawned",
     "rpc rpc_lead missing update @ calfmale: -",
+    "ConsoleCommand missing destroy instant_camera.entity @ -: -",
+    "ConsoleCommand missing destroy metalshield.entity @ -: -",
+    "ConsoleCommand missing destroy metalshield.entity @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "ConsoleCommand missing rpc signalfromserverex @ -: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -151,9 +155,8 @@ causes = [
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: ClanManager.Server_GetLeaderboard: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
-    "ConsoleCommand missing destroy instant_camera.entity @ -: -",
-    "ConsoleCommand missing destroy metalshield.entity @ -: -",
-    "ConsoleCommand missing destroy metalshield.entity @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "ConsoleCommand missing destroy instant_camera.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy metalshield.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: bite # → #: target not spawned",
@@ -161,7 +164,7 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: MoveItem: no item #",
-    "ConsoleCommand missing rpc signalfromserverex @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing destroy @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",

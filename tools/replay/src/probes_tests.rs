@@ -83,6 +83,18 @@ fn the_members_own_call_ranks_before_an_earlier_ownerless_one() {
     assert_eq!(d.first[&0].f, "BallistaGun.CanRotate");
 }
 
+/// hunt-13 s38: ours dispatched the action after a tick vanilla counted in it.
+#[test]
+fn an_ownerless_tick_carries_over_a_boundary_ours_dispatched_late() {
+    let gun = |t, seq, ent| rec(t, seq, "BallistaGun.CanRotate", Some(ent), None, json!({ "ret": false }));
+    let van = [gun(100.3, 0, 500), gun(100.55, 1, 500)];
+    let d = diff(&van, &[gun(1000.2, 0, 9), gun(1000.38, 1, 9)], &slots(), &ids, &ALL);
+    assert_eq!((d.totals.paired, d.totals.unpaired_ours), (2, 0));
+    assert!(d.first.is_empty());
+    let d = diff(&van, &[gun(1000.2, 0, 9), gun(1000.21, 1, 9)], &slots(), &ids, &ALL);
+    assert_eq!((d.totals.paired, d.totals.unpaired_ours), (1, 1), "0.19 s before the boundary: not carried");
+}
+
 #[test]
 fn loose_fns_pair_on_order_alone_and_one_sided_fields_are_not_compared() {
     let van = vec![rec(100.6, 0, "A.F", Some(500), Some(U), json!({ "pos": 1, "this.x": 2, "ret": true }))];

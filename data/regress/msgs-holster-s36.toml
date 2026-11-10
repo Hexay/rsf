@@ -24,7 +24,7 @@ console = false
 
 [expect]
 max_differ = 45
-max_unmapped = 1
+max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 269
@@ -51,10 +51,11 @@ absent = [
     "rpc rpc_wantsmount missing destroy pistol_revolver.entity @ cannon.deployed: RPC_WantsMount: BallistaGun.HasGround / IsSeatClipping",
     "rpc server_getclan missing destroy pistol_revolver.entity @ clan_manager: -",
     "rpc sv_requestfile missing destroy pistol_revolver.entity @ cannon.deployed: -",
-]
-causes = [
     "ConsoleCommand extra effect fleshbloodimpact @ -: -",
     "ConsoleCommand extra effect fleshbloodimpact @ -: BasePlayer.RPC_ReqRemoveCuffs: IsVisible(#.#)",
+]
+causes = [
+    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: -",

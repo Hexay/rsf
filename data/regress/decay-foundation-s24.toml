@@ -26,18 +26,22 @@ console = false
 max_differ = 24
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 430
+max_unequal_probes = 212
 max_state_diffs = 137
-absent = []
-causes = [
+absent = [
     "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand missing effect attack @ -: -",
+    "rpc server_reloadstart missing effect attack @ mortar.entity: -",
+]
+causes = [
+    "ConsoleCommand extra destroy @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
     "ConsoleCommand missing destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing effect attack @ -: -",
+    "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn crate_tools @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn foodbox @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'rpc doplace extra destroy chicken @ building_planner.entity: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
@@ -46,11 +50,12 @@ causes = [
     'rpc doplace missing spawn building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc moveitem extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
     'rpc moveitem extra destroy pitchfork.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     'rpc moveitem extra spawn foundation @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     'rpc moveitem missing spawn building_planner.entity @ -: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
     'rpc server_reloadstart extra destroy @ mortar.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
-    "rpc server_reloadstart missing effect attack @ mortar.entity: -",
     'rpc server_reloadstart missing effect attack @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc server_reloadstart missing effect attack @ mortar.entity: player hurt: #.# type # health #.# [player #]",
 ]
 accepted = ["pinned before the merge; master terrain slice adds AntiHack probe records (probes 3417->3437), state 182->176 — let through: probes≠ 3437>3417"]

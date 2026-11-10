@@ -23,15 +23,14 @@ console = false
 "window.sav" = "597380331101247fea0177c40aaef59733f76ca22432c71404af674e096aacff"
 
 [expect]
-max_differ = 108
-max_unmapped = 0
+max_differ = 109
+max_unmapped = 4
 max_kicked = 0
-max_unequal_probes = 2495
-max_state_diffs = 169
+max_unequal_probes = 1570
+max_state_diffs = 166
 absent = [
     "rpc rpc_wantsdismount missing effect explosion_underwater_surface_medium @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing spawn survey_crater @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
     "rpc moveitem missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_keepalive missing rpc client_setjustattacked @ -: -",
@@ -39,20 +38,32 @@ absent = [
     "rpc rpc_wantsdismount missing effect explosion_underwater_surface_medium @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: #.# }), vanilla Vec# { x: -#.#, y: #.#, z: #.# } — mortar.entity.prefab: (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok",
     "rpc rpc_wantsdismount missing rpc client_setjustattacked @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — mortar.entity.prefab: (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule",
     "rpc rpc_wantsdismount missing rpc client_setjustattacked @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: #.# }), vanilla Vec# { x: -#.#, y: #.#, z: #.# } — mortar.entity.prefab: (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok",
-    "ConsoleCommand extra destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     'rpc doplace extra destroy confetticannon.deployed @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    "rpc moveitem extra destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc onprojectileupdate extra rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
-]
-causes = [
+    "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'rpc moveitem missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
+    "rpc server_reloadstart missing effect attack @ mortar.entity: -",
+    "rpc server_switchammoto missing effect attack @ mortar.entity: -",
     "ConsoleCommand extra destroy confetticannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy fireball @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc moveitem extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc server_cancelinvitation missing rpc client_setjustattacked @ clan_manager: -",
+    'rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "rpc rpc_wantsmount missing rpc client_setjustattacked @ mortar.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc server_reloadstart missing effect attack @ mortar.entity: player hurt: # type # health #.# [player #]",
+    "rpc server_reloadstart missing rpc client_setjustattacked @ mortar.entity: player hurt: #.# type # health #.# [player #]",
+]
+causes = [
+    "ConsoleCommand extra destroy fireball @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy confetticannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy fireball @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy fireball @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
@@ -65,15 +76,25 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     'ConsoleCommand missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health # [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "ConsoleCommand missing spawn survey_crater @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'rpc doplace extra destroy bear @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
+    "rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: no target entity",
     "rpc doplace missing destroy butcherknife.entity @ building_planner.entity: -",
     'rpc doplace missing destroy woodbox_deployed @ building_planner.entity: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
     "rpc doplace missing effect frame_place @ building_planner.entity: -",
+    "rpc doplace missing effect frame_place @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: -",
     "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
@@ -81,25 +102,27 @@ causes = [
     'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
     'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     'rpc doplace missing spawn generic_world @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
-    "rpc moveitem extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem extra destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'rpc moveitem missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     "rpc moveitem missing destroy bush_willow_a @ -: -",
     'rpc moveitem missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc moveitem missing rpc client_setjustattacked @ -: -",
-    'rpc moveitem missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
+    "rpc moveitem missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "rpc onprojectileupdate missing rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_wantsdismount missing effect explosion_underwater_surface_medium @ mortar.entity: -",
     "rpc rpc_wantsdismount missing rpc client_setjustattacked @ mortar.entity: -",
+    "rpc rpc_wantsdismount missing rpc client_setjustattacked @ mortar.entity: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsmount missing effect decal_bullet_flesh_exit_01 @ mortar.entity: -",
     "rpc rpc_wantsmount missing rpc client_setjustattacked @ mortar.entity: -",
-    "rpc server_cancelinvitation missing rpc client_setjustattacked @ clan_manager: -",
+    "rpc rpc_wantsmount missing rpc client_setjustattacked @ mortar.entity: player hurt: #.# type # health # [player #]",
     "rpc server_reloadstart missing destroy butcherknife.entity @ mortar.entity: -",
-    "rpc server_reloadstart missing effect attack @ mortar.entity: -",
+    "rpc server_reloadstart missing effect attack @ mortar.entity: player hurt: #.# type # health #.# [player #]",
     "rpc server_reloadstart missing rpc client_setjustattacked @ mortar.entity: -",
-    "rpc server_switchammoto missing effect attack @ mortar.entity: -",
+    "rpc server_switchammoto missing effect attack @ mortar.entity: player hurt: #.# type # health #.# [player #]",
     "rpc server_switchammoto missing effect decal_bullet_flesh_exit_01 @ mortar.entity: -",
-    'rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    'rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
 ]
 accepted = [
     "fix-ballsweep capsule sweep: ballista mountAnchor.position equals vanilla 623/1007 (was 11/1007 on master); each gun's first aimDir divergence comes later (records 26/120/2/21, master 1/2/1/2); the remaining aimDir ulps spread over more probe fields — let through: probes≠ 7751>7392",
@@ -107,4 +130,8 @@ accepted = [
     "fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) — let through: cause back: rpc rpc_wantsdismount missing rpc client_setjustattacked @ mortar.entity: -",
     "fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) [fix-mount] — let through: cause back: rpc rpc_wantsdismount missing rpc client_setjustattacked @ mortar.entity: -",
     "fireball heat hits shift with the pinned rest_at (PhysX settle): 2 vanilla-only DoRadialDamage SJA swap ents; s11 SJA 35->2 on the same pins — let through: differ 108>106",
+    "fire spread pins: the action that missed a SetJustAttacked now shows its own survey_crater miss; 38/13/16 -> 38/11/13 differ — let through: cause back: ConsoleCommand missing spawn survey_crater @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand extra destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: rpc moveitem extra destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "fire spread pins (fix-sja2 trailer, re-applied after disk-full merge): the action that missed a SetJustAttacked now shows its own survey_crater miss; 38/13/16 -> 38/11/13 differ — let through: cause back: ConsoleCommand missing spawn survey_crater @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand extra destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: rpc moveitem extra destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "deaths2: car repel trigger and probe-pinned NPC hits move deaths onto vanilla's (other areas' causes exposed) — let through: differ 114>108; unmapped 4>0; state≠ 175>169",
+    "probe-pinned NPC hits carry vanilla's exact damage; exposes other causes [fix-deaths2] — let through: cause back: rpc server_reloadstart missing rpc client_setjustattacked @ mortar.entity: -; cause back: ConsoleCommand missing spawn survey_crater @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand extra destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: rpc moveitem extra destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
