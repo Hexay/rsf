@@ -58,9 +58,12 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity) -> bool {
     true
 }
 
-/// port: BaseCombatEntity.ShouldDisplayPickupOption (+ Door / SleepingBag overrides) — no boats,
-/// tutorials or `PickupVolume`s (not baked).
+/// port: BaseCombatEntity.ShouldDisplayPickupOption (+ Door / SleepingBag / BaseMountable
+/// overrides) — no boats, tutorials or `PickupVolume`s (not baked).
 fn should_display(world: &World, player: Entity, e: Entity, p: &PrefabInfo, f: &PickupFields) -> bool {
+    if p.is("BaseMountable") && any_mounted(world, e, p) {
+        return false;
+    }
     let base = f.enabled
         && (!f.require_building_privilege || crate::privilege::lookup::can_build(world, player))
         && (!f.require_hammer || holding(world, player, "Hammer"));
@@ -75,6 +78,12 @@ fn should_display(world: &World, player: Entity, e: Entity, p: &PrefabInfo, f: &
         return base && (authed || me == Some(bag.deployer));
     }
     base
+}
+
+/// port: BaseMountable.AnyMounted (`IsBusy`) / BaseVehicle.AnyMounted (`InUse`).
+fn any_mounted(world: &World, e: Entity, p: &PrefabInfo) -> bool {
+    let flag = if p.is("BaseVehicle") { flags::IN_USE } else { flags::BUSY };
+    flags::has(world, e, flag)
 }
 
 /// port: CanCompletePickup of StorageContainer, BoxStorage, BaseOven — the error token, if any.
