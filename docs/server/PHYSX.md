@@ -55,7 +55,7 @@ Dropped items (generic_world) per window, last rest against vanilla's last pose;
 | Window | Items | Bit-exact | < 1 mm | < 1 cm | < 10 cm | Median miss |
 |---|---|---|---|---|---|---|
 | itemphys-poses-s10 | 16 | 0 → 0 | 1 → 0 | 2 → 3 | 5 → 7 | 0.255 → 0.215 m |
-| itemphys-poses-s40 | 16 | 0 → 0 | 1 → 1 | 4 → 5 | 10 → 9 | 0.061 → 0.061 m |
+| itemphys-poses-s40 | 16 | 0 → 0 | 1 → 1 | 4 → 4 | 10 → 9 | 0.061 → 0.063 m |
 | deaths-woundroll-s15 | 13 | 0 → 0 | 2 → 2 | 4 → 4 | 6 → 5 | 0.140 → 0.140 m |
 | combat-kill-s3 | 18 → 20 | 0 → 0 | 0 → 0 | 9 → 9 | 14 → 16 | 0.015 → 0.015 m |
 | drops-backpack-s9 | 0 → 2 | – → 0 | – → 1 | – → 2 | – → 2 | – → 0.003 m |
