@@ -38,9 +38,10 @@ What the server sets per body:
 
 ## Mapping Unity → PhysX (what made the cases exact)
 
-1. **Collider local pose goes through world space.** Unity derives a child collider's shape pose
-   as `f32(f32(bodyPos + offset) − bodyPos)` per axis. It does so before the drop rotation
-   applies, so the rounding is axis-aligned. Vanilla's `centerOfMass` read-back shows it: item-wood
+1. **Collider local pose goes through world space** (stage 9: `local_pose::unity`). Unity maps the
+   collider's world centre `TRS(p, q)·c` back through the body's worldToLocal matrix (rotation
+   q⁻¹, translation `R⁻¹·(−p)`), so the result lands on a grid set by |R⁻¹·p|. Unrotated, that is
+   `f32(f32(bodyPos + offset) − bodyPos)` per axis. Vanilla's `centerOfMass` read-back shows it: item-wood
    com.y = −2⁻¹² against a box centre of −2.527e-4. Replaying with the exact centre diverged at the
    first contact. With the rounded centre, item-wood, item-stones, item-bandage and the corpse
    became bit-exact.
@@ -204,6 +205,7 @@ In time order, the first sample where each body leaves vanilla's path:
 Item launches were already exact; the client saw drops 1–2 only at a late group snapshot, so
 their spawn time, place and identity were wrong. Fixed by recording each spawn. Corpses lacked
 `OnKilled`'s velocity push. Every launch now equals vanilla's bit for bit; numbers: docs PHYSX.md.
+Stage 9 (centre of mass exact; piles split at each item's first terrain contact): physx-stage9.md.
 
 Terrain: in the two dumped 17×17 patches, 552 of 578 read-back heights equal `short/32766` bit for
 bit. The other 26 differ only in the last bit and still round to the same `.map` short. The PxHeightField takes the
@@ -233,7 +235,7 @@ shorts themselves, and terr-slope17's exact replay confirms it.
   capsule yet.
 - **Server impact of the road meshes** (`PhysicsWorld::from_map` adds `WRLD` parts as layer-16
   statics): § Server.
-- **Multi-body piles**: PGS depends on actor/shape/pair order. Untested.
+- **Multi-body piles**: split first at each item's face-down terrain contact (physx-stage9.md).
 - **Loaded saves**: a `.sav` has no velocities, wake counters or contact caches.
 - **Callbacks**: OnCollisionEnter order drives merges and PhysicsEffects; pins stay until contacts match.
 - **Build**: ~4 min cold C++ build; `rsf-physx` stays a standalone workspace (path deps on

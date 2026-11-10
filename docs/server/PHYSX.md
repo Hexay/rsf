@@ -118,9 +118,20 @@ Stage 8 (launch records, corpse push, drop rotation), stage 7 → now:
 
 s10 bags unchanged (12, 9 < 1 cm, median 1.5 mm). Old windows lack launch records (identity and
 spawn of late-seen drops stay wrong) and s10/s40 corpses lack a recorded kill direction. On the
-new windows every launch is exact. Open: corpses differ ~4e-5 m from step 1 (likely the box
-centre-of-mass in world space at |x| ~ 650: rounding there is 2.7e-5); items split at contact in a
-pile (drops 1–2 land together and sleep as one island).
+new windows every launch is exact.
+
+Stage 9 (shape pose through Unity's worldToLocal matrix, `rsf_physx::local_pose::unity`; material
+combine modes mapped), stage 8 → now:
+
+| Window | Items (n, <1 cm, median) | Corpses (n, exact, <1 mm, median) |
+|---|---|---|
+| physx8/r1 | 5, 3 → 3, 0.008 → 0.008 m | 2, 0 → 1, 2 → 2, 0.0000 m |
+| physx8/r2 | 5, 4 → 4, 0.0045 → 0.008 m | 3, 0 → 1, 2 → 2, 0.0002 → 0.0000 m |
+| itemphys-poses-s10 | 16, 3 → 3, 0.135 → 0.145 m | 4, 0, 0, 0.559 → 0.558 m |
+| itemphys-poses-s40 | 16, 4 → 4, 0.062 → 0.062 m | 1, 0, 0, 0.157 m |
+
+Bags unchanged (s10: 12, 9 < 1 cm, median 1.5 mm). Items still split at their first terrain
+contact, before any pile contact (research/physx-stage9.md).
 
 ## Not done
 
