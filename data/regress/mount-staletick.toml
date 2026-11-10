@@ -27,7 +27,7 @@ max_differ = 74
 max_unmapped = 11
 max_kicked = 0
 max_unequal_probes = 2755
-max_state_diffs = 364
+max_state_diffs = 363
 absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -36,6 +36,8 @@ absent = [
     "rpc doplace extra rpc forcepositiontoparentoffset @ building_planner.entity: DoPlace rejected: movement antihack",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: RPC #: IsActiveItem failed",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    'rpc moveitem missing effect decal_bullet_flesh_exit_01 @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: eat → #: no corpse there",
@@ -43,8 +45,8 @@ causes = [
     'ConsoleCommand extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     'ConsoleCommand extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     "ConsoleCommand extra destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     'ConsoleCommand extra spawn compound_bow.entity @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "ConsoleCommand extra spawn compound_bow.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -84,6 +86,7 @@ causes = [
     'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     'rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc doplace missing destroy building_planner.entity @ building_planner.entity: player hurt: # type # health #.# [player #]",
     'rpc doplace missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     'rpc doplace missing effect decal_bullet_flesh_exit_01 @ building_planner.entity: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
     'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
@@ -92,7 +95,7 @@ causes = [
     'rpc moveitem extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: -",
-    'rpc moveitem missing effect decal_bullet_flesh_exit_01 @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc moveitem missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing rpc client_setjustattacked @ -: eat → #: no corpse there",
     "rpc rpc_wantsdismount missing update @ ballistagun.static.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc startreload missing rpc client_setjustattacked @ lr300.entity: RPC #: IsActiveItem failed",

@@ -25,7 +25,7 @@ max_differ = 29
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 95
-max_state_diffs = 492
+max_state_diffs = 479
 absent = [
     "ConsoleCommand missing position generic_world @ -: -",
     "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

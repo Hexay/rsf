@@ -28,7 +28,7 @@ max_differ = 30
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 1803
-max_state_diffs = 176
+max_state_diffs = 172
 absent = [
     "ConsoleCommand extra destroy bear @ -: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — mortar.entity.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
     "rpc moveitem missing destroy mortar.entity @ -: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — mortar.entity.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
@@ -38,6 +38,8 @@ absent = [
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'rpc doplace missing destroy wolf2 @ building_planner.entity: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
     'rpc moveitem extra effect frame_place @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "rpc moveitem missing effect beancan_grenade_explosion @ -: -",
+    "rpc moveitem missing effect bounce @ -: -",
 ]
 causes = [
     'ConsoleCommand extra destroy bear @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
@@ -63,8 +65,8 @@ causes = [
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc moveitem extra destroy chicken @ -: -",
     "rpc moveitem missing destroy mortar.entity @ -: -",
-    "rpc moveitem missing effect beancan_grenade_explosion @ -: -",
-    "rpc moveitem missing effect bounce @ -: -",
+    "rpc moveitem missing effect beancan_grenade_explosion @ -: player hurt: # type # health #.# [player #]",
+    "rpc moveitem missing effect bounce @ -: player hurt: # type # health #.# [player #]",
     "rpc onprojectileupdate extra console chat.add @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_wantsdismount extra destroy building_planner.entity @ mortar.entity: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",

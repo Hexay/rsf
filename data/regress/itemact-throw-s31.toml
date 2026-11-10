@@ -27,7 +27,7 @@ max_differ = 78
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 279
+max_state_diffs = 278
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: GrowableEntity.RPC_RemoveDyingAll: not dying (growth not modelled)",
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -78,9 +78,13 @@ absent = [
     "rpc requestturnonoff missing spawn 50cal.left.entity @ torchholder.deployed: -",
     "rpc rpc_repairitem missing destroy 50cal.single.entity @ electrical.modularcarlift.deployed: -",
     "rpc sv_requestfile missing destroy 50cal.single.entity @ corn.entity: -",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing spawn item_drop @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem extra effect fleshbloodimpact @ -: -",
+    "rpc moveitem missing rpc rpc_triggeralarm @ -: fuelStoragePrefab loot RPC: out of fuel range",
 ]
 causes = [
-    "ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: -",
     "ConsoleCommand missing console gametip.showtoast_translated @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing effect small-boat-push-land @ -: fuelStoragePrefab loot RPC: vehicle refused",
@@ -92,8 +96,8 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn item_drop @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn item_drop @ -: eat → #: no corpse there",
+    "ConsoleCommand missing spawn item_drop @ -: player hurt: #.# type # health #.# [player #]",
     "rpc broadcastsignalfromclient extra rpc client_startgesture @ instant_camera.entity: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc broadcastsignalfromclient missing update @ watergun.entity: -",
@@ -104,11 +108,11 @@ causes = [
     "rpc doimmediatedemolish missing spawn metal_detector.entity @ codelockedhackablecrate_oilrig: RPC # rejected: MaxDistance(#)",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: DoDemolish rejected: CanDemolish",
     "rpc itemcmd extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
-    "rpc moveitem extra effect fleshbloodimpact @ -: -",
+    "rpc moveitem extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing rpc cl_updatenearest @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing rpc rpc_triggeralarm @ -: -",
-    "rpc moveitem missing rpc rpc_triggeralarm @ -: fuelStoragePrefab loot RPC: out of fuel range",
+    "rpc moveitem missing rpc rpc_triggeralarm @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing rpc signalfromserver @ -: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (minigun.entity)",
     "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
