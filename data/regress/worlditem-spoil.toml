@@ -1,0 +1,131 @@
+note = "hunt-12: food spoils wherever it is (world items etc.; generic_world worldItem dataFloat 7 -> 0)"
+source = "out/botfarm/hunt-12/s6"
+
+[replay]
+from_mark = "start-6"
+to_mark = "end-6"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "bf98c88367683790a56dfd107d7297dfe5aab29c016e94964d5513659f125228"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "6f27ccc541d22bcce51ec01d651e3348c6352729a03815ae75aaf2cdae8333d6"
+"tap.jsonl" = "2600f5ba1942b8d4d9539bce546946f38f4c75f9c130dea77f3c7e0c0029d4d5"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "67ad7a0019ca52c716ee64bc25cfcbd7b338618c60f189705b00c2485ee5468e"
+"window.end.sav" = "ffe6ddabade28f977b06fc5a16111b5564a1bd400b76fe5ea549198aac9da8a0"
+"window.sav" = "de4b6aa3b9dc6f4814ea052dc8ccf8d5cdaaf9923d89cfeff68a0cdf43fd770e"
+
+[expect]
+max_differ = 113
+max_unmapped = 5
+max_kicked = 0
+max_unequal_probes = 105
+max_state_diffs = 133
+absent = [
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc doimmediatedemolish extra spawn pistol_revolver.entity @ xmas.advanced.lights.deployed: -",
+    "rpc reload missing destroy pistol_revolver.entity @ homing_missile_launcher.entity: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
+    "rpc rpc_pickupstart extra destroy pistol_revolver.entity @ hotairballoon: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_addpoint extra destroy pistol_revolver.entity @ xmas.advanced.lights.deployed: -",
+    "rpc server_removepoint extra destroy pistol_revolver.entity @ xmas.advanced.lights.deployed: -",
+]
+causes = [
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/crane_magnet/magnetcrane.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console gametip.showtoast_translated @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy torch.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: -",
+    "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc endhosting @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc rpcsyncjoints @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/crane_magnet/magnetcrane.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "ConsoleCommand missing spawn item_drop @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient missing rpc signalfromserverex @ microphonestand.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc dodemolish extra rpc forcepositiontoparentoffset @ electric.chandelier.deployed: DoDemolish rejected: CanDemolish",
+    "rpc dodemolish extra rpc forcepositiontoparentoffset @ hbhfsensor.deployed: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish extra rpc forcepositiontoparentoffset @ electric.chandelier.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc doimmediatedemolish extra rpc forcepositiontoparentoffset @ hbhfsensor.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc doimmediatedemolish missing rpc rpcsyncjoints @ marketterminal: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc fogimageupdate extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc imagerequested extra rpc forcepositiontoparentoffset @ signcontent: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc issuepetcommandraycast extra rpc forcepositiontoparentoffset @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc pickup missing destroy player_temp_ragdoll @ hemp-collectable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc reload missing rpc destroyentity @ legacybow.entity: AntiHack ReloadHack: Request skipped (legacybow.entity)",
+    "rpc reqlighttoggle missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc requestanimalstats extra update @ calfmale: -",
+    "rpc requestanimalstats missing update @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc requestparachutedeploy extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc requestrespawninformation extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc requestrespawninformation missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_destroylock missing rpc enginestartfailed @ 1module_taxi: -",
+    "rpc rpc_freecratetimer missing rpc client_receiveteaminfo @ crate_underwater_basic: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_lead extra rpc forcepositiontoparentoffset @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_openloot extra rpc forcepositiontoparentoffset @ generic_world: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_openloot missing destroy torch.entity @ marketterminal: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: -",
+    "rpc rpc_pickupstart extra rpc forcepositiontoparentoffset @ hbhfsensor.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_pickupstart extra rpc forcepositiontoparentoffset @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_pickupstart missing rpc client_receiveplayers @ fogmachine: -",
+    "rpc rpc_pickupstart missing rpc rpcsyncjoints @ marketterminal: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_reqforcemountnearest missing rpc destroyentity @ player: BasePlayer.RPC_ReqForceMountNearest: MaxDistance { max: #.#, check_parent: false }",
+    "rpc rpc_reqforceswapseat extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_setalarms missing update @ electric.digitalclock.deployed: -",
+    "rpc rpc_wantsdismount missing rpc enginestartfailed @ motorbike: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
+    "rpc rpc_wantsmount extra update @ ridablehorse: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsmount missing rpc client_receiveaimdir @ mortar.entity: RPC_WantsMount: seat taken",
+    "rpc rpc_wantsmount missing rpc client_receiveplayers @ modularcarpassengerseatright: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc enginestartfailed @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc enginestartfailed @ motorbike: RPC_WantsMount: no free seat",
+    "rpc rpc_wantsmount missing spawn calfmale @ mortar.entity: RPC_WantsMount: seat taken",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: DoDemolish rejected: CanDemolish",
+    "rpc server_cancelgesture missing rpc updateloot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_getclan extra destroy stag @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_kick extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_lead extra rpc client_receiveteaminfo @ ridablehorse: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_purchase extra rpc forcepositiontoparentoffset @ marketterminal: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_requestdata extra rpc forcepositiontoparentoffset @ electric.chandelier.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_requestdata extra rpc forcepositiontoparentoffset @ hbhfsensor.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
+    "rpc server_requestvalidmissionsupdate extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: -",
+    "rpc server_setplayernotes missing destroy player_temp_ragdoll @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_settime extra destroy stag @ timer: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_swaproles extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_tryopenmarket extra rpc forcepositiontoparentoffset @ marketterminal: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc serverrequestemojidata missing rpc cl_addpredatorhuntingplayer @ -: -",
+    "rpc serverrpc_underwearchange missing rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc serversetfrequency missing rpc signalfromserverex @ pager.entity: -",
+    "rpc serversetfrequency missing update @ pager.entity: PagerEntity.ServerSetFrequency: IsVisible(#.#)",
+    "rpc starttutorial extra rpc forcepositiontoparentoffset @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ electric.chandelier.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ marketterminal: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ pager.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ signcontent: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_requestfile missing rpc signalfromserverex @ pager.entity: -",
+    "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc updatespectatepositionfromdebugcamera extra effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+]
