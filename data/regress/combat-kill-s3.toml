@@ -24,8 +24,8 @@ console = false
 "window.sav" = "d5f46f971633d634f06c922b809220f215a0616bf806efd0a0935b3c49b8f1e5"
 
 [expect]
-max_differ = 61
-max_unmapped = 8
+max_differ = 76
+max_unmapped = 9
 max_kicked = 27
 max_unequal_probes = 0
 absent = [
@@ -359,7 +359,6 @@ absent = [
     "rpc moveitem missing position generic_world @ -: MoveItem: no item #",
     "rpc moveitem missing rpc updateitem @ -: -",
     "rpc onfeedbackreport extra destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc onfeedbackreport missing position generic_world @ -: -",
     "rpc onplayerlanded extra destroy pistol_revolver.entity @ -: -",
     "rpc onprojectileupdate extra destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_keepalive missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -411,7 +410,6 @@ absent = [
     "rpc clientkeepconnectionalive extra console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra console chat.add @ -: MoveItem: no item #",
     "rpc moveitem extra console gametip.showtoast_translated @ -: MoveItem: no item #",
-    "rpc moveitem extra destroy @ -: MoveItem: no item #",
     "rpc notifydebugcameraended missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc onplayerlanded extra destroy @ -: -",
     "rpc pickupeat missing destroy berry-blue-collectable @ berry-blue-collectable: -",
@@ -456,25 +454,33 @@ absent = [
     "rpc sv_descend missing rpc signalfromserverex @ vineswingmountable: VineMountable.SV_Descend: IsVisible(#)",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack extra rpc client_setjustattacked @ player: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
+    "ConsoleCommand extra destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra destroy bandage.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra destroy bear @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand extra effect decal_stab_flesh_01 @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "ConsoleCommand extra effect decal_stab_flesh_01 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
-    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: RPC_StartClimb: not mounted",
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand extra spawn generic_deploy @ -: -",
+    "ConsoleCommand missing console echo @ -: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — PedalTrike.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: MoveItem: no container #",
     "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: bite # → #: target not spawned",
+    "ConsoleCommand missing destroy player @ -: MoveItem: no item #",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc bikeupdatesp @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: RPC # rejected: MaxDistance(#)",
     "ConsoleCommand missing rpc destroyui @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc destroyui @ -: MoveItem: no item #",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: MoveItem: no item #",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
@@ -486,18 +492,24 @@ causes = [
     "rpc itemcmd missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing destroy pistol_revolver.entity @ -: bite # → #: target not spawned",
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
+    "rpc moveitem extra destroy @ -: MoveItem: no item #",
+    "rpc moveitem extra rpc updateditemcontainer @ -: MoveItem: no item #",
     "rpc moveitem missing destroy @ -: MoveItem: no container #",
     "rpc moveitem missing rpc signalfromserverex @ -: MoveItem: no item #",
+    "rpc onfeedbackreport missing position generic_world @ -: -",
     "rpc playerattack extra spawn codelockedhackablecrate_ghostship @ player: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code: -",
     "rpc rpc_keepalive extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_openloot missing destroy @ woodbox_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_reqforceswapseat missing update @ player: RPC #: IsActiveItem failed",
     "rpc rpc_wantsdismount extra destroy door.double.hinged.bardoors @ chair.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount missing destroy pistol_revolver.entity @ pedaltrike: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsdismount missing position generic_world @ 1module_cockpit_with_engine: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc rpc_wantsmount missing effect lock.code.unlock @ microphonestand.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing effect tree-impact @ pedaltrike: -",
+    "rpc rpc_wantsmount missing rpc updateditemcontainer @ pedaltrike: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: IsVisible(#)",
+    "rpc selectedrpsoption extra rpc updateditemcontainer @ -: MoveItem: no item #",
     "rpc server_addping missing spawn spear_wooden.entity @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",
     "rpc server_getlogs missing rpc client_receiveclanlogs @ clan_manager: -",
     "rpc server_getlogs missing rpc client_receiveclanlogs @ clan_manager: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
@@ -507,6 +519,7 @@ causes = [
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_setcolor missing rpc signalfromserverex @ syringe_medical.entity: MoveItem: no item #",
     "rpc serverfractionalreloadinsert missing update @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc setmode extra destroy @ microphonestand.deployed: -",
     "rpc startopendesigner missing rpc opendesigner @ mortarpattern: player hurt: # type # health #.# [player #]",
     "rpc sv_descend missing rpc signalfromserverex @ vineswingmountable: player hurt: # type # health # [player #]",
     "rpc sv_requestfile missing update @ boomboxportable.weapon: RPC_WantsMount: not mounted in the recording [user #]",
@@ -523,4 +536,5 @@ accepted = [
     "itemact: BaseMelee.CLEntityThrow's guard now runs; a wounded player's held torch gets the refused-attack snapshot vanilla does not send (wound/IsActiveItem state, combat area) — let through: differ 80>79",
     "AntiHack label shuffle at equal totals (79/1344, as other branches) — let through: cause back: ConsoleCommand missing destroy generic_deploy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: rpc broadcastsignalfromclient missing destroy torch.entity @ pistol_revolver.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) — let through: cause back: rpc playerattack extra spawn codelockedhackablecrate_ghostship @ player: AntiHack ProjectileHack: Missing ID (#)",
+    "ServerFall port (casts + MovePosition per vanilla) shifts sleepers' network-group/AntiHack timing after teleports and respawns — let through: differ 76>61; unmapped 9>8; cause back: rpc onfeedbackreport missing position generic_world @ -: -; cause back: rpc moveitem extra destroy @ -: MoveItem: no item #",
 ]

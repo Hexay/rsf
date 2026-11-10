@@ -23,11 +23,11 @@ console = false
 "window.sav" = "871c6f41c7927a93b41517c7c25dd7d486e1e8852095745bf5e7f8ed6d89ea6f"
 
 [expect]
-max_differ = 52
+max_differ = 51
 max_unmapped = 6
 max_kicked = 15
 max_unequal_probes = 2
-max_state_diffs = 332
+max_state_diffs = 324
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console chat.add @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",

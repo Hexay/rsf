@@ -27,7 +27,7 @@ max_differ = 39
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 654
-max_state_diffs = 218
+max_state_diffs = 217
 absent = [
     "ConsoleCommand extra destroy frankensteintable.deployed @ -: AntiHack MeleeHack: Entity hit too far from collider",
     "ConsoleCommand extra destroy waterpurifier.deployed @ -: -",
@@ -143,7 +143,6 @@ causes = [
     "rpc rpc_assist missing update @ player: -",
     "rpc rpc_createkey missing console note.craft_add @ lock.key: player hurt: # type # health # [player #]",
     "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",
-    "rpc rpc_open extra rpc client_setjustattacked @ 1module_taxi: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: bite # → #: target not spawned",
     "rpc rpc_pickupstart extra destroy stag @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_startsingleplayergame missing rpc clientongamestarted @ pooltable.deployed: -",

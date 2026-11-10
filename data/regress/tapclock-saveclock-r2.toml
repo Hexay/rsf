@@ -23,6 +23,6 @@ max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 112
+max_state_diffs = 109
 absent = ["ConsoleCommand extra rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]"]
 causes = ["ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -"]

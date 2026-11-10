@@ -28,7 +28,7 @@ max_differ = 32
 max_unmapped = 3
 max_kicked = 18
 max_unequal_probes = 1749
-max_state_diffs = 146
+max_state_diffs = 145
 absent = []
 causes = [
     "ConsoleCommand extra destroy @ -: bite # → #: target not spawned",
