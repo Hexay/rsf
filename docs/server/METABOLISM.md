@@ -80,7 +80,8 @@ PlayerInventory.cs (GetDropVelocity).
   millisecond-rounded `AddHours`, the `Cycle.DateTime` Hour round trip; curve = climate.json
   `tod_time`). `TOD_Time.timeFraction` (the carried sub-step) is not saved: replays pin it from
   vanilla's networked dateTime samples (`clock_ticks.tod`, `tod_phase.rs`, logs "TOD timeFraction
-  pinned"). `EnvSync.Save` writes the clock replayed to the save's frame (`tod::save_binary`). Without the file, the EnvSync or the biome map:
+  pinned"). RunMetabolism and InventoryUpdate read the hour after the current frame's TOD step
+  (`tod::late_hour`; one 1/30 s step ≈ 33 ulps of temperature otherwise). `EnvSync.Save` writes the clock replayed to the save's frame (`tod::save_binary`). Without the file, the EnvSync or the biome map:
   15 °C, vanilla's uninitialised value. The `ClimateTemperature` resource overrides it (tests).
   batch-3 s5 (10:04, arid/temperate beach): 25.7 °C; core temperatures now follow vanilla's
   (rsfbot0 26.96 vs 27.11), and a cold bot stops regenerating and sending `UpdateMetabolism` as

@@ -132,7 +132,8 @@ field (BaseMelee's; set the projectile's when it differs — TODO for W2: `Proje
 - Fall damage (`combat::fall`): `OnPlayerLanded(velocity)` → `ApplyFallDamageFromVelocity`:
   `f = InverseLerp(−15, −100, v)`, bleeding `+ f × 0.5`, `Hurt(f × 500, Fall)`, the
   `fx/player/fall-damage` effect above 20 [inferred path]. A fall wound incapacitates. The
-  server's own `ServerFall` (sleepers, incapacitated) still lands without damage. Admin
+  server's own `ServerFall` (sleepers, incapacitated; `entity::server_fall`: sphere cast, else
+  ray, else 0.1 s fall steps) lands with `ApplyFallDamageFromVelocity`. Admin
   `teleportpos` sets no fall state: only the client's report hurts.
 - Snapshots (`entity::save`): another player's health reads 100 and its spectating flag is
   cleared unless the viewer is an admin (`BasePlayer.Save`'s `flag3`) — botfarm bots are, so

@@ -11,8 +11,7 @@ use crate::truth::ItemDefinitions;
 use crate::truth::base_items::Cookable;
 
 /// port: PlayerInventory.UpdateContainer (temperature, `OnCycle`) for main, belt and wear.
-pub fn update(world: &mut World, player: Entity, delta: f32) {
-    let temperature = crate::metabolism::environment::current_temperature(world, player);
+pub fn update(world: &mut World, player: Entity, delta: f32, temperature: f32) {
     for ty in 0..3 {
         let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
             return;
