@@ -181,6 +181,7 @@ fn go_to_crawling(world: &mut World, e: Entity) {
     send_wounded_information(world, e);
     crate::entity::network::send_network_update_immediate(world, e);
     crate::entity::colliders::refresh_player_collider(world, e);
+    rand::end_call(world, "BasePlayer.GoToCrawling");
 }
 
 /// port: BasePlayer.GoToIncapacitated — health 2–6, `ServerFall`, 10–25 s.
@@ -198,6 +199,7 @@ pub(super) fn go_to_incapacitated(world: &mut World, e: Entity) {
     send_wounded_information(world, e);
     crate::entity::network::send_network_update_immediate(world, e);
     crate::entity::colliders::refresh_player_collider(world, e);
+    rand::end_call(world, "BasePlayer.GoToIncapacitated");
 }
 
 /// port: BasePlayer.WoundedStartSharedCode — the `wounded` stat, the Wounded flag (no backpacks

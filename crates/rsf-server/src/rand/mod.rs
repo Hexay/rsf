@@ -129,6 +129,20 @@ impl Draws {
         self.cursor = Some(s1);
         Some((r, call, s0, s1))
     }
+
+    fn end_call(&mut self, site: &str) {
+        if let Some(s) = self.sites.get_mut(site) {
+            s.live = None;
+        }
+    }
+}
+
+/// Ends `site`'s live call: vanilla's call draws more than ours' port does (unported nested
+/// draws), so without it the next call of the site would continue this one's stream.
+pub fn end_call(world: &mut World, site: &str) {
+    if let Some(mut d) = world.get_resource_mut::<Draws>() {
+        d.end_call(site);
+    }
 }
 
 /// `f` drawing as `tag`'s calls (`Site`'s tags; `None` = untagged ones).

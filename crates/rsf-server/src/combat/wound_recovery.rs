@@ -89,7 +89,9 @@ pub fn wounding_tick(world: &mut World, e: Entity) {
     }
     state(world, e).wounding.next_tick = None;
     let chance = recovery_chance(world, e);
-    if rand::value(world, "BasePlayer.WoundingTick") < chance {
+    let roll = rand::value(world, "BasePlayer.WoundingTick");
+    rand::end_call(world, "BasePlayer.WoundingTick");
+    if roll < chance {
         return recover_from_wounded(world, e);
     }
     if let Some(uid) = belt_medkit(world, e).filter(|_| !by_fall(world, e)) {
@@ -103,6 +105,7 @@ pub fn wounding_tick(world: &mut World, e: Entity) {
 fn recover_from_wounded(world: &mut World, e: Entity) {
     if is_crawling(world, e) {
         let h = rand::range(world, "BasePlayer.RecoverFromWounded", 2.0, 6.0);
+        rand::end_call(world, "BasePlayer.RecoverFromWounded");
         let healed = world
             .get::<CombatState>(e)
             .map_or(0.0, |s| s.wounding.healing_while_crawling);
