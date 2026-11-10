@@ -170,13 +170,13 @@ pub fn load(path: &Path) -> Result<Vec<(f32, f32)>> {
     serde_json::from_str(&s).map_err(|e| err(e.to_string()))
 }
 
-pub const RALLIES_USAGE: &str = "usage: rsf-client rallies --map F.map [--colliders out/physics/26139947/colliders.bin] --out rallies.json";
+pub const RALLIES_USAGE: &str = "usage: rsf-client rallies --map F.map [--colliders out/physics/26139947/colliders4.bin] --out rallies.json";
 
 /// `rsf-client rallies`: writes the spot list (JSON `[[x, z], …]`, best first) for `--rallies`.
 pub fn main(mut args: impl Iterator<Item = String>) -> Result<()> {
     let usage = || ClientError::Protocol(RALLIES_USAGE.into());
     let (mut map, mut out) = (None, None);
-    let mut colliders = PathBuf::from("out/physics/26139947/colliders.bin");
+    let mut colliders = PathBuf::from("out/physics/26139947/colliders4.bin");
     while let Some(flag) = args.next() {
         let v = args.next().ok_or_else(usage)?;
         match flag.as_str() {

@@ -7,7 +7,7 @@ use std::io;
 
 use rsf_assets::{AssetRef, Library, Resolver, SectionId, Value, mesh};
 
-use super::components::CLASS_GAMEOBJECT;
+use super::components::{CLASS_GAMEOBJECT, CLASS_PHYSICS_MATERIAL};
 use super::{PartShape, Trs};
 use crate::math::{Vec3, v3};
 
@@ -41,6 +41,8 @@ pub(super) struct RawPart {
     pub shape: PartShape,
     pub mesh: Option<Site>,
     pub kind: RawKind,
+    /// `Collider.sharedMaterial` (`m_Material`); `None` = the default material.
+    pub material: Option<Site>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -130,6 +132,20 @@ impl<'a> Sources<'a> {
         Some(Site {
             section,
             path_id: r.path_id,
+        })
+    }
+
+    /// A `PhysicsMaterial` asset's values.
+    pub(super) fn material(&self, site: Site) -> Option<super::PhysMaterial> {
+        let (CLASS_PHYSICS_MATERIAL, v) = self.read(site)? else { return None };
+        let f = |k: &str| v.get(k).and_then(Value::as_f64).map(|x| x as f32);
+        let u = |k: &str| v.get(k).and_then(Value::as_i64).unwrap_or(0) as u8;
+        Some(super::PhysMaterial {
+            static_friction: f("m_StaticFriction")?,
+            dynamic_friction: f("m_DynamicFriction")?,
+            bounciness: f("m_Bounciness")?,
+            friction_combine: u("m_FrictionCombine"),
+            bounce_combine: u("m_BounceCombine"),
         })
     }
 

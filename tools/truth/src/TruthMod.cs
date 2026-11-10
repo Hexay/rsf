@@ -18,7 +18,7 @@ namespace Rsf.Truth
 
         public void OnLoaded(OnHarmonyModLoadedArgs args)
         {
-            if (Environment.GetEnvironmentVariable("RSF_TRUTH") != "1" && !PhysicsOracle.Armed && !MortarOracle.Armed) return;
+            if (Environment.GetEnvironmentVariable("RSF_TRUTH") != "1" && !PhysicsOracle.Armed && !MortarOracle.Armed && !DropOracle.Armed && !SceneDump.Armed) return;
             try
             {
                 _harmony = new Harmony(HarmonyId);
@@ -66,6 +66,16 @@ namespace Rsf.Truth
             {
                 try { MortarOracle.Run(); }
                 catch (Exception ex) { Debug.LogError("[rsf-truth] mortar oracle failed: " + ex); }
+            }
+            if (SceneDump.Armed)
+            {
+                try { SceneDump.Run(); }
+                catch (Exception ex) { Debug.LogError("[rsf-truth] scene dump failed: " + ex); }
+            }
+            if (DropOracle.Armed)
+            {
+                try { DropOracle.Run(); }
+                catch (Exception ex) { Debug.LogError("[rsf-truth] drop oracle failed: " + ex); }
             }
         }
 

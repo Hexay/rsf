@@ -14,6 +14,7 @@ pub(super) const CLASS_BOX_COLLIDER: i32 = 65;
 pub(super) const CLASS_SPHERE_COLLIDER: i32 = 135;
 pub(super) const CLASS_CAPSULE_COLLIDER: i32 = 136;
 pub(super) const CLASS_RECT_TRANSFORM: i32 = 224;
+pub(super) const CLASS_PHYSICS_MATERIAL: i32 = 134;
 
 /// A Box/Sphere/CapsuleCollider's shape; `None` for any other class (a MeshCollider).
 pub(super) fn primitive(class: i32, v: &Value<'_>) -> Option<PartShape> {

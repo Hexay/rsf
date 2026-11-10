@@ -97,6 +97,7 @@ impl Sources<'_> {
                 shape,
                 mesh,
                 kind,
+                material: None,
             };
             let trigger = volume.trigger(colliders.first().map(|(c, k, _)| (*c, *k)));
             let trigger_comp = match trigger {
@@ -155,7 +156,8 @@ impl Sources<'_> {
                     .and_then(|b| b.get("m_Bits"))
                     .and_then(Value::as_i64)
                     .unwrap_or(0) as i32;
-                out.push((comp, part(shape, mesh, exclude_layers, RawKind::Solid)));
+                let material = v.get("m_Material").and_then(Value::as_asset_ref).and_then(|r| self.locate(go_site, r));
+                out.push((comp, RawPart { material, ..part(shape, mesh, exclude_layers, RawKind::Solid) }));
             }
         }
         let before = out.len();

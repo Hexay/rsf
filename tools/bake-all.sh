@@ -13,7 +13,13 @@ for f in stringpool.json entities.json building.json; do
   [ -f "$truth/$f" ] || die "no $truth/$f (tools/truth-run.sh)"
 done
 
-colliders=out/physics/$build/colliders.bin
+colliders=out/physics/$build/colliders4.bin
+# `task physics:scene` (boots vanilla per world): the road meshes no bundle holds.
+scenes="out/m2-$build/proceduralmap.1000.12345.289.map=out/physics/$build/scene.1000.12345.txt
+out/m2-$build-2000/proceduralmap.2000.2026.289.map=out/physics/$build/scene.2000.2026.txt"
+for s in $scenes; do
+  [ -s "${s#*=}" ] || die "no ${s#*=} (task physics:scene)"
+done
 placement=out/building/$build/placement.json
 extra=out/building/$build/extra.json
 combat=out/combat/$build/combat.json
@@ -51,7 +57,8 @@ if ! fresh "$colliders"; then
   step "$colliders"
   "$bin/rsf-physics" bake --install "$SERVER_DIR" --build $build --map "$map" \
     --stringpool "$truth/stringpool.json" --out "$colliders" \
-    --entity-prefixes "$prefixes" --entities "$truth/entities.json" | tail -n 5
+    --entity-prefixes "$prefixes" --entities "$truth/entities.json" \
+    $(for s in $scenes; do printf -- '--scene %s ' "$s"; done) | tail -n 7
   made "$colliders"
 fi
 

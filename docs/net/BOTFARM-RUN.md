@@ -7,7 +7,7 @@ stop file appears.
 
 ```
 task botfarm -- [--run NAME] [--bots 3] [--groups 1] [--vanillas 1] [--scenarios reach,auto,gaps,<template>,…] [--duration 90]
-    [--world bigmap|default] [--colliders out/physics/26139947/colliders.bin]
+    [--world bigmap|default] [--colliders out/physics/26139947/colliders4.bin]
     [--max-scenarios N] [--stub] [--seed 1] [--server-dir C:\rust-builds\staging-26139947]
     [--port 28955] [--world-seed 12345] [--stop-file out/botfarm/STOP] [--surface F] [--rsre EXE]
     [--bin-dir DIR] [--replay-timeout 900] [--tap-mb 2048] [--console]   # background; stop: touch out/botfarm/STOP
