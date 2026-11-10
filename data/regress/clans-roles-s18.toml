@@ -26,7 +26,7 @@ max_differ = 56
 max_unmapped = 30
 max_kicked = 14
 max_unequal_probes = 17
-max_state_diffs = 563
+max_state_diffs = 560
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_StartClimb: InputValidation([Bool, Vector#, NetworkableId])",
@@ -104,6 +104,8 @@ absent = [
     "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console chat.add2 @ -: SV_Drink refused at Vec# { x: #.#, y: -#.#, z: -#.# } (player at Vec# { x: -#.#, y: #.#, z: -#.# })",
     "rpc dodemolish missing console chat.add2 @ woodbox_deployed: DoDemolish rejected: CanInteract",
+    "ConsoleCommand missing rpc destroyui @ -: BasePlayer.RPC_StartClimb: InputValidation([Bool, Vector#, NetworkableId])",
+    "rpc onplayerlanded missing spawn chair.deployed @ -: bite # → #: target not spawned",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -115,7 +117,7 @@ causes = [
     "ConsoleCommand missing rpc addui @ -: ClanManager.Server_SetPlayerRole: CallsPerSecond(#)",
     "ConsoleCommand missing rpc client_horseupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
-    "ConsoleCommand missing rpc destroyui @ -: BasePlayer.RPC_StartClimb: InputValidation([Bool, Vector#, NetworkableId])",
+    "ConsoleCommand missing rpc destroyui @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc updateloot @ -: MoveItem: no container #",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
@@ -134,7 +136,7 @@ causes = [
     "rpc moveitem missing spawn piano.deployed @ -: -",
     "rpc moveitem missing spawn player @ -: -",
     "rpc onfeedbackreport missing rpc client_horseupdate @ -: -",
-    "rpc onplayerlanded missing spawn chair.deployed @ -: bite # → #: target not spawned",
+    "rpc onplayerlanded missing spawn chair.deployed @ -: player hurt: # type # health # [player #]",
     "rpc pickupeat missing destroy player @ halloween-sulfur-collectible: -",
     "rpc playerrequestedtutorialstart missing spawn chair.deployed @ -: MoveItem: no item #",
     "rpc requestanimalstats extra update @ calf: -",

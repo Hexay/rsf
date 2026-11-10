@@ -28,16 +28,25 @@ max_differ = 85
 max_unmapped = 8
 max_kicked = 0
 max_unequal_probes = 1535
-max_state_diffs = 396
-absent = ["ConsoleCommand extra rpc updatehackprogress @ -: -"]
+max_state_diffs = 395
+absent = [
+    "ConsoleCommand extra rpc updatehackprogress @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing destroy crate_normal_2 @ -: -",
+    "ConsoleCommand missing destroy lasersight.entity @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
+    "rpc moveitem missing destroy junkpile_c @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    'rpc server_reloadstart extra destroy @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy loot_barrel_1 @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -51,7 +60,7 @@ causes = [
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy crate_normal_2 @ -: -",
+    "ConsoleCommand missing destroy crate_normal_2 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy junkpile_a @ -: -",
     "ConsoleCommand missing destroy junkpile_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy junkpile_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -63,7 +72,7 @@ causes = [
     "ConsoleCommand missing destroy junkpile_g @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy junkpile_h @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy junkpile_h @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy lasersight.entity @ -: -",
+    "ConsoleCommand missing destroy lasersight.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy loot_barrel_2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing destroy mortar_shell_basic @ -: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
@@ -72,7 +81,7 @@ causes = [
     "ConsoleCommand missing effect attack @ -: -",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: SERVER_ReloadStart: attribute guard",
@@ -98,10 +107,10 @@ causes = [
     "rpc doplace missing effect frame_place @ building_planner.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc doplace missing spawn creosote_bush_a @ building_planner.entity: -",
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
-    "rpc moveitem missing destroy junkpile_c @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
+    "rpc moveitem missing destroy junkpile_c @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing effect explosion_underwater_surface_medium @ -: -",
-    'rpc server_reloadstart extra destroy @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "rpc server_reloadstart extra destroy @ mortar.entity: player hurt: # type # health # [player #]",
     "rpc server_reloadstart missing destroy junkpile_e @ mortar.entity: -",
 ]
 accepted = [

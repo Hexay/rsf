@@ -162,7 +162,7 @@ impl Remap {
         let near = if e.item.0 != 0 { NEAR_DROPPED } else { NEAR };
         // A window-created id is ours' own allocation: the same entity only where it stands.
         let kept = self.fresh_above.is_none_or(|f| v <= f);
-        if ours.ents.get(&v).is_some_and(|o| o.prefab == e.prefab && (kept || dist(o.pos, e.pos) <= near)) {
+        if ours.ents.get(&v).is_some_and(|o| o.prefab == e.prefab && o.owner == e.owner && (kept || dist(o.pos, e.pos) <= near)) {
             return Some(v);
         }
         if let Some((user, _)) = van.players.iter().find(|&(_, &id)| id == v)
@@ -268,5 +268,18 @@ mod tests {
         ours.ents.insert(61, ent(9, [0.0; 3], 60));
         let mut r = Remap::default();
         assert_eq!(r.resolve(101, &van, &ours), Some(61));
+    }
+
+    /// hunt-13 s28: two bots died on one spot; ours gave the other bot's corpse vanilla's id.
+    #[test]
+    fn a_fresh_corpse_keeps_its_id_only_for_the_same_dead_player() {
+        use crate::view::Ent;
+        let corpse = |pos, owner| Ent { prefab: 7, pos, parent: 0, item: (0, 0), owner };
+        let (mut van, mut ours) = (View::new(1), View::new(1));
+        van.ents.insert(38613, corpse([-378.6, 11.3, -257.6], 1));
+        ours.ents.insert(38613, corpse([-378.0, 11.5, -257.4], 2));
+        ours.ents.insert(38620, corpse([-377.9, 11.5, -257.0], 1));
+        let mut r = Remap { fresh_above: Some(38000), ..Remap::default() };
+        assert_eq!(r.resolve(38613, &van, &ours), Some(38620));
     }
 }

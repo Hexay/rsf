@@ -24,10 +24,10 @@ console = false
 
 [expect]
 max_differ = 99
-max_unmapped = 3
+max_unmapped = 2
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 188
+max_state_diffs = 187
 absent = [
     "ConsoleCommand extra destroy bear @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra destroy chainsaw.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -144,6 +144,7 @@ absent = [
     "rpc server_requesttrees missing destroy player @ tree_manager: MoveItem: no item #",
     "rpc server_startgesture extra rpc updateditemcontainer @ -: -",
     "rpc server_updaterole missing console chat.add2 @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: ClanManager.Server_SetLogo: CallsPerSecond(#)",
 ]
 causes = [
     "ConsoleCommand extra destroy generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -176,11 +177,11 @@ causes = [
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: ClanManager.Server_SetLogo: CallsPerSecond(#)",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: Ignite/Extinguish: IsActiveItem failed",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: MoveItem: no item #",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: RPC_WantsMount: seat taken",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: RelationshipManager.SERVER_SendFreshContacts: CallsPerSecond(#)",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing spawn bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
@@ -197,6 +198,7 @@ causes = [
     "rpc moveitem missing spawn 2module_camper @ -: MoveItem: no item #",
     "rpc playerattack extra rpc forcepositiontoparentoffset @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack extra rpc forcepositiontoparentoffset @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc playerattack extra rpc forcepositiontoparentoffset @ player: player hurt: # type # health #.# [player #]",
     "rpc requestjoingesture missing update @ player: MoveItem: no container #",
     "rpc requestparachutedeploy extra spawn reinforcedwoodshield.entity @ -: BasePlayer.RequestParachuteDeploy: CallsPerSecond(#)",
     "rpc rpc_assist missing spawn pistol_revolver.entity @ -: MoveItem: no item #",
