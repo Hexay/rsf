@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f70f4da7d29e5a131c43a17395d39e55c26bbbf55f84a34596f6e9209ec15105"
 
 [expect]
-max_differ = 36
+max_differ = 32
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 280
-max_state_diffs = 148
+max_state_diffs = 140
 absent = [
     "ConsoleCommand extra effect genericdig @ -: -",
     "ConsoleCommand extra position generic_world @ -: -",
@@ -61,10 +61,12 @@ absent = [
     "rpc dothrow missing destroy cassetterecorder.weapon @ cassetterecorder.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing destroy cow @ -: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy mp5.entity @ -: -",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -72,8 +74,6 @@ causes = [
     "ConsoleCommand extra spawn confetticannon.deployed @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy lasersight.entity @ -: -",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
-    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing effect handcuffs-break @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc signalfromserver @ -: -",

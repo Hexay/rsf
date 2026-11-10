@@ -3,6 +3,7 @@
 //! the change tracker's notifications and each player's `clanId`. See docs/server/CLANS.md.
 
 pub mod backend;
+pub mod chat;
 pub mod clan;
 pub mod db;
 mod db_members;

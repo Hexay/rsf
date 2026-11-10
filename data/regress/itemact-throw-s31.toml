@@ -23,7 +23,7 @@ console = false
 "window.sav" = "538b6fcfed91d09017fdf12a938c4ac1ea0caebbac9d6a3c24b0137ead8764e0"
 
 [expect]
-max_differ = 92
+max_differ = 83
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -64,10 +64,15 @@ absent = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc dodrop missing rpc updateditemcontainer @ cassetterecorder.weapon: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
-]
-causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
+    "rpc moveitem extra spawn pistol_revolver.entity @ -: GrowableEntity.RPC_RemoveDyingAll: not dying (growth not modelled)",
+    "rpc rpc_trymountwithkeycode extra destroy pistol_revolver.entity @ steeringwheel.deployed: -",
+    "rpc serversetfrequency extra destroy pistol_revolver.entity @ rfreceiver: -",
+    "rpc sv_requestfile extra destroy pistol_revolver.entity @ spraylinedecal: -",
+]
+causes = [
     "ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: -",
     "ConsoleCommand missing console gametip.showtoast_translated @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -94,10 +99,8 @@ causes = [
     "rpc doimmediatedemolish missing spawn metal_detector.entity @ codelockedhackablecrate_oilrig: RPC # rejected: MaxDistance(#)",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: DoDemolish rejected: CanDemolish",
     "rpc itemcmd extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
-    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
     "rpc moveitem extra effect fleshbloodimpact @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
-    "rpc moveitem extra spawn pistol_revolver.entity @ -: GrowableEntity.RPC_RemoveDyingAll: not dying (growth not modelled)",
     "rpc moveitem missing rpc cl_updatenearest @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing rpc rpc_triggeralarm @ -: -",
     "rpc moveitem missing rpc rpc_triggeralarm @ -: fuelStoragePrefab loot RPC: out of fuel range",
@@ -126,7 +129,6 @@ causes = [
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc rpc_requestqualityupdate missing rpc signalfromserverex @ corn.entity: RHIB.Server_Release: IsVisible(#.#)",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
-    "rpc rpc_trymountwithkeycode extra destroy pistol_revolver.entity @ steeringwheel.deployed: -",
     "rpc rpc_wantsdismount missing rpc rpc_triggeralarm @ batteringram.entity: -",
     "rpc rpc_wantspush missing effect small-boat-push-land @ ptboat: -",
     "rpc server_addsavednumber missing spawn item_drop @ mobilephone.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -136,12 +138,10 @@ causes = [
     "rpc server_setspinbutton missing update @ minigun.entity: -",
     "rpc serverpetchicken extra rpc client_startgesture @ simplechicken.entity: -",
     "rpc serversetfireworkdesign missing rpc signalfromserver @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
-    "rpc serversetfrequency extra destroy pistol_revolver.entity @ rfreceiver: -",
     "rpc startfiring missing update @ waterpistol.entity: DoDemolish rejected: CanDemolish",
     "rpc startreload missing rpc updateditemcontainer @ minigun.entity: -",
     "rpc stopfiring missing update @ watergun.entity: -",
     "rpc stopfiring missing update @ waterpistol.entity: -",
-    "rpc sv_requestfile extra destroy pistol_revolver.entity @ spraylinedecal: -",
     "rpc sv_requestfile missing destroy 50cal.single.entity @ corn.entity: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: DoDemolish rejected: CanDemolish",
     "rpc sv_requestfile missing rpc signalfromserverex @ electrical.modularcarlift.deployed: RHIB.Server_Release: IsVisible(#.#)",

@@ -14,6 +14,7 @@ pub mod husbandry;
 pub mod lead;
 pub mod milk;
 pub mod overgrazed;
+pub mod save_pose;
 pub mod stats;
 pub mod sync;
 pub mod trust;

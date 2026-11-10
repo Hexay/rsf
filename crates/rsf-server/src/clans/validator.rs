@@ -9,6 +9,7 @@ pub const MIN_NAME_LENGTH: usize = 3;
 pub const MAX_NAME_LENGTH: usize = 32;
 pub const MAX_MOTD_LENGTH: usize = 4096;
 pub const MAX_PLAYER_NOTE_LENGTH: usize = 256;
+pub const MAX_CHAT_LENGTH: usize = 128;
 
 /// `ClanValidatorError` as the `ClanResult` `ToClanResult` maps it to.
 pub type Validated = Result<String, ClanResult>;
@@ -48,6 +49,18 @@ pub fn motd(motd: &str) -> Validated {
 pub fn player_note(note: &str) -> Validated {
     let text = normalize(note, 3);
     if utf16_len(&text) > MAX_PLAYER_NOTE_LENGTH {
+        return Err(ClanResult::InvalidTextTooLong);
+    }
+    Ok(text)
+}
+
+/// port: ClanValidator.ValidateChatMessage
+pub fn chat_message(message: &str) -> Validated {
+    let text = normalize(message, 1);
+    if is_null_or_white_space(&text) {
+        return Err(ClanResult::InvalidTextEmpty);
+    }
+    if utf16_len(&text) > MAX_CHAT_LENGTH {
         return Err(ClanResult::InvalidTextTooLong);
     }
     Ok(text)

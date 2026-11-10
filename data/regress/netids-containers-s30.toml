@@ -23,11 +23,11 @@ console = false
 "window.sav" = "b99c6f6fe2401e8495cd8cc08a44518dd5a7f208e300e6721804dbe9082be471"
 
 [expect]
-max_differ = 69
+max_differ = 64
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 191
+max_state_diffs = 185
 absent = [
     "rpc addselfauthorize missing rpc updateditemcontainer @ playerboat_privilege: -",
     "rpc broadcastsignalfromclient missing rpc client_remotecancelledgesture @ legacybow.entity: -",
@@ -42,11 +42,13 @@ absent = [
     "rpc sv_requestfile missing rpc updateditemcontainer @ industrialcrafter.deployed: -",
     "rpc sv_requestfile missing update @ cow: -",
     "rpc throwcontents missing rpc updateditemcontainer @ watergun.entity: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_requestshoot extra destroy pistol_revolver.entity @ pooltable.deployed: -",
+    "rpc sv_requestfile extra destroy pistol_revolver.entity @ 2module_camper: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy pooltable.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra effect fleshbloodimpact @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/npc/sam_site_turret/sam_site_turret_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -82,7 +84,6 @@ causes = [
     "rpc rpc_pickupstart extra rpc forcepositiontoparentoffset @ 2module_camper: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_pickupstart missing update @ strobelight: StrobeLight.SetStrobe: IsVisible(#.#)",
     "rpc rpc_requestresetgame missing destroy pooltable.deployed @ pooltable.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_requestshoot extra destroy pistol_revolver.entity @ pooltable.deployed: -",
     "rpc rpc_startsingleplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc rpc_stringholdstatus missing destroy pooltable.mountable @ compound_bow.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount extra rpc forcepositiontoparentoffset @ 2module_camper: RPC_WantsMount: not mounted in the recording [user #]",
@@ -94,7 +95,7 @@ causes = [
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc setstrobe missing update @ strobelight: StrobeLight.SetStrobe: IsVisible(#.#)",
     "rpc stopfiring missing update @ watergun.entity: -",
-    "rpc sv_requestfile extra destroy pistol_revolver.entity @ 2module_camper: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ 2module_camper: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile missing destroy generic_world @ industrialconveyor.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc switchammoto extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

@@ -28,7 +28,7 @@ max_differ = 60
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 164
+max_state_diffs = 165
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: -",
     "ConsoleCommand missing destroy food_pie_generic.entity @ -: -",
@@ -56,6 +56,7 @@ absent = [
     "rpc rpc_pickupstart missing update @ cow: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc sv_requestfile missing update @ cow: eat → #: no corpse there",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy hammer.entity @ -: -",
@@ -63,6 +64,7 @@ causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: GrowableEntity.RPC_EatFruit: no stage resources (growth not modelled)",
     "ConsoleCommand extra spawn 2module_camper @ -: -",
     "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: -",
@@ -72,7 +74,6 @@ causes = [
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack ReloadHack: Request skipped (lr#.entity)",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy pooltable.mountable @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
@@ -116,3 +117,4 @@ causes = [
     "rpc sv_requestfile missing update @ magnetcrane.entity: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
     "rpc sv_requestfile missing update @ waterpistol.entity: -",
 ]
+accepted = ["holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: state≠ 165>164"]

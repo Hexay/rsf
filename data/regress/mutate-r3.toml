@@ -16,7 +16,7 @@ console = false
 "window.sav" = "2d8557fbe0a3b15515b629fa31f73a9383c609ecf15dfa83956d7a317edff32d"
 
 [expect]
-max_differ = 11
+max_differ = 10
 max_unmapped = 2
 max_kicked = 1
 max_unequal_probes = 0
@@ -43,10 +43,10 @@ absent = [
     "rpc rpc_wantsdismount missing rpc client_setjustattacked @ 4module_car_spawned.entity: -",
     "rpc server_getclanmetadata missing destroy chicken @ clan_manager: -",
     "rpc server_invite missing destroy chicken @ clan_manager: -",
+    "ConsoleCommand missing console chat.add2 @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy frog @ -: -",
-    "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing destroy sheep @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem missing rpc client_setjustattacked @ -: MoveItem: no container #",
     "rpc notifydebugcameraended extra rpc client_receiveteaminfo @ -: -",
