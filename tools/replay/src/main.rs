@@ -61,6 +61,7 @@ mod plan;
 mod probe_bites;
 mod probe_fire;
 mod probe_metabolism;
+mod probe_npc_hits;
 mod probe_report;
 mod probe_spawns;
 mod probes;

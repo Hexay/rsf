@@ -56,6 +56,30 @@ pub fn npc_hits(g: &Group, names: &Names) -> Vec<NpcHit> {
     out
 }
 
+/// Every NPC's death-line name (`displayName (userID)`) any member's stream showed, by net id.
+pub fn killers(g: &Group, names: &Names) -> HashMap<u64, String> {
+    let mut out = HashMap::new();
+    for m in &g.members {
+        for p in m.plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
+            let Some(Packet::Entities(e)) = &p.packet else { continue };
+            let (Some(n), Some(bp)) = (&e.entity.base_networkable, e.entity.base_player.as_deref()) else { continue };
+            if is_npc(&names.get(n.prefab_id)) {
+                out.insert(n.uid.0, killer(bp));
+            }
+        }
+    }
+    out
+}
+
+fn is_npc(path: &str) -> bool {
+    // Scientists live under `assets/rust.ai/agents/npcplayer/` (hunt-12 s14).
+    crate::npcs::ROOTS.iter().any(|r| path.starts_with(r)) && !path.contains("corpse")
+}
+
+fn killer(bp: &rsf_proto::generated::protobuf::BasePlayer) -> String {
+    format!("{} ({})", bp.name.as_deref().unwrap_or_default(), bp.userid)
+}
+
 /// The same `DirectionalDamage` within range of an NPC and an animal lands once: a Bite is the
 /// animal's (`State_AnimalBite`'s default type), anything else the NPC's (`ServerUse_Strike`'s Slash).
 pub fn split_with_bites(hits: &mut Vec<NpcHit>, bites: &mut Vec<Bite>) {
@@ -81,15 +105,12 @@ fn member_hits(g: &Group, m: &Member, names: &Names) -> Vec<NpcHit> {
             Some(Packet::Entities(e)) => {
                 let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else { continue };
                 let path = names.get(n.prefab_id);
-                // Scientists live under `assets/rust.ai/agents/npcplayer/` (hunt-12 s14).
-                let npc = crate::npcs::ROOTS.iter().any(|r| path.starts_with(r)) && !path.contains("corpse");
+                let npc = is_npc(&path);
                 if !npc && path != PLAYER {
                     continue;
                 }
                 let lift = if npc { 0.0 } else { EYE_HEIGHT };
-                let killer = e.entity.base_player.as_deref().map(|bp| {
-                    format!("{} ({})", bp.name.as_deref().unwrap_or_default(), bp.userid)
-                });
+                let killer = e.entity.base_player.as_deref().map(killer);
                 let pos = [b.pos.x, b.pos.y + lift, b.pos.z];
                 seen.insert(n.uid.0, Seen { npc, pos, killer });
             }

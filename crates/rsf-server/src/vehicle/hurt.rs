@@ -52,7 +52,10 @@ fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
     };
     // Bike / Snowmobile / ModularCar / TrainCar FixedUpdate: the front trigger only above
     // `hurtTriggerMinSpeed` (1) forwards, the rear one only backwards; other owners never toggle.
+    // Their other triggers (a car's PlayerRepelTrigger: hunt-13 s16/s31) stay on, a train's
+    // `hurtOrRepelTriggersInternal` aside (approximated: off).
     let toggles = ["Bike", "Snowmobile", "ModularCar", "TrainCar"].iter().any(|c| p.is(c));
+    let train = p.is("TrainCar");
     let v = if toggles { speed(world, e) } else { 0.0 };
     // BaseHelicopter.VehicleFixedUpdate: the kill triggers while `linearVelocity.y < 0`, settling
     // jitter included (hunt-10 s27), set before the step that moves the box to the current pose:
@@ -69,10 +72,15 @@ fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
         .hurt_triggers
         .iter()
         .map(|t| {
+            let (front, rear) = (t.path.ends_with("FrontTrigger"), t.path.ends_with("RearTrigger"));
             let on = if heli {
                 falling
+            } else if front {
+                !toggles || v > 1.0
+            } else if rear {
+                !toggles || v < -1.0
             } else {
-                !toggles || (t.path.ends_with("FrontTrigger") && v > 1.0) || (t.path.ends_with("RearTrigger") && v < -1.0)
+                !train
             };
             let name = t.path.rsplit('/').next().unwrap_or(&t.path);
             (t.clone(), on && (engine_on || !on_only.iter().any(|g| g == name)))
