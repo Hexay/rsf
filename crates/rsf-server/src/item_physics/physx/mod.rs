@@ -8,6 +8,7 @@ mod buoyancy;
 mod cells;
 mod kinds;
 mod reference;
+mod saved;
 
 use std::collections::HashMap;
 
@@ -16,14 +17,14 @@ use rsf_physics::library::ColliderLibrary;
 
 use crate::config::ServerConfig;
 
-pub use bodies::launch;
+pub use bodies::{launch, launch_spinning};
 pub use reference::claim as claim_reference;
 
-/// A body simulated by PhysX: its id, or until the next step adds it, its launch velocity
-/// (`asleep`: a saved body at rest).
+/// A body simulated by PhysX: its id, or until the next step adds it, its launch velocity and
+/// angular velocity (`asleep`: a saved body at rest).
 #[derive(Component, Debug, Clone, Copy)]
 pub enum PhysxBody {
-    Pending { v: [f32; 3], asleep: bool },
+    Pending { v: [f32; 3], w: [f32; 3], asleep: bool },
     Live { id: u32, asleep: bool },
     /// No body could be made (no colliders): left where it is.
     Left,

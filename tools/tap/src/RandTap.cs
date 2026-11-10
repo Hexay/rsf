@@ -46,6 +46,7 @@ namespace Rsf.Tap
             "EffectDictionary.LookupEffect",
             "BallistaGun.ServerInit", "BallistaGun.OnPlayerMounted", "Mortar.GetRandomFireOffset",
             "Mortar.ApplyServerPitchRecoil", "ItemContainer.RemoveFractionOfContainer",
+            "BaseCorpse.SetupRigidBody",
         };
 
         private static readonly FieldInfo[] StateFields =
@@ -81,6 +82,7 @@ namespace Rsf.Tap
             AimTickTap.Arm(harmony);
             ClockTap.Arm(harmony);
             SaveClockTap.Arm(harmony);
+            BodyTap.Arm(harmony);
         }
 
         private static void Prefix(out Random.State __state)

@@ -115,12 +115,15 @@ pub fn launch(world: &mut World, e: Entity, velocity: PVec3) {
 
 /// A corpse's or a dropped bag's rigidbody from `velocity` (no impacts, no merges): it falls
 /// and rests like a world item, its pose networked every `tick_rate` (`PositionTickRate`)
-/// stamped with `Time.time` (docs/server/METABOLISM.md § Dropped items).
-pub fn settle(world: &mut World, e: Entity, velocity: PVec3, shape: Shape, tick_rate: f32) {
+/// stamped with `Time.time` (docs/server/METABOLISM.md § Dropped items). `spin` (angular
+/// velocity) only moves a PhysX body.
+pub fn settle(world: &mut World, e: Entity, (velocity, spin): (PVec3, PVec3), shape: Shape, tick_rate: f32) {
     world.get_resource_or_init::<PhysicsClock>();
+    #[cfg(not(feature = "physx"))]
+    let _ = spin;
     #[cfg(feature = "physx")]
     if physx::takes(world, e) {
-        physx::launch(world, e, velocity);
+        physx::launch_spinning(world, e, velocity, spin);
         net_position::start_with(world, e, tick_rate, false);
         physx::claim_reference(world, e);
         return;

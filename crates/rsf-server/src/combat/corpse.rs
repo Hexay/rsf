@@ -59,11 +59,13 @@ pub fn create(world: &mut World, player: Entity, _flags_on_death: i32) -> Option
         return None;
     }
     let prefab = world.resource::<Prefabs>().id_of(CORPSE)?;
-    let (name, steam, view, sash) = world
+    crate::entity::body_facing::apply_recorded(world, player);
+    let (name, steam, body, sash) = world
         .get::<Player>(player)
-        .map(|p| (p.name.clone(), p.userid, p.network_rotation(), p.has(crate::entity::sash::DISPLAY_SASH)))?;
-    // port: BasePlayer.Die's rotOnDeath — the body's yaw alone (`eyes.bodyRotation.eulerAngles.y`).
-    let view = crate::math::Vec3::new(0.0, view.y, 0.0);
+        .map(|p| (p.name.clone(), p.userid, p.body_rotation, p.has(crate::entity::sash::DISPLAY_SASH)))?;
+    // port: PlayerCorpse.ServerInitCorpse (not a ragdoll) — `eyes.bodyRotation`, kept exact.
+    let stored = crate::entity::bounds::StoredRotation::new(body);
+    let view = stored.euler;
     let parent = world.get::<Networkable>(player)?.id;
     let seconds_alive = world.get::<Player>(player).and_then(|p| p.life_story.as_ref().map(|s| s.seconds_alive));
     let inv = world.get::<PlayerInventory>(player)?.containers.0.clone();
@@ -94,6 +96,7 @@ pub fn create(world: &mut World, player: Entity, _flags_on_death: i32) -> Option
         .get_resource::<crate::truth::usernames::RandomUsernames>()
         .map_or("", |u| u.get(steam))
         .to_owned();
+    world.entity_mut(e).insert(stored);
     world.entity_mut(e).insert(PlayerCorpse {
         containers,
         player_name: name,
@@ -109,7 +112,8 @@ pub fn create(world: &mut World, player: Entity, _flags_on_death: i32) -> Option
     reset_removal_time(world, e);
     let fat = 2.0 + seconds_alive.map_or(0.0, |s| (s / 180.0).floor().clamp(0.0, 20.0));
     init_dispenser(world, e, Some(("fat.animal", fat)));
-    crate::item_physics::settle(world, e, rsf_physics::v3(0.0, 1.0, 0.0), BODY, POSITION_TICK_RATE);
+    let launch = crate::item_physics::velocity::corpse_launch(world);
+    crate::item_physics::settle(world, e, launch, BODY, POSITION_TICK_RATE);
     Some(e)
 }
 

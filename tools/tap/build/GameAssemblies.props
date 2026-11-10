@@ -31,6 +31,8 @@
     <!-- RealTimeUntil. -->
     <Reference Include="Facepunch.Unity"><HintPath>$(RustManagedDir)\Facepunch.Unity.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(RustManagedDir)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <!-- Rigidbody: BodyTap. -->
+    <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(RustManagedDir)\UnityEngine.PhysicsModule.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
 </Project>

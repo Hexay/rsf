@@ -21,6 +21,7 @@ fn noise(world: &mut World, site: &str) -> PVec3 {
 /// port: PlayerInventory.GetDropVelocity — the body's forward turned by the client's `angle`
 /// about up (`directionalDropEnabled`), its pitch kept, × 4, plus the noise.
 pub fn item_cmd_drop(world: &mut World, player: Entity, angle: f32) -> PVec3 {
+    crate::entity::body_facing::apply_recorded(world, player);
     let f = body_forward(world, player);
     let (s, c) = angle.to_radians().sin_cos();
     rsf_physics::v3(f.x * c + f.z * s, f.y, -f.x * s + f.z * c) * 4.0 + noise(world, "PlayerInventory.GetDropVelocity")
@@ -28,7 +29,22 @@ pub fn item_cmd_drop(world: &mut World, player: Entity, angle: f32) -> PVec3 {
 
 /// port: BasePlayer.GetDropVelocity — the body's forward × 4 plus the noise (`GiveItem` overflow).
 pub fn player_drop(world: &mut World, player: Entity) -> PVec3 {
+    crate::entity::body_facing::apply_recorded(world, player);
     body_forward(world, player) * 4.0 + noise(world, "BasePlayer.GetDropVelocity")
+}
+
+/// port: BaseCorpse.SetupRigidBody's launch — `Vector3Ex.Range(-1, 1) + up` and
+/// `Vector3Ex.Range(-10, 10)`; their means, `up` and zero, when the site's draws are unrecorded.
+pub fn corpse_launch(world: &mut World) -> (PVec3, PVec3) {
+    const SITE: &str = "BaseCorpse.SetupRigidBody";
+    let up = rsf_physics::v3(0.0, 1.0, 0.0);
+    if !crate::rand::recorded(world, SITE) {
+        return (up, PVec3::ZERO);
+    }
+    let mut r = |a: f32, b: f32| crate::rand::range(world, SITE, a, b);
+    let v = rsf_physics::v3(r(-1.0, 1.0), r(-1.0, 1.0), r(-1.0, 1.0));
+    let w = rsf_physics::v3(r(-10.0, 10.0), r(-10.0, 10.0), r(-10.0, 10.0));
+    (rsf_physics::v3(v.x, v.y + 1.0, v.z), w)
 }
 
 /// port: BasePlayer.Die's active-item throw — `(x, 0.2, z).normalized × 3` from its two draws.

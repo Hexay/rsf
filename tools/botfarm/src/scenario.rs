@@ -97,15 +97,16 @@ pub struct Played {
 /// Window, bots outcome and the scenario's coverage lines.
 pub type Recorded = ((f64, f64), Outcome, Vec<CovLine>);
 
-/// `rsf.clearbodies` + save to `<dir>/window.sav`, `start-<n>`, `play`, `end-<n>`, `save-end-<n>` + save to
+/// `rsf.clearbodies` (unless `keep_bodies`) + save to `<dir>/window.sav`, `start-<n>`, `play`, `end-<n>`, `save-end-<n>` + save to
 /// `<dir>/window.end.sav` (a failure there is logged, not fatal), the live files sliced into
 /// `dir`. `Err` = the setup broke.
-pub fn record_window(v: &Handle, n: u32, dir: &Path, ph: &mut Phases, play: impl FnOnce() -> Outcome) -> Result<Recorded, String> {
+pub fn record_window(v: &Handle, n: u32, dir: &Path, ph: &mut Phases, keep_bodies: bool, play: impl FnOnce() -> Outcome) -> Result<Recorded, String> {
     let tap = v.live("tap.jsonl");
     let offsets = Offsets::take(&[tap.clone(), v.live("rand.jsonl"), v.live("coverage.jsonl"), v.live("probe.jsonl")])
         .also(v.dir.join("server.log"), vlog::FILE);
     let from = capture::len(&tap);
-    timed(&mut ph.save, || v.save_after(&["rsf.clearbodies"], &dir.join("window.sav")))?;
+    let pre: &[&str] = if keep_bodies { &[] } else { &["rsf.clearbodies"] };
+    timed(&mut ph.save, || v.save_after(pre, &dir.join("window.sav")))?;
     v.copy_clans(&dir.join("window.sav"))?;
     let t0 = timed(&mut ph.capture, || {
         v.console(&format!("rsf.mark start-{n}"))?;
@@ -176,7 +177,7 @@ pub fn play(cx: &mut Ctx, v: &mut Vanilla, vanilla_k: u32, n: u32, scenario: &st
         Some(k) => crate::segments::during(h, n, &dir, Duration::from_secs(u64::from(k)), || bots::run(cx.cfg, &plan)),
         None => bots::run(cx.cfg, &plan),
     };
-    let recorded = record_window(h, n, &dir, &mut rec.phases, play);
+    let recorded = record_window(h, n, &dir, &mut rec.phases, false, play);
     rec.bot_actions = throughput::count_actions(&dir.join("bots").join("bot.jsonl"));
     rec.vanilla_exceptions = vlog::exceptions_in(&dir);
     let (window, bots, lines) = match recorded {

@@ -124,7 +124,7 @@ fn drop_cmd(uid: u64) -> Vec<u8> {
 }
 
 #[test]
-fn a_player_drop_is_thrown_four_metres_a_second_along_the_view() {
+fn a_player_drop_is_thrown_four_metres_a_second_along_the_body() {
     let mut p = player();
     let uid = A_ID + 4;
     p.h.send(1, drop_cmd(uid));
@@ -136,9 +136,12 @@ fn a_player_drop_is_thrown_four_metres_a_second_along_the_view() {
         .map(|(e, _)| e)
         .unwrap();
     let body = *w.get::<ItemBody>(e).unwrap();
-    // Aim (0, 0, 0): BodyForward is +z.
-    assert!((body.velocity.z - 4.0).abs() < 1e-5 && body.velocity.x.abs() < 1e-5);
+    // No tick turned or moved the player: BodyForward is still the spawn point's facing.
+    let thrower = w.query::<(Entity, &crate::entity::player::Player)>().iter(w).map(|(e, _)| e).next().unwrap();
+    let f = crate::combat::player::body_forward(w, thrower);
+    assert!((body.velocity.x - 4.0 * f.x).abs() < 1e-5 && (body.velocity.z - 4.0 * f.z).abs() < 1e-5, "{body:?} {f:?}");
     wait(&mut p, 3.0);
     let rest = at(&p, e);
-    assert!(rest.z - p.pos.z > 1.0, "{rest:?} from {:?}", p.pos);
+    let along = (rest.x - p.pos.x) * f.x + (rest.z - p.pos.z) * f.z;
+    assert!(along > 1.0, "{rest:?} from {:?} along {f:?}", p.pos);
 }

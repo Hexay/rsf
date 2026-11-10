@@ -10,10 +10,27 @@ With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
 - a `WorldItem` launch: `DroppedItem.SetupRigidbody` over the item's world model, layer 31;
 - a `DroppedItemContainer` (bag): the prefab's Rigidbody (mass 1, damping 1/3, ContinuousDynamic)
   over its library colliders;
-- a `BaseCorpse` with a `corpses.json` box: `SetupRigidBody`'s box, mass 10, damping 0.5/0.5.
-  Its launch draws (`Vector3Ex.Range`) are not recorded: it starts at their mean, `(0, 1, 0)`.
+- a `BaseCorpse` with a `corpses.json` box: `SetupRigidBody`'s box, mass 10, damping 0.5/0.5,
+  launched with its `Vector3Ex.Range` draws (`velocity::corpse_launch`; their means, `(0, 1, 0)`
+  and no spin, when the capture lacks the site). A player's corpse turns to `eyes.bodyRotation`.
 
 Saved bodies of these types join asleep, where they lie, once their cell is loaded.
+
+## Recorded inputs (captures after 2026-11-10, docs/net/TAP.md `BodyTap`)
+
+- **Body facing.** Drops fly along `eyes.bodyRotation` (`entity::body_facing`, ported: ServerInit's
+  transform, then each finalized tick that turned or validly moved; RespawnAt leaves it). A window's
+  save holds the transform, not the body, so a replay applies vanilla's `body` records (at each
+  `rsf.mark` and at each launch or corpse); a differing value logs at target `body_facing`.
+- **Corpse launch.** RandTap site `BaseCorpse.SetupRigidBody`.
+- **Saved bodies.** Vanilla rounds through Euler on load (`BaseEntity.Load`), so live play keeps the
+  save's angles. A live save's in-memory quaternion is not its Euler angles (repro r2: 4 of 4 differ
+  by ulps), so a replay restores `save_body`'s pose, velocities and sleep state (`physx::saved`).
+- **Deployables are statics.** Piano, electrical branch and CCTV carry no Rigidbody (DropOracle
+  `nrb 0 0`, `crates/rsf-physx/data/drop-deployable-cases.txt`). In isolation piano-tumble is
+  bit-exact, piano-top 4 ulp (1e-8 m), the branch differs by the sleep step only, and CCTV's one
+  rotated child collider has a lossy scale 2 ulp off (the rotated-child gap, research/physx-spike.md
+  § Blockers).
 
 The scene follows research/physx-spike.md (§ Facts, § Sleep rule) and is created at the first
 fixed step that has a body. It holds:
@@ -67,6 +84,16 @@ Where paths split (s10, research/physx-spike.md § Stage 6): the window's first 
 with the wrong yaw (hidden `eyes.bodyRotation`), and every later item lands on a pile shaped by
 them, by corpses with unrecorded launches, and by saved bags whose exact quaternions the save
 does not hold.
+
+Stage 7 (body facing ported; those windows predate the records): s10 items median 0.215 →
+0.162 m (< 1 cm 3, < 10 cm 7), bags 12 (median 1.5 mm, 9 < 1 cm), corpses 4 (median 0.47 m);
+s40, s15 and s9 unchanged; s3 items 26 (9 < 1 cm, median 0.021 m), corpses 20 (median 0.51 m).
+Fresh repro windows on drops.txt (`out/botfarm/physx/r1`, `r2` with `--keep-bodies`), records
+used / stripped: r1 items 3 (median 0.339 m both: ours' ported facing already equals vanilla's
+at every use), corpses 2 (median 0.677 → 0.348 m with the launch draws); r2 (the mark record
+corrected ours' facing, 157° vs −95°): items 2 (median 0.048 m), corpses 3 (0.448 → 0.447 m),
+saved corpse 3e-4 m. Nothing bit-exact yet: r1's first drop leaves vanilla's track at its first
+sample with the facing and noise draws equal (next: the drop position), and corpses after one.
 
 ## Not done
 

@@ -75,6 +75,8 @@ pub struct Player {
     /// `transform.rotation` yaw, degrees: the spawn point's, identity once ticks set view
     /// angles (BasePlayer.cs:15989-15995).
     pub transform_yaw: f32,
+    /// `eyes.bodyRotation` (`super::body_facing`).
+    pub body_rotation: rsf_physics::Quat,
     pub model_state: ModelState,
     pub owner: Option<ConnId>,
     /// `lastReceivedTick` and its decoder.

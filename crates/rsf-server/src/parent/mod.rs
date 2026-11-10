@@ -105,6 +105,7 @@ fn change_parent(world: &mut World, player: Entity, new: Option<Entity>) -> bool
         next.map(|p| p.uid)
     );
     transform_state(world, player, old.map(|p| p.entity), new);
+    crate::entity::body_facing::transform_state(world, player, old.map(|p| p.entity), new);
     if let Some(mut p) = world.get_mut::<Player>(player) {
         p.parent = next;
     }

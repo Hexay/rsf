@@ -27,12 +27,9 @@ mod signal {
     pub const FLINCH_REAR_TORSO: i32 = 9;
 }
 
-/// port: PlayerEyes.BodyForward — `Quaternion.Euler(viewAngles) * forward` (never mounted).
+/// port: PlayerEyes.BodyForward — `rotation * forward` (`entity::body_facing`).
 pub fn body_forward(world: &World, e: Entity) -> rsf_physics::Vec3 {
-    let v = world
-        .get::<Player>(e)
-        .map_or(crate::math::Vec3::ZERO, |p| p.view_angles);
-    rsf_physics::math::unity::euler(v.x, v.y, v.z).rotate(rsf_physics::v3(0.0, 0.0, 1.0))
+    crate::entity::body_facing::rotation(world, e).rotate(rsf_physics::v3(0.0, 0.0, 1.0))
 }
 
 const HEADSHOT_FX: &str = "assets/bundled/prefabs/fx/headshot.prefab";

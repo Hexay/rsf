@@ -79,6 +79,8 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
         health: 0.0,
         view_angles: Vec3::ZERO,
         transform_yaw: point.yaw,
+        // port: BasePlayer.ServerInit's `eyes.bodyRotation = transform.rotation` (the spawn point's).
+        body_rotation: rsf_physics::math::unity::euler(0.0, point.yaw, 0.0),
         // The player prefab's modelState is on the ground: vanilla's dead first snapshot has 4.
         model_state: ModelState {
             flags: model_flags::ON_GROUND,

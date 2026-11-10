@@ -68,6 +68,7 @@ namespace Rsf.Tap
             var space = raw.IndexOf(' ');
             var label = Label(space < 0 ? "" : raw.Substring(space + 1).Trim().Trim('"'));
             var t = _tap?.Mark(label, Server()?.GetLastUIDGiven() ?? 0);
+            BodyTap.Mark();
             arg.ReplyWith(t == null ? "rsf.mark: tap closed" : $"rsf.mark {label} t={t}");
             Debug.Log($"[rsf-tap] mark {label} t={t}");
         }

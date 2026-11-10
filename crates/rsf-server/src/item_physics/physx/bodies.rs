@@ -44,7 +44,12 @@ pub const GENERIC: i32 = 0;
 
 /// A launch (`item_physics::launch`, `settle`) in PhysX mode: the body joins at the next step.
 pub fn launch(world: &mut World, e: Entity, velocity: rsf_physics::Vec3) {
-    world.entity_mut(e).insert(PhysxBody::Pending { v: [velocity.x, velocity.y, velocity.z], asleep: false });
+    launch_spinning(world, e, velocity, rsf_physics::Vec3::ZERO);
+}
+
+/// `launch` with an angular velocity (a corpse's `SetupRigidBody`).
+pub fn launch_spinning(world: &mut World, e: Entity, v: rsf_physics::Vec3, w: rsf_physics::Vec3) {
+    world.entity_mut(e).insert(PhysxBody::Pending { v: [v.x, v.y, v.z], w: [w.x, w.y, w.z], asleep: false });
 }
 
 fn is_root(world: &World, e: Entity) -> bool {
@@ -52,7 +57,8 @@ fn is_root(world: &World, e: Entity) -> bool {
 }
 
 /// Saved bodies (no launch) inside loaded cells join asleep where they lie, as vanilla's
-/// Rigidbodies rest after load. A replay's recorded track of one becomes its reference.
+/// Rigidbodies rest after load; in a replay, as vanilla held them at the start save (`saved`).
+/// A replay's recorded track of one becomes its reference.
 pub fn adopt_saved(world: &mut World) {
     let mut q = world.query_filtered::<(Entity, &Transform), (Without<PhysxBody>, Without<ItemBody>)>();
     let all: Vec<(Entity, rsf_physics::Vec3)> =
@@ -60,7 +66,12 @@ pub fn adopt_saved(world: &mut World) {
     let Some(s) = world.get_non_send::<Scene>() else { return };
     let found: Vec<Entity> = all.into_iter().filter(|(_, p)| s.cells.is_loaded(*p)).map(|(e, _)| e).collect();
     for e in found {
-        world.entity_mut(e).insert(PhysxBody::Pending { v: [0.0; 3], asleep: true });
+        let uid = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
+        let body = match super::saved::restore(world, e, uid) {
+            Some(r) => PhysxBody::Pending { v: r.v, w: r.w, asleep: r.asleep },
+            None => PhysxBody::Pending { v: [0.0; 3], w: [0.0; 3], asleep: true },
+        };
+        world.entity_mut(e).insert(body);
         super::reference::adopt_track(world, e);
         if world.get::<PositionTick>(e).is_none() {
             net_position::start_with(world, e, net_position::RATE, false);
@@ -68,11 +79,11 @@ pub fn adopt_saved(world: &mut World) {
     }
 }
 
-/// A body waiting to join: entity, its kind, velocity, asleep, position, rotation.
-type Pending = (Entity, Kind, [f32; 3], bool, [f32; 3], rsf_physics::Quat);
+/// A body waiting to join: entity, its kind, velocity, angular velocity, asleep, position, rotation.
+type Pending = (Entity, Kind, [f32; 3], [f32; 3], bool, [f32; 3], rsf_physics::Quat);
 
-fn add(s: &mut Scene, (_, kind, v, asleep, p, r): Pending) -> Result<u32, String> {
-    let built = kinds::build(s, kind, p, v, [0.0; 3])?;
+fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending) -> Result<u32, String> {
+    let built = kinds::build(s, kind, p, v, w)?;
     let id = s.world.add_dynamic([p[0], p[1], p[2], r.x, r.y, r.z, r.w], &built.shapes, &built.body)?;
     if asleep {
         s.world.sleep(id);
@@ -82,20 +93,20 @@ fn add(s: &mut Scene, (_, kind, v, asleep, p, r): Pending) -> Result<u32, String
 
 pub fn add_pending(world: &mut World) {
     let mut q = world.query::<(Entity, &PhysxBody, &Transform)>();
-    let waiting: Vec<(Entity, [f32; 3], bool, [f32; 3])> = q
+    let waiting: Vec<(Entity, [f32; 3], [f32; 3], bool, [f32; 3])> = q
         .iter(world)
         .filter_map(|(e, b, t)| match *b {
-            PhysxBody::Pending { v, asleep } => Some((e, v, asleep, [t.position.x, t.position.y, t.position.z])),
+            PhysxBody::Pending { v, w, asleep } => Some((e, v, w, asleep, [t.position.x, t.position.y, t.position.z])),
             _ => None,
         })
         .collect();
-    for (e, v, asleep, p) in waiting {
+    for (e, v, w, asleep, p) in waiting {
         let Some(kind) = kinds::kind(world, e) else {
             world.entity_mut(e).remove::<PhysxBody>();
             continue;
         };
-        let pend = (e, kind, v, asleep, p, rotation_of(world, e));
-        tracing::debug!(target: "physx_trace", "add {e:?} {kind:?} at {p:?} q {:?} v {v:?} asleep {asleep}", pend.5);
+        let pend = (e, kind, v, w, asleep, p, rotation_of(world, e));
+        tracing::debug!(target: "physx_trace", "add {e:?} {kind:?} at {p:?} q {:?} v {v:?} w {w:?} asleep {asleep}", pend.6);
         let Some(added) = world.get_non_send_mut::<Scene>().map(|mut s| add(&mut s, pend)) else { return };
         match added {
             Ok(id) => {

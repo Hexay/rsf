@@ -181,6 +181,9 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
     for (_, id, _) in due(&mut c.depleted_kill, now) {
         crate::livestock::overgrazed::kill_pinned(world, id);
     }
+    for (_, user, tick) in due(&mut c.body, now) {
+        crate::entity::body_facing::apply_due(world, user, &tick);
+    }
 }
 
 /// The clocks' fields in `e`'s `Save`, once a recorded tick moved them.

@@ -187,8 +187,8 @@ In time order, the first sample where each body leaves vanilla's path:
   uses `eyes.BodyForward()`. `eyes.bodyRotation` is set from `transform.rotation` at `ServerInit`
   and changes only when a tick's view angles differ from `viewAngles`. The bot ticks aim (0,0,0)
   equal to the initial `viewAngles`, so vanilla keeps the rotation of the player's spawn in an
-  earlier window. Neither the save (`rot` = `viewAngles`) nor the tap holds it. Fix: a per-player
-  eyes probe at window start, then a pin. All later items land on a pile these two shape.
+  earlier window. The save holds the transform, not the body (stage 7: ported, and recorded by
+  BodyTap, docs/server/PHYSX.md § Recorded inputs). All later items land on a pile these two shape.
 - **Corpses (4 in s10).** `SetupRigidBody` launches with `Vector3Ex.Range` draws that RandTap
   doesn't record. Ours starts at the mean. Fix: record the site.
 - **Saved bags (11 in s10).** These are dynamic and asleep in vanilla. The save holds Euler

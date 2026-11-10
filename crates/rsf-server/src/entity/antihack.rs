@@ -210,6 +210,9 @@ pub fn antihack_frame(world: &mut World) {
             if out.change == PositionChange::Valid {
                 let to = crate::parent::set_local(world, e, out.position).unwrap_or(out.position);
                 move_to(world, e, to, time.seconds());
+                if let Some(mut p) = world.get_mut::<Player>(e) {
+                    super::body_facing::network_update(&mut p);
+                }
             }
             for v in &out.violations {
                 let what = v.collider.and_then(|c| phys.world.describe(c));
