@@ -90,7 +90,8 @@ docs/net/TAP.md); seen animals stay with `animal::puppet` (§ Pins).
 
 | Part | Status |
 |------|--------|
-| Wander/graze/rest/breed decisions, movement, rotation | **pinned**: `herd_state` (each FSM state entry with the pose then) steps the animal there (`herd::enter_state`); the navmesh walk between is not ported, so an animal mid-walk at a save differs |
+| Wander/graze/rest/breed decisions, movement, rotation | **pinned**: `herd_state` (each FSM state entry with the pose then) steps the animal there (`herd::enter_state`; a puppet takes the pose unsent: its last snapshot can be older); the navmesh walk between is not ported |
+| Pose in the save: vanilla's save cache, rebuilt at a save only after a `SendNetworkUpdate` (else the loaded pose) | **pinned**: `herd_pose` (each `GetSaveCache` build's pose; captures from 2026-11-08 on) → `livestock::save_pose`, the end save's builds taken at ours' save; older captures save the transform (hunt-12: ~85 sheep / 61 cow end poses mid-walk) |
 | FSM flags (Grazing, Sleeping, Mating, Drinking, Resting, Frisky, LyingIn) | **pinned** decision (`herd_flag`), ported setter (`herd::set_flag`: `SetNetworkedFlag`; animation timers not ported) |
 | Network-grid group as it moves | ported (`grid_group` after each pinned step) |
 | Where/when an overgrazed area appears (`RegisterGraze`, FSM-only) | **pinned**: `overgraze` |

@@ -46,6 +46,8 @@ pub fn applies_to(v: &DeployVolume, prefab: Option<u32>) -> bool {
 pub enum DeployHit {
     /// A Prevent_Building trigger, with its tag's monument name ("" without one).
     PreventBuilding(String),
+    /// An entity's own Prevent_Building collider, with its tag's monument name.
+    EntityPrevent(Entity, String),
     Collider(vis::Hit),
     /// Another entity's volume (`DeployVolumeEntityBoundsReverse`): no collider.
     Volume,
@@ -57,11 +59,18 @@ fn check_triggers(cx: &Cx, v: &DeployVolume, vol: &Volume) -> Option<DeployHit> 
     if v.layers & PREVENT_BUILDING == 0 {
         return None;
     }
-    cx.phys.world.prevent_building(vol).into_iter().find_map(|monument| {
+    let skip = |monument: &str| {
         let in_monument = !monument.is_empty();
-        let skip = (in_monument && v.ignore & MONUMENT != 0)
-            || (!in_monument && v.ignore & ONLY_PREVENT_IN_MONUMENTS != 0);
-        (!skip && applies_to(v, None)).then(|| DeployHit::PreventBuilding(monument.to_owned()))
+        (in_monument && v.ignore & MONUMENT != 0) || (!in_monument && v.ignore & ONLY_PREVENT_IN_MONUMENTS != 0)
+    };
+    let map = cx.phys.world.prevent_building(vol).into_iter().find_map(|monument| {
+        (!skip(monument) && applies_to(v, None)).then(|| DeployHit::PreventBuilding(monument.to_owned()))
+    });
+    map.or_else(|| {
+        super::entity_prevent::overlapping(cx.world, vol).into_iter().find_map(|(e, monument)| {
+            let prefab = cx.world.get::<Networkable>(e).map(|n| n.prefab_id);
+            (!skip(&monument) && applies_to(v, prefab)).then_some(DeployHit::EntityPrevent(e, monument))
+        })
     })
 }
 

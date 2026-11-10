@@ -26,7 +26,7 @@ console = false
 max_differ = 261
 max_unmapped = 19
 max_kicked = 0
-max_unequal_probes = 1393
+max_unequal_probes = 839
 absent = [
     "ConsoleCommand extra destroy gearbox @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy slotmachinestorage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

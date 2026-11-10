@@ -231,7 +231,7 @@ impl Geom {
         }
     }
 
-    pub(crate) fn overlaps(&self, volume: &Volume) -> bool {
+    pub fn overlaps(&self, volume: &Volume) -> bool {
         match self {
             Geom::Box(obb) => volume.separation(obb) <= 0.0,
             Geom::Sphere { center, radius } => volume.separation(center) <= *radius,

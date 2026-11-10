@@ -1,5 +1,5 @@
-//! `chat.say` (ConVar.Chat.sayImpl / sayAs): global chat to every connection, the rate limit for
-//! players without admin rights, and the other `*say` channels that reach nobody here.
+//! `chat.say` (ConVar.Chat.sayImpl / sayAs): global chat to every connection, team chat to the
+//! team, the rate limit for players without admin rights, and channels without a team or clan.
 
 use rsf_net::Packet;
 
@@ -36,6 +36,31 @@ fn a_second_message_within_the_wait_is_refused_with_the_new_wait() {
         lines(&out),
         [r#"chat.add "2" "0" "You're chatting too fast - try again in 4 seconds""#]
     );
+}
+
+#[test]
+fn say_without_an_argument_says_text() {
+    let mut c = crafter();
+    let out = c.console("chat.say");
+    assert_eq!(chat2(&out, 1), ["chat.add2 \"0\" \"7\" \"text\" \"player7\" \"#5af\" \"1\""]);
+}
+
+#[test]
+fn team_chat_reaches_only_the_teams_online_members() {
+    let mut c = crafter();
+    c.h.join(2, 8);
+    c.h.join(3, 9);
+    let w = c.h.sim.world_mut();
+    let team = crate::teams::create_team(w);
+    for id in [7, 8] {
+        let p = crate::admin::find_by_id(w, id).unwrap();
+        crate::teams::add_player(w, team, p);
+    }
+    let out = c.console("chat.teamsay hi");
+    let want = "chat.add2 \"1\" \"7\" \"hi\" \"player7\" \"#5af\" \"1\"";
+    assert_eq!(chat2(&out, 1), [want]);
+    assert_eq!(chat2(&out, 2), [want]);
+    assert!(chat2(&out, 3).is_empty());
 }
 
 #[test]

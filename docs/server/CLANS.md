@@ -77,6 +77,7 @@ clan; vanilla's member gets logs, ours `NotFound`). Pins: `clans-results-s33`, `
 - `TriggerClanModify`: the clan table's trigger collider is in neither truth nor the bakes, so with
   `clan.editsrequireclantable` (the default) no edit passes `CanModifyClan`. Extracting it needs a
   trigger-collider pass in placebake for `clantable.*.prefab`.
-- Clan score events (`AddClanScore` from crates, heli, Bradley, …), the score achievements, clan
-  chat (`clansay` → `chat.add2`), companion broadcasts, MOTD push notifications, the Nexus backend,
+- Clan score events (`AddClanScore` from crates, heli, Bradley, …), the score achievements, the
+  clan chat history (`_chatHistory`, 20 entries: no scrollback RPC; `clansay` itself is ported,
+  `chat.rs`: queued, sent on the next `HandleEvents`), companion broadcasts, MOTD push notifications, the Nexus backend,
   `LoadClanInfo`'s retry after a backend error.

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "50ddefa5674db2bbdc315c209660a510e99d3e2a561c7ff5a9da1fa6959a2a36"
 
 [expect]
-max_differ = 58
+max_differ = 57
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -91,6 +91,8 @@ absent = [
     "rpc sv_requestfile extra update @ legacy.shelter.wood.small_privilege: -",
     "rpc sv_requestfile missing update @ cow: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc moveitem extra effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "rpc sv_requestfile extra destroy pistol_revolver.entity @ detonator.entity: ConfettiCannon.Blast: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
@@ -101,7 +103,6 @@ causes = [
     "ConsoleCommand missing destroy chicken @ -: -",
     "ConsoleCommand missing destroy handcuffs.entity @ -: -",
     "ConsoleCommand missing destroy lock.code.a.pilot @ -: -",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/admin_prefabs/#_modules/car_#mod_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -127,6 +128,7 @@ causes = [
     "rpc milkcow extra update @ calfmale: -",
     "rpc milkcow extra update @ cow: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     "rpc moveitem missing destroy lock.code.a.pilot @ -: -",
+    "rpc moveitem missing destroy pistol_revolver.entity @ -: -",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc onprojectilericochet missing spawn 2module_camper @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -145,7 +147,6 @@ causes = [
     "rpc serverrequestemojidata missing rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc sv_drink extra spawn mortarpattern @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
-    "rpc sv_requestfile extra destroy pistol_revolver.entity @ detonator.entity: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc sv_requestfile extra update @ cow: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc toggledisplaymode missing update @ counter: PowerCounter.ToggleDisplayMode: IsVisible(#.#)",
 ]
