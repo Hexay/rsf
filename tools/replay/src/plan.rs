@@ -169,6 +169,12 @@ pub fn build(session: Session, names: &Names) -> Result<Plan, String> {
 }
 
 impl Plan {
+    /// The vanilla frame start whose `Net.sv.Cycle` handled the Ready (`ready` without frame stamps).
+    pub fn ready_frame(&self) -> f64 {
+        let ready = self.session.packets.iter().find(|p| matches!(p.packet, Some(Packet::Ready(_))));
+        ready.and_then(|p| p.frame_t).unwrap_or(self.ready)
+    }
+
     /// Client packets of a life after its FinishLoading, up to `until` (session seconds).
     pub fn life_packets(&self, life: &Life, until: Option<f64>) -> Vec<usize> {
         let end = until.map_or(life.end, |u| u.min(life.end));

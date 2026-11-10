@@ -21,7 +21,7 @@ console = false
 "window.sav" = "9cccae42f1a6f894f69c74227fc7412553275931d5c7a2f58c9a2dd2c18521fe"
 
 [expect]
-max_differ = 147
+max_differ = 145
 max_unmapped = 13
 max_kicked = 7
 max_unequal_probes = 0
@@ -88,8 +88,10 @@ absent = [
     "ConsoleCommand missing spawn desert_dwelling_single_p @ -: -",
     "rpc reqlighttoggleentity extra destroy pistol_revolver.entity @ -: -",
     "rpc rpc_tryopenwithkeycode extra console echo @ 1module_taxi: -",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_addping missing rpc updateditemcontainer @ -: -",
+    "rpc moveitem extra rpc client_setjustattacked @ -: MoveItem: no item #",
+    "rpc rpc_wantsdismount extra rpc client_setjustattacked @ minicopter.entity: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -162,7 +164,6 @@ causes = [
     'rpc doplace extra destroy pistol_revolver.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     'rpc doplace missing destroy crate_tools @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     "rpc itemcmd extra rpc updateditemcontainer @ -: -",
-    "rpc moveitem extra rpc client_setjustattacked @ -: MoveItem: no item #",
     "rpc onprojectilericochet missing destroy chair.deployed @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc performancereport extra console chat.add @ player: BasePlayer.PerformanceReport: FromOwner",
     "rpc reqlighttoggleentity extra destroy pistol_revolver.entity @ -: player died: type None initiator # weapon # [player #]",
@@ -172,9 +173,8 @@ causes = [
     "rpc rpc_reqequiphood extra console chat.add @ -: -",
     "rpc rpc_trymountwithkeycode missing destroy oil_barrel @ car_chassis_2module.entity: -",
     "rpc rpc_tryopenwithkeycode extra console echo @ 1module_taxi: player died: type None initiator # weapon # [player #]",
-    "rpc rpc_wantsdismount extra rpc client_setjustattacked @ minicopter.entity: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc rpc_wantsdismount missing rpc forcepositionto @ minihelipassenger: MoveItem: no item #",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_addping extra destroy junkpile_h @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",
     "rpc server_addping missing rpc updateditemcontainer @ -: player died: type None initiator # weapon # [player #]",
     "rpc server_cancelinvite extra spawn foundation @ -: -",
@@ -187,4 +187,5 @@ accepted = [
     "ValidBounds port: a fuzz bot sends a 1e30 tick and 0.1 ms later a valid one; vanilla finalizes both in one frame and lives, lockstep steps per packet time so ours finalizes the junk tick alone and the player dies (unmapped 2->13); differ 169->157, state 1329->1266 — let through: unmapped 13>2",
     "spawned vehicles save mountPoints/socketIndex/simpleUID/camperModule and module health (state 928->668, differ 156->150); an AntiHack-attributed missing player spawn cause returns from the shifted pairing — let through: cause back: ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "spawned vehicles save mountPoints/socketIndex/simpleUID/camperModule and module health (state 928->668, differ 156->150); an AntiHack-attributed missing player spawn cause returns from the shifted pairing [fix-shapes] — let through: differ 152>148; state≠ 649>643",
+    "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) — let through: cause back: rpc server_addmarker missing rpc client_receivemarkers @ -: -",
 ]

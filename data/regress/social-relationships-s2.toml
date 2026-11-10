@@ -282,6 +282,7 @@ absent = [
     "rpc rpc_wantsdismount missing destroy building_planner.entity @ 1module_taxi: -",
     "rpc rpc_wirestarted extra rpc client_setjustattacked @ pipetool.entity: -",
     "rpc server_acceptinvitation extra destroy pistol_revolver.entity @ clan_manager: -",
+    "rpc rpc_wantspush missing position generic_world @ 1module_taxi: bite # → #: target not spawned",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",

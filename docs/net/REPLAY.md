@@ -262,7 +262,9 @@ unchanged (the gate's).
   window's end. A session that ends earlier sends its disconnect at vanilla's time, so the others
   see it become a sleeper.
 - **One clock.** The lead (first FinishLoading) joins at 0 and its FinishLoading is the origin;
-  later joiners connect so their Ready lands at vanilla's offset from the lead's, and every life
+  later joiners connect so their Ready lands at vanilla's offset from the lead's (from the start
+  of the frame that handled it, `plan::ready_frame`, plus the 1 ms packet delay: the life story
+  counts from that frame), and every life
   packet goes out at `origin + (vanilla t − vanilla origin)`, never before its own FinishLoading.
   For a window the origin is the moment every preconnected member has rejoined (their join
   packets back to back): the server's pins clock is held until then (`hold_clock`,

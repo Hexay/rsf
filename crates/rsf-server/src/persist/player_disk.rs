@@ -137,6 +137,7 @@ pub(crate) fn life_story_proto(world: &World, s: &LifeStory) -> PlayerLifeStory 
     l.seconds_alive = s.seconds_alive;
     l.seconds_sleeping = s.seconds_sleeping;
     l.seconds_wilderness = s.seconds_wilderness;
+    l.seconds_in_base = s.seconds_in_base;
     l.meters_walked = s.meters_walked;
     l.meters_run = s.meters_run;
     l.seconds_flying = s.seconds_flying;

@@ -232,6 +232,7 @@ absent = [
     "rpc rpc_pickupstart extra effect fleshbloodimpact @ ptz_cctv_deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_finishediting extra effect fleshbloodimpact @ spraylinedecal: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sv_requestraise missing rpc setinheritedvelocity @ siegetower.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc bowreload extra rpc client_domugshot @ bow_hunting.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy spray.decal @ -: bite # → #: target not spawned",
@@ -296,7 +297,7 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: bite # → #: target not spawned",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc bowreload extra rpc client_domugshot @ bow_hunting.entity: -",
+    "rpc bowreload extra rpc client_domugshot @ bow_hunting.entity: RPC_WantsPush: refused",
     "rpc broadcastsignalfromclient extra rpc client_receiveteaminfo @ pooltable.mountable: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient missing destroy @ compound_bow.entity: -",
     "rpc broadcastsignalfromclient missing destroy sickle.entity @ wallpaper.tool.entity: -",

@@ -163,6 +163,31 @@ fn eating_applies_the_consumable_and_sends_a_full_update() {
     assert!(m.dirty, "ApplyChange: a full Save on the next update");
 }
 
+/// OfflineMetabolism: a disconnected sleeper's 1 s invoke runs a tick on every second call, and
+/// its RunMetabolism only moves oxygen (no calorie burn).
+#[test]
+fn a_disconnected_sleeper_ticks_every_two_seconds_and_only_breathes() {
+    let mut f = fight();
+    let a = player(&f.h, 1);
+    if let Some(mut p) = f.h.sim.world_mut().get_mut::<Player>(a) {
+        p.owner = None;
+        p.set(crate::entity::player::flags::SLEEPING, true);
+    }
+    edit(&mut f.h, a, |m| m.oxygen.value = 0.1);
+    let calories = metabolism(&f.h, a).calories.value;
+    let mut ticks = Vec::new();
+    for i in 1..=16 * 7 {
+        f.h.advance(PERIOD);
+        if metabolism(&f.h, a).oxygen.value != 0.1 {
+            ticks.push(i);
+            edit(&mut f.h, a, |m| m.oxygen.value = 0.1);
+        }
+    }
+    assert_eq!(ticks.len(), 3, "a tick every 2 s after the first invoke: {ticks:?}");
+    assert!(ticks.windows(2).all(|w| w[1] - w[0] == 32), "{ticks:?}");
+    assert_eq!(metabolism(&f.h, a).calories.value, calories, "no burn while disconnected");
+}
+
 /// GetUnmountedWaterFactor against the ocean at rest: feet 1 m under the surface wet the
 /// standing capsule to InverseLerp(−1, 0.8, 0) (wetness jumps to it, nothing dries it while
 /// still in), and the wet core targets 34 × wetness colder; out of the water the player stays dry.

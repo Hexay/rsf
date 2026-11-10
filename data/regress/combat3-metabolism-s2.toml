@@ -21,7 +21,7 @@ console = false
 "window.sav" = "371d95987c1e7a3e3f07e7bb8ff6dd56b814750197d96de27f407e5b520e2a30"
 
 [expect]
-max_differ = 47
+max_differ = 45
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 343
@@ -173,6 +173,9 @@ absent = [
     "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_startdeploying missing rpc client_startdeploying @ electric.fairylights.deployed: -",
     "rpc sv_requestfile missing rpc client_domugshot @ hull.triangle: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_closedoor extra rpc client_setjustattacked @ batteringram.entity: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     'ConsoleCommand extra rpc client_batteringramupdate @ -: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
@@ -230,6 +233,7 @@ accepted = [
     "vine ProcessMovement dismounts riders vanilla's way: no terrain kills, more actions pair and expose projectile/ram causes — let through: unmapped 2>1; probes≠ 1438>0; cause back: rpc dodemolish missing rpc client_batteringramupdate @ reactivetarget_deployed: DoDemolish rejected: CanDemolish; cause back: rpc playerattack missing rpc client_batteringramupdate @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "vine riders no longer terrain-killed: player survives the descend, more actions pair; corpse contents and projectile/ram/team causes exposed — let through: cause back: rpc dodemolish missing rpc client_batteringramupdate @ reactivetarget_deployed: DoDemolish rejected: CanDemolish; cause back: rpc playerattack missing rpc client_batteringramupdate @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: rpc togglepilotlight missing rpc client_batteringramupdate @ flamethrower.entity: -",
-    """net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: rpc doplace missing spawn electric.chandelier.deployed @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))""",
+    "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: rpc doplace missing spawn electric.chandelier.deployed @ building_planner.entity: DoPlace rejected: placement Some((\"\", \"Too close to Foundation\"))",
     "entity Prevent_Building fix: doplaces #44/#46 now match vanilla; ballista aim pairing shifts downstream — let through: probes≠ 1427>1222",
+    "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) — let through: cause back: ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
 ]

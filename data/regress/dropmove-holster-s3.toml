@@ -21,11 +21,11 @@ console = false
 "window.sav" = "338beeb62f9232b2f54b3718a789779017e0f2cb34a8c3e11e87531e5e74594c"
 
 [expect]
-max_differ = 83
+max_differ = 81
 max_unmapped = 4
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 213
+max_state_diffs = 212
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_cockpit_armored.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -96,6 +96,8 @@ absent = [
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_getscoreevents extra destroy mobileinventory.entity @ clan_manager: -",
     "rpc startreload extra rpc client_setjustattacked @ homing_missile_launcher.entity: -",
+    "rpc server_acceptinvitation extra rpc client_setjustattacked @ clan_manager: ClanManager.Server_AcceptInvitation: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "rpc startreload extra rpc client_setjustattacked @ homing_missile_launcher.entity: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: player hurt: #.# type # health #.# [player #]",
@@ -154,7 +156,6 @@ causes = [
     "rpc rpc_wantsmount missing effect genericdig @ chair.deployed: RPC_WantsMount: CanInteract",
     "rpc rpc_wantsmount missing rpc forcepositiontoparentoffset @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing spawn boar.corpse @ 1module_cockpit_armored: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_acceptinvitation extra rpc client_setjustattacked @ clan_manager: ClanManager.Server_AcceptInvitation: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: # type # health #.# [player #]",
     "rpc server_cancelinvite missing effect generic1 @ clan_manager: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: player hurt: # type # health # [player #]",
@@ -164,6 +165,5 @@ causes = [
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_updatemarker missing effect genericdig @ -: BasePlayer.Server_UpdateMarker: CallsPerSecond(#)",
     "rpc serverfractionalreloadinsert missing effect genericdig @ pistol_revolver.entity: RPC #: IsActiveItem failed",
-    "rpc startreload extra rpc client_setjustattacked @ homing_missile_launcher.entity: player hurt: #.# type # health #.# [player #]",
 ]
 accepted = ["one ForcePositionToParentOffset action moves; no terrain kill in the window, terrain checks now on vanilla slice frames — let through: differ 88>87"]

@@ -159,6 +159,7 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
     super::colliders::add_colliders(world, e);
     super::tick_history::reset(world, e);
     super::antihack::respawn(world, e);
+    super::estimated::reset(world, e);
     update_network_group(world, e);
     start_sleeping(world, e);
     let health = start_health(world, userid);
@@ -210,6 +211,7 @@ pub fn server_fall(world: &mut World) {
         let grounded = p.lifestate == life::ALIVE && p.has(flags::SLEEPING);
         world.entity_mut(e).insert(NetworkDirty);
         if grounded {
+            super::estimated::reset(world, e);
             send_network_update_position(world, e);
             super::network::try_schedule_group_update(&mut world.entity_mut(e), now);
         }

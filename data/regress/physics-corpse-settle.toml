@@ -359,4 +359,5 @@ accepted = [
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 1133>1123; cause back: ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "merge churn: cause accepted on the pre-wave base (a0ad8eb), dropped by a wave branch's older ceilings — let through: cause back: ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) — let through: cause back: ConsoleCommand extra destroy catapult.ammo_storage @ -: -; cause back: ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]

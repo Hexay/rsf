@@ -24,11 +24,11 @@ console = false
 "window.sav" = "135d4e38e91a3d10eac489c881c9b71bbaafcb032428086c2c6fcc7e5a59f253"
 
 [expect]
-max_differ = 43
+max_differ = 38
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 137
+max_state_diffs = 132
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy huntingtrophysmall.deployed @ -: -",
@@ -107,25 +107,25 @@ absent = [
     "rpc unlockballoon extra spawn pistol_revolver.entity @ speechbubble_balloon.deployed: -",
     "ConsoleCommand extra effect fleshbloodimpact @ -: DoDemolish rejected: CanDemolish",
     "rpc server_requestopenpanel extra effect fleshbloodimpact @ rfbroadcaster: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",
+    "rpc dragrpc missing rpc client_setjustattacked @ community: -",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand extra rpc updateloot @ -: RPC_WantsMount: BallistaGun.HasGround / IsSeatClipping",
     "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
     "ConsoleCommand missing destroy chair.deployed @ -: -",
     "ConsoleCommand missing destroy chair.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy sculpture.rock.deployed @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc cleararea missing update @ boatbuildingstation.deployed: -",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
     "rpc doimmediatedemolish extra destroy bear @ hab_storage: -",
-    "rpc dragrpc missing rpc client_setjustattacked @ community: -",
     "rpc engineswitch missing update @ hotairballoon: -",
     "rpc moveitem extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

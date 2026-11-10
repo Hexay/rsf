@@ -104,7 +104,9 @@ field (BaseMelee's; set the projectile's when it differs — TODO for W2: `Proje
   the replay's `start_health` pin).
 - Life story counters (`entity::life_story::update`, port of LifeStoryUpdate): every frame,
   before the frame's messages, each connected player's life adds `Time.deltaTime` to
-  `secondsAlive`, to `secondsWilderness` once UpdateTimeCategory flagged it, to `secondsSleeping`
+  `secondsAlive`, to `secondsWilderness` / `secondsInBase` (building-authed at its bounds) / the
+  mount's counter once UpdateTimeCategory flagged it (not ported: `secondsInMonument`, needs
+  MonumentInfo bounds; swimming), to `secondsSleeping`
   while asleep, else `estimatedSpeed × dt` (on the ground) to `metersRun`/`metersWalked`.
   Offline sleepers count nothing. A replayed window with SaveClockTap `frames` runs vanilla's
   frames instead (`clocks::frames`: each frame's f32 `deltaTime` once the next frame began, shifted
@@ -113,7 +115,9 @@ field (BaseMelee's; set the projectile's when it differs — TODO for W2: `Proje
   gap late, so the raw `Time.time` put every frame ~0.08 s ahead of its packets: lives started and
   woke 16–20 frames off, hunt-12). The end save also counts the frames vanilla ran between the
   last packet and its save (`life_story::at_save`). Captures without per-packet `f`/`tt` stamps
-  keep ±1–3 frames per join/respawn/leave boundary. `estimatedVelocity` divides by the tick's dt
+  keep ±1–3 frames per join/respawn/leave boundary. A sleeper loaded into a window starts with
+  the category where it lies (vanilla's long-lived object kept its flags; `time_category`).
+  `estimatedVelocity` divides by the tick's dt
   per component, as Unity's `Vector3 / float` (not × 1/dt).
   `timeBorn` is `Epoch.Current` on vanilla's recorded wall clock (`persist::epoch_at`, pins
   `clock_ticks.wall`); RespawnAt's `respawnId` is a hash (`combat::respawn::RespawnId`; vanilla's

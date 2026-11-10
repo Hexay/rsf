@@ -23,11 +23,11 @@ console = false
 "window.sav" = "83fa9e0d3741b656d947e367bb0162d06d98f6872d1dcee4c0b9fa7485e3d21a"
 
 [expect]
-max_differ = 40
+max_differ = 39
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 654
-max_state_diffs = 223
+max_state_diffs = 218
 absent = [
     "ConsoleCommand extra destroy frankensteintable.deployed @ -: AntiHack MeleeHack: Entity hit too far from collider",
     "ConsoleCommand extra destroy waterpurifier.deployed @ -: -",
@@ -115,6 +115,7 @@ absent = [
     "rpc rpc_createkey missing console note.craft_add @ lock.key: -",
     "rpc rpc_open extra rpc client_setjustattacked @ 1module_taxi: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "rpc setfiring missing destroy pistol_revolver.entity @ flamethrower.entity: -",
+    "rpc rpc_open extra rpc client_setjustattacked @ 1module_taxi: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy stag @ -: -",

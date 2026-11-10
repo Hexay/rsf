@@ -24,11 +24,11 @@ console = false
 "window.sav" = "53c27a85c3883f867d6ba70f6c8ce0b3290d1ab2b1989abeb10bad749b5ed7c1"
 
 [expect]
-max_differ = 61
+max_differ = 60
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1793
-max_state_diffs = 710
+max_state_diffs = 701
 absent = [
     "ConsoleCommand extra destroy hammer.entity @ -: -",
     "ConsoleCommand extra rpc client_domugshot @ -: -",
@@ -38,6 +38,7 @@ absent = [
     "rpc doimmediatedemolish extra destroy generic_deploy @ minecart.planter.deployed: -",
     "rpc doplace extra destroy @ building_planner.entity: -",
     "rpc playerattack missing rpc updateditemcontainer @ player: -",
+    "rpc rpc_reqforcemountnearest missing update @ player: BasePlayer.RPC_ReqForceMountNearest: MaxDistance { max: #.#, check_parent: false }",
 ]
 causes = [
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
