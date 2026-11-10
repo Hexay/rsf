@@ -179,6 +179,27 @@ layer 31, which collides with 28, so its L28 pairs are real ones. § Sleep rule.
   can see. The other gaps are contacts: the balloon, AK com, auto-ore C step 22, and
   slope24-tumble B step 15.
 
+### Stage 6: where piles split (itemphys-poses-s10, `physx_trace` vs `item_tracks`)
+
+In time order, the first sample where each body leaves vanilla's path:
+- **Launch, items 1–2 (5.3 s, 7.6 s).** Step 1 already differs: the vertical velocity is
+  vanilla's, the heading is not (ours yaw 0, vanilla ≈ 177°). `PlayerInventory.GetDropVelocity`
+  uses `eyes.BodyForward()`. `eyes.bodyRotation` is set from `transform.rotation` at `ServerInit`
+  and changes only when a tick's view angles differ from `viewAngles`. The bot ticks aim (0,0,0)
+  equal to the initial `viewAngles`, so vanilla keeps the rotation of the player's spawn in an
+  earlier window. Neither the save (`rot` = `viewAngles`) nor the tap holds it. Fix: a per-player
+  eyes probe at window start, then a pin. All later items land on a pile these two shape.
+- **Corpses (4 in s10).** `SetupRigidBody` launches with `Vector3Ex.Range` draws that RandTap
+  doesn't record. Ours starts at the mean. Fix: record the site.
+- **Saved bags (11 in s10).** These are dynamic and asleep in vanilla. The save holds Euler
+  angles, which are not their in-memory quaternion. Every ~10 s `Buoyancy` wakes them (§ docs
+  PHYSX.md). Now dynamic here, with wakes pinned from their tracks: rests within 2 mm (median).
+- **Spawned deployables (piano, electrical branch, CCTV).** An item resting on one splits by
+  1e-7–3e-5 m at its first contact. `entity.spawn` now keeps Unity's exact `LookRotation`
+  quaternion (`StoredRotation`): CCTV moved by ulps, the piano did not. Open: whether these
+  prefabs carry a kinematic Rigidbody (a kinematic actor, not a static). Probe: a DropOracle
+  `prefab:` ground.
+
 Terrain: in the two dumped 17×17 patches, 552 of 578 read-back heights equal `short/32766` bit for
 bit. The other 26 differ only in the last bit and still round to the same `.map` short. The PxHeightField takes the
 shorts themselves, and terr-slope17's exact replay confirms it.
