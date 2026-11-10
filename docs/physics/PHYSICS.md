@@ -159,6 +159,13 @@ drifts by up to 10 ulps as the gun turns. Oracle: `ORACLE=mortar tools/physics-o
 (`MortarOracle.cs`). On 754 tube hits, 718 are exact in distance, point and normal; the rest have
 no single scale that fits. Unscaled, only 83 were exact.
 
+**Exact ties** (nearest hit): two dynamic parts of one entity at the same distance resolve to the
+later-added part once both have moved (`DynamicSet` `moved`: bounds changed since insertion), else
+to the earlier. Fitted on the mortar anchor sweep (hunt-12 s4, 586 ties between its layer-13 and
+layer-0 tube capsules: 582 later part after a turn, 3 earlier on a gun's first sweep before any
+turn, 1 unexplained; s19 has one first sweep that went to the later part); ties between
+entities or with statics keep the first hit, PhysX's pruner order there is unknown.
+
 Every library capsule takes this path (`Geom::Capsule { physx: true }`). Statics use their engine
 lossyScale. Hand-built capsules keep the analytic ray-vs-inflated-capsule: the player
 (`entity/colliders.rs`) and a gun's rider (`ballista/collider.rs`). Their ends are not on PhysX's

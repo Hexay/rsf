@@ -26,8 +26,8 @@ console = false
 max_differ = 62
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 2078
-max_state_diffs = 167
+max_unequal_probes = 1809
+max_state_diffs = 168
 absent = [
     "ConsoleCommand extra rpc client_clearteam @ -: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
@@ -113,4 +113,5 @@ causes = [
 accepted = [
     "fix-ballsweep capsule sweep: ballista mountAnchor.position equals vanilla 81/202 (master 1, none lost); the mounted player's seat moves onto vanilla's position at 34.05 s, shifting later visibility/projectile actions (probes 2114->1981, state 179->175) — let through: differ 76>67",
     "fix-netgroup keeps gun colliders in prefab order (anchor tie-break), shifting aim probes vs ballmerge's value; returned causes accepted on a0ad8eb — let through: probes≠ 2078>1981; cause back: ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: rpc moveitem extra spawn mortarpattern @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "remaining mortar aim ulps move where the window first diverges (later now) and churn the rest — let through: state≠ 168>167",
 ]

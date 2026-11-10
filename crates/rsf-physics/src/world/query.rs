@@ -20,6 +20,9 @@ struct Sink<'a> {
     max: f32,
     reach: f32,
     out: &'a mut Vec<Hit>,
+    /// `DynamicSet::tie_order` of the collider being recorded and of the nearest so far.
+    part: Option<(u64, bool)>,
+    best_part: Option<(u64, bool)>,
 }
 
 impl Sink<'_> {
@@ -42,10 +45,15 @@ impl Sink<'_> {
         match self.collect {
             Collect::All => self.out.push(hit),
             Collect::Nearest => {
-                if self.out.first().is_none_or(|b| hit.distance < b.distance) {
+                let tie = |b: &Hit| hit.distance == b.distance && hit.owner == b.owner && hit.owner != 0;
+                let wins = self.out.first().is_none_or(|b| {
+                    hit.distance < b.distance || (tie(b) && super::dynamic::part_wins_tie(self.best_part, self.part))
+                });
+                if wins {
                     self.out.clear();
                     self.out.push(hit);
                     self.reach = hit.distance;
+                    self.best_part = self.part;
                 }
             }
         }
@@ -167,6 +175,8 @@ impl PhysicsWorld {
             max,
             reach: max,
             out,
+            part: None,
+            best_part: None,
         };
         if filter.sees_terrain()
             && let Some(t) = &self.terrain
@@ -189,6 +199,7 @@ impl PhysicsWorld {
             if filter.accepts(c.layer, c.owner)
                 && let Some(hit) = narrow(c, radius, origin, dir, sink.reach)
             {
+                sink.part = dynamic.tie_order(handle);
                 sink.record(hit, ColliderRef::Dynamic(handle), c.layer, c.owner);
             }
         }

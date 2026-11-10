@@ -24,7 +24,7 @@ console = false
 max_differ = 55
 max_unmapped = 1
 max_kicked = 0
-max_unequal_probes = 1256
+max_unequal_probes = 624
 max_state_diffs = 1058
 absent = [
     "ConsoleCommand extra rpc cl_playadditivemontage @ -: AntiHack ProjectileHack: Missing ID (#)",

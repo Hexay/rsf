@@ -36,10 +36,11 @@ absent = [
     "rpc server_swaproles missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc startdurationplace extra destroy chair.deployed @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
     "ConsoleCommand extra spawn item_drop_backpack @ -: -",
+    "ConsoleCommand missing console chat.add2 @ -: -",
 ]
 causes = [
-    "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console echo @ -: -",
+    "ConsoleCommand missing effect fleshbloodimpact @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: -",
     "ConsoleCommand missing spawn item_drop_backpack @ -: -",

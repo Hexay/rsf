@@ -24,11 +24,11 @@ console = false
 "window.sav" = "5b8b71aeb90d70226d5cbbd94e7cbbef92abc33cd6132d2f66fed77fda220fa3"
 
 [expect]
-max_differ = 124
+max_differ = 122
 max_unmapped = 7
 max_kicked = 13
-max_unequal_probes = 1178
-max_state_diffs = 327
+max_unequal_probes = 263
+max_state_diffs = 324
 absent = [
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -56,6 +56,8 @@ absent = [
     "rpc itemcmd extra rpc updateditemcontainer @ -: -",
     "rpc requestanimalstats missing update @ calf: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — mortar.entity.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
+    "ConsoleCommand missing console chat.add2 @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: -",
@@ -71,13 +73,11 @@ causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: MoveItem: no container #",
     'ConsoleCommand extra rpc forcepositionto @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Fishing Village"))',
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console echo @ -: -",
     'ConsoleCommand missing console echo @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy player @ -: -",
     "ConsoleCommand missing effect attack @ -: -",
@@ -104,6 +104,7 @@ causes = [
     'ConsoleCommand missing spawn hemp-collectable @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn player_corpse @ -: -",
     "rpc blast missing spawn building_planner.entity @ confetticannon.deployed: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc buyitemrentableshop missing effect decal_bullet_flesh_exit_01 @ vendingmachine.deployed: -",
     "rpc clentitythrow missing effect decal_bullet_flesh_exit_01 @ hatchet.entity: AntiHack ProjectileHack: Not throwable (hatchet.entity)",

@@ -1,0 +1,79 @@
+note = "hunt-12 s4: mortar pitch rotation setter (root-first unwind) and tube-capsule anchor tie order; 4 guns aim bit-exact"
+source = "out/botfarm/hunt-12/s4"
+area = "siege"
+
+[replay]
+from_mark = "start-4"
+to_mark = "end-4"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "3da93cfe74de3239f8e0177ceee556e87ece1080503f49a17dc997466992f6ab"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "ca439dbb483e70b44f59cecf9583aa40a3456fab470f9a54c8c1f1f42e2115e1"
+"tap.jsonl" = "e37b3b3070f041fcd70b563df669eb4a4a2834056d02cd176d51383e73805ef6"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "67ad7a0019ca52c716ee64bc25cfcbd7b338618c60f189705b00c2485ee5468e"
+"window.end.sav" = "e9bb2df26dca93a392fb58f5d9cc1aa9ef157a0e4fced43194934b1c3e1990d3"
+"window.sav" = "97ad56fd8633908887d178c7506a048c1b6f13d297a472506ba9b4650d611336"
+
+[expect]
+max_differ = 56
+max_unmapped = 5
+max_kicked = 0
+max_unequal_probes = 3415
+max_state_diffs = 133
+absent = []
+causes = [
+    "ConsoleCommand extra destroy building_planner.entity @ -: eat → #: no corpse there",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy stag @ -: MoveItem: no item #",
+    "ConsoleCommand extra effect frame_place @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra spawn foundation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy flashlight.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: bite # → #: target not spawned",
+    "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: eat → #: no corpse there",
+    "ConsoleCommand missing spawn building_planner.entity @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing spawn building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand missing spawn player @ -: -",
+    "rpc doplace extra destroy pistol_revolver.entity @ building_planner.entity: -",
+    'rpc doplace extra effect frame_place @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'rpc doplace extra spawn pistol_revolver.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: eat → #: no corpse there",
+    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "rpc doplace missing destroy bear @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc doplace missing destroy mortar_shell_basic @ building_planner.entity: -",
+    'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc doplace missing effect frame_place @ building_planner.entity: -",
+    "rpc moveitem extra destroy @ -: eat → #: no corpse there",
+    'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'rpc moveitem missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "rpc moveitem missing destroy building_planner.entity @ -: MoveItem: no item #",
+    "rpc moveitem missing destroy building_planner.entity @ -: eat → #: no corpse there",
+    "rpc moveitem missing destroy player @ -: -",
+    "rpc onprojectilericochet missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_keepalive missing spawn halloween-bone-collectable @ player: -",
+    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
+    "rpc rpc_wantsmount missing rpc updateditemcontainer @ mortar.entity: -",
+]

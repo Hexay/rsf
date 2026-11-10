@@ -27,10 +27,9 @@ max_differ = 72
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 631
-max_state_diffs = 281
+max_state_diffs = 283
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
     "rpc consume missing destroy food_pie_generic.entity @ food_pie_generic.entity: bite # → #: attacker or target not spawned",
     "rpc moveitem extra destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
@@ -54,6 +53,8 @@ absent = [
     "rpc requestanimalstats missing update @ calf: -",
     "rpc rpc_lead missing update @ calf: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra spawn attackhelidriver @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_pickupstart extra destroy spear_wooden.entity @ spookyspeaker: -",
 ]
 causes = [
     "ConsoleCommand extra destroy beartrap @ -: -",
@@ -61,11 +62,11 @@ causes = [
     "ConsoleCommand extra destroy lr300.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_engine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra position generic_world @ -: -",
     "ConsoleCommand extra rpc client_getwoundedinformation @ -: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra spawn attackhelidriver @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra spawn doorcontroller.deployed @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy 50cal.left.entity @ -: -",
@@ -101,7 +102,6 @@ causes = [
     "rpc rpc_openfuel missing rpc rpc_openlootpanel @ attackhelicopter.entity: fuelStoragePrefab loot RPC: attribute guard",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ slotmachinestorage: DoDemolish rejected: CanDemolish",
     "rpc rpc_openloot missing spawn item_drop @ powergrid_fusebox_small: -",
-    "rpc rpc_pickupstart extra destroy spear_wooden.entity @ spookyspeaker: -",
     "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: -",
     "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_setrocketammotype missing update @ attackhelicopter.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -122,3 +122,4 @@ causes = [
     "rpc sv_requestfile missing effect lock.code.updated @ beachtowel.deployed: -",
     "rpc sv_requestfile missing update @ calfmale: AntiHack ProjectileHack: Missing ID (#)",
 ]
+accepted = ["holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: state≠ 283>281; cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]"]

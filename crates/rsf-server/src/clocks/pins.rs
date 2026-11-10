@@ -129,6 +129,12 @@ pub struct ClockPins {
     pub herd_state: HashMap<String, VecDeque<Tick>>,
     #[serde(default)]
     pub herd_flag: HashMap<String, VecDeque<Tick>>,
+    /// A livestock animal's save cache built with its pose then (`livestock::save_pose`).
+    #[serde(default)]
+    pub herd_pose: HashMap<String, VecDeque<Tick>>,
+    /// Their latest pose (pos, rot: f32 bits) per net id.
+    #[serde(skip)]
+    pub cached_poses: HashMap<u64, ([u32; 3], [u32; 3])>,
     /// `OvergrazedArea.MarkOvergrazed` spawns, by vanilla's net id (`livestock::overgrazed`).
     #[serde(default)]
     pub overgraze: HashMap<String, VecDeque<Tick>>,

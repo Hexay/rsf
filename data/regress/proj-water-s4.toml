@@ -27,8 +27,8 @@ console = false
 max_differ = 57
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 9709
-max_state_diffs = 160
+max_unequal_probes = 5494
+max_state_diffs = 148
 absent = [
     "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: bite # → #: attacker or target not spawned",
     "rpc moveitem missing destroy building_planner.entity @ -: bite # → #: attacker or target not spawned",

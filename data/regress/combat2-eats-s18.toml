@@ -22,7 +22,7 @@ console = false
 "window.sav" = "68327386beff72d6efad8e4c4ff6d02bf216ee61e57d16ffe075d0b587da431e"
 
 [expect]
-max_differ = 50
+max_differ = 49
 max_unmapped = 2
 max_kicked = 15
 max_unequal_probes = 0
@@ -249,6 +249,7 @@ absent = [
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
     "rpc server_swaproles missing spawn building_planner.entity @ clan_manager: -",
+    "ConsoleCommand missing console chat.add2 @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
@@ -258,7 +259,6 @@ causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: MoveItem: no container #",
     "ConsoleCommand extra spawn hatchet.entity @ -: -",
-    "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: -#.# } (player at Vec# { x: -#.#, y: #.#, z: -#.# })",
     "ConsoleCommand missing destroy @ -: -",
