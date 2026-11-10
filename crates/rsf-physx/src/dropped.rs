@@ -7,6 +7,7 @@ use std::sync::Arc;
 use rsf_physics::Geom;
 use rsf_physics::library::PlacedPart;
 
+use crate::local_pose;
 use crate::replay::BASE_FLAGS;
 use crate::statics::{StaticActor, actor};
 use crate::{IGNORED_SUPPRESS, SceneCfg, Shape};
@@ -47,17 +48,16 @@ pub fn static_actor(pp: &PlacedPart, what: String) -> StaticActor {
     a
 }
 
-/// A body's shapes: the world model's parts placed at the origin, each shape's local pose
-/// rounded through the body's world position `at` as Unity derives it (§ Mapping 1). The
+/// A body's shapes: the world model's parts placed at the origin, each shape's local position
+/// rounded through the body's world pose `at`, `q` as Unity derives it (`local_pose::unity`). The
 /// actors own the mesh buffers `Shape`s point into: keep them alive until the body is added.
-pub fn body_parts(parts: &[PlacedPart], at: [f32; 3], layer: u32) -> Vec<StaticActor> {
+pub fn body_parts(parts: &[PlacedPart], at: [f32; 3], q: [f32; 4], layer: u32) -> Vec<StaticActor> {
     parts
         .iter()
         .map(|pp| {
             let mut a = static_actor(pp, String::new());
-            for i in 0..3 {
-                a.pose[i] = (at[i] + a.pose[i]) - at[i];
-            }
+            let c = local_pose::unity(at, q, [a.pose[0], a.pose[1], a.pose[2]]);
+            a.pose[..3].copy_from_slice(&c);
             a.shape.layer = layer;
             a
         })

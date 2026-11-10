@@ -112,6 +112,8 @@ pub struct BodyDump {
     pub ccd: String,
     pub kinematic: bool,
     pub layer: u32,
+    /// `rb.worldCenterOfMass` (answers after 2026-11-10).
+    pub world_com: Option<[f32; 3]>,
 }
 
 #[derive(Debug, Default)]
@@ -216,6 +218,9 @@ fn parse_line(a: &mut Answers, line: &str) -> Result<(), String> {
             b.kinematic = w.u()? == 1;
             w.u()?;
             b.layer = w.u()?;
+            if w.word().is_ok() {
+                b.world_com = w.n().ok();
+            }
         }
         "col" => case.colliders.push(collider(&mut w)?),
         "scol" => case.surface_collider = Some(collider(&mut w)?),

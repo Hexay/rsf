@@ -69,18 +69,18 @@ pub struct Built {
     pub body: Body,
 }
 
-/// `kind`'s body at position `p` launched at `v`, `w`.
-pub fn build(s: &Scene, kind: Kind, p: [f32; 3], v: [f32; 3], w: [f32; 3]) -> Result<Built, String> {
+/// `kind`'s body at pose `p`, `q` launched at `v`, `w`.
+pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f32; 3]) -> Result<Built, String> {
     let (actors, body) = match kind {
         Kind::Item(itemid) => {
             let model = s.item_models.get(&itemid).or_else(|| s.item_models.get(&super::bodies::GENERIC));
             let parts = model.map_or_else(Vec::new, |&id| s.models.placed_parts(id, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE));
             // DroppedItem's drag 0.1/0.1, sleepThreshold max(0.05, global); mass 1 (`UpdateItemMass`).
-            (body_parts(&parts, p, DROPPED_LAYER), rigidbody(1.0, (0.1, 0.1), 0.05, body_flag::ENABLE_SPECULATIVE_CCD, v, w))
+            (body_parts(&parts, p, q, DROPPED_LAYER), rigidbody(1.0, (0.1, 0.1), 0.05, body_flag::ENABLE_SPECULATIVE_CCD, v, w))
         }
         Kind::Bag(prefab) => {
             let parts = s.cells.library().placed_parts(prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
-            let mut actors = body_parts(&parts, p, 0);
+            let mut actors = body_parts(&parts, p, q, 0);
             for (a, pp) in actors.iter_mut().zip(&parts) {
                 a.shape.layer = u32::from(pp.part.layer);
             }
@@ -88,8 +88,8 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], v: [f32; 3], w: [f32; 3]) -> Re
         }
         Kind::Corpse(b) => {
             let mut sh = Shape::new(Shape::BOX, b.half.x, b.half.y, b.half.z);
-            let c = [b.center.x, b.center.y, b.center.z];
-            sh.pose = [(p[0] + c[0]) - p[0], (p[1] + c[1]) - p[1], (p[2] + c[2]) - p[2], 0.0, 0.0, 0.0, 1.0];
+            let c = rsf_physx::local_pose::unity(p, q, [b.center.x, b.center.y, b.center.z]);
+            sh.pose = [c[0], c[1], c[2], 0.0, 0.0, 0.0, 1.0];
             // The ragdoll pelvis box's PhysicMaterial: 0.4/0.4, bounciness 0, Average/Average.
             (sh.static_friction, sh.dynamic_friction) = (0.4, 0.4);
             sh.layer = u32::from(b.layer);

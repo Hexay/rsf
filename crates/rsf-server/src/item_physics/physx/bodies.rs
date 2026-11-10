@@ -83,7 +83,7 @@ pub fn adopt_saved(world: &mut World) {
 type Pending = (Entity, Kind, [f32; 3], [f32; 3], bool, [f32; 3], rsf_physics::Quat);
 
 fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending) -> Result<u32, String> {
-    let built = kinds::build(s, kind, p, v, w)?;
+    let built = kinds::build(s, kind, p, [r.x, r.y, r.z, r.w], v, w)?;
     let id = s.world.add_dynamic([p[0], p[1], p[2], r.x, r.y, r.z, r.w], &built.shapes, &built.body)?;
     if asleep {
         s.world.sleep(id);

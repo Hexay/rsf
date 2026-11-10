@@ -4,6 +4,7 @@
 mod actor;
 pub mod check;
 pub mod dropped;
+pub mod local_pose;
 mod moves;
 pub mod oracle;
 pub mod replay;

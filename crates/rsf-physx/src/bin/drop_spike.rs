@@ -8,7 +8,7 @@
 use rsf_physx::oracle::{self, Case, hex};
 use rsf_physx::replay::{self, BASE_FLAGS, Mass, Setup, first_diff, flat};
 use rsf_physx::statics::{self, TerrainOpts, WorldSrc};
-use rsf_physx::{IGNORED_COUNTED, IGNORED_SUPPRESS, State, body_flag, check, scene_flag};
+use rsf_physx::{IGNORED_COUNTED, IGNORED_SUPPRESS, State, body_flag, check, local_pose, scene_flag};
 
 
 fn variants() -> Vec<(&'static str, Setup)> {
@@ -81,6 +81,33 @@ fn masses(case: &Case, bounce: f32) -> Result<(), String> {
             let hit = i.iter().zip(&b.inertia).all(|(x, y)| x.to_bits() == y.to_bits());
             println!("  scale {scale_mode} candidate {k} I {}{}", hexes(i), if hit { "  == vanilla" } else { "" });
         }
+    }
+    Ok(())
+}
+
+/// Per `local_pose::Compose`: the computed mass frame against vanilla's read-back.
+fn coms(case: &Case, bounce: f32) -> Result<(), String> {
+    let b = &case.body;
+    println!("  vanilla  com {} I {} rot {} wcom {}", hexes(&b.com), hexes(&b.inertia), hexes(&b.inertia_rot), b.world_com.map_or("-".into(), |w| hexes(&w)));
+    let s0 = case.states[0];
+    let (p, q) = ([s0[0], s0[1], s0[2]], [s0[3], s0[4], s0[5], s0[6]]);
+    for how in local_pose::ALL {
+        let mut shapes = replay::shapes(case, None, 0)?;
+        for s in &mut shapes {
+            let c = local_pose::candidate(how, p, q, [s.pose[0], s.pose[1], s.pose[2]]);
+            s.pose[..3].copy_from_slice(&c);
+        }
+        let (mut world, _) = replay::build(case, &Setup::default(), bounce, &[])?;
+        let body = rsf_physx::Body { mass: b.mass, compute_mass: 1, ..rsf_physx::Body::kinematic() };
+        let id = world.add_dynamic([p[0], p[1], p[2], q[0], q[1], q[2], q[3]], &shapes, &rsf_physx::Body { body_flags: 0, ..body })?;
+        let m = world.mass_frame(id);
+        let eq = |a: &[f32], v: &[f32]| a.iter().zip(v).all(|(x, y)| x.to_bits() == y.to_bits());
+        let (c, i, r) = (eq(&m.com_pose[..3], &b.com), eq(&m.inertia, &b.inertia), eq(&m.com_pose[3..], &b.inertia_rot));
+        println!(
+            "  {:10} com {} I {} rot {}  {}{}{}",
+            format!("{how:?}"), hexes(&m.com_pose[..3]), hexes(&m.inertia), hexes(&m.com_pose[3..]),
+            if c { "com==" } else { "com!=" }, if i { " I==" } else { " I!=" }, if r { " rot==" } else { " rot!=" }
+        );
     }
     Ok(())
 }
@@ -162,6 +189,8 @@ fn main() {
         );
         let r = if args.iter().any(|a| a == "--masses") {
             masses(case, bounce)
+        } else if args.iter().any(|a| a == "--com") {
+            coms(case, bounce)
         } else if let Some(n) = opt("--sweep-ground") {
             sweep_ground(case, n.parse().expect("--sweep-ground N"), bounce, dt)
         } else if case.surface.is_some() {

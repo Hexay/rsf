@@ -85,9 +85,8 @@ pub fn qmul(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
 }
 
 /// The body's enabled, non-trigger colliders as PhysX shapes in the actor frame; `round_at` = the
-/// body's world position for Setup::world_round (axis-aligned: vanilla rounds before the drop
-/// rotation applies, see research/physx-spike.md § Mass properties).
-pub fn shapes(case: &Case, round_at: Option<[f32; 3]>, scale_mode: u8) -> Result<Vec<Shape>, String> {
+/// body's world pose for Setup::world_round (`local_pose::unity`).
+pub fn shapes(case: &Case, round_at: Option<([f32; 3], [f32; 4])>, scale_mode: u8) -> Result<Vec<Shape>, String> {
     let mut out = Vec::new();
     for c in case.colliders.iter().filter(|c| c.enabled && !c.trigger) {
         let p: Vec<f32> = c.params.iter().take(6).filter_map(|w| hex(w).ok()).collect();
@@ -121,8 +120,8 @@ pub fn shapes(case: &Case, round_at: Option<[f32; 3]>, scale_mode: u8) -> Result
         };
         let off = rotate(c.rel_q, center);
         let mut p = [0, 1, 2].map(|i| c.rel_p[i] + off[i]);
-        if let Some(at) = round_at {
-            p = [0, 1, 2].map(|i| (at[i] + p[i]) - at[i]);
+        if let Some((at, q)) = round_at {
+            p = crate::local_pose::unity(at, q, p);
         }
         s.pose = [p[0], p[1], p[2], local_q[0], local_q[1], local_q[2], local_q[3]];
         s.contact_offset = c.contact_offset;
@@ -178,7 +177,7 @@ pub fn build(case: &Case, setup: &Setup, bounce: f32, statics: &[StaticActor]) -
         wake_counter: -1.0,
         compute_mass: u32::from(setup.mass == Mass::Computed),
     };
-    let round_at = setup.world_round.then_some([s0[0], s0[1], s0[2]]);
+    let round_at = setup.world_round.then_some(([s0[0], s0[1], s0[2]], [s0[3], s0[4], s0[5], s0[6]]));
     let shapes = shapes(case, round_at, setup.scale_mode)?;
     let id = world.add_dynamic([s0[0], s0[1], s0[2], s0[3], s0[4], s0[5], s0[6]], &shapes, &body)?;
     Ok((world, id))
