@@ -62,6 +62,9 @@ pub struct Tick {
     /// loot: the refreshed contents, (uid, itemid as u32).
     #[serde(default)]
     pub pairs: Vec<[u64; 2]>,
+    /// relations: `pairs` were recorded (an empty list then means nobody was seen).
+    #[serde(default)]
+    pub seen: bool,
     /// set_seen: the other player's SteamID (`rt` = its `lastSeenTime`).
     #[serde(default)]
     pub other: Option<u64>,

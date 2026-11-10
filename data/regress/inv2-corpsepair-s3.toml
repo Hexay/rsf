@@ -21,11 +21,11 @@ console = false
 "window.sav" = "542e865f7492be6764aaecbfcbded82547970516ba0e4b7e059c37dcc4c43237"
 
 [expect]
-max_differ = 23
+max_differ = 21
 max_unmapped = 5
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 348
+max_state_diffs = 332
 absent = [
     "rpc onplayerlanded missing rpc client_setjustattacked @ -: -",
     "rpc rpc_wantsdismount extra rpc client_setjustattacked @ drumkit.deployed: -",
@@ -151,8 +151,10 @@ absent = [
     "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_assist missing destroy @ -: MoveItem: no item #",
     "rpc rpc_pickupstart extra update @ wolf2: -",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 causes = [
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: BasePlayer.RPC_ReqEquipHood: CallsPerSecond(#)",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: player hurt: # type # health #.# [player #]",
@@ -170,7 +172,6 @@ causes = [
     "rpc rpc_pickupstart extra update @ player: -",
     "rpc rpc_pickupstart extra update @ wolf2: player hurt: # type # health # [player #]",
     "rpc rpc_reqequiphood extra rpc updateditemcontainer @ -: BasePlayer.RPC_ReqEquipHood: CallsPerSecond(#)",
-    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_swaproles missing rpc client_recievelocalrelationships @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_updateplayernote missing rpc updateitem @ relationship_manager: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc sv_drink missing update @ player: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",

@@ -3,6 +3,8 @@
 
 pub mod contacts;
 mod contacts_clock;
+mod contacts_list;
+pub mod contacts_rpc;
 pub mod contacts_save;
 mod contacts_seen;
 pub mod gesture;

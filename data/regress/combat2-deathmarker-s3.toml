@@ -26,7 +26,7 @@ max_differ = 54
 max_unmapped = 3
 max_kicked = 19
 max_unequal_probes = 0
-max_state_diffs = 520
+max_state_diffs = 505
 absent = [
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
@@ -144,6 +144,8 @@ absent = [
     "ConsoleCommand missing destroy metalshield.entity @ -: -",
     "ConsoleCommand missing destroy metalshield.entity @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "ConsoleCommand missing rpc signalfromserverex @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -182,12 +184,11 @@ causes = [
     "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
     "rpc rpc_tryopenwithkeycode missing rpc signalfromserverex @ 1module_taxi: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: MoveItem: no item #",
-    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_clearmapmarkers missing spawn metalshield.entity @ -: bite # → #: target not spawned",
+    "rpc server_notifywoundedopen extra rpc client_recievelocalrelationships @ door.hinged.industrial_a_c: player hurt: #.# type # health #.# [player #]",
     "rpc server_requestdata extra destroy stag @ sign.hanging: -",
     "rpc server_requesttrees extra destroy chicken @ tree_manager: -",
     "rpc server_requesttrees missing position generic_world @ tree_manager: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_updateplayernote missing rpc signalfromserverex @ relationship_manager: MoveItem: no item #",
     "rpc svswitch extra rpc updateditemcontainer @ refinery_small_deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc swaphotbar missing destroy instant_camera.entity @ -: -",
