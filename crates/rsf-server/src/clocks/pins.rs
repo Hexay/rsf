@@ -191,6 +191,9 @@ pub struct ClockPins {
     /// Spoil job dts on items ours has not created yet (`spoil::spoil`).
     #[serde(skip)]
     pub spoil_pending: HashMap<u64, Vec<f32>>,
+    /// Vanilla's uid → ours' for a pinned item ours had to give another uid (`chicken::spawn_egg`).
+    #[serde(skip)]
+    pub spoil_alias: HashMap<u64, u64>,
     /// Whether the capture has HerdTap's records, taken before the queues drain.
     #[serde(skip)]
     pub herd_recorded: Option<bool>,

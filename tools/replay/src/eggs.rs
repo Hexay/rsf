@@ -23,6 +23,8 @@ pub struct Egg {
     pub pos: [f32; 3],
     /// Where `SettleOnGround` put it: the world model's bounds above the traced ground.
     pub rest: [f32; 3],
+    /// Vanilla's item uid: ours' egg takes it (the spoil jobs and the world item's id follow).
+    pub uid: u64,
 }
 
 /// Each fresh `generic_world` of the life settled at once: only `Chicken.SpawnEgg` drops at rest.
@@ -48,7 +50,7 @@ pub fn eggs(plan: &Plan, life: &Life, names: &Names) -> Vec<Egg> {
                     continue;
                 };
                 let pos = [b.pos.x, b.pos.y, b.pos.z];
-                let egg = Egg { t: p.t - life.finish_loading, itemid: item.itemid, pos, rest: pos };
+                let egg = Egg { t: p.t - life.finish_loading, itemid: item.itemid, pos, rest: pos, uid: item.uid.0 };
                 pending.insert(n.uid.0, egg);
             }
             Some(Packet::EntityPosition(e)) if seen.insert(e.id) => {
