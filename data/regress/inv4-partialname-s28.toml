@@ -27,7 +27,7 @@ max_differ = 31
 max_unmapped = 5
 max_kicked = 16
 max_unequal_probes = 0
-max_state_diffs = 125
+max_state_diffs = 120
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -71,12 +71,13 @@ absent = [
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: IsVisible(#.#)",
     "rpc rpc_pickupstart missing update @ lamb: bite # → #: target not spawned",
     "rpc sv_requestfile missing update @ lamb: bite # → #: target not spawned",
+    "ConsoleCommand missing destroy @ -: bite # → #: target not spawned",
 ]
 causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
     "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy @ -: bite # → #: target not spawned",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy woodenshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: -",

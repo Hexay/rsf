@@ -27,7 +27,7 @@ max_differ = 33
 max_unmapped = 3
 max_kicked = 16
 max_unequal_probes = 0
-max_state_diffs = 166
+max_state_diffs = 165
 absent = [
     "ConsoleCommand extra destroy hatchet.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -126,38 +126,21 @@ absent = [
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
-    "ConsoleCommand extra console echo @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "ConsoleCommand extra destroy @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand extra destroy player @ -: -",
-    "ConsoleCommand extra rpc client_clearteam @ -: -",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc forcepositionto @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn creosote_bush_dry_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing console echo @ -: -",
-    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console chat.add @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#e-#, y: -#.#e-#, z: -#.#e-# } [player #]",
     "ConsoleCommand missing destroy frog @ -: -",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
     "ConsoleCommand missing effect confetticannon blast @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc addui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc addui @ -: Planner.StartDurationPlace: IsActiveItem",
-    "ConsoleCommand missing rpc client_clearteam @ -: -",
-    "ConsoleCommand missing rpc client_clearteam @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "ConsoleCommand missing rpc client_getwoundedinformation @ -: -",
-    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
-    "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc destroyui @ -: -",
-    "ConsoleCommand missing rpc forcepositionto @ -: MoveItem: no item #",
-    "ConsoleCommand missing rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: MoveItem: no item #",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing spawn flamethrower.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn oak_f @ -: MoveItem: no item #",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "World missing destroy player @ -: -",
     "rpc blast missing rpc updateditemcontainer @ confetticannon.deployed: -",
     "rpc doplace extra destroy pistol_revolver.entity @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc doplace missing destroy bear @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
@@ -169,13 +152,9 @@ causes = [
     "rpc moveitem extra rpc updateditemcontainer @ -: MoveItem: no container #",
     "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy spear_wooden.entity @ -: -",
-    "rpc rpc_openfuel missing rpc rpc_openlootpanel @ scraptransporthelicopter: fuelStoragePrefab loot RPC: attribute guard",
     "rpc rpc_reqequiphood missing rpc client_setjustattacked @ -: -",
     "rpc rpc_reqforcemountnearest missing update @ player: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "rpc rpc_reqremovecuffs extra destroy @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "rpc rpc_switch extra rpc client_setjustattacked @ simpleswitch_lightswitch: -",
-    "rpc rpc_wantsmount extra destroy frog @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_getinvitations extra destroy player @ clan_manager: -",
+    "rpc rpc_switch extra rpc client_setjustattacked @ simpleswitch_lightswitch: player hurt: #.# type # health #.# [player #]",
     "rpc server_requesttrees extra destroy pistol_revolver.entity @ tree_manager: -",
 ]
 accepted = [

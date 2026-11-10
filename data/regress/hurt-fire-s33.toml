@@ -23,11 +23,11 @@ console = false
 "window.sav" = "2e9a66c80806cdab7f94b7310bbb4635c95a633958ea88c3c844d73052446739"
 
 [expect]
-max_differ = 44
+max_differ = 34
 max_unmapped = 3
 max_kicked = 10
 max_unequal_probes = 752
-max_state_diffs = 146
+max_state_diffs = 138
 absent = [
     "ConsoleCommand extra effect fire @ -: -",
     "ConsoleCommand missing effect fire @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -104,14 +104,21 @@ absent = [
     "rpc onplayerreported extra rpc signalfromserverex @ -: MoveItem: no item #",
     "rpc rpc_knockdoor extra position generic_world @ door.hinged.industrial_a_c: door RPC #: MaxDistance(#)",
     "rpc moveitem missing rpc setinheritedvelocity @ -: MoveItem: no item #",
+    "ConsoleCommand missing destroy cupboard.tool.retro.deployed @ -: -",
+    "ConsoleCommand missing destroy fireball @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing spawn fireball @ -: -",
+    "ConsoleCommand missing spawn fireball @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "World missing spawn fireball @ -: -",
+    "rpc moveitem missing destroy fireball @ -: -",
+    "rpc rpc_wantsdismount missing destroy fireball @ slotmachine: AntiHack ProjectileHack: Not throwable (rock.entity)",
 ]
 causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing destroy cupboard.tool.retro.deployed @ -: -",
-    "ConsoleCommand missing destroy fireball @ -: -",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy cupboard.tool.retro.deployed @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -119,15 +126,11 @@ causes = [
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing spawn fireball @ -: -",
-    "ConsoleCommand missing spawn fireball @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "World missing spawn fireball @ -: -",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: ClanManager.Server_UpdateRole: CallsPerSecond(#)",
     "rpc itemcmd extra rpc signalfromserverex @ -: MoveItem: no item #",
     "rpc locksign extra update @ reactivetarget_deployed: -",
     "rpc moveitem extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem extra rpc signalfromserverex @ -: MoveItem: no item #",
-    "rpc moveitem missing destroy fireball @ -: -",
     "rpc moveitem missing effect explosion_underwater_surface_medium @ -: -",
     "rpc reqlighttoggle extra spawn woodbox_deployed @ -: -",
     "rpc rpc_knockdoor extra rpc signalfromserverex @ door.hinged.industrial_a_c: door RPC #: MaxDistance(#)",
@@ -135,7 +138,6 @@ causes = [
     "rpc rpc_reqforceswapseat missing rpc client_setjustattacked @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
     "rpc rpc_reqremovecuffs missing update @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsdismount extra effect wooden-box-deploy @ chair.deployed: -",
-    "rpc rpc_wantsdismount missing destroy fireball @ slotmachine: AntiHack ProjectileHack: Not throwable (rock.entity)",
     "rpc rpc_wantsdismount missing rpc forcepositiontoparentoffset @ chair.deployed: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
