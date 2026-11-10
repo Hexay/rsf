@@ -42,15 +42,18 @@ stamp=
 if [ -z "$dirty" ] && [ -n "$regress" ] && [ "$clippy" = 1 ] && [ $# = 0 ] && [ -z "${PKGS:-}" ]; then
   stamp=out/gate/stamps/$(git rev-parse HEAD^{tree})-$(find out/truth/26139947 out/physics/26139947 out/building/26139947 \
     out/combat/26139947 out/climate/26139947 out/occlusion/26139947 out/regress -type f ! -path '*/last-*' \
-    ! -name '*-shm' ! -name '*.lock' -printf '%p %s %T@\n' 2>/dev/null | sort | sha1sum | cut -c1-16)
+    ! -path '*/cache/*' ! -name '*-shm' ! -name '*.lock' ! -name '*.got' -printf '%p %s %T@\n' 2>/dev/null | sort | sha1sum | cut -c1-16)
   [ -z "${FORCE:-}" ] && [ -f "$stamp" ] && { echo "gate ok: this tree and inputs passed already ($(head -n 1 "$stamp"))"; exit 0; }
 fi
 t0=$(date +%s)
 tools/locked.sh build "$0" --cargo "$log" "$clippy" || { echo "gate FAIL after $(($(date +%s) - t0))s"; exit 1; }
 if [ -n "$regress" ]; then
   t=$(date +%s)
-  tools/locked.sh gate "${CARGO_TARGET_DIR:-target}/sim/replay" regress run -j "${REGRESS_J:-3}" "$@" >"$log/regress.txt" 2>&1
+  bin=${CARGO_TARGET_DIR:-target}/sim/replay
+  # every outcome cached for this binary (an accept/pin/doc re-gate): no replay, so no gate lock
+  "$bin" regress run --cached-only -j "${REGRESS_J:-3}" "$@" >"$log/regress.txt" 2>&1
   rc=$?
+  [ $rc = 3 ] && { tools/locked.sh gate "$bin" regress run -j "${REGRESS_J:-3}" "$@" >"$log/regress.txt" 2>&1; rc=$?; }
   grep -E '^(FAIL|ERROR|MISSING)' "$log/regress.txt" | cut -c1-240
   echo "regress $([ $rc = 0 ] && echo ok || echo FAIL) $rc $(($(date +%s) - t))s: $(tail -n 1 "$log/regress.txt")"
   [ $rc = 0 ] || { echo "gate FAIL after $(($(date +%s) - t0))s"; exit 1; }

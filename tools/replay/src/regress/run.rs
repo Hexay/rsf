@@ -6,6 +6,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
+use super::cache;
 use super::entry::{self, Entry};
 use super::outcome::{self, Outcome};
 use super::{DEFAULT_JOBS, flag, parse_flags};
@@ -98,7 +99,7 @@ enum Mode<'a> {
     Accept(&'a str),
 }
 
-fn one(name: &str, mode: Mode) -> Line {
+fn one(name: &str, mode: Mode, fresh: bool) -> Line {
     let t = Instant::now();
     let fail = |status, text: String| line(status, name, &text);
     let e = match entry::load(name) {
@@ -108,9 +109,19 @@ fn one(name: &str, mode: Mode) -> Line {
     if let Err(err) = entry::verify(name, &e) {
         return fail(Status::Missing, format!("{err} (re-pin from {})", e.source));
     }
-    let o = match replay(name, &e) {
-        Ok(o) => o,
+    let key = match cache::key(&e) {
+        Ok(k) => k,
         Err(err) => return fail(Status::Error, err),
+    };
+    let (o, cached) = match cache::get(name, &key).filter(|_| !fresh) {
+        Some(o) => (o, " cached"),
+        None => match replay(name, &e) {
+            Ok(o) => {
+                cache::put(name, &key, &o);
+                (o, "")
+            }
+            Err(err) => return fail(Status::Error, err),
+        },
     };
     let (worse, better) = outcome::judge(&e.expect, &o);
     let mut note = String::new();
@@ -137,7 +148,18 @@ fn one(name: &str, mode: Mode) -> Line {
         vec![format!("accepted {}", worse.join("; "))]
     };
     let worse = if worse.is_empty() { String::new() } else { format!(" — WORSE: {}", worse.join("; ")) };
-    line(status, name, &format!("{}{worse}{note} [{:.1}s]", outcome::summary(&o), t.elapsed().as_secs_f64()))
+    line(status, name, &format!("{}{worse}{note} [{:.1}s{cached}]", outcome::summary(&o), t.elapsed().as_secs_f64()))
+}
+
+/// `--cached-only`: the names with no cached outcome for this binary (nothing is replayed).
+fn uncached(names: &[String]) -> Result<Vec<String>, String> {
+    let mut out = Vec::new();
+    for n in names {
+        if !cache::has(n, &cache::key(&entry::load(n)?)?) {
+            out.push(n.clone());
+        }
+    }
+    Ok(out)
 }
 
 pub(super) fn line(status: Status, name: &str, text: &str) -> Line {
@@ -151,8 +173,9 @@ pub(super) fn line(status: Status, name: &str, text: &str) -> Line {
 }
 
 /// `Ok(true)` when every entry ran and none got worse.
-pub fn run_all(args: &[String]) -> Result<bool, String> {
-    let (only, flags) = parse_flags(args, &["update"])?;
+pub fn run_all(args: &[String]) -> Result<u8, String> {
+    let (only, flags) = parse_flags(args, &["update", "fresh", "cached-only"])?;
+    let fresh = flag(&flags, "fresh").is_some();
     let mode = match (flag(&flags, "accept"), flag(&flags, "update")) {
         (Some(_), _) if only.is_empty() => return Err("--accept needs the entry names it accepts".into()),
         (Some(reason), _) => Mode::Accept(reason),
@@ -176,12 +199,19 @@ pub fn run_all(args: &[String]) -> Result<bool, String> {
     };
     if names.is_empty() {
         println!("regress: no entries in data/regress");
-        return Ok(true);
+        return Ok(0);
     }
     let t = Instant::now();
     let canary = flag(&flags, "canary").map(|s| if s == "default" { super::canary::DEFAULT } else { s });
     if canary.is_some() && !matches!(mode, Mode::Check) {
         return Err("--canary only checks: no --update/--accept".into());
+    }
+    if flag(&flags, "cached-only").is_some() {
+        let miss = uncached(&names)?;
+        if fresh || canary.is_some() || !miss.is_empty() {
+            println!("regress: {} of {} entries not cached for this binary (first: {})", miss.len(), names.len(), miss.first().map_or("-", String::as_str));
+            return Ok(UNCACHED);
+        }
     }
     let next = AtomicUsize::new(0);
     let lines = Mutex::new(Vec::new());
@@ -191,7 +221,7 @@ pub fn run_all(args: &[String]) -> Result<bool, String> {
                 while let Some(n) = names.get(next.fetch_add(1, Ordering::Relaxed)) {
                     let l = match canary {
                         Some(spec) => super::canary::one(n, spec),
-                        None => one(n, mode),
+                        None => one(n, mode, fresh),
                     };
                     println!("{}", l.text);
                     lines.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(l);
@@ -209,5 +239,8 @@ pub fn run_all(args: &[String]) -> Result<bool, String> {
         lines.len(),
         t.elapsed().as_secs_f64()
     );
-    Ok(fail + missing + error == 0)
+    Ok(u8::from(fail + missing + error > 0))
 }
+
+/// `run --cached-only`'s exit code when some entry would need a replay.
+pub const UNCACHED: u8 = 3;

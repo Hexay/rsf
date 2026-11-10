@@ -7,7 +7,7 @@ use crate::world::{self, World};
 pub const USAGE: &str = "usage: botfarm [--run NAME] [--bots N] [--groups G] [--vanillas V] [--scenarios reach,auto,<template>,…] [--duration SECS]
     [--world bigmap|default] [--colliders out/physics/<build>/colliders.bin]
     [--max-scenarios N] [--stub] [--seed S] [--server-dir DIR] [--port P] [--world-seed S]
-    [--stop-file F] [--surface F] [--rsre EXE] [--bin-dir DIR] [--replay-timeout SECS] [--tap-mb MB] [--console] [--probes data/probes.toml] [--segment SECS]
+    [--stop-file F] [--surface F] [--rsre EXE] [--bin-dir DIR] [--replay-timeout SECS] [--tap-mb MB] [--console] [--probes data/probes.toml] [--segment SECS] [--vs-bin COMMIT|PATH]
 botfarm report <out/botfarm/RUN>      rebuild report.md + summary.json from a run's scenario.json files
 botfarm triage <RUN|out/botfarm/RUN> [--colliders F] [--bin-dir DIR] [--replay-dir NAME] [--only 3,25] [--segments]
     [--vs PREV-RUN [--vs-bin COMMIT|PATH] [--jobs N] [--probes F]]   divergences by cause → <run>/triage.md (--vs: triage-vs-<prev>.md)
@@ -58,6 +58,9 @@ pub struct Config {
     /// `--segment K`: vanilla saves every K s inside a window; each segment replays from its own
     /// save (`segments.rs`).
     pub segment: Option<u32>,
+    /// `--vs-bin <commit|path>`: each kept scenario is also replayed with this (the previous
+    /// hunt's) binary while the lane plays on, so a later `triage --vs` finds it done.
+    pub vs_bin: Option<String>,
 }
 
 impl Config {
@@ -145,6 +148,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
         console: false,
         probes: None,
         segment: None,
+        vs_bin: None,
     };
     let mut it = args;
     while let Some(flag) = it.next() {
@@ -173,6 +177,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
             "--console" => c.console = true,
             "--probes" => c.probes = Some(val()?.into()),
             "--segment" => c.segment = Some(num(&val()?)?).filter(|k| *k > 0),
+            "--vs-bin" => c.vs_bin = Some(val()?),
             other => return Err(format!("unknown flag {other}\n{USAGE}")),
         }
     }

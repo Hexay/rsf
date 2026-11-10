@@ -38,7 +38,9 @@ and run repro against it with its own port (pick from 29100 + 20·k, k unique to
   build-lock hold, then the full regress under the gate lock; one line per stage, exit 0 = green.
   Commit first: a green gate of a clean tree is stamped, and the same tree + out/ inputs (a
   fast-forward merge, a re-run) skip it. Don't take the build lock once per cargo step: each
-  acquisition re-queues behind every other agent.
+  acquisition re-queues behind every other agent. Regress outcomes are cached per binary
+  (REPLAY.md § Outcome cache): after `--accept`/`--update`/a pin, re-gating the same build
+  replays only new entries, and with none skips the gate lock.
 - The regress set must pass: no ceiling exceeded. Improved entries: `regress run --update <names>`.
   A reviewed trade (a fix that pairs more actions and exposes other areas' causes): `--accept
   "<reason>" <names>` — never a blanket loosen — and put each in that commit's message as a

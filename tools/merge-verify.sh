@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Merge one fix branch into this checkout, gate it with tools/fixgate.sh, push if green.
+# usage: tools/merge-verify.sh <branch> [ref…]   (pushes HEAD to each ref, default master ballista)
+# One build-lock hold (fixgate), the gate stamp (a fast-forward of a gated branch is instant) and
+# the regress outcome cache (re-applied accepts don't replay). Several branches at once:
+# tools/merge-wave.sh (one verify per wave). Failing entries the branch accepted (its
+# Regress-Accept trailers) are re-accepted and committed; anything else stops before the push.
+set -u
+b=$1; shift
+refs=("$@"); [ ${#refs[@]} -gt 0 ] || refs=(master ballista)
+top=$(git rev-parse --show-toplevel) || exit 2
+cd "$top" || exit 2
+t0=$(date +%s)
+stamp() { echo "[$(($(date +%s) - t0))s] $*"; }
+git fetch -q origin
+base=$(git rev-parse HEAD)
+m=$(git merge --no-edit "origin/$b" 2>&1); rc=$?
+u=$(git diff --name-only --diff-filter=U); [ -n "$u" ] && { echo "CONFLICT $u"; exit 1; }
+[ $rc = 0 ] || { echo "MERGE-FAILED"; echo "$m" | head -8; exit 1; }
+stamp "merged: $(git log --oneline -1)"
+out=$(tools/fixgate.sh 2>&1); rc=$?
+echo "$out" | grep -vE '^(PASS)' | tail -n 15
+if [ $rc != 0 ]; then
+  log=$(echo "$out" | sed -n 's/^gate .* → //p' | head -1)
+  fails=$(awk '$1 == "FAIL" { print $2 }' "$log/regress.txt" 2>/dev/null)
+  other=$(grep -cE '^(ERROR|MISSING)' "$log/regress.txt" 2>/dev/null)
+  acc=$(git log --format='%(trailers:key=Regress-Accept,valueonly)' "$base..origin/$b")
+  [ -n "$fails" ] && [ "${other:-1}" = 0 ] || { stamp "NOT-PUSHED"; exit 1; }
+  for e in $fails; do
+    r=$(echo "$acc" | grep -m1 "^$e: " | cut -d' ' -f2-)
+    [ -n "$r" ] || { stamp "NOT-PUSHED: $e failed and $b has no Regress-Accept for it"; exit 1; }
+    tools/locked.sh gate target/sim/replay regress run --accept "$r [$b]" "$e" | tail -n 1
+  done
+  git commit -q -m "regress: re-apply $b accepts after earlier merges shifted their causes" data/regress
+  tools/fixgate.sh | tail -n 3 || { stamp "NOT-PUSHED"; exit 1; }
+fi
+for r in "${refs[@]}"; do
+  git push -q origin "HEAD:$r" || git push -q origin "HEAD:$r" || { stamp "PUSH-FAILED $r"; exit 1; }
+done
+stamp "PUSHED to ${refs[*]}"
+w=$(git worktree list --porcelain | awk -v b="refs/heads/$b" '/^worktree /{p=$2} $0=="branch "b{print p}')
+[ -n "$w" ] && git merge-base --is-ancestor "$(git -C "$w" rev-parse HEAD)" HEAD && git worktree remove --force "$w" && echo "removed $w"
+exit 0

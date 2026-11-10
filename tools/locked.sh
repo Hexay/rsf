@@ -56,7 +56,12 @@ t0=$(date +%s)
 ) </dev/null >&2 &
 reporter=$!
 disown
-flock -o "$lock" "$@"
+# one line per hold in out/.locks.log: requested, acquired, released (epoch s), wait/hold measurable
+ll=$(dirname "$0")/../out/.locks.log
+flock -o "$lock" sh -c 'date +%s >"$0"; exec "$@"' "$lock.$$.got" "$@"
 rc=$?
 kill "$reporter" 2>/dev/null
+printf '%s %s %s %s rc=%s %s %s\n' "$name" "$t0" "$(cat "$lock.$$.got" 2>/dev/null || echo -)" "$(date +%s)" "$rc" \
+  "$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")" "$(echo "$*" | cut -c1-120)" >>"$ll" 2>/dev/null
+rm -f "$lock.$$.got"
 exit $rc
