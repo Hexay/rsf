@@ -24,11 +24,11 @@ console = false
 "window.sav" = "2c7557b4bb6ccc3e459fdc7e8a6d632c15bdacc01543f9e72c90826e12a0e4b4"
 
 [expect]
-max_differ = 21
+max_differ = 13
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 729
-max_state_diffs = 320
+max_state_diffs = 276
 absent = [
     "ConsoleCommand extra destroy spear_wooden.entity @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -55,25 +55,25 @@ absent = [
     "ConsoleCommand missing destroy lamb @ -: -",
     "ConsoleCommand missing destroy lamb @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc onprojectilericochet missing destroy lamb @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #.#), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
+    "rpc moveitem extra destroy building_planner.entity @ -: -",
+    "rpc moveitem missing destroy bandage.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc onfeedbackreport extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc rpc_pickupstart missing spawn spear_wooden.entity @ small_fuel_generator.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra effect fleshbloodimpact @ -: -",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing destroy frog @ -: -",
-    "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     'ConsoleCommand missing spawn item_drop @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ crate_underwater_basic: -",
     "rpc doplace extra destroy chicken @ building_planner.entity: -",
-    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
-    "rpc moveitem extra destroy building_planner.entity @ -: -",
-    "rpc moveitem missing destroy bandage.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc onfeedbackreport extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ crate_underwater_basic: -",
-    "rpc rpc_pickupstart missing spawn spear_wooden.entity @ small_fuel_generator.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #.#), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsmount missing update @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc swaphotbar extra effect fleshbloodimpact @ -: -",
 ]

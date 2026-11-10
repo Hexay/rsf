@@ -21,7 +21,7 @@ console = false
 "window.sav" = "338beeb62f9232b2f54b3718a789779017e0f2cb34a8c3e11e87531e5e74594c"
 
 [expect]
-max_differ = 85
+max_differ = 83
 max_unmapped = 4
 max_kicked = 17
 max_unequal_probes = 0
@@ -74,17 +74,20 @@ absent = [
     "ConsoleCommand missing rpc destroyui @ -: bite # → #: attacker or target not spawned",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: bite # → #: attacker or target not spawned",
     "rpc serverfractionalreloadinsert missing destroy generic_deploy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "rpc doimmediatedemolish missing rpc updateditemcontainer @ electrical.branch.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: ClanManager.Server_Invite: CallsPerSecond(#)",
     "ConsoleCommand extra rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra rpc signalfromserverex @ -: eat → #: no corpse there",
     "ConsoleCommand missing console player.cinematic_play @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing effect confetticannon blast @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect generic1 @ -: -",
@@ -99,11 +102,9 @@ causes = [
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc blast missing effect confetticannon blast @ confetticannon.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dodeploy missing effect genericdig @ generic_deploy: -",
-    "rpc doimmediatedemolish missing rpc updateditemcontainer @ electrical.branch.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dragrpc extra destroy stag @ community: -",
     "rpc extinguish extra console chat.add @ torch.entity: DoDemolish rejected: CanDemolish",
     "rpc moveitem extra destroy mobileinventory.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",

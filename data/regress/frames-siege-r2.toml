@@ -23,22 +23,26 @@ console = false
 "window.sav" = "8efff4056671df01100e64fd73edff12b988d084be822478bb4e17faa19c24ef"
 
 [expect]
-max_differ = 23
+max_differ = 18
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 267
-absent = []
+max_state_diffs = 122
+absent = [
+    "ConsoleCommand extra rpc forcepositionto @ -: -",
+    "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_fireclientprojectile extra update @ ballistagun.static.entity: AntiHack AttackHack: Player down (ballistagun.static.entity)",
+    "rpc server_reloadstart extra rpc client_startreloading @ ballistagun.static.entity: -",
+    "rpc server_switchammoto missing console echo @ ballistagun.static.entity: -",
+]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "rpc doplace extra effect frame_place @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing destroy @ building_planner.entity: -",
@@ -48,7 +52,4 @@ causes = [
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc moveitem missing rpc client_recievelocalrelationships @ -: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
-    "rpc server_fireclientprojectile extra update @ ballistagun.static.entity: AntiHack AttackHack: Player down (ballistagun.static.entity)",
-    "rpc server_reloadstart extra rpc client_startreloading @ ballistagun.static.entity: -",
-    "rpc server_switchammoto missing console echo @ ballistagun.static.entity: -",
 ]

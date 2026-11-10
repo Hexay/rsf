@@ -268,3 +268,20 @@ fn a_spear_thrust_on_a_jacket_is_twenty_five_stab_less_the_armor() {
     // 25 Stab × (1 − wood_armor Stab 0.4).
     assert_eq!(b_health(&f), 40.0);
 }
+
+#[test]
+fn a_weapon_mods_item_entity_saves_as_a_projectile_weapon_mod() {
+    let mut f = fight(0.0);
+    let (_, held) = give_a(&mut f, SILENCER, 1, false);
+    let w = f.h.sim.world();
+    let e = w.resource::<NetIndex>().0[&NetId(held)];
+    let info = crate::entity::save::SaveInfo {
+        for_connection: crate::net::ConnId(1),
+        time: 0.0,
+        frame: 0,
+        for_disk: true,
+    };
+    let snap = crate::entity::save::save(w, e, info).unwrap();
+    assert!(snap.held_entity.is_none());
+    assert_eq!(snap.projectile_weapon_mod.as_deref().map(|m| m.zoom_level), Some(0));
+}

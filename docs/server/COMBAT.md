@@ -78,7 +78,8 @@ field (BaseMelee's; set the projectile's when it differs — TODO for W2: `Proje
   else the clothing base protection: a sixth, AntiVehicle 1; then `DamageProperties` by area),
   `UpdateMetabolism`, `DirectionalDamage(pointStart, majority, ceil(total))`.
 - `BasePlayer.Die`: the active item drops at the eyes, then `EligibleForWounding` (melee always,
-  a gun unless headshot, else fall/bite/bleeding/hunger/thirst/poison; not asleep, not within
+  a gun unless headshot, else fall/bite/bleeding/hunger/thirst/poison; not asleep, not mounted,
+  in no hurt trigger's contents (a scrap heli's Fall kill trigger kills outright), not within
   `rewounddelay` 60 s of the last wound start — which a botfarm window's save lacks: replays pin
   it, `combat::pins` `wounded_before`, docs/net/REPLAY.md) → crawling (health `Random.Range(int 7, int 12)`, 40–50 s) or
   incapacitated (fall: 2–6 hp, 10–25 s), `CLIENT_GetWoundedInformation`; `WoundingTick` each
@@ -109,7 +110,9 @@ field (BaseMelee's; set the projectile's when it differs — TODO for W2: `Proje
   frames instead (`clocks::frames`: each frame's f32 `deltaTime` once the next frame began, shifted
   by the replay's 1 ms packet delay, with its `RunQueue`). Left on hunt-11 (2026-11-08): ±1–3
   frames per join/respawn/leave boundary (≤ 0.02 s), since a packet's vanilla frame is not
-  recorded; vanilla's `secondsSleeping` per join runs ~1–2 frames longer than ours.
+  recorded; vanilla's `secondsSleeping` per join runs ~1–2 frames longer than ours. Captures
+  with per-packet `f`/`tt` stamps place frames on their own Time.time (`Warp::frame_start`);
+  frames-mutate-r1 still credits one frame early at the wake (2026-11-08, unresolved).
   `timeBorn` is `Epoch.Current` on vanilla's recorded wall clock (`persist::epoch_at`, pins
   `clock_ticks.wall`); RespawnAt's `respawnId` is a hash (`combat::respawn::RespawnId`; vanilla's
   is a random GUID, allow-listed).
@@ -449,7 +452,12 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   (`probe_fire.rs`; a `Think` hidden in a capped second restored), which replaces the wire
   estimates: hunt-11's saved fireballs had no grid at all, so ours thought on its own phase and
   the heat hits fell into other action windows. A hit player corpse
-  restarts its despawn clock (`BaseCorpse.OnAttacked`).
+  restarts its despawn clock and is gathered (`BaseCorpse.OnAttacked`, `animal::corpse::on_attacked`):
+  its prefab's `HumanBodyResourceDispenser` (humanmeat 5, bones 10, skull 1) plus
+  `fat.animal` 2 + ⌊secondsAlive / 180⌋ (≤ 20) from `BasePlayer.CreateCorpse`
+  (`combat::corpse::init_dispenser`; an NPC's or a loaded corpse's: the prefab's alone). Not
+  ported: the skull's name and "Gutted by" ownership (`OverrideOwnership`; needs `Item.name` and
+  the phrase token).
 - Corpse colliders (`combat::corpse_box`): `BaseCorpse.SetupRigidBody` gives a corpse whose root
   has no collider a BoxCollider of its `prefabRagdoll`'s `Ragdoll.primaryBody` box (size × 2, same
   centre). Data: `out/combat/<build>/corpses.json` (`placebake --bundles … --entities
@@ -457,9 +465,11 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   layer, `hasCollider` and that box (player_corpse: pelvis 0.094 × 0.152 × 0.387, layer 9
   Ragdoll). Spawned and restored corpses get it (`runtime::install_world_data` adds it to the save's
   corpses once the combat data is in). batch-3 s5: fire now reaches the seven saved corpses vanilla
-  burned, 22–37 hits each against vanilla's 25–40. Not ported: the corpse's rigidbody (it stays
-  where it spawned; vanilla's falls and rolls), the world pose of a parented corpse (one on an
-  elevator gets its local position), `PushRagdoll`.
+  burned, 22–37 hits each against vanilla's 25–40. The box follows the body as `item_physics`
+  moves it (its sweeps ignore it). Melee never tests it: a corpse is `IsOnMovingObject`
+  (`syncPosition`), which skips `OverlapSphereHasEntity` (`melee::check`; hunt-11 s1 #117 hit
+  1.1 m above vanilla's resting box). Not ported: the world pose of a parented corpse (one on an elevator gets its
+  local position), `PushRagdoll`.
 - `FlameExplosive` (`explosive::flame`: fire rockets, incendiary boulders, molotovs, napalm):
   before the base `Explode`, `numToCreate` `createOnExplode` fireballs at the explosive, each off
   an aim cone of `spreadAngle × spreadCurve(i/n)` around the impact normal (else up with

@@ -23,11 +23,11 @@ console = false
 "window.sav" = "d62eb9439ba7d2889eac022e40eecde33227176d4541a39c17670adee73027e3"
 
 [expect]
-max_differ = 34
+max_differ = 28
 max_unmapped = 6
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 180
+max_state_diffs = 177
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
@@ -71,14 +71,18 @@ absent = [
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
     "ConsoleCommand missing rpc destroyui @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing destroy cow @ -: -",
+    "ConsoleCommand missing destroy cow @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc dosimpleupgrade missing destroy cow @ door.hinged.industrial_a_c: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ slotmachine: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing console chat.add2 @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no container #",
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand missing console chat.add2 @ -: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: RPC_WantsMount: DPV water too shallow (# m)",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing destroy cow @ -: -",
-    "ConsoleCommand missing destroy cow @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect confetticannon blast @ -: -",
     "ConsoleCommand missing effect confetticannon blast @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc addui @ -: -",
@@ -90,14 +94,11 @@ causes = [
     "ConsoleCommand missing spawn bow_hunting.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc blast missing update @ confetticannon.deployed: -",
     "rpc cancelrotate missing update @ gearbox: -",
-    "rpc dosimpleupgrade missing destroy cow @ door.hinged.industrial_a_c: -",
     "rpc itemcmd missing rpc client_getwoundedinformation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem missing effect confetticannon blast @ -: MoveItem: no item #",
     "rpc removeselfauthorize missing update @ playerboat_privilege: ShopFront.AcceptClicked: IsVisible(#.#)",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
-    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ slotmachine: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc client_recievelocalrelationships @ slotmachine: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_createclan missing spawn survey_crater @ clan_manager: RPC_WantsMount: CanInteract",

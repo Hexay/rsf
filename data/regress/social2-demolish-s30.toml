@@ -21,11 +21,11 @@ console = false
 "window.sav" = "423ad9a863f6ce731a3bbb8fe84e8d6d2a0b54f0947d89087e85d51898d07b27"
 
 [expect]
-max_differ = 92
+max_differ = 89
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 527
+max_state_diffs = 508
 absent = [
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
     "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: -",
@@ -76,6 +76,8 @@ absent = [
     "rpc clentitythrow missing update @ chainsaw.entity: AntiHack ProjectileHack: Not throwable (chainsaw.entity)",
     "rpc rpc_openitemstorage missing rpc signalfromserverex @ snowmobile: -",
     "rpc rpc_wantsmount extra destroy chainsaw.entity @ snowmobile: -",
+    "ConsoleCommand missing destroy calfmale @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc pickup missing destroy calfmale @ wood-collectable: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -88,7 +90,6 @@ causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn confetticannon.deployed @ -: -",
     "ConsoleCommand missing destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand missing destroy calfmale @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy hatchet.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
@@ -118,7 +119,6 @@ causes = [
     "rpc moveitem missing destroy spear_wooden.entity @ -: PlayerAttack: IsActiveItem failed",
     "rpc moveitem missing effect generic1 @ -: PlayerAttack: IsActiveItem failed",
     "rpc moveitem missing rpc client_setjustattacked @ -: -",
-    "rpc pickup missing destroy calfmale @ wood-collectable: -",
     "rpc playerattack missing effect generic1 @ player: PlayerAttack: IsActiveItem failed",
     "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",

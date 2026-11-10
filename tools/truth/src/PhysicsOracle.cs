@@ -9,7 +9,7 @@ namespace Rsf.Truth
     /// Physics oracle for crates/rsf-physics (docs/physics/PHYSICS.md): reads probes written by
     /// `rsf-physics sample` from RSF_PHYSICS_IN, answers each with Physics.Raycast / SphereCast
     /// (QueryTriggerInteraction.Ignore) and TerrainMeta.HeightMap.GetHeight/GetNormal at the probe's
-    /// origin, writes RSF_PHYSICS_OUT, then RSF_PHYSICS_OUT + ".done".
+    /// origin, writes RSF_PHYSICS_OUT (+ ".caps" for capsule hits), then RSF_PHYSICS_OUT + ".done".
     /// </summary>
     internal static class PhysicsOracle
     {
@@ -21,6 +21,7 @@ namespace Rsf.Truth
             var output = Environment.GetEnvironmentVariable("RSF_PHYSICS_OUT");
             var bytes = File.ReadAllBytes(input);
             int count = bytes.Length / 36;
+            var caps = new StringBuilder();
             using (var w = new BinaryWriter(File.Create(output)))
             {
                 for (int i = 0; i < count; i++)
@@ -46,8 +47,24 @@ namespace Rsf.Truth
                     var name = Encoding.UTF8.GetBytes(any ? hit.collider.transform.root.name + "/" + hit.collider.name : "");
                     w.Write((ushort)name.Length);
                     w.Write(name);
+                    if (any && hit.collider is CapsuleCollider c)
+                    {
+                        var t = c.transform;
+                        caps.Append(i);
+                        foreach (var f in new[]
+                        {
+                            t.position.x, t.position.y, t.position.z, t.rotation.x, t.rotation.y, t.rotation.z, t.rotation.w,
+                            t.lossyScale.x, t.lossyScale.y, t.lossyScale.z, c.center.x, c.center.y, c.center.z,
+                            c.radius, c.height, c.direction, c.bounds.center.x, c.bounds.center.y, c.bounds.center.z,
+                            c.bounds.extents.x, c.bounds.extents.y, c.bounds.extents.z,
+                        })
+                            caps.Append(' ').Append(((uint)BitConverter.SingleToInt32Bits(f)).ToString("x8"));
+                        caps.Append('\n');
+                    }
                 }
             }
+            // One line per CapsuleCollider hit: its transform, lossyScale, collider fields and bounds.
+            File.WriteAllText(output + ".caps", caps.ToString());
             File.WriteAllText(output + ".done", count.ToString());
             Debug.Log($"[rsf-truth] physics oracle answered {count} probes");
         }

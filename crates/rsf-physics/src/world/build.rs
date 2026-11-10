@@ -50,6 +50,7 @@ impl PhysicsWorld {
         }
         world.set_terrain_ignores(ignores);
         world.set_prevent_building(prevent);
+        world.set_ocean(crate::water::Ocean::from_map(map));
         Ok((world, report))
     }
 }

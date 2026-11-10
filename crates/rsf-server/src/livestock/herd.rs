@@ -3,7 +3,7 @@
 //! graze, rest and breed with `UnityEngine.Random`, senses and the navmesh, none of which ours has,
 //! and a herd no client watches sends nothing for `animal::puppet` to pin. So the decisions are
 //! pinned as vanilla took them: each state entry steps the animal to the pose it held then, and
-//! each flag change runs the ported setter. A seen animal's movement stays with `animal::puppet`.
+//! each flag change runs the ported setter. A seen animal's sends stay with `animal::puppet`.
 
 use bevy_ecs::prelude::*;
 
@@ -20,14 +20,7 @@ use crate::math::Vec3;
 /// (13), Resting (14), Frisky (15), LyingIn (17).
 const FSM_FLAGS: i32 = 0x1_0000 | 0x8_0000 | 0x20_0000 | 0x40_0000 | 0x400_0000 | 0x800_0000 | 0x2000_0000;
 
-fn unseen(world: &World, id: u64) -> Option<Entity> {
-    if crate::animal::puppet::is_puppet(world, id) {
-        return None;
-    }
-    world.resource::<NetIndex>().0.get(&NetId(id)).copied()
-}
-
-fn vec3(b: [u32; 3]) -> Vec3 {
+pub(super) fn vec3(b: [u32; 3]) -> Vec3 {
     Vec3::new(f32::from_bits(b[0]), f32::from_bits(b[1]), f32::from_bits(b[2]))
 }
 
@@ -57,15 +50,17 @@ pub fn set_networked_flag(world: &mut World, e: Entity, bit: i32, on: bool) {
 }
 
 /// Pinned: an FSM state entry — the animal stands where vanilla's did then (its movement in
-/// between is the navmesh agent's, not ported); it changes network-grid group as it goes.
+/// between is the navmesh agent's, not ported); it changes network-grid group as it goes. A
+/// puppet takes the pose unsent (its group and sends stay its pins'): its last snapshot can be
+/// older than the FSM's last state entry (hunt-12: 41 end poses).
 pub fn enter_state(world: &mut World, id: u64, tick: &Tick) {
-    let (Some(e), Some(pos), Some(rot)) = (unseen(world, id), tick.pos, tick.rot) else { return };
+    let (Some(e), Some(pos), Some(rot)) = (world.resource::<NetIndex>().0.get(&NetId(id)).copied(), tick.pos, tick.rot) else { return };
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
         tf.position = vec3(pos);
         tf.rotation = vec3(rot);
     }
     colliders::move_colliders(world, e);
-    if world.get::<LimitNetworking>(e).is_some() {
+    if crate::animal::puppet::is_puppet(world, id) || world.get::<LimitNetworking>(e).is_some() {
         return;
     }
     let group = grid_group(world, e);

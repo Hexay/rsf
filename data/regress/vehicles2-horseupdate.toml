@@ -21,11 +21,11 @@ console = false
 "window.sav" = "df42d4ca7dc64e5eef58ab8fdde7c11422a0a302bf8966ed2d8a658bce4248b5"
 
 [expect]
-max_differ = 120
+max_differ = 121
 max_unmapped = 12
 max_kicked = 20
 max_unequal_probes = 0
-max_state_diffs = 553
+max_state_diffs = 544
 absent = [
     "ConsoleCommand extra destroy item_drop_backpack @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_horseupdate @ -: RPC #: IsActiveItem failed",
@@ -132,22 +132,18 @@ absent = [
     "rpc server_removeping extra rpc signalfromserverex @ -: -",
     "rpc server_setmotd extra destroy cowbell.weapon @ clan_manager: -",
     "rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing console chat.add2 @ -: -",
 ]
 causes = [
-    "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra console chat.add2 @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",
     "ConsoleCommand extra console echo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy bandage.entity @ -: -",
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra note.inv @ -: -",
-    "ConsoleCommand extra position generic_world @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand extra rpc client_setjustattacked @ -: RelationshipManager.SERVER_UpdatePlayerNote: CallsPerSecond(#)",
-    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: RPC_PickupStart: MaxDistance(#)",
     "ConsoleCommand extra spawn generic_deploy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console echo @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing destroy firecrackers.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -175,21 +171,15 @@ causes = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "VoiceData missing destroy instant_camera.entity @ -: -",
     "World extra destroy chair.deployed @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     'World missing destroy chicken.corpse @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc clentitythrow missing rpc client_horseupdate @ halloween-stone-collectable: -",
     "rpc dodemolish missing rpc client_horseupdate @ confetticannon.deployed: RPC # rejected: MaxDistance(#)",
-    "rpc itemcmd extra destroy cowbell.weapon @ -: -",
-    "rpc itemcmd extra destroy firecrackers.entity @ -: -",
-    "rpc itemcmd extra destroy instant_camera.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc itemcmd extra destroy spear_wooden.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc itemcmd missing rpc cl_playadditivemontage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc itemcmd missing rpc client_horseupdate @ -: -",
     "rpc itemcmd missing rpc updateditemcontainer @ -: -",
     "rpc moveitem extra console gametip.showtoast_translated @ -: MoveItem: no item #",
-    "rpc moveitem missing destroy cowbell.weapon @ -: MoveItem: no item #",
-    "rpc moveitem missing destroy firecrackers.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc moveitem extra effect fleshbloodimpact @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc moveitem missing destroy hammer.entity @ -: MoveItem: no item #",
     "rpc moveitem missing destroy spear_wooden.entity @ -: MoveItem: no item #",
     "rpc moveitem missing rpc client_horseupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -208,17 +198,11 @@ causes = [
     "rpc rpc_pickupstart extra rpc updateditemcontainer @ mortarpattern: RPC_PickupStart: MaxDistance(#)",
     "rpc rpc_reqequiphood missing destroy building_planner.entity @ player: -",
     "rpc rpc_reqequiphood missing rpc client_horseupdate @ -: -",
-    "rpc rpc_wantsdismount extra destroy instant_camera.entity @ piano.deployed: -",
-    "rpc rpc_wantsdismount missing destroy cowbell.weapon @ ridablehorse: -",
-    "rpc rpc_wantsdismount missing destroy firecrackers.entity @ piano.deployed: -",
     "rpc rpc_wantsdismount missing rpc client_horseupdate @ horsesaddle: -",
     "rpc rpc_wantsdismount missing rpc client_horseupdate @ horsesaddle: MoveItem: no container #",
     "rpc rpc_wantsdismount missing rpc client_horseupdate @ horsesaddle: MoveItem: no item #",
     "rpc rpc_wantsdismount missing rpc client_horseupdate @ ridablehorse: -",
-    "rpc rpc_wantsmount extra position generic_world @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantsmount extra rpc signalfromserverex @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantsmount extra rpc signalfromserverex @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantsmount missing destroy spear_wooden.entity @ ridablehorse: RPC_WantsMount: CanInteract",
+    "rpc rpc_wantsdismount missing rpc updateditemcontainer @ piano.deployed: -",
     "rpc rpc_wantsmount missing rpc client_horseupdate @ horsesaddlerear: RPC_WantsMount: CanInteract",
     "rpc rpc_wantsmount missing rpc client_horseupdate @ ridablehorse: RPC_WantsMount: CanInteract",
     "rpc rpc_wantsmount missing spawn pistol_revolver.entity @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
@@ -228,11 +212,10 @@ causes = [
     "rpc server_getlogs extra rpc client_receiveclanlogs @ clan_manager: -",
     "rpc server_getlogs missing rpc client_horseupdate @ clan_manager: RPC_WantsMount: CanInteract",
     "rpc server_getscoreevents missing rpc client_receiveclanscoreevents @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc server_removeping extra rpc signalfromserverex @ -: -",
     "rpc server_requestmarkers missing rpc client_horseupdate @ -: -",
     "rpc server_requesttrees missing rpc client_horseupdate @ tree_manager: -",
-    "rpc server_setmotd extra destroy cowbell.weapon @ clan_manager: -",
-    "rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: attacker or target not spawned",
+    "rpc server_stopnote missing rpc client_horseupdate @ cowbell.weapon: -",
+    "rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: target not spawned",
     "rpc sv_requestfile extra effect fleshbloodimpact @ piano.deployed: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ instant_camera.entity: -",
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
@@ -248,4 +231,5 @@ accepted = [
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: attacker or target not spawned",
     "4 drops vanilla refused (ItemCmd LOS) no longer spawn; the bite pin's target net id 39214 (a horse, ours 39414) used to hit an unrelated entity of ours at that id — let through: cause back: ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: attacker or target not spawned",
     "merge wave fix-vehicles4+fix-hurt: causes already accepted on master (fix-inv4: siege-anchor-s12 targetacquired, vehicles2-horseupdate montage) or cause-label shifts on entries whose totals improved; held-loot-s39 state +2 with differ -1 [merge-wave] — let through: cause back: ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: differ 121>120",
 ]

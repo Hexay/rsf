@@ -47,7 +47,7 @@ Player life commands `kill` / `injure` / `recover`: `combat::commands`, see COMB
 is read off `playerToTeam` (snapshot: the id to owner/admin/disk, else -1).
 - Commands (`console.rs`): `promote_id`, `leaveteam`, `acceptinvite`, `rejectinvite`,
   `kickmember`, `sendinvite <net id>` (7 m), `sendofflineinvite <steamid>`. TODO: `promote`
-  (look-at raycast), `addtoteam`, `forceaddtoteam`, `fakeinvite`, `createAndAddToTeam`, team chat,
+  (look-at raycast), `addtoteam`, `forceaddtoteam`, `fakeinvite`, `createAndAddToTeam`,
   map notes/pings in the team info, team persistence in our own saves.
 - Sends (`update.rs`): `CLIENT_ReceiveTeamInfo` on every membership/leader change, 1 s after
   EnterGame (`DelayedTeamUpdate`; teamless → `CLIENT_ClearTeam`) and every 4 ± 1 s while awake;

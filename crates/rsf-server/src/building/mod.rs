@@ -11,6 +11,7 @@ pub mod build;
 pub mod convars;
 pub mod defs;
 pub mod demolish;
+pub mod entity_prevent;
 pub mod errors;
 pub mod geom;
 pub mod ground_watch;

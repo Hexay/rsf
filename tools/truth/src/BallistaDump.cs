@@ -27,6 +27,13 @@ namespace Rsf.Truth
             Note("mountAnchor", gun.mountAnchor);
             Note("eyePositionOverride", gun.eyePositionOverride);
             Note("eyeCenterOverride", gun.eyeCenterOverride);
+            var dismounts = new List<object>();
+            foreach (var t in gun.dismountPositions ?? new Transform[0])
+            {
+                dismounts.Add(t != null ? VehicleDump.Path(t, root) : null);
+                if (t != null) Chain(t, root, nodes);
+            }
+            refs["dismountPositions"] = dismounts;
             for (var type = gun.GetType(); type != null && typeof(BallistaGun).IsAssignableFrom(type); type = type.BaseType)
                 foreach (var f in type.GetFields(Declared))
                 {

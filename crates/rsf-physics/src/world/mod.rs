@@ -25,6 +25,8 @@ pub enum ColliderRef {
     Terrain,
     Static(u32),
     Dynamic(DynamicHandle),
+    /// `WaterSystem.Trace`'s hit: no collider (`water::Ocean`).
+    Water,
 }
 
 /// `RaycastHit` as the server reads it.
@@ -87,6 +89,7 @@ pub struct PhysicsWorld {
     ignores: ignores::TerrainIgnores,
     prevent: prevent::PreventVolumes,
     dynamic: RwLock<DynamicSet>,
+    ocean: Option<crate::water::Ocean>,
 }
 
 /// Sizes of the world's parts, for the load report.
@@ -110,7 +113,18 @@ impl PhysicsWorld {
             ignores: ignores::TerrainIgnores::new(Vec::new()),
             prevent: Default::default(),
             dynamic: RwLock::default(),
+            ocean: None,
         }
+    }
+
+    pub fn set_ocean(&mut self, ocean: Option<crate::water::Ocean>) {
+        self.ocean = ocean;
+    }
+
+    /// port: WaterSystem.Trace — the calm sea's hit point (`water::Ocean::trace`); `None` without
+    /// a terrain or the map's topology.
+    pub fn water_trace(&self, origin: Vec3, direction: Vec3, max_distance: f32) -> Option<Vec3> {
+        self.ocean.as_ref()?.trace(self.terrain.as_ref()?, origin, direction, max_distance)
     }
 
     /// Sets the terrain-ignore volumes (`TerrainCollisionTrigger`s).
@@ -168,6 +182,7 @@ impl PhysicsWorld {
             ColliderRef::Terrain => self.terrain.as_ref().map(|_| (layers::layer::TERRAIN, 0)),
             ColliderRef::Static(i) => self.statics.get(i as usize).map(|c| (c.layer, c.owner)),
             ColliderRef::Dynamic(h) => self.read_dynamic().get(h).map(|c| (c.layer, c.owner)),
+            ColliderRef::Water => Some((layers::layer::WATER, 0)),
         }
     }
 

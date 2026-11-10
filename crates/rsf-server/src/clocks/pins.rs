@@ -129,6 +129,12 @@ pub struct ClockPins {
     pub herd_state: HashMap<String, VecDeque<Tick>>,
     #[serde(default)]
     pub herd_flag: HashMap<String, VecDeque<Tick>>,
+    /// A livestock animal's save cache built with its pose then (`livestock::save_pose`).
+    #[serde(default)]
+    pub herd_pose: HashMap<String, VecDeque<Tick>>,
+    /// Their latest pose (pos, rot: f32 bits) per net id.
+    #[serde(skip)]
+    pub cached_poses: HashMap<u64, ([u32; 3], [u32; 3])>,
     /// `OvergrazedArea.MarkOvergrazed` spawns, by vanilla's net id (`livestock::overgrazed`).
     #[serde(default)]
     pub overgraze: HashMap<String, VecDeque<Tick>>,
@@ -157,6 +163,10 @@ pub struct ClockPins {
     /// Each `frames` run as [its first index in `frames`, its first frame's `Time.time` bits].
     #[serde(default)]
     pub frame_runs: Vec<[u32; 2]>,
+    /// EnvSync's networked `dateTime` samples: (index in `frames` of vanilla's frame then, value)
+    /// (`metabolism::tod::pin_phase`).
+    #[serde(default)]
+    pub tod: Vec<(u32, i64)>,
     /// Per `draws` site, each call's loot container (`loot` records; `rand::Draws::tagged`).
     #[serde(default)]
     pub draw_tags: HashMap<String, Vec<u64>>,

@@ -20,10 +20,13 @@ console = false
 max_differ = 0
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 1688
+max_unequal_probes = 1676
 absent = [
     "ConsoleCommand missing rpc sethostilelength @ -: -",
     "rpc server_switchammoto missing rpc client_receiveaimdir @ mortar.entity: -",
 ]
 causes = []
-accepted = ["fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: differ 1>0"]
+accepted = [
+    "fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: differ 1>0",
+    "rider anchor no longer flip-flops by an ulp per tick (gun colliders move in place, prefab order kept): rider group-update timing back on vanilla's; coincident gun-collider sweep ties now hold prefab order, so some ballsweep-era anchor/aim probe matches and the visibility causes they hid shift back — let through: probes≠ 1686>1685",
+]

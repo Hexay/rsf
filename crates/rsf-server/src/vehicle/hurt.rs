@@ -3,12 +3,11 @@
 //! tick, with the Flesh impact on them. Boxes come from components.json (tools/truth
 //! `VehicleDump`).
 
-use std::collections::HashMap;
-
 use bevy_ecs::prelude::*;
 use rsf_physics::layers::mask::SERVER_PLAYERS;
 use rsf_physics::{Obb, QueryFilter, Volume};
 
+use super::hurt_contents::Contents;
 use super::track::Track;
 use crate::combat::effects::impact_effect;
 use crate::combat::hit::HitInfo;
@@ -27,7 +26,7 @@ pub struct HurtState(Vec<TriggerState>);
 
 #[derive(Debug, Default, Clone)]
 struct TriggerState {
-    entered: HashMap<Entity, f32>,
+    entered: Contents,
     next_tick: Option<f32>,
     /// The overlap the previous physics step saw (it takes effect one step later).
     seen: Vec<Entity>,
@@ -88,11 +87,13 @@ fn obb(world: &World, e: Entity, t: &HurtTrigger) -> Option<Obb> {
 }
 
 /// When the physics scene steps next (`FixedUpdate`, on the recording's grid when pinned), and
-/// whether this frame's `physics_step_due` stepped.
+/// whether this frame's `physics_step_due` stepped. `ticking`: the occupants of the trigger whose
+/// `OnTick` runs (its host's `HurtState` is taken meanwhile).
 #[derive(Resource, Debug, Default)]
 struct PhysicsStep {
     next: Option<f32>,
     stepped: bool,
+    ticking: Vec<Entity>,
 }
 
 /// Whether a physics step falls in this frame; once per frame, here. Gotcha: trigger enter/leave
@@ -107,7 +108,7 @@ fn physics_step_due(world: &mut World) -> bool {
         return false;
     }
     let next = crate::weapons::body_pins::next_fixed_step(world);
-    world.insert_resource(PhysicsStep { next: Some(next), stepped: true });
+    world.insert_resource(PhysicsStep { next: Some(next), stepped: true, ticking: Vec::new() });
     true
 }
 
@@ -148,13 +149,13 @@ pub fn frame(world: &mut World) {
                 // (an off trigger empties), only the occupants' positions lag a step.
                 let now_inside = occupants(world, host, t);
                 let seen = std::mem::replace(&mut st.seen, now_inside);
-                let inside = if *on { seen } else { Vec::new() };
-                st.entered.retain(|p, _| inside.contains(p));
+                let inside: Vec<Entity> = if *on { seen.into_iter().filter(|&p| collider_on(world, p)).collect() } else { Vec::new() };
+                st.entered.retain(|p| inside.contains(&p));
                 for p in &inside {
-                    st.entered.entry(*p).or_insert(now);
+                    st.entered.enter(*p, now);
                 }
             } else {
-                st.entered.retain(|p, _| world.get_entity(*p).is_ok());
+                st.entered.retain(|p| collider_on(world, p));
             }
             if st.entered.is_empty() {
                 st.next_tick = None;
@@ -166,15 +167,13 @@ pub fn frame(world: &mut World) {
                 if st.active_since.is_some_and(|a| now - a < t.activation_delay) {
                     continue;
                 }
-                let mut who: Vec<(u64, Entity, f32)> = st
-                    .entered
-                    .iter()
-                    .filter_map(|(&p, &at)| Some((world.get::<Networkable>(p)?.id.0, p, at)))
-                    .collect();
-                who.sort_unstable_by_key(|w| w.0);
-                for (_, p, at) in who {
+                // OnTick copies `entityContents` in the set's order.
+                let who: Vec<(Entity, f32)> = st.entered.iter().filter(|(p, _)| world.get_entity(*p).is_ok()).collect();
+                world.resource_mut::<PhysicsStep>().ticking = who.iter().map(|w| w.0).collect();
+                for (p, at) in who {
                     tick(world, host, t, p, at, now);
                 }
+                world.resource_mut::<PhysicsStep>().ticking.clear();
             }
         }
         if world.get_entity(host).is_ok() {
@@ -191,7 +190,24 @@ fn occupants(world: &mut World, host: Entity, t: &HurtTrigger) -> Vec<Entity> {
     phys.world.overlap(&Volume::Box(b), &QueryFilter::mask(SERVER_PLAYERS), &mut refs);
     let owners: Vec<u64> = refs.into_iter().filter_map(|r| phys.world.describe(r).map(|(_, o)| o)).collect();
     let mut q = world.query_filtered::<(Entity, &Networkable), With<Player>>();
-    q.iter(world).filter(|(_, n)| owners.contains(&n.id.0)).map(|(e, _)| e).collect()
+    // Same-step enters in net id order: PhysX's pair order is not ported.
+    let mut found: Vec<(u64, Entity)> = q.iter(world).filter(|(_, n)| owners.contains(&n.id.0)).map(|(e, n)| (n.id.0, e)).collect();
+    found.sort_unstable();
+    found.into_iter().map(|(_, e)| e).collect()
+}
+
+/// `DisablePlayerCollider` (death) runs `RemoveFromTriggers`: a player without colliders leaves at once.
+fn collider_on(world: &World, p: Entity) -> bool {
+    world.get::<crate::entity::colliders::EntityColliders>(p).is_some()
+}
+
+/// Whether the player's `triggers` hold an `IHurtTrigger` (`BasePlayer.EligibleForWounding`).
+pub fn in_hurt_trigger(world: &World, player: Entity) -> bool {
+    if world.get_resource::<PhysicsStep>().is_some_and(|t| t.ticking.contains(&player)) {
+        return true;
+    }
+    let Some(mut q) = world.try_query::<&HurtState>() else { return false };
+    q.iter(world).any(|s| s.0.iter().any(|st| st.entered.contains(player)))
 }
 
 /// port: TriggerHurtNotChild.IsInterested + the OnTick body for one occupant.

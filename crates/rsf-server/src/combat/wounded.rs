@@ -108,13 +108,16 @@ fn base_die(world: &mut World, e: Entity, info: Option<&HitInfo>) {
 }
 
 /// port: BasePlayer.EligibleForWounding — awake, unmounted, not re-wounded within
-/// `server.rewounddelay`; a melee hit always, a gun's unless a headshot, else by the majority
-/// damage type (no hurt triggers, game modes or NPC attackers).
+/// `server.rewounddelay`, in no hurt trigger; a melee hit always, a gun's unless a headshot, else
+/// by the majority damage type (no game modes or NPC attackers).
 fn eligible_for_wounding(world: &World, e: Entity, info: &HitInfo) -> bool {
     if !convars::WOUNDING_ENABLED || has(world, e, WOUNDED) || has(world, e, flags::SLEEPING) {
         return false;
     }
-    if since_wounded(world, e) < convars::REWOUND_DELAY {
+    if world.get::<crate::vehicle::mount::Mounted>(e).is_some() {
+        return false;
+    }
+    if since_wounded(world, e) < convars::REWOUND_DELAY || crate::vehicle::hurt::in_hurt_trigger(world, e) {
         return false;
     }
     if weapon_is(world, info, "BaseMelee") {

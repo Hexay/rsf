@@ -23,11 +23,11 @@ console = false
 "window.sav" = "871c6f41c7927a93b41517c7c25dd7d486e1e8852095745bf5e7f8ed6d89ea6f"
 
 [expect]
-max_differ = 59
+max_differ = 52
 max_unmapped = 6
 max_kicked = 15
 max_unequal_probes = 150
-max_state_diffs = 350
+max_state_diffs = 332
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console chat.add @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
@@ -99,9 +99,17 @@ absent = [
     "rpc server_getclanmetadata extra destroy bandage.entity @ clan_manager: ClanManager.Server_GetClanMetadata: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc server_getlogs extra destroy pistol_revolver.entity @ clan_manager: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc server_requesttrees extra destroy pistol_revolver.entity @ tree_manager: -",
+    "ConsoleCommand extra console echo @ -: -",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
+    "rpc playerattack extra destroy @ player: -",
+    "rpc playerattack extra rpc forceresetrotation @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing destroy @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc server_fireclientprojectile extra update @ ballistagun.static.entity: AntiHack AttackHack: Player down (ballistagun.static.entity)",
+    "ConsoleCommand missing console chat.add2 @ -: -",
+    "rpc rpc_hack missing console chat.add2 @ -: -",
+    "rpc server_notifywoundedopen missing console chat.add2 @ -: ClanManager.Server_GetLogs: CallsPerSecond(#)",
 ]
 causes = [
-    "ConsoleCommand extra console echo @ -: -",
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -109,11 +117,11 @@ causes = [
     'ConsoleCommand extra destroy lock.key @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra spawn bandage.entity @ -: -",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
     "ConsoleCommand extra spawn player_corpse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
@@ -123,7 +131,6 @@ causes = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc setinheritedvelocity @ -: -",
@@ -137,11 +144,8 @@ causes = [
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc notifydebugcameraended missing spawn spear_wooden.entity @ player: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc playerattack extra destroy @ player: -",
-    "rpc playerattack extra rpc forceresetrotation @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc playerattack missing destroy @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc playerattack extra rpc signalfromserverex @ player: -",
     "rpc playerattack missing update @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc rpc_hack missing console chat.add2 @ -: -",
     "rpc rpc_openloot missing destroy @ item_drop_backpack: ClanManager.Server_AcceptInvitation: CallsPerSecond(#)",
     "rpc rpc_pickupstart extra update @ calf: RPC_PickupStart: MaxDistance(#)",
     "rpc rpc_reqdorestrainedpush extra destroy stag @ player: -",
@@ -150,12 +154,11 @@ causes = [
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: RelationshipManager.SERVER_ChangeRelationship: CallsPerSecond(#)",
     "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_fireclientprojectile extra update @ ballistagun.static.entity: AntiHack AttackHack: Player down (ballistagun.static.entity)",
-    "rpc server_notifywoundedopen missing console chat.add2 @ -: ClanManager.Server_GetLogs: CallsPerSecond(#)",
     "rpc server_updatemarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile extra update @ calf: -",
 ]
 accepted = [
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "merge churn: cause accepted on the pre-wave base (a0ad8eb), dropped by a wave branch's older ceilings — let through: cause back: ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
 ]

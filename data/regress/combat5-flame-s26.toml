@@ -23,11 +23,11 @@ console = false
 "window.sav" = "198c1c2ad8880a4ac0c7d622e612def9b841484295caeeddb9f8552b5c9bffb9"
 
 [expect]
-max_differ = 68
+max_differ = 62
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 387
+max_state_diffs = 366
 absent = [
     "ConsoleCommand missing destroy lock.code.a.pilot @ -: FlameThrower.TogglePilotLight: IsActiveItem",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
@@ -92,10 +92,13 @@ absent = [
     "rpc server_startgesture extra position generic_world @ -: -",
     "rpc setfiring missing spawn syringe_medical.entity @ flamethrower.entity: -",
     "rpc useself missing destroy syringe_medical.entity @ syringe_medical.entity: -",
-]
-causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+]
+causes = [
     "ConsoleCommand extra spawn 2module_camper @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_fuel_tank.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -105,8 +108,6 @@ causes = [
     "ConsoleCommand missing destroy lock.code.a.pilot @ -: RPC # rejected: MaxDistance(#)",
     "ConsoleCommand missing destroy mace.baseballbat @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_fuel_tank.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy mortar_shell_basic @ -: -",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing effect decal_stab_flesh_01 @ -: -",
     "ConsoleCommand missing effect fleshbloodimpact @ -: -",
     "ConsoleCommand missing effect fleshbloodimpact @ -: DismountPlayer: invalid dismount point, killing the player",
@@ -129,7 +130,6 @@ causes = [
     "rpc itemcmd missing destroy modular_car_2mod_fuel_tank @ -: -",
     "rpc itemcmd missing effect genericdig @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "rpc itemcmd missing position generic_world @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "rpc moveitem extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing spawn 2module_flatbed @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc onprojectileupdate missing spawn 2module_camper @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc paste missing destroy player @ copy_paste: -",

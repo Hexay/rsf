@@ -95,8 +95,8 @@ kept as (start, length), so its saved rest rounds as vanilla's. A loot container
 `DecayEntity.OnDecay` on vanilla's Δt (and `decayVariance` where the probe watches it; older
 captures keep ours), so the cycle skips their own ticks; `ModularCar`/`HotAirBalloon.DecayTick`
 on each `IsOutside()` call they make past their gates; `StopBeingDemolishable`/`StopBeingRotatable`
-of placement windows no client saw. Not ported: the TOD clock
-(`environment.dateTime`), new buried items (`BuriedItems.Register`: a `System.Random` 85 % roll).
+of placement windows no client saw. `environment.dateTime` = `metabolism::tod` (METABOLISM.md § Environment). Not ported:
+new buried items (`BuriedItems.Register`: a `System.Random` 85 % roll).
 
 ## Opting in (new entity types)
 

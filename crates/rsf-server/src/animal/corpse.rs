@@ -74,7 +74,7 @@ fn server_init(world: &mut World, c: Entity, prefab: u32) {
 
 /// port: BaseCorpse.OnAttacked — `ResetRemovalTime`, the dispenser gathers, and a hit that
 /// gathered nothing is a plain `BaseCombatEntity.OnAttacked` (its death: `Kill(Gib)`).
-/// `blockDamageIfNotGather` is false on every animal corpse; no ragdoll push.
+/// `blockDamageIfNotGather` is false on every animal and player corpse; no ragdoll push.
 pub fn on_attacked(world: &mut World, c: Entity, info: &mut HitInfo) {
     reset_removal_time(world, c);
     if world.get::<Dispenser>(c).is_some() {

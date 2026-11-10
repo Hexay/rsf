@@ -11,7 +11,8 @@ namespace Rsf.Tap
     /// format; consumed by tools/replay clock_ticks.rs → rsf_server::livestock, replays only):
     /// herd_state: a LivestockAnimal's FSM entering a state ("state", its pose "pos"/"rot" then);
     /// herd_flag: one of its FSM flag setters changing its flag ("bit", "on");
-    /// overgraze: an OvergrazedArea.MarkOvergrazed spawn ("pos"); depleted_kill: DepletedArea.KillMe.
+    /// overgraze: an OvergrazedArea.MarkOvergrazed spawn ("pos"); depleted_kill: DepletedArea.KillMe;
+    /// herd_pose: a LivestockAnimal's save cache built (GetSaveCache), with the pose it saves.
     /// </summary>
     internal static class HerdTap
     {
@@ -37,6 +38,7 @@ namespace Rsf.Tap
             Patch(typeof(LivestockAnimal), "SetLyingIn", nameof(LyingInPrefix));
             Patch(typeof(OvergrazedArea), "MarkOvergrazed", null, null, nameof(OvergrazeFinalizer));
             Patch(typeof(DepletedArea), "KillMe", nameof(KillPrefix));
+            Patch(typeof(BaseNetworkable), "GetSaveCache", nameof(CachePrefix), nameof(CachePostfix));
             Debug.Log($"[rsf-tap] herd: {patched} methods patched");
         }
 
@@ -70,6 +72,20 @@ namespace Rsf.Tap
             if (!RandTap.OnMain || __result == null || __result.net == null) return __exception;
             ClockTap.End(ClockTap.Begin("overgraze", "ent", __result.net.ID.Value).Vec("pos", __result.transform.position));
             return __exception;
+        }
+
+        private static readonly AccessTools.FieldRef<BaseNetworkable, System.IO.MemoryStream> SaveCache =
+            AccessTools.FieldRefAccess<BaseNetworkable, System.IO.MemoryStream>("_SaveCache");
+
+        private static void CachePrefix(BaseNetworkable __instance, out bool __state) =>
+            __state = __instance is LivestockAnimal && SaveCache(__instance) == null;
+
+        // The pose BaseEntity.Save(forDisk) writes into the cache it builds.
+        private static void CachePostfix(BaseNetworkable __instance, bool __state)
+        {
+            if (!__state || !RandTap.OnMain || __instance.net == null) return;
+            var t = __instance.transform;
+            ClockTap.End(ClockTap.Begin("herd_pose", "ent", __instance.net.ID.Value).Vec("pos", t.localPosition).Vec("rot", t.localRotation.eulerAngles));
         }
 
         private static void KillPrefix(DepletedArea __instance)

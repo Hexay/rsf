@@ -52,6 +52,8 @@ pub struct BallistaNodes {
     pub middle_ground_check: Option<usize>,
     pub left_side_checks: Vec<usize>,
     pub right_side_checks: Vec<usize>,
+    /// `BaseMountable.dismountPositions` (dumps before 2026-11-08 lack them).
+    pub dismounts: Vec<usize>,
     /// `areaChecks`, in pitch-transform space.
     pub area_checks: Vec<Bounds>,
     pub player_collider: Option<GunCollider>,
@@ -153,6 +155,7 @@ pub fn parse(c: &Value) -> Option<BallistaNodes> {
         middle_ground_check: one("middleGroundCheck"),
         left_side_checks: many("leftSideCheckPositions"),
         right_side_checks: many("rightSideCheckPositions"),
+        dismounts: many("dismountPositions"),
         area_checks,
         player_collider,
         nodes,

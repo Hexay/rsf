@@ -21,10 +21,10 @@ console = false
 "window.sav" = "1f75b0cf58aca7e058577f4ce13a1f8900de8f1a9762c758545ca4048a937d60"
 
 [expect]
-max_differ = 75
+max_differ = 74
 max_unmapped = 2
 max_kicked = 13
-max_unequal_probes = 2161
+max_unequal_probes = 1752
 absent = [
     "ConsoleCommand extra destroy spear_wooden.entity @ -: -",
     "ConsoleCommand extra spawn player @ -: -",
@@ -133,6 +133,8 @@ absent = [
     "rpc server_updaterole extra destroy calf @ clan_manager: -",
     "ConsoleCommand missing destroy @ -: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: MoveItem: no item #",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc cl_stopmontage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -141,7 +143,7 @@ causes = [
     "ConsoleCommand extra effect generic1 @ -: -",
     "ConsoleCommand extra effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra position generic_world @ -: -",
-    "ConsoleCommand extra rpc cl_stopmontage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc cl_stopmontage @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -190,7 +192,6 @@ causes = [
     "rpc rpc_lead missing update @ calf: -",
     "rpc rpc_pickupstart extra spawn vending_mapmarker @ confetticannon.deployed: RPC_PickupStart: MaxDistance(#)",
     "rpc rpc_pickupstart missing update @ calf: -",
-    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_fireclientprojectile missing console echo @ ballistagun.static.entity: -",
     "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",

@@ -21,11 +21,11 @@ console = false
 "window.sav" = "84cb734c3fda87b4bed2138d638b3e7e91cc746b34b19a77c36f2f2a600afc8a"
 
 [expect]
-max_differ = 56
+max_differ = 30
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 95
-max_state_diffs = 520
+max_state_diffs = 500
 absent = [
     "ConsoleCommand missing position generic_world @ -: -",
     "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -71,15 +71,8 @@ absent = [
     "rpc moveitem missing destroy pistol_revolver.entity @ -: bite # → #: attacker or target not spawned",
     "rpc startreload missing destroy pistol_revolver.entity @ compound_bow.entity: bite # → #: attacker or target not spawned",
     "rpc sv_requestfile missing destroy pistol_revolver.entity @ cow: bite # → #: attacker or target not spawned",
-]
-causes = [
-    "ConsoleCommand extra destroy waterstorage @ -: -",
-    "ConsoleCommand extra destroy waterstorage @ -: bite # → #: target not spawned",
-    "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/rhib/rhib.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarinesolo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
-    "ConsoleCommand missing destroy 50cal.left.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarinesolo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -88,37 +81,46 @@ causes = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: bite # → #: target not spawned",
-    "ConsoleCommand missing rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing rpc updateitem @ -: -",
-    "ConsoleCommand missing rpc updateitem @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc updateitem @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc dodemolish missing destroy pistol_revolver.entity @ mailbox.deployed: DoDemolish rejected: CanDemolish",
-    "rpc dodrink missing update @ watergun.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc doimmediatedemolish missing destroy pistol_revolver.entity @ smartswitch: -",
-    "rpc milkcow extra update @ cow: -",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: RPC_WantsMount: IsVisible(#)",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: -",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: bite # → #: target not spawned",
-    "rpc moveitem missing effect fleshbloodimpact @ -: -",
-    "rpc moveitem missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc playerattack missing destroy pistol_revolver.entity @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc reload missing destroy pistol_revolver.entity @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc rpc_pickupstart missing destroy pistol_revolver.entity @ soundlight.deployed: -",
     "rpc rpc_pickupstart missing destroy pistol_revolver.entity @ waterwellstatic: -",
+    "rpc server_deleterole missing destroy pistol_revolver.entity @ clan_manager: -",
+    "rpc startreload missing destroy pistol_revolver.entity @ compound_bow.entity: -",
+    "rpc sv_requestfile missing destroy pistol_revolver.entity @ cow: -",
+    "rpc sv_requestfile missing destroy pistol_revolver.entity @ weaponrack_single1.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+]
+causes = [
+    "ConsoleCommand extra destroy waterstorage @ -: -",
+    "ConsoleCommand extra destroy waterstorage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy waterstorage @ -: bite # → #: target not spawned",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/rhib/rhib.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarinesolo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarinesolo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy 50cal.left.entity @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc updateitem @ -: -",
+    "ConsoleCommand missing rpc updateitem @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc updateitem @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc dodrink missing update @ watergun.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc milkcow extra update @ cow: -",
+    "rpc moveitem missing effect fleshbloodimpact @ -: -",
+    "rpc moveitem missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsmount missing rpc forcepositiontoparentoffset @ piano.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantspush missing update @ rhib: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
-    "rpc server_deleterole missing destroy pistol_revolver.entity @ clan_manager: -",
     "rpc serverupdatesettings missing rpc client_receiveteaminfo @ soundlight.deployed: -",
-    "rpc startreload missing destroy pistol_revolver.entity @ compound_bow.entity: -",
     "rpc stopfiring missing update @ watergun.entity: -",
     "rpc sv_drink missing rpc updateditemcontainer @ player: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
     "rpc sv_requestfile extra spawn codelockedhackablecrate_ghostship @ watergun.entity: -",
-    "rpc sv_requestfile missing destroy pistol_revolver.entity @ cow: -",
-    "rpc sv_requestfile missing destroy pistol_revolver.entity @ weaponrack_single1.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc svswitch missing update @ industrialcrafter.deployed: -",
 ]
 accepted = [

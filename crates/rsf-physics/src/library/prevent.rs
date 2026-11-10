@@ -24,7 +24,7 @@ impl ColliderLibrary {
             scale,
         };
         for (part, monument) in self.prevent.get(&id).into_iter().flatten() {
-            if let Some(geom) = place::place(&self.meshes, part, &root) {
+            if let Some(geom) = place::place(&self.meshes, part, &root, None) {
                 out.push((Collider { geom, layer: part.layer, owner: 0 }, monument.clone()));
             }
         }
@@ -33,6 +33,10 @@ impl ColliderLibrary {
     /// Prefab `id`'s Prevent_Building colliders.
     pub fn prevent(&self, id: u32) -> &[(Part, String)] {
         self.prevent.get(&id).map_or(&[], Vec::as_slice)
+    }
+
+    pub fn set_prevent(&mut self, id: u32, parts: Vec<(Part, String)>) {
+        self.prevent.insert(id, parts);
     }
 
     pub fn prevent_count(&self) -> usize {

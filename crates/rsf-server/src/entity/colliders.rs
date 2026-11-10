@@ -122,6 +122,7 @@ fn player_collider(shape: PlayerShape, at: rsf_physics::Vec3, owner: Owner) -> C
             a: at + rsf_physics::Vec3::UP * lo,
             b: at + rsf_physics::Vec3::UP * hi,
             radius,
+            physx: false,
         },
         layer: rsf_physics::layers::layer::PLAYER_SERVER,
         owner,

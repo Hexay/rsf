@@ -56,6 +56,10 @@ pub fn send_clock(world: &mut World, s: &Scene, n: u32) {
             _ => add_seconds(at, -lead),
         };
     }
+    let set = world.get::<Restored>(e).and_then(|r| r.0.environment.as_ref()).map(|env| env.date_time);
+    if let (Some(set), Some(mut c)) = (set, world.get_resource_mut::<crate::metabolism::tod::TodClock>()) {
+        c.set_binary(set);
+    }
     world
         .entity_mut(e)
         .insert((NetworkDirty, PinnedEngineTime(s.engine_time)));

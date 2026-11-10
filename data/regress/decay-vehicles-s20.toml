@@ -27,7 +27,7 @@ max_differ = 60
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 297
+max_state_diffs = 272
 absent = [
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -40,6 +40,7 @@ absent = [
     "rpc clentitythrow missing update @ torch.entity: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calf: -",
     "rpc sv_descend missing effect decal_bullet_flesh_entry_01 @ vineswingmountable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: -",
@@ -76,7 +77,6 @@ causes = [
     "rpc doimmediatedemolish missing destroy 50cal.single.entity @ pt_boat_turret_rear: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc doimmediatedemolish missing effect decal_bullet_flesh_exit_01 @ loot_barrel_2: -",
     "rpc moveitem extra destroy dartboard.deployed @ -: DoDemolish rejected: CanDemolish",
-    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
     "rpc moveitem missing spawn player @ -: -",
     "rpc onprojectileattack missing destroy generic_deploy @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on scientistnpc_junkpile_pistol bone #)",
     "rpc pairwithapp missing destroy 50cal.single.entity @ smartalarm: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -85,6 +85,7 @@ causes = [
     "rpc requestanimalstats missing update @ calf: -",
     "rpc requestparachutedeploy missing destroy 50cal.left.entity @ -: -",
     "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",
+    "rpc rpc_openloot missing destroy pistol_revolver.entity @ refinery_small_deployed: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: -",
     "rpc rpc_openloot missing rpc signalfromserverex @ ptboat_turret_front: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
@@ -93,7 +94,7 @@ causes = [
     "rpc serverpetchicken missing effect genericplacement @ simplechicken.entity: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc startreload missing destroy dartboard.deployed @ pistol_revolver.entity: RPC #: IsActiveItem failed",
-    "rpc sv_descend missing effect decal_bullet_flesh_entry_01 @ vineswingmountable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_descend missing effect decal_bullet_flesh_entry_01 @ vineswingmountable: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule",
     "rpc sv_receiveclientaim missing rpc signalfromserverex @ ptboat_turret_front: -",
     "rpc sv_requestfile extra spawn 2module_camper @ calf: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ spookyspeaker: -",
@@ -102,4 +103,5 @@ causes = [
 accepted = [
     "vine riders no longer terrain-killed: player survives the descend, more actions pair; corpse contents and projectile/ram/team causes exposed — let through: state≠ 291>275",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 297>291",
+    "life5 TOD port: frameless capture, timeFraction unpinnable; temperature ulps shift while dateTime 0.86 s -> <=0.3 s — let through: state≠ 284>281",
 ]

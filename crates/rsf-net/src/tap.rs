@@ -37,6 +37,8 @@ pub struct Frame {
     /// The first client packet's `t` of the frame (`group_frames`); the packet's own `t` as
     /// parsed.
     pub start: f64,
+    /// The frame's `Time.time` (`tt`).
+    pub time: f32,
 }
 
 /// Sets each client packet's `Frame::start` to its frame's first client packet's `t`: a frame's
@@ -162,7 +164,7 @@ fn record(fields: &[(&str, &str)]) -> Result<Record, String> {
         conns: Vec::new(),
         frame: None,
     };
-    let (mut conn, mut raw) = (false, false);
+    let (mut conn, mut raw, mut tt) = (false, false, None);
     for &(key, value) in fields {
         let num = |e: std::num::ParseIntError| format!("{key}: {e}");
         match key {
@@ -189,12 +191,14 @@ fn record(fields: &[(&str, &str)]) -> Result<Record, String> {
                     .map(|s| s.parse().map_err(num))
                     .collect::<Result<_, _>>()?;
             }
-            "f" => r.frame = Some(Frame { count: value.parse().map_err(num)?, start: 0.0 }),
+            "f" => r.frame = Some(Frame { count: value.parse().map_err(num)?, start: 0.0, time: 0.0 }),
+            "tt" => tt = Some(f32::from_bits(value.parse().map_err(num)?)),
             _ => {}
         }
     }
     if let Some(f) = &mut r.frame {
         f.start = r.t;
+        f.time = tt.unwrap_or_default();
     }
     if !conn || !raw || r.dir.is_empty() || r.ty.is_empty() {
         return Err("missing conn, dir, type or raw".into());

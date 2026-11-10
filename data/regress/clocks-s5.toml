@@ -21,11 +21,11 @@ console = false
 "window.sav" = "20fcd0139616b91e40e38fff7c061922542fd0a647e336c13959b148a42dd0f1"
 
 [expect]
-max_differ = 70
+max_differ = 65
 max_unmapped = 0
-max_kicked = 1
+max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 441
+max_state_diffs = 414
 absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra spawn calfmale @ bandage.entity: Signage.UpdateSign: MaxDistance { max: #.#, check_parent: false }",
@@ -181,24 +181,34 @@ absent = [
     "ConsoleCommand missing destroy timer @ -: bite # → #: attacker or target not spawned",
     "rpc moveitem missing effect lock.code.unlock @ -: bite # → #: attacker or target not spawned",
     "rpc rpc_startclimb missing rpc rpc_openlootpanel @ player: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing destroy timer @ -: eat → #: no corpse there",
+    "ConsoleCommand missing spawn workbench3.deployed @ -: -",
+    "rpc addselfauthorize missing destroy workbench3.deployed @ playerboat_privilege: -",
+    "rpc moveitem missing spawn timer @ -: -",
+    "rpc rpc_lead missing update @ calf: -",
+    "rpc rpc_lead missing update @ calfmale: -",
+    "rpc rpc_pickupstart missing update @ calf: -",
+    "rpc rpc_startclimb missing rpc rpc_openlootpanel @ player: eat → #: no corpse there",
+    "rpc sv_requestfile missing update @ calfmale: -",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack ReloadHack: T-#.#s (lr#.entity)",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy lock.code @ -: -",
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra effect fleshbloodimpact @ -: -",
     "ConsoleCommand extra rpc onrespawninformation @ -: -",
     "ConsoleCommand extra rpc signalfromserverex @ -: DismountPlayer: invalid dismount point, killing the player",
-    "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing console echo @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack ReloadHack: T-#.#s (lr#.entity)",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack ReloadHack: T-#.#s (lr#.entity)",
-    "ConsoleCommand missing destroy timer @ -: eat → #: no corpse there",
     "ConsoleCommand missing rpc client_changeskin @ -: -",
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
@@ -211,8 +221,6 @@ causes = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn player_corpse @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand missing spawn workbench3.deployed @ -: -",
-    "rpc addselfauthorize missing destroy workbench3.deployed @ playerboat_privilege: -",
     "rpc doimmediatedemolish missing rpc signalfromserverex @ electric.wallcabinet.deployed: -",
     "rpc itemcmd extra console chat.add @ -: -",
     "rpc moveitem extra console chat.add @ -: -",
@@ -221,17 +229,14 @@ causes = [
     "rpc moveitem missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
     "rpc moveitem missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
-    "rpc moveitem missing spawn timer @ -: -",
     "rpc playerattack missing destroy pistol_revolver.entity @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code: -",
-    "rpc rpc_lead missing update @ calf: -",
-    "rpc rpc_lead missing update @ calfmale: -",
+    "rpc rpc_lead extra update @ calfmale: -",
     "rpc rpc_makebed extra console gametip.showtoast_translated @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_pickupstart extra rpc signalfromserverex @ easel.deployed: DismountPlayer: invalid dismount point, killing the player",
+    "rpc rpc_pickupstart extra update @ calf: -",
     "rpc rpc_pickupstart extra update @ scraptransporthelicopter: -",
-    "rpc rpc_pickupstart missing update @ calf: -",
-    "rpc rpc_startclimb missing rpc rpc_openlootpanel @ player: eat → #: no corpse there",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
     "rpc rpc_wantsmount missing rpc forcepositionto @ scraptransporthelicopter: RPC_WantsMount: not mounted in the recording [user #]",
@@ -242,8 +247,8 @@ causes = [
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_setid missing rpc forceresetrotation @ cctv_deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_stoppainting extra rpc signalfromserverex @ easel.deployed: DismountPlayer: invalid dismount point, killing the player",
+    "rpc sv_requestfile extra update @ calfmale: -",
     "rpc sv_requestfile extra update @ scraptransporthelicopter: -",
-    "rpc sv_requestfile missing update @ calfmale: -",
     "rpc sv_togglereverse missing destroy @ smallengine.deployed: -",
     "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: -",
     "rpc tryunlock missing effect lock.code.unlock @ lock.code: -",

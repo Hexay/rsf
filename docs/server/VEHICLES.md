@@ -18,9 +18,9 @@ vehicles' seats and storages count as theirs (`children::parent_of`).
 | Ported (deterministic) | Pinned from the recording (`rsf.pins`, tools/replay `vehicles.rs`, `vehicle_tracks.rs`, `vehicle_deaths.rs`) |
 |---|---|
 | `UpdateClients` RPCs and their `InvokeRandomized` cadence (`update.rs`): `CLIENT_BatteringRamUpdate` always (0.1 ± 0.01 s); `BikeUpdate`/`SP`/`SC`, `SnowmobileUpdate` (0.15 ± 0.02), `SubmarineUpdate`, `ModularCarUpdate`, the DPV's `CL_UpdateCosmetics` with a driver; `PlayerHelicopter.UpdateNetwork` (0.2 ± 0.05: a network update while driven); `CLIENT_HorseUpdate` (0.333 ± 0.1) while a horse is ridden (`IsLeading` not ported; stamina as restored, walk gait, no input). A replay runs them when vanilla sent them (`vehicle_tracks` `updates`, `track::UpdatePins`): the jitter is vanilla's global `Random` | `vehicle_tracks`: every root rigid body's poses as vanilla's physics moved it (`track.rs`) — vehicles, hackable crates and any other root entity no other pin or system moves (players, AI, dropped items, thrown/fired things, fireballs, corpses excluded); saved and pinned-world ones by uid, fresh ones by prefab + spawn ≤ 1 m / ±1 s; snapshot steps carry the group. A body moved within 0.25 s is *moving*: its colliders go to AntiHack's cast checks (`ShouldUseCastNoClipChecks`' velocity rule, `entity::cast_noclip`), and its velocity feeds `GetSpeed` |
-| `RPC_WantsMount` / `RPC_WantsDismount` (`mount.rs`, `dismount.rs`): IsVisible(3), CanInteract, seat taken, dead/wounded; the DPV's `WaterIsDeepEnough` (`dpv.rs`: ocean depth over the terrain ≥ 0.75 m, else `CL_TooShallowToMount`); the free seat whose mount anchor is nearest the eyes + 1 m (a pinned mount's seat type first); `MountPlayer` / `DismountPlayer` (position, immediate update, `ForcePositionTo` + `ForceResetRotation`, seat `Busy`, vehicle `InUse`/`Reserved11`/`Reserved17`); a destroyed seat (`DoServerDestroy` → `DismountAllPlayers`, `entity::kill`) or a disconnect off a seat without `allowSleeperMounting` (`StartSleeping` → `EnsureDismounted`) puts its rider off the same way; riders follow their seat's root every frame; mounted ticks are dropped by AntiHack | `mounts`: per userid, each `basePlayer.mounted` change vanilla made (time, position, seat prefab, `dies`: the player dead within 0.25 s — a destroyed seat's invalid dismount point, which ours answers with `ForcePositionTo` in place + `Hurt(1000, Suicide)`): the `HasValidDismountPosition` / seat-clip / anchor-distance checks are physics. A request (or a seat's destruction) takes a matching change within −0.2/+1 s; unpinned, the anchor is the prefab's `mountAnchor`; dismount points are ours (§ Dismount points), and a pinned dismount keeps ours where it is vanilla's point |
+| `RPC_WantsMount` / `RPC_WantsDismount` (`mount.rs`, `dismount.rs`): IsVisible(3), CanInteract, seat taken, dead/wounded; the DPV's `WaterIsDeepEnough` (`dpv.rs`: ocean depth over the terrain ≥ 0.75 m, 0 where `GetWaterInfo` is invalid — above the surface or > 1 m under the terrain — else `CL_TooShallowToMount`); a snowmobile's driver seat first while it has no driver, behind `CanPlayerSeeMountPoint` (`snowmobile.rs`); the free seat whose mount anchor is nearest the eyes + 1 m (a pinned mount's seat type first); `MountPlayer` / `DismountPlayer` (position, immediate update, `ForcePositionTo` + `ForceResetRotation`, seat `Busy`, vehicle `InUse`/`Reserved11`/`Reserved17`); a destroyed seat (`DoServerDestroy` → `DismountAllPlayers`, `entity::kill`) or a disconnect off a seat without `allowSleeperMounting` (`StartSleeping` → `EnsureDismounted`) puts its rider off the same way; riders follow their seat's root every frame; mounted ticks are dropped by AntiHack | `mounts`: per userid, each `basePlayer.mounted` change vanilla made (time, position, seat prefab, `dies`: the player dead within 0.25 s — a destroyed seat's invalid dismount point, which ours answers with `ForcePositionTo` in place + `Hurt(1000, Suicide)`): the `HasValidDismountPosition` / seat-clip / anchor-distance checks are physics. A request (or a seat's destruction) takes a matching change within −0.2/+1 s; unpinned, the anchor is the prefab's `mountAnchor`; dismount points are ours (§ Dismount points), and a pinned dismount keeps ours where it is vanilla's point |
 | Loot RPCs (`loot.rs`): `RPC_OpenFuel` (bikes, snowmobile driver, cars, ram, submarines, DPV, crane, rowboat driver, balloon; a helicopter's driver or nobody, IsVisible 6), `RPC_OpenStorage` (attack heli rockets, IsVisible 3; flares of the scrap/mini heli, off and unmounted), `RPC_OpenItemStorage` / `RPC_OpenTorpedoStorage` (MaxDistance 3; torpedoes mounted), `SERVER_OpenAmmo` (catapult, not `Reserved11`) → the child storage of the type's `*StoragePrefab` → `StorageContainer.PlayerOpenLoot` (`loot::panel::player_open_loot`; fuel within 3 m of the storage) | `vehicle_collisions`: unattached effects under `assets/content/vehicles/` named `collision`, `debris_effect`, `wheel-impact`, played where vanilla did while a vehicle of ours is within 12 m |
-| `TriggerHurtNotChild` (`hurt.rs`): per box, occupants = players whose server colliders overlap it, taken on vanilla's 16 Hz physics grid (`body_pins::next_fixed_step`) one step late; `OnTick` every `1/DamageTickRate` while occupied: mounted on the source (or any vehicle, `ignoreAllVehicleMounted`) skipped, a player parented on the source (`HasEntityInParents`, `TriggerParent`) skipped, `activationDelay` since the box went active (trains, Bradley), `DamageDelay`, `RequireUpAxis`; damage `DamagePerSecond/rate`, × \|`GetSpeed`\| when the prefab sets a GroundVehicle `SourceEntity` (the siege weapons set none: full damage, the weapon as initiator, riders hurt too); `OnAttacked` with Flesh at the player's +1 m, then `ImpactEffect`. Front/rear triggers of bikes, snowmobiles, cars and trains only beyond ±1 m/s; the crane's `OnTriggers` only with the engine on; a helicopter's kill triggers (`BaseHelicopter.VehicleFixedUpdate`: `SetActive(velocity.y < 0)`, no engine or rotor condition) while its pinned track descends, by the velocity carried into the step's pose, and during a fresh heli's unrecorded fall (`track::Pending`) | `vehicle_pushes`: `SetInheritedVelocity` (`TriggerPlayerForce` push-out triggers) per userid, sent while the player is within 12 m of a vehicle |
+| `TriggerHurtNotChild` (`hurt.rs`): per box, occupants = players whose server colliders overlap it, taken on vanilla's 16 Hz physics grid (`body_pins::next_fixed_step`) one step late; `OnTick` every `1/DamageTickRate` while occupied, occupants in `entityContents` HashSet order (`hurt_contents.rs`: enter order, freed slots reused; same-step enters by net id — PhysX's pair order is not ported): mounted on the source (or any vehicle, `ignoreAllVehicleMounted`) skipped, a player parented on the source (`HasEntityInParents`, `TriggerParent`) skipped, `activationDelay` since the box went active (trains, Bradley), `DamageDelay`, `RequireUpAxis`; damage `DamagePerSecond/rate`, × \|`GetSpeed`\| when the prefab sets a GroundVehicle `SourceEntity` (the siege weapons set none: full damage, the weapon as initiator, riders hurt too); `OnAttacked` with Flesh at the player's +1 m, then `ImpactEffect`. Front/rear triggers of bikes, snowmobiles, cars and trains only beyond ±1 m/s; the crane's `OnTriggers` only with the engine on; a helicopter's kill triggers (`BaseHelicopter.VehicleFixedUpdate`: `SetActive(velocity.y < 0)`, no engine or rotor condition) while its pinned track descends, by the velocity carried into the step's pose, and during a fresh heli's unrecorded fall (`track::Pending`) | `vehicle_pushes`: `SetInheritedVelocity` (`TriggerPlayerForce` push-out triggers) per userid, sent while the player is within 12 m of a vehicle |
 | `RPC_WantsPush` (`push.rs`, MaxDistance 5): not mounted, not pushed within 1 s, engine off, a siege weapon not being pulled → 3 calories and `SendChanges` (the push's forces are the pinned poses). Siege weapons (`siege.rs`): `SERVER_StartPulling` (MaxDistance 3, `CanPullNow`: 3 calories, `Reserved12`) / `SERVER_StopPulling`, `DoPullAction`'s stop (the puller a metre off its pull point, dead or asleep → `CLIENT_StopPulling`); the catapult's `SERVER_ReloadStart` / `SERVER_CancelReload` (MaxDistance + IsVisible 3; `Reserved4`, `ReloadProgress` every 0.1 s by `0.1/reloadTime`, stopped past 5 m 2D, `catapult.reloadProgress` in its save); the ram's `RPC_OpenDoor` / `RPC_CloseDoor` (`Unused23`, `Reserved14`, the door effects) and the driver's `SERVER_WantsAttack` (`CLIENT_Attack`, `Busy` for `timeBetweenFire`) | `vehicle_deaths` (`death.rs`): each helicopter `EntityDestroy` (Gib) in the frame of an explosion at it — vanilla's collisions dealt the damage. At that time `BaseHelicopter.OnDied`: the explosion to everyone, 12 fireballs (each the recorded `fireballs` pin nearest the centre, else rolled), `Kill(Gib)` |
 
 Spawn-time items (uids in vanilla's `TakeUID` order): a spawned `ModularCar`'s module and
@@ -94,9 +94,15 @@ Known divergences:
 - `MoveMountAnchor`'s SphereCast lift goes ×50 into aimDir, so a 1-ulp hit drifts the pose
   ≤ 2 mm (muzzle, FirePoint, rider eyes → `CanSeeFirePoint`, mortar `DoMovement`). Mesh hits
   (foundations, layer 21) are PhysX-exact since 2026-11-05: 14 hunt-7 guns' anchors now equal
-  vanilla all window long. Capsule hits (another gun's own colliders, r 0.06) and terrain are
-  still 1–8 ulps off; they are the first diff of the remaining guns. See
+  vanilla all window long. Capsule hits (a mortar's own tube, r 0.06) have been PhysX-exact since
+  2026-11-08 for ~95 % of poses: the capsule scale is frozen at spawn (`Gun::spawn_pose`).
+  Terrain hits are still 1–8 ulps off. The mortar's two tube capsules (layers 13 and 0, a few
+  ulps apart in the prefab) often tie exactly; vanilla takes the layer-0 one once the gun has
+  turned, the layer-13 one before (`world/query.rs` `later_part_wins_tie`). See
   docs/physics/PHYSICS.md § Sphere sweeps.
+- `TryRotate`'s `rotation = q` stores `q` unwound by each ancestor's inverse, root first
+  (`transform::local_for_world`); inverting the composed parent rotation was an ulp off on every
+  mortar pitch write (hunt-12 s4: probes unequal 9613 → 3422 with the tie rule).
 - Not the hierarchy fold (2026-11-04): from vanilla's probed root/yaw/pitch locals, our child-upward
   `transform::world_rotation` gives vanilla's mortar `pitchTransform.rotation` 61/61 and
   `FirePoint.forward` 66/66 bit-exact; root-down 0/61 and 1/66.
@@ -148,32 +154,38 @@ client never follows our force); their first rejection is a siege-weapon/horse d
 NoClip on the mortar's layer-0 collider or SpeedHack right after `RPC_WantsDismount`, though the
 dismount pauses are ported) or a parked vehicle's layer-13 collider (14). Vanilla-only ones: NoClip
 against a parked motorbike (layer 27) ours never flags, `teleportpos` ours didn't apply, dismounts
-into terrain. Next: a tick-level repro of a mortar dismount.
+into terrain. The dismount NoClips (hunt-11: 19 in 15 windows, every seat type) were the client's
+last mounted tick, sent before it saw the dismount: vanilla's finalized `modelState.mounted` is
+`isMounted` (`UpdateModelState` in `CheckModelState`), so `UpdatePositionFromTick` drops it; ours
+now sets that bit at finalize (`entity::antihack`). Fixed 2026-11-08. Ours does not clear a
+client's own mounted bit there as vanilla does: a replay runs a frame between two ticks vanilla
+receives in one, so a fuzz tick's junk flags (FLYING|MOUNTED…) would become ours' finalized state
+and start `ShouldIgnore`'s 2 s admin-cheat window where vanilla's next tick overwrote them.
 
 ## Dismount points (`dismount_pos.rs`)
 
 `GetDismountPosition`: a vehicle's mount point (`IsVehicleMountPoint`, by prefab) defers to the
 vehicle unless `childMountableHandleDismountPoints`, a vehicle to its vehicle parent; `dismountStyle == Closest` sorts its points by squared
-distance to the rider's `TriggerPoint` (ours does not run `MountedPlayerSync`: the rider stays where
-it mounted), else prefab order. `ValidDismountPosition`, in order: clearance capsule (point +0.5 to
+distance to the rider's `TriggerPoint` (its position as `mount::sync` last placed it), else prefab order. `ValidDismountPosition`, in order: clearance capsule (point +0.5 to
 +1.3 m, r 0.5, mask 1537286401), `IsVisibleAndCanSee(point + up·0.5)`, then unless
 `legacyDismount` `AntiHack.TestNoClipping` from `GetDismountCheckStart` (anchor + noclip offset,
 Chair 0.32 back / 0.25 up, SitGeneric 0.26 / 0.25; `noclip_margin_dismount`, the mountable
 ignored, vehicle layers skipped: `rsf_antihack::dismount`). Zipline, parachute and ragdoll ignore
 their own colliders; the biofuel stir mount skips visibility and ignores its parent. No valid point,
 or one over 10 m: `DismountPlayer`'s kill branch; `AttemptMount` refuses a seat without one
-(`HasValidDismountPosition`); a pool table falls back to its anchor. Not ported: `PlayerBoat`'s
-building-block check start, the rowboat's `stationaryDismounts`.
+(`HasValidDismountPosition`); a pool table falls back to its anchor. A gun's points hang under its
+aimed node chain (truth `BallistaNodes.transforms.dismountPositions`; the mortar's under
+`mortarBaseRot`). A `MotorRowboat` at ≤ 4 m/s (its track's velocity) tries its valid
+`stationaryDismounts` first, nearest the rider. Truth dumps before 2026-11-08 lack both: re-run
+`task truth`. Not ported: `PlayerBoat`'s building-block check start.
 
 A replayed dismount takes ours when it is within 5 cm of the recorded point, else vanilla's, logged
 as `DismountPlayer: dismount point ours …, vanilla … — <prefab>: <point> <verdict>; …`. The pin is
-kept for (hunt-10, 12 windows: ~31 of the dismounts):
-- Mortar (23): vanilla's point is none of the prefab-space `dismountPositions`, at their height but
-  a different radius — the points likely hang under the aimed `Yaw` node; the truth dump has no
-  parent path for them.
-- A moving or parked vehicle with `Closest` (minicopter, sidecar bike, magnet crane, catapult): the
-  sort depends on the rider's synced position, which ours does not track while mounted.
-- A vine (s32): vanilla refused a point ours finds clear (the tree's colliders are not in the bake).
+kept for (hunt-11, 16 mount windows: 4 dismounts left):
+- A boat with `Closest` (RHIB): its seats sync by `MountSyncType.Parent` (the rider parented to the
+  seat), which ours does not port; the rider's position, and so the sort, differ.
+- A vine (s35, s40): vanilla takes a later point than the first one ours finds clear (the tree's
+  colliders are not in the bake).
 
 ## Horse decay (`clocks/horse.rs`)
 

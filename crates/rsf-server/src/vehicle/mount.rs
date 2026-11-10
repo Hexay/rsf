@@ -97,7 +97,8 @@ fn wants_mount(world: &mut World, player: Entity, target: Entity) {
             if mounted_on(world, v).is_some() {
                 return;
             }
-            match ideal_seat(world, v, player) {
+            let chosen = super::snowmobile::seat(world, v, player).unwrap_or_else(|| ideal_seat(world, v, player));
+            match chosen {
                 Some(s) => s,
                 None => {
                     tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: no free seat");
@@ -112,7 +113,7 @@ fn wants_mount(world: &mut World, player: Entity, target: Entity) {
 
 /// port: BaseVehicle.GetIdealMountPoint — the free seat nearest a metre ahead of the eyes (the
 /// seat's position stands in for its mount anchor); a pinned mount names vanilla's seat type.
-fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> Option<Entity> {
+pub(super) fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> Option<Entity> {
     let eyes = crate::entity::bounds::eyes_position(world, player);
     let p = world.get::<Player>(player)?;
     let (fwd, userid) = (Vec3::forward_from_euler(p.view_angles), p.userid);

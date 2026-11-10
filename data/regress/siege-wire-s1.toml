@@ -23,7 +23,7 @@ console = false
 "window.sav" = "b278fa561f8c6946f0fa66a97ee4acda6a858d651735fd594786d4c5467cee15"
 
 [expect]
-max_differ = 62
+max_differ = 61
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
@@ -79,6 +79,8 @@ absent = [
     "rpc rpc_setendpoint missing spawn loot_barrel_2 @ tincan.alarm.deployed: -",
     "rpc sv_requestfile extra spawn loot_barrel_2 @ tincan.alarm.deployed: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
+    "rpc rpc_wantsdismount missing update @ submarineduo.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy arrow @ -: -",
@@ -99,7 +101,6 @@ causes = [
     "rpc beginfreehandspray missing rpc client_domugshot @ spraycan.weapon: SprayCan.BeginFreehandSpray: CanSprayFreehand",
     "rpc broadcastsignalfromclient missing rpc client_recievelocalrelationships @ spraycan.weapon: -",
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
     "rpc doimmediatedemolish extra rpc client_recievelocalrelationships @ hab_storage: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing destroy arrow @ tincan.alarm.deployed: -",
     "rpc doimmediatedemolish missing destroy fuel_storage @ fuel_storage: RPC # rejected: MaxDistance(#)",
@@ -119,7 +120,7 @@ causes = [
     "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ blue_berry.entity: -",
     "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
     "rpc rpc_wantsdismount missing update @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc rpc_wantsdismount missing update @ submarineduo.entity: -",
+    "rpc rpc_wantsdismount missing update @ submarineduo.entity: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: DoDemolish rejected: CanDemolish",
     "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsPush: refused",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",

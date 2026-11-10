@@ -44,9 +44,14 @@ pub fn frame_index(world: &World, time: f32) -> Option<usize> {
     nearest(c.save_rt.values().flatten(), time).and_then(|t| t.fi).map(|i| i as usize)
 }
 
-/// `v` after vanilla's `v += Time.deltaTime` in each frame between its saves at `from` and `to`.
-pub fn frame_sum(world: &World, from: f32, to: f32, v: f32) -> Option<f32> {
+/// The `deltaTime` of each frame vanilla ran between its saves at `from` and `to`.
+pub fn frames_between(world: &World, from: f32, to: f32) -> Option<Vec<f32>> {
     let (a, b) = (frame_index(world, from)?, frame_index(world, to)?);
     let c = &world.get_resource::<SpawnPins>()?.clocks;
-    Some(c.frames.get(a..b)?.iter().fold(v, |acc, &d| acc + f32::from_bits(d)))
+    Some(c.frames.get(a..b)?.iter().map(|&d| f32::from_bits(d)).collect())
+}
+
+/// `v` after vanilla's `v += Time.deltaTime` in each frame between its saves at `from` and `to`.
+pub fn frame_sum(world: &World, from: f32, to: f32, v: f32) -> Option<f32> {
+    Some(frames_between(world, from, to)?.into_iter().fold(v, |acc, d| acc + d))
 }

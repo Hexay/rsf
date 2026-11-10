@@ -234,7 +234,7 @@ impl ColliderLibrary {
                 }
                 _ => part,
             };
-            if let Some(geom) = place::place(&self.meshes, part, &root) {
+            if let Some(geom) = place::place(&self.meshes, part, &root, None) {
                 out.push(Collider {
                     geom,
                     layer: part.layer,
@@ -247,10 +247,15 @@ impl ColliderLibrary {
         }
     }
 
-    /// One part under `root` (a caller that poses the part's chain itself); `None` for a mesh
-    /// index outside the library.
-    pub fn place_part(&self, part: &Part, root: &Trs) -> Option<crate::shape::Geom> {
-        place::place(&self.meshes, part, root)
+    /// One part under `root` (a caller that poses the part's chain itself); `primitive` overrides
+    /// a primitive's scale. `None` for a mesh index outside the library.
+    pub fn place_part(&self, part: &Part, root: &Trs, primitive: Option<Vec3>) -> Option<crate::shape::Geom> {
+        place::place(&self.meshes, part, root, primitive)
+    }
+
+    /// `Transform.lossyScale` of one part under `root`.
+    pub fn part_scale(&self, part: &Part, root: &Trs) -> Vec3 {
+        place::engine_scale(part, root)
     }
 
     /// Prefab `id`'s `TerrainCollisionTrigger` volumes at a placement, as `instantiate` places
@@ -262,7 +267,7 @@ impl ColliderLibrary {
             scale,
         };
         for part in self.ignores.get(&id).into_iter().flatten() {
-            if let Some(geom) = place::place(&self.meshes, part, &root) {
+            if let Some(geom) = place::place(&self.meshes, part, &root, None) {
                 out.push(Collider { geom, layer: part.layer, owner: 0 });
             }
         }

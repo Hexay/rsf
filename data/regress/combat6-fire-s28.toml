@@ -23,11 +23,11 @@ console = false
 "window.sav" = "319612fb9172780a08a501b921c2858e9d136198fac2ae13c220a0b401e2995e"
 
 [expect]
-max_differ = 84
+max_differ = 82
 max_unmapped = 3
 max_kicked = 26
 max_unequal_probes = 0
-max_state_diffs = 446
+max_state_diffs = 442
 absent = [
     "ConsoleCommand extra destroy flamethrower_fireball @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -154,7 +154,6 @@ absent = [
     "ConsoleCommand missing rpc submarineupdate @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing rpc updateditemcontainer @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc updateditemcontainer @ -: bite # → #: attacker or target not spawned",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing spawn rock.entity @ -: -",
     "EAC missing rpc client_remotecancelledgesture @ -: -",
     "EAC missing rpc updateditemcontainer @ -: bite # → #: attacker or target not spawned",
@@ -230,6 +229,7 @@ absent = [
     "rpc clientkeepconnectionalive missing rpc submarineupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "rpc moveitem missing rpc submarineupdate @ -: MoveItem: no container #",
     "rpc rename missing rpc submarineupdate @ modular_car_sleepingbag_campervan: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "ConsoleCommand missing console chat.add2 @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -247,7 +247,6 @@ causes = [
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand extra spawn player @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
-    "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: -",
@@ -269,6 +268,7 @@ causes = [
     "ConsoleCommand missing spawn bush_willow_a @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing spawn crate_normal_2 @ -: MoveItem: no container #",
     "ConsoleCommand missing spawn halloween-metal-collectable @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "VoiceData missing rpc client_remotecancelledgesture @ -: -",
@@ -309,4 +309,7 @@ accepted = [
     "cinematic console label back at equal totals; 3 causes gone — let through: cause back: ConsoleCommand missing console player.cinematic_play @ -: -",
     "cinematic console label back at equal totals; 3 causes gone [fix-hurt] — let through: cause back: ConsoleCommand missing console player.cinematic_play @ -: -",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: ConsoleCommand missing console player.cinematic_play @ -: -; cause back: rpc rename extra update @ modular_car_sleepingbag_campervan: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "merge churn: cause accepted on the pre-wave base (a0ad8eb), dropped by a wave branch's older ceilings — let through: cause back: rpc rename extra update @ modular_car_sleepingbag_campervan: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "merge churn: cause accepted on master (5afc9dd), dropped by fix-corpse/fix-mount's older ceilings — let through: cause back: rpc rename extra update @ modular_car_sleepingbag_campervan: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: cause back: ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
 ]

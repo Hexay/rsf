@@ -213,8 +213,8 @@ pub fn toggle_light(world: &mut World, player: Entity, weapon: Entity, on: bool)
 }
 
 /// `HitEntity.OnAttacked`, by type: resources gather; players take damage (`combat::player`);
-/// an ore hotspot takes the hit then passes it to its node; an animal corpse is gathered
-/// (`animal::corpse`); other combat entities are hurt and may die. The projectile path (W2) hands its validated hits here too.
+/// an ore hotspot takes the hit then passes it to its node; an animal or player corpse is
+/// gathered (`animal::corpse::on_attacked`); other combat entities are hurt and may die. The projectile path (W2) hands its validated hits here too.
 pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
     if prefab_is(world, target, "ResourceEntity") {
         return resource::on_attacked(world, target, info);
@@ -228,13 +228,10 @@ pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
     if crate::npc::is(world, target) {
         return crate::npc::damage::on_attacked(world, target, info);
     }
-    if world.get::<crate::animal::corpse::AnimalCorpse>(target).is_some() {
+    if world.get::<crate::animal::corpse::AnimalCorpse>(target).is_some()
+        || world.get::<crate::combat::corpse::PlayerCorpse>(target).is_some()
+    {
         return crate::animal::corpse::on_attacked(world, target, info);
-    }
-    // BaseCorpse.OnAttacked: a player corpse's despawn clock restarts (player_corpse has no
-    // `blockDamageIfNotGather` and no dispenser).
-    if world.get::<crate::combat::corpse::PlayerCorpse>(target).is_some() {
-        crate::combat::corpse::reset_removal_time(world, target);
     }
     let node = world.get::<HotspotOwner>(target).map(|h| h.0);
     match hurt::on_attacked(world, target, info).killed(target) {

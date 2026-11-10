@@ -21,11 +21,11 @@ console = false
 "window.sav" = "6359349bdf78c3c4625bda3070232d174416c917daae88b2ec934af1b6e27467"
 
 [expect]
-max_differ = 109
+max_differ = 108
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 797
+max_state_diffs = 785
 absent = [
     "rpc server_requestwaterclear extra spawn generic_world @ spraylinedecal: -",
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
@@ -256,7 +256,7 @@ causes = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: Pickup: MaxDistance(#)/CanInteract failed",
     "ConsoleCommand missing destroy spinner.wheel.deployed @ -: -",
     "ConsoleCommand missing destroy spinner.wheel.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy watergun.entity @ -: bite # → #: attacker or target not spawned",
+    "ConsoleCommand missing destroy watergun.entity @ -: -",
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: -",
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: LiquidWeapon.StopFiring: IsActiveItem",
@@ -273,7 +273,6 @@ causes = [
     "rpc cancelrotate missing update @ gearbox: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc changeitemskin missing rpc signalfromserverex @ spraycan.weapon: -",
     "rpc changewallpaper missing rpc signalfromserverex @ spraycan.weapon: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
-    "rpc clentitythrow missing update @ chainsaw.entity: AntiHack ProjectileHack: Not throwable (chainsaw.entity)",
     "rpc clentitythrow missing update @ chainsaw.entity: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: DismountPlayer: invalid dismount point, killing the player",
     "rpc doimmediatedemolish missing destroy beartrap @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

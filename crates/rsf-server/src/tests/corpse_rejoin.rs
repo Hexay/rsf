@@ -69,6 +69,36 @@ fn the_corpse_shows_the_sash_and_names_its_player_only_while_it_lives() {
     assert_eq!(saved(&f).corpse.unwrap().parent_id.0, 0, "the dead player who left was killed");
 }
 
+/// hunt-11 s1: a player corpse is its prefab's `HumanBodyResourceDispenser` (plus the dead
+/// player's `fat.animal`, absent from this fixture): a gathering hit takes from it, its health
+/// follows the fraction gathered.
+#[test]
+fn a_hit_on_a_player_corpse_gathers_from_its_dispenser() {
+    let mut files = super::damage_fixture::truth_files();
+    let mut c: serde_json::Value = serde_json::from_str(&files[2]).unwrap();
+    c["prefabs"].as_array_mut().unwrap().push(serde_json::json!({"prefabID": super::damage_fixture::CORPSE,
+        "bounds": {"center": {"x": 0.0, "y": 0.0, "z": 0.0}, "extents": {"x": 1.0, "y": 1.0, "z": 1.0}},
+        "components": [{"$type": "HumanBodyResourceDispenser", "$path": "", "gatherType": "Flesh",
+            "containedItems": [{"amount": 8.0, "itemDef": "item:wood"}], "finishBonus": [],
+            "maxDestroyFractionForFinishBonus": 0.2, "forceFullFinishBonus": false}]}));
+    files[2] = c.to_string();
+    let mut f = Fight::with(crate::sim::Content { truth: crate::truth::parse(&files).unwrap(), ..Default::default() });
+    kill_b(&mut f);
+    let a = player(&f.h, 1);
+    let w = f.h.sim.world_mut();
+    let corpse = w.query_filtered::<bevy_ecs::entity::Entity, bevy_ecs::query::With<PlayerCorpse>>().iter(w).next().unwrap();
+    assert_eq!(w.get::<crate::gather::dispenser::Dispenser>(corpse).unwrap().contained.len(), 1);
+    let wood = w.resource::<crate::truth::ItemDefinitions>().by_name("wood").unwrap().itemid;
+    let before = crate::building::pay::get_amount(w, a, wood);
+    let at = rsf_physics::Vec3::ZERO;
+    let mut hit = crate::combat::hit::HitInfo::new_damage(Some(a), corpse, crate::combat::damage::SLASH, 25.0, at, at);
+    hit.can_gather = true;
+    crate::melee::on_attacked(w, corpse, &mut hit);
+    assert!(crate::building::pay::get_amount(w, a, wood) > before, "the corpse gave wood");
+    let health = crate::combat::state::health(w, corpse);
+    assert!(health < 100.0 && health > 0.0, "{health}");
+}
+
 #[test]
 fn a_user_that_died_and_left_rejoins_dead_until_it_respawns() {
     let mut f = Fight::new();

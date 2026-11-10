@@ -22,11 +22,11 @@ console = false
 "window.sav" = "23f6eef362a2b6dbcba1e748feef8edf4affca51527f5421fe710632378ffd59"
 
 [expect]
-max_differ = 29
+max_differ = 23
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 9974
-max_state_diffs = 295
+max_unequal_probes = 5012
+max_state_diffs = 291
 absent = [
     "rpc server_switchammoto extra rpc client_receiveaimdir @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ ballistagun.static.entity: -",
@@ -67,7 +67,6 @@ absent = [
     "rpc moveitem missing spawn foundation @ -: -",
     "rpc notifydebugcameraended missing rpc updateditemcontainer @ -: -",
     "rpc onprojectileupdate missing rpc client_clearteam @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc reload missing rpc client_startreloading @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc rpc_hack extra rpc forcepositiontoparentoffset @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_reqforcemountnearest extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_fireclientprojectile missing effect ballista.bolt.hammerhead.projectile @ ballistagun.static.entity: -",
@@ -75,21 +74,52 @@ absent = [
     "rpc server_reloadstart missing rpc client_startreloading @ ballistagun.static.entity: -",
     "rpc server_reloadstart missing rpc client_startreloading @ ballistagun.static.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc server_switchammoto missing rpc client_startreloading @ ballistagun.static.entity: -",
-    "rpc serverfractionalreloadinsert missing destroy building_planner.entity @ ak47u.glass.entity: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
     "rpc togglefiremode missing rpc updateditemcontainer @ ak47u.glass.entity: -",
     "rpc server_getleaderboard missing rpc client_receiveactionresult @ clan_manager: -",
     "ConsoleCommand missing spawn crate_normal_2 @ -: -",
     "ConsoleCommand extra destroy ballistagun.static.entity @ -: -",
     "rpc rpc_wantsdismount missing rpc client_remotecancelledgesture @ ballistagun.static.entity: -",
-    "rpc doplace missing destroy building_planner.entity @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc reload missing rpc client_startreloading @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc serverfractionalreloadinsert missing destroy building_planner.entity @ ak47u.glass.entity: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
+    "rpc rpc_reqforcemountnearest extra effect mortar_explosion_he @ -: -",
+    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra spawn bush_spicebush_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn birch_tiny_tundra @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc clproject missing effect pistolbullet @ pistol_revolver.entity: -",
+    "rpc doplace extra destroy pistol_revolver.entity @ building_planner.entity: -",
+    'rpc doplace extra spawn building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
+    'rpc doplace extra spawn foundation @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "rpc doplace missing effect frame_place @ building_planner.entity: -",
+    "rpc doplace missing spawn foundation @ building_planner.entity: -",
+    "rpc moveitem extra destroy stag @ -: SERVER_ReloadStart: attribute guard",
+    "rpc moveitem extra spawn ballistagun.static.entity @ -: -",
+    "rpc moveitem extra spawn building_planner.entity @ -: -",
+    "rpc moveitem missing destroy @ -: -",
+    "rpc moveitem missing destroy squirrel @ -: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: #.# }), vanilla Vec# { x: -#.#, y: #.#, z: #.# } — mortar.entity.prefab: (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) capsule; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) capsule; (-#.#,#.#,#.#) capsule; (-#.#,#.#,#.#) capsule; (-#.#,#.#,#.#) capsule",
+    "rpc moveitem missing destroy stag @ -: -",
+    "rpc moveitem missing spawn ballistagun.static.entity @ -: -",
+    "rpc rpc_wantsmount missing rpc signalfromserverex @ mortar.entity: AntiHack ProjectileHack: Entity out of network range",
+    "rpc server_cancelreload extra spawn player @ ballistagun.static.entity: -",
+    "rpc server_reloadstart missing destroy pistol_revolver.entity @ ballistagun.static.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc server_reloadstart missing destroy pistol_revolver.entity @ ballistagun.static.entity: SERVER_ReloadStart: attribute guard",
+    "rpc server_reloadstart missing destroy pistol_revolver.entity @ mortar.entity: -",
+    "rpc server_switchammoto missing destroy pistol_revolver.entity @ ballistagun.static.entity: -",
+    "rpc server_switchammoto missing destroy pistol_revolver.entity @ mortar.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc server_switchammoto missing rpc signalfromserverex @ ballistagun.static.entity: AntiHack ProjectileHack: Entity out of network range",
+    "rpc startreload missing rpc client_startreloading @ pistol_revolver.entity: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc doplace missing destroy building_planner.entity @ building_planner.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: #.# }), vanilla Vec# { x: -#.#, y: #.#, z: #.# } — mortar.entity.prefab: (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: #.# }), vanilla Vec# { x: #.#, y: #.#, z: #.# } — mortar.entity.prefab: (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: #.# }), vanilla Vec# { x: -#.#, y: #.#, z: #.# } — mortar.entity.prefab: (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: SERVER_ReloadStart: attribute guard",
@@ -103,15 +133,11 @@ causes = [
     "ConsoleCommand missing spawn wood-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn wood-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace extra destroy chicken @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "rpc doplace missing destroy building_planner.entity @ building_planner.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: #.# }), vanilla Vec# { x: -#.#, y: #.#, z: #.# } — mortar.entity.prefab: (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok",
+    "rpc doplace missing destroy building_planner.entity @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc doplace missing effect frame_place @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem extra destroy butcherknife.entity @ -: -",
     "rpc moveitem missing effect frame_place @ -: -",
     "rpc moveitem missing spawn building_planner.entity @ -: -",
-    "rpc rpc_reqforcemountnearest extra effect mortar_explosion_he @ -: -",
-    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: #.# }), vanilla Vec# { x: #.#, y: #.#, z: #.# } — mortar.entity.prefab: (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok; (#.#,#.#,#.#) ok",
-    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: #.# }), vanilla Vec# { x: -#.#, y: #.#, z: #.# } — mortar.entity.prefab: (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok",
     "rpc server_reloadstart extra destroy pistol_revolver.entity @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 accepted = [
@@ -120,4 +146,10 @@ accepted = [
     "combat3 metabolism pins: one player's last regen tick lands after the end save (58.48 vs 58.50 hp); calories/hydration/temperature closer elsewhere, state 781->786 — let through: state≠ 786>781",
     "fix-items: saved wounds now conclude (wounded-at-save players die/recover on vanilla's time), more actions pair (differ 169→126 / 77→33, unmapped →0-3); probes≠ rises on the newly paired actions; the planner extra destroy is the held-entity unparent double-destroy (unfixed, see fix-items report) — let through: probes≠ 11530>7738; cause back: ConsoleCommand extra destroy building_planner.entity @ -: -",
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 528→529 (mace/guitar/binocular vs sword held entities) — let through: state≠ 529>528",
+    "capsule sweeps PhysX-exact (anchor/shell probes≠ down); mounted riders' positions shift by ulps, so occlusion/network-visibility timing of players moves (destroy/spawn groups) — let through: differ 47>29; cause back: rpc reload missing rpc client_startreloading @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity); cause back: rpc serverfractionalreloadinsert missing destroy building_planner.entity @ ak47u.glass.entity: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
+    "capsule sweeps PhysX-exact (probes≠ down); mounted riders shift by ulps, moving player occlusion/visibility timing [fix-ballsweep] — let through: cause back: rpc reload missing rpc client_startreloading @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity); cause back: rpc serverfractionalreloadinsert missing destroy building_planner.entity @ ak47u.glass.entity: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
+    """rider anchor no longer flip-flops by an ulp per tick (gun colliders move in place, prefab order kept): rider group-update timing back on vanilla's; coincident gun-collider sweep ties now hold prefab order, so some ballsweep-era anchor/aim probe matches and the visibility causes they hid shift back — let through: cause back: ConsoleCommand extra spawn dead_log_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space")); cause back: ConsoleCommand missing destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]; cause back: rpc doplace missing effect frame_place @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: rpc moveitem extra destroy butcherknife.entity @ -: -; cause back: rpc moveitem missing effect frame_place @ -: -; cause back: rpc moveitem missing spawn building_planner.entity @ -: -; cause back: rpc server_reloadstart extra destroy pistol_revolver.entity @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]""",
+    """rider anchor no longer flip-flops by an ulp per tick (gun colliders move in place, prefab order kept): rider group-update timing back on vanilla's; coincident gun-collider sweep ties now hold prefab order, so some ballsweep-era anchor/aim probe matches and the visibility causes they hid shift back [fix-netgroup] — let through: cause back: ConsoleCommand extra spawn dead_log_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space")); cause back: ConsoleCommand missing destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]; cause back: rpc doplace missing effect frame_place @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: rpc moveitem extra destroy butcherknife.entity @ -: -; cause back: rpc moveitem missing effect frame_place @ -: -; cause back: rpc moveitem missing spawn building_planner.entity @ -: -; cause back: rpc server_reloadstart extra destroy pistol_revolver.entity @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: rpc doplace missing destroy building_planner.entity @ building_planner.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: #.# }), vanilla Vec# { x: -#.#, y: #.#, z: #.# } — mortar.entity.prefab: (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok; (-#.#,#.#,#.#) ok""",
+    "fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) — let through: cause back: rpc doplace missing destroy building_planner.entity @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) [fix-mount] — let through: cause back: rpc doplace missing destroy building_planner.entity @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
 ]

@@ -65,6 +65,7 @@ pub fn create(world: &mut World, player: Entity, _flags_on_death: i32) -> Option
     // port: BasePlayer.Die's rotOnDeath — the body's yaw alone (`eyes.bodyRotation.eulerAngles.y`).
     let view = crate::math::Vec3::new(0.0, view.y, 0.0);
     let parent = world.get::<Networkable>(player)?.id;
+    let seconds_alive = world.get::<Player>(player).and_then(|p| p.life_story.as_ref().map(|s| s.seconds_alive));
     let inv = world.get::<PlayerInventory>(player)?.containers.0.clone();
     let [main, belt, wear] = &inv;
     let containers = [
@@ -106,8 +107,23 @@ pub fn create(world: &mut World, player: Entity, _flags_on_death: i32) -> Option
     }
     crate::entity::network::send_network_update_immediate(world, e);
     reset_removal_time(world, e);
+    let fat = 2.0 + seconds_alive.map_or(0.0, |s| (s / 180.0).floor().clamp(0.0, 20.0));
+    init_dispenser(world, e, Some(("fat.animal", fat)));
     crate::item_physics::settle(world, e, rsf_physics::v3(0.0, 1.0, 0.0), BODY, POSITION_TICK_RATE);
     Some(e)
+}
+
+/// port: BaseCorpse.ServerInit's `resourceDispenser` (the prefab's, a player's `HumanBody` one)
+/// with `extra` appended (`BasePlayer.CreateCorpse`'s fat), initialised as its `Start` does.
+pub fn init_dispenser(world: &mut World, e: Entity, extra: Option<(&str, f32)>) {
+    let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else { return };
+    let Some(mut info) = world.resource::<Prefabs>().get(prefab).and_then(|p| p.components.dispenser.clone()) else {
+        return;
+    };
+    info.contained.extend(extra.map(|(name, n)| (name.to_owned(), n)));
+    if let Some(d) = crate::gather::dispenser::Dispenser::new(&info, world.resource::<crate::truth::ItemDefinitions>()) {
+        world.entity_mut(e).insert(d);
+    }
 }
 
 /// `BaseCorpse.SetupRigidBody`'s box (the ragdoll's primary box × 2, not in the truth dump) as a

@@ -57,11 +57,16 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     save_base_networkable(net, info, &mut msg);
     let real = crate::sim::real_time(world, info.time);
     stamp_times(&mut msg, info, world.get::<PinnedEngineTime>(e).map_or(real, |p| p.0));
+    if let Some(env) = msg.environment.as_mut()
+        && let Some(dt) = crate::metabolism::tod::save_binary(world, info.time)
+    {
+        env.date_time = dt;
+    }
     if let Some(tf) = world.get::<Transform>(e) {
         save_base_entity(tf, info, &mut msg);
     }
     if let Some(h) = world.get::<Held>(e) {
-        save_held(h, &mut msg);
+        save_held(world, e, h, &mut msg);
         super::held::save_map(world, e, &mut msg);
         crate::guns::magazine::save(world, e, info, &mut msg);
     }
@@ -120,8 +125,8 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
 
 /// The per-send clocks of restored entities: `harborCrane.time = GetNetworkTime`
 /// (HarborCraneContainerPickup.Save) and `environment.engineTime = RealTimeSinceStartup`
-/// (EnvSync.Save; ours is `sim::real_time`, or [`PinnedEngineTime`]). The TOD sky clock
-/// (`dateTime`) does not advance yet.
+/// (EnvSync.Save; ours is `sim::real_time`, or [`PinnedEngineTime`]); `dateTime`:
+/// `metabolism::tod`.
 fn stamp_times(msg: &mut ProtoEntity, info: SaveInfo, engine_time: f32) {
     // Only HarborCraneContainerPickup writes it: the other cranes' records load without one.
     if let Some(h) = msg.harbor_crane.as_mut().filter(|h| h.time != 0.0) {

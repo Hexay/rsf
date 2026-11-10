@@ -71,7 +71,7 @@ pub fn add_schedules(world: &mut World) {
     inbound.add_systems(
         (
             // Vanilla's ServerCycle runs before the frame's messages (a RespawnAt's frame doesn't count).
-            (life_story::update, dispatch::on_network_message).chain(),
+            (life_story::update, crate::metabolism::tod::update, dispatch::on_network_message).chain(),
             auth::auth_poll,
             crate::entity::antihack::antihack_frame,
             housekeeping::apply_pending_kicks,

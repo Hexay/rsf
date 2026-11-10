@@ -139,8 +139,12 @@ fn building_neighbours(world: &mut World, e: Entity) -> Vec<Entity> {
 
 /// port: ServerBuildingManager.CheckMerge — every connected block of another building brings
 /// that whole building over (`Merge`).
-#[crate::probe::port(ent = None, user = None)]
 pub fn check_merge(world: &mut World, e: Entity) {
+    let _p = crate::probe::call(world, "ServerBuildingManager.CheckMerge", |w| crate::probe::Site {
+        ent: None,
+        user: None,
+        v: vec![("ent", crate::probe::V::ent(w, e))],
+    });
     let Some(id) = world
         .get::<Decay>(e)
         .map(|d| d.building_id)

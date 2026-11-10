@@ -20,6 +20,6 @@ console = false
 max_differ = 0
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 732
+max_unequal_probes = 65
 absent = ["rpc server_switchammoto extra rpc client_receiveaimdir @ mortar.entity: -"]
 causes = []

@@ -161,6 +161,7 @@ fn dynamic_colliders_move_and_vanish_and_respect_ignore() {
         a: v3(x, ground_y() + 0.5, 50.0),
         b: v3(x, ground_y() + 1.3, 50.0),
         radius: 0.5,
+        physx: false,
     };
     let h = w.add_dynamic(Collider {
         geom: capsule(0.0),
@@ -213,6 +214,19 @@ fn dynamic_rays_survive_a_collider_at_the_edge_of_cell_space() {
     for (o, d) in [(v3(1e30, 0.0, 1e30), v3(1.0, 0.0, 0.0)), (v3(-1e30, 0.0, -1e30), v3(-1.0, 0.0, 0.0))] {
         let _ = w.spherecast(o, d, 1.0, 100.0, &players);
     }
+}
+
+#[test]
+fn an_exact_tie_between_one_entitys_parts_goes_to_the_earlier_then_once_moved_the_later() {
+    let w = world();
+    let sphere = |y: f32| Geom::Sphere { center: v3(500.0, y, 500.0), radius: 0.5 };
+    let parts: Vec<_> = (0..2).map(|_| w.add_dynamic(Collider { geom: sphere(100.0), layer: 0, owner: 7 })).collect();
+    let cast = || w.spherecast(v3(500.0, 110.0, 500.0), DOWN, 0.05, 20.0, &QueryFilter::default()).map(|h| h.collider);
+    assert_eq!(cast(), Some(ColliderRef::Dynamic(parts[0])));
+    for &h in &parts {
+        w.set_dynamic_geom(h, sphere(101.0));
+    }
+    assert_eq!(cast(), Some(ColliderRef::Dynamic(parts[1])));
 }
 
 #[test]

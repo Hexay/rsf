@@ -24,11 +24,11 @@ console = false
 "window.sav" = "135d4e38e91a3d10eac489c881c9b71bbaafcb032428086c2c6fcc7e5a59f253"
 
 [expect]
-max_differ = 62
+max_differ = 43
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 171
+max_state_diffs = 137
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy huntingtrophysmall.deployed @ -: -",
@@ -84,18 +84,34 @@ absent = [
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd extra destroy homing_missile_launcher.entity @ -: -",
-]
-causes = [
-    "ConsoleCommand extra destroy lock.code @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
+    "rpc requestanimalstats missing update @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_lead missing update @ lamb: -",
+    "rpc rpc_pickupstart missing update @ lamb: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: WorldItem.RPC_OpenLoot: IsVisible(#.#)",
+    "rpc doimmediatedemolish extra destroy pistol_revolver.entity @ biofuel_generator.deployed: -",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
+    "rpc rpc_pickfruitall extra destroy pistol_revolver.entity @ corn.entity: GrowableEntity.RPC_PickFruitAll: no stage resources (growth not modelled)",
+    "rpc rpc_pickupstart extra destroy pistol_revolver.entity @ wall.frame.shopfront.metal: -",
+    "rpc rpc_pickupstart extra spawn pistol_revolver.entity @ recycler_static: -",
+    "rpc serverplayvoicemail extra destroy pistol_revolver.entity @ telephone.deployed: -",
+    "rpc sv_requestfile extra destroy pistol_revolver.entity @ smallcandleset: -",
+    "rpc sv_requestfile extra destroy pistol_revolver.entity @ speechbubble_balloon.deployed: -",
+    "rpc sv_requestfile extra destroy pistol_revolver.entity @ telephone.deployed: -",
+    "rpc sv_requestfile extra spawn pistol_revolver.entity @ corn.entity: -",
+    "rpc svswitch extra destroy pistol_revolver.entity @ recycler_static: -",
+    "rpc unlockballoon extra spawn pistol_revolver.entity @ speechbubble_balloon.deployed: -",
+]
+causes = [
+    "ConsoleCommand extra destroy lock.code @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra effect fleshbloodimpact @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand extra rpc updateloot @ -: RPC_WantsMount: BallistaGun.HasGround / IsSeatClipping",
-    "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
-    "ConsoleCommand extra spawn pistol_revolver.entity @ -: WorldItem.RPC_OpenLoot: IsVisible(#.#)",
     "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
     "ConsoleCommand missing destroy chair.deployed @ -: -",
     "ConsoleCommand missing destroy chair.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -104,25 +120,20 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
     "rpc cleararea missing update @ boatbuildingstation.deployed: -",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
     "rpc doimmediatedemolish extra destroy bear @ hab_storage: -",
-    "rpc doimmediatedemolish extra destroy pistol_revolver.entity @ biofuel_generator.deployed: -",
     "rpc dragrpc missing rpc client_setjustattacked @ community: -",
     "rpc engineswitch missing update @ hotairballoon: -",
-    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
     "rpc moveitem extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc requestanimalstats missing update @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_lead missing update @ lamb: -",
+    "rpc requestanimalstats extra update @ lamb: -",
+    "rpc requestanimalstats extra update @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_lead extra update @ lamb: -",
     "rpc rpc_openfuel missing rpc rpc_openlootpanel @ magnetcrane.entity: fuelStoragePrefab loot RPC: out of fuel range",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ slotmachinestorage: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
-    "rpc rpc_pickfruitall extra destroy pistol_revolver.entity @ corn.entity: GrowableEntity.RPC_PickFruitAll: no stage resources (growth not modelled)",
-    "rpc rpc_pickupstart extra destroy pistol_revolver.entity @ wall.frame.shopfront.metal: -",
-    "rpc rpc_pickupstart extra spawn pistol_revolver.entity @ recycler_static: -",
-    "rpc rpc_pickupstart missing update @ lamb: -",
+    "rpc rpc_pickupstart extra update @ lamb: -",
     "rpc rpc_pickupstart missing update @ magnetcrane.entity: -",
     "rpc rpc_pump missing update @ waterwellstatic: -",
     "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ corn.entity: -",
@@ -135,12 +146,5 @@ causes = [
     "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
     "rpc server_requesttrees extra destroy sculpture.rock.deployed @ tree_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc serverplayvoicemail extra destroy pistol_revolver.entity @ telephone.deployed: -",
-    "rpc sv_requestfile extra destroy pistol_revolver.entity @ smallcandleset: -",
-    "rpc sv_requestfile extra destroy pistol_revolver.entity @ speechbubble_balloon.deployed: -",
-    "rpc sv_requestfile extra destroy pistol_revolver.entity @ telephone.deployed: -",
-    "rpc sv_requestfile extra spawn pistol_revolver.entity @ corn.entity: -",
     "rpc sv_requestfile missing update @ magnetcrane.entity: GrowableEntity.RPC_TakeCloneAll: no stage resources (growth not modelled)",
-    "rpc svswitch extra destroy pistol_revolver.entity @ recycler_static: -",
-    "rpc unlockballoon extra spawn pistol_revolver.entity @ speechbubble_balloon.deployed: -",
 ]

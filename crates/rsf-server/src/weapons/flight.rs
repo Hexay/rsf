@@ -143,8 +143,9 @@ fn creator_owner(world: &World, e: Entity) -> Option<u64> {
     world.get::<Networkable>(c).map(|n| n.id.0)
 }
 
-/// The nearest hit along `dir` that is neither the body nor its creator.
+/// The nearest hit along `new Ray(from, dir)` that is neither the body nor its creator.
 pub(super) fn cast(world: &World, e: Entity, from: PVec3, dir: PVec3, radius: f32, len: f32, mask: i32) -> Option<rsf_physics::Hit> {
+    let dir = normalized(dir);
     let me = world.get::<Networkable>(e).map(|n| colliders::owner(n.id));
     let creator = creator_owner(world, e);
     let mut hits = Vec::new();
