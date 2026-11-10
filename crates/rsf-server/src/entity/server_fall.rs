@@ -116,9 +116,9 @@ enum Cast {
 }
 
 /// `ServerFall`'s SphereCast, else its Raycast, down from `vector` (`HandleIgnoreCollision` at
-/// both ends). Without colliders it stands where it is.
+/// both ends). Without a terrain collider (no physics bake) it stands where it is.
 fn cast(world: &World, vector: PVec3, num5: f32) -> Option<Cast> {
-    let Some(phys) = world.get_resource::<crate::physics::Physics>() else {
+    let Some(phys) = world.get_resource::<crate::physics::Physics>().filter(|p| p.world.terrain().is_some()) else {
         return Some(Cast::Sphere(HALF_DUCKED));
     };
     let game = phys.game();
