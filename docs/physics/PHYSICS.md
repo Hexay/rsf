@@ -51,6 +51,14 @@ colliders; rsf-server's bake passes them (docs/server/GATHER.md). `--entities <t
 adds every networked entity prefab (misc deployables such as the confetti cannon, vehicles, crates,
 animals; `--skip-prefixes` leaves some out); 26139947 with both: 4985 ids, 3056 with colliders, 67 MB.
 
+`--scene <SceneDump file>` (vanilla's dump of every collider, `ORACLE=drop SCENE=f
+tools/physics-oracle.sh`) adds the world-generation meshes no bundle holds: `Road Mesh` per road
+segment (`GenerateRoadMeshes`; rails and rivers likewise) as a `WRLD` section, which
+`PhysicsWorld::from_map` places as statics. Every bake also writes a `MATL` section: the
+PhysicMaterial of each part (`ColliderLibrary::part_material`). Readers that predate either
+section reject the file, so these bakes go to `out/physx/` until master reads them
+(research/physx-spike.md § Tools).
+
 ## Semantics worth knowing
 
 - **Two terrains.** A cached server applies the `.map` "terrain" layer to the TerrainCollider
@@ -241,9 +249,9 @@ Vanilla's dropped items, bags and corpses are PhysX rigidbodies; ours are `item_
 
 ## Open questions
 
-- Missing geometry, largest first in `compare`: the runtime road meshes (`Road 0/Road Mesh`,
-  built from `.map` paths, not prefabs), dive-site `junkpile_base`, harbor
-  `terrain_helper_fix…`. Likely runtime-generated or runtime-enabled colliders; not baked yet.
+- Missing geometry: the road meshes are baked with `--scene`. `junkpile_base` belongs to the
+  junkpile entities (library, dynamic). What `rsf-physx scene-diff` still lists for 1000/12345 is
+  in research/physx-spike.md § Blockers.
 - Terrain hits differ by >1 cm on 24 probes: PhysX heightfield cell diagonal and i16 quantisation
   are modelled (diagonal (x,z)–(x+1,z+1)), not transcribed.
 - Mesh rays 87.92 % bit-exact on Linux (§ Linux oracle). The rest are probably the shape-local
