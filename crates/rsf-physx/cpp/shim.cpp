@@ -5,15 +5,17 @@ extern "C" {
 
 static PxFilterFlags filter_shader(PxFilterObjectAttributes a0, PxFilterData f0, PxFilterObjectAttributes a1,
                                    PxFilterData f1, PxPairFlags& flags, const void* block, PxU32) {
-    if (PxFilterObjectIsTrigger(a0) || PxFilterObjectIsTrigger(a1)) {
-        flags = PxPairFlag::eTRIGGER_DEFAULT;
-        return PxFilterFlag::eDEFAULT;
-    }
-    // Layers that ignore each other keep the pair, without contacts: the pair still counts
-    // towards a body's sleep threshold (research/physx-spike.md § Sleep and broadphase pairs).
+    // Unity checks the layers before the trigger flag: an ignored trigger pair is suppressed too.
+    // collides[32] = what an ignored layer pair returns: 0 a counted pair without contacts,
+    // 1 eSUPPRESS (Unity's: research/physx-spike.md § Sleep rule), 2 eKILL.
     const PxU32* collides = static_cast<const PxU32*>(block);
     if (!(collides[f0.word0 & 31] & (1u << (f1.word0 & 31)))) {
         flags = PxPairFlags();
+        const PxU32 mode = collides[32];
+        return mode == 1 ? PxFilterFlags(PxFilterFlag::eSUPPRESS) : mode == 2 ? PxFilterFlags(PxFilterFlag::eKILL) : PxFilterFlags(PxFilterFlag::eDEFAULT);
+    }
+    if (PxFilterObjectIsTrigger(a0) || PxFilterObjectIsTrigger(a1)) {
+        flags = PxPairFlag::eTRIGGER_DEFAULT;
         return PxFilterFlag::eDEFAULT;
     }
     flags = PxPairFlag::eCONTACT_DEFAULT | PxPairFlag::eDETECT_CCD_CONTACT;
@@ -24,7 +26,17 @@ static PxTransform pose_of(const float* f) {
     return PxTransform(PxVec3(f[0], f[1], f[2]), PxQuat(f[3], f[4], f[5], f[6]));
 }
 
+// One PxMaterial per distinct value set: PhysX indexes materials with 16 bits.
 static PxMaterial* material_of(RsfWorld* w, const RsfShape& s) {
+    PxMaterial* found[1];
+    for (PxU32 i = 0, n = w->physics->getNbMaterials(); i < n; i++) {
+        w->physics->getMaterials(found, 1, i);
+        PxMaterial* m = found[0];
+        if (m->getStaticFriction() == s.static_friction && m->getDynamicFriction() == s.dynamic_friction &&
+            m->getRestitution() == s.restitution && m->getFrictionCombineMode() == PxCombineMode::Enum(s.friction_combine) &&
+            m->getRestitutionCombineMode() == PxCombineMode::Enum(s.restitution_combine))
+            return m;
+    }
     PxMaterial* m = w->physics->createMaterial(s.static_friction, s.dynamic_friction, s.restitution);
     m->setFrictionCombineMode(PxCombineMode::Enum(s.friction_combine));
     m->setRestitutionCombineMode(PxCombineMode::Enum(s.restitution_combine));
@@ -55,6 +67,10 @@ static PxShape* shape_of(RsfWorld* w, const RsfShape& s) {
     case 1: shape = w->physics->createShape(PxSphereGeometry(s.a), *m, true); break;
     case 2: shape = w->physics->createShape(PxCapsuleGeometry(s.a, s.b), *m, true); break;
     case 3: {
+        if (s.mesh_key && w->meshes.count(s.mesh_key)) {
+            shape = w->physics->createShape(PxConvexMeshGeometry(static_cast<PxConvexMesh*>(w->meshes[s.mesh_key]), scale), *m, true);
+            break;
+        }
         PxConvexMeshDesc d;
         d.points.count = s.nverts;
         d.points.stride = sizeof(float) * 3;
@@ -62,10 +78,15 @@ static PxShape* shape_of(RsfWorld* w, const RsfShape& s) {
         d.flags = PxConvexFlags(PxU16(s.cook_flags)) | PxConvexFlag::eCOMPUTE_CONVEX;
         PxConvexMesh* cm = w->cooking->createConvexMesh(d, w->physics->getPhysicsInsertionCallback());
         if (!cm) return nullptr;
+        if (s.mesh_key) w->meshes[s.mesh_key] = cm;
         shape = w->physics->createShape(PxConvexMeshGeometry(cm, scale), *m, true);
         break;
     }
     case 4: {
+        if (s.mesh_key && w->meshes.count(s.mesh_key)) {
+            shape = w->physics->createShape(PxTriangleMeshGeometry(static_cast<PxTriangleMesh*>(w->meshes[s.mesh_key]), scale), *m, true);
+            break;
+        }
         PxTriangleMeshDesc d;
         d.points.count = s.nverts;
         d.points.stride = sizeof(float) * 3;
@@ -76,6 +97,7 @@ static PxShape* shape_of(RsfWorld* w, const RsfShape& s) {
         w->cooking->setParams(cooking_params(s.cook_flags));
         PxTriangleMesh* tm = w->cooking->createTriangleMesh(d, w->physics->getPhysicsInsertionCallback());
         if (!tm) return nullptr;
+        if (s.mesh_key) w->meshes[s.mesh_key] = tm;
         shape = w->physics->createShape(PxTriangleMeshGeometry(tm, scale), *m, true);
         break;
     }
@@ -112,7 +134,7 @@ RsfWorld* rsfpx_new(const RsfSceneCfg* c) {
     d.cpuDispatcher = w->dispatcher;
     d.filterShader = filter_shader;
     d.filterShaderData = c->collides;
-    d.filterShaderDataSize = sizeof(c->collides);
+    d.filterShaderDataSize = sizeof(c->collides) + sizeof(c->ignored);
     d.bounceThresholdVelocity = c->bounce_threshold;
     d.frictionOffsetThreshold = c->friction_offset_threshold;
     // 4.1.2's PxSceneDesc has no frictionCorrelationDistance (fixed 0.025 internally); field kept for 5.x.
@@ -148,12 +170,29 @@ int rsfpx_add_static(RsfWorld* w, const float* pose, const RsfShape* shapes, uin
     PxRigidStatic* a = w->physics->createRigidStatic(pose_of(pose));
     for (uint32_t i = 0; i < n; i++) {
         PxShape* s = shape_of(w, shapes[i]);
-        if (!s) return -1;
+        if (!s) {
+            a->release();
+            return -1;
+        }
         a->attachShape(*s);
         s->release();
     }
+    w->statics.push_back(a);
+    a->userData = reinterpret_cast<void*>(size_t(w->statics.size()));
     w->scene->addActor(*a);
-    return 0;
+    return int(w->statics.size() - 1);
+}
+
+void rsfpx_remove_static(RsfWorld* w, uint32_t id) {
+    if (id >= w->statics.size() || !w->statics[id]) return;
+    w->statics[id]->release();
+    w->statics[id] = nullptr;
+}
+
+void rsfpx_remove_dynamic(RsfWorld* w, uint32_t id) {
+    if (id >= w->bodies.size() || !w->bodies[id]) return;
+    w->bodies[id]->release();
+    w->bodies[id] = nullptr;
 }
 
 int rsfpx_add_dynamic(RsfWorld* w, const float* pose, const RsfShape* shapes, uint32_t n, const RsfBody* b) {
@@ -180,6 +219,12 @@ int rsfpx_add_dynamic(RsfWorld* w, const float* pose, const RsfShape* shapes, ui
     }
     if (b->compute_mass) {
         PxRigidBodyExt::setMassAndUpdateInertia(*a, b->mass);
+        // 2: then Rigidbody.centerOfMass = com_pose.p (Item.Drop's AdjustCenterOfMassOnDrop).
+        if (b->compute_mass == 2) {
+            PxTransform c = a->getCMassLocalPose();
+            c.p = PxVec3(b->com_pose[0], b->com_pose[1], b->com_pose[2]);
+            a->setCMassLocalPose(c);
+        }
     } else {
         a->setMass(b->mass);
         a->setMassSpaceInertiaTensor(PxVec3(b->inertia[0], b->inertia[1], b->inertia[2]));
@@ -207,7 +252,11 @@ void rsfpx_step(RsfWorld* w, float dt) {
 }
 
 void rsfpx_state(RsfWorld* w, uint32_t id, RsfState* out) {
-    PxRigidDynamic* a = w->bodies[id];
+    PxRigidDynamic* a = id < w->bodies.size() ? w->bodies[id] : nullptr;
+    if (!a) {
+        *out = RsfState();
+        return;
+    }
     PxTransform t = a->getGlobalPose();
     PxVec3 v = a->getLinearVelocity(), av = a->getAngularVelocity();
     out->p[0] = t.p.x; out->p[1] = t.p.y; out->p[2] = t.p.z;

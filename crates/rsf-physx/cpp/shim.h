@@ -1,6 +1,7 @@
 // Flat C API structs over PhysX 4.1.2 for the spike (src/lib.rs mirrors them).
 #pragma once
 #include "PxPhysicsAPI.h"
+#include <unordered_map>
 #include <vector>
 
 using namespace physx;
@@ -21,6 +22,7 @@ struct RsfSceneCfg {
     uint32_t threads;
     float ccd_threshold;  // PxSceneDesc::ccdThreshold
     uint32_t collides[32];  // Unity's layer collision matrix: bit l1 of collides[l0]
+    uint32_t ignored;       // follows collides (filter block): see filter_shader
 };
 
 // kind 0 box(a,b,c half extents) 1 sphere(a) 2 capsule(a radius, b half height) 3 convex
@@ -40,6 +42,7 @@ struct RsfShape {
     uint32_t ntris;
     uint32_t cook_flags;  // convex: PxConvexFlags bits; trimesh: Unity cooking options
     uint32_t layer;       // Unity layer (filter word0)
+    uint64_t mesh_key;    // ≠ 0: shapes with the same key share one cooked mesh
 };
 
 struct RsfBody {
@@ -75,7 +78,9 @@ struct RsfWorld {
     PxCooking* cooking = nullptr;
     PxDefaultCpuDispatcher* dispatcher = nullptr;
     PxScene* scene = nullptr;
-    std::vector<PxRigidDynamic*> bodies;
+    std::vector<PxRigidDynamic*> bodies;  // removed: nullptr
+    std::vector<PxRigidStatic*> statics;  // removed: nullptr; userData = index + 1
+    std::unordered_map<uint64_t, PxBase*> meshes;  // cooked meshes by RsfShape::mesh_key
 };
 
 }  // extern "C"

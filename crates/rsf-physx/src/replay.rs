@@ -3,7 +3,7 @@
 
 use crate::oracle::{Case, hex};
 use crate::statics::{StaticActor, ground_box, material};
-use crate::{Body, SceneCfg, Shape, State, World, body_flag, scene_flag};
+use crate::{Body, Pair, SceneCfg, Shape, State, World, body_flag, scene_flag};
 
 pub const BASE_FLAGS: u32 = scene_flag::ENABLE_PCM | scene_flag::ENABLE_CCD;
 
@@ -34,6 +34,8 @@ pub struct Setup {
     pub scale_mode: u8,
     /// Unity's layer collision matrix (`statics::matrix`); all ones = everything collides.
     pub collides: [u32; 32],
+    /// What the filter makes of an ignored layer pair (`SceneCfg::ignored`).
+    pub ignored: u32,
 }
 
 impl Default for Setup {
@@ -50,6 +52,7 @@ impl Default for Setup {
             ccd_threshold: 0.01,
             scale_mode: 0,
             collides: [u32::MAX; 32],
+            ignored: crate::IGNORED_SUPPRESS,
         }
     }
 }
@@ -132,7 +135,7 @@ pub fn shapes(case: &Case, round_at: Option<[f32; 3]>, scale_mode: u8) -> Result
 
 /// Adds `statics` (DropOracle's ground box when empty) and the body; returns the world and the body's id.
 pub fn build(case: &Case, setup: &Setup, bounce: f32, statics: &[StaticActor]) -> Result<(World, u32), String> {
-    let cfg = SceneCfg { bounce_threshold: bounce, scene_flags: setup.flags, wake_counter_reset: setup.wake, broadphase: 1, ccd_max_passes: setup.ccd_max_passes, ccd_threshold: setup.ccd_threshold, collides: setup.collides, ..SceneCfg::default() };
+    let cfg = SceneCfg { bounce_threshold: bounce, scene_flags: setup.flags, wake_counter_reset: setup.wake, broadphase: 1, ccd_max_passes: setup.ccd_max_passes, ccd_threshold: setup.ccd_threshold, collides: setup.collides, ignored: setup.ignored, ..SceneCfg::default() };
     let mut world = World::new(&cfg).ok_or("scene creation failed")?;
     let ground;
     let statics = if statics.is_empty() {
@@ -182,13 +185,20 @@ pub fn build(case: &Case, setup: &Setup, bounce: f32, statics: &[StaticActor]) -
 }
 
 pub fn run(case: &Case, setup: &Setup, bounce: f32, dt: f32, statics: &[StaticActor]) -> Result<Vec<State>, String> {
+    run_traced(case, setup, bounce, dt, statics).map(|r| r.0)
+}
+
+/// `run` plus the body's pairs after each step (`World::pairs`).
+pub fn run_traced(case: &Case, setup: &Setup, bounce: f32, dt: f32, statics: &[StaticActor]) -> Result<(Vec<State>, Vec<(u32, Vec<Pair>)>), String> {
     let (mut world, id) = build(case, setup, bounce, statics)?;
     let mut out = vec![world.state(id)];
+    let mut pairs = vec![world.pairs(id)];
     for _ in 1..case.states.len() {
         world.step(dt);
         out.push(world.state(id));
+        pairs.push(world.pairs(id));
     }
-    Ok(out)
+    Ok((out, pairs))
 }
 
 pub fn flat(s: &State) -> [f32; 13] {

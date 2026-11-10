@@ -2,6 +2,7 @@
 //! (`cpp/shim.cpp`). See research/physx-spike.md.
 
 pub mod check;
+pub mod dropped;
 pub mod oracle;
 pub mod replay;
 pub mod statics;
@@ -46,7 +47,14 @@ pub struct SceneCfg {
     pub ccd_threshold: f32,
     /// Unity's layer collision matrix (`Shape::layer` pairs; all ones = everything collides).
     pub collides: [u32; 32],
+    /// What an ignored layer pair becomes: `IGNORED_SUPPRESS` is Unity's (research/physx-spike.md
+    /// § Sleep rule); `IGNORED_COUNTED` keeps it as a sleep-counted pair without contacts.
+    pub ignored: u32,
 }
+
+pub const IGNORED_COUNTED: u32 = 0;
+pub const IGNORED_SUPPRESS: u32 = 1;
+pub const IGNORED_KILL: u32 = 2;
 
 impl Default for SceneCfg {
     /// PxSceneDesc's defaults with Unity's gravity.
@@ -65,6 +73,7 @@ impl Default for SceneCfg {
             threads: 0,
             ccd_threshold: f32::MAX,
             collides: [u32::MAX; 32],
+            ignored: IGNORED_SUPPRESS,
         }
     }
 }
@@ -91,6 +100,8 @@ pub struct Shape {
     pub ntris: u32,
     pub cook_flags: u32,
     pub layer: u32,
+    /// ≠ 0: shapes with the same key share one cooked mesh (the first one's vertices).
+    pub mesh_key: u64,
 }
 
 impl Shape {
@@ -124,6 +135,7 @@ impl Shape {
             ntris: 0,
             cook_flags: 0,
             layer: 0,
+            mesh_key: 0,
         }
     }
 }
@@ -147,6 +159,7 @@ pub struct Body {
     pub ang_vel: [f32; 3],
     pub wake_counter: f32,
     /// 1: PxRigidBodyExt::setMassAndUpdateInertia(mass) from the shapes; inertia/com_pose ignored.
+    /// 2: the same, then the centre of mass moved to `com_pose`'s position (`Rigidbody.centerOfMass`).
     pub compute_mass: u32,
 }
 
@@ -201,6 +214,17 @@ unsafe extern "C" {
     fn rsfpx_state(w: *mut c_void, id: u32, out: *mut State);
     fn rsfpx_mass(w: *mut c_void, id: u32, out: *mut MassFrame);
     fn rsfpx_inertia_candidates(w: *mut c_void, id: u32, mass: f32, out: *mut f32);
+    fn rsfpx_pairs(w: *mut c_void, id: u32, out: *mut u32, cap: u32, n: *mut u32) -> u32;
+    fn rsfpx_remove_static(w: *mut c_void, id: u32);
+    fn rsfpx_remove_dynamic(w: *mut c_void, id: u32);
+}
+
+/// One broadphase pair of a body: the partner's static number (1-based insertion order; 0 = a
+/// dynamic) and PhysX's interaction kind (0 overlap = counted, 1 trigger, 2 suppressed marker).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Pair {
+    pub partner: u32,
+    pub kind: u8,
 }
 
 /// One PxPhysics + PxScene. Not Send: PhysX objects stay on the creating thread here.
@@ -212,10 +236,19 @@ impl World {
         (!w.is_null()).then_some(World(w))
     }
 
-    /// Shape pointers (verts/tris) must stay valid for the call only: PhysX cooks a copy.
-    pub fn add_static(&mut self, pose: [f32; 7], shapes: &[Shape]) -> Result<(), String> {
+    /// Shape pointers (verts/tris) must stay valid for the call only: PhysX cooks a copy. Returns
+    /// the static's handle (its pair partner number − 1).
+    pub fn add_static(&mut self, pose: [f32; 7], shapes: &[Shape]) -> Result<u32, String> {
         let r = unsafe { rsfpx_add_static(self.0, pose.as_ptr(), shapes.as_ptr(), shapes.len() as u32) };
-        if r < 0 { Err("static shape failed".into()) } else { Ok(()) }
+        if r < 0 { Err("static shape failed".into()) } else { Ok(r as u32) }
+    }
+
+    pub fn remove_static(&mut self, id: u32) {
+        unsafe { rsfpx_remove_static(self.0, id) }
+    }
+
+    pub fn remove_dynamic(&mut self, id: u32) {
+        unsafe { rsfpx_remove_dynamic(self.0, id) }
     }
 
     pub fn add_dynamic(&mut self, pose: [f32; 7], shapes: &[Shape], body: &Body) -> Result<u32, String> {
@@ -244,6 +277,14 @@ impl World {
         let mut out = [[0.0f32; 3]; 5];
         unsafe { rsfpx_inertia_candidates(self.0, id, mass, out.as_mut_ptr().cast()) };
         out
+    }
+
+    /// Body `id`'s current pairs and PhysX's counted-interaction number (sleep clusterFactor − 1).
+    pub fn pairs(&self, id: u32) -> (u32, Vec<Pair>) {
+        let mut buf = [0u32; 256];
+        let mut n = 0u32;
+        let counted = unsafe { rsfpx_pairs(self.0, id, buf.as_mut_ptr(), buf.len() as u32, &mut n) };
+        (counted, buf[..n as usize].iter().map(|&v| Pair { partner: v & 0xff_ffff, kind: (v >> 24) as u8 }).collect())
     }
 }
 

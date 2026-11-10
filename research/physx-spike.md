@@ -60,12 +60,11 @@ What the server sets per body:
    rotated `rotation × turn`. A capsule's Y turn is −90° about z: (0, 0, −½√2, ½√2). The
    shape's local pose is the identity (`statics::actor`). Entities nested in monuments are map
    placement parts too: an entity collider with the same pose is added once.
-6. **Ignored layer pairs still count.** The scene filter takes Unity's collision matrix
-   (`SceneCfg::collides`, `Shape::layer`). An ignored pair returns `eDEFAULT` with no pair flags,
-   so it stays a counted ShapeInteraction without contacts. This matters because PhysX 4.1's
-   sleep test uses `clusterFactor = 1 + counted pairs` (ScBodySim.cpp, `updateWakeCounter`) for
-   both the energy threshold and the wake-counter reset. One pair more or fewer moves the sleep
-   step.
+6. **Ignored layer pairs are suppressed** (stage 5, from Unity's shader: § Sleep rule). The
+   scene filter takes Unity's collision matrix (`SceneCfg::collides`, `Shape::layer`). This
+   matters because PhysX 4.1's sleep test uses `clusterFactor = 1 + counted pairs` for both
+   the energy threshold and the wake-counter reset (DyBodyCoreIntegrator.h `updateWakeCounter`).
+   One pair more or fewer moves the sleep step.
 5. Actor creation order did not matter in any world case (reversed, terrain last: same bits).
 
 ## Tools
@@ -148,9 +147,37 @@ World cases: tess (filter matrix) / no-pairs (ignored layers dropped):
 Every remaining world gap except AK and the balloon is a sleep-step difference: identical bits
 until vanilla sleeps 1–7 steps earlier or later. Dropping layer 28 alone fixes road2 and
 auto-ore but breaks flat-wood (3 boots) and auto-res B. So the counted-pair set is not "all
-ignored layers" or "none". Next probe: dump the body's broadphase pair count per step in
-vanilla. Unity has no API for it; read Unity's filter shader / `PxSimulationFilterShader`
-in `UnityPlayer.so` instead (`tools/il2cpp` Ghidra), or binary-search the pair set per case.
+ignored layers" or "none". (Stage 4's flat-wood reading was wrong: wood's world model is
+layer 31, which collides with 28, so its L28 pairs are real ones. § Sleep rule.)
+
+### Sleep rule (stage 5)
+
+- **PhysX 4.1.2.** `clusterFactor = 1 + numCountedInteractions`. The count goes up only for
+  a `ShapeInteraction`: a non-trigger pair whose filter returns neither eKILL nor eSUPPRESS
+  (ScShapeInteraction.cpp, ScScene.cpp `registerInteractions`). eSUPPRESS makes an
+  `ElementInteractionMarker` and a trigger makes a `TriggerInteraction`. Neither is counted.
+  Kinematic/static pairs are suppressed by PxPairFilteringMode, so they are not counted either.
+- **Unity's filter shader** (stripped `UnityPlayer.so`, 0x15b68a0, found via its
+  `eTRIGGER_DEFAULT` 0x414 / `eCONTACT_DEFAULT` 0x401 constants). filterData word0 is the layer
+  bit and word1 is the collision mask. If `fd1.word1 & fd0.word0` and `fd1.word0 & fd0.word1`
+  are both zero, the shader returns **eSUPPRESS**. If they disagree, Unity's include/exclude
+  override bits decide. A pair listed by Physics.IgnoreCollision (a hash-set lookup) is also
+  eSUPPRESS, and so are two flag groups in word2's high half. The layer test runs before the
+  trigger test, so a trigger on an ignored layer is suppressed as well. Otherwise the pair gets
+  `0x401` (plus `eDETECT_CCD_CONTACT` per its CCD mode), or `0x414` for a trigger, and returns
+  eDEFAULT. **Rule: only layer-colliding, non-trigger broadphase pairs count toward sleep.**
+  The shim now does exactly that (`SceneCfg::ignored = IGNORED_SUPPRESS`, the default).
+- **Probe:** `drop-spike --pairs` prints each step's counted number and partners (PhysX
+  internals via `cpp/pairs.cpp`, `World::pairs`). Vanilla's AABB pairs are estimated from the
+  `near` bounds and the scene dump.
+- **World cases, 3 boots × 14, bit-exact:** counted-ignored (stage 4) 26/42 → suppress
+  **31/42**. road2 is exact on all 3 boots (it was step 24 on all 3). flat-box A and auto-ore A
+  are now exact. Sleep-only gaps left: 2, both in boot C at the junkpile spot. auto-res-box
+  sleeps at 41 where vanilla sleeps at 42. terr-slope24-tumble sleeps at 31 where vanilla
+  sleeps at 25; stage 4's "+1 phantom pair from step 0" matched it. Vanilla's bounds show no
+  colliding-layer collider that we lack, so vanilla has one more counted pair there than we
+  can see. The other gaps are contacts: the balloon, AK com, auto-ore C step 22, and
+  slope24-tumble B step 15.
 
 Terrain: in the two dumped 17×17 patches, 552 of 578 read-back heights equal `short/32766` bit for
 bit. The other 26 differ only in the last bit and still round to the same `.map` short. The PxHeightField takes the

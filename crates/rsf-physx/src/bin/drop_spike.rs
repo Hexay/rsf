@@ -8,7 +8,7 @@
 use rsf_physx::oracle::{self, Case, hex};
 use rsf_physx::replay::{self, BASE_FLAGS, Mass, Setup, first_diff, flat};
 use rsf_physx::statics::{self, TerrainOpts, WorldSrc};
-use rsf_physx::{State, body_flag, check, scene_flag};
+use rsf_physx::{IGNORED_COUNTED, IGNORED_SUPPRESS, State, body_flag, check, scene_flag};
 
 
 fn variants() -> Vec<(&'static str, Setup)> {
@@ -121,6 +121,25 @@ fn prefab_case(case: &Case, src: &WorldSrc, collides: [u32; 32], bounce: f32, dt
     Ok(())
 }
 
+/// Each step where the body's pair set changes: counted number, then partners (`kind` 1 trigger,
+/// 2 suppressed marker).
+fn print_pairs(trail: &[(u32, Vec<rsf_physx::Pair>)], st: &[statics::StaticActor]) {
+    let mut last = None;
+    for (k, (counted, ps)) in trail.iter().enumerate() {
+        let names: Vec<String> = ps
+            .iter()
+            .map(|p| {
+                let what = st.get(p.partner.wrapping_sub(1) as usize).map_or("dynamic", |a| a.what.as_str());
+                if p.kind == 0 { what.to_string() } else { format!("[{}] {what}", ["", "trigger", "marker"][p.kind as usize % 3]) }
+            })
+            .collect();
+        if last.as_ref() != Some(&(*counted, names.clone())) {
+            println!("    step {k:3} counted {counted}: {}", names.join("; "));
+            last = Some((*counted, names));
+        }
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let path = args.first().expect("usage: drop-spike <answers> [--case NAME] [--trace] [--masses] [--sweep-ground N]");
@@ -160,15 +179,21 @@ fn main() {
             let (all, matrix) = (u32::MAX, statics::matrix(&answers.settings));
             let mask = statics::collides(&answers.settings, case.body.layer);
             let tess = TerrainOpts::default();
-            [("tess", all, tess, matrix), ("no-28", all & !(1 << 28), tess, matrix), ("no-pairs", mask, tess, [u32::MAX; 32]),("no-tess", all, TerrainOpts { tess: false, ..tess }, matrix)]
+            let pairs = args.iter().any(|a| a == "--pairs");
+            [("counted", all, tess, matrix, IGNORED_COUNTED), ("suppress", all, tess, matrix, IGNORED_SUPPRESS), ("no-pairs", mask, tess, [u32::MAX; 32], IGNORED_COUNTED)]
                 .iter()
-                .try_for_each(|(name, m, t, collides)| {
+                .try_for_each(|(name, m, t, collides, ignored)| {
                     let st = statics::for_case(case, src, *m, *t)?;
-                    if *name == "tess" {
+                    if *name == "counted" {
                         println!("  ours: {}", st.iter().map(|a| a.what.as_str()).collect::<Vec<_>>().join(", "));
                     }
-                    let setup = Setup { collides: *collides, ..Setup::default() };
-                    replay::run(case, &setup, bounce, dt, &st).map(|ours| report(case, name, &ours, trace && *name == "tess"))
+                    let setup = Setup { collides: *collides, ignored: *ignored, ..Setup::default() };
+                    let (ours, trail) = replay::run_traced(case, &setup, bounce, dt, &st)?;
+                    report(case, name, &ours, trace && *name == "counted");
+                    if pairs && *name != "no-pairs" {
+                        print_pairs(&trail, &st);
+                    }
+                    Ok::<_, String>(())
                 })
         } else if case.ground_spec.starts_with("prefab:") {
             let src = world.get_or_insert_with(|| WorldSrc::load(statics::MAP, statics::LIBRARY, statics::STRINGPOOL).expect("load the library"));
