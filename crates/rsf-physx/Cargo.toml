@@ -9,9 +9,17 @@ publish = false
 # Standalone on purpose: not a member of the root workspace, so master's build never needs PhysX.
 [workspace]
 
+[dependencies]
+rsf-map = { path = "../rsf-map" }
+rsf-physics = { path = "../rsf-physics" }
+
 [build-dependencies]
 cc = { version = "1", features = ["parallel"] }
 
 [[bin]]
 name = "drop-spike"
 path = "src/bin/drop_spike.rs"
+
+[[bin]]
+name = "drop-spots"
+path = "src/bin/drop_spots.rs"

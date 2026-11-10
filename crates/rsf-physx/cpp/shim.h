@@ -1,0 +1,79 @@
+// Flat C API structs over PhysX 4.1.2 for the spike (src/lib.rs mirrors them).
+#pragma once
+#include "PxPhysicsAPI.h"
+#include <vector>
+
+using namespace physx;
+
+extern "C" {
+
+struct RsfSceneCfg {
+    float gravity[3];
+    float bounce_threshold;
+    float friction_offset_threshold;
+    float friction_correlation_distance;
+    float wake_counter_reset;
+    uint32_t scene_flags;  // PxSceneFlags bits
+    uint32_t friction_type;  // PxFrictionType
+    uint32_t solver_type;    // PxSolverType
+    uint32_t broadphase;     // PxBroadPhaseType
+    uint32_t ccd_max_passes;
+    uint32_t threads;
+    float ccd_threshold;  // PxSceneDesc::ccdThreshold
+};
+
+// kind 0 box(a,b,c half extents) 1 sphere(a) 2 capsule(a radius, b half height) 3 convex
+// 4 trimesh (cook_flags = Unity MeshColliderCookingOptions) 5 heightfield: a heightScale,
+// b rowScale, c columnScale, nverts rows × ntris columns of PxHeightFieldSample packed in tris.
+struct RsfShape {
+    uint32_t kind;
+    float a, b, c;
+    float pose[7];  // local p xyz, q xyzw
+    float scale[3];
+    float static_friction, dynamic_friction, restitution;
+    uint32_t friction_combine, restitution_combine;
+    float contact_offset, rest_offset;
+    const float* verts;
+    uint32_t nverts;
+    const uint32_t* tris;
+    uint32_t ntris;
+    uint32_t cook_flags;  // convex: PxConvexFlags bits; trimesh: Unity cooking options
+};
+
+struct RsfBody {
+    float mass;
+    float inertia[3];
+    float com_pose[7];
+    float linear_damping, angular_damping;
+    float sleep_threshold, stabilization_threshold;
+    float max_angular_velocity, max_depenetration_velocity;
+    uint32_t pos_iters, vel_iters;
+    uint32_t body_flags;  // PxRigidBodyFlags bits
+    float lin_vel[3], ang_vel[3];
+    float wake_counter;  // < 0: leave PhysX's default
+    uint32_t compute_mass;  // 1: setMassAndUpdateInertia(mass) over the shapes, ignoring inertia/com_pose
+};
+
+struct RsfMass {
+    float mass;
+    float inertia[3];
+    float com_pose[7];
+};
+
+struct RsfState {
+    float p[3], q[4], v[3], w[3];
+    uint32_t sleeping;
+};
+
+struct RsfWorld {
+    PxDefaultAllocator alloc;
+    PxDefaultErrorCallback err;
+    PxFoundation* foundation = nullptr;
+    PxPhysics* physics = nullptr;
+    PxCooking* cooking = nullptr;
+    PxDefaultCpuDispatcher* dispatcher = nullptr;
+    PxScene* scene = nullptr;
+    std::vector<PxRigidDynamic*> bodies;
+};
+
+}  // extern "C"

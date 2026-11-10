@@ -1,68 +1,7 @@
-// Flat C API over PhysX 4.1.2 for the spike (src/lib.rs mirrors these structs).
-#include "PxPhysicsAPI.h"
-#include <vector>
-
-using namespace physx;
+// Flat C API over PhysX 4.1.2 for the spike; structs in shim.h (src/lib.rs mirrors them).
+#include "shim.h"
 
 extern "C" {
-
-struct RsfSceneCfg {
-    float gravity[3];
-    float bounce_threshold;
-    float friction_offset_threshold;
-    float friction_correlation_distance;
-    float wake_counter_reset;
-    uint32_t scene_flags;  // PxSceneFlags bits
-    uint32_t friction_type;  // PxFrictionType
-    uint32_t solver_type;    // PxSolverType
-    uint32_t broadphase;     // PxBroadPhaseType
-    uint32_t ccd_max_passes;
-    uint32_t threads;
-};
-
-struct RsfShape {
-    uint32_t kind;  // 0 box(a,b,c half extents) 1 sphere(a) 2 capsule(a radius, b half height) 3 convex 4 trimesh
-    float a, b, c;
-    float pose[7];  // local p xyz, q xyzw
-    float scale[3];
-    float static_friction, dynamic_friction, restitution;
-    uint32_t friction_combine, restitution_combine;
-    float contact_offset, rest_offset;
-    const float* verts;
-    uint32_t nverts;
-    const uint32_t* tris;
-    uint32_t ntris;
-    uint32_t cook_flags;  // PxMeshPreprocessingFlags / PxConvexFlags bits
-};
-
-struct RsfBody {
-    float mass;
-    float inertia[3];
-    float com_pose[7];
-    float linear_damping, angular_damping;
-    float sleep_threshold, stabilization_threshold;
-    float max_angular_velocity, max_depenetration_velocity;
-    uint32_t pos_iters, vel_iters;
-    uint32_t body_flags;  // PxRigidBodyFlags bits
-    float lin_vel[3], ang_vel[3];
-    float wake_counter;  // < 0: leave PhysX's default
-};
-
-struct RsfState {
-    float p[3], q[4], v[3], w[3];
-    uint32_t sleeping;
-};
-
-struct RsfWorld {
-    PxDefaultAllocator alloc;
-    PxDefaultErrorCallback err;
-    PxFoundation* foundation = nullptr;
-    PxPhysics* physics = nullptr;
-    PxCooking* cooking = nullptr;
-    PxDefaultCpuDispatcher* dispatcher = nullptr;
-    PxScene* scene = nullptr;
-    std::vector<PxRigidDynamic*> bodies;
-};
 
 static PxFilterFlags filter_shader(PxFilterObjectAttributes a0, PxFilterData, PxFilterObjectAttributes a1,
                                    PxFilterData, PxPairFlags& flags, const void*, PxU32) {
@@ -83,6 +22,21 @@ static PxMaterial* material_of(RsfWorld* w, const RsfShape& s) {
     m->setFrictionCombineMode(PxCombineMode::Enum(s.friction_combine));
     m->setRestitutionCombineMode(PxCombineMode::Enum(s.restitution_combine));
     return m;
+}
+
+// Unity MeshColliderCookingOptions: 2 CookForFasterSimulation, 4 EnableMeshCleaning,
+// 8 WeldColocatedVertices, 16 UseFastMidphase. Bit 31 (ours) = BV33 even with UseFastMidphase.
+static PxCookingParams cooking_params(uint32_t unity) {
+    PxCookingParams p{PxTolerancesScale()};
+    bool bv4 = (unity & 16) && !(unity & 0x80000000u);
+    p.midphaseDesc.setToDefault(bv4 ? PxMeshMidPhase::eBVH34 : PxMeshMidPhase::eBVH33);
+    if (!bv4)
+        p.midphaseDesc.mBVH33Desc.meshCookingHint = (unity & 2) ? PxMeshCookingHint::eSIM_PERFORMANCE : PxMeshCookingHint::eCOOKING_PERFORMANCE;
+    PxMeshPreprocessingFlags f;
+    if (!(unity & 4)) f |= PxMeshPreprocessingFlag::eDISABLE_CLEAN_MESH;
+    if (unity & 8) f |= PxMeshPreprocessingFlag::eWELD_VERTICES;
+    p.meshPreprocessParams = f;
+    return p;
 }
 
 static PxShape* shape_of(RsfWorld* w, const RsfShape& s) {
@@ -112,9 +66,21 @@ static PxShape* shape_of(RsfWorld* w, const RsfShape& s) {
         d.triangles.count = s.ntris;
         d.triangles.stride = sizeof(uint32_t) * 3;
         d.triangles.data = s.tris;
+        w->cooking->setParams(cooking_params(s.cook_flags));
         PxTriangleMesh* tm = w->cooking->createTriangleMesh(d, w->physics->getPhysicsInsertionCallback());
         if (!tm) return nullptr;
         shape = w->physics->createShape(PxTriangleMeshGeometry(tm, scale), *m, true);
+        break;
+    }
+    case 5: {
+        PxHeightFieldDesc d;
+        d.nbRows = s.nverts;
+        d.nbColumns = s.ntris;
+        d.samples.data = s.tris;
+        d.samples.stride = sizeof(PxHeightFieldSample);
+        PxHeightField* hf = w->cooking->createHeightField(d, w->physics->getPhysicsInsertionCallback());
+        if (!hf) return nullptr;
+        shape = w->physics->createShape(PxHeightFieldGeometry(hf, PxMeshGeometryFlags(), s.a, s.b, s.c), *m, true);
         break;
     }
     default: return nullptr;
@@ -146,6 +112,7 @@ RsfWorld* rsfpx_new(const RsfSceneCfg* c) {
     d.solverType = PxSolverType::Enum(c->solver_type);
     d.broadPhaseType = PxBroadPhaseType::Enum(c->broadphase);
     d.ccdMaxPasses = c->ccd_max_passes;
+    d.ccdThreshold = c->ccd_threshold;
     w->scene = w->physics->createScene(d);
     if (!w->scene) { delete w; return nullptr; }
     if (c->broadphase == PxBroadPhaseType::eMBP) {
@@ -187,9 +154,13 @@ int rsfpx_add_dynamic(RsfWorld* w, const float* pose, const RsfShape* shapes, ui
         a->attachShape(*s);
         s->release();
     }
-    a->setMass(b->mass);
-    a->setMassSpaceInertiaTensor(PxVec3(b->inertia[0], b->inertia[1], b->inertia[2]));
-    a->setCMassLocalPose(pose_of(b->com_pose));
+    if (b->compute_mass) {
+        PxRigidBodyExt::setMassAndUpdateInertia(*a, b->mass);
+    } else {
+        a->setMass(b->mass);
+        a->setMassSpaceInertiaTensor(PxVec3(b->inertia[0], b->inertia[1], b->inertia[2]));
+        a->setCMassLocalPose(pose_of(b->com_pose));
+    }
     a->setLinearDamping(b->linear_damping);
     a->setAngularDamping(b->angular_damping);
     a->setSleepThreshold(b->sleep_threshold);
@@ -220,6 +191,16 @@ void rsfpx_state(RsfWorld* w, uint32_t id, RsfState* out) {
     out->v[0] = v.x; out->v[1] = v.y; out->v[2] = v.z;
     out->w[0] = av.x; out->w[1] = av.y; out->w[2] = av.z;
     out->sleeping = a->isSleeping() ? 1 : 0;
+}
+
+void rsfpx_mass(RsfWorld* w, uint32_t id, RsfMass* out) {
+    PxRigidDynamic* a = w->bodies[id];
+    PxVec3 i = a->getMassSpaceInertiaTensor();
+    PxTransform c = a->getCMassLocalPose();
+    out->mass = a->getMass();
+    out->inertia[0] = i.x; out->inertia[1] = i.y; out->inertia[2] = i.z;
+    out->com_pose[0] = c.p.x; out->com_pose[1] = c.p.y; out->com_pose[2] = c.p.z;
+    out->com_pose[3] = c.q.x; out->com_pose[4] = c.q.y; out->com_pose[5] = c.q.z; out->com_pose[6] = c.q.w;
 }
 
 }  // extern "C"

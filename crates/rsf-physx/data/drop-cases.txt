@@ -10,3 +10,9 @@ item-stones item:stones flat 0.3 602 -0.2 0 0 0 1 0 -1 0 0 0 0 128
 # '|' = space in prefab paths
 corpse entity:assets/prefabs/player/player_corpse.prefab flat 0.3 602 -0.2 0 0 0 1 0 0 0 0 0 0 128
 backpack entity:assets/prefabs/misc/item|drop/item_drop_backpack.prefab tilt15 0.3 602 -0.2 0 0 0 1 1 0 0 0 0 0 128
+backpack-flat entity:assets/prefabs/misc/item|drop/item_drop_backpack.prefab flat 0.3 602 -0.2 0 0 0 1 0 0 0 0 0 0 128
+# collision-mode probes on a plain box
+rawbox-cd-flat raw-box:0.1,0.05,0.15:ContinuousDynamic flat 0.3 602 -0.2 0 0 0 1 0 -6 0 0 0 0 96
+rawbox-cd-tilt raw-box:0.1,0.05,0.15:ContinuousDynamic tilt15 0.3 602 -0.2 0 0 0 1 1 0 0 0 0 0 96
+rawbox-disc-flat raw-box:0.1,0.05,0.15:Discrete flat 0.3 602 -0.2 0 0 0 1 0 0 0 0 0 0 96
+rawbox-tilt15 raw-box:0.1,0.05,0.15 tilt15 0.3 602 -0.2 0 0 0 1 0 0 0 0 0 0 96

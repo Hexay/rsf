@@ -34,7 +34,7 @@ fn walk(dir: &Path, cpp: &mut Vec<PathBuf>, inc: &mut Vec<PathBuf>) {
 
 fn main() {
     println!("cargo:rerun-if-env-changed=PHYSX_SRC");
-    println!("cargo:rerun-if-changed=cpp/shim.cpp");
+    println!("cargo:rerun-if-changed=cpp");
     let manifest = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
     let src = std::env::var("PHYSX_SRC")
         .map(PathBuf::from)
@@ -61,6 +61,7 @@ fn main() {
         .includes(&inc)
         .files(&cpp)
         .file(manifest.join("cpp/shim.cpp"))
+        .file(manifest.join("cpp/mass_probe.cpp"))
         .define("NDEBUG", None)
         .define("PX_SUPPORT_PVD", "0")
         .define("PX_PHYSX_STATIC_LIB", None)

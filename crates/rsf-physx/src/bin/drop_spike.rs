@@ -1,164 +1,55 @@
-//! `drop-spike <answers> [--case NAME] [--trace]`: replays every DropOracle case
-//! (research/physx-spike.md) in PhysX 4.1.2 under a few scene-config variants and compares each step's pose and
-//! velocities against vanilla's, bit for bit.
+//! `drop-spike <answers> [--case NAME] [--trace] [--masses] [--sweep-ground N]`: replays every
+//! DropOracle case (research/physx-spike.md) in PhysX 4.1.2 under a few setup variants and compares
+//! each step's pose and velocities against vanilla's, bit for bit. `--masses` prints vanilla's
+//! read-back mass frame next to PhysX's computed one; `--sweep-ground N` nudges the ground rotation
+//! by up to ±N ulp per component and lists offsets that move the first differing step.
+//! `world@` cases build the statics from `--map` / `--library` (defaults: build 26139947's).
 
 use rsf_physx::oracle::{self, Case, hex};
-use rsf_physx::{Body, SceneCfg, Shape, State, World, body_flag, scene_flag};
+use rsf_physx::replay::{self, BASE_FLAGS, Mass, Setup, first_diff, flat};
+use rsf_physx::statics::{self, TerrainOpts, WorldSrc};
+use rsf_physx::{State, body_flag, check, scene_flag};
 
-struct Variant {
-    name: &'static str,
-    flags: u32,
-    wake: Option<f32>,
-}
+const MAP: &str = "out/m2-26139947/proceduralmap.1000.12345.289.map";
+const LIBRARY: &str = "out/physics/26139947/colliders.bin";
 
-const BASE: u32 = scene_flag::ENABLE_PCM | scene_flag::ENABLE_CCD;
-const VARIANTS: &[Variant] = &[
-    Variant { name: "pcm+ccd", flags: BASE, wake: None },
-    Variant { name: "sat+ccd", flags: scene_flag::ENABLE_CCD, wake: None },
-    Variant { name: "pcm", flags: scene_flag::ENABLE_PCM, wake: None },
-    Variant { name: "pcm+ccd+fei", flags: BASE | scene_flag::ENABLE_FRICTION_EVERY_ITERATION, wake: None },
-    Variant { name: "pcm+ccd+stab", flags: BASE | scene_flag::ENABLE_STABILIZATION, wake: None },
-    Variant { name: "pcm+ccd+det", flags: BASE | scene_flag::ENABLE_ENHANCED_DETERMINISM, wake: None },
-    Variant { name: "pcm+ccd wake20dt", flags: BASE, wake: Some(20.0 * 0.0625) },
-];
-
-fn rotate(q: [f32; 4], v: [f32; 3]) -> [f32; 3] {
-    let [x, y, z, w] = q;
-    let u = [x, y, z];
-    let cross = |a: [f32; 3], b: [f32; 3]| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-    let t = cross(u, v).map(|c| c * 2.0);
-    let ut = cross(u, t);
-    [0, 1, 2].map(|i| v[i] + w * t[i] + ut[i])
-}
-
-fn qmul(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
-    [
-        a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
-        a[3] * b[1] + a[1] * b[3] + a[2] * b[0] - a[0] * b[2],
-        a[3] * b[2] + a[2] * b[3] + a[0] * b[1] - a[1] * b[0],
-        a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
+fn variants() -> Vec<(&'static str, Setup)> {
+    let d = Setup::default();
+    vec![
+        ("pcm+ccd", d.clone()),
+        ("readback-mass", Setup { mass: Mass::Readback, ..d.clone() }),
+        ("unrounded", Setup { world_round: false, ..d.clone() }),
+        ("unrounded+rb", Setup { world_round: false, mass: Mass::Readback, ..d.clone() }),
+        ("dyn=ccd+spec", Setup { ccd_dynamic: body_flag::ENABLE_CCD | body_flag::ENABLE_SPECULATIVE_CCD, ..d.clone() }),
+        ("dyn=spec", Setup { ccd_dynamic: body_flag::ENABLE_SPECULATIVE_CCD, ..d.clone() }),
+        ("dyn=ccd+fric", Setup { ccd_dynamic: body_flag::ENABLE_CCD | body_flag::ENABLE_CCD_FRICTION, ..d.clone() }),
+        ("dyn=none", Setup { ccd_dynamic: 0, ..d.clone() }),
+        ("sat+ccd", Setup { flags: scene_flag::ENABLE_CCD, ..d.clone() }),
+        ("avg-point", Setup { flags: BASE_FLAGS | scene_flag::ENABLE_AVERAGE_POINT, ..d.clone() }),
+        ("no-resweep", Setup { flags: BASE_FLAGS | scene_flag::DISABLE_CCD_RESWEEP, ..d.clone() }),
+        ("scale-max", Setup { scale_mode: 1, ..d.clone() }),
+        ("scale-min", Setup { scale_mode: 2, ..d.clone() }),
+        ("no-contact-cache", Setup { flags: BASE_FLAGS | (1 << 8), ..d.clone() }),
+        ("ccdthr 1e-4", Setup { ccd_threshold: 1e-4, ..d.clone() }),
+        ("ccdthr 0.01", Setup { ccd_threshold: 0.01, ..d.clone() }),
+        ("ccdthr 0.05", Setup { ccd_threshold: 0.05, ..d.clone() }),
+        ("ccdthr 0.1", Setup { ccd_threshold: 0.1, ..d.clone() }),
+        ("ccd-passes4", Setup { ccd_max_passes: 4, ..d.clone() }),
+        ("pcm+ccd+det", Setup { flags: BASE_FLAGS | scene_flag::ENABLE_ENHANCED_DETERMINISM, ..d.clone() }),
+        ("pcm+ccd+stab", Setup { flags: BASE_FLAGS | scene_flag::ENABLE_STABILIZATION, ..d }),
     ]
 }
 
-fn material(s: &mut Shape, m: Option<[f32; 5]>) {
-    let [sf, df, rest, fc, rc] = m.unwrap_or([0.6, 0.6, 0.0, 0.0, 0.0]);
-    (s.static_friction, s.dynamic_friction, s.restitution) = (sf, df, rest);
-    (s.friction_combine, s.restitution_combine) = (fc as u32, rc as u32);
+fn dist(a: &[f32], b: &[f32]) -> f32 {
+    a.iter().zip(b).map(|(x, y)| (x - y).powi(2)).sum::<f32>().sqrt()
 }
 
-fn shapes(case: &Case) -> Result<Vec<Shape>, String> {
-    let mut out = Vec::new();
-    for c in case.colliders.iter().filter(|c| c.enabled && !c.trigger) {
-        let p: Vec<f32> = c.params.iter().take(6).filter_map(|w| hex(w).ok()).collect();
-        let ls = c.lossy.map(f32::abs);
-        let center = [p[0] * c.lossy[0], p[1] * c.lossy[1], p[2] * c.lossy[2]];
-        let mut local_q = c.rel_q;
-        let mut s = match c.kind.as_str() {
-            "BoxCollider" => Shape::new(Shape::BOX, p[3] * ls[0] * 0.5, p[4] * ls[1] * 0.5, p[5] * ls[2] * 0.5),
-            "SphereCollider" => Shape::new(Shape::SPHERE, p[3] * ls[0].max(ls[1]).max(ls[2]), 0.0, 0.0),
-            "CapsuleCollider" => {
-                let dir: usize = c.params[5].parse().map_err(|e| format!("{e}"))?;
-                let (r, h) = (hex(&c.params[3])?, hex(&c.params[4])?);
-                let others = [0, 1, 2].into_iter().filter(|&i| i != dir).map(|i| ls[i]).fold(0.0f32, f32::max);
-                let radius = r * others;
-                let half = (h * ls[dir] * 0.5 - radius).max(0.0);
-                let h2 = std::f32::consts::FRAC_1_SQRT_2;
-                let turn = match dir {
-                    1 => [0.0, 0.0, h2, h2],
-                    2 => [0.0, -h2, 0.0, h2],
-                    _ => [0.0, 0.0, 0.0, 1.0],
-                };
-                local_q = qmul(local_q, turn);
-                Shape::new(Shape::CAPSULE, radius, half, 0.0)
-            }
-            other => return Err(format!("{other} not supported by the spike ({:?})", &c.params[..3.min(c.params.len())])),
-        };
-        let off = rotate(c.rel_q, center);
-        s.pose = [c.rel_p[0] + off[0], c.rel_p[1] + off[1], c.rel_p[2] + off[2], local_q[0], local_q[1], local_q[2], local_q[3]];
-        s.contact_offset = c.contact_offset;
-        material(&mut s, c.material);
-        out.push(s);
-    }
-    Ok(out)
-}
-
-fn run(case: &Case, v: &Variant, bounce: f32, dt: f32) -> Result<Vec<State>, String> {
-    let cfg = SceneCfg {
-        bounce_threshold: bounce,
-        scene_flags: v.flags,
-        wake_counter_reset: v.wake.unwrap_or(0.4),
-        broadphase: 1,
-        ..SceneCfg::default()
-    };
-    let mut world = World::new(&cfg).ok_or("scene creation failed")?;
-    let g = &case.ground;
-    let mut ground = Shape::new(Shape::BOX, g.half[0], g.half[1], g.half[2]);
-    ground.contact_offset = g.contact_offset;
-    material(&mut ground, g.material);
-    world.add_static([g.p[0], g.p[1], g.p[2], g.q[0], g.q[1], g.q[2], g.q[3]], &[ground])?;
-
-    let b = &case.body;
-    let s0 = case.states[0];
-    let ccd = match b.ccd.as_str() {
-        "ContinuousSpeculative" => body_flag::ENABLE_SPECULATIVE_CCD,
-        // RSF_CCD_DYNAMIC (body flag bits) overrides the guess, for trying mappings.
-        "Continuous" | "ContinuousDynamic" => std::env::var("RSF_CCD_DYNAMIC")
-            .ok()
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(body_flag::ENABLE_CCD),
-        _ => 0,
-    };
-    let r = b.inertia_rot;
-    let body = Body {
-        mass: b.mass,
-        inertia: b.inertia,
-        com_pose: [b.com[0], b.com[1], b.com[2], r[0], r[1], r[2], r[3]],
-        linear_damping: b.linear_damping,
-        angular_damping: b.angular_damping,
-        sleep_threshold: b.sleep_threshold,
-        stabilization_threshold: 0.01 * 10.0 * 10.0,
-        max_angular_velocity: b.max_angular_velocity,
-        max_depenetration_velocity: b.max_depenetration_velocity,
-        pos_iters: b.pos_iters,
-        vel_iters: b.vel_iters,
-        body_flags: ccd,
-        lin_vel: [s0[7], s0[8], s0[9]],
-        ang_vel: [s0[10], s0[11], s0[12]],
-        wake_counter: -1.0,
-    };
-    let id = world.add_dynamic([s0[0], s0[1], s0[2], s0[3], s0[4], s0[5], s0[6]], &shapes(case)?, &body)?;
-    let mut out = vec![world.state(id)];
-    for _ in 1..case.states.len() {
-        world.step(dt);
-        out.push(world.state(id));
-    }
-    Ok(out)
-}
-
-fn flat(s: &State) -> [f32; 13] {
-    [s.p[0], s.p[1], s.p[2], s.q[0], s.q[1], s.q[2], s.q[3], s.v[0], s.v[1], s.v[2], s.w[0], s.w[1], s.w[2]]
-}
-
-fn ulps(a: f32, b: f32) -> u64 {
-    let k = |x: f32| {
-        let i = x.to_bits() as i32;
-        if i < 0 { i64::from(i32::MIN) - i64::from(i) } else { i64::from(i) }
-    };
-    (k(a) - k(b)).unsigned_abs()
-}
-
-fn report(case: &Case, v: &Variant, ours: &[State], trace: bool) {
+fn report(case: &Case, name: &str, ours: &[State], trace: bool) {
     let n = case.states.len();
-    let mut first = None;
     let mut max_err = 0.0f32;
     for k in 0..n {
         let (a, b) = (case.states[k], flat(&ours[k]));
-        let err = ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt();
-        max_err = max_err.max(err);
-        if first.is_none() && (0..13).any(|i| a[i].to_bits() != b[i].to_bits()) {
-            let worst = (0..13).map(|i| ulps(a[i], b[i])).max().unwrap();
-            first = Some((k, worst));
-        }
+        max_err = max_err.max(dist(&a[0..3], &b[0..3]));
         if trace && k < 40 {
             println!("  {k:3} van p {:?} v {:?} sl {}", &a[0..3], &a[7..10], case.sleeping[k]);
             println!("      our p {:?} v {:?} sl {}", &b[0..3], &b[7..10], ours[k].sleeping);
@@ -167,19 +58,63 @@ fn report(case: &Case, v: &Variant, ours: &[State], trace: bool) {
     let vs = case.sleeping.iter().position(|&s| s);
     let os = ours.iter().position(|s| s.sleeping == 1);
     let (a, b) = (case.states[n - 1], flat(&ours[n - 1]));
-    let end = ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt();
     let rot = (0..4).map(|i| a[3 + i] * b[3 + i]).sum::<f32>().abs().min(1.0).acos().to_degrees() * 2.0;
-    let first = first.map_or("none (bit-exact)".into(), |(k, u)| format!("step {k} (max {u} ulp)"));
+    let first = first_diff(case, ours).map_or("none (bit-exact)".into(), |(k, u)| format!("step {k} (max {u} ulp)"));
     println!(
-        "{:14} {:16} first diff {:24} end {:.3e} m {:6.2}°  max {:.3e} m  sleep van {:?} ours {:?}",
-        case.name, v.name, first, end, rot, max_err, vs, os
+        "{:14} {:14} first diff {:24} end {:.3e} m {:6.2}°  max {:.3e} m  sleep van {:?} ours {:?}",
+        case.name, name, first, dist(&a[0..3], &b[0..3]), rot, max_err, vs, os
     );
+}
+
+fn hexes(v: &[f32]) -> String {
+    v.iter().map(|f| format!("{:08x}", f.to_bits())).collect::<Vec<_>>().join(" ")
+}
+
+fn masses(case: &Case, bounce: f32) -> Result<(), String> {
+    let (world, id) = replay::build(case, &Setup::default(), bounce, &[])?;
+    let m = world.mass_frame(id);
+    let b = &case.body;
+    println!("  vanilla  m {:08x} I {} com {} rot {}", b.mass.to_bits(), hexes(&b.inertia), hexes(&b.com), hexes(&b.inertia_rot));
+    println!("  computed m {:08x} I {} com {} rot {}", m.mass.to_bits(), hexes(&m.inertia), hexes(&m.com_pose[..3]), hexes(&m.com_pose[3..]));
+    for scale_mode in 0..3 {
+        let (world, id) = replay::build(case, &Setup { scale_mode, ..Setup::default() }, bounce, &[])?;
+        for (k, i) in world.inertia_candidates(id, b.mass).iter().enumerate() {
+            let hit = i.iter().zip(&b.inertia).all(|(x, y)| x.to_bits() == y.to_bits());
+            println!("  scale {scale_mode} candidate {k} I {}{}", hexes(i), if hit { "  == vanilla" } else { "" });
+        }
+    }
+    Ok(())
+}
+
+fn step_ulp(x: f32, d: i32) -> f32 {
+    let mut v = x;
+    for _ in 0..d.abs() {
+        v = if d > 0 { v.next_up() } else { v.next_down() };
+    }
+    v
+}
+
+fn sweep_ground(case: &Case, n: i32, bounce: f32, dt: f32) -> Result<(), String> {
+    let base = replay::run(case, &Setup::default(), bounce, dt, &[])?;
+    let k0 = first_diff(case, &base).map_or(usize::MAX, |d| d.0);
+    let q = case.ground.q;
+    for d in 0..(2 * n + 1).pow(4) {
+        let off: Vec<i32> = (0..4).map(|i| (d / (2 * n + 1).pow(i)) % (2 * n + 1) - n).collect();
+        let gq = [0, 1, 2, 3].map(|i| step_ulp(q[i], off[i]));
+        let ours = replay::run(case, &Setup { ground_q: Some(gq), ..Setup::default() }, bounce, dt, &[])?;
+        let k = first_diff(case, &ours).map_or(usize::MAX, |d| d.0);
+        if k > k0 {
+            println!("  ground q {:?} ulp -> first diff {}", off, if k == usize::MAX { "none".into() } else { k.to_string() });
+        }
+    }
+    Ok(())
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let path = args.first().expect("usage: drop-spike <answers> [--case NAME] [--trace]");
-    let only = args.iter().position(|a| a == "--case").map(|i| args[i + 1].clone());
+    let path = args.first().expect("usage: drop-spike <answers> [--case NAME] [--trace] [--masses] [--sweep-ground N]");
+    let opt = |k: &str| args.iter().position(|a| a == k).map(|i| args.get(i + 1).cloned().unwrap_or_default());
+    let only = opt("--case");
     let trace = args.iter().any(|a| a == "--trace");
     let text = std::fs::read_to_string(path).expect("read answers");
     let answers = oracle::parse(&text).expect("parse answers");
@@ -187,22 +122,41 @@ fn main() {
     let float = |k: &str| hex(setting(k).split('(').next().unwrap_or("")).unwrap_or(f32::NAN);
     let (bounce, dt) = (float("Physics.bounceThreshold"), float("Time.fixedDeltaTime"));
     println!("bounceThreshold {bounce} fixedDeltaTime {dt} gravity {}", setting("Physics.gravity"));
+    let mut world: Option<WorldSrc> = None;
     for case in answers.cases.iter().filter(|c| only.as_ref().is_none_or(|o| *o == c.name)) {
         let b = &case.body;
         println!(
-            "== {} {} on {} ({}): mass {} I {:?} com {:?} damp {}/{} sleep {} iters {}/{} {} colliders {}",
-            case.name, case.body_spec, case.ground_spec, case.prefab, b.mass, b.inertia, b.com,
-            b.linear_damping, b.angular_damping, b.sleep_threshold, b.pos_iters, b.vel_iters, b.ccd,
+            "== {} {} on {} ({}): mass {} com {:?} damp {}/{} {} colliders {}",
+            case.name, case.body_spec, case.ground_spec, case.prefab, b.mass, b.com, b.linear_damping, b.angular_damping, b.ccd,
             case.colliders.iter().map(|c| format!("{}{}", c.kind, if c.enabled && !c.trigger { "" } else { "(off)" })).collect::<Vec<_>>().join(",")
         );
-        for v in VARIANTS {
-            match run(case, v, bounce, dt) {
-                Ok(ours) => report(case, v, &ours, trace && v.name == VARIANTS[0].name),
-                Err(e) => {
-                    println!("{:14} skipped: {e}", case.name);
-                    break;
-                }
-            }
+        let r = if args.iter().any(|a| a == "--masses") {
+            masses(case, bounce)
+        } else if let Some(n) = opt("--sweep-ground") {
+            sweep_ground(case, n.parse().expect("--sweep-ground N"), bounce, dt)
+        } else if case.surface.is_some() {
+            let src = world.get_or_insert_with(|| {
+                let (map, lib) = (opt("--map").unwrap_or(MAP.into()), opt("--library").unwrap_or(LIBRARY.into()));
+                WorldSrc::load(&map, &lib).expect("load the world")
+            });
+            check::world(case, src);
+            let mask = statics::collides(&answers.settings, case.body.layer);
+            [("tess", TerrainOpts::default()), ("no-tess", TerrainOpts { tess: false, ..TerrainOpts::default() })]
+                .iter()
+                .try_for_each(|(name, t)| {
+                    let st = statics::for_case(case, src, mask, *t)?;
+                    if *name == "tess" {
+                        println!("  ours: {}", st.iter().map(|a| a.what.as_str()).collect::<Vec<_>>().join(", "));
+                    }
+                    replay::run(case, &Setup::default(), bounce, dt, &st).map(|ours| report(case, name, &ours, trace && *name == "tess"))
+                })
+        } else {
+            variants().iter().try_for_each(|(name, s)| {
+                replay::run(case, s, bounce, dt, &[]).map(|ours| report(case, name, &ours, trace && *name == "pcm+ccd"))
+            })
+        };
+        if let Err(e) = r {
+            println!("{:14} skipped: {e}", case.name);
         }
     }
 }

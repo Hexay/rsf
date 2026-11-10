@@ -1,14 +1,19 @@
 //! Spike: PhysX 4.1.2 (Unity 6000.3's PhysX) compiled from source behind a flat C shim
 //! (`cpp/shim.cpp`). See research/physx-spike.md.
 
+pub mod check;
 pub mod oracle;
+pub mod replay;
+pub mod statics;
 
 use std::ffi::c_void;
 
 /// PxSceneFlag bits used here.
 pub mod scene_flag {
     pub const ENABLE_CCD: u32 = 1 << 1;
+    pub const DISABLE_CCD_RESWEEP: u32 = 1 << 2;
     pub const ADAPTIVE_FORCE: u32 = 1 << 3;
+    pub const ENABLE_AVERAGE_POINT: u32 = 1 << 11;
     pub const ENABLE_PCM: u32 = 1 << 6;
     pub const ENABLE_STABILIZATION: u32 = 1 << 10;
     pub const ENABLE_ENHANCED_DETERMINISM: u32 = 1 << 14;
@@ -36,6 +41,8 @@ pub struct SceneCfg {
     pub broadphase: u32,
     pub ccd_max_passes: u32,
     pub threads: u32,
+    /// PxSceneDesc::ccdThreshold: caps the per-pair fast-moving threshold below which CCD skips a sweep.
+    pub ccd_threshold: f32,
 }
 
 impl Default for SceneCfg {
@@ -53,6 +60,7 @@ impl Default for SceneCfg {
             broadphase: 0,
             ccd_max_passes: 1,
             threads: 0,
+            ccd_threshold: f32::MAX,
         }
     }
 }
@@ -86,6 +94,9 @@ impl Shape {
     pub const CAPSULE: u32 = 2;
     pub const CONVEX: u32 = 3;
     pub const TRIMESH: u32 = 4;
+    /// a heightScale, b rowScale, c columnScale; `nverts` rows × `ntris` columns of
+    /// PxHeightFieldSample (i16 height, u8 material0 | tess bit 7, u8 material1) packed in `tris`.
+    pub const HEIGHTFIELD: u32 = 5;
 
     pub fn new(kind: u32, a: f32, b: f32, c: f32) -> Self {
         Shape {
@@ -129,6 +140,16 @@ pub struct Body {
     pub lin_vel: [f32; 3],
     pub ang_vel: [f32; 3],
     pub wake_counter: f32,
+    /// 1: PxRigidBodyExt::setMassAndUpdateInertia(mass) from the shapes; inertia/com_pose ignored.
+    pub compute_mass: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct MassFrame {
+    pub mass: f32,
+    pub inertia: [f32; 3],
+    pub com_pose: [f32; 7],
 }
 
 #[repr(C)]
@@ -148,6 +169,8 @@ unsafe extern "C" {
     fn rsfpx_add_dynamic(w: *mut c_void, pose: *const f32, shapes: *const Shape, n: u32, b: *const Body) -> i32;
     fn rsfpx_step(w: *mut c_void, dt: f32);
     fn rsfpx_state(w: *mut c_void, id: u32, out: *mut State);
+    fn rsfpx_mass(w: *mut c_void, id: u32, out: *mut MassFrame);
+    fn rsfpx_inertia_candidates(w: *mut c_void, id: u32, mass: f32, out: *mut f32);
 }
 
 /// One PxPhysics + PxScene. Not Send: PhysX objects stay on the creating thread here.
@@ -178,6 +201,19 @@ impl World {
         let mut s = State::default();
         unsafe { rsfpx_state(self.0, id, &mut s) };
         s
+    }
+
+    pub fn mass_frame(&self, id: u32) -> MassFrame {
+        let mut m = MassFrame::default();
+        unsafe { rsfpx_mass(self.0, id, &mut m) };
+        m
+    }
+
+    /// Box bodies only: the diagonal inertia for `mass` under the shim's five step orderings.
+    pub fn inertia_candidates(&self, id: u32, mass: f32) -> [[f32; 3]; 5] {
+        let mut out = [[0.0f32; 3]; 5];
+        unsafe { rsfpx_inertia_candidates(self.0, id, mass, out.as_mut_ptr().cast()) };
+        out
     }
 }
 
