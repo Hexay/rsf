@@ -28,7 +28,7 @@ max_differ = 122
 max_unmapped = 7
 max_kicked = 13
 max_unequal_probes = 263
-max_state_diffs = 324
+max_state_diffs = 325
 absent = [
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -160,3 +160,4 @@ causes = [
     "rpc sv_requestlongtermdata missing destroy @ vendingmachine.deployed: -",
     "rpc updatesteaminventory missing effect pistolbullet @ -: -",
 ]
+accepted = ["life6: relationship queue runs moved onto the pins' clock tip one more relation a queue run late (timeSinceSeen 4 s short, the cause master already shows on 2 relations here) — let through: state≠ 325>324"]

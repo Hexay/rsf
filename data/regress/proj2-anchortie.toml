@@ -24,17 +24,16 @@ console = false
 "window.sav" = "97ad56fd8633908887d178c7506a048c1b6f13d297a472506ba9b4650d611336"
 
 [expect]
-max_differ = 56
+max_differ = 54
 max_unmapped = 5
 max_kicked = 0
-max_unequal_probes = 3415
-max_state_diffs = 133
-absent = []
+max_unequal_probes = 3414
+max_state_diffs = 108
+absent = ["ConsoleCommand extra effect frame_place @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]"]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: eat → #: no corpse there",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy stag @ -: MoveItem: no item #",
-    "ConsoleCommand extra effect frame_place @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra spawn foundation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: -",

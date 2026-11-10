@@ -24,11 +24,11 @@ console = false
 "window.sav" = "39fc428f73263ab52fe0814abb6f374323ff4cf87c9e3653795d4e719f6c87c9"
 
 [expect]
-max_differ = 63
+max_differ = 61
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 374
-max_state_diffs = 509
+max_state_diffs = 490
 absent = [
     "ConsoleCommand extra destroy anchor.deployed @ -: -",
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -70,10 +70,11 @@ absent = [
     "rpc doimmediatedemolish missing destroy pistol_revolver.entity @ electric.seismicsensor.deployed: -",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
     "rpc server_setdir extra destroy pistol_revolver.entity @ ptz_cctv_deployed: -",
+    "ConsoleCommand extra rpc client_domugshot @ -: -",
+    "rpc server_requesttrees missing rpc client_domugshot @ tree_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.key @ -: GrowableEntity.RPC_RemoveDyingAll: not dying (growth not modelled)",
-    "ConsoleCommand extra rpc client_domugshot @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateitem @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -119,7 +120,6 @@ causes = [
     "rpc rpc_wantspush extra rpc client_receiveteaminfo @ 1module_taxi: -",
     "rpc server_clearpointsofinterest extra rpc client_receiveteaminfo @ -: -",
     "rpc server_requestdata extra rpc client_receiveteaminfo @ ptz_cctv_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_requesttrees missing rpc client_domugshot @ tree_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
     "rpc server_setspinbutton missing update @ minigun.entity: -",

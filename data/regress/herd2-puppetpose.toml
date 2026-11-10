@@ -27,7 +27,7 @@ max_differ = 117
 max_unmapped = 0
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 303
+max_state_diffs = 298
 absent = []
 causes = [
     "ConsoleCommand extra destroy bear @ -: DoDemolish rejected: CanDemolish",
