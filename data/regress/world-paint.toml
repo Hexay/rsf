@@ -21,11 +21,11 @@ console = false
 "window.sav" = "63ca71caf33f438ab05fc47170542bc0bf17c7557fefe297e560b5a136169389"
 
 [expect]
-max_differ = 55
+max_differ = 54
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 624
-max_state_diffs = 1058
+max_state_diffs = 1051
 absent = [
     "ConsoleCommand extra rpc cl_playadditivemontage @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -125,6 +125,7 @@ absent = [
     "rpc rpc_assist missing update @ player: bite # → #: attacker or target not spawned",
     "rpc rpc_setskinmode extra rpc client_setjustattacked @ vendingmachine.deployed: bite # → #: attacker or target not spawned",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: StaticInstrument.Server_PlayNote: FromMounted",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code @ -: -",
@@ -134,7 +135,6 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: bite # → #: target not spawned",
     "ConsoleCommand missing destroy calfmale @ -: -",
     "ConsoleCommand missing rpc cl_updatenearest @ -: -",
-    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: StaticInstrument.Server_PlayNote: FromMounted",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateitem @ -: -",

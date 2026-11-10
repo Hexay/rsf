@@ -33,9 +33,10 @@ absent = [
     "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_getclan missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc moveitem missing rpc client_setjustattacked @ -: MoveItem: no item #",
+    "ConsoleCommand extra destroy bandage.entity @ -: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy bandage.entity @ -: -",
+    "ConsoleCommand extra destroy bandage.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra spawn halloween-metal-collectable @ -: -",
     "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
