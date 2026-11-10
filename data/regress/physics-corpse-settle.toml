@@ -21,11 +21,11 @@ console = false
 "window.sav" = "f935e6bd104c18fe3f02dcdc21d45fcce6d30d08e0d0d72515a92bc0b7ad3d10"
 
 [expect]
-max_differ = 77
+max_differ = 75
 max_unmapped = 20
 max_kicked = 20
 max_unequal_probes = 0
-max_state_diffs = 611
+max_state_diffs = 609
 absent = [
     "ConsoleCommand missing rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn cannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -261,7 +261,6 @@ absent = [
     "ConsoleCommand missing console echo @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy crocodile @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy player @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc addui @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc client_clearteam @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",
@@ -288,6 +287,8 @@ absent = [
     "rpc server_requestvalidmissionsupdate missing rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
     "rpc server_updatemarker extra rpc client_setjustattacked @ unknown: player hurt: #.# type # health #.# [player #]",
     "rpc server_updateplayernote missing spawn chair.deployed @ player: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -297,7 +298,6 @@ causes = [
     "ConsoleCommand extra rpc cl_stopmontage @ -: ResearchTable.DoResearch: no item in slot #",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",
     "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -307,7 +307,7 @@ causes = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing effect fleshbloodimpact @ -: -",
     "ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing effect metal1 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing note.inv @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
@@ -360,4 +360,5 @@ accepted = [
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "merge churn: cause accepted on the pre-wave base (a0ad8eb), dropped by a wave branch's older ceilings — let through: cause back: ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) — let through: cause back: ConsoleCommand extra destroy catapult.ammo_storage @ -: -; cause back: ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (fleshbloodimpact now labelled player hurt; differ 77->75) [fix-metab] — let through: cause back: ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
 ]
