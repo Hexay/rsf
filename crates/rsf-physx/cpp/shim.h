@@ -20,6 +20,7 @@ struct RsfSceneCfg {
     uint32_t ccd_max_passes;
     uint32_t threads;
     float ccd_threshold;  // PxSceneDesc::ccdThreshold
+    uint32_t collides[32];  // Unity's layer collision matrix: bit l1 of collides[l0]
 };
 
 // kind 0 box(a,b,c half extents) 1 sphere(a) 2 capsule(a radius, b half height) 3 convex
@@ -38,6 +39,7 @@ struct RsfShape {
     const uint32_t* tris;
     uint32_t ntris;
     uint32_t cook_flags;  // convex: PxConvexFlags bits; trimesh: Unity cooking options
+    uint32_t layer;       // Unity layer (filter word0)
 };
 
 struct RsfBody {

@@ -14,7 +14,9 @@ namespace Rsf.Truth
     /// velocity only if nonzero) or `raw-box:hx,hy,hz[:CollisionDetectionMode]` (a bare Rigidbody +
     /// BoxCollider, Unity defaults, ContinuousSpeculative unless named). ground = `flat` or
     /// `tilt<deg>` (a static 40×1×40 BoxCollider at y 600, tilted about z), or `world@x,z`: the real
-    /// world, the position relative to where a down ray at (x, z) hits (DropWorld.cs). Writes to RSF_DROP_OUT the global physics
+    /// world, the position relative to where a down ray at (x, z) hits (DropWorld.cs), or
+    /// `prefab:<path|>,<qx,qy,qz,qw,scale as hex f32>`: the flat box plus that entity spawned on
+    /// its top (DropWorld.SpawnProp, the body placed by DropWorld.Above). Writes to RSF_DROP_OUT the global physics
     /// settings, then per case the body/collider setup and the pose after every Physics.Simulate
     /// (fixedDeltaTime, simulation in Script mode). Floats are f32 bits in hex.
     /// </summary>
@@ -104,6 +106,13 @@ namespace Rsf.Truth
                 gbox = ground.AddComponent<BoxCollider>();
                 gbox.size = new Vector3(40f, 1f, 40f);
             }
+            BaseEntity prop = null;
+            if (t[2].StartsWith("prefab:"))
+            {
+                prop = DropWorld.SpawnProp(t[2].Substring(7), GroundCentre + new Vector3(0f, 0.5f, 0f));
+                Physics.SyncTransforms();
+                pos = DropWorld.Above(prop, pos);
+            }
 
             GameObject body;
             BaseEntity entity = null;
@@ -158,6 +167,12 @@ namespace Rsf.Truth
                 path.Encapsulate(rb.position);
             }
             if (ground == null) DropWorld.Near(sb, path);
+            if (prop != null)
+            {
+                foreach (var c in prop.GetComponentsInChildren<Collider>())
+                    if (c.enabled && !c.isTrigger) { Col(sb, null, c, "ncol " + SceneDump.Owner(c)); DropWorld.Rb(sb, c); }
+                prop.Kill();
+            }
             if (entity != null) entity.Kill();
             else UnityEngine.Object.DestroyImmediate(body);
             if (ground != null) UnityEngine.Object.DestroyImmediate(ground);

@@ -28,6 +28,15 @@ pub struct Case {
     pub near: Vec<(String, String, u32, [f32; 6])>,
     /// The same colliders in full (`ncol`), with the entity that owns each, if any.
     pub ncol: Vec<(Option<Owner>, Collider)>,
+    /// Per `ncol`, when dumped (`nrb`): (has an attachedRigidbody, it is kinematic).
+    pub ncol_rb: Vec<(bool, bool)>,
+}
+
+impl Case {
+    /// Whether vanilla holds `o`'s colliders on a kinematic Rigidbody (per its `nrb` lines).
+    pub fn owner_kinematic(&self, o: &Owner) -> bool {
+        self.ncol.iter().zip(&self.ncol_rb).any(|((x, _), rb)| x.as_ref() == Some(o) && rb.0 && rb.1)
+    }
 }
 
 /// An entity owning a collider (SceneDump.Owner): prefab path and transform.
@@ -234,6 +243,7 @@ fn parse_line(a: &mut Answers, line: &str) -> Result<(), String> {
             let o = owner(w.word()?)?;
             case.ncol.push((o, collider(&mut w)?));
         }
+        "nrb" => case.ncol_rb.push((w.u()? == 1, w.u()? == 1)),
         "s" => {
             w.u()?;
             case.states.push(w.n()?);

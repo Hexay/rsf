@@ -53,12 +53,19 @@ What the server sets per body:
    `ccdThreshold` ≤ 0.1. At the default FLT_MAX, PhysX's fast-moving cull drops the sweep: the
    backpack penetrated where vanilla stops at exact contact (v = 0 at step 10). ContinuousSpeculative
    = `eENABLE_SPECULATIVE_CCD`. Discrete = no flag.
-4. Terrain and meshes are §-Facts as listed. Every static collider is one PxRigidStatic at its
-   GameObject's world transform (`ColliderLibrary::placed_parts`: position, rotation and engine
-   `lossyScale`). The shape's local pose is `center × lossyScale`, plus the axis turn for a
-   capsule. The geometry is scaled by `|lossyScale|`; a mesh gets `PxMeshScale(lossyScale)`
-   (`statics::actor`). Entities nested in monuments are map placement parts too: an entity
-   collider with the same pose is added once.
+4. Terrain and meshes are §-Facts as listed. Every static collider is one PxRigidStatic. A mesh
+   actor sits at its GameObject's world transform (`ColliderLibrary::placed_parts`: position,
+   rotation, engine `lossyScale`) with `PxMeshScale(lossyScale)`. A box, sphere or capsule actor
+   sits at its world centre, `position + Matrix4x4.Rotate(rotation)·(center × lossyScale)`,
+   rotated `rotation × turn`. A capsule's Y turn is −90° about z: (0, 0, −½√2, ½√2). The
+   shape's local pose is the identity (`statics::actor`). Entities nested in monuments are map
+   placement parts too: an entity collider with the same pose is added once.
+6. **Ignored layer pairs still count.** The scene filter takes Unity's collision matrix
+   (`SceneCfg::collides`, `Shape::layer`). An ignored pair returns `eDEFAULT` with no pair flags,
+   so it stays a counted ShapeInteraction without contacts. This matters because PhysX 4.1's
+   sleep test uses `clusterFactor = 1 + counted pairs` (ScBodySim.cpp, `updateWakeCounter`) for
+   both the energy threshold and the wake-counter reset. One pair more or fewer moves the sleep
+   step.
 5. Actor creation order did not matter in any world case (reversed, terrain last: same bits).
 
 ## Tools
@@ -72,10 +79,9 @@ What the server sets per body:
   autospawns differ per boot). Bodies: `item:`, `entity:`, `raw-box:hx,hy,hz[:CollisionDetectionMode]`.
   `SCENE=<file>` also dumps every collider of the world first (`SceneDump.cs`; ~13k lines,
   vertices only for runtime meshes).
-- Bake: `rsf-physics bake … --scene out/physx/scene.txt --out out/physx/colliders-26139947.bin`
-  (`task physics:bake`'s flags plus `--scene --build 26139947`) adds the `WRLD` (road meshes)
-  and `MATL` sections. **Not written over `out/physics/26139947/colliders.bin`:** readers on other
-  branches reject unknown sections.
+- Bake: on master since fix-physbake: `task physics:scene physics:bake` writes
+  `out/physics/26139947/colliders4.bin` (format 04: `WRLD` road meshes per map, `MATL`); the
+  spike reads it (`statics::LIBRARY`). docs/physics/PHYSICS.md § Scene dump.
 - `scene-diff <scene.txt>`: vanilla's statics against ours (position/rotation/scale/material,
   missing and ours-only lists).
 - Cases: `crates/rsf-physx/data/drop-cases.txt` (box ground), `drop-world-cases.txt` (spots from
@@ -116,6 +122,36 @@ World cases, all statics from our data (no dumped geometry or materials), boot A
 | auto-res-box (new) | tree, then a capsule | 42 (A dumped no colliders at the landing) / 39, 161 ulp, 5e-4 m | B: the Halloween stone collectable's capsule (lossy 1+1 ulp, rotated root); three half-height spellings tried, none exact |
 | auto-ore-tumble (new) | metal ore node | **none** / **none** | |
 
+### Stage 4 (boot C, `out/physx/stage4-answers.txt`)
+
+Isolated prefab cases are on a box ground (`DropOracle` ground `prefab:<path>,<q>,<scale>`,
+`data/drop-prefab-cases.txt`):
+- **Tree mesh.** douglas_fir at 0.515 (side, tumble, s1, q0): all **bit-exact**. Scaled-mesh
+  contact is exact. fir-top starts in penetration (38 ulp at step 1).
+- **Collectable capsule.** stone-top/-side/-top-q0 went from step 5/1/5 to **bit-exact** with
+  the centred-actor capsule mapping (§ Mapping 4). stone-tumble now differs only by its sleep
+  step (31).
+- **Kinematic rigid bodies:** none. No tree or stone has a Rigidbody (`nrb 0 0`).
+
+World cases: tess (filter matrix) / no-pairs (ignored layers dropped):
+
+| case | C tess | C no-pairs | note |
+|---|---|---|---|
+| auto-res-box | **none** | 41 | was 39/42: capsule mapping + L29 sphere pairs; B tess also **none** |
+| terr-slope24-tumble | 25 (sleep) | 25 | +1 constant phantom pair from step 0 was exact; the L29 sphere enters later and doesn't fix it |
+| road2-tumble | 24 (sleep) | **none** | an L28 PreventMovement placement AABB counted in ours |
+| auto-ore-tumble | 22 | 22 | B: no-pairs exact, tess not (L28 pairs) |
+| terr-flat-box | 10 | 10 | parked hot air balloon (dynamic, not replayed) |
+| terr-slope24-ak | 13 | 13 | AK com ulps |
+| flat-wood, slope17, mesh-a/b ×4, harbor, lighthouse | **none** | **none** | |
+
+Every remaining world gap except AK and the balloon is a sleep-step difference: identical bits
+until vanilla sleeps 1–7 steps earlier or later. Dropping layer 28 alone fixes road2 and
+auto-ore but breaks flat-wood (3 boots) and auto-res B. So the counted-pair set is not "all
+ignored layers" or "none". Next probe: dump the body's broadphase pair count per step in
+vanilla. Unity has no API for it; read Unity's filter shader / `PxSimulationFilterShader`
+in `UnityPlayer.so` instead (`tools/il2cpp` Ghidra), or binary-search the pair set per case.
+
 Terrain: in the two dumped 17×17 patches, 552 of 578 read-back heights equal `short/32766` bit for
 bit. The other 26 differ only in the last bit and still round to the same `.map` short. The PxHeightField takes the
 shorts themselves, and terr-slope17's exact replay confirms it.
@@ -138,10 +174,10 @@ shorts themselves, and terr-slope17's exact replay confirms it.
     `powerline_pole_a_climbable`, 18 harbor meshes, a few oil-rig boxes. These are probably
     `Server Cull` / `RealmedRemove`.
   - Vehicles and other rigid bodies near a drop are not replayed.
-- **Two contact gaps on bit-equal inputs** (boot B): a uniformly scaled tree mesh
-  (slope24-tumble) and a capsule on a rotated root with lossy 1+1 ulp (auto-res-box). The next
-  probe is a box-ground oracle case per shape (`DropOracle` ground `mesh:<prefab>` /
-  `capsule:`), so that one contact can be compared in isolation.
+- **Contact gaps: closed** (§ Stage 4). Scaled tree meshes are exact. Capsules are exact under
+  the centred-actor mapping. **Open: the broadphase pair set** (sleep step), see § Stage 4.
+  The body-side capsule turn in `replay::shapes` still uses +½√2. No dropped body has a
+  capsule yet.
 - **Server impact of the road meshes** (`PhysicsWorld::from_map` adds `WRLD` parts as layer-16
   statics): § Server.
 - **Multi-body piles**: PGS depends on actor/shape/pair order. Untested.
@@ -152,13 +188,11 @@ shorts themselves, and terr-slope17's exact replay confirms it.
 
 ## Server
 
-`tools/fixgate.sh` on 9a44bbd passed with the stock library: build, test, clippy, and regress
-130/130. `RSF_REGRESS_COLLIDERS=out/physx/colliders-26139947.bin regress run` (road meshes and
-materials loaded by the server) also passed 130/130. Every entry's summary is identical to the
-stock run, so no pinned window touches a road. Down rays onto the road now hit our `Road_Mesh`
-at vanilla's point bit for bit (terr-flat, `check::world`); before they hit the terrain below.
-To use the road meshes in the server, master's readers must know `WRLD`/`MATL`. Then re-bake
-`out/physics/26139947/colliders.bin` with `--scene`.
+fix-physbake (merged here) puts format 04 on master: `colliders4.bin`, road meshes keyed per
+map (`library::map_key`), loaded by the server. The earlier "regress identical" check
+(9a44bbd) used the 1000/12345 roads against regress windows on the 2000/2026 bigmap, so it
+proved nothing. The fix-physbake gate is the real measurement. Down rays onto the road hit our
+`Road_Mesh` at vanilla's point bit for bit (terr-flat, `check::world`).
 
 ## Integration estimate (revised)
 
@@ -171,6 +205,39 @@ To use the road meshes in the server, master's readers must know `WRLD`/`MATL`. 
    fallback): 1–2 weeks.
 4. Piles and insertion order: measure on botfarm windows. Open-ended.
 5. Vehicles: separate project, 4–6 weeks or more.
+
+## Integration design
+
+- **Ownership.** One `PxScene` (behind `rsf_physx::World`, `!Send`) lives on the sim thread as a
+  non-send bevy resource. It is created at `ServerInit`, after the map, `colliders4.bin` and the
+  save have loaded. The net thread never touches it. Raycasts stay on rsf-physics (its BVH is
+  exact); PhysX only steps bodies.
+- **Step.** A fixed 0.0625 s step (`Time.fixedDeltaTime`, 16 Hz), run inside the fixed-update
+  schedule at vanilla's point: after RPCs and before entity network updates. It is accumulated
+  on `Time.fixedTime`, not wall time, so replays stay lockstep.
+- **Statics.** Terrain heightfield, map placements, world-generation meshes (`WRLD` for the
+  loaded map key) and every entity's colliders go in with their Unity layer (`Shape::layer`),
+  and the scene filter carries Unity's collision matrix. Ignored-layer pairs must stay
+  broadphase pairs without contacts: PhysX's sleep threshold scales with the pair count
+  (§ Stage 4). Entities are added and removed as they spawn and are killed.
+- **Insertion order = vanilla spawn order.** Actors go in when the entity spawns (save load:
+  save order; runtime: spawn order). Within an entity they follow collider order in the prefab.
+  Piles depend on pair order, so order is part of the contract.
+- **First bodies:** DroppedItem, PlayerCorpse/NPC corpses and backpacks (`item_physics/`).
+  These are the single-body cases proven exact here. Vehicles, ragdolls and siege weapons
+  keep their pins.
+- **Save/load.** A `.sav` stores positions and rotations only. On load, a body is added asleep
+  at its saved pose with zero velocity, as vanilla's `Rigidbody` starts after load. Wake
+  counters and contact caches start fresh, as they do in vanilla.
+- **Replay pins replaced.** The dropped-item, corpse and backpack rest-pose pins (`rsf.pins`
+  item physics, `item_physics` hunt pins) go once a window's bodies replay bit-exact. Pins stay
+  as a fallback per body type behind a flag until botfarm windows show no divergence.
+  Vehicle rigid-body pose pins stay.
+- **Risks.** Multi-body piles (pair order, untested). OnCollisionEnter ordering for merges and
+  effects. The open AK/non-uniform-scale ulp gaps. Neighbouring vehicles/dynamics that we don't
+  simulate yet (terr-flat-box). Broadphase pair-count parity for colliders we lack or add
+  (`scene-diff` 45/101). The ~4 min C++ build moving into the server's build. Determinism
+  across glibc/MSVC builds of PhysX itself (Linux vs Windows vanilla: unmeasured).
 
 ## Recommendation
 

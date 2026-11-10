@@ -55,7 +55,7 @@ pub fn world(case: &Case, src: &WorldSrc) {
 const DEFAULT_MAT: [f32; 5] = [0.6, 0.6, 0.0, 0.0, 0.0];
 
 /// Each dumped entity collider against the same entity's colliders instantiated from the library.
-fn entities(case: &Case, src: &WorldSrc) {
+pub fn entities(case: &Case, src: &WorldSrc) {
     for (o, c) in &case.ncol {
         let Some(o) = o else { continue };
         let Some(&id) = src.ids.get(&o.prefab.to_lowercase()) else { continue };

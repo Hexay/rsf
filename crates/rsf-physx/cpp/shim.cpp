@@ -3,10 +3,17 @@
 
 extern "C" {
 
-static PxFilterFlags filter_shader(PxFilterObjectAttributes a0, PxFilterData, PxFilterObjectAttributes a1,
-                                   PxFilterData, PxPairFlags& flags, const void*, PxU32) {
+static PxFilterFlags filter_shader(PxFilterObjectAttributes a0, PxFilterData f0, PxFilterObjectAttributes a1,
+                                   PxFilterData f1, PxPairFlags& flags, const void* block, PxU32) {
     if (PxFilterObjectIsTrigger(a0) || PxFilterObjectIsTrigger(a1)) {
         flags = PxPairFlag::eTRIGGER_DEFAULT;
+        return PxFilterFlag::eDEFAULT;
+    }
+    // Layers that ignore each other keep the pair, without contacts: the pair still counts
+    // towards a body's sleep threshold (research/physx-spike.md § Sleep and broadphase pairs).
+    const PxU32* collides = static_cast<const PxU32*>(block);
+    if (!(collides[f0.word0 & 31] & (1u << (f1.word0 & 31)))) {
+        flags = PxPairFlags();
         return PxFilterFlag::eDEFAULT;
     }
     flags = PxPairFlag::eCONTACT_DEFAULT | PxPairFlag::eDETECT_CCD_CONTACT;
@@ -88,6 +95,7 @@ static PxShape* shape_of(RsfWorld* w, const RsfShape& s) {
     shape->setLocalPose(pose_of(s.pose));
     shape->setContactOffset(s.contact_offset);
     shape->setRestOffset(s.rest_offset);
+    shape->setSimulationFilterData(PxFilterData(s.layer, 0, 0, 0));
     return shape;
 }
 
@@ -103,6 +111,8 @@ RsfWorld* rsfpx_new(const RsfSceneCfg* c) {
     d.gravity = PxVec3(c->gravity[0], c->gravity[1], c->gravity[2]);
     d.cpuDispatcher = w->dispatcher;
     d.filterShader = filter_shader;
+    d.filterShaderData = c->collides;
+    d.filterShaderDataSize = sizeof(c->collides);
     d.bounceThresholdVelocity = c->bounce_threshold;
     d.frictionOffsetThreshold = c->friction_offset_threshold;
     // 4.1.2's PxSceneDesc has no frictionCorrelationDistance (fixed 0.025 internally); field kept for 5.x.
@@ -148,6 +158,20 @@ int rsfpx_add_static(RsfWorld* w, const float* pose, const RsfShape* shapes, uin
 
 int rsfpx_add_dynamic(RsfWorld* w, const float* pose, const RsfShape* shapes, uint32_t n, const RsfBody* b) {
     PxRigidDynamic* a = w->physics->createRigidDynamic(pose_of(pose));
+    // A kinematic actor (a Unity collider under an isKinematic Rigidbody): flag first, since
+    // PhysX refuses a triangle mesh on a non-kinematic dynamic; no mass frame or velocities.
+    if (b->body_flags & PxRigidBodyFlag::eKINEMATIC) {
+        a->setRigidBodyFlags(PxRigidBodyFlags(PxU16(b->body_flags)));
+        for (uint32_t i = 0; i < n; i++) {
+            PxShape* s = shape_of(w, shapes[i]);
+            if (!s) return -1;
+            a->attachShape(*s);
+            s->release();
+        }
+        w->scene->addActor(*a);
+        w->bodies.push_back(a);
+        return int(w->bodies.size() - 1);
+    }
     for (uint32_t i = 0; i < n; i++) {
         PxShape* s = shape_of(w, shapes[i]);
         if (!s) return -1;

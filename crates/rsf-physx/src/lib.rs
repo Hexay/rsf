@@ -22,6 +22,7 @@ pub mod scene_flag {
 
 /// PxRigidBodyFlag bits used here.
 pub mod body_flag {
+    pub const KINEMATIC: u32 = 1 << 0;
     pub const ENABLE_CCD: u32 = 1 << 2;
     pub const ENABLE_CCD_FRICTION: u32 = 1 << 3;
     pub const ENABLE_SPECULATIVE_CCD: u32 = 1 << 5;
@@ -43,6 +44,8 @@ pub struct SceneCfg {
     pub threads: u32,
     /// PxSceneDesc::ccdThreshold: caps the per-pair fast-moving threshold below which CCD skips a sweep.
     pub ccd_threshold: f32,
+    /// Unity's layer collision matrix (`Shape::layer` pairs; all ones = everything collides).
+    pub collides: [u32; 32],
 }
 
 impl Default for SceneCfg {
@@ -61,6 +64,7 @@ impl Default for SceneCfg {
             ccd_max_passes: 1,
             threads: 0,
             ccd_threshold: f32::MAX,
+            collides: [u32::MAX; 32],
         }
     }
 }
@@ -86,6 +90,7 @@ pub struct Shape {
     pub tris: *const u32,
     pub ntris: u32,
     pub cook_flags: u32,
+    pub layer: u32,
 }
 
 impl Shape {
@@ -118,6 +123,7 @@ impl Shape {
             tris: std::ptr::null(),
             ntris: 0,
             cook_flags: 0,
+            layer: 0,
         }
     }
 }
@@ -142,6 +148,30 @@ pub struct Body {
     pub wake_counter: f32,
     /// 1: PxRigidBodyExt::setMassAndUpdateInertia(mass) from the shapes; inertia/com_pose ignored.
     pub compute_mass: u32,
+}
+
+impl Body {
+    /// A kinematic actor's body: only the flag matters (the shim skips mass and velocities).
+    pub fn kinematic() -> Body {
+        Body {
+            mass: 1.0,
+            inertia: [1.0; 3],
+            com_pose: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0],
+            linear_damping: 0.0,
+            angular_damping: 0.05,
+            sleep_threshold: 0.01,
+            stabilization_threshold: 0.01,
+            max_angular_velocity: 7.0,
+            max_depenetration_velocity: 10.0,
+            pos_iters: 3,
+            vel_iters: 1,
+            body_flags: body_flag::KINEMATIC,
+            lin_vel: [0.0; 3],
+            ang_vel: [0.0; 3],
+            wake_counter: -1.0,
+            compute_mass: 0,
+        }
+    }
 }
 
 #[repr(C)]

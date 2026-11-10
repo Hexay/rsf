@@ -32,6 +32,8 @@ pub struct Setup {
     pub ccd_threshold: f32,
     /// Collider lossy scale: 0 as dumped, 1 / 2 every axis = the largest / smallest component.
     pub scale_mode: u8,
+    /// Unity's layer collision matrix (`statics::matrix`); all ones = everything collides.
+    pub collides: [u32; 32],
 }
 
 impl Default for Setup {
@@ -47,6 +49,7 @@ impl Default for Setup {
             // Any value in 1e-4..=0.1 matches vanilla; PhysX's FLT_MAX culls the backpack's sweep.
             ccd_threshold: 0.01,
             scale_mode: 0,
+            collides: [u32::MAX; 32],
         }
     }
 }
@@ -58,6 +61,15 @@ pub fn rotate(q: [f32; 4], v: [f32; 3]) -> [f32; 3] {
     let t = cross(u, v).map(|c| c * 2.0);
     let ut = cross(u, t);
     [0, 1, 2].map(|i| v[i] + w * t[i] + ut[i])
+}
+
+/// `v` rotated through Unity's `Matrix4x4.Rotate(q)` (Quaternion → matrix, then row products).
+pub fn mat_rotate(q: [f32; 4], v: [f32; 3]) -> [f32; 3] {
+    let [x, y, z, w] = q;
+    let (x2, y2, z2) = (x * 2.0, y * 2.0, z * 2.0);
+    let (xx, yy, zz, xy, xz, yz, wx, wy, wz) = (x * x2, y * y2, z * z2, x * y2, x * z2, y * z2, w * x2, w * y2, w * z2);
+    let m = [[1.0 - (yy + zz), xy - wz, xz + wy], [xy + wz, 1.0 - (xx + zz), yz - wx], [xz - wy, yz + wx, 1.0 - (xx + yy)]];
+    [0, 1, 2].map(|i| m[i][0] * v[0] + m[i][1] * v[1] + m[i][2] * v[2])
 }
 
 pub fn qmul(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
@@ -111,6 +123,7 @@ pub fn shapes(case: &Case, round_at: Option<[f32; 3]>, scale_mode: u8) -> Result
         }
         s.pose = [p[0], p[1], p[2], local_q[0], local_q[1], local_q[2], local_q[3]];
         s.contact_offset = c.contact_offset;
+        s.layer = c.layer;
         material(&mut s, c.material);
         out.push(s);
     }
@@ -119,7 +132,7 @@ pub fn shapes(case: &Case, round_at: Option<[f32; 3]>, scale_mode: u8) -> Result
 
 /// Adds `statics` (DropOracle's ground box when empty) and the body; returns the world and the body's id.
 pub fn build(case: &Case, setup: &Setup, bounce: f32, statics: &[StaticActor]) -> Result<(World, u32), String> {
-    let cfg = SceneCfg { bounce_threshold: bounce, scene_flags: setup.flags, wake_counter_reset: setup.wake, broadphase: 1, ccd_max_passes: setup.ccd_max_passes, ccd_threshold: setup.ccd_threshold, ..SceneCfg::default() };
+    let cfg = SceneCfg { bounce_threshold: bounce, scene_flags: setup.flags, wake_counter_reset: setup.wake, broadphase: 1, ccd_max_passes: setup.ccd_max_passes, ccd_threshold: setup.ccd_threshold, collides: setup.collides, ..SceneCfg::default() };
     let mut world = World::new(&cfg).ok_or("scene creation failed")?;
     let ground;
     let statics = if statics.is_empty() {
@@ -129,7 +142,11 @@ pub fn build(case: &Case, setup: &Setup, bounce: f32, statics: &[StaticActor]) -
         statics
     };
     for a in statics {
-        world.add_static(a.pose, &[a.shape()]).map_err(|e| format!("{}: {e}", a.what))?;
+        if a.kinematic {
+            world.add_dynamic(a.pose, &[a.shape()], &Body::kinematic()).map_err(|e| format!("{}: {e}", a.what))?;
+        } else {
+            world.add_static(a.pose, &[a.shape()]).map_err(|e| format!("{}: {e}", a.what))?;
+        }
     }
 
     let b = &case.body;

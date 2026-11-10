@@ -66,7 +66,7 @@ fn main() {
             add(pp, label.clone());
         }
     }
-    for (pp, w) in src.lib.placed_world().into_iter().zip(src.lib.world_parts()) {
+    for (pp, w) in src.world_parts() {
         add(pp, w.name.clone());
     }
     let mut exact: HashMap<(&str, u32, [u32; 3]), Vec<usize>> = HashMap::new();

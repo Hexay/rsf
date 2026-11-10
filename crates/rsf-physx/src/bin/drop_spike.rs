@@ -109,6 +109,18 @@ fn sweep_ground(case: &Case, n: i32, bounce: f32, dt: f32) -> Result<(), String>
     Ok(())
 }
 
+/// A `prefab:` ground: the box plus the entity's colliders from the library (kinematic where
+/// vanilla's `nrb` says so; none were, 2026-11-10).
+fn prefab_case(case: &Case, src: &WorldSrc, collides: [u32; 32], bounce: f32, dt: f32, trace: bool) -> Result<(), String> {
+    println!("  rigidbodies (has, kinematic) {:?}", case.ncol_rb);
+    check::entities(case, src);
+    let mut st = vec![statics::ground_box(case, None)];
+    st.extend(statics::entity_actors(case, src, &|_| true));
+    let ours = replay::run(case, &Setup { collides, ..Setup::default() }, bounce, dt, &st)?;
+    report(case, "prefab", &ours, trace);
+    Ok(())
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let path = args.first().expect("usage: drop-spike <answers> [--case NAME] [--trace] [--masses] [--sweep-ground N]");
@@ -139,16 +151,28 @@ fn main() {
                 WorldSrc::load(&map, &lib, &opt("--stringpool").unwrap_or(statics::STRINGPOOL.into())).expect("load the world")
             });
             check::world(case, src);
+            if let (true, Some((.., b))) = (args.iter().any(|a| a == "--pairs"), case.near.iter().find(|n| n.1.starts_with("rsf-drop"))) {
+                let (lo, hi) = ([b[0] - 0.03, b[1] - 0.03, b[2] - 0.03], [b[3] + 0.03, b[4] + 0.03, b[5] + 0.03]);
+                println!("  ours overlapping the body's last bounds: {:?}", statics::overlapping(case, src, lo, hi));
+            }
+            // Default: every layer's statics, Unity's matrix in the filter (ignored-layer pairs
+            // kept without contacts); "no-pairs" drops ignored layers from the scene instead.
+            let (all, matrix) = (u32::MAX, statics::matrix(&answers.settings));
             let mask = statics::collides(&answers.settings, case.body.layer);
-            [("tess", TerrainOpts::default()), ("no-tess", TerrainOpts { tess: false, ..TerrainOpts::default() })]
+            let tess = TerrainOpts::default();
+            [("tess", all, tess, matrix), ("no-28", all & !(1 << 28), tess, matrix), ("no-pairs", mask, tess, [u32::MAX; 32]),("no-tess", all, TerrainOpts { tess: false, ..tess }, matrix)]
                 .iter()
-                .try_for_each(|(name, t)| {
-                    let st = statics::for_case(case, src, mask, *t)?;
+                .try_for_each(|(name, m, t, collides)| {
+                    let st = statics::for_case(case, src, *m, *t)?;
                     if *name == "tess" {
                         println!("  ours: {}", st.iter().map(|a| a.what.as_str()).collect::<Vec<_>>().join(", "));
                     }
-                    replay::run(case, &Setup::default(), bounce, dt, &st).map(|ours| report(case, name, &ours, trace && *name == "tess"))
+                    let setup = Setup { collides: *collides, ..Setup::default() };
+                    replay::run(case, &setup, bounce, dt, &st).map(|ours| report(case, name, &ours, trace && *name == "tess"))
                 })
+        } else if case.ground_spec.starts_with("prefab:") {
+            let src = world.get_or_insert_with(|| WorldSrc::load(statics::MAP, statics::LIBRARY, statics::STRINGPOOL).expect("load the library"));
+            prefab_case(case, src, statics::matrix(&answers.settings), bounce, dt, trace)
         } else {
             variants().iter().try_for_each(|(name, s)| {
                 replay::run(case, s, bounce, dt, &[]).map(|ours| report(case, name, &ours, trace && *name == "pcm+ccd"))
