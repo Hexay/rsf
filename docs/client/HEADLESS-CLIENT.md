@@ -25,7 +25,7 @@ rsf-client bot --server 127.0.0.1:PORT --bots N [--groups G] --scenario auto|rea
     [--surface data/surface/26139947/surface.json] [--coverage coverage.json] [--auth dev|loopback|steam] \
     [--duration SECS] [--out DIR] [--truth out/truth/26139947] [--map F.map] [--rally x,z] \
     [--rallies rallies.json] [--explore 0.15] [-v]
-rsf-client rallies --map F.map [--colliders out/physics/26139947/colliders.bin] --out rallies.json
+rsf-client rallies --map F.map [--colliders out/physics/26139947/colliders4.bin] --out rallies.json
 ```
 
 G×N bots in one process (`tokio` `LocalSet`), one connection each; every connect (re-joins

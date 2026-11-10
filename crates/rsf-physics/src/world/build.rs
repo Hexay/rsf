@@ -12,6 +12,8 @@ pub struct MapBuild {
     pub placements: usize,
     /// Placements whose prefab has at least one collider in the library.
     pub with_colliders: usize,
+    /// World-generation colliders (road meshes) baked for this map (`library::map_key`).
+    pub generated: usize,
     pub colliders: usize,
 }
 
@@ -43,6 +45,9 @@ impl PhysicsWorld {
             library.instantiate_prevent(p.id, pos, rotation, scale, &mut prevent);
             report.with_colliders += usize::from(statics.len() > before);
         }
+        let before = statics.len();
+        library.instantiate_world(crate::library::map_key(map), &mut statics, &mut excludes);
+        report.generated = statics.len() - before;
         report.colliders = statics.len();
         let mut world = PhysicsWorld::new(Some(terrain), statics);
         for (i, x) in (0u32..).zip(excludes) {

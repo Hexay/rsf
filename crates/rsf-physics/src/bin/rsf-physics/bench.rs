@@ -164,8 +164,8 @@ pub(crate) fn run(argv: &[String]) -> Result<(), String> {
     );
     println!("world build   {:>8.1} ms", t_world.as_secs_f64() * 1e3);
     println!(
-        "placements    {} ({} with colliders) -> {} static colliders, {} distinct meshes",
-        report.placements, report.with_colliders, stats.statics, stats.static_meshes
+        "placements    {} ({} with colliders) -> {} static colliders ({} world-generation), {} distinct meshes",
+        report.placements, report.with_colliders, stats.statics, report.generated, stats.static_meshes
     );
     println!(
         "world memory  {:>8.1} MB (estimate: colliders, BVHs, meshes, terrain)",
