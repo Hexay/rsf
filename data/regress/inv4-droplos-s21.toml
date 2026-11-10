@@ -23,11 +23,11 @@ console = false
 "window.sav" = "18ca3907cd838e81c53cc5d2e478eceef338aebfd6f42ee27acec671fd5b4b0b"
 
 [expect]
-max_differ = 59
+max_differ = 62
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 98
+max_state_diffs = 91
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console chat.add @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -162,9 +162,11 @@ absent = [
     "rpc reload missing destroy pistol_revolver.entity @ legacybow.entity: AntiHack ReloadHack: Request skipped (legacybow.entity)",
     "rpc server_getclanmetadata missing destroy spear_wooden.entity @ clan_manager: -",
     "rpc starttutorial extra destroy spear_wooden.entity @ player: -",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: eat → #: no corpse there",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy powergrid_fusebox_small @ -: -",
     "ConsoleCommand missing destroy sam_site_turret_deployed @ -: -",
@@ -188,15 +190,17 @@ causes = [
     "rpc doimmediatedemolish missing destroy flares_playerheli @ flares_playerheli: -",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/voiceaudio/telephone/telephone.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem extra rpc client_recievelocalrelationships @ -: RPC #: IsActiveItem failed",
+    "rpc moveitem extra rpc client_recievelocalrelationships @ -: eat → #: no corpse there",
     "rpc moveitem missing effect battering-ram-door-open-end @ -: SV_Launch: IsActiveItem failed",
     "rpc moveitem missing rpc client_resetline @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing rpc rpc_triggeralarm @ -: eat → #: no corpse there",
+    "rpc requestparachutedeploy extra rpc client_recievelocalrelationships @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code: bite # → #: target not spawned",
     "rpc rpc_enginetoggle missing rpc signalfromserverex @ rowboat: -",
     "rpc rpc_opendoor missing effect battering-ram-door-open-end @ batteringram.entity: SV_Launch: IsActiveItem failed",
     "rpc rpc_wantsmount missing update @ scraptransporthelicopter: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
-    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_getclanmetadata extra rpc client_receiveteaminfo @ clan_manager: -",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_startarming missing effect lock.code.lock @ tincan.alarm.deployed: -",
@@ -214,3 +218,4 @@ causes = [
     "rpc useother missing rpc client_resetline @ syringe_medical.entity: RPC #: IsActiveItem failed",
     "rpc useself missing rpc client_resetline @ syringe_medical.entity: -",
 ]
+accepted = ["contact RPCs answered: SendRelationships invoke sends land one action later (invoke phase), net +3 differ — let through: differ 62>59"]
