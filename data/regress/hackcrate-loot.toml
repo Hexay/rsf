@@ -25,7 +25,7 @@ max_differ = 80
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 3997
-max_state_diffs = 330
+max_state_diffs = 324
 absent = [
     "ConsoleCommand extra destroy cow @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",

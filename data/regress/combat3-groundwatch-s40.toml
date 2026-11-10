@@ -25,7 +25,7 @@ max_differ = 70
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 3186
-max_state_diffs = 859
+max_state_diffs = 855
 absent = [
     "rpc rpc_wantsmount missing destroy drumkit.deployed @ drumkit.deployed: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -144,6 +144,8 @@ absent = [
     "rpc rpc_lead missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_pickupstart missing update @ cow: StaticInstrument.Server_StopNote: FromMounted",
     "rpc sv_requestfile missing update @ cow: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: -",
+    "rpc sv_requestfile missing destroy @ wallpaper.tool.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -163,8 +165,8 @@ causes = [
     "ConsoleCommand missing destroy junkpile_g @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect damage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: -",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing effect handcuffs-break @ -: -",
     "ConsoleCommand missing effect minicopter-wheel-impact @ -: -",
     "ConsoleCommand missing effect pistolbullet @ -: -",
@@ -197,7 +199,7 @@ causes = [
     "rpc server_stopdeploying extra destroy building_planner.entity @ xmas.advanced.lights.deployed: -",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
     "rpc starttutorial extra update @ player: -",
-    "rpc sv_requestfile missing destroy @ wallpaper.tool.entity: -",
+    "rpc sv_requestfile missing destroy @ wallpaper.tool.entity: player died: type None initiator # weapon # [player #]",
 ]
 accepted = [
     "rebased onto b54d7e7: pinned on the pre-merge base; master's uid/vehicle/physics changes move one action and one state field (169/1550), probes 3169->3025 — let through: differ 169>168; state≠ 1550>1549",

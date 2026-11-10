@@ -1,0 +1,95 @@
+note = "hunt-13 s28: a fresh id keeps its pair only with the same corpse owner; state 614 -> 362 differences"
+source = "out/botfarm/hunt-13/s28"
+
+[replay]
+from_mark = "start-28"
+to_mark = "end-28"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "022292bee41c7a06884756793f6c8434e487dbb7d38a044317416f6dd98f73a7"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "74f5725466acf11ce8bd63c16206ddde7d18cd0f41b7adca0499c90782656813"
+"tap.jsonl" = "22c3e419785b47bd5dea8b194e3541d814ea3525495d4922ae0d4728aa8dac5b"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "12b53121d5056d92fc59ca7a7ef27977a400335f821710a8434eb8cbca7a2031"
+"window.end.sav" = "68e81667c824e2cd71c9afdfa22a4bb542444dada940939aa1d1a9ecfdaf9f62"
+"window.sav" = "c31265616352bfa5ae9d7c8a4648197ac3224931ded988f6e7e13de2b6f39cb8"
+
+[expect]
+max_differ = 70
+max_unmapped = 6
+max_kicked = 16
+max_unequal_probes = 204
+max_state_diffs = 362
+absent = []
+causes = [
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra destroy player @ -: -",
+    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy player @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra rpc client_clearteam @ -: -",
+    "ConsoleCommand extra rpc forcepositionto @ -: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: MoveItem: no container #",
+    "ConsoleCommand extra spawn boar @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console echo @ -: -",
+    "ConsoleCommand missing console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    'ConsoleCommand missing console player.cinematic_play @ -: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy player @ -: -",
+    "ConsoleCommand missing destroy player @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy squirrel @ -: -",
+    'ConsoleCommand missing effect damage @ -: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: MoveItem: no item #",
+    "ConsoleCommand missing rpc client_clearteam @ -: -",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn american_beech_e @ -: -",
+    "ConsoleCommand missing spawn boar @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn creosote_bush_d @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn mortarpattern @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn player_corpse @ -: -",
+    "rpc clientloadingcomplete missing rpc client_clearteam @ -: -",
+    'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
+    'rpc doplace extra spawn player @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    'rpc doplace missing rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
+    "rpc issuepetcommand extra rpc updateditemcontainer @ -: -",
+    "rpc issuepetcommandraycast missing effect damage @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc moveitem extra destroy player @ -: player hurt: # type # health # [player #]",
+    "rpc onprojectilericochet missing effect damage @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc requestanimalstats extra update @ calfmale: -",
+    "rpc requestrespawninformation extra spawn mortarpattern @ -: -",
+    "rpc rpc_lead extra update @ calfmale: -",
+    'rpc rpc_pickupstart extra destroy player @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_deleterole extra spawn american_beech_e @ clan_manager: -",
+    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
+    'rpc server_getscoreevents missing rpc client_clearteam @ clan_manager: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "rpc server_receivemugshot extra rpc client_clearteam @ -: -",
+    "rpc server_requesttrees extra spawn calfmale @ tree_manager: -",
+    "rpc server_requesttrees extra spawn pistol_revolver.entity @ tree_manager: -",
+]

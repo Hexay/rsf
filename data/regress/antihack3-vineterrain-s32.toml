@@ -28,7 +28,7 @@ max_differ = 13
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 729
-max_state_diffs = 276
+max_state_diffs = 274
 absent = [
     "ConsoleCommand extra destroy spear_wooden.entity @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -62,9 +62,11 @@ absent = [
     "rpc moveitem missing destroy bandage.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc onfeedbackreport extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc rpc_pickupstart missing spawn spear_wooden.entity @ small_fuel_generator.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: -",
+    "rpc swaphotbar extra effect fleshbloodimpact @ -: -",
 ]
 causes = [
-    "ConsoleCommand extra effect fleshbloodimpact @ -: -",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing destroy frog @ -: -",
@@ -75,6 +77,6 @@ causes = [
     "rpc doplace extra destroy chicken @ building_planner.entity: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ crate_underwater_basic: -",
     "rpc rpc_wantsmount missing update @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "rpc swaphotbar extra effect fleshbloodimpact @ -: -",
+    "rpc swaphotbar extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
 ]
 accepted = ["net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 320>319"]

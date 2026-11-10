@@ -27,7 +27,7 @@ max_differ = 67
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 631
-max_state_diffs = 283
+max_state_diffs = 281
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
@@ -60,6 +60,13 @@ absent = [
     "ConsoleCommand missing spawn 50cal.left.entity @ -: UseOther: refused (interact true, amount true, near false)",
     "rpc itemcmd missing spawn 50cal.left.entity @ -: fuelStoragePrefab loot RPC: vehicle refused",
     "rpc sv_requestfile missing destroy 50cal.left.entity @ cassetterecorder.weapon: -",
+    "ConsoleCommand extra rpc client_getwoundedinformation @ -: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
+    "ConsoleCommand extra spawn doorcontroller.deployed @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing destroy modular_car_v8_engine_storage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing position generic_world @ -: -",
+    "rpc doimmediatedemolish missing destroy modular_car_v8_engine_storage @ modular_car_v8_engine_storage: -",
+    "rpc playerattack extra rpc client_setjustattacked @ player: -",
+    "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
 ]
 causes = [
     "ConsoleCommand extra destroy beartrap @ -: -",
@@ -69,17 +76,17 @@ causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra position generic_world @ -: -",
-    "ConsoleCommand extra rpc client_getwoundedinformation @ -: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
+    "ConsoleCommand extra rpc client_getwoundedinformation @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra spawn doorcontroller.deployed @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra spawn doorcontroller.deployed @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy @ -: SERVER_ReloadStart: attribute guard",
     "ConsoleCommand missing destroy beartrap @ -: -",
-    "ConsoleCommand missing destroy modular_car_v8_engine_storage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy modular_car_v8_engine_storage @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect small-boat-push-land @ -: RPC_WantsMount: IsVisible(#)",
-    "ConsoleCommand missing position generic_world @ -: -",
     "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing position generic_world @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc clientongamestarted @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
@@ -92,10 +99,10 @@ causes = [
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ slotmachinestorage: -",
     "rpc doimmediatedemolish extra rpc signalfromserverex @ beartrap: -",
     "rpc doimmediatedemolish missing destroy beartrap @ beartrap: -",
-    "rpc doimmediatedemolish missing destroy modular_car_v8_engine_storage @ modular_car_v8_engine_storage: -",
+    "rpc doimmediatedemolish missing destroy modular_car_v8_engine_storage @ modular_car_v8_engine_storage: player hurt: # type # health #.# [player #]",
     "rpc dothrow extra rpc updateditemcontainer @ cassetterecorder.weapon: -",
     "rpc playerattack extra destroy bear @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
-    "rpc playerattack extra rpc client_setjustattacked @ player: -",
+    "rpc playerattack extra rpc client_setjustattacked @ player: player hurt: # type # health #.# [player #]",
     "rpc playerattack missing rpc updateditemcontainer @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc requestanimalstats extra update @ calf: -",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code: -",
@@ -108,7 +115,7 @@ causes = [
     "rpc rpc_setrocketammotype missing update @ attackhelicopter.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
-    "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
+    "rpc rpc_takelock missing destroy lock.key @ lock.key: player hurt: # type # health #.# [player #]",
     "rpc rpc_tryopenwithkeycode missing rpc forcepositiontoparentoffset @ 1module_engine: -",
     "rpc rpc_wantspush missing effect small-boat-push-land @ ptboat: -",
     "rpc rpc_wantspush missing rpc signalfromserverex @ catapult.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
