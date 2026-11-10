@@ -164,7 +164,8 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
     let mut player_bites = Vec::new();
     let mut jumps = Vec::new();
     let mut client_attacked: HashMap<u64, f64> = HashMap::new();
-    let mut last_directional = f64::NEG_INFINITY;
+    // A hurt's own `DirectionalDamage`, or metabolism damage's `UpdateMetabolism` (hunt-13 s31: cold).
+    let mut last_explained = f64::NEG_INFINITY;
     let mut last_montage: Option<(f64, u64)> = None;
     let mut immortal_bites = Vec::new();
     let mut trigger_hits: Vec<f64> = Vec::new();
@@ -244,20 +245,17 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
                     }
                 } else if name == "takedamagehit"
                     && Some(r.entity) == own
-                    && p.t - last_directional > SAME_FRAME
+                    && p.t - last_explained > SAME_FRAME
                     && bite_in_life(p.t)
                     && let Some((_, attacker)) = last_montage.filter(|&(t, _)| p.t - t <= BITE_MONTAGE_WINDOW)
                 {
                     // An immortal (god) player's Hurt returns before DirectionalDamage; OnAttacked
                     // still sends TakeDamageHit, right after the biter's montage.
                     immortal_bites.push((p.t, attacker));
-                } else if name == "directionaldamage" && Some(r.entity) == own {
-                    last_directional = p.t;
-                    let Some((at, kind, amount)) = directional(&r.args) else { continue };
-                    if kind == SUICIDE {
-                        continue;
-                    }
-                    let Some(attacker) = nearest(&seen, at, 0, ATTACKER_RANGE) else { continue };
+                } else if (name == "directionaldamage" || name == "updatemetabolism") && Some(r.entity) == own {
+                    last_explained = p.t;
+                    let Some((at, kind, amount)) = directional(&r.args).filter(|_| name == "directionaldamage") else { continue };
+                    let Some(attacker) = nearest(&seen, at, 0, ATTACKER_RANGE).filter(|_| kind != SUICIDE) else { continue };
                     player_bites.push((p.t, attacker, amount as f32, kind));
                 } else if name == "client_setjustattacked"
                     && bite_in_life(p.t)

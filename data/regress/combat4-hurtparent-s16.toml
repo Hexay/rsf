@@ -23,7 +23,7 @@ console = false
 "window.sav" = "50ddefa5674db2bbdc315c209660a510e99d3e2a561c7ff5a9da1fa6959a2a36"
 
 [expect]
-max_differ = 57
+max_differ = 55
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -103,6 +103,8 @@ absent = [
     "ConsoleCommand missing spawn weaponrack_wide.deployed @ -: -",
     "rpc rpc_openlocker missing destroy pistol_revolver.entity @ 2module_camper: -",
     "rpc server_notifywoundedclose missing destroy pistol_revolver.entity @ door.hinged.industrial_a_c: -",
+    "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/admin_prefabs/#_modules/car_#mod_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",

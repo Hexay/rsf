@@ -24,11 +24,11 @@ console = false
 "window.sav" = "5b8b71aeb90d70226d5cbbd94e7cbbef92abc33cd6132d2f66fed77fda220fa3"
 
 [expect]
-max_differ = 126
+max_differ = 90
 max_unmapped = 2
-max_kicked = 13
-max_unequal_probes = 263
-max_state_diffs = 308
+max_kicked = 14
+max_unequal_probes = 99
+max_state_diffs = 188
 absent = [
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -84,6 +84,30 @@ absent = [
     "rpc server_requesttrees missing effect decal_bullet_flesh_entry_01 @ tree_manager: -",
     "rpc server_setlogo missing effect decal_bullet_flesh_entry_01 @ clan_manager: MoveItem: no item #",
     "rpc updatesteaminventory missing effect pistolbullet @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_clearteam @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
+    'ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
+    'ConsoleCommand extra rpc forcepositionto @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Fishing Village"))',
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console echo @ -: -",
+    'ConsoleCommand missing console echo @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_getwoundedinformation @ -: -",
+    "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing rpc client_setpetprefabid @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "ConsoleCommand missing rpc forcepositionto @ -: -",
+    "ConsoleCommand missing rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    'ConsoleCommand missing spawn hemp-collectable @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
+    "rpc blast missing spawn building_planner.entity @ confetticannon.deployed: ConfettiCannon.Blast: IsVisible(#.#)",
+    "rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra rpc client_setjustattacked @ -: MoveItem: no item #",
+    "rpc onprojectilericochet extra rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_assist missing effect attack @ -: -",
+    "rpc server_kick missing effect attack @ torch.entity: -",
+    "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: # type # health # [player #]",
@@ -199,4 +223,5 @@ causes = [
 accepted = [
     "life6: relationship queue runs moved onto the pins' clock tip one more relation a queue run late (timeSinceSeen 4 s short, the cause master already shows on 2 relations here) — let through: state≠ 325>324",
     "pinned scientist gun hits now land: their bullet impact effects and the wound/death timing after them aren't simulated — let through: differ 126>122",
+    "deaths2: car repel trigger and probe-pinned NPC hits move deaths onto vanilla's (other areas' causes exposed) — let through: kicked 14>13; cause back: ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc itemcmd missing rpc signalfromserverex @ -: -; cause back: rpc moveitem extra destroy stonehatchet.entity @ -: -; cause back: rpc updatesteaminventory missing effect pistolbullet @ -: -",
 ]

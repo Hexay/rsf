@@ -116,6 +116,8 @@ absent = [
     "rpc rpc_pickupstart missing rpc signalfromserverex @ lamb: -",
     "rpc setfiring extra rpc hitnotify @ flamethrower.entity: eat → #: no corpse there",
     "rpc switchammoto missing rpc updateditemcontainer @ minigun.entity: eat → #: no corpse there",
+    "ConsoleCommand missing effect fleshbloodimpact @ -: -",
+    "ConsoleCommand missing effect fleshbloodimpact @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
