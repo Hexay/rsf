@@ -1,0 +1,61 @@
+note = "hunt-13 s3: offline metabolism, life-story frame and in-base category: state 176->147"
+source = "out/botfarm/hunt-13/s3"
+area = "metab"
+
+[replay]
+from_mark = "start-3"
+to_mark = "end-3"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "f77e9238cbb4399a1720413f45307f47691ff994dd2a89bf93bf9b08e5073890"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "1a9a95412af8f1f1d82fcac0111d54e9832252894fcb6231af642cb5dec06ed1"
+"tap.jsonl" = "20a282c64bfbf8a1b4b9f0d3ae40d9b771210501088fecc2ec0b34e2a4804484"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "56f3a8b6151516df9ae15fac94f5f60a033f10b74151c3f733e21a4568e55306"
+"window.end.sav" = "fe79705791a5439d44fe5d5a01b459e7bc2d1f899335e123d8ed2df53ac6d560"
+"window.sav" = "d5efb2d1271d7856289b8a048f5d82cd6352a1ee8329f1eb3c48a58e13005170"
+
+[expect]
+max_differ = 32
+max_unmapped = 3
+max_kicked = 18
+max_unequal_probes = 1749
+max_state_diffs = 146
+absent = []
+causes = [
+    "ConsoleCommand extra destroy @ -: bite # → #: target not spawned",
+    "ConsoleCommand extra destroy lock.code @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: MoveItem: no container #",
+    "ConsoleCommand extra spawn generic_deploy @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: MoveItem: no item #",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
+    "ConsoleCommand missing rpc updateloot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "rpc itemcmd missing rpc client_receiveteaminfo @ -: -",
+    "rpc moveitem extra rpc updateditemcontainer @ -: MoveItem: no container #",
+    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc requestjoingesture missing rpc client_remotecancelledgesture @ vehicle_parts: -",
+    "rpc requestrespawninformation missing rpc onrespawninformation @ -: -",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: BasePlayer.Server_AddPing: CallsPerSecond(#)",
+    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
+    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_clearmapmarkers missing destroy @ -: bite # → #: target not spawned",
+    "rpc server_notifywoundedopen extra destroy spear_wooden.entity @ door.hinged.industrial_a_c: -",
+]

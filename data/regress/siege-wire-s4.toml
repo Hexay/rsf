@@ -23,7 +23,7 @@ console = false
 "window.sav" = "d1b9c083903b5cc96539e87eb4af0ecb50e017be68a090c33bce25860c290092"
 
 [expect]
-max_differ = 110
+max_differ = 108
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -175,6 +175,9 @@ absent = [
     "rpc server_requestdata missing rpc client_setjustattacked @ electric.seismicsensor.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc trylock missing destroy chicken.corpse @ lock.code.a.pilot: player hurt: #.# type # health #.# [player #]",
     "rpc tryunlock missing spawn generic_world @ lock.code: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: Signage.UpdateSign: frame out of range",
+    "rpc doplace extra rpc client_setjustattacked @ building_planner.entity: Signage.UpdateSign: frame out of range",
+    "rpc updatesign missing rpc client_setjustattacked @ paintable_reactive_target.deployed: Signage.UpdateSign: frame out of range",
 ]
 causes = [
     "ConsoleCommand extra destroy autoturret_deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -200,7 +203,6 @@ causes = [
     "ConsoleCommand missing effect handcuffs-break @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: RPC_WantsMount: IsVisible(#)",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: Signage.UpdateSign: frame out of range",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc forceresetrotation @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
@@ -228,7 +230,6 @@ causes = [
     "rpc doimmediatedemolish extra rpc forcepositiontoparentoffset @ goldframe.large: RPC # rejected: MaxDistance(#)",
     "rpc doimmediatedemolish extra rpc forcepositiontoparentoffset @ woodbox_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doimmediatedemolish missing rpc signalfromserverex @ storagemonitor.deployed: RPC # rejected: MaxDistance(#)",
-    "rpc doplace extra rpc client_setjustattacked @ building_planner.entity: Signage.UpdateSign: frame out of range",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: player hurt: # type # health # [player #]",
@@ -238,6 +239,7 @@ causes = [
     "rpc itemcmd extra destroy mobileinventory.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc locksign missing destroy @ paintable_reactive_target.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy wolf2 @ -: -",
     "rpc moveitem missing rpc client_bodyvelocity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -269,7 +271,6 @@ causes = [
     "rpc sv_requestfile missing update @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc trylock missing destroy chicken.corpse @ lock.code.a.pilot: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast #.# [player #]",
     "rpc tryunlock missing spawn generic_world @ lock.code: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc updatesign missing rpc client_setjustattacked @ paintable_reactive_target.deployed: Signage.UpdateSign: frame out of range",
 ]
 accepted = [
     "subscription fix (vanilla limit swap + ListHashSet removal): one more group-timing action differs — let through: differ 176>175",
@@ -282,4 +283,6 @@ accepted = [
     """rider anchor no longer flip-flops by an ulp per tick (gun colliders move in place, prefab order kept): rider group-update timing back on vanilla's; coincident gun-collider sweep ties now hold prefab order, so some ballsweep-era anchor/aim probe matches and the visibility causes they hid shift back [fix-netgroup] — let through: cause back: rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))""",
     """merge churn: cause accepted on master (5afc9dd), dropped by fix-corpse/fix-mount's older ceilings — let through: cause back: rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))""",
     "merge churn: causes fix-deaths2's own binary gives (same 110 differ/93 causes) that fix-corpse2's ratchet moved to master's absent; differ 143->110 vs master [fix-deaths2] — let through: cause back: ConsoleCommand missing spawn item_drop @ -: -; cause back: rpc moveitem missing destroy wolf2 @ -: -; cause back: rpc rpc_createkey missing console note.craft_add @ lock.key: -; cause back: rpc server_requestdata missing destroy chicken.corpse @ wheelswitch_wheel_only: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast #.# [player #]; cause back: rpc server_requestdata missing rpc client_setjustattacked @ electric.seismicsensor.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted; cause back: rpc trylock missing destroy chicken.corpse @ lock.code.a.pilot: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast #.# [player #]; cause back: rpc tryunlock missing spawn generic_world @ lock.code: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    'metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) — let through: cause back: ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant")); cause back: ConsoleCommand missing spawn item_drop @ -: -; cause back: rpc cancelrotate missing rpc updateditemcontainer @ wheelswitch_wheel_only: -; cause back: rpc server_requestdata missing rpc client_setjustattacked @ electric.seismicsensor.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted',
+    "merge churn: causes 6f3bab7c accepted (fix-deaths2) re-entered absent from fix-metab's older toml; numbers at or below master's [fix-metab] — let through: cause back: rpc moveitem missing destroy wolf2 @ -: -; cause back: rpc rpc_createkey missing console note.craft_add @ lock.key: -; cause back: rpc server_requestdata missing destroy chicken.corpse @ wheelswitch_wheel_only: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast #.# [player #]; cause back: rpc trylock missing destroy chicken.corpse @ lock.code.a.pilot: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast #.# [player #]; cause back: rpc tryunlock missing spawn generic_world @ lock.code: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
 ]

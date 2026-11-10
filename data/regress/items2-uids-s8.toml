@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f9d08809cca06390163b7cfa713eab650f809b0f4f06883af290a8a3c691bd3f"
 
 [expect]
-max_differ = 33
+max_differ = 31
 max_unmapped = 3
 max_kicked = 16
 max_unequal_probes = 0
-max_state_diffs = 165
+max_state_diffs = 164
 absent = [
     "ConsoleCommand extra destroy hatchet.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -123,11 +123,13 @@ absent = [
     "rpc rpc_switch extra rpc client_setjustattacked @ simpleswitch_lightswitch: -",
     "rpc rpc_wantsmount extra destroy frog @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_getinvitations extra destroy player @ clan_manager: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc milkcow extra rpc client_setjustattacked @ calf: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc rpc_switch extra rpc client_setjustattacked @ simpleswitch_lightswitch: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy player @ -: -",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn creosote_bush_dry_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#e-#, y: -#.#e-#, z: -#.#e-# } [player #]",
@@ -146,7 +148,7 @@ causes = [
     "rpc doplace missing destroy bear @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc doplace missing destroy spear_wooden.entity @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc doplace missing spawn creosote_bush_dry_a @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
-    "rpc milkcow extra rpc client_setjustattacked @ calf: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc milkcow extra update @ calf: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: MoveItem: no container #",
@@ -154,7 +156,6 @@ causes = [
     "rpc moveitem missing destroy spear_wooden.entity @ -: -",
     "rpc rpc_reqequiphood missing rpc client_setjustattacked @ -: -",
     "rpc rpc_reqforcemountnearest missing update @ player: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "rpc rpc_switch extra rpc client_setjustattacked @ simpleswitch_lightswitch: player hurt: #.# type # health #.# [player #]",
     "rpc server_requesttrees extra destroy pistol_revolver.entity @ tree_manager: -",
 ]
 accepted = [

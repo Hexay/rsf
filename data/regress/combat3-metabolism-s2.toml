@@ -21,7 +21,7 @@ console = false
 "window.sav" = "371d95987c1e7a3e3f07e7bb8ff6dd56b814750197d96de27f407e5b520e2a30"
 
 [expect]
-max_differ = 47
+max_differ = 45
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 343
@@ -166,28 +166,29 @@ absent = [
     'rpc doplace missing spawn electric.chandelier.deployed @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
     "rpc moveitem missing destroy electric.chandelier.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_arctic_forest_saplings/pine_sapling_a_snow.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
-    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "rpc moveitem missing rpc client_batteringramupdate @ -: -",
     "rpc rpc_changecode missing rpc client_recievelocalrelationships @ lock.code: -",
     "rpc rpc_closedoor extra rpc client_setjustattacked @ batteringram.entity: -",
     "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_startdeploying missing rpc client_startdeploying @ electric.fairylights.deployed: -",
     "rpc sv_requestfile missing rpc client_domugshot @ hull.triangle: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_closedoor extra rpc client_setjustattacked @ batteringram.entity: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     'ConsoleCommand extra rpc client_batteringramupdate @ -: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
     "ConsoleCommand extra rpc client_domugshot @ -: -",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing effect barricade_spawn @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/drumkit/drumkit.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing rpc client_domugshot @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "ConsoleCommand missing rpc client_domugshot @ -: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: RPC # rejected: MaxDistance(#)",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_arctic_forest_saplings/pine_sapling_a_snow.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra rpc client_domugshot @ slotmachine: -",
     "rpc clearlist missing rpc client_domugshot @ legacy.shelter.wood.small_privilege: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
@@ -202,7 +203,6 @@ causes = [
     "rpc playerattack missing destroy item_drop_backpack @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc playerattack missing rpc client_receiveplayers @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc rpc_changecode missing rpc client_recievelocalrelationships @ lock.code: player hurt: #.# type # health #.# [player #]",
-    "rpc rpc_closedoor extra rpc client_setjustattacked @ batteringram.entity: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_lead extra update @ calf: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ crate_underwater_advanced: -",
     "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: player hurt: #.# type # health #.# [player #]",
@@ -232,4 +232,6 @@ accepted = [
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: rpc togglepilotlight missing rpc client_batteringramupdate @ flamethrower.entity: -",
     """net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: rpc doplace missing spawn electric.chandelier.deployed @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))""",
     "entity Prevent_Building fix: doplaces #44/#46 now match vanilla; ballista aim pairing shifts downstream — let through: probes≠ 1427>1222",
+    "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) — let through: cause back: ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
+    "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) [fix-metab] — let through: cause back: ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
 ]

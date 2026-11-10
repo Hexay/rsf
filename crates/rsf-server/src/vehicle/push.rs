@@ -15,7 +15,8 @@ pub struct LastPush(f32);
 
 
 /// port: BaseVehicle.RPC_WantsPush (MaxDistance 5) — not mounted, not pushed within 1 s,
-/// `CanPushNow` (engine off; a siege weapon not being pulled); `false` for another RPC.
+/// `CanPushNow` (engine off; a siege weapon not being pulled), a rigidbody of its own (not a car
+/// module); `false` for another RPC.
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> bool {
     if name != world.resource::<StringPool>().get("RPC_WantsPush") || world.get::<super::Vehicle>(target).is_none() {
         return false;
@@ -25,6 +26,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
         || world.get::<super::Mounted>(player).is_some()
         || world.get::<LastPush>(target).is_some_and(|l| now - l.0 < 1.0)
         || flags::has(world, target, ON)
+        || super::prefab(world, target).is_some_and(|p| p.is("BaseVehicleModule"))
         || (super::prefab(world, target).is_some_and(|p| p.is("BaseSiegeWeapon")) && flags::has(world, target, RESERVED12))
     {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsPush: refused");

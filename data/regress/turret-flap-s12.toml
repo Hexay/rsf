@@ -27,7 +27,7 @@ max_differ = 100
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 2225
-max_state_diffs = 285
+max_state_diffs = 283
 absent = [
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
@@ -249,4 +249,5 @@ accepted = [
     "corpse boxes follow their bodies: sentry bullets reach the player (turret sim timing); state≠ 452→429, 6 causes gone — let through: differ 125>124",
     "corpse boxes follow their bodies: sentry bullets reach the player (turret sim timing); state≠ 452→429, 6 causes gone [fix-corpse] — let through: cause back: rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -; cause back: ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand missing destroy @ -: SprayCan.ChangeItemSkin: IsActiveItem",
     "merge churn: causes fix-deaths2's own binary gives (same 100 differ/94 causes) that fix-corpse2's ratchet moved to master's absent; differ 120->100, state 371->285 vs master [fix-deaths2] — let through: cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -; cause back: rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -",
+    "merge churn: causes 6f3bab7c accepted (fix-deaths2) re-entered absent from fix-metab's older toml; numbers at or below master's [fix-metab] — let through: cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -; cause back: rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -",
 ]

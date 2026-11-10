@@ -36,7 +36,13 @@ PlayerInventory.cs (GetDropVelocity).
   admitted updates, so a vanilla hitch (an update lost) or a different EnterGame frame moves it by
   125 ms steps for the rest of the life — hunt-3: most players ±1 update off, some 5. With the pin
   a user's tick runs on the admitted update within ±62.5 ms of vanilla's, with its `delta`.
-  Not ported: `OfflineMetabolism` (a disconnected sleeper's 1 s invoke, `delta` 1.0).
+- **Offline** (`metabolism::offline`, port of `OfflineMetabolism`): `InvokeRandomized(1, 1, 0.1)`
+  from StartSleeping (respawn, load, disconnect) until EndSleeping; each call adds 1 s and runs
+  once past 1 s (so 2 s ticks; mixed deltas where it overlaps the online update). The jitter is
+  its mean; a replay runs `metabolism_ticks_by_user` instead. A disconnected player's
+  RunMetabolism only refreshes calorie capacity and moves oxygen. Not ported: wear `OnCycle(1)`.
+- `estimatedVelocity` is zeroed by RespawnAt and a ServerFall landing (`entity::estimated::reset`):
+  a stale speed after a respawn raised heartrate and so calories/hydration (hunt-13 s30).
 - Every run: core temperature towards the environment (less wetness, plus clothing ColdExposure
   insulation and 5 × heartrate), comfort,
   regen (calories > 100, health < 60 % (+40 % × comfort), not bleeding, warm ≥ 10 °C, hydration >
@@ -99,7 +105,7 @@ PlayerInventory.cs (GetDropVelocity).
   `Radiation` modifier.
 - Not modelled: rain/snow, waves and water volumes, modifiers,
   god mode, safe zones, game modes, workbench flags (`craft::workbench` sets those), clothing
-  move-speed reduction in `GetMaxSpeed`, offline metabolism for sleepers.
+  move-speed reduction in `GetMaxSpeed`.
 
 ## Medical items (`metabolism::medical`)
 

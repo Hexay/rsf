@@ -61,7 +61,6 @@ absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: MoveItem: no container #",
     "ConsoleCommand missing destroy player @ -: -",
-    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing spawn player_corpse @ -: -",
@@ -120,6 +119,7 @@ absent = [
     "rpc server_onclientdemorecordingstatechanged extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile extra rpc signalfromserverex @ wallpaper.tool.entity: -",
     "rpc updatesteaminventory missing effect pistolbullet @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc itemcmd missing effect pistolbullet @ -: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -133,6 +133,7 @@ causes = [
     "ConsoleCommand missing effect attack @ -: -",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -163,7 +164,6 @@ causes = [
     "rpc itemcmd missing effect pistolbullet @ -: -",
     "rpc itemcmd missing effect pistolbullet @ -: DoImmediateDemolish rejected: CanInteract",
     "rpc itemcmd missing effect pistolbullet @ -: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
-    "rpc itemcmd missing effect pistolbullet @ -: player hurt: #.# type # health #.# [player #]",
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
     "rpc moveitem extra destroy m92.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra destroy stonehatchet.entity @ -: -",
@@ -207,4 +207,6 @@ accepted = [
     "pinned scientist gun hits now land: their bullet impact effects and the wound/death timing after them aren't simulated — let through: differ 126>122",
     "deaths2: car repel trigger and probe-pinned NPC hits move deaths onto vanilla's (other areas' causes exposed) — let through: kicked 14>13; cause back: ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc itemcmd missing rpc signalfromserverex @ -: -; cause back: rpc moveitem extra destroy stonehatchet.entity @ -: -; cause back: rpc updatesteaminventory missing effect pistolbullet @ -: -",
     "probe-pinned NPC hits add vanilla's second 23989 death; exposes an InsideTerrain kick [fix-deaths2] — let through: cause back: ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc itemcmd missing rpc signalfromserverex @ -: -; cause back: rpc moveitem extra destroy stonehatchet.entity @ -: -; cause back: rpc updatesteaminventory missing effect pistolbullet @ -: -",
+    "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) — let through: differ 127>126; cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC #: IsActiveItem failed",
+    "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) [fix-metab] — let through: cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC #: IsActiveItem failed; cause back: ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc itemcmd missing rpc signalfromserverex @ -: -; cause back: rpc moveitem extra destroy stonehatchet.entity @ -: -; cause back: rpc updatesteaminventory missing effect pistolbullet @ -: -",
 ]

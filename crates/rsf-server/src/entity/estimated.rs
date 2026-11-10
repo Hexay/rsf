@@ -14,14 +14,24 @@ pub struct EstimatedVelocity {
 }
 
 /// port: BasePlayer.UpdateEstimatedVelocity
-pub fn update(world: &mut World, e: Entity, last: PVec3, current: PVec3, dt: f32) {
-    let d = current - last;
+#[crate::probe::port(this = e)]
+pub fn update(world: &mut World, e: Entity, last_pos: PVec3, current_pos: PVec3, delta_time: f32) {
+    let d = current_pos - last_pos;
+    let dt = delta_time;
     let velocity = rsf_physics::v3(d.x / dt, d.y / dt, d.z / dt);
     let speed = magnitude(velocity);
     world.entity_mut(e).insert(EstimatedVelocity {
         velocity,
         speed: if speed < 0.01 { 0.0 } else { speed },
     });
+}
+
+/// `estimatedVelocity = Vector3.zero` (RespawnAt; ServerFall's landing, `UpdateEstimatedVelocity(p, p, dt)`).
+/// Absent already reads as zero; inserting would move the archetype (query order).
+pub fn reset(world: &mut World, e: Entity) {
+    if let Some(mut v) = world.get_mut::<EstimatedVelocity>(e) {
+        *v = EstimatedVelocity::default();
+    }
 }
 
 /// `estimatedVelocity` (zero before the first finalize and after a respawn).
