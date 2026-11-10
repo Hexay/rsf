@@ -23,11 +23,11 @@ console = false
 "window.sav" = "a7d4e45fd10833ffb4962f885c079d9ed0e4299bce5ba9c7a99d53f68ed9b9c4"
 
 [expect]
-max_differ = 114
+max_differ = 113
 max_unmapped = 11
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 281
+max_state_diffs = 283
 absent = [
     "ConsoleCommand extra console echo @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -77,15 +77,17 @@ absent = [
     "rpc sv_requestfile extra rpc client_setjustattacked @ paintballgun.entity: -",
     "rpc sv_requestfile missing effect decal_bullet_flesh_entry_01 @ scrapframe.small: -",
     "rpc switchammoto missing destroy food_pie_generic.entity @ minigun.entity: -",
+    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing position generic_world @ -: player hurt: #.# type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy player @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand extra effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra effect targetlost @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra effect targetlost @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_firegun @ -: -",
@@ -104,7 +106,7 @@ causes = [
     "ConsoleCommand missing destroy player @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy wolf2 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy woodenshield.entity @ -: -",
-    "ConsoleCommand missing position generic_world @ -: player hurt: #.# type # health # [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: -",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc client_clearteam @ -: player hurt: #.# type # health #.# [player #]",
@@ -182,3 +184,4 @@ causes = [
     "rpc sv_requestfile missing rpc signalfromserverex @ cassetterecorder.weapon: -",
     "rpc switchammoto missing position generic_world @ minigun.entity: player hurt: # type # health #.# [player #]",
 ]
+accepted = ["deaths2 cold-damage TakeDamageHit no longer pinned as bites on 33979 (80.57/80.77): no wounded, as vanilla; our missing item_drop stat now shifts deaths one index [fix-deaths2] — let through: state≠ 283>281"]

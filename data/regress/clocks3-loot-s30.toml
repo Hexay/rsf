@@ -64,6 +64,7 @@ absent = [
     "rpc doimmediatedemolish missing destroy 50cal.left.entity @ ptboat_turret_front: -",
     "ConsoleCommand extra rpc signalfromserverex @ -: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
     "rpc doimmediatedemolish missing destroy flares_playerheli @ flares_playerheli: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
+    "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -71,7 +72,6 @@ causes = [
     "ConsoleCommand extra rpc forcepositionto @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/summer_dlc/abovegroundpool/abovegroundpool.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forceresetrotation @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc snowmobileupdate @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "ConsoleCommand extra spawn spear_wooden.entity @ -: -",

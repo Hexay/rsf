@@ -27,7 +27,7 @@ max_differ = 55
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 235
+max_state_diffs = 223
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand missing console echo @ -: -",
@@ -105,6 +105,8 @@ absent = [
     "rpc server_notifywoundedclose missing destroy pistol_revolver.entity @ door.hinged.industrial_a_c: -",
     "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/admin_prefabs/#_modules/car_#mod_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_getwoundedinformation @ -: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
@@ -117,16 +119,14 @@ causes = [
     "ConsoleCommand missing destroy lock.code.a.pilot @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: ConfettiCannon.Blast: IsVisible(#.#)",
-    "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/admin_prefabs/#_modules/car_#mod_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing rpc client_getwoundedinformation @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc signalfromserverex @ -: RPC # rejected: MaxDistance(#)",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing spawn item_drop @ -: -",
+    "ConsoleCommand missing spawn item_drop @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn item_drop @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing spawn mortarpattern @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn telephone.deployed @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn weaponrack_wide.deployed @ -: player hurt: #.# type # health #.# [player #]",
