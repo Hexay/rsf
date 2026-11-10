@@ -189,6 +189,9 @@ pub struct ClockPins {
     pub body: HashMap<String, VecDeque<Tick>>,
     #[serde(default)]
     pub save_body: HashMap<String, VecDeque<Tick>>,
+    /// BodyTap: each dropped item's, bag's and corpse's spawn, by net id (`physx::grid`).
+    #[serde(default)]
+    pub launch: HashMap<String, VecDeque<Tick>>,
     /// `Time.deltaTime` (f32 bits) of each frame a `HalloweenDungeon.Update` ran, in order.
     #[serde(default)]
     pub frames: Vec<u32>,

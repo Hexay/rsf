@@ -10,6 +10,7 @@ unsafe extern "C" {
     fn rsfpx_set_body_pose(w: *mut c_void, id: u32, pose: *const f32, wake: u32);
     fn rsfpx_kinematic_target(w: *mut c_void, id: u32, pose: *const f32);
     fn rsfpx_set_kinematic(w: *mut c_void, id: u32, on: u32);
+    fn rsfpx_add_velocity_change(w: *mut c_void, id: u32, dv: *const f32);
     fn rsfpx_sleep(w: *mut c_void, id: u32);
     fn rsfpx_wake(w: *mut c_void, id: u32);
 }
@@ -32,6 +33,11 @@ impl World {
 
     pub fn set_kinematic(&mut self, id: u32, on: bool) {
         unsafe { rsfpx_set_kinematic(self.0, id, u32::from(on)) }
+    }
+
+    /// `PxRigidBody::addForce(dv, eVELOCITY_CHANGE)` (`Rigidbody.AddForce(dv, ForceMode.VelocityChange)`).
+    pub fn add_velocity_change(&mut self, id: u32, dv: [f32; 3]) {
+        unsafe { rsfpx_add_velocity_change(self.0, id, dv.as_ptr()) }
     }
 
     /// `PxRigidDynamic::putToSleep` (`Rigidbody.Sleep`).

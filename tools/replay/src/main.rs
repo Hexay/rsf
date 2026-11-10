@@ -45,6 +45,7 @@ mod item_tracks;
 mod merges;
 mod missions;
 mod inject;
+mod launches;
 mod life;
 mod loot_ticks;
 mod marks;

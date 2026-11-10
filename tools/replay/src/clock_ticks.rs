@@ -78,6 +78,9 @@ pub struct Rec {
     pub v: Option<[u32; 3]>,
     #[serde(default)]
     pub w: Option<[u32; 3]>,
+    /// BodyTap launch: the dropped item's `itemid` (0: a bag or corpse).
+    #[serde(default)]
+    pub item: Option<i32>,
 }
 
 /// One tick as the server reads it (`rsf_server::clocks::pins::Tick`).
@@ -136,6 +139,8 @@ pub struct Tick {
     pub v: Option<[u32; 3]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub w: Option<[u32; 3]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub item: Option<i32>,
 }
 
 /// The `clock` records of `rand.jsonl` next to `capture`, in file order; empty when there is none.
@@ -213,6 +218,7 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> Value {
                 q: r.q,
                 v: r.v,
                 w: r.w,
+                item: r.item,
             };
             per.entry(ent.to_string()).or_default().push(tick);
         }

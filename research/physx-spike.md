@@ -200,6 +200,11 @@ In time order, the first sample where each body leaves vanilla's path:
   prefabs carry a kinematic Rigidbody (a kinematic actor, not a static). Probe: a DropOracle
   `prefab:` ground.
 
+### Stage 8: launches (repro physx8/r1–r2, BodyTap `launch`)
+Item launches were already exact; the client saw drops 1–2 only at a late group snapshot, so
+their spawn time, place and identity were wrong. Fixed by recording each spawn. Corpses lacked
+`OnKilled`'s velocity push. Every launch now equals vanilla's bit for bit; numbers: docs PHYSX.md.
+
 Terrain: in the two dumped 17×17 patches, 552 of 578 read-back heights equal `short/32766` bit for
 bit. The other 26 differ only in the last bit and still round to the same `.map` short. The PxHeightField takes the
 shorts themselves, and terr-slope17's exact replay confirms it.

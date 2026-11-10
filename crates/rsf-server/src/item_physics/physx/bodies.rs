@@ -91,7 +91,10 @@ fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending) -> Result<u32, Str
     Ok(id)
 }
 
-pub fn add_pending(world: &mut World) {
+/// Pending bodies join the scene for the step ending at `now` (a launch at its step: `grid`).
+pub fn add_pending(world: &mut World, now: f32) {
+    let ours = super::grid::index(now);
+    let live_awake = world.query::<&PhysxBody>().iter(world).any(|b| matches!(b, PhysxBody::Live { asleep: false, .. }));
     let mut q = world.query::<(Entity, &PhysxBody, &Transform)>();
     let waiting: Vec<(Entity, [f32; 3], [f32; 3], bool, [f32; 3])> = q
         .iter(world)
@@ -105,11 +108,25 @@ pub fn add_pending(world: &mut World) {
             world.entity_mut(e).remove::<PhysxBody>();
             continue;
         };
+        let moving = live_awake || super::grid::waiting(world);
+        if !asleep && !super::grid::due(world, e, ours, moving) {
+            continue;
+        }
+        super::grid::joined(world, e);
         let pend = (e, kind, v, w, asleep, p, rotation_of(world, e));
-        tracing::debug!(target: "physx_trace", "add {e:?} {kind:?} at {p:?} q {:?} v {v:?} w {w:?} asleep {asleep}", pend.6);
+        if tracing::enabled!(target: "physx_trace", tracing::Level::DEBUG) {
+            let uid = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
+            let tracked = world.get::<crate::item_physics::track::Track>(e).is_some();
+            tracing::debug!(target: "physx_trace", "add uid {uid} {kind:?} at {p:?} q {:?} v {v:?} w {w:?} asleep {asleep} tracked {tracked}", pend.6);
+        }
         let Some(added) = world.get_non_send_mut::<Scene>().map(|mut s| add(&mut s, pend)) else { return };
         match added {
             Ok(id) => {
+                if let Some(dv) = world.entity_mut(e).take::<crate::item_physics::VelocityChange>()
+                    && let Some(mut s) = world.get_non_send_mut::<Scene>()
+                {
+                    s.world.add_velocity_change(id, [dv.0.x, dv.0.y, dv.0.z]);
+                }
                 world.entity_mut(e).insert(PhysxBody::Live { id, asleep });
                 super::reference::record(world, e, p);
             }

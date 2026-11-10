@@ -79,11 +79,15 @@ pub fn drop_moving(
         group: None,
         creation_frame: world.resource::<SimTime>().frame,
     };
+    let stored = drop_rotation(world, &item, velocity).map(super::bounds::StoredRotation::new);
     let tf = Transform {
         position: pos,
-        rotation: Vec3::ZERO,
+        rotation: stored.map_or(Vec3::ZERO, |s| s.euler),
     };
     let e = world.spawn((net, tf, WorldItem(item.clone()))).id();
+    if let Some(s) = stored {
+        world.entity_mut(e).insert(s);
+    }
     world.resource_mut::<NetIndex>().0.insert(id, e);
     let group = super::regroup::grid_group(world, e);
     switch_group(world, e, group);
@@ -97,6 +101,16 @@ pub fn drop_moving(
     start_despawn(world, e);
     crate::item_physics::launch(world, e, velocity);
     Some(e)
+}
+
+/// port: Item.Drop's `AlignWorldModelOnDrop` — `Euler(WorldModelDropOffset) × Euler(0,
+/// LookRotation(velocity.normalized, up).eulerAngles.y, 0)`; `None`: `default(Quaternion)`, which
+/// the transform takes as identity.
+fn drop_rotation(world: &World, item: &Item, velocity: rsf_physics::Vec3) -> Option<rsf_physics::Quat> {
+    use crate::math::unity::{euler, euler_angles, look_rotation, mul, normalized_v};
+    let offset = world.resource::<crate::truth::ItemDefinitions>().get(item.itemid)?.drop_align?;
+    let yaw = euler_angles(look_rotation(normalized_v(velocity), rsf_physics::Vec3::UP)).y;
+    Some(mul(euler(rsf_physics::v3(offset[0], offset[1], offset[2])), euler(rsf_physics::v3(0.0, yaw, 0.0))))
 }
 
 /// port: Item.DropAtRest — `Drop(pos, zero)`, then `DroppedItem.SettleOnGround`. `rest`: where a

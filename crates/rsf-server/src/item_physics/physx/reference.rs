@@ -33,6 +33,11 @@ impl Reference {
     }
 }
 
+/// The recorded body `e` is (vanilla's net id).
+pub fn vanilla_uid(world: &World, e: Entity) -> Option<u64> {
+    world.get::<Reference>(e).map(|r| r.pin.uid)
+}
+
 pub fn claim(world: &mut World, e: Entity) {
     if let Some(pin) = take_fresh(world, e) {
         world.entity_mut(e).insert(Reference::new(pin));

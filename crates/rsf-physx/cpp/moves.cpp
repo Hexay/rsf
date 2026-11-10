@@ -28,6 +28,10 @@ void rsfpx_set_kinematic(RsfWorld* w, uint32_t id, uint32_t on) {
     if (PxRigidDynamic* a = body(w, id)) a->setRigidBodyFlag(PxRigidBodyFlag::eKINEMATIC, on != 0);
 }
 
+void rsfpx_add_velocity_change(RsfWorld* w, uint32_t id, const float* dv) {
+    if (PxRigidDynamic* a = body(w, id)) a->addForce(PxVec3(dv[0], dv[1], dv[2]), PxForceMode::eVELOCITY_CHANGE);
+}
+
 void rsfpx_sleep(RsfWorld* w, uint32_t id) {
     if (PxRigidDynamic* a = body(w, id)) a->putToSleep();
 }

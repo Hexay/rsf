@@ -52,9 +52,10 @@ fn take_container(world: &mut World, source: &ItemContainer) -> ItemContainer {
 
 /// port: BasePlayer.CreateCorpse (`physics.serversideragdolls` off: player_corpse.prefab) — at
 /// the player's centre, `eyes.bodyRotation`, `Reserved5` = the player's DisplaySash
-/// (`entity::sash`); the corpse takes main, wear and belt, then spawns.
+/// (`entity::sash`); the corpse takes main, wear and belt, then spawns; `OnKilled` pushes it
+/// (`velocity::corpse_push`).
 #[crate::probe::port(this = player)]
-pub fn create(world: &mut World, player: Entity, _flags_on_death: i32) -> Option<Entity> {
+pub fn create(world: &mut World, player: Entity, _flags_on_death: i32, info: Option<&super::hit::HitInfo>) -> Option<Entity> {
     if !convars::CORPSES {
         return None;
     }
@@ -113,6 +114,9 @@ pub fn create(world: &mut World, player: Entity, _flags_on_death: i32) -> Option
     let fat = 2.0 + seconds_alive.map_or(0.0, |s| (s / 180.0).floor().clamp(0.0, 20.0));
     init_dispenser(world, e, Some(("fat.animal", fat)));
     let launch = crate::item_physics::velocity::corpse_launch(world);
+    if let Some(dv) = crate::item_physics::velocity::corpse_push(info) {
+        world.entity_mut(e).insert(crate::item_physics::VelocityChange(dv));
+    }
     crate::item_physics::settle(world, e, launch, BODY, POSITION_TICK_RATE);
     Some(e)
 }

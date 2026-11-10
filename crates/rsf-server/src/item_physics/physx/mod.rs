@@ -6,6 +6,7 @@
 mod bodies;
 mod buoyancy;
 mod cells;
+mod grid;
 mod kinds;
 mod reference;
 mod saved;
@@ -88,7 +89,7 @@ pub fn simulate(world: &mut World, now: f32) {
     bodies::remove_gone(world);
     cells::load_around_bodies(world);
     bodies::adopt_saved(world);
-    bodies::add_pending(world);
+    bodies::add_pending(world, now);
     cells::sync_entities(world);
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
         s.world.step(super::FIXED_DT);

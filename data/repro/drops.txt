@@ -11,6 +11,9 @@ wait 1500
 drop -2072273936 1
 wait 1500
 drop -151838493 100
+wait 1500
+give 2068884361 1
+drop 2068884361 1
 wait 3000
 console kill
 wait 4000

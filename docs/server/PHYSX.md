@@ -22,7 +22,18 @@ Saved bodies of these types join asleep, where they lie, once their cell is load
   transform, then each finalized tick that turned or validly moved; RespawnAt leaves it). A window's
   save holds the transform, not the body, so a replay applies vanilla's `body` records (at each
   `rsf.mark` and at each launch or corpse); a differing value logs at target `body_facing`.
-- **Corpse launch.** RandTap site `BaseCorpse.SetupRigidBody`.
+- **Corpse launch.** RandTap site `BaseCorpse.SetupRigidBody`. Ported: `OnKilled`'s
+  velocity-change push `(attackNormal + up·0.5).normalized` (`velocity::corpse_push`; the suicide's
+  pooled HitInfo is cleared, so it points at the world origin); a mounted player's velocity is not
+  added. Both paths apply it (`VelocityChange`: PhysX `addForce(eVELOCITY_CHANGE)`, sphere: added).
+- **Drop rotation.** Items with `AlignWorldModelOnDrop` (backpacks, a flag, the minigun ammo pack)
+  spawn at `Euler(WorldModelDropOffset) · Euler(0, LookRotation(v).y, 0)` (`world_item::drop_rotation`);
+  all others at identity.
+- **Launch records.** BodyTap `launch` (each dropped item's, bag's and corpse's spawn: pose,
+  velocities, `Time.time`). A client sees a drop only when it subscribes, possibly seconds late, so
+  the replay takes each recorded body's spawn time and place from it (`tools/replay` `launches`),
+  and a launch joins on vanilla's fixed-step grid (`physx::grid`). Ours' adds equal every record
+  bit for bit.
 - **Saved bodies.** Vanilla rounds through Euler on load (`BaseEntity.Load`), so live play keeps the
   save's angles. A live save's in-memory quaternion is not its Euler angles (repro r2: 4 of 4 differ
   by ulps), so a replay restores `save_body`'s pose, velocities and sleep state (`physx::saved`).
@@ -92,8 +103,24 @@ Fresh repro windows on drops.txt (`out/botfarm/physx/r1`, `r2` with `--keep-bodi
 used / stripped: r1 items 3 (median 0.339 m both: ours' ported facing already equals vanilla's
 at every use), corpses 2 (median 0.677 → 0.348 m with the launch draws); r2 (the mark record
 corrected ours' facing, 157° vs −95°): items 2 (median 0.048 m), corpses 3 (0.448 → 0.447 m),
-saved corpse 3e-4 m. Nothing bit-exact yet: r1's first drop leaves vanilla's track at its first
-sample with the facing and noise draws equal (next: the drop position), and corpses after one.
+saved corpse 3e-4 m.
+
+Stage 8 (launch records, corpse push, drop rotation), stage 7 → now:
+
+| Window | Items (n, <1 cm, median) | Corpses (n, <1 mm, median) |
+|---|---|---|
+| physx/r1 | 3, 0, 0.339 → 0.339 m | 2, 0 → 1, 0.348 → 0.039 m |
+| physx/r2 | 2, 0, 0.048 → 0.048 m | 3, 1 → 3, 0.447 → 0.0004 m |
+| itemphys-poses-s10 | 16, 3 → 3, 0.162 → 0.135 m | 4, 0 → 0, 0.466 → 0.559 m |
+| itemphys-poses-s40 | 16, 4 → 4, 0.062 → 0.062 m | 1, 0 → 0, 0.161 → 0.157 m |
+| physx8/r1 (new, + backpack) | 5, 3, 0.008 m | 2, 2, 0.0000 m |
+| physx8/r2 (new) | 5, 4, 0.0045 m | 3, 2, 0.0002 m |
+
+s10 bags unchanged (12, 9 < 1 cm, median 1.5 mm). Old windows lack launch records (identity and
+spawn of late-seen drops stay wrong) and s10/s40 corpses lack a recorded kill direction. On the
+new windows every launch is exact. Open: corpses differ ~4e-5 m from step 1 (likely the box
+centre-of-mass in world space at |x| ~ 650: rounding there is 2.7e-5); items split at contact in a
+pile (drops 1–2 land together and sleep as one island).
 
 ## Not done
 

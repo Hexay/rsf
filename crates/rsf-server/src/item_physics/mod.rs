@@ -34,6 +34,11 @@ pub struct ItemBody {
     pub resting: f32,
 }
 
+/// A `ForceMode.VelocityChange` added right after the launch (`velocity::corpse_push`): PhysX
+/// applies it at the next step; the sphere starts with it added.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct VelocityChange(pub PVec3);
+
 /// The sphere standing in for a body's collider, and its `Rigidbody.drag`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Shape {
@@ -129,6 +134,7 @@ pub fn settle(world: &mut World, e: Entity, (velocity, spin): (PVec3, PVec3), sh
         return;
     }
     let Shape { radius, offset, drag } = shape;
+    let velocity = world.entity_mut(e).take::<VelocityChange>().map_or(velocity, |dv| velocity + dv.0);
     world.entity_mut(e).insert(ItemBody { velocity, radius, offset, drag, resting: 0.0 });
     net_position::start_with(world, e, tick_rate, false);
     track::claim_fresh(world, e);

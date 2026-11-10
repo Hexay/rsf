@@ -47,6 +47,15 @@ pub fn corpse_launch(world: &mut World) -> (PVec3, PVec3) {
     (rsf_physics::v3(v.x, v.y + 1.0, v.z), w)
 }
 
+/// port: BasePlayer.OnKilled's corpse push — `AddForce((attackNormal + up × 0.5).normalized ×
+/// 1, VelocityChange)` (player_corpse is no ragdoll); none without a HitInfo. A suicide's pooled
+/// HitInfo has `PointEnd` zero, so it pushes away from the world origin. Mounted deaths' ragdoll
+/// velocity is not added.
+pub fn corpse_push(info: Option<&crate::combat::hit::HitInfo>) -> Option<PVec3> {
+    let n = info?.attack_normal();
+    Some(rsf_physics::math::unity::normalized_managed(rsf_physics::v3(n.x, n.y + 0.5, n.z)))
+}
+
 /// port: BasePlayer.Die's active-item throw — `(x, 0.2, z).normalized × 3` from its two draws.
 pub fn death_throw(x: f32, z: f32) -> PVec3 {
     let v = rsf_physics::v3(x, 0.2, z);
