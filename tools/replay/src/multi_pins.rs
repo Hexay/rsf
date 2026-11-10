@@ -94,7 +94,7 @@ pub fn build(
         "gives": gives.into_iter().map(|x| x.1).collect::<Vec<_>>(),
         "consumes": consumes.into_iter().map(|x| x.1).collect::<Vec<_>>(),
         "launches": pins::launches(plan, span, names),
-        "fireballs": fire::fireballs(plan, span, names),
+        "fireballs": fire::fireballs(plan, span, names).into_iter().filter(|f| !spreads.iter().any(|s| s.uid == f.uid)).collect::<Vec<_>>(),
         "draws": draws::for_life(rand, plan, span),
         "ballista_ticks": aim_ticks::for_life(aim, plan, span),
         "ballista_sends": aim_ticks::sends(aim, plan, span, names),

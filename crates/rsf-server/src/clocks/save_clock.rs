@@ -32,6 +32,31 @@ pub fn player_save_realtime(world: &World, id: u64, userid: u64, time: f32) -> O
     by_user.and_then(|q| nearest(q.iter(), time)?.rt()).or_else(|| save_realtime(world, id, time))
 }
 
+/// Vanilla's `timeUntilLoadingExpires` as its save at `time` read it (SaveClockTap `until`): the
+/// `RealTimeUntil`'s target and the realtime read, a few ulps after [`save_realtime`].
+pub fn loading_read(world: &World, id: u64, userid: u64, time: f32) -> Option<(f32, f32)> {
+    let c = &world.get_resource::<SpawnPins>()?.clocks;
+    let t = c
+        .until_user
+        .get(&userid.to_string())
+        .and_then(|q| nearest(q.iter(), time))
+        .or_else(|| nearest(c.until.get(&id.to_string())?.iter(), time))?;
+    Some((f32::from_bits(t.until?), t.rt()?))
+}
+
+/// The realtime a player's save at `time` reads `loadingTimeout` with: [`loading_read`]'s, else
+/// [`player_save_realtime`].
+pub fn loading_now(world: &World, id: u64, userid: u64, time: f32) -> Option<f32> {
+    loading_read(world, id, userid, time).map(|r| r.1).or_else(|| player_save_realtime(world, id, userid, time))
+}
+
+/// The realtime each relation's `ToProto` read in vanilla's save at `time` of manager `id`, in
+/// serialization order (SeenClockTap `save_seen`).
+pub fn relation_reads(world: &World, id: u64, time: f32) -> Option<Vec<f32>> {
+    let q = world.get_resource::<SpawnPins>()?.clocks.save_seen.get(&id.to_string())?;
+    Some(nearest(q.iter(), time)?.rts.iter().map(|&b| f32::from_bits(b)).collect())
+}
+
 /// A `RealTimeUntil`'s rest `left`, loaded from the save at `from`, as the save at `to` writes it:
 /// both ends on `rt`, the entity's own serialization realtime at a save.
 pub fn real_until_left(rt: impl Fn(f32) -> Option<f32>, left: f32, from: f32, to: f32) -> Option<f32> {

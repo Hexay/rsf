@@ -103,8 +103,9 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
             }
         }
         pins["clock_ticks"] = crate::clock_ticks::clock_ticks(cx.clocks, g.origin());
-        let own = g.members.iter().filter_map(|m| Some((m.plan.session.own_id?, m.plan.session.userid)));
-        pins["clock_ticks"]["save_rt_user"] = crate::clock_ticks::by_user(&pins["clock_ticks"]["save_rt"], own);
+        let own: Vec<(u64, u64)> = g.members.iter().filter_map(|m| Some((m.plan.session.own_id?, m.plan.session.userid))).collect();
+        pins["clock_ticks"]["save_rt_user"] = crate::clock_ticks::by_user(&pins["clock_ticks"]["save_rt"], own.iter().copied());
+        pins["clock_ticks"]["until_user"] = crate::clock_ticks::by_user(&pins["clock_ticks"]["until"], own.iter().copied());
         pins["clock_ticks"]["wall"] = serde_json::json!(cx.wall);
         pins["clock_ticks"]["frame_lag"] = serde_json::json!(crate::fast::LATENCY.as_secs_f64());
         if let Some(w) = cx.wall.first() {

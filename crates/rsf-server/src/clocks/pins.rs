@@ -58,6 +58,18 @@ pub struct Tick {
     pub bit: Option<i32>,
     #[serde(default)]
     pub on: Option<bool>,
+    /// relations: the run's `lastSeenTime` writes, (other SteamID, f32 bits) (`notify::contacts_clock`).
+    #[serde(default)]
+    pub pairs: Vec<[u64; 2]>,
+    /// set_seen: the other player's SteamID (`rt` = its `lastSeenTime`).
+    #[serde(default)]
+    pub other: Option<u64>,
+    /// save_seen: the realtime each `ToProto` read, in serialization order (f32 bits).
+    #[serde(default)]
+    pub rts: Vec<u32>,
+    /// until: a `RealTimeUntil`'s target (f32 bits; `rt` = the realtime the save read).
+    #[serde(default)]
+    pub until: Option<u32>,
 }
 
 impl Tick {
@@ -151,6 +163,18 @@ pub struct ClockPins {
     /// A replayed player's `save_rt` by SteamID (ours gives a window-created player another id).
     #[serde(default)]
     pub save_rt_user: HashMap<String, VecDeque<Tick>>,
+    /// SeenClockTap's `SetSeen` writes by owner SteamID, and the RelationshipManager saves' reads
+    /// by net id (`notify::contacts_clock`).
+    #[serde(default)]
+    pub set_seen: HashMap<String, VecDeque<Tick>>,
+    #[serde(default)]
+    pub save_seen: HashMap<String, VecDeque<Tick>>,
+    /// `BasePlayer.Save`'s `timeUntilLoadingExpires` per net id, and by SteamID like `save_rt_user`
+    /// (`save_clock::loading_read`).
+    #[serde(default)]
+    pub until: HashMap<String, VecDeque<Tick>>,
+    #[serde(default)]
+    pub until_user: HashMap<String, VecDeque<Tick>>,
     /// `Time.deltaTime` (f32 bits) of each frame a `HalloweenDungeon.Update` ran, in order.
     #[serde(default)]
     pub frames: Vec<u32>,
@@ -191,6 +215,9 @@ pub struct ClockPins {
     /// Spoil job dts on items ours has not created yet (`spoil::spoil`).
     #[serde(skip)]
     pub spoil_pending: HashMap<u64, Vec<f32>>,
+    /// Vanilla's uid → ours' for a pinned item ours had to give another uid (`chicken::spawn_egg`).
+    #[serde(skip)]
+    pub spoil_alias: HashMap<u64, u64>,
     /// Whether the capture has HerdTap's records, taken before the queues drain.
     #[serde(skip)]
     pub herd_recorded: Option<bool>,

@@ -47,6 +47,7 @@ pub struct FireSpread {
 }
 
 struct Fire {
+    /// Where it was last seen: a spread child appears above its parent's rest, not its spawn.
     pos: [f32; 3],
     born: f64,
     die: Option<f64>,
@@ -97,7 +98,8 @@ fn read(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>) -> Stream
                         sp.rest = Some(at);
                     }
                 }
-                if s.fires.contains_key(&uid) {
+                if let Some(f) = s.fires.get_mut(&uid) {
+                    f.pos = at;
                     continue;
                 }
                 let is_saved = saved.contains(&uid);
@@ -112,7 +114,11 @@ fn read(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>) -> Stream
                 s.order.push(uid);
             }
             Some(Packet::EntityPosition(e)) => {
-                pos.insert(e.id, [e.position.x, e.position.y, e.position.z]);
+                let at = [e.position.x, e.position.y, e.position.z];
+                pos.insert(e.id, at);
+                if let Some(f) = s.fires.get_mut(&e.id) {
+                    f.pos = at;
+                }
             }
             Some(Packet::EntityDestroy(d)) => {
                 if let Some(f) = s.fires.get_mut(&d.id).filter(|f| f.die.is_none()) {

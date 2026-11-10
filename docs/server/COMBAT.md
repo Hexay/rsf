@@ -441,7 +441,8 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   fuel by `fuelPerSec`, a network update, a 0.3 m SphereCast along the body ray, two
   `DamageUtil.RadiusDamage` (shared port `weapons::radius_damage`, also the explosions'; owner
   spared, extended LOS; players ×`playerDamageMultiplier`), a fireball (creator = owner) every
-  0.45 s past 1.1 m, condition. Fuel goes out as the primary magazine's contents and the item's
+  0.45 s past 1.1 m (in a replay with `fireballs` pins only a pinned one: hunt-13 s10's extra
+  flamethrower fireball burned backpacks 4× vanilla's), condition. Fuel goes out as the primary magazine's contents and the item's
   `ammoCount`. Sim time for vanilla's `realtimeSinceStartup`; no NPC owners.
 - FireBall beyond impacts (`fireball`, `fire_pins`): `TryToSpread` spawns `spreadSubEntity`
   0.25 m up, flung off a 45° cone at 5–8 m/s (generation never grows: vanilla's
@@ -453,7 +454,10 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   flamethrower's `take_pin` found nothing): `saved_fireballs` = per saved uid one `Think` (the strongest
   0.5/0.3 s `Client_SetJustAttacked` grid among entities within 2 m, assigned greedily so
   neighbours split a victim's grids) and the destroy time; `fireball_spreads` = fireballs born
-  0.25 m above a fireball older than 1 s, with their rest and lifetime. With vanilla's probes
+  0.25 m above where a fireball older than 1 s last lay (not its spawn: hunt-13 s35's heli
+  fireballs rolled 1.5–5 m, so none of its 26 children pinned, 210 → 77 `SetJustAttacked`
+  firsts), with their rest and lifetime; they leave `fireballs`, so an impact or heli death
+  cannot take one. With vanilla's probes
   every fireball pin (saved, impact, spread) gets `think` = its first `FireBall.Think` record
   (`probe_fire.rs`; a `Think` hidden in a capped second restored), which replaces the wire
   estimates: hunt-11's saved fireballs had no grid at all, so ours thought on its own phase and

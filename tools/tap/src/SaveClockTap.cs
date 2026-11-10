@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Reflection.Emit;
 using System.Text;
 using HarmonyLib;
 using UnityEngine;
@@ -17,6 +19,7 @@ namespace Rsf.Tap
     /// frame's Time.deltaTime as HalloweenDungeon.Update adds it, {"t","tt","clock":"frames","f",
     /// "dts":[bits]} per run of consecutive frames (tt, f = the run's first). A run is flushed
     /// before every save_rt record, so file order says which frames' Updates a save saw.
+    /// until: see LoadingLeft; the relationship clocks: SeenClockTap.
     /// Consumed by tools/replay clock_ticks.rs.
     /// </summary>
     internal static class SaveClockTap
@@ -31,7 +34,43 @@ namespace Rsf.Tap
             _cache = AccessTools.FieldRefAccess<BaseNetworkable, MemoryStream>("_SaveCache");
             harmony.Patch(AccessTools.Method(typeof(BaseNetworkable), "GetSaveCache"), prefix: new HarmonyMethod(typeof(SaveClockTap), nameof(SavePrefix)));
             harmony.Patch(AccessTools.Method(typeof(HalloweenDungeon), "Update"), prefix: new HarmonyMethod(typeof(SaveClockTap), nameof(DungeonPrefix)));
-            Debug.Log("[rsf-tap] save clocks: 2 methods patched");
+            _untilTime = AccessTools.Field(typeof(RealTimeUntil), "time");
+            _loading = AccessTools.Field(typeof(BasePlayer), "timeUntilLoadingExpires");
+            harmony.Patch(AccessTools.Method(typeof(BasePlayer), "Save"), transpiler: new HarmonyMethod(typeof(SaveClockTap), nameof(SaveTranspiler)));
+            Debug.Log("[rsf-tap] save clocks: 3 methods patched");
+            SeenClockTap.Arm(harmony);
+        }
+
+        private static FieldInfo _untilTime, _loading;
+
+        /// until: BasePlayer.Save's `loadingTimeout = timeUntilLoadingExpires`, the RealTimeUntil's
+        /// target and the realtime it read, {"clock":"until","ent","until","rt"} (bits).
+        public static float LoadingLeft(RealTimeUntil ts, BasePlayer p)
+        {
+            var rt = Time.realtimeSinceStartup;
+            var target = (float)_untilTime.GetValue(ts);
+            if (RandTap.OnMain && p?.net != null)
+                RandTap.Write(new StringBuilder(120).Append(ClockTap.Head()).Append(",\"clock\":\"until\",\"ent\":")
+                    .Append(p.net.ID.Value.ToString(CultureInfo.InvariantCulture)).Append(",\"until\":").Append(Bits(target).ToString(CultureInfo.InvariantCulture))
+                    .Append(",\"rt\":").Append(Bits(rt).ToString(CultureInfo.InvariantCulture)).Append('}').ToString());
+            return target - rt;
+        }
+
+        private static IEnumerable<CodeInstruction> SaveTranspiler(IEnumerable<CodeInstruction> code)
+        {
+            var conv = AccessTools.Method(typeof(RealTimeUntil), "op_Implicit", new[] { typeof(RealTimeUntil) });
+            var ours = AccessTools.Method(typeof(SaveClockTap), nameof(LoadingLeft));
+            CodeInstruction prev = null;
+            foreach (var c in code)
+            {
+                if (c.Calls(conv) && prev != null && prev.LoadsField(_loading))
+                {
+                    yield return new CodeInstruction(OpCodes.Ldarg_0);
+                    yield return new CodeInstruction(OpCodes.Call, ours);
+                }
+                else yield return c;
+                prev = c;
+            }
         }
 
         private static uint Bits(float v) => (uint)System.BitConverter.SingleToInt32Bits(v);

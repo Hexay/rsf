@@ -28,6 +28,8 @@
     <Reference Include="Rust.Data"><HintPath>$(RustManagedDir)\Rust.Data.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Facepunch.System"><HintPath>$(RustManagedDir)\Facepunch.System.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Facepunch.UnityEngine"><HintPath>$(RustManagedDir)\Facepunch.UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <!-- RealTimeUntil. -->
+    <Reference Include="Facepunch.Unity"><HintPath>$(RustManagedDir)\Facepunch.Unity.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(RustManagedDir)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
