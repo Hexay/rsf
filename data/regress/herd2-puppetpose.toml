@@ -23,12 +23,12 @@ console = false
 "window.sav" = "8dc72c8417edc6194987bd5634424a27e8e56190bd20dff3bde5b2de84514b75"
 
 [expect]
-max_differ = 117
+max_differ = 116
 max_unmapped = 0
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 303
-absent = []
+max_state_diffs = 300
+absent = ["ConsoleCommand missing rpc client_setjustattacked @ -: RPC_WantsMount: not mounted in the recording [user #]"]
 causes = [
     "ConsoleCommand extra destroy bear @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra destroy waterstorage @ -: -",
@@ -55,10 +55,10 @@ causes = [
     "ConsoleCommand missing rpc client_remotecancelledgesture @ -: eat → #: no corpse there",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc client_startgesture @ -: -",
     "ConsoleCommand missing rpc clientondialfailed @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing spawn 50cal.single.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing spawn attackhelicopter.entity @ -: -",
     "ConsoleCommand missing spawn circle_balloon.deployed @ -: -",
     "ConsoleCommand missing spawn mortarpattern @ -: -",

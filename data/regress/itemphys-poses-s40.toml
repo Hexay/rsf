@@ -24,11 +24,11 @@ console = false
 "window.sav" = "2d6ecf972a69c56279e1dfd7b1fdbac7b550513dfcd678203659dec432312456"
 
 [expect]
-max_differ = 106
+max_differ = 103
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 562
+max_state_diffs = 555
 absent = [
     "ConsoleCommand extra destroy industrialconveyor.deployed @ -: -",
     "rpc svswitch missing rpc client_remotecancelledgesture @ industrialconveyor.deployed: -",
@@ -87,6 +87,9 @@ absent = [
     "rpc starttutorial missing destroy spear_wooden.entity @ -: -",
     "rpc sv_launch missing destroy pistol_revolver.entity @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "rpc sv_requestfile extra destroy spear_wooden.entity @ lamb: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: DoDemolish rejected: CanDemolish",
+    "rpc moveitem missing rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -115,9 +118,7 @@ causes = [
     "ConsoleCommand missing effect fleshbloodimpact @ -: -",
     "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: LiquidWeapon.StopFiring: IsActiveItem",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
@@ -146,7 +147,6 @@ causes = [
     "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc moveitem missing effect mannequin-change-pose @ -: DoDemolish rejected: CanDemolish",
-    "rpc moveitem missing rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc moveitem missing rpc client_stopfillingsounds @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc moveitem missing rpc updateditemcontainer @ -: bite # → #: target not spawned",
     "rpc moveitem missing spawn pistol_revolver.entity @ -: -",
