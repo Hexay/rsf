@@ -27,8 +27,11 @@ pub fn update(world: &mut World, e: Entity, last_pos: PVec3, current_pos: PVec3,
 }
 
 /// `estimatedVelocity = Vector3.zero` (RespawnAt; ServerFall's landing, `UpdateEstimatedVelocity(p, p, dt)`).
+/// Absent already reads as zero; inserting would move the archetype (query order).
 pub fn reset(world: &mut World, e: Entity) {
-    world.entity_mut(e).insert(EstimatedVelocity::default());
+    if let Some(mut v) = world.get_mut::<EstimatedVelocity>(e) {
+        *v = EstimatedVelocity::default();
+    }
 }
 
 /// `estimatedVelocity` (zero before the first finalize and after a respawn).
