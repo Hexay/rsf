@@ -24,7 +24,7 @@ console = false
 "window.sav" = "2d6ecf972a69c56279e1dfd7b1fdbac7b550513dfcd678203659dec432312456"
 
 [expect]
-max_differ = 85
+max_differ = 82
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -116,6 +116,7 @@ absent = [
     "rpc sv_requestfile missing effect fleshbloodimpact @ militaryflamethrower.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile missing rpc signalfromserverex @ waterjug.entity: -",
     "rpc throwcontents missing destroy watergun.entity @ waterjug.entity: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -143,7 +144,6 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn electric.chandelier.deployed @ -: -",
     "ConsoleCommand missing spawn item_drop @ -: -",

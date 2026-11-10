@@ -23,7 +23,7 @@ console = false
 "window.sav" = "e9393a14add8b683e013598d21c72eb8e06c49a514be9341df9bb7bac81f9a49"
 
 [expect]
-max_differ = 32
+max_differ = 26
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 351
@@ -75,6 +75,9 @@ absent = [
     "rpc dodemolish missing spawn 50cal.left.entity @ rhib_storage_drybox: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing destroy 50cal.left.entity @ ptboat_turret_front: -",
     "rpc tryunlock missing spawn 50cal.left.entity @ lock.code.a.pilot: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/generators/fuel generator/small_fuel_generator.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_openstorage missing rpc signalfromserverex @ minicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/generators/fuel generator/small_fuel_generator.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: -",
@@ -83,8 +86,6 @@ causes = [
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/generators/fuel generator/small_fuel_generator.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc dodemolish missing rpc updateditemcontainer @ ptboat_turret_front: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing destroy generic_deploy @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc onprojectileupdate missing rpc forceresetrotation @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -93,7 +94,6 @@ causes = [
     "rpc rpc_lead extra update @ calfmale: -",
     "rpc rpc_openloot missing destroy @ ptboat_turret_front: -",
     "rpc rpc_openloot missing rpc updateditemcontainer @ small_fuel_generator.deployed: DoDemolish rejected: CanDemolish",
-    "rpc rpc_openstorage missing rpc signalfromserverex @ minicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/generators/fuel generator/small_fuel_generator.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_pickupstart missing rpc rpc_triggeralarm @ simplechicken.entity: -",
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
     "rpc rpc_wantsdismount missing rpc updateditemcontainer @ drumkit.deployed: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",

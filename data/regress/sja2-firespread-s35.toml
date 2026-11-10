@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f05345c1fcb281df48477792e575daccd38da0f616077f9eee736aed9388f879"
 
 [expect]
-max_differ = 157
+max_differ = 152
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 4
@@ -163,6 +163,11 @@ absent = [
     "rpc updatesign missing rpc client_setjustattacked @ carvable.pumpkin: CarvablePumpkin.UpdateSign: frame out of range",
     "rpc useother missing rpc client_setjustattacked @ honeybandage.entity: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
     "rpc useself missing rpc client_setjustattacked @ honeybandage.entity: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
+    "rpc playerattack missing rpc signalfromserverex @ player: player hurt: # type # health #.# [player #]",
+    "rpc sv_requestfile missing rpc signalfromserverex @ pipetool.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: #.# type # health #.# [player #]",
@@ -179,6 +184,7 @@ causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing console echo @ -: -",
     "ConsoleCommand missing destroy attackhelidriver @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy junkpile_water_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -205,9 +211,6 @@ causes = [
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: MoveItem: no item #",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AssignToFriend: IsVisible(#)",
@@ -237,7 +240,6 @@ causes = [
     "rpc moveitem missing console echo @ -: MoveItem: no item #",
     "rpc moveitem missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc onprojectilericochet missing effect fire @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc playerattack missing rpc signalfromserverex @ player: player hurt: # type # health #.# [player #]",
     "rpc reload missing destroy pistol_revolver.entity @ homing_missile_launcher.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "rpc rpc_cancelpendingwire extra rpc client_setjustattacked @ pipetool.entity: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
@@ -273,7 +275,6 @@ causes = [
     "rpc sv_requestfile missing destroy woodenshield.entity @ building_planner.entity: -",
     "rpc sv_requestfile missing effect fire @ honeybandage.entity: AntiHack EyeHack: Distance (flare.weapon on attack with #.#m > #m)",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
-    "rpc sv_requestfile missing rpc signalfromserverex @ pipetool.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: DoDemolish rejected: CanInteract",
     "rpc switchammoto missing effect fire @ homing_missile_launcher.entity: -",
     "rpc toggledefendermode missing update @ sam_site_turret_deployed: -",
