@@ -20,17 +20,33 @@ pub struct EggPin {
     pub pos: [f32; 3],
     /// Where vanilla's `SettleOnGround` left it.
     pub rest: [f32; 3],
+    /// Vanilla's item uid (0: unknown); its world item took the next id.
+    #[serde(default)]
+    pub uid: u64,
 }
 
 fn vec3(a: [f32; 3]) -> Vec3 {
     Vec3::new(a[0], a[1], a[2])
 }
 
-/// port: Chicken.SpawnEgg — `ItemManager.Create(EggDefinition, 1).DropAtRest(point)`.
+/// port: Chicken.SpawnEgg — `ItemManager.Create(EggDefinition, 1).DropAtRest(point)`. The item
+/// takes vanilla's uid when ours' counter has not passed it; otherwise vanilla's spoil jobs on
+/// that uid are redirected to ours' egg.
 pub fn spawn_egg(world: &mut World, pin: &EggPin) {
+    world.resource_mut::<crate::entity::NetIds>().take_next_as(pin.uid);
     let Some(item) = crate::item_create::create(world, pin.itemid, 1) else {
         tracing::warn!("pins: egg item {} unknown", pin.itemid);
         return;
     };
+    if pin.uid != 0
+        && item.uid != pin.uid
+        && let Some(mut p) = world.get_resource_mut::<crate::gather::pins::SpawnPins>()
+    {
+        let c = &mut p.clocks;
+        c.spoil_alias.insert(pin.uid, item.uid);
+        if let Some(early) = c.spoil_pending.remove(&pin.uid) {
+            c.spoil_pending.entry(item.uid).or_default().extend(early);
+        }
+    }
     drop_at_rest(world, item, vec3(pin.pos), Some(vec3(pin.rest)));
 }

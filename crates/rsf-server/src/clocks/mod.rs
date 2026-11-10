@@ -137,7 +137,12 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
         let loaded = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.monument_blocker.as_deref()).map_or(0.0, |m| m.grace_period_timer);
         queues::decay_tick(c.grace.entry(id).or_insert(loaded), dt);
     }
-    let jobs: Vec<(u64, f32)> = due(&mut c.spoil, now).into_iter().filter_map(|(_, uid, t)| Some((uid, t.dt()?))).collect();
+    // An aliased egg's uid is vanilla's for another item: that item's jobs are not the egg's.
+    let jobs: Vec<(u64, f32)> = due(&mut c.spoil, now)
+        .into_iter()
+        .filter(|(_, uid, _)| c.spoil_alias.contains_key(uid) || !c.spoil_alias.values().any(|v| v == uid))
+        .filter_map(|(_, uid, t)| Some((c.spoil_alias.get(&uid).copied().unwrap_or(uid), t.dt()?)))
+        .collect();
     spoil::spoil(world, &mut c.spoil_pending, &jobs);
     for (_, id, tick) in due(&mut c.needs, now) {
         let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };

@@ -1,0 +1,98 @@
+note = "hunt-13: pinned eggs keep vanilla item uid; generic_world egg spoil dataFloat 2 -> 0"
+source = "out/botfarm/hunt-13/s15"
+
+[replay]
+from_mark = "start-15"
+to_mark = "end-15"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "070c9f66322d0f7d574ad1d1b25cefa9a49be02c5896e03f5007a78915d79405"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "24c9fdf7b7229e0606f94a819594b1883da3fceee238bbacdbd66cb97c75ca59"
+"tap.jsonl" = "e39ca53cfbafe888b847418883e4b211b3c3059db54fa95de2f3d0a12ae1b89b"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "16729b2b4c5b89e4ec6dd17b24c2adf2fcd8cea2071e5d4ccfa6827b04e3e7fb"
+"window.end.sav" = "ebf59ac8f73127805cfc0d98d53b3292d5b88423b2879359d359cf22017ff7c4"
+"window.sav" = "5fa2f401b741581c160926143676e07a44e828b7661303647f0519570a740b0f"
+
+[expect]
+max_differ = 79
+max_unmapped = 1
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 87
+absent = []
+causes = [
+    "ConsoleCommand extra destroy jellyfish @ -: -",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand extra position generic_world @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing destroy chair.deployed @ -: -",
+    "ConsoleCommand missing destroy player_temp_ragdoll @ -: -",
+    "ConsoleCommand missing effect lock.code.updated @ -: -",
+    "ConsoleCommand missing effect mannequin-change-pose @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc client_horseupdate @ -: -",
+    "ConsoleCommand missing rpc destroyentity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc endhosting @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "ConsoleCommand missing rpc rpcsyncjoints @ -: -",
+    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc clearlist missing update @ industrial_autoturret_deployed: -",
+    "rpc clentitythrow missing rpc rpc_triggeralarm @ chainsaw.entity: -",
+    "rpc doimmediatedemolish extra position generic_world @ goldframe.xxl: -",
+    "rpc doimmediatedemolish extra rpc signalfromserverex @ beartrap: -",
+    "rpc doimmediatedemolish missing console gametip.showtoast_translated @ industrialcrafter.deployed: -",
+    "rpc doimmediatedemolish missing rpc rpcsyncjoints @ electrical.branch.deployed: -",
+    "rpc imagerequested extra update @ signcontent: -",
+    "rpc milkcow missing update @ cow: -",
+    "rpc milkcow missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem extra rpc updateloot @ -: -",
+    "rpc moveitem missing destroy chair.deployed @ -: CarvablePumpkin.UpdateSign: frame out of range",
+    "rpc moveitem missing effect mannequin-change-pose @ -: DoDemolish rejected: CanDemolish",
+    "rpc requestanimalstats missing update @ cow: -",
+    "rpc rpc_assist missing rpc rpc_triggeralarm @ player: -",
+    "rpc rpc_changecode missing effect lock.code.updated @ lock.code: -",
+    "rpc rpc_lead missing update @ cow: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: -",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
+    "rpc rpc_pickupstart extra effect fleshbloodimpact @ advendcalendar.deployed: player hurt: # type # health #.# [player #]",
+    "rpc rpc_pickupstart missing rpc client_horseupdate @ electrical.branch.deployed: -",
+    "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: -",
+    "rpc rpc_pickupstart missing rpc rpc_triggeralarm @ tincan.alarm.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_pickupstart missing update @ cow: -",
+    "rpc rpc_pickupstart missing update @ industrialcrafter.deployed: -",
+    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
+    "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: -",
+    "rpc server_changepose missing effect mannequin-change-pose @ mannequin_deployed: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "rpc serverfractionalreloadinsert missing rpc rpc_triggeralarm @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc serverrequestemojidata missing rpc rpc_triggeralarm @ player: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "rpc serversetfireworkdesign missing update @ mortarpattern: -",
+    "rpc sv_requestfile extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
+    "rpc sv_requestfile extra rpc cl_stopmontage @ signcontent: -",
+    "rpc sv_requestfile extra spawn generic_world @ goldframe.xxl: -",
+    "rpc sv_requestfile missing effect handcuffs-break @ tincan.alarm.deployed: -",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc sv_requestfile missing rpc client_receiveaimdir @ industrial_autoturret_deployed: -",
+    "rpc sv_requestfile missing update @ cow: -",
+    "rpc sv_requestfile missing update @ cow: player hurt: # type # health #.# [player #]",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc svswitch missing update @ industrialcrafter.deployed: -",
+    "rpc togglefiremode missing effect lock.code.updated @ homing_missile_launcher.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_engine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc unlockwithcode missing update @ lock.code: -",
+]
