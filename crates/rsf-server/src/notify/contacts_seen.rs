@@ -46,19 +46,19 @@ pub fn update_queue(world: &mut World) {
         }
         // Gotcha: lockstep frames can land exactly 1 s apart (ceil = 1); vanilla's age is always
         // a little over (ceil = 2: weights climb 2 per update in its captures).
-        update_acquaintances_for(world, p, age + 1e-3, realtime);
+        update_acquaintances_for(world, p, age + 1e-3, realtime, &[]);
         world.resource_mut::<Contacts>().last_update.insert(p, now);
     }
 }
 
 /// A replay's recorded queue runs (ClockTap `relations`): the queue's frame budget and each
-/// player's phase are vanilla's, `lastSeenTime` its realtime at the run.
+/// player's phase are vanilla's, `lastSeenTime` the run's own writes (`pairs`) else its realtime.
 fn recorded_runs(world: &mut World, runs: Vec<(u64, crate::clocks::pins::Tick)>) {
     for (user, tick) in runs {
         let (Some(dt), Some(rt)) = (tick.dt(), tick.rt()) else { continue };
         let player = subscribers_in_order(world).into_iter().find(|&p| world.get::<Player>(p).is_some_and(|pl| pl.userid == user));
         if let Some(p) = player {
-            update_acquaintances_for(world, p, dt, rt);
+            update_acquaintances_for(world, p, dt, rt, &tick.pairs);
         }
     }
 }
@@ -84,8 +84,9 @@ fn dist(a: PVec3, b: PVec3) -> f32 {
 /// port: RelationshipManager.UpdateAcquaintancesFor — connected players within `SEEN_DISTANCE`
 /// (`GetCloseConnections`), alive and awake, get an entry and `lastSeenTime`; one this player
 /// sees (occlusion cache, then `IsPlayerVisibleToUs`) gains `ceil(delta)` acquaintance weight
-/// (none in a safe zone) up to `WEIGHT_CAP`. `now` = `realtimeSinceStartup`.
-fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32, now: f32) {
+/// (none in a safe zone) up to `WEIGHT_CAP`. `now` = `realtimeSinceStartup`; `writes`, vanilla's
+/// own reads per other player (`contacts_clock::run_write`).
+fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32, now: f32, writes: &[[u64; 2]]) {
     let Some((owner, supports)) = world.get::<Player>(player).map(|p| (p.userid, crate::occlusion::supports(p))) else {
         return;
     };
@@ -107,7 +108,8 @@ fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32, now: 
             continue;
         }
         let r = world.resource_mut::<Contacts>().relation(owner, userid, Some(&name)).clone();
-        world.resource_mut::<Contacts>().relation(owner, userid, None).last_seen = now;
+        world.resource_mut::<Contacts>().relation(owner, userid, None).last_seen =
+            super::contacts_clock::run_write(writes, userid).unwrap_or(now);
         if r.kind != kind::NONE && r.kind != kind::ACQUAINTANCE {
             continue;
         }

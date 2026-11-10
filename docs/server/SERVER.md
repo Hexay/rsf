@@ -161,7 +161,7 @@ botfarm window's save carries earlier scenarios' acquaintances, most at the cap;
 nearby bot pair restarts and is re-sent every 5 s. Not ported: reputation, teams, mugshot uploads,
 notes, eviction at 128 contacts, the contact RPCs. A seen contact's saved `timeSinceSeen` is
 vanilla's `realtimeSinceStartup` read mid-frame (two contacts of one update differ by ~0.3 ms):
-bit-equal needs that clock captured per `UpdateAcquaintancesFor` (not in the probes). batch-3 (2026-10-30): 111 relationship
+captures after 2026-11-10 record each write (`notify::contacts_clock`, PERSISTENCE.md). batch-3 (2026-10-30): 111 relationship
 sends vs vanilla's 110 (missing keys 47 → 0, 16 extra: a send one 5 s cycle early or late), 80
 mugshot requests vs 47 (all extra; gates not yet traced).
 

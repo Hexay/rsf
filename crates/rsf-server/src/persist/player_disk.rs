@@ -45,11 +45,16 @@ impl LoadedTimers {
         }
     }
 
-    /// port: BasePlayer.Save (forDisk) — `loadingTimeout`, `mortarCooldown.LeftFrom(Time)`.
+    /// port: BasePlayer.Save (forDisk) — `loadingTimeout`, `mortarCooldown.LeftFrom(Time)`. The
+    /// target is vanilla's from the loaded save's record, else rebuilt from `loading_left`.
     pub fn save(&self, world: &World, (id, userid): (u64, u64), info: SaveInfo, bp: &mut BasePlayer) {
-        let rt = |t| save_clock::player_save_realtime(world, id, userid, t);
-        bp.loading_timeout = save_clock::real_until_left(rt, self.loading_left, self.loaded_at, info.time)
-            .unwrap_or(self.loading_until - crate::sim::real_time(world, info.time));
+        let target = save_clock::loading_read(world, id, userid, self.loaded_at)
+            .map(|r| r.0)
+            .or_else(|| Some(self.loading_left + save_clock::player_save_realtime(world, id, userid, self.loaded_at)?));
+        let now = save_clock::loading_now(world, id, userid, info.time);
+        bp.loading_timeout = target
+            .zip(now)
+            .map_or_else(|| self.loading_until - crate::sim::real_time(world, info.time), |(t, n)| t - n);
         bp.mortar_cooldown = self.mortar_until - info.time;
     }
 }
@@ -83,7 +88,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     bp.respawn_id = Some(respawned.clone().unwrap_or_default());
     // A player of this run never sets `timeUntilLoadingExpires`: still `default`, 0.
     let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
-    let rt = save_clock::player_save_realtime(world, id, p.userid, info.time);
+    let rt = save_clock::loading_now(world, id, p.userid, info.time);
     bp.loading_timeout = -rt.unwrap_or_else(|| crate::sim::real_time(world, info.time));
     if let Some(t) = world.get::<LoadedTimers>(e) {
         t.save(world, (id, p.userid), info, bp);
