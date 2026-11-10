@@ -11,6 +11,7 @@ use rsf_proto::generated::protobuf::{PlayerLifeStory, PlayerLifeStoryGenericStat
 
 /// `currentTimeCategory` bit for the wilderness (BasePlayer.UpdateTimeCategory).
 const WILDERNESS: i32 = 1;
+const IN_BASE: i32 = 4;
 const FLYING: i32 = 8;
 const BOATING: i32 = 0x10;
 const DRIVING: i32 = 0x40;
@@ -27,6 +28,7 @@ pub struct LifeStory {
     pub seconds_alive: f32,
     pub seconds_sleeping: f32,
     pub seconds_wilderness: f32,
+    pub seconds_in_base: f32,
     pub meters_walked: f32,
     pub meters_run: f32,
     pub seconds_flying: f32,
@@ -49,6 +51,7 @@ impl LifeStory {
             seconds_alive: l.seconds_alive,
             seconds_sleeping: l.seconds_sleeping,
             seconds_wilderness: l.seconds_wilderness,
+            seconds_in_base: l.seconds_in_base,
             meters_walked: l.meters_walked,
             meters_run: l.meters_run,
             seconds_flying: l.seconds_flying,
@@ -107,7 +110,7 @@ pub fn update(world: &mut World) {
 /// One frame of [`update`] for `e`.
 fn tick(world: &mut World, e: Entity, dt: f32) {
     let speed = super::estimated::get(world, e).speed;
-    let mut cat = world.get::<TimeCategory>(e).copied().unwrap_or_default();
+    let mut cat = time_category(world, e);
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
     };
@@ -130,6 +133,7 @@ fn credit(s: &mut LifeStory, in_category: i32, dt: f32, move_speed: f32, (sleepi
     s.seconds_alive += dt;
     let counters = [
         (WILDERNESS, &mut s.seconds_wilderness),
+        (IN_BASE, &mut s.seconds_in_base),
         (FLYING, &mut s.seconds_flying),
         (BOATING, &mut s.seconds_boating),
         (DRIVING, &mut s.seconds_driving),
@@ -155,7 +159,7 @@ pub fn at_save(world: &World, e: Entity, s: &LifeStory, time: f32) -> LifeStory 
     let Some(p) = world.get::<Player>(e).filter(|p| p.owner.is_some()) else { return s };
     let speed = if p.model_state.flags & model_flags::ON_GROUND != 0 { super::estimated::get(world, e).speed } else { 0.0 };
     let state = (p.has(flags::SLEEPING), p.model_state.flags & SPRINTING != 0);
-    let in_category = world.get::<TimeCategory>(e).map_or(0, |c| c.in_category);
+    let in_category = time_category(world, e).in_category;
     for dt in crate::clocks::frames::pending_before(world, time) {
         credit(&mut s, in_category, dt, speed, state);
     }
@@ -185,15 +189,33 @@ fn mount_category(world: &World, e: Entity) -> i32 {
         .map_or(0, |v| v.mount_time_category)
 }
 
-/// port: BasePlayer.UpdateTimeCategory — wilderness plus the mount's bit; no building privilege,
-/// monument bounds or swimming here (TODO); flags and UpdateRichPresenceState on a change or when
-/// nothing was sent this life.
+/// UpdateTimeCategory's `currentTimeCategory`.
+fn category(world: &World, e: Entity) -> i32 {
+    let place = if crate::privilege::lookup::is_building_authed(world, e) { IN_BASE } else { WILDERNESS };
+    place | mount_category(world, e)
+}
+
+/// `e`'s time category; a player first seen in a replayed window (a loaded sleeper) gets its
+/// `LifeStoryIn*` flags as vanilla's long-lived player object last set them, taken to be the
+/// category where it lies: vanilla counts its first frame as wilderness (hunt-13 s30).
+fn time_category(world: &World, e: Entity) -> TimeCategory {
+    if let Some(c) = world.get::<TimeCategory>(e) {
+        return *c;
+    }
+    let window = world.contains_resource::<crate::gather::pins::SpawnPins>();
+    let loaded = world.get::<crate::persist::player_disk::LoadedTimers>(e).is_some();
+    TimeCategory { in_category: if window && loaded { category(world, e) } else { 0 }, ..Default::default() }
+}
+
+/// port: BasePlayer.UpdateTimeCategory — wilderness, or in base when building-authed, plus the
+/// mount's bit; no monument bounds or swimming here (TODO); flags and UpdateRichPresenceState on a
+/// change or when nothing was sent this life.
 fn update_time_category(world: &mut World, e: Entity) {
     let Some(mut cat) = world.get::<TimeCategory>(e).copied() else { return };
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else { return };
     let previous = cat.current;
     cat.queued = false;
-    cat.current = WILDERNESS | mount_category(world, e);
+    cat.current = category(world, e);
     let Some(mut p) = world.get_mut::<Player>(e) else { return };
     let conn = p.owner;
     let sent = p.life_story.as_ref().is_some_and(|s| s.sent_category.is_some());

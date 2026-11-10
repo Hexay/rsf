@@ -5,7 +5,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
 
 use super::Metabolism;
-use super::environment::{clothing, current_comfort, current_temperature, radiation_level, water_factor};
+use super::environment::{clothing, current_comfort, current_temperature, water_factor};
 use super::send::send_changes;
 use crate::combat::convars::METABOLISM_TICK;
 use crate::combat::damage;
@@ -56,8 +56,7 @@ pub fn update_metabolism(world: &mut World, players: &[Entity]) {
         let ran = due.is_some();
         if let Some(delta) = due {
             m.since_tick = 0.0;
-            run_metabolism(world, e, delta);
-            do_metabolism_damage(world, e, delta);
+            run_tick(world, e, delta);
         }
         let pending = world
             .get::<Metabolism>(e)
@@ -69,7 +68,15 @@ pub fn update_metabolism(world: &mut World, players: &[Entity]) {
     }
 }
 
-fn health(world: &World, e: Entity) -> f32 {
+/// BaseMetabolism.ServerUpdate's due half: RunMetabolism + DoMetabolismDamage when alive.
+pub(super) fn run_tick(world: &mut World, e: Entity, delta: f32) {
+    if world.get::<Player>(e).is_some_and(|p| p.lifestate == life::ALIVE) {
+        run_metabolism(world, e, delta);
+        do_metabolism_damage(world, e, delta);
+    }
+}
+
+pub(super) fn health(world: &World, e: Entity) -> f32 {
     world.get::<Player>(e).map_or(0.0, |p| p.health)
 }
 
@@ -103,6 +110,10 @@ fn set_no_sprint(world: &mut World, e: Entity, on: bool) {
 /// port: PlayerMetabolism.RunMetabolism — no game modes, tutorial, modifiers, rain or snow; water
 /// is the ocean at rest (`environment::water_factor`); workbench flags are `craft::workbench`'s.
 fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
+    if world.get::<Player>(e).is_none_or(|p| p.owner.is_none()) {
+        super::get_mut(world, e).refresh_calorie_capacity();
+        return super::recovery::move_oxygen(world, e, delta);
+    }
     let god = crate::entity::player::is_god(world, e);
     let env = current_temperature(world, e);
     let mut comfort_target = current_comfort(world, e);
@@ -187,44 +198,7 @@ fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
         heal(world, e, healed);
     }
     set_no_sprint(world, e, no_sprint);
-    run_radiation_and_recovery(world, e, delta, god);
-}
-
-/// The tail of RunMetabolism: `radiation_level` from the zones (`server.radiation` on, no
-/// modifiers; a god's is cleared), `pending_health` healing 1 hp/s, oxygen towards `AirFactor`.
-fn run_radiation_and_recovery(world: &mut World, e: Entity, delta: f32, god: bool) {
-    if god {
-        let mut m = super::get_mut(world, e);
-        if m.radiation_level.value > 0.0 {
-            m.radiation_level.value = 0.0;
-            m.radiation_poison.value = 0.0;
-        }
-    } else {
-        let level = radiation_level(world, e);
-        let mut m = super::get_mut(world, e);
-        m.radiation_level.value = level;
-        if m.radiation_level.value > 0.0 {
-            let v = m.radiation_level.value;
-            m.radiation_poison.add(v * delta);
-        }
-    }
-    let pending = value(world, e, |m| m.pending_health.value);
-    if pending > 0.0 {
-        let amount = (delta * 1.0).min(pending);
-        heal(world, e, amount);
-        let full = health(world, e) / PLAYER_MAX_HEALTH == 1.0;
-        let mut m = super::get_mut(world, e);
-        if full {
-            m.pending_health.value = 0.0;
-        } else {
-            m.pending_health.subtract(amount);
-        }
-    }
-    // BasePlayer.AirFactor: fully under water, no air.
-    let air = if water_factor(world, e) >= 1.0 { 0.0 } else { 1.0 };
-    let mut m = super::get_mut(world, e);
-    let rate = if air > m.oxygen.value { 1.0 } else { 0.1 };
-    m.oxygen.move_towards(air, delta * rate);
+    super::recovery::run_radiation_and_recovery(world, e, delta, god);
 }
 
 /// `ownerEntity.Hurt(amount, type, null, useProtection)` → BasePlayer.Hurt.
@@ -238,7 +212,7 @@ fn hurt(world: &mut World, e: Entity, kind: usize, amount: f32, use_protection: 
     crate::combat::player::hurt(world, e, &mut hit);
 }
 
-fn value(world: &World, e: Entity, f: impl Fn(&Metabolism) -> f32) -> f32 {
+pub(super) fn value(world: &World, e: Entity, f: impl Fn(&Metabolism) -> f32) -> f32 {
     world.get::<Metabolism>(e).map_or(0.0, f)
 }
 

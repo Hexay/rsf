@@ -104,13 +104,15 @@ pub fn run(
 }
 
 /// When `s` connects, sim seconds: at once for the lead and players already in game, else its
-/// vanilla Ready's offset from the reference Ready `(ours, vanilla unix)` once that is known.
+/// vanilla Ready's frame start's offset from the reference Ready `(ours, vanilla unix)` once that
+/// is known, so the Ready lands one packet delay after it as every client packet does (earlier,
+/// LifeStoryUpdate counted the frame before the join).
 fn connect_at(s: &Seat, g: &Group, reference: Option<(f64, f64)>, lead: bool) -> Option<f64> {
     if s.m.preconnected || (lead && !g.windowed) {
         return Some(0.0);
     }
     let (ours, van) = reference?;
-    Some((ours + s.m.plan.session.start + s.m.plan.ready - van - HANDSHAKE).max(0.0))
+    Some((ours + s.m.plan.session.start + s.m.plan.ready_frame() - van - HANDSHAKE + LATENCY.as_secs_f64()).max(0.0))
 }
 
 fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut save: Option<&mut EndSave>) -> Result<Option<f64>, String> {

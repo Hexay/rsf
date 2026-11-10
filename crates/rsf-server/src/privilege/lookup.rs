@@ -121,6 +121,12 @@ pub fn is_building_blocked_at(world: &World, player: Entity, obb: &Obb) -> bool 
     privilege_at(world, obb, None).is_some_and(|p| !privilege_can_build(world, p, player))
 }
 
+/// port: BasePlayer.IsBuildingAuthed(bool cached) — at the player's own bounds; no vehicle or
+/// entity privilege. The cache only holds while the bounds' centre is unchanged, so it is left out.
+pub fn is_building_authed(world: &World, player: Entity) -> bool {
+    player_obb(world, player).is_some_and(|o| is_building_authed_at(world, player, &o))
+}
+
 /// port: BasePlayer.IsBuildingAuthed(OBB) — false without a cupboard.
 pub fn is_building_authed_at(world: &World, player: Entity, obb: &Obb) -> bool {
     privilege_at(world, obb, None).is_some_and(|p| privilege_can_build(world, p, player))
