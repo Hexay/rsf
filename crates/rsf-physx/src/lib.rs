@@ -19,7 +19,7 @@ pub mod scene_flag {
 pub mod body_flag {
     pub const ENABLE_CCD: u32 = 1 << 2;
     pub const ENABLE_CCD_FRICTION: u32 = 1 << 3;
-    pub const ENABLE_SPECULATIVE_CCD: u32 = 1 << 4;
+    pub const ENABLE_SPECULATIVE_CCD: u32 = 1 << 5;
 }
 
 #[repr(C)]

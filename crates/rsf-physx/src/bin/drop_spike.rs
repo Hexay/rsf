@@ -101,7 +101,11 @@ fn run(case: &Case, v: &Variant, bounce: f32, dt: f32) -> Result<Vec<State>, Str
     let s0 = case.states[0];
     let ccd = match b.ccd.as_str() {
         "ContinuousSpeculative" => body_flag::ENABLE_SPECULATIVE_CCD,
-        "Continuous" | "ContinuousDynamic" => body_flag::ENABLE_CCD,
+        // RSF_CCD_DYNAMIC (body flag bits) overrides the guess, for trying mappings.
+        "Continuous" | "ContinuousDynamic" => std::env::var("RSF_CCD_DYNAMIC")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(body_flag::ENABLE_CCD),
         _ => 0,
     };
     let r = b.inertia_rot;
