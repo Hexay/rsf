@@ -87,9 +87,11 @@ namespace Rsf.Truth
             GameObject ground = null;
             BoxCollider gbox = null;
             RaycastHit surface = default;
-            if (t[2].StartsWith("world@"))
+            if (t[2].StartsWith("world@") || t[2].StartsWith("auto@"))
             {
-                var xz = t[2].Substring(6).Split(',').Select(s => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                var spec = t[2].Substring(t[2].IndexOf('@') + 1).Split(',');
+                var xz = spec.Take(2).Select(s => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                if (t[2].StartsWith("auto@")) xz = DropWorld.NearestEntity(xz[0], xz[1], spec.Length > 2 ? spec[2] : "/autospawn/");
                 if (!Physics.Raycast(new Vector3(xz[0], 1000f, xz[1]), Vector3.down, out surface, 2000f, ~0, QueryTriggerInteraction.Ignore))
                     throw new Exception("no surface under " + t[2]);
                 pos += surface.point;
@@ -144,15 +146,18 @@ namespace Rsf.Truth
                 sb.Append("ground"); V(sb, ground.transform.position); Q(sb, ground.transform.rotation); V(sb, gbox.size * 0.5f);
                 Mat(sb, gbox); F4(sb, gbox.contactOffset); sb.Append(' ').Append(ground.layer).Append('\n');
             }
-            else DropWorld.Surface(sb, surface, pos);
+            else DropWorld.Surface(sb, surface);
             Body(sb, rb);
             foreach (var c in body.GetComponentsInChildren<Collider>(true)) Col(sb, rb.transform, c);
             State(sb, 0, rb);
+            var path = new Bounds(rb.position, Vector3.zero);
             for (int k = 1; k <= steps; k++)
             {
                 Physics.Simulate(Time.fixedDeltaTime);
                 State(sb, k, rb);
+                path.Encapsulate(rb.position);
             }
+            if (ground == null) DropWorld.Near(sb, path);
             if (entity != null) entity.Kill();
             else UnityEngine.Object.DestroyImmediate(body);
             if (ground != null) UnityEngine.Object.DestroyImmediate(ground);
@@ -171,7 +176,7 @@ namespace Rsf.Truth
         }
 
         /// One collider, posed relative to `frame` (null: world), as `col` or, with `tag`, that line tag.
-        internal static void Col(StringBuilder sb, Transform frame, Collider c, string tag = "col")
+        internal static void Col(StringBuilder sb, Transform frame, Collider c, string tag = "col", bool verts = true)
         {
             sb.Append(tag).Append(' ').Append(c.GetType().Name).Append(' ').Append(c.isTrigger ? 1 : 0)
               .Append(' ').Append(c.enabled && c.gameObject.activeInHierarchy ? 1 : 0).Append(' ').Append(c.gameObject.layer);
@@ -187,13 +192,14 @@ namespace Rsf.Truth
                 case MeshCollider m:
                     var mesh = m.sharedMesh;
                     sb.Append(' ').Append(m.convex ? 1 : 0).Append(' ').Append((int)m.cookingOptions)
-                      .Append(' ').Append(mesh != null ? mesh.name.Replace(' ', '_') : "null");
-                    if (mesh != null && mesh.isReadable && mesh.vertexCount <= 65536)
+                      .Append(' ').Append(mesh == null ? "null" : mesh.name.Length == 0 ? "-" : mesh.name.Replace(' ', '_'));
+                    if (!verts) sb.Append(" skipped ").Append(mesh != null ? mesh.vertexCount : 0);
+                    else if (mesh != null && mesh.isReadable && mesh.vertexCount <= 1 << 20)
                     {
-                        var verts = mesh.vertices;
+                        var vs = mesh.vertices;
                         var tris = mesh.triangles;
-                        sb.Append(' ').Append(verts.Length);
-                        foreach (var v in verts) V(sb, v);
+                        sb.Append(' ').Append(vs.Length);
+                        foreach (var v in vs) V(sb, v);
                         sb.Append(' ').Append(tris.Length / 3);
                         foreach (var i in tris) sb.Append(' ').Append(i);
                     }

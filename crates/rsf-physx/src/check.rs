@@ -25,6 +25,7 @@ pub fn world(case: &Case, src: &WorldSrc) {
         }
         None => println!("  ours: no hit under the drop"),
     }
+    entities(case, src);
     if let Some(t) = &case.terrain {
         terrain(t, src);
     }
@@ -48,6 +49,54 @@ pub fn world(case: &Case, src: &WorldSrc) {
         let ours: Vec<f32> = mesh.vertices().iter().flat_map(|v| [v.x, v.y, v.z]).collect();
         let same = theirs.len() == ours.len() && theirs.iter().zip(&ours).all(|(a, b)| a.to_bits() == b.to_bits());
         println!("  mesh vertices: vanilla {n}, bit-equal to ours: {same}");
+    }
+}
+
+const DEFAULT_MAT: [f32; 5] = [0.6, 0.6, 0.0, 0.0, 0.0];
+
+/// Each dumped entity collider against the same entity's colliders instantiated from the library.
+fn entities(case: &Case, src: &WorldSrc) {
+    for (o, c) in &case.ncol {
+        let Some(o) = o else { continue };
+        let Some(&id) = src.ids.get(&o.prefab.to_lowercase()) else { continue };
+        let parts = src.lib.placed_parts(id, v3(o.p[0], o.p[1], o.p[2]), rsf_physics::quat(o.q[0], o.q[1], o.q[2], o.q[3]), v3(o.scale[0], o.scale[1], o.scale[2]));
+        let Some(pp) = parts.iter().find(|pp| u32::from(pp.part.layer) == c.layer && (pp.position.x - c.rel_p[0]).abs() < 1e-3) else {
+            println!("    entity {} {}: no part of ours at its collider", o.prefab, c.kind);
+            continue;
+        };
+        let (p, q, s) = (pp.position, pp.rotation, pp.lossy);
+        let eq = |a: &[f32], b: &[f32]| bits(a) == bits(b);
+        let verts = match &pp.geom {
+            Geom::Mesh { mesh, .. } => {
+                let n: usize = c.params.get(3).and_then(|w| w.parse().ok()).unwrap_or(0);
+                let theirs: Vec<f32> = c.params.iter().skip(4).take(n * 3).filter_map(|w| hex(w).ok()).collect();
+                let ours: Vec<f32> = mesh.vertices().iter().flat_map(|v| [v.x, v.y, v.z]).collect();
+                let tris: Vec<u32> = (0..mesh.triangle_count() as u32).flat_map(|t| mesh.triangle_indices(t)).collect();
+                let their_tris: Vec<u32> = c.params.iter().skip(5 + n * 3).filter_map(|w| w.parse().ok()).collect();
+                format!(
+                    " verts {}/{} equal {} tris {}/{} equal {} co {}",
+                    ours.len() / 3,
+                    n,
+                    eq(&ours, &theirs),
+                    tris.len() / 3,
+                    their_tris.len() / 3,
+                    tris == their_tris,
+                    c.contact_offset
+                )
+            }
+            _ => String::new(),
+        };
+        println!(
+            "    entity {} {}: position {} rotation {} lossy {} (ours {:?} vanilla {:?}) material {}{verts}",
+            o.prefab.rsplit('/').next().unwrap_or_default(),
+            c.kind,
+            eq(&[p.x, p.y, p.z], &c.rel_p),
+            eq(&[q.x, q.y, q.z, q.w], &c.rel_q),
+            eq(&[s.x, s.y, s.z], &c.lossy),
+            bits(&[s.x, s.y, s.z]),
+            bits(&c.lossy),
+            pp.material.map(crate::statics::baked).unwrap_or(DEFAULT_MAT) == c.material.unwrap_or(DEFAULT_MAT)
+        );
     }
 }
 

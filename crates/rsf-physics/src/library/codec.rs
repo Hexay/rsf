@@ -175,7 +175,7 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
             .collect::<io::Result<Vec<_>>>()?;
         stages.insert(id, list);
     }
-    let (ignores, prevent) = if v3 {
+    let s = if v3 {
         super::codec_sections::decode(&mut r, meshes.len())?
     } else {
         Default::default()
@@ -185,8 +185,11 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
         prefabs,
         meshes,
         stages,
-        ignores,
-        prevent,
+        ignores: s.ignores,
+        prevent: s.prevent,
+        materials: s.materials,
+        part_materials: s.part_materials,
+        world: s.world,
     })
 }
 

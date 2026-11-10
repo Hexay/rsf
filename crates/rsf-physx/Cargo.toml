@@ -23,3 +23,7 @@ path = "src/bin/drop_spike.rs"
 [[bin]]
 name = "drop-spots"
 path = "src/bin/drop_spots.rs"
+
+[[bin]]
+name = "scene-diff"
+path = "src/bin/scene_diff.rs"

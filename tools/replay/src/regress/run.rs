@@ -36,8 +36,9 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
         .args(["--server", &format!("{mods}+rsf.maxconnectionsperip 64")])
         .arg("--out")
         .arg(&last);
-    if let Some(c) = &e.replay.colliders {
-        cmd.args(["--colliders", c]);
+    // RSF_REGRESS_COLLIDERS: a trial library for entries on the default one (a bake change's impact).
+    if let Some(c) = e.replay.colliders.clone().or_else(|| std::env::var("RSF_REGRESS_COLLIDERS").ok()) {
+        cmd.args(["--colliders", &c]);
     }
     if e.replay.console {
         cmd.arg("--console");

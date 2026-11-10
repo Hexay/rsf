@@ -43,6 +43,7 @@ impl PhysicsWorld {
             library.instantiate_prevent(p.id, pos, rotation, scale, &mut prevent);
             report.with_colliders += usize::from(statics.len() > before);
         }
+        library.instantiate_world(&mut statics, &mut excludes);
         report.colliders = statics.len();
         let mut world = PhysicsWorld::new(Some(terrain), statics);
         for (i, x) in (0u32..).zip(excludes) {

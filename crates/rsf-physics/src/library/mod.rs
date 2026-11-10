@@ -2,6 +2,7 @@
 //! build from the install's bundles (`bake`), stored as `out/physics/<build>/colliders.bin`
 //! (`codec`), and instantiated at a placement's transform.
 
+mod actors;
 mod bake;
 mod behaviours;
 mod codec;
@@ -10,12 +11,15 @@ mod components;
 mod names;
 mod place;
 mod prevent;
+mod scene;
 mod stages;
 mod walk;
 mod walk_prefab;
 
+pub use actors::{PhysMaterial, PlacedPart, WorldPart};
 pub use bake::{BakeInput, BakeReport, bake};
 pub use names::read_stringpool;
+pub use scene::import_scene;
 pub use walk::Skipped;
 
 use std::collections::HashMap;
@@ -86,6 +90,12 @@ pub struct ColliderLibrary {
     ignores: HashMap<u32, Vec<Part>>,
     /// Per prefab, its Prevent_Building colliders with their monument names (`prevent`).
     prevent: HashMap<u32, Vec<(Part, String)>>,
+    /// Distinct PhysicMaterials; `part_materials` and `WorldPart::material` index it.
+    materials: Vec<PhysMaterial>,
+    /// Per prefab, each part's material (`actors::NO_MATERIAL`: the default one).
+    part_materials: HashMap<u32, Vec<u16>>,
+    /// Colliders made at world generation, not from a prefab (`scene::import_scene`).
+    world: Vec<WorldPart>,
 }
 
 impl ColliderLibrary {
@@ -94,14 +104,7 @@ impl ColliderLibrary {
         prefabs: HashMap<u32, Vec<Part>>,
         meshes: Vec<Arc<TriMesh>>,
     ) -> ColliderLibrary {
-        ColliderLibrary {
-            build,
-            prefabs,
-            meshes,
-            stages: HashMap::new(),
-            ignores: HashMap::new(),
-            prevent: HashMap::new(),
-        }
+        ColliderLibrary { build, prefabs, meshes, ..ColliderLibrary::default() }
     }
 
     /// Destruction stages of a staged prefab (empty for others).

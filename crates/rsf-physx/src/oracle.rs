@@ -26,6 +26,30 @@ pub struct Case {
     pub surface_collider: Option<Collider>,
     /// (type, name, layer, bounds min/max) of every solid collider within 4 m.
     pub near: Vec<(String, String, u32, [f32; 6])>,
+    /// The same colliders in full (`ncol`), with the entity that owns each, if any.
+    pub ncol: Vec<(Option<Owner>, Collider)>,
+}
+
+/// An entity owning a collider (SceneDump.Owner): prefab path and transform.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Owner {
+    pub prefab: String,
+    pub p: [f32; 3],
+    pub q: [f32; 4],
+    pub scale: [f32; 3],
+}
+
+fn owner(word: &str) -> Result<Option<Owner>, String> {
+    if word == "-" {
+        return Ok(None);
+    }
+    let parts: Vec<&str> = word.split(',').collect();
+    let [prefab, f @ ..] = parts.as_slice() else { return Err("empty owner".into()) };
+    let f: Vec<f32> = f.iter().map(|s| hex(s)).collect::<Result<_, _>>()?;
+    if f.len() != 10 {
+        return Err(format!("owner {word}: want 10 floats"));
+    }
+    Ok(Some(Owner { prefab: prefab.replace('|', " "), p: [f[0], f[1], f[2]], q: [f[3], f[4], f[5], f[6]], scale: [f[7], f[8], f[9]] }))
 }
 
 #[derive(Debug, Default)]
@@ -206,6 +230,10 @@ fn parse_line(a: &mut Answers, line: &str) -> Result<(), String> {
             t.solid = (0..(t.w - 1) * (t.h - 1)).map(|_| w.u().map(|v| v == 1)).collect::<Result<_, _>>()?;
         }
         "near" => case.near.push((w.word()?.into(), w.word()?.into(), w.u()?, w.n()?)),
+        "ncol" => {
+            let o = owner(w.word()?)?;
+            case.ncol.push((o, collider(&mut w)?));
+        }
         "s" => {
             w.u()?;
             case.states.push(w.n()?);
@@ -233,6 +261,15 @@ fn collider(w: &mut Words) -> Result<Collider, String> {
         bounds: w.n()?,
         params: w.0.by_ref().map(str::to_string).collect(),
     })
+}
+
+/// One SceneDump line (`scene <owner> <path> <Col fields>`): owner, hierarchy path, collider.
+pub fn scene_line(line: &str) -> Result<Option<(Option<Owner>, String, Collider)>, String> {
+    let Some(rest) = line.strip_prefix("scene ") else { return Ok(None) };
+    let mut w = Words(rest.split_whitespace().peekable());
+    let o = owner(w.word()?)?;
+    let path = w.word()?.to_string();
+    Ok(Some((o, path, collider(&mut w)?)))
 }
 
 /// A hex-f32 word from a collider's `params`.

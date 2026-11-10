@@ -1,0 +1,104 @@
+//! What the engine holds per collider, for a rigid-body simulation of the static scene
+//! (crates/rsf-physx): each collider GameObject's world transform and `lossyScale`, its part and
+//! its PhysicMaterial; plus the world-generation colliders that no prefab holds.
+
+use super::{ColliderLibrary, Part, Trs, place};
+use crate::math::unity::normalize_on_store;
+use crate::math::{Quat, Vec3};
+use crate::shape::Geom;
+
+/// A part's material when it has none of its own (the project default: "Generic").
+pub const NO_MATERIAL: u16 = u16::MAX;
+
+/// `PhysicMaterial` values; combine modes as `PhysicsMaterialCombine` (0 Average, 1 Minimum,
+/// 2 Multiply, 3 Maximum).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PhysMaterial {
+    pub static_friction: f32,
+    pub dynamic_friction: f32,
+    pub bounciness: f32,
+    pub friction_combine: u8,
+    pub bounce_combine: u8,
+}
+
+impl PhysMaterial {
+    pub(super) fn key(&self) -> [u32; 5] {
+        [
+            self.static_friction.to_bits(),
+            self.dynamic_friction.to_bits(),
+            self.bounciness.to_bits(),
+            u32::from(self.friction_combine),
+            u32::from(self.bounce_combine),
+        ]
+    }
+}
+
+/// A collider made at world generation (`GenerateRoadMeshes`, `GenerateRailMeshes`,
+/// `GenerateRiverMeshes`): `root` is its GameObject's world transform, `part.chain` is empty.
+#[derive(Clone, Debug, PartialEq)]
+pub struct WorldPart {
+    /// The GameObject's hierarchy path (`Road_0/Road_Mesh`).
+    pub name: String,
+    pub root: Trs,
+    pub part: Part,
+    pub material: u16,
+}
+
+/// One placed collider as the engine holds it.
+pub struct PlacedPart<'a> {
+    pub position: Vec3,
+    pub rotation: Quat,
+    /// `Transform.lossyScale`.
+    pub lossy: Vec3,
+    pub part: &'a Part,
+    pub material: Option<PhysMaterial>,
+    /// The same collider as the query world places it (bounds, mesh).
+    pub geom: Geom,
+}
+
+impl ColliderLibrary {
+    pub fn materials(&self) -> &[PhysMaterial] {
+        &self.materials
+    }
+
+    fn material_at(&self, index: u16) -> Option<PhysMaterial> {
+        self.materials.get(usize::from(index)).copied()
+    }
+
+    /// The PhysicMaterial of prefab `id`'s part `part`; `None` = the default material.
+    pub fn part_material(&self, id: u32, part: usize) -> Option<PhysMaterial> {
+        self.material_at(*self.part_materials.get(&id)?.get(part)?)
+    }
+
+    pub fn world_parts(&self) -> &[WorldPart] {
+        &self.world
+    }
+
+    /// Prefab `id`'s colliders at a placement, as `instantiate` places them (stage 0).
+    pub fn placed_parts(&self, id: u32, position: Vec3, rotation: Quat, scale: Vec3) -> Vec<PlacedPart<'_>> {
+        let root = Trs { position, rotation: normalize_on_store(rotation), scale };
+        let parts = self.prefab(id).unwrap_or_default();
+        (0..parts.len()).filter_map(|i| self.placed(&parts[i], &root, self.part_material(id, i))).collect()
+    }
+
+    /// The world-generation colliders as map statics (owner 0, no `excludeLayers`).
+    pub fn instantiate_world(&self, out: &mut Vec<crate::shape::Collider>, excludes: &mut Vec<i32>) {
+        for w in &self.world {
+            if let Some(geom) = place::place(&self.meshes, &w.part, &w.root, None) {
+                out.push(crate::shape::Collider { geom, layer: w.part.layer, owner: 0 });
+                excludes.push(0);
+            }
+        }
+    }
+
+    /// The world-generation colliders, placed.
+    pub fn placed_world(&self) -> Vec<PlacedPart<'_>> {
+        self.world.iter().filter_map(|w| self.placed(&w.part, &w.root, self.material_at(w.material))).collect()
+    }
+
+    fn placed<'a>(&'a self, part: &'a Part, root: &Trs, material: Option<PhysMaterial>) -> Option<PlacedPart<'a>> {
+        let geom = place::place(&self.meshes, part, root, None)?;
+        let (position, rotation, lossy) = place::transform(part, root);
+        Some(PlacedPart { position, rotation, lossy, part, material, geom })
+    }
+}

@@ -7,6 +7,8 @@ use std::sync::Arc;
 
 use rsf_assets::Library;
 
+use super::actors::NO_MATERIAL;
+use super::scene::intern;
 use super::walk::{RawKind, RawPart, Site, Skipped, Sources};
 use super::{ColliderLibrary, NO_MESH, Part, PartShape};
 use crate::mesh::TriMesh;
@@ -38,6 +40,9 @@ pub struct BakeReport {
     /// Prevent_Building colliders (triggers too), and those naming their monument.
     pub prevent_building: usize,
     pub prevent_named: usize,
+    /// Distinct PhysicMaterials, and material references that did not resolve (default kept).
+    pub materials: usize,
+    pub unresolved_materials: usize,
     pub skipped: Skipped,
     /// Layer → part count.
     pub layers: [usize; 32],
@@ -75,6 +80,9 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     let mut prevent = HashMap::new();
     let mut mesh_index: HashMap<Site, Option<u32>> = HashMap::new();
     let mut meshes = Vec::new();
+    let mut material_index: HashMap<Site, u16> = HashMap::new();
+    let mut materials = Vec::new();
+    let mut part_materials = HashMap::new();
     for (id, full, stem) in &keys {
         // The full path is unambiguous; a stem can name several prefabs in different folders.
         let Some(sites) = by_name.get(full).or_else(|| by_name.get(stem)) else {
@@ -104,6 +112,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
             stages.insert(*id, staged);
         }
         let mut parts = Vec::with_capacity(best.len());
+        let mut part_mats = Vec::with_capacity(best.len());
         let mut volumes = Vec::new();
         for raw in best {
             let shape = match (raw.shape, raw.mesh) {
@@ -138,6 +147,14 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
             };
             report.parts[kind] += 1;
             report.layers[(raw.layer & 31) as usize] += 1;
+            let material = raw.material.map_or(NO_MATERIAL, |site| {
+                *material_index.entry(site).or_insert_with(|| {
+                    let m = sources.material(site);
+                    report.unresolved_materials += usize::from(m.is_none());
+                    m.map_or(NO_MATERIAL, |m| intern(&mut materials, m))
+                })
+            });
+            part_mats.push(material);
             parts.push(Part {
                 layer: raw.layer,
                 exclude_layers: raw.exclude_layers,
@@ -147,6 +164,9 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         }
         if !volumes.is_empty() {
             ignores.insert(*id, volumes);
+        }
+        if part_mats.iter().any(|&m| m != NO_MATERIAL) {
+            part_materials.insert(*id, part_mats);
         }
         if parts.is_empty() {
             report.without_colliders += 1;
@@ -165,6 +185,9 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     lib.stages = stages;
     lib.ignores = ignores;
     lib.prevent = prevent;
+    report.materials = materials.len();
+    lib.materials = materials;
+    lib.part_materials = part_materials;
     Ok((lib, report))
 }
 

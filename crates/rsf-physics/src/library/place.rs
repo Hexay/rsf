@@ -28,8 +28,13 @@ fn pose(part: &Part, root: &Trs) -> (Vec<Trs>, Vec3, Quat) {
 
 /// `Transform.lossyScale` of `part` under `root`.
 pub(super) fn engine_scale(part: &Part, root: &Trs) -> Vec3 {
-    let (levels, _, q) = pose(part, root);
-    lossy_scale(levels.iter().map(|l| (l.rotation, l.scale)), q)
+    transform(part, root).2
+}
+
+/// The collider GameObject's world position, rotation and `lossyScale` under `root`.
+pub(super) fn transform(part: &Part, root: &Trs) -> (Vec3, Quat, Vec3) {
+    let (levels, p, q) = pose(part, root);
+    (p, q, lossy_scale(levels.iter().map(|l| (l.rotation, l.scale)), q))
 }
 
 /// `part` placed under `root`; `primitive` overrides a primitive's scale (default: the product of

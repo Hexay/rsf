@@ -10,8 +10,6 @@ use rsf_physx::replay::{self, BASE_FLAGS, Mass, Setup, first_diff, flat};
 use rsf_physx::statics::{self, TerrainOpts, WorldSrc};
 use rsf_physx::{State, body_flag, check, scene_flag};
 
-const MAP: &str = "out/m2-26139947/proceduralmap.1000.12345.289.map";
-const LIBRARY: &str = "out/physics/26139947/colliders.bin";
 
 fn variants() -> Vec<(&'static str, Setup)> {
     let d = Setup::default();
@@ -47,12 +45,13 @@ fn dist(a: &[f32], b: &[f32]) -> f32 {
 fn report(case: &Case, name: &str, ours: &[State], trace: bool) {
     let n = case.states.len();
     let mut max_err = 0.0f32;
+    let last = first_diff(case, ours).map_or(40, |(k, _)| k + 3);
     for k in 0..n {
         let (a, b) = (case.states[k], flat(&ours[k]));
         max_err = max_err.max(dist(&a[0..3], &b[0..3]));
-        if trace && k < 40 {
-            println!("  {k:3} van p {:?} v {:?} sl {}", &a[0..3], &a[7..10], case.sleeping[k]);
-            println!("      our p {:?} v {:?} sl {}", &b[0..3], &b[7..10], ours[k].sleeping);
+        if trace && k <= last && k + 8 >= last {
+            println!("  {k:3} van p {:?} q {:?} v {:?} w {:?} sl {}", &a[0..3], &a[3..7], &a[7..10], &a[10..13], case.sleeping[k]);
+            println!("      our p {:?} q {:?} v {:?} w {:?} sl {}", &b[0..3], &b[3..7], &b[7..10], &b[10..13], ours[k].sleeping);
         }
     }
     let vs = case.sleeping.iter().position(|&s| s);
@@ -136,8 +135,8 @@ fn main() {
             sweep_ground(case, n.parse().expect("--sweep-ground N"), bounce, dt)
         } else if case.surface.is_some() {
             let src = world.get_or_insert_with(|| {
-                let (map, lib) = (opt("--map").unwrap_or(MAP.into()), opt("--library").unwrap_or(LIBRARY.into()));
-                WorldSrc::load(&map, &lib).expect("load the world")
+                let (map, lib) = (opt("--map").unwrap_or(statics::MAP.into()), opt("--library").unwrap_or(statics::LIBRARY.into()));
+                WorldSrc::load(&map, &lib, &opt("--stringpool").unwrap_or(statics::STRINGPOOL.into())).expect("load the world")
             });
             check::world(case, src);
             let mask = statics::collides(&answers.settings, case.body.layer);

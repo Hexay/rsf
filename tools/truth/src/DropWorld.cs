@@ -1,3 +1,4 @@
+using System;
 using System.Text;
 using UnityEngine;
 
@@ -7,25 +8,51 @@ namespace Rsf.Truth
     /// DropOracle's `world@x,z` ground: dumps the real surface under the drop. `surface` = the
     /// collider the down ray hit; a TerrainCollider adds `terrain` (position, size, resolution, its
     /// material) and `patch` (raw heights and holes of the samples around the drop, row-major in z);
-    /// any other collider adds an `scol` line in DropOracle.Col's world-space format. `near` lists
-    /// every solid collider within 4 m, to check that the replay builds the same statics.
+    /// any other collider adds an `scol` line in DropOracle.Col's world-space format. `near` (after
+    /// the states) lists every solid collider within 4 m of the body's path, to check that the
+    /// replay builds the same statics; each
+    /// non-terrain one is followed by `ncol <owner>` (SceneDump.Owner) and its full Col fields.
     /// </summary>
     internal static class DropWorld
     {
         private const int PatchHalf = 8;
 
-        public static void Surface(StringBuilder sb, RaycastHit hit, Vector3 bodyPos)
+        public static void Surface(StringBuilder sb, RaycastHit hit)
         {
             var c = hit.collider;
             sb.Append("surface ").Append(c.GetType().Name).Append(' ').Append(c.name.Replace(' ', '_')).Append(' ').Append(c.gameObject.layer);
             DropOracle.V(sb, hit.point); DropOracle.V(sb, hit.normal); sb.Append('\n');
             if (c is TerrainCollider tc) Terrain(sb, tc, hit.point);
             else DropOracle.Col(sb, null, c, "scol");
-            foreach (var n in Physics.OverlapBox(bodyPos, new Vector3(4f, 4f, 4f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+        }
+
+        /// The `near` / `ncol` lines: every solid collider within 4 m of the body's path.
+        public static void Near(StringBuilder sb, Bounds path)
+        {
+            foreach (var n in Physics.OverlapBox(path.center, path.extents + new Vector3(4f, 4f, 4f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
             {
                 sb.Append("near ").Append(n.GetType().Name).Append(' ').Append(n.name.Replace(' ', '_')).Append(' ').Append(n.gameObject.layer);
                 DropOracle.V(sb, n.bounds.min); DropOracle.V(sb, n.bounds.max); sb.Append('\n');
+                if (!(n is TerrainCollider)) DropOracle.Col(sb, null, n, "ncol " + SceneDump.Owner(n));
             }
+        }
+
+        /// `auto@x,z[,filter]`: the (x, z) of the bounds centre of the nearest collider (within
+        /// 100 m) whose entity prefab contains `filter`. Autospawns differ per boot.
+        public static float[] NearestEntity(float x, float z, string filter)
+        {
+            var at = new Vector3(x, TerrainMeta.HeightMap.GetHeight(new Vector3(x, 0f, z)), z);
+            Collider best = null;
+            float bestD = float.MaxValue;
+            foreach (var c in Physics.OverlapSphere(at, 100f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                var e = c.GetComponentInParent<BaseEntity>();
+                if (e == null || !e.PrefabName.Contains(filter)) continue;
+                var d = new Vector2(c.bounds.center.x - x, c.bounds.center.z - z).sqrMagnitude;
+                if (d < bestD) { bestD = d; best = c; }
+            }
+            if (best == null) throw new Exception("no " + filter + " entity near " + x + "," + z);
+            return new[] { best.bounds.center.x, best.bounds.center.z };
         }
 
         private static void Terrain(StringBuilder sb, TerrainCollider tc, Vector3 at)

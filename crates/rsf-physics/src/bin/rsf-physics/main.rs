@@ -183,6 +183,16 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
         .map(|(l, n)| format!("{l}:{n}"))
         .collect();
     println!("layers        {}", layers.join(" "));
+    println!("materials     {} distinct, {} references unresolved (default kept)", r.materials, r.unresolved_materials);
+    let mut library = library;
+    if let Some(scene) = flag(argv, "--scene") {
+        let text = std::fs::read_to_string(&scene).map_err(|e| format!("{scene}: {e}"))?;
+        let s = rsf_physics::library::import_scene(&mut library, &text).map_err(|e| e.to_string())?;
+        println!(
+            "world         {} generated meshes ({} triangles, {} broken) from {} scene lines",
+            s.world_meshes, s.triangles, s.broken, s.lines
+        );
+    }
     library
         .save(&out)
         .map_err(|e| format!("{}: {e}", out.display()))?;

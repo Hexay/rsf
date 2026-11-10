@@ -110,6 +110,28 @@ fn prevent_building_triggers_follow_an_ignore_section() {
 }
 
 #[test]
+fn world_parts_and_materials_follow_the_prevent_section() {
+    use crate::library::{PhysMaterial, WorldPart};
+    let mut lib = library();
+    let plain = encode(&lib);
+    let mat = PhysMaterial { static_friction: 0.3, dynamic_friction: 0.25, bounciness: 0.1, friction_combine: 1, bounce_combine: 3 };
+    lib.materials = vec![mat];
+    lib.part_materials = HashMap::from([(42, vec![super::super::actors::NO_MATERIAL, 0, 0, 0])]);
+    let root = Trs { position: v3(5.0, 6.0, 7.0), rotation: Quat::IDENTITY, scale: Vec3::ONE };
+    lib.world = vec![WorldPart { name: "Road_0/Road_Mesh".into(), root, part: parts()[0].clone(), material: 0 }];
+    let bytes = encode(&lib);
+    assert_eq!(&bytes[..plain.len() + 16], [plain.as_slice(), b"IGNR", &[0; 4], b"PRVB", &[0; 4]].concat());
+    let back = decode(&bytes).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(back.world_parts(), lib.world_parts());
+    assert_eq!((back.part_material(42, 0), back.part_material(42, 1)), (None, Some(mat)));
+    let placed = back.placed_world();
+    assert_eq!((placed.len(), placed[0].position, placed[0].material), (1, v3(5.0, 6.0, 7.0), Some(mat)));
+    let mut statics = Vec::new();
+    back.instantiate_world(&mut statics, &mut Vec::new());
+    assert_eq!(statics.len(), 1);
+}
+
+#[test]
 fn stages_swap_and_disable_the_resource_mesh_collider() {
     let lib = library();
     let mesh_of = |stage| {
