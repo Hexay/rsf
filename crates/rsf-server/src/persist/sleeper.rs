@@ -156,10 +156,13 @@ pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
     }
     if world.get::<Player>(e).is_some_and(|p| !p.has(flags::SLEEPING)) {
         crate::vehicle::dismount::on_start_sleeping(world, e);
+        crate::entity::server_fall::arm_clock(world, e);
+        if let Some(mut p) = world.get_mut::<Player>(e) {
+            p.set(flags::SERVER_FALL, true);
+        }
     }
     if let Some(mut p) = world.get_mut::<Player>(e) {
         p.set(flags::SLEEPING, true);
-        p.set(flags::SERVER_FALL, false);
         p.set(flags::CONNECTED, false);
         p.owner = None;
         // `lastReceivedTick` outlives the session: a reconnect's first (full) tick merges into it.
@@ -168,6 +171,7 @@ pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
     }
     world.entity_mut(e).insert(NetworkDirty).remove::<crate::entity::loading::FogSent>();
     crate::entity::colliders::refresh_player_collider(world, e);
+    crate::entity::server_fall::run(world, e);
     true
 }
 
