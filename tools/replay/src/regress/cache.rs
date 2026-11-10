@@ -1,0 +1,121 @@
+//! Per-entry outcome cache, `out/regress/<name>/cache/<key>.json` (docs/net/REPLAY.md § Outcome cache).
+//!
+//! A `--fast` window replay is deterministic in its inputs, so the key hashes all of them: this
+//! binary's bytes, the entry's `[replay]` section and pinned file checksums, the bakes it reads
+//! (`BAKES`, by path + size + mtime like fixgate's stamp), every `data/` file outside
+//! `data/regress/` (allow-lists, probes, schema: by content) and the env overrides in `ENV`.
+//! Ceilings are judged fresh on every run; only the replay is skipped.
+
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+use super::entry::{self, Entry};
+use super::outcome::Outcome;
+
+const BAKES: [&str; 7] = ["out/truth", "out/physics", "out/building", "out/combat", "out/climate", "out/occlusion", "out/ledger"];
+const ENV: [&str; 4] = ["RSF_TRUTH", "RSF_MAP", "RSF_COLLIDERS", "STATEDIFF_EXAMPLES"];
+/// Cached outcomes kept per entry (newest first): one per recent binary.
+const KEEP: usize = 6;
+
+/// Files under `root` (recursive), sorted, skipping `skip`.
+fn files(root: &Path, skip: &dyn Fn(&Path) -> bool, out: &mut Vec<PathBuf>) {
+    let Ok(rd) = std::fs::read_dir(root) else { return };
+    for d in rd.filter_map(Result::ok) {
+        let p = d.path();
+        if skip(&p) {
+            continue;
+        }
+        if p.is_dir() {
+            files(&p, skip, out);
+        } else {
+            out.push(p);
+        }
+    }
+    out.sort();
+}
+
+fn volatile(p: &Path) -> bool {
+    let n = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+    n.ends_with("-shm") || n.ends_with(".lock")
+}
+
+/// The part of every key shared by all entries of this process.
+fn global() -> Result<&'static str, String> {
+    static G: OnceLock<Result<String, String>> = OnceLock::new();
+    G.get_or_init(|| {
+        let mut h = blake3::Hasher::new();
+        // the file each entry's replay child runs (run::replay_in), not the parent's image
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        h.update(entry::checksum(&exe)?.as_bytes());
+        let mut bakes = Vec::new();
+        for root in BAKES {
+            files(Path::new(root), &volatile, &mut bakes);
+        }
+        for p in bakes {
+            let m = std::fs::metadata(&p).map_err(|e| format!("{}: {e}", p.display()))?;
+            h.update(format!("{} {} {:?}\n", p.display(), m.len(), m.modified().ok()).as_bytes());
+        }
+        let mut data = Vec::new();
+        files(Path::new("data"), &|p| p.starts_with(super::ENTRIES), &mut data);
+        for p in data {
+            h.update(format!("{}\n{}\n", p.display(), entry::checksum(&p)?).as_bytes());
+        }
+        for k in ENV {
+            h.update(format!("{k}={:?}\n", std::env::var_os(k)).as_bytes());
+        }
+        Ok(h.finalize().to_hex().to_string())
+    })
+    .as_deref()
+    .map_err(Clone::clone)
+}
+
+/// The cache key of `e`'s replay with this binary.
+pub fn key(e: &Entry) -> Result<String, String> {
+    let mut h = blake3::Hasher::new();
+    h.update(global()?.as_bytes());
+    h.update(toml::to_string(&e.replay).map_err(|err| err.to_string())?.as_bytes());
+    for (f, sum) in &e.files {
+        h.update(format!("{f} {sum}\n").as_bytes());
+    }
+    if let Some(m) = e.replay.colliders.as_deref().and_then(|c| std::fs::metadata(c).ok()) {
+        h.update(format!("{} {:?}\n", m.len(), m.modified().ok()).as_bytes());
+    }
+    Ok(h.finalize().to_hex()[..32].to_owned())
+}
+
+fn path(name: &str, key: &str) -> PathBuf {
+    entry::store(name).join("cache").join(format!("{key}.json"))
+}
+
+pub fn get(name: &str, key: &str) -> Option<Outcome> {
+    serde_json::from_str(&std::fs::read_to_string(path(name, key)).ok()?).ok()
+}
+
+pub fn has(name: &str, key: &str) -> bool {
+    path(name, key).exists()
+}
+
+/// Stores `o` (write + rename: parallel runs of one entry don't see a partial file), then drops
+/// all but the newest [`KEEP`].
+pub fn put(name: &str, key: &str, o: &Outcome) {
+    let p = path(name, key);
+    let Some(dir) = p.parent() else { return };
+    let tmp = dir.join(format!(".{key}.{}", std::process::id()));
+    let ok = std::fs::create_dir_all(dir).is_ok()
+        && serde_json::to_string(o).is_ok_and(|s| std::fs::write(&tmp, s).is_ok())
+        && std::fs::rename(&tmp, &p).is_ok();
+    if !ok {
+        _ = std::fs::remove_file(&tmp);
+        return;
+    }
+    let Ok(rd) = std::fs::read_dir(dir) else { return };
+    let mut all: Vec<_> = rd
+        .filter_map(Result::ok)
+        .filter(|d| d.path().extension().is_some_and(|x| x == "json"))
+        .map(|d| (d.metadata().and_then(|m| m.modified()).ok(), d.path()))
+        .collect();
+    all.sort_by_key(|a| std::cmp::Reverse(a.0));
+    for (_, old) in all.into_iter().skip(KEEP) {
+        _ = std::fs::remove_file(old);
+    }
+}

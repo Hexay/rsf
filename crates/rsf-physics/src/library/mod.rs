@@ -1,5 +1,5 @@
 //! Prefab collider data: what every placed prefab contributes to physics, baked once per game
-//! build from the install's bundles (`bake`), stored as `out/physics/<build>/colliders.bin`
+//! build from the install's bundles (`bake`), stored as `out/physics/<build>/` + `LIBRARY_FILE`
 //! (`codec`), and instantiated at a placement's transform.
 
 mod actors;
@@ -19,7 +19,7 @@ mod walk_prefab;
 pub use actors::{PhysMaterial, PlacedPart, WorldPart};
 pub use bake::{BakeInput, BakeReport, bake};
 pub use names::read_stringpool;
-pub use scene::import_scene;
+pub use scene::{import_scene, map_key};
 pub use walk::Skipped;
 
 use std::collections::HashMap;
@@ -30,6 +30,9 @@ use crate::math::unity::normalize_on_store;
 use crate::math::{Quat, Vec3};
 use crate::mesh::TriMesh;
 use crate::shape::{Collider, Owner};
+
+/// The current format's file under `out/physics/<build>/` (format 03 was `colliders.bin`).
+pub const LIBRARY_FILE: &str = "colliders4.bin";
 
 /// A Transform's serialized local position, rotation and scale.
 #[derive(Clone, Copy, Debug, PartialEq)]

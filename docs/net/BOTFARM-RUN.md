@@ -7,12 +7,13 @@ stop file appears.
 
 ```
 task botfarm -- [--run NAME] [--bots 3] [--groups 1] [--vanillas 1] [--scenarios reach,auto,gaps,<template>,…] [--duration 90]
-    [--world bigmap|default] [--colliders out/physics/26139947/colliders.bin]
+    [--world bigmap|default] [--colliders out/physics/26139947/colliders4.bin]
     [--max-scenarios N] [--stub] [--seed 1] [--server-dir C:\rust-builds\staging-26139947]
     [--port 28955] [--world-seed 12345] [--stop-file out/botfarm/STOP] [--surface F] [--rsre EXE]
     [--bin-dir DIR] [--replay-timeout 900] [--tap-mb 2048] [--console]   # background; stop: touch out/botfarm/STOP
     [--probes data/probes.auto.toml]                                # function probes, both sides (PROBES.md)
     [--segment 15]                                                  # vanilla saves every 15 s; segments replayed apart (§ Segments)
+    [--vs-bin <commit|path>]                                        # also replay each kept window with that binary (§ Comparing runs)
 botfarm report out/botfarm/<run>                                   # rebuild report.md + summary.json
 botfarm triage <run> [--replay-dir rereplay] [--only 3,25] [--segments]  # out/botfarm/<run>/triage.md: causes + repros (PROBES.md § Triage)
 botfarm triage <run> --vs <prev-run> [--vs-bin <commit|path>] [--jobs 2]  # ours vs vanilla split per cause (§ Comparing runs)
@@ -216,6 +217,9 @@ Rationale: research/divergence-tooling.md § 3.
   Per cause: prev = prev run, prev bin = new captures on the old binary, new = new run. vanilla Δ =
   prev bin − prev, ours Δ = new − prev bin, verdict `vanilla`/`ours`/`mixed`, largest change first →
   `<run>/triage-vs-<prev>.md` + `.json` (all causes). ~10 s per window when the machine is idle.
+  `botfarm --vs-bin <commit|path>` on the run itself does those replays as each window lands,
+  inside the lane's replay slot while the next window plays, so `--vs` only re-judges (hunt-13:
+  147 s of --vs replays after the last window). `tools/hunt.sh N PREV` runs the whole hunt that way.
 - Checked 2026-11-04, hunt-5 vs hunt-4 (`--vs-bin 0a4f08f --only 3,25,35`): `message ConsoleCommand
   missing position generic_world` 4 → 37 → 37: vanilla, the hand bisect's conclusion. Of 853
   changed causes 843 were vanilla-only; the 10 mixed were ours' fixes (genericStats, foundation

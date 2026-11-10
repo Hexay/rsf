@@ -352,6 +352,20 @@ Seeded with the siege windows of 2026-11-03: repro r1/r3/r6/r11/r12 (mortar), r2
 ~2 min at -j 4, ~1 GB per replay). An entry with a pinned `window.end.sav` replays with
 `--save-end` (§ World-state diff).
 
+### Outcome cache (`regress/cache.rs`)
+
+A `--fast` window replay is deterministic, so `run` stores each entry's numbers in
+`out/regress/<name>/cache/<key>.json` (newest 6 kept) and reuses them: the key hashes the replay
+binary's bytes, the entry's `[replay]` section and pinned checksums, the bakes it reads
+(`out/{truth,physics,building,combat,climate,occlusion,ledger}`, by path + size + mtime), every
+`data/` file outside `data/regress/`, and the `RSF_TRUTH`/`RSF_MAP`/`RSF_COLLIDERS`/
+`STATEDIFF_EXAMPLES` env. Ceilings are judged fresh on every run (`--update`, `--accept` included),
+pinned files are still verified, and a reused line ends `[…s cached]` with no `last-<pid>/` output.
+`--fresh` replays anyway (the output dir for a FAIL you want to read). `--cached-only` replays
+nothing: exit 3 when any entry misses, else the normal verdict; `tools/fixgate.sh` tries it before
+taking the gate lock, so a re-gate on an unchanged binary (an accept, a pin, a docs commit) needs
+no gate lock and replays only new entries.
+
 ### Quick tier (`regress run --quick <area>`)
 
 Runs the entries of one area plus every `rng_canary = true` entry (the ones a shared-RNG draw

@@ -214,9 +214,16 @@ tasks:
     platforms: [linux]
     cmds: [tools/bake-all.sh]
 
+  physics:scene:
+    desc: boot vanilla on each world's map and dump its world-generation colliders (road meshes) for physics:bake; SERVER_DIR = a clone, PORT free (docs/physics/PHYSICS.md § Scene dump; background)
+    platforms: [linux]
+    cmds:
+      - ORACLE=scene MAP=out/m2-{{.PROTO_BUILD}}/proceduralmap.1000.12345.289.map tools/locked.sh vanilla tools/physics-oracle.sh - out/physics/{{.PROTO_BUILD}}/scene.1000.12345.txt
+      - ORACLE=scene MAP=out/m2-{{.PROTO_BUILD}}-2000/proceduralmap.2000.2026.289.map tools/locked.sh vanilla tools/physics-oracle.sh - out/physics/{{.PROTO_BUILD}}/scene.2000.2026.txt
+
   physics:bake:
-    desc: bake prefab + server-entity colliders for the test map from the install's bundles
-    cmds: ['cargo run -q -p rsf-physics --release -- bake --install "{{.RUST_SERVER_DIR}}" --map {{.MAP}} --stringpool out/truth/{{.PROTO_BUILD}}/stringpool.json --out out/physics/{{.PROTO_BUILD}}/colliders.bin --entity-prefixes "assets/bundled/prefabs/autospawn/,assets/bundled/prefabs/radtown/,assets/prefabs/player/player.prefab,assets/prefabs/misc/burlap sack/,assets/prefabs/misc/item drop/,assets/prefabs/misc/orebonus/,assets/prefabs/building core/,assets/prefabs/building/,assets/prefabs/debris/,assets/prefabs/deployable/,assets/prefabs/plants/" --entities out/truth/{{.PROTO_BUILD}}/entities.json']
+    desc: bake prefab + server-entity colliders for the test map from the install's bundles, plus both worlds' road meshes (physics:scene first)
+    cmds: ['cargo run -q -p rsf-physics --release -- bake --install "{{.RUST_SERVER_DIR}}" --map {{.MAP}} --stringpool out/truth/{{.PROTO_BUILD}}/stringpool.json --out out/physics/{{.PROTO_BUILD}}/colliders4.bin --entity-prefixes "assets/bundled/prefabs/autospawn/,assets/bundled/prefabs/radtown/,assets/prefabs/player/player.prefab,assets/prefabs/misc/burlap sack/,assets/prefabs/misc/item drop/,assets/prefabs/misc/orebonus/,assets/prefabs/building core/,assets/prefabs/building/,assets/prefabs/debris/,assets/prefabs/deployable/,assets/prefabs/plants/" --entities out/truth/{{.PROTO_BUILD}}/entities.json --scene out/m2-{{.PROTO_BUILD}}/proceduralmap.1000.12345.289.map=out/physics/{{.PROTO_BUILD}}/scene.1000.12345.txt --scene out/m2-{{.PROTO_BUILD}}-2000/proceduralmap.2000.2026.289.map=out/physics/{{.PROTO_BUILD}}/scene.2000.2026.txt']
 
   occlusion:grid:
     desc: boot staging on the test map to write vanilla's server-occlusion grid to out/occlusion/<build>/ (docs/server/OCCLUSION.md; background)

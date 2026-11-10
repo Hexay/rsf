@@ -1,5 +1,5 @@
 //! Importing the world-generation colliders from vanilla's scene dump (`SceneDump.cs`, run by
-//! `ORACLE=drop SCENE=<file> tools/physics-oracle.sh`): road, rail and river meshes are built by
+//! `task physics:scene`): road, rail and river meshes are built by
 //! `PathList.CreateMesh` at world generation, from the `.map` paths and the generated terrain, so
 //! no bundle holds them. Regenerating them bit for bit would mean porting the spline and
 //! terrain-snap code; the dump is per build and map like every other bake input.
@@ -20,8 +20,28 @@ pub struct SceneImport {
     pub broken: usize,
 }
 
-/// Adds every runtime mesh collider of the dump that no entity owns to `lib`'s world parts.
-pub fn import_scene(lib: &mut ColliderLibrary, text: &str) -> io::Result<SceneImport> {
+/// Identifies the world a scene dump belongs to: FNV-1a over the size, the paths (the meshes'
+/// splines) and the terrain heights, so a re-saved `.map` (new timestamp) keeps its key.
+pub fn map_key(map: &rsf_map::Map) -> u64 {
+    let mut h = 0xcbf2_9ce4_8422_2325u64;
+    let mut eat = |bytes: &[u8]| {
+        for &b in bytes {
+            h = (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3);
+        }
+    };
+    eat(&map.world.size.to_le_bytes());
+    for p in &map.world.paths {
+        eat(p.name.as_bytes());
+        p.nodes.iter().for_each(|n| [n.x, n.y, n.z].iter().for_each(|f| eat(&f.to_bits().to_le_bytes())));
+    }
+    eat(map.layer("terrain").unwrap_or_default());
+    h
+}
+
+/// Adds every runtime mesh collider of the dump that no entity owns to `lib`'s world parts, for
+/// the world whose `map_key` is `map`.
+pub fn import_scene(lib: &mut ColliderLibrary, text: &str, map: u64) -> io::Result<SceneImport> {
+    lib.world.retain(|w| w.map != map);
     let mut report = SceneImport::default();
     for (no, line) in text.lines().enumerate() {
         let Some(rest) = line.strip_prefix("scene ") else { continue };
@@ -48,6 +68,7 @@ pub fn import_scene(lib: &mut ColliderLibrary, text: &str) -> io::Result<SceneIm
         lib.meshes.push(Arc::new(mesh));
         let material = m.material.map_or(NO_MATERIAL, |mat| intern(&mut lib.materials, mat));
         lib.world.push(WorldPart {
+            map,
             name: name.to_string(),
             root: m.root,
             part: Part {

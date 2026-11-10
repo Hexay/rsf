@@ -3,6 +3,7 @@
 //!   rsf-physics bake --install <dir> --map <f.map> --stringpool <stringpool.json> --out <colliders.bin>
 //!                    [--build <id>] [--entity-prefixes <path prefix,…>]
 //!                    [--entities <truth entities.json> [--skip-prefixes <path prefix,…>]]
+//!                    [--scene [<other.map>=]<scene dump>]…  (world-generation meshes per map)
 //!   rsf-physics bench --map <f.map> --library <colliders.bin> [--rays N] [--seed S]
 //!   rsf-physics sample --map <f.map> --library <colliders.bin> --out <probes.bin> [--rays N] [--siege]
 //!   rsf-physics compare --map <f.map> --library <colliders.bin> --probes <probes.bin> --answers <answers.bin> [--dump <tsv>]
@@ -185,11 +186,17 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
     println!("layers        {}", layers.join(" "));
     println!("materials     {} distinct, {} references unresolved (default kept)", r.materials, r.unresolved_materials);
     let mut library = library;
-    if let Some(scene) = flag(argv, "--scene") {
-        let text = std::fs::read_to_string(&scene).map_err(|e| format!("{scene}: {e}"))?;
-        let s = rsf_physics::library::import_scene(&mut library, &text).map_err(|e| e.to_string())?;
+    for (i, arg) in argv.iter().enumerate().filter(|(_, a)| *a == "--scene") {
+        let value = argv.get(i + 1).ok_or_else(|| format!("{arg} needs [<map>=]<dump>"))?;
+        let key = match value.split_once('=') {
+            Some((m, _)) => rsf_physics::library::map_key(&load_map(m)?),
+            None => rsf_physics::library::map_key(&map),
+        };
+        let scene = value.split_once('=').map_or(value.as_str(), |(_, d)| d);
+        let text = std::fs::read_to_string(scene).map_err(|e| format!("{scene}: {e}"))?;
+        let s = rsf_physics::library::import_scene(&mut library, &text, key).map_err(|e| e.to_string())?;
         println!(
-            "world         {} generated meshes ({} triangles, {} broken) from {} scene lines",
+            "world         {} generated meshes ({} triangles, {} broken) from {} scene lines, map {key:016x}",
             s.world_meshes, s.triangles, s.broken, s.lines
         );
     }

@@ -9,8 +9,10 @@
 //! ```
 //! `--canary`: order-dependence check (`canary.rs`), not part of a normal run. Every `run` ends
 //! with a prune (`--keep N`, default 3, or `RSF_REGRESS_KEEP`). `--timeout S` (default 600) kills
-//! an entry's replay and reports it ERROR.
+//! an entry's replay and reports it ERROR. Outcomes are cached per binary and inputs (`cache.rs`):
+//! `--fresh` replays anyway; `--cached-only` exits 3 without replaying when any entry misses.
 
+mod cache;
 mod canary;
 mod entry;
 mod outcome;
@@ -28,17 +30,16 @@ const DEFAULT_JOBS: usize = 4;
 
 pub fn main(args: Vec<String>) -> ExitCode {
     let res = match args.first().map(String::as_str) {
-        Some("pin") => pin::pin(&args[1..]).map(|()| true),
+        Some("pin") => pin::pin(&args[1..]).map(|()| 0),
         Some("run") => run::run_all(&args[1..]),
         Some("prune") => parse_flags(&args[1..], &[]).and_then(|(_, f)| keep_flag(&f)).map(|keep| {
             println!("regress: pruned {} old outputs", prune::prune_store(keep));
-            true
+            0
         }),
-        _ => Err("usage: replay regress pin <run-dir> <name> [--map F] … | run [name…] [--update | --accept REASON] [-j N] [--keep N] | prune [--keep N]".into()),
+        _ => Err("usage: replay regress pin <run-dir> <name> [--map F] … | run [name…] [--update | --accept REASON] [--fresh | --cached-only] [-j N] [--keep N] | prune [--keep N]".into()),
     };
     match res {
-        Ok(true) => ExitCode::SUCCESS,
-        Ok(false) => ExitCode::FAILURE,
+        Ok(code) => ExitCode::from(code),
         Err(e) => {
             eprintln!("regress: {e}");
             ExitCode::from(2)

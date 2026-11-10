@@ -31,6 +31,7 @@ const PRUNE_END_STATE: [&str; 3] = ["window.end.sav", "replay/ours.end.sav", "re
 /// Replays `p` (when its bots ran clean) against the world `.map` its vanilla ran, and records it.
 pub fn land(farm: &Farm, map: Option<&Path>, p: Played) -> Record {
     let Played { mut rec, dir, lines, mut stats } = p;
+    let mut landed = None;
     if rec.status == "ok" {
         let cfg = farm.cfg;
         let job = replay::Job {
@@ -57,6 +58,7 @@ pub fn land(farm: &Farm, map: Option<&Path>, p: Played) -> Record {
                     stats.entry(k.clone()).or_default().add(s);
                 }
                 rec.replay = Some(replay::summarize(&report));
+                landed = Some(report);
             }
             Err(e) => {
                 rec.status = "replay-failed".into();
@@ -71,6 +73,11 @@ pub fn land(farm: &Farm, map: Option<&Path>, p: Played) -> Record {
         || state_differs
         || !rec.new_keys.is_empty()
         || !rec.vanilla_exceptions.is_empty();
+    if let (true, Some(report), Some(run)) = (rec.kept, &landed, dir.parent())
+        && let Err(e) = timed(&mut rec.phases.replay, || crate::triage_vs::prereplay(farm.cfg, run, rec.n, report))
+    {
+        eprintln!("s{}: --vs-bin replay: {e}", rec.n);
+    }
     let (prune, prune_end) = if rec.kept { (&[][..], &[][..]) } else { (&PRUNE[..], &PRUNE_END_STATE[..]) };
     if let Some(e) = rec.replay.as_mut().map(|r| &mut r.end_save).filter(|e| e.is_object() && !prune_end.is_empty()) {
         e["pruned"] = true.into();

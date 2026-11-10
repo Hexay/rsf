@@ -216,3 +216,48 @@ wave:
 - Optional: raise `user-1001.slice` MemoryMax
   (`sudo systemctl set-property user-1001.slice MemoryMax=60G`; affects every session of user agent).
   Only worth it if regress moves to `-j 4` while builds run.
+
+## 2026-11-10 pass (hunt-13, the hunt-12/13 waves; branch speed-iter3)
+
+Re-run: `iteration-speed-gate-phases.py out/gate` (fixgate queue/hold from btrfs birth times),
+`iteration-speed-hunt-phases.py out/botfarm/hunt-N`, `iteration-speed-builds.py <session dir> <since>`,
+`iteration-speed-merges.py <session.jsonl> <since>`. From now on every locked.sh hold appends
+`name requested acquired released rc checkout cmd` to `out/.locks.log`.
+
+| loop | measured | where the time goes |
+|---|---|---|
+| hunt-13 | 39 min | play 35 min (2 lanes × 20 windows × ~100 s; `--duration 90`), boot 50 s, replays hidden in the lanes, then `--vs` 147 s replays + 8 s re-judge |
+| fixgate (52 full runs since 11-08) | median ~26 min | gate-lock wait 63 k s (55%), regress 37 k s (33%, median 608 s, 357–1150 s by host load), cargo 10 k s, build queue 8.5 k s |
+| inner-loop builds (308 since 11-08) | median 56 s, p90 719 s | queue on the one build lock: 6 builds waiting 5–12 min at 15:30 |
+| merges (29 since 11-08) | median 1175 s | per-branch merge-verify: 3 build-lock acquisitions + full regress, queued behind agents |
+
+- 13 of 52 fixgate full runs re-gated a binary the agent had already gated (cargo ≤ 25 s, no
+  compile; 9 pairs checked: every common entry's line identical). Those cost 7.4 k s of gate wait +
+  7.8 k s of gate hold. Almost every fixgate failure is in another area's entries, so an
+  area-only regress at fixgate would miss them: kept the full set, cut the repeats instead.
+- One entry (perf, 199 Hz, dwarf): load 5.3 s of 18 s (BVH build ~12% of load, spawn
+  distributions 7%, JSON 8%), the window flat (bevy queries, hash maps; rsf_physics 11% of all
+  samples at opt-level 1). No single hot spot left.
+
+Changes:
+- **Regress outcome cache** (REPLAY.md § Outcome cache). Proof, same tree, -j 3: cold 807.6 s (after
+  1704 s on the gate lock), then `--cached-only` 2.2 s with no lock, 130/130 pass; all 130 outcomes
+  identical to master's binary run (pid 1529842). fixgate tries `--cached-only` before the gate
+  lock; its stamp ignores `cache/` and lock files.
+- **`botfarm --vs-bin`** + `tools/hunt.sh`: the previous binary replays each kept window inside the
+  lane's slot. Proof (`speed-vs1`, 2 windows): `triage --vs` "0 to replay", 1 s; the slot time per
+  window 28–48 s, under the 92 s play. Hunt: −~130 s (147 s of replays → one extra replay at the tail).
+- **`tools/merge-verify.sh`** (tracked): fixgate-based (one build-lock hold, stamp, cache), re-applies
+  the branch's Regress-Accept trailers (cached: no replay).
+- **Lock log** `out/.locks.log` for queue measurements.
+
+Left, ranked:
+1. Hunt play (35 min): a third vanilla lane → ~24 min, but 3 × ~5 GB does not fit the 14 GB
+   session scope next to replays. The user's call: `systemctl --user set-property
+   agent-rustframework-<n>.scope MemoryHigh=22G MemoryMax=24G` (no root; that session only), or hunt
+   with no agents running.
+2. Build-lock queue: a second build slot would halve it but breaks "one heavy build per session";
+   needs the same memory decision.
+3. `[profile.sim.package.rsf-physics] opt-level = 3` (11% of replay samples; rebuilds rsf-server
+   once): not measured, the build queue was 6 deep.
+4. Coordinator: merge with `tools/merge-wave.sh --test` or `tools/merge-verify.sh`, not out/merge-verify.sh.

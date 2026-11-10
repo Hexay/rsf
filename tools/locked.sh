@@ -3,26 +3,30 @@
 # usage: tools/locked.sh build|gate|vanilla <command…>
 # Re-entrant: when an ancestor process already holds the lock (this script or a raw `flock`), the
 # command runs directly; a nested flock on the same file would block forever.
+# build has BUILD_SLOTS (default 2) slots: a free one if any, else the pid's.
 # While waiting it prints who holds the lock, every LOCK_REPORT_S (default 300) seconds.
 set -u
+root=$(cd "$(dirname "$0")/.." && pwd)
 case ${1:-} in
-  build) rel=out/.build.lock ;;
-  gate) rel=out/regress/.gate.lock ;;
-  vanilla) rel=out/.vanilla.lock ;;
+  build) rels=(out/.build.lock); for ((i = 2; i <= ${BUILD_SLOTS:-2}; i++)); do rels+=("out/.build$i.lock"); done ;;
+  gate) rels=(out/regress/.gate.lock) ;;
+  vanilla) rels=(out/.vanilla.lock) ;;
   *) sed -n '3p' "$0" >&2; exit 2 ;;
 esac
 name=$1; shift
 [ $# -gt 0 ] || { sed -n '3p' "$0" >&2; exit 2; }
-lock=$(cd "$(dirname "$0")/.." && pwd)/$rel
-mkdir -p "$(dirname "$lock")" && touch "$lock" || exit 2
+locks=()
+for r in "${rels[@]}"; do
+  locks+=("$root/$r")
+  mkdir -p "$(dirname "$root/$r")" && touch "$root/$r" || exit 2
+done
 
-real=$(realpath "$lock")
-
-# Pids holding $lock: /proc/locks field 6 is major:minor:inode ("->" lines are waiters). Matched on
+# Pids holding lock $1: /proc/locks field 6 is major:minor:inode ("->" lines are waiters). Matched on
 # the inode plus an open fd: on btrfs, stat's device (the subvolume's) isn't the one listed there.
 holders() {
-  local ino p fd
-  ino=$(stat -L -c %i "$lock")
+  local ino p fd real
+  real=$(realpath "$1")
+  ino=$(stat -L -c %i "$1")
   for p in $(awk -v i="$ino" '$2 != "->" && $6 ~ (":" i "$") {print $5}' /proc/locks); do
     for fd in /proc/"$p"/fd/*; do
       [ "$(readlink "$fd" 2>/dev/null)" = "$real" ] && { echo "$p"; break; }
@@ -38,8 +42,15 @@ is_ancestor() {
   done
   return 1
 }
-for h in $(holders); do
-  is_ancestor "$h" && exec "$@"
+for l in "${locks[@]}"; do
+  for h in $(holders "$l"); do
+    is_ancestor "$h" && exec "$@"
+  done
+done
+
+lock=${locks[$(($$ % ${#locks[@]}))]}
+for l in "${locks[@]}"; do
+  [ -z "$(holders "$l")" ] && { lock=$l; break; }
 done
 
 # One blocking flock keeps this request's place among the waiters (a retry loop would requeue it
@@ -47,7 +58,7 @@ done
 t0=$(date +%s)
 (
   while sleep "${LOCK_REPORT_S:-300}" </dev/null >/dev/null 2>&1; do
-    h=$(holders | head -1)
+    h=$(holders "$lock" | head -1)
     [ -n "$h" ] && [ "$(awk '/^PPid:/{print $2}' "/proc/$h/status" 2>/dev/null)" = $$ ] && exit 0
     # flock forks its command when it gets the lock: the child's age is the hold time
     c=$(pgrep -P "${h:-0}" | head -1)
@@ -56,7 +67,12 @@ t0=$(date +%s)
 ) </dev/null >&2 &
 reporter=$!
 disown
-flock -o "$lock" "$@"
+# one line per hold in out/.locks.log: requested, acquired, released (epoch s), wait/hold measurable
+ll=$root/out/.locks.log
+flock -o "$lock" sh -c 'date +%s >"$0"; exec "$@"' "$lock.$$.got" "$@"
 rc=$?
 kill "$reporter" 2>/dev/null
+printf '%s %s %s %s rc=%s %s %s\n' "$name" "$t0" "$(cat "$lock.$$.got" 2>/dev/null || echo -)" "$(date +%s)" "$rc" \
+  "$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")" "$(echo "$*" | cut -c1-120)" >>"$ll" 2>/dev/null
+rm -f "$lock.$$.got"
 exit $rc

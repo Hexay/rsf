@@ -8,6 +8,7 @@
 # ORACLE=mortar: PROBES = mortar poses, ANSWERS = MortarOracle's text lines (tools/truth/src/MortarOracle.cs).
 # ORACLE=drop: PROBES = rigid-body drop cases, ANSWERS = DropOracle's lines (crates/rsf-physx);
 #   SCENE=<file> also dumps every collider of the world first (SceneDump.cs).
+# ORACLE=scene: PROBES = -, ANSWERS = the scene dump alone (`task physics:scene`).
 . tools/vanilla-lib.sh
 [ $# -eq 2 ] || die "usage: tools/physics-oracle.sh PROBES ANSWERS"
 vanilla_check_idle
@@ -15,8 +16,9 @@ build=$(vanilla_build)
 map=${MAP:-out/m2-$build/proceduralmap.1000.12345.289.map}
 port=${PORT:-28975}
 [ -f "$map" ] || die "no $map"
+[ "$ORACLE" = scene ] || [ -f "$1" ] || die "no $1"
 # proceduralmap.<size>.<seed>.<protocol>.map: the server must generate the same name to take it.
-set -- "$(realpath "$1")" "$(realpath -m "$2")" $(basename "$map" | tr '.' ' ')
+set -- "$(realpath -m "$1")" "$(realpath -m "$2")" $(basename "$map" | tr '.' ' ')
 probes=$1 answers=$2 size=$4 seed=$5
 bin=$(realpath -m "out/truth-bin/$build")
 
@@ -41,6 +43,8 @@ if [ "${ORACLE:-physics}" = mortar ]; then
 elif [ "$ORACLE" = drop ]; then
   export RSF_DROP_IN="$probes" RSF_DROP_OUT="$answers"
   [ -n "${SCENE:-}" ] && export RSF_SCENE_OUT="$(realpath -m "$SCENE")"
+elif [ "$ORACLE" = scene ]; then
+  export RSF_SCENE_OUT="$answers"
 else
   export RSF_PHYSICS_IN="$probes" RSF_PHYSICS_OUT="$answers"
 fi

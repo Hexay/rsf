@@ -58,6 +58,8 @@ pub(super) fn encode(w: &mut Vec<u8>, lib: &ColliderLibrary) {
         w.extend_from_slice(WORLD);
         put_u32(w, lib.world.len() as u32);
         for x in &lib.world {
+            put_u32(w, x.map as u32);
+            put_u32(w, (x.map >> 32) as u32);
             put_str(w, &x.name);
             let r = &x.root;
             for f in [r.position.x, r.position.y, r.position.z, r.rotation.x, r.rotation.y, r.rotation.z, r.rotation.w, r.scale.x, r.scale.y, r.scale.z] {
@@ -102,6 +104,7 @@ pub(super) fn decode(r: &mut Reader, meshes: usize) -> io::Result<Sections> {
             }
             t if t == WORLD => {
                 for _ in 0..r.u32()? {
+                    let map = u64::from(r.u32()?) | u64::from(r.u32()?) << 32;
                     let name = r.string()?;
                     let mut f = [0f32; 10];
                     for v in &mut f {
@@ -109,7 +112,7 @@ pub(super) fn decode(r: &mut Reader, meshes: usize) -> io::Result<Sections> {
                     }
                     let root = Trs { position: v3(f[0], f[1], f[2]), rotation: quat(f[3], f[4], f[5], f[6]), scale: v3(f[7], f[8], f[9]) };
                     let part = read_parts(r, true, meshes)?.pop().ok_or_else(|| bad("world entry without a part"))?;
-                    s.world.push(WorldPart { name, root, part, material: r.u32()? as u16 });
+                    s.world.push(WorldPart { map, name, root, part, material: r.u32()? as u16 });
                 }
             }
             t if t == MATERIALS => {

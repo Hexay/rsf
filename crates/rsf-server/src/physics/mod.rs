@@ -32,10 +32,11 @@ impl Physics {
     pub fn from_map(map: &rsf_map::Map, library: ColliderLibrary) -> Result<Self, Error> {
         let (world, built) = PhysicsWorld::from_map(map, &library)?;
         tracing::info!(
-            "physics: {} placements, {} with colliders, {} static colliders, {} entity prefabs",
+            "physics: {} placements, {} with colliders, {} static colliders ({} world-generation), {} entity prefabs",
             built.placements,
             built.with_colliders,
             built.colliders,
+            built.generated,
             library.prefab_count()
         );
         Ok(Self {

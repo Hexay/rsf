@@ -1,7 +1,8 @@
 //! `colliders.bin`: a little-endian dump of a `ColliderLibrary`. Rebuilt per game build by
 //! `rsf-physics bake`, never edited, so there is no versioning beyond the magic: 02 appends the
-//! destruction stages, 03 each part's `excludeLayers`; 01 and 02 files still load. A 03 file may
-//! end in trailing sections (`codec_sections`).
+//! destruction stages, 03 each part's `excludeLayers`, 04 the `WRLD`/`MATL` sections; older files
+//! still load. A 03/04 file may end in trailing sections (`codec_sections`). Readers before 04
+//! reject 04 files, so 04 bakes go to `LIBRARY_FILE`, not 03's `colliders.bin`.
 
 use std::collections::HashMap;
 use std::io;
@@ -11,7 +12,8 @@ use super::{ColliderLibrary, Part, PartShape, Trs};
 use crate::math::{Quat, Vec3, quat, v3};
 use crate::mesh::TriMesh;
 
-const MAGIC: &[u8; 8] = b"RSFPHY03";
+const MAGIC: &[u8; 8] = b"RSFPHY04";
+const MAGIC_V3: &[u8; 8] = b"RSFPHY03";
 const MAGIC_V2: &[u8; 8] = b"RSFPHY02";
 const MAGIC_V1: &[u8; 8] = b"RSFPHY01";
 
@@ -133,7 +135,7 @@ pub(super) fn read_parts(r: &mut Reader, v3: bool, meshes: usize) -> io::Result<
 pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
     let mut r = Reader { bytes, at: 0 };
     let (v2, v3) = match r.take(8)? {
-        m if m == MAGIC => (true, true),
+        m if m == MAGIC || m == MAGIC_V3 => (true, true),
         m if m == MAGIC_V2 => (true, false),
         m if m == MAGIC_V1 => (false, false),
         _ => return Err(bad("not a colliders.bin (bad magic)")),

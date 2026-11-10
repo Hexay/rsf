@@ -37,6 +37,8 @@ impl PhysMaterial {
 /// `GenerateRiverMeshes`): `root` is its GameObject's world transform, `part.chain` is empty.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WorldPart {
+    /// The world it was dumped from (`scene::map_key`).
+    pub map: u64,
     /// The GameObject's hierarchy path (`Road_0/Road_Mesh`).
     pub name: String,
     pub root: Trs,
@@ -81,9 +83,9 @@ impl ColliderLibrary {
         (0..parts.len()).filter_map(|i| self.placed(&parts[i], &root, self.part_material(id, i))).collect()
     }
 
-    /// The world-generation colliders as map statics (owner 0, no `excludeLayers`).
-    pub fn instantiate_world(&self, out: &mut Vec<crate::shape::Collider>, excludes: &mut Vec<i32>) {
-        for w in &self.world {
+    /// World `map`'s generated colliders as map statics (owner 0, no `excludeLayers`).
+    pub fn instantiate_world(&self, map: u64, out: &mut Vec<crate::shape::Collider>, excludes: &mut Vec<i32>) {
+        for w in self.world.iter().filter(|w| w.map == map) {
             if let Some(geom) = place::place(&self.meshes, &w.part, &w.root, None) {
                 out.push(crate::shape::Collider { geom, layer: w.part.layer, owner: 0 });
                 excludes.push(0);
@@ -91,9 +93,9 @@ impl ColliderLibrary {
         }
     }
 
-    /// The world-generation colliders, placed.
-    pub fn placed_world(&self) -> Vec<PlacedPart<'_>> {
-        self.world.iter().filter_map(|w| self.placed(&w.part, &w.root, self.material_at(w.material))).collect()
+    /// World `map`'s generated colliders, placed.
+    pub fn placed_world(&self, map: u64) -> Vec<PlacedPart<'_>> {
+        self.world.iter().filter(|w| w.map == map).filter_map(|w| self.placed(&w.part, &w.root, self.material_at(w.material))).collect()
     }
 
     fn placed<'a>(&'a self, part: &'a Part, root: &Trs, material: Option<PhysMaterial>) -> Option<PlacedPart<'a>> {

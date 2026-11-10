@@ -54,7 +54,8 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   stability) + `out/building/<build>/placement.json` (`task building:bake`, tools/placebake) — see
   `docs/server/BUILDING.md`. Item consumption (Take/GetAmount/UseItem): `item::take` only.
 - `crates/rsf-physics` — server physics queries (BVH, heightfield, Unity layers, PhysX-exact mesh
-  raycast); `colliders.bin` baked per build with `task physics:bake` — see `docs/physics/PHYSICS.md`.
+  raycast); `colliders4.bin` baked per build with `task physics:scene physics:bake` (road meshes
+  from a vanilla scene dump per world) — see `docs/physics/PHYSICS.md`.
   Terrain collider = `.map` "terrain" layer; `GetHeight` = "height" layer.
 - `crates/rsf-antihack` — vanilla movement AntiHack over rsf-physics; oracle = `tools/ahtap` +
   `tools/antihack-oracle.ps1` + `ah-replay`, pinned traces in `tests/trace_regression.rs` — see

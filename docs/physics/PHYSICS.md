@@ -27,8 +27,9 @@ except two side lists: terrain-ignore volumes and Prevent_Building colliders (§
 
 ```
 rsf-physics bake --install C:\rust-builds\staging-26139947 --map out/m2-26139947/proceduralmap.1000.12345.289.map \
-    --stringpool out/truth/26139947/stringpool.json --out out/physics/26139947/colliders.bin  # task physics:bake
-rsf-physics bench --map <map> --library out/physics/26139947/colliders.bin
+    --stringpool out/truth/26139947/stringpool.json --out out/physics/26139947/colliders4.bin \
+    --scene <map>=out/physics/26139947/scene.<size>.<seed>.txt …  # task physics:bake (after physics:scene)
+rsf-physics bench --map <map> --library out/physics/26139947/colliders4.bin
 rsf-physics sample --map <map> --library <bin> --out probes.bin
 pwsh tools/physics-oracle.ps1 -Probes probes.bin -Answers answers.bin   # boots staging (background)
 SERVER_DIR=<install clone> tools/physics-oracle.sh probes.bin answers.bin   # Linux, under out/.vanilla.lock
@@ -50,14 +51,29 @@ entities the server spawns (autospawn, radtown, player, orebonus, burlap sack), 
 colliders; rsf-server's bake passes them (docs/server/GATHER.md). `--entities <truth entities.json>`
 adds every networked entity prefab (misc deployables such as the confetti cannon, vehicles, crates,
 animals; `--skip-prefixes` leaves some out); 26139947 with both: 4985 ids, 3056 with colliders, 67 MB.
+Every part also records its `PhysicMaterial` (`MATL` section, `ColliderLibrary::part_material`),
+which only a rigid-body simulation reads.
 
-`--scene <SceneDump file>` (vanilla's dump of every collider, `ORACLE=drop SCENE=f
-tools/physics-oracle.sh`) adds the world-generation meshes no bundle holds: `Road Mesh` per road
-segment (`GenerateRoadMeshes`; rails and rivers likewise) as a `WRLD` section, which
-`PhysicsWorld::from_map` places as statics. Every bake also writes a `MATL` section: the
-PhysicMaterial of each part (`ColliderLibrary::part_material`). Readers that predate either
-section reject the file, so these bakes go to `out/physx/` until master reads them
-(research/physx-spike.md § Tools).
+### Scene dump (world-generation meshes)
+
+Road meshes (`GenerateRoadMeshes`: one `Road Mesh` GameObject per segment of a road with
+hierarchy < 2, layer 16 World, road PhysicMaterial; rails and rivers likewise) are built by
+`PathList.CreateMesh` from the `.map` paths and the generated terrain, so no bundle holds them;
+porting the spline + terrain snap bit for bit is not worth it. Vanilla dumps them instead:
+`task physics:scene` boots vanilla once per world with the truth mod's `SceneDump.cs`
+(`ORACLE=scene tools/physics-oracle.sh - <out>`; run it on a clone, `SERVER_DIR=… PORT=…`,
+backgrounded, a few minutes per world) → `out/physics/<build>/scene.<size>.<seed>.txt`: one line per
+collider of the running world, vertices only for runtime meshes. `bake --scene <map>=<dump>`
+(repeatable; a bare `<dump>` = the bake's `--map`) keeps the runtime meshes no entity owns as the
+`WRLD` section, keyed by `library::map_key` (size + paths + terrain heights; a re-saved `.map`
+keeps its key). `PhysicsWorld::from_map` places that map's parts as statics (owner 0), so
+AntiHack ground/NoClip, LOS and placement see roads; a map without a dump gets none (the server
+logs `N world-generation` colliders). Re-dump per build and per world (both are build-pinned).
+`task physics:bake` dumps' worlds: 1000/12345 (`out/m2-<build>/`) and 2000/2026 bigmap
+(`out/m2-<build>-2000/`, the botfarm/regress world).
+
+Format 04 (`WRLD`/`MATL`) is `colliders4.bin`: readers before it reject it, so 03's
+`colliders.bin` stays for branches that predate it.
 
 ## Semantics worth knowing
 
@@ -249,9 +265,10 @@ Vanilla's dropped items, bags and corpses are PhysX rigidbodies; ours are `item_
 
 ## Open questions
 
-- Missing geometry: the road meshes are baked with `--scene`. `junkpile_base` belongs to the
-  junkpile entities (library, dynamic). What `rsf-physx scene-diff` still lists for 1000/12345 is
-  in research/physx-spike.md § Blockers.
+- Missing geometry: road meshes come from the scene dump (§ Scene dump). `junkpile_base` belongs
+  to the junkpile entities (library, dynamic). Runtime-enabled monument meshes (underwater-lab
+  hatch tubes, oil-rig tubes, harbor barbed wire) and `TerrainMargin` planes are still absent;
+  the spike's `scene-diff` lists them (research/physx-spike.md on branch spike-physx).
 - Terrain hits differ by >1 cm on 24 probes: PhysX heightfield cell diagonal and i16 quantisation
   are modelled (diagonal (x,z)–(x+1,z+1)), not transcribed.
 - Mesh rays 87.92 % bit-exact on Linux (§ Linux oracle). The rest are probably the shape-local

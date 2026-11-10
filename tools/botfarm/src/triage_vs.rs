@@ -138,6 +138,15 @@ pub fn write(cfg: &Config, dir: &Path, prev: &Path, o: &Opts) -> Result<PathBuf,
     Ok(path)
 }
 
+/// `botfarm --vs-bin`: replays the just-landed `s<n>` with that binary into the sub-dir [`write`]
+/// looks for, so the hunt's `triage --vs` has nothing left to replay.
+pub fn prereplay(cfg: &Config, run: &Path, n: u32, report: &Value) -> Result<(), String> {
+    let Some(b) = &cfg.vs_bin else { return Ok(()) };
+    let bins = archive::bins(cfg);
+    let old = archive::find(&bins, b)?;
+    rerun(cfg, RunInfo::load(run).as_ref(), run, n, report, &old, &format!("replay-{}", tag(&old, &bins)))
+}
+
 /// Replays `s<n>` with `old` into `s<n>/<sub>`, with the flags the run used.
 pub fn rerun(cfg: &Config, ri: Option<&RunInfo>, dir: &Path, n: u32, c: &Value, old: &Path, sub: &str) -> Result<(), String> {
     let sdir = dir.join(format!("s{n}"));
