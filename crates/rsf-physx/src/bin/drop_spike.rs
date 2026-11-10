@@ -34,6 +34,11 @@ fn variants() -> Vec<(&'static str, Setup)> {
         ("ccdthr 0.1", Setup { ccd_threshold: 0.1, ..d.clone() }),
         ("ccd-passes4", Setup { ccd_max_passes: 4, ..d.clone() }),
         ("pcm+ccd+det", Setup { flags: BASE_FLAGS | scene_flag::ENABLE_ENHANCED_DETERMINISM, ..d.clone() }),
+        ("fric-every-iter", Setup { flags: BASE_FLAGS | scene_flag::ENABLE_FRICTION_EVERY_ITERATION, ..d.clone() }),
+        ("fot 0.01", Setup { friction: (0.01, 0.025), ..d.clone() }),
+        ("fot 0.1", Setup { friction: (0.1, 0.025), ..d.clone() }),
+        ("fcd 0.01", Setup { friction: (0.04, 0.01), ..d.clone() }),
+        ("fcd 0.05", Setup { friction: (0.04, 0.05), ..d.clone() }),
         ("pcm+ccd+stab", Setup { flags: BASE_FLAGS | scene_flag::ENABLE_STABILIZATION, ..d }),
     ]
 }

@@ -36,6 +36,8 @@ pub struct Setup {
     pub collides: [u32; 32],
     /// What the filter makes of an ignored layer pair (`SceneCfg::ignored`).
     pub ignored: u32,
+    /// `SceneCfg::friction_offset_threshold`, `friction_correlation_distance`.
+    pub friction: (f32, f32),
 }
 
 impl Default for Setup {
@@ -53,6 +55,7 @@ impl Default for Setup {
             scale_mode: 0,
             collides: [u32::MAX; 32],
             ignored: crate::IGNORED_SUPPRESS,
+            friction: (0.04, 0.025),
         }
     }
 }
@@ -134,7 +137,7 @@ pub fn shapes(colliders: &[Collider], round_at: Option<([f32; 3], [f32; 4])>, sc
 
 /// Adds `statics` (DropOracle's ground box when empty) and the body; returns the world and the body's id.
 pub fn build(case: &Case, setup: &Setup, bounce: f32, statics: &[StaticActor]) -> Result<(World, u32), String> {
-    let cfg = SceneCfg { bounce_threshold: bounce, scene_flags: setup.flags, wake_counter_reset: setup.wake, broadphase: 1, ccd_max_passes: setup.ccd_max_passes, ccd_threshold: setup.ccd_threshold, collides: setup.collides, ignored: setup.ignored, ..SceneCfg::default() };
+    let cfg = SceneCfg { bounce_threshold: bounce, scene_flags: setup.flags, wake_counter_reset: setup.wake, broadphase: 1, ccd_max_passes: setup.ccd_max_passes, ccd_threshold: setup.ccd_threshold, collides: setup.collides, ignored: setup.ignored, friction_offset_threshold: setup.friction.0, friction_correlation_distance: setup.friction.1, ..SceneCfg::default() };
     let mut world = World::new(&cfg).ok_or("scene creation failed")?;
     let ground;
     let statics = if statics.is_empty() {
