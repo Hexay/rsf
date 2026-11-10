@@ -15,7 +15,8 @@ const TOL: f64 = 0.15;
 type Key = (String, Option<u64>, Option<u64>);
 type Buckets<'a> = BTreeMap<usize, BTreeMap<Key, Vec<&'a Rec>>>;
 
-pub fn carry(vb: &Buckets, ob: &mut Buckets, slots: &[Slot]) {
+/// `ids(member, vanilla id)` as `probes::diff` takes it.
+pub fn carry(vb: &Buckets, ob: &mut Buckets, slots: &[Slot], ids: &dyn Fn(usize, u64) -> Option<u64>) {
     let mut keys: BTreeMap<Key, Vec<usize>> = BTreeMap::new();
     for (&i, m) in vb.iter().chain(ob.iter()) {
         for k in m.keys().filter(|k| k.1.is_none()) {
@@ -33,15 +34,22 @@ pub fn carry(vb: &Buckets, ob: &mut Buckets, slots: &[Slot]) {
             let (di, dj) = (surplus(ob, i), surplus(ob, j));
             // Ours' record and the boundaries it would cross: from the window after `i` to `j`.
             let (first, last) = (slots[at[x + 1]].ours.0, slots[j].ours.0);
+            // The moved record must equal the vanilla call it would pair with, else the bucket's
+            // extra call is a real one and moving would shift every pair after it.
+            let equal = |r: &Rec, at: usize, front: bool| {
+                let v = vb.get(&at).and_then(|m| m.get(&k));
+                let v = if front { v.and_then(|v| v.first()) } else { v.and_then(|v| v.last()) };
+                v.is_some_and(|v| crate::probes::differing(&v.v, &r.v, &|x| ids(slots[at].member, x)).is_empty())
+            };
             let moved = if di > 0 && dj < 0 {
                 let r = ob.get(&i).and_then(|m| m.get(&k)).and_then(|v| v.last().copied());
-                r.filter(|r| last - r.t <= TOL).map(|r| {
+                r.filter(|r| last - r.t <= TOL && equal(r, j, true)).map(|r| {
                     ob.get_mut(&i).and_then(|m| m.get_mut(&k)).map(Vec::pop);
                     ob.entry(j).or_default().entry(k.clone()).or_default().insert(0, r);
                 })
             } else if di < 0 && dj > 0 {
                 let r = ob.get(&j).and_then(|m| m.get(&k)).and_then(|v| v.first().copied());
-                r.filter(|r| r.t - first <= TOL).map(|r| {
+                r.filter(|r| r.t - first <= TOL && equal(r, i, false)).map(|r| {
                     ob.get_mut(&j).and_then(|m| m.get_mut(&k)).map(|v| v.remove(0));
                     ob.entry(i).or_default().entry(k.clone()).or_default().push(r);
                 })

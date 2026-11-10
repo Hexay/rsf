@@ -193,7 +193,7 @@ pub fn diff(van: &[Rec], ours: &[Rec], slots: &[Slot], ids: &dyn Fn(usize, u64) 
             None => d.totals.outside_ours += 1,
         }
     }
-    crate::probe_carry::carry(&vb, &mut ob, slots);
+    crate::probe_carry::carry(&vb, &mut ob, slots, ids);
     let empty = BTreeMap::new();
     for (i, slot) in slots.iter().enumerate() {
         let (v, o) = (vb.get(&i).unwrap_or(&empty), ob.get(&i).unwrap_or(&empty));
@@ -267,7 +267,7 @@ fn pair(t: &mut Totals, vs: &[&Rec], os: &[&Rec], id: &dyn Fn(u64) -> Option<u64
 
 /// Fields both sides recorded whose values differ, inputs before `ret`. A field only one side has
 /// (a parameter ours names differently or cannot convert) is not compared.
-fn differing(a: &BTreeMap<String, Value>, b: &BTreeMap<String, Value>, id: &dyn Fn(u64) -> Option<u64>) -> Vec<String> {
+pub fn differing(a: &BTreeMap<String, Value>, b: &BTreeMap<String, Value>, id: &dyn Fn(u64) -> Option<u64>) -> Vec<String> {
     let mut keys: Vec<&String> = a.keys().filter(|k| b.contains_key(*k)).collect();
     keys.sort_by_key(|k| (k.as_str() == "ret", k.as_str()));
     keys.into_iter().filter(|k| !same(&a[*k], &b[*k], id)).cloned().collect()
