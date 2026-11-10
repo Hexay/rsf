@@ -23,7 +23,7 @@ console = false
 "window.sav" = "7a91c1d26953dd7826a407dba66dba21524d75a078319e4b27873a3b6b69fc8a"
 
 [expect]
-max_differ = 48
+max_differ = 43
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -61,6 +61,11 @@ absent = [
     "rpc doimmediatedemolish missing destroy @ ptboat_turret_front: -",
     "rpc doimmediatedemolish missing effect decal_bullet_flesh_exit_01 @ loot_barrel_2: -",
     "rpc requestparachutedeploy missing effect decal_bullet_flesh_entry_01 @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
+    "rpc dodemolish missing rpc signalfromserverex @ ptboat_turret_front: DoDemolish rejected: CanDemolish",
+    "rpc rpc_openloot missing rpc signalfromserverex @ ptboat_turret_front: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc sv_receiveclientaim missing rpc signalfromserverex @ ptboat_turret_front: -",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: -",
@@ -73,15 +78,12 @@ causes = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand missing rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
     "ConsoleCommand missing spawn 2module_camper @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: -",
     "rpc clentitythrow missing update @ torch.entity: AntiHack ProjectileHack: Not throwable (torch.entity)",
     "rpc dodemolish missing destroy @ smartalarm: DoDemolish rejected: CanDemolish",
-    "rpc dodemolish missing rpc signalfromserverex @ ptboat_turret_front: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish extra destroy dartboard.deployed @ refinery_small_deployed: -",
     "rpc doimmediatedemolish missing console gametip.showtoast_translated @ industrialcrafter.deployed: -",
     "rpc doimmediatedemolish missing destroy @ ptboat_turret_front: player hurt: # type # health # [player #]",
@@ -96,7 +98,6 @@ causes = [
     "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_openloot missing destroy pistol_revolver.entity @ refinery_small_deployed: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: -",
-    "rpc rpc_openloot missing rpc signalfromserverex @ ptboat_turret_front: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
@@ -104,7 +105,6 @@ causes = [
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc startreload missing destroy dartboard.deployed @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc sv_descend missing effect decal_bullet_flesh_entry_01 @ vineswingmountable: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule",
-    "rpc sv_receiveclientaim missing rpc signalfromserverex @ ptboat_turret_front: -",
     "rpc sv_requestfile extra spawn 2module_camper @ calf: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ spookyspeaker: -",
 ]

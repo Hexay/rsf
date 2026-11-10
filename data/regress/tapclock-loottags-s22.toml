@@ -27,7 +27,7 @@ max_differ = 69
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 377
+max_state_diffs = 395
 absent = [
     "ConsoleCommand missing destroy @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy lasersight.entity @ -: -",
@@ -121,3 +121,4 @@ causes = [
     "rpc togglefiremode missing effect decal_bullet_flesh_entry_01 @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc unlocksign missing effect pistolbullet @ goldframe.small: PhotoFrame.UnLockSign: CanUnlockSign",
 ]
+accepted = ["rsfbot0 dies in-window by mounting a pool table while wounded (Pooltable.RPC_StartSinglePlayerGame, not ported); the old previous_lives pin copied that in-window life story onto our surviving player — let through: state≠ 395>377"]

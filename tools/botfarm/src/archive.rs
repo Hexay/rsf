@@ -110,6 +110,23 @@ pub fn find(bins: &Path, what: &str) -> Result<PathBuf, String> {
     }
 }
 
+/// The colliders file a run replayed archived binary `exe` with (newest such `run.json`): an older
+/// binary can't read a newer bake format (colliders4.bin's magic), so a re-replay must use it.
+pub fn colliders_for(cfg: &Config, exe: &Path) -> Option<PathBuf> {
+    let commit = exe.parent()?.file_name()?.to_string_lossy().into_owned();
+    let mut runs: Vec<(std::time::SystemTime, RunInfo)> = std::fs::read_dir(&cfg.root)
+        .ok()?
+        .filter_map(Result::ok)
+        .filter_map(|e| {
+            let p = e.path().join("run.json");
+            Some((p.metadata().ok()?.modified().ok()?, RunInfo::load(&e.path())?))
+        })
+        .filter(|(_, ri)| ri.replay.commit == commit || ri.archived.as_deref() == Some(exe))
+        .collect();
+    runs.sort_by_key(|r| std::cmp::Reverse(r.0));
+    runs.into_iter().next().map(|(_, ri)| ri.colliders)
+}
+
 /// Archives the run's replay binary (when clean) and writes `run.json`.
 pub fn record_run(cfg: &Config) -> Result<RunInfo, String> {
     let exe = cfg.exe("replay");

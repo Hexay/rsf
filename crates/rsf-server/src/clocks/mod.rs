@@ -68,6 +68,32 @@ pub fn loot_countdown(world: &mut World, id: u64, min: f32, max: f32) -> Option<
     Some((started, len?))
 }
 
+/// The items of vanilla's refresh of `id` that `loot_countdown` takes next, as (uid, itemid)
+/// (`pairs`; empty unless recorded).
+pub fn loot_items(world: &World, id: u64) -> Vec<(u64, i32)> {
+    let now = now(world);
+    let at = |t: &Tick| t.tt.map_or(f32::NEG_INFINITY, f32::from_bits);
+    let Some(q) = world.get_resource::<SpawnPins>().and_then(|p| p.clocks.loot.get(&id.to_string())) else {
+        return Vec::new();
+    };
+    q.iter()
+        .find(|t| at(t) > now.loaded && at(t) >= now.game - LOOT_REACH)
+        .filter(|t| at(t) <= now.game + LOOT_REACH)
+        .map_or_else(Vec::new, |t| t.pairs.iter().map(|p| (p[0], p[1] as u32 as i32)).collect())
+}
+
+/// Vanilla's spoil jobs on item `vanilla` run on ours' `ours` (an item ours had to give another uid).
+pub fn alias_spoil(world: &mut World, vanilla: u64, ours: u64) {
+    let Some(mut p) = world.get_resource_mut::<SpawnPins>().filter(|_| vanilla != 0 && vanilla != ours) else {
+        return;
+    };
+    let c = &mut p.clocks;
+    c.spoil_alias.insert(vanilla, ours);
+    if let Some(early) = c.spoil_pending.remove(&vanilla) {
+        c.spoil_pending.entry(ours).or_default().extend(early);
+    }
+}
+
 /// port: LivestockAnimal.DropDung's timer restart — the last recorded dung timer start of `id`
 /// after the load and by `save`, as (`Time.time` at the start, duration). The dung item itself is
 /// not dropped (TODO: `SpawnDung`'s world item).

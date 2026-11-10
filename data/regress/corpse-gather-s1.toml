@@ -23,7 +23,7 @@ console = false
 "window.sav" = "39fc428f73263ab52fe0814abb6f374323ff4cf87c9e3653795d4e719f6c87c9"
 
 [expect]
-max_differ = 61
+max_differ = 58
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 374
@@ -78,6 +78,9 @@ absent = [
     "rpc server_requesttrees missing rpc client_domugshot @ tree_manager: -",
     "rpc rpc_wantsdismount missing update @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantspush extra rpc client_receiveteaminfo @ 1module_taxi: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: RustigeEgg.RPC_Open: IsVisible(#.#)",
+    "rpc doimmediatedemolish missing rpc signalfromserverex @ wantedposter.wantedposter3: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/easter/faberge_egg_f/rustigeegg_f.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_open missing rpc signalfromserverex @ rustigeegg_f.deployed: RustigeEgg.RPC_Open: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.key @ -: GrowableEntity.RPC_RemoveDyingAll: not dying (growth not modelled)",
@@ -94,7 +97,6 @@ causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: bite # → #: target not spawned",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc signalfromserverex @ -: RustigeEgg.RPC_Open: IsVisible(#.#)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
     "rpc beginrotate missing update @ wheelswitch: -",
     "rpc broadcastsignalfromclient missing rpc clientongamestarted @ mace.entity: -",
@@ -102,7 +104,6 @@ causes = [
     "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
     "rpc doimmediatedemolish missing effect lock.code.updated @ photoframe.landscape: -",
     "rpc doimmediatedemolish missing rpc client_receiveteaminfo @ counter: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc doimmediatedemolish missing rpc signalfromserverex @ wantedposter.wantedposter3: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/easter/faberge_egg_f/rustigeegg_f.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc dosimpleupgrade missing rpc client_receiveteaminfo @ siegetower.drawbridge_01: Door.DoSimpleUpgrade: IsVisible(#.#)",
     "rpc itemcmd extra rpc client_receiveteaminfo @ -: -",
     "rpc milkcow extra update @ cow: -",
@@ -111,7 +112,6 @@ causes = [
     "rpc reload missing rpc updateditemcontainer @ minigun.entity: AntiHack ReloadHack: T-#.#s (minigun.entity)",
     "rpc requestanimalstats extra update @ cow: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
-    "rpc rpc_open missing rpc signalfromserverex @ rustigeegg_f.deployed: RustigeEgg.RPC_Open: IsVisible(#.#)",
     "rpc rpc_openfuel missing rpc client_receiveteaminfo @ magnetcrane.entity: fuelStoragePrefab loot RPC: out of fuel range",
     "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: -",
     "rpc rpc_pickupstart missing rpc client_receiveteaminfo @ item_drop_backpack: -",

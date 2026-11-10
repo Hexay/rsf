@@ -134,6 +134,7 @@ absent = [
     "rpc itemcmd extra rpc signalfromserverex @ -: -",
     "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc itemcmd extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "rpc itemcmd missing spawn torch.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -167,7 +168,7 @@ causes = [
     "ConsoleCommand missing spawn lr300.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn torch.entity @ -: -",
-    "rpc itemcmd missing spawn torch.entity @ -: -",
+    "rpc itemcmd missing spawn torch.entity @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_assist missing update @ player: RPC_Assist: IsVisible(#)",
     "rpc rpc_open_rockets missing destroy player @ mlrs.entity: -",

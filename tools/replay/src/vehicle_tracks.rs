@@ -4,6 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use capdiff::names::Names;
+use capdiff::{PHYS_IMPACT, signal_args};
 use rsf_net::{Direction, Packet};
 use serde::Serialize;
 
@@ -34,6 +35,9 @@ pub struct Track {
     /// A Ballista's riderless gun `ServerTick`s that turned it: `(time, dt f32 bits)`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub gun_ticks: Vec<(f64, u32)>,
+    /// Its `PhysicsEffects` `PhysImpact` signals: `(time, argument)`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub impacts: Vec<(f64, String)>,
 }
 
 /// The `UpdateClients` RPCs (rsf_server::vehicle::update).
@@ -110,7 +114,7 @@ pub fn tracks(
                     }
                     let at = (fresh && !saved.contains(&uid) && p.t >= fl).then_some(p.t - fl);
                     slot.insert(out.len());
-                    out.push(Track { uid, prefab: n.prefab_id, at, spawn: pos, steps: Vec::new(), updates: Vec::new(), gun_ticks: Vec::new() });
+                    out.push(Track { uid, prefab: n.prefab_id, at, spawn: pos, steps: Vec::new(), updates: Vec::new(), gun_ticks: Vec::new(), impacts: Vec::new() });
                     continue;
                 }
                 // A child whose spawn snapshot predates its SetParent: its poses are local.
@@ -131,6 +135,12 @@ pub fn tracks(
                 }
                 continue;
             }
+            Some(Packet::RpcMessage(r)) if p.t >= fl && index.contains_key(&r.entity) && names.get(r.name_id) == "signalfromserverex" => {
+                if let Some((PHYS_IMPACT, arg)) = signal_args(&r.args) {
+                    out[index[&r.entity]].impacts.push((p.t - fl, arg.to_owned()));
+                }
+                continue;
+            }
             _ => continue,
         };
         // A pose resent unchanged (a viewer streaming it in, a flag update) is no movement.
@@ -145,6 +155,6 @@ pub fn tracks(
             out[i].gun_ticks.push((t, dt));
         }
     }
-    out.retain(|t| (!t.steps.is_empty() || !t.updates.is_empty() || !t.gun_ticks.is_empty()) && !parented.contains(&t.uid));
+    out.retain(|t| (!t.steps.is_empty() || !t.updates.is_empty() || !t.gun_ticks.is_empty() || !t.impacts.is_empty()) && !parented.contains(&t.uid));
     out
 }

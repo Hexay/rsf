@@ -38,6 +38,9 @@ pub struct TrackPin {
     /// A Ballista's riderless gun ticks: `(pins'-clock time, dt f32 bits)`.
     #[serde(default)]
     pub gun_ticks: VecDeque<(f64, u32)>,
+    /// Its rigidbody's `PhysImpact` signals: no collision of ours stands for them.
+    #[serde(default)]
+    pub impacts: VecDeque<(f64, String)>,
 }
 
 /// A Ballista's riderless gun `RotateBallista` runs: vanilla's (`ballista::tick_pins`).
@@ -72,6 +75,9 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
     }
     if !k.gun_ticks.is_empty() {
         ent.insert(GunTicks(k.gun_ticks));
+    }
+    if !k.impacts.is_empty() {
+        ent.insert(crate::item_physics::effects::PinnedImpacts(k.impacts));
     }
 }
 

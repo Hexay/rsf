@@ -158,6 +158,28 @@ fn the_farm_hands_out_max_scenarios_then_none() {
 }
 
 #[test]
+fn an_archived_binary_replays_with_its_own_runs_colliders() -> Result<(), String> {
+    let root = std::env::temp_dir().join(format!("botfarm-arch-{}", std::process::id()));
+    let io = |e: std::io::Error| e.to_string();
+    for (run, commit, colliders) in [("old", "aaa", "colliders.bin"), ("new", "bbb", "colliders4.bin")] {
+        std::fs::create_dir_all(root.join(run)).map_err(io)?;
+        let ri = crate::archive::RunInfo {
+            replay: crate::archive::Build { commit: commit.into(), ..Default::default() },
+            colliders: colliders.into(),
+            ..Default::default()
+        };
+        std::fs::write(root.join(run).join("run.json"), serde_json::to_string(&ri).map_err(|e| e.to_string())?).map_err(io)?;
+    }
+    let mut cfg = crate::config::parse(std::iter::empty()).unwrap_or_else(|e| panic!("{e}"));
+    cfg.root = root.clone();
+    let got = crate::archive::colliders_for(&cfg, std::path::Path::new("out/bin/aaa/replay"));
+    let none = crate::archive::colliders_for(&cfg, std::path::Path::new("out/bin/ccc/replay"));
+    _ = std::fs::remove_dir_all(&root);
+    assert_eq!((got, none), (Some("colliders.bin".into()), None));
+    Ok(())
+}
+
+#[test]
 fn segments_chain_marks_and_saves() -> Result<(), String> {
     let dir = std::env::temp_dir().join(format!("botfarm-seg-{}", std::process::id()));
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;

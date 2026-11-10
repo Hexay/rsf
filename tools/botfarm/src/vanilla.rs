@@ -15,6 +15,12 @@ use crate::proc;
 /// tap-run.ps1 closes the capture after this many seconds; a run restarts long before.
 const FOREVER: &str = "604800";
 
+/// Wall time past "Server startup complete" before a window may open: a loaded save's
+/// post-load invokes (ElectricGenerator.PostServerLoad's `ForcePuzzleReset` at 4 s, its
+/// `RespawnGroups` 1 s later, oilrig RHIBs) would otherwise land in the first window, which
+/// a replay loading `window.sav` cannot reproduce (BOTFARM-RUN.md § Boot).
+const POST_LOAD_SETTLE: Duration = Duration::from_secs(15);
+
 pub struct Vanilla {
     child: Child,
     h: Handle,
@@ -171,7 +177,11 @@ impl Vanilla {
             }
             let text = std::fs::read_to_string(&log).unwrap_or_default();
             if text.contains("Server startup complete") {
-                return Ok(());
+                std::thread::sleep(POST_LOAD_SETTLE);
+                return match self.alive() {
+                    true => Ok(()),
+                    false => Err(format!("tap-run exited after boot; see {}", self.dir.with_extension("log").display())),
+                };
             }
             // A taken port hangs the server after this line instead of exiting.
             if text.contains("SocketException: Address already in use") {
