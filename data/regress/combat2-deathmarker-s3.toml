@@ -26,7 +26,7 @@ max_differ = 54
 max_unmapped = 3
 max_kicked = 19
 max_unequal_probes = 0
-max_state_diffs = 520
+max_state_diffs = 521
 absent = [
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
@@ -200,4 +200,5 @@ accepted = [
     "AntiHack terrain_kill now suicides (vanilla Hurt(1000,Suicide)); life state follows vanilla's InsideTerrain kills, timeslice phase differs — let through: unmapped 6>5; cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "unmapped 5->6, one cause back; differ 143->96 [fix-cmds] — let through: cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "cause churn from merging fix-cmds+fix-inv3+fix-combat6; differ and state improved [fix-combat6] — let through: cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "OnKilled corpse push: one sphere corpse's pos.x moves (+1 state field) — let through: state≠ 521>520",
 ]
