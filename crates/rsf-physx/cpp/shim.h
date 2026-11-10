@@ -70,9 +70,16 @@ struct RsfState {
     uint32_t sleeping;
 };
 
+// Drops eDEBUG_WARNING: cooking warns once per mesh about the zero weld tolerance Unity uses too.
+struct RsfErrors : PxDefaultErrorCallback {
+    void reportError(PxErrorCode::Enum code, const char* msg, const char* file, int line) override {
+        if (code != PxErrorCode::eDEBUG_WARNING) PxDefaultErrorCallback::reportError(code, msg, file, line);
+    }
+};
+
 struct RsfWorld {
     PxDefaultAllocator alloc;
-    PxDefaultErrorCallback err;
+    RsfErrors err;
     PxFoundation* foundation = nullptr;
     PxPhysics* physics = nullptr;
     PxCooking* cooking = nullptr;

@@ -65,16 +65,20 @@ fn claim(world: &mut World, e: Entity, pin: TrackPin) {
 /// A fresh body in a replay (after `launch`'s `impacts` match or `settle`): the recorded spawn
 /// it is.
 pub fn claim_fresh(world: &mut World, e: Entity) {
-    let Some(t) = crate::populate::pinned::clock(world) else { return };
-    let (Some(n), Some(tf)) = (world.get::<Networkable>(e), world.get::<Transform>(e)) else { return };
+    if let Some(k) = take_fresh(world, e) {
+        claim(world, e, k);
+    }
+}
+
+/// The recorded track of fresh body `e`, taken from the pins.
+pub fn take_fresh(world: &mut World, e: Entity) -> Option<TrackPin> {
+    let t = crate::populate::pinned::clock(world)?;
+    let (Some(n), Some(tf)) = (world.get::<Networkable>(e), world.get::<Transform>(e)) else { return None };
     let (prefab, p) = (n.prefab_id, tf.position);
     let near = |s: [f32; 3]| (rsf_physics::v3(s[0], s[1], s[2]) - rsf_physics::Vec3::from(p)).length() <= SPAWN_DISTANCE;
-    let pin = match world.get::<PinnedBody>(e).map(|b| b.0) {
+    match world.get::<PinnedBody>(e).map(|b| b.0) {
         Some(uid) => take(world, |k| k.at.is_some() && k.uid == uid),
         None => take(world, |k| k.prefab == prefab && k.at.is_some_and(|a| (a - t).abs() <= SPAWN_TIME) && near(k.spawn)),
-    };
-    if let Some(k) = pin {
-        claim(world, e, k);
     }
 }
 

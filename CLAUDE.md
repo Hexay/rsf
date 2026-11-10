@@ -28,7 +28,9 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   Persistence (`persist/`: `.sav` writer, load of our saves, sleepers; `+rsf.persist <path>`; a new
   entity type opts in through its `Save` part + `ServerInit`): `docs/server/PERSISTENCE.md`.
   Metabolism, medical tools, dropped-item physics (`metabolism/`, `item_physics/`; heat sources =
-  `TemperatureTrigger`/`ComfortTrigger` components): `docs/server/METABOLISM.md`. Base life
+  `TemperatureTrigger`/`ComfortTrigger` components): `docs/server/METABOLISM.md`. PhysX
+  dropped items (`item_physics/physx/`, `+rsf.physx 1`, cargo feature `physx`, off by default):
+  `docs/server/PHYSX.md`. Base life
   (`base/`: doors, code/key locks in entity slots, boxes, bags/respawn, ovens; extra data =
   `out/building/<build>/extra.json` from `placebake --extra`): `docs/server/BASE.md`. Animals
   (`animal/`: BaseNPC2 damage, corpse + gather, bites; no AI — replays pin movement/montages/bites,

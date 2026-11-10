@@ -2,6 +2,7 @@
 //!
 //!   rsf-physics bake --install <dir> --map <f.map> --stringpool <stringpool.json> --out <colliders.bin>
 //!                    [--build <id>] [--entity-prefixes <path prefix,…>]
+//!                    [--entity-suffixes <path suffix,…>] [--no-map-prefabs]
 //!                    [--entities <truth entities.json> [--skip-prefixes <path prefix,…>]]
 //!                    [--scene [<other.map>=]<scene dump>]…  (world-generation meshes per map)
 //!   rsf-physics bench --map <f.map> --library <colliders.bin> [--rays N] [--seed S]
@@ -116,7 +117,16 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
         read_stringpool(&std::fs::read_to_string(&pool).map_err(|e| format!("{pool}: {e}"))?)
             .map_err(|e| e.to_string())?;
     let bundles = prefab_bundles(&install)?;
-    let mut ids: Vec<u32> = map.world.prefabs.iter().map(|p| p.id).collect();
+    let mut ids: Vec<u32> = if argv.iter().any(|a| a == "--no-map-prefabs") {
+        Vec::new()
+    } else {
+        map.world.prefabs.iter().map(|p| p.id).collect()
+    };
+    // Item world models (`--entity-suffixes .worldmodel.prefab`: rsf-physx's dropped bodies).
+    if let Some(suffixes) = flag(argv, "--entity-suffixes") {
+        let suffixes: Vec<String> = suffixes.split(',').map(str::to_lowercase).collect();
+        ids.extend(paths.iter().filter_map(|(id, p)| suffixes.iter().any(|x| p.to_lowercase().ends_with(x)).then_some(*id)));
+    }
     // Entity prefabs the server spawns at runtime (resource nodes, collectibles, loot): their
     // colliders become dynamic colliders, so they are baked by path prefix, not from the map.
     if let Some(prefixes) = flag(argv, "--entity-prefixes") {
