@@ -438,7 +438,7 @@ causes = [
     "rpc rpc_wantsmount extra rpc forcepositiontoparentoffset @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy @ drumkit.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/loot_barrel_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsmount missing effect barricade_spawn @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantspush missing position generic_world @ 1module_taxi: bite # → #: target not spawned",
+    "rpc rpc_wantspush missing position generic_world @ 1module_taxi: RPC_WantsPush: refused",
     "rpc rpc_wirestarted extra rpc client_setjustattacked @ pipetool.entity: player hurt: # type # health # [player #]",
     "rpc selectedrpsoption missing destroy door.double.hinged.bardoors @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/loot_barrel_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_acceptinvitation extra destroy pistol_revolver.entity @ clan_manager: player hurt: # type # health # [player #]",
