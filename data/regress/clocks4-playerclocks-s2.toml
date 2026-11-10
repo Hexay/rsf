@@ -27,13 +27,14 @@ max_differ = 28
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 503
+max_state_diffs = 498
 absent = [
     "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing destroy 50cal.single.entity @ -: -",
     "ConsoleCommand missing spawn 50cal.single.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc doimmediatedemolish missing destroy 50cal.single.entity @ pt_boat_turret_rear: -",
+    "rpc rpc_startclimb extra rpc client_domugshot @ player: RPC_StartClimb: not mounted",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",

@@ -199,6 +199,8 @@ absent = [
     "rpc rpc_wantsmount missing destroy 50cal.left.entity @ pedaltrike: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_requestcurrentstate missing spawn 50cal.left.entity @ mobilephone.weapon: DoDemolish rejected: CanDemolish",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
+    "ConsoleCommand extra rpc client_domugshot @ -: -",
+    "rpc dodemolish extra rpc client_domugshot @ modular_car_1mod_trade: DoDemolish rejected: CanDemolish",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: DoDemolish rejected: CanDemolish",

@@ -27,13 +27,13 @@ max_differ = 7
 max_unmapped = 0
 max_kicked = 4
 max_unequal_probes = 0
-max_state_diffs = 342
-absent = []
+max_state_diffs = 340
+absent = ["rpc server_receivemugshot extra rpc client_domugshot @ relationship_manager: -"]
 causes = [
     "ConsoleCommand extra rpc client_domugshot @ -: -",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
-    "rpc server_receivemugshot extra rpc client_domugshot @ relationship_manager: -",
+    "rpc doplace extra rpc client_domugshot @ building_planner.entity: -",
     "rpc server_requesttrees extra destroy @ tree_manager: -",
 ]

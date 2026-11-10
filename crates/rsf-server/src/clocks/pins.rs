@@ -163,6 +163,9 @@ pub struct ClockPins {
     /// Each `frames` run as [its first index in `frames`, its first frame's `Time.time` bits].
     #[serde(default)]
     pub frame_runs: Vec<[u32; 2]>,
+    /// Vanilla's `Time.time` at the pins' clock origin: frames run on the pins' clock, as packets.
+    #[serde(default)]
+    pub frame_origin: Option<f64>,
     /// EnvSync's networked `dateTime` samples: (index in `frames` of vanilla's frame then, value)
     /// (`metabolism::tod::pin_phase`).
     #[serde(default)]

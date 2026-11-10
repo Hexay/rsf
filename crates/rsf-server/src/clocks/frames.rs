@@ -46,6 +46,28 @@ impl VanillaFrames {
     }
 }
 
+/// How far past now a frame's end may be and still count (half the replay's 1 ms packet delay).
+const FRAME_REACH: f64 = 0.0005;
+
+/// Vanilla's `Time.time` of the frame whose packets ours handles now: with `frame_origin`, on the
+/// pins' clock (a window opens late by its save gap, docs/net/REPLAY.md § Clocks, and packets
+/// keep their offset from the origin), `None` while it is held; else the sim clock.
+pub fn vanilla_now(world: &World) -> Option<f64> {
+    let origin = world.get_resource::<SpawnPins>().and_then(|p| p.clocks.frame_origin);
+    match origin {
+        Some(o) => crate::populate::pinned::clock(world).map(|c| o + c),
+        None => Some(world.resource::<crate::sim::SimTime>().now.as_secs_f64()),
+    }
+}
+
+/// The `deltaTime`s of recorded frames not handed out yet that ran before vanilla's save at
+/// `time` (sim seconds; the end save comes a save gap after the last packet's frame).
+pub fn pending_before(world: &World, time: f32) -> Vec<f32> {
+    let Some(f) = world.get_resource::<VanillaFrames>() else { return Vec::new() };
+    let end = super::save_clock::frame_index(world, time).unwrap_or(0).min(f.frames.len());
+    f.frames.get(f.next..end).map_or(Vec::new(), |r| r.iter().map(|&(_, dt)| dt).collect())
+}
+
 /// The `deltaTime`s of vanilla's frames whose player update falls before now (each step's
 /// once, in order; the same to every caller of one step); `None` without recorded frames or once
 /// past the last one.
@@ -55,6 +77,7 @@ pub fn take_due(world: &mut World) -> Option<Vec<f32>> {
         world.insert_resource(f);
     }
     let now = world.resource::<crate::sim::SimTime>().now.as_secs_f64();
+    let vanilla = vanilla_now(world);
     let mut f = world.resource_mut::<VanillaFrames>();
     if let Some((_, from)) = f.taken.filter(|&(at, _)| at == now) {
         return (from < f.frames.len()).then(|| f.frames[from..f.next].iter().map(|&(_, dt)| dt).collect());
@@ -65,7 +88,9 @@ pub fn take_due(world: &mut World) -> Option<Vec<f32>> {
     }
     let from = f.next;
     f.taken = Some((now, from));
-    while f.frames.get(f.next).is_some_and(|&(at, _)| at <= now) {
+    let Some(vanilla) = vanilla else { return Some(Vec::new()) };
+    // Gotcha: a frame ends exactly when the next frame's packets land; the pins' clock is f32.
+    while f.frames.get(f.next).is_some_and(|&(at, _)| at <= vanilla + FRAME_REACH) {
         f.next += 1;
     }
     Some(f.frames[from..f.next].iter().map(|&(_, dt)| dt).collect())

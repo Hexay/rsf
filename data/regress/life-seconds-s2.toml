@@ -24,7 +24,7 @@ console = false
 "window.sav" = "37e0cdfae78816d142bdb13f8b1cf85d888f3883b1254e15837341071d30b854"
 
 [expect]
-max_differ = 39
+max_differ = 38
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 399
@@ -54,10 +54,10 @@ absent = [
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ playerboat_privilege: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc unlockwithcode missing effect lock.code.denied @ lock.code: UnlockWithCode: MaxDistance(#, CheckParent) (eyes Vec# { x: -#.#, y: #.#, z: #.# }, lock #.#, parent Some(#.#))",
     "rpc unlockwithcode missing effect lock.code.updated @ lock.code: UnlockWithCode: MaxDistance(#, CheckParent) (eyes Vec# { x: -#.#, y: #.#, z: #.# }, lock #.#, parent Some(#.#))",
+    "ConsoleCommand extra rpc client_domugshot @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy woodenshield.entity @ -: -",
-    "ConsoleCommand extra rpc client_domugshot @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand extra rpc client_receiveteaminfo @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',

@@ -38,9 +38,11 @@ fn now(world: &World) -> Now {
     }
 }
 
-/// The recorded `relations` runs due now as (SteamID, tick); `None` when the capture has none.
+/// The recorded `relations` runs due now as (SteamID, tick), after their frame's packets
+/// (`frames::vanilla_now`; none while the pins' clock is held); `None` when the capture has none.
 pub fn relation_runs(world: &mut World) -> Option<Vec<(u64, Tick)>> {
-    let now = now(world);
+    let game = frames::vanilla_now(world).map_or(f32::NEG_INFINITY, |t| t as f32);
+    let now = Now { game, ..now(world) };
     let mut p = world.get_resource_mut::<SpawnPins>().filter(|p| !p.clocks.relations.is_empty())?;
     Some(due(&mut p.clocks.relations, now).into_iter().map(|(_, user, t)| (user, t)).collect())
 }
