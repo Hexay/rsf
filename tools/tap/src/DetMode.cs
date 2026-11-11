@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -65,6 +66,10 @@ namespace Rsf.Tap
             WorkQueues.Arm(h);
             RandCensus.Arm(h, _dir);
             InvokeLog.Arm(h, _dir);
+            InvokeRegLog.Arm(h, _dir);
+            InvokeOrder.Arm(h);
+            RandIsolate.Arm(h);
+            InputLock.Arm(h, _dir);
             // RustNav builds tiles on a background thread; which are ready at a frame follows wall time
             var sync = new HarmonyMethod(typeof(DetMode), nameof(SyncPrefix));
             var nav = typeof(Rust.Ai.Gen2.Nav.RustNavigation);
@@ -80,7 +85,7 @@ namespace Rsf.Tap
             if (_out == null || _done) return;
             if (_startFrame < 0)
             {
-                if (!Rust.Application.isServerStarted || Rust.Application.isLoading) return;
+                if (!Rust.Application.isServerStarted || Rust.Application.isLoading || (!_passive && NavBuilding())) return;
                 _startFrame = Time.frameCount;
                 if (_fps > 0) Application.targetFrameRate = _fps;
                 if (!_passive)
@@ -88,7 +93,7 @@ namespace Rsf.Tap
                     DetClock.StartFrame = _startFrame;
                     Time.timeScale = 1f;
                     if (Time.maximumDeltaTime < DetClock.Step) Time.maximumDeltaTime = (float)DetClock.Step;
-                    InvokeOrder.Apply();
+                    SpawnOrder.Apply();
                     Reseed();
                 }
                 _out.WriteLine($"{{\"start\":{_startFrame},\"tt\":{Bits(Time.time)},\"wall\":{Time.realtimeSinceStartup.ToString(CultureInfo.InvariantCulture)},\"capture\":{Bits(Time.captureDeltaTime)},\"maxdt\":{Bits(Time.maximumDeltaTime)},\"fixed\":{Bits(Time.fixedDeltaTime)}}}");
@@ -104,9 +109,34 @@ namespace Rsf.Tap
             if (f >= _frames) Finish(f);
         }
 
+        private static float _navSince = -1;
+        private static readonly float NavWaitMax = Environment.GetEnvironmentVariable("RSF_DET_NAVWAIT") is string s ? float.Parse(s, CultureInfo.InvariantCulture) : 0;
+
+        /// Unity navmesh builds (monuments, dungeons, dynamic) finish on worker threads at wall-clock
+        /// frames: RSF_DET_NAVWAIT=&lt;s&gt; makes the start frame wait for them (game time is frozen
+        /// meanwhile), at most s. Off by default: on the small map one monument never reports done,
+        /// and no parting was traced to a build.
+        private static bool NavBuilding()
+        {
+            if (NavWaitMax <= 0) return false;
+            var now = UnityEngine.Time.realtimeSinceStartup;
+            if (_navSince < 0) _navSince = now;
+            var building = new List<string>();
+            foreach (var m in UnityEngine.Object.FindObjectsOfType<MonumentNavMesh>()) if (m.enabled && m.IsBuilding) building.Add(m.name);
+            foreach (var m in UnityEngine.Object.FindObjectsOfType<DungeonNavmesh>()) if (m.enabled && m.IsBuilding) building.Add(m.name);
+            foreach (var m in UnityEngine.Object.FindObjectsOfType<DynamicNavMesh>()) if (m.enabled && m.IsBuilding) building.Add(m.name);
+            if (building.Count == 0 || now - _navSince > NavWaitMax)
+            {
+                Debug.Log($"[rsf-det] start after {now - _navSince:F1} s navmesh wait, still building: {string.Join(",", building)}");
+                return false;
+            }
+            return true;
+        }
+
         private static void Reseed()
         {
             Random.InitState(DetClock.Seed);
+            RandIsolate.Reseed();
             var buried = AccessTools.Field(typeof(BuriedItems), "Random");
             // static readonly: FieldInfo.SetValue still writes it on Mono
             buried?.SetValue(null, new System.Random(DetClock.Seed));
@@ -120,8 +150,10 @@ namespace Rsf.Tap
             _out.Dispose();
             RandCensus.Close();
             InvokeLog.Close();
+            InvokeRegLog.Close();
+            InputLock.Close();
             File.WriteAllText(Path.Combine(_dir, "det-done.json"),
-                $"{{\"frames\":{f},\"saved\":{(ok ? "true" : "false")},\"tt\":{Time.time.ToString("R", CultureInfo.InvariantCulture)},\"wall\":{Time.realtimeSinceStartup.ToString(CultureInfo.InvariantCulture)},\"save_s\":{(Time.realtimeSinceStartup - t0).ToString(CultureInfo.InvariantCulture)},\"rewritten\":{DetClock.Rewritten}}}");
+                $"{{\"frames\":{f},\"saved\":{(ok ? "true" : "false")},\"tt\":{Time.time.ToString("R", CultureInfo.InvariantCulture)},\"wall\":{Time.realtimeSinceStartup.ToString(CultureInfo.InvariantCulture)},\"save_s\":{(Time.realtimeSinceStartup - t0).ToString(CultureInfo.InvariantCulture)},\"rewritten\":{DetClock.Rewritten}{InputLock.Summary()}}}");
             Debug.Log("[rsf-det] done at frame " + f);
             TapMod.StopSoon();
         }

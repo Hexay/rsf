@@ -1,0 +1,48 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using HarmonyLib;
+using UnityEngine;
+
+namespace Rsf.Tap
+{
+    /// <summary>
+    /// With InvokeOrder, at the start frame: SpawnHandler.SpawnGroups (registered in boot's load
+    /// order; SpawnGroupTick spawns one per frame in list order) sorted by type, path and position,
+    /// and each SpawnGroup's spawnClock event time (drawn at boot in load order) set to now + delta +
+    /// a per-group hash in [-variance, variance]. See research/determinism-spike.md § Stage 2.
+    /// </summary>
+    internal static class SpawnOrder
+    {
+        private static readonly AccessTools.FieldRef<SpawnHandler, ListHashSet<ISpawnGroup>> Groups =
+            AccessTools.FieldRefAccess<SpawnHandler, ListHashSet<ISpawnGroup>>("SpawnGroups");
+        private static readonly AccessTools.FieldRef<SpawnGroup, LocalClock> Clock =
+            AccessTools.FieldRefAccess<SpawnGroup, LocalClock>("spawnClock");
+
+        public static void Apply()
+        {
+            if (!InvokeOrder.Enabled) return;
+            var handler = SingletonComponent<SpawnHandler>.Instance;
+            if (handler == null) return;
+            var groups = Groups(handler);
+            var sorted = groups.Select(g => (g, key: g.GetType().Name + InvokeOrder.Where(g as Component)))
+                .OrderBy(x => x.key, StringComparer.Ordinal).ToList();
+            groups.Clear();
+            int clocks = 0;
+            foreach (var (g, key) in sorted)
+            {
+                groups.Add(g);
+                if (!(g is SpawnGroup sg)) continue;
+                var events = Clock(sg).events;
+                for (var i = 0; i < events.Count; i++)
+                {
+                    var e = events[i];
+                    e.time = Time.time + e.delta + (2f * InvokeOrder.Phase(key + "#" + i) - 1f) * e.variance;
+                    events[i] = e;
+                    clocks++;
+                }
+            }
+            Debug.Log($"[rsf-det] spawn groups sorted: {sorted.Count}, {clocks} spawn clocks reset");
+        }
+    }
+}

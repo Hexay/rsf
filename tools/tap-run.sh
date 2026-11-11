@@ -24,7 +24,9 @@ mkdir -p "$dest" || exit 1
 dest=$(realpath "$dest")
 # A stale done.json would pass the success check below.
 find "$dest" -maxdepth 1 -type f -delete
-bin=$(realpath -m "out/tap-bin/$build")
+# TAP_BIN: a worktree's own output dir; msbuild skips the copy when the shared one holds a newer
+# DLL from another checkout, which then gets deployed instead of this checkout's.
+bin=$(realpath -m "${TAP_BIN:-out/tap-bin/$build}")
 
 mods=$SERVER_DIR/HarmonyMods
 tapdir=$mods/rsf-tap

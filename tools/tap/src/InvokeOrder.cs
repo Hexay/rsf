@@ -2,73 +2,93 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using HarmonyLib;
 using UnityEngine;
 
 namespace Rsf.Tap
 {
     /// <summary>
-    /// RSF_DET_NORMALIZE=1, at the server-start frame: every invoke handler's list is rebuilt in a
-    /// fixed order (sender net id, sender type, method) with fixed due times: a repeating invoke at
-    /// now + phase × repeat, phase = FNV(net id, method) / 2^32; a one-shot at now + its initial
-    /// delay. Experiment: most entity invokes register after the start frame, so this did not move
-    /// the first DoTick jitter parting (research/determinism-spike.md § Invoke normalization).
+    /// On in RSF_DETERMINISM mode (RSF_DET_NORMALIZE=0: off): before each invoke handler's first DoTick from the start frame, its list
+    /// (boot's registrations, applied) is put in a canonical order: sender type, method, sender path
+    /// and position, owner net id. Boot registers in load order, which follows async asset loads,
+    /// and unnetworked Start()s draw random initial delays in that order: those in Redraw get a
+    /// per-sender hash delay instead; the dead-sender sweep restarts at 0. See
+    /// research/determinism-spike.md § Stage 2.
     /// </summary>
     internal static class InvokeOrder
     {
-        public static void Apply()
+        private static readonly HashSet<Type> Done = new HashSet<Type>();
+        internal static int Normalized, Reassigned;
+        internal static bool Enabled;
+
+        public static void Arm(Harmony harmony)
         {
-            if (Environment.GetEnvironmentVariable("RSF_DET_NORMALIZE") != "1") return;
-            var total = 0;
+            if (Environment.GetEnvironmentVariable("RSF_DET_NORMALIZE") == "0") return;
+            Enabled = true;
+            var prefix = new HarmonyMethod(typeof(InvokeOrder), nameof(Prefix)) { priority = Priority.First };
             foreach (var t in new[] { typeof(InvokeHandler), typeof(InvokeHandlerFixedTime), typeof(InvokeHandlerUnscaledTime) })
-                foreach (var h in UnityEngine.Object.FindObjectsOfType(t))
-                    total += Rebuild(h);
-            Debug.Log($"[rsf-det] invokes normalized: {total}");
+                harmony.Patch(AccessTools.Method(t.BaseType, "DoTick"), prefix: prefix);
         }
 
-        private static int Rebuild(object handler)
+        private static void Prefix(object __instance)
         {
-            var type = handler.GetType();
-            var list = AccessTools.Field(type.BaseType, "curList").GetValue(handler);
-            var lt = list.GetType();
-            var keys = Buffer(AccessTools.Property(lt, "Keys").GetValue(list));
-            var count = (int)AccessTools.Property(lt, "Count").GetValue(list);
-            var now = (float)AccessTools.Method(type, "GetTime").Invoke(handler, null);
-            // boot's registrations still wait in addList (ApplyAdds runs in the handler's Update)
-            var pending = AccessTools.Field(type.BaseType, "addList").GetValue(handler);
-            var pt = pending.GetType();
-            var adds = Buffer(AccessTools.Property(pt, "Values").GetValue(pending));
-            var addCount = (int)AccessTools.Property(pt, "Count").GetValue(pending);
-            var all = Enumerable.Range(0, count).Select(i => keys[i]).Concat(Enumerable.Range(0, addCount).Select(i => adds[i])).Distinct().ToList();
-            AccessTools.Method(pt, "Clear").Invoke(pending, null);
-            var items = new List<(InvokeAction a, ulong id, string sender, string method)>();
-            foreach (var o in all)
+            if (DetClock.StartFrame < 0 || !Done.Add(__instance.GetType())) return;
+            var list = (ListDictionary<InvokeAction, float>)AccessTools.Field(__instance.GetType().BaseType, "curList").GetValue(__instance);
+            var now = (float)AccessTools.Method(__instance.GetType(), "GetTime").Invoke(__instance, null);
+            var items = new List<(InvokeAction a, float due, ulong id, string key)>();
+            for (var i = 0; i < list.Count; i++)
             {
-                var a = (InvokeAction)o;
-                // brains and other components: their entity's id
+                var a = list.Keys[i];
                 var owner = a.sender == null ? null : a.sender as BaseNetworkable ?? a.sender.GetComponentInParent<BaseNetworkable>();
                 var id = owner != null && owner.net != null ? owner.net.ID.Value : 0;
-                items.Add((a, id, a.sender == null ? "" : a.sender.GetType().Name,
-                    a.action?.Method.DeclaringType?.Name + "." + a.action?.Method.Name));
+                var method = a.action?.Method.DeclaringType?.Name + "." + a.action?.Method.Name;
+                var type = a.sender == null ? "" : a.sender.GetType().Name;
+                // net id last: entities boot spawns (monument sirens, radiation) get ids in load order
+                var key = $"{type}/{method}/{Where(a.sender)}/{id:D20}";
+                var due = list.Values[i];
+                if (id == 0 && Redraw.TryGetValue(method, out var span))
+                {
+                    a.initial = span.min + Phase(key) * (span.max - span.min);
+                    due = now + a.initial;
+                    Reassigned++;
+                }
+                items.Add((a, due, id, key));
             }
-            var sorted = items.OrderBy(x => x.id).ThenBy(x => x.sender, StringComparer.Ordinal)
-                .ThenBy(x => x.method, StringComparer.Ordinal).ToList();
-            AccessTools.Method(lt, "Clear").Invoke(list, null);
-            var add = AccessTools.Method(lt, "Add");
-            foreach (var x in sorted)
-            {
-                var due = x.a.repeat > 0f ? now + Phase(x.id, x.method) * x.a.repeat : now + x.a.initial;
-                add.Invoke(list, new object[] { x.a, due });
-            }
-            return sorted.Count;
+            var sorted = items.OrderBy(x => x.key, StringComparer.Ordinal).ToList();
+            list.Clear();
+            foreach (var x in sorted) list.Add(x.a, x.due);
+            // RemoveExpired's 50-per-frame dead-sender sweep resumes where boot's last frame left it
+            AccessTools.Field(__instance.GetType().BaseType, "nullIndex").SetValue(__instance, 0);
+            Normalized += sorted.Count;
+            Debug.Log($"[rsf-det] {__instance.GetType().Name}: {sorted.Count} invokes normalized, {Reassigned} dues reassigned");
         }
 
-        private static float Phase(ulong id, string method)
+        /// Hierarchy path and position bits: stable across runs for unnetworked scene objects.
+        internal static string Where(Component c)
+        {
+            if (c == null) return "";
+            var sb = new StringBuilder();
+            for (var t = c.transform; t != null; t = t.parent) sb.Insert(0, "/" + t.name);
+            var p = c.transform.position;
+            return sb.Append('@').Append(Bits(p.x)).Append(',').Append(Bits(p.y)).Append(',').Append(Bits(p.z)).ToString();
+        }
+
+        /// Unnetworked senders that draw a random initial delay in Start (boot order): the delay
+        /// becomes min + FNV(key) phase × span, no draw.
+        private static readonly Dictionary<string, (float min, float max)> Redraw = new Dictionary<string, (float, float)>
+        {
+            ["PuzzleReset.ResetTick"] = (0f, 1f),
+        };
+
+        internal static float Phase(string key)
         {
             var h = 2166136261u;
-            foreach (var c in id.ToString() + "/" + method) h = (h ^ c) * 16777619u;
+            foreach (var c in key) h = (h ^ c) * 16777619u;
             return h / 4294967296f;
         }
+
+        private static string Bits(float v) => BitConverter.SingleToInt32Bits(v).ToString("x8");
 
         /// A Facepunch BufferList's backing array.
         internal static IList Buffer(object bufferList)
