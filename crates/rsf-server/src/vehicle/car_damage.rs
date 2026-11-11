@@ -70,10 +70,12 @@ fn module_hurt(world: &mut World, car: Entity, module: Entity, info: HitInfo, pr
     }
     let info = hurt(world, module, info);
     let total = info.damage_types.total();
-    if is(world, module, "VehicleModuleEngine") && info.damage_types.majority() != DECAY && total > 0.0 {
-        if let Some(storage) = children(world, module, "EngineStorage").first().copied() {
-            on_module_damaged(world, storage, total);
-        }
+    if is(world, module, "VehicleModuleEngine")
+        && info.damage_types.majority() != DECAY
+        && total > 0.0
+        && let Some(storage) = children(world, module, "EngineStorage").first().copied()
+    {
+        on_module_damaged(world, storage, total);
     }
 }
 
