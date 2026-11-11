@@ -97,7 +97,7 @@ namespace Rsf.Tap
             new StringBuilder(200).Append(Head()).Append(",\"clock\":\"").Append(kind)
                 .Append("\",\"").Append(key).Append("\":").Append(id.ToString(CultureInfo.InvariantCulture));
 
-        private static StringBuilder Bits(this StringBuilder sb, string key, float v) =>
+        internal static StringBuilder Bits(this StringBuilder sb, string key, float v) =>
             sb.Append(",\"").Append(key).Append("\":").Append(((uint)BitConverter.SingleToInt32Bits(v)).ToString(CultureInfo.InvariantCulture));
 
         internal static void End(StringBuilder sb) => RandTap.Write(sb.Append('}').ToString());

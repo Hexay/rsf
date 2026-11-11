@@ -34,6 +34,7 @@ pub fn pin_save_poses(world: &mut World) {
     for (k, q) in std::mem::take(&mut c.herd_pose) {
         if let (Ok(id), Some(t)) = (k.parse::<u64>(), q.back()) {
             cache(&mut c, id, t);
+            super::familiarity::cache(world, id);
         }
     }
     if !c.cached_poses.is_empty() {

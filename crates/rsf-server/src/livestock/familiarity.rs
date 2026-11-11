@@ -1,0 +1,212 @@
+//! `LivestockAnimal`'s familiarity: whom it knows and for how long (`acquaintances`, saved),
+//! credited while a player stands near and forgotten on the needs queue. The credit is the
+//! senses' (`OnPlayerSensed`: the animal's walk between FSM states and the sense ticks' dt are
+//! not ported), so replays pin each one (`rsf.pins` `clock_ticks` `herd_familiar`, tools/tap
+//! HerdTap); live, trust never grows. `TimeSince`s are `Time.time` stamps (ticks' `tt`).
+
+use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LivestockAcquaintance};
+
+use super::husbandry::TRUST;
+use crate::clocks::pins::Tick;
+use crate::entity::saved::Restored;
+use crate::entity::{NetId, NetIndex};
+use crate::gather::pins::SpawnPins;
+use crate::math::mathf;
+
+const MAX_ACQUAINTANCES: usize = 8;
+const PROBATION_TIMEOUT: f32 = 60.0;
+/// `Livestock.familiarityForgetScale`.
+const FORGET_SCALE: f32 = 3.0;
+/// `TrustedNearbyTimeout`: `SenseComponent.maxRefreshIntervalSeconds` × 2.
+const TRUSTED_NEARBY_TIMEOUT: f32 = 2.0;
+/// `IsLeadable`'s flag (Reserved16).
+const LEADABLE: i32 = 0x1000_0000;
+
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+struct Acquaintance {
+    user: u64,
+    seconds: f32,
+    /// `sinceCredited`'s stamp.
+    credited: f32,
+}
+
+#[derive(Component, Debug, Clone)]
+pub struct Familiarity {
+    slots: Option<[Acquaintance; MAX_ACQUAINTANCES]>,
+    probation: Acquaintance,
+    probation_credited: f32,
+    /// What the save cache holds, when a pinned `herd_pose` build made one.
+    cached: Option<Vec<LivestockAcquaintance>>,
+}
+
+/// `TimeSince = v` at `now`, as a stamp; read back with `now - stamp`.
+fn since(now: f32, v: f32) -> f32 {
+    now - v
+}
+
+impl Familiarity {
+    /// port: LivestockAnimal.InitFamiliarity + LoadFamiliarity (the acquaintances).
+    fn loaded(saved: &[LivestockAcquaintance]) -> Self {
+        let slots = (!saved.is_empty()).then(|| {
+            let mut s = [Acquaintance::default(); MAX_ACQUAINTANCES];
+            for (slot, a) in s.iter_mut().zip(saved) {
+                *slot = Acquaintance { user: a.user_id, seconds: a.seconds, credited: 0.0 };
+            }
+            s
+        });
+        Self { slots, probation: Acquaintance::default(), probation_credited: since(0.0, f32::MAX), cached: None }
+    }
+
+    /// port: LivestockAnimal.AnyAcquaintanceAt
+    fn any_at(&self, seconds: f32) -> bool {
+        self.slots.iter().flatten().any(|a| a.user != 0 && a.seconds >= seconds)
+    }
+
+    /// port: LivestockAnimal.CreditFamiliarity
+    fn credit(&mut self, now: f32, user: u64, seconds: f32) {
+        if user == 0 || mathf::approximately(seconds, 0.0) {
+            return;
+        }
+        let max_trust = TRUST[3];
+        let slots = self.slots.get_or_insert([Acquaintance::default(); MAX_ACQUAINTANCES]);
+        let mut free = None;
+        let mut weakest = 0;
+        for i in 0..slots.len() {
+            if slots[i].user == user {
+                slots[i].seconds = mathf::clamp(slots[i].seconds + seconds, 0.0, max_trust);
+                if seconds > 0.0 {
+                    slots[i].credited = now;
+                }
+                return;
+            }
+            if slots[i].user == 0 {
+                free.get_or_insert(i);
+            } else if slots[i].seconds < slots[weakest].seconds {
+                weakest = i;
+            }
+        }
+        if seconds < 0.0 {
+            return;
+        }
+        if let Some(i) = free {
+            slots[i] = Acquaintance { user, seconds: mathf::min(seconds, max_trust), credited: now };
+            return;
+        }
+        if self.probation.user != user {
+            if self.probation.user != 0 && now - self.probation_credited < PROBATION_TIMEOUT {
+                return;
+            }
+            self.probation = Acquaintance { user, ..Default::default() };
+        }
+        self.probation_credited = now;
+        self.probation.seconds = mathf::min(self.probation.seconds + seconds, max_trust);
+        if self.probation.seconds > slots[weakest].seconds {
+            slots[weakest] = Acquaintance { credited: now, ..self.probation };
+            self.probation = Acquaintance::default();
+            self.probation_credited = since(now, f32::MAX);
+        }
+    }
+
+    /// port: LivestockAnimal.TickFamiliarity — `elapsed` is `lastFamiliarityTick`, reset with
+    /// `lastNeedsTick` in the same job: the needs tick's dt. Whether any acquaintance decayed.
+    fn tick(&mut self, now: f32, elapsed: f32) -> bool {
+        let Some(slots) = self.slots.as_mut().filter(|_| elapsed > 0.0) else { return false };
+        let forget = elapsed / FORGET_SCALE;
+        let mut decayed = false;
+        for a in slots.iter_mut() {
+            if a.user != 0 && a.seconds < TRUST[3] && now - a.credited > TRUSTED_NEARBY_TIMEOUT {
+                a.seconds -= forget;
+                decayed = true;
+                if a.seconds <= 0.0 {
+                    *a = Acquaintance::default();
+                }
+            }
+        }
+        let p = &mut self.probation;
+        if p.user != 0 && p.seconds < TRUST[3] && now - self.probation_credited > TRUSTED_NEARBY_TIMEOUT {
+            p.seconds -= forget;
+            if p.seconds <= 0.0 {
+                *p = Acquaintance::default();
+                self.probation_credited = since(now, f32::MAX);
+            }
+        }
+        decayed
+    }
+
+    /// port: LivestockAnimal.SaveFamiliarity (the acquaintances).
+    fn saved(&self) -> Vec<LivestockAcquaintance> {
+        let live = self.slots.iter().flatten().filter(|a| a.user != 0);
+        live.map(|a| LivestockAcquaintance { user_id: a.user, seconds: a.seconds }).collect()
+    }
+}
+
+/// `e`'s acquaintances now: as credited, else as loaded.
+pub fn acquaintances(world: &World, e: Entity) -> Vec<LivestockAcquaintance> {
+    if let Some(f) = world.get::<Familiarity>(e) {
+        return f.saved();
+    }
+    world.get::<Restored>(e).and_then(|r| r.0.livestock_animal.as_deref()).map(|l| l.acquaintances.clone()).unwrap_or_default()
+}
+
+fn state(world: &mut World, e: Entity) -> Option<Mut<'_, Familiarity>> {
+    if world.get::<Familiarity>(e).is_none() {
+        let saved = world.get::<Restored>(e).and_then(|r| r.0.livestock_animal.as_deref()).map(|l| l.acquaintances.clone());
+        world.entity_mut(e).insert(Familiarity::loaded(&saved.unwrap_or_default()));
+    }
+    world.get_mut::<Familiarity>(e)
+}
+
+/// port: LivestockAnimal.RefreshHusbandryClocks — the `IsLeadable` flag. Not ported: what
+/// becoming leadable starts (`DecayStarted`, `StartAgeTimerIfIdle`'s `Random.Range`).
+fn refresh_husbandry_clocks(world: &mut World, e: Entity) {
+    let leadable = world.get::<Familiarity>(e).is_some_and(|f| f.any_at(TRUST[2]));
+    if crate::base::flags::has(world, e, LEADABLE) != leadable {
+        super::herd::set_networked_flag(world, e, LEADABLE, leadable);
+    }
+}
+
+/// Pinned: port: LivestockAnimal.AddFamiliarity — the senses' credit (`other` = the player,
+/// `dt` = the seconds) at vanilla's `Time.time` `at`.
+pub fn add_pinned(world: &mut World, id: u64, at: f32, tick: &Tick) {
+    let Some(e) = world.resource::<NetIndex>().0.get(&NetId(id)).copied() else { return };
+    let (Some(user), Some(seconds)) = (tick.other, tick.dt()) else { return };
+    if let Some(mut f) = state(world, e) {
+        f.credit(at, user, seconds);
+    }
+    refresh_husbandry_clocks(world, e);
+}
+
+/// The needs queue's `TickFamiliarity` (a live animal) at `at`, `dt` after its last.
+pub fn tick(world: &mut World, e: Entity, at: f32, dt: f32) {
+    if world.get::<Familiarity>(e).is_none() && world.get::<Restored>(e).and_then(|r| r.0.livestock_animal.as_deref()).is_none_or(|l| l.acquaintances.is_empty()) {
+        return;
+    }
+    if state(world, e).is_some_and(|mut f| f.tick(at, dt)) {
+        refresh_husbandry_clocks(world, e);
+    }
+}
+
+/// Pinned: vanilla built `id`'s save cache now (`save_pose`): its acquaintances as of now.
+pub fn cache(world: &mut World, id: u64) {
+    let Some(e) = world.resource::<NetIndex>().0.get(&NetId(id)).copied() else { return };
+    if let Some(mut f) = world.get_mut::<Familiarity>(e) {
+        f.cached = Some(f.saved());
+    }
+}
+
+/// The disk record's acquaintances (`persist::disk::finish`): the save cache's when the capture
+/// records cache builds (none built: the loaded record's), else the current ones.
+pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
+    let (Some(f), Some(l)) = (world.get::<Familiarity>(e), msg.livestock_animal.as_deref_mut()) else { return };
+    let builds = world.get_resource::<SpawnPins>().is_some_and(|p| !p.clocks.cached_poses.is_empty());
+    match (&f.cached, builds) {
+        (Some(c), _) => l.acquaintances.clone_from(c),
+        (None, false) => l.acquaintances = f.saved(),
+        (None, true) => {}
+    }
+}
+
+#[cfg(test)]
+#[path = "familiarity_tests.rs"]
+mod tests;
