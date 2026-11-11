@@ -235,7 +235,8 @@ shorts themselves, and terr-slope17's exact replay confirms it.
   capsule yet.
 - **Server impact of the road meshes** (`PhysicsWorld::from_map` adds `WRLD` parts as layer-16
   statics): § Server.
-- **Multi-body piles**: scene history (co-batched awake bodies, RigidSim ID reuse), physx-stage10.md.
+- **Multi-body piles**: scene history (co-batched awake bodies, RigidSim ID reuse), physx-stage10.md;
+  IDs recorded and forced, the wake-up narrowphase gap open: physx-stage11.md.
 - **Loaded saves**: a `.sav` has no velocities, wake counters or contact caches.
 - **Callbacks**: OnCollisionEnter order drives merges and PhysicsEffects; pins stay until contacts match.
 - **Build**: ~4 min cold C++ build; `rsf-physx` stays a standalone workspace (path deps on

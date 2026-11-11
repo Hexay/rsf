@@ -34,6 +34,7 @@ Saved bodies of these types join asleep, where they lie, once their cell is load
   the replay takes each recorded body's spawn time and place from it (`tools/replay` `launches`),
   and a launch joins on vanilla's fixed-step grid (`physx::grid`). Ours' adds equal every record
   bit for bit.
+- **RigidSim IDs.** `launch` and `save_body` carry `rid`: the body takes vanilla's ID (`physx::ids`).
 - **Saved bodies.** Vanilla rounds through Euler on load (`BaseEntity.Load`), so live play keeps the
   save's angles. A live save's in-memory quaternion is not its Euler angles (repro r2: 4 of 4 differ
   by ulps), so a replay restores `save_body`'s pose, velocities and sleep state (`physx::saved`).
@@ -137,6 +138,12 @@ Stage 10: that split is scene history, not PhysX code. Ours matches Unity's comp
 vanilla's own result for the same case varies per boot. It depends on the other awake bodies
 solved in the same task and on RigidSim ID reuse, which decides a dynamic pair's order.
 Details: research/physx-stage10.md.
+
+Stage 11: vanilla's RigidSim IDs come from ~81k actors' history (recycled LIFO), so they are
+recorded (BodyTap `rid`, read natively by `tools/truth/src/PxIds.cs`) and forced
+(`physx::ids`; unforced actors from 2²⁴ up). Dynamic pairs now take vanilla's body order; piles
+still split at the first pile contact (a narrowphase-input gap after a sleeping body wakes).
+Inventory and numbers: research/physx-stage11.md.
 
 ## Not done
 

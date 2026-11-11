@@ -6,12 +6,37 @@ use crate::{Body, Shape, World};
 /// Adds `n` never-sleeping boxes, each resting on its own static box far from the case. PhysX 4.1
 /// solves small islands together and packs four independent contact pairs into one SIMD block
 /// (DyContactPrep4), whose arithmetic differs from the one-pair path.
+/// `RSF_PARTNER_TILT` (radians about z) tilts each partner's ground, so its lane holds a
+/// different manifold (fewer points, other impulses).
 pub fn add_partners(world: &mut World, n: u32) -> Result<(), String> {
+    let tilt: f32 = std::env::var("RSF_PARTNER_TILT").ok().and_then(|v| v.parse().ok()).unwrap_or(0.0);
+    let (s, c) = (tilt * 0.5).sin_cos();
     for i in 0..n {
         let x = 5000.0 + 4.0 * i as f32;
-        world.add_static([x, 5000.0, 5000.0, 0.0, 0.0, 0.0, 1.0], &[Shape::new(Shape::BOX, 1.0, 0.5, 1.0)])?;
+        world.add_static([x, 5000.0, 5000.0, 0.0, 0.0, s, c], &[Shape::new(Shape::BOX, 1.0, 0.5, 1.0)])?;
         let body = Body { sleep_threshold: 0.0, body_flags: 0, inertia: [0.1; 3], ..Body::kinematic() };
         world.add_dynamic([x, 5000.6, 5000.0, 0.0, 0.0, 0.0, 1.0], &[Shape::new(Shape::BOX, 0.2, 0.1, 0.2)], &body)?;
+    }
+    Ok(())
+}
+
+/// Island-manager history: `n` boxes land on statics far away, rest two steps (so their contact
+/// managers, edges and broadphase handles exist), then all leave. Later pairs then take
+/// recycled edge and element indices, as in vanilla's long-running scene.
+pub fn churn(world: &mut World, n: u32, dt: f32) -> Result<(), String> {
+    let mut made = Vec::new();
+    for i in 0..n {
+        let x = -6000.0 - 4.0 * i as f32;
+        made.push((world.add_static([x, 5000.0, 5000.0, 0.0, 0.0, 0.0, 1.0], &[Shape::new(Shape::BOX, 1.0, 0.5, 1.0)])?, 0));
+        let body = Body { body_flags: 0, inertia: [0.1; 3], ..Body::kinematic() };
+        made.push((world.add_dynamic([x, 5000.6, 5000.0, 0.0, 0.0, 0.0, 1.0], &[Shape::new(Shape::BOX, 0.2, 0.1, 0.2)], &body)?, 1));
+    }
+    if n > 0 {
+        world.step(dt);
+        world.step(dt);
+    }
+    for (id, dynamic) in made {
+        if dynamic == 1 { world.remove_dynamic(id) } else { world.remove_static(id) }
     }
     Ok(())
 }

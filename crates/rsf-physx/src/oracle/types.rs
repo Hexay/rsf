@@ -33,6 +33,9 @@ pub struct Case {
     pub extras: Vec<Extra>,
     /// DropContacts.cs `ct` lines that involve a case body, unparsed (`contacts::vanilla`).
     pub contacts: Vec<String>,
+    /// RSF_DROP_IDS (tools/truth/src/PxIds.cs): vanilla's RigidSim ID per body (0 = the case's,
+    /// i = extra i) as it spawned.
+    pub rigid_ids: Vec<(usize, u32)>,
 }
 
 impl Case {

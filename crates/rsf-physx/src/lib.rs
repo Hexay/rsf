@@ -5,13 +5,13 @@ pub mod batch;
 pub mod check;
 pub mod contacts;
 pub mod dropped;
+pub mod ids;
 pub mod local_pose;
 mod moves;
 pub mod oracle;
 pub mod pile;
 pub mod replay;
 pub mod statics;
-
 use std::ffi::c_void;
 
 /// PxSceneFlag bits used here.

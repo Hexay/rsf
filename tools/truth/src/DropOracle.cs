@@ -34,6 +34,7 @@ namespace Rsf.Truth
                 .Where(l => l.Trim().Length > 0 && !l.StartsWith("#")).ToArray();
             var sb = new StringBuilder();
             Settings(sb);
+            if (PxIds.On) { PxIds.Census(sb); PxIds.Trackers(sb); PxIds.Line(sb, "census-pool"); }
             var mode = Physics.simulationMode;
             Physics.simulationMode = SimulationMode.Script;
             try
@@ -122,11 +123,15 @@ namespace Rsf.Truth
                 pos = DropWorld.Above(prop, pos);
             }
 
+            var pre = new StringBuilder();
+            PxIds.Line(pre, "pool-pre 0");
             var rb = DropPile.Spawn(t[1], pos, rot, vel, ang, out var entity, out var body);
             Physics.SyncTransforms();
 
             sb.Append("case ").Append(t[0]).Append(' ').Append(t[1]).Append(' ').Append(t[2]).Append(' ')
               .Append(entity != null ? entity.PrefabName.Replace(' ', '_') : "raw").Append('\n');
+            sb.Append(pre);
+            PxIds.Line(sb, "ids 0", rb);
             if (ground != null)
             {
                 sb.Append("ground"); V(sb, ground.transform.position); Q(sb, ground.transform.rotation); V(sb, gbox.size * 0.5f);
@@ -143,6 +148,7 @@ namespace Rsf.Truth
                 DropPile.SpawnDue(sb, extras, k - 1);
                 DropContacts.TrackAll(extras);
                 Physics.Simulate(Time.fixedDeltaTime);
+                PxIds.Line(sb, "px " + k);
                 sb.Append('s'); State(sb, k, rb);
                 DropPile.States(sb, extras, k);
                 DropContacts.Flush(sb, k);

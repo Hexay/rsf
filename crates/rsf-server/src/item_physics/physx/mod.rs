@@ -7,6 +7,7 @@ mod bodies;
 mod buoyancy;
 mod cells;
 mod grid;
+mod ids;
 mod kinds;
 mod reference;
 mod saved;
@@ -62,6 +63,7 @@ fn init(world: &mut World) -> Result<(), String> {
     let map = crate::physics::parse_map(&cfg.map).map_err(|e| format!("{e:?}"))?;
     let library = world.resource::<crate::physics::Physics>().library.clone();
     let mut px = rsf_physx::World::new(&rsf_physx::dropped::scene_cfg()).ok_or("PhysX scene creation failed")?;
+    ids::keep_apart(&mut px);
     let cells = cells::Cells::new(&map, library, &mut px)?;
     tracing::info!("physx: scene up ({} world models, {} item models)", models.prefab_count(), item_models.len());
     world.insert_non_send(Scene { world: px, models, item_models, cells, bodies: Vec::new() });
@@ -93,6 +95,7 @@ pub fn simulate(world: &mut World, now: f32) {
     cells::sync_entities(world);
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
         s.world.step(super::FIXED_DT);
+        ids::keep_apart(&mut s.world);
     }
     bodies::write_back(world, now);
 }

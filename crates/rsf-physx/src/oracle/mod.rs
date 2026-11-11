@@ -80,8 +80,20 @@ fn parse_line(a: &mut Answers, line: &str) -> Result<(), String> {
         });
         return Ok(());
     }
+    if tag.starts_with("census") || tag == "trackers" {
+        return Ok(());
+    }
     let case = a.cases.last_mut().ok_or("data before the first case")?;
     match tag {
+        "pool-pre" | "px" => {}
+        "ids" => {
+            let i = w.u()? as usize;
+            if w.word()? == "rid" {
+                if let Ok(r) = w.word()?.parse::<u32>() {
+                    case.rigid_ids.push((i, r));
+                }
+            }
+        }
         "ground" => {
             case.ground = Ground {
                 p: w.n()?,
