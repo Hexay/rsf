@@ -27,7 +27,7 @@ max_differ = 70
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 144
+max_state_diffs = 142
 absent = [
     "ConsoleCommand extra position generic_world @ -: -",
     "ConsoleCommand extra position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -39,6 +39,12 @@ absent = [
     "rpc onplayerlanded extra rpc signalfromserverex @ -: -",
     "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: -",
     "rpc rpc_wantsdismount missing rpc updateditemcontainer @ snowmobile: -",
+    "ConsoleCommand missing destroy minigun.entity @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing spawn murderer_corpse @ -: player hurt: # type # health #.# [player #]",
+    "rpc moveitem missing destroy minigun.entity @ -: player hurt: # type # health #.# [player #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: # type # health #.# [player #]",
+    "rpc server_setspinbutton missing rpc updateditemcontainer @ minigun.entity: player hurt: # type # health #.# [player #]",
+    "rpc sv_requestfile missing rpc client_batteringramupdate @ homing_missile_launcher.entity: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -49,7 +55,7 @@ causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy chainsaw.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy cupboard.tool.shockbyte.deployed @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
-    "ConsoleCommand missing destroy minigun.entity @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing destroy minigun.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy wolf2 @ -: -",
     "ConsoleCommand missing effect batteringram_debris_effect @ -: -",
     "ConsoleCommand missing effect batteringram_debris_effect @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -66,7 +72,7 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateloot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn 2module_camper @ -: -",
-    "ConsoleCommand missing spawn murderer_corpse @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing spawn murderer_corpse @ -: player hurt: #.# type # health #.# [player #]",
     "rpc addauthorize missing console gametip.showtoast_translated @ cupboard.tool.shockbyte.deployed: -",
     "rpc assigntofriend missing rpc client_receiveaimdir @ autoturret_deployed: -",
     "rpc blast missing update @ confetticannon.deployed: -",
@@ -77,7 +83,7 @@ causes = [
     "rpc dodemolish missing destroy @ timer: player hurt: #.# type # health #.# [player #]",
     "rpc doimmediatedemolish missing destroy fuel_storage @ fuel_storage: RPC # rejected: MaxDistance(#)",
     "rpc milkcow extra update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc moveitem missing destroy minigun.entity @ -: player hurt: # type # health #.# [player #]",
+    "rpc moveitem missing destroy minigun.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc onprojectileupdate missing spawn pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc requestanimalstats missing destroy chainsaw.entity @ cow: -",
     "rpc rpc_createkey missing effect confetticannon blast @ lock.key: -",
@@ -92,17 +98,17 @@ causes = [
     "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
     "rpc rpc_wantsmount missing rpc forcepositionto @ snowmobile: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ ptboat: -",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: # type # health #.# [player #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: #.# type # health #.# [player #]",
     "rpc server_notifywoundedclose missing destroy cupboard.tool.shockbyte.deployed @ door.hinged.industrial_a_c: Door.Server_NotifyWoundedClose: IsVisible(#.#)",
     "rpc server_removepointofinterest missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc server_setenginestatus missing update @ jackhammer.entity: -",
-    "rpc server_setspinbutton missing rpc updateditemcontainer @ minigun.entity: player hurt: # type # health #.# [player #]",
+    "rpc server_setspinbutton missing rpc updateditemcontainer @ minigun.entity: player hurt: #.# type # health #.# [player #]",
     "rpc server_updaterole missing destroy pitchfork.entity @ clan_manager: player hurt: #.# type # health #.# [player #]",
     "rpc serverfractionalreloadinsert missing rpc forceresetrotation @ paintballgun.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc sv_requestfile missing rpc client_batteringramupdate @ homing_missile_launcher.entity: player hurt: # type # health #.# [player #]",
+    "rpc sv_requestfile missing rpc client_batteringramupdate @ homing_missile_launcher.entity: player hurt: #.# type # health #.# [player #]",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc togglefiremode missing spawn murderer_corpse @ homing_missile_launcher.entity: player hurt: #.# type # health #.# [player #]",
     "rpc unlocksign missing rpc client_batteringramupdate @ goldframe.large: PhotoFrame.UnLockSign: CanUnlockSign",

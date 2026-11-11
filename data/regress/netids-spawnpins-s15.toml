@@ -27,7 +27,7 @@ max_differ = 23
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 351
-max_state_diffs = 154
+max_state_diffs = 153
 absent = [
     "rpc clentitythrow missing update @ chainsaw.entity: -",
     "rpc milkcow missing update @ cow: DoDemolish rejected: CanDemolish",
@@ -83,7 +83,6 @@ absent = [
 causes = [
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: -",
     "ConsoleCommand missing destroy smallcandleset @ -: -",
-    "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",

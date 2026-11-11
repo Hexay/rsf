@@ -27,7 +27,7 @@ max_differ = 75
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 118
+max_state_diffs = 113
 absent = [
     "rpc requestrespawninformation missing rpc client_recievelocalrelationships @ -: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -59,7 +59,6 @@ causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing rpc client_resetline @ -: RPC #: IsActiveItem failed",
-    "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
@@ -78,7 +77,6 @@ causes = [
     "rpc moveitem extra rpc signalfromserverex @ -: DismountPlayer: invalid dismount point, killing the player",
     "rpc moveitem missing destroy flamethrower_fireball @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc moveitem missing rpc client_resetline @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
-    "rpc moveitem missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
     "rpc moveitem missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc requestrespawninformation missing rpc updateditemcontainer @ -: -",
     "rpc rpc_assist missing rpc client_resetline @ player: -",
@@ -104,7 +102,6 @@ causes = [
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: RPC #: IsActiveItem failed",
     "rpc server_setspinbutton missing update @ minigun.entity: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
-    "rpc setfiring missing rpc clientrpc_receivepaintballcolorchanged @ flamethrower.entity: -",
     "rpc setfiring missing spawn flamethrower_fireball @ flamethrower.entity: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",

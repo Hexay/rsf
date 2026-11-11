@@ -24,11 +24,11 @@ console = false
 "window.sav" = "8ebb1225bb3cedffb715d8f13a4a5b47ff4d06313f1333a775f2d6c03aabc913"
 
 [expect]
-max_differ = 63
+max_differ = 52
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 273
-max_state_diffs = 131
+max_state_diffs = 104
 absent = [
     "ConsoleCommand extra effect frame_place @ -: -",
     'rpc doplace extra destroy bear @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
@@ -40,11 +40,19 @@ absent = [
     "rpc playerattack extra destroy building_planner.entity @ player: -",
     "rpc rpc_pickupstart extra destroy building_planner.entity @ xmas.advanced.lights.deployed: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy beartrap @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "ConsoleCommand missing destroy @ -: -",
+    "rpc doimmediatedemolish missing destroy beartrap @ beartrap: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc doplace extra destroy @ building_planner.entity: -",
+    "rpc rpc_pickupstart missing destroy beartrap @ chickencoop.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: ChickenCoop.SubmitEggForHatching: no egg in slot #",
+    "rpc rpc_wantsdismount missing rpc updateditemcontainer @ computerstation.deployed: -",
+    "rpc submiteggforhatching extra rpc updateditemcontainer @ chickencoop.deployed: ChickenCoop.SubmitEggForHatching: no egg in slot #",
+    "rpc sv_requestfile missing rpc #0 @ beartrap: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy beartrap @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "ConsoleCommand extra destroy squirrel @ -: -",
     "ConsoleCommand extra destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra position generic_world @ -: -",
@@ -53,7 +61,6 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: -",
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: CarvablePumpkin.UpdateSign: frame out of range",
-    "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc cl_addpredatorhuntingplayer @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on woodbox_deployed with #.#m > #.#m in #.#s)",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
@@ -65,8 +72,6 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing update @ waterpistol.entity: -",
-    "rpc doimmediatedemolish missing destroy beartrap @ beartrap: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
-    "rpc doplace extra destroy @ building_planner.entity: -",
     'rpc doplace extra destroy bear @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc doplace extra destroy building_planner.entity @ building_planner.entity: player hurt: # type # health # [player #]",
     "rpc dragrpc extra rpc client_receiveteaminfo @ community: -",
@@ -81,10 +86,8 @@ causes = [
     "rpc pumpwater missing rpc signalfromserver @ waterpistol.entity: -",
     "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_lead missing update @ cow: -",
-    "rpc rpc_pickupstart missing destroy beartrap @ chickencoop.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
-    "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: ChickenCoop.SubmitEggForHatching: no egg in slot #",
+    "rpc rpc_pickupstart missing rpc client_receiveteaminfo @ chickencoop.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc rpc_pickupstart missing update @ cow: -",
-    "rpc rpc_wantsdismount missing rpc updateditemcontainer @ computerstation.deployed: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ computerstation.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_requesttrees extra spawn scientistnpc_junkpile_pistol @ tree_manager: -",
@@ -92,9 +95,7 @@ causes = [
     "rpc startfiring missing rpc updateditemcontainer @ waterpistol.entity: -",
     "rpc startsetupnotification missing rpc client_receiveteaminfo @ smartalarm: -",
     "rpc stopfiring missing update @ waterpistol.entity: -",
-    "rpc submiteggforhatching extra rpc updateditemcontainer @ chickencoop.deployed: ChickenCoop.SubmitEggForHatching: no egg in slot #",
     "rpc sv_requestfile extra spawn generic_world @ doorcontroller.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc sv_requestfile missing rpc #0 @ beartrap: -",
     "rpc sv_requestfile missing update @ cow: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
 ]

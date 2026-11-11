@@ -23,17 +23,32 @@ console = false
 "window.sav" = "5fa2f401b741581c160926143676e07a44e828b7661303647f0519570a740b0f"
 
 [expect]
-max_differ = 79
+max_differ = 61
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 74
-absent = ["ConsoleCommand missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]"]
+max_state_diffs = 73
+absent = [
+    "ConsoleCommand missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra position generic_world @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra rpc signalfromserverex @ -: -",
+    "rpc doimmediatedemolish extra position generic_world @ goldframe.xxl: -",
+    "rpc doimmediatedemolish extra rpc signalfromserverex @ beartrap: -",
+    "rpc imagerequested extra update @ signcontent: -",
+    "rpc milkcow missing update @ cow: -",
+    "rpc milkcow missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc requestanimalstats missing update @ cow: -",
+    "rpc rpc_lead missing update @ cow: -",
+    "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: -",
+    "rpc rpc_pickupstart missing update @ cow: -",
+    "rpc sv_requestfile extra rpc cl_stopmontage @ signcontent: -",
+    "rpc sv_requestfile extra spawn generic_world @ goldframe.xxl: -",
+    "rpc sv_requestfile missing update @ cow: -",
+    "rpc sv_requestfile missing update @ cow: player hurt: # type # health #.# [player #]",
+]
 causes = [
     "ConsoleCommand extra destroy jellyfish @ -: -",
     "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand extra position generic_world @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand missing destroy chair.deployed @ -: -",
     "ConsoleCommand missing destroy player_temp_ragdoll @ -: -",
     "ConsoleCommand missing effect lock.code.updated @ -: -",
@@ -50,28 +65,19 @@ causes = [
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc clearlist missing update @ industrial_autoturret_deployed: -",
     "rpc clentitythrow missing rpc rpc_triggeralarm @ chainsaw.entity: -",
-    "rpc doimmediatedemolish extra position generic_world @ goldframe.xxl: -",
-    "rpc doimmediatedemolish extra rpc signalfromserverex @ beartrap: -",
     "rpc doimmediatedemolish missing console gametip.showtoast_translated @ industrialcrafter.deployed: -",
     "rpc doimmediatedemolish missing rpc rpcsyncjoints @ electrical.branch.deployed: -",
-    "rpc imagerequested extra update @ signcontent: -",
-    "rpc milkcow missing update @ cow: -",
-    "rpc milkcow missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem extra rpc updateloot @ -: -",
     "rpc moveitem missing destroy chair.deployed @ -: CarvablePumpkin.UpdateSign: frame out of range",
     "rpc moveitem missing effect mannequin-change-pose @ -: DoDemolish rejected: CanDemolish",
-    "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_assist missing rpc rpc_triggeralarm @ player: -",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code: -",
-    "rpc rpc_lead missing update @ cow: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
     "rpc rpc_pickupstart extra effect fleshbloodimpact @ advendcalendar.deployed: player hurt: # type # health #.# [player #]",
     "rpc rpc_pickupstart missing rpc client_horseupdate @ electrical.branch.deployed: -",
-    "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: -",
     "rpc rpc_pickupstart missing rpc rpc_triggeralarm @ tincan.alarm.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_pickupstart missing update @ cow: -",
     "rpc rpc_pickupstart missing update @ industrialcrafter.deployed: -",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
@@ -84,13 +90,10 @@ causes = [
     "rpc serverrequestemojidata missing rpc rpc_triggeralarm @ player: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
     "rpc sv_requestfile extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
-    "rpc sv_requestfile extra rpc cl_stopmontage @ signcontent: -",
-    "rpc sv_requestfile extra spawn generic_world @ goldframe.xxl: -",
+    "rpc sv_requestfile extra effect fleshbloodimpact @ cow: player hurt: # type # health #.# [player #]",
     "rpc sv_requestfile missing effect handcuffs-break @ tincan.alarm.deployed: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_requestfile missing rpc client_receiveaimdir @ industrial_autoturret_deployed: -",
-    "rpc sv_requestfile missing update @ cow: -",
-    "rpc sv_requestfile missing update @ cow: player hurt: # type # health #.# [player #]",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc svswitch missing update @ industrialcrafter.deployed: -",
     "rpc togglefiremode missing effect lock.code.updated @ homing_missile_launcher.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_engine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

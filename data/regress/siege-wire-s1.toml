@@ -23,7 +23,7 @@ console = false
 "window.sav" = "b278fa561f8c6946f0fa66a97ee4acda6a858d651735fd594786d4c5467cee15"
 
 [expect]
-max_differ = 59
+max_differ = 58
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
@@ -83,6 +83,7 @@ absent = [
     "rpc rpc_wantsdismount missing update @ submarineduo.entity: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: -",
 ]
 causes = [
     "ConsoleCommand extra destroy arrow @ -: -",
@@ -115,7 +116,6 @@ causes = [
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/minicopter/minicopter.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_pickupstart extra destroy lock.key @ industrialcrafter.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_pickupstart missing destroy @ hazmat_youtooz.deployed: -",
-    "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: -",
     "rpc rpc_pickupstart missing update @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_reqdorestrainedpush missing update @ player: -",
     "rpc rpc_reqremovecuffs missing rpc updateditemcontainer @ -: -",

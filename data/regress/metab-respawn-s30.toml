@@ -28,7 +28,7 @@ max_differ = 61
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 190
+max_state_diffs = 189
 absent = [
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: eat → #: no corpse there",
     "rpc rpc_openloot missing rpc clientrpc_receivepaintballcolorchanged @ cupboard.tool.retro.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -48,7 +48,6 @@ causes = [
     "ConsoleCommand missing destroy torchholder.deployed @ -: -",
     "ConsoleCommand missing rpc cl_updatenearest @ -: -",
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
-    "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: eat → #: no corpse there",
     "ConsoleCommand missing rpc signalfromserver @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -70,7 +69,7 @@ causes = [
     "rpc reload missing spawn pistol_revolver.entity @ thompson.entity: AntiHack ReloadHack: Request skipped (thompson.entity)",
     "rpc requestanimalstats extra destroy pistol_revolver.entity @ calfmale: -",
     "rpc rpc_cancelpendingwire extra destroy waterstorage @ pipetool.entity: -",
-    "rpc rpc_openloot missing rpc clientrpc_receivepaintballcolorchanged @ cupboard.tool.retro.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ cupboard.tool.retro.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc rpc_wantsmount missing destroy rabbit @ 2module_camper: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
